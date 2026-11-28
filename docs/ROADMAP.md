@@ -36,7 +36,10 @@ The owner, 28 November 2026: buses and rail replacement services too.
 - **Rail replacement**: part of the seeded disruption (docs/DESIGN.md, Timetables and disruption). Engineering works on a chosen date, or a line blockage on the day, send passengers out to coaches at the station's replacement stop, signed and announced as the real ones are, along the roads beside the closed line, calling at each station's road side.
 - **Coaches** for the long legs later (section 4).
 
-## 4. Towards the twin towns
+## 4. Towards the twin towns, then onwards
+
+The twin towns are the first goals; on arriving, the player sets the next: the other twin town or a couple of options in other countries (docs/DESIGN.md, Destinations). Less weight on the twin towns themselves; more on a network of good onward choices from each arrival.
+
 
 The routes, as data, each leg built from map data for its own region:
 
@@ -76,6 +79,7 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 - **Stations, transfers and platform changes** are wanted. The slice tries an occasional platform alteration at Stockport (announced, shown on the board, a walk through the subway to the new platform); changing trains with a connection that can be missed comes with section 3.
 - **Multiplayer:** a shared world on Supabase (in the house-reno project), accounts of a username and password with no email or recovery; the game starts in single player with no account, and riding with others is an opt-in choice (the owner, 28 November 2026). Once its foundation is in, the work focuses on single player.
 - **Shorter journeys:** time can seem faster than it is and journeys shorter, rendering only what matters, so long as it's seamless between stations (the owner, 28 November 2026; docs/DESIGN.md, Shorter journeys).
+- **Destinations:** the twin towns are initial goals; on arrival players set new ones, the other twin town or a couple of options in other countries (the owner, 28 November 2026).
 - **The start:** on the platform, not at a front door (the owner, 28 November 2026).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
@@ -84,6 +88,6 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 Until answered, the slice takes the default given.
 
 1. **Which twin town first** after the slice, and by which way: Heilbronn via the Channel Tunnel and ICE, or Béziers via Paris and the TGV? And are ferries wanted on those routes (Dover to Calais) as an alternative?
-2. **The name.** Twin Towns Express is the working title; the repository is sister-cities-journey. Keep it?
+2. **The name.** Twin Towns Express is the working title; with the twin towns now only the first goals, does it still fit, or would a broader name suit (the repository is sister-cities-journey)?
 3. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
 4. **Recorded announcements.** Would you record or commission a voice for the announcements later (your own recordings could go straight in), or stay with synthesised speech?

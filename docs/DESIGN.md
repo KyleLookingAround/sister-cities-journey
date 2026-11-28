@@ -4,6 +4,10 @@ Twin Towns Express (working title) is a first-person passenger journey simulator
 
 It is a simulator, not a tycoon or a roguelite: no money, no score pressure, no random story cards. Things go wrong only as real journeys go wrong (a late train, a missed connection, rain), drawn from the journey's seed.
 
+## Destinations
+
+The twin towns are the first goals, not the whole game (the owner, 28 November 2026). A player starts in Stockport with Béziers and Heilbronn as the goals offered; arriving at one, they set a new one: the other twin town, or one of a couple of options in other countries reachable from where they are (by train, coach or ferry). So the game is a chain of journeys across Europe, each picked from a small choice at the end of the last, with the routes behind each choice as data. Where the player has been is kept in the journal and on a map; nothing is scored.
+
 ## The journey
 
 One continuous journey, in first person throughout. A route is a chain of legs; the passenger's state moves through:
