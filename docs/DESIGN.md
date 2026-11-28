@@ -30,11 +30,17 @@ A train runs along its leg's track at the line speed (`speeds`, real mph by chai
 
 ### Things to do from your seat
 
-Look around (drag), check your ticket, listen to the announcements; later take photographs (an album of the journey), read the departure boards, look at the map of the line, and watch for the local secrets.
+The HUD's tools carry a camera and the journal beside the ticket (`src/ui/aboard.ts` joins them up). None of it changes the journey.
+
+- **The camera** opens a viewfinder over the view: the frame (4:5 upright on a phone, 3:2 otherwise) with its corners and thirds, the place and the way you're looking along the top, and a little zoom (1×, 2×, 3×). Dragging still looks round. The shutter takes the renderer's frame cropped to the viewfinder as a JPEG (up to 1600 px wide), with a click and a flash. Each photograph is captioned from where you are (`viewWords`, `src/sim/secrets.ts`): the station and platform, the stretch of line (a viaduct, a cutting, a depot), or between two stations; the compass way you're looking; the time, the date and the weather; and the landmarks and secrets in the frame.
+- **The album** shows the journey's photographs as postcards, then the earlier journeys'; each can be shared (the device's share sheet) or saved as a file. Photographs are kept on the device in IndexedDB (`src/app/album.ts`), or in memory for the visit when it's blocked.
+- **The ticket** is an orange-and-cream National Rail card: Off-Peak Day Single, Stockport to Manchester Stations, route Any Permitted, with the illustrative fare printed on it as texture, not a score.
+- **The guard** (Northern's conductor, or the train manager on an Avanti or CrossCountry train) comes down the aisle of your car after a call on most journeys, seeded on its own stream so the journey's other draws don't move (`src/sim/guard.ts`): a pause at a row or two, then at yours, "Tickets from Stockport, please", spoken and written. The time drops to true pace, and Skip stops for it. Show the ticket (tap it) and it's clipped, with a notch and the operator's stamp; they say thanks and walk on. Don't, and they move on after a while.
+- **The journal** (`src/ui/journal.ts`, kept in `localStorage` across journeys by `src/app/journal.ts`) has a page for each journey: the date, the train, a hand-drawn strip map of the line from the run's own track with its stations, the photographs pinned beside the line where they were taken, a star where each secret was found, the ticket tucked in the corner (clipped if it was checked), and the secrets' stories. No totals or score.
 
 ### Local secrets
 
-Each route carries `secrets`: things people from the place would recognise, found somewhere along the journey: "See it. Say it. Sorted." on a British train, Stockport's platform 0, the Béziers camel. They appear as part of the world (a sign, an announcement, a statue on the right side of the window), not as pop-ups; a found secret goes in the album.
+Each route carries `secrets`: things people from the place would recognise, found somewhere along the journey: "See it. Say it. Sorted." on a British train, Stockport's platform 0, the Unicorn Brewery below St Mary's, Manchester's worker bee. Each says how it's noticed (`src/sim/secrets.ts`): **see** (its OpenStreetMap position, aimed a height above the ground, noticed from within a range by looking at it, near the middle of the view, for about a second, or by photographing it), **hear** (words in an announcement, heard at 4× or slower), or **feature** (looking out of a window while the train is on one of the leg's features, such as the viaduct). Finding one is quiet: a soft chime, its name for a moment by the journal button, and a line in the journal. A secret found once isn't found again on a later journey. They're part of the world, not pop-ups; there's no line of sight test yet, so one behind a building still counts if it's in range and in view.
 
 ## Routes as data
 

@@ -8,8 +8,8 @@ Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: boar
 
 ## 2. Make the slice feel real
 
-- Photographs from your seat, kept in an album with the place and time.
-- Check your ticket; a departure board on the platform with the real calling pattern.
+- Photographs from your seat, kept in an album with the place and time (done: the camera, the album and the journal; next, the worker bee and other secrets drawn in the world, and a line of sight test for noticing).
+- Check your ticket (done: the guard checks it on most journeys); a departure board on the platform with the real calling pattern.
 - Other passengers on the platform and in the carriage, getting on and off.
 - Walking: down the platform, through the doors, to your seat, rather than a cut.
 - Weather (rain on the window, low cloud) and the light through the day; a late train.
