@@ -19,7 +19,9 @@ export interface Hearing {
   rate: number;
 }
 
-const GB_FEMALE = /Google UK English Female|Serena|Kate|Libby|Sonia|Martha|Stephanie|Fiona|Hazel|Susan|Female/i;
+const GB_FEMALE = /Google UK English Female|Serena|Kate|Libby|Sonia|Martha|Stephanie|Fiona|Hazel|Susan|Maisie|Bella|Female/i;
+// voices that are British by name, for devices that label their language loosely
+const GB_NAME = /\bUK\b|British|United Kingdom|Serena|Kate|Daniel|Arthur|Oliver|Libby|Sonia|Ryan|Hazel|Susan|George|Martha|Stephanie|Fiona|Maisie|Thomas/i;
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -161,12 +163,16 @@ export class Sound {
     this.heard.spoken++;
   }
 
-  /** The best voice the device has for a language: for British English a British female voice first. */
+  /** The best voice the device has for a language: for British English only a British voice (a female one first),
+   *  never an American or other English one; null if the device has none, and the browser's own choice for the
+   *  language is used. */
   voiceFor(lang: string): SpeechSynthesisVoice | null {
     const vs = this.voices.length ? this.voices : (typeof speechSynthesis !== 'undefined' ? speechSynthesis.getVoices() : []);
     const norm = (l: string) => l.replace('_', '-').toLowerCase(), want = norm(lang), base = want.split('-')[0]!;
-    const exact = vs.filter(v => norm(v.lang) === want), near = vs.filter(v => norm(v.lang).split('-')[0] === base);
-    const pool = exact.length ? exact : near;
+    const exact = vs.filter(v => norm(v.lang) === want);
+    let pool: SpeechSynthesisVoice[];
+    if (want === 'en-gb') pool = exact.length ? exact : vs.filter(v => GB_NAME.test(v.name) && norm(v.lang).startsWith('en'));
+    else pool = exact.length ? exact : vs.filter(v => norm(v.lang).split('-')[0] === base);
     if (!pool.length) return null;
     const score = (v: SpeechSynthesisVoice) => (want === 'en-gb' && GB_FEMALE.test(v.name) ? 4 : 0) + (/natural|neural|enhanced|premium/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0) + (/google/i.test(v.name) ? 1 : 0);
     return [...pool].sort((a, b) => score(b) - score(a))[0] ?? null;

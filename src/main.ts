@@ -127,6 +127,7 @@ const settings = settingsSheet(prefs, {
   volume: v => { prefs.volume = v; savePrefs(prefs); sound.setVolume(v); },
   quality: q => { if (q === prefs.quality) return; prefs.quality = q; savePrefs(prefs); persist(); location.reload(); },
   restart: () => restart(),
+  voice: () => sound.voiceFor('en-GB')?.name ?? null,
 });
 const arrived = arrivedSheet(() => restart());
 ui.append(start.el, hud.el, ticket.el, settings.el, credits.el, arrived.el);
