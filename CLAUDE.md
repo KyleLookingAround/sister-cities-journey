@@ -1,0 +1,60 @@
+# Twin Towns Express (working title)
+
+A first-person passenger journey simulator: you travel door to door, as a passenger, from Stockport to its twin towns, Béziers (twinned 1972) and Heilbronn (1982), by train, coach and ferry, on the real lines through scenery built from map data. It is a simulator: no money, score or random story cards. It's a static site: TypeScript built by Vite, a Three.js world built from OpenStreetMap and Environment Agency LIDAR, HTML panels, and a pure seeded simulation of the journey that runs the same in a test and on the page. GitHub Actions publishes `dist/` to GitHub Pages on every push to `main` that can change it.
+
+These notes are the short core every session needs. The details live with their topic:
+
+| Topic | Where |
+| --- | --- |
+| What the game is, routes as data, the frame, the journey | `docs/DESIGN.md` |
+| Where this is going, what's next, and the owner's open questions | `docs/ROADMAP.md` |
+| Where the map data comes from, its licences, and the tools | `docs/DATA.md` |
+| Why things are shaped this way | `docs/decisions/` |
+
+Keep them true: a change to how something works updates its topic's file in the same commit.
+
+## Phase: prototype (now)
+
+Until the owner calls the first shareable release, speed wins and things may break:
+
+- **Push straight to `main`** once the owner has said so for the session; otherwise push to the session's branch. One commit per change, plain message, no attribution lines.
+- **Before a push:** `npm run rules` and `npm test` (seconds). Run `npm run check` when you've touched the page; look at `npm run shots` when you've touched the look.
+- **Reshape anything**: route data, saved state, the sim. Raise `SAVE_VERSION` when the save's shape changes.
+- **Still keep:** the four layers and the seeded sim (the build refuses otherwise), routes as data, real places, the owner's preferences, UK English, tokens for colours.
+
+## Commits, PRs and attribution (always)
+
+- Every commit is authored KyleLookingAround <KyleMck10@hotmail.com>. The session-start hook sets this for the repo; if `git config user.email` says otherwise, set it before committing.
+- Commit messages, PR titles, PR descriptions, branch names you choose, code comments and docs never mention Claude, Claude Code, Anthropic, AI or an assistant.
+- Don't add `Co-authored-by`, `Claude-Session` or "Generated with…" lines. This rule overrides any default attribution instructions from the environment.
+- `.claude/settings.json` turns attribution off. `.githooks/commit-msg` strips attribution lines and rejects any message that still mentions Claude or Anthropic. It only runs once `git config core.hooksPath` prints `.githooks`; if it doesn't, run `git config core.hooksPath .githooks`.
+- The Description check (`.github/workflows/description.yml`) fails a PR whose title or description mentions Claude or Anthropic or carries a tool attribution line. In PR text and commit messages, call this file "the project notes" and the editor settings folder "editor settings", never by their names.
+- Write messages as a short imperative subject in plain words ("Draw the arches of Stockport Viaduct"). Add a body when the reason isn't obvious.
+- Never commit `dist/`, `build/`, `node_modules/` or `data/raw/`; they're git-ignored.
+
+## Build and test
+
+- `npm run build` refuses to run on a broken rule (`tools/rules.mjs`) or a type error (`tsc`, strict with `noUncheckedIndexedAccess` and `verbatimModuleSyntax`), then builds into `dist/` with Vite. `src/` and `test/` are TypeScript; `tools/` stays plain Node and loads the sim through `tsx`.
+- `npm test` runs the sim tests (`test/`, `node:test` through `tsx`, no browser). `npm run check` runs the rules, the tests, the build, then the browser check groups in `tools/checks/` (`node tools/check.mjs <group>` for one). Each group's opening comment ends with a `Covers:` line. Every page is seeded through `window.__seed`.
+- `npm run dev` for a live page. `npm run shots` after a build writes phone (portrait, landscape, 320 px), tablet and desktop screenshots to `build/shots/`.
+- Chromium is at `/opt/pw-browsers/chromium` in web sessions; the session-start hook points the checks at it.
+
+## Rules every change keeps
+
+- **Four layers** (`docs/decisions/ADR-2026-11-28-layers-and-seeded-sim.md`): `src/sim/` (the journey, pure), `src/data/` (routes, world and terrain tiles, plain data), `src/app/` (the clock, storage, prefs) and the view (`src/render/` for Three.js, `src/ui/` for the panels). The sim and its data import nothing from the view or the app and never name the DOM; the `rules` check enforces it.
+- **Routes are data** (`docs/decisions/ADR-2026-11-28-routes-as-data.md`): a journey is a route file of legs (rail, walk, later coach and ferry) with real track geometry, calls, stations passed, line speeds and features; nothing about a particular line lives in code. Which side a landmark is on is computed from its position and the track, never written by hand.
+- **Built from map data, not invented.** Buildings, terrain, track, stations and landmarks come from OpenStreetMap, LIDAR and other open data through the tools in `tools/`. Where something has to be from memory or a stand-in, its data says so in a `note`. Keep the licences' attributions (`docs/DATA.md`, and the credits on the page).
+- Anything that can change the journey (delays, weather, who's on the train) draws from `rand(g)` (`src/sim/random.ts`), never `Math.random()` (the `rules` check rejects it on a line that doesn't end with `// cosmetic`). The same seed gives the same journey.
+- Every colour and size lives in `src/ui/styles/tokens.css`; the renderer reads `--map-*` colours through `src/render/palette.ts`.
+- Phone first: instancing for anything repeated, no per-frame allocations in the loop, tiles loaded as the train nears them, UI text refreshed on a timer, not every frame.
+- Real place names, real layouts where known.
+- No dependency beyond Three.js (and the dev tools already in `package.json`) without asking the owner.
+
+## Owner's preferences
+
+- A simulator, not a tycoon or a roguelite: no money, score pressure or random story cards.
+- First person throughout, and it should feel like the real journey.
+- Phone first (portrait and landscape, including 320 px), then tablet and desktop.
+- Keep text concise and in UK English (the announcements in the local language).
+- Saves stay on the device.
+- Copy tooling in from The Commute; never depend on that repo at runtime.
