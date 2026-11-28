@@ -28,13 +28,22 @@ import { buildStart } from './ui/start.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildBoard, calling } from './ui/board.ts';
 import { arrivedSheet, creditsSheet, settingsSheet, ticketSheet } from './ui/sheets.ts';
+import { routeAt, WHENS, type When } from './sim/timeofday.ts';
+import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
+import { buildLanes, drawTraffic, planObstacles, trafficAt, meetings, boardOthers, PLAN_STAND, type TrafficTrain } from './sim/traffic.ts';
+import { TrafficView, modelKey, liveryOf, type Mover } from './render/traffic.ts';
+import { WeatherView } from './render/weather.ts';
 
 declare global {
-  interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number }
+  interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice }
 }
 
-const route = routeJson as unknown as RouteDef;
 const prefs: Prefs = loadPrefs();
+// the route as it runs at the time of day chosen (src/sim/timeofday.ts): every time in it moved by whole hours
+const baseRoute = routeJson as unknown as RouteDef;
+if (window.__when) prefs.when = window.__when;
+if (window.__weather) prefs.weather = window.__weather;
+let route = routeAt(baseRoute, prefs.when);
 const saved = load<JourneySave>(SAVE_KEY);
 const resumable = saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
 const params = new URLSearchParams(location.search);
@@ -47,13 +56,19 @@ const parts = createScene(canvas, { quality: prefs.quality, shadows: wantsShadow
 const { renderer, scene, camera } = parts;
 const origin = route.origin;
 const sky = new Sky(scene, route.date, origin.lat, origin.lon);
+// the day's weather (src/sim/weather.ts), from the seed and the date's climate, or as chosen
+let weather = drawWeather(seed, route.date, secs(route.start), prefs.weather);
+const cloudOf = () => (weather.kind === 'fog' ? 1 : weather.cloud);
+sky.setCloud(cloudOf()); sky.setClock(secs(route.start));
 // the sky's reflection, for the glass and the paint: the dome drawn once into an environment map
-let env: THREE.Texture | null = null;
-try {
-  const envScene = new THREE.Scene(), envSky = new Sky(envScene, route.date, origin.lat, origin.lon);
-  envSky.setClock(secs(route.start) + 600); envSky.update(new THREE.PerspectiveCamera(), 0);
-  const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(envScene, 0.02, 0.1, 6000).texture; pm.dispose();
-} catch { env = null; }
+function makeEnv(): THREE.Texture | null {
+  try {
+    const envScene = new THREE.Scene(), envSky = new Sky(envScene, route.date, origin.lat, origin.lon);
+    envSky.setClock(secs(route.start) + 600); envSky.setCloud(cloudOf()); envSky.update(new THREE.PerspectiveCamera(), 0);
+    const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(envScene, 0.02, 0.1, 6000).texture; pm.dispose(); return t;
+  } catch { return null; }
+}
+let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
 try { world = createWorld(route, { quality: prefs.quality }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
@@ -68,6 +83,11 @@ const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Pro
 
 // ---- the morning, the journey and the train ----
 let plans: Plan[] = [], plan!: Plan, j!: Journey, train: TrainView | null = null;
+// the other trains on the line (src/sim/traffic.ts), and the weather and the night (src/render/weather.ts)
+const lanes = buildLanes(route);
+const traffic = new TrafficView(env); scene.add(traffic.group);
+const weatherView = new WeatherView(scene, parts, route, ground, weather, env, prefs.quality);
+let trains: TrafficTrain[] = [];
 let day = planDay(route, seed, { seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}) });
 let sayDay = dayAnnouncements(route, day.day);
 const people = new PlatformPeople(scene, 200);
@@ -79,6 +99,8 @@ function choose(id: string | undefined): void {
   plan = pick; j = pick.journey!;
   train?.dispose();
   train = new TrainView(j.unit, env, wantsShadows(prefs)); scene.add(train.group);
+  weatherView.hookTrain(train.glass, train.paint);
+  setMovers();
   T = 0; nextSay = 0; nextDay = 0; arrivedShown = false;
   arrived.close();
   j.at(T, snap);
@@ -88,9 +110,40 @@ function replan(keepRun = true): void {
   day = planDay(route, seed, { seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}) });
   sayDay = dayAnnouncements(route, day.day);
   plans = day.plans;
+  drawTrains();
   choose(was);
 }
 plans = day.plans;
+/** The day's other trains, kept clear of the trains the passenger can choose. */
+function drawTrains(): void { const t0 = secs(route.start); trains = drawTraffic(route, seed, t0, t0 + 2400, lanes, planObstacles(plans)); }
+drawTrains();
+/** Everything to draw but the passenger's own train: the traffic on its lanes, and the trains not chosen on their runs. */
+function setMovers(): void {
+  const ms: Mover[] = trains.map(tr => ({ id: tr.id, model: modelKey(tr.unit, tr.livery), cars: tr.cars, path: lanes.get(tr.lane)!, dir: tr.dir, at: (c: number, o: { s: number; v: number; on: boolean }) => { trafficAt(tr, c, o); } }));
+  for (const p of plans) {
+    const pj = p.journey; if (!pj || p === plan) continue;
+    const tmp = { s: 0, v: 0, a: 0 };
+    ms.push({ id: 'plan:' + p.state.id, model: modelKey(pj.leg.service.unit, liveryOf(pj.leg.service.operator)), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
+      at: (c, o) => { const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + PLAN_STAND; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v; } });
+  }
+  traffic.setMovers(ms);
+}
+/** A new time of day or weather from the start screen: the route's times, the day, the sky and its reflection. */
+function setSky(when: string, choice: string): void {
+  const w = WHENS.find(x => x.id === when)?.id ?? prefs.when, c = WEATHER_CHOICES.find(x => x[0] === choice)?.[0] ?? prefs.weather;
+  const moved = w !== prefs.when;
+  prefs.when = w; prefs.weather = c; savePrefs(prefs);
+  if (moved) { route = routeAt(baseRoute, w); replan(); }
+  weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather);
+  sky.setCloud(cloudOf()); sky.setClock(j.start + T);
+  const old = env; env = makeEnv();
+  if (train) { train.glass.envMap = env; train.glass.needsUpdate = true; for (const m of train.paint) { m.envMap = env; m.needsUpdate = true; } }
+  traffic.setEnv(env); weatherView.setEnv(env); old?.dispose();
+  start.setSky(skyWords()); refreshStart();
+}
+/** The other trains on Stockport's board: the next few leaving in the quarter of an hour from the start. */
+const others = (n: number) => { const t0 = secs(route.start); return boardOthers(route, trains, railLeg().from).filter(o => o.exp >= t0 && o.dep < t0 + 900).slice(0, n); };
+const skyWords = () => `${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
 
 // ---- the panels ----
 const ui = h('div', { class: 'ui' });
@@ -108,10 +161,11 @@ const start = buildStart({
   pick: id => { choose(id); refreshStart(); },
   seatChange: (s: SeatPref) => { prefs.seat = s; savePrefs(prefs); replan(); refreshStart(); },
   start: () => begin(true), fresh: () => restart(), credits: () => credits.open(),
+  sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, words: skyWords(), change: (w, c) => setSky(w, c) },
 });
 function refreshStart(): void {
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
-  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); });
+  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, others(3));
   start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
   start.board.update(j.start + T, plan.state.id);
 }
@@ -141,13 +195,14 @@ function begin(withSound: boolean): void {
   if (started) return;
   started = true; start.hide(); hud.show(true);
   if (withSound && prefs.sound) sound.start();
-  mini = buildBoard(plans, null, true); hud.mini.replaceChildren(mini.el);
+  mini = buildBoard(plans, null, true, others(2)); hud.mini.replaceChildren(mini.el);
   skipSays(); tick();
 }
 function restart(): void {
   seed = freshSeed(); drop(SAVE_KEY);
   arrived.close(); sound.stopSpeech();
-  started = false; replan(false); start.setResume(false); refreshStart();
+  started = false; replan(false); weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather); sky.setCloud(cloudOf()); start.setSky(skyWords());
+  start.setResume(false); refreshStart();
   hud.show(false); start.show();
 }
 function jumpTo(t: number): void { T = Math.max(0, Math.min(t, j.tArrived + 300)); sound.stopSpeech(); skipSays(); }
@@ -194,7 +249,7 @@ function tick(): void {
 }
 
 // ---- the loop ----
-const tmpV = new THREE.Vector3(), DEG = Math.PI / 180;
+const tmpV = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
 let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, peopleAcc = 1, skyAcc = 1, drawn = false, idle = 0;
 const place = (frame: number, u: number, v: number, out: THREE.Vector3) => {
   const f = j.frames[frame] ?? j.frames[0]!, p = frameXZ(f, u, v);
@@ -227,6 +282,12 @@ function frame(now: number): void {
   sky.update(camera, real);
   parts.setSun(sky.dir, camera.position, sky.daylight);
   parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
+  // the weather and the night over that, and the other trains
+  const heading = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
+  carHalf.set(j.unit.car / 2, j.unit.floor + j.unit.ceiling + 0.75, j.unit.halfW + 0.06);
+  weatherView.update({ clock: snap.clock, t: T, sky, cam: camera.position, speed: snap.v, dirX: heading.dx, dirZ: heading.dz, inside: p.where === 'train', onPlatform: p.where === 'platform', car: car.group, carHalf, real });
+  traffic.setNight(weatherView.night, 0.15 + 0.85 * Math.min(1, sky.daylight * 1.3));
+  traffic.update(snap.clock, camera.position, ground, real);
   if (world) {
     const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
     const along = p.where === 'train' || snap.phase === 'waiting' || snap.phase === 'arriving';
@@ -244,6 +305,8 @@ function frame(now: number): void {
   tmpV.copy(car.group.position);
   const f = snap.feature >= 0 ? j.leg.features[snap.feature] : null;
   sound.update({ speed: snap.v, accel: snap.a, inside, viaduct: f?.kind === 'viaduct', dist: inside ? 0 : tmpV.distanceTo(camera.position), station: snap.phase !== 'seated' || snap.doors > 0, rate: clock.rate }, real);
+  sound.setRain(weatherView.rain, inside);
+  for (const pb of traffic.passes) if (dt < 2) sound.passBy(pb.dur, pb.speed, inside);
   if (snap.doors > 0 && lastDoors === 0 && dt < 2) sound.doors(true, inside);
   if (snap.doors < lastDoors && lastDoors >= 0.999 && dt < 2) sound.doors(false, inside);
   if (snap.beeping && !lastBeep && dt < 2) sound.beep(3.2 / clock.rate);
@@ -260,6 +323,7 @@ function frame(now: number): void {
     const a = sayDay[nextDay++]!;
     if (onStation && j.start + T - a.clock < 4 * clock.rate) sound.announce({ t: T, lang: a.lang, text: a.text, where: 'platform', operator: '' }, clock.rate);
   }
+  traffic.passes.length = 0;
   hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; tick(); }
   saveAcc += real; if (saveAcc > 3) { saveAcc = 0; persist(); }
 }
@@ -287,7 +351,11 @@ window.__journey = {
 };
 window.__view = {
   ready: lineReady,
-  stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null }),
+  stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
+  weather: () => ({ ...weather, rain: weatherView.rain, night: weatherView.night, when: prefs.when }),
+  /** The other trains passing the passenger's, from boarding to arrival: when (journey t), where (s), and which. */
+  meetings: () => { const tmp = { s: 0, v: 0, a: 0 }; return meetings(lanes, trains, j.track, c => j.train(c - j.start, tmp), j.start + j.tSeated, j.start + j.tArrived).map(m => ({ t: m.clock - j.start, s: m.s, id: m.id, closing: m.closing })); },
+  trains: () => trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - j.start, t1: t.t1 - j.start })),
   heard: () => ({ ...sound.heard }),
   where: () => { const c = train!.cars[j.car]!; return { cam: camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: train!.group.visible, pax: { ...snap.pax }, fov: camera.fov }; },
 };

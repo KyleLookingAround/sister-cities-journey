@@ -9,6 +9,9 @@ export interface SceneOpts { quality: 'high' | 'low'; shadows: boolean; pixelCap
 export interface SceneParts {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
   sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; fog: THREE.Fog;
+  /** How dark it is, 0 by day to 1 at night (the same object as the exported NIGHT): anything lit after dark (a
+   *  building's windows, lamps, a train's glass) reads it as a shader uniform. src/render/weather.ts sets it. */
+  night: { value: number };
   /** Place the sun (unit vector towards it) and its shadow box round a point; daylight 0 to 1 from its height. */
   setSun(dir: THREE.Vector3, at: THREE.Vector3, daylight: number): void;
   resize(): void;
@@ -19,6 +22,10 @@ export interface SceneParts {
  *  a late-November morning that's clear-ish, so only the far distance has a little aerial perspective. */
 const FOG_NEAR = 1500, FOG_FAR = 6800, FOG_FAR_LOW = 5200;
 const SHADOW_BOX = 70;     // m each way round the camera that the sun's shadows cover
+
+/** The one night uniform for the whole world: 0 by day, 1 in the dark, easing through dusk. Put it in a material's
+ *  uniforms (or read .value) to light windows and lamps after dark; src/render/weather.ts sets it each frame. */
+export const NIGHT = { value: 0 };
 
 export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): SceneParts {
   // antialias can't change after the context is made: High asks for it from the start, Low draws without
@@ -62,5 +69,5 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
     if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   }
   setQuality(opts);
-  return { renderer, scene, camera, sun, hemi, fog, setSun, resize, setQuality };
+  return { renderer, scene, camera, sun, hemi, fog, night: NIGHT, setSun, resize, setQuality };
 }
