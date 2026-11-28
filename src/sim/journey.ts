@@ -289,7 +289,7 @@ export class Journey {
       walked = this.alterWalk(shownFrame, mySeat);
       this.alteration = { from: this.frames[shownFrame]!.platform ?? '', to: first.platform ?? '', t: ALTER_SAY, walked };
     }
-    this.passengers.setPlayer({ car: this.car, seat: this.seat, opposite, door: this.doorFor(mySeat), alterGo: altered ? walked : null });
+    this.passengers.setPlayer({ car: this.car, seat: this.seat, opposite, door: this.doorFor(mySeat), alterGo: altered ? ALTER_GO : null });
     this.tSeated = this.boardWalk(first, mySeat, walked);
     this.tStand = last.doorsOpen + 2;
     this.tArrived = this.alightWalk(last, mySeat);

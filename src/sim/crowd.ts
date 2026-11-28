@@ -254,7 +254,7 @@ export class Crowd {
     const nDoors = un.doors.length, kind = this.dayKind(), long = this.long();
     this.trips.length = 0; this.clear = stops.map(() => new Array<number>(un.cars * nDoors).fill(-Infinity));
     let id = 1;
-    const luggageOdds = long ? this.demand.luggage.long : this.demand.luggage[kind] ?? this.demand.luggage.weekday!;
+    const luggageOdds = (long ? this.demand.luggage.long : this.demand.luggage[kind]) ?? this.demand.luggage.weekday!;
     const pairs = this.demand.pairs[kind] ?? 0.15, kids = this.demand.children[kind] ?? 0.05;
     // the seats: who holds each (trip index) until when; the standing spots likewise
     const slotsPerDoor = 8;
@@ -418,7 +418,8 @@ export class Crowd {
         const fan = tr.look.colours, early = si === 0 ? 240 : 300;
         let show = st.arr - 15 - rand(g) * early;
         const alterGo = si === 0 && this.player?.alterGo != null ? this.player.alterGo : null;
-        if (alterGo !== null) show = Math.max(show, alterGo + 8 + rand(g) * 45);
+        if (alterGo !== null) show = Math.max(show, alterGo + 8 + rand(g) * Math.max(5, Math.min(45, st.arr - alterGo - 40)));
+        show = Math.min(show, st.arr - 20);
         // a pair arrives together
         const mate = tr.group ? list.find(o => o !== tr && o.group === tr.group && paths.has(o)) : undefined;
         const mp = mate ? paths.get(mate)! : null;
@@ -463,6 +464,12 @@ export class Crowd {
           p.phase('to-door').walk(qu, qv);
           p.phase('queueing').turn(yawTo(du - qu, -sd * 0.6));
           const go = Math.max(next, p.t + 0.2);
+          if (go > st.doorsWarn - 1 && tr.role === 'npc') {
+            // too late for these doors: they step back and wait for the next train
+            tr.to = -1; tr.hide = Infinity; st.on--;
+            p.until(go).phase('waiting').walk(qu, qv + sd * 1.2).turn(yawTo(0, -sd));
+            return;
+          }
           p.until(go);
           p.phase('boarding').walk(du, sd * (EDGE + 0.35));
           p.walk(du, sd * EDGE, p.pace * 0.8);
@@ -531,7 +538,7 @@ export class Crowd {
   private pace(tr: Trip): number { return WALK * (tr.look.age === 'older' ? 0.78 : tr.look.age === 'child' ? 0.95 : 0.9 + tr.look.k * 0.25) * (BULK[tr.luggage] ? 0.85 : 1); }
   private load(by: Int32Array): number { let n = 0; for (const x of by) if (x >= 0) n++; return n / Math.max(1, by.length); }
 
-  /** How much someone would like seat i of a car, given who's already sat (by): the window, nobody beside them or in
+  /** How much someone would like seat i of a car, given who is already sat (by): by the glass, nobody beside them or in
    *  the bay until it fills, facing the way it goes. */
   private seatScore(car: number, i: number, by: Int32Array, ss: Seat[], load: number): number {
     const s = ss[i]!, aisle = this.host.unit.aisleV, mine = Math.sign(s.v - aisle);

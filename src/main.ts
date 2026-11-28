@@ -9,16 +9,17 @@ import './ui/styles/ride.css';
 import * as THREE from 'three';
 import routeJson from './data/routes/stockport-piccadilly.json';
 import type { RouteDef } from './sim/types.ts';
-import { blankSnapshot, frameXZ, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
+import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
 import { planDay, boardStatus, dayAnnouncements, type Plan } from './sim/day.ts';
 import { freshSeed } from './sim/random.ts';
-import { PLATFORM, type SeatPref } from './sim/units.ts';
+import type { SeatPref } from './sim/units.ts';
 import { Clock, type Rate } from './app/clock.ts';
 import { loadPrefs, savePrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
 import { load, save, drop, SAVE_KEY } from './app/storage.ts';
 import { createScene } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
-import { TrainView, PlatformPeople, type Ground } from './render/train.ts';
+import { TrainView, type Ground } from './render/train.ts';
+import { CrowdView } from './render/crowd.ts';
 import { EyeRig } from './render/camera.ts';
 import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
@@ -91,7 +92,7 @@ const weatherView = new WeatherView(scene, parts, route, ground, weather, env, p
 let trains: TrafficTrain[] = [];
 let day = planDay(route, seed, { seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}) });
 let sayDay = dayAnnouncements(route, day.day);
-const people = new PlatformPeople(scene, 200);
+let people: CrowdView | null = null;
 const snap: Snapshot = blankSnapshot();
 let T = 0;
 
@@ -101,6 +102,8 @@ function choose(id: string | undefined): void {
   train?.dispose();
   train = new TrainView(j.unit, env, wantsShadows(prefs)); scene.add(train.group);
   weatherView.hookTrain(train.glass, train.paint);
+  people?.dispose();
+  people = new CrowdView(scene, j.passengers, j.unit, ground, { quality: prefs.quality, pointAt: j.events.find(e => e.id === 'feature:stockport-viaduct')?.t });
   setMovers();
   T = 0; nextSay = 0; nextDay = 0; arrivedShown = false;
   arrived.close();
@@ -260,11 +263,7 @@ function tick(): void {
 
 // ---- the loop ----
 const tmpV = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
-let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, peopleAcc = 1, skyAcc = 1, drawn = false, idle = 0;
-const place = (frame: number, u: number, v: number, out: THREE.Vector3) => {
-  const f = j.frames[frame] ?? j.frames[0]!, p = frameXZ(f, u, v);
-  out.set(p.x, ground.railLevel(p.x, p.z) + PLATFORM, p.z); return p;
-};
+let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, skyAcc = 1, drawn = false, idle = 0;
 
 function frame(now: number): void {
   requestAnimationFrame(frame);
@@ -276,8 +275,7 @@ function frame(now: number): void {
   // the train, its doors and who's aboard
   tv.group.visible = snap.visible;
   tv.place(j.track, snap.s, ground, camera.position);
-  tv.setDoors(snap.doors, snap.doorSide); tv.riders(j, T);
-  peopleAcc += real; if (peopleAcc > 0.1 || dt > 1) { peopleAcc = 0; people.update(j, T, place); }
+  tv.setDoors(snap.doors, snap.doorSide);
   // the eyes: a natural look for each place, kept where the player leaves it
   const p = snap.pax, seat = j.seats[j.seat]!;
   const placeName = p.where === 'world' || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
@@ -298,6 +296,7 @@ function frame(now: number): void {
   carHalf.set(j.unit.car / 2, j.unit.floor + j.unit.ceiling + 0.75, j.unit.halfW + 0.06);
   weatherView.update({ clock: snap.clock, t: T, sky, cam: camera.position, speed: snap.v, dirX: heading.dx, dirZ: heading.dz, inside: p.where === 'train', onPlatform: p.where === 'platform', car: car.group, carHalf, real });
   traffic.setNight(weatherView.night, 0.15 + 0.85 * Math.min(1, sky.daylight * 1.3));
+  people?.update({ t: T, real, cam: camera.position, frames: j.frames, cars: tv.cars, train: tv.group, rain: weatherView.rain });
   traffic.update(snap.clock, camera.position, ground, real);
   if (world) {
     const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
@@ -370,5 +369,6 @@ window.__view = {
   meetings: () => { const tmp = { s: 0, v: 0, a: 0 }; return meetings(lanes, trains, j.track, c => j.train(c - j.start, tmp), j.start + j.tSeated, j.start + j.tArrived).map(m => ({ t: m.clock - j.start, s: m.s, id: m.id, closing: m.closing })); },
   trains: () => trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - j.start, t1: t.t1 - j.start })),
   heard: () => ({ ...sound.heard }),
+  crowd: () => ({ visible: j.passengers.at(T).length, aboard: j.passengers.aboardAt(T), drawn: people?.drawn ?? 0 }),
   where: () => { const c = train!.cars[j.car]!; return { cam: camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: train!.group.visible, pax: { ...snap.pax }, fov: camera.fov }; },
 };

@@ -20,6 +20,7 @@
 //   ticket    the ticket offered to them (phone and desktop)
 //   checked   the ticket clipped and stamped (phone and desktop)
 //   album     photographs from the viaduct as postcards (phone and desktop)
+//   crowd-*   the other passengers: arrive (Stockport), board (from the seat), heaton (getting off), full (near Piccadilly)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
@@ -89,6 +90,12 @@ Object.assign(MOMENTS, {
   ticket: { only: ['phone', 'desktop'], steps: [() => window.__shot.guard(1.5), () => window.__journey.aboard.ticket()] },
   checked: { only: ['phone', 'desktop'], steps: [() => window.__shot.guard(1.5), () => { window.__journey.aboard.ticket(); window.__journey.aboard.show(); }, () => window.__journey.aboard.ticket()], wait: 300 },
   album: { only: ['phone', 'desktop'], steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.shoot(), () => { const j = window.__journey; j.jumpTo(j.t + 5); j.aboard.shoot(); }, () => window.__journey.aboard.album()] },
+  // the other passengers: Stockport's platform as the train comes in, boarding seen from the seat, getting off at
+  // Heaton Chapel (looking out at the platform side), and the fuller carriage near Piccadilly (along the aisle)
+  'crowd-arrive': { only: ['phone', 'desktop'], go: j => j.jumpToEvent('arrive', 7) },
+  'crowd-board': { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('board', 4); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 38, -10); }, 400); } },
+  'crowd-heaton': { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', 9); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 75, -6); }, 400); } },
+  'crowd-full': { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('end', -60); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 22, -9); }, 400); } },
   journal: { only: ['phone', 'desktop'], steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.shoot(), () => { const j = window.__journey; j.jumpTo(j.t + 20); j.aboard.shoot(); },
     () => window.__shot.guard(1.5), () => window.__journey.aboard.show(), () => window.__journey.jumpToEvent('call:levenshulme', 8), () => window.__journey.aboard.shoot(), () => window.__journey.aboard.journal()] },
 });
