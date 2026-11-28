@@ -1,6 +1,6 @@
 // The passenger's eyes. The sim says where they are (on a platform, walking through the station, or in the train) and
 // which way their body faces; this adds where they're looking. Drag (touch or mouse) to look round within natural
-// limits (seated about 150 degrees either way and 60 up or down; standing, all the way round), pinch or the wheel for
+// limits (seated about 125 degrees either way and 60 up or down; standing, all the way round), pinch or the wheel for
 // a little zoom, arrow keys too. Where they look stays where the player left it; only when they move on (sat down,
 // stood up) does it ease to a natural look for the new place: along the platform for the train coming in, out of the
 // window once seated. Riding, the view sways on curves and bumps a little with speed, unless the player asks for
@@ -12,7 +12,7 @@ import type { Ground } from './train.ts';
 import { PLATFORM } from '../sim/units.ts';
 
 const DEG = Math.PI / 180;
-const SEATED_YAW = 150 * DEG, PITCH = 60 * DEG;
+const SEATED_YAW = 125 * DEG, PITCH = 60 * DEG;
 const FOV_MIN = 35, FOV_MAX = 80;
 const EASE = 1.4;          // s to ease to a new natural look
 const DRAG = 0.0042;       // radians a pixel

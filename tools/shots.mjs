@@ -35,7 +35,7 @@ const MOMENTS = {
   levenshulme: { go: j => j.jumpToEvent('call:levenshulme', 8) },
   approach: { go: j => j.jumpToEvent('end', -45) },
   arrived: { go: j => j.jumpTo(j.duration + 3), wait: 2500 },
-  inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); j.look(150, -12); } },
+  inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.look(75, -12), 400); } },
   pendolino: { only: ['phone', 'desktop'], go: j => { j.choose('avanti-euston'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
   voyager: { only: ['phone', 'desktop'], go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
 };
