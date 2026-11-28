@@ -11,6 +11,7 @@ mkdirSync(out, { recursive: true });
 const views = [
   ['viaduct-north-left', 's=1250&side=left&down=10'],
   ['viaduct-mersey-right', 's=1000&side=right&down=12'],
+  ['viaduct-mid-west', 's=1000&side=left&down=14'],
   ['stockport-ahead', 's=650&side=ahead&down=1'],
   ['heaton-chapel-right', 's=2950&side=right'],
   ['levenshulme-left', 's=5396&side=left'],

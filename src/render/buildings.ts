@@ -543,7 +543,7 @@ export class BuildingsLayer {
       trace(c.pts);
       // a street: its kerbs and verges first, a darker edge where it meets the cover, then the carriageway
       if (c.cls === 'r') { g.strokeStyle = C.colours.k!; g.lineWidth = c.w + 2.5; g.stroke(); g.strokeStyle = colour; g.lineWidth = c.w; g.stroke(); }
-      else { g.closePath(); g.fillStyle = colour; g.fill(); g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 1.5; g.stroke(); }
+      else { g.closePath(); g.fillStyle = colour; g.fill(); g.strokeStyle = 'rgba(0,0,0,0.2)'; g.lineWidth = 2; g.stroke(); }
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     return g.getImageData(0, 0, COVER_PX, COVER_PX);
@@ -613,9 +613,9 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
   const small = document.createElement('canvas'); small.width = small.height = FAR_PX;
   const hex = (c: THREE.Color) => '#' + c.getHexString();
   const colours: Record<string, string> = {
-    p: hex(mapColor('cover-park', '#6d9e4f')), h: hex(mapColor('cover-pitch', '#78ad55')), f: hex(mapColor('cover-field', '#97ad5c')), w: hex(mapColor('cover-wood', '#3f6b37')),
-    s: hex(mapColor('cover-scrub', '#6f8a4a')), a: hex(mapColor('cover-water', '#4f7d9e')), y: hex(mapColor('cover-yard', '#a39f97')), c: hex(mapColor('cover-car', '#85878c')),
-    b: hex(mapColor('cover-bare', '#9c8a6a')), e: hex(mapColor('cover-field', '#97ad5c')), g: hex(mapColor('cover-allot', '#5d8b47')), r: hex(mapColor('cover-street', '#5d5c58')), k: hex(mapColor('cover-kerb', '#4a4943')),
+    p: hex(mapColor('cover-park', '#5b7e44')), h: hex(mapColor('cover-pitch', '#628b48')), f: hex(mapColor('cover-field', '#76884b')), w: hex(mapColor('cover-wood', '#36553a')),
+    s: hex(mapColor('cover-scrub', '#5c7142')), a: hex(mapColor('cover-water', '#4d6d84')), y: hex(mapColor('cover-yard', '#6d6b65')), c: hex(mapColor('cover-car', '#5a5a57')),
+    b: hex(mapColor('cover-bare', '#6c6352')), e: hex(mapColor('cover-field', '#76884b')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#4f4f4c')), k: hex(mapColor('cover-kerb', '#3e3d3a')),
   };
   return { nearTex, farTex, far, nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }

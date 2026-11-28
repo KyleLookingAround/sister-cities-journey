@@ -10,6 +10,8 @@
 //   levenshulme  standing at Levenshulme
 //   approach  running in to Manchester Piccadilly
 //   arrived   the arrival card
+//   pendolino, voyager  the Avanti and CrossCountry trains running in (phone and desktop)
+//   inside    seated, looking back down the car (phone and desktop)
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -33,6 +35,9 @@ const MOMENTS = {
   levenshulme: { go: j => j.jumpToEvent('call:levenshulme', 8) },
   approach: { go: j => j.jumpToEvent('end', -45) },
   arrived: { go: j => j.jumpTo(j.duration + 3), wait: 2500 },
+  inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); j.look(150, -12); } },
+  pendolino: { only: ['phone', 'desktop'], go: j => { j.choose('avanti-euston'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
+  voyager: { only: ['phone', 'desktop'], go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
 };
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png' };
@@ -64,7 +69,7 @@ async function settle(page, max = 20000) {
 
 for (const [name, w, h, touch] of SIZES) {
   for (const alter of [false, true]) {
-    const list = moments.filter(m => !!MOMENTS[m].alter === alter);
+    const list = moments.filter(m => !!MOMENTS[m].alter === alter && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
     if (!list.length) continue;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
     await ctx.addInitScript(a => { window.__seed = 1; if (a) window.__alter = true; try { localStorage.clear(); } catch {} }, alter);

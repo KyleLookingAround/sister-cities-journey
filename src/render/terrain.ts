@@ -269,7 +269,7 @@ const COL = new THREE.Color();
 /** The ground's own detail, in the shader from where it is: broad patches of lusher and drier grass and a finer mottle,
  * the finer fading where it would be under a pixel, so the ground is never one flat green and never shimmers. */
 function groundDetail(mat: THREE.MeshLambertMaterial): void {
-  const uniforms = { uDry: { value: mapColor('ground-dry', '#9a9a5e') }, uLush: { value: mapColor('ground-lush', '#5f7f45') } };
+  const uniforms = { uDry: { value: mapColor('ground-dry', '#838255') }, uLush: { value: mapColor('ground-lush', '#52703e') } };
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = 'varying vec2 vGroundXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
@@ -303,7 +303,7 @@ export class TerrainLayer {
   readonly material = new THREE.MeshLambertMaterial({ vertexColors: true });
   private blocks = new Map<string, Block>();
   private fineMeshes = new Map<string, THREE.Mesh>();
-  private grass = mapColor('ground', '#7f9a55'); private bank = mapColor('ground-bank', '#8a7d55');
+  private grass = mapColor('ground', '#66804a'); private bank = mapColor('ground-bank', '#6f6648');
   /** fine samples between the vertices drawn: 1 (every 2 m) on high, 2 (every 4 m) on low */
   private step: number;
   constructor(readonly h: Heights, quality: 'high' | 'low') {
