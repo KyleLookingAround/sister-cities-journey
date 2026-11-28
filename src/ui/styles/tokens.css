@@ -1,0 +1,20 @@
+/* Design tokens: every colour, size and font the page and the world use, in one place. The panels read these through
+   var(); the renderer reads the --map-* colours through src/render/palette.ts (mapColor). Each part of the world keeps
+   its own block below. */
+:root{
+  color-scheme:dark;
+  /* the page */
+  --bg:#0c1020; --surface:#151b32; --surface-2:#1f2748; --line:#5e6a98; --ink:#f0ebdd; --soft:#9aa2bf;
+  --accent:#f2b63a; --accent-ink:#1b1403; --glass:rgba(12,16,32,.78);
+  --display:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono:ui-monospace, "SF Mono", Menlo, monospace;
+  --text-xs:12px; --text-sm:13px; --text:15px; --text-lg:17px; --text-xl:24px;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px;
+  --r-sm:6px; --r:10px; --r-pill:999px; --touch:44px; --motion:160ms;
+
+  /* the world: terrain, buildings, trees, streets */
+
+  /* the line: track, stations, landmarks */
+
+  /* the ride: the sky, the train, its interior */
+}
