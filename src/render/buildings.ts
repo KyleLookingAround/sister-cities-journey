@@ -14,6 +14,9 @@
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import type { Heights } from './terrain.ts';
+import skipJson from '../data/world/skip.json';
+import { toXZ } from '../sim/geo.ts';
+import type { LatLon } from '../sim/types.ts';
 
 /** The squares' size (the tool's), and the chunks each is drawn in. */
 export const SQUARE = 1000;
@@ -255,8 +258,11 @@ export class BuildingsLayer {
   /** What was read and what was left out, for the checks. */
   readonly counts = { pieces: 0, left: 0, trees: 0, treesLeft: 0 };
 
-  constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean) {
+  /** Points inside buildings the line draws itself (src/data/world/skip.json): a piece holding one isn't drawn. */
+  private skip: [number, number][];
+  constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }) {
     this.group.name = 'buildings';
+    this.skip = skipJson.skip.map(k => { const p = toXZ(k.lat, k.lon, origin); return [p.x, p.z] as [number, number]; });
     this.hedgeMat.color.copy(this.leafA).lerp(this.leafBronze, 0.3).multiplyScalar(0.8);
     this.cover = terrainMaterial && typeof document !== 'undefined' && keys.length ? coverPatch(terrainMaterial, [...keys].sort()) : null;
   }
@@ -300,7 +306,8 @@ export class BuildingsLayer {
     const b = new Builder(), h = this.h;
     for (const p of sq.pieces) {
       if (p.h < TALL) continue;
-      const cs = corners(p); let lo = Infinity; for (let k = 0; k < cs.length; k += 2) lo = Math.min(lo, h.baseAt(cs[k]!, cs[k + 1]!));
+      const cs = corners(p);
+      if (this.skip.some(([x, z]) => inRing(cs, x, z))) continue; let lo = Infinity; for (let k = 0; k < cs.length; k += 2) lo = Math.min(lo, h.baseAt(cs[k]!, cs[k + 1]!));
       const c = WALL.copy(this.col.wall[p.wall] ?? this.col.wall.b!);
       b.prism(cs, lo - 1, lo + p.h + riseOf(p) * 0.5, c.offsetHSL(0, 0, hash(p.x, p.z) * 0.12 - 0.06), TOP.copy(this.col.top[p.top] ?? this.col.top.f!), facadeOf(p), lo);
     }
@@ -339,6 +346,7 @@ export class BuildingsLayer {
     const h = this.h, out: Placed[] = [];
     for (const q of pieces) {
       const cs = corners(q), R = Math.hypot(q.w, q.d) / 2;
+      if (this.skip.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < R && inRing(cs, x, z))) { this.counts.left++; continue; }
       if (h.rail.distance(q.x, q.z) < R + RAIL_CLEAR && this.onLine(q, cs)) { this.counts.left++; continue; }
       let lo = Infinity, sum = 0;
       for (let k = 0; k < cs.length; k += 2) {

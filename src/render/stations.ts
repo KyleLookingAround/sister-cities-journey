@@ -27,10 +27,10 @@ export function buildStations(ctx: LineCtx): THREE.Group {
   return g;
 }
 
-interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder }
+interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder }
 
 function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): void {
-  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder() };
+  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder() };
   const roofs = (pl.structures ?? []).filter(s => s.kind === 'canopy' || s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
   for (const p of pl.platforms ?? []) platform(ctx, p, k, roofs);
   for (const st of pl.structures ?? []) structure(ctx, st, k);
@@ -48,6 +48,9 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   add(k.lamp, matte('lamp', '#f7f3e3', undefined, { emissive: mapColor('lamp', '#f7f3e3'), emissiveIntensity: 0.25 }), 'lamps');
   add(k.canopy, matte('canopy', '#e6e4dd', undefined, { side: THREE.DoubleSide }), 'canopy');
   add(k.valance, matte('canopy-valance', '#5a6b7c'), 'valance');
+  add(k.frame, matte('canopy-frame', '#9aa5ae'), 'canopy-frame');
+  add(k.fence, matte('fence', '#2f3d36'), 'fence');
+  add(k.pales, matte('fence', '#2f3d36', palesTex(), { alphaTest: 0.5, side: THREE.DoubleSide }), 'pales');
   add(k.shedGlass, shiny('shed-glass', '#cfe0e8', { transparent: true, opacity: 0.62, shininess: 60, depthWrite: false, side: THREE.DoubleSide }), 'shed-glass');
   add(k.rib, matte('shed-rib', '#e9ecee'), 'shed-ribs');
   add(k.board, new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.35 }), 'running-in');
@@ -81,6 +84,22 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][]): void {
     const v0 = k.wall.v(a.x, ya - 0.03, a.z, nx, 0, nz, uA / 1.2, lo / 0.6 + 0.03), v1 = k.wall.v(b.x, yb - 0.03, b.z, nx, 0, nz, uB / 1.2, lo / 0.6 + 0.03);
     const v2 = k.wall.v(b.x, yb - lo, b.z, nx, 0, nz, uB / 1.2, 0), v3 = k.wall.v(a.x, ya - lo, a.z, nx, 0, nz, uA / 1.2, 0);
     k.wall.orient(v0, v3, v2, v1, nx, 0, nz);
+  }
+  // a palisade along the back of the platform: every side of the outline that isn't beside a track
+  const nearTrack = (x: number, z: number) => ctx.tracks.some(t => { const q = nearestPt(t.path, x, z); return q < 3.2; });
+  for (let i = 0; i < ring.length && !p.abandoned; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!, L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 2) continue;
+    const n = Math.max(1, Math.round(L / 2.5)), dx = (b.x - a.x) / L, dz = (b.z - a.z) / L;
+    for (let j = 0; j < n; j++) {
+      const t0 = j / n, t1 = (j + 1) / n, mx = a.x + (b.x - a.x) * (t0 + t1) / 2, mz = a.z + (b.z - a.z) * (t0 + t1) / 2;
+      if (nearTrack(mx, mz)) continue;
+      const y = yOf({ x: mx, z: mz }), x0 = a.x + (b.x - a.x) * t0, z0 = a.z + (b.z - a.z) * t0;
+      k.fence.box(x0, y + 0.6, z0, dx, dz, 0.08, 1.2, 0.08);
+      for (const h of [0.25, 1.05]) k.fence.box(mx, y + h, mz, dx, dz, L / n, 0.06, 0.04);
+      // the pales: one panel, the bars cut out of its texture
+      const x1 = a.x + (b.x - a.x) * t1, z1 = a.z + (b.z - a.z) * t1, w = L / n / 0.15;
+      k.pales.faceN([{ x: x0, y: y + 0.05, z: z0 }, { x: x1, y: y + 0.05, z: z1 }, { x: x1, y: y + 1.2, z: z1 }, { x: x0, y: y + 1.2, z: z0 }], [-dz, 0, dx], [[0, 0], [w, 0], [w, 1], [0, 1]]);
+    }
   }
   if (!p.edge || p.edge.length < 2) return;
   // the edge beside the track, and the strips set back from it
@@ -172,8 +191,14 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
     const under = base + 0.915 + Math.max(3.4, Math.min(6, (st.height ?? 4.3) - 0.6)), top = under + 0.25;
     slab(k.canopy, pts, under, top);
     rim(k.valance, pts, under - 0.35, under + 0.02);
-    // columns down the middle of its length every 7 m
     const ax = axis(pts);
+    // rafters under the roof every 3 m across its width, clipped to the outline, and a purlin down its length
+    for (let s = -ax.len / 2 + 1.5; s < ax.len / 2; s += 3) {
+      const o = { x: ax.c.x + ax.dx * s, z: ax.c.z + ax.dz * s }, e = across(pts, o, { x: ax.rx, z: ax.rz }); if (!e) continue;
+      const m = (e[0] + e[1]) / 2; k.frame.box(o.x + ax.rx * m, under - 0.09, o.z + ax.rz * m, ax.rx, ax.rz, e[1] - e[0] - 0.1, 0.16, 0.07);
+    }
+    k.frame.box(ax.c.x, under - 0.25, ax.c.z, ax.dx, ax.dz, ax.len - 0.4, 0.3, 0.16);
+    // columns down the middle of its length every 7 m
     for (let s = -ax.len / 2 + 3; s <= ax.len / 2 - 3; s += 7) {
       const x = ax.c.x + ax.dx * s, z = ax.c.z + ax.dz * s; if (!inPoly({ x, z }, pts)) continue;
       k.steel.box(x, (base + 0.915 + under) / 2, z, ax.dx, ax.dz, 0.2, under - base - 0.915, 0.2);
@@ -230,8 +255,38 @@ function axis(pts: XZ[]): { c: XZ; dx: number; dz: number; rx: number; rz: numbe
   for (const p of pts) { const a = (p.x - c.x) * dx + (p.z - c.z) * dz, b = (p.x - c.x) * rx + (p.z - c.z) * rz; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
   return { c: { x: c.x + dx * (a0 + a1) / 2 + rx * (b0 + b1) / 2, z: c.z + dz * (a0 + a1) / 2 + rz * (b0 + b1) / 2 }, dx, dz, rx, rz, len: a1 - a0, wid: b1 - b0 };
 }
+/** How far (x, z) is from a path (coarse: its vertices' segments). */
+function nearestPt(P: { xs: number[]; zs: number[] }, x: number, z: number): number {
+  let best = Infinity;
+  for (let i = 0; i + 1 < P.xs.length; i++) {
+    const ax = P.xs[i]!, az = P.zs[i]!, ex = P.xs[i + 1]! - ax, ez = P.zs[i + 1]! - az;
+    if (Math.min(ax, ax + ex) > x + 50 || Math.max(ax, ax + ex) < x - 50 || Math.min(az, az + ez) > z + 50 || Math.max(az, az + ez) < z - 50) continue;
+    const L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); best = Math.min(best, Math.hypot(x - ax - ex * u, z - az - ez * u));
+  }
+  return best;
+}
+/** Where a line through o along d crosses a polygon: the first and last offsets along d. */
+function across(poly: XZ[], o: XZ, d: XZ): [number, number] | null {
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!, b = poly[(i + 1) % poly.length]!, ex = b.x - a.x, ez = b.z - a.z, den = d.x * ez - d.z * ex; if (Math.abs(den) < 1e-9) continue;
+    const t = ((a.x - o.x) * ez - (a.z - o.z) * ex) / den, u = ((a.x - o.x) * d.z - (a.z - o.z) * d.x) / den;
+    if (u >= 0 && u <= 1) { lo = Math.min(lo, t); hi = Math.max(hi, t); }
+  }
+  return lo < hi ? [lo, hi] : null;
+}
 const centroid = (pts: XZ[]): XZ => ({ x: pts.reduce((a, p) => a + p.x, 0) / pts.length, z: pts.reduce((a, p) => a + p.z, 0) / pts.length });
 function inPoly(p: XZ, poly: XZ[]): boolean { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i]!, b = poly[j]!; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; }
+// ---- a palisade's bars: one bar per repeat, the gap transparent ----
+let pales: THREE.CanvasTexture | null = null;
+function palesTex(): THREE.CanvasTexture {
+  if (pales) return pales;
+  const c = document.createElement('canvas'); c.width = 16; c.height = 64; const g = c.getContext('2d')!;
+  g.clearRect(0, 0, 16, 64); g.fillStyle = '#ffffff'; g.fillRect(6, 0, 4, 64); g.beginPath(); g.moveTo(5, 4); g.lineTo(8, 0); g.lineTo(11, 4); g.fill();
+  pales = new THREE.CanvasTexture(c); pales.wrapS = THREE.RepeatWrapping; pales.colorSpace = THREE.SRGBColorSpace; pales.anisotropy = 8;
+  return pales;
+}
+
 // ---- the running-in board's face ----
 const boards = new Map<string, THREE.CanvasTexture>();
 /** The station's name in white bold sans (Rail Alphabet's style) on the manager's colour, the double arrow at the left. */

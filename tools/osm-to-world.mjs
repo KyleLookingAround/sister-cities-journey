@@ -237,7 +237,7 @@ function buildings(key, els) {
   const ring = ids => { const pts = []; for (const id of ids) { const n = nodes.get(id); if (!n) return null; pts.push(toGame(n.lat, n.lon)); } if (pts.length > 2 && ids[0] === ids[ids.length - 1]) pts.pop(); return pts.length >= 3 ? pts : null; };
   const add = (id, ids, tags) => {
     if (used.has(id)) return; used.add(id);
-    if (SKIP.has(tags.building) || tags.location === 'underground' || +(tags.layer ?? 0) < 0 || tags['building:part']) return;
+    if (SKIP.has(tags.building) || tags.location === 'underground' || +(tags.layer ?? 0) < 0 || (tags['building:part'] && tags['building:part'] !== 'no')) return;
     const pts = ring(ids); if (!pts) return;
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     if (Math.floor(cx / SQ) !== i || Math.floor(cz / SQ) !== j) return;
@@ -249,6 +249,14 @@ function buildings(key, els) {
     if (e.type === 'way' && e.tags?.building) add(e.id, e.nodes, e.tags);
     if (e.type === 'relation' && e.tags?.building && e.tags.type === 'multipolygon')
       for (const m of e.members) if (m.type === 'way' && m.role === 'outer' && ways.has(m.ref)) add(m.ref, ways.get(m.ref).nodes, { ...ways.get(m.ref).tags, ...e.tags });
+  }
+  // a tower mapped as parts (building:part with a height) stands as tall as its tallest part inside its outline, where
+  // that's taller than the building's own height or levels say (the CIS Tower: 25 levels, its service tower 118 m)
+  for (const e of els) {
+    const t = e.tags; if (e.type !== 'way' || !t?.['building:part'] || t['building:part'] === 'no') continue;
+    const h = parseFloat(t.height), pts = ring(e.nodes); if (!Number.isFinite(h) || !pts) continue;
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    for (const b of out) if (inside(cx, cz, b.ring)) b.partHeight = Math.max(b.partHeight ?? 0, h);
   }
   return out;
 }
@@ -271,7 +279,8 @@ function describe(b, palette) {
   const t = b.tags, rect = minRect(b.ring), ar = area(b.ring), fill = ar / (rect.w * rect.d), type = t.building;
   const house = HOUSE.has(type) || (type === 'yes' && ar < 160);
   let flags = 0, h, roof;
-  const lv = parseFloat(t['building:levels']), ht = parseFloat(t.height), st = standing(b.ring);
+  const lv = parseFloat(t['building:levels']), st = standing(b.ring);
+  let ht = parseFloat(t.height); if (b.partHeight && !(ht >= b.partHeight) && !(lv * STOREY >= b.partHeight)) ht = b.partHeight;
   const flatTop = st.length > 6 && pct(st, 0.85) - pct(st, 0.25) < 1.0;
   // roof first: the walls stand under it
   if (ROOF[t['roof:shape']]) roof = ROOF[t['roof:shape']];

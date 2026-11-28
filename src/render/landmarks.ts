@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { FeatureDef } from '../sim/types.ts';
 import { mapColor } from './palette.ts';
-import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, matte, shiny, type LineCtx } from './linekit.ts';
+import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, matte, shiny, type LineCtx } from './linekit.ts';
 
 type XZ = { x: number; z: number };
 type V2 = [number, number];
@@ -28,7 +28,7 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const add = (b: Builder, m: THREE.Material, name: string, to: THREE.Object3D = g) => { const mesh = b.mesh(m, name); if (mesh) to.add(mesh); };
   add(k.brick, matte('brick', '#8c4a36', brickTex('brick', '#8c4a36')), 'brick');
   add(k.dark, matte('brick-dark', '#5e3a2e', brickTex('brick-dark', '#5e3a2e')), 'brick-dark');
-  add(k.stone, matte('stone-coping', '#b9b0a0'), 'stone');
+  add(k.stone, matte('stone-coping', '#a9a090', copingTex()), 'stone');
   add(k.girder, matte('girder', '#3e4a52'), 'girders');
   add(k.deck, matte('ballast-shoulder', '#857d72', ballastTex()), 'deck');
   add(k.road, matte('road', '#4a4a4c'), 'road');
@@ -96,8 +96,8 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     const rail = ctx.railY(p.x, p.z), deck = rail - 0.65;
     // the ground under the bay, across and along it
     let gmin = Infinity, gmax = -Infinity;
-    for (const fu of [-0.5, 0, 0.5]) for (const fw of [l, (l + r) / 2, r]) { const x = p.x + U.x * fu * span + W.x * fw, z = p.z + U.z * fu * span + W.z * fw, h = ground.heightAt(x, z); gmin = Math.min(gmin, h); gmax = Math.max(gmax, h); }
-    const clear = deck - gmax; if (clear < 2.2) continue;   // on an embankment here: the terrain carries it
+    for (const fu of via ? [-0.5, 0, 0.5] : [-0.15, 0, 0.15]) for (const fw of [l, (l + r) / 2, r]) { const x = p.x + U.x * fu * span + W.x * fw, z = p.z + U.z * fu * span + W.z * fw, h = ground.heightAt(x, z); gmin = Math.min(gmin, h); gmax = Math.max(gmax, h); }
+    const clear = via ? deck - gmax : deck - gmin; if (clear < (via ? 2.2 : 1.5)) continue;   // on an embankment here: the terrain carries it
     const O = { x: p.x, y: 0, z: p.z }, foot = gmin - 3, u0 = -span / 2, u1 = span / 2;
     const contour: V2[] = [[u0, foot], [u1, foot], [u1, deck], [u0, deck]];
     const holes: V2[][] = [];
@@ -108,7 +108,7 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
       if (room > 1.5) { const rise = Math.min(r0, room * 0.8), spring = crown - rise; holes.push(arch(u0 + pier / 2, u1 - pier / 2, foot + 0.5, spring, rise)); }
       pierced(k.brick, O, U, W, contour, holes, l, r);
       // a stone string course under the parapets, both faces
-      for (const w of [l, r]) k.stone.box(p.x + W.x * w, deck - 0.5, p.z + W.z * w, U.x, U.z, span + 0.02, 0.35, 0.5);
+      for (const w of [l, r]) k.stone.box(p.x + W.x * w, deck - 0.5, p.z + W.z * w, U.x, U.z, span + 0.02, 0.35, 0.5, 1 / 1.8);
     } else {
       // a girder bridge: plate girders along both sides, a deck between, brick abutments at the ends
       for (const w of [l + 0.5, r - 0.5]) k.girder.box(p.x + W.x * w, rail - 0.35, p.z + W.z * w, U.x, U.z, span + 1, 1.5, 0.5);
@@ -121,9 +121,9 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     // the deck between the parapets, and the parapets: brick with a stone coping, 1.1 m over the rail
     k.deck.box(p.x + W.x * (l + r) / 2, deck + 0.04, p.z + W.z * (l + r) / 2, U.x, U.z, span + 0.02, 0.08, r - l - 0.9);
     for (const w of [l + 0.22, r - 0.22]) {
-      const top = rail + 1.1;
+      const top = rail + 0.95;
       k.brick.box(p.x + W.x * w, (deck + top) / 2, p.z + W.z * w, U.x, U.z, span + 0.02, top - deck, 0.44, 1 / BRICK_W);
-      k.stone.box(p.x + W.x * w, top + 0.07, p.z + W.z * w, U.x, U.z, span + 0.02, 0.14, 0.56);
+      k.stone.box(p.x + W.x * w, top + 0.07, p.z + W.z * w, U.x, U.z, span + 0.02, 0.14, 0.5, 1 / 1.8);
     }
   }
 }

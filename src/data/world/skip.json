@@ -1,0 +1,6 @@
+{
+  "note": "Buildings in the world tiles the page leaves out because the line draws them itself (src/render/line.ts), each by a point inside its footprint: a piece whose outline holds the point isn't drawn. The tiles don't keep OpenStreetMap's ids, so the point stands in for the way.",
+  "skip": [
+    { "osm": "way/32954436", "name": "Stockport Pyramid", "lat": 53.407948, "lon": -2.175515, "note": "The middle of its OSM outline (the main API, 28 November 2026); the line draws its pyramid." }
+  ]
+}

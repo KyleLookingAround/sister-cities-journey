@@ -198,6 +198,7 @@ function buildOle(ctx: LineCtx): void {
   const bOf = (m: Map<THREE.Group, Builder>, x: number, z: number) => { const c = ctx.cell(x, z); let b = m.get(c); if (!b) { b = new Builder(); m.set(c, b); } return b; };
   // inside a train shed the wires hang from the roof: no portals there
   const sheds = shedBoxes(ctx);
+  const plats = Object.values(ctx.route.places).flatMap(pl => (pl.platforms ?? []).map(q => (q.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)))).filter(o => o.length > 2);
   for (let s = 30; s < L - 5; s += M.mastEvery) {
     const p = mainPath.at(s), rx = -p.dz, rz = p.dx, y0 = ctx.railY(p.x, p.z);
     if (sheds.some(b => b(p.x, p.z))) continue;
@@ -215,14 +216,17 @@ function buildOle(ctx: LineCtx): void {
     offs.sort((a, b) => a.o - b.o);
     const lo = offs[0]!.o - 2.6, hi = offs[offs.length - 1]!.o + 2.6, top = y0 + 7.4;
     const b = bOf(steel, p.x, p.z);
-    for (const o of [lo, hi]) {
+    // a post that would stand on a platform stands in the middle of its width instead, as on the real islands
+    const onPlatform = (o: number) => { const x = p.x + rx * o, z = p.z + rz * o; for (const poly of plats) if (inside(poly, x, z)) { const e = spanAlong(poly, x, z, rx, rz); if (e) return o + (e[0] + e[1]) / 2; } return o; };
+    const lo2 = onPlatform(lo), hi2 = onPlatform(hi);
+    for (const o of [lo2, hi2]) {
       const x = p.x + rx * o, z = p.z + rz * o, base = Math.min(y0 - 0.4, ctx.ground.heightAt(x, z));
       b.box(x, (base + top + 0.25) / 2, z, p.dx, p.dz, 0.24, top + 0.25 - base, 0.24);
     }
     // the boom: two light girders across, with a lattice suggested by a gap between them
-    const cx = p.x + rx * (lo + hi) / 2, cz = p.z + rz * (lo + hi) / 2;
-    b.box(cx, top, cz, rx, rz, hi - lo + 0.3, 0.18, 0.12);
-    b.box(cx, top - 0.45, cz, rx, rz, hi - lo + 0.3, 0.1, 0.1);
+    const a0 = Math.min(lo2, lo), a1 = Math.max(hi2, hi), cx = p.x + rx * (a0 + a1) / 2, cz = p.z + rz * (a0 + a1) / 2;
+    b.box(cx, top, cz, rx, rz, a1 - a0 + 0.3, 0.18, 0.12);
+    b.box(cx, top - 0.45, cz, rx, rz, a1 - a0 + 0.3, 0.1, 0.1);
     const ins = bOf(insul, p.x, p.z);
     for (const e of offs) {
       regs.get(e.t)!.push(e.s);
@@ -313,4 +317,18 @@ function shedBoxes(ctx: LineCtx): ((x: number, z: number) => boolean)[] {
     out.push((x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i]!, b = poly[j]!; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; });
   }
   return out;
+}
+
+function inside(poly: { x: number; z: number }[], x: number, z: number): boolean {
+  let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i]!, b = poly[j]!; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c;
+}
+/** Where the line through (x, z) along (dx, dz) crosses a polygon: the first and last offsets from (x, z). */
+function spanAlong(poly: { x: number; z: number }[], x: number, z: number, dx: number, dz: number): [number, number] | null {
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!, b = poly[(i + 1) % poly.length]!, ex = b.x - a.x, ez = b.z - a.z, den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
+    const t = ((a.x - x) * ez - (a.z - z) * ex) / den, u = ((a.x - x) * dz - (a.z - z) * dx) / den;
+    if (u >= 0 && u <= 1) { lo = Math.min(lo, t); hi = Math.max(hi, t); }
+  }
+  return lo < hi ? [lo, hi] : null;
 }

@@ -47,9 +47,9 @@ const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => 
 export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }): World {
   const o = route.origin;
   if (Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
-  const R = REACH[opts.quality], heights = new Heights(), terrain = new TerrainLayer(heights, opts.quality);
+  const R = REACH[opts.quality], heights = new Heights(undefined, route), terrain = new TerrainLayer(heights, opts.quality);
   const squareKeys = [...worldUrls.keys()];
-  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low');
+  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o);
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);
   const F = heights.fineSize;
 
@@ -155,6 +155,7 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
     },
     ready,
     stats() {
+      // the meshes switched on in the world (before the camera's frustum culls those out of view: about half are drawn)
       let drawCalls = 0;
       const walk = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh && o.geometry.index?.count !== 0) drawCalls++; for (const c of o.children) walk(c); };
       walk(group);

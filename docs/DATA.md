@@ -19,7 +19,9 @@ Each world tile's header line names both sources, and the terrain's `base.json` 
 - `fine/<i>_<j>.txt`: the ground every 2 m over a 256 m square, for every square within 100 m of the line, fetched as the train comes near.
 - `spans.json` is the tool's input: the long bridges, where the rail level is taken straight across because the terrain model has no bridges (Stockport Viaduct, and the arches into Piccadilly with its platforms' level from memory). Each says where its numbers came from.
 
-The rail level along the line is the terrain model under the track with spikes (structures) and short dips (bridges over roads) taken out, straight across the spans, and smoothed. `World.railLevel(x, z)` gives the level at the nearest point of the line, however far off the point is.
+The rail level along the line is the terrain model under the track with spikes (structures) and short dips (bridges over roads) taken out, straight through the leg's own tunnels and viaducts (its `features`), straight across the spans, and smoothed. `World.railLevel(x, z)` gives the level of the rail top at the nearest point of the line, however far off the point is.
+
+The LIDAR's ground under the track is the ballast's or the railhead's top, so the page carves the railway's formation out of it (`Formation` in `src/render/terrain.ts`): within 6 m of every track of every run and of the other tracks beside them (the leg's `lines`), and inside every platform's outline, the ground is lowered to 0.6 m under the rail level, eased back to the survey by 11 m (3 m round a platform). It only ever lowers the ground.
 
 Regenerate with `node tools/lidar-to-terrain.mjs [--route stockport-piccadilly]`. It fetches the terrain model from the Environment Agency's WCS into `data/raw/dtm/` (git-ignored; `--fresh` fetches again) at a polite rate, about 90 requests the first time, then works from the cache in under a minute. Run it again when a route's track changes.
 
@@ -35,7 +37,9 @@ What's real and what's filled in:
 - Wall and roof colours are chosen per building from an area palette (red and dark brick, buff, render, stone, slate and tile in the suburbs; brick warehouses, concrete and glass in the city within 1.6 km of Piccadilly), not surveyed. Windows are drawn by the page from each building's kind, not surveyed.
 - Trees are the LIDAR's crowns; which are conifers and how far each has turned for the season are the page's guess.
 
-The squares along the Stockport to Piccadilly line (41 of them, every square within 900 m of the line and 1.2 km beyond each end) were copied from The Commute, which generated them with the same tool and format in October 2026.
+Of the 47 squares, 41 along the Stockport to Piccadilly line were copied from The Commute, which generated them with the same tool and format in October 2026; `-2_2` (south of Stockport) and the city squares `-7_-8`, `-7_-9`, `-6_-10` and `-5_-10` (Three60, The Blade, the CIS Tower and One Angel Square, for the skyline) were generated here on 28 November 2026. Two fixes here aren't in the copied squares yet: a building tagged `building:part=no` (the CIS Tower's own outline) was dropped as if it were a part, and a building mapped with taller parts now stands as tall as its tallest part. Regenerating the copied squares (`--all`, about 40 minutes of polite fetching) would bring them in.
+
+`skip.json` lists buildings the page leaves out because the line draws them itself (the Stockport Pyramid), each by a point inside its footprint, since the tiles don't keep OSM's ids.
 
 Regenerate or extend with `node tools/osm-to-world.mjs --corridor 900 [--route stockport-piccadilly]` (or `--square i_j`, `--place piccadilly --radius 1500`, `--all`). It fetches from OpenStreetMap's main API (quarter-square boxes, a second apart) and the Environment Agency's WCS into `data/raw/` (git-ignored). Overpass isn't needed.
 
@@ -45,4 +49,12 @@ Regenerate or extend with `node tools/osm-to-world.mjs --corridor 900 [--route s
 
 ## Route data
 
-(To be written: where the route files' track, stations, speeds and timetable come from.)
+`src/data/routes/stockport-piccadilly.json` is written by `node tools/osm-to-route.mjs --write`, adapted from The Commute's `osm-to-network` and `osm-to-sections`. It fetches OpenStreetMap from the main API, in 360 m boxes along the line a second apart (`tools/osm-fetch.mjs`), into `data/raw/osm-route/` and `data/raw/osm-landmarks/`, which are git-ignored. From that it builds:
+
+- **The track.** Each train's path is the shortest path through OSM's rail ways, keeping to its line's `railway:track_ref` (DS is the down slow, DF the down fast), through its Stockport platform's line to its Piccadilly platform's buffer stops. It is resampled every 20 m and starts 420 m south of the platform.
+- **Speeds, wires and bridges.** Line speeds come from the ways' `maxspeed`, wires from `electrified`. Bridges under the line are runs of `bridge` ways, with what crosses beneath them; bridges over it are the bridged ways crossing it, grouped and named from OSM's `man_made=bridge` outlines. Tunnels, junctions (named nodes), depots and sidings come from OSM too.
+- **Stations.** Platforms come from `railway=platform`, structures from `building=roof`, `building=train_station` and footbridges. The walking paths between Stockport's platforms come from its footways, steps and subway.
+- **Landmarks.** Each landmark is read from its OSM element (listed in the tool, with a note).
+- **The rest.** Times, units, announcements, secrets and the earthworks OSM lacks are in the tool's constants, each with a note. The times are illustrative.
+
+Rerun the tool when OSM or the services change. © OpenStreetMap contributors, ODbL.

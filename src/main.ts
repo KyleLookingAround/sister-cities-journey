@@ -215,7 +215,7 @@ function frame(now: number): void {
   const p = snap.pax, seat = j.seats[j.seat]!;
   const placeName = p.where === 'world' || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
   const side = j.frames[p.frame]?.side === 'right' ? 1 : -1;
-  const rest = placeName === 'platform' ? { yaw: side * 70 * DEG, pitch: -2 * DEG } : placeName === 'seated' ? { yaw: -Math.sign(seat.v) * seat.facing * (seat.byWindow ? 40 : 55) * DEG, pitch: -7 * DEG } : { yaw: 0, pitch: -4 * DEG };
+  const rest = placeName === 'platform' ? { yaw: side * 70 * DEG, pitch: -2 * DEG } : placeName === 'seated' ? { yaw: -Math.sign(seat.v) * seat.facing * (seat.byWindow ? 30 : 50) * DEG, pitch: -6 * DEG } : { yaw: 0, pitch: -4 * DEG };
   rig.settle(placeName, rest);
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(rest.yaw + Math.sin(idle * 0.12) * 0.12, rest.pitch); }
   const car = tv.cars[j.car]!;
@@ -287,4 +287,5 @@ window.__view = {
   ready: lineReady,
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null }),
   heard: () => ({ ...sound.heard }),
+  where: () => { const c = train!.cars[j.car]!; return { cam: camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: train!.group.visible, pax: { ...snap.pax }, fov: camera.fov }; },
 };

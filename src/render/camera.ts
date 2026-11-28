@@ -103,7 +103,7 @@ export class EyeRig {
       this.look.yaw = this.from.yaw + dy * f; this.look.pitch = this.from.pitch + (this.rest.pitch - this.from.pitch) * f;
     }
     // field of view: wider when the screen's narrow, so a phone held upright still sees out
-    const aspect = this.camera.aspect || 1, base = aspect < 1 ? 72 - 10 * aspect : 58;
+    const aspect = this.camera.aspect || 1, base = aspect < 1 ? 82 - 16 * aspect : 60;
     const fov = Math.max(FOV_MIN, Math.min(FOV_MAX, base / this.zoom));
     if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
 

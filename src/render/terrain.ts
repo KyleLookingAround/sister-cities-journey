@@ -4,12 +4,19 @@
 //   blocks within 1.6 km of the line, and the rail's level along the line (RailLine).
 // - Fine tiles (src/data/terrain/fine/<i>_<j>.txt, every 2 m, 256 m square, those within 100 m of the line), fetched as
 //   the train comes near (src/render/world.ts says which) and dropped once far behind.
+// - The railway's formation is carved out of the surveyed ground (Formation): the LIDAR's ground under the track is the
+//   ballast's top or the railhead's, so within FORM_IN of every track, and inside every platform, the ground is lowered to
+//   FORM_DEPTH under the rail level, eased back to the survey by FORM_OUT, so the line's ballast, sleepers and platforms
+//   show. Only ever lowered: a viaduct's valley stays where it is.
 // - Drawn as one far mesh (with holes where the blocks are), a mesh per block, and a mesh per fine tile. Where fine tiles
 //   are in, the block's vertices under them are sunk out of sight, so the fine ground shows with no seam: a vertex sinks
 //   only once every fine tile touching it is in, so the block's ground never dips beside a tile that isn't.
 import * as THREE from 'three';
 import baseJson from '../data/terrain/base.json';
 import { mapColor } from './palette.ts';
+import { toXZ } from '../sim/geo.ts';
+import { runIds, runOf } from '../sim/route.ts';
+import type { RailLegDef, RouteDef } from '../sim/types.ts';
 
 declare global { interface ImportMeta { glob: <T = string>(pattern: string, opts: { query?: string; import: string; eager: boolean }) => Record<string, T> } }
 
@@ -99,13 +106,91 @@ export class RailLine {
 }
 let T_OUT = 0;
 
+const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 25, FCELL = 16;
+/** The railway's formation: every track of every run of the route's rail legs, the other tracks beside them (the leg's
+ * `lines`, within LINE_REACH of a run), and every platform's outline. cut() lowers a ground height there. */
+export class Formation {
+  private segs: number[] = [];                    // ax, az, bx, bz
+  private polys: Float64Array[] = [];             // x, z pairs
+  private cells = new Map<number, number[]>();    // per FCELL cell: segment indices, then -1 - polygon index
+  constructor(route: RouteDef, private rail: RailLine) {
+    const o = route.origin, xz = (p: [number, number]) => toXZ(p[0], p[1], o);
+    const addLine = (pts: [number, number][], near: boolean) => {
+      for (let k = 1; k < pts.length; k++) {
+        const a = xz(pts[k - 1]!), b = xz(pts[k]!);
+        if (near && rail.distance((a.x + b.x) / 2, (a.z + b.z) / 2) > LINE_REACH) continue;
+        this.addSeg(a.x, a.z, b.x, b.z);
+      }
+    };
+    for (const leg of route.legs) {
+      if (leg.kind !== 'rail') continue;
+      const seen = new Set<RailLegDef['track']>();
+      for (const id of runIds(leg)) { const t = runOf(leg, id).track; if (!seen.has(t)) { seen.add(t); addLine(t, false); } }
+      for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
+    }
+    for (const place of Object.values(route.places)) for (const pf of place.platforms ?? []) {
+      if (!pf.outline || pf.outline.length < 3) continue;
+      const ring = new Float64Array(pf.outline.length * 2); pf.outline.forEach((p, k) => { const q = xz(p); ring[k * 2] = q.x; ring[k * 2 + 1] = q.z; });
+      const id = -1 - this.polys.length; this.polys.push(ring);
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let k = 0; k < ring.length; k += 2) { x0 = Math.min(x0, ring[k]!); x1 = Math.max(x1, ring[k]!); z0 = Math.min(z0, ring[k + 1]!); z1 = Math.max(z1, ring[k + 1]!); }
+      this.mark(x0 - PLAT_OUT, z0 - PLAT_OUT, x1 + PLAT_OUT, z1 + PLAT_OUT, id);
+    }
+  }
+  private mark(x0: number, z0: number, x1: number, z1: number, id: number): void {
+    for (let i = Math.floor(x0 / FCELL); i <= Math.floor(x1 / FCELL); i++) for (let j = Math.floor(z0 / FCELL); j <= Math.floor(z1 / FCELL); j++) {
+      const key = (i + 50000) * 100000 + (j + 50000); let l = this.cells.get(key); if (!l) { l = []; this.cells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
+    }
+  }
+  private addSeg(ax: number, az: number, bx: number, bz: number): void {
+    const id = this.segs.length / 4; this.segs.push(ax, az, bx, bz);
+    // every cell within FORM_OUT of the segment (its box, padded; good enough at FCELL)
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / FCELL));
+    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; this.mark(x - FORM_OUT, z - FORM_OUT, x + FORM_OUT, z + FORM_OUT, id); }
+  }
+  /** Whether anything is carved anywhere in a box (to skip a tile's samples quickly). */
+  any(x0: number, z0: number, x1: number, z1: number): boolean {
+    for (let i = Math.floor(x0 / FCELL); i <= Math.floor(x1 / FCELL); i++) for (let j = Math.floor(z0 / FCELL); j <= Math.floor(z1 / FCELL); j++) if (this.cells.has((i + 50000) * 100000 + (j + 50000))) return true;
+    return false;
+  }
+  /** A ground height at (x, z) with the formation carved out of it. */
+  cut(x: number, z: number, y: number): number {
+    const l = this.cells.get((Math.floor(x / FCELL) + 50000) * 100000 + (Math.floor(z / FCELL) + 50000)); if (!l) return y;
+    let d = Infinity;
+    for (const id of l) {
+      if (id >= 0) {
+        const s = this.segs, ax = s[id * 4]!, az = s[id * 4 + 1]!, ex = s[id * 4 + 2]! - ax, ez = s[id * 4 + 3]! - az;
+        const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)));
+        d = Math.min(d, Math.hypot(ax + ex * t - x, az + ez * t - z) - FORM_IN);
+      } else {
+        const r = this.polys[-1 - id]!; let inside = false, m = Infinity;
+        for (let a = 0, b = r.length - 2; a < r.length; b = a, a += 2) {
+          const ax = r[b]!, az = r[b + 1]!, bx = r[a]!, bz = r[a + 1]!;
+          if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside;
+          const ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)));
+          m = Math.min(m, Math.hypot(ax + ex * t - x, az + ez * t - z));
+        }
+        // a platform's own edge eases out over PLAT_OUT, scaled to the tracks' easing
+        d = Math.min(d, inside ? -1 : m * (FORM_OUT - FORM_IN) / PLAT_OUT);
+      }
+    }
+    if (d >= FORM_OUT - FORM_IN) return y;
+    const floor = this.rail.level(x, z) - FORM_DEPTH;
+    if (y <= floor) return y;
+    const t = Math.max(0, d) / (FORM_OUT - FORM_IN), e = t * t * (3 - 2 * t);
+    return floor + (y - floor) * e;
+  }
+}
+
 /** The ground's heights: the fine tiles that are in, else the blocks, else the far tiles, else the rail's level. */
 export class Heights {
   readonly far = new Map<string, Grid>(); readonly near = new Map<string, Grid>(); readonly fine = new Map<string, Grid>();
   readonly farSize: number; readonly nearSize: number; readonly fineSize: number; readonly fineN: number;
   readonly bounds: { x0: number; z0: number; x1: number; z1: number };
   readonly rail: RailLine;
-  constructor(readonly data: TerrainData = BASE) {
+  /** The railway's formation, carved out of the fine tiles as they come in and out of heightAt's coarser answers. */
+  formation: Formation | null = null;
+  constructor(readonly data: TerrainData = BASE, route?: RouteDef) {
     this.farSize = data.cell * data.tile; this.nearSize = data.cell * data.block; this.fineSize = data.fineCell * data.tile; this.fineN = data.tile + 1;
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     const n = this.farSize / data.farCell + 1;
@@ -119,19 +204,23 @@ export class Heights {
       this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m) });
     }
     this.rail = new RailLine(data.rail);
+    if (route) this.formation = new Formation(route, this.rail);
   }
   /** A fine tile's samples, in. */
   addFine(key: string, text: string): Grid {
     const [i, j] = key.split('_').map(Number) as [number, number], n = this.fineN;
-    const g = { x0: i * this.fineSize, z0: j * this.fineSize, cell: this.data.fineCell, n, v: decodeGrid(text, n, n) };
+    const g = { x0: i * this.fineSize, z0: j * this.fineSize, cell: this.data.fineCell, n, v: decodeGrid(text, n, n) }, F = this.formation;
+    if (F && F.any(g.x0, g.z0, g.x0 + this.fineSize, g.z0 + this.fineSize)) for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
+      const k = b * n + a; g.v[k] = F.cut(g.x0 + a * g.cell, g.z0 + b * g.cell, g.v[k]!);
+    }
     this.fine.set(key, g); return g;
   }
   dropFine(key: string): void { this.fine.delete(key); }
   /** The ground (m above Ordnance Datum) at a point, from the best data in. */
   heightAt(x: number, z: number): number {
-    let v = sample(this.fine, this.fineSize, '_', x, z); if (v === v) return v;
-    v = sample(this.near, this.nearSize, ',', x, z); if (v === v) return v;
-    return this.farAt(x, z);
+    const v = sample(this.fine, this.fineSize, '_', x, z); if (v === v) return v;
+    const b = this.baseAt(x, z);
+    return this.formation ? this.formation.cut(x, z, b) : b;
   }
   /** The base's ground at a point, leaving out the fine tiles. */
   baseAt(x: number, z: number): number {
