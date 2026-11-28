@@ -2,7 +2,7 @@
 // from its real outline, 915 mm above the rail, with brick faces, coping stones along the edge beside its track, the
 // tactile strip and the yellow line; lamp posts, benches and glass shelters where OSM says it has them; running-in
 // name boards in the managing operator's colours with crisp canvas lettering; the canopies and train sheds from OSM's
-// roofs (Piccadilly's two glass barrel vaults); and the footbridges over the line. The station buildings themselves
+// roofs (Piccadilly's two glass barrel vaults); and the footbridges over the line. The station buildings
 // by the line are drawn here too (the world leaves OSM's buildings within 8 m of the line, and its roofs, to the line).
 // Merged per station and material; nothing here allocates per frame.
 import * as THREE from 'three';
@@ -32,7 +32,8 @@ interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; 
 function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): void {
   const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder() };
   const roofs = (pl.structures ?? []).filter(s => s.kind === 'canopy' || s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
-  for (const p of pl.platforms ?? []) platform(ctx, p, k, roofs);
+  const outlines = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)));
+  (pl.platforms ?? []).forEach((p, i) => platform(ctx, p, k, roofs, outlines.filter((o, j) => j !== i && o.length > 2)));
   for (const st of pl.structures ?? []) structure(ctx, st, k);
   const tex = boardTex(pl.name, MANAGER[id] ?? 'northern');
   const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) sg.add(mesh); };
@@ -61,7 +62,7 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
 }
 
 // ---- platforms ----
-function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][]): void {
+function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: XZ[][]): void {
   if (!p.outline || p.outline.length < 3) return;
   const ring = p.outline.map(([lat, lon]) => ctx.xz(lat, lon));
   const yOf = (q: XZ) => ctx.railY(q.x, q.z) + 0.915;
@@ -95,6 +96,9 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][]): void {
     for (let j = 0; j < n; j++) {
       const t0 = j / n, t1 = (j + 1) / n, mx = a.x + (b.x - a.x) * (t0 + t1) / 2, mz = a.z + (b.z - a.z) * (t0 + t1) / 2;
       if (nearTrack(mx, mz)) continue;
+      // not between two platforms OSM maps side by side (an island's two faces)
+      const ox = -dz, oz = dx, out = inPoly({ x: mx + ox * 0.6, z: mz + oz * 0.6 }, ring) ? -1 : 1;
+      if (others.some(o => inPoly({ x: mx + ox * 0.6 * out, z: mz + oz * 0.6 * out }, o))) continue;
       const y = yOf({ x: mx, z: mz }), x0 = a.x + (b.x - a.x) * t0, z0 = a.z + (b.z - a.z) * t0;
       k.fence.box(x0, y + 0.6, z0, dx, dz, 0.08, 1.2, 0.08);
       for (const h of [0.25, 1.05]) k.fence.box(mx, y + h, mz, dx, dz, L / n, 0.06, 0.04);

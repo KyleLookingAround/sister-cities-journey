@@ -21,7 +21,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
   // antialias can't change after the context is made: High asks for it from the start, Low draws without
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: opts.quality === 'high', powerPreference: 'high-performance', stencil: false });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const horizon = mapColor('sky-horizon', '#d9e3ea').clone();

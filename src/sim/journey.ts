@@ -131,17 +131,18 @@ export function departures(route: RouteDef): { id: string; leg: RailLegDef; dep:
     .sort((a, b) => secs(a.dep || '0') - secs(b.dep || '0'));
 }
 
-/** Which side of the track a platform is on: from its edge in the map where the data has one, else the side the data
- *  gives, else the left (left-hand running puts the outer platform on the left). The line's drawing should place the
- *  platform by the same function. */
+/** Which side of the track a platform is on: the side the data gives (worked out from the map by the route's tools,
+ *  as the line's drawing places it), else from its edge in the map, else the left (left-hand running puts the outer
+ *  platform on the left). */
 export function platformSide(route: RouteDef, place: string, platform: string | null | undefined, track: Track): Side {
   const pfs = route.places[place]?.platforms, pf = pfs?.find(p => p.id === platform) ?? (platform ? undefined : pfs?.[0]);
+  if (pf?.side) return pf.side;
   const edge = pf?.edge;
   if (edge && edge.length) {
     const mid = edge[Math.floor(edge.length / 2)]!, p = toXZ(mid[0], mid[1], route.origin);
     return sideOf(track, p.x, p.z);
   }
-  return pf?.side ?? 'left';
+  return 'left';
 }
 
 /** A point in a platform frame to game metres. */

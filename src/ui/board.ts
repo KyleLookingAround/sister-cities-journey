@@ -6,7 +6,7 @@ import { boardStatus } from '../sim/day.ts';
 import { hhmm, secs } from '../sim/journey.ts';
 import { h, text } from './dom.ts';
 
-export interface BoardRow { id: string; el: HTMLButtonElement; st: HTMLElement; more: HTMLElement; alter: HTMLElement; plan: Plan }
+export interface BoardRow { id: string; el: HTMLElement; st: HTMLElement; more: HTMLElement; alter: HTMLElement; plan: Plan }
 
 /** Calling points as a board says them. */
 export function calling(plan: Plan): string {
@@ -22,7 +22,8 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
   for (const p of sorted) {
     const j = p.journey, pf = j?.run.leg.calls[0]?.platform ?? '';
     const st = h('span', { class: 'st' }), more = h('span', { class: 'more' }), alter = h('span', { class: 'alter', hidden: true });
-    const el = h('button', { class: 'dep', type: 'button', role: pick ? 'radio' : 'listitem', 'aria-checked': 'false', disabled: !pick || p.state.status === 'cancelled', onclick: () => pick?.(p.state.id) },
+    const attrs = pick ? { class: 'dep', type: 'button', role: 'radio', 'aria-checked': 'false', disabled: p.state.status === 'cancelled', onclick: () => pick(p.state.id) } : { class: 'dep', role: 'listitem', 'aria-current': 'false' };
+    const el = h(pick ? 'button' : 'div', attrs,
       h('span', { class: 't' }, p.state.dep.slice(0, 5)),
       h('span', { class: 'dest' }, p.state.headsign), st, more, alter);
     if (compact) more.hidden = true;
@@ -33,7 +34,7 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
     for (const r of rows) {
       const s = boardStatus(r.plan.state, clock), j = r.plan.journey;
       text(r.st, s.text); r.st.classList.toggle('late', s.late);
-      r.el.setAttribute('aria-checked', String(r.id === chosen));
+      r.el.setAttribute(pick ? 'aria-checked' : 'aria-current', String(r.id === chosen));
       // gone once it's left
       if (j && clock > j.start + j.stops[0]!.dep + 20) r.el.hidden = true;
       if (!compact) {

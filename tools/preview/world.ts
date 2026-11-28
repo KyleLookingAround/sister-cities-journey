@@ -27,7 +27,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), sky = new THREE.Color('#a9c8e4');
-scene.background = sky; scene.fog = new THREE.Fog(sky, 600, 9000);
+// a late November morning's haze (the page's own fog is the scene's; every world material honours it)
+scene.background = sky; scene.fog = new THREE.Fog(sky, 250, 6500);
 // a late November midday: a low sun in the south, a soft sky
 scene.add(new THREE.HemisphereLight(0xbcd2f0, 0x6b6550, 1.25));
 const sun = new THREE.DirectionalLight(0xffe9cc, 1.9); sun.position.set(0.25, 0.45, 1); scene.add(sun);

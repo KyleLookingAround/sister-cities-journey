@@ -163,8 +163,8 @@ function tick(): void {
   const st = plan.state, clockNow = j.start + T, first = j.stops[0]!, svc = j.leg.service;
   const onPlatform = snap.phase === 'waiting' || snap.phase === 'arriving' || snap.phase === 'boarding';
   if (onPlatform) {
-    info.line1 = `${st.dep.slice(0, 5)} to ${svc.headsign} · Plat ${first.platform ?? '–'}`;
-    info.line2 = `${calling(plan)} · ${j.unit.cars} coaches`;
+    info.line1 = `${st.dep.slice(0, 5)} ${svc.headsign}`;
+    info.line2 = `Plat ${first.platform ?? '–'} · ${calling(plan)} · ${j.unit.cars} coaches`;
     info.status = boardStatus(st, clockNow);
   } else if (snap.phase === 'seated') {
     const nx = j.stops[snap.next] ?? j.stops[j.stops.length - 1]!, rest = j.stops.slice(snap.next + 1).map(s => s.name);

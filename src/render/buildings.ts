@@ -12,6 +12,7 @@
 //   (Manchester's towers seen from the line) while the square itself isn't in.
 // - The ground's cover is painted into texture layers the terrain's material mixes in (coverPatch).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mapColor } from './palette.ts';
 import type { Heights } from './terrain.ts';
 import skipJson from '../data/world/skip.json';
@@ -104,9 +105,9 @@ const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.
 
 /** The façades' kinds: 1 houses and terraces (a window a bay, a bay every 3.4 m, storeys of 2.8 m), 2 offices, flats and
  * mills (bands of wide windows), 3 glass (a curtain wall's grid), 4 sheds (cladding, no windows); 0 none. */
-const FACADE: ({ across: number; storey: number } | null)[] = [null, { across: 3.4, storey: 2.8 }, { across: 2.4, storey: 3.4 }, { across: 1.6, storey: 3.6 }, { across: 0.7, storey: 99 }];
+const FACADE: ({ across: number; storey: number } | null)[] = [null, { across: 3.4, storey: 2.8 }, { across: 2.4, storey: 3.4 }, { across: 1.6, storey: 3.6 }, { across: 0.9, storey: 99 }];
 function facadeOf(p: Piece): number {
-  if (p.wall === 'm') return 4;
+  if (p.wall === 'm' || (p.h < 10 && p.w * p.d > 1200 && p.wall !== 'b' && p.wall !== 'd')) return 4;
   if (p.wall === 'g') return 3;
   if (p.h > 11 || p.wall === 'c' || p.w * p.d > 900) return 2;
   return 1;
@@ -119,11 +120,23 @@ function facadeMaterial(): THREE.MeshLambertMaterial {
   const uniforms = { uGlass: { value: mapColor('bld-window', '#2c3540') }, uSky: { value: mapColor('bld-window-sky', '#8ea3b5') }, uFrame: { value: mapColor('bld-frame', '#e8e4da') } };
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = 'attribute vec3 facade;\nvarying vec3 vFacade;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacade = facade;');
-    shader.fragmentShader = 'varying vec3 vFacade;\nuniform vec3 uGlass; uniform vec3 uSky; uniform vec3 uFrame;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    shader.vertexShader = 'attribute vec3 facade;\nvarying vec3 vFacade;\nvarying vec3 vFacadeW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacade = facade;\nvFacadeW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = `varying vec3 vFacade; varying vec3 vFacadeW;
+uniform vec3 uGlass; uniform vec3 uSky; uniform vec3 uFrame;
+float fHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float fNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(fHash(i), fHash(i + vec3(1,0,0)), f.x), mix(fHash(i + vec3(0,1,0)), fHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(fHash(i + vec3(0,0,1)), fHash(i + vec3(1,0,1)), f.x), mix(fHash(i + vec3(0,1,1)), fHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 {
   float kind = floor(vFacade.z + 0.5);
+  // weathering: a soft mottle over every wall and roof, fading out where it would be under a pixel
+  float fwW = length(fwidth(vFacadeW));
+  float mottle = mix((fNoise(vFacadeW * 0.35) - 0.5) * 0.7 + (fNoise(vFacadeW * 1.7) - 0.5) * 0.3, 0.0, smoothstep(0.5, 3.0, fwW));
+  diffuseColor.rgb *= 1.0 + mottle * 0.14;
   if (kind > 0.5) {
+    // darker towards the foot of the wall (the ground's shade, the grime)
+    diffuseColor.rgb *= mix(0.74, 1.0, smoothstep(0.0, 0.9, vFacade.y));
     vec2 c = vFacade.xy, f = fract(c), id = floor(c), fw = fwidth(c);
     float near = 1.0 - smoothstep(0.18, 0.45, max(fw.x, fw.y));
     float h = fract(sin(dot(id, vec2(12.9898, 78.233)) + kind * 4.13) * 43758.5453);
@@ -138,7 +151,9 @@ function facadeMaterial(): THREE.MeshLambertMaterial {
     float win = inside.x * inside.y;
     vec3 wall = diffuseColor.rgb;
     if (kind > 3.5) {
-      diffuseColor.rgb = mix(wall, wall * 0.82, win * near);
+      // cladding: a rib each bay, lit one side and shaded the other
+      float rib = smoothstep(0.0, 0.18, f.x) * (1.0 - smoothstep(0.82, 1.0, f.x));
+      diffuseColor.rgb = mix(wall * 0.93, wall * mix(0.8, 1.08, rib), near);
     } else {
       // a frame round each window, then the glass; a sill under houses' windows
       vec2 lo2 = lo + vec2(0.035, 0.03), hi2 = hi - vec2(0.035, 0.03);
@@ -239,17 +254,21 @@ const HEDGE = 7, HEDGE_STEP = 10, HEDGE_WIDTH = 1.3;
 export class BuildingsLayer {
   readonly group = new THREE.Group();
   readonly material = facadeMaterial();
-  private leaves = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
-  private hedgeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  /** A bare crown: twigs, so mostly see-through near (cut out in the shader), denser far off where the holes would shimmer. */
+  /** Leafy crowns, smooth and lit from above: a little darker underneath (crownMaterial). */
+  private leaves = crownMaterial();
+  private hedgeMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  /** A bare tree's crown: its branches near (branchGeometry), and round them a soft haze of twigs, see-through at its
+   * edge and denser and darker to its middle (twigMaterial); far off only the haze, a soft blob. */
   private twigs = twigMaterial();
+  private branch = new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') });
+  private branches = branchGeometry();
+  private haze = smooth(new THREE.IcosahedronGeometry(1, 2), 0.06); private hazeFar = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
-  private crown = lumpy(new THREE.IcosahedronGeometry(1, 1)); private plain = lumpy(new THREE.IcosahedronGeometry(1, 0));
-  private cone = (() => { const g = new THREE.ConeGeometry(1, 2, 7, 2); g.translate(0, 0, 0); return lumpy(g, 0.12); })();
-  private coneFar = new THREE.ConeGeometry(1, 2, 5, 1);
+  private crown = smooth(new THREE.IcosahedronGeometry(1, 2), 0.14); private plain = smooth(new THREE.IcosahedronGeometry(1, 1), 0.1);
+  private cone = smooth(new THREE.ConeGeometry(1, 2, 9, 3), 0.08); private coneFar = smooth(new THREE.ConeGeometry(1, 2, 6, 1), 0);
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
-  private leafA = mapColor('leaf', '#66753a'); private leafEver = mapColor('leaf-ever', '#2e4632');
-  private leafBare = mapColor('leaf-bare', '#776a5e'); private leafBronze = mapColor('leaf-bronze', '#9a7440'); private leafRust = mapColor('leaf-rust', '#8f5531');
+  private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
+  private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
   private col = colours();
   private squares = new Map<string, Square>();
   private skyline = new Map<string, THREE.Mesh | null>();
@@ -263,7 +282,7 @@ export class BuildingsLayer {
   constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }) {
     this.group.name = 'buildings';
     this.skip = skipJson.skip.map(k => { const p = toXZ(k.lat, k.lon, origin); return [p.x, p.z] as [number, number]; });
-    this.hedgeMat.color.copy(this.leafA).lerp(this.leafBronze, 0.3).multiplyScalar(0.8);
+
     this.cover = terrainMaterial && typeof document !== 'undefined' && keys.length ? coverPatch(terrainMaterial, [...keys].sort()) : null;
   }
   has(key: string): boolean { return this.squares.has(key); }
@@ -412,7 +431,7 @@ export class BuildingsLayer {
       const x = list[k * TREE]!, z = list[k * TREE + 2]!;
       (hash(x * 1.3, z) < CONIFER ? conif : hash(x * 0.37, z * 0.53) < BARE ? bare : broad).push(k);
     }
-    const crowns = (pick: number[], geo: THREE.BufferGeometry, conifer: boolean, mat = this.leaves) => {
+    const crowns = (pick: number[], geo: THREE.BufferGeometry, conifer: boolean, mat: THREE.Material = this.leaves, colour = true) => {
       if (!pick.length) return;
       const im = new THREE.InstancedMesh(geo, mat, pick.length); im.name = far ? 'trees-far' : 'trees';
       pick.forEach((k, j) => {
@@ -420,12 +439,14 @@ export class BuildingsLayer {
         const ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3), rr = conifer ? r * 0.75 : r * (0.9 + w * 0.25);
         V.set(x, list[b + 1]! + ht - (conifer ? ch * 0.5 : ch / 2), z); E.set(0, w * 6.28, 0); Q2.setFromEuler(E); S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
         M4.compose(V, Q2, S); im.setMatrixAt(j, M4);
-        im.setColorAt(j, WALL.copy(conifer ? this.leafEver : this.autumn(x, z)).multiplyScalar(list[b + 5]!));
+        if (colour) im.setColorAt(j, WALL.copy(conifer ? this.leafEver : this.autumn(x, z)).multiplyScalar(list[b + 5]!));
       });
       im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); out.push(im);
+      if (mat === this.twigs) im.renderOrder = 1;
     };
     crowns(broad, far ? this.plain : this.crown, false);
-    crowns(bare, far ? this.plain : this.crown, false, this.twigs);
+    if (!far) crowns(bare, this.branches, false, this.branch, false);
+    crowns(bare, far ? this.hazeFar : this.haze, false, this.twigs);
     crowns(conif, far ? this.coneFar : this.cone, true);
     if (!far && n) {
       const tr = new THREE.InstancedMesh(this.trunk, this.bark, n); tr.name = 'trunks';
@@ -449,7 +470,9 @@ export class BuildingsLayer {
     for (let k = 0; k < list.length; k += HEDGE) {
       const ax = list[k]!, az = list[k + 1]!, bx = list[k + 2]!, bz = list[k + 3]!, L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w, nz = (bx - ax) / L * w;
       const ya = list[k + 4]!, yb = list[k + 5]!;
-      b.prism([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], Math.min(ya, yb) - 0.3, (ya + yb) / 2 + list[k + 6]!, WHITE, WHITE);
+      // privet, holly and laurel stay green; hawthorn and beech hedges have turned
+      const c = WALL.copy(hash(ax * 0.11, az * 0.13) < 0.55 ? this.leafHedge : this.leafBronze).multiplyScalar(0.85 + hash(az, ax) * 0.2);
+      b.prism([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], Math.min(ya, yb) - 0.3, (ya + yb) / 2 + list[k + 6]!, c, c);
     }
     const m = new THREE.Mesh(b.geometry(), this.hedgeMat); m.name = 'hedges'; m.matrixAutoUpdate = false; return m;
   }
@@ -518,7 +541,9 @@ export class BuildingsLayer {
       if ((c.cls === 'r') !== (pass === 1)) continue;
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts);
-      if (c.cls === 'r') { g.strokeStyle = colour; g.lineWidth = c.w; g.stroke(); } else { g.closePath(); g.fillStyle = colour; g.fill(); }
+      // a street: its kerbs and verges first, a darker edge where it meets the cover, then the carriageway
+      if (c.cls === 'r') { g.strokeStyle = C.colours.k!; g.lineWidth = c.w + 2.5; g.stroke(); g.strokeStyle = colour; g.lineWidth = c.w; g.stroke(); }
+      else { g.closePath(); g.fillStyle = colour; g.fill(); g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 1.5; g.stroke(); }
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     return g.getImageData(0, 0, COVER_PX, COVER_PX);
@@ -590,35 +615,63 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
   const colours: Record<string, string> = {
     p: hex(mapColor('cover-park', '#6d9e4f')), h: hex(mapColor('cover-pitch', '#78ad55')), f: hex(mapColor('cover-field', '#97ad5c')), w: hex(mapColor('cover-wood', '#3f6b37')),
     s: hex(mapColor('cover-scrub', '#6f8a4a')), a: hex(mapColor('cover-water', '#4f7d9e')), y: hex(mapColor('cover-yard', '#a39f97')), c: hex(mapColor('cover-car', '#85878c')),
-    b: hex(mapColor('cover-bare', '#9c8a6a')), e: hex(mapColor('cover-field', '#97ad5c')), g: hex(mapColor('cover-allot', '#5d8b47')), r: hex(mapColor('cover-street', '#6f7177')),
+    b: hex(mapColor('cover-bare', '#9c8a6a')), e: hex(mapColor('cover-field', '#97ad5c')), g: hex(mapColor('cover-allot', '#5d8b47')), r: hex(mapColor('cover-street', '#5d5c58')), k: hex(mapColor('cover-kerb', '#4a4943')),
   };
   return { nearTex, farTex, far, nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }
 
 const E = new THREE.Euler(), Q2 = new THREE.Quaternion();
-function twigMaterial(): THREE.MeshLambertMaterial {
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+/** Leafy crowns: smooth, lit from above, darker underneath and in towards the trunk. */
+function crownMaterial(): THREE.MeshLambertMaterial {
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec3 vTwig;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTwig = position * 7.0;');
-    shader.fragmentShader = `varying vec3 vTwig;
-float tHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float tNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(tHash(i), tHash(i + vec3(1,0,0)), f.x), mix(tHash(i + vec3(0,1,0)), tHash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(tHash(i + vec3(0,0,1)), tHash(i + vec3(1,0,1)), f.x), mix(tHash(i + vec3(0,1,1)), tHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
-` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    shader.vertexShader = 'varying float vCrownY;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrownY = position.y;');
+    shader.fragmentShader = 'varying float vCrownY;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.62, 1.06, smoothstep(-0.9, 0.8, vCrownY));');
+  };
+  mat.customProgramCacheKey = () => 'crown';
+  return mat;
+}
+/** A bare crown's haze of twigs: see-through at its rim, denser and darker to its middle, no pattern to shimmer. */
+function twigMaterial(): THREE.MeshLambertMaterial {
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
+  mat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
-  float n = tNoise(vTwig) * 0.65 + tNoise(vTwig * 2.7) * 0.35;
-  float small = smoothstep(0.15, 0.9, length(fwidth(vTwig)));
-  if (n < mix(0.63, 0.3, small)) discard;
+  float facing = abs(dot(normal, normalize(vViewPosition)));
+  diffuseColor.a = 0.72 * smoothstep(0.05, 0.85, facing);
+  diffuseColor.rgb *= mix(1.05, 0.72, facing);
 }`);
   };
   mat.customProgramCacheKey = () => 'twigs';
   return mat;
 }
-/** A crown's geometry made lumpy: each vertex pushed in or out a little, the same for every copy (flat shaded). */
-function lumpy(g: THREE.BufferGeometry, amount = 0.18): THREE.BufferGeometry {
-  const p = g.attributes.position as THREE.BufferAttribute;
-  for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), f = 1 + (hash(Math.round(x * 100), Math.round(z * 100) + Math.round(y * 37)) - 0.5) * 2 * amount; p.setXYZ(k, x * f, y * f, z * f); }
-  g.computeVertexNormals(); return g;
+/** A bare tree's branches, in a crown's unit sphere: the trunk carried up, six limbs out and up, and a shorter one off
+ * each; tapered, four-sided, open-ended. */
+function branchGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [], up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), dir = new THREE.Vector3();
+  const limb = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r0: number, r1: number) => {
+    dir.set(x1 - x0, y1 - y0, z1 - z0); const L = dir.length(); dir.normalize();
+    const g = new THREE.CylinderGeometry(r1, r0, L, 4, 1, true); g.translate(0, L / 2, 0); q.setFromUnitVectors(up, dir); g.applyQuaternion(q); g.translate(x0, y0, z0);
+    parts.push(g.toNonIndexed());
+  };
+  limb(0, -1.1, 0, 0, 0.55, 0, 0.09, 0.03);
+  for (let k = 0; k < 6; k++) {
+    const a = k / 6 * Math.PI * 2 + hash(k, 3) * 0.6, y0 = -0.75 + k * 0.12, out = 0.78 + hash(k, 5) * 0.15, y1 = 0.1 + hash(k, 7) * 0.55;
+    const x1 = Math.cos(a) * out, z1 = Math.sin(a) * out;
+    limb(0, y0, 0, x1, y1, z1, 0.055, 0.012);
+    const mx = x1 * 0.5, my = (y0 + y1) / 2, mz = z1 * 0.5, b = a + (hash(k, 9) - 0.5) * 1.6;
+    limb(mx, my, mz, mx + Math.cos(b) * 0.4, my + 0.4, mz + Math.sin(b) * 0.4, 0.025, 0.008);
+  }
+  const g = mergeGeometries(parts)!; g.computeVertexNormals(); return g;
 }
-const WALL = new THREE.Color(), TOP = new THREE.Color(), WHITE = new THREE.Color(1, 1, 1), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
+/** A crown's geometry made a little lumpy, each vertex pushed in or out the same for every copy, with its normals left
+ * pointing out from the middle, so it's lit smooth and round. */
+function smooth(g: THREE.BufferGeometry, amount: number): THREE.BufferGeometry {
+  const p = g.attributes.position as THREE.BufferAttribute, n = new Float32Array(p.count * 3);
+  for (let k = 0; k < p.count; k++) {
+    const x = p.getX(k), y = p.getY(k), z = p.getZ(k), L = Math.hypot(x, y * 0.8, z) || 1, f = 1 + (hash(Math.round(x * 100), Math.round(z * 100) + Math.round(y * 37)) - 0.5) * 2 * amount;
+    n[k * 3] = x / L; n[k * 3 + 1] = y * 0.8 / L; n[k * 3 + 2] = z / L; p.setXYZ(k, x * f, y * f, z * f);
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g;
+}
+const WALL = new THREE.Color(), TOP = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();

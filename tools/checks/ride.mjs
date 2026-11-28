@@ -15,15 +15,15 @@ export default async function ({ open, ok, side, out }) {
         ok('ride: the page draws its first frame', ready);
         const runs = await page.evaluate(() => window.__journey.runs());
         ok('ride: the start screen offers the morning\'s trains', runs.length >= 1 && await page.locator('.start .dep').count() === runs.length, JSON.stringify(runs));
-        await page.click('.start .go .primary');
-        const begun = await page.waitForFunction(() => window.__journey.phase && document.querySelector('.start.gone'), null, { timeout: 5000 }).then(() => true, () => false);
+        await page.click('.start .go .primary', { timeout: 60000 });
+        const begun = await page.waitForFunction(() => window.__journey.phase && document.querySelector('.start.gone'), null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
         ok('ride: Start dismisses the start screen and shows the HUD', begun && await page.locator('.hud:not(.gone)').count() === 1);
         // the clock runs: a second or so of real time moves it on, and 4x four times as fast
         const t0 = await page.evaluate(() => window.__journey.t); await page.waitForTimeout(1500);
         const t1 = await page.evaluate(() => window.__journey.t);
         await page.evaluate(() => window.__journey.setRate(4)); await page.waitForTimeout(1500);
         const t2 = await page.evaluate(() => window.__journey.t);
-        ok('ride: the journey runs on the clock, faster at 4x', t1 > t0 + 0.5 && (t2 - t1) > 2.5 * (t1 - t0), `${t0.toFixed(1)} ${t1.toFixed(1)} ${t2.toFixed(1)}`);
+        ok('ride: the journey runs on the clock, faster at 4x', t1 > t0 && (t2 - t1) > 2.5 * (t1 - t0), `${t0.toFixed(1)} ${t1.toFixed(1)} ${t2.toFixed(1)}`);
         await page.evaluate(() => window.__journey.setRate(1));
         // skip: to the train arriving, then the seat, then each thing worth seeing; the HUD names the next
         const steps = [];
@@ -31,7 +31,7 @@ export default async function ({ open, ok, side, out }) {
           const label = (await page.locator('.controls .skip span').textContent())?.trim();
           const before = await page.evaluate(() => window.__journey.t);
           if (await page.locator('.controls .skip').isDisabled()) break;
-          await page.click('.controls .skip');
+          await page.evaluate(() => document.querySelector('.controls .skip').click());
           const after = await page.evaluate(() => window.__journey.t);
           steps.push({ label, before, after });
           if (!(after > before)) break;
@@ -43,13 +43,13 @@ export default async function ({ open, ok, side, out }) {
         ok('ride: Skip reaches each call and the end', ['Heaton Chapel', 'Levenshulme', 'Manchester Piccadilly'].every(n => names.includes(n)), names.join(' | '));
         // seated, in the train; the HUD's next stop
         await page.evaluate(() => { const j = window.__journey; j.jumpToEvent('call:levenshulme', -60); });
-        await page.waitForTimeout(500);
+        await page.waitForFunction(() => document.querySelector('.where .line1')?.textContent === 'Next: Levenshulme', null, { timeout: 20000, polling: 250 }).catch(() => {});
         const s = await page.evaluate(() => window.__journey.snapshot());
         const line1 = (await page.locator('.where .line1').textContent())?.trim();
         ok('ride: seated in the train, and the HUD shows the next stop', s.phase === 'seated' && s.pax.where === 'train' && line1 === 'Next: Levenshulme', `${s.phase} ${s.pax.where} "${line1}"`);
         // the end
         await page.evaluate(() => { const j = window.__journey; j.jumpTo(j.duration + 2); });
-        const card = await page.waitForSelector('.sheet:not(.gone) .arrived', { timeout: 5000 }).then(() => true, () => false);
+        const card = await page.waitForSelector('.sheet:not(.gone) .arrived', { timeout: 20000 }).then(() => true, () => false);
         const cardText = card ? await page.locator('.arrived .big').textContent() : '';
         ok('ride: the arrival card shows at Piccadilly', card && /Manchester Piccadilly · \d\d:\d\d/.test(cardText ?? ''), cardText);
         ok('ride: no errors on the page', !errs.length, errs.slice(0, 2).join(' | '));

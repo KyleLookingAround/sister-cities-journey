@@ -15,7 +15,7 @@ function seg<T extends string>(label: string, opts: [T, string][], value: T, set
 
 /** The seat asked for, in a few words. */
 export function seatWords(s: SeatPref): string {
-  return [s.aisle ? 'Aisle' : 'Window', s.facing === 'forward' ? 'facing forwards' : 'facing backwards', s.table ? 'at a table' : 'no table', s.side === 'auto' ? 'the side with the view' : `${s.side} side`].join(', ');
+  return [s.aisle ? 'Aisle' : 'Window', s.facing === 'forward' ? 'forwards' : 'backwards', s.table ? 'table' : 'no table', s.side === 'auto' ? 'best side' : `${s.side} side`].join(' · ');
 }
 
 export function buildStart(opts: { title: string; route: string; when: string; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void }): StartScreen {

@@ -283,9 +283,12 @@ float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
   vec2 p = vGroundXZ;
   float broad = gNoise(p / 61.0) * 0.6 + gNoise(p / 17.0) * 0.4;
   float fw = length(fwidth(p));
-  float fine = mix(gNoise(p / 2.3) - 0.5, 0.0, smoothstep(0.6, 2.5, fw)) + mix(gNoise(p / 0.7) - 0.5, 0.0, smoothstep(0.2, 0.8, fw)) * 0.6;
+  // three finer octaves (tussocks, clumps, blades), each fading out before it's under a pixel
+  float fine = mix(gNoise(p / 6.0) - 0.5, 0.0, smoothstep(1.5, 6.0, fw)) * 0.9
+             + mix(gNoise(p / 1.9) - 0.5, 0.0, smoothstep(0.5, 2.0, fw)) * 0.7
+             + mix(gNoise(p / 0.45) - 0.5, 0.0, smoothstep(0.12, 0.5, fw)) * 0.55;
   vec3 tint = broad < 0.5 ? mix(uLush, diffuseColor.rgb, broad * 2.0) : mix(diffuseColor.rgb, uDry, (broad - 0.5) * 1.1);
-  diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.45) * (1.0 + fine * 0.16);
+  diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.45) * (1.0 + fine * 0.24);
 }`);
   };
   mat.customProgramCacheKey = () => 'ground';

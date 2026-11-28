@@ -33,7 +33,7 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
       chip.hidden = !i.status; if (i.status) { text(chip, i.status.text); chip.className = 'chip ' + (i.status.late ? 'late' : 'ok'); }
       text(line1, i.line1); text(line2, i.line2); line2.hidden = !i.line2;
       rates.forEach((b, k) => b.setAttribute('aria-pressed', String(RATES[k] === i.rate)));
-      skip.disabled = !i.skip; text(skipName, i.skip ?? 'the end');
+      skip.disabled = !i.skip; text(skipName, i.skip ?? 'Arrived');
       notice.hidden = !i.notice; if (i.notice) notice.innerHTML = i.notice;
       toast.hidden = !i.toast; text(toast, i.toast);
       boardBtn.hidden = !i.board; mini.hidden = !i.board;
