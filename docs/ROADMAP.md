@@ -6,6 +6,10 @@ Where this is going, in the order it's likely to come. The owner decides what mo
 
 Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: board at Stockport platform 4, ride over the viaduct through Heaton Chapel and Levenshulme, past Ardwick, arrive at Piccadilly. A 3D world from the real data seen from a window seat, drag to look around, time control (true pace, faster, skip to the next thing worth seeing), synthesised sound and spoken announcements. Screenshots at phone and desktop sizes for the owner before going further.
 
+## In progress (28 November 2026)
+
+Five streams at once: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. Until the owner answers, the journey still starts on the platform.
+
 ## 2. Make the slice feel real
 
 - Photographs from your seat, kept in an album with the place and time.
