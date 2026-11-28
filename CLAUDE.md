@@ -17,7 +17,7 @@ Keep them true: a change to how something works updates its topic's file in the 
 
 Until the owner calls the first shareable release, speed wins and things may break:
 
-- **Push straight to `main`** once the owner has said so for the session; otherwise push to the session's branch. One commit per change, plain message, no attribution lines.
+- **Push straight to `main`** (the owner, 28 November 2026). No PR needed. One commit per change, plain message, no attribution lines.
 - **Before a push:** `npm run rules` and `npm test` (seconds). Run `npm run check` when you've touched the page; look at `npm run shots` when you've touched the look.
 - **Reshape anything**: route data, saved state, the sim. Raise `SAVE_VERSION` when the save's shape changes.
 - **Still keep:** the four layers and the seeded sim (the build refuses otherwise), routes as data, real places, the owner's preferences, UK English, tokens for colours.

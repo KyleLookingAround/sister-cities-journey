@@ -48,17 +48,19 @@ The Environment Agency's LIDAR covers England only. What stands in elsewhere (to
 
 Each source's licence and attribution goes in `docs/DATA.md` and the page's credits when it's first used.
 
+## The owner's answers (28 November 2026)
+
+- **Trains, units and seats: all of them.** The player chooses which train to take (the Northern stopper calling at Heaton Chapel and Levenshulme, or an Avanti West Coast Pendolino or CrossCountry Voyager non-stop to Piccadilly), each unit drawn as itself inside and out, and which seat (window or aisle, side, facing or backing, a table bay). A rail leg offers several services.
+- **Timetable:** made up but realistic is fine. Don't make the player wait long: the first train is due within a few minutes, and the wait can be skipped.
+- **Announcements:** real recordings if they can be found under a licence we can use; otherwise synthesised speech with the best-fitting voice. The real on-board and station voices (Northern's recorded announcer, the "Anne" station voice) are the operators' and their suppliers' recordings, with no open licence found (28 November 2026), so the slice uses the device's own voice: a British female voice where the device has one, a little slower, with the chime before. A route's announcement can name an audio clip, so licensed or commissioned recordings can replace a line without code.
+- **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
+
 ## Open questions for the owner
 
-Answers change the slice or the plan; until answered, the slice takes the default given.
+Until answered, the slice takes the default given.
 
-1. **Which train?** The slice rides the Northern stopper calling at Heaton Chapel and Levenshulme (default), not an Avanti or CrossCountry express that runs through them non-stop. Which do you want?
-2. **Which unit?** The stoppers here have been Class 323s and are now often Class 331s; the slice draws a generic three-car Northern electric unit. Which should it be, and is a close stand-in acceptable until it's modelled properly?
-3. **Which seat?** The default window seat faces forwards on the right-hand side going north; the setting lets the player choose. Which side should be the default? (Each side's view from the viaduct is different; the screenshots show both.)
-4. **Real timetable?** The slice uses an illustrative Saturday-morning time. Should the game follow a real timetable (that needs a timetable source: National Rail's open data needs a free registration, which only you can do), or is "plausible" enough for now?
-5. **Announcement voices.** The device's own text-to-speech varies a lot between phones. Are recorded announcements wanted later (they'd need recording or licensing), or is synthesised speech fine?
-6. **The door-to-door start.** Should the journey begin at a front door in Stockport and walk to the station, or on the platform? The slice starts on the platform.
-7. **Which twin town first** after the slice, and by which way: Heilbronn via the Channel Tunnel and ICE, or Béziers via Paris and the TGV? And are ferries wanted on those routes (Dover to Calais) as an alternative?
-8. **The name.** Twin Towns Express is the working title; the repository is sister-cities-journey. Keep it?
-9. **Publishing.** The site deploys from `main` through GitHub Actions; Pages needs "Source: GitHub Actions" turned on in the repository's settings once. May sessions push straight to `main` in the prototype phase, as in The Commute?
-10. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
+1. **The door-to-door start.** Should the journey begin at a front door in Stockport and walk to the station, or on the platform? The slice starts on the platform.
+2. **Which twin town first** after the slice, and by which way: Heilbronn via the Channel Tunnel and ICE, or Béziers via Paris and the TGV? And are ferries wanted on those routes (Dover to Calais) as an alternative?
+3. **The name.** Twin Towns Express is the working title; the repository is sister-cities-journey. Keep it?
+4. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
+5. **Recorded announcements.** Would you record or commission a voice for the announcements later (your own recordings could go straight in), or stay with synthesised speech?
