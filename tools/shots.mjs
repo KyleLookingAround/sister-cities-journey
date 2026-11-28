@@ -12,6 +12,12 @@
 //   arrived   the arrival card
 //   pendolino, voyager  the Avanti and CrossCountry trains running in (phone and desktop)
 //   inside    seated, looking back down the car (phone and desktop)
+//   concourse walking Piccadilly's concourse to platforms 13 and 14 (phone and desktop)
+//   connection  the connection gone (forced): the boards and the notice, on the concourse (phone and desktop)
+//   oxford    running in to Manchester Oxford Road on the connection (phone and desktop)
+//   bus       the 192's top deck front seat on the A6 (phone and desktop)
+//   coach     the line blocked (forced): waiting at the rail replacement coach stop as it pulls in (phone and desktop)
+// A moment's `init` sets page flags before it loads (window.__way, __blocked, __miss).
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -43,6 +49,11 @@ const MOMENTS = {
   inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 80, -14); }, 400); } },
   pendolino: { only: ['phone', 'desktop'], go: j => { j.choose('avanti-euston'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
   voyager: { only: ['phone', 'desktop'], go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
+  concourse: { only: ['phone', 'desktop'], go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.42); } },
+  connection: { only: ['phone', 'desktop'], init: { miss: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.36); setTimeout(() => j.look(-25, 10), 300); } },
+  oxford: { only: ['phone', 'desktop'], go: j => { const i = j.steps().length - 1; j.jumpToStep(i, 0); j.jumpToEvent('end', -35); } },
+  bus: { only: ['phone', 'desktop'], init: { way: 'bus' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.jumpToStep(i, e.t - 50); } },
+  coach: { only: ['phone', 'desktop'], init: { blocked: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events[0]; j.jumpToStep(i, e.t - 4); setTimeout(() => j.look(10, -2), 300); } },
 };
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png' };
@@ -72,12 +83,13 @@ async function settle(page, max = 20000) {
   }
 }
 
+const initOf = m => JSON.stringify({ ...(MOMENTS[m].alter ? { alter: true } : {}), ...(MOMENTS[m].init ?? {}) });
 for (const [name, w, h, touch] of SIZES) {
-  for (const alter of [false, true]) {
-    const list = moments.filter(m => !!MOMENTS[m].alter === alter && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
+  for (const key of [...new Set(moments.map(initOf))]) {
+    const list = moments.filter(m => initOf(m) === key && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
     if (!list.length) continue;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
-    await ctx.addInitScript(a => { window.__seed = 1; if (a) window.__alter = true; try { localStorage.clear(); } catch {} }, alter);
+    await ctx.addInitScript(k => { const o = JSON.parse(k); window.__seed = 1; if (o.alter) window.__alter = true; if (o.way) window.__way = o.way; if (o.blocked) window.__blocked = true; if (o.miss) window.__miss = true; try { localStorage.clear(); } catch {} }, key);
     const page = await ctx.newPage();
     page.on('pageerror', e => console.log(`  page error (${name}): ${e.message}`));
     await page.goto(url);

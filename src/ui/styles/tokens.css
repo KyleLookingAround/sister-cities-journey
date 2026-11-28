@@ -47,6 +47,15 @@
   --map-cabin-rack:#a9b0b8; --map-cabin-warm:#fff1dc;
   --map-coat-1:#3b4a63; --map-coat-2:#6e4a3f; --map-coat-3:#4c5a46; --map-coat-4:#6a6c70; --map-coat-5:#9a7a4e; --map-coat-6:#2b2d31;
   --map-skin-1:#f0c9a8; --map-skin-2:#c68e63; --map-skin-3:#8d5a3b; --map-skin-4:#5c3a26; --map-hair:#3a2b22;
+  /* buses, coaches and stops (src/render/bus.ts), and Piccadilly's concourse (src/render/concourse.ts) */
+  --map-bus-bee:#f6c200; --map-bus-skirt:#1d1e21; --map-bus-roof:#e9e6dc; --map-bus-glass:#22303b; --map-bus-seat:#3a4a6e; --map-bus-seat-2:#f6c200;
+  --map-bus-floor:#5a5e66; --map-bus-wall:#d9d6cf; --map-bus-ceiling:#f1efe9; --map-bus-pole:#f2c400; --map-bus-bell:#d23a2e; --map-bus-sign:#ff5a2a; --map-bus-dest:#ffb000;
+  --map-coach-body:#eef0f2; --map-coach-band:#2c5aa8; --map-coach-seat:#41455a;
+  --map-stop-pole:#3c4046; --map-stop-flag:#f6c200; --map-stop-shelter:#c9d6dc; --map-stop-rr:#e2231a;
+  --map-concourse-floor:#c9c4ba; --map-concourse-joint:#a9a49a; --map-concourse-ceiling:#eeede8; --map-concourse-steel:#b3b9be; --map-concourse-glass:#a9c3d0;
+  --map-concourse-shop:#2d3138; --map-concourse-fascia:#f3f1ea; --map-concourse-shopfront:#e6dcc4; --map-belt:#2d2f33; --map-balustrade:#c5d4da;
+  --map-board-case:#16181b; --map-board-led:#ffb000; --map-board-led-dim:#8a6200; --map-board-led-late:#ff7a3a; --map-board-white:#f4f4f0;
+  --map-sign-nr:#1d2b4a; --map-sign-ink:#ffffff;
   /* the ride's panels */
   --panel:rgba(14,18,34,.62); --panel-strong:rgba(14,18,34,.82); --panel-line:rgba(255,255,255,.12); --blur:14px;
   --late:#ff9f6b; --ontime:#9fe0a8; --ticket:#f6efe1; --ticket-ink:#2a2418; --ticket-accent:#c8553d; --shade:rgba(4,6,14,.55);

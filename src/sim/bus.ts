@@ -20,6 +20,8 @@ const GRID = 2;                         // m between the speed profile's samples
 const RUN_IN = 160;                     // m of road before the first stop the bus is first seen on
 const DOORS_OPEN = 2, DOORS_SHUT = 3;   // s after stopping the doors open; before leaving they shut
 const MPH = 0.44704;
+/** m the bus drives left of the road's centre line (OSM's way), in its own lane by the kerb. */
+export const LANE = 1.7;
 
 /** A vehicle's shape as the sim and the view share it: length, deck floors above the road, the doors and the seat. */
 export interface BusSpec {
@@ -205,7 +207,7 @@ export class BusRide {
 
     // the passenger: waiting at the kerb, on and up to the seat, the bell, down and off
     const sp = this.spec, sgn = (def: BusStopDef) => (def.side === 'right' ? 1 : -1);
-    const kerb = (st: BusStopRun, u: number, out = 2.6) => { const p = this.road.at(st.at + u), side = sgn(st.def); return { x: p.x - p.dz * side * (sp.halfW + out), z: p.z + p.dx * side * (sp.halfW + out), dx: p.dx, dz: p.dz }; };
+    const kerb = (st: BusStopRun, u: number, out = 2.6) => { const p = this.road.at(st.at + u), side = sgn(st.def); const k = (LANE + sp.halfW + out) * side; return { x: p.x - p.dz * k, z: p.z + p.dx * k, dx: p.dx, dz: p.dz }; };
     const w0 = kerb(firstStop, sp.entry + 2.5, 2.4);
     const lookUp = Math.atan2(w0.dx, w0.dz) + sgn(firstStop.def) * -0.5;   // back down the road, a little towards it
     this.waitAt = { x: w0.x, z: w0.z, yaw: lookUp };

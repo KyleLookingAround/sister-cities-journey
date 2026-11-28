@@ -18,18 +18,37 @@ Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: boar
 
 ## 3. Connections
 
-- Walk legs: across Piccadilly's concourse, a street, a footbridge.
-- A second rail leg with a connection that can be missed; the next service if it is.
-- Platform alterations, late-running and cancellations shown on the boards and announced, with the walk to the new platform.
-- The station as a place: concourse, boards, shops, from OSM and photographs.
+Built (28 November 2026; docs/DESIGN.md, Connections):
+
+- Walk legs in first person: across Piccadilly's concourse (OSM's footways, travelators and escalators, the bridge to 13 and 14), and in the street from Stockport station to Mersey Square.
+- A second rail leg, platform 13 or 14 over the Castlefield corridor viaducts to Manchester Oxford Road, with departures every few minutes and a connection planned on Piccadilly's minimum connection time; a late first train can mean the next one, said on the HUD and shown on the boards.
+- Piccadilly's concourse as a place: the station building's floor and glazed walls, the shops and cafes OSM names, the ticket barriers, the travelators, the departure boards, signs for 13 and 14.
+
+Still to do:
+
+- Platform alterations, late-running and cancellations of the connecting trains, shown on the boards and announced.
+- Deansgate as a destination (the track runs on past Oxford Road; its station isn't drawn yet), and the train running on from Oxford Road rather than standing.
+- An announcement on the concourse for the missed connection, and the platform staff's own words.
+- The concourse from photographs: its real roof, the boards' real place and size (from memory now), the Metrolink below.
+- The rail level along the Castlefield leg: the terrain's rail profile covers the first leg only, so the second rides at the nearest level of the first (Piccadilly's), about right on the viaducts; `tools/lidar-to-terrain.mjs` would add it.
+- The view round Oxford Road: the world there is the corridor's existing squares and its 32 m terrain blocks.
 
 ## 3b. Buses and rail replacement
 
 The owner, 28 November 2026: buses and rail replacement services too.
 
-- **Bus legs** in the route format: a road course from OpenStreetMap (The Commute's `tools/osm-to-roads.mjs` already finds the real roads between these stations, mostly the A6), stops from NaPTAN, the bus's own seats (top deck front seat, of course) and its stop announcements and bell.
-- **The 192 as an alternative** from Stockport to Manchester along the A6, every few minutes, slower than the train but turning up often: another choice on the boards.
-- **Rail replacement**: part of the seeded disruption (docs/DESIGN.md, Timetables and disruption). Engineering works on a chosen date, or a line blockage on the day, send passengers out to coaches at the station's replacement stop, signed and announced as the real ones are, along the roads beside the closed line, calling at each station's road side.
+Built (28 November 2026):
+
+- **Bus legs** in the route format: the road from OpenStreetMap (`tools/osm-to-roads.mjs`, adapted from The Commute's: the A6, keeping to one-way streets), its speed limits, signals and bridges, stops from NaPTAN, a double-decker with the passenger on the top deck's front seat, stop announcements, the bell and "Bus stopping".
+- **The 192 as an alternative** on the start screen, from Mersey Square along the A6 to Piccadilly Gardens, with the walk from the station.
+- **Rail replacement**: a rare, seeded line blockage (or forced) sends the passenger out to the coach on Station Road, along the roads beside the line, calling at each station's road side, then in to Piccadilly for the train on.
+
+Still to do:
+
+- A bus's own sound (it borrows the train's, slower and lower), people at the stops and getting on, other traffic on the roads.
+- The 192's real stopping pattern and terminus (from memory now), and a real timetable.
+- Engineering works on a chosen date as well as a blockage on the day; replacement for the connection's leg too.
+- Walking through each station to the replacement stop (out of sight now).
 - **Coaches** for the long legs later (section 4).
 
 ## 4. Towards the twin towns

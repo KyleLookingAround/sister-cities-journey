@@ -9,7 +9,7 @@
 // rail replacement coach, with the walks to and from it. Pure and seeded: the same route, way, seed and options give
 // the same trip.
 import { rand } from './random.ts';
-import { Journey, frameXZ, secs, hhmm, railLeg, type Pax } from './journey.ts';
+import { Journey, frameXZ, secs, hhmm, railLeg, type Pax, type PlatformFrame } from './journey.ts';
 import { choosable, runsOf } from './services.ts';
 import { Walk, type WalkPoint } from './walk.ts';
 import { BusRide } from './bus.ts';
@@ -22,6 +22,9 @@ export type Step =
   | { kind: 'rail'; leg: RailLegDef; journey: Journey; start: number; end: number }
   | { kind: 'walk'; leg: WalkLegDef; walk: Walk; start: number; end: number }
   | { kind: 'bus'; leg: BusLegDef; ride: BusRide; start: number; end: number };
+
+/** Where a leg leaves the passenger: in the world, at a place, on a platform (its frame, and how far across it). */
+interface Spot { x: number; z: number; place: string; platform: string | null; frame?: PlatformFrame; v?: number }
 
 /** A departure the connection could take: its run id, time, platform and where it's going. */
 export interface Departure { id: string; dep: string; platform: string; operator: string; headsign: string; depAt: number }
@@ -72,25 +75,25 @@ export class Trip {
     if (this.blocked.blocked && rep) { const i = ids.indexOf(rep.legs[0]!); if (i >= 0) ids = [...ids.slice(0, i), ...rep.with, ...ids.slice(i + rep.legs.length)]; }
     const legs = ids.map(id => route.legs.find(l => l.id === id)).filter((l): l is LegDef => !!l);
     let clock = first ? first.start : secs(route.start);
-    let where: { x: number; z: number; place: string; platform: string | null } | null = null;
+    let where: Spot | null = null;
     for (let k = 0; k < legs.length; k++) {
       const leg = legs[k]!, next = legs[k + 1];
       if (leg.kind === 'rail') {
         const at = clock, j = k === 0 && first && leg.id === first.leg.id ? first : this.connect(leg, () => at, opts);
         this.steps.push({ kind: 'rail', leg, journey: j, start: j.start, end: j.tArrived });
         const p = j.at(j.tArrived).pax, f = j.frames[p.frame] ?? j.frames[0]!, q = frameXZ(f, p.u, p.v), last = j.stops[j.stops.length - 1]!;
-        where = { x: q.x, z: q.z, place: last.id, platform: last.platform };
+        where = { x: q.x, z: q.z, place: last.id, platform: last.platform, frame: f, v: p.v };
         clock = j.start + j.tArrived;
       } else if (leg.kind === 'walk') {
         // a walk to a train: the train is chosen first (it says which platform), then the way there
-        let to: { x: number; z: number; platform: string | null } | null = null;
+        let to: Spot | null = null;
         if (next?.kind === 'rail' && !leg.hidden) {
           // how long to each platform (to the path's end there, and a few steps along it)
           const start = clock, here = where;
           const reach = (pf: string) => start + this.walkFor(leg, here, { platform: pf }, opts).duration + 15;
           const j = this.connect(next, reach, opts);
           const p = j.at(0).pax, f = j.frames[p.frame] ?? j.frames[0]!, q = frameXZ(f, p.u, p.v);
-          to = { x: q.x, z: q.z, platform: j.stops[0]!.platform };
+          to = { x: q.x, z: q.z, place: next.from, platform: j.stops[0]!.platform, frame: f, v: p.v };
           const walk = this.walkFor(leg, where, to, opts);
           this.steps.push({ kind: 'walk', leg, walk, start: clock, end: walk.duration });
           clock += walk.duration;
@@ -98,7 +101,7 @@ export class Trip {
           const j2 = new Journey(route, this.seedFor(j.run.id), { leg: next.id, run: j.run.id, seat: opts.seat ?? {}, alter: false, arriveAt: clock });
           this.steps.push({ kind: 'rail', leg: next, journey: j2, start: j2.start, end: j2.tArrived });
           const pe = j2.at(j2.tArrived).pax, fe = j2.frames[pe.frame] ?? j2.frames[0]!, qe = frameXZ(fe, pe.u, pe.v), last = j2.stops[j2.stops.length - 1]!;
-          where = { x: qe.x, z: qe.z, place: last.id, platform: last.platform };
+          where = { x: qe.x, z: qe.z, place: last.id, platform: last.platform, frame: fe, v: pe.v };
           clock = j2.start + j2.tArrived; k++;
           if (this.connection) (this as { connection: Connection | null }).connection = { ...this.connection, reach: j2.start };
           continue;
@@ -147,7 +150,7 @@ export class Trip {
   }
 
   /** A walk leg's way: out of sight, the place's paths between two platforms, or the leg's own path. */
-  private walkFor(leg: WalkLegDef, from: { x: number; z: number; place: string; platform: string | null } | null, to: { x?: number; z?: number; platform: string | null } | null, _opts: TripOptions): Walk {
+  private walkFor(leg: WalkLegDef, from: Spot | null, to: Partial<Spot> & { platform: string | null } | null, _opts: TripOptions): Walk {
     void _opts;
     const o = this.route.origin, start: WalkPoint[] = from ? [{ x: from.x, z: from.z, dy: 0 }] : [];
     const end: WalkPoint[] = to && to.x !== undefined && to.z !== undefined ? [{ x: to.x, z: to.z, dy: 0 }] : [];
@@ -160,7 +163,15 @@ export class Trip {
       const n = raw?.length ?? 0;
       const flip = (xs: number[] | undefined) => (fwd ? xs ?? [] : (xs ?? []).map(i => n - 2 - i));
       const mid: WalkPoint[] = (raw ?? []).map(([lat, lon, dy]) => { const p = toXZ(lat, lon, o); return { x: p.x, z: p.z, dy: dy ?? 0 }; });
-      // the path's segments shift by one for the passenger's own start point
+      // along the platform first (and last), keeping to its side of the track, rather than cutting across
+      const along = (sp: Partial<Spot> | null, q: WalkPoint | undefined): WalkPoint[] => {
+        if (!sp?.frame || sp.v === undefined || !q) return [];
+        const s = sp.frame.track.nearest(q.x, q.z).s, a = frameXZ(sp.frame, s - sp.frame.at, sp.v);
+        return Math.hypot(a.x - q.x, a.z - q.z) > 0.5 ? [{ x: a.x, z: a.z, dy: 0 }] : [];
+      };
+      const pre = along(from, mid[0]), post = along(to, mid[mid.length - 1]);
+      start.push(...pre); end.unshift(...post);
+      // the path's segments shift by one for each point before it
       const shift = start.length;
       const steps = flip((fwd ?? back)?.steps).map(i => i + shift), moving = flip((fwd ?? back)?.moving).map(i => i + shift);
       return new Walk([...start, ...mid, ...end], { steps, moving, target, hidden: !raw, ...(!raw ? { minutes: 5 } : {}) });

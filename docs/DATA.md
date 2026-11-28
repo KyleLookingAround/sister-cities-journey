@@ -7,6 +7,7 @@ Everything drawn is built from open data by the tools in `tools/`, in each route
 These must stay with the data and on the page's credits:
 
 - **OpenStreetMap**: buildings, their heights and roofs where mapped, ground cover, streets, hedges, track geometry. © OpenStreetMap contributors, available under the Open Database Licence (ODbL), <https://www.openstreetmap.org/copyright>.
+- **NaPTAN** (the National Public Transport Access Nodes, Department for Transport): bus stops, their names, indicators and bearings. Open Government Licence v3.0.
 - **Environment Agency LIDAR**: the Composite DTM (terrain), the Composite first-return and last-return DSM (building heights, trees and hedges), 1 m. Open Government Licence v3.0. "Contains Environment Agency information © Environment Agency and/or database right."
 
 Each world tile's header line names both sources, and the terrain's `base.json` carries the Environment Agency attribution in its `note`.
@@ -58,3 +59,14 @@ Regenerate or extend with `node tools/osm-to-world.mjs --corridor 900 [--route s
 - **The rest.** Times, units, announcements, secrets and the earthworks OSM lacks are in the tool's constants, each with a note. The times are illustrative.
 
 Rerun the tool when OSM or the services change. © OpenStreetMap contributors, ODbL.
+
+## Connections
+
+`src/data/routes/stockport-piccadilly.connections.json` is written by `node tools/osm-to-connections.mjs --write` and merged into the route by `src/sim/connections.ts`. It fetches OpenStreetMap from the main API in boxes along the Castlefield corridor, round Piccadilly and from Stockport station to Mersey Square (`tools/osm-fetch.mjs`, into `data/raw/osm-conn/`), the streets along the A6 (`tools/osm-to-roads.mjs`, into `data/raw/osm-roads/`, the roads and their nodes only), and NaPTAN's Greater Manchester stops (area 180) from the DfT's NaPTAN API into `data/raw/naptan/180.csv`; all git-ignored. From that it builds:
+
+- **The train on to Oxford Road.** Each run's track is the shortest path through OSM's rail ways from near Ardwick through Piccadilly's platform 13 or 14 to Deansgate, cut 780 m before the platform's middle and 380 m past Oxford Road's, every 20 m; line speeds from `maxspeed`, wires from `electrified`, the viaducts (runs of `bridge` ways) with the roads and canals under them, and the neighbouring tracks. Oxford Road's platforms and buildings from OSM; Piccadilly's 13 and 14 re-sided for this leg. The departures are illustrative (in the tool, with a note).
+- **Piccadilly on foot.** The paths from each of platforms 1 to 12 to 13 and 14: the shortest way through OSM's footways, corridors, steps, travelators and escalators within 420 m (travelators counted quicker, one-way ones only their way), with heights above platform level from OSM's `level` tags (level 1 the platforms and concourse; level 2, the bridge to 13 and 14, taken as 5 m up, from memory). The concourse: the station building's outline (way 137862323), the shops and cafes OSM puts on level 1 by name, the travelators and escalators. Where the departure boards hang is from memory.
+- **The 192.** Its road from Mersey Square stop AA to Piccadilly Gardens stop R (`tools/osm-to-roads.mjs`: the quickest way for a bus, main roads counted shorter, one-way streets kept the right way, bus gates open), every 15 m, with its limits, traffic signals and bridges; its stops are every active NaPTAN stop within 22 m of the road facing within 60 degrees of its way. That the 192 calls at these two ends, its frequency and its operator are from memory. The walk from Stockport station's Station Road stop to Mersey Square is the shortest way through OSM's footways and streets.
+- **The replacement coach.** Its road between Stockport station's Station Road stop, the NaPTAN stop nearest Heaton Chapel and Levenshulme stations facing its way, and Piccadilly's Fairfield Street stop. The walks to and from it are out of sight, their minutes from memory.
+
+No world tiles were added for these legs: the squares round Oxford Road (`-6_-8`) and along the A6 are already in the corridor's. Rerun the tool when OSM, the stops or the services change. © OpenStreetMap contributors, ODbL; NaPTAN, OGL.

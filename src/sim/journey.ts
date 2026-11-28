@@ -709,4 +709,4 @@ export function blankSnapshot(): Snapshot {
 
 /** A save: which route and run, which seed and seat, how far along. Saves stay on the device. */
 export const SAVE_VERSION = 1;
-export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number }
+export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number; /** the way and the step of the trip (src/sim/legs.ts) */ way?: string; step?: number }
