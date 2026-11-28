@@ -23,6 +23,15 @@ Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: boar
 - Platform alterations, late-running and cancellations shown on the boards and announced, with the walk to the new platform.
 - The station as a place: concourse, boards, shops, from OSM and photographs.
 
+## 3b. Buses and rail replacement
+
+The owner, 28 November 2026: buses and rail replacement services too.
+
+- **Bus legs** in the route format: a road course from OpenStreetMap (The Commute's `tools/osm-to-roads.mjs` already finds the real roads between these stations, mostly the A6), stops from NaPTAN, the bus's own seats (top deck front seat, of course) and its stop announcements and bell.
+- **The 192 as an alternative** from Stockport to Manchester along the A6, every few minutes, slower than the train but turning up often: another choice on the boards.
+- **Rail replacement**: part of the seeded disruption (docs/DESIGN.md, Timetables and disruption). Engineering works on a chosen date, or a line blockage on the day, send passengers out to coaches at the station's replacement stop, signed and announced as the real ones are, along the roads beside the closed line, calling at each station's road side.
+- **Coaches** for the long legs later (section 4).
+
 ## 4. Towards the twin towns
 
 The routes, as data, each leg built from map data for its own region:
