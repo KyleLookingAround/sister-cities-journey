@@ -66,6 +66,10 @@ The world streams in tiles round the train, ahead of it, and drops what's behind
 
 The journey runs on a real date and clock: the sun is where it would be for that date, time and place, and the light turns through the day. Weather and delays are drawn from the seed (later: from real climatology by place and month). A missed connection means the next service, as it would.
 
+## Timetables and disruption
+
+Each service's state is drawn from the journey's seed when it starts (the owner, 28 November 2026: a bit of smart randomness that can change which train the player picks): mostly on time, sometimes late with a cause, now and then cancelled or short-formed, sometimes moved to another platform. The draws are correlated as real disruption is: a signalling fault holds every train on its lines, a late express can be held behind a stopper on shared track. The odds and causes are data, not code, so each route can have its own. The boards and announcements show it the way the country's real ones do ("Exp 09:24", "Cancelled", "Formed of 3 coaches"), an estimate of each train's arrival helps the player choose, and an expected time can slip again while they wait. The same seed gives the same boards.
+
 ## Sound
 
 Synthesised in the page (no recordings yet): the rumble and wheel noise rising with speed, the traction motors, the hollow note over a viaduct, the doors, the chime, the station's hubbub. Announcements are spoken by the device's own voice in the announcement's language (`speechSynthesis`), so the quality varies by device; see the open questions.
