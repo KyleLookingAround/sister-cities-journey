@@ -340,7 +340,7 @@ function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE
 /** People, simple but rounded: a seated figure facing +x from its seat's middle at floor level, a standing one, and a
  *  head (from the neck up) with hair. Bodies take their coat's colour from the instance (trousers and shoes darker),
  *  heads their skin's (hair darker); a phone in the hands. */
-function peopleGeometry(): { seated: THREE.BufferGeometry; standing: THREE.BufferGeometry; stances: THREE.BufferGeometry[]; head: THREE.BufferGeometry } {
+export function peopleGeometry(): { seated: THREE.BufferGeometry; standing: THREE.BufferGeometry; stances: THREE.BufferGeometry[]; head: THREE.BufferGeometry } {
   const coatC = new THREE.Color(1, 1, 1), legs = new THREE.Color(0.3, 0.3, 0.34), shoe = new THREE.Color(0.08, 0.08, 0.09), hand = new THREE.Color(0.9, 0.82, 0.76), phone = new THREE.Color(0.03, 0.03, 0.04);
   const s = new Geo(null), st = new Geo(null), h = new Geo(null);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), mid = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);

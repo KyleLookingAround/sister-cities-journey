@@ -110,6 +110,8 @@ export interface JourneyOptions {
   /** Seats in the ride car (Journey.seats order) taken by other real players on a shared departure (src/sim/shared.ts):
    *  neither the passenger nor anyone the sim seats takes them. */
   avoid?: number[];
+  /** A seat (Journey.seats order) to sit as near as possible to, for a player joining another's journey. */
+  near?: number;
 }
 
 /** "HH:MM" or "HH:MM:SS" to seconds after midnight. */
@@ -285,7 +287,8 @@ export class Journey {
     this.seatSide = pref.side === 'left' || pref.side === 'right' ? pref.side : this.bestSide();
     this.car = rideCar(this.unit); this.seats = seatsOf(this.unit, this.car);
     const avoid = new Set(opts.avoid ?? []);
-    this.seat = Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, i => avoid.has(i)));
+    const by = opts.near !== undefined ? this.seats[opts.near] : undefined;
+    this.seat = by ? nearestSeat(this.seats, by, i => avoid.has(i) || i === opts.near) : Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, i => avoid.has(i)));
     const mySeat = this.seats[this.seat]!;
     // the seat facing theirs stays free, so the view across is clear
     const opposite = this.seats.findIndex(s => s !== mySeat && s.facing === -mySeat.facing && s.v === mySeat.v && Math.abs(s.u - mySeat.u) < 1.6 && (s.u - mySeat.u) * mySeat.facing > 0);
@@ -700,6 +703,13 @@ export class Journey {
     if (t < this.tArrived) return { t: this.tArrived, name: 'Arrived' };
     return null;
   }
+}
+
+/** The free seat nearest another (falling back to the first seat if none is free). */
+function nearestSeat(seats: Seat[], by: Seat, taken: (i: number) => boolean): number {
+  let best = 0, bd = Infinity;
+  seats.forEach((s, i) => { if (taken(i)) return; const d = Math.hypot(s.u - by.u, s.v - by.v); if (d < bd) { bd = d; best = i; } });
+  return best;
 }
 
 export function blankSnapshot(): Snapshot {

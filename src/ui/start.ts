@@ -18,7 +18,7 @@ export function seatWords(s: SeatPref): string {
   return [s.aisle ? 'Aisle' : 'Window', s.facing === 'forward' ? 'forwards' : 'backwards', s.table ? 'table' : 'no table', s.side === 'auto' ? 'best side' : `${s.side} side`].join(' · ');
 }
 
-export function buildStart(opts: { title: string; route: string; when: string; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void }): StartScreen {
+export function buildStart(opts: { title: string; route: string; when: string; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void; extra?: HTMLElement }): StartScreen {
   const board = buildBoard(opts.plans, opts.pick);
   let seat = { ...opts.seat };
   const words = h('b', {}, seatWords(seat));
@@ -43,6 +43,7 @@ export function buildStart(opts: { title: string; route: string; when: string; p
     h('div', { class: 'body' },
       board.el,
       h('div', { class: 'panel seat' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'Your seat'), words), h('button', { class: 'btn', type: 'button', onclick: openSeats }, 'Change')),
+      opts.extra ?? null,
       h('div', { class: 'go' }, go, again),
       h('div', { class: 'foot' }, h('span', {}, 'Drag to look round'), h('button', { class: 'btn', type: 'button', onclick: () => opts.credits() }, '© OpenStreetMap contributors'))),
     sheetEl);

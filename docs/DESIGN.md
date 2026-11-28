@@ -79,6 +79,10 @@ Synthesised in the page (no recordings yet): the rumble and wheel noise rising w
 
 `src/sim/` (the journey, pure), `src/data/` (routes and tiles, plain data), `src/app/` (the clock, storage, prefs), and the view (`src/render/` Three.js, `src/ui/` the panels). The sim never names the DOM or imports the view, so it runs the same in a test and on the page (`docs/decisions/ADR-2026-11-28-layers-and-seeded-sim.md`).
 
+## Riding with others
+
+Solo is the default: no account, no network, the journey on its own clock. **With others** (a switch on the start screen and in the settings, kept on the device) puts the player on a shared departure: one every ten minutes of real UTC time, the same seed and the same clock for everyone in it, at true pace (no faster rates or skips), so players who pick the same train share it, in the same car (`src/sim/shared.ts`). Signed in (a username and a password; no email, so no recovery), they see the others: on the platform, walking to their seats, seated, with a small name over each, and a Wave; the seats real players hold aren't offered to anyone else. A player can type another's exact username to join their journey: the same departure and train, the nearest free seat, travelling as a party behind the one they joined until they leave it; "Others can join me: Anyone / No one". The pieces: `src/app/online.ts` (account, live channel, lazily loaded supabase-js), `src/render/others.ts`, `src/ui/account.ts`, and the hooks in `src/together.ts`. The backend, what's stored and the safeguards for the project it shares: `docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`.
+
 ## Saves
 
 A journey in progress saves on the device (`localStorage`), versioned JSON. Before the first release the save carries no compatibility promise.

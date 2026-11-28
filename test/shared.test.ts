@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { planDay } from '../src/sim/day.ts';
 import { Journey, secs } from '../src/sim/journey.ts';
-import { GATHER, SLOT_MIN, catchable, channelName, decodePresence, encodePresence, joinSlot, lerpSpot, seatsTaken, sharedClock, slotAt, type Presence } from '../src/sim/shared.ts';
+import { GATHER, SLOT_MIN, catchable, channelName, decodePresence, encodePresence, hopSlots, joinSlot, lerpSpot, party, seatsTaken, sharedClock, slotAt, type Presence } from '../src/sim/shared.ts';
 import type { RouteDef } from '../src/sim/types.ts';
 
 const route = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
@@ -14,14 +14,15 @@ const at = (iso: string) => Date.parse(iso);
 const plan = (seed: number) => planDay(route, seed).plans;
 
 test('shared: departures every few minutes of real UTC, the same seed and clock for everyone in one', () => {
-  const a = slotAt(route.id, at('2026-11-28T09:12:30Z')), b = slotAt(route.id, at('2026-11-28T09:19:59Z'));
+  const a = slotAt(route.id, at('2026-11-28T09:12:30Z')), b = slotAt(route.id, at('2026-11-28T09:13:59Z'));
   assert.equal(a.index, b.index);
-  assert.equal(a.seed, b.seed);
-  assert.equal(a.name, '2026-11-28:09:10');
-  assert.equal(channelName(route.id, a), 'tt:stockport-piccadilly:2026-11-28:09:10');
-  const c = slotAt(route.id, at('2026-11-28T09:20:00Z'));
+  assert.equal(a.name, '2026-11-28:09:12');
+  assert.equal(channelName(route.id, a), 'tt:stockport-piccadilly:2026-11-28:09:12');
+  const c = slotAt(route.id, at('2026-11-28T09:14:00Z'));
   assert.equal(c.index, a.index + 1);
-  assert.notEqual(c.seed, a.seed);
+  // every departure on a day is the same morning; the next day's differs
+  assert.equal(c.seed, a.seed);
+  assert.notEqual(slotAt(route.id, at('2026-11-29T09:12:30Z')).seed, a.seed);
   assert.equal(c.startsMs - a.startsMs, SLOT_MIN * 60000);
   // the clock: the route's start less GATHER at the slot's start, then true pace
   assert.equal(sharedClock(route, a, a.startsMs), secs(route.start) - GATHER);
@@ -43,10 +44,10 @@ test('shared: a slot whose trains have all gone hands on to the next', () => {
 
 test('shared: presence survives the wire, compactly', () => {
   const cases: Presence[] = [
-    { name: 'Kyle_99', run: 'northern-stopper', seat: 12, wave: 3, spot: { kind: 'seat', car: 1, seat: 12 } },
-    { name: 'abc', run: 'avanti-euston', seat: -1, wave: 0, spot: { kind: 'foot', x: -123.4, z: 56.7, yaw: Math.PI / 2 } },
-    { name: 'a-b-c', run: 'x', seat: 4, wave: 65535, spot: { kind: 'aboard', u: 10.3, v: -0.6, yaw: Math.PI } },
-    { name: 'zzz', run: '', seat: -1, wave: 1, spot: { kind: 'away' } },
+    { name: 'Kyle_99', run: 'northern-stopper', seat: 12, wave: 3, lead: '', spot: { kind: 'seat', car: 1, seat: 12 } },
+    { name: 'abc', run: 'avanti-euston', seat: -1, wave: 0, lead: 'Kyle_99', spot: { kind: 'foot', x: -123.4, z: 56.7, yaw: Math.PI / 2 } },
+    { name: 'a-b-c', run: 'x', seat: 4, wave: 65535, lead: '', spot: { kind: 'aboard', u: 10.3, v: -0.6, yaw: Math.PI } },
+    { name: 'zzz', run: '', seat: -1, wave: 1, lead: '', spot: { kind: 'away' } },
   ];
   for (const p of cases) {
     const wire = encodePresence(p), back = decodePresence(JSON.parse(JSON.stringify(wire)));
@@ -59,9 +60,9 @@ test('shared: presence survives the wire, compactly', () => {
 });
 
 test('shared: what comes over the wire is never trusted', () => {
-  const good = encodePresence({ name: 'abc', run: 'r', seat: 1, wave: 0, spot: { kind: 'seat', car: 1, seat: 1 } });
-  for (const bad of [null, 'x', [], [2, ...good.slice(1)], [1, '<b>hi</b>', 'r', 1, 0, 1, 1, 1], [1, 'ab', 'r', 1, 0, 1, 1, 1], [1, 'abc', 'r', 1.5, 0, 1, 1, 1],
-    [1, 'abc', 'r', 1, 0, 1, 1], [1, 'abc', 'r', 1, 0, 9], [1, 'abc', 'r', 1, 0, 3, 1e9, 0, 0], [1, 'abc', 'x'.repeat(65), 1, 0, 0]])
+  const good = encodePresence({ name: 'abc', run: 'r', seat: 1, wave: 0, lead: '', spot: { kind: 'seat', car: 1, seat: 1 } });
+  for (const bad of [null, 'x', [], [2, ...good.slice(1)], [1, '<b>hi</b>', 'r', 1, 0, '', 1, 1, 1], [1, 'ab', 'r', 1, 0, '', 1, 1, 1], [1, 'abc', 'r', 1.5, 0, '', 1, 1, 1], [1, 'abc', 'r', 1, 0, '<x>', 1, 1, 1],
+    [1, 'abc', 'r', 1, 0, '', 1, 1], [1, 'abc', 'r', 1, 0, '', 9], [1, 'abc', 'r', 1, 0, '', 3, 1e9, 0, 0], [1, 'abc', 'x'.repeat(65), 1, 0, '', 0]])
     assert.equal(decodePresence(bad), null, JSON.stringify(bad));
 });
 
@@ -75,11 +76,13 @@ test('shared: between two updates, positions ease and facing turns the short way
 
 test('shared: seats other players hold are left free, and solo is unchanged', () => {
   const others: Presence[] = [
-    { name: 'aaa', run: 'northern-stopper', seat: 50, wave: 0, spot: { kind: 'seat', car: 1, seat: 50 } },
-    { name: 'bbb', run: 'avanti-euston', seat: 7, wave: 0, spot: { kind: 'away' } },
+    { name: 'aaa', run: 'northern-stopper', seat: 50, wave: 0, lead: '', spot: { kind: 'seat', car: 1, seat: 50 } },
+    { name: 'bbb', run: 'avanti-euston', seat: 7, wave: 0, lead: 'Ccc', spot: { kind: 'away' } },
   ];
   const avoid = seatsTaken(others, 'northern-stopper');
   assert.deepEqual(avoid, [50]);
+  assert.deepEqual(party(others, 'ccc'), ['bbb']);
+  assert.deepEqual(party(others, 'aaa'), []);
   const solo = new Journey(route, 1, { run: 'northern-stopper' }), shared = new Journey(route, 1, { run: 'northern-stopper', avoid: [solo.seat] });
   assert.notEqual(shared.seat, solo.seat);
   assert.ok(shared.riders.every(r => r.seat !== solo.seat));
@@ -87,4 +90,27 @@ test('shared: seats other players hold are left free, and solo is unchanged', ()
   assert.deepEqual(shared.stops.map(s => [s.arr, s.dep]), solo.stops.map(s => [s.arr, s.dep]));
   // and an empty list is exactly solo
   assert.deepEqual(new Journey(route, 1, { run: 'northern-stopper', avoid: [] }).riders, solo.riders);
+});
+
+test('shared: joining a player seats you as near them as the car allows', () => {
+  const lead = new Journey(route, 1, { run: 'northern-stopper' });
+  const near = new Journey(route, 1, { run: 'northern-stopper', avoid: [lead.seat], near: lead.seat });
+  const a = lead.seats[lead.seat]!, b = near.seats[near.seat]!;
+  assert.notEqual(near.seat, lead.seat);
+  const best = Math.min(...lead.seats.map((s, i) => (i === lead.seat ? Infinity : Math.hypot(s.u - a.u, s.v - a.v))));
+  assert.ok(Math.abs(Math.hypot(b.u - a.u, b.v - a.v) - best) < 1e-9);
+  assert.ok(near.riders.every(r => r.seat !== lead.seat && r.seat !== near.seat));
+});
+
+test('shared: skip hops back whole departures, never past the last stop', () => {
+  const p = SLOT_MIN * 60;
+  assert.equal(hopSlots(100, 100, 900), 0);
+  assert.equal(hopSlots(100, 101, 900), 1);
+  assert.equal(hopSlots(100, 100 + p + 1, 900), 2);
+  assert.equal(hopSlots(100, 100 + 5 * p, 100 + 2 * p + 10), 2);
+  assert.equal(hopSlots(800, 850, 820), 0);
+  // the departure n back, n slots later, is at exactly the journey time a hop lands on
+  const s0 = slotAt(route.id, at('2026-11-28T10:00:00Z')), now = s0.startsMs + 30000;
+  const back = slotAt(route.id, s0.startsMs - 3 * p * 1000);
+  assert.equal(sharedClock(route, back, now) - sharedClock(route, s0, now), 3 * p);
 });

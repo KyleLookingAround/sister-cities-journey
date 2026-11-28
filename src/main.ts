@@ -28,6 +28,7 @@ import { buildStart } from './ui/start.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildBoard, calling } from './ui/board.ts';
 import { arrivedSheet, creditsSheet, settingsSheet, ticketSheet } from './ui/sheets.ts';
+import { Together, buildTogetherUi, loadMode } from './together.ts';
 
 declare global {
   interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number }
@@ -36,10 +37,12 @@ declare global {
 const route = routeJson as unknown as RouteDef;
 const prefs: Prefs = loadPrefs();
 const saved = load<JourneySave>(SAVE_KEY);
-const resumable = saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
+// riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has
+const together = loadMode() === 'shared' ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans) : null;
+const resumable = !together && saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
 const params = new URLSearchParams(location.search);
 const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') !== '0' : undefined);
-let seed = typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
+let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
 
 // ---- the scene ----
 const canvas = document.getElementById('gl') as HTMLCanvasElement;
@@ -68,13 +71,15 @@ const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Pro
 
 // ---- the morning, the journey and the train ----
 let plans: Plan[] = [], plan!: Plan, j!: Journey, train: TrainView | null = null;
-let day = planDay(route, seed, { seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}) });
+const dayOpts = () => ({ seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}), ...together?.dayOpts() });
+let day = planDay(route, seed, dayOpts());
 let sayDay = dayAnnouncements(route, day.day);
 const people = new PlatformPeople(scene, 200);
 const snap: Snapshot = blankSnapshot();
 let T = 0;
 
 function choose(id: string | undefined): void {
+  if (together) id = together.pick(plans, id);
   const pick = plans.find(p => p.state.id === id && p.journey) ?? plans.filter(p => p.journey).sort((a, b) => a.journey!.start - b.journey!.start)[0]!;
   plan = pick; j = pick.journey!;
   train?.dispose();
@@ -85,7 +90,7 @@ function choose(id: string | undefined): void {
 }
 function replan(keepRun = true): void {
   const was = keepRun && plan ? plan.state.id : undefined;
-  day = planDay(route, seed, { seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}) });
+  day = planDay(route, seed, dayOpts());
   sayDay = dayAnnouncements(route, day.day);
   plans = day.plans;
   choose(was);
@@ -108,6 +113,7 @@ const start = buildStart({
   pick: id => { choose(id); refreshStart(); },
   seatChange: (s: SeatPref) => { prefs.seat = s; savePrefs(prefs); replan(); refreshStart(); },
   start: () => begin(true), fresh: () => restart(), credits: () => credits.open(),
+  extra: h('div', { class: 'together-slot' }),
 });
 function refreshStart(): void {
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
@@ -116,7 +122,7 @@ function refreshStart(): void {
   start.board.update(j.start + T, plan.state.id);
 }
 const hud = buildHud({
-  rate: r => { clock.rate = r; tick(); },
+  rate: r => { if (together) return; clock.rate = r; tick(); },
   skip: () => skip(),
   ticket: () => ticket.open(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
 });
@@ -130,6 +136,10 @@ const settings = settingsSheet(prefs, {
 });
 const arrived = arrivedSheet(() => restart());
 ui.append(start.el, hud.el, ticket.el, settings.el, credits.el, arrived.el);
+const account = buildTogetherUi(together, ui);
+start.el.querySelector('.together-slot')?.replaceWith(account.start);
+settings.el.querySelector('.credits')?.before(account.settings);
+if (together) together.onReplan = () => { replan(); refreshStart(); };
 function railLeg() { return route.legs.find(l => l.kind === 'rail')!; }
 
 // ---- resuming, starting, skipping ----
@@ -144,19 +154,20 @@ function begin(withSound: boolean): void {
   skipSays(); tick();
 }
 function restart(): void {
+  if (together) { location.reload(); return; }   // with others: the next shared departure
   seed = freshSeed(); drop(SAVE_KEY);
   arrived.close(); sound.stopSpeech();
   started = false; replan(false); start.setResume(false); refreshStart();
   hud.show(false); start.show();
 }
-function jumpTo(t: number): void { T = Math.max(0, Math.min(t, j.tArrived + 300)); sound.stopSpeech(); skipSays(); }
+function jumpTo(t: number): void { if (together) return; T = Math.max(0, Math.min(t, j.tArrived + 300)); sound.stopSpeech(); skipSays(); }
 function skip(): void { const s = j.skip(T); if (s) jumpTo(s.t); tick(); }
 /** After a jump, nothing that's already been said is said again. */
 function skipSays(): void {
   nextSay = j.announcements.findIndex(a => a.t > T); if (nextSay < 0) nextSay = j.announcements.length;
   nextDay = sayDay.findIndex(a => a.clock > j.start + T); if (nextDay < 0) nextDay = sayDay.length;
 }
-function persist(): void { if (started) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T } satisfies JourneySave); }
+function persist(): void { if (started && !together) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T } satisfies JourneySave); }
 
 // ---- the HUD's words ----
 const info: HudInfo = { snap, line1: '', line2: '', status: null, skip: null, notice: '', toast: '', rate: 1, board: false, boardOpen: false };
@@ -204,7 +215,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
   const real = clock.real(window.__frameT ?? now);
   const dt = started ? clock.sim(real) : 0;
-  T = Math.min(T + dt, j.tArrived + 300);
+  T = together ? together.t(j) : Math.min(T + dt, j.tArrived + 300);
   j.at(T, snap);
   const tv = train!;
   // the train, its doors and who's aboard
@@ -234,6 +245,7 @@ function frame(now: number): void {
   // the subway: dark while out of sight
   hud.fade(p.fade, snap.caption);
   parts.resize();
+  together?.frame({ j, run: plan.state.id, snap, train: tv, ground, scene, camera, forward: rig.forward, ui, real });
   renderer.render(scene, camera);
   if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
   if (!started) return;

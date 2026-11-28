@@ -1,18 +1,23 @@
 // Riding with others: the shared clock and what each player tells the others. Pure, so a test can check it.
-// The shared clock: a shared departure leaves every SLOT_MIN minutes of real UTC time. Everyone in one shares its seed
-// (from the route and the slot, so the same morning, delays and all) and its clock: at the slot's start the journey's
-// clock reads the route's start less GATHER, and runs on at true pace (no faster rates, no skips). Players who pick the
-// same train in the same slot are on the same train, in the same car (the sim always seats the passenger in the
-// middle car). A player joins the slot under way if one of its trains can still be caught, else the next one.
+// The shared clock: a shared departure leaves every SLOT_MIN minutes of real UTC time. Every departure on one UTC day
+// shares the day's seed (from the route and the date, so the same morning, delays and all), and each runs on its own
+// clock: at its start the journey's clock reads the route's start less GATHER, then runs at true pace (no faster
+// rates). So the departures are copies a few minutes apart, and being N minutes further on is exactly where the
+// departure that left N minutes earlier is now: Skip hops to that departure's train at the matching point (hopSlots),
+// never past the last stop. Players who pick the same train in the same departure are on the same train, in the same
+// car (the sim always seats the passenger in the middle car). A player joins the departure under way if one of its
+// trains can still be caught, else the next one.
 // Presence: each player sends a small array a few times a second: who (the username), which train, the seat they
 // hold or are heading for, a wave, and where they are, as a seat (car and seat), a spot in the train (along and across
 // the train, from its middle), or a spot on foot (the route's local metres, for platforms and walks). Positions in a
 // train go as train, car and seat, not coordinates, so the receiver puts them in its own copy of the same train.
+// A travelling party: a player who joins another's journey ("join a player") follows them, onto their departure and
+// train, and names them as their lead, so the lead can see who's travelling with them.
 import { secs } from './journey.ts';
 import type { Plan } from './day.ts';
 import type { RouteDef } from './types.ts';
 
-export const SLOT_MIN = 10;              // minutes of real time between shared departures
+export const SLOT_MIN = 2;               // minutes of real time between shared departures
 export const GATHER = 180;               // clock seconds before the route's start at which a slot begins
 const CATCH = 15;                        // s before the train comes in: the last moment a train can still be caught
 
@@ -31,7 +36,7 @@ function hash(s: string): number {
 /** The slot with this index, for a route. */
 export function slot(routeId: string, index: number): Slot {
   const startsMs = index * SLOT_MIN * 60000, d = new Date(startsMs).toISOString();
-  return { index, startsMs, seed: hash(`${routeId}:${index}`) || 1, name: `${d.slice(0, 10)}:${d.slice(11, 16)}` };
+  return { index, startsMs, seed: hash(`${routeId}:${d.slice(0, 10)}`) || 1, name: `${d.slice(0, 10)}:${d.slice(11, 16)}` };
 }
 /** The slot under way at a real time (ms since 1970). */
 export function slotAt(routeId: string, nowMs: number): Slot { return slot(routeId, Math.floor(nowMs / (SLOT_MIN * 60000))); }
@@ -55,6 +60,17 @@ export function joinSlot(route: RouteDef, nowMs: number, plan: (seed: number) =>
   return { slot: next, plans: plan(next.seed) };
 }
 
+/** Skip in the shared world: how many departures back to hop so the journey's time moves from t to at least
+ *  target, in whole departures, never beyond `last` (a few seconds before the stop the passenger gets off at); 0 when
+ *  no hop fits. The hop lands at t + n * SLOT_MIN minutes. */
+export function hopSlots(t: number, target: number, last: number): number {
+  const p = SLOT_MIN * 60;
+  if (target <= t) return 0;
+  let n = Math.ceil((target - t) / p);
+  while (n > 0 && t + n * p > last) n--;
+  return n;
+}
+
 /** The live channel of a shared departure: "tt:<route>:<YYYY-MM-DD:HH:MM>". */
 export const channelName = (routeId: string, s: Slot): string => `tt:${routeId}:${s.name}`;
 
@@ -70,15 +86,17 @@ export type Spot =
   | { kind: 'aboard'; u: number; v: number; yaw: number }      // in the train, from its middle (m), facing (rad)
   | { kind: 'foot'; x: number; z: number; yaw: number };       // on foot, the route's local metres, facing (rad)
 
-export interface Presence { name: string; run: string; seat: number; wave: number; spot: Spot }
+/** Who: their name; their train; the seat they hold or head for (-1 none); a wave counter (a change is a wave); the
+ *  player whose journey they've joined ('' when travelling on their own); and where they are. */
+export interface Presence { name: string; run: string; seat: number; wave: number; lead: string; spot: Spot }
 
 const K = { away: 0, seat: 1, aboard: 2, foot: 3 } as const;
 const dm = (m: number) => Math.round(m * 10);                  // metres to tenths
 const deg = (r: number) => Math.round((((r * 180) / Math.PI) % 360 + 360) % 360);
 
-/** A presence as a small array for the wire: [v, name, run, seat, wave, kind, ...spot]. */
+/** A presence as a small array for the wire: [v, name, run, seat, wave, lead, kind, ...spot]. */
 export function encodePresence(p: Presence): (string | number)[] {
-  const head = [PRESENCE_V, p.name, p.run, p.seat, p.wave & 0xffff, K[p.spot.kind]];
+  const head = [PRESENCE_V, p.name, p.run, p.seat, p.wave & 0xffff, p.lead, K[p.spot.kind]];
   const s = p.spot;
   if (s.kind === 'seat') return [...head, s.car, s.seat];
   if (s.kind === 'aboard') return [...head, dm(s.u), dm(s.v), deg(s.yaw)];
@@ -92,15 +110,16 @@ const int = (x: unknown, lo: number, hi: number): x is number => typeof x === 'n
  *  range): what comes over the wire is never trusted. */
 export function decodePresence(a: unknown): Presence | null {
   if (!Array.isArray(a) || a[0] !== PRESENCE_V) return null;
-  const [, name, run, seat, wave, kind] = a;
+  const [, name, run, seat, wave, lead, kind] = a;
   if (typeof name !== 'string' || !NAME.test(name) || typeof run !== 'string' || run.length > 64 || !int(seat, -1, 999) || !int(wave, 0, 0xffff)) return null;
+  if (typeof lead !== 'string' || (lead !== '' && !NAME.test(lead))) return null;
   let spot: Spot;
-  if (kind === K.away && a.length === 6) spot = { kind: 'away' };
-  else if (kind === K.seat && a.length === 8 && int(a[6], 0, 30) && int(a[7], 0, 999)) spot = { kind: 'seat', car: a[6], seat: a[7] };
-  else if (kind === K.aboard && a.length === 9 && int(a[6], -5000, 5000) && int(a[7], -50, 50) && int(a[8], 0, 359)) spot = { kind: 'aboard', u: a[6] / 10, v: a[7] / 10, yaw: (a[8] * Math.PI) / 180 };
-  else if (kind === K.foot && a.length === 9 && int(a[6], -1e6, 1e6) && int(a[7], -1e6, 1e6) && int(a[8], 0, 359)) spot = { kind: 'foot', x: a[6] / 10, z: a[7] / 10, yaw: (a[8] * Math.PI) / 180 };
+  if (kind === K.away && a.length === 7) spot = { kind: 'away' };
+  else if (kind === K.seat && a.length === 9 && int(a[7], 0, 30) && int(a[8], 0, 999)) spot = { kind: 'seat', car: a[7], seat: a[8] };
+  else if (kind === K.aboard && a.length === 10 && int(a[7], -5000, 5000) && int(a[8], -50, 50) && int(a[9], 0, 359)) spot = { kind: 'aboard', u: a[7] / 10, v: a[8] / 10, yaw: (a[9] * Math.PI) / 180 };
+  else if (kind === K.foot && a.length === 10 && int(a[7], -1e6, 1e6) && int(a[8], -1e6, 1e6) && int(a[9], 0, 359)) spot = { kind: 'foot', x: a[7] / 10, z: a[8] / 10, yaw: (a[9] * Math.PI) / 180 };
   else return null;
-  return { name, run, seat, wave, spot };
+  return { name, run, seat, wave, lead, spot };
 }
 
 /** Between two spots, k of the way (0 to 1): positions eased linearly, facing the short way round; a change of kind
@@ -118,4 +137,11 @@ export function seatsTaken(others: Iterable<Presence>, run: string): number[] {
   const out = new Set<number>();
   for (const p of others) if (p.run === run && p.seat >= 0) out.add(p.seat);
   return [...out].sort((a, b) => a - b);
+}
+
+/** Who has joined this player's journey (their names, sorted). */
+export function party(others: Iterable<Presence>, me: string): string[] {
+  const m = me.toLowerCase(), out: string[] = [];
+  for (const p of others) if (p.lead.toLowerCase() === m) out.push(p.name);
+  return out.sort();
 }
