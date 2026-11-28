@@ -172,7 +172,10 @@ function refreshStart(): void {
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
   const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, others(3));
   start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
-  start.board.update(j.start + T, plan.state.id);
+  // the start screen's board shows the platform as the passenger finds it, whichever train is picked: the earliest
+  // moment any of the day's journeys begins, so picking a later train never hides the earlier ones
+  const firstSeen = Math.min(...plans.flatMap(p => p.journey ? [p.journey.start] : []), secs(route.start));
+  start.board.update(started ? j.start + T : firstSeen, plan.state.id);
 }
 const hud = buildHud({
   rate: r => { clock.rate = r; tick(); },
