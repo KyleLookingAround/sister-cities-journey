@@ -63,6 +63,17 @@ Built from map data, not invented (`docs/DATA.md` has the sources and licences):
 
 The world streams in tiles round the train, ahead of it, and drops what's behind, so a phone can draw it.
 
+## Shorter journeys (the owner, 28 November 2026)
+
+Journeys can feel faster and be shorter than the real ones, so long as the trip stays seamless from station to station: the player never sees a cut, a loading screen or a jump. Not everything needs drawing. The tools:
+
+- **A faster clock**: the journey's clock can run ahead of the train (as The Commute's does), so a real 2-hour run reads as 2 hours on the clock but takes far less play time. The announcements, boards and arrival times use the clock.
+- **Condensed stretches**: a route marks the dull stretches between the places worth seeing. There the train runs a shortened stretch of line: the real track either side of it, joined seamlessly at a seam that hides the join (a cutting, a curve, a tunnel, a bridge, a station passed at speed), with simpler scenery built from the same data. Stations, junctions, landmarks, viaducts and the approaches stay at full length and full detail.
+- **Scale by length**: a short route like Stockport to Piccadilly stays nearly true; a long one (London to Paris, Paris to Béziers) condenses most, so a 5-hour journey can play in a fraction of that, still continuous.
+- True pace, 4×, 16× and skip stay as they are on top of this; the real distances and times are still shown on the ticket and in the journal.
+
+How condensing a stretch keeps the line's direction, height and the world's tiles consistent is the open design work (docs/ROADMAP.md).
+
 ## Time, light and weather
 
 The journey runs on a real date and clock: the sun is where it would be for that date, time and place, and the light turns through the day. Weather and delays are drawn from the seed (later: from real climatology by place and month). A missed connection means the next service, as it would.
