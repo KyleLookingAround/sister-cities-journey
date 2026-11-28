@@ -1,0 +1,246 @@
+// The lie of the land, from the Environment Agency's LIDAR (tools/lidar-to-terrain.mjs writes src/data/terrain/): real
+// heights in metres above Ordnance Datum, in the route's frame, nothing moved or drawn relative to the rail.
+// - The base (src/data/terrain/base.json, bundled): every 128 m over the whole area for the horizon, every 32 m in 1 km
+//   blocks within 1.6 km of the line, and the rail's level along the line (RailLine).
+// - Fine tiles (src/data/terrain/fine/<i>_<j>.txt, every 2 m, 256 m square, those within 100 m of the line), fetched as
+//   the train comes near (src/render/world.ts says which) and dropped once far behind.
+// - Drawn as one far mesh (with holes where the blocks are), a mesh per block, and a mesh per fine tile. Where fine tiles
+//   are in, the block's vertices under them are sunk out of sight, so the fine ground shows with no seam: a vertex sinks
+//   only once every fine tile touching it is in, so the block's ground never dips beside a tile that isn't.
+import * as THREE from 'three';
+import baseJson from '../data/terrain/base.json';
+import { mapColor } from './palette.ts';
+
+declare global { interface ImportMeta { glob: <T = string>(pattern: string, opts: { query?: string; import: string; eager: boolean }) => Record<string, T> } }
+
+// ---- the tiles' text encoding (encodeGrid in tools/lidar-to-terrain.mjs) ----
+const ALPHA: number[] = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(k);
+const INDEX = new Int16Array(128).fill(-1); ALPHA.forEach((c, i) => { INDEX[c] = i; });
+/** A w by h grid of heights in metres (NaN where there's none) from its text. */
+export function decodeGrid(text: string, w: number, h: number): Float32Array {
+  const v = new Float32Array(w * h).fill(NaN); let p = 0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const ch = text.charCodeAt(p++);
+    if (ch === 33) { const k = INDEX[text.charCodeAt(p++)]! + 1; i += k - 1; continue; }
+    const at = j * w + i, L = i > 0 ? v[at - 1]! : NaN, U = j > 0 ? v[at - w]! : NaN, UL = i > 0 && j > 0 ? v[at - w - 1]! : NaN;
+    const pred = L === L && U === U && UL === UL ? L + U - UL : L === L ? L : U === U ? U : 0;
+    let r: number;
+    if (INDEX[ch] === 89) { r = ((INDEX[text.charCodeAt(p)]! << 12) | (INDEX[text.charCodeAt(p + 1)]! << 6) | INDEX[text.charCodeAt(p + 2)]!) - 131072; p += 3; }
+    else r = INDEX[ch]! - 44;
+    v[at] = Math.round(pred + r);
+  }
+  for (let k = 0; k < v.length; k++) v[k] = v[k]! / 10;
+  return v;
+}
+
+/** base.json's shape. */
+export interface TerrainData {
+  route: string; cell: number; tile: number; farCell: number; block: number; fineCell: number; fineBand: number;
+  /** the fine tiles there are, "i_j" */
+  fine: string[];
+  tiles: Record<string, string>; near: Record<string, string>;
+  /** the rail level along each leg: x, z (decimetres), level (centimetres) every `step` m */
+  rail: { leg: string; step: number; xyz: number[] }[];
+}
+export const BASE = baseJson as TerrainData;
+
+/** A square grid of samples: its corner, cell and samples a side. */
+interface Grid { x0: number; z0: number; cell: number; n: number; v: Float32Array }
+/** Bilinear in whichever grid of a map (keyed by its index "i,j" or "i_j", `size` m a side) holds the point; NaN if none. */
+function sample(map: Map<string, Grid>, size: number, sep: string, x: number, z: number): number {
+  const i = Math.floor(x / size), j = Math.floor(z / size), g = map.get(i + sep + j); if (!g) return NaN;
+  const fx = Math.min(g.n - 1.0001, Math.max(0, (x - g.x0) / g.cell)), fz = Math.min(g.n - 1.0001, Math.max(0, (z - g.z0) / g.cell));
+  const a = Math.floor(fx), b = Math.floor(fz), tx = fx - a, tz = fz - b, k = b * g.n + a, v = g.v;
+  return (v[k]! * (1 - tx) + v[k + 1]! * tx) * (1 - tz) + (v[k + g.n]! * (1 - tx) + v[k + g.n + 1]! * tx) * tz;
+}
+
+/** The rail's real level along the line (tools/lidar-to-terrain.mjs): the level at the nearest point of the nearest leg,
+ * however far off the point is. A grid of 200 m cells, each filled when first asked, lists the stretches of line that can
+ * hold the nearest point to anywhere in it. */
+export class RailLine {
+  private xs: Float64Array; private zs: Float64Array; private ys: Float64Array;
+  /** a segment's index k joins point k to k + 1; a leg's last point starts no segment (`last`) */
+  private last: Uint8Array;
+  private cells = new Map<number, Int32Array>();
+  private static CELL = 200;
+  constructor(rail: TerrainData['rail']) {
+    const n = rail.reduce((s, r) => s + r.xyz.length / 3, 0);
+    this.xs = new Float64Array(n); this.zs = new Float64Array(n); this.ys = new Float64Array(n); this.last = new Uint8Array(n);
+    let k = 0;
+    for (const r of rail) { for (let q = 0; q < r.xyz.length; q += 3, k++) { this.xs[k] = r.xyz[q]! / 10; this.zs[k] = r.xyz[q + 1]! / 10; this.ys[k] = r.xyz[q + 2]! / 100; } this.last[k - 1] = 1; }
+  }
+  private d2(k: number, x: number, z: number): number {
+    const ax = this.xs[k]!, az = this.zs[k]!, ex = this.xs[k + 1]! - ax, ez = this.zs[k + 1]! - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)));
+    T_OUT = t; return (ax + ex * t - x) ** 2 + (az + ez * t - z) ** 2;
+  }
+  private list(i: number, j: number): Int32Array {
+    const key = (i + 5000) * 10000 + (j + 5000); let l = this.cells.get(key); if (l) return l;
+    const C = RailLine.CELL, cx = (i + 0.5) * C, cz = (j + 0.5) * C, half = C * Math.SQRT1_2, n = this.xs.length;
+    let m = Infinity; const d = new Float64Array(n);
+    for (let k = 0; k < n - 1; k++) { if (this.last[k]) { d[k] = Infinity; continue; } d[k] = Math.sqrt(this.d2(k, cx, cz)); if (d[k]! < m) m = d[k]!; }
+    const out: number[] = []; for (let k = 0; k < n - 1; k++) if (d[k]! <= m + 2 * half) out.push(k);
+    l = Int32Array.from(out); this.cells.set(key, l); return l;
+  }
+  /** The rail level (m above Ordnance Datum) nearest (x, z). */
+  level(x: number, z: number): number {
+    if (this.xs.length < 2) return this.ys[0] ?? 0;
+    const l = this.list(Math.floor(x / RailLine.CELL), Math.floor(z / RailLine.CELL));
+    let best = Infinity, bk = 0, bt = 0;
+    for (let q = 0; q < l.length; q++) { const k = l[q]!, d = this.d2(k, x, z); if (d < best) { best = d; bk = k; bt = T_OUT; } }
+    return this.ys[bk]! + (this.ys[bk + 1]! - this.ys[bk]!) * bt;
+  }
+  /** How far (x, z) is from the line, m. */
+  distance(x: number, z: number): number {
+    const l = this.list(Math.floor(x / RailLine.CELL), Math.floor(z / RailLine.CELL));
+    let best = Infinity; for (let q = 0; q < l.length; q++) best = Math.min(best, this.d2(l[q]!, x, z));
+    return Math.sqrt(best);
+  }
+}
+let T_OUT = 0;
+
+/** The ground's heights: the fine tiles that are in, else the blocks, else the far tiles, else the rail's level. */
+export class Heights {
+  readonly far = new Map<string, Grid>(); readonly near = new Map<string, Grid>(); readonly fine = new Map<string, Grid>();
+  readonly farSize: number; readonly nearSize: number; readonly fineSize: number; readonly fineN: number;
+  readonly bounds: { x0: number; z0: number; x1: number; z1: number };
+  readonly rail: RailLine;
+  constructor(readonly data: TerrainData = BASE) {
+    this.farSize = data.cell * data.tile; this.nearSize = data.cell * data.block; this.fineSize = data.fineCell * data.tile; this.fineN = data.tile + 1;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    const n = this.farSize / data.farCell + 1;
+    for (const [key, text] of Object.entries(data.tiles)) {
+      const [i, j] = key.split(',').map(Number) as [number, number], g = { x0: i * this.farSize, z0: j * this.farSize, cell: data.farCell, n, v: decodeGrid(text, n, n) };
+      this.far.set(key, g); x0 = Math.min(x0, g.x0); z0 = Math.min(z0, g.z0); x1 = Math.max(x1, g.x0 + this.farSize); z1 = Math.max(z1, g.z0 + this.farSize);
+    }
+    this.bounds = { x0, z0, x1, z1 };
+    for (const [key, text] of Object.entries(data.near)) {
+      const [i, j] = key.split(',').map(Number) as [number, number], m = data.block + 1;
+      this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m) });
+    }
+    this.rail = new RailLine(data.rail);
+  }
+  /** A fine tile's samples, in. */
+  addFine(key: string, text: string): Grid {
+    const [i, j] = key.split('_').map(Number) as [number, number], n = this.fineN;
+    const g = { x0: i * this.fineSize, z0: j * this.fineSize, cell: this.data.fineCell, n, v: decodeGrid(text, n, n) };
+    this.fine.set(key, g); return g;
+  }
+  dropFine(key: string): void { this.fine.delete(key); }
+  /** The ground (m above Ordnance Datum) at a point, from the best data in. */
+  heightAt(x: number, z: number): number {
+    let v = sample(this.fine, this.fineSize, '_', x, z); if (v === v) return v;
+    v = sample(this.near, this.nearSize, ',', x, z); if (v === v) return v;
+    return this.farAt(x, z);
+  }
+  /** The base's ground at a point, leaving out the fine tiles. */
+  baseAt(x: number, z: number): number {
+    const v = sample(this.near, this.nearSize, ',', x, z); return v === v ? v : this.farAt(x, z);
+  }
+  private farAt(x: number, z: number): number {
+    const b = this.bounds, cx = Math.max(b.x0, Math.min(b.x1 - 0.01, x)), cz = Math.max(b.z0, Math.min(b.z1 - 0.01, z));
+    const v = sample(this.far, this.farSize, ',', cx, cz);
+    return v === v ? v : this.rail.level(x, z);
+  }
+}
+
+// ---- drawing ----
+const SINK = 60;          // how far a block's vertex under fine ground sinks out of sight
+const FAR_DROP = 0.5;     // the far mesh sits this far under the blocks, so their edges never flicker against it
+/** The ground's colour at a vertex: grass, browner the steeper it is (a cutting's or embankment's side). */
+function shade(out: THREE.Color, slope: number, grass: THREE.Color, bank: THREE.Color): THREE.Color {
+  return out.copy(grass).lerp(bank, Math.max(0, Math.min(1, (slope - 0.35) * 1.6)));
+}
+
+/** A grid mesh: n by n vertices `step` samples apart from a grid's samples, with each quad left out where `skip` says. */
+function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Color, dy = 0, skip?: (a: number, b: number) => boolean): THREE.BufferGeometry {
+  const m = Math.floor((g.n - 1) / step) + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 3), c = COL, cell = g.cell * step;
+  const at = (a: number, b: number) => g.v[Math.min(g.n - 1, b * step) * g.n + Math.min(g.n - 1, a * step)]!;
+  for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) {
+    const k = b * m + a, y = at(a, b);
+    pos[k * 3] = g.x0 + a * cell; pos[k * 3 + 1] = y + dy; pos[k * 3 + 2] = g.z0 + b * cell;
+    const sx = (at(Math.min(m - 1, a + 1), b) - at(Math.max(0, a - 1), b)) / (cell * (a > 0 && a < m - 1 ? 2 : 1));
+    const sz = (at(a, Math.min(m - 1, b + 1)) - at(a, Math.max(0, b - 1))) / (cell * (b > 0 && b < m - 1 ? 2 : 1));
+    shade(c, Math.hypot(sx, sz), grass, bank); col[k * 3] = c.r * 255; col[k * 3 + 1] = c.g * 255; col[k * 3 + 2] = c.b * 255;
+  }
+  const idx: number[] = [];
+  for (let b = 0; b < m - 1; b++) for (let a = 0; a < m - 1; a++) {
+    if (skip?.(a, b)) continue;
+    const k = b * m + a; idx.push(k, k + m, k + 1, k + 1, k + m, k + m + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  geo.setIndex(m * m > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  geo.computeVertexNormals(); geo.computeBoundingSphere();
+  return geo;
+}
+const COL = new THREE.Color();
+
+/** A block as drawn: its mesh, and its vertices' own heights, to sink and raise again. */
+interface Block { i: number; j: number; mesh: THREE.Mesh; y: Float32Array; m: number }
+
+/** The ground as drawn. */
+export class TerrainLayer {
+  readonly group = new THREE.Group();
+  readonly material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private blocks = new Map<string, Block>();
+  private fineMeshes = new Map<string, THREE.Mesh>();
+  private grass = mapColor('ground', '#7f9a55'); private bank = mapColor('ground-bank', '#8a7d55');
+  /** fine samples between the vertices drawn: 1 (every 2 m) on high, 2 (every 4 m) on low */
+  private step: number;
+  constructor(readonly h: Heights, quality: 'high' | 'low') {
+    this.step = quality === 'high' ? 1 : 2;
+    this.group.name = 'terrain';
+    const d = h.data, per = h.farSize / h.nearSize, cellsPerBlock = h.nearSize / d.farCell;
+    // the far mesh: every far tile, with holes where there's a block
+    for (const g of h.far.values()) {
+      const ti = Math.round(g.x0 / h.farSize), tj = Math.round(g.z0 / h.farSize);
+      const geo = gridGeometry(g, 1, this.grass, this.bank, -FAR_DROP, (a, b) => h.near.has(`${ti * per + Math.floor(a / cellsPerBlock)},${tj * per + Math.floor(b / cellsPerBlock)}`));
+      const mesh = new THREE.Mesh(geo, this.material); mesh.name = 'ground-far'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+      this.group.add(mesh);
+    }
+    for (const [key, g] of h.near) {
+      const [i, j] = key.split(',').map(Number) as [number, number], geo = gridGeometry(g, 1, this.grass, this.bank);
+      const mesh = new THREE.Mesh(geo, this.material); mesh.name = 'ground-block'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+      this.group.add(mesh);
+      const y = Float32Array.from({ length: g.n * g.n }, (_, k) => (geo.attributes.position as THREE.BufferAttribute).getY(k));
+      this.blocks.set(key, { i, j, mesh, y, m: g.n });
+    }
+  }
+  /** Draw a fine tile whose samples are in (Heights.addFine), and sink the blocks' ground under it. */
+  showFine(key: string): void {
+    const g = this.h.fine.get(key); if (!g || this.fineMeshes.has(key)) return;
+    const mesh = new THREE.Mesh(gridGeometry(g, this.step, this.grass, this.bank), this.material);
+    mesh.name = 'ground-fine'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+    this.group.add(mesh); this.fineMeshes.set(key, mesh); this.resink(g.x0, g.z0);
+  }
+  /** Take a fine tile away, and raise the blocks' ground under it again. */
+  hideFine(key: string): void {
+    const mesh = this.fineMeshes.get(key); if (!mesh) return;
+    this.group.remove(mesh); mesh.geometry.dispose(); this.fineMeshes.delete(key);
+    const [i, j] = key.split('_').map(Number) as [number, number]; this.resink(i * this.h.fineSize, j * this.h.fineSize);
+  }
+  get fineShown(): number { return this.fineMeshes.size; }
+  /** Sink or raise each block vertex on a fine tile (its edges too): sunk while every fine tile touching it is drawn. */
+  private resink(x0: number, z0: number): void {
+    const F = this.h.fineSize, N = this.h.nearSize, cell = this.h.data.cell, e = 0.01;
+    const drawn = (x: number, z: number) => this.fineMeshes.has(`${Math.floor(x / F)}_${Math.floor(z / F)}`);
+    for (let bi = Math.floor((x0 - e) / N); bi <= Math.floor((x0 + F + e) / N); bi++) for (let bj = Math.floor((z0 - e) / N); bj <= Math.floor((z0 + F + e) / N); bj++) {
+      const B = this.blocks.get(`${bi},${bj}`); if (!B) continue;
+      const pos = B.mesh.geometry.attributes.position as THREE.BufferAttribute; let changed = false;
+      for (let b = 0; b < B.m; b++) for (let a = 0; a < B.m; a++) {
+        const x = bi * N + a * cell, z = bj * N + b * cell;
+        if (x < x0 - e || x > x0 + F + e || z < z0 - e || z > z0 + F + e) continue;
+        const sunk = drawn(x - e, z - e) && drawn(x + e, z - e) && drawn(x - e, z + e) && drawn(x + e, z + e);
+        const k = b * B.m + a, y = B.y[k]! - (sunk ? SINK : 0);
+        if (pos.getY(k) !== y) { pos.setY(k, y); changed = true; }
+      }
+      if (changed) { pos.needsUpdate = true; B.mesh.geometry.computeBoundingSphere(); }
+    }
+  }
+  dispose(): void {
+    this.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+    this.material.dispose();
+  }
+}

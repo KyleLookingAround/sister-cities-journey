@@ -1,0 +1,20 @@
+{
+  "note": "The long bridges on the lines tools/lidar-to-terrain.mjs works out the rail level along: a LIDAR terrain model has no bridges, so under these it gives the ground far below, and the rail level is taken straight across from end to end instead. Each end is a point near the line (it's measured to the nearest point of each rail leg's track); `end` is a level from memory for an end the LIDAR can't give. Copied from The Commute's landmarks (src/data/network.json, its viaduct and the arches into Piccadilly), October 2026.",
+  "spans": [
+    {
+      "id": "stockport-viaduct",
+      "name": "Stockport Viaduct",
+      "from": { "lat": 53.40691, "lon": -2.16391 },
+      "to": { "lat": 53.4115, "lon": -2.16754 },
+      "note": "27 arches about 34 m over the Mersey; its ends are where the LIDAR has the ground fall away beneath it."
+    },
+    {
+      "id": "piccadilly-arches",
+      "name": "The arches into Piccadilly",
+      "from": { "lat": 53.466501, "lon": -2.206786 },
+      "to": { "lat": 53.47722, "lon": -2.23014 },
+      "end": 48.0,
+      "note": "From Slade Lane's embankment past Ardwick into Piccadilly on brick arches (the LIDAR has the ground 5 to 11 m below the rail all the way). Piccadilly's platforms aren't in the LIDAR (it has the undercroft's floor, about 40.5 m): they stand about a storey and a half over Fairfield Street, from memory, so 48.0 m at the end."
+    }
+  ]
+}
