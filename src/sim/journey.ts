@@ -107,6 +107,9 @@ export interface JourneyOptions {
   state?: RunState;
   /** The clock (s after midnight) before which it may not reach the last stop: held at a signal outside till then. */
   notBefore?: number;
+  /** Seats in the ride car (Journey.seats order) taken by other real players on a shared departure (src/sim/shared.ts):
+   *  neither the passenger nor anyone the sim seats takes them. */
+  avoid?: number[];
 }
 
 /** "HH:MM" or "HH:MM:SS" to seconds after midnight. */
@@ -281,7 +284,8 @@ export class Journey {
     const pref: SeatPref = { ...DEFAULT_SEAT, ...(opts.seat ?? {}) };
     this.seatSide = pref.side === 'left' || pref.side === 'right' ? pref.side : this.bestSide();
     this.car = rideCar(this.unit); this.seats = seatsOf(this.unit, this.car);
-    this.seat = Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide));
+    const avoid = new Set(opts.avoid ?? []);
+    this.seat = Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, i => avoid.has(i)));
     const mySeat = this.seats[this.seat]!;
     // the seat facing theirs stays free, so the view across is clear
     const opposite = this.seats.findIndex(s => s !== mySeat && s.facing === -mySeat.facing && s.v === mySeat.v && Math.abs(s.u - mySeat.u) < 1.6 && (s.u - mySeat.u) * mySeat.facing > 0);
@@ -295,7 +299,7 @@ export class Journey {
     this.tStand = last.doorsOpen + 2;
     this.tArrived = this.alightWalk(last, mySeat);
 
-    this.people(g, opposite);
+    this.people(g, opposite, avoid);
     this.makeEvents();
     this.makeAnnouncements();
   }
@@ -481,9 +485,9 @@ export class Journey {
 
   // ---- everyone else ----
 
-  private people(g: { rngState: number }, opposite: number): void {
+  private people(g: { rngState: number }, opposite: number, avoid: Set<number>): void {
     const n = this.seats.length, taken = new Int32Array(n), cars = this.unit.cars, doors = this.unit.doors.length;
-    const reserved = new Set([this.seat, opposite]);
+    const reserved = new Set([this.seat, opposite, ...avoid]);
     const free = (): number => {
       for (let k = 0; k < 40; k++) { const i = Math.floor(rand(g) * n); if (!taken[i] && !reserved.has(i)) return i; }
       return -1;
