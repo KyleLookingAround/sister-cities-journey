@@ -29,7 +29,13 @@ The routes, as data, each leg built from map data for its own region:
 
 - **Stockport to Heilbronn**: Stockport to London (West Coast Main Line), London St Pancras to Brussels or Paris (Eurostar, the Channel Tunnel), then on by ICE to Frankfurt or Mannheim, and a regional train to Heilbronn.
 - **Stockport to Béziers**: Stockport to London, Eurostar to Paris, TGV to Montpellier or Béziers (the Canal du Midi's Fonserannes locks are in view near the line), arriving in Béziers.
-- Alternatives by coach and ferry (Dover to Calais; Hull or Newcastle to the Continent).
+- **By ferry** (the owner, 28 November 2026: ferries open up more ways to go). Each is a route option, the player choosing at the start or at a junction of options; sailings to be checked against the operators' current timetables when each is built:
+  - **Harwich to Hook of Holland** (Stena Line, the Dutchflyer rail-and-sail): Stockport to London, the train to Harwich International, overnight or day sailing, then the train across the Netherlands and up the Rhine to Heilbronn.
+  - **Hull to Rotterdam** (P&O, overnight): Stockport to Hull by TransPennine Express, the night on board, then by rail to Heilbronn.
+  - **Newcastle to Amsterdam (IJmuiden)** (DFDS, overnight): also its own route (section 5).
+  - **Dover to Calais or Dunkirk** (P&O, DFDS, Irish Ferries): on foot or by coach; then TER and TGV south to Béziers, or east to Heilbronn.
+  - **Portsmouth to Caen, Le Havre or St Malo** (Brittany Ferries), and **Plymouth to Roscoff**: a western way to Béziers through France.
+  - A ferry leg is its own kind in the route format (a sailing between ports along a real course, with the port, the walk on and the deck), like a rail leg.
 - Long routes need regions (docs/DESIGN.md, The frame) and the long dull stretches need skip.
 
 ## 5. More routes
