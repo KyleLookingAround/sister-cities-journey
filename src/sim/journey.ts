@@ -13,6 +13,7 @@ import { rand } from './random.ts';
 import { Track, lineSpeed, sideOf } from './route.ts';
 import { toXZ } from './geo.ts';
 import { choosable, runsOf, type Run } from './services.ts';
+import { Crowd } from './crowd.ts';
 import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, type Seat, type SeatPref, type UnitSpec } from './units.ts';
 import type { CallDef, PlaceDef, RailLegDef, RouteDef } from './types.ts';
 import type { RunState } from './day.ts';
@@ -67,10 +68,6 @@ export interface JourneyEvent {
 /** Something said: on the platform or the train, in a language, optionally a recording to play instead of speaking. */
 export interface Announcement { t: number; lang: string; text: string; where: 'platform' | 'train'; operator: string; audio?: string }
 
-/** Someone in the passenger's car: which seat (Journey.seats order), and when they sit and leave. */
-export interface Rider { seat: number; on: number; off: number; look: number }
-/** Someone on a platform: standing at (u0, v0) from show, walking to (u1, v1) from move until hide. In frames[frame]. */
-export interface Figure { frame: number; u0: number; v0: number; u1: number; v1: number; show: number; move: number; hide: number; look: number }
 
 /** Where the passenger is: on a platform (frames[frame]: u, v from its stopping point, h the eye above the platform),
  *  in the train (u from the train's middle, v across, h the eye above the floor), or walking through the station
@@ -169,8 +166,8 @@ export class Journey {
   readonly frames: PlatformFrame[] = [];
   readonly events: JourneyEvent[] = [];
   readonly announcements: Announcement[] = [];
-  readonly riders: Rider[] = [];
-  readonly figures: Figure[] = [];
+  /** Everyone else: their trips and what they do (src/sim/crowd.ts). */
+  readonly passengers: Crowd;
   /** The car the passenger rides, its seats, the passenger's seat and the side it's on. */
   readonly car: number; readonly seats: Seat[]; readonly seat: number; readonly seatSide: Side;
   /** A platform alteration at the first station: the platform it was shown on, the one it leaves from, when it's
@@ -281,7 +278,8 @@ export class Journey {
     const pref: SeatPref = { ...DEFAULT_SEAT, ...(opts.seat ?? {}) };
     this.seatSide = pref.side === 'left' || pref.side === 'right' ? pref.side : this.bestSide();
     this.car = rideCar(this.unit); this.seats = seatsOf(this.unit, this.car);
-    this.seat = Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide));
+    this.passengers = new Crowd(this);
+    this.seat = Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, i => this.passengers.takenOnArrival(this.car, i)));
     const mySeat = this.seats[this.seat]!;
     // the seat facing theirs stays free, so the view across is clear
     const opposite = this.seats.findIndex(s => s !== mySeat && s.facing === -mySeat.facing && s.v === mySeat.v && Math.abs(s.u - mySeat.u) < 1.6 && (s.u - mySeat.u) * mySeat.facing > 0);
@@ -291,11 +289,11 @@ export class Journey {
       walked = this.alterWalk(shownFrame, mySeat);
       this.alteration = { from: this.frames[shownFrame]!.platform ?? '', to: first.platform ?? '', t: ALTER_SAY, walked };
     }
+    this.passengers.setPlayer({ car: this.car, seat: this.seat, opposite, door: this.doorFor(mySeat), alterGo: altered ? walked : null });
     this.tSeated = this.boardWalk(first, mySeat, walked);
     this.tStand = last.doorsOpen + 2;
     this.tArrived = this.alightWalk(last, mySeat);
 
-    this.people(g, opposite);
     this.makeEvents();
     this.makeAnnouncements();
   }
@@ -422,7 +420,8 @@ export class Journey {
     const door = this.doorFor(seat), sm = carMiddle(this.unit, this.car), sv = seat.v, aisle = this.unit.aisleV;
     const { u: u0, v: v0 } = this.waitSpot(f, seat);
     if (!from) this.key(0, 'platform', 0, u0, v0, EYE_STAND, face);
-    let t = Math.max(from, st.doorsOpen + 1.5);
+    // once the last one off at their door is down
+    let t = Math.max(from, st.doorsOpen + 1.5, this.passengers.doorClear(0, this.passengers.doorIn(this.car, door)) + 0.4);
     this.key(t, 'platform', 0, u0, v0, EYE_STAND, face);
     // to the doorway
     const edgeV = side * (EDGE + 0.45), toward = yawTo(door - u0, edgeV - v0);
@@ -477,55 +476,6 @@ export class Journey {
     const f0 = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t || 1))), f = f0 * f0 * (3 - 2 * f0);
     out.u = a.u + (b.u - a.u) * f0; out.v = a.v + (b.v - a.v) * f0; out.h = a.h + (b.h - a.h) * f0;
     out.yaw = a.yaw + wrap(b.yaw - a.yaw) * f; out.fade = a.fade + (b.fade - a.fade) * f;
-  }
-
-  // ---- everyone else ----
-
-  private people(g: { rngState: number }, opposite: number): void {
-    const n = this.seats.length, taken = new Int32Array(n), cars = this.unit.cars, doors = this.unit.doors.length;
-    const reserved = new Set([this.seat, opposite]);
-    const free = (): number => {
-      for (let k = 0; k < 40; k++) { const i = Math.floor(rand(g) * n); if (!taken[i] && !reserved.has(i)) return i; }
-      return -1;
-    };
-    const sit = (on: number) => { const seat = free(); if (seat < 0) return; taken[seat] = 1; this.riders.push({ seat, on, off: Infinity, look: rand(g) }); };
-    const doorAt = (d: number) => carMiddle(this.unit, Math.floor(d / doors)) + this.unit.doors[d % doors]!;
-    const reach = Math.min(this.length, 150) / 2;   // the stretch of platform people stand on, either side of the stop
-    // aboard when it arrives at the first call
-    const already = Math.round(n * Math.min(0.85, 0.06 + this.crowd * 0.35 + rand(g) * 0.1));
-    for (let k = 0; k < already; k++) sit(-1);
-    this.stops.forEach((st, si) => {
-      const side = sgn(st.side), last = si === this.stops.length - 1;
-      // off: some here, everyone at the end
-      let off = 0;
-      if (si > 0) for (const rd of this.riders) {
-        if (rd.off !== Infinity || rd.on > st.arr) continue;
-        if (last || rand(g) < 0.22) { rd.off = st.doorsOpen + 0.5 + rand(g) * 4; taken[rd.seat] = 0; off++; }
-      }
-      // the rest of the train, seen leaving on the platform (near the passenger's end of it)
-      const offAll = si === 0 ? Math.floor(rand(g) * 4) : off * cars + Math.floor(rand(g) * (last ? 30 : 6));
-      for (let k = 0; k < Math.min(offAll, 16); k++) {
-        let door = doorAt(Math.floor(rand(g) * cars * doors));
-        if (Math.abs(door) > reach) door = doorAt(this.car * doors + Math.floor(rand(g) * doors));
-        const t0 = st.doorsOpen + 0.8 + rand(g) * 5, away = (rand(g) < 0.5 ? -1 : 1) * (3 + rand(g) * 6);
-        this.figures.push({ frame: si, u0: door, v0: side * (EDGE + 0.4), u1: door + away, v1: side * (EDGE + 2 + rand(g) * 3), show: t0, move: t0, hide: t0 + 7, look: rand(g) });
-      }
-      st.off = offAll;
-      if (last) return;
-      // on: waiting on the platform, to the nearest door when they open; some take seats in this car
-      const waiting = Math.round((si === 0 ? 5 + Math.floor(rand(g) * 8) : 1 + Math.floor(rand(g) * 6)) * (0.6 + this.crowd * 1.4));
-      st.on = waiting;
-      for (let k = 0; k < waiting; k++) {
-        const u0 = (rand(g) * 2 - 1) * reach * 0.9, v0 = side * (EDGE + 1.6 + rand(g) * 3.2);
-        let best = 0, bd = Infinity;
-        for (let d = 0; d < cars * doors; d++) { const du = Math.abs(doorAt(d) - u0); if (du < bd) { bd = du; best = d; } }
-        const door = doorAt(best), move = st.doorsOpen + 2 + rand(g) * 3, walk = Math.hypot(door - u0, Math.abs(v0) - EDGE) / WALK;
-        // at an altered platform, they come over from the other one in the minute after it's announced
-        const show = si === 0 && this.alteration ? ALTER_GO + 10 + rand(g) * 50 : -Infinity;
-        this.figures.push({ frame: si, u0, v0, u1: door, v1: side * EDGE, show, move, hide: move + walk, look: rand(g) });
-        if (Math.floor(best / doors) === this.car) sit(move + walk + 3 + rand(g) * 4);
-      }
-    });
   }
 
   // ---- what's worth seeing, and what's said ----

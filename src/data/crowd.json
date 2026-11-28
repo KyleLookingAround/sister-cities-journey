@@ -1,0 +1,26 @@
+{
+  "note": "Who else travels, read by src/sim/crowd.ts. Made up but meant to be plausible, from memory rather than counts: the Office of Rail and Road's station usage puts Stockport at several million entries and exits a year and Heaton Chapel and Levenshulme at around half a million each (not read here); inbound to Manchester the morning peak is busiest, midday quiet, Saturdays busy late morning with shoppers heading into the city, families and pushchairs. `profiles` scale demand by the hour of the clock (0 to 23) for each kind of day; `stations` weigh how many board at each place; `boarders` is how many board a three-car train at weight 1 and profile 1; `aboard` the share of seats already taken arriving at the first call at profile 1; `towards` how much more likely a trip ends at the last stop (the city) than at a station on the way.",
+  "profiles": {
+    "weekday":  [0.05, 0.02, 0.02, 0.02, 0.05, 0.15, 0.5, 1.15, 1.45, 1.0, 0.6, 0.5, 0.5, 0.5, 0.55, 0.65, 0.85, 1.0, 0.85, 0.6, 0.45, 0.35, 0.25, 0.15],
+    "saturday": [0.1, 0.05, 0.02, 0.02, 0.03, 0.08, 0.2, 0.35, 0.6, 0.85, 1.05, 1.15, 1.1, 1.0, 0.85, 0.75, 0.7, 0.65, 0.6, 0.6, 0.55, 0.5, 0.4, 0.25],
+    "sunday":   [0.15, 0.05, 0.02, 0.02, 0.02, 0.03, 0.08, 0.15, 0.3, 0.5, 0.7, 0.8, 0.85, 0.8, 0.75, 0.7, 0.65, 0.55, 0.5, 0.45, 0.4, 0.3, 0.2, 0.1]
+  },
+  "stations": { "stockport": 1.0, "heaton-chapel": 0.24, "levenshulme": 0.3, "ardwick": 0.02, "piccadilly": 0.0, "default": 0.25 },
+  "boarders": 34,
+  "aboard": 0.3,
+  "towards": 6,
+  "long": { "operators": ["Avanti West Coast", "CrossCountry"], "boarders": 0.45, "aboard": 1.6, "note": "Long-distance trains: fewer board for a short hop into Manchester, more already aboard from far off, more suitcases." },
+  "pairs": { "weekday": 0.12, "saturday": 0.3, "sunday": 0.3 },
+  "children": { "weekday": 0.03, "saturday": 0.12, "sunday": 0.12 },
+  "older": 0.16,
+  "standers": 0.3,
+  "luggage": {
+    "weekday":  { "none": 30, "bag": 38, "rucksack": 26, "suitcase": 4, "bike": 1, "pushchair": 1 },
+    "saturday": { "none": 26, "bag": 40, "rucksack": 20, "suitcase": 6, "bike": 2, "pushchair": 6 },
+    "long":     { "none": 14, "bag": 34, "rucksack": 22, "suitcase": 28, "bike": 1, "pushchair": 1 }
+  },
+  "dress": { "hat": 0.38, "scarf": 0.45, "umbrella": 0.3, "note": "Late November in Manchester: coats, a good share of hats and scarves, umbrellas to hand." },
+  "loiterers": 7,
+  "matches": [],
+  "matchesNote": "Football: an entry { \"date\": \"YYYY-MM-DD\", \"kickoff\": \"HH:MM\", \"ground\": \"...\", \"fans\": 40, \"note\": \"...\" } brings fans in their colours on trains in the five hours before kick-off, boarding with the rest and riding to the last stop. No fixture list is read here, so none is set for the route's day."
+}
