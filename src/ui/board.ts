@@ -35,7 +35,7 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
   // the other trains, in time order among the choices
   const otherRows = others.map(o => {
     const st = h('span', { class: 'st' }), el = h('div', { class: 'dep other', role: 'listitem', 'data-t': String(o.dep) },
-      h('span', { class: 't' }, hhmm(o.dep)), h('span', { class: 'dest' }, o.headsign), st, ...(compact ? [] : [h('span', { class: 'more' }, `Plat ${o.platform} · ${o.calling}`)]));
+      h('span', { class: 't' }, hhmm(o.dep)), h('span', { class: 'dest', title: o.calling }, o.headsign), st);
     return { o, el, st };
   });
   if (otherRows.length) {

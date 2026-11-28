@@ -165,7 +165,7 @@ const start = buildStart({
 });
 function refreshStart(): void {
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
-  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, others(4));
+  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, others(3));
   start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
   start.board.update(j.start + T, plan.state.id);
 }
@@ -194,7 +194,7 @@ function begin(withSound: boolean): void {
   if (started) return;
   started = true; start.hide(); hud.show(true);
   if (withSound && prefs.sound) sound.start();
-  mini = buildBoard(plans, null, true, others(3)); hud.mini.replaceChildren(mini.el);
+  mini = buildBoard(plans, null, true, others(2)); hud.mini.replaceChildren(mini.el);
   skipSays(); tick();
 }
 function restart(): void {

@@ -147,7 +147,7 @@ export class WeatherView {
       sh.fragmentShader = GLASS_RAIN + '\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
         {
           float sp = clamp(uRainV / 22.0, 0.0, 1.0);
-          float m = max(rainBeads(vRainP, uRainT, sp), rainRuns(vRainP, uRainT, sp));
+          float m = gl_FrontFacing ? max(rainBeads(vRainP, uRainT, sp), rainRuns(vRainP, uRainT, sp)) : 0.0;
           vec3 drop = mix(vec3(0.82, 0.88, 0.95), vec3(1.0, 0.85, 0.62), uNight);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, drop * (0.55 + 0.25 * (1.0 - uNight)), m * 0.4);
           gl_FragColor.a = max(gl_FragColor.a, m * 0.42);
