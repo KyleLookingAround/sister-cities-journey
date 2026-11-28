@@ -33,7 +33,7 @@ export function buildTicket(info: TicketInfo): Ticket {
   const card = h('button', { class: 'rail-ticket', type: 'button', 'aria-label': 'Your ticket' },
     h('div', { class: 'band top' }),
     h('div', { class: 'cells' },
-      f('Class', 'STD', 'cls'), f('Ticket type', 'OFF-PEAK DAY S', 'type'), f('Adult', 'ONE', 'adult'), f('Child', 'NIL', 'child'),
+      f('Class', 'STD', 'cls'), f('Ticket type', 'OFF-PEAK DAY SINGLE', 'type'), f('Adult', 'ONE', 'adult'), f('Child', 'NIL', 'child'),
       f('Start date', date, 'start'), f('Number', num, 'num'),
       f('From', from, 'from'), f('Valid until', until, 'until'),
       f('To', to, 'to'), f('Price', price, 'price'),

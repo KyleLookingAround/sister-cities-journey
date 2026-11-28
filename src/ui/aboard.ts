@@ -39,7 +39,7 @@ export function buildAboard(d: AboardDeps) {
   const vf = buildViewfinder({ shoot: () => shoot(), close: () => vf.close(), album: () => { vf.close(); void album.show(id); }, zoom: (z: Zoom) => { zoom = z; } });
   const btn = (label: string, icon: string, on: () => void) => h('button', { class: 'btn icon seat-btn', type: 'button', 'aria-label': label, html: icon, onclick: on });
   const camBtn = btn('Camera', SEAT_ICON.camera, () => { vf.open(); });
-  const jBtn = btn('Journal', SEAT_ICON.journal, () => { jBtn.classList.remove('news'); void journal.show(id); });
+  const jBtn = btn('Journal', SEAT_ICON.journal, () => { jBtn.classList.remove('news'); ticket.close(); void journal.show(id); });
   d.tools.append(camBtn, jBtn);
   const ticketBtn = d.tools.querySelector<HTMLButtonElement>('[aria-label="Ticket"]');
   // the guard's words, written under them as they're said, and the word when a secret is noticed
@@ -198,7 +198,7 @@ export function buildAboard(d: AboardDeps) {
       heard: () => ({ ...sfx.heard }),
       camera: (open = true) => (open ? vf.open() : vf.close()),
       shoot, show,
-      album: () => album.show(id), journal: () => journal.show(id), ticket: () => ticket.open(),
+      album: () => album.show(id), journal: () => { ticket.close(); return journal.show(id); }, ticket: () => ticket.open(),
       guardPose: () => ({ ...pose }),
       get id() { return id; }, get zoom() { return zoom; },
     },
