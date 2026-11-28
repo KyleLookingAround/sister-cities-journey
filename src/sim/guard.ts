@@ -48,7 +48,7 @@ export function planGuard(j: Journey): GuardPlan | null {
   const seat = j.seats[j.seat]!, half = j.unit.car / 2;
   const dir: 1 | -1 = seat.facing > 0 ? -1 : 1;           // from the end the passenger faces, so they're seen coming
   const uStart = -dir * (half - 1.2), uExit = dir * (half - 0.6);
-  const uRow = seat.u + dir * 0.25, v = j.unit.aisleV + (seat.v > j.unit.aisleV ? -0.12 : 0.12);
+  const uRow = seat.u - dir * 0.55, v = j.unit.aisleV + (seat.v > j.unit.aisleV ? -0.12 : 0.12);
   let t = Math.max(after.dep, j.tSeated) + 25 + rand(g) * 70;
   const keys: GuardPlan['keys'] = [{ t, u: uStart, pause: false }];
   // a pause or two at the rows before the passenger's, checking someone else's ticket

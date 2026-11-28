@@ -1,0 +1,137 @@
+/* Things to do from your seat: the camera's viewfinder, the album's postcards, the rail ticket and the guard's words,
+   the quiet word when a secret is noticed, and the journal's pages. Colours and sizes from tokens.css; phone first,
+   from 320 px, upright and sideways. */
+
+/* the HUD's tools take two more buttons: the departures board drops below them */
+.mini{top:calc(var(--s-3) + var(--sa-t) + 5*var(--touch) + 5*var(--s-2))}
+.seat-btn{position:relative}
+.seat-btn.news::after,.tools .asked::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--panel-strong)}
+.tools .asked{border-color:var(--accent);animation:ask 1.4s ease-in-out infinite}
+@keyframes ask{50%{box-shadow:0 0 0 6px var(--board-pick)}}
+.whisper{position:absolute;right:calc(var(--s-3) + var(--sa-r) + var(--touch) + var(--s-2));top:calc(var(--s-3) + var(--sa-t) + 4*var(--touch) + 4*var(--s-2));max-width:min(260px,calc(100% - 2*var(--touch) - 4*var(--s-3)));padding:var(--s-1) var(--s-3);border-radius:var(--r-pill);background:var(--panel);font-size:var(--text-sm);color:var(--ink);opacity:0;transform:translateX(6px);transition:opacity 600ms,transform 600ms;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whisper::before{content:"★ ";color:var(--accent)}
+.whisper.on{opacity:1;transform:none}
+.said{position:absolute;left:50%;top:34%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:var(--s-2);padding:var(--s-3) var(--s-4);width:max-content;max-width:calc(100% - 2*var(--s-4));text-align:center}
+.said q{font-size:var(--text-lg);font-style:italic}
+.said q::before{content:"“"}.said q::after{content:"”"}
+body.viewfinding .hud{opacity:0;pointer-events:none}
+body.viewfinding .hud *{pointer-events:none}
+body.viewfinding .vignette{opacity:0}
+
+/* the viewfinder: the frame over the view, dimmed outside it; the shutter and the zoom at the bottom */
+.viewfinder{position:fixed;inset:0;pointer-events:none;z-index:4;transition:opacity var(--motion)}
+.viewfinder.gone{opacity:0;visibility:hidden}
+.viewfinder button{pointer-events:auto}
+.vf-frame{position:absolute;box-shadow:0 0 0 100vmax var(--finder-shade);border-radius:2px;
+  background:linear-gradient(90deg,transparent calc(33.33% - .5px),var(--finder-third) calc(33.33% - .5px) calc(33.33% + .5px),transparent calc(33.33% + .5px) calc(66.67% - .5px),var(--finder-third) calc(66.67% - .5px) calc(66.67% + .5px),transparent calc(66.67% + .5px)),
+             linear-gradient(180deg,transparent calc(33.33% - .5px),var(--finder-third) calc(33.33% - .5px) calc(33.33% + .5px),transparent calc(33.33% + .5px) calc(66.67% - .5px),var(--finder-third) calc(66.67% - .5px) calc(66.67% + .5px),transparent calc(66.67% + .5px))}
+.vf-frame .c{position:absolute;width:26px;height:26px;border:2px solid var(--finder-line)}
+.vf-frame .tl{left:-2px;top:-2px;border-right:0;border-bottom:0}.vf-frame .tr{right:-2px;top:-2px;border-left:0;border-bottom:0}
+.vf-frame .bl{left:-2px;bottom:-2px;border-right:0;border-top:0}.vf-frame .br{right:-2px;bottom:-2px;border-left:0;border-top:0}
+.vf-frame .mid{position:absolute;left:50%;top:50%;width:34px;height:24px;transform:translate(-50%,-50%);border:1.5px solid var(--finder-line);border-radius:3px;opacity:.8}
+.vf-top{position:absolute;top:calc(var(--s-3) + var(--sa-t));left:calc(var(--s-3) + var(--sa-l));right:calc(var(--s-3) + var(--sa-r));display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s-3)}
+.vf-top .btn{background:var(--panel);pointer-events:auto}
+.vf-label{min-width:0;padding:var(--s-1) 0;text-shadow:0 1px 3px var(--well);line-height:1.25}
+.vf-label b{display:block;font-size:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vf-label span{font-size:var(--text-sm);color:var(--ink);opacity:.85}
+.vf-label::before{content:"";display:inline-block;width:8px;height:8px;margin-right:var(--s-2);border-radius:50%;background:var(--rec);vertical-align:1px;float:left;margin-top:6px}
+.vf-bar{position:absolute;left:0;right:0;bottom:calc(var(--s-4) + var(--sa-b));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 calc(var(--s-4) + var(--sa-r)) 0 calc(var(--s-4) + var(--sa-l))}
+.vf-thumb{justify-self:start;width:52px;height:52px;padding:0;border-radius:var(--r-sm);border:2px solid var(--finder-line);background:var(--panel);color:var(--ink);overflow:hidden;display:grid;place-items:center;cursor:pointer}
+.vf-thumb svg{width:22px;height:22px}
+.vf-thumb img{display:none;width:100%;height:100%;object-fit:cover}
+.vf-thumb.has svg{display:none}.vf-thumb.has img{display:block}
+.vf-shutter{width:var(--shutter-size);height:var(--shutter-size);border-radius:50%;border:4px solid var(--shutter-ring);background:transparent;padding:5px;cursor:pointer}
+.vf-shutter span{display:block;width:100%;height:100%;border-radius:50%;background:var(--shutter);transition:transform 90ms}
+.vf-shutter:active span{transform:scale(.88)}
+.vf-shutter:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.vf-zoom{justify-self:end;background:var(--panel)}
+.vf-flash{position:fixed;inset:0;background:var(--flash);opacity:0;pointer-events:none}
+.vf-flash.go{animation:flash 420ms ease-out}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+@media (orientation:landscape) and (max-height:520px){
+  .vf-bar{left:auto;right:calc(var(--s-3) + var(--sa-r));top:0;bottom:0;width:auto;grid-template-columns:auto;grid-template-rows:1fr auto 1fr;justify-items:center;padding:calc(var(--s-3) + var(--sa-t)) 0 calc(var(--s-3) + var(--sa-b))}
+  .vf-thumb{align-self:end;justify-self:center}.vf-zoom{align-self:start;justify-self:center;flex-direction:column}
+  .vf-top{right:calc(var(--s-3) + var(--sa-r) + var(--shutter-size) + var(--s-3))}
+  .whisper{top:calc(var(--s-3) + var(--sa-t) + var(--touch) + var(--s-2));right:calc(var(--s-3) + var(--sa-r))}
+  .said{top:22%}
+}
+
+/* the ticket: an orange-and-cream card, the printed labels in the card's colour, the details in black capitals */
+.for-ticket .ticket-sheet{display:flex;flex-direction:column;align-items:center;gap:var(--s-3);width:min(420px,100%)}
+.ticket-sheet .words{margin:0;font-size:var(--text-lg);font-style:italic;text-align:center;text-shadow:0 1px 3px var(--well)}
+.ticket-sheet .hint{margin:0;font-size:var(--text-sm);color:var(--ink);opacity:.8;min-height:1.3em}
+.ticket-sheet .btn.primary{min-width:200px}
+.rail-ticket{position:relative;display:block;width:min(400px,100%);aspect-ratio:1.55;padding:0;border:0;border-radius:9px;cursor:pointer;text-align:left;color:var(--rail-ticket-ink);font-family:var(--ticket-font);overflow:hidden;box-shadow:var(--deep-shadow);
+  background:repeating-linear-gradient(135deg,var(--rail-ticket-pattern) 0 2px,transparent 2px 7px),var(--rail-ticket);transition:transform var(--motion)}
+.rail-ticket.offered{transform:rotate(-2deg) translateY(-4px);outline:3px solid var(--accent);outline-offset:4px}
+.rail-ticket .band{position:absolute;left:0;right:0;height:9%;background:repeating-linear-gradient(90deg,var(--rail-ticket-band) 0 22px,transparent 22px 26px)}
+.rail-ticket .band.top{top:0}.rail-ticket .band.bottom{bottom:0;opacity:.75}
+.rail-ticket .cells{position:absolute;inset:12% 5% 11%;display:grid;grid-template-columns:1fr 2.4fr 1.1fr 1fr;grid-template-rows:repeat(5,1fr);gap:1% 3%;align-items:end;
+  grid-template-areas:"cls type adult child" "start start num num" "from from until until" "to to price price" "route route small small"}
+.rail-ticket .f{display:flex;flex-direction:column;min-width:0;line-height:1.1}
+.rail-ticket .k{font-family:var(--display);font-size:clamp(8px,2.2vw,10px);color:var(--rail-ticket-faint);letter-spacing:.02em}
+.rail-ticket .v{font-weight:700;font-size:clamp(12px,3.6vw,16px);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail-ticket .cls{grid-area:cls}.rail-ticket .type{grid-area:type}.rail-ticket .adult{grid-area:adult}.rail-ticket .child{grid-area:child}
+.rail-ticket .start{grid-area:start}.rail-ticket .num{grid-area:num}.rail-ticket .from{grid-area:from}.rail-ticket .until{grid-area:until}
+.rail-ticket .to{grid-area:to}.rail-ticket .price{grid-area:price}.rail-ticket .route{grid-area:route}.rail-ticket .small{grid-area:small}
+.rail-ticket .num .v{font-size:clamp(10px,3vw,14px)}
+.rail-ticket .from .v,.rail-ticket .to .v{font-size:clamp(14px,4.4vw,19px)}
+.rail-ticket .small .v{font-size:clamp(7px,1.9vw,9px);font-weight:400;color:var(--rail-ticket-faint);white-space:normal}
+.rail-ticket .notch{position:absolute;top:-11px;left:62%;width:22px;height:22px;border-radius:50%;background:var(--clip-hole);box-shadow:inset 0 -2px 3px var(--well)}
+.rail-ticket .stamp{position:absolute;right:7%;top:40%;width:30%;aspect-ratio:1.6;border:2.5px solid var(--stamp-ink);border-radius:8px;color:var(--stamp-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-12deg);opacity:.78;font-family:var(--display);mix-blend-mode:multiply}
+.rail-ticket .stamp b{font-size:clamp(14px,4.4vw,20px);letter-spacing:.12em}
+.rail-ticket .stamp span{font-size:clamp(8px,2.2vw,10px);letter-spacing:.06em;font-weight:700}
+.rail-ticket .stamp.land{animation:stamp 380ms cubic-bezier(.2,1.6,.4,1)}
+@keyframes stamp{0%{transform:rotate(-12deg) scale(1.9);opacity:0}100%{transform:rotate(-12deg) scale(1);opacity:.78}}
+
+/* the album: postcards */
+.for-album>.panel,.for-journal>.panel{width:min(640px,100%)}
+.postcards{display:grid;gap:var(--s-4)}
+.album .empty{margin:var(--s-2) 0}
+.postcard{margin:0;padding:var(--s-2) var(--s-2) var(--s-3);background:var(--postcard);color:var(--postcard-ink);border-radius:3px;box-shadow:var(--shadow)}
+.postcard.old{opacity:.92}
+.postcard img{display:block;width:100%;height:auto;border-radius:1px;background:var(--paper-edge)}
+.postcard figcaption{display:flex;flex-direction:column;gap:2px;padding:var(--s-2) var(--s-1) 0;font:italic var(--text-hand)/1.25 var(--hand)}
+.postcard figcaption b{font-weight:600}
+.postcard figcaption span{font-size:var(--text);color:var(--paper-faint)}
+.postcard .acts{display:flex;gap:var(--s-2);padding:var(--s-2) var(--s-1) 0}
+.postcard .acts .btn{color:var(--postcard-ink);border-color:var(--paper-line);background:transparent;font-size:var(--text-sm)}
+.postcard .acts .btn.icon{margin-left:auto}
+.album .earlier{margin-top:var(--s-2)}
+
+/* the journal: pages of a notebook */
+.book{display:grid;gap:var(--s-5)}
+.page{position:relative;padding:var(--s-4) var(--s-4) var(--s-5);background:linear-gradient(180deg,transparent 0 31px,var(--paper-rule) 31px 32px) 0 0/100% 32px,var(--paper);color:var(--paper-ink);border-radius:4px;box-shadow:var(--shadow);font-family:var(--hand)}
+.page header{padding-right:120px;min-height:76px}
+.page h4{margin:0;font:italic 700 22px/1.2 var(--hand)}
+.page header p{margin:var(--s-1) 0 0;font:italic var(--text-lg)/1.3 var(--hand)}
+.page header .aside{font-size:var(--text);color:var(--paper-faint)}
+.page .stub{position:absolute;top:var(--s-4);right:var(--s-3);width:116px;padding:14px var(--s-2) var(--s-2);display:flex;flex-direction:column;gap:1px;font:700 9px/1.25 var(--ticket-font);color:var(--rail-ticket-ink);background:repeating-linear-gradient(90deg,var(--rail-ticket-band) 0 10px,transparent 10px 12px) top/100% 6px no-repeat,var(--rail-ticket);transform:rotate(4deg);box-shadow:0 2px 6px var(--well)}
+.page .stub::before{content:"";position:absolute;left:50%;top:-8px;width:42px;height:16px;transform:translateX(-50%) rotate(-3deg);background:var(--tape)}
+.page .stub span{font-weight:400}
+.page .stub.clipped::after{content:"";position:absolute;top:-6px;left:68%;width:12px;height:12px;border-radius:50%;background:var(--paper)}
+.page .stub .mark{margin-top:3px;align-self:flex-end;padding:1px 5px;border:1.5px solid var(--stamp-ink);border-radius:4px;color:var(--stamp-ink);font-style:normal;transform:rotate(-8deg)}
+.page .map{position:relative;width:190px;max-width:calc(100% - var(--thumb) - 14px);margin:var(--s-3) 0 40px auto;aspect-ratio:190/440}
+@media (min-width:560px){.page .map{margin-right:auto;margin-left:calc(50% - 60px)}}
+.strip{display:block;width:100%;height:100%;overflow:visible}
+.strip .ink{fill:none;stroke:var(--route-ink);stroke-linecap:round;stroke-linejoin:round}
+.strip .ink.thin{opacity:.55}
+.strip .stop{fill:var(--paper);stroke:var(--route-dot);stroke-width:2.2}
+.strip .pass{fill:var(--route-dot)}
+.strip .place{font:italic 13px var(--hand);fill:var(--paper-ink)}
+.strip .place.passed{fill:var(--paper-faint);font-size:11px}
+.strip .star{font-size:15px;fill:var(--accent);stroke:var(--paper-ink);stroke-width:.4}
+.page .snap{position:absolute;margin:0;width:var(--thumb);padding:4px 4px 6px;background:var(--postcard);box-shadow:0 2px 6px var(--well);transform:translateY(-50%) rotate(var(--tilt));z-index:1}
+.page .snap.l{right:calc(100% + 6px)}.page .snap.r{left:calc(100% + 6px)}
+.page .snap img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.page .snap figcaption{margin-top:2px;font:italic 11px/1.15 var(--hand);color:var(--paper-ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page .snap::before{content:"";position:absolute;left:50%;top:-5px;width:9px;height:9px;border-radius:50%;background:var(--pin);transform:translateX(-50%);box-shadow:0 1px 2px var(--well)}
+.page .lore{list-style:none;margin:var(--s-4) 0 0;padding:0;display:grid;gap:var(--s-2);font:italic var(--text)/1.4 var(--hand)}
+.page .lore b{color:var(--paper-ink)}
+.page .lore span{color:var(--paper-ink);opacity:.86}
+@media (max-width:420px){
+  .page{padding:var(--s-3) var(--s-3) var(--s-4)}
+  .page header{padding-right:104px}
+  .page .stub{width:100px;right:var(--s-2)}
+  :root{--thumb:66px}
+}
