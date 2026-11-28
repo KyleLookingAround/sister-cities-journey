@@ -58,6 +58,39 @@ The routes, as data, each leg built from map data for its own region:
 
 Newcastle to Amsterdam by ferry, Dover to Calais, and others as data: a route file and its tiles, nothing in code.
 
+## 6. More starts, across Europe
+
+The owner, 28 November 2026: allow other starts, in any European country, each with its twin towns as the first goals and onward choices from there (docs/DESIGN.md, Destinations). Grown in steps:
+
+1. **Now:** Stockport.
+2. **A hand-picked set** of starts in different countries, each built with the route tool and checked by hand. The first pick (twinnings to be confirmed against Wikidata's "twinned administrative body" before each is built):
+
+   | Start | Country | Twin towns (first goals) |
+   | --- | --- | --- |
+   | Stockport | England | Béziers, Heilbronn |
+   | Liverpool | England | Cologne |
+   | Leeds | England | Lille, Dortmund |
+   | Newcastle | England | Nancy, Groningen, Gelsenkirchen |
+   | York | England | Dijon, Münster |
+   | Bristol | England | Bordeaux, Hannover, Porto |
+   | Cardiff | Wales | Nantes, Stuttgart |
+   | Edinburgh | Scotland | Munich, Florence, Kraków |
+   | Lyon | France | Birmingham, Frankfurt, Milan |
+   | Strasbourg | France | Stuttgart, Leicester |
+   | Cologne | Germany | Liverpool, Lille, Barcelona, Turin |
+   | Munich | Germany | Edinburgh, Verona |
+   | Groningen | Netherlands | Newcastle |
+   | Kraków | Poland | Edinburgh, Nuremberg |
+   | Aarhus | Denmark | Bergen, Gothenburg, Turku |
+   | Barcelona | Spain | Cologne |
+
+   Chosen for spread across countries, strong rail links to their twins, and journeys worth riding (the Channel Tunnel, the Rhine, the Alps, the North Sea by ferry, the Baltic bridges).
+3. **Any station** later: twin towns from Wikidata (CC0) for the station's town (its nearest twin, or a choice where there are several); stations from NaPTAN in Great Britain and OpenStreetMap elsewhere. Needs the route builder to run end to end without hands, and the tiles hosted outside GitHub Pages (a whole country's world is far beyond its size limit); stations not yet built by hand get a simpler world from the same data.
+
+### Data across Europe
+
+OpenStreetMap everywhere. Elevation and building heights by country (to confirm licence and access before each is used, as for England's LIDAR): France IGN RGE ALTI and LIDAR HD; Germany each Land's DGM1 and LoD2 (Baden-Württemberg, Bavaria, North Rhine-Westphalia, Hesse and others open); Netherlands AHN (CC0) and 3D BAG; Belgium's Flemish and Walloon LIDAR; Denmark's national elevation model (open); Spain IGN PNOA LIDAR (CC BY); Poland GUGiK's LIDAR (open); Switzerland swisstopo (open); Austria's Länder; Italy regional where open; Copernicus DEM GLO-30 as the fallback anywhere.
+
 ## Elevation outside England
 
 The Environment Agency's LIDAR covers England only. What stands in elsewhere (to confirm before each region is built):
