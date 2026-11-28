@@ -162,13 +162,17 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
       }
     }
   }
-  // the walkways above platform level along the station's paths: a deck, glazed sides, a roof
+  // the walkways along the station's paths where there's no floor of their own (off the concourse and the platforms,
+  // or above them): a deck, glazed sides, a roof
+  const inside = (p: XZ, poly: XZ[]) => { let k = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i]!, b = poly[j]!; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) k = !k; } return k; };
+  const floored = (p: XZ, dy: number) => dy < 1 && (inside(p, ring) || plats.some(pl => inside(p, pl)));
   const seen = new Set<string>();
   for (const p of place.paths ?? []) for (let i = 1; i < p.points.length; i++) {
-    const [la0, lo0, d0 = 0] = p.points[i - 1]!, [la1, lo1, d1 = 0] = p.points[i]!; if (d0 < 1 && d1 < 1) continue;
+    const [la0, lo0, d0 = 0] = p.points[i - 1]!, [la1, lo1, d1 = 0] = p.points[i]!;
     const key = [la0, lo0, la1, lo1].map(v => v.toFixed(5)).sort().join(); if (seen.has(key)) continue; seen.add(key);
     const a = xz(la0, lo0), b = xz(la1, lo1), L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 0.3) continue;
-    const ux = (b.x - a.x) / L, uz = (b.z - a.z) / L, nx = -uz, nz = ux, w = 2.1, ya = y0 + d0, yb = y0 + d1;
+    if (floored(a, d0) && floored(b, d1)) continue;
+    const ux = (b.x - a.x) / L, uz = (b.z - a.z) / L, nx = -uz, nz = ux, w = 2.1, ya = y0 + d0 + 0.03, yb = y0 + d1 + 0.03;
     const A = { x: a.x - ux * 1.2, z: a.z - uz * 1.2 }, B = { x: b.x + ux * 1.2, z: b.z + uz * 1.2 };
     floor.quad([A.x + nx * w, ya, A.z + nz * w], [A.x - nx * w, ya, A.z - nz * w], [B.x - nx * w, yb, B.z - nz * w], [B.x + nx * w, yb, B.z + nz * w], [0, 1, 0], white, [[0, 0], [w / 0.6, 0], [w / 0.6, L / 0.6], [0, L / 0.6]]);
     solid.quad([A.x - nx * w, ya - 0.4, A.z - nz * w], [A.x + nx * w, ya - 0.4, A.z + nz * w], [B.x + nx * w, yb - 0.4, B.z + nz * w], [B.x - nx * w, yb - 0.4, B.z - nz * w], [0, -1, 0], steel);
