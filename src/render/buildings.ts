@@ -22,7 +22,8 @@ const RAIL_CLEAR = 8;     // m: nothing stands within this of the line (one trac
 const TREE_CLEAR = 5;     // m, and a crown's half spread besides
 const SMALL = 150;        // m²: a building smaller than this (a house, a garage) is left out of the far blocks beyond FAR_SMALL
 const TALL = 18;          // m: a building this tall (walls) or more stands in the skyline
-const BIG_TREE = 5;       // m spread: only clumps this wide or wider are drawn far off
+const BIG_TREE = 4;       // m spread: on Low only clumps this wide or wider are drawn far off
+const CONIFER = 0.14;     // the share of trees that are conifers (a guess: the LIDAR doesn't tell them apart)
 const EAVE = 0.3;         // a pitched roof's overhang
 const WALL_STEP = 8;      // metres between the ground's heights read along a wall
 
@@ -96,6 +97,60 @@ function colours() {
   };
 }
 const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+/** The façades' kinds: 1 houses and terraces (a window a bay, a bay every 3.4 m, storeys of 2.8 m), 2 offices, flats and
+ * mills (bands of wide windows), 3 glass (a curtain wall's grid), 4 sheds (cladding, no windows); 0 none. */
+const FACADE: ({ across: number; storey: number } | null)[] = [null, { across: 3.4, storey: 2.8 }, { across: 2.4, storey: 3.4 }, { across: 1.6, storey: 3.6 }, { across: 0.7, storey: 99 }];
+function facadeOf(p: Piece): number {
+  if (p.wall === 'm') return 4;
+  if (p.wall === 'g') return 3;
+  if (p.h > 11 || p.wall === 'c' || p.w * p.d > 900) return 2;
+  return 1;
+}
+/** The buildings' material: vertex colours, and on the walls a façade drawn in the shader from the `facade` attribute
+ * (windows, sills, cladding), fading to the wall's average where a bay is only a few pixels across, so nothing
+ * shimmers far off. */
+function facadeMaterial(): THREE.MeshLambertMaterial {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const uniforms = { uGlass: { value: mapColor('bld-window', '#2c3540') }, uSky: { value: mapColor('bld-window-sky', '#8ea3b5') }, uFrame: { value: mapColor('bld-frame', '#e8e4da') } };
+  mat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = 'attribute vec3 facade;\nvarying vec3 vFacade;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacade = facade;');
+    shader.fragmentShader = 'varying vec3 vFacade;\nuniform vec3 uGlass; uniform vec3 uSky; uniform vec3 uFrame;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{
+  float kind = floor(vFacade.z + 0.5);
+  if (kind > 0.5) {
+    vec2 c = vFacade.xy, f = fract(c), id = floor(c), fw = fwidth(c);
+    float near = 1.0 - smoothstep(0.18, 0.45, max(fw.x, fw.y));
+    float h = fract(sin(dot(id, vec2(12.9898, 78.233)) + kind * 4.13) * 43758.5453);
+    vec3 glass = mix(uGlass, uSky, 0.15 + 0.45 * h * h);
+    vec2 lo, hi;
+    if (kind < 1.5) { lo = vec2(0.3, 0.32); hi = vec2(0.7, 0.8); }
+    else if (kind < 2.5) { lo = vec2(0.1, 0.3); hi = vec2(0.9, 0.78); }
+    else if (kind < 3.5) { lo = vec2(0.06, 0.08); hi = vec2(0.94, 0.94); }
+    else { lo = vec2(0.45, 0.0); hi = vec2(0.55, 1.0); }
+    vec2 e = max(fw, vec2(0.002));
+    vec2 inside = smoothstep(lo - e, lo + e, f) - smoothstep(hi - e, hi + e, f);
+    float win = inside.x * inside.y;
+    vec3 wall = diffuseColor.rgb;
+    if (kind > 3.5) {
+      diffuseColor.rgb = mix(wall, wall * 0.82, win * near);
+    } else {
+      // a frame round each window, then the glass; a sill under houses' windows
+      vec2 lo2 = lo + vec2(0.035, 0.03), hi2 = hi - vec2(0.035, 0.03);
+      vec2 in2 = smoothstep(lo2 - e, lo2 + e, f) - smoothstep(hi2 - e, hi2 + e, f);
+      vec3 framed = mix(mix(wall, uFrame, 0.75), glass, in2.x * in2.y);
+      if (kind < 1.5) { float sill = (smoothstep(lo.y - 0.06 - e.y, lo.y - 0.06 + e.y, f.y) - smoothstep(lo.y - e.y, lo.y + e.y, f.y)) * inside.x; framed = mix(framed, uFrame * 0.9, sill * (1.0 - win)); win = max(win, sill); }
+      float area = (hi.x - lo.x) * (hi.y - lo.y);
+      vec3 far = mix(wall, glass, area * 0.55);
+      diffuseColor.rgb = mix(far, mix(wall, framed, win), near);
+    }
+  }
+}`);
+  };
+  mat.customProgramCacheKey = () => 'facade';
+  return mat;
+}
 
 /** Vertices and triangles for one mesh's pieces, as they're added. */
 class Builder {
@@ -179,13 +234,16 @@ const HEDGE = 7, HEDGE_STEP = 10, HEDGE_WIDTH = 1.3;
 /** The real buildings, trees, hedges and cover, as the page draws them. */
 export class BuildingsLayer {
   readonly group = new THREE.Group();
-  readonly material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  readonly material = facadeMaterial();
   private leaves = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
   private hedgeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
-  private crown = new THREE.IcosahedronGeometry(1, 1); private plain = new THREE.OctahedronGeometry(1, 0);
+  private crown = lumpy(new THREE.IcosahedronGeometry(1, 1)); private plain = lumpy(new THREE.IcosahedronGeometry(1, 0));
+  private cone = (() => { const g = new THREE.ConeGeometry(1, 2, 7, 2); g.translate(0, 0, 0); return lumpy(g, 0.12); })();
+  private coneFar = new THREE.ConeGeometry(1, 2, 5, 1);
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
-  private leafA = mapColor('leaf', '#4f7a34'); private leafB = mapColor('leaf-2', '#6b8a3a');
+  private leafA = mapColor('leaf', '#66753a'); private leafEver = mapColor('leaf-ever', '#2e4632');
+  private leafBare = mapColor('leaf-bare', '#776a5e'); private leafBronze = mapColor('leaf-bronze', '#9a7440'); private leafRust = mapColor('leaf-rust', '#8f5531');
   private col = colours();
   private squares = new Map<string, Square>();
   private skyline = new Map<string, THREE.Mesh | null>();
@@ -196,7 +254,7 @@ export class BuildingsLayer {
 
   constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean) {
     this.group.name = 'buildings';
-    this.hedgeMat.color.copy(this.leafA).multiplyScalar(0.85);
+    this.hedgeMat.color.copy(this.leafA).lerp(this.leafBronze, 0.3).multiplyScalar(0.8);
     this.cover = terrainMaterial && typeof document !== 'undefined' && keys.length ? coverPatch(terrainMaterial, [...keys].sort()) : null;
   }
   has(key: string): boolean { return this.squares.has(key); }
@@ -241,7 +299,7 @@ export class BuildingsLayer {
       if (p.h < TALL) continue;
       const cs = corners(p); let lo = Infinity; for (let k = 0; k < cs.length; k += 2) lo = Math.min(lo, h.baseAt(cs[k]!, cs[k + 1]!));
       const c = WALL.copy(this.col.wall[p.wall] ?? this.col.wall.b!);
-      b.prism(cs, lo - 1, lo + p.h + riseOf(p) * 0.5, c, TOP.copy(this.col.top[p.top] ?? this.col.top.f!));
+      b.prism(cs, lo - 1, lo + p.h + riseOf(p) * 0.5, c.offsetHSL(0, 0, hash(p.x, p.z) * 0.12 - 0.06), TOP.copy(this.col.top[p.top] ?? this.col.top.f!), facadeOf(p), lo);
     }
     if (b.empty) { this.skyline.set(key, null); return; }
     const m = new THREE.Mesh(b.geometry(), this.material); m.name = 'skyline'; m.matrixAutoUpdate = false; m.visible = !this.squares.has(key);
@@ -333,28 +391,44 @@ export class BuildingsLayer {
     return all;
   }
 
-  /** Instanced crowns (and, near, trunks) for a list of trees: in full, or only the big ones plainer. */
+  /** Instanced crowns (broadleaves and conifers) and, near, trunks for a list of trees: in full, or plainer far off
+   * (and on Low only the big ones). Late November: most broadleaves bare or bronze, a few still green, the conifers dark. */
   private treeMeshes(list: number[], far: boolean): THREE.InstancedMesh[] {
-    const n = list.length / TREE, pick: number[] = [];
-    for (let k = 0; k < n; k++) if (!far || list[k * TREE + 4]! >= BIG_TREE) pick.push(k);
-    if (!pick.length) return [];
-    const out: THREE.InstancedMesh[] = [], im = new THREE.InstancedMesh(far ? this.plain : this.crown, this.leaves, pick.length);
-    im.name = far ? 'trees-far' : 'trees';
-    pick.forEach((k, j) => {
-      const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, ch = Math.min(ht * 0.75, r * 2.1);
-      V.set(list[b]!, list[b + 1]! + ht - ch / 2, list[b + 2]!); S.set(r, ch / 2, r); M4.compose(V, Q, S); im.setMatrixAt(j, M4);
-      im.setColorAt(j, WALL.copy(hash(list[b]!, list[b + 2]!) < 0.4 ? this.leafB : this.leafA).multiplyScalar(list[b + 5]!));
-    });
-    im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); out.push(im);
-    if (!far) {
+    const n = list.length / TREE, out: THREE.InstancedMesh[] = [];
+    const broad: number[] = [], conif: number[] = [];
+    for (let k = 0; k < n; k++) {
+      if (far && this.low && list[k * TREE + 4]! < BIG_TREE) continue;
+      (hash(list[k * TREE]! * 1.3, list[k * TREE + 2]!) < CONIFER ? conif : broad).push(k);
+    }
+    const crowns = (pick: number[], geo: THREE.BufferGeometry, conifer: boolean) => {
+      if (!pick.length) return;
+      const im = new THREE.InstancedMesh(geo, this.leaves, pick.length); im.name = far ? 'trees-far' : 'trees';
+      pick.forEach((k, j) => {
+        const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, w = hash(z * 0.7, x * 1.1);
+        const ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3), rr = conifer ? r * 0.75 : r * (0.9 + w * 0.25);
+        V.set(x, list[b + 1]! + ht - (conifer ? ch * 0.5 : ch / 2), z); E.set(0, w * 6.28, 0); Q2.setFromEuler(E); S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
+        M4.compose(V, Q2, S); im.setMatrixAt(j, M4);
+        im.setColorAt(j, WALL.copy(conifer ? this.leafEver : this.autumn(x, z)).multiplyScalar(list[b + 5]!));
+      });
+      im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); out.push(im);
+    };
+    crowns(broad, far ? this.plain : this.crown, false);
+    crowns(conif, far ? this.coneFar : this.cone, true);
+    if (!far && n) {
       const tr = new THREE.InstancedMesh(this.trunk, this.bark, n); tr.name = 'trunks';
       for (let k = 0; k < n; k++) {
-        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, ch = Math.min(ht * 0.75, r * 2.1);
-        V.set(list[b]!, list[b + 1]! - 0.3, list[b + 2]!); S.set(1, ht - ch + 0.8, 1); M4.compose(V, Q, S); tr.setMatrixAt(k, M4);
+        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, conifer = hash(list[b]! * 1.3, list[b + 2]!) < CONIFER, ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3);
+        // a bare tree shows its trunk up into the crown
+        V.set(list[b]!, list[b + 1]! - 0.3, list[b + 2]!); S.set(0.7 + r * 0.08, Math.max(1.5, ht - ch * (conifer ? 0.9 : 0.55)), 0.7 + r * 0.08); M4.compose(V, Q, S); tr.setMatrixAt(k, M4);
       }
       tr.matrixAutoUpdate = false; tr.computeBoundingSphere(); out.push(tr);
     }
     return out;
+  }
+  /** A broadleaf's colour in late November, by where it stands: bare twigs, bronze, rust, or still green. */
+  private autumn(x: number, z: number): THREE.Color {
+    const w = hash(x * 0.37, z * 0.53);
+    return w < 0.42 ? this.leafBare : w < 0.7 ? this.leafBronze : w < 0.84 ? this.leafRust : this.leafA;
   }
   private hedgeMesh(list: number[]): THREE.Mesh | null {
     if (!list.length) return null;
@@ -371,10 +445,13 @@ export class BuildingsLayer {
     const b = new Builder();
     for (const q of list) {
       const p = q.p, k = hash(p.x, p.z) * 0.16 - 0.08;
-      const wall = WALL.copy(this.col.wall[p.wall] ?? this.col.wall.b!).offsetHSL(0, 0, k), top = TOP.copy(this.col.top[p.top] ?? this.col.top.f!).offsetHSL(0, 0, k * 0.6);
-      if (blocks) b.prism(q.cs, q.y0, q.y1 + riseOf(p) * 0.5, wall, top);
-      else if (p.roof === 'f' || p.ring) b.prism(q.cs, q.y0, q.y1, wall, top);
-      else { b.prism(q.cs, q.y0, q.y1, wall, null); b.roof(p, q.y1, wall, top); }
+      // each building its own brick, render or stone: a little warmer or cooler, richer or duller, lighter or darker
+      const kh = hash(p.z, p.x) * 0.03 - 0.015, ks = hash(p.x + 7, p.z) * 0.14 - 0.07;
+      const wall = WALL.copy(this.col.wall[p.wall] ?? this.col.wall.b!).offsetHSL(kh, ks, k), top = TOP.copy(this.col.top[p.top] ?? this.col.top.f!).offsetHSL(0, ks * 0.3, k * 0.6);
+      const kind = facadeOf(p), base = q.y0 + 0.6;
+      if (blocks) b.prism(q.cs, q.y0, q.y1 + riseOf(p) * 0.5, wall, top, kind, base);
+      else if (p.roof === 'f' || p.ring) b.prism(q.cs, q.y0, q.y1, wall, top, kind, base);
+      else { b.prism(q.cs, q.y0, q.y1, wall, null, kind, base); b.roof(p, q.y1, wall, top); }
     }
     const m = new THREE.Mesh(b.geometry(), this.material); m.name = name; m.receiveShadow = true; m.castShadow = !blocks && !this.low; m.matrixAutoUpdate = false;
     return m;
@@ -505,4 +582,11 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
   return { nearTex, farTex, far, nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }
 
+const E = new THREE.Euler(), Q2 = new THREE.Quaternion();
+/** A crown's geometry made lumpy: each vertex pushed in or out a little, the same for every copy (flat shaded). */
+function lumpy(g: THREE.BufferGeometry, amount = 0.18): THREE.BufferGeometry {
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), f = 1 + (hash(Math.round(x * 100), Math.round(z * 100) + Math.round(y * 37)) - 0.5) * 2 * amount; p.setXYZ(k, x * f, y * f, z * f); }
+  g.computeVertexNormals(); return g;
+}
 const WALL = new THREE.Color(), TOP = new THREE.Color(), WHITE = new THREE.Color(1, 1, 1), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();

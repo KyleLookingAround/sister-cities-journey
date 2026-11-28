@@ -25,4 +25,20 @@
   /* the line: track, stations, landmarks */
 
   /* the ride: the sky, the train, its interior */
+  --map-sky-zenith:#5f8fd0; --map-sky-horizon:#d9e3ea; --map-sky-glow:#ffe2b0; --map-sun:#fff4dc; --map-sun-light:#ffe7c4;
+  --map-cloud:#ffffff; --map-cloud-shade:#c9d2dc; --map-hemi-sky:#bcd2f0; --map-hemi-ground:#6b6550;
+  --map-train-roof:#5d636c; --map-underframe:#2b2d31; --map-bogie:#1f2023; --map-glass:#8fa7b6; --map-windscreen:#11151b;
+  --map-headlight:#fff6dd; --map-tail:#ff3b2f;
+  --map-northern-body:#f4f5f7; --map-northern-lower:#262e6b; --map-northern-band:#7d3f98; --map-northern-door:#2f3a8c; --map-northern-seat:#3a3f8f;
+  --map-avanti-body:#3b4048; --map-avanti-lower:#25292f; --map-avanti-band:#3fb3a5; --map-avanti-door:#2c3036; --map-avanti-seat:#3b4c63;
+  --map-xc-body:#c4c7cd; --map-xc-lower:#6d1b3a; --map-xc-band:#b5305e; --map-xc-door:#6d1b3a; --map-xc-seat:#7a2a3d;
+  --map-seat-head:#d8d9de; --map-cabin-wall:#e9e6de; --map-cabin-ceiling:#f4f2ec; --map-cabin-floor:#4a4f5c; --map-cabin-aisle:#5a5f6b;
+  --map-cabin-trim:#8b9099; --map-cabin-rubber:#2a2c30; --map-cabin-table:#b9bcc2; --map-cabin-pole:#e8c33a; --map-cabin-light:#fff3d9;
+  --map-cabin-rack:#a9b0b8; --map-cabin-warm:#fff1dc;
+  --map-coat-1:#2c3e66; --map-coat-2:#7a3b2e; --map-coat-3:#3d5c3a; --map-coat-4:#5b5f66; --map-coat-5:#b98a3e; --map-coat-6:#1f2125;
+  --map-skin-1:#f0c9a8; --map-skin-2:#c68e63; --map-skin-3:#8d5a3b; --map-skin-4:#5c3a26; --map-hair:#3a2b22;
+  /* the ride's panels */
+  --panel:rgba(14,18,34,.62); --panel-strong:rgba(14,18,34,.82); --panel-line:rgba(255,255,255,.12); --blur:14px;
+  --late:#ff9f6b; --ontime:#9fe0a8; --ticket:#f6efe1; --ticket-ink:#2a2418; --ticket-accent:#c8553d; --shade:rgba(4,6,14,.55);
+  --shadow:0 8px 28px rgba(0,0,0,.35);
 }
