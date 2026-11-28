@@ -1,8 +1,12 @@
 # Design
 
-Twin Towns Express (working title) is a first-person passenger journey simulator. You travel door to door, as a passenger, between Stockport and its twin towns: Béziers (twinned 1972) and Heilbronn (twinned 1982), by train, coach and ferry. The pleasure is that it feels like the real journey: the platform, the train pulling in, finding a seat, the line unrolling past the window, the announcement in the local language, the connection at the far end.
+Twin Towns Express (working title) is a first-person passenger journey simulator. You travel as a passenger, between Stockport and its twin towns: Béziers (twinned 1972) and Heilbronn (twinned 1982), by train, coach and ferry. The pleasure is that it feels like the real journey: the platform, the train pulling in, finding a seat, the line unrolling past the window, the announcement in the local language, the connection at the far end.
 
 It is a simulator, not a tycoon or a roguelite: no money, no score pressure, no random story cards. Things go wrong only as real journeys go wrong (a late train, a missed connection, rain), drawn from the journey's seed.
+
+## Destinations
+
+The twin towns are the first goals, not the whole game (the owner, 28 November 2026). A player starts in Stockport with Béziers and Heilbronn as the goals offered; arriving at one, they set a new one: the other twin town, or one of a couple of options in other countries reachable from where they are (by train, coach or ferry). So the game is a chain of journeys across Europe, each picked from a small choice at the end of the last, with the routes behind each choice as data. Where the player has been is kept in the journal and on a map; nothing is scored.
 
 ## The journey
 
@@ -78,9 +82,28 @@ Built from map data, not invented (`docs/DATA.md` has the sources and licences):
 
 The world streams in tiles round the train, ahead of it, and drops what's behind, so a phone can draw it.
 
+## Shorter journeys (the owner, 28 November 2026)
+
+Journeys can feel faster and be shorter than the real ones, so long as the trip stays seamless from station to station: the player never sees a cut, a loading screen or a jump. Not everything needs drawing. The tools:
+
+- **A faster clock**: the journey's clock can run ahead of the train (as The Commute's does), so a real 2-hour run reads as 2 hours on the clock but takes far less play time. The announcements, boards and arrival times use the clock.
+- **Condensed stretches**: a route marks the dull stretches between the places worth seeing. There the train runs a shortened stretch of line: the real track either side of it, joined seamlessly at a seam that hides the join (a cutting, a curve, a tunnel, a bridge, a station passed at speed), with simpler scenery built from the same data. Stations, junctions, landmarks, viaducts and the approaches stay at full length and full detail.
+- **Scale by length**: a short route like Stockport to Piccadilly stays nearly true; a long one (London to Paris, Paris to Béziers) condenses most, so a 5-hour journey can play in a fraction of that, still continuous.
+- True pace, 4×, 16× and skip stay as they are on top of this; the real distances and times are still shown on the ticket and in the journal.
+
+How condensing a stretch keeps the line's direction, height and the world's tiles consistent is the open design work (docs/ROADMAP.md).
+
 ## Time, light and weather
 
-The journey runs on a real date and clock: the sun is where it would be for that date, time and place, and the light turns through the day. Weather and delays are drawn from the seed (later: from real climatology by place and month). A missed connection means the next service, as it would.
+The journey runs on a real date and clock: the sun is where it would be for that date, time and place, and the light turns through the day. A missed connection means the next service, as it would.
+
+- **When to travel** is chosen on the start screen (Early, Morning, Midday, Dusk, Night; `src/sim/timeofday.ts`). A route's times are a pattern through the day, so another time moves every time in the route (the start and every call of every run) by whole hours, keeping the minutes past the hour and with them the other trains' timetable. The sun and the sky follow the clock: grey under cloud, a warm glow low at dusk, deep blue at night.
+- **The weather** (`src/sim/weather.ts`) is drawn from the seed and the date's climate (`src/data/climate.json`: Manchester in late November is mostly overcast, often wet, sometimes clear and frosty, now and then foggy), or fixed on the start screen (As it comes, Clear, Rain, Fog). A kind of day sets the cloud, the rain and how far you can see; the rain comes and goes in showers and lulls over the journey, and the ground stays wet after it. The view (`src/render/weather.ts`) draws overcast skies and flatter light, fog drawing the view in, rain falling round the camera and slanting with the train's speed, rain on the window (beads landing, drops running back along the glass at speed and down it when standing), wet darker platforms with puddles holding the sky, and frost on a clear cold morning; the sound has the rain's hiss outside and its drumming on the roof inside.
+- **The night** is one uniform for the whole world, `NIGHT` in `src/render/scene.ts` (0 by day to 1 in the dark, eased from the sun's height): the platforms' lamps and the platforms they light glow, a light in the carriage keeps the people near you lit, the windows turn to mirrors of the lit carriage, and the other trains' windows glow. Anything else lit after dark (buildings' windows) reads the same uniform.
+
+## Other trains
+
+The line is busy: the other services on the four tracks run while the passenger travels (`src/sim/traffic.ts`, `src/data/traffic.json`), seeded and deterministic. Each runs on its own lane (Down and Up Slow, Down and Up Fast, the lines through Piccadilly's platforms 13 and 14), measured from the route's own map data as an offset across the line from the default run's track, at the line speed and its own top speed, with its own stops: Avanti Pendolinos and CrossCountry Voyagers each way, Northern's stoppers, TransPennine and East Midlands trains through to the Airport and Liverpool, a container or stone train behind a Class 66 now and then, and rarely the yellow New Measurement Train. Up trains stand at Piccadilly's platforms before they leave; down trains stand there after they're in. A train that would run into another on its track (or into a train the passenger can choose) waits behind it. The trains the passenger didn't choose run their own journeys on their own runs and stand at their platforms. You see them pass the other way, with the whoosh and the pressure wave; overtake or be overtaken on the fasts; and on Stockport's departure board among the choices. They're drawn cheaply (`src/render/traffic.ts`): each unit's exterior from the passenger's train's own models, instanced by kind of car.
 
 ## Timetables and disruption
 

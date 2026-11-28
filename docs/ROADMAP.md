@@ -6,13 +6,17 @@ Where this is going, in the order it's likely to come. The owner decides what mo
 
 Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: board at Stockport platform 4, ride over the viaduct through Heaton Chapel and Levenshulme, past Ardwick, arrive at Piccadilly. A 3D world from the real data seen from a window seat, drag to look around, time control (true pace, faster, skip to the next thing worth seeing), synthesised sound and spoken announcements. Screenshots at phone and desktop sizes for the owner before going further.
 
+## In progress (28 November 2026)
+
+Five streams at once: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. The journey starts on the platform.
+
 ## 2. Make the slice feel real
 
 - Photographs from your seat, kept in an album with the place and time.
 - Check your ticket; a departure board on the platform with the real calling pattern.
 - Other passengers on the platform and in the carriage, getting on and off.
 - Walking: down the platform, through the doors, to your seat, rather than a cut.
-- Weather (rain on the window, low cloud) and the light through the day; a late train.
+- Weather (rain on the window, low cloud) and the light through the day; a late train. Done in a first form: the weather from the seed and the climate (or chosen), rain on the window and round the camera, fog, wet platforms and puddles, the time of day chosen at the start, dusk and night with lamps and lit trains; the other trains on the line, passing, overtaking, standing at platforms and on the board. Still to come: street lamps and lit windows in buildings after dark (the world reads `NIGHT` from `src/render/scene.ts`), rain kept out from under canopies and the train shed, leaves on the line, the real timetable for the other trains.
 - Better unit models: the real Northern stock on this line, inside and out.
 - Recorded or better-voiced announcements (see the open questions).
 
@@ -51,7 +55,10 @@ Still to do:
 - Walking through each station to the replacement stop (out of sight now).
 - **Coaches** for the long legs later (section 4).
 
-## 4. Towards the twin towns
+## 4. Towards the twin towns, then onwards
+
+The twin towns are the first goals; on arriving, the player sets the next: the other twin town or a couple of options in other countries (docs/DESIGN.md, Destinations). Less weight on the twin towns themselves; more on a network of good onward choices from each arrival.
+
 
 The routes, as data, each leg built from map data for its own region:
 
@@ -86,17 +93,21 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 ## The owner's answers (28 November 2026)
 
 - **Trains, units and seats: all of them.** The player chooses which train to take (the Northern stopper calling at Heaton Chapel and Levenshulme, or an Avanti West Coast Pendolino or CrossCountry Voyager non-stop to Piccadilly), each unit drawn as itself inside and out, and which seat (window or aisle, side, facing or backing, a table bay). A rail leg offers several services.
-- **Timetable:** made up but realistic is fine. Don't make the player wait long: the first train is due within a few minutes, and the wait can be skipped.
+- **Timetable:** made up but realistic is fine, everywhere; no real timetables (the owner, 28 November 2026: don't worry about them), so no timetable feeds or registrations are needed. Don't make the player wait long: the first train is due within a few minutes, and the wait can be skipped.
 - **Announcements:** real recordings if they can be found under a licence we can use; otherwise synthesised speech with the best-fitting voice. The real on-board and station voices (Northern's recorded announcer, the "Anne" station voice) are the operators' and their suppliers' recordings, with no open licence found (28 November 2026), so the slice uses the device's own voice: a British female voice where the device has one, a little slower, with the chime before. A route's announcement can name an audio clip, so licensed or commissioned recordings can replace a line without code.
 - **Stations, transfers and platform changes** are wanted. The slice tries an occasional platform alteration at Stockport (announced, shown on the board, a walk through the subway to the new platform); changing trains with a connection that can be missed comes with section 3.
+- **Multiplayer:** a shared world on Supabase (in the house-reno project), accounts of a username and password with no email or recovery; the game starts in single player with no account, and riding with others is an opt-in choice (the owner, 28 November 2026). Once its foundation is in, the work focuses on single player.
+- **Shorter journeys:** time can seem faster than it is and journeys shorter, rendering only what matters, so long as it's seamless between stations (the owner, 28 November 2026; docs/DESIGN.md, Shorter journeys).
+- **Destinations:** the twin towns are initial goals; on arrival players set new ones, the other twin town or a couple of options in other countries (the owner, 28 November 2026).
+- **The start:** on the platform, not at a front door (the owner, 28 November 2026).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Open questions for the owner
 
 Until answered, the slice takes the default given.
 
-1. **The door-to-door start.** Should the journey begin at a front door in Stockport and walk to the station, or on the platform? The slice starts on the platform.
-2. **Which twin town first** after the slice, and by which way: Heilbronn via the Channel Tunnel and ICE, or Béziers via Paris and the TGV? And are ferries wanted on those routes (Dover to Calais) as an alternative?
-3. **The name.** Twin Towns Express is the working title; the repository is sister-cities-journey. Keep it?
-4. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
-5. **Recorded announcements.** Would you record or commission a voice for the announcements later (your own recordings could go straight in), or stay with synthesised speech?
+1. **Which twin town first** after the slice, and by which way: Heilbronn via the Channel Tunnel and ICE, or Béziers via Paris and the TGV? And are ferries wanted on those routes (Dover to Calais) as an alternative?
+2. **The name.** Twin Towns Express is the working title; with the twin towns now only the first goals, does it still fit, or would a broader name suit (the repository is sister-cities-journey)?
+3. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
+4. **Recorded announcements.** Would you record or commission a voice for the announcements later (your own recordings could go straight in), or stay with synthesised speech?
+5. **The weather's default.** The start screen offers As it comes (drawn from the seed and November's climate), Clear, Rain and Fog. Should As it comes stay the default, so most journeys are grey and often wet, as Manchester in November is? The slice keeps it.

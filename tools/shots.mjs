@@ -18,6 +18,9 @@
 //   bus       the 192's top deck front seat on the A6 (phone and desktop)
 //   coach     the line blocked (forced): waiting at the rail replacement coach stop as it pulls in (phone and desktop)
 // A moment's `init` sets page flags before it loads (window.__way, __blocked, __miss).
+//   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
+//   rain      rain on the window at speed (weather fixed to Rain)
+//   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -54,6 +57,14 @@ const MOMENTS = {
   oxford: { only: ['phone', 'desktop'], go: j => { const i = j.steps().length - 1; j.jumpToStep(i, 0); j.jumpToEvent('end', -35); } },
   bus: { only: ['phone', 'desktop'], init: { way: 'bus' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.jumpToStep(i, e.t - 50); } },
   coach: { only: ['phone', 'desktop'], init: { blocked: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events[0]; j.jumpToStep(i, e.t - 4); setTimeout(() => j.look(10, -2), 300); } },
+  passing: { only: ['phone', 'desktop'], seat: 'right', go: j => {
+    const ms = window.__view.meetings(), m = ms.find(m => m.s > 760 && m.s < 1290) ?? ms[0];
+    j.jumpTo(m ? m.t - 0.6 : 200);
+    setTimeout(() => { const p = j.snapshot().pax, fwd = Math.abs(p.yaw) < 1.6; j.look((fwd ? -1 : 1) * 62, -6); }, 400);
+  } },
+  rain: { only: ['phone', 'desktop'], weather: 'rain', go: j => { j.jumpToEvent('call:heaton-chapel', -75); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 60, -4); }, 400); } },
+  dusk: { only: ['phone', 'desktop'], when: 'dusk', go: j => j.jumpToEvent('call:levenshulme', 8) },
+  night: { only: ['phone', 'desktop'], when: 'night', go: j => j.jumpToEvent('end', -25) },
 };
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png' };
@@ -83,13 +94,19 @@ async function settle(page, max = 20000) {
   }
 }
 
-const initOf = m => JSON.stringify({ ...(MOMENTS[m].alter ? { alter: true } : {}), ...(MOMENTS[m].init ?? {}) });
 for (const [name, w, h, touch] of SIZES) {
-  for (const key of [...new Set(moments.map(initOf))]) {
-    const list = moments.filter(m => initOf(m) === key && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
+  // each set of moments that needs the same start (a forced alteration, a time of day, a weather, a seat, page flags) shares a page
+  const setup = m => JSON.stringify({ alter: !!MOMENTS[m].alter, when: MOMENTS[m].when ?? null, weather: MOMENTS[m].weather ?? null, seat: MOMENTS[m].seat ?? null, ...(MOMENTS[m].init ?? {}) });
+  for (const key of [...new Set(moments.map(setup))]) {
+    const cfg = JSON.parse(key);
+    const list = moments.filter(m => setup(m) === key && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
     if (!list.length) continue;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
-    await ctx.addInitScript(k => { const o = JSON.parse(k); window.__seed = 1; if (o.alter) window.__alter = true; if (o.way) window.__way = o.way; if (o.blocked) window.__blocked = true; if (o.miss) window.__miss = true; try { localStorage.clear(); } catch {} }, key);
+    await ctx.addInitScript(a => {
+      window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
+      if (a.way) window.__way = a.way; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
+      try { localStorage.clear(); if (a.seat) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ seat: { side: a.seat, aisle: false, facing: 'forward', table: true } })); } catch {}
+    }, cfg);
     const page = await ctx.newPage();
     page.on('pageerror', e => console.log(`  page error (${name}): ${e.message}`));
     await page.goto(url);
@@ -102,7 +119,7 @@ for (const [name, w, h, touch] of SIZES) {
         await page.evaluate(go => { const j = window.__journey; j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);
       }
-      await page.screenshot({ path: join(out, `${name}-${m}.png`) });
+      await page.screenshot({ path: join(out, `${name}-${m}.png`), timeout: 180000 });
       console.log(`${name}-${m}.png`);
     }
     await ctx.close();
