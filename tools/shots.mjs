@@ -15,6 +15,13 @@
 //   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
 //   rain      rain on the window at speed (weather fixed to Rain)
 //   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night
+//   camera    the viewfinder over the view from Stockport Viaduct (phone and desktop)
+//   guard     the guard at the row asking for tickets (phone and desktop)
+//   ticket    the ticket offered to them (phone and desktop)
+//   checked   the ticket clipped and stamped (phone and desktop)
+//   album     photographs from the viaduct as postcards (phone and desktop)
+//   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
+// A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -55,6 +62,36 @@ const MOMENTS = {
   dusk: { only: ['phone', 'desktop'], when: 'dusk', go: j => j.jumpToEvent('call:levenshulme', 8) },
   night: { only: ['phone', 'desktop'], when: 'night', go: j => j.jumpToEvent('end', -25) },
 };
+// things to do from the seat, as steps (each runs in the page; window.__shot's helpers are added at start-up)
+const SHOT_HELPERS = () => {
+  window.__shot = {
+    /** Over the Mersey on the viaduct, turned to the window, looking out a little down. */
+    viaduct() {
+      window.__journey.aboard.camera(false);
+      const j = window.__journey, e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature');
+      j.jumpTo(e ? e.t : 200);
+      setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 72, -9); }, 400);
+    },
+    /** On a train the guard comes on (seed 1's first if they do), at their row, looking across the aisle at them. */
+    guard(offset) {
+      const j = window.__journey;
+      j.aboard.camera(false);
+      if (!j.aboard.plan) for (const r of j.runs()) { if (r.cancelled) continue; j.choose(r.id); j.begin(false); j.pause(true); if (j.aboard.plan) break; }
+      const p = j.aboard.plan; if (!p) return;
+      j.jumpTo(p.tReach + offset);
+      setTimeout(() => { const s = j.snapshot().pax, back = Math.abs(s.yaw) > 1.6; j.look((s.v < 0 ? -1 : 1) * (back ? -1 : 1) * 40, 9); }, 400);
+    },
+  };
+};
+Object.assign(MOMENTS, {
+  camera: { only: ['phone', 'desktop'], steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.camera(true)] },
+  guard: { only: ['phone', 'desktop'], steps: [() => window.__shot.guard(1.5)] },
+  ticket: { only: ['phone', 'desktop'], steps: [() => window.__shot.guard(1.5), () => window.__journey.aboard.ticket()] },
+  checked: { only: ['phone', 'desktop'], steps: [() => window.__shot.guard(1.5), () => { window.__journey.aboard.ticket(); window.__journey.aboard.show(); }, () => window.__journey.aboard.ticket()], wait: 300 },
+  album: { only: ['phone', 'desktop'], steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.shoot(), () => { const j = window.__journey; j.jumpTo(j.t + 5); j.aboard.shoot(); }, () => window.__journey.aboard.album()] },
+  journal: { only: ['phone', 'desktop'], steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.shoot(), () => { const j = window.__journey; j.jumpTo(j.t + 20); j.aboard.shoot(); },
+    () => window.__shot.guard(1.5), () => window.__journey.aboard.show(), () => window.__journey.jumpToEvent('call:levenshulme', 8), () => window.__journey.aboard.shoot(), () => window.__journey.aboard.journal()] },
+});
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png' };
 const base = (readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/[^"]*?\/)assets\//) || [, '/'])[1];
@@ -103,6 +140,12 @@ for (const [name, w, h, touch] of SIZES) {
     for (const m of list) {
       const mo = MOMENTS[m];
       if (mo.go === 'start') { await settle(page); await page.waitForTimeout(1200); }
+      else if (mo.steps) {
+        await page.evaluate(SHOT_HELPERS);
+        await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); });
+        for (const step of mo.steps) { await page.evaluate(step); await page.waitForTimeout(600); await settle(page, 8000); await page.waitForTimeout(900); }
+        await page.waitForTimeout(mo.wait ?? 600);
+      }
       else {
         await page.evaluate(go => { const j = window.__journey; j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);

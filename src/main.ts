@@ -27,7 +27,8 @@ import { h } from './ui/dom.ts';
 import { buildStart } from './ui/start.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildBoard, calling } from './ui/board.ts';
-import { arrivedSheet, creditsSheet, settingsSheet, ticketSheet } from './ui/sheets.ts';
+import { arrivedSheet, creditsSheet, settingsSheet } from './ui/sheets.ts';
+import { buildAboard } from './ui/aboard.ts';
 import { routeAt, WHENS, type When } from './sim/timeofday.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, trafficAt, meetings, boardOthers, PLAN_STAND, type TrafficTrain } from './sim/traffic.ts';
@@ -104,6 +105,7 @@ function choose(id: string | undefined): void {
   T = 0; nextSay = 0; nextDay = 0; arrivedShown = false;
   arrived.close();
   j.at(T, snap);
+  aboard.journey(j, pick.state.id, seed);
 }
 function replan(keepRun = true): void {
   const was = keepRun && plan ? plan.state.id : undefined;
@@ -172,10 +174,18 @@ function refreshStart(): void {
 const hud = buildHud({
   rate: r => { clock.rate = r; tick(); },
   skip: () => skip(),
-  ticket: () => ticket.open(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
+  ticket: () => aboard.openTicket(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
 });
 let mini = buildBoard(plans, null, true);
-const ticket = ticketSheet({ from: route.places[railLeg().from]?.name ?? 'Stockport', to: 'Manchester Stns', date: route.date, number: `TTE ${String(seed % 100000).padStart(5, '0')} ${route.date.slice(8, 10)}${route.date.slice(5, 7)}` });
+// things to do from the seat: the camera, the album, the ticket and the guard, the secrets and the journal
+const aboard = buildAboard({
+  route, ui, tools: hud.el.querySelector('.tools') as HTMLElement, camera, canvas,
+  heightAt: (x, z) => ground.heightAt(x, z), sound: () => prefs.sound, volume: () => prefs.volume,
+  rate: () => clock.rate, setRate: r => { clock.rate = r; tick(); },
+  weather: () => (sky.daylight < 0.2 ? 'After dark' : Math.asin(Math.max(-1, Math.min(1, sky.dir.y))) < 0.3 ? 'Sunny spells, a low winter sun' : 'Sunny spells'),
+  // the fare is the illustrative off-peak single, printed as texture as on a real ticket
+  ticket: { from: route.places[railLeg().from]?.name ?? 'Stockport', to: 'Manchester Stns', date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: '£5.30' },
+});
 const settings = settingsSheet(prefs, {
   sound: v => { prefs.sound = v; savePrefs(prefs); sound.setOn(v); },
   volume: v => { prefs.volume = v; savePrefs(prefs); sound.setVolume(v); },
@@ -184,7 +194,7 @@ const settings = settingsSheet(prefs, {
   voice: () => sound.voiceFor('en-GB')?.name ?? null,
 });
 const arrived = arrivedSheet(() => restart());
-ui.append(start.el, hud.el, ticket.el, settings.el, credits.el, arrived.el);
+ui.append(start.el, hud.el, settings.el, credits.el, arrived.el);
 function railLeg() { return route.legs.find(l => l.kind === 'rail')!; }
 
 // ---- resuming, starting, skipping ----
@@ -193,20 +203,20 @@ refreshStart();
 
 function begin(withSound: boolean): void {
   if (started) return;
-  started = true; start.hide(); hud.show(true);
+  started = true; start.hide(); hud.show(true); aboard.started();
   if (withSound && prefs.sound) sound.start();
   mini = buildBoard(plans, null, true, others(2)); hud.mini.replaceChildren(mini.el);
   skipSays(); tick();
 }
 function restart(): void {
   seed = freshSeed(); drop(SAVE_KEY);
-  arrived.close(); sound.stopSpeech();
+  arrived.close(); sound.stopSpeech(); aboard.stopped(); aboard.closeAll();
   started = false; replan(false); weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather); sky.setCloud(cloudOf()); start.setSky(skyWords());
   start.setResume(false); refreshStart();
   hud.show(false); start.show();
 }
 function jumpTo(t: number): void { T = Math.max(0, Math.min(t, j.tArrived + 300)); sound.stopSpeech(); skipSays(); }
-function skip(): void { const s = j.skip(T); if (s) jumpTo(s.t); tick(); }
+function skip(): void { const s = aboard.skipStop(T, j.skip(T)); if (s) jumpTo(s.t); tick(); }
 /** After a jump, nothing that's already been said is said again. */
 function skipSays(): void {
   nextSay = j.announcements.findIndex(a => a.t > T); if (nextSay < 0) nextSay = j.announcements.length;
@@ -235,7 +245,7 @@ function tick(): void {
   }
   const alt = j.alteration;
   info.notice = alt && T >= alt.t && T < first.arr ? `<b>Platform alteration</b> · now platform ${alt.to}` : j.hold && T >= j.hold.from && T < j.hold.to + 5 ? `Held at a red signal outside ${j.stops[j.stops.length - 1]!.name}` : '';
-  info.skip = j.skip(T)?.name ?? null;
+  info.skip = aboard.skipStop(T, j.skip(T))?.name ?? null;
   info.toast = started && rig.moves === 0 && T < 25 && !snap.caption ? 'Drag to look round' : '';
   info.rate = clock.rate; info.board = onPlatform; info.boardOpen = showBoard;
   hud.update(info);
@@ -277,6 +287,7 @@ function frame(now: number): void {
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(rest.yaw + Math.sin(idle * 0.12) * 0.12, rest.pitch); }
   const car = tv.cars[j.car]!;
   rig.update(p, j.frames, car.group, car.mid, j.unit.floor, ground, snap.v, real);
+  aboard.frame(T, snap, real, car.group);
   // the sky, the sun, the fog, the world round the camera
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(snap.clock); }
   sky.update(camera, real);
@@ -297,6 +308,7 @@ function frame(now: number): void {
   hud.fade(p.fade, snap.caption);
   parts.resize();
   renderer.render(scene, camera);
+  aboard.afterRender();
   if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
   if (!started) return;
 
@@ -316,7 +328,7 @@ function frame(now: number): void {
   // what's said: each announcement as its moment passes (not those a skip jumped over)
   while (nextSay < j.announcements.length && j.announcements[nextSay]!.t <= T) {
     const a = j.announcements[nextSay++]!;
-    if (T - a.t < 4 * clock.rate) sound.announce(a, clock.rate);
+    if (T - a.t < 4 * clock.rate) { sound.announce(a, clock.rate); aboard.heard(a.text, clock.rate); }
   }
   const onStation = snap.phase !== 'seated' && snap.phase !== 'alighting' && snap.phase !== 'arrived';
   while (nextDay < sayDay.length && sayDay[nextDay]!.clock <= j.start + T) {
@@ -348,6 +360,7 @@ window.__journey = {
   pause: (v = true) => { clock.paused = v; },
   look: (yawDeg: number, pitchDeg = 0) => rig.setLook(yawDeg * DEG, pitchDeg * DEG),
   hud: () => ({ ...info, snap: undefined }),
+  aboard: aboard.debug,
 };
 window.__view = {
   ready: lineReady,

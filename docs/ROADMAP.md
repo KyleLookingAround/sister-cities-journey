@@ -12,8 +12,8 @@ Five streams at once: the world's buildings by type and detail on phones; browse
 
 ## 2. Make the slice feel real
 
-- Photographs from your seat, kept in an album with the place and time.
-- Check your ticket; a departure board on the platform with the real calling pattern.
+- Photographs from your seat, kept in an album with the place and time (done: the camera, the album and the journal; next, the worker bee and other secrets drawn in the world, and a line of sight test for noticing).
+- Check your ticket (done: the guard checks it on most journeys); a departure board on the platform with the real calling pattern.
 - Other passengers on the platform and in the carriage, getting on and off.
 - Walking: down the platform, through the doors, to your seat, rather than a cut.
 - Weather (rain on the window, low cloud) and the light through the day; a late train. Done in a first form: the weather from the seed and the climate (or chosen), rain on the window and round the camera, fog, wet platforms and puddles, the time of day chosen at the start, dusk and night with lamps and lit trains; the other trains on the line, passing, overtaking, standing at platforms and on the board. Still to come: street lamps and lit windows in buildings after dark (the world reads `NIGHT` from `src/render/scene.ts`), rain kept out from under canopies and the train shed, leaves on the line, the real timetable for the other trains.

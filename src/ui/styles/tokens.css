@@ -64,4 +64,13 @@
   --board-bg:rgba(8,8,10,.86); --board-amber:#ffb238; --board-dim:#c78a2c; --board-late:#ff8a4c; --board-note:#ffd27a; --board-pick:rgba(255,178,56,.12); --board-edge:rgba(255,178,56,.45);
   --ticket-mute:#7a6a50; --ticket-rule:#b9ab8e; --fade-bg:#05070c; --vignette:rgba(0,0,0,.28); --top-shade:rgba(6,9,20,.55); --low-shade:rgba(6,9,20,.9);
   --wash:rgba(255,255,255,.06); --wash-2:rgba(255,255,255,.12); --well:rgba(0,0,0,.28); --ok-wash:rgba(159,224,168,.16); --late-wash:rgba(255,159,107,.16); --hairline:rgba(255,255,255,.08); --deep-shadow:0 18px 50px rgba(0,0,0,.5);
+  /* things to do from your seat: the guard, the camera, the album, the ticket and the journal */
+  --map-guard-northern:#1f2540; --map-guard-northern-trim:#7d3f98; --map-guard-avanti:#25282d; --map-guard-avanti-trim:#3fb3a5;
+  --map-guard-xc:#2b2530; --map-guard-xc-trim:#b5305e; --map-guard-shirt:#eef0f2; --map-guard-shoe:#121316; --map-guard-machine:#2a2d33; --map-guard-screen:#9fd0e8;
+  --flash:#ffffff; --finder-line:rgba(255,255,255,.88); --finder-third:rgba(255,255,255,.26); --finder-shade:rgba(0,0,0,.38); --shutter:#f4f1ea; --shutter-ring:rgba(255,255,255,.75); --rec:#ff5a4a;
+  --rail-ticket:#f8ecd9; --rail-ticket-band:#e47b35; --rail-ticket-pattern:rgba(228,123,53,.12); --rail-ticket-ink:#1d1a16; --rail-ticket-faint:#8f6c4b; --stamp-ink:#4b3a8c; --clip-hole:#141a2e;
+  --paper:#f2e8d3; --paper-edge:#dccba7; --paper-ink:#3a3226; --paper-faint:#86775e; --paper-line:#c9b996; --paper-rule:rgba(150,128,90,.2); --route-ink:#b0432e; --route-dot:#2f3d5c; --tape:rgba(246,235,190,.78); --postcard:#fbf8f1; --postcard-ink:#2e2a24; --pin:#c8553d;
+  --hand:"Bradley Hand","Segoe Print","Chalkboard SE","Noteworthy","Comic Neue",Georgia,serif;
+  --ticket-font:"OCR B","OCR-B",ui-monospace,"DejaVu Sans Mono",Menlo,monospace;
+  --text-hand:19px; --shutter-size:72px; --thumb:84px;
 }

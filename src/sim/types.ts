@@ -233,5 +233,11 @@ export interface SecretDef {
   leg?: string;
   at?: number;
   text: string;
+  /** How it's noticed (src/sim/secrets.ts): looking at where it stands (its OpenStreetMap position, aimed `height` m
+   *  above the ground, from within `range` m); hearing these words in an announcement; or looking out of the window
+   *  while the train is on one of the leg's features (by id). */
+  see?: LatLon; height?: number; range?: number;
+  hear?: string;
+  feature?: string;
   note?: string;
 }
