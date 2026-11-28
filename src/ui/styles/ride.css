@@ -69,8 +69,11 @@ button{font:inherit;color:inherit}
 .dep .alter{grid-column:2/4;color:var(--board-note);font-size:var(--text-xs)}
 
 /* the seat choice */
-.seat{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center;padding:var(--s-2) var(--s-3)}
-.seat .label{width:100%}
+.seat{display:flex;gap:var(--s-3);align-items:center;justify-content:space-between;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-3)}
+.seat .what{min-width:0;font-size:var(--text-sm)}
+.seat .what b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seats .row .seg{flex:none}
+.seats .done{width:100%;margin-top:var(--s-3)}
 
 /* the HUD */
 .hud{position:fixed;inset:0;pointer-events:none;transition:opacity 260ms}
@@ -90,7 +93,7 @@ button{font:inherit;color:inherit}
 .toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:var(--s-2) var(--s-4);font-size:var(--text-sm);text-align:center;max-width:calc(100% - 2*var(--s-4));transition:opacity var(--motion);pointer-events:none}
 .notice{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--touch) + var(--s-5) + var(--s-3) + var(--sa-b));padding:var(--s-2) var(--s-3);font-size:var(--text-sm);max-width:calc(100% - 2*var(--s-3));text-align:center;border-color:var(--board-edge);transition:opacity var(--motion)}
 .notice b{color:var(--board-note)}
-.mini{position:absolute;right:calc(var(--s-3) + var(--sa-r));top:calc(var(--s-3) + var(--sa-t) + 2*var(--touch) + 2*var(--s-2) + var(--s-2));width:min(330px,calc(100% - 2*var(--s-3)));font-size:var(--text-xs)}
+.mini{position:absolute;right:calc(var(--s-3) + var(--sa-r));top:calc(var(--s-3) + var(--sa-t) + 3*var(--touch) + 3*var(--s-2));width:min(330px,calc(100% - 2*var(--s-3)));font-size:var(--text-xs)}
 .mini .dep{font-size:var(--text-xs);cursor:default;padding:var(--s-1) var(--s-2)}
 
 /* sheets: the ticket, the settings, the arrival */

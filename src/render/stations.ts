@@ -48,9 +48,9 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   add(k.lamp, matte('lamp', '#f7f3e3', undefined, { emissive: mapColor('lamp', '#f7f3e3'), emissiveIntensity: 0.25 }), 'lamps');
   add(k.canopy, matte('canopy', '#e6e4dd', undefined, { side: THREE.DoubleSide }), 'canopy');
   add(k.valance, matte('canopy-valance', '#5a6b7c'), 'valance');
-  add(k.shedGlass, shiny('shed-glass', '#cfe0e8', { transparent: true, opacity: 0.42, shininess: 60, depthWrite: false, side: THREE.DoubleSide }), 'shed-glass');
+  add(k.shedGlass, shiny('shed-glass', '#cfe0e8', { transparent: true, opacity: 0.62, shininess: 60, depthWrite: false, side: THREE.DoubleSide }), 'shed-glass');
   add(k.rib, matte('shed-rib', '#e9ecee'), 'shed-ribs');
-  add(k.board, new THREE.MeshLambertMaterial({ map: tex }), 'running-in');
+  add(k.board, new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.35 }), 'running-in');
   add(k.boardBack, matte('station-dark', '#2b2f33'), 'running-in-back');
   add(k.bench, matte('bench', '#4c5866'), 'benches');
 }
@@ -131,7 +131,7 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][]): void {
   // running-in boards: near each end and the middle of a long platform, facing the track, 2.9 m back
   const spots = L > 120 ? [0.15, 0.5, 0.85] : [0.2, 0.75];
   for (const t of spots) {
-    const f = along(L * t), dd = depth(f, f.n[0], f.n[1]), d = Math.min(2.9, dd * 0.5), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);
+    const f = along(L * t), dd = depth(f, f.n[0], f.n[1]), d = Math.min(3.8, Math.max(dd * 0.5, dd - 1.2)), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);
     if (covered({ x, z }) && (p.covered ?? false)) { boardAt(k, x, y + 2.4, z, f.dx, f.dz, f.n, false); continue; }
     boardAt(k, x, y, z, f.dx, f.dz, f.n, true);
   }

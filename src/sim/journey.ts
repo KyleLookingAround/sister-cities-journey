@@ -438,7 +438,7 @@ export class Journey {
     const sideFace = yawTo(0, sv - aisle);
     t += 0.5; this.key(t, 'train', 0, rowU, aisle, EYE_STAND, sideFace, true);
     t += Math.abs(sv - aisle) / (WALK * 0.6); this.key(t, 'train', 0, rowU, sv * 0.96, EYE_STAND, sideFace, true);
-    t += 1.2; this.key(t, 'train', 0, rowU + 0.12 * seat.facing, sv * (seat.window ? 0.95 : 1), EYE_SEAT, seat.facing > 0 ? 0 : Math.PI, false, true);
+    t += 1.2; this.key(t, 'train', 0, rowU + 0.12 * seat.facing, sv * (seat.byWindow ? 0.95 : 1), EYE_SEAT, seat.facing > 0 ? 0 : Math.PI, false, true);
     return t;
   }
 
@@ -447,7 +447,7 @@ export class Journey {
     const i = this.stops.length - 1, side = sgn(st.side), out = yawTo(0, side), sm = carMiddle(this.unit, this.car);
     const door = this.doorFor(seat), aisle = this.unit.aisleV, su = seat.u + sm;
     let t = this.tStand;
-    this.key(t, 'train', i, su + 0.12 * seat.facing, seat.v * (seat.window ? 0.95 : 1), EYE_SEAT, seat.facing > 0 ? 0 : Math.PI, false, true);
+    this.key(t, 'train', i, su + 0.12 * seat.facing, seat.v * (seat.byWindow ? 0.95 : 1), EYE_SEAT, seat.facing > 0 ? 0 : Math.PI, false, true);
     const toAisle = yawTo(0, aisle - seat.v);
     t += 1.2; this.key(t, 'train', i, su, seat.v * 0.96, EYE_STAND, toAisle, true);
     t += Math.abs(seat.v - aisle) / (WALK * 0.6); this.key(t, 'train', i, su, aisle, EYE_STAND, toAisle, true);

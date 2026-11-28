@@ -10,9 +10,9 @@ export interface BoardRow { id: string; el: HTMLButtonElement; st: HTMLElement; 
 
 /** Calling points as a board says them. */
 export function calling(plan: Plan): string {
-  const j = plan.journey, names = j ? j.stops.slice(1).map(s => s.name) : [];
-  if (names.length <= 1) return 'Non-stop';
-  return 'Calling at ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  const j = plan.journey, names = j ? j.stops.slice(1, -1).map(s => s.name) : [];
+  if (!names.length) return 'Non-stop';
+  return 'Calling at ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]);
 }
 
 export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, compact = false): { el: HTMLElement; rows: BoardRow[]; update(clock: number, chosen: string): void } {
@@ -24,7 +24,7 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
     const st = h('span', { class: 'st' }), more = h('span', { class: 'more' }), alter = h('span', { class: 'alter', hidden: true });
     const el = h('button', { class: 'dep', type: 'button', role: pick ? 'radio' : 'listitem', 'aria-checked': 'false', disabled: !pick || p.state.status === 'cancelled', onclick: () => pick?.(p.state.id) },
       h('span', { class: 't' }, p.state.dep.slice(0, 5)),
-      h('span', { class: 'dest' }, `${p.state.headsign}${pf ? '  ·  Plat ' + pf : ''}`), st, more, alter);
+      h('span', { class: 'dest' }, p.state.headsign), st, more, alter);
     if (compact) more.hidden = true;
     rows.push({ id: p.state.id, el, st, more, alter, plan: p }); list.append(el);
   }
@@ -37,12 +37,12 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
       // gone once it's left
       if (j && clock > j.start + j.stops[0]!.dep + 20) r.el.hidden = true;
       if (!compact) {
-        const bits = [calling(r.plan)];
+        const pf = j?.run.leg.calls[0]?.platform, bits = [(pf ? `Plat ${pf} · ` : '') + calling(r.plan)];
         if (r.plan.state.status !== 'cancelled' && j) {
-          bits.push(`${r.plan.state.short ? 'Short-formed: ' : 'Formed of '}${r.plan.state.cars} coaches`);
+          bits.push(`${r.plan.state.short ? 'Only ' : ''}${r.plan.state.cars} coaches`);
           if (r.plan.arrives) bits.push(`Arrives ${hhmm(r.plan.arrives)}`);
         } else if (r.plan.state.cause) bits.push(`Due to ${r.plan.state.cause}`);
-        text(r.more, bits.join('  ·  '));
+        text(r.more, bits.join(' · '));
       }
       // the platform alteration, once it's been announced
       const alt = j?.alteration, said = alt && clock >= j!.start + alt.t;

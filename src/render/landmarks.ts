@@ -21,6 +21,7 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   for (const f of ctx.leg.features) {
     if (f.kind === 'viaduct' || f.kind === 'bridge') underLine(ctx, f, k);
     else if (f.kind === 'overbridge') overLine(ctx, f, k);
+    else if (f.kind === 'cutting') cutting(ctx, f, k);
     else if (f.detail?.shape === 'pyramid') pyramid(ctx, f, k.glass, g);
     else if (f.detail?.skyline === 'yes') tower(ctx, f, sky);
   }
@@ -192,6 +193,26 @@ function overLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     k.stone.box(C.x + T.x * w, top + 1.27, C.z + T.z * w, R.x, R.z, across + 2, 0.14, 0.5);
   }
 }
+
+// ---- a cutting's walls ----
+/** Low brick retaining walls at the foot of a cutting, either side of the formation and behind any platform there,
+ *  2.6 m over the rail with a stone coping (The Commute's Heaton Chapel kit, from photos); the terrain rises behind. */
+function cutting(ctx: LineCtx, f: FeatureDef, k: Kit): void {
+  const plats = Object.values(ctx.route.places).flatMap(p => (p.platforms ?? []).map(q => (q.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)))).filter(o => o.length > 2);
+  const clear = (x: number, z: number) => !plats.some(o => inPoly({ x, z }, o));
+  const step = 8;
+  for (let s = f.from; s < f.to; s += step) {
+    const p = ctx.mainPath.at(s + step / 2), [l, r] = ctx.formation(s + step / 2), rail = ctx.railY(p.x, p.z), W = { x: -p.dz, z: p.dx };
+    for (const [o0, dir] of [[l - 3.4, -1], [r + 3.4, 1]] as const) {
+      let o = o0; while (!clear(p.x + W.x * o, p.z + W.z * o) && Math.abs(o) < 40) o += dir * 0.5;
+      if (o !== o0) o += dir * 0.8;
+      const x = p.x + W.x * o, z = p.z + W.z * o;
+      k.dark.box(x, rail + 1.0, z, p.dx, p.dz, step + 0.05, 3.2, 0.45, 1 / BRICK_W);
+      k.stone.box(x, rail + 2.66, z, p.dx, p.dz, step + 0.05, 0.12, 0.55);
+    }
+  }
+}
+function inPoly(p: XZ, poly: XZ[]): boolean { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i]!, b = poly[j]!; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; }
 
 // ---- the Pyramid ----
 function pyramid(ctx: LineCtx, f: FeatureDef, b: Builder, g: THREE.Group): void {

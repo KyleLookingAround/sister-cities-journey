@@ -528,10 +528,10 @@ function inRing(cs: number[], x: number, z: number): boolean {
 }
 
 // ---- the ground's cover, in the terrain's material ----
-/** A near square's cover is painted this many pixels across (4 m each), a far one's FAR_PX (16 m each). */
-const COVER_PX = 256, FAR_PX = 64;
+/** A near square's cover is painted this many pixels across (2 m each), a far one's FAR_PX (16 m each). */
+const COVER_PX = 512, FAR_PX = 64;
 /** How many squares have their cover at COVER_PX at once (the nearest, within COVER_REACH of the train). */
-const COVER_NEAR = 12, COVER_REACH = 2000;
+const COVER_NEAR = 9, COVER_REACH = 1800;
 interface Cover2 {
   nearTex: THREE.DataArrayTexture; farTex: THREE.DataArrayTexture; far: Map<string, number>; nearOf: Map<string, number>; owner: (string | null)[];
   mark: (key: string, tier: 'near' | 'far', layer: number) => void; canvas: HTMLCanvasElement; small: HTMLCanvasElement; colours: Record<string, string>;
@@ -591,7 +591,7 @@ const E = new THREE.Euler(), Q2 = new THREE.Quaternion();
 function twigMaterial(): THREE.MeshLambertMaterial {
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   mat.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec3 vTwig;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTwig = position * 4.0;');
+    shader.vertexShader = 'varying vec3 vTwig;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTwig = position * 7.0;');
     shader.fragmentShader = `varying vec3 vTwig;
 float tHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float tNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -600,8 +600,8 @@ float tNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
 ` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 {
   float n = tNoise(vTwig) * 0.65 + tNoise(vTwig * 2.7) * 0.35;
-  float small = smoothstep(0.08, 0.5, length(fwidth(vTwig)));
-  if (n < mix(0.5, 0.2, small)) discard;
+  float small = smoothstep(0.15, 0.9, length(fwidth(vTwig)));
+  if (n < mix(0.63, 0.3, small)) discard;
 }`);
   };
   mat.customProgramCacheKey = () => 'twigs';

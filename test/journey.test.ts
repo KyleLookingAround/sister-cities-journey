@@ -123,13 +123,13 @@ test('journey: a platform alteration moves the train to the other platform and t
 });
 
 test('journey: the seat asked for', () => {
-  for (const side of ['left', 'right'] as const) for (const facing of ['forward', 'backward'] as const) for (const place of ['window', 'aisle'] as const) {
-    const j = new Journey(route, 1, { seat: { side, facing, place, table: false } }), s = j.seats[j.seat]!;
+  for (const side of ['left', 'right'] as const) for (const facing of ['forward', 'backward'] as const) for (const aisle of [false, true]) {
+    const j = new Journey(route, 1, { seat: { side, facing, aisle, table: false } }), s = j.seats[j.seat]!;
     assert.equal(s.v > j.unit.aisleV, side === 'right', `${side}`); assert.equal(s.facing, facing === 'forward' ? 1 : -1);
-    assert.ok(place === 'window' ? s.window : s.aisle, `${side} ${facing} ${place}`);
+    assert.ok(aisle ? s.aisle : s.byWindow, `${side} ${facing} ${aisle}`);
   }
   const d = new Journey(route, 1), s = d.seats[d.seat]!;
-  assert.ok(s.window && s.facing === 1, 'a forward-facing window seat by default');
+  assert.ok(s.byWindow && s.facing === 1, 'a forward-facing window seat by default');
 });
 
 test('day: the same seed gives the same boards, and the rates are as the odds say', () => {

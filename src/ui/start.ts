@@ -13,28 +13,44 @@ function seg<T extends string>(label: string, opts: [T, string][], value: T, set
   return { el: h('div', { class: 'seg', role: 'group', 'aria-label': label }, ...btns), set: mark };
 }
 
+/** The seat asked for, in a few words. */
+export function seatWords(s: SeatPref): string {
+  return [s.aisle ? 'Aisle' : 'Window', s.facing === 'forward' ? 'facing forwards' : 'facing backwards', s.table ? 'at a table' : 'no table', s.side === 'auto' ? 'the side with the view' : `${s.side} side`].join(', ');
+}
+
 export function buildStart(opts: { title: string; route: string; when: string; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void }): StartScreen {
   const board = buildBoard(opts.plans, opts.pick);
   let seat = { ...opts.seat };
-  const change = (p: Partial<SeatPref>) => { seat = { ...seat, ...p }; opts.seatChange(seat); };
-  const place = seg('Window or aisle', [['window', 'Window'], ['aisle', 'Aisle']], seat.place, v => change({ place: v }));
+  const words = h('b', {}, seatWords(seat));
+  const change = (p: Partial<SeatPref>) => { seat = { ...seat, ...p }; words.textContent = seatWords(seat); opts.seatChange(seat); };
+  const place = seg('Window or aisle', [['window', 'Window'], ['aisle', 'Aisle']], seat.aisle ? 'aisle' : 'window', v => change({ aisle: v === 'aisle' }));
   const facing = seg('Facing', [['forward', 'Forwards'], ['backward', 'Backwards']], seat.facing, v => change({ facing: v }));
-  const side = seg('Side', [['auto', 'Best view'], ['left', 'Left'], ['right', 'Right']], seat.side, v => change({ side: v }));
-  const table = seg('Table', [['yes', 'Table'], ['no', 'No table']], seat.table ? 'yes' : 'no', v => change({ table: v === 'yes' }));
+  const side = seg('Side', [['auto', 'Best'], ['left', 'Left'], ['right', 'Right']], seat.side, v => change({ side: v }));
+  const table = seg('Table', [['yes', 'Yes'], ['no', 'No']], seat.table ? 'yes' : 'no', v => change({ table: v === 'yes' }));
+  // the seat's choices, in a sheet of their own
+  const done = h('button', { class: 'btn primary done', type: 'button' }, 'Done');
+  const sheetEl = h('div', { class: 'sheet gone seats', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Your seat', inert: true },
+    h('div', { class: 'panel' }, h('h3', {}, 'Your seat'),
+      h('div', { class: 'row' }, h('span', {}, 'Seat'), place.el), h('div', { class: 'row' }, h('span', {}, 'Facing'), facing.el),
+      h('div', { class: 'row' }, h('span', {}, 'Side'), side.el), h('div', { class: 'row' }, h('span', {}, 'Table'), table.el), done));
+  const closeSeats = () => { sheetEl.classList.add('gone'); sheetEl.setAttribute('inert', ''); };
+  done.addEventListener('click', closeSeats); sheetEl.addEventListener('click', e => { if (e.target === sheetEl) closeSeats(); });
+  const openSeats = () => { sheetEl.classList.remove('gone'); sheetEl.removeAttribute('inert'); };
   const go = h('button', { class: 'btn primary', type: 'button', onclick: () => opts.start() }, 'Start journey');
   const again = h('button', { class: 'btn', type: 'button', hidden: true, onclick: () => opts.fresh() }, 'New journey');
   const el = h('section', { class: 'start', 'aria-label': 'Start' },
     h('div', { class: 'head' }, h('h1', {}, opts.title), h('h2', {}, opts.route), h('p', { class: 'when' }, opts.when)),
     h('div', { class: 'body' },
       board.el,
-      h('div', { class: 'panel seat' }, h('span', { class: 'label' }, 'Your seat'), place.el, facing.el, side.el, table.el),
+      h('div', { class: 'panel seat' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'Your seat'), words), h('button', { class: 'btn', type: 'button', onclick: openSeats }, 'Change')),
       h('div', { class: 'go' }, go, again),
-      h('div', { class: 'foot' }, h('span', {}, 'Drag to look round · sound on'), h('button', { class: 'btn', type: 'button', onclick: () => opts.credits() }, '© OpenStreetMap contributors'))));
+      h('div', { class: 'foot' }, h('span', {}, 'Drag to look round'), h('button', { class: 'btn', type: 'button', onclick: () => opts.credits() }, '© OpenStreetMap contributors'))),
+    sheetEl);
   return {
     el, board,
     show() { el.classList.remove('gone'); el.removeAttribute('inert'); },
-    hide() { el.classList.add('gone'); el.setAttribute('inert', ''); },
+    hide() { el.classList.add('gone'); el.setAttribute('inert', ''); closeSeats(); },
     setResume(on: boolean) { go.textContent = on ? 'Continue journey' : 'Start journey'; again.hidden = !on; },
-    setSeat(s: SeatPref) { seat = { ...s }; place.set(s.place); facing.set(s.facing); side.set(s.side); table.set(s.table ? 'yes' : 'no'); },
+    setSeat(s: SeatPref) { seat = { ...s }; words.textContent = seatWords(seat); place.set(s.aisle ? 'aisle' : 'window'); facing.set(s.facing); side.set(s.side); table.set(s.table ? 'yes' : 'no'); },
   };
 }

@@ -1,7 +1,8 @@
-// The player's settings: sound on or off and its volume, the drawing quality, and which side's window seat. Kept on
+// The player's settings: sound on or off and its volume, the drawing quality, and the seat they ask for. Kept on
 // the device (localStorage 'twin-towns-prefs-v1'). Quality starts Low on a phone-sized or touch-only screen and High
 // otherwise. The checks set `shadows` and `sharp` off to draw the cheap way (tools/check.mjs); a player never sees those.
 import { load, save } from './storage.ts';
+import { DEFAULT_SEAT, type SeatPref } from '../sim/units.ts';
 
 export const PREFS_KEY = 'twin-towns-prefs-v1';
 
@@ -9,7 +10,7 @@ export interface Prefs {
   sound: boolean;
   volume: number;            // 0 to 1
   quality: 'high' | 'low';
-  seat: 'auto' | 'left' | 'right';
+  seat: SeatPref;
   /** Overrides for the checks: no shadows, one pixel per CSS pixel. */
   shadows?: boolean;
   sharp?: boolean;
@@ -17,7 +18,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: 'auto' };
+  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT } };
 }
 
 export function loadPrefs(): Prefs {
@@ -26,10 +27,17 @@ export function loadPrefs(): Prefs {
     sound: typeof p.sound === 'boolean' ? p.sound : d.sound,
     volume: typeof p.volume === 'number' ? Math.max(0, Math.min(1, p.volume)) : d.volume,
     quality: p.quality === 'high' || p.quality === 'low' ? p.quality : d.quality,
-    seat: p.seat === 'left' || p.seat === 'right' || p.seat === 'auto' ? p.seat : d.seat,
+    seat: seatOf(p.seat),
     ...(typeof p.shadows === 'boolean' ? { shadows: p.shadows } : {}),
     ...(typeof p.sharp === 'boolean' ? { sharp: p.sharp } : {}),
   };
+}
+
+/** A saved seat choice, each part checked, the default's where it's missing or wrong. */
+function seatOf(x: unknown): SeatPref {
+  const o = (x && typeof x === 'object' ? x : {}) as Partial<SeatPref>, d = DEFAULT_SEAT;
+  return { side: o.side === 'left' || o.side === 'right' || o.side === 'auto' ? o.side : d.side, aisle: typeof o.aisle === 'boolean' ? o.aisle : d.aisle,
+    facing: o.facing === 'backward' || o.facing === 'forward' ? o.facing : d.facing, table: typeof o.table === 'boolean' ? o.table : d.table };
 }
 
 export function savePrefs(p: Prefs): void { save(PREFS_KEY, p); }

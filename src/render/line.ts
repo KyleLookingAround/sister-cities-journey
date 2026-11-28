@@ -117,7 +117,7 @@ function buildTracks(ctx: LineCtx): void {
     }
   }
 
-  const bedMat = matte('ballast', '#8a847a', bedTex(), { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); bedMat.color.set(0xffffff);
+  const bedMat = matte('ballast', '#8a847a', bedTex(), { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const shoulderMat = matte('ballast-shoulder', '#857d72', ballastTex());
   const headMat = shiny('rail-head', '#d7dade', { shininess: 90, specular: new THREE.Color(0x9a9a9a) });
   const bodyMat = matte('rail-web', '#4a3a30');
@@ -145,7 +145,7 @@ function buildTracks(ctx: LineCtx): void {
 interface Frame { s: number; x: number; z: number; dx: number; dz: number; y: number; rx: number; rz: number }
 /** One piece of a track: the bed (painted), its shoulders down to the ground, and both rails near and far. */
 function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx): void {
-  const half = BED / 2, top = M.ballastDrop + t.sink, sh = 1.0;
+  const half = BED / 2, top = M.ballastDrop + t.sink, sh = 1.4;
   // the bed: across [-half, half] at top
   const bi: number[] = [];
   for (const f of fr) {
@@ -158,7 +158,8 @@ function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx): void {
     const si: number[] = [];
     for (const f of fr) {
       const ex = f.x + f.rx * half * side, ez = f.z + f.rz * half * side, ox = f.x + f.rx * (half + sh) * side, oz = f.z + f.rz * (half + sh) * side;
-      const gy = Math.max(f.y - top - 1.3, Math.min(f.y - top - 0.5, ctx.ground.heightAt(ox, oz) - 0.1));
+      // a gentle cess, so between neighbouring tracks the ballast reads as one bed
+      const gy = Math.max(f.y - top - 0.6, Math.min(f.y - top - 0.3, ctx.ground.heightAt(ox, oz) - 0.05));
       const nx = f.rx * side * 0.5, nz = f.rz * side * 0.5;
       si.push(cp.shoulder.v(ex, f.y - top, ez, nx, 0.85, nz, f.s / 1.2, 0), cp.shoulder.v(ox, gy, oz, nx, 0.85, nz, f.s / 1.2, 0.9));
     }
@@ -271,7 +272,7 @@ function buildOle(ctx: LineCtx): void {
   }
   const wireColour = mapColor('wire', '#3b3a37');
   const nearMat = new LineMaterial({ color: wireColour.getHex(), linewidth: 1.25, worldUnits: false, transparent: true, opacity: 0.95 });
-  const farMat = new LineMaterial({ color: wireColour.getHex(), linewidth: 0.8, worldUnits: false, transparent: true, opacity: 0.45 });
+  const farMat = new LineMaterial({ color: wireColour.getHex(), linewidth: 0.7, worldUnits: false, transparent: true, opacity: 0.22 });
   const size = new THREE.Vector2();
   const resize = (r: THREE.WebGLRenderer, m: LineMaterial) => { r.getSize(size); m.resolution.copy(size); };
   for (const [c, segs] of near) {
@@ -279,8 +280,8 @@ function buildOle(ctx: LineCtx): void {
     const f = far.get(c) ?? [];
     const mk = (arr: number[], mat: LineMaterial) => { const g = new LineSegmentsGeometry(); g.setPositions(arr); const l = new LineSegments2(g, mat); l.onBeforeRender = (r) => resize(r, mat); l.computeLineDistances(); return l; };
     lod.addLevel(mk(segs, nearMat), 0);
-    lod.addLevel(f.length ? mk(f, farMat) : new THREE.Object3D(), 320);
-    lod.addLevel(new THREE.Object3D(), 1100);
+    lod.addLevel(f.length ? mk(f, farMat) : new THREE.Object3D(), 170);
+    lod.addLevel(new THREE.Object3D(), 750);
     // the LOD's distance from the cell's middle
     const k = segs.length / 3; let x = 0, z = 0, y = 0; for (let i = 0; i < segs.length; i += 3) { x += segs[i]!; y += segs[i + 1]!; z += segs[i + 2]!; }
     lod.position.set(x / k, y / k, z / k); lod.updateMatrix();

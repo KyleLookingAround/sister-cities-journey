@@ -27,7 +27,8 @@ const mats = new Map<string, THREE.Material>();
 export function matte(token: string, fallback: string, map?: THREE.Texture, opts: THREE.MeshLambertMaterialParameters = {}): THREE.MeshLambertMaterial {
   const key = `l:${token}:${map?.uuid ?? ''}:${JSON.stringify(opts)}`;
   let m = mats.get(key) as THREE.MeshLambertMaterial | undefined;
-  if (!m) { m = new THREE.MeshLambertMaterial({ color: mapColor(token, fallback), map: map ?? null, ...opts }); mats.set(key, m); }
+  // a texture painted in its own colours (brick, ballast) isn't tinted again
+  if (!m) { m = new THREE.MeshLambertMaterial({ color: map?.userData.painted ? 0xffffff : mapColor(token, fallback), map: map ?? null, ...opts }); mats.set(key, m); }
   return m;
 }
 /** A shiny material (polished steel, glass): Phong, so the sun glints on it without an environment map. */
@@ -68,7 +69,7 @@ function speckle(g: CanvasRenderingContext2D, w: number, h: number, base: THREE.
 export function ballastTex(): THREE.CanvasTexture {
   const hit = texs.get('ballast'); if (hit) return hit;
   const [c, g] = canvas(128, 128); speckle(g, 128, 128, mapColor('ballast', '#8a847a'), 900, 2.2, 0.55);
-  return texture('ballast', c);
+  const t = texture('ballast', c); t.userData.painted = true; return t;
 }
 /** The track bed seen from afar: ballast across BED m with the sleepers and the rails painted on, BED_ALONG m of line per
  *  repeat (four sleepers), so far off, where the sleepers and rails aren't drawn, the track still reads as track, and
@@ -85,7 +86,7 @@ export function bedTex(): THREE.CanvasTexture {
     g.fillStyle = css(sl, 0.7); g.fillRect(W / 2 - M.sleeperLen / 2 * px, y + hh / 2 - 2, M.sleeperLen * px, 2);
   }
   for (const s of [-1, 1]) { const x = W / 2 + s * (M.gauge / 2 + M.railHead / 2) * px; g.fillStyle = css(rail, 0.8); g.fillRect(x - 2.5, 0, 5, H); g.fillStyle = css(mapColor('rail-head', '#c9ccd0'), 0.9); g.fillRect(x - 1, 0, 2, H); }
-  return texture('bed', c);
+  const t = texture('bed', c); t.userData.painted = true; return t;
 }
 /** Brick in stretcher bond, BRICK_W by BRICK_H m per repeat, each brick a little different. */
 export const BRICK_W = 1.2, BRICK_H = 0.6;
@@ -100,7 +101,7 @@ export function brickTex(token = 'brick', fallback = '#8c4a36'): THREE.CanvasTex
   }
   // soot and weathering streaks, light
   for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(30,20,15,${0.03 + rnd() * 0.05})`; g.fillRect(rnd() * W, 0, 2 + rnd() * 6, H); }
-  return texture(key, c);
+  const t = texture(key, c); t.userData.painted = true; return t;
 }
 /** Concrete with a faint mottle, 2 m per repeat. */
 export function concreteTex(): THREE.CanvasTexture {

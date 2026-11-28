@@ -117,12 +117,12 @@ function moquette(): THREE.Texture {
   const s = 64, cv = document.createElement('canvas'); cv.width = cv.height = s;
   const g = cv.getContext('2d');
   if (g) {
-    g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#d0d0d0'; g.fillRect(0, 0, s, s);
     for (let y = 0; y < s; y += 8) for (let x = 0; x < s; x += 8) {
-      g.fillStyle = (x + y) % 16 ? '#a9a9a9' : '#d8d8d8';
+      g.fillStyle = (x + y) % 16 ? '#c2c2c2' : '#dcdcdc';
       g.beginPath(); g.moveTo(x + 4, y); g.lineTo(x + 8, y + 4); g.lineTo(x + 4, y + 8); g.lineTo(x, y + 4); g.closePath(); g.fill();
     }
-    for (let i = 0; i < 220; i++) { const v = 150 + ((i * 37) % 100); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect((i * 29) % s, (i * 53) % s, 1, 1); }
+    for (let i = 0; i < 220; i++) { const v = 185 + ((i * 37) % 60); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect((i * 29) % s, (i * 53) % s, 1, 1); }
   }
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;

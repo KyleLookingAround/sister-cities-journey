@@ -9,7 +9,7 @@ import type { ServiceDef } from './types.ts';
 
 export type Nose = 'round' | 'civity' | 'pointed' | 'voyager';
 export interface Row { u: number; /** +1 facing forwards, -1 backwards */ facing: 1 | -1; table: boolean }
-export interface Seat { car: number; u: number; v: number; facing: 1 | -1; table: boolean; window: boolean; aisle: boolean }
+export interface Seat { car: number; u: number; v: number; facing: 1 | -1; table: boolean; byWindow: boolean; aisle: boolean }
 
 export interface UnitSpec {
   id: string; name: string; cars: number;
@@ -107,8 +107,8 @@ export function seatsOf(spec: UnitSpec, k: number): Seat[] {
     if ((front && r.u > lim) || (rear && r.u < -lim)) continue;
     for (const v of spec.seatV) {
       const side = v < spec.aisleV ? left : right;
-      const window = v === (v < spec.aisleV ? side[0] : side[side.length - 1]), aisle = v === (v < spec.aisleV ? side[side.length - 1] : side[0]);
-      out.push({ car: k, u: r.u, v, facing: r.facing, table: r.table, window, aisle });
+      const byWindow = v === (v < spec.aisleV ? side[0] : side[side.length - 1]), aisle = v === (v < spec.aisleV ? side[side.length - 1] : side[0]);
+      out.push({ car: k, u: r.u, v, facing: r.facing, table: r.table, byWindow, aisle });
     }
   }
   return out;
@@ -118,8 +118,8 @@ export function seatsOf(spec: UnitSpec, k: number): Seat[] {
 export const rideCar = (spec: UnitSpec): number => Math.floor(spec.cars / 2);
 
 /** What the player asks of their seat. */
-export interface SeatPref { side: 'auto' | 'left' | 'right'; place: 'window' | 'aisle'; facing: 'forward' | 'backward'; table: boolean }
-export const DEFAULT_SEAT: SeatPref = { side: 'auto', place: 'window', facing: 'forward', table: true };
+export interface SeatPref { side: 'auto' | 'left' | 'right'; /** the aisle seat rather than the one by the glass */ aisle: boolean; facing: 'forward' | 'backward'; table: boolean }
+export const DEFAULT_SEAT: SeatPref = { side: 'auto', aisle: false, facing: 'forward', table: true };
 
 /** The seat in the ride car that best fits what's asked (side as resolved), framed by a window where it can be. */
 export function pickSeat(spec: UnitSpec, seats: Seat[], want: SeatPref, side: 'left' | 'right', taken: (i: number) => boolean = () => false): number {
@@ -128,7 +128,7 @@ export function pickSeat(spec: UnitSpec, seats: Seat[], want: SeatPref, side: 'l
     if (taken(i)) return;
     let score = 0;
     if ((s.v > spec.aisleV) === (side === 'right')) score += 100;
-    if (want.place === 'window' ? s.window : s.aisle) score += 50;
+    if (want.aisle ? s.aisle : s.byWindow) score += 50;
     if ((s.facing > 0) === (want.facing === 'forward')) score += 30;
     if (s.table === want.table) score += 15;
     // a window in front of the face, and not far from the middle of the car
