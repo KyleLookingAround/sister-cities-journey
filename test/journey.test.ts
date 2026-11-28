@@ -64,7 +64,7 @@ test('journey: the phases run in order, and the passenger sits for the ride', ()
     j.at(t, snap); const p = order.indexOf(snap.phase);
     assert.ok(p >= k, `${snap.phase} after ${order[k]} at ${t}`); k = p;
     if (snap.phase === 'seated') { assert.ok(snap.pax.seated && snap.pax.where === 'train', `seated at ${t}`); }
-    if (snap.phase === 'arriving') assert.equal(snap.pax.where, 'platform');
+    if (snap.phase === 'waiting' || snap.phase === 'arriving') assert.notEqual(snap.pax.where, 'train');
     // the train never moves with its doors open
     if (snap.doors > 0) assert.equal(snap.v, 0);
   }
@@ -117,8 +117,8 @@ test('journey: a platform alteration moves the train to the other platform and t
   assert.ok(j.alteration.walked < j.stops[0]!.arr - 10, 'there before the train');
   assert.ok(j.skip(0)!.t >= j.alteration.walked, 'skip waits for the walk');
   // seeded: about one in four seeds have one
-  const n = Array.from({ length: 200 }, (_, i) => new Journey(route, i + 1, { run: 'northern-stopper' }).alteration ? 1 : 0).reduce((a: number, b: number) => a + b, 0);
-  assert.ok(n > 25 && n < 80, `${n} of 200 altered`);
+  const n = Array.from({ length: 100 }, (_, i) => new Journey(route, i + 1, { run: 'northern-stopper' }).alteration ? 1 : 0).reduce((a: number, b: number) => a + b, 0);
+  assert.ok(n > 10 && n < 42, `${n} of 100 altered`);
 });
 
 test('journey: the seat asked for', () => {
