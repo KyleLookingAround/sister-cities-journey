@@ -1,10 +1,11 @@
 // Riding with others, the panels: the Solo / With others switch (on the start screen and in the settings), the
 // account sheet (sign in, or make an account with a username and a password, and the plain warning that a forgotten
-// password can't be recovered), and while riding with others a small pill with how many others are on this train
-// and a Wave button. Solo is the default; switching reloads into the other mode. Signing in never switches mode.
+// password can't be recovered), and while riding with others a small pill with how many others are on this train,
+// a Wave and a few set phrases (no chat). A lead can put their party on its own clock. Solo is the default; switching reloads into the other mode. Signing in never switches mode.
 import './styles/account.css';
 import { h, text, ICON } from './dom.ts';
 import type { Mode } from '../app/online.ts';
+import { PHRASES } from '../sim/shared.ts';
 import type { Sheet } from './sheets.ts';
 
 export interface AccountUi {
@@ -20,6 +21,8 @@ export interface AccountUi {
   setSlot(words: string): void;
   /** The party: whose journey this player has joined (or null), and who has joined theirs. */
   setParty(lead: string | null, followers: string[]): void;
+  /** The party's clock: its own (true) or the public one, and whether this player may change it (not following). */
+  setClock(own: boolean, canChange: boolean): void;
 }
 
 export function buildAccount(o: {
@@ -28,12 +31,15 @@ export function buildAccount(o: {
   signIn(name: string, password: string): Promise<string | null>;
   signUp(name: string, password: string): Promise<string | null>;
   signOut(): Promise<void>;
-  wave(): void;
+  /** A wave (0) or a set phrase (PHRASES). */
+  say(i: number): void;
   /** "Others can join me": Anyone (true) or No one. */
   open: boolean; setOpen(v: boolean): void;
   /** Join the journey of the player with this exact name; a reason when that can't be done. */
   join(name: string): Promise<string | null>;
   leaveParty(): void;
+  /** A lead takes their party onto its own clock (true) or back to the public one. */
+  setPrivate(v: boolean): void;
 }): AccountUi {
   const shared = o.mode === 'shared';
   const modeSwitch = () => {
@@ -65,10 +71,13 @@ export function buildAccount(o: {
   });
   const openBtn = (v: boolean, label: string) => h('button', { type: 'button', 'aria-pressed': String(o.open === v), onclick: (e: Event) => { o.setOpen(v); ((e.currentTarget as HTMLElement).parentElement!.querySelectorAll('button')).forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, label);
   const openRow = h('div', { class: 'row' }, h('span', {}, 'Others can join me'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Others can join me' }, openBtn(true, 'Anyone'), openBtn(false, 'No one')));
+  const clockBtn = (v: boolean, label: string) => h('button', { type: 'button', 'aria-pressed': String(!v), onclick: () => o.setPrivate(v) }, label);
+  const clockBtns = [clockBtn(false, 'Public'), clockBtn(true, 'Own')];
+  const clockRow = h('div', { class: 'row', hidden: true }, h('span', {}, 'Party clock'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Party clock' }, ...clockBtns));
   const partyLine = h('span', {}), leaveBtn = h('button', { class: 'btn', type: 'button', onclick: () => o.leaveParty() }, 'Leave');
   const partyRow = h('div', { class: 'row', hidden: true }, partyLine, leaveBtn);
   const signedIn = h('div', { class: 'acct-in', hidden: true }, h('div', { class: 'row' }, h('span', {}, 'Signed in as ', outName), outBtn),
-    ...(shared ? [partyRow, openRow, joinForm] : []));
+    ...(shared ? [partyRow, clockRow, openRow, joinForm] : []));
   const panel = h('div', { class: 'panel acct' },
     h('button', { class: 'btn icon close', type: 'button', 'aria-label': 'Close', html: ICON.close, onclick: () => s.close() }),
     title, form, signedIn, note);
@@ -110,8 +119,13 @@ export function buildAccount(o: {
 
   // the pill over the ride
   const count = h('span', {}), with_ = h('span', { class: 'muted', hidden: true });
+  const phrases = h('div', { class: 'panel phrases', hidden: true },
+    ...PHRASES.slice(1).map((p, i) => h('button', { class: 'btn', type: 'button', onclick: () => { o.say(i + 1); phrases.hidden = true; } }, p)));
   const pill = h('div', { class: 'panel others-pill', hidden: !shared },
-    h('div', { class: 'pill-words' }, count, with_), h('button', { class: 'btn', type: 'button', 'aria-label': 'Wave', onclick: () => o.wave() }, 'Wave'));
+    h('div', { class: 'pill-words' }, count, with_),
+    h('button', { class: 'btn', type: 'button', onclick: () => o.say(0) }, 'Wave'),
+    h('button', { class: 'btn', type: 'button', 'aria-label': 'Say something', onclick: () => { phrases.hidden = !phrases.hidden; } }, 'Say'),
+    phrases);
 
   const ui: AccountUi = {
     start, settings, sheet: s, pill,
@@ -127,9 +141,15 @@ export function buildAccount(o: {
         : onTrain > 0 ? `${onTrain} other${onTrain === 1 ? '' : 's'} on this train` : here > 0 ? `${here} other${here === 1 ? '' : 's'} on this departure` : 'No one else yet');
     },
     setSlot(words) { text(slotLine, words); },
+    setClock(own, canChange) {
+      clockRow.hidden = !canChange;
+      clockBtns.forEach((b, k) => b.setAttribute('aria-pressed', String((k === 1) === own)));
+      document.body.classList.toggle('own-clock', own && canChange);
+    },
     setParty(lead, followers) {
       const words = lead ? `Travelling with ${lead}` : followers.length ? `${followers.join(', ')} ${followers.length === 1 ? 'is' : 'are'} travelling with you` : '';
       partyRow.hidden = !words; leaveBtn.hidden = !lead; text(partyLine, words);
+      document.body.classList.toggle('following', !!lead);
       with_.hidden = !words; text(with_, words);
     },
   };

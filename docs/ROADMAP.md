@@ -10,7 +10,7 @@ Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: boar
 
 Five streams at once: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. The journey starts on the platform.
 
-Riding with others, the foundation: Solo by default, With others on a shared ten-minute departure clock, accounts by username and password, others drawn in the right car and seat, a wave, join a player by name as a travelling party (`docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`). Later: set phrases ("Morning", "Thank you", "Is this seat free?"), station channels so players on different departures meet on a platform, real players in the crowd's passenger list, verified names in presence, and parties across connections and legs.
+Riding with others, the foundation: Solo by default, With others on shared departures every two minutes at true pace (Skip hops to an earlier departure), accounts by username and password, others drawn in the right car and seat, a wave and set phrases, full trains opening a second copy, join a player by name as a travelling party with an optional own clock (`docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`). Later: station channels so players on different departures meet on a platform, real players in the crowd's passenger list, verified names in presence, and parties across connections and legs.
 
 ## 2. Make the slice feel real
 

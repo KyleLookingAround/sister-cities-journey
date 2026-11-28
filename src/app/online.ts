@@ -1,7 +1,8 @@
 // Riding with others, the network side: the Solo / With others choice (kept on the device, Solo unless the player
 // picks otherwise), the game account (a username and a password; sign up through the game's own function, sign in
 // with supabase-js, the session kept on the device by supabase-js), and the live channel of a shared departure
-// (src/sim/shared.ts) where each player's presence goes a few times a second and the others' come back.
+// (src/sim/shared.ts), a car's and a party's, where each player's presence goes (at most a few times a second) and the
+// others' come back.
 // Nothing here touches the network until the player chooses With others: supabase-js is imported lazily, so a solo
 // player never downloads it, no client is made and no socket opened. The game works fully signed out and offline;
 // a failure here just means riding alone. Only the account and live presence leave the device; saves never do.
@@ -30,8 +31,9 @@ export const OPEN_KEY = 'twin-towns-joinable-v1';
 export const loadOpen = (): boolean => load<boolean>(OPEN_KEY) !== false;
 export const saveOpen = (v: boolean): void => save(OPEN_KEY, v);
 
-/** Where a player rides, as the where function keeps it: route, departure (slot index), train and seat. */
-export interface Whereabouts { route: string; slot: number; run: string; seat: number }
+/** Where a player rides, as the where function keeps it: route, departure (slot index), train, seat, the copy of the
+ *  departure's train, and their party's own-clock token (or null). */
+export interface Whereabouts { route: string; slot: number; run: string; seat: number; copy: number; party: string | null }
 
 /** The made-up address an account signs in with: never shown, never mailed. */
 export const emailFor = (name: string): string => `${name.toLowerCase()}@${DOMAIN}`;
@@ -52,7 +54,7 @@ export class Online {
   status: 'off' | 'joining' | 'live' | 'error' = 'off';
   readonly others = new Map<string, Other>();
   private client: SupabaseClient | null = null;
-  private channel: RealtimeChannel | null = null;
+  private channels = new Map<string, RealtimeChannel>();
   private loading: Promise<SupabaseClient> | null = null;
 
   /** The client, made on first use (supabase-js loaded then, not before). */
@@ -132,40 +134,62 @@ export class Online {
       const r = await this.call({ op: 'find', name: name.trim() });
       if (r.status === 429) return 'Too many tries. Please wait a few minutes.';
       const f = r.body.found as Whereabouts | null | undefined;
-      return f && typeof f.slot === 'number' && typeof f.run === 'string' ? f : none;
+      return f && typeof f.slot === 'number' && typeof f.run === 'string' ? { ...f, copy: typeof f.copy === 'number' ? f.copy : 0, party: typeof f.party === 'string' ? f.party : null } : none;
     } catch { return "Couldn't reach the server. Check your connection."; }
   }
 
-  /** Join a departure's live channel (private: only signed-in game players). */
-  async join(topic: string): Promise<void> {
-    await this.leave();
-    if (!this.name) return;
-    this.status = 'joining';
+  /** Join a live channel (private: only signed-in game players). The main one (a departure, or a party's own channel)
+   *  gives `status`; a car's channel rides alongside it. */
+  async join(topic: string, main = false): Promise<void> {
+    if (!this.name || this.channels.has(topic)) return;
+    if (main) { this.main = topic; this.status = 'joining'; }
     try {
       const sb = await this.sb();
       await sb.realtime.setAuth();
+      // supabase-js hands back a channel of the same name it hasn't finished removing (back on a departure just
+      // left): remove that first, so this one is fresh
+      for (const old of sb.getChannels()) if (old.topic === `realtime:${topic}`) await sb.removeChannel(old);
       const ch = sb.channel(topic, { config: { private: true, broadcast: { self: false }, presence: { key: this.name.toLowerCase() } } });
       ch.on('broadcast', { event: 'p' }, ({ payload }) => this.heard(payload as { a?: unknown }));
-      ch.on('presence', { event: 'leave' }, ({ key }) => { this.others.delete(String(key)); });
-      this.channel = ch;
+      ch.on('broadcast', { event: 'c' }, ({ payload }) => this.onClock(payload as Record<string, unknown>));
+      ch.on('presence', { event: 'leave' }, ({ key }) => { if (main) this.others.delete(String(key)); });
+      this.channels.set(topic, ch);
       ch.subscribe((s: string) => {
-        if (s === 'SUBSCRIBED') { this.status = 'live'; void ch.track({ n: this.name }); }
-        else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') this.status = 'error';
-        else if (s === 'CLOSED') this.status = 'off';
+        if (s === 'SUBSCRIBED') { if (main && this.main === topic) this.status = 'live'; void ch.track({ n: this.name }); }
+        else if (main && this.main === topic && (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT')) this.status = 'error';
       });
-    } catch { this.status = 'error'; }
+    } catch { if (main && this.main === topic) this.status = 'error'; }
   }
 
-  async leave(): Promise<void> {
-    const ch = this.channel; this.channel = null; this.others.clear(); this.status = 'off';
-    if (ch && this.client) { try { await this.client.removeChannel(ch); } catch { /* gone anyway */ } }
+  /** Leave one channel, or every channel (and forget the others) when none is named. */
+  async leave(topic?: string): Promise<void> {
+    const list = topic ? [topic] : [...this.channels.keys()];
+    if (!topic) { this.others.clear(); this.status = 'off'; this.main = null; }
+    for (const t of list) {
+      const ch = this.channels.get(t); this.channels.delete(t);
+      if (ch && this.client) { try { await this.client.removeChannel(ch); } catch { /* gone anyway */ } }
+    }
   }
+  /** The channels joined now. */
+  joined(): string[] { return [...this.channels.keys()]; }
+  /** The main channel joined now, or null. */
+  main: string | null = null;
 
-  /** Tell the others where this player is (the caller sends a few times a second). */
-  send(p: Presence): void {
-    if (this.status !== 'live' || !this.channel) return;
-    void this.channel.send({ type: 'broadcast', event: 'p', payload: { a: encodePresence(p) } });
+  /** Tell the others on a channel where this player is (the caller decides how often: presenceDue). */
+  send(topic: string, p: Presence): void {
+    const ch = this.channels.get(topic);
+    if (this.status !== 'live' || !ch) return;
+    void ch.send({ type: 'broadcast', event: 'p', payload: { a: encodePresence(p) } });
   }
+  /** A party's lead tells its members the party's clock. */
+  sendClock(topic: string, c: Record<string, unknown>): void {
+    // a word to the party mustn't be lost while the channel is still joining: supabase-js sends it over HTTP then
+    const ch = this.channels.get(topic);
+    if (!ch) return;
+    void ch.send({ type: 'broadcast', event: 'c', payload: c });
+  }
+  /** Set by the page: a party clock heard from the lead. */
+  onClock: (c: Record<string, unknown>) => void = () => {};
 
   private heard(payload: { a?: unknown }): void {
     const p = decodePresence(payload?.a);

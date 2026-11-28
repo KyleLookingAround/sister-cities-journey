@@ -122,7 +122,7 @@ function refreshStart(): void {
   start.board.update(j.start + T, plan.state.id);
 }
 const hud = buildHud({
-  rate: r => { if (together) return; clock.rate = r; tick(); },
+  rate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
   skip: () => skip(),
   ticket: () => ticket.open(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
 });
@@ -139,7 +139,7 @@ ui.append(start.el, hud.el, ticket.el, settings.el, credits.el, arrived.el);
 const account = buildTogetherUi(together, ui);
 start.el.querySelector('.together-slot')?.replaceWith(account.start);
 settings.el.querySelector('.credits')?.before(account.settings);
-if (together) together.onReplan = () => { replan(); refreshStart(); };
+if (together) { together.onReplan = () => { replan(); refreshStart(); }; }
 function railLeg() { return route.legs.find(l => l.kind === 'rail')!; }
 
 // ---- resuming, starting, skipping ----
@@ -160,8 +160,13 @@ function restart(): void {
   started = false; replan(false); start.setResume(false); refreshStart();
   hud.show(false); start.show();
 }
-function jumpTo(t: number): void { if (together) return; T = Math.max(0, Math.min(t, j.tArrived + 300)); sound.stopSpeech(); skipSays(); }
-function skip(): void { const s = j.skip(T); if (s) jumpTo(s.t); tick(); }
+function jumpTo(t: number): void { if (together && !together.canSpeed()) return; T = Math.max(0, Math.min(t, j.tArrived + 300)); sound.stopSpeech(); skipSays(); }
+function skip(): void {
+  const s = j.skip(T);
+  // with others on the public clock, Skip hops to an earlier departure at the matching point (src/together.ts)
+  if (s && together && !together.canSpeed()) together.hop(j, T, s.t); else if (s) jumpTo(s.t);
+  tick();
+}
 /** After a jump, nothing that's already been said is said again. */
 function skipSays(): void {
   nextSay = j.announcements.findIndex(a => a.t > T); if (nextSay < 0) nextSay = j.announcements.length;
@@ -215,7 +220,9 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
   const real = clock.real(window.__frameT ?? now);
   const dt = started ? clock.sim(real) : 0;
-  T = together ? together.t(j) : Math.min(T + dt, j.tArrived + 300);
+  if (together && !together.canSpeed() && clock.rate !== 1) clock.rate = 1;   // the public world runs at true pace
+  T = together ? together.t(j, Math.min(T + dt, j.tArrived + 300)) : Math.min(T + dt, j.tArrived + 300);
+  if (together?.takeJump()) { sound.stopSpeech(); skipSays(); }
   j.at(T, snap);
   const tv = train!;
   // the train, its doors and who's aboard
@@ -245,7 +252,7 @@ function frame(now: number): void {
   // the subway: dark while out of sight
   hud.fade(p.fade, snap.caption);
   parts.resize();
-  together?.frame({ j, run: plan.state.id, snap, train: tv, ground, scene, camera, forward: rig.forward, ui, real });
+  together?.frame({ j, run: plan.state.id, snap, train: tv, ground, scene, camera, forward: rig.forward, ui, real, rate: clock.rate });
   renderer.render(scene, camera);
   if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
   if (!started) return;

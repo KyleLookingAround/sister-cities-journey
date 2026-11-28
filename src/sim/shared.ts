@@ -71,13 +71,53 @@ export function hopSlots(t: number, target: number, last: number): number {
   return n;
 }
 
-/** The live channel of a shared departure: "tt:<route>:<YYYY-MM-DD:HH:MM>". */
-export const channelName = (routeId: string, s: Slot): string => `tt:${routeId}:${s.name}`;
+/** The departure a skip hops to from slot s: hopSlots back, but not into another UTC day (whose morning differs). */
+export function hopBack(routeId: string, s: Slot, t: number, target: number, last: number): Slot {
+  let n = hopSlots(t, target, last);
+  while (n > 0 && slot(routeId, s.index - n).seed !== s.seed) n--;
+  return n > 0 ? slot(routeId, s.index - n) : s;
+}
+
+/** The public departure whose shared clock is nearest a clock time now, on the same day as slot s (a party back from
+ *  its private clock rejoins it): within half a departure of where the party had got to. */
+export function matchSlot(route: RouteDef, s: Slot, clock: number, nowMs: number): Slot {
+  const p = SLOT_MIN * 60000, k = (nowMs - (clock - secs(route.start) + GATHER) * 1000) / p;
+  const m = slot(route.id, Math.round(k));
+  return m.seed === s.seed ? m : s;
+}
+
+/** A party on its own clock: the lead says the journey's time t, at what rate it runs, and when (ms) they said it;
+ *  the members run on from that. */
+export interface PartyClock { t: number; rate: number; atMs: number }
+export function partyTime(c: PartyClock, nowMs: number, max: number): number {
+  return Math.max(0, Math.min(max, c.t + (c.rate * Math.max(0, nowMs - c.atMs)) / 1000));
+}
+
+/** A copy of a departure's train is full when the real players holding seats in its ride car leave fewer than ROOM
+ *  seats free; the next player to come (not following a lead) rides in the next copy. Parties ride in their lead's. */
+export const ROOM = 2;
+export const copyFull = (held: number, seats: number): boolean => held >= Math.max(1, seats - ROOM);
+
+/** When to send this player's presence: on a change, at most four times a second on the move and once a second when
+ *  seated (or standing still aboard), and every few seconds anyway so the others know they're still here. */
+export const KEEPALIVE = 3;
+export function presenceDue(changed: boolean, still: boolean, since: number): boolean {
+  return since >= KEEPALIVE || (changed && since >= (still ? 1 : 0.25));
+}
+
+/** The live channel of a shared departure: "tt:<route>:<YYYY-MM-DD:HH:MM>", and ":c<n>" after it for the nth extra
+ *  copy of its train (a full train opens another). Everyone on the departure hears it, a few times a second at most. */
+export const channelName = (routeId: string, s: Slot, copy = 0): string => `tt:${routeId}:${s.name}${copy ? `:c${copy}` : ''}`;
+/** The live channel of one car of one train on a departure: those aboard send their every move there. */
+export const carChannel = (routeId: string, s: Slot, copy: number, run: string, car: number): string => `${channelName(routeId, s, copy)}:${run}:${car}`;
+/** A travelling party on its own clock: its own channel, named by a token the lead makes; strangers don't hear it. */
+export const partyChannel = (token: string): string => `tt:party:${token}`;
+export const TOKEN = /^[a-z0-9]{8,24}$/;
 
 // ---- presence ----
 
 export const NAME = /^[A-Za-z0-9_-]{3,20}$/;
-export const PRESENCE_V = 1;
+export const PRESENCE_V = 2;
 
 /** Where a player is. */
 export type Spot =
@@ -86,17 +126,21 @@ export type Spot =
   | { kind: 'aboard'; u: number; v: number; yaw: number }      // in the train, from its middle (m), facing (rad)
   | { kind: 'foot'; x: number; z: number; yaw: number };       // on foot, the route's local metres, facing (rad)
 
-/** Who: their name; their train; the seat they hold or head for (-1 none); a wave counter (a change is a wave); the
+/** Who: their name; their train; the seat they hold or head for (-1 none); a wave counter (a change is a gesture) and
+ *  which gesture (PHRASES: 0 a wave, else a set phrase); the
  *  player whose journey they've joined ('' when travelling on their own); and where they are. */
-export interface Presence { name: string; run: string; seat: number; wave: number; lead: string; spot: Spot }
+export interface Presence { name: string; run: string; seat: number; wave: number; say: number; lead: string; spot: Spot }
+
+/** What a player can say: a wave (0) or one of a few set phrases. No chat. */
+export const PHRASES = ['waves', 'Morning', 'Thank you', 'Is this seat free?', 'Sorry', 'This is us'] as const;
 
 const K = { away: 0, seat: 1, aboard: 2, foot: 3 } as const;
 const dm = (m: number) => Math.round(m * 10);                  // metres to tenths
 const deg = (r: number) => Math.round((((r * 180) / Math.PI) % 360 + 360) % 360);
 
-/** A presence as a small array for the wire: [v, name, run, seat, wave, lead, kind, ...spot]. */
+/** A presence as a small array for the wire: [v, name, run, seat, wave, say, lead, kind, ...spot]. */
 export function encodePresence(p: Presence): (string | number)[] {
-  const head = [PRESENCE_V, p.name, p.run, p.seat, p.wave & 0xffff, p.lead, K[p.spot.kind]];
+  const head = [PRESENCE_V, p.name, p.run, p.seat, p.wave & 0xffff, p.say, p.lead, K[p.spot.kind]];
   const s = p.spot;
   if (s.kind === 'seat') return [...head, s.car, s.seat];
   if (s.kind === 'aboard') return [...head, dm(s.u), dm(s.v), deg(s.yaw)];
@@ -110,16 +154,16 @@ const int = (x: unknown, lo: number, hi: number): x is number => typeof x === 'n
  *  range): what comes over the wire is never trusted. */
 export function decodePresence(a: unknown): Presence | null {
   if (!Array.isArray(a) || a[0] !== PRESENCE_V) return null;
-  const [, name, run, seat, wave, lead, kind] = a;
-  if (typeof name !== 'string' || !NAME.test(name) || typeof run !== 'string' || run.length > 64 || !int(seat, -1, 999) || !int(wave, 0, 0xffff)) return null;
+  const [, name, run, seat, wave, say, lead, kind] = a;
+  if (typeof name !== 'string' || !NAME.test(name) || typeof run !== 'string' || run.length > 64 || !int(seat, -1, 999) || !int(wave, 0, 0xffff) || !int(say, 0, PHRASES.length - 1)) return null;
   if (typeof lead !== 'string' || (lead !== '' && !NAME.test(lead))) return null;
   let spot: Spot;
-  if (kind === K.away && a.length === 7) spot = { kind: 'away' };
-  else if (kind === K.seat && a.length === 9 && int(a[7], 0, 30) && int(a[8], 0, 999)) spot = { kind: 'seat', car: a[7], seat: a[8] };
-  else if (kind === K.aboard && a.length === 10 && int(a[7], -5000, 5000) && int(a[8], -50, 50) && int(a[9], 0, 359)) spot = { kind: 'aboard', u: a[7] / 10, v: a[8] / 10, yaw: (a[9] * Math.PI) / 180 };
-  else if (kind === K.foot && a.length === 10 && int(a[7], -1e6, 1e6) && int(a[8], -1e6, 1e6) && int(a[9], 0, 359)) spot = { kind: 'foot', x: a[7] / 10, z: a[8] / 10, yaw: (a[9] * Math.PI) / 180 };
+  if (kind === K.away && a.length === 8) spot = { kind: 'away' };
+  else if (kind === K.seat && a.length === 10 && int(a[8], 0, 30) && int(a[9], 0, 999)) spot = { kind: 'seat', car: a[8], seat: a[9] };
+  else if (kind === K.aboard && a.length === 11 && int(a[8], -5000, 5000) && int(a[9], -50, 50) && int(a[10], 0, 359)) spot = { kind: 'aboard', u: a[8] / 10, v: a[9] / 10, yaw: (a[10] * Math.PI) / 180 };
+  else if (kind === K.foot && a.length === 11 && int(a[8], -1e6, 1e6) && int(a[9], -1e6, 1e6) && int(a[10], 0, 359)) spot = { kind: 'foot', x: a[8] / 10, z: a[9] / 10, yaw: (a[10] * Math.PI) / 180 };
   else return null;
-  return { name, run, seat, wave, lead, spot };
+  return { name, run, seat, wave, say, lead, spot };
 }
 
 /** Between two spots, k of the way (0 to 1): positions eased linearly, facing the short way round; a change of kind

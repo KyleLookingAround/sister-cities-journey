@@ -26,6 +26,7 @@ for (let k = argv.indexOf('--size'); k >= 0; k = argv.indexOf('--size')) { sizes
 const SIZES = [['phone', 390, 844, true], ['phone-landscape', 844, 390, true], ['phone-320', 320, 640, true], ['tablet', 820, 1180, true], ['desktop', 1440, 900, false]]
   .filter(s => !sizesAsked.length || sizesAsked.includes(s[0]));
 // each moment: how to get there (in the page), and whether it needs the platform alteration forced
+const SHARED = process.env.SHOTS_SHARED === '1';
 const MOMENTS = {
   start: { go: 'start' },
   platform: { go: j => j.jumpToEvent('arrive', -16) },
@@ -77,7 +78,8 @@ for (const [name, w, h, touch] of SIZES) {
     const list = moments.filter(m => !!MOMENTS[m].alter === alter && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
     if (!list.length) continue;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
-    await ctx.addInitScript(a => { window.__seed = 1; if (a) window.__alter = true; try { localStorage.clear(); } catch {} }, alter);
+    // SHOTS_SHARED=1: the page in With others mode, signed out (it makes no request then), shots named shared-*
+    await ctx.addInitScript(([a, sh]) => { window.__seed = 1; if (a) window.__alter = true; try { localStorage.clear(); if (sh) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {} }, [alter, SHARED]);
     const page = await ctx.newPage();
     page.on('pageerror', e => console.log(`  page error (${name}): ${e.message}`));
     await page.goto(url);
@@ -90,8 +92,8 @@ for (const [name, w, h, touch] of SIZES) {
         await page.evaluate(go => { const j = window.__journey; j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);
       }
-      await page.screenshot({ path: join(out, `${name}-${m}.png`) });
-      console.log(`${name}-${m}.png`);
+      await page.screenshot({ path: join(out, `${SHARED ? 'shared-' : ''}${name}-${m}.png`) });
+      console.log(`${SHARED ? 'shared-' : ''}${name}-${m}.png`);
     }
     await ctx.close();
   }

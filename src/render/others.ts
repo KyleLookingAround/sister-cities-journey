@@ -1,7 +1,8 @@
 // Other real players, drawn as passengers with the same figures as the sim's (src/render/train.ts): seated in their
 // seat in the right car of the same train, standing or walking in it, or on foot on a platform; each with a small name
-// over their head (and "waves" for a moment when they wave). Players on another train in the same departure aren't
-// drawn (only the passenger's own train is), but count towards the departure. One instanced mesh each for seated
+// over their head (and "waves", or the set phrase they chose, for a moment). Players on another train in the same departure aren't
+// drawn (only the passenger's own train is), but count towards the departure. At most MAX are drawn. The list comes
+// through OtherView, a small adapter, so a crowd that later owns every passenger can take it over. One instanced mesh each for seated
 // bodies, standing bodies and heads; nothing allocated in the loop.
 import * as THREE from 'three';
 import { peopleGeometry, type TrainView, type Ground } from './train.ts';
@@ -12,8 +13,9 @@ import type { Spot } from '../sim/shared.ts';
 
 const MAX = 32, LABEL_NEAR = 30;
 
-/** One other player for the frame: their name, which train, where (eased), and whether they're waving. */
-export interface OtherView { name: string; run: string; spot: Spot; waving: boolean }
+/** One other player for the frame: their name, which train, where (eased), and what they're saying (a wave or a set
+ *  phrase, for a few seconds), or null. */
+export interface OtherView { name: string; run: string; spot: Spot; saying: string | null }
 
 export class OtherPlayers {
   private seated: THREE.InstancedMesh; private standing: THREE.InstancedMesh; private heads: THREE.InstancedMesh;
@@ -69,9 +71,9 @@ export class OtherPlayers {
       const d = this.p.distanceTo(camera.position);
       this.p.project(camera);
       if (d < LABEL_NEAR && this.p.z < 1 && Math.abs(this.p.x) < 1.1 && Math.abs(this.p.y) < 1.1) {
-        const el = this.label(nl++), txt = o.waving ? `${o.name} waves` : o.name;
+        const el = this.label(nl++), txt = !o.saying ? o.name : o.saying === 'waves' ? `${o.name} waves` : `${o.name}: “${o.saying}”`;
         if (el.textContent !== txt) el.textContent = txt;
-        el.classList.toggle('waving', o.waving);
+        el.classList.toggle('waving', !!o.saying);
         el.style.transform = `translate(${((this.p.x + 1) / 2) * innerWidth}px, ${((1 - this.p.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
         el.hidden = false;
       }

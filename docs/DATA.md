@@ -13,7 +13,7 @@ Each world tile's header line names both sources, and the terrain's `base.json` 
 
 ## Privacy: what leaves the device
 
-Nothing, in Solo (the default). With others: the username and password at sign-up and sign-in, the player's presence on a shared departure (username, train, seat, a spot on the platform or in the train, a wave) while they ride, and which departure, train and seat they're on (for "join a player", unless they choose No one), all to the game's Supabase backend. Saves and settings stay on the device. Sign-up keeps only a salted hash of the address, for a day, for its rate limit. Details: `docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`.
+Nothing, in Solo (the default). With others: the username and password at sign-up and sign-in, the player's presence on a shared departure (username, train, seat, a spot on the platform or in the train, a wave or set phrase) while they ride, and which departure, copy, train and seat they're on (and their party's own-clock token) (for "join a player", unless they choose No one), all to the game's Supabase backend. Saves and settings stay on the device. Sign-up keeps only a salted hash of the address, for a day, for its rate limit. Details: `docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`.
 
 ## The world and the terrain
 
