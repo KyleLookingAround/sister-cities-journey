@@ -9,7 +9,7 @@ import { h, text, ICON } from './dom.ts';
 
 export interface HudInfo { snap: Snapshot; line1: string; line2: string; status: { text: string; late: boolean } | null; skip: string | null; notice: string; toast: string; rate: Rate; board: boolean; boardOpen: boolean }
 
-export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void; settings(): void; board(): void }): { el: HTMLElement; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
+export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void }): { el: HTMLElement; setView(outside: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
   const time = h('span', { class: 'time' }), chip = h('span', { class: 'chip ok', hidden: true });
   const line1 = h('div', { class: 'line1' }), line2 = h('div', { class: 'line2' });
   const where = h('div', { class: 'panel where', 'aria-live': 'polite' }, h('div', { class: 'clock' }, time, chip), line1, line2);
@@ -18,16 +18,22 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
   const skip = h('button', { class: 'btn skip', type: 'button', onclick: () => on.skip(), html: ICON.skip }, h('small', {}, 'Skip to'), skipName);
   const controls = h('div', { class: 'panel controls' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'Speed' }, ...rates), skip);
   const boardBtn = h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Departures', html: ICON.board, onclick: () => on.board() });
-  const tools = h('div', { class: 'tools' },
+  // the view toggle (First person / Outside) and, outside, the presets
+  const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const viewBtn = h('button', { class: 'btn icon', type: 'button', 'aria-label': 'View: first person', 'aria-pressed': 'false', title: 'First person / Outside', html: EYE, onclick: () => on.view?.() });
+  const views = h('div', { class: 'panel views', hidden: true }, h('div', { class: 'seg', role: 'group', 'aria-label': 'Outside views' },
+    ...[['alongside', 'Alongside'], ['high', 'High'], ['chase', 'Behind']].map(([id, name]) => h('button', { type: 'button', onclick: () => on.preset?.(id!) }, name!))));
+  const tools = h('div', { class: 'tools' }, viewBtn,
     h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Ticket', html: ICON.ticket, onclick: () => on.ticket() }),
     h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Settings', html: ICON.settings, onclick: () => on.settings() }), boardBtn);
   const notice = h('div', { class: 'panel notice', hidden: true, role: 'status' });
   const toast = h('div', { class: 'panel toast', hidden: true });
   const mini = h('div', { class: 'mini-slot' });
   const fadeCap = h('p', {}), fade = h('div', { class: 'fade' }, fadeCap);
-  const el = h('div', { class: 'hud gone' }, where, tools, mini, notice, toast, controls);
+  const el = h('div', { class: 'hud gone' }, where, tools, mini, views, notice, toast, controls);
   return {
     el, mini,
+    setView(outside: boolean) { views.hidden = !outside; viewBtn.setAttribute('aria-pressed', String(outside)); viewBtn.setAttribute('aria-label', outside ? 'View: outside' : 'View: first person'); },
     update(i: HudInfo) {
       text(time, hhmm(i.snap.clock));
       chip.hidden = !i.status; if (i.status) { text(chip, i.status.text); chip.className = 'chip ' + (i.status.late ? 'late' : 'ok'); }

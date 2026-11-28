@@ -48,25 +48,29 @@ export class Sky {
   /** 0 at night to 1 in full day, from the sun's height. */
   daylight = 1;
   private dome: THREE.Mesh; private clouds: THREE.InstancedMesh;
-  private u: { zenith: { value: THREE.Color }; horizon: { value: THREE.Color }; glow: { value: THREE.Color }; sun: { value: THREE.Color }; sunDir: { value: THREE.Vector3 } };
+  private u: { zenith: { value: THREE.Color }; horizon: { value: THREE.Color }; glow: { value: THREE.Color }; sun: { value: THREE.Color }; sunDir: { value: THREE.Vector3 }; disc: { value: number } };
+  /** The clear day's colours, and the weather's cloud cover (setCloud), greying the sky and hiding the sun. */
+  private base!: { zenith: THREE.Color; horizon: THREE.Color; glow: THREE.Color };
+  private cloud = 0;
   private puffs: { x: number; y: number; z: number; w: number; d: number }[] = [];
   private drift = 0; private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private s = new THREE.Vector3();
   private cloudMat: THREE.MeshBasicMaterial;
 
   constructor(scene: THREE.Scene, private date: string, private lat: number, private lon: number) {
     this.u = { zenith: { value: mapColor('sky-zenith', '#5f8fd0').clone() }, horizon: { value: mapColor('sky-horizon', '#d9e3ea').clone() },
-      glow: { value: mapColor('sky-glow', '#ffe2b0').clone() }, sun: { value: mapColor('sun', '#fff4dc').clone() }, sunDir: { value: this.dir } };
+      glow: { value: mapColor('sky-glow', '#ffe2b0').clone() }, sun: { value: mapColor('sun', '#fff4dc').clone() }, sunDir: { value: this.dir }, disc: { value: 1 } };
+    this.base = { zenith: this.u.zenith.value.clone(), horizon: this.u.horizon.value.clone(), glow: this.u.glow.value.clone() };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 zenith; uniform vec3 horizon; uniform vec3 glow; uniform vec3 sun; uniform vec3 sunDir; varying vec3 vDir;
+      fragmentShader: `uniform vec3 zenith; uniform vec3 horizon; uniform vec3 glow; uniform vec3 sun; uniform vec3 sunDir; uniform float disc; varying vec3 vDir;
         void main(){
           vec3 d = normalize(vDir); float h = d.y;
           vec3 col = mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55));
           col = mix(col, horizon * 0.82, clamp(-h * 6.0, 0.0, 1.0));
           float s = max(dot(d, sunDir), 0.0);
           col += glow * (pow(s, 6.0) * 0.28 + pow(s, 48.0) * 0.45) * (1.0 - 0.5 * clamp(h, 0.0, 1.0));
-          col = mix(col, sun * 3.0, smoothstep(0.99965, 0.99985, s));
+          col = mix(col, sun * 3.0, smoothstep(0.99965, 0.99985, s) * disc);
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -95,6 +99,25 @@ export class Sky {
   setClock(clock: number): void {
     sunDirection(this.date, clock, this.lat, this.lon, this.dir);
     this.daylight = Math.max(0, Math.min(1, (this.dir.y + 0.08) / 0.25));
+    this.recolour();
+  }
+
+  /** The weather's cloud cover, 0 clear to 1 overcast: greys the sky, hides the sun and thickens the clouds. */
+  setCloud(cloud: number): void { this.cloud = Math.max(0, Math.min(1, cloud)); this.recolour(); }
+
+  /** The dome's colours from the daylight and the cloud: blue by day, grey under cloud, a warm glow low round the
+   *  sun at dusk, deep blue at night. Colours from the --map-sky-* tokens. */
+  private recolour(): void {
+    const c = this.cloud, dl = this.daylight, night = 1 - Math.min(1, dl * 1.25), dusk = Math.max(0, 1 - Math.abs(dl - 0.3) / 0.3) * (1 - c * 0.75);
+    const zg = mapColor('sky-zenith-grey', '#8d97a3'), hg = mapColor('sky-horizon-grey', '#b9bec3');
+    const zn = mapColor('sky-zenith-night', '#0a1022'), hn = mapColor('sky-horizon-night', '#1c2232'), dg = mapColor('sky-glow-dusk', '#ff9a5a');
+    this.u.zenith.value.copy(this.base.zenith).lerp(zg, c * 0.92).lerp(zn, night);
+    this.u.horizon.value.copy(this.base.horizon).lerp(hg, c * 0.85).lerp(hn, night).lerp(dg, dusk * 0.28);
+    this.u.glow.value.copy(this.base.glow).lerp(dg, Math.min(1, night + dusk)).multiplyScalar(1 - c * 0.85);
+    this.u.disc.value = 1 - Math.min(1, Math.max(0, (c - 0.35) / 0.4));
+    this.cloudMat.opacity = 0.5 + 0.45 * c;
+    this.cloudMat.color.copy(mapColor('cloud', '#ffffff')).lerp(mapColor('cloud-grey', '#a9b0b8'), c * 0.8).lerp(dg, dusk * 0.35).multiplyScalar(0.12 + 0.88 * Math.min(1, dl * 1.4));
+    this.clouds.count = Math.round(this.puffs.length * (0.3 + 0.7 * c));
   }
 
   /** Follow the camera; the clouds drift east a few metres a second. */

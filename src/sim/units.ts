@@ -37,6 +37,11 @@ export const EDGE = 1.45;
 export const EYE_STAND = 1.6;
 export const EYE_SEAT = 1.2;
 export const CUSHION = 0.45;
+/** The windows are drawn deliberately larger than real, for the view out: this much taller (the sill dropping and the head
+ *  rising, mostly up), and wider with the pillars between them kept at this fraction of their real width. A tunable, not
+ *  a measurement; set WINDOW_TALLER to 0 and WINDOW_PILLAR to 1 for the real proportions. */
+export const WINDOW_TALLER = 0.3;
+export const WINDOW_PILLAR = 0.5;
 const BAY = 1.95, ROW = 0.7, AIR = 0.85;
 
 /** Fill a saloon from u0 to u1 with facing bays (tables at every other one when asked), centred. */
@@ -80,6 +85,23 @@ function ends(id: string, name: string, cars: number, car: number, halfW: number
     cab: 3.2, rows, seatV, aisleV: 0, seatW: 0.47, windows: windows(s0, s1), nose, livery, note };
 }
 
+/** Enlarge a unit's windows by the factors above, in place: taller (sill no lower than just above the livery band, the
+ *  head no higher than the cantrail allows) and wider with slimmer pillars. */
+function enlarge(spec: UnitSpec): UnitSpec {
+  const h = spec.head - spec.sill, add = h * WINDOW_TALLER;
+  spec.sill = Math.max(0.6, spec.sill - add * 0.6);
+  spec.head = Math.min(spec.ceiling - 0.3, spec.head + add * 0.4);
+  const cs = spec.windows.map(w => w.c);
+  spec.windows = spec.windows.map((w, i) => {
+    let pitch = Infinity;
+    if (i > 0) pitch = Math.min(pitch, w.c - cs[i - 1]!);
+    if (i < cs.length - 1) pitch = Math.min(pitch, cs[i + 1]! - w.c);
+    if (!Number.isFinite(pitch)) return w;
+    return { c: w.c, w: w.w + Math.max(0, pitch - w.w) * (1 - WINDOW_PILLAR) };
+  });
+  return spec;
+}
+
 /** The unit a service runs, from its "Class nnn" and car count; an unknown class gets the 323's shape. */
 export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'>): UnitSpec {
   const cls = Number((/(\d{3})/.exec(service.unit ?? '') ?? [])[1] ?? 0), cars = Math.max(1, service.cars || 0);
@@ -92,7 +114,7 @@ export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'>)
         : thirds('323', 'Class 323', cars || 3, 23.4, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, 'round', 'A stand-in for a Hunslet Class 323: 2+3 in bays, doors a third of the way along, from memory.', 'alternate');
   if (/avanti/i.test(service.operator) && cls !== 390) spec.livery = AVANTI;
   if (/crosscountry|cross country/i.test(service.operator) && cls !== 220 && cls !== 221) spec.livery = XC;
-  return spec;
+  return enlarge(spec);
 }
 
 /** The middle of car k (0 the rear, cars - 1 the front) from the train's middle. */

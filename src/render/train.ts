@@ -18,7 +18,7 @@ import type { Journey } from '../sim/journey.ts';
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 
 type C = THREE.Color;
-const BOGIE_IN = 3.2;            // m from a car's end to its bogie centre
+export const BOGIE_IN = 3.2;            // m from a car's end to its bogie centre
 const INSIDE_NEAR = 70;          // m: cars nearer the camera than this draw their insides
 const ROOF_RISE = 0.48;          // m from the cantrail to the roof's crown
 const NOSE_LEN: Record<UnitSpec['nose'], number> = { round: 2.2, civity: 2.4, pointed: 5.2, voyager: 4.2 };
@@ -161,9 +161,9 @@ function moquette(): THREE.Texture {
 
 // ---- the parts of a car ----
 
-interface CarGeo { shell: THREE.BufferGeometry; inside: THREE.BufferGeometry; seats: THREE.BufferGeometry; glass: THREE.BufferGeometry; lamps: THREE.BufferGeometry }
+export interface CarGeo { shell: THREE.BufferGeometry; inside: THREE.BufferGeometry; seats: THREE.BufferGeometry; glass: THREE.BufferGeometry; lamps: THREE.BufferGeometry }
 
-function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
+export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan = false): CarGeo {
   const L = spec.car, hw = spec.halfW, iw = spec.inW, fl = spec.floor, liv = spec.livery;
   const col = (name: string, fb: string) => mapColor(name, fb);
   const body = col(liv.body, '#f4f5f7'), lower = col(liv.lower, '#262e6b'), band = col(liv.band, '#7d3f98'), roofC = col(liv.roof, '#5d636c');
@@ -220,14 +220,34 @@ function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
     // the cantrail's inside, curving into the ceiling
     inside.box(ia, ib, cant - 0.25, cant - 0.05, s > 0 ? iw - 0.18 : -iw, s > 0 ? iw : -iw + 0.18, ceil);
     // luggage racks over the windows, on brackets
-    const rk0 = s > 0 ? iw - 0.34 : -iw, rk1 = s > 0 ? iw : -iw + 0.34;
-    inside.box(ia + 0.4, ib - 0.4, fl + 1.9, fl + 1.93, rk0, rk1, rack);
-    inside.box(ia + 0.4, ib - 0.4, fl + 1.86, fl + 1.93, s > 0 ? rk0 : rk1 - 0.02, s > 0 ? rk0 + 0.02 : rk1, trim);
-    for (let x = ia + 1; x < ib - 0.5; x += 2.2) if (!inDoor(x)) inside.box(x - 0.02, x + 0.02, fl + 1.8, fl + 1.93, rk0, rk1, trim);
+    const rkY = Math.max(fl + 1.9, head_ + 0.06), rk0 = s > 0 ? iw - 0.34 : -iw, rk1 = s > 0 ? iw : -iw + 0.34;
+    inside.box(ia + 0.4, ib - 0.4, rkY, rkY + 0.03, rk0, rk1, rack);
+    inside.box(ia + 0.4, ib - 0.4, rkY - 0.04, rkY + 0.03, s > 0 ? rk0 : rk1 - 0.02, s > 0 ? rk0 + 0.02 : rk1, trim);
+    for (let x = ia + 1; x < ib - 0.5; x += 2.2) if (!inDoor(x)) inside.box(x - 0.02, x + 0.02, rkY - 0.1, rkY + 0.03, rk0, rk1, trim);
   }
   // the roof, outside; the ends; the underframe and bogies
   const roofRings = (k: number, drop: number) => roofProfile(spec, k, drop);
   shell.add(loft([{ x: xa, pts: roofRings(1, 0) }, { x: xb, pts: roofRings(1, 0) }], () => roofC, false));
+  // roof equipment, seen from above and from the hills: air-conditioning and vent boxes in a row, and a pantograph on
+  // the cars that carry one (the diesel Voyager has exhaust vents instead)
+  {
+    const gear = col('roof-gear', '#8e949c'), panC = col('pantograph', '#2c3036'), top = fl + 2.3 + ROOF_RISE * 0.96, electric = !/^22[01]$/.test(spec.id);
+    const x0 = Math.max(xa, -L / 2) + 1.6, x1 = Math.min(xb, L / 2) - 1.6;
+    for (let x = x0; x < x1 - 1.2; x += 3.4) {
+      if (pan && Math.abs(x - 0) < 2.4) continue;
+      shell.box(x, x + 1.5, top - 0.04, top + 0.17, -0.42, 0.42, gear);
+      shell.box(x + 0.15, x + 1.35, top + 0.17, top + 0.2, -0.36, 0.36, panC);
+      if (!electric) shell.box(x + 1.7, x + 1.9, top - 0.04, top + 0.12, -0.18, 0.18, panC);
+    }
+    if (pan) {
+      shell.box(-1.1, 1.1, top - 0.04, top + 0.12, -0.5, -0.36, panC); shell.box(-1.1, 1.1, top - 0.04, top + 0.12, 0.36, 0.5, panC);   // the base frame
+      for (const z of [-0.43, 0.43]) shell.box(-0.04, 0.04, top + 0.1, top + 0.16, z - 0.03, z + 0.03, gear);                             // insulators
+      shell.box(-0.78, 0.62, top + 0.16, top + 0.2, -0.4, -0.36, panC, 0.9, -0.78, top + 0.16);                                          // the lower arms
+      shell.box(-0.78, 0.62, top + 0.16, top + 0.2, 0.36, 0.4, panC, 0.9, -0.78, top + 0.16);
+      shell.box(0.24, 0.9, top + 0.9, top + 0.93, -0.08, 0.08, panC, -0.5, 0.24, top + 0.9);                                             // the upper arm
+      shell.box(0.4, 0.62, top + 1.4, top + 1.45, -0.7, 0.7, panC);                                                                      // the collector head
+    }
+  }
   shell.box(xa + 0.3, xb - 0.3, fl - 0.62, fl - 0.22, -hw + 0.25, hw - 0.25, under);
   for (const e of [-1, 1]) {
     const bx = e * (L / 2 - BOGIE_IN);
@@ -324,7 +344,7 @@ function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
 }
 
 /** A door leaf, centred: a panel with a window, in the doors' colour; and its pane. */
-function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE.BufferGeometry } {
+export function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE.BufferGeometry } {
   const w = spec.doorW / spec.leaves, h = spec.doorH, c = mapColor(spec.livery.door, '#2f3a8c'), r = mapColor('cabin-rubber', '#2a2c30');
   const g = new Geo(null), p = new Geo(null), x0 = -w / 2, x1 = w / 2, wy0 = 0.95, wy1 = 1.8, d = 0.035;
   g.box(x0, x1, 0, wy0, -d, d, c); g.box(x0, x1, wy1, h, -d, d, c);
@@ -420,6 +440,8 @@ export class TrainView {
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 }; private tq: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private qp = new THREE.Quaternion(); private zAxis = new THREE.Vector3(0, 0, 1); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
   private riderKey = -1;
+  /** The windows' glass and the painted body, for the weather and the light (src/render/weather.ts). */
+  readonly glass: THREE.MeshStandardMaterial; readonly paint: THREE.MeshStandardMaterial[];
 
   constructor(spec: UnitSpec, env: THREE.Texture | null, shadows: boolean) {
     this.spec = spec; this.group.name = 'train';
@@ -431,15 +453,18 @@ export class TrainView {
     const peopleMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1, envMap: env, envMapIntensity: 0.6 });
     this.mats.push(shellMat, insideMat, seatMat, glassMat, lampMat, peopleMat, leafMat);
+    this.glass = glassMat; this.paint = [shellMat, leafMat];
     const kinds = new Map<string, CarGeo>();
-    const geoFor = (cab: -1 | 0 | 1, front: boolean) => { const k = `${cab}${front}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps); } return g; };
+    const geoFor = (cab: -1 | 0 | 1, front: boolean, pan = false) => { const k = `${cab}${front}${pan}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front, pan); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps); } return g; };
     const leaf = leafGeometry(spec), people = peopleGeometry();
     this.geos.push(leaf.leaf, leaf.pane, people.seated, people.standing, people.head);
     this.seats = seatsOf(spec, Math.floor(spec.cars / 2));
     const nLeaves = spec.doors.length * 2 * spec.leaves;
     for (let k = 0; k < spec.cars; k++) {
       const cab: -1 | 0 | 1 = spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
-      const g = geoFor(cab, cab === 1);
+      // a pantograph on the second car of a short unit, and on two cars of a long one (not the diesel Voyager)
+      const pan = cab === 0 && !/^22[01]$/.test(spec.id) && (spec.cars <= 4 ? k === 1 : k === 2 || k === spec.cars - 3);
+      const g = geoFor(cab, cab === 1, pan);
       const group = new THREE.Group(); group.name = `car${k}`; group.rotation.order = 'YZX';
       const shell = new THREE.Mesh(g.shell, shellMat); shell.castShadow = shadows; shell.receiveShadow = shadows;
       const inside = new THREE.Mesh(g.inside, insideMat), seats = new THREE.Mesh(g.seats, seatMat), glass = new THREE.Mesh(g.glass, glassMat), lamps = new THREE.Mesh(g.lamps, lampMat);

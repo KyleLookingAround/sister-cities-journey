@@ -37,6 +37,8 @@ export class EyeRig {
   private bump = 0; private sway = 0; private lastYaw = 0;
   private q = new THREE.Quaternion(); private qy = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ');
   private v = new THREE.Vector3();
+  /** While set and returning true for `on`, drags and zoom go to the outside view (src/render/outside.ts), not the eyes. */
+  outside: { on: boolean; drag(dx: number, dy: number): void; zoom(f: number): void } | null = null;
   /** World yaw the eyes face (for sound and streaming), and where they are. */
   readonly forward = new THREE.Vector3();
 
@@ -48,6 +50,7 @@ export class EyeRig {
     el.addEventListener('pointermove', e => {
       const p = this.ptrs.get(e.pointerId); if (!p) return;
       if (this.ptrs.size === 1) {
+        if (this.outside?.on) { this.outside.drag(e.clientX - p.x, e.clientY - p.y); p.x = e.clientX; p.y = e.clientY; return; }
         this.turn((e.clientX - p.x) * DRAG * (this.camera.fov / 60), (e.clientY - p.y) * DRAG * (this.camera.fov / 60));
       } else if (this.ptrs.size === 2) {
         p.x = e.clientX; p.y = e.clientY;
@@ -69,7 +72,7 @@ export class EyeRig {
   private turn(dx: number, dy: number): void {
     this.look.yaw += dx; this.look.pitch -= dy; this.easeT = 1; this.moves++; this.clamp();
   }
-  private setZoom(z: number): void { this.zoom = Math.max(0.6, Math.min(1.6, z)); }
+  private setZoom(z: number): void { if (this.outside?.on) { this.outside.zoom(z / this.zoom); return; } this.zoom = Math.max(0.6, Math.min(1.6, z)); }
   private clamp(): void {
     if (this.place === 'seated') this.look.yaw = Math.max(-SEATED_YAW, Math.min(SEATED_YAW, this.look.yaw));
     else this.look.yaw = Math.atan2(Math.sin(this.look.yaw), Math.cos(this.look.yaw));

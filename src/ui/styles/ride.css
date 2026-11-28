@@ -61,6 +61,7 @@ button{font:inherit;color:inherit}
 .dep:hover{background:var(--board-pick)}
 .dep[aria-checked="true"],.dep[aria-current="true"]{background:var(--board-pick);border-color:var(--board-edge)}
 .dep[disabled]{cursor:default;opacity:.7}
+.dep.other{cursor:default;opacity:.72}.dep.other:hover{background:none}
 .dep .t{font-weight:700}
 .dep .dest{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dep .st{text-align:right;white-space:nowrap}
@@ -154,3 +155,8 @@ button{font:inherit;color:inherit}
   .start h2{font-size:44px}
 }
 @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important}}
+
+/* the outside view's presets, above the time controls */
+.views{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--s-3) + var(--sa-b) + 64px);padding:var(--s-1)}
+.views[hidden]{display:none}
+.tools .btn[aria-pressed="true"]{border-color:var(--accent)}
