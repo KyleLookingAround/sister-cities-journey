@@ -214,8 +214,6 @@ function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
   inside.box(ia, ib, fl, fl + 0.004, spec.aisleV - 0.22, spec.aisleV + 0.22, aisleC);
   for (const [a, b] of doors) { inside.box(a, b, fl, fl + 0.006, -iw, iw, aisleC); for (const s of [-1, 1]) inside.box(a, b, fl, fl + 0.008, s > 0 ? iw - 0.08 : -iw, s > 0 ? iw : -iw + 0.08, yellow); }
   inside.add(loft([{ x: ia, pts: roofRings((iw - 0.15) / hw, 0.32) }, { x: ib, pts: roofRings((iw - 0.15) / hw, 0.32) }], () => ceil, false));
-  const flipped = inside.P.length;
-  void flipped;
   for (const z of [-0.5, 0.5]) lamps.box(ia + 0.5, ib - 0.5, cant + 0.02, cant + 0.05, z - 0.09, z + 0.09, col('cabin-light', '#fff3d9'));
   for (const e of [-1, 1]) {
     const ex = e < 0 ? ia : ib, w0 = e < 0 ? ex - 0.06 : ex, w1 = e < 0 ? ex : ex + 0.06;
@@ -340,13 +338,13 @@ export class TrainView {
   private geos: THREE.BufferGeometry[] = [];
   private doorState = -1; private doorSide: string | null = null;
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 }; private tq: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
-  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1); private e = new THREE.Euler();
+  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
   private riderKey = -1;
 
   constructor(spec: UnitSpec, env: THREE.Texture | null, shadows: boolean) {
     this.spec = spec; this.group.name = 'train';
-    const shellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, envMap: env, envMapIntensity: 0.7 });
-    const insideMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const shellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, envMap: env, envMapIntensity: 0.7, side: THREE.DoubleSide });
+    const insideMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
     const seatMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: moquette() });
     const glassMat = new THREE.MeshStandardMaterial({ color: mapColor('glass', '#8fa7b6'), transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.3, envMap: env, envMapIntensity: 1.1, depthWrite: false, side: THREE.DoubleSide });
     const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
@@ -467,7 +465,7 @@ export class PlatformPeople {
   /** Each figure at t: standing, walking (facing the way it goes), or gone. place() turns a frame's (u, v) into the world. */
   update(j: Journey, t: number, place: (frame: number, u: number, v: number, out: THREE.Vector3) => { dx: number; dz: number }): void {
     let n = 0;
-    j.figures.forEach((f, i) => {
+    j.figures.forEach(f => {
       if (t < f.show || t >= f.hide) return;
       const k = t < f.move ? 0 : Math.min(1, (t - f.move) / Math.max(0.1, f.hide - f.move));
       const u = f.u0 + (f.u1 - f.u0) * k, v = f.v0 + (f.v1 - f.v0) * k;
@@ -478,7 +476,7 @@ export class PlatformPeople {
       this.q.setFromAxisAngle(UP, Math.atan2(-fz, fx));
       this.m.compose(this.v, this.q, this.one); this.bodies.setMatrixAt(n, this.m); this.bodies.setColorAt(n, coat(f.look));
       this.v.y += 1.48; this.m.compose(this.v, this.q, this.one); this.heads.setMatrixAt(n, this.m); this.heads.setColorAt(n, skin(f.look));
-      n++; void i;
+      n++;
     });
     this.bodies.count = this.heads.count = n;
     this.bodies.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true;

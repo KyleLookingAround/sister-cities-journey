@@ -262,10 +262,10 @@ export class BuildingsLayer {
   private twigs = twigMaterial();
   private branch = new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') });
   private branches = branchGeometry();
-  private haze = smooth(new THREE.IcosahedronGeometry(1, 2), 0.06); private hazeFar = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06);
+  private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.IcosahedronGeometry(1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
-  private crown = smooth(new THREE.IcosahedronGeometry(1, 2), 0.14); private plain = smooth(new THREE.IcosahedronGeometry(1, 1), 0.1);
-  private cone = smooth(new THREE.ConeGeometry(1, 2, 9, 3), 0.08); private coneFar = smooth(new THREE.ConeGeometry(1, 2, 6, 1), 0);
+  private crown = smooth(new THREE.IcosahedronGeometry(1, 1), 0.14); private plain = smooth(new THREE.IcosahedronGeometry(1, 0), 0.08);
+  private cone = smooth(new THREE.ConeGeometry(1, 2, 8, 2), 0.08); private coneFar = smooth(new THREE.ConeGeometry(1, 2, 5, 1), 0);
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
   private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
@@ -638,7 +638,7 @@ function twigMaterial(): THREE.MeshLambertMaterial {
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 {
   float facing = abs(dot(normal, normalize(vViewPosition)));
-  diffuseColor.a = 0.72 * smoothstep(0.05, 0.85, facing);
+  diffuseColor.a = 0.6 * smoothstep(0.05, 0.85, facing);
   diffuseColor.rgb *= mix(1.05, 0.72, facing);
 }`);
   };

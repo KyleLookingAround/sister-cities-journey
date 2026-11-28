@@ -80,6 +80,7 @@ function choose(id: string | undefined): void {
   train?.dispose();
   train = new TrainView(j.unit, env, wantsShadows(prefs)); scene.add(train.group);
   T = 0; nextSay = 0; nextDay = 0; arrivedShown = false;
+  arrived.close();
   j.at(T, snap);
 }
 function replan(keepRun = true): void {

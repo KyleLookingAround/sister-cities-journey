@@ -35,8 +35,8 @@ export class EyeRig {
   private ptrs = new Map<number, { x: number; y: number }>();
   private pinch = 0;
   private bump = 0; private sway = 0; private lastYaw = 0;
-  private q = new THREE.Quaternion(); private qy = new THREE.Quaternion(); private qx = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ');
-  private v = new THREE.Vector3(); private Y = new THREE.Vector3(0, 1, 0); private X = new THREE.Vector3(1, 0, 0);
+  private q = new THREE.Quaternion(); private qy = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ');
+  private v = new THREE.Vector3();
   /** World yaw the eyes face (for sound and streaming), and where they are. */
   readonly forward = new THREE.Vector3();
 
@@ -145,6 +145,5 @@ export class EyeRig {
       this.camera.quaternion.setFromEuler(this.e);
     }
     this.forward.set(0, 0, -1).applyQuaternion(this.camera.quaternion);
-    void this.qx; void this.X; void this.Y;
   }
 }
