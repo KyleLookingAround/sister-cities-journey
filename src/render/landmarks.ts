@@ -115,10 +115,33 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     }
     // the deck between the parapets, and the parapets: brick with a stone coping, 1.1 m over the rail
     k.deck.box(p.x + W.x * (l + r) / 2, deck + 0.04, p.z + W.z * (l + r) / 2, U.x, U.z, span + 0.02, 0.08, r - l - 0.9);
-    for (const w of [l + 0.22, r - 0.22]) {
-      const top = rail + 0.95;
-      k.brick.box(p.x + W.x * w, (deck + top) / 2, p.z + W.z * w, U.x, U.z, span + 0.02, top - deck, 0.44, 1 / BRICK_W);
-      k.stone.box(p.x + W.x * w, top + 0.07, p.z + W.z * w, U.x, U.z, span + 0.02, 0.14, 0.5, 1 / 1.8);
+    parapets(k, p, U, W, span, deck, rail, l, r, via ? (i === n - 1 ? [-span / 2, span / 2] : [-span / 2]) : []);
+  }
+}
+/** A bay's parapets, 0.95 m over the rail (the window looks over them into the valley): brick inside and out in
+ *  stretcher bond, a rounded stone coping that catches the light, and over each pier (at `piers`, along U from the bay's
+ *  middle) a pilaster standing proud of the outer face and a little above the coping, as Stockport Viaduct's do. */
+function parapets(k: Kit, p: XZ, U: XZ, W: XZ, span: number, deck: number, rail: number, l: number, r: number, piers: number[]): void {
+  const top = rail + 0.95, t = 0.44;
+  const at = (u: number, w: number, y: number) => ({ x: p.x + U.x * u + W.x * w, y, z: p.z + U.z * u + W.z * w });
+  for (const [w, o] of [[l + t / 2, -1], [r - t / 2, 1]] as const) {
+    const a = -span / 2, b = span / 2, uA = (p.x * U.x + p.z * U.z + a) / BRICK_W, uB = uA + span / BRICK_W, v0 = deck / BRICK_H, v1 = top / BRICK_H;
+    for (const side of [-1, 1]) {
+      const ww = w + side * t / 2;
+      k.brick.faceN([at(a, ww, deck), at(b, ww, deck), at(b, ww, top), at(a, ww, top)], [W.x * side, 0, W.z * side], [[uA, v0], [uB, v0], [uB, v1], [uA, v1]]);
+    }
+    // the coping: a rounded stone, 0.5 m across, 0.16 m high
+    const prof: [number, number][] = [[-0.25, -0.02], [-0.25, 0.05], [-0.2, 0.11], [-0.1, 0.15], [0, 0.16], [0.1, 0.15], [0.2, 0.11], [0.25, 0.05], [0.25, -0.02]];
+    k.stone.sweep(at(a, w, top), U, span, prof, 1.8, 1);
+    for (const u of piers) {
+      const pw = o < 0 ? l - 0.15 : r + 0.15, mid = (deck - 2.4 + top + 0.3) / 2;
+      const c = at(u, pw, mid);
+      k.brick.box(c.x, c.y, c.z, U.x, U.z, 2.1, top + 0.3 - (deck - 2.4), 0.3, 1 / BRICK_W);
+      const c2 = at(u, (pw + w) / 2, top + 0.36);
+      k.stone.box(c2.x, c2.y, c2.z, U.x, U.z, 2.3, 0.12, Math.abs(pw - w) + 0.6, 1 / 1.8);
+      // inside, the pier's section of parapet stands a little taller too
+      const c3 = at(u, w, (top + top + 0.3) / 2);
+      k.brick.box(c3.x, c3.y + 0.0, c3.z, U.x, U.z, 2.1, 0.3, t + 0.02, 1 / BRICK_W);
     }
   }
 }
@@ -202,7 +225,7 @@ function cutting(ctx: LineCtx, f: FeatureDef, k: Kit): void {
       let o = o0; while (!clear(p.x + W.x * o, p.z + W.z * o) && Math.abs(o) < 40) o += dir * 0.5;
       if (o !== o0) o += dir * 0.8;
       const x = p.x + W.x * o, z = p.z + W.z * o;
-      k.dark.box(x, rail + 1.0, z, p.dx, p.dz, step + 0.05, 3.2, 0.45, 1 / BRICK_W);
+      k.brick.box(x, rail + 1.0, z, p.dx, p.dz, step + 0.05, 3.2, 0.45, 1 / BRICK_W);
       k.stone.box(x, rail + 2.66, z, p.dx, p.dz, step + 0.05, 0.12, 0.55);
     }
   }

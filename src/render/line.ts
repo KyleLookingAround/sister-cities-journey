@@ -2,7 +2,8 @@
 // neighbouring lines of the four-track railway, sidings and junctions (leg.lines), each as ballast, concrete sleepers
 // at their real 650 mm spacing and flat-bottom rails with a polished head; the overhead line equipment over the
 // electrified ones (portals, drop tubes and registration arms, the contact and catenary wires and their droppers);
-// and the stations (src/render/stations.ts) and landmarks (src/render/landmarks.ts) along it.
+// and the stations (src/render/stations.ts), landmarks (src/render/landmarks.ts) and lineside things (signals,
+// troughs, cabinets, scrub: src/render/lineside.ts) along it.
 // Everything is cut into 100 m cells, each its own group, so frustum culling stays local; within a cell a LOD keeps the
 // sleepers and the rails' full profile near the camera only (M.sleeperLod), the rails' heads to M.railLod, and beyond
 // that the track bed's painted sleepers and rails stand in, blurred smoothly by the mipmaps. Instanced and merged
@@ -18,6 +19,7 @@ import { mapColor } from './palette.ts';
 import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, matte, shiny, type DrawnTrack, type LineCtx } from './linekit.ts';
 import { buildStations } from './stations.ts';
 import { buildLandmarks } from './landmarks.ts';
+import { buildLineside } from './lineside.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 
@@ -77,6 +79,7 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground): THREE.Group
   buildOle(ctx);
   g.add(buildStations(ctx));
   g.add(buildLandmarks(ctx));
+  g.add(buildLineside(ctx));
   return g;
 }
 

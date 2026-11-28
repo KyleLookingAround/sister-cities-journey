@@ -20,21 +20,22 @@
   --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40;
   --map-trunk:#56473b; --map-branch:#4e443d;
   --map-cover-park:#5b7e44; --map-cover-pitch:#628b48; --map-cover-field:#76884b; --map-cover-wood:#36553a; --map-cover-scrub:#5c7142;
-  --map-cover-water:#4d6d84; --map-cover-yard:#6d6b65; --map-cover-car:#5a5a57; --map-cover-bare:#6c6352; --map-cover-allot:#557940;
-  --map-cover-street:#4f4f4c; --map-cover-kerb:#3e3d3a;
+  --map-cover-water:#3c5464; --map-cover-yard:#827f77; --map-cover-car:#6c6b67; --map-cover-bare:#6b6c56; --map-cover-allot:#557940;
+  --map-cover-street:#555552; --map-cover-pave:#8a877f; --map-cover-bank:#3c4a33; --map-cover-marking:#d8d6cc;
+  --map-water-sky:#7d93a8;
 
   /* the line: track, stations, landmarks */
   --map-ballast:#9b968d; --map-ballast-shoulder:#8f897f; --map-sleeper:#9e9a91; --map-rail-head:#d7dade; --map-rail-web:#4d3b30;
   --map-ole:#9aa1a6; --map-insulator:#7a5a46; --map-wire:#34332f;
-  --map-platform:#8f8d88; --map-platform-wall:#7e4a3a; --map-coping:#d8d6cf; --map-tactile:#e3c65c; --map-yellow-line:#f2cf1d; --map-white-line:#f1f1ec;
-  --map-station-steel:#3d4650; --map-station-dark:#2b2f33; --map-shelter-glass:#bcd3dc; --map-lamp:#f7f3e3; --map-bench:#4c5866; --map-fence:#2f3d36; --map-station-building:#8a5040; --map-station-roof:#4b4f55;
-  --map-canopy:#e6e4dd; --map-canopy-valance:#5a6b7c; --map-canopy-frame:#9aa5ae; --map-shed-glass:#cfe0e8; --map-shed-rib:#e9ecee;
+  --map-platform:#9c9a94; --map-platform-wall:#7e4a3a; --map-coping:#d8d6cf; --map-tactile:#e3c65c; --map-yellow-line:#f2cf1d; --map-white-line:#f1f1ec;
+  --map-station-steel:#3d4650; --map-station-dark:#2b2f33; --map-shelter-glass:#bcd3dc; --map-lamp:#f7f3e3; --map-bench:#4c5866; --map-fence:#2f3d36; --map-scrub:#55663a; --map-scrub-2:#6b7a3e; --map-scrub-3:#7a6a3a; --map-sapling-trunk:#5a4636; --map-trough:#8f8c84; --map-cabinet:#7d8a84; --map-signal-head:#1c1d1f; --map-signal-green:#4dff7a; --map-station-building:#8a5040; --map-station-roof:#4b4f55;
+  --map-canopy:#e6e4dd; --map-canopy-valance:#5a6b7c; --map-canopy-frame:#9aa5ae; --map-canopy-soffit:#f2f0ea; --map-lamp-base:#a8a59e; --map-grating:#3a3c3e; --map-shed-glass:#cfe0e8; --map-shed-rib:#e9ecee;
   --map-board-northern:#262a6e; --map-board-avanti:#26292e; --map-board-nr:#1d2b4a;
-  --map-brick:#8c4a36; --map-brick-dark:#74493a; --map-mortar:#b9ad9c; --map-stone-coping:#a9a090; --map-girder:#3e4a52; --map-road:#4a4a4c;
+  --map-brick:#8c4a36; --map-brick-dark:#74493a; --map-mortar:#b9ad9c; --map-stone-coping:#b8ab90; --map-girder:#3e4a52; --map-road:#4a4a4c;
   --map-pyramid:#2f5fb3; --map-tower-glass:#8fa3b3; --map-tower-slab:#c9ced2;
 
   /* the ride: the sky, the train, its interior */
-  --map-sky-zenith:#3f7fd6; --map-sky-horizon:#cfe1f0; --map-sky-glow:#ffd9a0; --map-sun:#fff4dc; --map-sun-light:#ffe7c4;
+  --map-sky-zenith:#3f7fd6; --map-sky-horizon:#e4e6e0; --map-sky-glow:#ffd9a0; --map-sun:#fff4dc; --map-sun-light:#ffe7c4;
   --map-cloud:#ffffff; --map-cloud-shade:#c9d2dc; --map-hemi-sky:#bcd2f0; --map-hemi-ground:#6b6550;
   --map-train-roof:#5d636c; --map-underframe:#2b2d31; --map-bogie:#1f2023; --map-glass:#8fa7b6; --map-windscreen:#11151b;
   --map-headlight:#fff6dd; --map-tail:#ff3b2f; --map-warning:#f2c230; --map-gangway:#1c1d20;

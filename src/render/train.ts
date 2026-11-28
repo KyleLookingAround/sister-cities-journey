@@ -340,7 +340,7 @@ function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE
 /** People, simple but rounded: a seated figure facing +x from its seat's middle at floor level, a standing one, and a
  *  head (from the neck up) with hair. Bodies take their coat's colour from the instance (trousers and shoes darker),
  *  heads their skin's (hair darker); a phone in the hands. */
-function peopleGeometry(): { seated: THREE.BufferGeometry; standing: THREE.BufferGeometry; head: THREE.BufferGeometry } {
+function peopleGeometry(): { seated: THREE.BufferGeometry; standing: THREE.BufferGeometry; stances: THREE.BufferGeometry[]; head: THREE.BufferGeometry } {
   const coatC = new THREE.Color(1, 1, 1), legs = new THREE.Color(0.3, 0.3, 0.34), shoe = new THREE.Color(0.08, 0.08, 0.09), hand = new THREE.Color(0.9, 0.82, 0.76), phone = new THREE.Color(0.03, 0.03, 0.04);
   const s = new Geo(null), st = new Geo(null), h = new Geo(null);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), mid = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
@@ -372,20 +372,32 @@ function peopleGeometry(): { seated: THREE.BufferGeometry; standing: THREE.Buffe
   }
   torso(s, -0.1, 0.79, 0.12);
   s.addGeom(rounded(0.08, 0.012, 0.15, 0.006), phone, placed(0.26, 0.69, 0, -0.5, 0.26, 0.69));
-  // standing: arms by the sides
-  for (const z of [-0.09, 0.09]) {
-    limb(st, 0, 0.1, z, 0, 0.86, z, 0.07, legs);
-    st.addGeom(rounded(0.24, 0.08, 0.1, 0.03), shoe, placed(0.04, 0.04, z));
-    limb(st, -0.01, 1.38, z * 2.3, 0.02, 0.86, z * 2.4, 0.048, coatC);
-    blob(st, 0.02, 0.82, z * 2.4, 0.045, 0.05, 0.04, hand);
-  }
-  torso(st, 0, 1.12, 0);
+  // standing, in a few stances: arms by the sides; weight on one leg, hands in pockets; a bag in one hand; reading a phone
+  const bag = new THREE.Color(0.16, 0.15, 0.15);
+  const stand = (g: Geo, kind: number) => {
+    for (const z of [-0.09, 0.09]) {
+      const relaxed = kind === 1 && z > 0;
+      // the relaxed leg out a little and bent, the weight on the other
+      if (relaxed) { limb(g, 0, 0.88, z, 0.05, 0.48, z + 0.04, 0.07, legs); limb(g, 0.05, 0.48, z + 0.04, 0.02, 0.1, z + 0.08, 0.062, legs); }
+      else limb(g, 0, 0.1, z, 0, 0.86, z, 0.07, legs);
+      g.addGeom(rounded(0.24, 0.08, 0.1, 0.03), shoe, placed(relaxed ? 0.07 : 0.04, 0.04, relaxed ? z + 0.08 : z));
+      const sz = z * 2.3;
+      if (kind === 1) { limb(g, -0.01, 1.38, sz, 0.0, 1.06, sz * 1.08, 0.048, coatC); limb(g, 0.0, 1.06, sz * 1.08, 0.06, 0.92, z * 1.6, 0.044, coatC); }
+      else if (kind === 3) { limb(g, -0.01, 1.38, sz, 0.03, 1.1, z * 1.9, 0.048, coatC); limb(g, 0.03, 1.1, z * 1.9, 0.24, 1.2, z * 0.55, 0.042, coatC); blob(g, 0.26, 1.2, z * 0.45, 0.045, 0.04, 0.04, hand); }
+      else { limb(g, -0.01, 1.38, sz, 0.02, 0.86, z * 2.4, 0.048, coatC); blob(g, 0.02, 0.82, z * 2.4, 0.045, 0.05, 0.04, hand); }
+    }
+    torso(g, kind === 1 ? -0.01 : 0, 1.12, 0);
+    if (kind === 2) g.addGeom(rounded(0.36, 0.26, 0.13, 0.05), bag, placed(0.02, 0.62, 0.27));
+    if (kind === 3) g.addGeom(rounded(0.08, 0.012, 0.15, 0.006), phone, placed(0.27, 1.23, 0, 0.9, 0.27, 1.23));
+  };
+  stand(st, 0);
+  const stances = [1, 2, 3].map(kind => { const g = new Geo(null); stand(g, kind); return g.build(); });
   // the head: neck, a rounded head, hair over the top and back
   h.addGeom(new THREE.CylinderGeometry(0.048, 0.055, 0.1, 8), coatC, m.compose(new THREE.Vector3(0, 0.03, 0), q.identity(), one));
   blob(h, 0.005, 0.16, 0, 0.095, 0.118, 0.085, coatC);
   const hair = new THREE.Color(0.24, 0.2, 0.18);
   h.addGeom(new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), hair, m.compose(new THREE.Vector3(-0.006, 0.168, 0), q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), new THREE.Vector3(0.108, 0.13, 0.098)));
-  return { seated: s.build(), standing: st.build(), head: h.build() };
+  return { seated: s.build(), standing: st.build(), stances, head: h.build() };
 }
 
 const COATS = ['coat-1', 'coat-2', 'coat-3', 'coat-4', 'coat-5', 'coat-6'], SKINS = ['skin-1', 'skin-2', 'skin-3', 'skin-4'];
@@ -522,36 +534,62 @@ export function poseAt(track: Track, s: number, out: TrackPoint): TrackPoint {
   return out;
 }
 
-/** The standing figures on the platforms (from the sim's list), in the world. */
+/** The standing figures on the platforms (from the sim's list), in the world: in four stances (arms by the sides;
+ *  weight on one leg, hands in pockets; holding a bag; reading a phone, head down), shifting a little as they wait,
+ *  now and then two near each other turned to talk; walking with a slight bob. One instanced mesh a stance, and one for
+ *  the heads. Cosmetic: the stances and the small movements come from each figure's look, never the journey. */
 export class PlatformPeople {
-  readonly bodies: THREE.InstancedMesh; readonly heads: THREE.InstancedMesh;
-  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
+  readonly bodies: THREE.InstancedMesh[]; readonly heads: THREE.InstancedMesh;
+  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private qh = new THREE.Quaternion(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
+  private zAxis = new THREE.Vector3(0, 0, 1);
+  private xs: Float32Array; private zs: Float32Array; private ys: Float32Array; private yaw: Float32Array; private idx: Int32Array; private still: Uint8Array;
   constructor(scene: THREE.Scene, max: number) {
-    const g = peopleGeometry(), mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    this.bodies = new THREE.InstancedMesh(g.standing, mat, Math.max(1, max)); this.heads = new THREE.InstancedMesh(g.head, mat, Math.max(1, max));
-    this.bodies.count = this.heads.count = 0; this.bodies.frustumCulled = this.heads.frustumCulled = false;
-    scene.add(this.bodies, this.heads);
+    const g = peopleGeometry(), mat = new THREE.MeshLambertMaterial({ vertexColors: true }), n = Math.max(1, max);
+    this.bodies = [g.standing, ...g.stances].map(geo => new THREE.InstancedMesh(geo, mat, n));
+    this.heads = new THREE.InstancedMesh(g.head, mat, n);
+    for (const b of [...this.bodies, this.heads]) { b.count = 0; b.frustumCulled = false; scene.add(b); }
+    this.xs = new Float32Array(n); this.zs = new Float32Array(n); this.ys = new Float32Array(n); this.yaw = new Float32Array(n); this.idx = new Int32Array(n); this.still = new Uint8Array(n);
   }
   /** Each figure at t: standing, walking (facing the way it goes), or gone. place() turns a frame's (u, v) into the world. */
   update(j: Journey, t: number, place: (frame: number, u: number, v: number, out: THREE.Vector3) => { dx: number; dz: number }): void {
+    const now = performance.now() / 1000, F = j.figures, cap = this.xs.length;
     let n = 0;
-    j.figures.forEach(f => {
-      if (t < f.show || t >= f.hide) return;
+    // where each visible figure is, and which way it faces
+    for (let i = 0; i < F.length && n < cap; i++) {
+      const f = F[i]!;
+      if (t < f.show || t >= f.hide) continue;
       const k = t < f.move ? 0 : Math.min(1, (t - f.move) / Math.max(0.1, f.hide - f.move));
-      const u = f.u0 + (f.u1 - f.u0) * k, v = f.v0 + (f.v1 - f.v0) * k;
-      const d = place(f.frame, u, v, this.v);
-      // facing: the track while they wait, the way they walk once they go
+      const d = place(f.frame, f.u0 + (f.u1 - f.u0) * k, f.v0 + (f.v1 - f.v0) * k, this.v);
       const du = k > 0 ? f.u1 - f.u0 : 0, dv = k > 0 ? f.v1 - f.v0 : -Math.sign(f.v0);
       const fx = d.dx * du - d.dz * dv, fz = d.dz * du + d.dx * dv;
-      this.q.setFromAxisAngle(UP, Math.atan2(-fz, fx));
-      this.m.compose(this.v, this.q, this.one); this.bodies.setMatrixAt(n, this.m); this.bodies.setColorAt(n, coat(f.look));
-      this.v.y += 1.42; this.m.compose(this.v, this.q, this.one); this.heads.setMatrixAt(n, this.m); this.heads.setColorAt(n, skin(f.look));
+      this.xs[n] = this.v.x; this.zs[n] = this.v.z; this.ys[n] = this.v.y; this.yaw[n] = Math.atan2(-fz, fx); this.idx[n] = i; this.still[n] = k === 0 ? 1 : 0;
       n++;
-    });
-    this.bodies.count = this.heads.count = n;
-    this.bodies.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true;
-    if (this.bodies.instanceColor) this.bodies.instanceColor.needsUpdate = true;
-    if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
+    }
+    // a few waiting near another turn to face them
+    for (let a = 0; a < n; a++) {
+      const f = F[this.idx[a]!]!;
+      if (!this.still[a] || f.look < 0.78) continue;
+      let best = -1, bd = 2.2;
+      for (let b = 0; b < n; b++) { if (b === a || !this.still[b]) continue; const d = Math.hypot(this.xs[b]! - this.xs[a]!, this.zs[b]! - this.zs[a]!); if (d < bd) { bd = d; best = b; } }
+      if (best >= 0) this.yaw[a] = Math.atan2(-(this.zs[best]! - this.zs[a]!), this.xs[best]! - this.xs[a]!);
+    }
+    const counts = [0, 0, 0, 0];
+    for (let a = 0; a < n; a++) {
+      const f = F[this.idx[a]!]!, kind = Math.floor(f.look * 97) % 4, ph = f.look * 40;
+      // waiting: a slow shift of weight; walking: a slight bob
+      const sway = this.still[a] ? Math.sin(now * 0.5 + ph) * 0.07 : 0, bob = this.still[a] ? 0 : Math.abs(Math.sin(now * 7 + ph)) * 0.025;
+      this.q.setFromAxisAngle(UP, this.yaw[a]! + sway);
+      this.v.set(this.xs[a]!, this.ys[a]! + bob, this.zs[a]!);
+      const mesh = this.bodies[kind]!, c = counts[kind]!++;
+      this.m.compose(this.v, this.q, this.one); mesh.setMatrixAt(c, this.m); mesh.setColorAt(c, coat(f.look));
+      // heads: down at the phone, or now and then glancing along the platform
+      this.qh.copy(this.q);
+      if (kind === 3) this.qh.multiply(this.q.setFromAxisAngle(this.zAxis, -0.45));
+      else if (this.still[a]) this.qh.multiply(this.q.setFromAxisAngle(UP, Math.sin(now * 0.31 + ph * 2) * 0.35));
+      this.v.y += 1.42; this.m.compose(this.v, this.qh, this.one); this.heads.setMatrixAt(a, this.m); this.heads.setColorAt(a, skin(f.look));
+    }
+    this.bodies.forEach((b, k) => { b.count = counts[k]!; b.instanceMatrix.needsUpdate = true; if (b.instanceColor) b.instanceColor.needsUpdate = true; });
+    this.heads.count = n; this.heads.instanceMatrix.needsUpdate = true; if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
   }
 }
 const UP = new THREE.Vector3(0, 1, 0);

@@ -129,6 +129,43 @@ export function copingTex(): THREE.CanvasTexture {
   return texture('coping', c);
 }
 
+/** Platform paving: 600 mm slabs, four by four per repeat (PAVE m), each a shade different, with darker joints. Near
+ *  white, so the material's colour tints it. */
+export const PAVE = 2.4;
+export function pavingTex(): THREE.CanvasTexture {
+  const hit = texs.get('paving'); if (hit) return hit;
+  const W = 256, [c, g] = canvas(W, W), q = W / 4;
+  speckle(g, W, W, new THREE.Color(0.93, 0.93, 0.92), 900, 1.4, 0.12);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const k = rnd() * 0.12 - 0.06; g.fillStyle = k > 0 ? `rgba(255,255,255,${k})` : `rgba(0,0,0,${-k})`; g.fillRect(i * q, j * q, q, q); }
+  // a stain or two, and the joints
+  for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(40,35,30,${0.04 + rnd() * 0.05})`; g.beginPath(); g.ellipse(rnd() * W, rnd() * W, 6 + rnd() * 14, 4 + rnd() * 10, rnd() * 3, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(70,70,70,0.4)'; for (let i = 0; i < 4; i++) { g.fillRect(i * q, 0, 2, W); g.fillRect(0, i * q, W, 2); }
+  return texture('paving', c);
+}
+/** A palisade's bars: one bar per repeat (0.15 m), the gaps transparent (for alphaTest). */
+export function palesTex(): THREE.CanvasTexture {
+  const hit = texs.get('pales'); if (hit) return hit;
+  const [c, g] = canvas(16, 64); g.clearRect(0, 0, 16, 64); g.fillStyle = '#ffffff'; g.fillRect(6, 0, 4, 64);
+  g.beginPath(); g.moveTo(5, 4); g.lineTo(8, 0); g.lineTo(11, 4); g.fill();
+  const t = texture('pales', c); t.wrapT = THREE.ClampToEdgeWrapping; return t;
+}
+/** A canopy's valance: boarding with pointed ends hanging below it, one board per repeat (0.15 m), cut out by alphaTest. */
+export function valanceTex(): THREE.CanvasTexture {
+  const hit = texs.get('valance'); if (hit) return hit;
+  const [c, g] = canvas(16, 64); g.clearRect(0, 0, 16, 64); g.fillStyle = '#ffffff';
+  g.fillRect(1, 0, 14, 44); g.beginPath(); g.moveTo(1, 44); g.lineTo(8, 62); g.lineTo(15, 44); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, 1, 50); g.fillRect(0, 6, 16, 2);
+  const t = texture('valance', c); t.wrapT = THREE.ClampToEdgeWrapping; return t;
+}
+
+/** A canopy's soffit: profiled metal decking, a rib every 0.3 m (eight per 2.4 m repeat), near white. */
+export function deckingTex(): THREE.CanvasTexture {
+  const hit = texs.get('decking'); if (hit) return hit;
+  const [c, g] = canvas(128, 16); g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, 128, 16);
+  for (let i = 0; i < 8; i++) { const x = i * 16; g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x, 0, 3, 16); g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(x + 3, 0, 2, 16); }
+  return texture('decking', c);
+}
+
 // ---- a geometry builder: triangles into one buffer per material ----
 export class Builder {
   pos: number[] = []; nor: number[] = []; uv: number[] = []; idx: number[] = [];
@@ -180,6 +217,19 @@ export class Builder {
     this.face([P(1, -1, -1), P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1)], u(along, up));      // left side
     this.face([P(1, -1, 1), P(1, -1, -1), P(1, 1, -1), P(1, 1, 1)], u(across, up));         // front (+along)
     this.face([P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1)], u(across, up));     // back
+  }
+  /** A profile [across, up] swept straight along U for `len` from O (its middle across at W = 0), smooth-shaded
+   *  across the profile; uv runs along (per uScale m) and round the profile (per vScale m). */
+  sweep(O: THREE.Vector3Like, U: { x: number; z: number }, len: number, profile: [number, number][], uScale = 1, vScale = 1): void {
+    const W = { x: -U.z, z: U.x }, n = profile.length;
+    const nrm = profile.map((_, j) => { const a = profile[Math.max(0, j - 1)]!, b = profile[Math.min(n - 1, j + 1)]!; const tw = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tw, ty) || 1; return [-ty / l, tw / l] as const; });
+    let run = 0; const i0 = this.count;
+    for (let j = 0; j < n; j++) {
+      if (j) run += Math.hypot(profile[j]![0] - profile[j - 1]![0], profile[j]![1] - profile[j - 1]![1]);
+      const [w, y] = profile[j]!, [nw, ny] = nrm[j]!;
+      for (const e of [0, len]) this.v(O.x + U.x * e + W.x * w, O.y + y, O.z + U.z * e + W.z * w, W.x * nw, ny, W.z * nw, e / uScale, run / vScale);
+    }
+    for (let j = 0; j + 1 < n; j++) { const a = i0 + 2 * j; const [nw, ny] = nrm[j]!; this.orient(a, a + 1, a + 3, a + 2, W.x * nw, ny, W.z * nw); }
   }
   geometry(): THREE.BufferGeometry | null {
     if (!this.idx.length) return null;

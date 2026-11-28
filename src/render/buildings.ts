@@ -186,7 +186,10 @@ class Builder {
   }
   /** Walls round a footprint (x, z pairs) from y0 to y1, and a flat top in `top`'s colour (unless it's roofed); the walls'
    * windows of a façade kind from `base` up (none for kind 0). */
-  prism(cs: number[], y0: number, y1: number, wall: THREE.Color, top: THREE.Color | null, kind = 0, base = y0): void {
+  prism(cs: number[], y0: number, y1: number, wall: THREE.Color, top: THREE.Color | null, kind = 0, base = y0, parapet = 0): void {
+    // a flat roof's parapet: the walls carried up past the roof, and their inner faces in a lighter coping
+    if (parapet > 0 && top) { this.prism(cs, y0, y1 + parapet, wall, null, kind, base); this.prism(cs, y1, y1 + parapet, COPING.copy(wall).multiplyScalar(1.12), null, 0, y1, -1); this.top(cs, y1, top); return; }
+    const inward = parapet < 0;
     const F = FACADE[kind], storeys = F ? Math.max(1, Math.round((y1 - base) / F.storey)) : 0, fv = (y: number) => F ? (y - base) / (y1 - base) * storeys : 0;
     const n = cs.length / 2; let mx = 0, mz = 0; for (let k = 0; k < n; k++) { mx += cs[k * 2]! / n; mz += cs[k * 2 + 1]! / n; }
     for (let k = 0; k < n; k++) {
@@ -196,9 +199,14 @@ class Builder {
       const a = this.v(cs[k * 2]!, y0, cs[k * 2 + 1]!, wall, 0, fv(y0), kd), b = this.v(cs[q * 2]!, y0, cs[q * 2 + 1]!, wall, across, fv(y0), kd);
       const c = this.v(cs[q * 2]!, y1, cs[q * 2 + 1]!, wall, across, fv(y1), kd), d = this.v(cs[k * 2]!, y1, cs[k * 2 + 1]!, wall, 0, fv(y1), kd);
       let hx = ez, hz = -ex; if (hx * ((cs[k * 2]! + cs[q * 2]!) / 2 - mx) + hz * ((cs[k * 2 + 1]! + cs[q * 2 + 1]!) / 2 - mz) < 0) { hx = -hx; hz = -hz; }
+      if (inward) { hx = -hx; hz = -hz; }
       this.tri(a, b, c, hx, 0, hz); this.tri(a, c, d, hx, 0, hz);
     }
-    if (!top) return;
+    if (top) this.top(cs, y1, top);
+  }
+  /** A flat top over a footprint at y. */
+  private top(cs: number[], y1: number, top: THREE.Color): void {
+    const n = cs.length / 2;
     const t: number[] = []; for (let k = 0; k < n; k++) t.push(this.v(cs[k * 2]!, y1, cs[k * 2 + 1]!, top));
     if (n === 4) { this.tri(t[0]!, t[1]!, t[2]!, 0, 1, 0); this.tri(t[0]!, t[2]!, t[3]!, 0, 1, 0); return; }
     const shape: THREE.Vector2[] = []; for (let k = 0; k < n; k++) shape.push(new THREE.Vector2(cs[k * 2]!, cs[k * 2 + 1]!));
@@ -486,7 +494,7 @@ export class BuildingsLayer {
       const wall = WALL.copy(this.col.wall[p.wall] ?? this.col.wall.b!).offsetHSL(kh, ks, k), top = TOP.copy(this.col.top[p.top] ?? this.col.top.f!).offsetHSL(0, ks * 0.3, k * 0.6);
       const kind = facadeOf(p), base = q.y0 + 0.6;
       if (blocks) b.prism(q.cs, q.y0, q.y1 + riseOf(p) * 0.5, wall, top, kind, base);
-      else if (p.roof === 'f' || p.ring) b.prism(q.cs, q.y0, q.y1, wall, top, kind, base);
+      else if (p.roof === 'f' || p.ring) b.prism(q.cs, q.y0, q.y1, wall, top, kind, base, kind === 4 ? 0.3 : p.h > 8 ? 0.8 : 0.45);
       else { b.prism(q.cs, q.y0, q.y1, wall, null, kind, base); b.roof(p, q.y1, wall, top); }
     }
     const m = new THREE.Mesh(b.geometry(), this.material); m.name = name; m.receiveShadow = true; m.castShadow = !blocks && !this.low; m.matrixAutoUpdate = false;
@@ -537,20 +545,52 @@ export class BuildingsLayer {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, COVER_PX, COVER_PX); g.setTransform(k, 0, 0, k, -X * k, -Z * k);
     g.lineCap = 'round'; g.lineJoin = 'round';
     const trace = (pts: Float32Array) => { g.beginPath(); for (let q = 0; q < pts.length; q += 2) { const x = pts[q]!, z = pts[q + 1]!; if (q) g.lineTo(x, z); else g.moveTo(x, z); } };
-    for (const pass of [0, 1]) for (const c of list) {
-      if ((c.cls === 'r') !== (pass === 1)) continue;
+    const k2 = k;
+    // the areas, the big first; water with a bank of reeds and scrub round it, every area with a darker edge
+    for (const c of list) {
+      if (c.cls === 'r') continue;
       const colour = C.colours[c.cls]; if (!colour) continue;
-      trace(c.pts);
-      // a street: its kerbs and verges first, a darker edge where it meets the cover, then the carriageway
-      if (c.cls === 'r') { g.strokeStyle = C.colours.k!; g.lineWidth = c.w + 2.5; g.stroke(); g.strokeStyle = colour; g.lineWidth = c.w; g.stroke(); }
-      else { g.closePath(); g.fillStyle = colour; g.fill(); g.strokeStyle = 'rgba(0,0,0,0.2)'; g.lineWidth = 2; g.stroke(); }
+      trace(c.pts); g.closePath();
+      if (c.cls === 'a') { g.strokeStyle = C.colours.k!; g.lineWidth = 7; g.stroke(); }
+      g.fillStyle = colour; g.fill();
+      g.strokeStyle = c.cls === 'a' ? 'rgba(20,30,20,0.45)' : 'rgba(0,0,0,0.2)'; g.lineWidth = c.cls === 'a' ? 1.2 : 2; g.stroke();
     }
+    // the streets, in layers so junctions join: a dark edge, the pavements, the carriageways, then the markings
+    const streets = list.filter(c => c.cls === 'r');
+    for (const [style, extra] of [['rgba(0,0,0,0.16)', 4.3], [C.colours.v!, 3.5], [C.colours.r!, 0]] as const) {
+      g.strokeStyle = style;
+      for (const c of streets) { trace(c.pts); g.lineWidth = c.w + extra; g.stroke(); }
+    }
+    g.strokeStyle = C.colours.m!; g.lineWidth = Math.max(0.35, 0.7 / k2 / 2);
+    for (const c of streets) {
+      if (c.w >= 16) {
+        // a dual carriageway or motorway: edge lines, the lanes' dashes each side, the central reservation
+        g.setLineDash([]); g.globalAlpha = 0.85;
+        for (const o of [-(c.w / 2 - 0.9), c.w / 2 - 0.9]) { trace(offset(c.pts, o)); g.stroke(); }
+        g.setLineDash([3, 6]); g.globalAlpha = 0.7;
+        for (const o of [-c.w / 4 - 0.4, c.w / 4 + 0.4]) { trace(offset(c.pts, o)); g.stroke(); }
+        g.setLineDash([]); g.globalAlpha = 1; g.strokeStyle = C.colours.k!; const lw = g.lineWidth; g.lineWidth = 1.6; trace(c.pts); g.stroke(); g.lineWidth = lw; g.strokeStyle = C.colours.m!;
+      } else if (c.w >= 10) {
+        g.setLineDash([3, 6]); g.globalAlpha = 0.7; trace(c.pts); g.stroke();
+      }
+    }
+    g.setLineDash([]); g.globalAlpha = 1;
     g.setTransform(1, 0, 0, 1, 0, 0);
     return g.getImageData(0, 0, COVER_PX, COVER_PX);
   }
 
   /** Every placed piece in the loaded squares (the checks and tests). */
   placed(): Placed[] { return [...this.squares.values()].flatMap(s => s.chunks.flatMap(c => c.list)); }
+}
+
+/** A line of x, z pairs moved o m to its right (each point along the average of its segments' normals). */
+function offset(pts: Float32Array, o: number): Float32Array {
+  const n = pts.length / 2, out = new Float32Array(pts.length);
+  for (let q = 0; q < n; q++) {
+    const a = Math.max(0, q - 1), b = Math.min(n - 1, q + 1), dx = pts[b * 2]! - pts[a * 2]!, dz = pts[b * 2 + 1]! - pts[a * 2 + 1]!, L = Math.hypot(dx, dz) || 1;
+    out[q * 2] = pts[q * 2]! - dz / L * o; out[q * 2 + 1] = pts[q * 2 + 1]! + dx / L * o;
+  }
+  return out;
 }
 
 /** Whether (x, z) is inside a ring of x, z pairs. */
@@ -575,7 +615,8 @@ interface Cover2 {
 function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
   const n = keys.length, layers = (px: number, k: number) => {
     const t = new THREE.DataArrayTexture(new Uint8Array(px * px * 4 * k), px, px, k);
-    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+    // painted in sRGB, read back linear like every other colour
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
   };
   const nearTex = layers(COVER_PX, COVER_NEAR), farTex = layers(FAR_PX, n);
   const ij = keys.map(k => k.split('_').map(Number) as [number, number]);
@@ -588,13 +629,25 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     if (tier === 'far') { idx[a + 1] = layer; idx[a + 2] = 255; } else { idx[a] = Math.max(0, layer); idx[a + 3] = layer < 0 ? 0 : 255; }
     index.needsUpdate = true;
   };
-  const uniforms = { uCover: { value: nearTex }, uCoverFar: { value: farTex }, uCoverIdx: { value: index }, uCoverGrid: { value: new THREE.Vector4(i0, j0, w, h) } };
+  const key = (name: string, fallback: string) => ({ value: mapColor(name, fallback).clone().convertLinearToSRGB() });
+  const uniforms = {
+    uCover: { value: nearTex }, uCoverFar: { value: farTex }, uCoverIdx: { value: index }, uCoverGrid: { value: new THREE.Vector4(i0, j0, w, h) },
+    uKeyWater: key('cover-water', '#3c5464'), uKeyYard: key('cover-yard', '#6d6b65'), uKeyCar: key('cover-car', '#5a5a57'), uKeyRoad: key('cover-street', '#4a4a48'), uKeyPave: key('cover-pave', '#7a7871'),
+    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') },
+  };
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, r) => {
     prev(shader, r);
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = 'varying vec2 vCoverXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCoverXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    shader.fragmentShader = 'varying vec2 vCoverXZ;\nuniform highp sampler2DArray uCover; uniform highp sampler2DArray uCoverFar; uniform sampler2D uCoverIdx; uniform vec4 uCoverGrid;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    shader.fragmentShader = `varying vec2 vCoverXZ;
+uniform highp sampler2DArray uCover; uniform highp sampler2DArray uCoverFar; uniform sampler2D uCoverIdx; uniform vec4 uCoverGrid;
+uniform vec3 uWater; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
+float cKey(vec3 a, vec3 b) { return 1.0 - smoothstep(0.025, 0.07, distance(a, b)); }
+float cHash(vec2 p) { return fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453); }
+float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(cHash(i), cHash(i + vec2(1.0, 0.0)), f.x), mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 {
   vec2 sq = floor(vCoverXZ / ${SQUARE.toFixed(1)}) - uCoverGrid.xy;
   if (sq.x >= 0.0 && sq.y >= 0.0 && sq.x < uCoverGrid.z && sq.y < uCoverGrid.w) {
@@ -603,8 +656,29 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
       vec2 uv = fract(vCoverXZ / ${SQUARE.toFixed(1)});
       vec4 cov = at.a > 0.5 ? texture(uCover, vec3(uv, floor(at.r * 255.0 + 0.5))) : texture(uCoverFar, vec3(uv, floor(at.g * 255.0 + 0.5)));
       diffuseColor.rgb = mix(diffuseColor.rgb, cov.rgb, cov.a * 0.92);
+      // what the cover is, by its colour (soft at the edges, where the colours blend): each paved kind its own texture
+      vec3 c = pow(cov.rgb, vec3(1.0 / 2.2));
+      float wW = cKey(c, uKeyWater) * cov.a, wY = cKey(c, uKeyYard) * cov.a, wC = cKey(c, uKeyCar) * cov.a, wR = cKey(c, uKeyRoad) * cov.a, wP = cKey(c, uKeyPave) * cov.a;
+      vec2 p = vCoverXZ; float fw = length(fwidth(p)), nearF = 1.0 - smoothstep(0.6, 3.0, fw);
+      // yards: a patchwork of concrete and tarmac, and the joints between slabs
+      vec2 sl = abs(fract(p / 4.0) - 0.5);
+      float joint = smoothstep(0.44, 0.49, max(sl.x, sl.y)) * (1.0 - smoothstep(0.15, 0.5, fw));
+      diffuseColor.rgb *= 1.0 + wY * (cNoise(p / 9.0) - 0.5) * 0.35 - wY * joint * 0.12;
+      // car parks and roads: tarmac, patched and stained
+      diffuseColor.rgb *= 1.0 + (wC + wR) * (cNoise(p / 3.0) - 0.5) * 0.22 * (0.5 + 0.5 * nearF) + wC * (cNoise(p / 11.0) - 0.5) * 0.2;
+      // paving: slabs a touch lighter and darker
+      diffuseColor.rgb *= 1.0 + wP * (cNoise(p / 1.2) - 0.5) * 0.18 * nearF;
+      // water: dark, and the sky in it (towards the horizon more than looking down), rippled
+      diffuseColor.rgb = mix(diffuseColor.rgb, uWater * 0.6, wW);
+      gWater = wW; gPaved = clamp(wY + wC + wR + wP, 0.0, 1.0);
     }
   }
+}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if (gWater > 0.01) {
+  vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), toEye = normalize(vViewPosition);
+  float ripple = cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4;
+  float fres = 0.12 + 0.75 * pow(1.0 - clamp(dot(up, toEye), 0.0, 1.0), 3.0);
+  totalEmissiveRadiance += uWaterSky * gWater * fres * (0.75 + 0.5 * ripple);
 }`);
   };
   mat.customProgramCacheKey = () => prevKey() + '|cover';
@@ -614,8 +688,8 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
   const hex = (c: THREE.Color) => '#' + c.getHexString();
   const colours: Record<string, string> = {
     p: hex(mapColor('cover-park', '#5b7e44')), h: hex(mapColor('cover-pitch', '#628b48')), f: hex(mapColor('cover-field', '#76884b')), w: hex(mapColor('cover-wood', '#36553a')),
-    s: hex(mapColor('cover-scrub', '#5c7142')), a: hex(mapColor('cover-water', '#4d6d84')), y: hex(mapColor('cover-yard', '#6d6b65')), c: hex(mapColor('cover-car', '#5a5a57')),
-    b: hex(mapColor('cover-bare', '#6c6352')), e: hex(mapColor('cover-field', '#76884b')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#4f4f4c')), k: hex(mapColor('cover-kerb', '#3e3d3a')),
+    s: hex(mapColor('cover-scrub', '#5c7142')), a: hex(mapColor('cover-water', '#3c5464')), y: hex(mapColor('cover-yard', '#827f77')), c: hex(mapColor('cover-car', '#6c6b67')),
+    b: hex(mapColor('cover-bare', '#6b6c56')), e: hex(mapColor('cover-field', '#76884b')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
   };
   return { nearTex, farTex, far, nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }
@@ -674,4 +748,4 @@ function smooth(g: THREE.BufferGeometry, amount: number): THREE.BufferGeometry {
   }
   g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g;
 }
-const WALL = new THREE.Color(), TOP = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
+const WALL = new THREE.Color(), TOP = new THREE.Color(), COPING = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();

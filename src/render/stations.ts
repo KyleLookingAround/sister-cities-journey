@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import type { PlaceDef, PlatformDef, StructureDef } from '../sim/types.ts';
 import { mapColor } from './palette.ts';
-import { Builder, brickTex, concreteTex, copingTex, matte, shiny, tactileTex, type LineCtx } from './linekit.ts';
+import { Builder, PAVE, brickTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
 
 type XZ = { x: number; z: number };
 
@@ -27,17 +27,17 @@ export function buildStations(ctx: LineCtx): THREE.Group {
   return g;
 }
 
-interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder }
+interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder; soffit: Builder; base: Builder; grate: Builder }
 
 function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): void {
-  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder() };
+  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder(), soffit: new Builder(), base: new Builder(), grate: new Builder() };
   const roofs = (pl.structures ?? []).filter(s => s.kind === 'canopy' || s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
   const outlines = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)));
   (pl.platforms ?? []).forEach((p, i) => platform(ctx, p, k, roofs, outlines.filter((o, j) => j !== i && o.length > 2)));
   for (const st of pl.structures ?? []) structure(ctx, st, k);
   const tex = boardTex(pl.name, MANAGER[id] ?? 'northern');
   const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) sg.add(mesh); };
-  add(k.top, matte('platform', '#8f8d88', concreteTex()), 'platform-top');
+  add(k.top, matte('platform', '#8f8d88', pavingTex()), 'platform-top');
   add(k.wall, matte('platform-wall', '#7e4a3a', brickTex('platform-wall', '#7e4a3a')), 'platform-wall');
   add(k.coping, matte('coping', '#d8d6cf', copingTex(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 'coping');
   add(k.tactile, matte('tactile', '#e0c45a', tactileTex(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 'tactile');
@@ -48,7 +48,10 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   add(k.glass, shiny('shelter-glass', '#bcd3dc', { transparent: true, opacity: 0.35, shininess: 80, depthWrite: false, side: THREE.DoubleSide }), 'glass');
   add(k.lamp, matte('lamp', '#f7f3e3', undefined, { emissive: mapColor('lamp', '#f7f3e3'), emissiveIntensity: 0.25 }), 'lamps');
   add(k.canopy, matte('canopy', '#e6e4dd', undefined, { side: THREE.DoubleSide }), 'canopy');
-  add(k.valance, matte('canopy-valance', '#5a6b7c'), 'valance');
+  add(k.valance, matte('canopy-valance', '#5a6b7c', valanceTex(), { alphaTest: 0.5, side: THREE.DoubleSide }), 'valance');
+  add(k.soffit, matte('canopy-soffit', '#f2f0ea', deckingTex(), { side: THREE.DoubleSide }), 'canopy-soffit');
+  add(k.base, matte('lamp-base', '#a8a59e'), 'lamp-bases');
+  add(k.grate, matte('grating', '#3a3c3e', gratingTex(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }), 'gratings');
   add(k.frame, matte('canopy-frame', '#9aa5ae'), 'canopy-frame');
   add(k.fence, matte('fence', '#2f3d36'), 'fence');
   add(k.building, matte('station-building', '#8a5040', brickTex('station-building', '#8a5040')), 'station-buildings');
@@ -69,7 +72,9 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
   const ys = ring.map(yOf);
   // the top: the outline triangulated
   const tris = THREE.ShapeUtils.triangulateShape(ring.map(q => new THREE.Vector2(q.x, -q.z)), []);
-  const i0 = k.top.count; ring.forEach((q, i) => k.top.v(q.x, ys[i]!, q.z, 0, 1, 0, q.x / 2, q.z / 2));
+  // paving laid square to the platform's length
+  const pa = axis(ring);
+  const i0 = k.top.count; ring.forEach((q, i) => k.top.v(q.x, ys[i]!, q.z, 0, 1, 0, ((q.x - pa.c.x) * pa.dx + (q.z - pa.c.z) * pa.dz) / PAVE, ((q.x - pa.c.x) * pa.rx + (q.z - pa.c.z) * pa.rz) / PAVE));
   for (const t of tris) {
     const a = t[0]!, b = t[1]!, c = t[2]!;
     // keep every face up
@@ -143,6 +148,14 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     k.steel.box(x, y + 2.6, z, f.dx, f.dz, 0.12, 5.2, 0.12);
     k.steel.box(x + f.n[0] * -0.35, y + 5.15, z + f.n[1] * -0.35, f.n[0], f.n[1], 0.8, 0.07, 0.07);
     k.lamp.box(x + f.n[0] * -0.7, y + 5.05, z + f.n[1] * -0.7, f.dx, f.dz, 0.5, 0.12, 0.22);
+    k.base.box(x, y + 0.12, z, f.dx, f.dz, 0.38, 0.24, 0.38);
+  }
+  // drainage: a grating every 15 m, set back where the platform falls away from the edge
+  for (let s = 14; s < L - 6; s += 15) {
+    const f = along(s), d = Math.min(2.2, depth(f, f.n[0], f.n[1]) * 0.6), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f) + 0.008;
+    const a = { x: x - f.dx * 0.3 - f.n[0] * 0.18, y, z: z - f.dz * 0.3 - f.n[1] * 0.18 }, b = { x: x + f.dx * 0.3 - f.n[0] * 0.18, y, z: z + f.dz * 0.3 - f.n[1] * 0.18 };
+    const c2 = { x: b.x + f.n[0] * 0.36, y, z: b.z + f.n[1] * 0.36 }, d2 = { x: a.x + f.n[0] * 0.36, y, z: a.z + f.n[1] * 0.36 };
+    k.grate.faceN([a, b, c2, d2], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
   }
   if (p.bench) for (let s = 22; s < L - 10; s += 36) {
     const f = along(s), dd = depth(f, f.n[0], f.n[1]); if (dd < 3) continue; const d = Math.min(3.4, dd - 0.8), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);
@@ -195,8 +208,10 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
   if (st.kind === 'canopy') {
     // a platform canopy: its roof at about 3.6 m over the platform (OSM's height where it has one), a valance round it
     const under = base + 0.915 + Math.max(3.4, Math.min(6, (st.height ?? 4.3) - 0.6)), top = under + 0.25;
-    slab(k.canopy, pts, under, top);
-    rim(k.valance, pts, under - 0.35, under + 0.02);
+    slab(k.canopy, pts, under, top, k.soffit);
+    // the valance: boarding with pointed ends hanging round the roof's edge (from memory of Stockport's, not survey)
+    valance(k.valance, pts, under + 0.25, 0.75);
+    rim(k.canopy, pts, under, top);
     const ax = axis(pts);
     // rafters under the roof every 3 m across its width, clipped to the outline, and a purlin down its length
     for (let s = -ax.len / 2 + 1.5; s < ax.len / 2; s += 3) {
@@ -204,6 +219,11 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
       const m = (e[0] + e[1]) / 2; k.frame.box(o.x + ax.rx * m, under - 0.09, o.z + ax.rz * m, ax.rx, ax.rz, e[1] - e[0] - 0.1, 0.16, 0.07);
     }
     k.frame.box(ax.c.x, under - 0.25, ax.c.z, ax.dx, ax.dz, ax.len - 0.4, 0.3, 0.16);
+    // strip lights under it, either side of the purlin, every 5 m
+    for (let s = -ax.len / 2 + 2.5; s < ax.len / 2 - 1; s += 5) for (const side of [-1.2, 1.2]) {
+      const x = ax.c.x + ax.dx * s + ax.rx * side, z = ax.c.z + ax.dz * s + ax.rz * side; if (!inPoly({ x, z }, pts)) continue;
+      k.lamp.box(x, under - 0.06, z, ax.dx, ax.dz, 1.5, 0.07, 0.16);
+    }
     // columns down the middle of its length every 7 m
     for (let s = -ax.len / 2 + 3; s <= ax.len / 2 - 3; s += 7) {
       const x = ax.c.x + ax.dx * s, z = ax.c.z + ax.dz * s; if (!inPoly({ x, z }, pts)) continue;
@@ -252,10 +272,20 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
 
 // ---- helpers ----
 /** A flat slab over an outline, top and bottom and its edge. */
-function slab(b: Builder, pts: XZ[], y0: number, y1: number): void {
+function slab(b: Builder, pts: XZ[], y0: number, y1: number, under: Builder = b): void {
   const tris = THREE.ShapeUtils.triangulateShape(pts.map(q => new THREE.Vector2(q.x, -q.z)), []);
-  for (const y of [y0, y1]) { const i0 = b.count; pts.forEach(q => b.v(q.x, y, q.z, 0, y === y1 ? 1 : -1, 0, q.x / 3, q.z / 3)); for (const t of tris) b.tri(i0 + t[0]!, i0 + t[1]!, i0 + t[2]!); }
-  rim(b, pts, y0, y1);
+  // uv along the slab's length (the soffit's decking runs across it), 2.4 m per repeat
+  const ax = axis(pts), uv = (q: XZ) => [((q.x - ax.c.x) * ax.dx + (q.z - ax.c.z) * ax.dz) / 2.4, ((q.x - ax.c.x) * ax.rx + (q.z - ax.c.z) * ax.rz) / 2.4] as const;
+  for (const [y, t] of [[y0, under], [y1, b]] as const) { const i0 = t.count; pts.forEach(q => { const [u, v] = uv(q); t.v(q.x, y, q.z, 0, y === y1 ? 1 : -1, 0, u, v); }); for (const tr of tris) t.tri(i0 + tr[0]!, i0 + tr[1]!, i0 + tr[2]!); }
+  if (under === b) rim(b, pts, y0, y1);
+}
+/** Boarding round an outline hanging from y down h, the board pattern every 0.15 m (double-sided, alpha-cut). */
+function valance(b: Builder, pts: XZ[], y: number, h: number): void {
+  let run = 0;
+  for (let i = 0; i < pts.length; i++) { const a = pts[i]!, c = pts[(i + 1) % pts.length]!, L = Math.hypot(c.x - a.x, c.z - a.z); if (L < 0.05) continue;
+    const nx = (c.z - a.z) / L, nz = -(c.x - a.x) / L;
+    b.faceN([{ x: a.x, y: y - h, z: a.z }, { x: c.x, y: y - h, z: c.z }, { x: c.x, y, z: c.z }, { x: a.x, y, z: a.z }], [nx, 0, nz], [[run / 0.15, 0], [(run + L) / 0.15, 0], [(run + L) / 0.15, 1], [run / 0.15, 1]]);
+    run += L; }
 }
 /** A vertical band round an outline from y0 to y1 (double-sided materials take care of its facing). */
 function rim(b: Builder, pts: XZ[], y0: number, y1: number): void {
@@ -294,14 +324,13 @@ function across(poly: XZ[], o: XZ, d: XZ): [number, number] | null {
 }
 const centroid = (pts: XZ[]): XZ => ({ x: pts.reduce((a, p) => a + p.x, 0) / pts.length, z: pts.reduce((a, p) => a + p.z, 0) / pts.length });
 function inPoly(p: XZ, poly: XZ[]): boolean { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i]!, b = poly[j]!; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; }
-// ---- a palisade's bars: one bar per repeat, the gap transparent ----
-let pales: THREE.CanvasTexture | null = null;
-function palesTex(): THREE.CanvasTexture {
-  if (pales) return pales;
-  const c = document.createElement('canvas'); c.width = 16; c.height = 64; const g = c.getContext('2d')!;
-  g.clearRect(0, 0, 16, 64); g.fillStyle = '#ffffff'; g.fillRect(6, 0, 4, 64); g.beginPath(); g.moveTo(5, 4); g.lineTo(8, 0); g.lineTo(11, 4); g.fill();
-  pales = new THREE.CanvasTexture(c); pales.wrapS = THREE.RepeatWrapping; pales.colorSpace = THREE.SRGBColorSpace; pales.anisotropy = 8;
-  return pales;
+// ---- a drain grating's bars ----
+let grating: THREE.CanvasTexture | null = null;
+function gratingTex(): THREE.CanvasTexture {
+  if (grating) return grating;
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d')!;
+  g.fillStyle = '#d0d0d0'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#202020'; for (let i = 3; i < 30; i += 4) g.fillRect(i, 3, 2, 26);
+  grating = new THREE.CanvasTexture(c); grating.colorSpace = THREE.SRGBColorSpace; return grating;
 }
 
 // ---- the running-in board's face ----

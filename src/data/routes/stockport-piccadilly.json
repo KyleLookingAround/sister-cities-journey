@@ -12630,7 +12630,704 @@
      "covered": true
     }
    ],
+   "signals": [
+    {
+     "at": {
+      "lat": 53.406579,
+      "lon": -2.163519
+     },
+     "s": 678,
+     "faces": "with",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/7942602372",
+     "ref": "ST2 F",
+     "route": "theatre"
+    },
+    {
+     "at": {
+      "lat": 53.443613,
+      "lon": -2.19237
+     },
+     "s": 5228,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508308",
+     "ref": "MP24"
+    },
+    {
+     "at": {
+      "lat": 53.443608,
+      "lon": -2.192419
+     },
+     "s": 5228,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508309",
+     "ref": "MP23"
+    },
+    {
+     "at": {
+      "lat": 53.449379,
+      "lon": -2.194709
+     },
+     "s": 5889,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508310"
+    },
+    {
+     "at": {
+      "lat": 53.451592,
+      "lon": -2.195627
+     },
+     "s": 6142,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508311"
+    },
+    {
+     "at": {
+      "lat": 53.45497,
+      "lon": -2.197101
+     },
+     "s": 6531,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508312",
+     "ref": "MP33",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.454989,
+      "lon": -2.196976
+     },
+     "s": 6531,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508313",
+     "ref": "MP35",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.458096,
+      "lon": -2.198643
+     },
+     "s": 6893,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508314"
+    },
+    {
+     "at": {
+      "lat": 53.45877,
+      "lon": -2.199126
+     },
+     "s": 6974,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508315",
+     "ref": "MP37"
+    },
+    {
+     "at": {
+      "lat": 53.458779,
+      "lon": -2.199073
+     },
+     "s": 6974,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508316",
+     "ref": "MP38",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.463315,
+      "lon": -2.202828
+     },
+     "s": 7536,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508319",
+     "ref": "MP59"
+    },
+    {
+     "at": {
+      "lat": 53.463275,
+      "lon": -2.202946
+     },
+     "s": 7536,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508317",
+     "ref": "MP57"
+    },
+    {
+     "at": {
+      "lat": 53.463297,
+      "lon": -2.202882
+     },
+     "s": 7536,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508318",
+     "ref": "MP58"
+    },
+    {
+     "at": {
+      "lat": 53.46768,
+      "lon": -2.208163
+     },
+     "s": 8136,
+     "faces": "against",
+     "position": "right",
+     "aspects": 4,
+     "osm": "node/13725508320"
+    },
+    {
+     "at": {
+      "lat": 53.467786,
+      "lon": -2.208147
+     },
+     "s": 8144,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508321"
+    },
+    {
+     "at": {
+      "lat": 53.468343,
+      "lon": -2.20914
+     },
+     "s": 8234,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508322",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.468366,
+      "lon": -2.209092
+     },
+     "s": 8234,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508323",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.470937,
+      "lon": -2.213286
+     },
+     "s": 8631,
+     "faces": "against",
+     "position": "right",
+     "aspects": 4,
+     "osm": "node/13725508324"
+    },
+    {
+     "at": {
+      "lat": 53.471486,
+      "lon": -2.214687
+     },
+     "s": 8741,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508325",
+     "ref": "MP306"
+    },
+    {
+     "at": {
+      "lat": 53.471513,
+      "lon": -2.21465
+     },
+     "s": 8741,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508326",
+     "ref": "MP304"
+    },
+    {
+     "at": {
+      "lat": 53.471539,
+      "lon": -2.21461
+     },
+     "s": 8741,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508327",
+     "ref": "MP302",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.472117,
+      "lon": -2.215618
+     },
+     "s": 8834,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508328"
+    },
+    {
+     "at": {
+      "lat": 53.472093,
+      "lon": -2.215651
+     },
+     "s": 8834,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508329",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.47242,
+      "lon": -2.216506
+     },
+     "s": 8901,
+     "faces": "against",
+     "position": "right",
+     "aspects": 4,
+     "osm": "node/13725508330"
+    },
+    {
+     "at": {
+      "lat": 53.472493,
+      "lon": -2.216544
+     },
+     "s": 8908,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508334"
+    },
+    {
+     "at": {
+      "lat": 53.472516,
+      "lon": -2.21659
+     },
+     "s": 8912,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508333"
+    },
+    {
+     "at": {
+      "lat": 53.472989,
+      "lon": -2.217631
+     },
+     "s": 8999,
+     "faces": "against",
+     "position": "right",
+     "aspects": 4,
+     "osm": "node/13725508336"
+    },
+    {
+     "at": {
+      "lat": 53.473077,
+      "lon": -2.217599
+     },
+     "s": 9003,
+     "faces": "with",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508335",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.473454,
+      "lon": -2.21867
+     },
+     "s": 9085,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508337"
+    },
+    {
+     "at": {
+      "lat": 53.473695,
+      "lon": -2.219023
+     },
+     "s": 9119,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508338"
+    },
+    {
+     "at": {
+      "lat": 53.473711,
+      "lon": -2.219151
+     },
+     "s": 9127,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508341",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.473739,
+      "lon": -2.219117
+     },
+     "s": 9127,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508342",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.473799,
+      "lon": -2.219056
+     },
+     "s": 9128,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508339"
+    },
+    {
+     "at": {
+      "lat": 53.473773,
+      "lon": -2.219083
+     },
+     "s": 9128,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508340"
+    },
+    {
+     "at": {
+      "lat": 53.474274,
+      "lon": -2.220759
+     },
+     "s": 9250,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508344",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.474305,
+      "lon": -2.220731
+     },
+     "s": 9251,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508343",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.474244,
+      "lon": -2.220797
+     },
+     "s": 9251,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508345"
+    },
+    {
+     "at": {
+      "lat": 53.474484,
+      "lon": -2.220776
+     },
+     "s": 9264,
+     "faces": "against",
+     "position": "right",
+     "aspects": 4,
+     "osm": "node/13725508346"
+    },
+    {
+     "at": {
+      "lat": 53.474719,
+      "lon": -2.221401
+     },
+     "s": 9313,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508347"
+    },
+    {
+     "at": {
+      "lat": 53.474764,
+      "lon": -2.221523
+     },
+     "s": 9322,
+     "faces": "against",
+     "position": "right",
+     "aspects": 4,
+     "osm": "node/13725508348"
+    },
+    {
+     "at": {
+      "lat": 53.475081,
+      "lon": -2.222469
+     },
+     "s": 9394,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508353"
+    },
+    {
+     "at": {
+      "lat": 53.475229,
+      "lon": -2.222626
+     },
+     "s": 9411,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508352",
+     "ref": "MP540"
+    },
+    {
+     "at": {
+      "lat": 53.475171,
+      "lon": -2.222701
+     },
+     "s": 9412,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508350",
+     "ref": "MP544"
+    },
+    {
+     "at": {
+      "lat": 53.475201,
+      "lon": -2.222657
+     },
+     "s": 9412,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508351",
+     "ref": "MP542"
+    },
+    {
+     "at": {
+      "lat": 53.475142,
+      "lon": -2.222738
+     },
+     "s": 9413,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508349",
+     "ref": "MP546"
+    },
+    {
+     "at": {
+      "lat": 53.475248,
+      "lon": -2.222675
+     },
+     "s": 9415,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508355"
+    },
+    {
+     "at": {
+      "lat": 53.475221,
+      "lon": -2.222708
+     },
+     "s": 9416,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508354"
+    },
+    {
+     "at": {
+      "lat": 53.47519,
+      "lon": -2.222749
+     },
+     "s": 9416,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508357"
+    },
+    {
+     "at": {
+      "lat": 53.47516,
+      "lon": -2.222786
+     },
+     "s": 9417,
+     "faces": "against",
+     "position": "right",
+     "aspects": 4,
+     "osm": "node/13725508356"
+    },
+    {
+     "at": {
+      "lat": 53.475436,
+      "lon": -2.223395
+     },
+     "s": 9468,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508359"
+    },
+    {
+     "at": {
+      "lat": 53.475411,
+      "lon": -2.223434
+     },
+     "s": 9469,
+     "faces": "against",
+     "position": "right",
+     "aspects": 4,
+     "osm": "node/13725508358"
+    },
+    {
+     "at": {
+      "lat": 53.475862,
+      "lon": -2.224489
+     },
+     "s": 9664,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508360"
+    },
+    {
+     "at": {
+      "lat": 53.475899,
+      "lon": -2.224455
+     },
+     "s": 9665,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508361"
+    },
+    {
+     "at": {
+      "lat": 53.475921,
+      "lon": -2.224436
+     },
+     "s": 9666,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508362"
+    },
+    {
+     "at": {
+      "lat": 53.476303,
+      "lon": -2.225661
+     },
+     "s": 9756,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/1680922906"
+    },
+    {
+     "at": {
+      "lat": 53.476825,
+      "lon": -2.226941
+     },
+     "s": 9855,
+     "faces": "with",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508363",
+     "route": "theatre"
+    },
+    {
+     "at": {
+      "lat": 53.476795,
+      "lon": -2.22696
+     },
+     "s": 9855,
+     "faces": "against",
+     "position": "right",
+     "aspects": 4,
+     "osm": "node/13725508364",
+     "route": "theatre"
+    },
+    {
+     "at": {
+      "lat": 53.476745,
+      "lon": -2.226994
+     },
+     "s": 9856,
+     "faces": "with",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508365",
+     "route": "theatre"
+    },
+    {
+     "at": {
+      "lat": 53.476717,
+      "lon": -2.227017
+     },
+     "s": 9856,
+     "faces": "against",
+     "position": "right",
+     "aspects": 4,
+     "osm": "node/13725508366",
+     "route": "theatre"
+    },
+    {
+     "at": {
+      "lat": 53.47685,
+      "lon": -2.227712
+     },
+     "s": 9905,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508367"
+    }
+   ],
    "notes": {
+    "signals": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: railway=signal nodes on the rail ways within 40 m of the default run's track: where each stands, its ref, its position (left, right, or bridge for a gantry), and whether it faces a train running the leg's way (with) or the other (against), from OSM's railway:signal:direction against the way's direction.",
     "track": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: the shortest path through OSM's rail ways keeping to railway:track_ref DS where it can (track_refs used: DS, 4, ?, US, 5), from 420 m before the south end of Stockport's platform 4 (OSM way 273340890) along its line (track_ref 4, way 314942981) to the buffer stops of Piccadilly's platform 5 (way 636544265; its line way 1518496406), resampled every 20 m. Chainage 0 is its first point.",
     "speeds": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: maxspeed of the OSM ways the track runs on, in mph, each from where it starts (a way without one holds the speed before it): the line's permitted speeds, not what a train reaches between close stations.",
     "electrified": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: electrified=contact_line on the ways the track runs on (25 kV overhead; frequency 50 in OSM).",

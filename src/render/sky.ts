@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 
-const DOME = 4500;           // inside the camera's far plane (6000)
+const DOME = 8000;           // inside the camera's far plane (9000), beyond the fog's far edge
 const CLOUD_Y = 1100, CLOUD_SPREAD = 14000, CLOUDS = 46;
 
 /** The UK's clocks: GMT, or BST (an hour on) from the last Sunday of March to the last Sunday of October. */

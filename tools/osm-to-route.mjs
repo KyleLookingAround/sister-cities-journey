@@ -547,6 +547,27 @@ function featureAt(r) {
   return o;
 }
 
+// ---- signals: OSM's railway=signal nodes on the rail ways within 40 m of the default run's track ----
+const signals = [];
+{
+  const wayOf = new Map(); for (const w of rail) w.nodes.forEach((id, i) => { if (!wayOf.has(id)) wayOf.set(id, { w, i }); });
+  for (const n of nodes.values()) {
+    const t = n.tags; if (t?.railway !== 'signal' || !wayOf.has(n.id)) continue;
+    const p = P(n.id), q = track.nearest(p.x, p.z); if (Math.abs(q.offset) > 40 || q.s < 0 || q.s > L) continue;
+    const { w, i } = wayOf.get(n.id), a = P(w.nodes[Math.max(0, i - 1)]), b = P(w.nodes[Math.min(w.nodes.length - 1, i + 1)]);
+    const tp = track.at(q.s), along = (b.x - a.x) * tp.dx + (b.z - a.z) * tp.dz;
+    // which way it faces: OSM's direction is along the way; 'with' faces a train running the leg's way
+    const fwd = (t['railway:signal:direction'] ?? 'forward') !== 'backward';
+    const faces = (along >= 0) === fwd ? 'with' : 'against';
+    const states = (t['railway:signal:main:states'] ?? '').split(';').filter(Boolean).length;
+    const sg = { at: { lat: r6(n.lat), lon: r6(n.lon) }, s: Math.round(q.s), faces, position: t['railway:signal:position'] ?? 'left', aspects: states || 4, osm: `node/${n.id}` };
+    if (t.ref) sg.ref = t.ref; if (t['railway:signal:route:design']) sg.route = t['railway:signal:route:design'];
+    if (t['railway:signal:main:form'] && t['railway:signal:main:form'] !== 'light') sg.form = t['railway:signal:main:form'];
+    signals.push(sg);
+  }
+  signals.sort((a, b) => a.s - b.s);
+}
+
 // ---- the neighbouring tracks seen from the window: every OSM rail way within 60 m of any run's track, less the
 // segments a run runs on (the renderer draws those from the runs' tracks) ----
 const lines = [];
@@ -584,8 +605,9 @@ const services = runs.map((r, i) => {
 const leg = {
   kind: 'rail', id: ROUTE.leg.id, from: ROUTE.leg.from, to: ROUTE.leg.to, service: serviceOf(main),
   track: main.trackLL, speeds: main.speeds, electrified: main.electrified, calls: mainCalls.calls, passes: mainCalls.passes, features, announcements: mainCalls.announcements,
-  services, lines,
+  services, lines, signals,
   notes: {
+    signals: `${SRC}: railway=signal nodes on the rail ways within 40 m of the default run's track: where each stands, its ref, its position (left, right, or bridge for a gantry), and whether it faces a train running the leg's way (with) or the other (against), from OSM's railway:signal:direction against the way's direction.`,
     track: trackNote(main), speeds: speedNote,
     electrified: `${SRC}: electrified=contact_line on the ways the track runs on (25 kV overhead; frequency 50 in OSM).`,
     calls: callNote(main), times: TIMES_NOTE, announcements: main.spec.announceNote,
@@ -606,6 +628,7 @@ for (const [i, r] of runs.entries()) { const c = i ? callsOf(r) : mainCalls; con
 for (const f of features) console.log(`  ${String(f.from).padStart(5)}-${String(f.to).padEnd(5)} ${f.kind.padEnd(10)} ${f.name}${f.detail?.crosses ? ' | ' + f.detail.crosses.slice(0, 80) : f.detail?.carries ? ' | ' + f.detail.carries.slice(0, 80) : ''}`);
 for (const [id, p] of Object.entries(places)) console.log(`  ${id}: platforms ${(p.platforms ?? []).map(q => q.id + (q.side ? `(${q.side}${q.track ? ' ' + q.track : ''})` : '')).join(' ')}; structures ${(p.structures ?? []).map(s => s.kind).join(' ')}`);
 for (const p of places.stockport.paths) console.log(`  path ${p.from}->${p.to}: ${JSON.stringify(p.points)}, steps ${p.steps ?? '-'}`);
+console.log(`signals: ${signals.length} (${signals.filter(x => x.faces === 'with').length} facing the train)`);
 console.log(`lines: ${lines.length} runs, ${lines.reduce((a, l) => a + l.points.length, 0)} points`);
 
 if (process.argv.includes('--write')) {

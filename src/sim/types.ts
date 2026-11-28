@@ -115,9 +115,19 @@ export interface RailLegDef {
   /** The other tracks seen from the train: the neighbouring lines, junctions, sidings and depots, less what any run
    *  runs on (draw those from the runs' tracks). */
   lines?: LineDef[];
+  /** The lineside signals, from OpenStreetMap. */
+  signals?: SignalDef[];
   /** Where each of its numbers came from, by field. */
   notes?: Record<string, string>;
   note?: string;
+}
+
+/** A lineside signal: where it stands (on its own track), its chainage along the default run, which way it faces
+ *  ('with' a train running the leg's way, or 'against'), where it's mounted (OSM's left, right, or bridge for a
+ *  gantry), how many aspects (red, yellow, double yellow, green: 4), and a junction indicator's design if it has one. */
+export interface SignalDef {
+  at: LatLon; s: number; faces: 'with' | 'against'; position: string; aspects: number;
+  ref?: string; route?: string; form?: string; osm?: string;
 }
 
 /** One train over a rail leg. Fields left out are the leg's (only the default run leaves them out). */

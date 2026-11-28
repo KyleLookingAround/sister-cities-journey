@@ -275,10 +275,12 @@ function groundDetail(mat: THREE.MeshLambertMaterial): void {
     shader.vertexShader = 'varying vec2 vGroundXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     shader.fragmentShader = `varying vec2 vGroundXZ;
 uniform vec3 uDry; uniform vec3 uLush;
+// how much of a fragment the ground's cover says is paved or water (the cover's patch sets them, src/render/buildings.ts)
+float gPaved = 0.0; float gWater = 0.0;
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y); }
-` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+` + shader.fragmentShader.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
 {
   vec2 p = vGroundXZ;
   float broad = gNoise(p / 61.0) * 0.6 + gNoise(p / 17.0) * 0.4;
@@ -288,7 +290,8 @@ float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
              + mix(gNoise(p / 1.9) - 0.5, 0.0, smoothstep(0.5, 2.0, fw)) * 0.7
              + mix(gNoise(p / 0.45) - 0.5, 0.0, smoothstep(0.12, 0.5, fw)) * 0.55;
   vec3 tint = broad < 0.5 ? mix(uLush, diffuseColor.rgb, broad * 2.0) : mix(diffuseColor.rgb, uDry, (broad - 0.5) * 1.1);
-  diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.45) * (1.0 + fine * 0.24);
+  float grass = 1.0 - clamp(gPaved + gWater, 0.0, 1.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.45 * grass) * (1.0 + fine * (0.08 + 0.16 * grass));
 }`);
   };
   mat.customProgramCacheKey = () => 'ground';

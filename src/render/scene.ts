@@ -1,7 +1,7 @@
 // The renderer, the scene, the camera and the lights: ACES tone mapping into sRGB, antialiasing on High, the pixel
 // ratio capped (lower on Low, for phones), a hemisphere light from the sky and the ground, the sun where it really is
 // for the route's date, time and place (src/render/sky.ts), its shadows only on High and only round the camera, and
-// distance fog the colour of the horizon so the far edge of the world melts into the sky.
+// distance fog the colour of the horizon, starting well out, so only the far edge of the world melts into the sky.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 
@@ -15,6 +15,9 @@ export interface SceneParts {
   setQuality(o: SceneOpts): void;
 }
 
+/** The fog: clear to FOG_NEAR (past the world's ~2 km streaming reach it starts to soften), the far edge melted by FOG_FAR;
+ *  a late-November morning that's clear-ish, so only the far distance has a little aerial perspective. */
+const FOG_NEAR = 1500, FOG_FAR = 6800, FOG_FAR_LOW = 5200;
 const SHADOW_BOX = 70;     // m each way round the camera that the sun's shadows cover
 
 export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): SceneParts {
@@ -26,8 +29,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
   const scene = new THREE.Scene();
   const horizon = mapColor('sky-horizon', '#d9e3ea').clone();
   scene.background = horizon.clone();
-  const fog = new THREE.Fog(horizon.clone(), 500, opts.quality === 'high' ? 3600 : 2600); scene.fog = fog;
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 6000);
+  const fog = new THREE.Fog(horizon.clone(), FOG_NEAR, opts.quality === 'high' ? FOG_FAR : FOG_FAR_LOW); scene.fog = fog;
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 9000);
   const hemi = new THREE.HemisphereLight(mapColor('hemi-sky', '#bcd2f0'), mapColor('hemi-ground', '#6b6550'), 1.25); scene.add(hemi);
   const sun = new THREE.DirectionalLight(mapColor('sun-light', '#ffe7c4'), 2.6); scene.add(sun, sun.target);
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
@@ -37,7 +40,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
   function setQuality(o: SceneOpts): void {
     renderer.setPixelRatio(Math.min(o.pixelCap, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = o.shadows; sun.castShadow = o.shadows;
-    fog.far = o.quality === 'high' ? 3600 : 2600;
+    fog.far = o.quality === 'high' ? FOG_FAR : FOG_FAR_LOW;
     resize();
   }
 
