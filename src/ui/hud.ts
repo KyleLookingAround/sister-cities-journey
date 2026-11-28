@@ -7,7 +7,7 @@ import { hhmm } from '../sim/journey.ts';
 import { RATES, type Rate } from '../app/clock.ts';
 import { h, text, ICON } from './dom.ts';
 
-export interface HudInfo { snap: Snapshot; line1: string; line2: string; status: { text: string; late: boolean } | null; skip: string | null; notice: string; toast: string; rate: Rate; board: boolean }
+export interface HudInfo { snap: Snapshot; line1: string; line2: string; status: { text: string; late: boolean } | null; skip: string | null; notice: string; toast: string; rate: Rate; board: boolean; boardOpen: boolean }
 
 export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void; settings(): void; board(): void }): { el: HTMLElement; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
   const time = h('span', { class: 'time' }), chip = h('span', { class: 'chip ok', hidden: true });
@@ -36,7 +36,7 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
       skip.disabled = !i.skip; text(skipName, i.skip ?? 'Arrived');
       notice.hidden = !i.notice; if (i.notice) notice.innerHTML = i.notice;
       toast.hidden = !i.toast; text(toast, i.toast);
-      boardBtn.hidden = !i.board; mini.hidden = !i.board;
+      boardBtn.hidden = !i.board; mini.hidden = !(i.board && i.boardOpen); boardBtn.setAttribute('aria-pressed', String(i.boardOpen));
     },
     fade(k: number, caption: string) { fade.style.opacity = String(k); text(fadeCap, caption); if (!fade.isConnected) document.body.append(fade); },
     show(v: boolean) { el.classList.toggle('gone', !v); },

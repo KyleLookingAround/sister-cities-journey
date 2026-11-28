@@ -5,7 +5,7 @@
 //   start     the start screen over the platform, with the departures
 //   platform  on Stockport's platform as the train runs in
 //   alter     a platform alteration announced (forced), on the board and the notice
-//   viaduct   seated, crossing Stockport Viaduct, looking out of the window
+//   viaduct   seated over the Mersey on Stockport Viaduct, looking out and down into the valley
 //   heaton    standing at Heaton Chapel, doors open
 //   levenshulme  standing at Levenshulme
 //   approach  running in to Manchester Piccadilly
@@ -30,12 +30,17 @@ const MOMENTS = {
   start: { go: 'start' },
   platform: { go: j => j.jumpToEvent('arrive', -16) },
   alter: { alter: true, go: j => { j.jumpTo((j.alteration?.t ?? 10) + 4); } },
-  viaduct: { go: j => { const e = j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t + 9 : 200); } },
+  viaduct: { go: j => {
+    // over the Mersey, mid-viaduct: turned to the window and looking down past the parapet into the valley
+    const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature');
+    j.jumpTo(e ? e.t : 200);
+    setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 78, -22); }, 400);
+  } },
   heaton: { go: j => j.jumpToEvent('call:heaton-chapel', 8) },
   levenshulme: { go: j => j.jumpToEvent('call:levenshulme', 8) },
   approach: { go: j => j.jumpToEvent('end', -45) },
   arrived: { go: j => j.jumpTo(j.duration + 3), wait: 2500 },
-  inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.look(75, -12), 400); } },
+  inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 80, -14); }, 400); } },
   pendolino: { only: ['phone', 'desktop'], go: j => { j.choose('avanti-euston'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
   voyager: { only: ['phone', 'desktop'], go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
 };

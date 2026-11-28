@@ -98,7 +98,7 @@ document.body.append(h('div', { class: 'vignette' }), ui);
 const clock = new Clock();
 const sound = new Sound(prefs.sound, prefs.volume);
 const rig = new EyeRig(camera, canvas);
-let started = false, showBoard = true, arrivedShown = false, nextSay = 0, nextDay = 0;
+let started = false, showBoard = innerWidth >= 700, arrivedShown = false, nextSay = 0, nextDay = 0;
 
 const credits = creditsSheet();
 const start = buildStart({
@@ -159,13 +159,13 @@ function skipSays(): void {
 function persist(): void { if (started) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T } satisfies JourneySave); }
 
 // ---- the HUD's words ----
-const info: HudInfo = { snap, line1: '', line2: '', status: null, skip: null, notice: '', toast: '', rate: 1, board: false };
+const info: HudInfo = { snap, line1: '', line2: '', status: null, skip: null, notice: '', toast: '', rate: 1, board: false, boardOpen: false };
 function tick(): void {
   const st = plan.state, clockNow = j.start + T, first = j.stops[0]!, svc = j.leg.service;
   const onPlatform = snap.phase === 'waiting' || snap.phase === 'arriving' || snap.phase === 'boarding';
   if (onPlatform) {
     info.line1 = `${st.dep.slice(0, 5)} ${svc.headsign}`;
-    info.line2 = `Plat ${first.platform ?? '–'} · ${calling(plan)} · ${j.unit.cars} coaches`;
+    info.line2 = `Plat ${first.platform ?? '–'} · ${j.unit.cars} coaches · ${calling(plan)}`;
     info.status = boardStatus(st, clockNow);
   } else if (snap.phase === 'seated') {
     const nx = j.stops[snap.next] ?? j.stops[j.stops.length - 1]!, rest = j.stops.slice(snap.next + 1).map(s => s.name);
@@ -181,7 +181,7 @@ function tick(): void {
   info.notice = alt && T >= alt.t && T < first.arr ? `<b>Platform alteration</b> · now platform ${alt.to}` : j.hold && T >= j.hold.from && T < j.hold.to + 5 ? `Held at a red signal outside ${j.stops[j.stops.length - 1]!.name}` : '';
   info.skip = j.skip(T)?.name ?? null;
   info.toast = started && rig.moves === 0 && T < 25 && !snap.caption ? 'Drag to look round' : '';
-  info.rate = clock.rate; info.board = onPlatform && showBoard;
+  info.rate = clock.rate; info.board = onPlatform; info.boardOpen = showBoard;
   hud.update(info);
   if (onPlatform) mini.update(clockNow, plan.state.id);
   if (snap.phase === 'arrived' && !arrivedShown && T > j.tArrived + 1.5) {

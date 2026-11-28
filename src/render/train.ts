@@ -64,6 +64,17 @@ class Geo {
       for (const k of [0, 1, 2, 0, 2, 3]) { const p = vs[k]!, o = q[k]!, [u, v] = uv(o); this.push(p[0]!, p[1]!, p[2]!, nx, ny, nz, c, u!, v!); }
     }
   }
+  /** Another geometry's triangles, moved by m, in one colour (baked like the boxes when this one is). */
+  addGeom(src: THREE.BufferGeometry, c: C, m: THREE.Matrix4): void {
+    const g = src.index ? src.toNonIndexed() : src.clone();
+    g.applyMatrix4(m); if (!g.getAttribute('normal')) g.computeVertexNormals();
+    const p = g.getAttribute('position'), n = g.getAttribute('normal');
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i);
+      this.push(x, y, z, nx, ny, nz, c, (Math.abs(nx) > 0.6 ? z : x) / 0.1, y / 0.1);
+    }
+    g.dispose();
+  }
   /** Triangles from another geometry (positions, normals, colours), as they are. */
   add(g: THREE.BufferGeometry): void {
     const p = g.getAttribute('position'), n = g.getAttribute('normal'), c = g.getAttribute('color');
@@ -100,6 +111,26 @@ function loft(rings: { x: number; pts: [number, number][] }[], colour: (x: numbe
   return g.toNonIndexed();
 }
 
+/** A rounded block: a rounded rectangle w along x by h along y (corners r) made d deep along z, with softened edges;
+ *  centred on the origin. Made once for each size and shared. */
+const roundCache = new Map<string, THREE.BufferGeometry>();
+function rounded(w: number, h: number, d: number, r: number): THREE.BufferGeometry {
+  const key = [w, h, d, r].map(v => v.toFixed(3)).join(); let g = roundCache.get(key); if (g) return g;
+  const e = Math.min(0.012, d / 4), rr = Math.min(r, w / 2 - e - 0.001, h / 2 - e - 0.001), x = w / 2 - e, y = h / 2 - e;
+  const sh = new THREE.Shape();
+  sh.moveTo(-x + rr, -y); sh.lineTo(x - rr, -y); sh.quadraticCurveTo(x, -y, x, -y + rr); sh.lineTo(x, y - rr); sh.quadraticCurveTo(x, y, x - rr, y);
+  sh.lineTo(-x + rr, y); sh.quadraticCurveTo(-x, y, -x, y - rr); sh.lineTo(-x, -y + rr); sh.quadraticCurveTo(-x, -y, -x + rr, -y);
+  g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.001, d - 2 * e), bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 1, curveSegments: 3 });
+  g.translate(0, 0, -(d - 2 * e) / 2); roundCache.set(key, g); return g;
+}
+const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V4 = new THREE.Vector3(), S4 = new THREE.Vector3(1, 1, 1), ZAX = new THREE.Vector3(0, 0, 1);
+/** A matrix placing something at (x, y, z), turned by rot about the z axis round (px, py). */
+function placed(x: number, y: number, z: number, rot = 0, px = x, py = y): THREE.Matrix4 {
+  const c = Math.cos(rot), sn = Math.sin(rot), dx = x - px, dy = y - py;
+  Q4.setFromAxisAngle(ZAX, rot); V4.set(px + dx * c - dy * sn, py + dx * sn + dy * c, z);
+  return M4.compose(V4, Q4, S4);
+}
+
 /** The body's cross-section above the cantrail (the roof), from the right side over to the left. */
 function roofProfile(spec: UnitSpec, k = 1, drop = 0): [number, number][] {
   const out: [number, number][] = [], cant = spec.floor + 2.3 - drop, n = 12;
@@ -124,7 +155,7 @@ function moquette(): THREE.Texture {
     }
     for (let i = 0; i < 220; i++) { const v = 185 + ((i * 37) % 60); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect((i * 29) % s, (i * 53) % s, 1, 1); }
   }
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.75, 0.75); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
 
@@ -232,12 +263,14 @@ function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
   const halfSeat = spec.seatW / 2 - 0.015;
   for (const st of seatList) {
     const f = st.facing, u = st.u, z0 = st.v - halfSeat, z1 = st.v + halfSeat, cy = fl + CUSHION;
-    seats.box(u - 0.24, u + 0.24, cy - 0.09, cy, z0, z1, seatC);
+    const sw = z1 - z0, zc = st.v;
+    // the cushion, the back and the headrest: rounded, the back leaning back a little
+    seats.addGeom(rounded(0.48, 0.1, sw, 0.04), seatC, placed(u + f * 0.01, cy - 0.045, zc));
     const bx = u - f * 0.27, tilt = 0.2 * f;
-    seats.box(bx - 0.05, bx + 0.05, cy - 0.02, cy + 0.6, z0, z1, seatC, tilt, bx, cy);
-    seats.box(bx - 0.065, bx + 0.065, cy + 0.6, cy + 0.8, z0 + 0.02, z1 - 0.02, seatC, tilt, bx, cy);
-    // the headrest's cover, a paler cloth over the top of the back
-    seats.box(bx + f * 0.055, bx + f * 0.07, cy + 0.6, cy + 0.79, z0 + 0.04, z1 - 0.04, head, tilt, bx, cy);
+    seats.addGeom(rounded(0.11, 0.64, sw, 0.05), seatC, placed(bx, cy + 0.3, zc, tilt, bx, cy));
+    seats.addGeom(rounded(0.13, 0.22, sw - 0.03, 0.06), seatC, placed(bx - f * 0.005, cy + 0.71, zc, tilt, bx, cy));
+    // the headrest's cover, a paler cloth across its front
+    seats.addGeom(rounded(0.02, 0.17, sw - 0.09, 0.008), head, placed(bx + f * 0.066, cy + 0.71, zc, tilt, bx, cy));
     // the frame and leg under it
     inside.box(u - 0.2, u + 0.2, fl + 0.06, cy - 0.09, st.v - 0.04, st.v + 0.04, rubber);
     if (st.aisle) {
@@ -304,19 +337,54 @@ function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE
 
 // ---- people ----
 
-/** A seated figure facing +x from its seat's middle, at floor level; and a standing one; heads with hair. */
+/** People, simple but rounded: a seated figure facing +x from its seat's middle at floor level, a standing one, and a
+ *  head (from the neck up) with hair. Bodies take their coat's colour from the instance (trousers and shoes darker),
+ *  heads their skin's (hair darker); a phone in the hands. */
 function peopleGeometry(): { seated: THREE.BufferGeometry; standing: THREE.BufferGeometry; head: THREE.BufferGeometry } {
-  const w = new THREE.Color(1, 1, 1), dk = new THREE.Color(0.35, 0.35, 0.4), sh = new THREE.Color(0.12, 0.12, 0.13);
+  const coatC = new THREE.Color(1, 1, 1), legs = new THREE.Color(0.3, 0.3, 0.34), shoe = new THREE.Color(0.08, 0.08, 0.09), hand = new THREE.Color(0.9, 0.82, 0.76), phone = new THREE.Color(0.03, 0.03, 0.04);
   const s = new Geo(null), st = new Geo(null), h = new Geo(null);
-  s.box(-0.02, 0.4, CUSHION, CUSHION + 0.15, -0.18, 0.18, dk);                 // thighs
-  s.box(0.32, 0.46, 0.06, CUSHION + 0.02, -0.17, 0.17, dk);                    // shins
-  s.box(0.3, 0.52, 0, 0.07, -0.17, 0.17, sh);                                  // shoes
-  s.box(-0.24, 0.02, CUSHION + 0.08, CUSHION + 0.66, -0.2, 0.2, w, -0.08, -0.1, CUSHION);   // body
-  s.box(-0.2, 0.26, CUSHION + 0.18, CUSHION + 0.3, -0.25, -0.17, w); s.box(-0.2, 0.26, CUSHION + 0.18, CUSHION + 0.3, 0.17, 0.25, w);   // arms on the lap
-  st.box(-0.1, 0.1, 0, 0.08, -0.15, 0.15, sh); st.box(-0.08, 0.08, 0.08, 0.86, -0.15, 0.15, dk);
-  st.box(-0.13, 0.13, 0.84, 1.46, -0.21, 0.21, w); st.box(-0.08, 0.08, 0.9, 1.42, -0.27, -0.21, w); st.box(-0.08, 0.08, 0.9, 1.42, 0.21, 0.27, w);
-  const hair = new THREE.Color(0.28, 0.22, 0.18);
-  h.box(-0.1, 0.1, 0, 0.23, -0.085, 0.085, w); h.box(-0.11, 0.07, 0.17, 0.26, -0.095, 0.095, hair); h.box(-0.11, -0.06, 0.06, 0.2, -0.09, 0.09, hair);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), mid = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  const capsules = new Map<string, THREE.BufferGeometry>();
+  /** A limb from a to b, of radius r. */
+  const limb = (g: Geo, ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number, c: C) => {
+    a.set(ax, ay, az); b.set(bx, by, bz); const len = a.distanceTo(b);
+    const key = `${r.toFixed(3)},${len.toFixed(2)}`; let cg = capsules.get(key);
+    if (!cg) { cg = new THREE.CapsuleGeometry(r, Math.max(0.01, len), 2, 7); capsules.set(key, cg); }
+    q.setFromUnitVectors(up, b.clone().sub(a).normalize()); mid.addVectors(a, b).multiplyScalar(0.5);
+    g.addGeom(cg, c, m.compose(mid, q, one));
+  };
+  const blob = (g: Geo, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: C, tilt = 0) => {
+    q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt); g.addGeom(new THREE.SphereGeometry(1, 10, 7), c, m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz)));
+  };
+  const torso = (g: Geo, x: number, y: number, tilt: number) => {
+    q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt);
+    g.addGeom(new THREE.CylinderGeometry(0.17, 0.155, 0.5, 9), coatC, m.compose(new THREE.Vector3(x, y, 0), q, new THREE.Vector3(0.66, 1, 1)));
+    blob(g, x - 0.03 * Math.sign(tilt || 1), y + 0.24, 0, 0.12, 0.08, 0.2, coatC);   // the shoulders
+  };
+  // seated: legs bent at the knee, back against the seat, hands with a phone in the lap
+  for (const z of [-0.095, 0.095]) {
+    limb(s, -0.04, 0.53, z, 0.4, 0.52, z, 0.072, legs);
+    limb(s, 0.43, 0.5, z, 0.47, 0.1, z, 0.055, legs);
+    s.addGeom(rounded(0.2, 0.08, 0.1, 0.03), shoe, placed(0.52, 0.04, z));
+    limb(s, -0.12, 0.98, z * 2.2, -0.04, 0.7, z * 2.1, 0.048, coatC);
+    limb(s, -0.04, 0.7, z * 2.1, 0.22, 0.66, z * 0.7, 0.042, coatC);
+    blob(s, 0.25, 0.66, z * 0.55, 0.045, 0.035, 0.04, hand);
+  }
+  torso(s, -0.1, 0.79, 0.12);
+  s.addGeom(rounded(0.08, 0.012, 0.15, 0.006), phone, placed(0.26, 0.69, 0, -0.5, 0.26, 0.69));
+  // standing: arms by the sides
+  for (const z of [-0.09, 0.09]) {
+    limb(st, 0, 0.1, z, 0, 0.86, z, 0.07, legs);
+    st.addGeom(rounded(0.24, 0.08, 0.1, 0.03), shoe, placed(0.04, 0.04, z));
+    limb(st, -0.01, 1.38, z * 2.3, 0.02, 0.86, z * 2.4, 0.048, coatC);
+    blob(st, 0.02, 0.82, z * 2.4, 0.045, 0.05, 0.04, hand);
+  }
+  torso(st, 0, 1.12, 0);
+  // the head: neck, a rounded head, hair over the top and back
+  h.addGeom(new THREE.CylinderGeometry(0.048, 0.055, 0.1, 8), coatC, m.compose(new THREE.Vector3(0, 0.03, 0), q.identity(), one));
+  blob(h, 0.005, 0.16, 0, 0.095, 0.118, 0.085, coatC);
+  const hair = new THREE.Color(0.24, 0.2, 0.18);
+  h.addGeom(new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), hair, m.compose(new THREE.Vector3(-0.006, 0.168, 0), q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), new THREE.Vector3(0.108, 0.13, 0.098)));
   return { seated: s.build(), standing: st.build(), head: h.build() };
 }
 
@@ -338,7 +406,7 @@ export class TrainView {
   private geos: THREE.BufferGeometry[] = [];
   private doorState = -1; private doorSide: string | null = null;
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 }; private tq: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
-  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
+  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private qp = new THREE.Quaternion(); private zAxis = new THREE.Vector3(0, 0, 1); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
   private riderKey = -1;
 
   constructor(spec: UnitSpec, env: THREE.Texture | null, shadows: boolean) {
@@ -376,7 +444,7 @@ export class TrainView {
       // the other cars carry a cosmetic few, fixed by the car's place
       if (k !== Math.floor(spec.cars / 2)) {
         let n = 0;
-        seatsHere.forEach((st, i) => { if (cos(i, k) < 0.18) this.seatPerson(car, st, n++, cos(i, k + 9)); });
+        seatsHere.forEach((st, i) => { if (cos(i, k) < 0.12) this.seatPerson(car, st, n++, cos(i, k + 9)); });
         bodies.count = heads.count = n;
       }
     }
@@ -386,7 +454,9 @@ export class TrainView {
   private seatPerson(car: CarView, st: Seat, n: number, look: number): void {
     this.q.setFromAxisAngle(this.v.set(0, 1, 0), st.facing > 0 ? 0 : Math.PI);
     this.m.compose(this.v.set(st.u, this.spec.floor, st.v), this.q, this.one); car.bodies.setMatrixAt(n, this.m); car.bodies.setColorAt(n, coat(look));
-    this.m.compose(this.v.set(st.u - st.facing * 0.08, this.spec.floor + CUSHION + 0.7, st.v), this.q, this.one); car.heads.setMatrixAt(n, this.m); car.heads.setColorAt(n, skin(look));
+    // about half are looking down at their phones
+    if (look > 0.45) this.q.multiply(this.qp.setFromAxisAngle(this.zAxis, -0.42));
+    this.m.compose(this.v.set(st.u - st.facing * 0.1, this.spec.floor + CUSHION + 0.6, st.v), this.q, this.one); car.heads.setMatrixAt(n, this.m); car.heads.setColorAt(n, skin(look));
   }
 
   /** Who's sitting in the passenger's car at t (from the sim); cheap to call every frame, it redoes the list only on a change. */
@@ -475,7 +545,7 @@ export class PlatformPeople {
       const fx = d.dx * du - d.dz * dv, fz = d.dz * du + d.dx * dv;
       this.q.setFromAxisAngle(UP, Math.atan2(-fz, fx));
       this.m.compose(this.v, this.q, this.one); this.bodies.setMatrixAt(n, this.m); this.bodies.setColorAt(n, coat(f.look));
-      this.v.y += 1.48; this.m.compose(this.v, this.q, this.one); this.heads.setMatrixAt(n, this.m); this.heads.setColorAt(n, skin(f.look));
+      this.v.y += 1.42; this.m.compose(this.v, this.q, this.one); this.heads.setMatrixAt(n, this.m); this.heads.setColorAt(n, skin(f.look));
       n++;
     });
     this.bodies.count = this.heads.count = n;

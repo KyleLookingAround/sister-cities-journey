@@ -33,6 +33,7 @@ const DOORS_OPEN = 3.5, DOORS_WARN = 7, DOORS_SHUT = 4;   // s after stopping, a
 const WALK = 1.3;                   // m/s, the passenger's walking pace
 const ALTER = 0.25;                 // the chance of a platform alteration at the first station
 const ALTER_SAY = 10, ALTER_GO = 18;
+const NEIGHBOUR = 6;                // m: a track this near alongside is a neighbour, not the view
 const CLUSTER = 20;                 // s: things worth seeing closer than this to the one before share its skip   // s: the alteration's announced, and the passenger sets off
 const MPH = 0.44704;
 
@@ -598,15 +599,57 @@ export class Journey {
 
   private prevDep(st: Stop): number { const i = this.stops.indexOf(st); return i > 0 ? this.stops[i - 1]!.dep : 0; }
 
-  /** The side with more worth seeing (features standing somewhere, sided from the track); the right on a tie. */
+  /** The side with the view: the edge of the railway's formation, away from the tracks running alongside (the
+   *  route's other lines and the other runs' tracks, within NEIGHBOUR m; the stretches over viaducts count thrice);
+   *  where both sides are much alike, the side more of the landmarks stand on (sided from the track); the left on a tie. */
   private bestSide(): Side {
+    // every other track as segments, in a grid of cells for the nearby ones
+    const CELL = 25, grid = new Map<string, number[]>(), seg: number[] = [];
+    const addLine = (pts: [number, number][]) => {
+      let prev: { x: number; z: number } | null = null;
+      for (const [lat, lon] of pts) {
+        const q = toXZ(lat, lon, this.route.origin);
+        if (prev) {
+          const k = seg.length; seg.push(prev.x, prev.z, q.x, q.z);
+          const steps = Math.max(1, Math.ceil(Math.hypot(q.x - prev.x, q.z - prev.z) / CELL));
+          for (let i = 0; i <= steps; i++) {
+            const x = prev.x + (q.x - prev.x) * i / steps, z = prev.z + (q.z - prev.z) * i / steps, key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+            const l = grid.get(key); if (l) { if (l[l.length - 1] !== k) l.push(k); } else grid.set(key, [k]);
+          }
+        }
+        prev = q;
+      }
+    };
+    const lines = (this.leg as unknown as { lines?: { points?: [number, number][] }[] }).lines ?? [];
+    for (const l of lines) if (Array.isArray(l.points)) addLine(l.points);
+    for (const r of this.runs) if (r.leg.track !== this.leg.track) addLine(r.leg.track);
+    const first = this.stops[0]!.at, last = this.stops[this.stops.length - 1]!.at;
+    const high = (this.leg.features ?? []).filter(f => f.kind === 'viaduct' || f.kind === 'bridge');
+    let left = 0, right = 0, total = 0;
+    for (let sAt = first; sAt <= last; sAt += 25) {
+      const p = this.track.at(sAt), rx = -p.dz, rz = p.dx, w = high.some(f => sAt >= f.from && sAt <= f.to) ? 3 : 1;
+      let l = false, r = false;
+      for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) {
+        for (const k of grid.get(`${Math.floor(p.x / CELL) + gx},${Math.floor(p.z / CELL) + gz}`) ?? []) {
+          const ax = seg[k]!, az = seg[k + 1]!, ex = seg[k + 2]! - ax, ez = seg[k + 3]! - az, L2 = ex * ex + ez * ez || 1;
+          // roughly alongside: running the same way (or the other), not crossing
+          if (Math.abs(ex * p.dx + ez * p.dz) / Math.sqrt(L2) < 0.9) continue;
+          const t = Math.max(0, Math.min(1, ((p.x - ax) * ex + (p.z - az) * ez) / L2)), qx = ax + ex * t - p.x, qz = az + ez * t - p.z;
+          const d = qx * rx + qz * rz, along = Math.abs(qx * p.dx + qz * p.dz);
+          if (along > 3 || Math.abs(d) < 1.5 || Math.abs(d) > NEIGHBOUR) continue;
+          if (d > 0) r = true; else l = true;
+        }
+      }
+      if (l) left += w; if (r) right += w; total += w;
+    }
+    if (total && Math.abs(left - right) > total * 0.1) return left < right ? 'left' : 'right';
     let score = 0;
     for (const f of this.leg.features ?? []) {
       if (!f.at) continue;
       const p = toXZ(f.at.lat, f.at.lon, this.route.origin);
       score += (sideOf(this.track, p.x, p.z) === 'right' ? 1 : -1) * (f.worth ? 2 : 1);
     }
-    return score < 0 ? 'left' : 'right';
+    return score > 0 ? 'right' : 'left';
   }
 
   // ---- the state at a moment ----
