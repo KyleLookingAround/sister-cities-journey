@@ -12,11 +12,11 @@ Five streams at once: the world's buildings by type and detail on phones; browse
 
 ## 2. Make the slice feel real
 
-- Photographs from your seat, kept in an album with the place and time.
-- Check your ticket; a departure board on the platform with the real calling pattern.
+- Photographs from your seat, kept in an album with the place and time (done: the camera, the album and the journal; next, the worker bee and other secrets drawn in the world, and a line of sight test for noticing).
+- Check your ticket (done: the guard checks it on most journeys); a departure board on the platform with the real calling pattern.
 - Other passengers on the platform and in the carriage, getting on and off.
 - Walking: down the platform, through the doors, to your seat, rather than a cut.
-- Weather (rain on the window, low cloud) and the light through the day; a late train.
+- Weather (rain on the window, low cloud) and the light through the day; a late train. Done in a first form: the weather from the seed and the climate (or chosen), rain on the window and round the camera, fog, wet platforms and puddles, the time of day chosen at the start, dusk and night with lamps and lit trains; the other trains on the line, passing, overtaking, standing at platforms and on the board. Still to come: street lamps and lit windows in buildings after dark (the world reads `NIGHT` from `src/render/scene.ts`), rain kept out from under canopies and the train shed, leaves on the line, the real timetable for the other trains.
 - Better unit models: the real Northern stock on this line, inside and out.
 - Recorded or better-voiced announcements (see the open questions).
 
@@ -36,7 +36,10 @@ The owner, 28 November 2026: buses and rail replacement services too.
 - **Rail replacement**: part of the seeded disruption (docs/DESIGN.md, Timetables and disruption). Engineering works on a chosen date, or a line blockage on the day, send passengers out to coaches at the station's replacement stop, signed and announced as the real ones are, along the roads beside the closed line, calling at each station's road side.
 - **Coaches** for the long legs later (section 4).
 
-## 4. Towards the twin towns
+## 4. Towards the twin towns, then onwards
+
+The twin towns are the first goals; on arriving, the player sets the next: the other twin town or a couple of options in other countries (docs/DESIGN.md, Destinations). Less weight on the twin towns themselves; more on a network of good onward choices from each arrival.
+
 
 The routes, as data, each leg built from map data for its own region:
 
@@ -54,6 +57,39 @@ The routes, as data, each leg built from map data for its own region:
 ## 5. More routes
 
 Newcastle to Amsterdam by ferry, Dover to Calais, and others as data: a route file and its tiles, nothing in code.
+
+## 6. More starts, across Europe
+
+The owner, 28 November 2026: allow other starts, in any European country, each with its twin towns as the first goals and onward choices from there (docs/DESIGN.md, Destinations). Grown in steps:
+
+1. **Now:** Stockport.
+2. **A hand-picked set** of starts in different countries, each built with the route tool and checked by hand. The first pick (twinnings to be confirmed against Wikidata's "twinned administrative body" before each is built):
+
+   | Start | Country | Twin towns (first goals) |
+   | --- | --- | --- |
+   | Stockport | England | Béziers, Heilbronn |
+   | Liverpool | England | Cologne |
+   | Leeds | England | Lille, Dortmund |
+   | Newcastle | England | Nancy, Groningen, Gelsenkirchen |
+   | York | England | Dijon, Münster |
+   | Bristol | England | Bordeaux, Hannover, Porto |
+   | Cardiff | Wales | Nantes, Stuttgart |
+   | Edinburgh | Scotland | Munich, Florence, Kraków |
+   | Lyon | France | Birmingham, Frankfurt, Milan |
+   | Strasbourg | France | Stuttgart, Leicester |
+   | Cologne | Germany | Liverpool, Lille, Barcelona, Turin |
+   | Munich | Germany | Edinburgh, Verona |
+   | Groningen | Netherlands | Newcastle |
+   | Kraków | Poland | Edinburgh, Nuremberg |
+   | Aarhus | Denmark | Bergen, Gothenburg, Turku |
+   | Barcelona | Spain | Cologne |
+
+   Chosen for spread across countries, strong rail links to their twins, and journeys worth riding (the Channel Tunnel, the Rhine, the Alps, the North Sea by ferry, the Baltic bridges).
+3. **Any station** later: twin towns from Wikidata (CC0) for the station's town (its nearest twin, or a choice where there are several); stations from NaPTAN in Great Britain and OpenStreetMap elsewhere. Needs the route builder to run end to end without hands, and the tiles hosted outside GitHub Pages (a whole country's world is far beyond its size limit); stations not yet built by hand get a simpler world from the same data.
+
+### Data across Europe
+
+OpenStreetMap everywhere. Elevation and building heights by country (to confirm licence and access before each is used, as for England's LIDAR): France IGN RGE ALTI and LIDAR HD; Germany each Land's DGM1 and LoD2 (Baden-Württemberg, Bavaria, North Rhine-Westphalia, Hesse and others open); Netherlands AHN (CC0) and 3D BAG; Belgium's Flemish and Walloon LIDAR; Denmark's national elevation model (open); Spain IGN PNOA LIDAR (CC BY); Poland GUGiK's LIDAR (open); Switzerland swisstopo (open); Austria's Länder; Italy regional where open; Copernicus DEM GLO-30 as the fallback anywhere.
 
 ## Elevation outside England
 
@@ -75,6 +111,8 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 - **Announcements:** real recordings if they can be found under a licence we can use; otherwise synthesised speech with the best-fitting voice. The real on-board and station voices (Northern's recorded announcer, the "Anne" station voice) are the operators' and their suppliers' recordings, with no open licence found (28 November 2026), so the slice uses the device's own voice: a British female voice where the device has one, a little slower, with the chime before. A route's announcement can name an audio clip, so licensed or commissioned recordings can replace a line without code.
 - **Stations, transfers and platform changes** are wanted. The slice tries an occasional platform alteration at Stockport (announced, shown on the board, a walk through the subway to the new platform); changing trains with a connection that can be missed comes with section 3.
 - **Multiplayer:** a shared world on Supabase (in the house-reno project), accounts of a username and password with no email or recovery; the game starts in single player with no account, and riding with others is an opt-in choice (the owner, 28 November 2026). Once its foundation is in, the work focuses on single player.
+- **Shorter journeys:** time can seem faster than it is and journeys shorter, rendering only what matters, so long as it's seamless between stations (the owner, 28 November 2026; docs/DESIGN.md, Shorter journeys).
+- **Destinations:** the twin towns are initial goals; on arrival players set new ones, the other twin town or a couple of options in other countries (the owner, 28 November 2026).
 - **The start:** on the platform, not at a front door (the owner, 28 November 2026).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
@@ -83,6 +121,7 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 Until answered, the slice takes the default given.
 
 1. **Which twin town first** after the slice, and by which way: Heilbronn via the Channel Tunnel and ICE, or Béziers via Paris and the TGV? And are ferries wanted on those routes (Dover to Calais) as an alternative?
-2. **The name.** Twin Towns Express is the working title; the repository is sister-cities-journey. Keep it?
+2. **The name.** Twin Towns Express is the working title; with the twin towns now only the first goals, does it still fit, or would a broader name suit (the repository is sister-cities-journey)?
 3. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
 4. **Recorded announcements.** Would you record or commission a voice for the announcements later (your own recordings could go straight in), or stay with synthesised speech?
+5. **The weather's default.** The start screen offers As it comes (drawn from the seed and November's climate), Clear, Rain and Fog. Should As it comes stay the default, so most journeys are grey and often wet, as Manchester in November is? The slice keeps it.

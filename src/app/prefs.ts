@@ -3,6 +3,8 @@
 // otherwise. The checks set `shadows` and `sharp` off to draw the cheap way (tools/check.mjs); a player never sees those.
 import { load, save } from './storage.ts';
 import { DEFAULT_SEAT, type SeatPref } from '../sim/units.ts';
+import { WHENS, type When } from '../sim/timeofday.ts';
+import { WEATHER_CHOICES, type WeatherChoice } from '../sim/weather.ts';
 
 export const PREFS_KEY = 'twin-towns-prefs-v1';
 
@@ -11,6 +13,8 @@ export interface Prefs {
   volume: number;            // 0 to 1
   quality: 'high' | 'low';
   seat: SeatPref;
+  /** When to travel, and the weather: seeded, or fixed (the start screen). */
+  when: When; weather: WeatherChoice;
   /** Overrides for the checks: no shadows, one pixel per CSS pixel. */
   shadows?: boolean;
   sharp?: boolean;
@@ -18,7 +22,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT } };
+  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded' };
 }
 
 export function loadPrefs(): Prefs {
@@ -28,6 +32,8 @@ export function loadPrefs(): Prefs {
     volume: typeof p.volume === 'number' ? Math.max(0, Math.min(1, p.volume)) : d.volume,
     quality: p.quality === 'high' || p.quality === 'low' ? p.quality : d.quality,
     seat: seatOf(p.seat),
+    when: WHENS.some(w => w.id === p.when) ? p.when! : d.when,
+    weather: WEATHER_CHOICES.some(([w]) => w === p.weather) ? p.weather! : d.weather,
     ...(typeof p.shadows === 'boolean' ? { shadows: p.shadows } : {}),
     ...(typeof p.sharp === 'boolean' ? { sharp: p.sharp } : {}),
   };
