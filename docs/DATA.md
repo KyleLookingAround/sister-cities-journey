@@ -27,17 +27,21 @@ Regenerate with `node tools/lidar-to-terrain.mjs [--route stockport-piccadilly]`
 
 ### World: `src/data/world/`
 
-`<i>_<j>.txt`, one per kilometre square of the frame (x from 1000 i, z from 1000 j): a JSON header (sources, counts, what's filled in), then the buildings (rectangles and outlines, walls' height, roof shape, wall and roof colours, flags saying what was guessed), the trees and clumps the LIDAR shows, OSM's ground cover and streets, and hedges. The encoding is described at the top of `tools/osm-to-world.mjs` and read by `decodeWorld` in `src/render/buildings.ts`.
+`<i>_<j>.txt`, one per kilometre square of the frame (x from 1000 i, z from 1000 j): a JSON header (sources, counts, what's filled in), then the buildings (rectangles and outlines, walls' height, roof shape, wall and roof colours, flags saying what was guessed, each building's kind and the side its front door is on; raised parts with the height they start at and their roof's), the trees and clumps the LIDAR shows, OSM's mill and works chimneys, OSM's ground cover and streets, and hedges (format v2). The encoding is described at the top of `tools/osm-to-world.mjs` and read by `decodeWorld` in `src/render/world/tiles.ts`.
 
 What's real and what's filled in:
 
 - Outlines are OpenStreetMap's; where OSM has no building but the LIDAR shows a smooth raised roof, an outline is fitted from the LIDAR (flag 8).
 - Wall heights: OSM's `height` or `building:levels` where mapped, else the LIDAR's surface less the ground over the footprint (flag 2), else two storeys (flag 1).
-- Roofs: OSM's `roof:shape` where mapped, else pitched for houses and read from the LIDAR's flatness for the rest (flag 4).
+- Roofs: OSM's `roof:shape` and `roof:height` where mapped (a spire or a pyramid as a point), else pitched for houses and read from the LIDAR's flatness for the rest (flag 4); a row of three or more joined houses takes a pitched roof, a pair of semis a hipped one, unless OSM says otherwise.
+- Buildings mapped in parts (Simple 3D Buildings: `building:part` with `height`, `min_height`, `roof:shape`) are drawn as their parts where the parts cover most of the outline: the CIS Tower's slab and service tower, Beetham Tower's cantilever, church towers and spires.
+- Kinds (terrace, semi, detached house, flats, mill, shed, shop, offices, tower, church, station, public building, garage) come from OSM's `building`, `amenity`, `name` and `man_made` tags, the rows houses join into and their size; a house's back wing is split off its outline so it has its own lower roof; a row's front is the side a street runs along. Chimney stacks and pots, bay windows, doors and shopfronts are drawn by rule from the kind, not surveyed.
+- Chimneys: OSM's `man_made=chimney`, at OSM's height or the LIDAR's highest return over it.
+- Street lamps are placed by the page along OSM's streets near the line, every 34 m (OSM maps few lamps here): a stand-in for where they really are. Which windows are lit at night is a hash per window.
 - Wall and roof colours are chosen per building from an area palette (red and dark brick, buff, render, stone, slate and tile in the suburbs; brick warehouses, concrete and glass in the city within 1.6 km of Piccadilly), not surveyed. Windows are drawn by the page from each building's kind, not surveyed.
 - Trees are the LIDAR's crowns; which are conifers and how far each has turned for the season are the page's guess.
 
-Of the 47 squares, 41 along the Stockport to Piccadilly line were copied from The Commute, which generated them with the same tool and format in October 2026; `-2_2` (south of Stockport) and the city squares `-7_-8`, `-7_-9`, `-6_-10` and `-5_-10` (Three60, The Blade, the CIS Tower and One Angel Square, for the skyline) were generated here on 28 November 2026. Two fixes here aren't in the copied squares yet: a building tagged `building:part=no` (the CIS Tower's own outline) was dropped as if it were a part, and a building mapped with taller parts now stands as tall as its tallest part. Regenerating the copied squares (`--all`, about 40 minutes of polite fetching) would bring them in.
+All 46 squares (the line from south of Stockport to Piccadilly, and the city squares `-7_-8`, `-7_-9`, `-6_-10` and `-5_-10` for the skyline: Three60, The Blade, the CIS Tower, One Angel Square) were generated here with `--all` on 28 November 2026, from OpenStreetMap as it stood that day. The tool started as The Commute's; here it keeps buildings tagged `building:part=no` (the CIS Tower's own outline, which The Commute's dropped) and draws buildings mapped in parts at their parts' heights.
 
 `skip.json` lists buildings the page leaves out because the line draws them itself (the Stockport Pyramid), each by a point inside its footprint, since the tiles don't keep OSM's ids.
 

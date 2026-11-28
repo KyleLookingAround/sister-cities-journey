@@ -1,9 +1,12 @@
 // The buildings' material: vertex colours, and on the walls a façade drawn in the shader from the `facade` attribute
 // (u across the wall in window bays, v up it in storeys, the façade's kind, and a number for the building), so every
 // window, door, shopfront and curtain wall costs no geometry and no texture. Each fades to the wall's average where a bay
-// is only a few pixels across, so nothing shimmers far off. Glass reflects the sky, more at a glancing angle.
+// is only a few pixels across, so nothing shimmers far off. Glass reflects the sky, more at a glancing angle. After dark
+// (the scene's NIGHT) a share of the windows is lit warm, each its own by a hash of its cell and building: more in flats
+// and houses than in offices, every shopfront, few in a church or a mill; far off the wall glows by the lit share.
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
+import { NIGHT } from '../scene.ts';
 
 /** The façades' kinds (the attribute's third number) and the bay and storey they're laid out in, metres. */
 export const FACADE = {
@@ -33,6 +36,7 @@ export function facadeMaterial(): THREE.MeshLambertMaterial {
     uDoorA: c('bld-door-a', '#24272c'), uDoorB: c('bld-door-b', '#2e3f5e'), uDoorC: c('bld-door-c', '#2f4a3a'), uDoorD: c('bld-door-d', '#6b2b2b'),
     uLintel: c('bld-lintel', '#cbbfa6'), uFascia: c('bld-fascia', '#2f3337'), uMullion: c('bld-mullion', '#39414a'), uSpandrel: c('bld-spandrel', '#47525d'),
     uCladA: c('bld-clad-a', '#cfcbc1'), uCladB: c('bld-clad-b', '#8e908c'), uCladC: c('bld-clad-c', '#a7653f'),
+    uLit: c('bld-window-lit', '#ffc978'), uLitCool: c('bld-window-lit-cool', '#e9eef2'), uNight: NIGHT,
   };
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
@@ -40,6 +44,7 @@ export function facadeMaterial(): THREE.MeshLambertMaterial {
     shader.fragmentShader = `varying vec4 vFacade; varying vec3 vFacadeW;
 uniform vec3 uGlass; uniform vec3 uSky; uniform vec3 uFrame; uniform vec3 uGlassSky;
 uniform vec3 uDoorA; uniform vec3 uDoorB; uniform vec3 uDoorC; uniform vec3 uDoorD;
+uniform vec3 uLit; uniform vec3 uLitCool; uniform float uNight;
 uniform vec3 uLintel; uniform vec3 uFascia; uniform vec3 uMullion; uniform vec3 uSpandrel; uniform vec3 uCladA; uniform vec3 uCladB; uniform vec3 uCladC;
 float fHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float fHash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -49,7 +54,7 @@ float fNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
 /** 1 inside the box lo..hi of a cell, soft by e. */
 vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, f) - smoothstep(hi - e, hi + e, f); }
 ` + shader.fragmentShader
-      .replace('void main() {', 'void main() {\n  float gGlass = 0.0;')
+      .replace('void main() {', 'void main() {\n  float gGlass = 0.0; vec3 gLit = vec3(0.0);')
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   // (the seed and kind are the same at every vertex of a face, but come through the interpolation a hair off)
@@ -65,6 +70,11 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
     float near = 1.0 - smoothstep(0.18, 0.45, max(fw.x, fw.y));
     float h = fHash2(id + seed * 13.1 + kind * 4.13);
     vec3 glass = mix(uGlass, uSky, 0.15 + 0.45 * h * h);
+    // after dark: the share of this kind's windows lit, and whether this one is (its own hash, not the glass's)
+    float share = kind < 1.5 ? 0.42 : kind < 2.5 ? 0.38 : kind < 3.5 ? 0.3 : kind < 4.5 ? 0.0 : kind < 5.5 ? 0.22 : kind < 6.5 ? 0.25 : kind < 7.5 ? 0.42 : kind < 8.5 ? 0.35 : kind < 9.5 ? 0.45 : 0.55;
+    float hl = fHash2(id * 1.37 + vec2(seed * 3.1, seed * 0.7) + 17.0);
+    float isLit = step(hl, share);
+    vec3 litC = (kind > 1.5 && kind < 3.5 ? mix(uLitCool, uLit, step(0.6, fract(hl * 7.0))) : uLit) * (0.6 + 0.6 * fract(hl * 13.0));
     vec2 e = max(fw, vec2(0.002));
     vec3 wall = diffuseColor.rgb;
     float storey0 = 1.0 - step(1.0, c.y);
@@ -92,13 +102,14 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
       vec3 cw = mix(mix(uMullion, pane, win), uSpandrel, span * win);
       diffuseColor.rgb = mix(mix(wall * 0.8, uMullion, 0.12), cw, near * 0.85 + 0.15);
       gGlass = win * (1.0 - span) * 0.85;
+      gLit = litC * mix(share * 0.75, isLit * win * (1.0 - span), near);
     } else {
       // the glass, and its frame
       vec2 lo2 = lo + vec2(0.035, 0.03), hi2 = hi - vec2(0.035, 0.03);
       vec2 in2 = fBox(f, lo2, hi2, e);
       vec3 fr = kind > 5.5 && kind < 6.5 ? wall * 0.7 : uFrame;
       vec3 g = kind > 5.5 && kind < 6.5 ? uGlass * 0.85 : glass;
-      float paneIn = in2.x * in2.y;
+      float paneIn = in2.x * in2.y, pane = 1.0;
       // a church's window comes to a point
       if (kind > 5.5 && kind < 6.5) {
         float wdt = (hi.x - lo.x) * 0.5, top = hi.y - wdt * 1.2, dx = abs(f.x - 0.5) / wdt;
@@ -124,7 +135,7 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
           vec3 paint = k < 0.3 ? uDoorA : k < 0.5 ? uDoorB : k < 0.68 ? uDoorC : k < 0.82 ? uDoorD : uFrame * 0.95;
           // the fanlight over it, then the door
           vec3 door = mix(mix(wall, uFrame, 0.7), f.y > 0.72 ? glass : paint, dIn2.x * (f.y > 0.72 ? fBox(f, vec2(0.3, 0.73), vec2(0.7, 0.79), e).y : dIn2.y));
-          framed = door; win = dIn.x * dIn.y;
+          framed = door; win = dIn.x * dIn.y; pane = 0.0;
         }
       }
       // a shop: the fascia over its window, the sign's colour its own
@@ -132,6 +143,7 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
         float fas = fBox(f, vec2(-0.1, 0.76), vec2(1.1, 0.95), e).y;
         vec3 sign = mix(uFascia, mix(uDoorB, uDoorD, step(0.5, fHash2(vec2(seed, 3.0)))), step(0.55, fHash2(vec2(seed, 7.0))));
         framed = mix(framed, sign, fas * (1.0 - win)); win = max(win, fas);
+        isLit = 1.0; pane = 1.0 - fas;
       }
       // newer flats: their cladding panels
       if (kind > 8.5 && kind < 9.5) {
@@ -144,6 +156,7 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
       vec3 far = mix(wall, glass, area * 0.55);
       diffuseColor.rgb = mix(far, mix(wall, framed, win), near);
       gGlass = win * near * 0.3;
+      gLit = litC * mix(area * 0.6 * share, isLit * paneIn * pane, near);
     }
   }
 }`)
@@ -152,9 +165,10 @@ if (gGlass > 0.01) {
   // the sky in the glass: more at a glancing angle, and more from the upper floors' clear view
   vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), toEye = normalize(vViewPosition);
   float fres = 0.15 + 0.85 * pow(1.0 - clamp(abs(dot(normal, toEye)), 0.0, 1.0), 2.0);
-  totalEmissiveRadiance += uGlassSky * gGlass * fres * 0.55 * (0.8 + 0.2 * clamp(dot(normal, up) + 0.5, 0.0, 1.0));
-}`);
+  totalEmissiveRadiance += uGlassSky * gGlass * fres * 0.55 * (0.8 + 0.2 * clamp(dot(normal, up) + 0.5, 0.0, 1.0)) * (1.0 - 0.9 * uNight);
+}
+totalEmissiveRadiance += gLit * uNight * 1.5;`);
   };
-  mat.customProgramCacheKey = () => 'facade2';
+  mat.customProgramCacheKey = () => 'facade3';
   return mat;
 }

@@ -25,6 +25,7 @@ import { corners, decodeWorld, riseOf, SQUARE, type Cover, type Hedge, type Piec
 import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
 import { drawChimney, drawPiece, hash, palette, type Placed } from './world/dress.ts';
+import { Lamps } from './world/lamps.ts';
 
 export { corners, decodeWorld, riseOf, SQUARE };
 export type { Cover, Hedge, Piece, WorldSquare };
@@ -36,6 +37,7 @@ const TREE_CLEAR = 5;     // m, and a crown's half spread besides
 const SMALL = 150;        // m²: on Low, a building smaller than this (a house, a garage) beyond LINE_NEAR is left out far off
 const TALL = 18;          // m: a building this tall (walls) or more stands in the skyline
 const LINE_NEAR = 420;    // m: buildings this near the line keep their real roofs far off (on Low too)
+const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
 const BIG_TREE = 4;       // m spread: on Low only clumps this wide or wider are drawn far off
 const BARE = 0.42;        // the share of broadleaves already bare (late November)
 const CONIFER = 0.14;     // the share of trees that are conifers (a guess: the LIDAR doesn't tell them apart)
@@ -49,7 +51,7 @@ interface Chunk {
 }
 /** A quarter of a chunk, CELL m across from (x, z): its trees, and their meshes in full while the train's near. */
 interface TreeCell { x: number; z: number; trees: number[]; full: THREE.Object3D[] | null }
-interface Square { key: string; chunks: Chunk[] }
+interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[] }
 /** The trees as placed: x, ground y, z, height, spread, lightness. */
 const TREE = 6;
 /** The hedges as placed: x, z at each end, ground y at each end, height. */
@@ -81,6 +83,8 @@ export class BuildingsLayer {
   private covers = new Map<string, Cover[]>();
   /** What was read and what was left out, for the checks. */
   readonly counts = { pieces: 0, left: 0, trees: 0, treesLeft: 0 };
+  /** The street lamps (one mesh a square for the columns, one for their pools of light at night). */
+  private lamps: Lamps;
   /** m from the camera that trees are drawn in full. */
   private treeReach: number;
 
@@ -89,6 +93,7 @@ export class BuildingsLayer {
   constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }) {
     this.group.name = 'buildings';
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
+    this.lamps = new Lamps(low ? LAMP_REACH.low : LAMP_REACH.high);
     this.skip = skipJson.skip.map(k => { const p = toXZ(k.lat, k.lon, origin); return [p.x, p.z] as [number, number]; });
 
     this.cover = terrainMaterial && typeof document !== 'undefined' && keys.length ? coverPatch(terrainMaterial, [...keys].sort()) : null;
@@ -130,7 +135,9 @@ export class BuildingsLayer {
       for (const m of c.far) { m.visible = true; this.group.add(m); }
       this.farTrees(c);
     }
-    this.squares.set(key, { key, chunks });
+    const lamps = this.lamps.build(sq.cover, this.h) ?? [];
+    for (const m of lamps) this.group.add(m);
+    this.squares.set(key, { key, chunks, lamps });
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.paint(key, sq.cover);
   }
@@ -138,6 +145,7 @@ export class BuildingsLayer {
   drop(key: string): void {
     const sq = this.squares.get(key); if (!sq) return;
     for (const c of sq.chunks) for (const m of [...c.far, ...(c.full ?? []), ...c.farTrees, ...c.cells.flatMap(t => t.full ?? [])]) this.dispose(m);
+    for (const m of sq.lamps) this.dispose(m);
     this.squares.delete(key);
     const sky = this.skyline.get(key); if (sky) sky.visible = true;
   }
@@ -185,6 +193,7 @@ export class BuildingsLayer {
       this.farTrees(c);
     }
     this.nearCover(x, z);
+    for (const sq of this.squares.values()) this.lamps.night(sq.lamps);
   }
   /** A chunk's far trees: those of its cells not drawn in full (on Low, only the big ones unless the chunk's near). */
   private farTrees(c: Chunk): void {
