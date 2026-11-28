@@ -28,8 +28,9 @@ renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), sky = new THREE.Color('#a9c8e4');
 scene.background = sky; scene.fog = new THREE.Fog(sky, 600, 9000);
-scene.add(new THREE.HemisphereLight(0xdfeeff, 0x6b6250, 1.6));
-const sun = new THREE.DirectionalLight(0xfff2dd, 2.2); sun.position.set(-0.5, 0.8, 0.4); scene.add(sun);
+// a late November midday: a low sun in the south, a soft sky
+scene.add(new THREE.HemisphereLight(0xbcd2f0, 0x6b6550, 1.25));
+const sun = new THREE.DirectionalLight(0xffe9cc, 1.9); sun.position.set(0.25, 0.45, 1); scene.add(sun);
 scene.add(world.group);
 const camera = new THREE.PerspectiveCamera(+(q.get('fov') ?? 60), innerWidth / innerHeight, 0.5, 12000);
 const eye = () => world.railLevel(x, z) + +(q.get('up') ?? 3.2);

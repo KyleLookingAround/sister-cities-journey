@@ -177,6 +177,31 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
 }
 const COL = new THREE.Color();
 
+/** The ground's own detail, in the shader from where it is: broad patches of lusher and drier grass and a finer mottle,
+ * the finer fading where it would be under a pixel, so the ground is never one flat green and never shimmers. */
+function groundDetail(mat: THREE.MeshLambertMaterial): void {
+  const uniforms = { uDry: { value: mapColor('ground-dry', '#9a9a5e') }, uLush: { value: mapColor('ground-lush', '#5f7f45') } };
+  mat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = 'varying vec2 vGroundXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    shader.fragmentShader = `varying vec2 vGroundXZ;
+uniform vec3 uDry; uniform vec3 uLush;
+float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec2 p = vGroundXZ;
+  float broad = gNoise(p / 61.0) * 0.6 + gNoise(p / 17.0) * 0.4;
+  float fw = length(fwidth(p));
+  float fine = mix(gNoise(p / 2.3) - 0.5, 0.0, smoothstep(0.6, 2.5, fw)) + mix(gNoise(p / 0.7) - 0.5, 0.0, smoothstep(0.2, 0.8, fw)) * 0.6;
+  vec3 tint = broad < 0.5 ? mix(uLush, diffuseColor.rgb, broad * 2.0) : mix(diffuseColor.rgb, uDry, (broad - 0.5) * 1.1);
+  diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.45) * (1.0 + fine * 0.16);
+}`);
+  };
+  mat.customProgramCacheKey = () => 'ground';
+}
+
 /** A block as drawn: its mesh, and its vertices' own heights, to sink and raise again. */
 interface Block { i: number; j: number; mesh: THREE.Mesh; y: Float32Array; m: number }
 
@@ -192,6 +217,7 @@ export class TerrainLayer {
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
+    groundDetail(this.material);
     const d = h.data, per = h.farSize / h.nearSize, cellsPerBlock = h.nearSize / d.farCell;
     // the far mesh: every far tile, with holes where there's a block
     for (const g of h.far.values()) {

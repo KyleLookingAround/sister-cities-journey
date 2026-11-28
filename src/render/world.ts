@@ -34,8 +34,8 @@ const START = 700;         // m round the route's start that `ready` waits for
 const FETCHES = 3;         // at once
 /** The reaches, m from the point ahead: fine ground drawn, squares loaded, chunks drawn in full (from the camera). */
 const REACH = {
-  high: { fineShow: 800, squareLoad: 1600, squareDrop: 2600, near: 650 },
-  low: { fineShow: 550, squareLoad: 1100, squareDrop: 1800, near: 420 },
+  high: { fineShow: 800, squareLoad: 2000, squareDrop: 2800, near: 650 },
+  low: { fineShow: 550, squareLoad: 1300, squareDrop: 1900, near: 420 },
 };
 
 async function fetchText(url: string): Promise<string | null> {
