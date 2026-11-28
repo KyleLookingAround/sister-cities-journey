@@ -13,6 +13,7 @@ const views = [
   ['viaduct-mersey-right', 's=1000&side=right&down=12'],
   ['viaduct-mid-west', 's=1000&side=left&down=14'],
   ['viaduct-down-west', 's=950&side=left&down=30&fov=55'],
+  ['viaduct-mid-west-low', 's=1000&side=left&down=14&q=low'],
   ['stockport-ahead', 's=650&side=ahead&down=1'],
   ['heaton-chapel-right', 's=2950&side=right'],
   ['levenshulme-left', 's=5396&side=left'],

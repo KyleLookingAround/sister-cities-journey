@@ -35,7 +35,7 @@ const FETCHES = 3;         // at once
 /** The reaches, m from the point ahead: fine ground drawn, squares loaded, chunks drawn in full (from the camera). */
 const REACH = {
   high: { fineShow: 800, squareLoad: 2000, squareDrop: 2800, near: 650 },
-  low: { fineShow: 550, squareLoad: 1300, squareDrop: 1900, near: 420 },
+  low: { fineShow: 750, squareLoad: 1300, squareDrop: 1900, near: 420 },
 };
 
 async function fetchText(url: string): Promise<string | null> {

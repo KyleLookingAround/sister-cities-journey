@@ -513,8 +513,9 @@ export class BuildingsLayer {
     C.farTex.needsUpdate = true; C.mark(key, 'far', far);
     const near = C.nearOf.get(key); if (near !== undefined) this.toNear(key, near, big);
   }
-  /** The squares nearest the train get a near layer, the farthest of those that have one giving it up; one painted a call. */
-  private nearCover(x: number, z: number): void {
+  /** The squares nearest the train get a near layer, the farthest of those that have one giving it up; up to `budget`
+   * painted a call. */
+  private nearCover(x: number, z: number, budget = 3): void {
     const C = this.cover; if (!C) return;
     const dist = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return Math.hypot((i + 0.5) * SQUARE - x, (j + 0.5) * SQUARE - z); };
     const want = [...this.covers.keys()].filter(k => this.squares.has(k)).map(k => [k, dist(k)] as const).filter(([, d]) => d < COVER_REACH).sort((a, b) => a[1] - b[1]).slice(0, COVER_NEAR).map(([k]) => k);
@@ -529,8 +530,8 @@ export class BuildingsLayer {
         const old = C.owner[worst]!; C.nearOf.delete(old); C.mark(old, 'near', -1); layer = worst;
       }
       const big = this.drawCover(key, this.covers.get(key)!); if (!big) break;
-      C.owner[layer] = key; C.nearOf.set(key, layer); this.toNear(key, layer, big);
-      break;
+      C.owner[layer] = key; C.nearOf.set(key, layer); this.toNear(key, layer, big); console.log("DBGNEAR", key, layer);
+      if (--budget <= 0) break;
     }
   }
   private toNear(key: string, layer: number, img: ImageData): void {
@@ -601,8 +602,8 @@ function inRing(cs: number[], x: number, z: number): boolean {
 }
 
 // ---- the ground's cover, in the terrain's material ----
-/** A near square's cover is painted this many pixels across (2 m each), a far one's FAR_PX (16 m each). */
-const COVER_PX = 512, FAR_PX = 64;
+/** A near square's cover is painted this many pixels across (2 m each), a far one's FAR_PX (8 m each). */
+const COVER_PX = 512, FAR_PX = 128;
 /** How many squares have their cover at COVER_PX at once (the nearest, within COVER_REACH of the train). */
 const COVER_NEAR = 9, COVER_REACH = 1800;
 interface Cover2 {
@@ -655,7 +656,7 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
     if (at.b > 0.5) {
       vec2 uv = fract(vCoverXZ / ${SQUARE.toFixed(1)});
       vec4 cov = at.a > 0.5 ? texture(uCover, vec3(uv, floor(at.r * 255.0 + 0.5))) : texture(uCoverFar, vec3(uv, floor(at.g * 255.0 + 0.5)));
-      diffuseColor.rgb = mix(diffuseColor.rgb, cov.rgb, cov.a * 0.92);
+      diffuseColor.rgb = mix(diffuseColor.rgb, cov.rgb, cov.a * 0.92); if (at.a > 0.5) diffuseColor.r += 0.4; // DBGTINT
       // what the cover is, by its colour (soft at the edges, where the colours blend): each paved kind its own texture
       vec3 c = pow(cov.rgb, vec3(1.0 / 2.2));
       float wW = cKey(c, uKeyWater) * cov.a, wY = cKey(c, uKeyYard) * cov.a, wC = cKey(c, uKeyCar) * cov.a, wR = cKey(c, uKeyRoad) * cov.a, wP = cKey(c, uKeyPave) * cov.a;

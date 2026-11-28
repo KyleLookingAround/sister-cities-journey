@@ -153,8 +153,8 @@ export function palesTex(): THREE.CanvasTexture {
 export function valanceTex(): THREE.CanvasTexture {
   const hit = texs.get('valance'); if (hit) return hit;
   const [c, g] = canvas(16, 64); g.clearRect(0, 0, 16, 64); g.fillStyle = '#ffffff';
-  g.fillRect(1, 0, 14, 44); g.beginPath(); g.moveTo(1, 44); g.lineTo(8, 62); g.lineTo(15, 44); g.fill();
-  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, 1, 50); g.fillRect(0, 6, 16, 2);
+  g.fillRect(1, 0, 14, 50); g.beginPath(); g.moveTo(1, 50); g.lineTo(8, 63); g.lineTo(15, 50); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, 0, 1, 54); g.fillRect(0, 8, 16, 2);
   const t = texture('valance', c); t.wrapT = THREE.ClampToEdgeWrapping; return t;
 }
 

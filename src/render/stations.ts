@@ -210,7 +210,7 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
     const under = base + 0.915 + Math.max(3.4, Math.min(6, (st.height ?? 4.3) - 0.6)), top = under + 0.25;
     slab(k.canopy, pts, under, top, k.soffit);
     // the valance: boarding with pointed ends hanging round the roof's edge (from memory of Stockport's, not survey)
-    valance(k.valance, pts, under + 0.25, 0.75);
+    valance(k.valance, pts, under + 0.2, 0.5);
     rim(k.canopy, pts, under, top);
     const ax = axis(pts);
     // rafters under the roof every 3 m across its width, clipped to the outline, and a purlin down its length
