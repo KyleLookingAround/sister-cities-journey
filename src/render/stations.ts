@@ -3,7 +3,7 @@
 // tactile strip and the yellow line; lamp posts, benches and glass shelters where OSM says it has them; running-in
 // name boards in the managing operator's colours with crisp canvas lettering; the canopies and train sheds from OSM's
 // roofs (Piccadilly's two glass barrel vaults); and the footbridges over the line. The station buildings themselves
-// are the world's (src/render/buildings.ts draws every OSM building); the roofs it skips are drawn here.
+// by the line are drawn here too (the world leaves OSM's buildings within 8 m of the line, and its roofs, to the line).
 // Merged per station and material; nothing here allocates per frame.
 import * as THREE from 'three';
 import type { PlaceDef, PlatformDef, StructureDef } from '../sim/types.ts';
@@ -27,10 +27,10 @@ export function buildStations(ctx: LineCtx): THREE.Group {
   return g;
 }
 
-interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder }
+interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder }
 
 function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): void {
-  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder() };
+  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder() };
   const roofs = (pl.structures ?? []).filter(s => s.kind === 'canopy' || s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
   for (const p of pl.platforms ?? []) platform(ctx, p, k, roofs);
   for (const st of pl.structures ?? []) structure(ctx, st, k);
@@ -50,6 +50,8 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   add(k.valance, matte('canopy-valance', '#5a6b7c'), 'valance');
   add(k.frame, matte('canopy-frame', '#9aa5ae'), 'canopy-frame');
   add(k.fence, matte('fence', '#2f3d36'), 'fence');
+  add(k.building, matte('station-building', '#8a5040', brickTex('station-building', '#8a5040')), 'station-buildings');
+  add(k.roof, matte('station-roof', '#4b4f55', undefined, { side: THREE.DoubleSide }), 'station-roofs');
   add(k.pales, matte('fence', '#2f3d36', palesTex(), { alphaTest: 0.5, side: THREE.DoubleSide }), 'pales');
   add(k.shedGlass, shiny('shed-glass', '#cfe0e8', { transparent: true, opacity: 0.62, shininess: 60, depthWrite: false, side: THREE.DoubleSide }), 'shed-glass');
   add(k.rib, matte('shed-rib', '#e9ecee'), 'shed-ribs');
@@ -220,6 +222,17 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
       k.rib.box(ax.c.x + ax.rx * u, spring - 0.6, ax.c.z + ax.rz * u, ax.dx, ax.dz, ax.len, 1.2, 0.5);
       for (let s = -ax.len / 2; s <= ax.len / 2; s += 12) k.rib.box(ax.c.x + ax.dx * s + ax.rx * u, (base + spring) / 2, ax.c.z + ax.dz * s + ax.rz * u, ax.dx, ax.dz, 0.5, spring - base, 0.5);
     }
+  } else if (st.kind === 'building' || st.kind === 'signalbox') {
+    // the station's own buildings (the world leaves those by the line to the line): walls to OSM's height, a flat roof
+    const g0 = Math.min(...pts.map(q => ctx.ground.heightAt(q.x, q.z)));
+    const y0 = st.minHeight !== undefined ? g0 + st.minHeight : g0 - 0.5, h = st.height ?? (st.levels ? st.levels * 3.4 : st.kind === 'signalbox' ? 6 : 7);
+    const y1 = Math.max(y0 + 2.5, g0 + h);
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i]!, b = pts[(i + 1) % pts.length]!, L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 0.05) continue;
+      let nx = (b.z - a.z) / L, nz = -(b.x - a.x) / L; if (inPoly({ x: (a.x + b.x) / 2 + nx * 0.2, z: (a.z + b.z) / 2 + nz * 0.2 }, pts)) { nx = -nx; nz = -nz; }
+      k.building.faceN([{ x: a.x, y: y0, z: a.z }, { x: b.x, y: y0, z: b.z }, { x: b.x, y: y1, z: b.z }, { x: a.x, y: y1, z: a.z }], [nx, 0, nz], [[0, 0], [L / 1.2, 0], [L / 1.2, (y1 - y0) / 0.6], [0, (y1 - y0) / 0.6]]);
+    }
+    slab(k.roof, pts, y1, y1 + 0.3);
   } else if (st.kind === 'footbridge') {
     // over the line: a deck 6.6 m over the rail (OSM's layer 2 at Piccadilly is the concourse level), glazed if indoor
     const w = st.width ?? 3, deck = base + 6.6;
