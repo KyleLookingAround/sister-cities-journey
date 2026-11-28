@@ -103,7 +103,6 @@ A long list to pick from. Nothing here is promised; the owner moves things into 
 ## Tools and data
 
 - **A route builder** in `tools/`: name a start and end station and the operator, and it fetches OSM, LIDAR and NaPTAN and writes the route and its tiles.
-- **Timetable import** from open GTFS feeds (SNCF and DB publish them openly; Great Britain's needs a registration) to make "made up but realistic" real where it's free.
 - **Photo-checking**: screenshots from the same place as a geograph.org.uk photo, side by side, to check a station or landmark.
 - **A data health page**: which buildings have guessed heights, which features are from memory.
 
