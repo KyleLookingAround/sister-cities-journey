@@ -402,7 +402,7 @@ places.piccadilly.paths = paths;
 places.piccadilly.mct = MCT_PICCADILLY;
 // the concourse: the station building, the travelators, and the shops and cafes OSM places on platform level
 {
-  const bld = [...ways.values()].find(w => w.tags?.building === 'train_station' && w.tags.name === 'Manchester Piccadilly Station');
+  const bld = ways.get(137862323) ?? [...ways.values()].find(w => w.tags?.building === 'train_station' && /^Manchester Piccadilly/.test(w.tags.name ?? ''));
   const shopsAt = [...nodes.values()].filter(n => n.tags && (n.tags.shop || /^(cafe|fast_food|restaurant|pub|bar)$/.test(n.tags.amenity ?? '')) && n.tags.name && String(n.tags.level ?? '') === '1' && dist(P(n.id), picC) < 260)
     .map(n => ({ name: n.tags.name, kind: n.tags.shop ? 'shop' : n.tags.amenity, at: ll(P(n.id).x, P(n.id).z), osm: `node/${n.id}` }));
   const movers = foot.filter(w => w.tags.conveying && w.tags.conveying !== 'no').map(w => ({ kind: w.tags.highway === 'steps' ? 'escalator' : 'travelator', points: w.nodes.map(id => { const p = P(id); return [...ll(p.x, p.z), nodeH(id)]; }), osm: `way/${w.id}` }));

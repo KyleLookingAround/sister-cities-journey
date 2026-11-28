@@ -919,8 +919,48 @@
    ],
    "mct": 15,
    "concourse": {
-    "outline": [],
+    "outline": [
+     [53.477866, -2.231198],
+     [53.47785, -2.231257],
+     [53.477813, -2.231401],
+     [53.477768, -2.231593],
+     [53.477699, -2.2313],
+     [53.477692, -2.231268],
+     [53.47768, -2.231229],
+     [53.477664, -2.231187],
+     [53.477646, -2.231153],
+     [53.477611, -2.231098],
+     [53.47758, -2.231059],
+     [53.477552, -2.23103],
+     [53.477518, -2.231004],
+     [53.477487, -2.230993],
+     [53.477438, -2.230979],
+     [53.477401, -2.230977],
+     [53.477363, -2.230983],
+     [53.47733, -2.230996],
+     [53.477143, -2.231115],
+     [53.477127, -2.231119],
+     [53.477114, -2.23112],
+     [53.477097, -2.23112],
+     [53.477084, -2.231117],
+     [53.477067, -2.231112],
+     [53.477044, -2.231099],
+     [53.477027, -2.231088],
+     [53.47701, -2.231069],
+     [53.476992, -2.231043],
+     [53.47698, -2.231018],
+     [53.476968, -2.230981],
+     [53.477009, -2.230955],
+     [53.477218, -2.230819],
+     [53.477467, -2.230658],
+     [53.477706, -2.230503],
+     [53.477714, -2.230498],
+     [53.477726, -2.230545],
+     [53.477742, -2.230607],
+     [53.477778, -2.23078]
+    ],
     "height": 14.7,
+    "osm": "way/137862323",
     "shops": [
      {
       "name": "Burger King",
@@ -1143,7 +1183,7 @@
       "osm": "way/137862330"
      }
     ],
-    "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-connections.mjs: the concourse is the station building (way undefined: glass, 14.7 m); the shops and cafes are OSM's nodes on level 1 (platform and concourse level) with their names; the travelators and escalators OSM's conveying ways. Where the departure boards hang (over the concourse facing the platforms, and on the bridge to 13 and 14) is from memory."
+    "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-connections.mjs: the concourse is the station building (way 137862323: glass, 14.7 m); the shops and cafes are OSM's nodes on level 1 (platform and concourse level) with their names; the travelators and escalators OSM's conveying ways. Where the departure boards hang (over the concourse facing the platforms, and on the bridge to 13 and 14) is from memory."
    }
   },
   "mersey-square": {
