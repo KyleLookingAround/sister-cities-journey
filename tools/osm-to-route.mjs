@@ -131,8 +131,8 @@ const LANDMARKS = [
   { id: 'the-blade', name: 'The Blade', osm: 'way/1190223139', near: [53.4727, -2.2533, 250], skyline: true, detail: { shape: 'tower', height: 154 }, note: 'OSM way 1190223139 (The Blade, height 154).' },
   { id: 'viadux', name: 'Viadux', osm: 'way/1301001892', near: [53.475278, -2.250278, 200], skyline: true, detail: { shape: 'tower', height: 136 }, note: 'OSM way 1301001892 (Viadux, height 136).' },
   { id: 'city-tower', name: 'City Tower', osm: 'way/132090416', near: [53.48028, -2.23833, 200], skyline: true, detail: { shape: 'slab', height: 107 }, note: 'OSM way 132090416 (City Tower, Piccadilly Plaza, height 107).' },
-  { id: 'cis-tower', name: 'CIS Tower', osm: 'way/961936122', near: [53.4869, -2.2393, 250], skyline: true, detail: { shape: 'slab', height: 118 },
-    note: 'OSM way 961936122 (CIS Tower); its 118 m is from OSM\'s tallest part beside it (way 647038582, height 118).' },
+  { id: 'cis-tower', name: 'CIS Tower', osm: 'way/353071410', near: [53.4869, -2.2393, 250], skyline: true, detail: { shape: 'slab', height: 118 },
+    note: 'OSM way 353071410 (Co-operative Insurance Tower, 25 levels); its 118 m is from OSM\'s tallest part beside it (way 647038582, height 118). (Way 961936122, also named CIS Tower, is a small substation.)' },
   { id: 'one-angel-square', name: 'One Angel Square', osm: 'way/143947389', near: [53.4869, -2.2393, 250], skyline: true, detail: { shape: 'tower', height: 72.5 }, note: 'OSM way 143947389 (One Angel Square, height 72.5): the Co-op\'s headquarters.' },
 ];
 

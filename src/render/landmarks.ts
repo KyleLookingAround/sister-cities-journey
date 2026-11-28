@@ -2,11 +2,10 @@
 // from OpenStreetMap with a note): Stockport Viaduct, its 27 brick arches on tall piers over the Mersey valley with a
 // string course and parapets, and the other viaducts (the brick arches into Piccadilly) wherever the rail stands well
 // above the ground; the girder underbridges; every road bridge over the line (brick arches where OSM says arch, else a
-// beam deck on brick abutments), at its real skew; the Stockport Pyramid from its OSM footprint; and Manchester's
-// towers on the skyline (group "skyline", for the page to drop if the world draws them). Merged per material.
+// beam deck on brick abutments), at its real skew; and the Stockport Pyramid from its OSM footprint (the world skips
+// it; Manchester's towers are the world's). Merged per material.
 import * as THREE from 'three';
 import type { FeatureDef } from '../sim/types.ts';
-import { mapColor } from './palette.ts';
 import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, matte, shiny, type LineCtx } from './linekit.ts';
 
 type XZ = { x: number; z: number };
@@ -17,13 +16,12 @@ interface Kit { brick: Builder; dark: Builder; stone: Builder; girder: Builder; 
 export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
   const k: Kit = { brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() };
-  const sky = new Builder();
   for (const f of ctx.leg.features) {
     if (f.kind === 'viaduct' || f.kind === 'bridge') underLine(ctx, f, k);
     else if (f.kind === 'overbridge') overLine(ctx, f, k);
     else if (f.kind === 'cutting') cutting(ctx, f, k);
     else if (f.detail?.shape === 'pyramid') pyramid(ctx, f, k.glass, g);
-    else if (f.detail?.skyline === 'yes') tower(ctx, f, sky);
+    // the skyline's towers are the world's (its tiles carry them at their OSM heights)
   }
   const add = (b: Builder, m: THREE.Material, name: string, to: THREE.Object3D = g) => { const mesh = b.mesh(m, name); if (mesh) to.add(mesh); };
   add(k.brick, matte('brick', '#8c4a36', brickTex('brick', '#8c4a36')), 'brick');
@@ -32,9 +30,6 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   add(k.girder, matte('girder', '#3e4a52'), 'girders');
   add(k.deck, matte('ballast-shoulder', '#857d72', ballastTex()), 'deck');
   add(k.road, matte('road', '#4a4a4c'), 'road');
-  const skyline = new THREE.Group(); skyline.name = 'skyline';
-  add(sky, shiny('tower-glass', '#8fa3b3', { shininess: 70, map: towerTex() }), 'towers', skyline);
-  g.add(skyline);
   return g;
 }
 
@@ -238,22 +233,6 @@ function pyramid(ctx: LineCtx, f: FeatureDef, b: Builder, g: THREE.Group): void 
   const m = pb.mesh(shiny('pyramid', '#2f5fb3', { shininess: 110, specular: new THREE.Color(0x8899aa), map: glazingTex() }), 'pyramid'); if (m) { m.name = 'landmark:pyramid'; g.add(m); }
 }
 
-// ---- towers on the skyline ----
-function tower(ctx: LineCtx, f: FeatureDef, b: Builder): void {
-  const pts = (f.path ?? []).map(([lat, lon]) => ctx.xz(lat, lon)); if (pts.length < 3) return;
-  const H = typeof f.detail?.height === 'number' ? f.detail.height : 60;
-  const c = pts.reduce((a, q) => ({ x: a.x + q.x / pts.length, z: a.z + q.z / pts.length }), { x: 0, z: 0 });
-  const base = ctx.ground.heightAt(c.x, c.z), top = base + H;
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i]!, d = pts[(i + 1) % pts.length]!, L = Math.hypot(d.x - a.x, d.z - a.z); if (L < 0.2) continue;
-    let nx = (d.z - a.z) / L, nz = -(d.x - a.x) / L; if (nx * ((a.x + d.x) / 2 - c.x) + nz * ((a.z + d.z) / 2 - c.z) < 0) { nx = -nx; nz = -nz; }
-    b.faceN([{ x: a.x, y: base, z: a.z }, { x: d.x, y: base, z: d.z }, { x: d.x, y: top, z: d.z }, { x: a.x, y: top, z: a.z }], [nx, 0, nz], [[0, 0], [L / 4, 0], [L / 4, H / 3.2], [0, H / 3.2]]);
-  }
-  const tris = THREE.ShapeUtils.triangulateShape(pts.map(q => new THREE.Vector2(q.x, q.z)), []);
-  const i0 = b.count; pts.forEach(q => b.v(q.x, top, q.z, 0, 1, 0, 0, 0));
-  for (const t of tris) { const A = pts[t[0]!]!, B = pts[t[1]!]!, Cc = pts[t[2]!]!; ((B.x - A.x) * (Cc.z - A.z) - (B.z - A.z) * (Cc.x - A.x)) < 0 ? b.tri(i0 + t[0]!, i0 + t[1]!, i0 + t[2]!) : b.tri(i0 + t[0]!, i0 + t[2]!, i0 + t[1]!); }
-}
-
 function axis(pts: XZ[]): { c: XZ; dx: number; dz: number; rx: number; rz: number; len: number; wid: number } {
   const c = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, z: pts.reduce((a, p) => a + p.z, 0) / pts.length }; let sxx = 0, sxz = 0, szz = 0;
   for (const p of pts) { const x = p.x - c.x, z = p.z - c.z; sxx += x * x; sxz += x * z; szz += z * z; }
@@ -264,7 +243,7 @@ function axis(pts: XZ[]): { c: XZ; dx: number; dz: number; rx: number; rz: numbe
 }
 
 // ---- small textures: glazing grids ----
-let glazing: THREE.CanvasTexture | null = null, windows: THREE.CanvasTexture | null = null;
+let glazing: THREE.CanvasTexture | null = null;
 /** The Pyramid's glazing: panes in a grid of light mullions, 3 m per repeat. */
 function glazingTex(): THREE.CanvasTexture {
   if (glazing) return glazing;
@@ -274,12 +253,4 @@ function glazingTex(): THREE.CanvasTexture {
   g.fillStyle = 'rgba(230,236,245,1)'; g.fillRect(0, 0, 64, 3); g.fillRect(0, 0, 3, 64); g.fillRect(31, 0, 2, 64);
   glazing = new THREE.CanvasTexture(c); glazing.wrapS = glazing.wrapT = THREE.RepeatWrapping; glazing.colorSpace = THREE.SRGBColorSpace; glazing.anisotropy = 8;
   return glazing;
-}
-/** A tower's curtain wall: bands of glass between floor slabs, 4 m by 3.2 m per repeat. */
-function towerTex(): THREE.CanvasTexture {
-  if (windows) return windows;
-  const c = document.createElement('canvas'); c.width = 32; c.height = 32; const g = c.getContext('2d')!;
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 32, 32); g.fillStyle = `#${mapColor('tower-slab', '#c9ced2').getHexString()}`; g.fillRect(0, 0, 32, 5); g.fillStyle = 'rgba(0,0,0,0.1)'; g.fillRect(15, 5, 2, 27);
-  windows = new THREE.CanvasTexture(c); windows.wrapS = windows.wrapT = THREE.RepeatWrapping; windows.colorSpace = THREE.SRGBColorSpace; windows.anisotropy = 8;
-  return windows;
 }
