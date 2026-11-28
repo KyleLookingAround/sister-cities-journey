@@ -20,6 +20,7 @@ Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: boar
 
 - Walk legs: across Piccadilly's concourse, a street, a footbridge.
 - A second rail leg with a connection that can be missed; the next service if it is.
+- Platform alterations, late-running and cancellations shown on the boards and announced, with the walk to the new platform.
 - The station as a place: concourse, boards, shops, from OSM and photographs.
 
 ## 4. Towards the twin towns
@@ -53,6 +54,7 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 - **Trains, units and seats: all of them.** The player chooses which train to take (the Northern stopper calling at Heaton Chapel and Levenshulme, or an Avanti West Coast Pendolino or CrossCountry Voyager non-stop to Piccadilly), each unit drawn as itself inside and out, and which seat (window or aisle, side, facing or backing, a table bay). A rail leg offers several services.
 - **Timetable:** made up but realistic is fine. Don't make the player wait long: the first train is due within a few minutes, and the wait can be skipped.
 - **Announcements:** real recordings if they can be found under a licence we can use; otherwise synthesised speech with the best-fitting voice. The real on-board and station voices (Northern's recorded announcer, the "Anne" station voice) are the operators' and their suppliers' recordings, with no open licence found (28 November 2026), so the slice uses the device's own voice: a British female voice where the device has one, a little slower, with the chime before. A route's announcement can name an audio clip, so licensed or commissioned recordings can replace a line without code.
+- **Stations, transfers and platform changes** are wanted. The slice tries an occasional platform alteration at Stockport (announced, shown on the board, a walk through the subway to the new platform); changing trains with a connection that can be missed comes with section 3.
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Open questions for the owner
