@@ -29,6 +29,8 @@ export interface PatternDef {
   vmax?: number; stand?: number;
   /** Whether Stockport's departure board shows it. */
   board?: boolean;
+  /** Its platform at the board's station. */
+  platform?: string;
 }
 export interface TrafficDef { span: [number, number]; runs: Record<string, string>; lanes: Record<string, LaneDef>; patterns: PatternDef[] }
 /** Something else on a track the traffic must keep clear of (the trains the passenger can choose): its s at a clock
@@ -183,6 +185,8 @@ export interface TrafficTrain {
   stops: { place: string; s: number; arr: number; dep: number }[];
   /** On Stockport's board: its time there, and platform if it says. */
   board: boolean; refTime: number;
+  /** Its platform at the board's station, and how late it runs (s). */
+  platform: string | null; late: number;
 }
 
 /** A unit's length, m, by its class: the game's car lengths, and the Class 66 with its wagons. */
@@ -283,7 +287,7 @@ export function drawTraffic(route: RouteDef, seed: number, from: number, to: num
       for (const st of stops) { st.arr += t0; st.dep += t0; }
       out.push({ id: `${p.id}-${hr}-${m}`, pattern: p.id, dir, lane: p.lane, operator: p.operator, headsign: p.headsign, ...(p.origin ? { origin: p.origin } : {}),
         unit: p.unit, cars: p.cars, livery: p.livery, ...(p.wagons ? { wagons: p.wagons } : {}), length,
-        t0, t1: t0 + S.length * DT, s: Float32Array.from(S), v: Float32Array.from(V), stops, board: !!p.board, refTime: when + late });
+        t0, t1: t0 + S.length * DT, s: Float32Array.from(S), v: Float32Array.from(V), stops, board: !!p.board, refTime: when + late, platform: p.platform ?? null, late });
     }
   }
   return clear(out.sort((a, b) => a.refTime - b.refTime), obstacles, def).sort((a, b) => a.t0 - b.t0);
@@ -322,7 +326,7 @@ function clear(trains: TrafficTrain[], obstacles: Obstacle[], def: TrafficDef): 
     let shift = 0;
     while (shift <= 900 && clash(t, shift)) shift += 30;
     if (shift > 900) continue;
-    if (shift) { t.t0 += shift; t.t1 += shift; t.refTime += shift; for (const st of t.stops) { st.arr += shift; st.dep += shift; } }
+    if (shift) { t.t0 += shift; t.t1 += shift; t.refTime += shift; t.late += shift; for (const st of t.stops) { st.arr += shift; st.dep += shift; } }
     kept.push(t);
   }
   return kept;
@@ -371,3 +375,19 @@ export function planObstacles(plans: Plan[], def: TrafficDef = TRAFFIC): Obstacl
 }
 /** How long a train the passenger didn't choose stands at Piccadilly after it's in, before it's taken away (s). */
 export const PLAN_STAND = 900;
+
+/** The other trains leaving a station, for its departure board: timetabled and expected times (clock s), where to,
+ *  the platform and the calling points (the places after it on the line, Piccadilly for anything running on through
+ *  it, and the headsign). */
+export function boardOthers(route: RouteDef, trains: TrafficTrain[], place: string): { id: string; dep: number; exp: number; headsign: string; platform: string; calling: string }[] {
+  const leg = railLeg(route), end = leg.calls[leg.calls.length - 1]!.place, name = (id: string) => route.places[id]?.name ?? id;
+  return trains.flatMap(tr => {
+    const i = tr.stops.findIndex(s => s.place === place), st = tr.stops[i];
+    if (!tr.board || !st || !Number.isFinite(st.dep)) return [];
+    const after = tr.stops.slice(i + 1).map(s => s.place).filter(p => p && p !== 'end' && route.places[p]).map(name);
+    if (tr.dir > 0 && !after.includes(name(end)) && tr.headsign !== name(end)) after.push(name(end));
+    if (!after.includes(tr.headsign)) after.push(tr.headsign);
+    const list = after.length > 1 ? after.slice(0, -1).join(', ') + ' and ' + after[after.length - 1] : after[0] ?? '';
+    return [{ id: tr.id, dep: st.dep - tr.late, exp: st.dep, headsign: tr.headsign, platform: tr.platform ?? '', calling: after.length > 1 ? 'Calling at ' + list : 'To ' + list }];
+  }).sort((a, b) => a.dep - b.dep);
+}

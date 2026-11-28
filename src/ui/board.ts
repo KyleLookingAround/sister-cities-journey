@@ -7,6 +7,9 @@ import { hhmm, secs } from '../sim/journey.ts';
 import { h, text } from './dom.ts';
 
 export interface BoardRow { id: string; el: HTMLElement; st: HTMLElement; more: HTMLElement; alter: HTMLElement; plan: Plan }
+/** Another train leaving the station that the passenger isn't choosing between (src/sim/traffic.ts): its times
+ *  (clock s: timetabled and expected), where it's going, its platform and calling points. Shown, not picked. */
+export interface OtherDep { id: string; dep: number; exp: number; headsign: string; platform: string; calling: string }
 
 /** Calling points as a board says them. */
 export function calling(plan: Plan): string {
@@ -15,7 +18,7 @@ export function calling(plan: Plan): string {
   return 'Calling at ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]);
 }
 
-export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, compact = false): { el: HTMLElement; rows: BoardRow[]; update(clock: number, chosen: string): void } {
+export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, compact = false, others: OtherDep[] = []): { el: HTMLElement; rows: BoardRow[]; update(clock: number, chosen: string): void } {
   const rows: BoardRow[] = [];
   const list = h('div', { role: pick ? 'radiogroup' : 'list', 'aria-label': 'Departures' });
   const sorted = [...plans].sort((a, b) => secs(a.state.dep) - secs(b.state.dep));
@@ -29,8 +32,23 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
     if (compact) more.hidden = true;
     rows.push({ id: p.state.id, el, st, more, alter, plan: p }); list.append(el);
   }
+  // the other trains, in time order among the choices
+  const otherRows = others.map(o => {
+    const st = h('span', { class: 'st' }), el = h('div', { class: 'dep other', role: 'listitem', 'data-t': String(o.dep) },
+      h('span', { class: 't' }, hhmm(o.dep)), h('span', { class: 'dest' }, o.headsign), st, ...(compact ? [] : [h('span', { class: 'more' }, `Plat ${o.platform} · ${o.calling}`)]));
+    return { o, el, st };
+  });
+  if (otherRows.length) {
+    const all = [...rows.map(r => ({ t: secs(r.plan.state.dep), el: r.el })), ...otherRows.map(r => ({ t: r.o.dep, el: r.el }))].sort((a, b) => a.t - b.t);
+    list.replaceChildren(...all.map(x => x.el));
+  }
   const el = h('div', { class: 'board' + (compact ? ' mini' : '') }, h('div', { class: 'cap' }, h('span', {}, 'Departures'), h('span', {}, 'Stockport')), list);
   function update(clock: number, chosen: string): void {
+    for (const r of otherRows) {
+      const late = r.o.exp - r.o.dep >= 60;
+      text(r.st, late ? 'Exp ' + hhmm(r.o.exp) : 'On time'); r.st.classList.toggle('late', late);
+      r.el.hidden = clock > r.o.exp + 20;
+    }
     for (const r of rows) {
       const s = boardStatus(r.plan.state, clock), j = r.plan.journey;
       text(r.st, s.text); r.st.classList.toggle('late', s.late);

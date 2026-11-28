@@ -32,7 +32,7 @@ export class Sound {
   private speechQueue: string[] = []; private speaking = false; private speechTimer = 0; private audio: HTMLAudioElement | null = null;
   private voices: SpeechSynthesisVoice[] = [];
   /** What the checks read: whether it's running, and how many of each it has played. */
-  readonly heard = { running: false, chimes: 0, spoken: 0, doors: 0, beeps: 0 };
+  readonly heard = { running: false, chimes: 0, spoken: 0, doors: 0, beeps: 0, passes: 0 };
 
   constructor(on: boolean, volume: number) {
     this.on = on; this.volume = volume;
@@ -69,6 +69,9 @@ export class Sound {
     chain('hollow', 'bandpass', 95, 3.5);
     chain('air', 'highpass', 2500, 0.5);
     chain('murmur', 'bandpass', 520, 0.6);
+    // the rain: a hiss of it falling, and its drumming on the roof when inside
+    chain('rainHiss', 'bandpass', 5200, 0.4);
+    chain('rainRoof', 'lowpass', 420, 0.8);
     // the traction motors: two tones a fifth apart through a band, their pitch following the speed
     const mf = ctx.createBiquadFilter(), mg = ctx.createGain(); mf.type = 'bandpass'; mf.Q.value = 2.2; mg.gain.value = 0;
     this.motorA = ctx.createOscillator(); this.motorB = ctx.createOscillator(); this.motorA.type = 'sawtooth'; this.motorB.type = 'triangle';
@@ -119,6 +122,25 @@ export class Sound {
     // the door warning, while it lasts
     const now = ctx.currentTime;
     if (now < this.beepUntil && now >= this.nextBeep) { this.tone('square', 2200, 2200, 0.05, now, 0.01, 0.17, 0.04); this.nextBeep = now + 0.38; this.heard.beeps++; }
+  }
+
+  /** The rain, 0 to 1: its hiss outside, its drumming on the roof inside (where the hiss is muffled). */
+  setRain(level: number, inside: boolean): void {
+    if (!this.ctx || !this.on) return;
+    this.set('rainHiss', level * (inside ? 0.025 : 0.07), 1.2);
+    this.set('rainRoof', level * (inside ? 0.16 : 0.03), 1.2);
+  }
+
+  /** Another train passing close by: the pressure wave's thump as its nose passes, the roar along it for `dur` real
+   *  seconds (louder the faster it closes), and the thump of its tail; muffled inside. */
+  passBy(dur: number, speed: number, inside: boolean): void {
+    const ctx = this.ctx; if (!ctx || !this.on) return;
+    const t = ctx.currentTime, k = (inside ? 0.55 : 1) * Math.min(1, speed / 50), d = Math.max(0.25, Math.min(8, dur));
+    this.burst('lowpass', 140, 60, 0.9, 0.55 * k, t, 0.01, 0.05, 0.3);
+    this.burst('bandpass', inside ? 500 : 900, inside ? 300 : 600, 0.6, 0.22 * k, t + 0.02, 0.08, d, 0.6);
+    this.burst('highpass', 2500, 1800, 0.5, 0.06 * k * (inside ? 0.4 : 1), t + 0.05, 0.1, d * 0.8, 0.5);
+    this.burst('lowpass', 120, 60, 0.9, 0.4 * k, t + d, 0.01, 0.04, 0.3);
+    this.heard.passes++;
   }
 
   // ---- events ----
