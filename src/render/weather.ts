@@ -187,7 +187,7 @@ export class WeatherView {
       this.rainLines.geometry.setDrawRange(0, Math.round(this.nRain * rain) * 2);
     }
     // the windows: the rain on them, and their night
-    this.glassU.uRain.value = Math.max(rain, w.wet * 0.18); this.glassU.uRainT.value = o.t; this.glassU.uRainV.value = o.speed; this.glassU.uNight.value = night;
+    this.glassU.uRain.value = Math.max(rain, w.wet >= 0.5 ? w.wet * 0.15 : 0); this.glassU.uRainT.value = o.t; this.glassU.uRainV.value = o.speed; this.glassU.uNight.value = night;
     if (this.glass) {
       const gm = this.glass;
       gm.mat.opacity = gm.opacity + 0.3 * night; gm.mat.envMapIntensity = gm.env * (1 - 0.9 * night);

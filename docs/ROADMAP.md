@@ -12,7 +12,7 @@ Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: boar
 - Check your ticket; a departure board on the platform with the real calling pattern.
 - Other passengers on the platform and in the carriage, getting on and off.
 - Walking: down the platform, through the doors, to your seat, rather than a cut.
-- Weather (rain on the window, low cloud) and the light through the day; a late train.
+- Weather (rain on the window, low cloud) and the light through the day; a late train. Done in a first form: the weather from the seed and the climate (or chosen), rain on the window and round the camera, fog, wet platforms and puddles, the time of day chosen at the start, dusk and night with lamps and lit trains; the other trains on the line, passing, overtaking, standing at platforms and on the board. Still to come: street lamps and lit windows in buildings after dark (the world reads `NIGHT` from `src/render/scene.ts`), rain kept out from under canopies and the train shed, leaves on the line, the real timetable for the other trains.
 - Better unit models: the real Northern stock on this line, inside and out.
 - Recorded or better-voiced announcements (see the open questions).
 
@@ -81,3 +81,5 @@ Until answered, the slice takes the default given.
 3. **The name.** Twin Towns Express is the working title; the repository is sister-cities-journey. Keep it?
 4. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
 5. **Recorded announcements.** Would you record or commission a voice for the announcements later (your own recordings could go straight in), or stay with synthesised speech?
+6. **The other trains' timetable.** The traffic on the line is from memory (Avanti three an hour, CrossCountry two, Northern two, TransPennine and East Midlands hourly, a freight now and then). Should it follow a real published timetable for the day (a Saturday in late November), or is plausible enough? The slice keeps it plausible, with the minutes past the hour fixed.
+7. **The weather's default.** The start screen offers As it comes (drawn from the seed and November's climate), Clear, Rain and Fog. Should As it comes stay the default, so most journeys are grey and often wet, as Manchester in November is? The slice keeps it.
