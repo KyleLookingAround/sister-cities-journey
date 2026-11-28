@@ -99,8 +99,10 @@ const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.
 
 /** Vertices and triangles for one mesh's pieces, as they're added. */
 class Builder {
-  pos: number[] = []; col: number[] = []; idx: number[] = [];
-  private v(x: number, y: number, z: number, c: THREE.Color): number { this.pos.push(x, y, z); this.col.push(c.r, c.g, c.b); return this.pos.length / 3 - 1; }
+  pos: number[] = []; col: number[] = []; idx: number[] = []; fac: number[] = [];
+  /** A vertex; on a wall, where it is in the façade's grid of windows (across, up: whole numbers between cells) and the
+   * façade's kind (FACADE), else 0. */
+  private v(x: number, y: number, z: number, c: THREE.Color, fu = 0, fv = 0, kind = 0): number { this.pos.push(x, y, z); this.col.push(c.r, c.g, c.b); this.fac.push(fu, fv, kind); return this.pos.length / 3 - 1; }
   /** A triangle facing (hx, hy, hz). */
   private tri(a: number, b: number, c: number, hx: number, hy: number, hz: number): void {
     const P = this.pos, ax = P[a * 3]!, ay = P[a * 3 + 1]!, az = P[a * 3 + 2]!;
@@ -108,13 +110,17 @@ class Builder {
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     if (nx * hx + ny * hy + nz * hz >= 0) this.idx.push(a, b, c); else this.idx.push(a, c, b);
   }
-  /** Walls round a footprint (x, z pairs) from y0 to y1, and a flat top in `top`'s colour (unless it's roofed). */
-  prism(cs: number[], y0: number, y1: number, wall: THREE.Color, top: THREE.Color | null): void {
+  /** Walls round a footprint (x, z pairs) from y0 to y1, and a flat top in `top`'s colour (unless it's roofed); the walls'
+   * windows of a façade kind from `base` up (none for kind 0). */
+  prism(cs: number[], y0: number, y1: number, wall: THREE.Color, top: THREE.Color | null, kind = 0, base = y0): void {
+    const F = FACADE[kind], storeys = F ? Math.max(1, Math.round((y1 - base) / F.storey)) : 0, fv = (y: number) => F ? (y - base) / (y1 - base) * storeys : 0;
     const n = cs.length / 2; let mx = 0, mz = 0; for (let k = 0; k < n; k++) { mx += cs[k * 2]! / n; mz += cs[k * 2 + 1]! / n; }
     for (let k = 0; k < n; k++) {
       const q = (k + 1) % n, ex = cs[q * 2]! - cs[k * 2]!, ez = cs[q * 2 + 1]! - cs[k * 2 + 1]!;
       // each wall its own four vertices, so it's lit flat
-      const a = this.v(cs[k * 2]!, y0, cs[k * 2 + 1]!, wall), b = this.v(cs[q * 2]!, y0, cs[q * 2 + 1]!, wall), c = this.v(cs[q * 2]!, y1, cs[q * 2 + 1]!, wall), d = this.v(cs[k * 2]!, y1, cs[k * 2 + 1]!, wall);
+      const L = Math.hypot(ex, ez), across = F && L > 2 ? Math.max(1, Math.round(L / F.across)) : 0, kd = across ? kind : 0;
+      const a = this.v(cs[k * 2]!, y0, cs[k * 2 + 1]!, wall, 0, fv(y0), kd), b = this.v(cs[q * 2]!, y0, cs[q * 2 + 1]!, wall, across, fv(y0), kd);
+      const c = this.v(cs[q * 2]!, y1, cs[q * 2 + 1]!, wall, across, fv(y1), kd), d = this.v(cs[k * 2]!, y1, cs[k * 2 + 1]!, wall, 0, fv(y1), kd);
       let hx = ez, hz = -ex; if (hx * ((cs[k * 2]! + cs[q * 2]!) / 2 - mx) + hz * ((cs[k * 2 + 1]! + cs[q * 2 + 1]!) / 2 - mz) < 0) { hx = -hx; hz = -hz; }
       this.tri(a, b, c, hx, 0, hz); this.tri(a, c, d, hx, 0, hz);
     }
@@ -152,6 +158,7 @@ class Builder {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(Uint8Array.from(this.col, v => Math.round(v * 255)), 3, true));
+    g.setAttribute('facade', new THREE.Float32BufferAttribute(this.fac, 3));
     g.setIndex(this.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
     g.computeVertexNormals(); g.computeBoundingSphere();
     return g;
