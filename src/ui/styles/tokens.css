@@ -13,6 +13,14 @@
   --r-sm:6px; --r:10px; --r-pill:999px; --touch:44px; --motion:160ms;
 
   /* the world: terrain, buildings, trees, streets */
+  --map-ground:#7f9a55; --map-ground-bank:#8a7d55;
+  --map-bld-brick:#a4553d; --map-bld-brick-dark:#7c4334; --map-bld-buff:#cdb488; --map-bld-render:#e6dfcf; --map-bld-stone:#bfa983;
+  --map-bld-concrete:#b9b4aa; --map-bld-glass:#7f9fb8; --map-bld-shed:#9aa7b3; --map-bld-slate:#545b69; --map-bld-tile:#93503f;
+  --map-bld-felt:#7c7a80; --map-bld-metal:#8693a0;
+  --map-leaf:#4f7a34; --map-leaf-2:#6b8a3a; --map-trunk:#5e4636;
+  --map-cover-park:#6d9e4f; --map-cover-pitch:#78ad55; --map-cover-field:#97ad5c; --map-cover-wood:#3f6b37; --map-cover-scrub:#6f8a4a;
+  --map-cover-water:#4f7d9e; --map-cover-yard:#a39f97; --map-cover-car:#85878c; --map-cover-bare:#9c8a6a; --map-cover-allot:#5d8b47;
+  --map-cover-street:#6f7177;
 
   /* the line: track, stations, landmarks */
 
