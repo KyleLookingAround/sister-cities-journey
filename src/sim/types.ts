@@ -29,20 +29,64 @@ export interface PlaceDef {
   /** Its language for announcements (BCP 47, e.g. en-GB, fr-FR, de-DE). */
   lang: string;
   platforms?: PlatformDef[];
+  /** The station's buildings, canopies, train shed, signal boxes and footbridges, from OpenStreetMap. */
+  structures?: StructureDef[];
+  /** Ways on foot between its platforms (for a platform alteration), each way round once: from < to. */
+  paths?: PathDef[];
+  /** Its OpenStreetMap element, e.g. "node/5356293946". */
+  osm?: string;
   note?: string;
 }
 
 export interface PlatformDef {
+  /** Its number as the station signs it ("4", "3a"; "1;2" for an island OpenStreetMap maps as one). */
   id: string;
-  /** The platform edge as a line of points, from OpenStreetMap's railway=platform way where it has one. */
+  /** The platform edge beside its own track, as [lat, lon] points in order along the line, from the OSM outline. */
   edge?: [number, number][];
-  /** Which side of the track the platform is on, looking along the track's chainage (the way the leg runs). */
+  /** Which side of a train on its own track the platform is, the train running the way the leg runs (towards the
+   *  leg's `to`). Worked out from the track by the tool, never written by hand. */
   side?: 'left' | 'right';
+  /** Its whole outline, [lat, lon] (a polygon, not closed), from OpenStreetMap's railway=platform. */
+  outline?: [number, number][];
+  /** OSM's railway:track_ref of its own track (Network Rail's line or platform line name). */
+  track?: string;
+  /** OSM's tags: shelter, bench, lit, covered (under a roof), tactile paving; abandoned for a disused platform. */
+  shelter?: boolean; bench?: boolean; lit?: boolean; covered?: boolean; tactile?: boolean; abandoned?: boolean;
+  osm?: string;
+  note?: string;
+}
+
+/** Something built at a station, from OpenStreetMap: a building, a platform canopy, a train shed (a big roof over the
+ *  platforms), a signal box, or a footbridge over the line. */
+export interface StructureDef {
+  kind: 'building' | 'canopy' | 'shed' | 'signalbox' | 'footbridge';
+  /** [lat, lon]: a building's or roof's outline (a polygon, not closed), or a footbridge's line. */
+  outline: [number, number][];
+  name?: string;
+  /** OSM's height (m, to the top), min_height (the roof's underside), building:levels, roof:shape and roof:height,
+   *  layer, width (m) and material, where it has them. */
+  height?: number; minHeight?: number; levels?: number; roof?: string; roofHeight?: number; layer?: number; width?: number; material?: string;
+  osm?: string;
+  note?: string;
+}
+
+/** A way on foot between two platforms of a station. */
+export interface PathDef {
+  from: string;
+  to: string;
+  /** [lat, lon, dy]: dy is metres above the platform surface (negative down a subway). */
+  points: [number, number, number][];
+  /** Indices of the segments (points[i] to points[i+1]) that are stairs. */
+  steps?: number[];
   note?: string;
 }
 
 export type LegDef = RailLegDef | WalkLegDef;
 
+/** A rail leg. Its own fields are its default run (the first of `services`): code that reads leg.track, leg.calls and
+ *  leg.service rides that train. Other runs, the other trains the passenger can take over the same line and the same
+ *  trains after a platform alteration, are in `services`; src/sim/route.ts's runOf(leg, id) gives any of them as a
+ *  full leg. */
 export interface RailLegDef {
   kind: 'rail';
   id: string;
@@ -63,7 +107,46 @@ export interface RailLegDef {
   features: FeatureDef[];
   /** What's said on board, in the service's language and the place's. */
   announcements?: AnnouncementDef[];
+  /** Whether the line is wired: [chainage m where it starts, wired], increasing chainage. */
+  electrified?: [number, boolean][];
+  /** The trains the passenger can take: the first is the leg's own fields (only its id and service are given), the
+   *  rest each have their own track and everything measured along it. */
+  services?: ServiceRunDef[];
+  /** The other tracks seen from the window: the neighbouring lines, junctions, sidings and depots, less what any run
+   *  runs on (draw those from the runs' tracks). */
+  lines?: LineDef[];
+  /** Where each of its numbers came from, by field. */
+  notes?: Record<string, string>;
   note?: string;
+}
+
+/** One train over a rail leg. Fields left out are the leg's (only the default run leaves them out). */
+export interface ServiceRunDef {
+  id: string;
+  /** Its train; left out, the leg's. */
+  service?: ServiceDef;
+  /** The same train after a platform alteration: which run it alters, at which place, to which platform. */
+  alt?: { of: string; place: string; platform: string };
+  /** Its own track, chainage 0 at its first point; and everything below measured along it. */
+  track?: [number, number][];
+  profile?: [number, number][];
+  speeds?: [number, number][];
+  electrified?: [number, boolean][];
+  calls?: CallDef[];
+  passes?: { place: string; at: number }[];
+  announcements?: AnnouncementDef[];
+  /** Where each of the leg's features falls on this run's track: id -> [from, to]. */
+  featureAt?: Record<string, [number, number]>;
+  notes?: Record<string, string>;
+}
+
+/** A track beside the train's, from OpenStreetMap's railway=rail: [lat, lon] points, and what OSM says of it. */
+export interface LineDef {
+  points: [number, number][];
+  /** railway:track_ref (DF, UF, US, a platform's number...), name, and service (siding, crossover, yard). */
+  ref?: string; name?: string; service?: string;
+  electrified?: boolean; bridge?: boolean; tunnel?: boolean; covered?: boolean;
+  osm?: string;
 }
 
 export interface WalkLegDef {
@@ -84,6 +167,8 @@ export interface ServiceDef {
   unit: string;
   cars: number;
   lang: string;
+  /** Where the train started its journey, if not here (e.g. "London Euston"). */
+  origin?: string;
   note?: string;
 }
 
@@ -97,7 +182,7 @@ export interface CallDef {
   dep?: string;
 }
 
-export type FeatureKind = 'viaduct' | 'bridge' | 'overbridge' | 'tunnel' | 'cutting' | 'embankment' | 'river' | 'road' | 'landmark' | 'junction';
+export type FeatureKind = 'viaduct' | 'bridge' | 'overbridge' | 'tunnel' | 'cutting' | 'embankment' | 'river' | 'road' | 'landmark' | 'junction' | 'depot';
 
 export interface FeatureDef {
   id: string;
@@ -113,10 +198,17 @@ export interface FeatureDef {
   worth?: boolean;
   /** Free details for the view (arches, height, colour...). */
   detail?: Record<string, number | string>;
+  /** Its shape, [lat, lon]: a landmark's or depot's footprint, a bridge's outline, a road's or river's course, the
+   *  line an overbridge's road takes across. */
+  path?: [number, number][];
+  /** An overbridge's outline (OSM's man_made=bridge), [lat, lon], where OSM maps one. */
+  outline?: [number, number][];
+  osm?: string;
   note?: string;
 }
 
 export interface AnnouncementDef {
+  id?: string;
   /** When: on boarding, approaching a call (by place id), or at a chainage. */
   when: { board: true } | { approach: string } | { at: number };
   lang: string;

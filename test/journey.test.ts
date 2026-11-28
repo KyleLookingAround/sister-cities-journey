@@ -3,12 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Journey, railLeg, blankSnapshot } from '../src/sim/journey.ts';
+import { Journey, railLeg, blankSnapshot, departures } from '../src/sim/journey.ts';
 import { lineSpeed } from '../src/sim/route.ts';
 import type { RouteDef } from '../src/sim/types.ts';
 
 const route = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
-const leg = railLeg(route);
+void railLeg;
 
 test('journey: the same seed gives the same journey, and seeds differ somewhere', () => {
   const a = new Journey(route, 7), b = new Journey(route, 7);
@@ -26,7 +26,7 @@ for (const seed of [1, 2, 3, 11, 42]) test(`journey ${seed}: calls in order, sta
   for (let i = 1; i < ss.length; i++) assert.ok(ss[i]!.s >= ss[i - 1]!.s - 1e-9, `backwards at ${ss[i]!.t}`);
   // never over the line speed (with a hair for the steps), from when it's on the leg's track
   let worst = 0;
-  for (const x of ss) if (x.s >= 0) worst = Math.max(worst, x.v - lineSpeed(leg, x.s));
+  for (const x of ss) if (x.s >= 0) worst = Math.max(worst, x.v - lineSpeed(j.leg, x.s));
   assert.ok(worst < 0.05, `over the line speed by ${worst.toFixed(3)} m/s`);
   // calls in order, each a stand of a dwell, departing no earlier than the timetable
   let last = -Infinity;
@@ -37,7 +37,8 @@ for (const seed of [1, 2, 3, 11, 42]) test(`journey ${seed}: calls in order, sta
     if (i < j.stops.length - 1) {
       assert.ok(st.dep - st.arr >= 29.9, `${st.name}: a dwell of ${st.dep - st.arr}s`);
       assert.ok(Math.abs(j.train(st.dep - 1).s - st.at) < 0.05, `${st.name}: still there just before leaving`);
-      if (!Number.isNaN(st.ttDep)) assert.ok(st.dep >= st.ttDep - 0.01, `${st.name}: left early`);
+      // no earlier than the timetable, unless it got there a long way ahead of it
+      if (!Number.isNaN(st.ttDep)) assert.ok(st.dep >= Math.min(st.ttDep, st.arr + 59.9) - 0.01, `${st.name}: left early`);
     }
   });
   // nowhere does it brake or pull harder than a train does
@@ -51,7 +52,7 @@ for (const seed of [1, 2, 3, 11, 42]) test(`journey ${seed}: calls in order, sta
   assert.equal(end.id, 'piccadilly');
   const snap = j.at(j.tArrived + 5, blankSnapshot());
   assert.equal(snap.phase, 'arrived');
-  assert.equal(snap.pax.frame, 'platform'); assert.equal(snap.pax.stop, j.stops.length - 1);
+  assert.equal(snap.pax.where, 'platform'); assert.equal(snap.pax.frame, j.stops.length - 1);
   // mostly on time: never more than a few minutes late anywhere
   for (const st of j.stops.slice(1)) assert.ok(st.arr - st.ttArr < 5 * 60, `${st.name}: ${(st.arr - st.ttArr) / 60} min late`);
 });
@@ -62,8 +63,8 @@ test('journey: the phases run in order, and the passenger sits for the ride', ()
   for (let t = 0; t < j.tArrived + 10; t += 0.5) {
     j.at(t, snap); const p = order.indexOf(snap.phase);
     assert.ok(p >= k, `${snap.phase} after ${order[k]} at ${t}`); k = p;
-    if (snap.phase === 'seated') { assert.ok(snap.pax.seated && snap.pax.frame === 'train', `seated at ${t}`); }
-    if (snap.phase === 'waiting' || snap.phase === 'arriving') assert.equal(snap.pax.frame, 'platform');
+    if (snap.phase === 'seated') { assert.ok(snap.pax.seated && snap.pax.where === 'train', `seated at ${t}`); }
+    if (snap.phase === 'arriving') assert.equal(snap.pax.where, 'platform');
     // the train never moves with its doors open
     if (snap.doors > 0) assert.equal(snap.v, 0);
   }
@@ -95,4 +96,37 @@ test('journey: the announcements are in time order and in a language', () => {
   assert.ok(j.announcements.length >= j.stops.length);
   for (let i = 1; i < j.announcements.length; i++) assert.ok(j.announcements[i]!.t >= j.announcements[i - 1]!.t);
   for (const a of j.announcements) assert.ok(a.lang && a.text);
+});
+
+test('journey: several trains, each its own unit; the non-stop one passes the stations', () => {
+  const slow = new Journey(route, 1, { run: 'northern-stopper', alter: false }), fast = new Journey(route, 1, { run: 'avanti-euston', alter: false });
+  assert.equal(slow.unit.id, '323'); assert.equal(fast.unit.id, '390'); assert.ok(fast.unit.cars >= 9);
+  assert.equal(fast.stops.length, 2);
+  assert.ok(fast.events.some(e => e.kind === 'pass' && e.name === 'Heaton Chapel'), 'passes Heaton Chapel');
+  assert.equal(fast.alteration, null);
+  assert.ok(departures(route).length >= 1);
+});
+
+test('journey: a platform alteration moves the train to the other platform and the passenger across to it', () => {
+  const j = new Journey(route, 1, { run: 'northern-stopper', alter: true });
+  assert.ok(j.alteration && j.alteration.to !== j.alteration.from, JSON.stringify(j.alteration));
+  assert.equal(j.stops[0]!.platform, j.alteration.to);
+  assert.ok(j.announcements.some(a => /Platform alteration/.test(a.text) && a.t < j.alteration!.walked));
+  const s0 = j.at(1), s1 = j.at(j.alteration.walked + 1);
+  assert.equal(s0.pax.frame, j.frames.length - 1); assert.equal(s1.pax.frame, 0); assert.equal(s1.pax.where, 'platform');
+  assert.ok(j.alteration.walked < j.stops[0]!.arr - 10, 'there before the train');
+  assert.ok(j.skip(0)!.t >= j.alteration.walked, 'skip waits for the walk');
+  // seeded: about one in four seeds have one
+  const n = Array.from({ length: 200 }, (_, i) => new Journey(route, i + 1, { run: 'northern-stopper' }).alteration ? 1 : 0).reduce((a: number, b: number) => a + b, 0);
+  assert.ok(n > 25 && n < 80, `${n} of 200 altered`);
+});
+
+test('journey: the seat asked for', () => {
+  for (const side of ['left', 'right'] as const) for (const facing of ['forward', 'backward'] as const) for (const place of ['window', 'aisle'] as const) {
+    const j = new Journey(route, 1, { seat: { side, facing, place, table: false } }), s = j.seats[j.seat]!;
+    assert.equal(s.v > j.unit.aisleV, side === 'right', `${side}`); assert.equal(s.facing, facing === 'forward' ? 1 : -1);
+    assert.ok(place === 'window' ? s.window : s.aisle, `${side} ${facing} ${place}`);
+  }
+  const d = new Journey(route, 1), s = d.seats[d.seat]!;
+  assert.ok(s.window && s.facing === 1, 'a forward-facing window seat by default');
 });

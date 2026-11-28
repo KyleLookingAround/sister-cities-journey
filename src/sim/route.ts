@@ -1,6 +1,6 @@
 // A leg's track as a polyline in game metres, measured in chainage from the leg's first point: where a chainage is and
 // which way the line runs there, the nearest chainage to a point, which side of the train a point is on, and the line
-// speed. Pure: the sim, the tests and the view all read the same track.
+// speed; and the several trains a leg offers (runOf). Pure: the sim, the tests and the view all read the same track.
 import { toXZ } from './geo.ts';
 import type { LatLon, RailLegDef } from './types.ts';
 
@@ -59,4 +59,30 @@ export function lineSpeed(leg: RailLegDef, s: number): number {
   let mph = leg.speeds[0]?.[1] ?? 40;
   for (const [from, v] of leg.speeds) { if (from <= s) mph = v; else break; }
   return mph * MPH;
+}
+
+/** The ids of the trains a rail leg offers, the default first (just the leg's own id if it lists none). */
+export function runIds(leg: RailLegDef): string[] {
+  return leg.services?.length ? leg.services.map(r => r.id) : [leg.id];
+}
+
+/** One of a leg's trains as a full leg: its own service, track, calls, passes, speeds, wires and announcements, and
+ *  the leg's features measured along its track (featureAt). The default run, an unknown id or a leg with no services
+ *  gives the leg itself. Track, sideOf and lineSpeed take the result as they take any leg. */
+export function runOf(leg: RailLegDef, id: string): RailLegDef {
+  const r = leg.services?.find(x => x.id === id);
+  if (!r || r === leg.services?.[0] && !r.track) return r?.service ? { ...leg, service: r.service } : leg;
+  const at = r.featureAt;
+  const out: RailLegDef = {
+    ...leg, service: r.service ?? leg.service, track: r.track ?? leg.track,
+    speeds: r.speeds ?? leg.speeds, calls: r.calls ?? leg.calls, passes: r.passes ?? leg.passes,
+    features: at ? leg.features.map(f => { const a = at[f.id]; return a ? { ...f, from: a[0], to: a[1] } : f; }) : leg.features,
+  };
+  // a run with its own track has its own height profile, or none
+  if (r.track) delete out.profile;
+  if (r.profile) out.profile = r.profile;
+  if (r.electrified ?? leg.electrified) out.electrified = r.electrified ?? leg.electrified;
+  if (r.announcements ?? leg.announcements) out.announcements = r.announcements ?? leg.announcements;
+  if (r.notes) out.notes = { ...leg.notes, ...r.notes };
+  return out;
 }

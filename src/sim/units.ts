@@ -107,10 +107,10 @@ export function seatsOf(spec: UnitSpec, k: number): Seat[] {
     if ((front && r.u > lim) || (rear && r.u < -lim)) continue;
     for (const v of spec.seatV) {
       const side = v < spec.aisleV ? left : right;
-      out.push({ car: k, u: r.u, v, facing: r.facing, table: r.table, window: v === side[0] || v === side[side.length - 1] && Math.abs(v) > 0.9, aisle: v === (v < spec.aisleV ? left[left.length - 1] : right[0]) });
+      const window = v === (v < spec.aisleV ? side[0] : side[side.length - 1]), aisle = v === (v < spec.aisleV ? side[side.length - 1] : side[0]);
+      out.push({ car: k, u: r.u, v, facing: r.facing, table: r.table, window, aisle });
     }
   }
-  for (const s of out) s.window = Math.abs(s.v) > 0.9;
   return out;
 }
 

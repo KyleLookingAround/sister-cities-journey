@@ -12,7 +12,22 @@ export interface Run { id: string; leg: RailLegDef; alt: RunAlt | null }
 type Loose = Partial<RailLegDef> & { id?: string; alt?: RunAlt };
 interface RouteHelpers { runIds?: (leg: RailLegDef) => string[]; runOf?: (leg: RailLegDef, id: string) => RailLegDef }
 
-export function runsOf(leg: RailLegDef): Run[] {
+export function runsOf(leg: RailLegDef): Run[] { return withPasses(resolve(leg)); }
+
+/** A run passes the stations another run calls at between its own ends, where its data doesn't already say so. */
+function withPasses(runs: Run[]): Run[] {
+  for (const r of runs) {
+    const c = r.leg.calls, a = c[0]?.at ?? 0, b = c[c.length - 1]?.at ?? 0, mine = new Set(c.map(x => x.place));
+    const passes = [...(r.leg.passes ?? [])], have = new Set(passes.map(p => p.place));
+    for (const o of runs) if (o.leg.track === r.leg.track || o.leg.track.length === r.leg.track.length)
+      for (const x of o.leg.calls) if (!mine.has(x.place) && !have.has(x.place) && x.at > a && x.at < b) { passes.push({ place: x.place, at: x.at }); have.add(x.place); }
+    passes.sort((p, q) => p.at - q.at);
+    if (passes.length !== (r.leg.passes ?? []).length) r.leg = { ...r.leg, passes };
+  }
+  return runs;
+}
+
+function resolve(leg: RailLegDef): Run[] {
   const h = routeMod as unknown as RouteHelpers;
   const list = (leg as unknown as { services?: Loose[] }).services;
   const altOf = (id: string, l: RailLegDef): RunAlt | null => {
@@ -27,6 +42,9 @@ export function runsOf(leg: RailLegDef): Run[] {
   return list.map((s, i) => {
     const l = { ...leg, ...s, service: { ...leg.service, ...(s.service ?? {}) } } as RailLegDef;
     for (const k of ['track', 'calls', 'speeds'] as const) if (!Array.isArray(s[k]) || (s[k] as unknown[]).length < 2 && k !== 'speeds') (l as unknown as Record<string, unknown>)[k] = leg[k];
+    // features re-measured along the run's own track: featureAt { id: [from, to] }
+    const at = (s as { featureAt?: Record<string, [number, number]> }).featureAt;
+    if (at && typeof at === 'object') l.features = leg.features.flatMap(f => (Array.isArray(at[f.id]) ? [{ ...f, from: at[f.id]![0], to: at[f.id]![1] }] : []));
     const id = s.id ?? `${leg.id}-${i}`;
     return { id, leg: l, alt: altOf(id, l) };
   });
