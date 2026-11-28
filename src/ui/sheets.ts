@@ -1,0 +1,81 @@
+// The sheets over the journey: the ticket (a card), the settings (sound, volume, quality, and the credits for the map
+// data), and the arrival ("Arrived at Manchester Piccadilly · 09:31", Ride again). Each closes with its button, a tap
+// outside it, or Escape.
+import { h, ICON } from './dom.ts';
+import type { Prefs } from '../app/prefs.ts';
+
+export interface Sheet { el: HTMLElement; open(): void; close(): void; isOpen(): boolean }
+
+function sheet(label: string, body: HTMLElement, closable = true): Sheet {
+  const el = h('div', { class: 'sheet gone', role: 'dialog', 'aria-modal': 'true', 'aria-label': label, inert: true }, body);
+  const s: Sheet = {
+    el,
+    open() { el.classList.remove('gone'); el.removeAttribute('inert'); (el.querySelector('button') as HTMLButtonElement | null)?.focus({ preventScroll: true }); },
+    close() { el.classList.add('gone'); el.setAttribute('inert', ''); },
+    isOpen: () => !el.classList.contains('gone'),
+  };
+  if (closable) {
+    el.addEventListener('click', e => { if (e.target === el) s.close(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && s.isOpen()) s.close(); });
+  }
+  return s;
+}
+const closeBtn = (s: () => Sheet) => h('button', { class: 'btn icon close', type: 'button', 'aria-label': 'Close', html: ICON.close, onclick: () => s().close() });
+
+export const CREDITS = [
+  'Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL).',
+  'Contains Environment Agency information © Environment Agency and/or database right (Open Government Licence).',
+  'The trains are stand-in models, and the timetable is made up.',
+];
+
+/** The ticket: an Off-Peak Day Single from the first station to the city's stations. */
+export function ticketSheet(t: { from: string; to: string; date: string; number: string }): Sheet {
+  const d = new Date(t.date + 'T12:00:00Z'), day = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', timeZone: 'UTC' }).toUpperCase();
+  let s!: Sheet;
+  const card = h('div', { class: 'ticket', role: 'img', 'aria-label': `Ticket: Off-Peak Day Single, ${t.from} to ${t.to}, ${day}` },
+    h('div', {}, h('div', { class: 'k' }, 'Standard class · Adult'), h('div', { class: 'type' }, 'OFF-PEAK DAY SINGLE')),
+    h('div', { class: 'grid' },
+      h('div', {}, h('div', { class: 'k' }, 'From'), h('div', { class: 'v' }, t.from.toUpperCase())),
+      h('div', {}, h('div', { class: 'k' }, 'To'), h('div', { class: 'v' }, t.to.toUpperCase())),
+      h('div', {}, h('div', { class: 'k' }, 'Valid'), h('div', { class: 'v' }, day)),
+      h('div', {}, h('div', { class: 'k' }, 'Route'), h('div', { class: 'v' }, 'ANY PERMITTED'))),
+    h('div', {}),
+    h('div', { class: 'num' }, h('span', {}, t.number), h('span', {}, 'Tap to close')));
+  s = sheet('Ticket', card);
+  card.addEventListener('click', () => s.close());
+  return s;
+}
+
+/** The settings: sound, volume, quality; and the credits. */
+export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v: number): void; quality(q: 'high' | 'low'): void; restart(): void }): Sheet & { sync(p: Prefs): void } {
+  let s!: Sheet;
+  const sound = h('input', { type: 'checkbox', 'aria-label': 'Sound', onchange: (e: Event) => on.sound((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
+  const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.05, 'aria-label': 'Volume', oninput: (e: Event) => on.volume(Number((e.target as HTMLInputElement).value)) }) as HTMLInputElement;
+  const q = (v: 'high' | 'low', name: string) => h('button', { type: 'button', 'data-q': v, onclick: () => on.quality(v) }, name);
+  const qual = h('div', { class: 'seg', role: 'group', 'aria-label': 'Quality' }, q('high', 'High'), q('low', 'Low'));
+  const body = h('div', { class: 'panel' }, closeBtn(() => s), h('h3', {}, 'Settings'),
+    h('label', { class: 'row' }, h('span', {}, 'Sound'), sound),
+    h('label', { class: 'row' }, h('span', {}, 'Volume'), vol),
+    h('div', { class: 'row' }, h('span', {}, 'Quality'), qual),
+    h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Choose another train'), h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); on.restart(); } }, 'Start again')),
+    h('div', { class: 'credits' }, h('div', { class: 'label' }, 'Credits'), ...CREDITS.map(c => h('p', {}, c))));
+  s = sheet('Settings', body);
+  const sync = (pp: Prefs) => { sound.checked = pp.sound; vol.value = String(pp.volume); qual.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === pp.quality))); };
+  sync(p);
+  return { ...s, sync };
+}
+
+/** The credits alone (from the start screen). */
+export function creditsSheet(): Sheet {
+  let s!: Sheet;
+  s = sheet('Credits', h('div', { class: 'panel' }, closeBtn(() => s), h('h3', {}, 'Credits'), h('div', { class: 'credits' }, ...CREDITS.map(c => h('p', {}, c)))));
+  return s;
+}
+
+/** The arrival card. */
+export function arrivedSheet(again: () => void): Sheet & { set(place: string, time: string, line: string): void } {
+  const where = h('div', { class: 'big' }), sub = h('div', { class: 'muted' });
+  const body = h('div', { class: 'panel arrived' }, h('div', { class: 'label' }, 'Arrived'), where, sub, h('button', { class: 'btn primary', type: 'button', onclick: () => again() }, 'Ride again'));
+  const s = sheet('Arrived', body, false);
+  return { ...s, set(place, time, line) { where.textContent = `${place} · ${time}`; sub.textContent = line; } };
+}

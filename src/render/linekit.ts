@@ -1,0 +1,255 @@
+// The line's shared kit for src/render/line.ts, stations.ts and landmarks.ts: the materials (colours from the tokens,
+// through palette.ts) and the small textures painted on canvases (ballast and the track bed, brick, concrete, tactile
+// paving, coping), a geometry builder that collects triangles into one buffer, and the frame along a track. Nothing
+// here changes the journey; the textures' speckle uses Math.random, cosmetic only.
+import * as THREE from 'three';
+import { mapColor } from './palette.ts';
+import type { RailLegDef, RouteDef } from '../sim/types.ts';
+import type { Track } from '../sim/route.ts';
+
+/** The line's measures, m (the real ones, from memory of UK practice unless said). */
+export const M = {
+  gauge: 1.435,          // standard gauge, between the rails' inner faces
+  railHead: 0.072,       // a flat-bottom rail's head, width
+  railH: 0.159,          // its height (UIC60-like)
+  railFoot: 0.15,
+  sleeperLen: 2.5, sleeperW: 0.26, sleeperH: 0.2, sleeperGap: 0.65,   // concrete sleepers at 650 mm centres
+  ballastTop: 3.3,       // the ballast's top width round one track
+  ballastDrop: 0.30,     // rail top to the ballast's top surface (the sleepers' tops stand a little above it)
+  platform: 0.915,       // platform top above rail (Network Rail standard)
+  contact: 5.1, catenary: 6.3, mastEvery: 58,
+  sleeperLod: 150, railLod: 650,
+};
+
+// ---- materials ----
+const mats = new Map<string, THREE.Material>();
+/** A matte material in the colour of --map-<token>, made once; with a map, the texture tints it. */
+export function matte(token: string, fallback: string, map?: THREE.Texture, opts: THREE.MeshLambertMaterialParameters = {}): THREE.MeshLambertMaterial {
+  const key = `l:${token}:${map?.uuid ?? ''}:${JSON.stringify(opts)}`;
+  let m = mats.get(key) as THREE.MeshLambertMaterial | undefined;
+  if (!m) { m = new THREE.MeshLambertMaterial({ color: mapColor(token, fallback), map: map ?? null, ...opts }); mats.set(key, m); }
+  return m;
+}
+/** A shiny material (polished steel, glass): Phong, so the sun glints on it without an environment map. */
+export function shiny(token: string, fallback: string, opts: THREE.MeshPhongMaterialParameters = {}): THREE.MeshPhongMaterial {
+  const key = `p:${token}:${JSON.stringify(opts)}`;
+  let m = mats.get(key) as THREE.MeshPhongMaterial | undefined;
+  if (!m) { m = new THREE.MeshPhongMaterial({ color: mapColor(token, fallback), ...opts }); mats.set(key, m); }
+  return m;
+}
+
+// ---- textures painted on canvases ----
+const texs = new Map<string, THREE.CanvasTexture>();
+function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!];
+}
+function texture(key: string, c: HTMLCanvasElement, srgb = true): THREE.CanvasTexture {
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; texs.set(key, t); return t;
+}
+const css = (c: THREE.Color, k = 1) => `rgb(${Math.min(255, c.r * 255 * k) | 0},${Math.min(255, c.g * 255 * k) | 0},${Math.min(255, c.b * 255 * k) | 0})`;
+const rnd = () => Math.random(); // cosmetic
+
+/** Stones: a speckle of greys and browns, tiling both ways. Drawn near white-centred so the material's colour leads. */
+function speckle(g: CanvasRenderingContext2D, w: number, h: number, base: THREE.Color, n: number, size: number, spread = 0.35): void {
+  g.fillStyle = css(base); g.fillRect(0, 0, w, h);
+  for (let i = 0; i < n; i++) {
+    const k = 1 - spread / 2 + rnd() * spread, x = rnd() * w, y = rnd() * h, r = size * (0.5 + rnd());
+    const warm = rnd() < 0.3 ? 1.08 : 1;
+    g.fillStyle = `rgb(${Math.min(255, base.r * 255 * k * warm) | 0},${Math.min(255, base.g * 255 * k) | 0},${Math.min(255, base.b * 255 * k / warm) | 0})`;
+    g.beginPath(); g.ellipse(x, y, r, r * (0.6 + rnd() * 0.4), rnd() * Math.PI, 0, Math.PI * 2); g.fill();
+    // wrap at the edges so it tiles
+    if (x < r) { g.beginPath(); g.ellipse(x + w, y, r, r * 0.8, 0, 0, Math.PI * 2); g.fill(); }
+    if (y < r) { g.beginPath(); g.ellipse(x, y + h, r, r * 0.8, 0, 0, Math.PI * 2); g.fill(); }
+  }
+}
+/** Loose ballast for the shoulders and cesses: 1 m square per repeat. */
+export function ballastTex(): THREE.CanvasTexture {
+  const hit = texs.get('ballast'); if (hit) return hit;
+  const [c, g] = canvas(128, 128); speckle(g, 128, 128, mapColor('ballast', '#8a847a'), 900, 2.2, 0.55);
+  return texture('ballast', c);
+}
+/** The track bed seen from afar: ballast across BED m with the sleepers and the rails painted on, BED_ALONG m of line per
+ *  repeat (four sleepers), so far off, where the sleepers and rails aren't drawn, the track still reads as track, and
+ *  the mipmaps blur it smoothly instead of shimmering. */
+export const BED = 3.4, BED_ALONG = M.sleeperGap * 4;
+export function bedTex(): THREE.CanvasTexture {
+  const hit = texs.get('bed'); if (hit) return hit;
+  const W = 256, H = 192, px = W / BED, [c, g] = canvas(W, H);
+  speckle(g, W, H, mapColor('ballast', '#8a847a'), 1800, 2, 0.55);
+  const sl = mapColor('sleeper', '#a9a49a'), rail = mapColor('rail-web', '#4a3a30');
+  for (let i = 0; i < 4; i++) {
+    const y = (i + 0.5) * H / 4, hh = M.sleeperW * px;
+    g.fillStyle = css(sl, 0.92); g.fillRect(W / 2 - M.sleeperLen / 2 * px, y - hh / 2, M.sleeperLen * px, hh);
+    g.fillStyle = css(sl, 0.7); g.fillRect(W / 2 - M.sleeperLen / 2 * px, y + hh / 2 - 2, M.sleeperLen * px, 2);
+  }
+  for (const s of [-1, 1]) { const x = W / 2 + s * (M.gauge / 2 + M.railHead / 2) * px; g.fillStyle = css(rail, 0.8); g.fillRect(x - 2.5, 0, 5, H); g.fillStyle = css(mapColor('rail-head', '#c9ccd0'), 0.9); g.fillRect(x - 1, 0, 2, H); }
+  return texture('bed', c);
+}
+/** Brick in stretcher bond, BRICK_W by BRICK_H m per repeat, each brick a little different. */
+export const BRICK_W = 1.2, BRICK_H = 0.6;
+export function brickTex(token = 'brick', fallback = '#8c4a36'): THREE.CanvasTexture {
+  const key = 'brick:' + token, hit = texs.get(key); if (hit) return hit;
+  const W = 256, H = 128, [c, g] = canvas(W, H), base = mapColor(token, fallback), mortar = mapColor('mortar', '#b9ad9c');
+  g.fillStyle = css(mortar); g.fillRect(0, 0, W, H);
+  const bw = W / 5, bh = H / 8;   // 0.24 m by 0.075 m with the joints
+  for (let r = 0; r < 8; r++) for (let i = -1; i < 6; i++) {
+    const x = i * bw + (r % 2 ? bw / 2 : 0), k = 0.82 + rnd() * 0.3, burnt = rnd() < 0.12 ? 0.75 : 1;
+    g.fillStyle = css(base, k * burnt); g.fillRect(x + 1.5, r * bh + 1.5, bw - 3, bh - 3);
+  }
+  // soot and weathering streaks, light
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(30,20,15,${0.03 + rnd() * 0.05})`; g.fillRect(rnd() * W, 0, 2 + rnd() * 6, H); }
+  return texture(key, c);
+}
+/** Concrete with a faint mottle, 2 m per repeat. */
+export function concreteTex(): THREE.CanvasTexture {
+  const hit = texs.get('concrete'); if (hit) return hit;
+  const [c, g] = canvas(128, 128); speckle(g, 128, 128, new THREE.Color(1, 1, 1), 500, 3, 0.12);
+  return texture('concrete', c);
+}
+/** Tactile paving: rows of blisters, 0.4 m per repeat (white, the material's buff tints it). */
+export function tactileTex(): THREE.CanvasTexture {
+  const hit = texs.get('tactile'); if (hit) return hit;
+  const [c, g] = canvas(64, 64); g.fillStyle = '#e8e8e8'; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+    const x = 5.3 + i * 10.6, y = 5.3 + j * 10.6;
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - 0.8, y - 0.8, 3.2, 0, 7); g.fill();
+    g.fillStyle = '#b8b8b8'; g.beginPath(); g.arc(x + 1.2, y + 1.2, 2.2, 0, 7); g.fill();
+  }
+  g.strokeStyle = '#a0a0a0'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, 63, 63);
+  return texture('tactile', c);
+}
+/** Coping stones along a platform's edge: slabs with joints, 1.8 m per repeat (two slabs). */
+export function copingTex(): THREE.CanvasTexture {
+  const hit = texs.get('coping'); if (hit) return hit;
+  const [c, g] = canvas(128, 32); speckle(g, 128, 32, new THREE.Color(0.95, 0.95, 0.94), 200, 1.5, 0.1);
+  g.fillStyle = '#8a8a88'; g.fillRect(0, 0, 2, 32); g.fillRect(64, 0, 2, 32);
+  return texture('coping', c);
+}
+
+// ---- a geometry builder: triangles into one buffer per material ----
+export class Builder {
+  pos: number[] = []; nor: number[] = []; uv: number[] = []; idx: number[] = [];
+  get count(): number { return this.pos.length / 3; }
+  v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u = 0, w = 0): number {
+    this.pos.push(x, y, z); this.nor.push(nx, ny, nz); this.uv.push(u, w); return this.count - 1;
+  }
+  tri(a: number, b: number, c: number): void { this.idx.push(a, b, c); }
+  quad(a: number, b: number, c: number, d: number): void { this.idx.push(a, b, c, a, c, d); }
+  /** A flat quad from four corners (counter-clockwise seen from the front), its normal worked out, uv per metre. */
+  face(p: THREE.Vector3Like[], uvs?: [number, number][]): void {
+    const [a, b, c] = p as [THREE.Vector3Like, THREE.Vector3Like, THREE.Vector3Like];
+    const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, vx = c.x - a.x, vy = c.y - a.y, vz = c.z - a.z;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const i0 = this.count; p.forEach((q, k) => this.v(q.x, q.y, q.z, nx, ny, nz, uvs?.[k]?.[0] ?? 0, uvs?.[k]?.[1] ?? 0));
+    for (let k = 1; k < p.length - 1; k++) this.tri(i0, i0 + k, i0 + k + 1);
+  }
+  /** A quad of four vertices already added, wound so it faces (nx, ny, nz). */
+  orient(a: number, b: number, c: number, d: number, nx: number, ny: number, nz: number): void {
+    const P = this.pos, ax = P[3 * a]!, ay = P[3 * a + 1]!, az = P[3 * a + 2]!;
+    const ux = P[3 * b]! - ax, uy = P[3 * b + 1]! - ay, uz = P[3 * b + 2]! - az, vx = P[3 * c]! - ax, vy = P[3 * c + 1]! - ay, vz = P[3 * c + 2]! - az;
+    const gx = uy * vz - uz * vy, gy = uz * vx - ux * vz, gz = ux * vy - uy * vx;
+    if (gx * nx + gy * ny + gz * nz >= 0) this.quad(a, b, c, d); else this.quad(a, d, c, b);
+  }
+  /** A flat quad facing (nx, ny, nz), whatever order its corners come in. */
+  faceN(p: THREE.Vector3Like[], n: [number, number, number], uvs?: [number, number][]): void {
+    const i0 = this.count; p.forEach((q, k) => this.v(q.x, q.y, q.z, n[0], n[1], n[2], uvs?.[k]?.[0] ?? 0, uvs?.[k]?.[1] ?? 0));
+    this.orient(i0, i0 + 1, i0 + 2, i0 + 3, n[0], n[1], n[2]);
+  }
+  /** A square beam from a to b, `size` thick, its sides square to the horizontal (sx, sz) (not along it). */
+  beam(a: THREE.Vector3Like, b: THREE.Vector3Like, size: number, sx: number, sz: number): void {
+    const vx = b.x - a.x, vy = b.y - a.y, vz = b.z - a.z, l = Math.hypot(vx, vy, vz) || 1, ux = vx / l, uy = vy / l, uz = vz / l;
+    let wx = sx, wz = sz; const wl = Math.hypot(wx, wz) || 1; wx /= wl; wz /= wl;
+    const nx = uy * wz, ny = uz * wx - ux * wz, nz = -uy * wx, h = size / 2;
+    const C = (q: THREE.Vector3Like, i: number, j: number) => ({ x: q.x + wx * h * i + nx * h * j, y: q.y + ny * h * j, z: q.z + wz * h * i + nz * h * j });
+    for (const [i, j, fi, fj] of [[1, 1, 1, 0], [1, -1, 0, -1], [-1, -1, -1, 0], [-1, 1, 0, 1]] as const) {
+      const [i2, j2] = i === j ? [i, -j] : [-i, j];
+      this.faceN([C(a, i, j), C(b, i, j), C(b, i2, j2), C(a, i2, j2)], [wx * fi + nx * fj, ny * fj, wz * fi + nz * fj]);
+    }
+  }
+  /** An axis-free box from its centre, its along (unit, horizontal) direction, size along/up/across. */
+  box(cx: number, cy: number, cz: number, dx: number, dz: number, along: number, up: number, across: number, uvScale = 1): void {
+    const ax = dx * along / 2, az = dz * along / 2, rx = -dz * across / 2, rz = dx * across / 2, h = up / 2;
+    const P = (sa: number, sy: number, sr: number) => ({ x: cx + ax * sa + rx * sr, y: cy + h * sy, z: cz + az * sa + rz * sr });
+    const u = (a: number, b: number): [number, number][] => [[0, 0], [a * uvScale, 0], [a * uvScale, b * uvScale], [0, b * uvScale]];
+    this.face([P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1)], u(across, along));      // top
+    this.face([P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1)], u(along, across));  // bottom
+    this.face([P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1)], u(along, up));          // right side
+    this.face([P(1, -1, -1), P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1)], u(along, up));      // left side
+    this.face([P(1, -1, 1), P(1, -1, -1), P(1, 1, -1), P(1, 1, 1)], u(across, up));         // front (+along)
+    this.face([P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1)], u(across, up));     // back
+  }
+  geometry(): THREE.BufferGeometry | null {
+    if (!this.idx.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
+    g.computeBoundingSphere(); return g;
+  }
+  mesh(mat: THREE.Material, name?: string): THREE.Mesh | null {
+    const g = this.geometry(); if (!g) return null; const m = new THREE.Mesh(g, mat); if (name) m.name = name; m.matrixAutoUpdate = false; m.updateMatrix(); return m;
+  }
+}
+
+/** A polyline in the ground plane with its chainage, its frame at any distance along, and points every so often. */
+export class Path2 {
+  readonly xs: number[]; readonly zs: number[]; readonly ss: number[]; readonly length: number;
+  constructor(pts: { x: number; z: number }[]) {
+    this.xs = pts.map(p => p.x); this.zs = pts.map(p => p.z); this.ss = [0];
+    for (let i = 1; i < pts.length; i++) this.ss.push(this.ss[i - 1]! + Math.hypot(this.xs[i]! - this.xs[i - 1]!, this.zs[i]! - this.zs[i - 1]!));
+    this.length = this.ss[this.ss.length - 1]!;
+  }
+  private vd: number[] | null = null;
+  /** Each vertex's direction: the mean of the segments either side, so a ribbon bends without kinks. */
+  private dirs(): number[] {
+    if (this.vd) return this.vd;
+    const n = this.xs.length, out: number[] = [];
+    const seg = (k: number) => { const l = this.ss[k + 1]! - this.ss[k]! || 1; return [(this.xs[k + 1]! - this.xs[k]!) / l, (this.zs[k + 1]! - this.zs[k]!) / l] as const; };
+    for (let i = 0; i < n; i++) { const a = seg(Math.max(0, i - 1)), b = seg(Math.min(n - 2, i)); let dx = a[0] + b[0], dz = a[1] + b[1]; const l = Math.hypot(dx, dz) || 1; out.push(dx / l, dz / l); }
+    return this.vd = out;
+  }
+  /** Position and unit direction at s. */
+  at(s: number): { x: number; z: number; dx: number; dz: number } {
+    const n = this.ss.length, d = this.dirs(); s = Math.max(0, Math.min(this.length, s));
+    let lo = 0, hi = n - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (this.ss[m]! <= s) lo = m; else hi = m - 1; }
+    const i = lo, L = this.ss[i + 1]! - this.ss[i]! || 1, t = Math.max(0, Math.min(1, (s - this.ss[i]!) / L));
+    let dx = d[2 * i]! * (1 - t) + d[2 * i + 2]! * t, dz = d[2 * i + 1]! * (1 - t) + d[2 * i + 3]! * t; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    return { x: this.xs[i]! + (this.xs[i + 1]! - this.xs[i]!) * t, z: this.zs[i]! + (this.zs[i + 1]! - this.zs[i]!) * t, dx, dz };
+  }
+  /** Stations along it from a to b at most `step` apart, always including both ends and every vertex between. */
+  stations(a: number, b: number, step: number): number[] {
+    const out = [a]; let last = a;
+    for (let i = 0; i < this.ss.length; i++) { const s = this.ss[i]!; if (s <= a + 0.01 || s >= b - 0.01) continue; while (s - last > step) { last += step; out.push(last); } out.push(s); last = s; }
+    while (b - last > step) { last += step; out.push(last); }
+    if (b - last > 0.01) out.push(b);
+    return out;
+  }
+}
+
+// ---- what the line's builders share ----
+
+/** The ground the line stands on (src/render/line.ts's Ground). */
+export interface GroundLike { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
+/** A track the line draws: a run's (the trains the passenger can take) or a neighbour's (leg.lines). */
+export interface DrawnTrack {
+  path: Path2; kind: 'run' | 'line'; electrified: boolean; ref?: string; service?: string; covered?: boolean; tunnel?: boolean;
+  /** How much lower its bed sits than a run's, so beds where tracks meet never fight for the same depth. */
+  sink: number;
+}
+export interface LineCtx {
+  route: RouteDef; leg: RailLegDef; ground: GroundLike;
+  /** The default run's track (chainage, side) and the same as a Path2. */
+  main: Track; mainPath: Path2;
+  tracks: DrawnTrack[];
+  xz(lat: number, lon: number): { x: number; z: number };
+  /** The rail top at (x, z). */
+  railY(x: number, z: number): number;
+  /** Across the formation at the default run's chainage s: the outermost tracks' offsets (negative left, positive
+   *  right of travel), from every drawn track within 25 m. */
+  formation(s: number): [number, number];
+  /** The group of the 100 m cell a point is in (cells keep frustum culling and the levels of detail local). */
+  cell(x: number, z: number): THREE.Group;
+}

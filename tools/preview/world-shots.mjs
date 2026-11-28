@@ -9,16 +9,17 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..'), out = process.argv[2] ?? join(root, 'build/world-shots');
 mkdirSync(out, { recursive: true });
 const views = [
-  ['viaduct-north-west', 'lat=53.4118&lon=-2.16775&look=250&down=6'],
-  ['viaduct-side', 's=500&side=left&down=8'],
-  ['heaton-chapel-right', 's=2600&side=right'],
-  ['levenshulme-left', 's=4973&side=left'],
-  ['levenshulme-right', 's=4973&side=right'],
-  ['longsight-ahead', 's=6500&side=ahead'],
-  ['ardwick-ahead', 's=8300&side=ahead&down=1'],
-  ['approach-piccadilly-right', 's=9000&side=right'],
-  ['approach-piccadilly-ahead', 's=8900&side=ahead&down=1'],
-  ['levenshulme-ahead-low', 's=4900&side=ahead&q=low'],
+  ['viaduct-north-left', 's=1250&side=left&down=10'],
+  ['viaduct-mersey-right', 's=1000&side=right&down=12'],
+  ['stockport-ahead', 's=650&side=ahead&down=1'],
+  ['heaton-chapel-right', 's=2950&side=right'],
+  ['levenshulme-left', 's=5396&side=left'],
+  ['levenshulme-right', 's=5396&side=right'],
+  ['longsight-ahead', 's=6900&side=ahead&down=1'],
+  ['ardwick-left', 's=8650&side=left&down=4'],
+  ['approach-piccadilly-right', 's=9300&side=right&down=3'],
+  ['approach-piccadilly-ahead', 's=9150&side=ahead&down=1'],
+  ['levenshulme-ahead-low', 's=5300&side=ahead&q=low&down=1'],
 ];
 const server = await createServer({ root, server: { port: 5199 }, logLevel: 'error' }); await server.listen();
 const exe = process.env.CHROMIUM_PATH ?? (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);

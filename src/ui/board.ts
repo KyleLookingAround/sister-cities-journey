@@ -1,0 +1,53 @@
+// The departure board: each train's time, where it's going, its platform, and how it's running ("On time", "Exp
+// 09:21", "Delayed", "Cancelled"), with its calling points, how many coaches and when it would get in. On the start
+// screen it's how the player picks a train; on the platform a small one keeps them told.
+import type { Plan } from '../sim/day.ts';
+import { boardStatus } from '../sim/day.ts';
+import { hhmm, secs } from '../sim/journey.ts';
+import { h, text } from './dom.ts';
+
+export interface BoardRow { id: string; el: HTMLButtonElement; st: HTMLElement; more: HTMLElement; alter: HTMLElement; plan: Plan }
+
+/** Calling points as a board says them. */
+export function calling(plan: Plan): string {
+  const j = plan.journey, names = j ? j.stops.slice(1).map(s => s.name) : [];
+  if (names.length <= 1) return 'Non-stop';
+  return 'Calling at ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+}
+
+export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, compact = false): { el: HTMLElement; rows: BoardRow[]; update(clock: number, chosen: string): void } {
+  const rows: BoardRow[] = [];
+  const list = h('div', { role: pick ? 'radiogroup' : 'list', 'aria-label': 'Departures' });
+  const sorted = [...plans].sort((a, b) => secs(a.state.dep) - secs(b.state.dep));
+  for (const p of sorted) {
+    const j = p.journey, pf = j?.run.leg.calls[0]?.platform ?? '';
+    const st = h('span', { class: 'st' }), more = h('span', { class: 'more' }), alter = h('span', { class: 'alter', hidden: true });
+    const el = h('button', { class: 'dep', type: 'button', role: pick ? 'radio' : 'listitem', 'aria-checked': 'false', disabled: !pick || p.state.status === 'cancelled', onclick: () => pick?.(p.state.id) },
+      h('span', { class: 't' }, p.state.dep.slice(0, 5)),
+      h('span', { class: 'dest' }, `${p.state.headsign}${pf ? '  ·  Plat ' + pf : ''}`), st, more, alter);
+    if (compact) more.hidden = true;
+    rows.push({ id: p.state.id, el, st, more, alter, plan: p }); list.append(el);
+  }
+  const el = h('div', { class: 'board' + (compact ? ' mini' : '') }, h('div', { class: 'cap' }, h('span', {}, 'Departures'), h('span', {}, 'Stockport')), list);
+  function update(clock: number, chosen: string): void {
+    for (const r of rows) {
+      const s = boardStatus(r.plan.state, clock), j = r.plan.journey;
+      text(r.st, s.text); r.st.classList.toggle('late', s.late);
+      r.el.setAttribute('aria-checked', String(r.id === chosen));
+      // gone once it's left
+      if (j && clock > j.start + j.stops[0]!.dep + 20) r.el.hidden = true;
+      if (!compact) {
+        const bits = [calling(r.plan)];
+        if (r.plan.state.status !== 'cancelled' && j) {
+          bits.push(`${r.plan.state.short ? 'Short-formed: ' : 'Formed of '}${r.plan.state.cars} coaches`);
+          if (r.plan.arrives) bits.push(`Arrives ${hhmm(r.plan.arrives)}`);
+        } else if (r.plan.state.cause) bits.push(`Due to ${r.plan.state.cause}`);
+        text(r.more, bits.join('  ·  '));
+      }
+      // the platform alteration, once it's been announced
+      const alt = j?.alteration, said = alt && clock >= j!.start + alt.t;
+      r.alter.hidden = !said; if (said) text(r.alter, `Now departing from platform ${alt!.to}`);
+    }
+  }
+  return { el, rows, update };
+}

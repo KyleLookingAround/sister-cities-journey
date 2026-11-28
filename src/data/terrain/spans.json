@@ -14,7 +14,8 @@
       "from": { "lat": 53.466501, "lon": -2.206786 },
       "to": { "lat": 53.47722, "lon": -2.23014 },
       "end": 48.0,
-      "note": "From Slade Lane's embankment past Ardwick into Piccadilly on brick arches (the LIDAR has the ground 5 to 11 m below the rail all the way). Piccadilly's platforms aren't in the LIDAR (it has the undercroft's floor, about 40.5 m): they stand about a storey and a half over Fairfield Street, from memory, so 48.0 m at the end."
+      "toEnd": true,
+      "note": "From Slade Lane's embankment past Ardwick into Piccadilly on brick arches (the LIDAR has the ground 5 to 11 m below the rail all the way). Piccadilly's platforms aren't in the LIDAR (it has the undercroft's floor, about 40.5 m): they stand about a storey and a half over Fairfield Street, from memory, so 48.0 m at the end, held to the buffer stops (`toEnd`)."
     }
   ]
 }

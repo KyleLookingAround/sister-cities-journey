@@ -1,0 +1,489 @@
+// The train: a unit drawn from its spec (src/sim/units.ts), the same numbers the sim seats people by. Each is a
+// stand-in model, from memory of the real trains rather than drawings: a Class 323 or 331 in Northern's white, blue and
+// purple, a Pendolino in Avanti's dark grey and teal, a Voyager in CrossCountry's silver and maroon.
+// Outside: the body in its livery with real window openings, a curved roof, the underframe and bogies, a lofted cab
+// nose with its windscreen, yellow warning panel and lamps, and sliding or plug doors that open on the platform side.
+// Inside, for every car: the floor, lined walls with deep window reveals and rubber frames, a curved ceiling with warm
+// light strips, luggage racks, seats with backs, headrests and moquette (a small canvas texture), tables at some bays,
+// grab handles, yellow poles at the vestibules and end walls; lit by baked vertex shading (soft corners, darker low
+// down, warm from above) rather than the sun, so it reads as a lit interior by day. Glass has a slight tint and the
+// sky's reflection. People: the passenger's car seats those the sim puts there; the other cars a cosmetic few.
+// Each car is a few merged meshes sharing geometry by type (rear cab, middle, front cab); far cars drop their insides.
+import * as THREE from 'three';
+import { mapColor } from './palette.ts';
+import type { Track, TrackPoint } from '../sim/route.ts';
+import { CUSHION, carMiddle, seatsOf, type Seat, type UnitSpec } from '../sim/units.ts';
+import type { Journey } from '../sim/journey.ts';
+
+export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
+
+type C = THREE.Color;
+const BOGIE_IN = 3.2;            // m from a car's end to its bogie centre
+const INSIDE_NEAR = 70;          // m: cars nearer the camera than this draw their insides
+const ROOF_RISE = 0.48;          // m from the cantrail to the roof's crown
+const NOSE_LEN: Record<UnitSpec['nose'], number> = { round: 2.2, civity: 2.4, pointed: 5.2, voyager: 4.2 };
+
+// ---- geometry, built as boxes and lofts into one buffer ----
+
+/** Shade baked into the interior's vertex colours: darker low down and underneath, warm from the ceiling lights. */
+function bake(nx: number, ny: number, nz: number, y: number, top: number): number {
+  const up = Math.max(0, Math.min(1, y / top));
+  const ao = 0.6 + 0.4 * Math.pow(up, 0.7);
+  const face = ny > 0.5 ? 1.0 : ny < -0.5 ? 0.62 : 0.84 + 0.05 * nx + 0.03 * nz;
+  return ao * face;
+}
+
+class Geo {
+  P: number[] = []; N: number[] = []; Cl: number[] = []; U: number[] = [];
+  constructor(private baked: { floor: number; top: number } | null, private warm: C | null = null) {}
+  private push(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: C, u: number, v: number): void {
+    this.P.push(x, y, z); this.N.push(nx, ny, nz); this.U.push(u, v);
+    if (this.baked) {
+      const k = bake(nx, ny, nz, y - this.baked.floor, this.baked.top), w = this.warm;
+      this.Cl.push(c.r * k * (w ? w.r : 1), c.g * k * (w ? w.g : 1), c.b * k * (w ? w.b : 1));
+    } else this.Cl.push(c.r, c.g, c.b);
+  }
+  /** A box from (x0, y0, z0) to (x1, y1, z1), optionally turned by `rot` about the z axis round (px, py). */
+  box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: C, rot = 0, px = 0, py = 0): void {
+    if (x1 <= x0 || y1 <= y0 || z1 <= z0) return;
+    const cs = Math.cos(rot), sn = Math.sin(rot);
+    const T = (x: number, y: number): [number, number] => rot ? [px + (x - px) * cs - (y - py) * sn, py + (x - px) * sn + (y - py) * cs] : [x, y];
+    const R = (x: number, y: number): [number, number] => rot ? [x * cs - y * sn, x * sn + y * cs] : [x, y];
+    const faces: [number[][], number[]][] = [
+      [[[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1]],
+      [[[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1]],
+      [[[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0]],
+      [[[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0]],
+      [[[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0]],
+      [[[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0]],
+    ];
+    for (const [q, n] of faces) {
+      const [nx, ny] = R(n[0]!, n[1]!), nz = n[2]!;
+      const vs = q.map(p => { const [x, y] = T(p[0]!, p[1]!); return [x, y, p[2]!]; });
+      const uv = (p: number[]) => (Math.abs(n[0]!) > 0.5 ? [p[2]! / 0.22, p[1]! / 0.22] : Math.abs(n[1]!) > 0.5 ? [p[0]! / 0.22, p[2]! / 0.22] : [p[0]! / 0.22, p[1]! / 0.22]);
+      for (const k of [0, 1, 2, 0, 2, 3]) { const p = vs[k]!, o = q[k]!, [u, v] = uv(o); this.push(p[0]!, p[1]!, p[2]!, nx, ny, nz, c, u!, v!); }
+    }
+  }
+  /** Triangles from another geometry (positions, normals, colours), as they are. */
+  add(g: THREE.BufferGeometry): void {
+    const p = g.getAttribute('position'), n = g.getAttribute('normal'), c = g.getAttribute('color');
+    for (let i = 0; i < p.count; i++) { this.P.push(p.getX(i), p.getY(i), p.getZ(i)); this.N.push(n.getX(i), n.getY(i), n.getZ(i)); this.Cl.push(c.getX(i), c.getY(i), c.getZ(i)); this.U.push(0, 0); }
+  }
+  build(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.Cl, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.U, 2));
+    g.computeBoundingSphere(); return g;
+  }
+}
+
+/** A loft: rings of (z, y) profile points at x positions, joined into smooth triangles coloured per vertex. */
+function loft(rings: { x: number; pts: [number, number][] }[], colour: (x: number, y: number, z: number, t: number) => C, cap: boolean): THREE.BufferGeometry {
+  const P: number[] = [], Cl: number[] = [], idx: number[] = [], m = rings[0]!.pts.length;
+  rings.forEach((r, i) => { for (const [z, y] of r.pts) { P.push(r.x, y, z); const c = colour(r.x, y, z, i / (rings.length - 1)); Cl.push(c.r, c.g, c.b); } });
+  for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < m - 1; k++) {
+    const a = i * m + k, b = a + 1, c = a + m, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  if (cap) {
+    // close the far end with a fan from its middle
+    const last = rings[rings.length - 1]!, base = (rings.length - 1) * m, cz = 0;
+    const cy = last.pts.reduce((s, p) => s + p[1], 0) / m, ci = P.length / 3;
+    P.push(last.x + 0.02, cy, cz); const c = colour(last.x, cy, cz, 1); Cl.push(c.r, c.g, c.b);
+    for (let k = 0; k < m - 1; k++) idx.push(base + k, ci, base + k + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g.toNonIndexed();
+}
+
+/** The body's cross-section above the cantrail (the roof), from the right side over to the left. */
+function roofProfile(spec: UnitSpec, k = 1, drop = 0): [number, number][] {
+  const out: [number, number][] = [], cant = spec.floor + 2.3 - drop, n = 12;
+  for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI; out.push([spec.halfW * k * Math.cos(a), cant + ROOF_RISE * k * Math.pow(Math.sin(a), 0.7)]); }
+  return out;
+}
+/** The whole outer cross-section, round from the bottom right, for the nose. */
+function bodyProfile(spec: UnitSpec): [number, number][] {
+  const b = spec.floor - 0.22, hw = spec.halfW;
+  return [[hw * 0.9, b], [hw, b + 0.25], [hw, spec.floor + 1.2], ...roofProfile(spec).slice(0, -1), [-hw, spec.floor + 2.3], [-hw, spec.floor + 1.2], [-hw, b + 0.25], [-hw * 0.9, b], [hw * 0.9, b]];
+}
+
+/** A small tileable moquette: flecks and a diamond weave in greys, coloured by each seat's vertex colour. */
+function moquette(): THREE.Texture {
+  const s = 64, cv = document.createElement('canvas'); cv.width = cv.height = s;
+  const g = cv.getContext('2d');
+  if (g) {
+    g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 8) for (let x = 0; x < s; x += 8) {
+      g.fillStyle = (x + y) % 16 ? '#a9a9a9' : '#d8d8d8';
+      g.beginPath(); g.moveTo(x + 4, y); g.lineTo(x + 8, y + 4); g.lineTo(x + 4, y + 8); g.lineTo(x, y + 4); g.closePath(); g.fill();
+    }
+    for (let i = 0; i < 220; i++) { const v = 150 + ((i * 37) % 100); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect((i * 29) % s, (i * 53) % s, 1, 1); }
+  }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+// ---- the parts of a car ----
+
+interface CarGeo { shell: THREE.BufferGeometry; inside: THREE.BufferGeometry; seats: THREE.BufferGeometry; glass: THREE.BufferGeometry; lamps: THREE.BufferGeometry }
+
+function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
+  const L = spec.car, hw = spec.halfW, iw = spec.inW, fl = spec.floor, liv = spec.livery;
+  const col = (name: string, fb: string) => mapColor(name, fb);
+  const body = col(liv.body, '#f4f5f7'), lower = col(liv.lower, '#262e6b'), band = col(liv.band, '#7d3f98'), roofC = col(liv.roof, '#5d636c');
+  const under = col('underframe', '#2b2d31'), bogieC = col('bogie', '#1f2023'), yellow = col('warning', '#f2c230'), screen = col('windscreen', '#11151b');
+  const wall = col('cabin-wall', '#e9e6de'), ceil = col('cabin-ceiling', '#f4f2ec'), floorC = col('cabin-floor', '#4a4f5c'), aisleC = col('cabin-aisle', '#5a5f6b');
+  const trim = col('cabin-trim', '#8b9099'), rubber = col('cabin-rubber', '#2a2c30'), table = col('cabin-table', '#b9bcc2'), pole = col('cabin-pole', '#e8c33a');
+  const rack = col('cabin-rack', '#a9b0b8'), seatC = col(liv.seat, '#3a3f8f'), head = col(liv.seatHead, '#d8d9de'), gang = col('gangway', '#1c1d20');
+  const warm = col('cabin-warm', '#fff1dc');
+  const shell = new Geo(null), inside = new Geo({ floor: fl, top: spec.ceiling }, warm), seats = new Geo({ floor: fl, top: spec.ceiling }, warm), glass = new Geo(null), lamps = new Geo(null);
+  const nose = cab ? NOSE_LEN[spec.nose] : 0;
+  // the straight body runs from xa to xb; a cab end loses its nose's length to the loft
+  const xa = cab === -1 ? -L / 2 + nose : -L / 2, xb = cab === 1 ? L / 2 - nose : L / 2;
+  const lowerTop = fl + 0.42, bandTop = fl + 0.56, sill = fl + spec.sill, head_ = fl + spec.head, cant = fl + 2.3;
+  const livAt = (y: number) => (y < lowerTop ? lower : y < bandTop ? band : body);
+  const doors = spec.doors.map(d => [d - spec.doorW / 2, d + spec.doorW / 2] as [number, number]);
+  const wins = spec.windows.filter(w => w.c - w.w / 2 > xa + 0.3 && w.c + w.w / 2 < xb - 0.3).map(w => [w.c - w.w / 2, w.c + w.w / 2] as [number, number]);
+  const inDoor = (x: number) => doors.some(([a, b]) => x > a && x < b);
+  // the stretches of side wall between openings, at a band of height
+  const spans = (cuts: [number, number][], from: number, to: number): [number, number][] => {
+    const out: [number, number][] = []; let x = from;
+    for (const [a, b] of [...cuts].sort((p, q) => p[0] - q[0])) { if (b <= from || a >= to) continue; if (a > x) out.push([x, a]); x = Math.max(x, b); }
+    if (x < to) out.push([x, to]); return out;
+  };
+  const cabWall = cab === 1 ? L / 2 - spec.cab : cab === -1 ? -L / 2 + spec.cab : NaN;
+  const ia = cab === -1 ? cabWall : -L / 2 + 0.12, ib = cab === 1 ? cabWall : L / 2 - 0.12;
+
+  for (const s of [-1, 1]) {
+    const zo0 = s > 0 ? hw - 0.04 : -hw, zo1 = s > 0 ? hw : -hw + 0.04;     // the shell's skin
+    const zi0 = s > 0 ? iw : -iw - 0.03, zi1 = s > 0 ? iw + 0.03 : -iw;     // the lining
+    // outside: below the windows (lower, band, body), the pillars, above the windows; doorways left open
+    for (const [a, b] of spans(doors, xa, xb)) {
+      shell.box(a, b, fl - 0.22, lowerTop, zo0, zo1, lower); shell.box(a, b, lowerTop, bandTop, zo0, zo1, band); shell.box(a, b, bandTop, sill, zo0, zo1, body);
+    }
+    for (const [a, b] of spans([...doors, ...wins], xa, xb)) shell.box(a, b, sill, head_, zo0, zo1, body);
+    for (const [a, b] of spans(doors, xa, xb)) shell.box(a, b, head_, cant, zo0, zo1, body);
+    // over each doorway, the body above the door
+    for (const [a, b] of doors) if (a > xa && b < xb) shell.box(a, b, fl + spec.doorH, cant, zo0, zo1, body);
+    // inside: the lining, the same openings, a heater duct along the floor, the reveals and frames round each window
+    for (const [a, b] of spans(doors, ia, ib)) { inside.box(a, b, fl, sill, zi0, zi1, wall); inside.box(a, b, fl, fl + 0.22, s > 0 ? iw - 0.1 : -iw, s > 0 ? iw : -iw + 0.1, trim); }
+    for (const [a, b] of spans([...doors, ...wins], ia, ib)) inside.box(a, b, sill, head_, zi0, zi1, wall);
+    for (const [a, b] of spans(doors, ia, ib)) inside.box(a, b, head_, cant - 0.25, zi0, zi1, wall);
+    for (const [a, b] of doors) if (a > ia && b < ib) { inside.box(a, b, fl + spec.doorH, cant - 0.25, zi0, zi1, wall); inside.box(a - 0.06, a, fl, fl + spec.doorH, zi0, zi1, rubber); inside.box(b, b + 0.06, fl, fl + spec.doorH, zi0, zi1, rubber); }
+    const rz0 = s > 0 ? iw : -hw + 0.04, rz1 = s > 0 ? hw - 0.04 : -iw;    // the reveal between lining and skin
+    for (const [a, b] of wins) {
+      inside.box(a, b, sill - 0.03, sill, rz0 - (s > 0 ? 0.05 : 0), rz1 + (s > 0 ? 0 : 0.05), trim);   // the sill ledge
+      inside.box(a, b, head_, head_ + 0.03, rz0, rz1, trim);
+      inside.box(a, a + 0.03, sill, head_, rz0, rz1, trim); inside.box(b - 0.03, b, sill, head_, rz0, rz1, trim);
+      // the rubber round the pane, and the pane, with a slight tint
+      const pz = s > 0 ? hw - 0.06 : -hw + 0.06;
+      inside.box(a + 0.03, b - 0.03, sill, sill + 0.035, pz - 0.012, pz + 0.012, rubber); inside.box(a + 0.03, b - 0.03, head_ - 0.035, head_, pz - 0.012, pz + 0.012, rubber);
+      inside.box(a + 0.03, a + 0.065, sill, head_, pz - 0.012, pz + 0.012, rubber); inside.box(b - 0.065, b - 0.03, sill, head_, pz - 0.012, pz + 0.012, rubber);
+      glass.box(a + 0.03, b - 0.03, sill, head_, pz - 0.004, pz + 0.004, body);
+    }
+    // the cantrail's inside, curving into the ceiling
+    inside.box(ia, ib, cant - 0.25, cant - 0.05, s > 0 ? iw - 0.18 : -iw, s > 0 ? iw : -iw + 0.18, ceil);
+    // luggage racks over the windows, on brackets
+    const rk0 = s > 0 ? iw - 0.34 : -iw, rk1 = s > 0 ? iw : -iw + 0.34;
+    inside.box(ia + 0.4, ib - 0.4, fl + 1.9, fl + 1.93, rk0, rk1, rack);
+    inside.box(ia + 0.4, ib - 0.4, fl + 1.86, fl + 1.93, s > 0 ? rk0 : rk1 - 0.02, s > 0 ? rk0 + 0.02 : rk1, trim);
+    for (let x = ia + 1; x < ib - 0.5; x += 2.2) if (!inDoor(x)) inside.box(x - 0.02, x + 0.02, fl + 1.8, fl + 1.93, rk0, rk1, trim);
+  }
+  // the roof, outside; the ends; the underframe and bogies
+  const roofRings = (k: number, drop: number) => roofProfile(spec, k, drop);
+  shell.add(loft([{ x: xa, pts: roofRings(1, 0) }, { x: xb, pts: roofRings(1, 0) }], () => roofC, false));
+  shell.box(xa + 0.3, xb - 0.3, fl - 0.62, fl - 0.22, -hw + 0.25, hw - 0.25, under);
+  for (const e of [-1, 1]) {
+    const bx = e * (L / 2 - BOGIE_IN);
+    shell.box(bx - 1.3, bx + 1.3, 0.25, 0.85, -1.05, 1.05, bogieC);
+    for (const w of [-0.9, 0.9]) for (const z of [-0.78, 0.72]) shell.box(bx + w - 0.42, bx + w + 0.42, 0.02, 0.86, z, z + 0.06, under);
+    if (e === -1 ? cab !== -1 : cab !== 1) {
+      // a gangway end: the end wall and the dark gangway between cars
+      const ex = e * L / 2, w0 = e < 0 ? ex : ex - 0.05, w1 = e < 0 ? ex + 0.05 : ex;
+      shell.box(w0, w1, fl - 0.22, cant + 0.25, -hw, hw, body);
+      shell.box(e < 0 ? ex - 0.25 : ex, e < 0 ? ex : ex + 0.25, fl, fl + 2.05, -0.55, 0.55, gang);
+    }
+  }
+  // inside: the floor (an aisle down it, yellow edges at the doorways), the ceiling with its light strips, the ends
+  inside.box(ia, ib, fl - 0.05, fl, -iw, iw, floorC);
+  inside.box(ia, ib, fl, fl + 0.004, spec.aisleV - 0.22, spec.aisleV + 0.22, aisleC);
+  for (const [a, b] of doors) { inside.box(a, b, fl, fl + 0.006, -iw, iw, aisleC); for (const s of [-1, 1]) inside.box(a, b, fl, fl + 0.008, s > 0 ? iw - 0.08 : -iw, s > 0 ? iw : -iw + 0.08, yellow); }
+  inside.add(loft([{ x: ia, pts: roofRings((iw - 0.15) / hw, 0.32) }, { x: ib, pts: roofRings((iw - 0.15) / hw, 0.32) }], () => ceil, false));
+  const flipped = inside.P.length;
+  void flipped;
+  for (const z of [-0.5, 0.5]) lamps.box(ia + 0.5, ib - 0.5, cant + 0.02, cant + 0.05, z - 0.09, z + 0.09, col('cabin-light', '#fff3d9'));
+  for (const e of [-1, 1]) {
+    const ex = e < 0 ? ia : ib, w0 = e < 0 ? ex - 0.06 : ex, w1 = e < 0 ? ex : ex + 0.06;
+    inside.box(w0, w1, fl, cant + 0.2, -iw, -0.5, wall); inside.box(w0, w1, fl, cant + 0.2, 0.5, iw, wall); inside.box(w0, w1, fl + 2.0, cant + 0.2, -0.5, 0.5, wall);
+    if (Number.isNaN(cabWall) || (e < 0 ? cab !== -1 : cab !== 1)) {
+      // the end door: a frame with a window
+      inside.box(w0, w1, fl, fl + 2.0, -0.5, -0.44, rubber); inside.box(w0, w1, fl, fl + 2.0, 0.44, 0.5, rubber);
+      inside.box(w0, w1, fl, fl + 1.1, -0.44, 0.44, trim); inside.box(w0, w1, fl + 1.75, fl + 2.0, -0.44, 0.44, trim);
+      glass.box(w0, w1, fl + 1.1, fl + 1.75, -0.44, 0.44, body);
+    } else inside.box(w0, w1, fl, fl + 2.0, -0.5, 0.5, trim);
+  }
+  // poles at the vestibules
+  for (const [a, b] of doors) for (const x of [a - 0.18, b + 0.18]) for (const z of [-iw + 0.32, iw - 0.32]) inside.box(x - 0.02, x + 0.02, fl, cant - 0.05, z - 0.02, z + 0.02, pole);
+  // the seats, the tables, the grab handles
+  const seatList = seatsOf(spec, cab === -1 ? 0 : cab === 1 ? spec.cars - 1 : Math.min(1, spec.cars - 1)).filter(s => s.u > ia + 0.3 && s.u < ib - 0.3);
+  const halfSeat = spec.seatW / 2 - 0.015;
+  for (const st of seatList) {
+    const f = st.facing, u = st.u, z0 = st.v - halfSeat, z1 = st.v + halfSeat, cy = fl + CUSHION;
+    seats.box(u - 0.24, u + 0.24, cy - 0.09, cy, z0, z1, seatC);
+    const bx = u - f * 0.27, tilt = 0.2 * f;
+    seats.box(bx - 0.05, bx + 0.05, cy - 0.02, cy + 0.6, z0, z1, seatC, tilt, bx, cy);
+    seats.box(bx - 0.065, bx + 0.065, cy + 0.6, cy + 0.8, z0 + 0.02, z1 - 0.02, seatC, tilt, bx, cy);
+    // the headrest's cover, a paler cloth over the top of the back
+    seats.box(bx + f * 0.055, bx + f * 0.07, cy + 0.6, cy + 0.79, z0 + 0.04, z1 - 0.04, head, tilt, bx, cy);
+    // the frame and leg under it
+    inside.box(u - 0.2, u + 0.2, fl + 0.06, cy - 0.09, st.v - 0.04, st.v + 0.04, rubber);
+    if (st.aisle) {
+      const top = cy + 0.8, gx = bx - f * 0.02, az = st.v + (st.v < spec.aisleV ? halfSeat : -halfSeat);
+      inside.box(gx - 0.03, gx + 0.03, top - 0.02, top + 0.05, az - 0.06, az + 0.06, trim);   // the grab handle
+      inside.box(u - 0.2, u + 0.16, cy + 0.12, cy + 0.17, az - 0.03, az + 0.03, rubber);          // the armrest
+    }
+  }
+  // tables between facing rows marked with one
+  const tabled = new Set<number>();
+  for (const st of seatList) if (st.table && st.facing === 1) {
+    const c = st.u + 0.7, key = Math.round(c * 10) * (st.v < spec.aisleV ? -1 : 1);
+    if (tabled.has(key)) continue; tabled.add(key);
+    const left = st.v < spec.aisleV, za = left ? -iw + 0.02 : spec.aisleV + 0.24, zb = left ? spec.aisleV - 0.24 : iw - 0.02;
+    inside.box(c - 0.27, c + 0.27, fl + 0.72, fl + 0.75, za, zb, table);
+    inside.box(c - 0.27, c + 0.27, fl + 0.705, fl + 0.72, za, zb, trim);
+    inside.box(c - 0.04, c + 0.04, fl, fl + 0.705, (za + zb) / 2 - 0.04, (za + zb) / 2 + 0.04, rubber);
+  }
+  // the cab nose: the body's section lofted narrower and lower towards the front, the windscreen, the yellow panel, lamps
+  if (cab) {
+    const prof = bodyProfile(spec), N = 12, len = NOSE_LEN[spec.nose], bottom = fl - 0.22;
+    const shape = (t: number): [number, number] => {
+      switch (spec.nose) {
+        case 'pointed': return [1 - 0.62 * Math.pow(t, 1.5), 1 - 0.72 * Math.pow(t, 1.25)];
+        case 'voyager': return [1 - 0.5 * Math.pow(t, 1.5), 1 - 0.62 * Math.pow(t, 1.35)];
+        case 'civity': return [1 - 0.22 * t * t, 1 - 0.32 * Math.pow(t, 1.8)];
+        default: return [1 - 0.24 * t * t, 1 - 0.26 * Math.pow(t, 1.6)];
+      }
+    };
+    const rings: { x: number; pts: [number, number][] }[] = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, [sz, sy] = shape(t), x = cab === 1 ? xb + len * t : xa - len * t;
+      rings.push({ x, pts: prof.map(([z, y]) => [z * sz, bottom + (y - bottom) * sy] as [number, number]) });
+    }
+    if (cab === -1) for (const r of rings) r.pts.reverse();
+    const colour = (_x: number, y: number, z: number, t: number): C => {
+      const yr = (y - bottom) / (cant + ROOF_RISE - bottom);
+      if (t > 0.18 && t < 0.92 && yr > 0.52 && yr < 0.86 && Math.abs(z) < spec.halfW * 0.86) return screen;
+      if (t > 0.55 && yr <= 0.52) return yellow;
+      if (yr > 0.86) return t > 0.6 ? yellow : roofC;
+      return livAt(y);
+    };
+    shell.add(loft(rings, colour, true));
+    // lamps: headlights at the front, tail lights at the back
+    const tip = cab === 1 ? xb + len * 0.93 : xa - len * 0.93, [sz] = shape(0.93), lc = front ? col('headlight', '#fff6dd') : col('tail', '#ff3b2f');
+    for (const s of [-1, 1]) lamps.box(tip - 0.06, tip + 0.06, fl + 0.25, fl + 0.4, s * spec.halfW * sz * 0.62 - 0.12, s * spec.halfW * sz * 0.62 + 0.12, lc);
+    // the cab's back wall, inside
+    inside.box(cabWall - 0.03, cabWall + 0.03, fl, cant + 0.2, -iw, iw, wall);
+  }
+  return { shell: shell.build(), inside: inside.build(), seats: seats.build(), glass: glass.build(), lamps: lamps.build() };
+}
+
+/** A door leaf, centred: a panel with a window, in the doors' colour; and its pane. */
+function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE.BufferGeometry } {
+  const w = spec.doorW / spec.leaves, h = spec.doorH, c = mapColor(spec.livery.door, '#2f3a8c'), r = mapColor('cabin-rubber', '#2a2c30');
+  const g = new Geo(null), p = new Geo(null), x0 = -w / 2, x1 = w / 2, wy0 = 0.95, wy1 = 1.8, d = 0.035;
+  g.box(x0, x1, 0, wy0, -d, d, c); g.box(x0, x1, wy1, h, -d, d, c);
+  g.box(x0, x0 + 0.1, wy0, wy1, -d, d, c); g.box(x1 - 0.1, x1, wy0, wy1, -d, d, c);
+  g.box(x0, x1, 0.02, 0.06, d, d + 0.01, mapColor('warning', '#f2c230'));
+  g.box(x0 + 0.1, x1 - 0.1, wy0, wy0 + 0.03, -d - 0.005, d + 0.005, r);
+  p.box(x0 + 0.1, x1 - 0.1, wy0, wy1, -0.004, 0.004, c);
+  return { leaf: g.build(), pane: p.build() };
+}
+
+// ---- people ----
+
+/** A seated figure facing +x from its seat's middle, at floor level; and a standing one; heads with hair. */
+function peopleGeometry(): { seated: THREE.BufferGeometry; standing: THREE.BufferGeometry; head: THREE.BufferGeometry } {
+  const w = new THREE.Color(1, 1, 1), dk = new THREE.Color(0.35, 0.35, 0.4), sh = new THREE.Color(0.12, 0.12, 0.13);
+  const s = new Geo(null), st = new Geo(null), h = new Geo(null);
+  s.box(-0.02, 0.4, CUSHION, CUSHION + 0.15, -0.18, 0.18, dk);                 // thighs
+  s.box(0.32, 0.46, 0.06, CUSHION + 0.02, -0.17, 0.17, dk);                    // shins
+  s.box(0.3, 0.52, 0, 0.07, -0.17, 0.17, sh);                                  // shoes
+  s.box(-0.24, 0.02, CUSHION + 0.08, CUSHION + 0.66, -0.2, 0.2, w, -0.08, -0.1, CUSHION);   // body
+  s.box(-0.2, 0.26, CUSHION + 0.18, CUSHION + 0.3, -0.25, -0.17, w); s.box(-0.2, 0.26, CUSHION + 0.18, CUSHION + 0.3, 0.17, 0.25, w);   // arms on the lap
+  st.box(-0.1, 0.1, 0, 0.08, -0.15, 0.15, sh); st.box(-0.08, 0.08, 0.08, 0.86, -0.15, 0.15, dk);
+  st.box(-0.13, 0.13, 0.84, 1.46, -0.21, 0.21, w); st.box(-0.08, 0.08, 0.9, 1.42, -0.27, -0.21, w); st.box(-0.08, 0.08, 0.9, 1.42, 0.21, 0.27, w);
+  const hair = new THREE.Color(0.28, 0.22, 0.18);
+  h.box(-0.1, 0.1, 0, 0.23, -0.085, 0.085, w); h.box(-0.11, 0.07, 0.17, 0.26, -0.095, 0.095, hair); h.box(-0.11, -0.06, 0.06, 0.2, -0.09, 0.09, hair);
+  return { seated: s.build(), standing: st.build(), head: h.build() };
+}
+
+const COATS = ['coat-1', 'coat-2', 'coat-3', 'coat-4', 'coat-5', 'coat-6'], SKINS = ['skin-1', 'skin-2', 'skin-3', 'skin-4'];
+const coat = (k: number) => mapColor(COATS[Math.floor(k * COATS.length) % COATS.length]!, '#3a4560');
+const skin = (k: number) => mapColor(SKINS[Math.floor(k * 977) % SKINS.length]!, '#e0b090');
+const cos = (i: number, salt: number) => { const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x); };
+
+// ---- the train ----
+
+export interface CarView { group: THREE.Group; inside: THREE.Object3D[]; leaves: THREE.InstancedMesh; panes: THREE.InstancedMesh; mid: number; bodies: THREE.InstancedMesh; heads: THREE.InstancedMesh }
+
+export class TrainView {
+  readonly group = new THREE.Group();
+  readonly cars: CarView[] = [];
+  readonly spec: UnitSpec;
+  private seats: Seat[];
+  private mats: THREE.Material[] = [];
+  private geos: THREE.BufferGeometry[] = [];
+  private doorState = -1; private doorSide: string | null = null;
+  private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 }; private tq: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
+  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1); private e = new THREE.Euler();
+  private riderKey = -1;
+
+  constructor(spec: UnitSpec, env: THREE.Texture | null, shadows: boolean) {
+    this.spec = spec; this.group.name = 'train';
+    const shellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, envMap: env, envMapIntensity: 0.7 });
+    const insideMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const seatMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: moquette() });
+    const glassMat = new THREE.MeshStandardMaterial({ color: mapColor('glass', '#8fa7b6'), transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.3, envMap: env, envMapIntensity: 1.1, depthWrite: false, side: THREE.DoubleSide });
+    const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    const peopleMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1, envMap: env, envMapIntensity: 0.6 });
+    this.mats.push(shellMat, insideMat, seatMat, glassMat, lampMat, peopleMat, leafMat);
+    const kinds = new Map<string, CarGeo>();
+    const geoFor = (cab: -1 | 0 | 1, front: boolean) => { const k = `${cab}${front}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps); } return g; };
+    const leaf = leafGeometry(spec), people = peopleGeometry();
+    this.geos.push(leaf.leaf, leaf.pane, people.seated, people.standing, people.head);
+    this.seats = seatsOf(spec, Math.floor(spec.cars / 2));
+    const nLeaves = spec.doors.length * 2 * spec.leaves;
+    for (let k = 0; k < spec.cars; k++) {
+      const cab: -1 | 0 | 1 = spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
+      const g = geoFor(cab, cab === 1);
+      const group = new THREE.Group(); group.name = `car${k}`; group.rotation.order = 'YZX';
+      const shell = new THREE.Mesh(g.shell, shellMat); shell.castShadow = shadows; shell.receiveShadow = shadows;
+      const inside = new THREE.Mesh(g.inside, insideMat), seats = new THREE.Mesh(g.seats, seatMat), glass = new THREE.Mesh(g.glass, glassMat), lamps = new THREE.Mesh(g.lamps, lampMat);
+      glass.renderOrder = 2;
+      const leaves = new THREE.InstancedMesh(leaf.leaf, leafMat, nLeaves), panes = new THREE.InstancedMesh(leaf.pane, glassMat, nLeaves);
+      panes.renderOrder = 2; leaves.castShadow = shadows;
+      const seatsHere = seatsOf(spec, k);
+      const bodies = new THREE.InstancedMesh(people.seated, peopleMat, seatsHere.length), heads = new THREE.InstancedMesh(people.head, peopleMat, seatsHere.length);
+      bodies.count = 0; heads.count = 0;
+      group.add(shell, inside, seats, glass, lamps, leaves, panes, bodies, heads);
+      this.group.add(group);
+      const car: CarView = { group, inside: [inside, seats, panes, bodies, heads], leaves, panes, mid: carMiddle(spec, k), bodies, heads };
+      this.cars.push(car);
+      // the other cars carry a cosmetic few, fixed by the car's place
+      if (k !== Math.floor(spec.cars / 2)) {
+        let n = 0;
+        seatsHere.forEach((st, i) => { if (cos(i, k) < 0.18) this.seatPerson(car, st, n++, cos(i, k + 9)); });
+        bodies.count = heads.count = n;
+      }
+    }
+    this.setDoors(0, null);
+  }
+
+  private seatPerson(car: CarView, st: Seat, n: number, look: number): void {
+    this.q.setFromAxisAngle(this.v.set(0, 1, 0), st.facing > 0 ? 0 : Math.PI);
+    this.m.compose(this.v.set(st.u, this.spec.floor, st.v), this.q, this.one); car.bodies.setMatrixAt(n, this.m); car.bodies.setColorAt(n, coat(look));
+    this.m.compose(this.v.set(st.u - st.facing * 0.08, this.spec.floor + CUSHION + 0.7, st.v), this.q, this.one); car.heads.setMatrixAt(n, this.m); car.heads.setColorAt(n, skin(look));
+  }
+
+  /** Who's sitting in the passenger's car at t (from the sim); cheap to call every frame, it redoes the list only on a change. */
+  riders(j: Journey, t: number): void {
+    const car = this.cars[j.car]; if (!car) return;
+    let key = 0; for (let i = 0; i < j.riders.length; i++) { const r = j.riders[i]!; if (t >= r.on && t < r.off) key = (key * 31 + i + 1) | 0; }
+    if (key === this.riderKey) return;
+    this.riderKey = key; let n = 0;
+    for (const r of j.riders) if (t >= r.on && t < r.off) { const st = j.seats[r.seat]; if (st) this.seatPerson(car, st, n++, r.look); }
+    car.bodies.count = car.heads.count = n;
+    car.bodies.instanceMatrix.needsUpdate = car.heads.instanceMatrix.needsUpdate = true;
+    if (car.bodies.instanceColor) car.bodies.instanceColor.needsUpdate = true;
+    if (car.heads.instanceColor) car.heads.instanceColor.needsUpdate = true;
+  }
+
+  /** Open the doors on one side (0 shut to 1 open); the other side stays shut. */
+  setDoors(open: number, side: 'left' | 'right' | null): void {
+    if (Math.abs(open - this.doorState) < 0.004 && side === this.doorSide) return;
+    this.doorState = open; this.doorSide = side;
+    const sp = this.spec, w = sp.doorW / sp.leaves, ease = open * open * (3 - 2 * open);
+    for (const car of this.cars) {
+      let i = 0;
+      for (const d of sp.doors) for (const s of [-1, 1]) for (let l = 0; l < sp.leaves; l++) {
+        const mine = side !== null && (side === 'right') === (s > 0), k = mine ? ease : 0;
+        const dir = sp.leaves === 2 ? (l === 0 ? -1 : 1) : 1;
+        // sliding doors part along the body; plug doors step out, then slide
+        const plugOut = sp.leaves === 1 ? Math.min(1, k * 4) * 0.08 : 0;
+        const x = d + (sp.leaves === 2 ? dir * w / 2 : 0) + dir * k * w * 0.96;
+        const z = s * (sp.halfW - 0.035 + plugOut + (sp.leaves === 2 ? 0.02 * Math.min(1, k * 6) : 0));
+        this.m.makeTranslation(x, sp.floor, z); car.leaves.setMatrixAt(i, this.m); car.panes.setMatrixAt(i, this.m); i++;
+      }
+      car.leaves.instanceMatrix.needsUpdate = car.panes.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /** Put the train's middle at chainage s on the track, each car on its own two bogies, its wheels on the ground's rails. */
+  place(track: Track, s: number, ground: Ground, cam: THREE.Vector3): void {
+    const half = this.spec.car / 2 - BOGIE_IN;
+    for (const car of this.cars) {
+      const mid = s + car.mid, a = poseAt(track, mid + half, this.tp), b = poseAt(track, mid - half, this.tq);
+      const ya = ground.railLevel(a.x, a.z), yb = ground.railLevel(b.x, b.z);
+      const dx = a.x - b.x, dz = a.z - b.z, len = Math.hypot(dx, dz) || 1;
+      car.group.position.set((a.x + b.x) / 2, (ya + yb) / 2, (a.z + b.z) / 2);
+      car.group.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(ya - yb, len), 'YZX');
+      const near = car.group.position.distanceTo(cam) < INSIDE_NEAR;
+      for (const o of car.inside) o.visible = near;
+    }
+  }
+
+  dispose(): void {
+    for (const g of this.geos) g.dispose();
+    for (const m of this.mats) { const mm = m as THREE.MeshBasicMaterial; mm.map?.dispose(); m.dispose(); }
+    this.group.removeFromParent();
+  }
+}
+
+/** Where chainage s is on a track, carried on straight past either end (the line runs on beyond the data). */
+export function poseAt(track: Track, s: number, out: TrackPoint): TrackPoint {
+  if (s >= 0 && s <= track.length) return track.at(s, out);
+  const end = s < 0 ? 0 : track.length;
+  track.at(end, out);
+  out.x += out.dx * (s - end); out.z += out.dz * (s - end);
+  return out;
+}
+
+/** The standing figures on the platforms (from the sim's list), in the world. */
+export class PlatformPeople {
+  readonly bodies: THREE.InstancedMesh; readonly heads: THREE.InstancedMesh;
+  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
+  constructor(scene: THREE.Scene, max: number) {
+    const g = peopleGeometry(), mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.bodies = new THREE.InstancedMesh(g.standing, mat, Math.max(1, max)); this.heads = new THREE.InstancedMesh(g.head, mat, Math.max(1, max));
+    this.bodies.count = this.heads.count = 0; this.bodies.frustumCulled = this.heads.frustumCulled = false;
+    scene.add(this.bodies, this.heads);
+  }
+  /** Each figure at t: standing, walking (facing the way it goes), or gone. place() turns a frame's (u, v) into the world. */
+  update(j: Journey, t: number, place: (frame: number, u: number, v: number, out: THREE.Vector3) => { dx: number; dz: number }): void {
+    let n = 0;
+    j.figures.forEach((f, i) => {
+      if (t < f.show || t >= f.hide) return;
+      const k = t < f.move ? 0 : Math.min(1, (t - f.move) / Math.max(0.1, f.hide - f.move));
+      const u = f.u0 + (f.u1 - f.u0) * k, v = f.v0 + (f.v1 - f.v0) * k;
+      const d = place(f.frame, u, v, this.v);
+      // facing: the track while they wait, the way they walk once they go
+      const du = k > 0 ? f.u1 - f.u0 : 0, dv = k > 0 ? f.v1 - f.v0 : -Math.sign(f.v0);
+      const fx = d.dx * du - d.dz * dv, fz = d.dz * du + d.dx * dv;
+      this.q.setFromAxisAngle(UP, Math.atan2(-fz, fx));
+      this.m.compose(this.v, this.q, this.one); this.bodies.setMatrixAt(n, this.m); this.bodies.setColorAt(n, coat(f.look));
+      this.v.y += 1.48; this.m.compose(this.v, this.q, this.one); this.heads.setMatrixAt(n, this.m); this.heads.setColorAt(n, skin(f.look));
+      n++; void i;
+    });
+    this.bodies.count = this.heads.count = n;
+    this.bodies.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true;
+    if (this.bodies.instanceColor) this.bodies.instanceColor.needsUpdate = true;
+    if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
+  }
+}
+const UP = new THREE.Vector3(0, 1, 0);

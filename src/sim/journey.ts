@@ -15,6 +15,7 @@ import { toXZ } from './geo.ts';
 import { choosable, runsOf, type Run } from './services.ts';
 import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, type Seat, type SeatPref, type UnitSpec } from './units.ts';
 import type { CallDef, PlaceDef, RailLegDef, RouteDef } from './types.ts';
+import type { RunState } from './day.ts';
 
 export const DT = 0.1;              // s between the timeline's samples
 export const ACCEL = 0.8;           // m/s², pulling away
@@ -25,6 +26,7 @@ const APPROACH = 650;               // m before the first call the train is firs
 const APPROACH_V = 13.4;            // m/s (30 mph) running in to the first call
 const RUN_IN = 70;                  // s before the timetabled departure a train on time arrives at the first call
 const LEAD_MAX = 150, LEAD_MIN = 90;   // s the passenger waits on the platform for a train on time, at most and least
+const HOLD_BACK = 1100;             // m short of the last stop a train held for the headway stands
 const MIN_DWELL_FIRST = 45, MIN_DWELL = 30, MAX_WAIT = 60;
 const EASE_MIN = 0.6;               // the least of the line speed a driver running early eases down to   // s: the least a train stands, and the most it waits for time
 const DOORS_OPEN = 3.5, DOORS_WARN = 7, DOORS_SHUT = 4;   // s after stopping, and before leaving, the doors open, beep, shut
@@ -98,8 +100,12 @@ export interface JourneyOptions {
   /** Which run (train): its id (the leg's default run otherwise). */
   run?: string;
   seat?: Partial<SeatPref>;
-  /** Force the platform alteration on or off (seeded otherwise). */
+  /** Force the platform alteration on or off (from the state, or seeded, otherwise). */
   alter?: boolean;
+  /** The train's morning (src/sim/day.ts): its delay, formation, crowding and alteration. Drawn here when not given. */
+  state?: RunState;
+  /** The clock (s after midnight) before which it may not reach the last stop: held at a signal outside till then. */
+  notBefore?: number;
 }
 
 /** "HH:MM" or "HH:MM:SS" to seconds after midnight. */
@@ -176,6 +182,10 @@ export class Journey {
   private ss: Float64Array; private vs: Float64Array;
   private keys: Key[] = [];
   private startDelay: number;
+  /** How full the train is, 0 to 1 (more riders in the passenger's car). */
+  readonly crowd: number;
+  /** A stand at a signal outside the last stop: where, and from and to when (t); or null. */
+  readonly hold: { s: number; from: number; to: number } | null = null;
 
   constructor(route: RouteDef, seed: number, opts: JourneyOptions = {}) {
     this.route = route; this.seed = seed >>> 0;
@@ -184,22 +194,25 @@ export class Journey {
     this.run = pickable.find(r => r.id === opts.run) ?? this.runs.find(r => r.id === opts.run && !r.alt) ?? pickable[0] ?? this.runs[0]!;
     const g = { rngState: this.seed || 1 };
 
-    // the train's delay leaving the first call: mostly on time, now and then a minute or two, rarely a few
+    // the train's delay leaving the first call and a platform alteration: from the morning's state, or drawn here
     const r = rand(g);
-    const delay0 = r < 0.7 ? 0 : r < 0.9 ? Math.round(20 + rand(g) * 70) : Math.round(100 + rand(g) * 140);
-    // now and then a platform alteration: the same train from the other platform, a run of its own
+    const state = opts.state ?? null;
+    const delay0 = state ? state.delay : r < 0.7 ? 0 : r < 0.9 ? Math.round(20 + rand(g) * 70) : Math.round(100 + rand(g) * 140);
+    const known0 = state ? state.known[0]?.delay ?? 0 : delay0;
+    this.crowd = state ? state.crowd : 0.3;
+    // the alteration: the same train from the other platform, a run of its own
     const variant = this.runs.find(v => v.alt?.of === this.run.id) ?? null;
     const roll = rand(g) < ALTER;
-    const altered = variant !== null && (opts.alter ?? roll);
+    const altered = variant !== null && (opts.alter ?? (state ? state.alter : roll));
     this.leg = altered ? variant!.leg : this.run.leg;
-    this.unit = unitFor(this.leg.service);
+    this.unit = unitFor(state ? { ...this.leg.service, cars: state.cars } : this.leg.service);
     this.length = trainLength(this.unit);
     this.track = new Track(this.leg.track, route.origin);
 
     // the clock: the passenger is there a minute or two before the train's due in, and no earlier than the route says
     const calls = this.leg.calls, c0 = calls[0]!, routeStart = secs(route.start);
-    const firstDep = c0.dep ? secs(c0.dep) : routeStart + LEAD_MAX + RUN_IN;
-    this.start = Math.min(firstDep - RUN_IN - LEAD_MIN, Math.max(routeStart, firstDep - RUN_IN - LEAD_MAX));
+    const firstDep = c0.dep ? secs(c0.dep) : routeStart + LEAD_MAX + RUN_IN, expDep = firstDep + known0;
+    this.start = Math.min(expDep - RUN_IN - LEAD_MIN, Math.max(routeStart, expDep - RUN_IN - LEAD_MAX));
     const tt = (hm?: string) => (hm ? secs(hm) - this.start : NaN);
 
     // the stops, timetabled
@@ -239,7 +252,18 @@ export class Journey {
       // driven to time: eased off below the line speed where the timetable allows (to arrive in time to stand its dwell)
       const nx = this.stops[i + 1]!, last = i + 1 === this.stops.length - 1;
       const due = Number.isNaN(nx.ttArr) ? Infinity : last || Number.isNaN(nx.ttDep) ? nx.ttArr : Math.min(nx.ttArr, nx.ttDep - MIN_DWELL);
-      const leg = this.runToTime(st.at, nx.at, due - st.dep);
+      let leg = this.runToTime(st.at, nx.at, due - st.dep);
+      // held at a signal outside the last stop, to keep the headway behind a train in front
+      const holdS = nx.at - HOLD_BACK;
+      if (last && opts.notBefore !== undefined && holdS > st.at + 300 && this.start + st.dep + leg.s.length * DT < opts.notBefore) {
+        const a = this.runTo(st.at, 0, holdS, 1), b = this.runTo(holdS, 0, nx.at, 1);
+        const wait = opts.notBefore - this.start - st.dep - (a.s.length + b.s.length) * DT;
+        if (wait > 5) {
+          const n = Math.ceil(wait / DT), from = st.dep + a.s.length * DT;
+          leg = { s: [...a.s, ...new Array<number>(n).fill(holdS), ...b.s], v: [...a.v, ...new Array<number>(n).fill(0), ...b.v] };
+          this.hold = { s: holdS, from, to: from + n * DT };
+        }
+      }
       sv.push(...leg.s); vv.push(...leg.v);
     }
     const last = this.stops[this.stops.length - 1]!;
@@ -466,7 +490,7 @@ export class Journey {
     const doorAt = (d: number) => carMiddle(this.unit, Math.floor(d / doors)) + this.unit.doors[d % doors]!;
     const reach = Math.min(this.length, 150) / 2;   // the stretch of platform people stand on, either side of the stop
     // aboard when it arrives at the first call
-    const already = Math.round(n * (0.08 + rand(g) * 0.12));
+    const already = Math.round(n * Math.min(0.85, 0.06 + this.crowd * 0.35 + rand(g) * 0.1));
     for (let k = 0; k < already; k++) sit(-1);
     this.stops.forEach((st, si) => {
       const side = sgn(st.side), last = si === this.stops.length - 1;
@@ -487,7 +511,7 @@ export class Journey {
       st.off = offAll;
       if (last) return;
       // on: waiting on the platform, to the nearest door when they open; some take seats in this car
-      const waiting = si === 0 ? 5 + Math.floor(rand(g) * 8) : 1 + Math.floor(rand(g) * 6);
+      const waiting = Math.round((si === 0 ? 5 + Math.floor(rand(g) * 8) : 1 + Math.floor(rand(g) * 6)) * (0.6 + this.crowd * 1.4));
       st.on = waiting;
       for (let k = 0; k < waiting; k++) {
         const u0 = (rand(g) * 2 - 1) * reach * 0.9, v0 = side * (EDGE + 1.6 + rand(g) * 3.2);
@@ -543,8 +567,12 @@ export class Journey {
       text: `Platform alteration. The ${depHm} ${op} service to ${svc.headsign} will now depart from platform ${this.alteration.to}.` });
     const pf = first.platform ? `platform ${first.platform}` : 'this platform';
     const sayNext = Math.max(this.alteration ? this.alteration.walked + 5 : 3, first.arr - 75);
+    const lateBy = Math.round((first.dep - first.ttDep) / 60);
     this.announcements.push({ t: sayNext, lang: plang, where: 'platform', operator: op,
-      text: `The next train to arrive at ${pf} is the ${depHm} ${op} service to ${svc.headsign}. ${names.length > 1 ? `Calling at ${list(names)}.` : `Non-stop to ${names[0]}.`}` });
+      text: `The next train to arrive at ${pf} is the ${depHm} ${op} service to ${svc.headsign}. ${names.length > 1 ? `Calling at ${list(names)}.` : `Non-stop to ${names[0]}.`}`
+        + (lateBy >= 2 ? ` This train is running approximately ${lateBy} minutes late.` : '') + (this.unit.cars !== this.leg.service.cars ? ` This train is formed of ${this.unit.cars} coaches only.` : '') });
+    if (this.hold) this.announcements.push({ t: this.hold.from + 12, lang: svc.lang, where: 'train', operator: op,
+      text: `We're being held at a red signal just outside ${last.name}, waiting for a train in front to clear the platform. We should be on the move again shortly.` });
     const given = this.leg.announcements ?? [];
     for (const a of given) {
       let t = NaN;

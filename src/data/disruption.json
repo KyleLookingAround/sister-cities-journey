@@ -1,0 +1,44 @@
+{
+  "note": "The odds of things going wrong on a morning's departures, and their causes, read by src/sim/day.ts. Made up but meant to be plausible for a weekday or Saturday morning on the West Coast Main Line's Manchester branch: most trains on time; long-distance trains, which come from far off, late and cancelled more often than locals; a signalling problem on the line delays everything on it together. Minutes are drawn evenly within a band, the band by its weight. Cause texts finish the sentence 'This is due to ...' as UK stations say it.",
+  "long": ["Avanti West Coast", "CrossCountry"],
+  "late": {
+    "local": 0.14,
+    "long": 0.22,
+    "bands": [[2, 5, 0.72], [5, 10, 0.22], [10, 20, 0.06]],
+    "causes": [
+      { "text": "a member of train crew being unavailable", "weight": 3 },
+      { "text": "the late arrival of the train that forms this service", "weight": 4 },
+      { "text": "a late-running train being in front of this one", "weight": 3 },
+      { "text": "more passengers than usual boarding at earlier stations", "weight": 2 },
+      { "text": "a fault on this train", "weight": 1 }
+    ]
+  },
+  "line": {
+    "chance": 0.05,
+    "bands": [[4, 9, 0.8], [9, 16, 0.2]],
+    "causes": [
+      { "text": "a signalling problem at Edgeley Junction", "weight": 3 },
+      { "text": "a points failure at Heaton Norris Junction", "weight": 2 },
+      { "text": "a problem with the overhead electric wires near Stockport", "weight": 1 }
+    ]
+  },
+  "cancel": {
+    "local": 0.02,
+    "long": 0.05,
+    "causes": [
+      { "text": "a shortage of train crew", "weight": 3 },
+      { "text": "a fault on this train", "weight": 2 },
+      { "text": "a train not being in the right place to form this service", "weight": 1 }
+    ]
+  },
+  "short": {
+    "chance": 0.1,
+    "minCars": 4,
+    "causes": [
+      { "text": "a shortage of trains available to form this service", "weight": 1 }
+    ]
+  },
+  "slip": { "chance": 0.35, "minutes": [1, 4] },
+  "alter": 0.25,
+  "headway": 120
+}

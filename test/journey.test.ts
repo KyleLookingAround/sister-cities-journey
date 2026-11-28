@@ -1,9 +1,10 @@
-// The journey (src/sim/journey.ts): the same seed gives the same journey; the train calls in order, stands at each
+// The journey (src/sim/journey.ts) and the morning's departures (src/sim/day.ts): the same seed gives the same journey; the train calls in order, stands at each
 // call, never runs over the line speed and arrives; skip lands before each thing worth seeing. node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Journey, railLeg, blankSnapshot, departures } from '../src/sim/journey.ts';
+import { Journey, railLeg, blankSnapshot, departures, secs } from '../src/sim/journey.ts';
+import { drawDay, planDay, boardStatus } from '../src/sim/day.ts';
 import { lineSpeed } from '../src/sim/route.ts';
 import type { RouteDef } from '../src/sim/types.ts';
 
@@ -129,4 +130,41 @@ test('journey: the seat asked for', () => {
   }
   const d = new Journey(route, 1), s = d.seats[d.seat]!;
   assert.ok(s.window && s.facing === 1, 'a forward-facing window seat by default');
+});
+
+test('day: the same seed gives the same boards, and the rates are as the odds say', () => {
+  assert.deepEqual(drawDay(route, 5), drawDay(route, 5));
+  let n = 0, onTime = 0, cancelled = 0, line = 0, late10 = 0;
+  for (let seed = 1; seed <= 600; seed++) {
+    const d = drawDay(route, seed); if (d.line) line++;
+    for (const r of d.runs) { n++; if (r.status === 'on-time') onTime++; if (r.status === 'cancelled') cancelled++; if (r.delay >= 600) late10++; }
+  }
+  assert.ok(onTime / n > 0.66 && onTime / n < 0.86, `${(100 * onTime / n).toFixed(0)}% on time`);
+  assert.ok(cancelled / n > 0.01 && cancelled / n < 0.07, `${(100 * cancelled / n).toFixed(1)}% cancelled`);
+  assert.ok(line > 10 && line < 60, `${line} of 600 mornings with a line problem`);
+  assert.ok(late10 / n < 0.06, `${(100 * late10 / n).toFixed(1)}% ten minutes late or more`);
+  // a line problem delays every train that runs
+  for (let seed = 1; seed <= 200; seed++) { const d = drawDay(route, seed); if (d.line) for (const r of d.runs) if (r.status !== 'cancelled') assert.ok(r.delay >= 180, `seed ${seed}: ${r.id} ${r.delay}`); }
+});
+
+test('day: a late train gets in late, the board says so, and an express keeps its distance behind a slower train', () => {
+  let seen = 0;
+  for (let seed = 1; seed <= 120 && seen < 4; seed++) {
+    const { day, plans } = planDay(route, seed);
+    for (const p of plans) {
+      if (!p.journey || p.state.delay < 300) continue;  // (a few minutes can be made up on the way)
+      seen++;
+      const j = p.journey, end = j.stops[j.stops.length - 1]!;
+      assert.ok(end.arr > end.ttArr, `${p.state.id} on ${seed}: in at ${end.arr}, due ${end.ttArr}`);
+      assert.match(boardStatus(p.state, secs(route.start)).text, /^(Exp \d\d:\d\d|Delayed)$/);
+    }
+    // nobody reaches the terminus within the headway of a train that left before it
+    const runs = plans.filter(p => p.journey).map(p => ({ dep: p.journey!.start + p.journey!.stops[0]!.dep, arr: p.arrives! }));
+    for (const a of runs) for (const b of runs) if (b.dep > a.dep) assert.ok(b.arr >= a.arr + 119, `seed ${seed}: in ${b.arr - a.arr}s behind`);
+    void day;
+  }
+  assert.ok(seen > 0, 'some late trains in 60 mornings');
+  const st = drawDay(route, 1).runs[0]!;
+  assert.equal(boardStatus({ ...st, status: 'on-time', known: [{ clock: 0, delay: 0 }] }, 0).text, 'On time');
+  assert.equal(boardStatus({ ...st, status: 'cancelled' }, 0).text, 'Cancelled');
 });

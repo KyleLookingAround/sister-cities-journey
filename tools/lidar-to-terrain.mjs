@@ -11,8 +11,9 @@
 //    COARSE_RES m over the whole area (the route's tracks, EXTEND m on beyond each end, and PAD m round that), and every
 //    1 m over each fine tile. A hundred or so requests, a couple of minutes.
 // 2. Works out the rail's real level along each rail leg's track: the DTM under it, spikes and short dips (bridges over
-//    and under the line) taken out, straight across the long bridges in src/data/terrain/spans.json (each end's level the highest within EDGE m
-//    outside it, or the span's own `start` or `end`) (a DTM has no
+//    and under the line) taken out, straight through the leg's tunnels and over its viaducts (its features), and
+//    straight across the long bridges in src/data/terrain/spans.json (each end's level the highest within EDGE m
+//    outside it, or the span's own `start` or `end`; `toEnd` carries it on to the leg's end, as into a terminus) (a DTM has no
 //    bridges, so it gives the ground beneath), and smoothed.
 // 3. Writes, in the route's frame (x east, z south of its origin, metres; heights in decimetres above Ordnance Datum):
 //    - src/data/terrain/base.json, bundled with the page: every FAR_CELL m over the whole area (`tiles`, TILE cells of
@@ -93,7 +94,9 @@ function polyline(pts) {
   };
   return { pts, cum, length, at, nearest };
 }
-const legs = route.legs.filter(l => l.kind === 'rail').map(l => ({ id: l.id, line: polyline(l.track.map(([la, lo]) => toGame(la, lo))) }));
+const legs = route.legs.filter(l => l.kind === 'rail').map(l => ({ id: l.id, line: polyline(l.track.map(([la, lo]) => toGame(la, lo))),
+  // the leg's own tunnels and viaducts (its features, by chainage): the DTM has the ground over a tunnel and under a viaduct
+  structures: (l.features ?? []).filter(f => (f.kind === 'tunnel' || f.kind === 'viaduct') && f.to > f.from) }));
 if (!legs.length) { console.error(`${routeId} has no rail legs`); process.exit(1); }
 // the area's lines: each leg's track carried on EXTEND m straight beyond each end
 const areaLines = legs.map(({ line }) => {
@@ -220,7 +223,7 @@ function ground(x, z, size, fineOnly = false) {
 // ---------------------------------------------------------------------------------------------------------------
 // The rail's real level along each leg, every RAIL_STEP m
 const filter = (src, half, f) => Float64Array.from(src, (_, k) => f(Array.from(src.subarray(Math.max(0, k - half), Math.min(src.length, k + half + 1)))));
-const rail = legs.map(({ id, line }) => {
+const rail = legs.map(({ id, line, structures }) => {
   const n = Math.floor(line.length / RAIL_STEP) + 1, under = new Float64Array(n);
   for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP); under[k] = ground(x, z, 2); }
   for (let k = 0; k < n; k++) if (!Number.isFinite(under[k])) under[k] = k ? under[k - 1] : under.find(Number.isFinite);
@@ -230,13 +233,20 @@ const rail = legs.map(({ id, line }) => {
   for (const sp of spansDef) {
     const a = line.nearest(...toGame(sp.from.lat, sp.from.lon)), b = line.nearest(...toGame(sp.to.lat, sp.to.lon));
     if (a.d > 60 || b.d > 60) continue;   // not on this leg
-    const s0 = Math.min(a.s, b.s) - 10, s1 = Math.max(a.s, b.s) + 10;
+    const s0 = Math.min(a.s, b.s) - 10, s1 = sp.toEnd ? line.length : Math.max(a.s, b.s) + 10;
     const k0 = Math.max(0, Math.floor(s0 / RAIL_STEP)), k1 = Math.min(n - 1, Math.ceil(s1 / RAIL_STEP));
     // each end's level: the highest within EDGE m outside it (the bank the bridge starts from, where the DTM may already
     // have begun to fall away), or the span's own level for that end
     const edge = Math.round(EDGE / RAIL_STEP), ya = sp.start ?? Math.max(...r.subarray(Math.max(0, k0 - edge), k0 + 1)), yb = sp.end ?? Math.max(...r.subarray(k1, Math.min(n, k1 + edge + 1)));
     for (let k = k0; k <= k1; k++) r[k] = ya + (yb - ya) * (k - k0) / (k1 - k0 || 1);
     console.log(`${id}: ${sp.name} from ${s0.toFixed(0)} to ${s1.toFixed(0)} m, ${ya.toFixed(1)} to ${yb.toFixed(1)} m`);
+  }
+  for (const f of structures) {
+    // straight across, from the level just outside each end (a tunnel's portals, a viaduct's banks)
+    const k0 = Math.max(0, Math.floor((f.from - 10) / RAIL_STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / RAIL_STEP)), ya = r[Math.max(0, k0 - 2)], yb = r[Math.min(n - 1, k1 + 2)];
+    if (f.kind === 'viaduct') { const edge = Math.round(EDGE / RAIL_STEP); if (ya < Math.max(...r.subarray(Math.max(0, k0 - edge), k0 + 1)) - 0.5) continue; }   // spans.json has it better
+    for (let k = k0; k <= k1; k++) r[k] = ya + (yb - ya) * (k - k0) / (k1 - k0 || 1);
+    console.log(`${id}: ${f.name} (${f.kind}) from ${f.from} to ${f.to} m, ${ya.toFixed(1)} to ${yb.toFixed(1)} m`);
   }
   r = filter(r, 10, w => w.reduce((s, q) => s + q, 0) / w.length);
   console.log(`${id}: rail level (m above OD) every km: ` + Array.from({ length: Math.ceil(line.length / 1000) + 1 }, (_, i) => r[Math.min(n - 1, i * 1000 / RAIL_STEP)].toFixed(1)).join(' '));

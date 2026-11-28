@@ -17,18 +17,26 @@
   --map-bld-brick:#a4553d; --map-bld-brick-dark:#7c4334; --map-bld-buff:#cdb488; --map-bld-render:#e6dfcf; --map-bld-stone:#bfa983;
   --map-bld-concrete:#b9b4aa; --map-bld-glass:#7f9fb8; --map-bld-shed:#9aa7b3; --map-bld-slate:#545b69; --map-bld-tile:#93503f;
   --map-bld-felt:#7c7a80; --map-bld-metal:#8693a0; --map-bld-window:#2a323c; --map-bld-window-sky:#8ea3b5; --map-bld-frame:#e4e0d6;
-  --map-leaf:#66753a; --map-leaf-ever:#2e4632; --map-leaf-bare:#776a5e; --map-leaf-bronze:#9a7440; --map-leaf-rust:#8f5531; --map-trunk:#5a4637;
+  --map-leaf:#66753a; --map-leaf-ever:#2e4632; --map-leaf-bare:#86776b; --map-leaf-bronze:#9a7440; --map-leaf-rust:#8f5531; --map-trunk:#5a4637;
   --map-cover-park:#6d9e4f; --map-cover-pitch:#78ad55; --map-cover-field:#97ad5c; --map-cover-wood:#3f6b37; --map-cover-scrub:#6f8a4a;
   --map-cover-water:#4f7d9e; --map-cover-yard:#8f8b84; --map-cover-car:#77797e; --map-cover-bare:#9c8a6a; --map-cover-allot:#5d8b47;
   --map-cover-street:#5f6166;
 
   /* the line: track, stations, landmarks */
+  --map-ballast:#8a847a; --map-ballast-shoulder:#857d72; --map-sleeper:#aaa59b; --map-rail-head:#d7dade; --map-rail-web:#4d3b30;
+  --map-ole:#9aa1a6; --map-insulator:#7a5a46; --map-wire:#34332f;
+  --map-platform:#8f8d88; --map-platform-wall:#7e4a3a; --map-coping:#d8d6cf; --map-tactile:#e3c65c; --map-yellow-line:#f2cf1d; --map-white-line:#f1f1ec;
+  --map-station-steel:#3d4650; --map-station-dark:#2b2f33; --map-shelter-glass:#bcd3dc; --map-lamp:#f7f3e3; --map-bench:#4c5866;
+  --map-canopy:#e6e4dd; --map-canopy-valance:#5a6b7c; --map-shed-glass:#cfe0e8; --map-shed-rib:#e9ecee;
+  --map-board-northern:#262a6e; --map-board-avanti:#26292e; --map-board-nr:#1d2b4a;
+  --map-brick:#8c4a36; --map-brick-dark:#5e3a2e; --map-mortar:#b9ad9c; --map-stone-coping:#b9b0a0; --map-girder:#3e4a52; --map-road:#4a4a4c;
+  --map-pyramid:#2f5fb3; --map-tower-glass:#8fa3b3; --map-tower-slab:#c9ced2;
 
   /* the ride: the sky, the train, its interior */
   --map-sky-zenith:#5f8fd0; --map-sky-horizon:#d9e3ea; --map-sky-glow:#ffe2b0; --map-sun:#fff4dc; --map-sun-light:#ffe7c4;
   --map-cloud:#ffffff; --map-cloud-shade:#c9d2dc; --map-hemi-sky:#bcd2f0; --map-hemi-ground:#6b6550;
   --map-train-roof:#5d636c; --map-underframe:#2b2d31; --map-bogie:#1f2023; --map-glass:#8fa7b6; --map-windscreen:#11151b;
-  --map-headlight:#fff6dd; --map-tail:#ff3b2f;
+  --map-headlight:#fff6dd; --map-tail:#ff3b2f; --map-warning:#f2c230; --map-gangway:#1c1d20;
   --map-northern-body:#f4f5f7; --map-northern-lower:#262e6b; --map-northern-band:#7d3f98; --map-northern-door:#2f3a8c; --map-northern-seat:#3a3f8f;
   --map-avanti-body:#3b4048; --map-avanti-lower:#25292f; --map-avanti-band:#3fb3a5; --map-avanti-door:#2c3036; --map-avanti-seat:#3b4c63;
   --map-xc-body:#c4c7cd; --map-xc-lower:#6d1b3a; --map-xc-band:#b5305e; --map-xc-door:#6d1b3a; --map-xc-seat:#7a2a3d;
@@ -41,4 +49,7 @@
   --panel:rgba(14,18,34,.62); --panel-strong:rgba(14,18,34,.82); --panel-line:rgba(255,255,255,.12); --blur:14px;
   --late:#ff9f6b; --ontime:#9fe0a8; --ticket:#f6efe1; --ticket-ink:#2a2418; --ticket-accent:#c8553d; --shade:rgba(4,6,14,.55);
   --shadow:0 8px 28px rgba(0,0,0,.35);
+  --board-bg:rgba(8,8,10,.86); --board-amber:#ffb238; --board-dim:#c78a2c; --board-late:#ff8a4c; --board-note:#ffd27a; --board-pick:rgba(255,178,56,.12); --board-edge:rgba(255,178,56,.45);
+  --ticket-mute:#7a6a50; --ticket-rule:#b9ab8e; --fade-bg:#05070c; --vignette:rgba(0,0,0,.28); --top-shade:rgba(6,9,20,.55); --low-shade:rgba(6,9,20,.9);
+  --wash:rgba(255,255,255,.06); --wash-2:rgba(255,255,255,.12); --well:rgba(0,0,0,.28); --ok-wash:rgba(159,224,168,.16); --late-wash:rgba(255,159,107,.16); --hairline:rgba(255,255,255,.08); --deep-shadow:0 18px 50px rgba(0,0,0,.5);
 }

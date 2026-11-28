@@ -23,6 +23,7 @@ const TREE_CLEAR = 5;     // m, and a crown's half spread besides
 const SMALL = 150;        // m²: a building smaller than this (a house, a garage) is left out of the far blocks beyond FAR_SMALL
 const TALL = 18;          // m: a building this tall (walls) or more stands in the skyline
 const BIG_TREE = 4;       // m spread: on Low only clumps this wide or wider are drawn far off
+const BARE = 0.42;        // the share of broadleaves already bare (late November)
 const CONIFER = 0.14;     // the share of trees that are conifers (a guess: the LIDAR doesn't tell them apart)
 const EAVE = 0.3;         // a pitched roof's overhang
 const WALL_STEP = 8;      // metres between the ground's heights read along a wall
@@ -237,6 +238,8 @@ export class BuildingsLayer {
   readonly material = facadeMaterial();
   private leaves = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
   private hedgeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  /** A bare crown: twigs, so mostly see-through near (cut out in the shader), denser far off where the holes would shimmer. */
+  private twigs = twigMaterial();
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
   private crown = lumpy(new THREE.IcosahedronGeometry(1, 1)); private plain = lumpy(new THREE.IcosahedronGeometry(1, 0));
   private cone = (() => { const g = new THREE.ConeGeometry(1, 2, 7, 2); g.translate(0, 0, 0); return lumpy(g, 0.12); })();
@@ -395,14 +398,15 @@ export class BuildingsLayer {
    * (and on Low only the big ones). Late November: most broadleaves bare or bronze, a few still green, the conifers dark. */
   private treeMeshes(list: number[], far: boolean): THREE.InstancedMesh[] {
     const n = list.length / TREE, out: THREE.InstancedMesh[] = [];
-    const broad: number[] = [], conif: number[] = [];
+    const broad: number[] = [], bare: number[] = [], conif: number[] = [];
     for (let k = 0; k < n; k++) {
       if (far && this.low && list[k * TREE + 4]! < BIG_TREE) continue;
-      (hash(list[k * TREE]! * 1.3, list[k * TREE + 2]!) < CONIFER ? conif : broad).push(k);
+      const x = list[k * TREE]!, z = list[k * TREE + 2]!;
+      (hash(x * 1.3, z) < CONIFER ? conif : hash(x * 0.37, z * 0.53) < BARE ? bare : broad).push(k);
     }
-    const crowns = (pick: number[], geo: THREE.BufferGeometry, conifer: boolean) => {
+    const crowns = (pick: number[], geo: THREE.BufferGeometry, conifer: boolean, mat = this.leaves) => {
       if (!pick.length) return;
-      const im = new THREE.InstancedMesh(geo, this.leaves, pick.length); im.name = far ? 'trees-far' : 'trees';
+      const im = new THREE.InstancedMesh(geo, mat, pick.length); im.name = far ? 'trees-far' : 'trees';
       pick.forEach((k, j) => {
         const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, w = hash(z * 0.7, x * 1.1);
         const ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3), rr = conifer ? r * 0.75 : r * (0.9 + w * 0.25);
@@ -413,6 +417,7 @@ export class BuildingsLayer {
       im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); out.push(im);
     };
     crowns(broad, far ? this.plain : this.crown, false);
+    crowns(bare, far ? this.plain : this.crown, false, this.twigs);
     crowns(conif, far ? this.coneFar : this.cone, true);
     if (!far && n) {
       const tr = new THREE.InstancedMesh(this.trunk, this.bark, n); tr.name = 'trunks';
@@ -428,7 +433,7 @@ export class BuildingsLayer {
   /** A broadleaf's colour in late November, by where it stands: bare twigs, bronze, rust, or still green. */
   private autumn(x: number, z: number): THREE.Color {
     const w = hash(x * 0.37, z * 0.53);
-    return w < 0.42 ? this.leafBare : w < 0.7 ? this.leafBronze : w < 0.84 ? this.leafRust : this.leafA;
+    return w < BARE ? this.leafBare : w < 0.7 ? this.leafBronze : w < 0.84 ? this.leafRust : this.leafA;
   }
   private hedgeMesh(list: number[]): THREE.Mesh | null {
     if (!list.length) return null;
@@ -583,6 +588,25 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
 }
 
 const E = new THREE.Euler(), Q2 = new THREE.Quaternion();
+function twigMaterial(): THREE.MeshLambertMaterial {
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  mat.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 vTwig;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTwig = position * 4.0;');
+    shader.fragmentShader = `varying vec3 vTwig;
+float tHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float tNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(tHash(i), tHash(i + vec3(1,0,0)), f.x), mix(tHash(i + vec3(0,1,0)), tHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(tHash(i + vec3(0,0,1)), tHash(i + vec3(1,0,1)), f.x), mix(tHash(i + vec3(0,1,1)), tHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+` + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+{
+  float n = tNoise(vTwig) * 0.65 + tNoise(vTwig * 2.7) * 0.35;
+  float small = smoothstep(0.08, 0.5, length(fwidth(vTwig)));
+  if (n < mix(0.5, 0.2, small)) discard;
+}`);
+  };
+  mat.customProgramCacheKey = () => 'twigs';
+  return mat;
+}
 /** A crown's geometry made lumpy: each vertex pushed in or out a little, the same for every copy (flat shaded). */
 function lumpy(g: THREE.BufferGeometry, amount = 0.18): THREE.BufferGeometry {
   const p = g.attributes.position as THREE.BufferAttribute;

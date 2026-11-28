@@ -112,7 +112,7 @@ export interface RailLegDef {
   /** The trains the passenger can take: the first is the leg's own fields (only its id and service are given), the
    *  rest each have their own track and everything measured along it. */
   services?: ServiceRunDef[];
-  /** The other tracks seen from the window: the neighbouring lines, junctions, sidings and depots, less what any run
+  /** The other tracks seen from the train: the neighbouring lines, junctions, sidings and depots, less what any run
    *  runs on (draw those from the runs' tracks). */
   lines?: LineDef[];
   /** Where each of its numbers came from, by field. */
