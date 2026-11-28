@@ -36,6 +36,9 @@ Still to do:
 - The concourse from photographs: its real roof, the boards' real place and size (from memory now), the Metrolink below.
 - The rail level along the Castlefield leg: the terrain's rail profile covers the first leg only, so the second rides at the nearest level of the first (Piccadilly's), about right on the viaducts; `tools/lidar-to-terrain.mjs` would add it.
 - The view round Oxford Road: the world there is the corridor's existing squares and its 32 m terrain blocks.
+- The stairs down from the bridge to 13 and 14: OSM maps them as a short way, so the walk drops its 5 m in about a metre; give the walk the stairs' real length (and draw them).
+- The weather on walks and buses: rain and the night's lighting follow the train's frames only.
+- The streets round the stops: the replacement coach's stop on Station Road stands on the terrain's grass (no pavement or kerb drawn yet), and the A6 is a plain road surface.
 
 ## 3b. Buses and rail replacement
 

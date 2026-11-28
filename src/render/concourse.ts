@@ -94,7 +94,7 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
   const ceilY = Math.max(y0 + 4.5, Math.min(y0 + 9, g0 + (c.height ?? 14.7) - 0.4));
   const g = new THREE.Group(); g.name = 'concourse:' + placeId;
   const floor = new Mesh(), solid = new Mesh(), glass = new Mesh(), shops = new Mesh(), lit = new Mesh();
-  const steel = col('concourse-steel', '#b3b9be'), ceilC = col('concourse-ceiling', '#eeede8'), white = new THREE.Color(1, 1, 1);
+  const steel = col('concourse-steel', '#b3b9be'), ceilC = col('concourse-ceiling', '#eeede8').multiplyScalar(0.82), white = new THREE.Color(1, 1, 1);
   // the floor and the ceiling, from the building's outline
   const shape = ring.map(p => new THREE.Vector2(p.x, p.z)), tris = THREE.ShapeUtils.triangulateShape(shape, []);
   for (const [a, b, d] of tris) {
@@ -102,7 +102,8 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
     const up = (B.x - A.x) * (D.z - A.z) - (B.z - A.z) * (D.x - A.x) < 0;
     const [P, Q] = up ? [B, D] : [D, B];
     floor.tri([A.x, y0 + 0.01, A.z], [P.x, y0 + 0.01, P.z], [Q.x, y0 + 0.01, Q.z], [0, 1, 0], white, uv(A), uv(P), uv(Q));
-    solid.tri([A.x, ceilY, A.z], [Q.x, ceilY, Q.z], [P.x, ceilY, P.z], [0, -1, 0], ceilC);
+    // the ceiling lit from within (unlit by the sun, which never reaches its underside)
+    lit.tri([A.x, ceilY, A.z], [Q.x, ceilY, Q.z], [P.x, ceilY, P.z], [0, -1, 0], ceilC);
   }
   // the walls: glass with mullions on the street sides; open (ticket barriers) where it faces the platforms
   const plats = (place.platforms ?? []).filter(p => p.outline && p.outline.length > 2).map(p => p.outline!.map(([la, lo]) => xz(la, lo)));
@@ -136,13 +137,13 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
     x.fillText(n, 256, i * 64 + 33);
   }); }
   const atlasTex = new THREE.CanvasTexture(atlas); atlasTex.colorSpace = THREE.SRGBColorSpace; atlasTex.anisotropy = 4;
-  const front = col('concourse-shopfront', '#e6dcc4'), unit = col('concourse-shop', '#2d3138');
+  const front = col('concourse-shopfront', '#e6dcc4');
   c.shops.forEach((s, i) => {
     const p = xz(s.at[0], s.at[1]); let dx = cx - p.x, dz = cz - p.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     const rx = -dz, rz = dx, w = 2.4, d = 1.6, h = 3.6;
     const corner = (u: number, v: number, y: number) => [p.x + rx * u + dx * v, y, p.z + rz * u + dz * v];
     // the unit's body and a lit shop front
-    solid.beam({ x: p.x - dx * d, z: p.z - dz * d }, { x: p.x + dx * 0.0, z: p.z + dz * 0.0 }, y0, y0 + h, w * 2, unit);
+    solid.beam({ x: p.x - dx * d, z: p.z - dz * d }, { x: p.x + dx * 0.0, z: p.z + dz * 0.0 }, y0, y0 + h, w * 2, steel);  // panelled in the concourse's steel grey; the dark is the fascia's
     lit.quad(corner(-w + 0.15, 0.02, y0 + 0.1), corner(w - 0.15, 0.02, y0 + 0.1), corner(w - 0.15, 0.02, y0 + 2.6), corner(-w + 0.15, 0.02, y0 + 2.6), [dx, 0, dz], front);
     const v0 = 1 - (i + 1) / rowsN, v1 = 1 - i / rowsN;
     shops.quad(corner(-w, 0.04, y0 + 2.75), corner(w, 0.04, y0 + 2.75), corner(w, 0.04, y0 + 3.5), corner(-w, 0.04, y0 + 3.5), [dx, 0, dz], white, [[0, v0], [1, v0], [1, v1], [0, v1]]);
@@ -181,7 +182,7 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
       glass.quad([A.x + ox, ya, A.z + oz], [B.x + ox, yb, B.z + oz], [B.x + ox, yb + 2.8, B.z + oz], [A.x + ox, ya + 2.8, A.z + oz], [nx * s, 0, nz * s], glassC);
       solid.quad([A.x + ox, ya - 0.4, A.z + oz], [B.x + ox, yb - 0.4, B.z + oz], [B.x + ox, yb + 0.1, B.z + oz], [A.x + ox, ya + 0.1, A.z + oz], [nx * s, 0, nz * s], steel);
     }
-    if (Math.abs(d1 - d0) < 0.5) solid.quad([A.x + nx * w, ya + 2.9, A.z + nz * w], [B.x + nx * w, yb + 2.9, B.z + nz * w], [B.x - nx * w, yb + 2.9, B.z - nz * w], [A.x - nx * w, ya + 2.9, A.z - nz * w], [0, -1, 0], ceilC);
+    if (Math.abs(d1 - d0) < 0.5) lit.quad([A.x + nx * w, ya + 2.9, A.z + nz * w], [B.x + nx * w, yb + 2.9, B.z + nz * w], [B.x - nx * w, yb + 2.9, B.z - nz * w], [A.x - nx * w, ya + 2.9, A.z - nz * w], [0, -1, 0], ceilC);
   }
   // hanging signs for platforms 13 and 14 along the way there (from the first path that goes to 13), and the boards
   const signCv = document.createElement('canvas'); signCv.width = 512; signCv.height = 128;
@@ -196,7 +197,10 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
       acc += L; if (acc < 45 || L < 3) continue; acc = 0;
       const ux = (b.x - a.x) / L, uz = (b.z - a.z) / L, nx = -uz, nz = ux, y = y0 + d0 + 2.7, hw = 1.3, hh = 0.33, px = a.x + ux * 2, pz = a.z + uz * 2;
       // facing back down the path at the walker, the arrow pointing on
-      signs.quad([px + nx * hw, y - hh, pz + nz * hw], [px - nx * hw, y - hh, pz - nz * hw], [px - nx * hw, y + hh, pz - nz * hw], [px + nx * hw, y + hh, pz + nz * hw], [-ux, 0, -uz], white);
+      signs.quad([px - nx * hw, y - hh, pz - nz * hw], [px + nx * hw, y - hh, pz + nz * hw], [px + nx * hw, y + hh, pz + nz * hw], [px - nx * hw, y + hh, pz - nz * hw], [-ux, 0, -uz], white);  // n is the walker's right: the lettering runs from their left
+      // its back a plain panel, a little behind (the lettering reads only from the front)
+      const bx = px + ux * 0.03, bz = pz + uz * 0.03;
+      signs.quad([bx - nx * hw, y - hh, bz - nz * hw], [bx + nx * hw, y - hh, bz + nz * hw], [bx + nx * hw, y + hh, bz + nz * hw], [bx - nx * hw, y + hh, bz - nz * hw], [ux, 0, uz], white, [[0.01, 0.95], [0.02, 0.95], [0.02, 0.96], [0.01, 0.96]]);
       solid.beam({ x: px - nx * 0.6, z: pz - nz * 0.6 }, { x: px - nx * 0.58, z: pz - nz * 0.58 }, y + hh, y + 1.2, 0.03, steel);
       solid.beam({ x: px + nx * 0.6, z: pz + nz * 0.6 }, { x: px + nx * 0.58, z: pz + nz * 0.58 }, y + hh, y + 1.2, 0.03, steel);
     }
