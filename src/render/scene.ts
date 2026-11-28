@@ -47,9 +47,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
   function setSun(dir: THREE.Vector3, at: THREE.Vector3, daylight: number): void {
     // a low November sun: warm, and weaker the lower it is
     const el = Math.max(0, dir.y);
-    sun.intensity = 0.2 + 2.6 * Math.min(1, el * 3.2) * daylight;
-    sun.color.copy(low).lerp(high, Math.min(1, el * 3));
-    hemi.intensity = 0.45 + 0.85 * daylight;
+    sun.intensity = 0.3 + 2.7 * Math.min(1, el * 5) * daylight;
+    sun.color.copy(low).lerp(high, Math.min(1, el * 4.5));
+    hemi.intensity = 0.55 + 1.0 * daylight;
     // the shadow box follows the camera, in whole texels so its edges don't crawl
     const texel = (2 * SHADOW_BOX) / sun.shadow.mapSize.x;
     const tx = Math.round(at.x / texel) * texel, tz = Math.round(at.z / texel) * texel;
