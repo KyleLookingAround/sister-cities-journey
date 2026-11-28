@@ -20,6 +20,8 @@
 //   ticket    the ticket offered to them (phone and desktop)
 //   checked   the ticket clipped and stamped (phone and desktop)
 //   album     photographs from the viaduct as postcards (phone and desktop)
+//   outside-viaduct  the Outside view alongside the train on the viaduct;  outside-high  high over the Mersey
+//   outside-platform  Outside at Stockport platform, behind the passenger (phone and desktop)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
@@ -91,6 +93,11 @@ Object.assign(MOMENTS, {
   album: { only: ['phone', 'desktop'], steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.shoot(), () => { const j = window.__journey; j.jumpTo(j.t + 5); j.aboard.shoot(); }, () => window.__journey.aboard.album()] },
   journal: { only: ['phone', 'desktop'], steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.shoot(), () => { const j = window.__journey; j.jumpTo(j.t + 20); j.aboard.shoot(); },
     () => window.__shot.guard(1.5), () => window.__journey.aboard.show(), () => window.__journey.jumpToEvent('call:levenshulme', 8), () => window.__journey.aboard.shoot(), () => window.__journey.aboard.journal()] },
+});
+Object.assign(MOMENTS, {
+  'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
+  'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },
+  'outside-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase'); } },
 });
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png' };

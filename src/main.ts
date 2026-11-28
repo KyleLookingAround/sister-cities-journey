@@ -20,6 +20,7 @@ import { createScene } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, PlatformPeople, type Ground } from './render/train.ts';
 import { EyeRig } from './render/camera.ts';
+import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
 import { buildLine } from './render/line.ts';
@@ -153,6 +154,8 @@ document.body.append(h('div', { class: 'vignette' }), ui);
 const clock = new Clock();
 const sound = new Sound(prefs.sound, prefs.volume);
 const rig = new EyeRig(camera, canvas);
+const outside = new OutsideRig(); rig.outside = outside;
+const setOutside = (on: boolean) => { outside.set(on); hud.setView(on); };
 let started = false, showBoard = innerWidth >= 700, arrivedShown = false, nextSay = 0, nextDay = 0;
 
 const credits = creditsSheet();
@@ -175,6 +178,7 @@ const hud = buildHud({
   rate: r => { clock.rate = r; tick(); },
   skip: () => skip(),
   ticket: () => aboard.openTicket(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
+  view: () => setOutside(!outside.on), preset: p => outside.preset(p as Preset),
 });
 let mini = buildBoard(plans, null, true);
 // things to do from the seat: the camera, the album, the ticket and the guard, the secrets and the journal
@@ -259,7 +263,7 @@ function tick(): void {
 }
 
 // ---- the loop ----
-const tmpV = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
+const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
 let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, peopleAcc = 1, skyAcc = 1, drawn = false, idle = 0;
 const place = (frame: number, u: number, v: number, out: THREE.Vector3) => {
   const f = j.frames[frame] ?? j.frames[0]!, p = frameXZ(f, u, v);
@@ -287,6 +291,12 @@ function frame(now: number): void {
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(rest.yaw + Math.sin(idle * 0.12) * 0.12, rest.pitch); }
   const car = tv.cars[j.car]!;
   rig.update(p, j.frames, car.group, car.mid, j.unit.floor, ground, snap.v, real);
+  // the outside view: round the train (or the passenger) instead of the eyes
+  const heading0 = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
+  if (outside.on || outside.active) {
+    if (p.where === 'train') { outsideAt.copy(car.group.position); outside.apply(camera, outsideAt, heading0.dx, heading0.dz, true, ground, real); }
+    else { outsideAt.copy(camera.position); outsideAt.y -= 0.5; outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, ground, real); }
+  }
   aboard.frame(T, snap, real, car.group);
   // the sky, the sun, the fog, the world round the camera
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(snap.clock); }
@@ -296,13 +306,14 @@ function frame(now: number): void {
   // the weather and the night over that, and the other trains
   const heading = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
   carHalf.set(j.unit.car / 2, j.unit.floor + j.unit.ceiling + 0.75, j.unit.halfW + 0.06);
-  weatherView.update({ clock: snap.clock, t: T, sky, cam: camera.position, speed: snap.v, dirX: heading.dx, dirZ: heading.dz, inside: p.where === 'train', onPlatform: p.where === 'platform', car: car.group, carHalf, real });
+  weatherView.update({ clock: snap.clock, t: T, sky, cam: camera.position, speed: snap.v, dirX: heading.dx, dirZ: heading.dz, inside: p.where === 'train' && outside.blend < 0.5, onPlatform: p.where === 'platform', car: car.group, carHalf, real });
   traffic.setNight(weatherView.night, 0.15 + 0.85 * Math.min(1, sky.daylight * 1.3));
   traffic.update(snap.clock, camera.position, ground, real);
   if (world) {
     const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
     const along = p.where === 'train' || snap.phase === 'waiting' || snap.phase === 'arriving';
-    world.update(camera.position.x, camera.position.z, along ? d.dx : rig.forward.x, along ? d.dz : rig.forward.z);
+    if (outside.active) world.update(outside.focus.x, outside.focus.z, along ? d.dx : rig.forward.x, along ? d.dz : rig.forward.z);
+    else world.update(camera.position.x, camera.position.z, along ? d.dx : rig.forward.x, along ? d.dz : rig.forward.z);
   }
   // the subway: dark while out of sight
   hud.fade(p.fade, snap.caption);
@@ -313,7 +324,7 @@ function frame(now: number): void {
   if (!started) return;
 
   // what's heard
-  const inside = p.where === 'train';
+  const inside = p.where === 'train' && outside.blend < 0.5;
   tmpV.copy(car.group.position);
   const f = snap.feature >= 0 ? j.leg.features[snap.feature] : null;
   sound.update({ speed: snap.v, accel: snap.a, inside, viaduct: f?.kind === 'viaduct', dist: inside ? 0 : tmpV.distanceTo(camera.position), station: snap.phase !== 'seated' || snap.doors > 0, rate: clock.rate }, real);
@@ -358,6 +369,7 @@ window.__journey = {
   jumpToEvent: (key: string, offset?: number) => { const e = j.events.find(e => e.id === key || e.name === key); if (e) jumpTo(offset === undefined ? e.land : e.t + offset); return !!e; },
   setRate: (r: Rate) => { clock.rate = r; },
   pause: (v = true) => { clock.paused = v; },
+  outside: (on: boolean, preset?: string, dist?: number) => { setOutside(on); if (preset) outside.preset(preset as Preset); if (dist) { outside.train = dist; outside.walk = dist; } },
   look: (yawDeg: number, pitchDeg = 0) => rig.setLook(yawDeg * DEG, pitchDeg * DEG),
   hud: () => ({ ...info, snap: undefined }),
   aboard: aboard.debug,

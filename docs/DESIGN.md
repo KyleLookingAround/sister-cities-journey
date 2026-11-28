@@ -26,6 +26,10 @@ The sim (`src/sim/journey.ts`) holds all of this as a pure, seeded state machine
 
 A train runs along its leg's track at the line speed (`speeds`, real mph by chainage from OpenStreetMap's `maxspeed`), accelerating and braking at realistic rates and looking ahead for lower limits and stops, so it slows for the curve into Piccadilly when the real one does. It leaves each call at its timetabled time (later if it arrived late) and stands at least a dwell.
 
+### Windows and the outside view
+- **Windows are bigger than real, on purpose**, so you can see out: about 30% taller (the sill lower, the head higher) and wider with the pillars at half their real width, on every unit and on the other trains. One tunable pair in `src/sim/units.ts` (`WINDOW_TALLER`, `WINDOW_PILLAR`; 0 and 1 give the real proportions) is applied by `unitFor`, and the interior reveals, the glass and the bodyside openings all follow it.
+- **Outside view**: the eye button on the HUD toggles First person and Outside. Outside (`src/render/outside.ts`) orbits the passenger's train (drag to orbit, pinch or wheel to zoom 15 to 400 m), with presets Alongside, High and Behind; on the platform or walking it follows from behind and above (4 to 60 m). The orbit is relative to the train's heading, which it follows smoothly, and the camera stays above the ground's height plus a clearance. Switching eases over about a second. The world streams round what the camera looks at, not the camera. Roof equipment (vent boxes, pantographs on electric units, exhausts on the Voyager) is drawn for the view from above; it is from memory.
+
 ### Time control
 
 - **True pace** (1×) is the default: the journey takes as long as the real one.

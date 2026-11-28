@@ -155,3 +155,8 @@ button{font:inherit;color:inherit}
   .start h2{font-size:44px}
 }
 @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important}}
+
+/* the outside view's presets, above the time controls */
+.views{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--s-3) + var(--sa-b) + 64px);padding:var(--s-1)}
+.views[hidden]{display:none}
+.tools .btn[aria-pressed="true"]{border-color:var(--accent)}
