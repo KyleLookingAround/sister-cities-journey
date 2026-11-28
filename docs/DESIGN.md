@@ -1,0 +1,79 @@
+# Design
+
+Twin Towns Express (working title) is a first-person passenger journey simulator. You travel door to door, as a passenger, between Stockport and its twin towns: Béziers (twinned 1972) and Heilbronn (twinned 1982), by train, coach and ferry. The pleasure is that it feels like the real journey: the platform, the train pulling in, finding a seat, the line unrolling past the window, the announcement in the local language, the connection at the far end.
+
+It is a simulator, not a tycoon or a roguelite: no money, no score pressure, no random story cards. Things go wrong only as real journeys go wrong (a late train, a missed connection, rain), drawn from the journey's seed.
+
+## The journey
+
+One continuous journey, in first person throughout. A route is a chain of legs; the passenger's state moves through:
+
+1. **Waiting**: on the platform (or at the stop, or the quay), with the departure board, the announcements and the train arriving.
+2. **Boarding**: the doors open, you step on.
+3. **Finding a seat**: a window seat on the side you chose (settings), facing forwards where the train allows.
+4. **Riding**: seated, looking out. Drag to look round the carriage and out of the windows on both sides.
+5. **Calling**: at each stop the train brakes, stands, the doors open and close, people get on and off.
+6. **Alighting**: at your stop you get off onto the platform.
+7. **Connecting**: walking the connection (a footbridge, a concourse, a street, a port), on to the next leg's wait.
+
+The sim (`src/sim/journey.ts`) holds all of this as a pure, seeded state machine: where the train is (chainage along the leg's track), its speed, which phase the passenger is in, the clock, delays. The view draws whatever the sim says. The same seed gives the same journey.
+
+### Train motion
+
+A train runs along its leg's track at the line speed (`speeds`, real mph by chainage from OpenStreetMap's `maxspeed`), accelerating and braking at realistic rates and looking ahead for lower limits and stops, so it slows for the curve into Piccadilly when the real one does. It leaves each call at its timetabled time (later if it arrived late) and stands at least a dwell.
+
+### Time control
+
+- **True pace** (1×) is the default: the journey takes as long as the real one.
+- **Faster** (4×, 16×) for the dull bits.
+- **Skip to the next thing worth seeing**: jumps to just before the next event: a train arriving, a call, a station passed, a viaduct, a tunnel, a landmark the route marks as worth seeing, the arrival. Never past it.
+
+### Things to do from your seat
+
+Look around (drag), check your ticket, listen to the announcements; later take photographs (an album of the journey), read the departure boards, look at the map of the line, and watch for the local secrets.
+
+### Local secrets
+
+Each route carries `secrets`: things people from the place would recognise, found somewhere along the journey: "See it. Say it. Sorted." on a British train, Stockport's platform 0, the Béziers camel. They appear as part of the world (a sign, an announcement, a statue on the right side of the window), not as pop-ups; a found secret goes in the album.
+
+## Routes as data
+
+A journey is a route file (`src/data/routes/<id>.json`, the shapes in `src/sim/types.ts`), never code (`docs/decisions/ADR-2026-11-28-routes-as-data.md`). A route has:
+
+- **places**: stations, stops and ports, with their language for announcements and their platforms (edges from OpenStreetMap).
+- **legs**: each a mode (rail and walk today; coach and ferry to come) between two places. A rail leg has the real **track** the train runs on (from OpenStreetMap, about every 20 m), the rail level along it, the **line speeds**, the **calls** (with platform and timetabled times), the stations it **passes**, its **features** (viaducts, bridges, tunnels, cuttings, rivers, roads, landmarks seen from the train) and its **announcements**.
+- **secrets**.
+
+Which side of the train a landmark is on is never written by hand: the feature gives where it stands, and `sideOf` (`src/sim/route.ts`) works it out from the track. More routes (Newcastle to Amsterdam by ferry, Dover to Calais) are more files, plus their world tiles.
+
+## The frame
+
+Game metres: x east, z south of the route's origin, y up in metres above the datum (Ordnance Datum in Great Britain), on a flat equirectangular projection about the origin (`src/sim/geo.ts`). It matches The Commute's, so its tiles line up. The projection is good to a few metres within about 50 km of the origin; a long route (Stockport to Béziers is about 1,400 km) is cut into **regions**, each with its own origin and tiles, and the view moves the train and camera from one to the next at a seam where nothing is in view to jump (a tunnel, a station, the sea). This is not built yet; see the open questions in `docs/ROADMAP.md`.
+
+## The world
+
+Built from map data, not invented (`docs/DATA.md` has the sources and licences):
+
+- **Terrain**: the Environment Agency's LIDAR DTM (1 m) in England, sampled finer near the line (`tools/lidar-to-terrain.mjs`). Outside England, other elevation data stands in (`docs/ROADMAP.md`, Elevation outside England).
+- **Buildings**: every building in OpenStreetMap, its height from its tags or from the LIDAR (surface less terrain), its roof from its tags or the LIDAR, terraces joined into rows (`tools/osm-to-world.mjs`).
+- **Trees, hedges, streets and ground cover** from OpenStreetMap and the LIDAR.
+- **The line**: track geometry, platforms and line speeds from OpenStreetMap (`tools/osm-to-route.mjs`, `tools/osm-to-sections.mjs`); station names and codes from NaPTAN.
+- **Stations and landmarks** drawn from parts (platforms, canopies, footbridges, arches, piers) placed from the data, with a `note` where a detail is from photographs or memory rather than survey.
+
+The world streams in tiles round the train, ahead of it, and drops what's behind, so a phone can draw it.
+
+## Time, light and weather
+
+The journey runs on a real date and clock: the sun is where it would be for that date, time and place, and the light turns through the day. Weather and delays are drawn from the seed (later: from real climatology by place and month). A missed connection means the next service, as it would.
+
+## Sound
+
+Synthesised in the page (no recordings yet): the rumble and wheel noise rising with speed, the traction motors, the hollow note over a viaduct, the doors, the chime, the station's hubbub. Announcements are spoken by the device's own voice in the announcement's language (`speechSynthesis`), so the quality varies by device; see the open questions.
+
+## The four layers
+
+`src/sim/` (the journey, pure), `src/data/` (routes and tiles, plain data), `src/app/` (the clock, storage, prefs), and the view (`src/render/` Three.js, `src/ui/` the panels). The sim never names the DOM or imports the view, so it runs the same in a test and on the page (`docs/decisions/ADR-2026-11-28-layers-and-seeded-sim.md`).
+
+## Saves
+
+A journey in progress saves on the device (`localStorage`), versioned JSON. Before the first release the save carries no compatibility promise.
