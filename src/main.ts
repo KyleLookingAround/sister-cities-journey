@@ -36,7 +36,7 @@ import { buildBoard, calling } from './ui/board.ts';
 import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt, startPlaces, destinationsFrom } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt, journeyLine, stations, suggestions, startPlaces, destinationsFrom } from './app/network.ts';
 import { fareFor } from './sim/network.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
@@ -301,8 +301,14 @@ const credits = creditsSheet();
 const ways = buildWays(waysOf(route), wayId, id => { if (id === wayId) return; wayId = id; makeTrip(); refreshStart(); });
 const fromName = NET.places[journey.from]!.name, toName = NET.places[journey.to]!.name;
 /** Another journey from the start screen: kept for next time, and the page loads it (its files, its region). */
+// a page brought back from the browser's history as it was left (the loading screen up, over the old journey):
+// load it afresh, so what's shown is the journey in the address
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 function goTo(from: string, to: string): void {
   if (from === journey.from && to === journey.to) return;
+  // the journeys chosen lately, for the picker: the one chosen, and the one left
+  const recent = [{ from, to }, { from: journey.from, to: journey.to }, ...(prefs.recent ?? [])];
+  prefs.recent = recent.filter((r, i) => recent.findIndex(x => x.from === r.from && x.to === r.to) === i).slice(0, 8);
   prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY);
   const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
   // the same loading screen while the page loads the other journey (its files, its region)
@@ -312,7 +318,8 @@ function goTo(from: string, to: string): void {
 const start = buildStart({ ...(together ? {} : { ways }),
   title: 'Window Seat', route: route.name,
   when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`,
-  place: fromName, trip: { from: journey.from, to: journey.to, starts: startPlaces(), destinations: destinationsFrom, change: goTo },
+  place: fromName, trip: { from: journey.from, to: journey.to, stations: stations(), starts: startPlaces(), destinations: destinationsFrom, line: journeyLine,
+    suggestions: suggestions(NET.places[journey.from]!.region), recent: prefs.recent ?? [], change: goTo },
   plans, seat: prefs.seat,
   pick: id => { choose(id); refreshStart(); },
   seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },

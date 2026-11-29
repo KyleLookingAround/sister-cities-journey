@@ -442,6 +442,8 @@ export interface RegionDef {
 
 export interface PlaceIndexDef {
   name: string; lat: number; lon: number; lang: string; region: string;
+  /** Its other names a passenger might search for (in English, or a short form), beside its own. */
+  alt?: string[];
   kind: 'station' | 'stop' | 'port';
   mct?: number;
   /** What a ticket calls it, where that isn't its name (a station group: "Manchester Stns"). */

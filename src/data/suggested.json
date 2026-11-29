@@ -1,0 +1,10 @@
+{
+  "note": "Journeys the start screen's picker suggests (docs/DESIGN.md, Choosing a journey): a few good ones in each region, from and to as place ids in the network, a short name and a line saying why. A line's builder adds its own; test/stations.test.ts checks each is a journey the network can plan.",
+  "journeys": [
+    { "from": "stockport", "to": "piccadilly", "name": "Over Stockport Viaduct", "blurb": "Across the Mersey on the arches, into Piccadilly" },
+    { "from": "stockport", "to": "oxford-road", "name": "Through Manchester", "blurb": "Change at Piccadilly for Oxford Road" },
+    { "from": "stockport", "to": "hazel-grove", "name": "Out to Hazel Grove", "blurb": "The branch south through Davenport and Woodsmoor" },
+    { "from": "neckarsulm", "to": "heilbronn-hbf", "name": "Along the Neckar", "blurb": "Neckarsulm to Heilbronn on the RE 8" },
+    { "from": "beziers", "to": "agde", "name": "Béziers to the sea at Agde", "blurb": "Over the plain to the coast past Vias" }
+  ]
+}

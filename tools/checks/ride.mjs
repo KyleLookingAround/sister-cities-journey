@@ -86,13 +86,12 @@ export default async function ({ open, ok, side, out }) {
       // the journey, and on to Oxford Road (wide enough that the HUD's board shows without opening it)
       const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
       try {
-        const trip = await page.evaluate(() => ({ from: document.querySelector('.start .trip select[aria-label="From"]')?.value, to: document.querySelector('.start .trip select[aria-label="To"]')?.value,
-          starts: [...document.querySelectorAll('.start .trip select[aria-label="From"] option')].map(o => o.textContent), cap: document.querySelector('.start .board .cap')?.textContent,
-          ways: [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim()) }));
+        const trip = await page.evaluate(() => { document.querySelector('.start [data-pick="from"]').click(); const starts = [...document.querySelectorAll('[data-picker] [role="option"][data-id]')].map(o => o.querySelector('.pk-name').textContent); document.querySelector('[data-picker] [aria-label="Close"]').click(); return { from: document.querySelector('.start [data-pick="from"] b')?.textContent, to: document.querySelector('.start [data-pick="to"] b')?.textContent,
+          starts, cap: document.querySelector('.start .board .cap')?.textContent,
+          ways: [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim()) }; });
         ok('ride: the start screen offers From and To over the network, Stockport to Manchester Piccadilly by train, the board at Stockport',
-          trip.from === 'stockport' && trip.to === 'piccadilly' && ['Stockport', 'Heaton Chapel', 'Levenshulme', 'Manchester Piccadilly', 'Neckarsulm'].every(n => trip.starts.includes(n)) && /Stockport/.test(trip.cap ?? '') && trip.ways.length === 1 && /Piccadilly/.test(trip.ways[0]), JSON.stringify(trip));
-        await page.evaluate(() => { const e = document.querySelector('.start .trip select[aria-label="To"]'); e.value = 'oxford-road'; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); });
-        await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.evaluate(() => document.querySelector('.start .trip .btn').click())]);
+          trip.from === 'Stockport' && trip.to === 'Manchester Piccadilly' && ['Stockport', 'Heaton Chapel', 'Levenshulme', 'Manchester Piccadilly', 'Neckarsulm'].every(n => trip.starts.includes(n)) && /Stockport/.test(trip.cap ?? '') && trip.ways.length === 1 && /Piccadilly/.test(trip.ways[0]), JSON.stringify(trip));
+        await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.evaluate(() => { document.querySelector('.start [data-pick="to"]').click(); document.querySelector('[data-picker] [role="option"][data-id="oxford-road"]').click(); })]);
         await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 60000 }).catch(() => {});
         const name = await page.evaluate(() => [document.querySelector('.start h2')?.textContent, [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim())]);
         ok('ride: To Oxford Road loads that journey, changing at Piccadilly', /Oxford Road/.test(name[0] ?? '') && /Change at Manchester Piccadilly/.test(name[1].join()), JSON.stringify(name));

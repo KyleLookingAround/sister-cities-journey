@@ -23,6 +23,8 @@ export interface Prefs {
   lookSens: number; lookInvert: boolean; gyro: boolean;
   /** The journey last chosen on the start screen: where from and to (place ids). */
   from?: string; to?: string;
+  /** The journeys chosen lately, the latest first (the picker's recent journeys and stations). */
+  recent?: { from: string; to: string }[];
   /** Full screen (asked for again at each Start, since a page can only go full screen when tapped), hiding the buttons after a few idle seconds, and the add-to-home-screen hint seen. */
   fullscreen: boolean; autoHide: boolean; hintSeen: boolean;
   /** The player's own look in the outside view and to other players (coat, hat, scarf, glasses, bag). */
@@ -52,6 +54,7 @@ export function loadPrefs(): Prefs {
     gyro: typeof p.gyro === 'boolean' ? p.gyro : d.gyro,
     ...(typeof p.from === 'string' ? { from: p.from } : {}),
     ...(typeof p.to === 'string' ? { to: p.to } : {}),
+    ...(Array.isArray(p.recent) ? { recent: p.recent.filter(r => r && typeof r.from === 'string' && typeof r.to === 'string').slice(0, 8).map(r => ({ from: r.from, to: r.to })) } : {}),
     fullscreen: typeof p.fullscreen === 'boolean' ? p.fullscreen : d.fullscreen,
     autoHide: typeof p.autoHide === 'boolean' ? p.autoHide : d.autoHide,
     hintSeen: typeof p.hintSeen === 'boolean' ? p.hintSeen : d.hintSeen,

@@ -5,6 +5,8 @@
 // files are loaded, and the page builds its route at the time of day chosen from them (routeAt).
 import netJson from '../data/network/network.json';
 import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
+import { stationIndex, type Station } from '../sim/stations.ts';
+import suggestedJson from '../data/suggested.json';
 import { WHENS } from '../sim/timeofday.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, TrackNetDef } from '../sim/types.ts';
 
@@ -70,6 +72,26 @@ export function routeAt(hours: number): RouteDef {
   return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours) });
 }
 
-/** The places a journey can start from, and the places reachable from one, as [id, name], for the start screen. */
-export const startPlaces = (): [string, string][] => starts(NET).map(id => [id, NET.places[id]!.name]);
-export const destinationsFrom = (from: string): [string, string][] => destinations(NET, from).map(id => [id, NET.places[id]!.name]);
+/** The places a journey can start from, and the places reachable from one, for the start screen. */
+export const startPlaces = (): string[] => starts(NET);
+export const destinationsFrom = (from: string): string[] => destinations(NET, from);
+
+/** Every station the trains call at, for the start screen's picker (src/sim/stations.ts). */
+let STATIONS: Station[] | undefined;
+export const stations = (): Station[] => (STATIONS ??= stationIndex(NET));
+
+/** The journey in a few words, from the planner at its region's morning: "About 12 min · direct", or with its changes. */
+export function journeyLine(from: string, to: string): string {
+  const ways = plan(NET, from, to, morning(NET, from), 1), w = ways[0];
+  if (!w) return '';
+  const mins = Math.max(1, Math.round((w.arr - w.dep) / 60)), at = w.rides.slice(1).map(r => NET.places[r.from]?.name ?? r.from);
+  return `About ${mins} min · ${!at.length ? 'direct' : `${at.length === 1 ? '1 change' : `${at.length} changes`} at ${at.join(', ')}`}`;
+}
+
+/** A journey worth suggesting (src/data/suggested.json). */
+export interface Suggestion { from: string; to: string; name: string; blurb: string }
+/** The suggested journeys the network can plan, those starting in `region` first. */
+export function suggestions(region = ''): Suggestion[] {
+  const all = (suggestedJson as { journeys: Suggestion[] }).journeys.filter(s => starts(NET).includes(s.from) && destinations(NET, s.from).includes(s.to));
+  return all.sort((a, b) => Number(NET.places[b.from]?.region === region) - Number(NET.places[a.from]?.region === region));
+}
