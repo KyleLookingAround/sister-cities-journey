@@ -12,11 +12,12 @@
 //   arrived   the arrival card
 //   pendolino, voyager  the Avanti and CrossCountry trains running in (phone and desktop)
 //   inside    seated, looking back down the car (phone and desktop)
-//   concourse walking Piccadilly's concourse to platforms 13 and 14 (phone and desktop)
+//   concourse on to Oxford Road: walking Piccadilly's concourse to platforms 13 and 14 (phone and desktop)
 //   connection  the connection gone (forced): the boards and the notice, on the concourse (phone and desktop)
 //   oxford    running in to Manchester Oxford Road on the connection (phone and desktop)
-//   bus       the 192's top deck front seat on the A6 (phone and desktop)
+//   bus       the 192 (parked, by its id): the top deck front seat on the A6 (phone and desktop)
 //   coach     the line blocked (forced): waiting at the rail replacement coach stop as it pulls in (phone and desktop)
+//   coach-cut the replacement coach fading back in near Piccadilly after its cut (phone and desktop)
 // A moment's `init` sets page flags before it loads (window.__way, __blocked, __miss).
 //   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
 //   rain      rain on the window at speed (weather fixed to Rain)
@@ -71,11 +72,12 @@ const MOMENTS = {
   inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 80, -14); }, 400); } },
   pendolino: { only: ['phone', 'desktop'], go: j => { j.choose('avanti-euston'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
   voyager: { only: ['phone', 'desktop'], go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
-  concourse: { only: ['phone', 'desktop'], go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.16); } },
-  connection: { only: ['phone', 'desktop'], init: { miss: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.2); setTimeout(() => j.look(-25, 10), 300); } },
-  oxford: { only: ['phone', 'desktop'], go: j => { const i = j.steps().length - 1; j.jumpToStep(i, 0); j.jumpToEvent('end', -35); } },
+  concourse: { only: ['phone', 'desktop'], init: { way: 'oxford-road' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.16); } },
+  connection: { only: ['phone', 'desktop'], init: { way: 'oxford-road', miss: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.2); setTimeout(() => j.look(-25, 10), 300); } },
+  oxford: { only: ['phone', 'desktop'], init: { way: 'oxford-road' }, go: j => { const i = j.steps().length - 1; j.jumpToStep(i, 0); j.jumpToEvent('end', -35); } },
   bus: { only: ['phone', 'desktop'], init: { way: 'bus' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.jumpToStep(i, e.t - 50); } },
   coach: { only: ['phone', 'desktop'], init: { blocked: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events[0]; j.jumpToStep(i, e.t - 4); setTimeout(() => j.look(-15, -2), 300); } },
+  'coach-cut': { only: ['phone', 'desktop'], init: { blocked: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), c = j.steps()[i].cut; j.jumpToStep(i, c ? c.to + 1 : 0); } },
   passing: { only: ['phone', 'desktop'], seat: 'right', go: j => {
     const ms = window.__view.meetings(), m = ms.find(m => m.s > 760 && m.s < 1290) ?? ms[0];
     j.jumpTo(m ? m.t - 0.6 : 200);

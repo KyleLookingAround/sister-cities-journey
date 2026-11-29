@@ -20,6 +20,7 @@ const GRID = 2;                         // m between the speed profile's samples
 const RUN_IN = 160;                     // m of road before the first stop the bus is first seen on
 const DOORS_OPEN = 2, DOORS_SHUT = 3;   // s after stopping the doors open; before leaving they shut
 const MPH = 0.44704;
+const CUT_SHOWN = 30, CUT_TAIL = 40;     // s of a transfer coach shown after sitting down, and before standing up
 /** m the bus drives left of the road's centre line (OSM's way), in its own lane by the kerb. */
 export const LANE = 1.7;
 
@@ -90,6 +91,9 @@ export class BusRide {
   /** When the passenger rings the bell. */
   readonly bell: number;
   readonly tSeen: number; readonly tSeated: number; readonly tStand: number; readonly tArrived: number;
+  /** A short transfer (the rail replacement coach): a little of the ride is shown, then from `from` the page fades and
+   *  moves on to `to`, the coach nearly in; the time between still passes on the clock. Null for a ride shown whole. */
+  readonly cut: { from: number; to: number } | null;
   /** Where the passenger waits at the stop, in the world (x, z), facing yaw. */
   readonly waitAt: { x: number; z: number; yaw: number };
   private ss: Float64Array; private vs: Float64Array;
@@ -272,6 +276,10 @@ export class BusRide {
       this.events.push(e);
     }
     this.events.push({ id: 'end', kind: 'end', name: lastStop.name, t: lastStop.arr, land: Math.max(this.tSeated + 0.5, lastStop.arr - 30) });
+    // the replacement coach is a transfer, not a ride to sit through: half a minute of the road, then on to the coach coming in
+    const cutFrom = this.tSeated + CUT_SHOWN, cutTo = this.tStand - CUT_TAIL;
+    this.cut = leg.replacement && cutTo - cutFrom > 60 ? { from: cutFrom, to: cutTo } : null;
+    if (this.cut) { const c = this.cut; for (let i = this.events.length - 1; i >= 0; i--) { const e = this.events[i]!; if (e.land > c.from && e.land < c.to) this.events.splice(i, 1); } }
     const svc = leg.service, op = svc.operator, lang = svc.lang;
     if (leg.replacement) {
       this.announcements.push({ t: 4, lang, where: 'platform', operator: op, text: `This is the rail replacement coach for ${this.stops.slice(this.from + 1, this.to + 1).filter(s => s.call).map(s => s.def.place ? route.places[s.def.place]?.name ?? s.name : s.name).join(', ')}.` });

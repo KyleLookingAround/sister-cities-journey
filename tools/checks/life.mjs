@@ -19,7 +19,7 @@ export default async function ({ open, ok, side }) {
         // on the platform, the trains not chosen are drawn at theirs (the Avanti calls at platform 3 while the stopper's due)
         await page.evaluate(() => { const j = window.__journey; j.jumpToEvent('arrive', 60); });
         const standing = await page.waitForFunction(() => window.__view.stats().traffic.calls > 0, null, { timeout: 20000, polling: 300 }).then(() => true, () => false);
-        ok('life: a train not chosen stands at its platform', standing);
+        ok('life: a train not chosen stands at its platform', standing, JSON.stringify(await page.evaluate(() => ({ t: window.__journey.t, traffic: window.__view.stats().traffic, runs: window.__journey.runs() }))));
         ok('life: no page errors', errs.length === 0, errs.join(' | '));
       } finally { await ctx.close(); }
     },
@@ -27,7 +27,7 @@ export default async function ({ open, ok, side }) {
       const { ctx, page, errs } = await open({ width: 1000, height: 700 }, { seed: 2 });
       try {
         await ctx.addInitScript(() => { window.__weather = 'rain'; window.__when = 'night'; });
-        await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 30000 });
+        await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 60000, polling: 250 });
         await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:heaton-chapel', -60); });
         const w = await page.waitForFunction(() => { const w = window.__view.weather(); return w.night > 0.9 && w.rain > 0.05 ? w : null; }, null, { timeout: 20000, polling: 300 }).then(h => h.jsonValue(), () => null);
         ok('life: Rain at Night falls in the dark', !!w && w.kind === 'rain', JSON.stringify(w));

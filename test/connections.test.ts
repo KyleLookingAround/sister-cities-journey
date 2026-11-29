@@ -22,12 +22,13 @@ test('connections: merged into the route without touching what was there', () =>
   assert.equal(route.places.piccadilly!.name, base.places.piccadilly!.name);
   assert.equal(route.places.piccadilly!.platforms!.length, base.places.piccadilly!.platforms!.length, 'platforms 13 and 14 replaced, not added');
   assert.ok((route.places.piccadilly!.paths ?? []).some(p => p.to === '13'));
-  assert.deepEqual(waysOf(route).map(w => w.id), ['train', 'bus']);
+  assert.deepEqual(waysOf(route).map(w => w.id), ['train', 'oxford-road'], 'the 192 is parked: kept, not offered');
+  assert.deepEqual(waysOf(route, true).map(w => w.id), ['train', 'oxford-road', 'bus']);
   assert.equal(withConnections(base, { ...more, route: 'elsewhere' }), base);
 });
 
-for (const seed of [1, 2, 3, 7]) test(`trip ${seed}: the train way chains its legs end to start, the same each time`, () => {
-  const a = new Trip(route, 'train', seed, firstOf(seed)), b = new Trip(route, 'train', seed, firstOf(seed));
+for (const seed of [1, 2, 3, 7]) test(`trip ${seed}: the Oxford Road way chains its legs end to start, the same each time`, () => {
+  const a = new Trip(route, 'oxford-road', seed, firstOf(seed)), b = new Trip(route, 'oxford-road', seed, firstOf(seed));
   if (a.blocked.blocked) return;
   assert.deepEqual(a.steps.map(s => s.kind), ['rail', 'walk', 'rail']);
   for (let i = 1; i < a.steps.length; i++) assert.ok(Math.abs(a.steps[i]!.start - a.endOf(i - 1)) < 1e-6, `step ${i} starts where ${i - 1} ends`);
@@ -45,15 +46,23 @@ for (const seed of [1, 2, 3, 7]) test(`trip ${seed}: the train way chains its le
 });
 
 test('a missed connection takes the next train, and says which', () => {
-  const t = new Trip(route, 'train', 2, firstOf(2), { miss: true, blocked: false }), c = t.connection!;
+  const t = new Trip(route, 'oxford-road', 2, firstOf(2), { miss: true, blocked: false }), c = t.connection!;
   assert.ok(c.missed);
   assert.ok(c.taken.depAt > c.planned.depAt);
   const ride = t.steps[2]!;
   assert.ok(ride.kind === 'rail' && ride.journey.run.id === c.taken.id);
 });
 
+test('the default way is the train to Piccadilly alone', () => {
+  const t = new Trip(route, undefined, 1, firstOf(1), { blocked: false });
+  assert.equal(t.way.id, 'train');
+  assert.deepEqual(t.steps.map(s => s.kind), ['rail']);
+  assert.equal(new Trip(route, 'nowhere', 1, firstOf(1), { blocked: false }).way.id, 'train');
+});
+
 test('a blocked line sends the passenger by the replacement coach, calling at each station', () => {
-  const t = new Trip(route, 'train', 1, firstOf(1), { blocked: true });
+  assert.deepEqual(new Trip(route, 'train', 1, firstOf(1), { blocked: true }).steps.map(s => s.kind), ['walk', 'bus']);
+  const t = new Trip(route, 'oxford-road', 1, firstOf(1), { blocked: true });
   assert.ok(t.blocked.blocked);
   assert.deepEqual(t.steps.map(s => s.kind), ['walk', 'bus', 'walk', 'rail']);
   const coach = t.steps[1]!;
@@ -61,14 +70,19 @@ test('a blocked line sends the passenger by the replacement coach, calling at ea
   if (coach.kind === 'bus') {
     const calls = coach.ride.stops.filter(s => s.call).map(s => s.def.place);
     assert.deepEqual(calls, ['stockport', 'heaton-chapel', 'levenshulme', 'piccadilly']);
+    // a short transfer: half a minute of the road, then on to the coach coming in; nothing to skip to in between
+    const c = coach.ride.cut!;
+    assert.ok(c && c.from > coach.ride.tSeated && c.to < coach.ride.tStand && c.to - c.from > 120, JSON.stringify(c));
+    assert.ok(coach.ride.events.every(e => e.land <= c.from || e.land >= c.to));
   }
 });
 
-test('the bus way: the walk to Mersey Square, then the 192 to Piccadilly Gardens', () => {
+test('the bus way (parked): the walk to Mersey Square, then the 192 to Piccadilly Gardens', () => {
   const t = new Trip(route, 'bus', 1, null);
   assert.deepEqual(t.steps.map(s => s.kind), ['walk', 'bus']);
   const bus = t.steps[1]!;
   assert.ok(bus.kind === 'bus' && bus.leg.service.route === '192');
+  assert.equal(bus.kind === 'bus' && bus.ride.cut, null, 'a bus is ridden whole');
   const mins = (t.arrives - t.startClock) / 60;
   assert.ok(mins > 25 && mins < 75, `${mins.toFixed(0)} minutes`);
 });
