@@ -17,6 +17,8 @@ export interface Prefs {
   when: When; weather: WeatherChoice;
   /** Looking round: how far a swipe turns (0.4 to 2.5, 1 the usual), drag up to look up, and the phone's tilt (off). */
   lookSens: number; lookInvert: boolean; gyro: boolean;
+  /** Full screen (asked for again at each Start, since a page can only go full screen when tapped), hiding the buttons after a few idle seconds, and the add-to-home-screen hint seen. */
+  fullscreen: boolean; autoHide: boolean; hintSeen: boolean;
   /** Overrides for the checks: no shadows, one pixel per CSS pixel. */
   shadows?: boolean;
   sharp?: boolean;
@@ -24,7 +26,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false };
+  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false, fullscreen: false, autoHide: false, hintSeen: false };
 }
 
 export function loadPrefs(): Prefs {
@@ -39,6 +41,9 @@ export function loadPrefs(): Prefs {
     lookSens: typeof p.lookSens === 'number' && isFinite(p.lookSens) ? Math.max(0.4, Math.min(2.5, p.lookSens)) : d.lookSens,
     lookInvert: typeof p.lookInvert === 'boolean' ? p.lookInvert : d.lookInvert,
     gyro: typeof p.gyro === 'boolean' ? p.gyro : d.gyro,
+    fullscreen: typeof p.fullscreen === 'boolean' ? p.fullscreen : d.fullscreen,
+    autoHide: typeof p.autoHide === 'boolean' ? p.autoHide : d.autoHide,
+    hintSeen: typeof p.hintSeen === 'boolean' ? p.hintSeen : d.hintSeen,
     ...(typeof p.shadows === 'boolean' ? { shadows: p.shadows } : {}),
     ...(typeof p.sharp === 'boolean' ? { sharp: p.sharp } : {}),
   };

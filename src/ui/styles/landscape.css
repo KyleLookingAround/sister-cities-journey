@@ -1,0 +1,54 @@
+/* A phone held sideways (or any short window): the round buttons in a rail down the right edge, the HUD card on one line
+   top left, Window / Ahead and the outside presets in a strip along the bottom edge on the left with the speed and Skip
+   beside it, and riding with others as a small chip under the card that opens on a tap. Nothing sits in the middle of
+   the view. 40 px targets, text never under 12 px, clear of the notch and the home bar (the safe-area insets). The rules
+   are written `body .ui ...` so they win over the portrait layout whichever sheet loads last. */
+.others-pill .pill-toggle{display:none}
+@media (orientation:landscape) and (max-height:520px){
+  body .ui{--rail:52px}
+  body .ui .hud .tools{top:calc(6px + var(--sa-t));right:calc(6px + var(--sa-r));gap:4px;flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;max-height:calc(100% - 12px - var(--sa-t) - var(--sa-b))}
+  body .ui .hud .tools .btn{width:40px;height:40px;min-width:40px;min-height:40px;padding:0}
+  body .ui .hud .tools .btn svg{width:20px;height:20px}
+  body .ui .seat-btn.news::after,body .ui .tools .asked::after{top:4px;right:4px}
+
+  body .ui .hud .where{top:calc(6px + var(--sa-t));left:calc(6px + var(--sa-l));display:flex;align-items:center;gap:var(--s-2);height:36px;padding:0 var(--s-3);
+    max-width:min(58%,calc(100% - var(--rail) - 12px - var(--sa-l) - var(--sa-r)))}
+  body .ui .hud .where .clock{flex:none}
+  body .ui .hud .where .time{font-size:18px}
+  body .ui .hud .where .line1{margin:0;min-width:0;font-size:var(--text-sm)}
+  body .ui .hud .where .line2{display:none}
+
+  body .ui .hud .controls{left:auto;right:calc(var(--rail) + var(--sa-r));transform:none;bottom:calc(6px + var(--sa-b));width:min(330px,calc(100% - var(--rail) - var(--sa-l) - var(--sa-r) - 340px));min-width:260px;padding:3px}
+  body .ui .hud .controls .seg{padding:2px}
+  body .ui .hud .controls .seg button{min-height:40px;min-width:40px}
+  body .ui .hud .controls .skip{min-height:40px}
+  body .ui .hud .views,body .ui .hud .looks{left:calc(6px + var(--sa-l));transform:none;bottom:calc(6px + var(--sa-b));padding:3px}
+  body .ui .hud .views .seg,body .ui .hud .looks .seg{padding:2px}
+  body .ui .hud .views button,body .ui .hud .looks button{min-height:40px;min-width:40px}
+
+  body .ui .hud .mini{top:calc(6px + var(--sa-t));right:calc(var(--rail) + var(--sa-r) + 4px);width:min(300px,38vw);max-height:calc(33vh - 12px);overflow-y:auto}
+  body .ui .hud .notice{bottom:calc(62px + var(--sa-b));max-width:calc(100% - 2*var(--rail) - var(--sa-l) - var(--sa-r))}
+  body .ui .hud .toast{top:auto;bottom:calc(64px + var(--sa-b));transform:translateX(-50%)}
+  body .ui .whisper{top:calc(8px + var(--sa-t));right:calc(var(--rail) + var(--sa-r) + 4px);max-width:34vw}
+  body .ui .said{top:8px;max-width:min(380px,40vw);padding:var(--s-2) var(--s-3)}
+
+  body .ui .others-pill.panel{left:calc(6px + var(--sa-l));top:calc(48px + var(--sa-t));bottom:auto;transform:none;padding:3px;gap:var(--s-2);flex-wrap:wrap;align-items:center;max-width:calc(33.33vw - 14px)}
+  body .ui .others-pill .pill-toggle{display:inline-flex;min-width:40px;height:40px;min-height:40px;padding:0 var(--s-3);gap:var(--s-2)}
+  body .ui .others-pill .pill-toggle svg{width:20px;height:20px}
+  body .ui .others-pill:not(.open)>:not(.pill-toggle){display:none}
+  body .ui .others-pill.open{padding:3px 3px var(--s-2)}
+  body .ui .others-pill.open .pill-words{flex:1 1 100%;order:2;padding:0 var(--s-2)}
+  body .ui .others-pill.open .btn:not(.pill-toggle){order:3;flex:1;min-height:40px}
+  body .ui .others-pill.solo.open .btn:not(.pill-toggle){display:none}
+  body .ui .others-pill .pill-words,body .ui .others-pill .pill-words span{white-space:normal}
+  body .ui .others-pill .phrases{top:calc(100% + var(--s-1));bottom:auto;left:0;right:auto}
+  body.following .ui .others-pill.panel{bottom:auto}
+
+  body .ui .chrome-show{top:calc(6px + var(--sa-t));right:calc(6px + var(--sa-r))}
+}
+@media (orientation:landscape) and (max-height:380px){
+  body .ui{--rail:98px}   /* the rail takes a second column when a short screen can't fit it in one */
+}
+@media (orientation:landscape) and (max-height:520px){
+  body .ui .hud .controls .skip small{display:none}
+}
