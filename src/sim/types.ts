@@ -1,9 +1,12 @@
-// The shapes of a route's data (src/data/routes/*.json) and of a journey in progress. A route is plain JSON: the sim
-// reads it, the view draws it, and nothing about a particular line lives in code (docs/DESIGN.md, Routes as data).
+// The shapes of the network's data (src/data/network/: regions, places, corridors, junctions, operators, units, service
+// patterns, walks and coaches) and of the route a journey runs: a route is what the planner (src/sim/network.ts) makes
+// of a path through the network, plain JSON the sim reads and the view draws. Nothing about a particular line lives in
+// code (docs/DESIGN.md, The network).
 
 export interface LatLon { lat: number; lon: number }
 
-/** A route: one door-to-door journey, as legs (a train, a walk, a coach, a ferry) between places. */
+/** A route: one door-to-door journey, as legs (a train, a walk, a coach, a ferry) between places, built by the planner
+ *  from the network (src/sim/network.ts, routeFor). */
 export interface RouteDef {
   id: string;
   name: string;
@@ -159,6 +162,12 @@ export interface RailLegDef {
   /** The trains the passenger can take: the first is the leg's own fields (only its id and service are given), the
    *  rest each have their own track and everything measured along it. */
   services?: ServiceRunDef[];
+  /** The corridor it runs on (src/data/network/corridors/), and that corridor's paths by id (the other running lines
+   *  and platform roads, for what's measured across the line, src/sim/traffic.ts); its own track is the reference's. */
+  corridor?: string;
+  paths?: Record<string, [number, number][]>;
+  /** Every station along its track, called at or not, chainage along it. */
+  stations?: { place: string; at: number }[];
   /** The other tracks seen from the train: the neighbouring lines, junctions, sidings and depots, less what any run
    *  runs on (draw those from the runs' tracks). */
   lines?: LineDef[];
@@ -183,6 +192,8 @@ export interface SignalDef {
 /** One train over a rail leg. Fields left out are the leg's (only the default run leaves them out). */
 export interface ServiceRunDef {
   id: string;
+  /** The service pattern it was generated from, and the corridor path it runs (src/sim/network.ts). */
+  pattern?: string; path?: string;
   /** Its train; left out, the leg's. */
   service?: ServiceDef;
   /** The same train after a platform alteration: which run it alters, at which place, to which platform. */
@@ -378,4 +389,115 @@ export interface SecretDef {
   hear?: string;
   feature?: string;
   note?: string;
+}
+
+// ---- the network (src/data/network/) ----
+
+/** The network's index (src/data/network/network.json): small enough to load at the start, so the planner and the
+ *  start screen work from it; the places, corridors, tracks and links it names are loaded for the journey chosen. */
+export interface NetworkDef {
+  regions: Record<string, RegionDef>;
+  /** Every place, in brief (its full record is places/<id>.json). */
+  places: Record<string, PlaceIndexDef>;
+  /** Every corridor, in brief: its region, reference path, and each path's stations in order (corridors/<id>.json). */
+  corridors: Record<string, CorridorIndexDef>;
+  junctions: JunctionDef[];
+  operators: Record<string, OperatorDef>;
+  units: Record<string, UnitDef>;
+  patterns: PatternDef[];
+  /** The walk between platforms at a station, by place (its paths: PlaceDef.paths). */
+  interchanges: Record<string, WalkLegDef>;
+  /** Walks and coaches outside the stations, in brief (their bodies are links/<id>.json). */
+  links: Record<string, { kind: 'walk' | 'bus'; from: string; to: string; replacement?: boolean }>;
+  /** Ways kept but not offered (the 192): from a place, by these links. */
+  parked: (WayDef & { from: string })[];
+  note?: string;
+}
+
+/** A region: a frame with its own origin and tiles (docs/DESIGN.md, The frame), and its morning. */
+export interface RegionDef {
+  name: string;
+  origin: LatLon;
+  /** Its tile folder under src/data/regions/; absent for the Stockport tiles (src/data/world/, src/data/terrain/). */
+  tiles?: string;
+  /** The day journeys in it are set on, and the time the passenger reaches the station in the morning. */
+  date: string; start: string;
+  /** The data's licences to credit on the page, beyond OpenStreetMap's. */
+  credits?: string[];
+  note?: string;
+}
+
+export interface PlaceIndexDef {
+  name: string; lat: number; lon: number; lang: string; region: string;
+  kind: 'station' | 'stop' | 'port';
+  mct?: number;
+}
+
+/** A place's full record (places/<id>.json): the PlaceDef, and the secrets found there. */
+export interface PlaceFileDef extends PlaceDef { id: string; secrets?: SecretDef[] }
+
+export interface CorridorIndexDef {
+  name: string; region: string;
+  /** The path the corridor's features, signals and secrets are measured along. */
+  ref: string;
+  paths: Record<string, { stations: string[] }>;
+  /** When the line is blocked: the coach that replaces a train between these places, the walk out to it (legs), and
+   *  the walk in to the next train when there is one (onward); the odds of it and why. */
+  replacement?: { from: string; to: string; legs: string[]; onward?: string[]; blocked?: { chance: number; causes: string[] } };
+}
+
+/** A corridor (corridors/<id>.json): one stretch of line, built once: the paths its trains take through it (the
+ *  running lines and platform roads, each with its own track), what's along it, the neighbouring lines and signals. */
+export interface CorridorDef {
+  id: string; name: string; region: string; ref: string;
+  paths: Record<string, CorridorPathDef>;
+  /** Measured along the reference path; each path says where they fall on its own track (featureAt). */
+  features: FeatureDef[];
+  lines?: LineDef[];
+  signals?: SignalDef[];
+  /** Secrets found along it, `at` along the reference path. */
+  secrets?: SecretDef[];
+  notes?: Record<string, string>;
+  note?: string;
+}
+
+/** One way through a corridor: its track ([lat, lon] about every 20 m), rail level, line speeds and wires, where the
+ *  corridor's features fall on it, and its stations with the chainage a train stops at (its platform). */
+export interface CorridorPathDef {
+  track: [number, number][];
+  profile?: [number, number][];
+  speeds: [number, number][];
+  electrified?: [number, boolean][];
+  featureAt?: Record<string, [number, number]>;
+  stations: { place: string; at: number; platform?: string }[];
+  notes?: Record<string, string>;
+}
+
+/** Where corridors join: today at a station both serve, where the passenger changes on foot. */
+export interface JunctionDef { id: string; place: string; corridors: string[]; note?: string }
+
+/** A train operator: its country, the language it announces in, its livery and who checks the tickets. */
+export interface OperatorDef { country: string; lang: string; livery?: string; staff?: string; note?: string }
+export interface UnitDef { cars: number; note?: string }
+
+/** A service pattern: a line's stopping pattern, the times it leaves at through the day, and its announcements; the
+ *  timetable is generated from these (src/sim/network.ts, timetable). Made up but realistic. */
+export interface PatternDef {
+  id: string;
+  /** What its departures are called: `<run>-<HHMM>` (its id, if not given). */
+  run?: string;
+  corridor: string; path: string;
+  service: ServiceDef;
+  /** Its calls in order: minutes after it leaves the first (arr and dep), and the platform; `at` where the train stops
+   *  somewhere other than the path's own stop for the place. */
+  calls: { place: string; platform?: string; arr?: number; dep?: number; at?: number }[];
+  /** When it leaves the first call: these minutes past each hour, from the first hour to the last inclusive; or, with
+   *  `every` and no minutes, every so many minutes from a minute past the hour drawn from the timetable's seed. */
+  minutes?: number[];
+  every?: number;
+  hours: [number, number];
+  /** The same train after a platform alteration at a place: its platform, path, and anything said differently. */
+  alts?: { run: string; place: string; platform: string; path: string; at?: Record<string, number>; announcements?: AnnouncementDef[]; note?: string }[];
+  announcements?: AnnouncementDef[];
+  timesNote?: string;
 }

@@ -1,0 +1,1352 @@
+{
+ "note": "The network (docs/DESIGN.md, The network): regions, the places the trains call at, the corridors they run on and how they join, the operators and units, the service patterns the timetable is generated from (src/sim/network.ts), and the walks and coaches between (their bodies in links/). Folded from the route files by tools/routes-to-network.mjs; each place, corridor and pattern keeps the notes saying where its numbers came from.",
+ "regions": {
+  "manchester": {
+   "name": "Greater Manchester",
+   "note": "The frame of the Stockport tiles (src/data/world/, src/data/terrain/): its origin is the route file's, a point just north of Stockport station. The morning: a late-November Saturday, the passenger at the station at 09:10.",
+   "origin": {
+    "lat": 53.40545,
+    "lon": -2.163044
+   },
+   "date": "2026-11-28",
+   "start": "09:10"
+  },
+  "heilbronn": {
+   "name": "Heilbronn",
+   "tiles": "heilbronn",
+   "credits": [
+    "Terrain, buildings and trees: Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (geändert)."
+   ],
+   "note": "The Heilbronn tiles (src/data/regions/heilbronn/), origin at Heilbronn Hauptbahnhof. The morning: the passenger at Neckarsulm at 10:20.",
+   "origin": {
+    "lat": 49.14314,
+    "lon": 9.207664
+   },
+   "date": "2026-11-28",
+   "start": "10:20"
+  }
+ },
+ "places": {
+  "stockport": {
+   "name": "Stockport",
+   "lat": 53.40545,
+   "lon": -2.163044,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "heaton-chapel": {
+   "name": "Heaton Chapel",
+   "lat": 53.425993,
+   "lon": -2.179289,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "levenshulme": {
+   "name": "Levenshulme",
+   "lat": 53.444904,
+   "lon": -2.192957,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "ardwick": {
+   "name": "Ardwick",
+   "lat": 53.471161,
+   "lon": -2.213209,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "piccadilly": {
+   "name": "Manchester Piccadilly",
+   "lat": 53.47722,
+   "lon": -2.23014,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station",
+   "mct": 15
+  },
+  "oxford-road": {
+   "name": "Manchester Oxford Road",
+   "lat": 53.473778,
+   "lon": -2.242276,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "mersey-square": {
+   "name": "Mersey Square (Stop AA)",
+   "lat": 53.410662,
+   "lon": -2.164402,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "piccadilly-gardens": {
+   "name": "Piccadilly Gardens (Stop R)",
+   "lat": 53.48095,
+   "lon": -2.235646,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "neckarsulm": {
+   "name": "Neckarsulm",
+   "lat": 49.188957,
+   "lon": 9.219927,
+   "lang": "de-DE",
+   "region": "heilbronn",
+   "kind": "station"
+  },
+  "neckarsulm-sued": {
+   "name": "Neckarsulm Süd",
+   "lat": 49.180326,
+   "lon": 9.22056,
+   "lang": "de-DE",
+   "region": "heilbronn",
+   "kind": "station"
+  },
+  "heilbronn-hbf": {
+   "name": "Heilbronn Hauptbahnhof",
+   "lat": 49.14314,
+   "lon": 9.207664,
+   "lang": "de-DE",
+   "region": "heilbronn",
+   "kind": "station"
+  }
+ },
+ "corridors": {
+  "stockport-piccadilly": {
+   "name": "Stockport to Manchester Piccadilly",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "stockport",
+      "heaton-chapel",
+      "levenshulme",
+      "ardwick",
+      "piccadilly"
+     ]
+    },
+    "stockport-3-piccadilly-5": {
+     "stations": [
+      "stockport",
+      "heaton-chapel",
+      "levenshulme",
+      "ardwick",
+      "piccadilly"
+     ]
+    },
+    "stockport-3-piccadilly-6": {
+     "stations": [
+      "stockport",
+      "heaton-chapel",
+      "levenshulme",
+      "ardwick",
+      "piccadilly"
+     ]
+    },
+    "stockport-4-piccadilly-6": {
+     "stations": [
+      "stockport",
+      "heaton-chapel",
+      "levenshulme",
+      "ardwick",
+      "piccadilly"
+     ]
+    },
+    "stockport-3-piccadilly-7": {
+     "stations": [
+      "stockport",
+      "heaton-chapel",
+      "levenshulme",
+      "ardwick",
+      "piccadilly"
+     ]
+    },
+    "stockport-4-piccadilly-7": {
+     "stations": [
+      "stockport",
+      "heaton-chapel",
+      "levenshulme",
+      "ardwick",
+      "piccadilly"
+     ]
+    }
+   },
+   "replacement": {
+    "from": "stockport",
+    "to": "piccadilly",
+    "legs": [
+     "walk-to-replacement",
+     "rail-replacement"
+    ],
+    "blocked": {
+     "chance": 0.03,
+     "causes": [
+      "a broken-down train blocking the line at Heaton Norris",
+      "a landslip near Levenshulme",
+      "damage to the overhead electric wires between Stockport and Heaton Chapel",
+      "emergency engineering work on Stockport Viaduct"
+     ]
+    },
+    "onward": [
+     "walk-from-replacement"
+    ]
+   }
+  },
+  "piccadilly-oxford-road": {
+   "name": "Manchester Piccadilly to Manchester Oxford Road",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "piccadilly",
+      "oxford-road"
+     ]
+    },
+    "piccadilly-13-oxford-road-2-3": {
+     "stations": [
+      "piccadilly",
+      "oxford-road"
+     ]
+    }
+   }
+  },
+  "neckarsulm-heilbronn": {
+   "name": "Neckarsulm to Heilbronn Hauptbahnhof",
+   "region": "heilbronn",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "neckarsulm",
+      "neckarsulm-sued",
+      "heilbronn-hbf"
+     ]
+    }
+   }
+  }
+ },
+ "junctions": [
+  {
+   "id": "piccadilly",
+   "place": "piccadilly",
+   "corridors": [
+    "stockport-piccadilly",
+    "piccadilly-oxford-road"
+   ],
+   "note": "Manchester Piccadilly: both corridors' trains call here, so a passenger changes between them on foot."
+  }
+ ],
+ "operators": {
+  "Northern": {
+   "country": "GB",
+   "lang": "en-GB",
+   "livery": "northern",
+   "staff": "conductor"
+  },
+  "Avanti West Coast": {
+   "country": "GB",
+   "lang": "en-GB",
+   "livery": "avanti",
+   "staff": "train manager"
+  },
+  "CrossCountry": {
+   "country": "GB",
+   "lang": "en-GB",
+   "livery": "crosscountry",
+   "staff": "train manager"
+  },
+  "Transport for Wales": {
+   "country": "GB",
+   "lang": "en-GB",
+   "livery": "tfw",
+   "staff": "conductor"
+  },
+  "TransPennine Express": {
+   "country": "GB",
+   "lang": "en-GB",
+   "livery": "tpe",
+   "staff": "conductor"
+  },
+  "East Midlands Railway": {
+   "country": "GB",
+   "lang": "en-GB",
+   "livery": "emr",
+   "staff": "train manager"
+  },
+  "Go-Ahead Baden-Württemberg": {
+   "country": "DE",
+   "lang": "de-DE",
+   "livery": "bwegt",
+   "staff": "Zugbegleiter"
+  },
+  "Stagecoach": {
+   "country": "GB",
+   "lang": "en-GB",
+   "livery": "bee-network"
+  },
+  "Rail replacement": {
+   "country": "GB",
+   "lang": "en-GB"
+  }
+ },
+ "units": {
+  "Class 323": {
+   "cars": 3
+  },
+  "Class 390 Pendolino": {
+   "cars": 11
+  },
+  "Class 221 Super Voyager": {
+   "cars": 5
+  },
+  "Class 195": {
+   "cars": 2
+  },
+  "Class 197": {
+   "cars": 2
+  },
+  "Class 331": {
+   "cars": 3
+  },
+  "Class 185": {
+   "cars": 3
+  },
+  "Class 158": {
+   "cars": 2
+  },
+  "Stadler FLIRT 3": {
+   "cars": 5
+  }
+ },
+ "patterns": [
+  {
+   "id": "northern-stopper",
+   "corridor": "stockport-piccadilly",
+   "path": "main",
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "note": "Northern's stopper from Crewe or Alderley Edge through Heaton Chapel and Levenshulme, two an hour (Wikipedia, Heaton Chapel and Levenshulme stations, as read for The Commute 14 October 2026). The three-car Class 323 (about 70 m, 23.4 m cars) is from memory: Northern runs its 323s on these stoppers, sometimes doubled to six cars."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "platform": "4",
+     "dep": 0
+    },
+    {
+     "place": "heaton-chapel",
+     "platform": "2",
+     "arr": 4,
+     "dep": 4
+    },
+    {
+     "place": "levenshulme",
+     "platform": "2",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "piccadilly",
+     "platform": "5",
+     "arr": 15
+    }
+   ],
+   "minutes": [
+    12,
+    42
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "alts": [
+    {
+     "run": "northern-stopper-p3",
+     "place": "stockport",
+     "platform": "3",
+     "path": "stockport-3-piccadilly-5",
+     "announcements": [
+      {
+       "when": {
+        "board": true
+       },
+       "lang": "en-GB",
+       "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Heaton Chapel, Levenshulme and Manchester Piccadilly."
+      },
+      {
+       "when": {
+        "approach": "heaton-chapel"
+       },
+       "lang": "en-GB",
+       "text": "The next station is Heaton Chapel. Please mind the gap between the train and the platform."
+      },
+      {
+       "when": {
+        "at": 3419
+       },
+       "lang": "en-GB",
+       "text": "If you see something that doesn't look right, text the British Transport Police on 61016, or call 0800 40 50 40. We'll sort it. See it. Say it. Sorted.",
+       "id": "see-it-say-it"
+      },
+      {
+       "when": {
+        "approach": "levenshulme"
+       },
+       "lang": "en-GB",
+       "text": "The next station is Levenshulme. Please mind the gap between the train and the platform."
+      },
+      {
+       "when": {
+        "approach": "piccadilly"
+       },
+       "lang": "en-GB",
+       "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please make sure you take all your belongings with you when you leave the train. Change here for Metrolink tram services. Thank you for travelling with Northern."
+      }
+     ],
+     "note": "Northern's stopper from Crewe or Alderley Edge through Heaton Chapel and Levenshulme, two an hour (Wikipedia, Heaton Chapel and Levenshulme stations, as read for The Commute 14 October 2026). The three-car Class 323 (about 70 m, 23.4 m cars) is from memory: Northern runs its 323s on these stoppers, sometimes doubled to six cars. Here after a platform alteration at Stockport, from platform 3."
+    }
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Heaton Chapel, Levenshulme and Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel. Please mind the gap between the train and the platform."
+    },
+    {
+     "when": {
+      "at": 3387
+     },
+     "lang": "en-GB",
+     "text": "If you see something that doesn't look right, text the British Transport Police on 61016, or call 0800 40 50 40. We'll sort it. See it. Say it. Sorted.",
+     "id": "see-it-say-it"
+    },
+    {
+     "when": {
+      "approach": "levenshulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Levenshulme. Please mind the gap between the train and the platform."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please make sure you take all your belongings with you when you leave the train. Change here for Metrolink tram services. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Two an hour, as the service's note says; first and last trains from memory."
+  },
+  {
+   "id": "avanti-euston",
+   "corridor": "stockport-piccadilly",
+   "path": "stockport-3-piccadilly-6",
+   "service": {
+    "operator": "Avanti West Coast",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 390 Pendolino",
+    "cars": 11,
+    "lang": "en-GB",
+    "origin": "London Euston",
+    "note": "Avanti West Coast's London Euston to Manchester Piccadilly, three an hour, calling at Stockport's platform 3 (Wikipedia, Stockport railway station, as read for The Commute 12 October 2026). The eleven-car Class 390 Pendolino (about 265 m) is from memory; some are nine cars. Its Piccadilly platform, 6, is The Commute's choice for the expresses (5 to 9 are the long platforms Avanti and CrossCountry use), not a timetable."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": -1,
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "6",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    15,
+    35,
+    55
+   ],
+   "hours": [
+    6,
+    22
+   ],
+   "alts": [
+    {
+     "run": "avanti-euston-p4",
+     "place": "stockport",
+     "platform": "4",
+     "path": "stockport-4-piccadilly-6",
+     "announcements": [
+      {
+       "when": {
+        "board": true
+       },
+       "lang": "en-GB",
+       "text": "Welcome aboard this Avanti West Coast service from London Euston to Manchester Piccadilly. Our next and final stop will be Manchester Piccadilly."
+      },
+      {
+       "when": {
+        "at": 1952
+       },
+       "lang": "en-GB",
+       "text": "If you see anything suspicious on the train or at a station, please speak to a member of staff or text the British Transport Police on 61016. See it. Say it. Sorted.",
+       "id": "see-it-say-it"
+      },
+      {
+       "when": {
+        "approach": "piccadilly"
+       },
+       "lang": "en-GB",
+       "text": "Ladies and gentlemen, we will shortly be arriving at Manchester Piccadilly, where this train terminates. Please remember to take all your personal belongings with you. On behalf of Avanti West Coast, thank you for travelling with us today."
+      }
+     ],
+     "note": "Avanti West Coast's London Euston to Manchester Piccadilly, three an hour, calling at Stockport's platform 3 (Wikipedia, Stockport railway station, as read for The Commute 12 October 2026). The eleven-car Class 390 Pendolino (about 265 m) is from memory; some are nine cars. Its Piccadilly platform, 6, is The Commute's choice for the expresses (5 to 9 are the long platforms Avanti and CrossCountry use), not a timetable. Here after a platform alteration at Stockport, from platform 4."
+    }
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Avanti West Coast service from London Euston to Manchester Piccadilly. Our next and final stop will be Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "at": 1977
+     },
+     "lang": "en-GB",
+     "text": "If you see anything suspicious on the train or at a station, please speak to a member of staff or text the British Transport Police on 61016. See it. Say it. Sorted.",
+     "id": "see-it-say-it"
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "Ladies and gentlemen, we will shortly be arriving at Manchester Piccadilly, where this train terminates. Please remember to take all your personal belongings with you. On behalf of Avanti West Coast, thank you for travelling with us today."
+    }
+   ],
+   "timesNote": "Three an hour, as the service's note says (the same minutes as the traffic file's Avanti trains); first and last from memory."
+  },
+  {
+   "id": "crosscountry-bristol",
+   "corridor": "stockport-piccadilly",
+   "path": "stockport-3-piccadilly-7",
+   "service": {
+    "operator": "CrossCountry",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 221 Super Voyager",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Bristol Temple Meads",
+    "note": "CrossCountry's trains from Bristol Temple Meads (some from Bournemouth) to Manchester Piccadilly by Birmingham, calling at Stockport's platform 3 (Wikipedia, Stockport railway station, as read for The Commute 12 October 2026). The five-car Class 221 Super Voyager (about 116 m) is from memory; four-car Class 220s run too. Piccadilly's platform 7 is The Commute's choice for the expresses, not a timetable."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": -1,
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "7",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    19
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "alts": [
+    {
+     "run": "crosscountry-bristol-p4",
+     "place": "stockport",
+     "platform": "4",
+     "path": "stockport-4-piccadilly-7",
+     "announcements": [
+      {
+       "when": {
+        "board": true
+       },
+       "lang": "en-GB",
+       "text": "Welcome aboard this CrossCountry service to Manchester Piccadilly. Our next stop is Manchester Piccadilly, where this train will terminate."
+      },
+      {
+       "when": {
+        "at": 1952
+       },
+       "lang": "en-GB",
+       "text": "If you see something that doesn't look right, speak to staff or text the British Transport Police on 61016. We'll sort it. See it. Say it. Sorted.",
+       "id": "see-it-say-it"
+      },
+      {
+       "when": {
+        "approach": "piccadilly"
+       },
+       "lang": "en-GB",
+       "text": "We are now approaching Manchester Piccadilly, where this train terminates. Please take all your belongings with you, and thank you for travelling with CrossCountry."
+      }
+     ],
+     "note": "CrossCountry's trains from Bristol Temple Meads (some from Bournemouth) to Manchester Piccadilly by Birmingham, calling at Stockport's platform 3 (Wikipedia, Stockport railway station, as read for The Commute 12 October 2026). The five-car Class 221 Super Voyager (about 116 m) is from memory; four-car Class 220s run too. Piccadilly's platform 7 is The Commute's choice for the expresses, not a timetable. Here after a platform alteration at Stockport, from platform 4."
+    }
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CrossCountry service to Manchester Piccadilly. Our next stop is Manchester Piccadilly, where this train will terminate."
+    },
+    {
+     "when": {
+      "at": 1977
+     },
+     "lang": "en-GB",
+     "text": "If you see something that doesn't look right, speak to staff or text the British Transport Police on 61016. We'll sort it. See it. Say it. Sorted.",
+     "id": "see-it-say-it"
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Piccadilly, where this train terminates. Please take all your belongings with you, and thank you for travelling with CrossCountry."
+    }
+   ],
+   "timesNote": "Hourly, from memory; first and last from memory."
+  },
+  {
+   "id": "piccadilly-oxford-road-northern-liverpool-lime-street-p14",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "main",
+   "service": {
+    "operator": "Northern",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 195",
+    "cars": 2,
+    "lang": "en-GB",
+    "note": "Northern to Liverpool Lime Street, from platform 14: illustrative (the leg's times note). The Class 195 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    31
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Liverpool Lime Street. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform. Change here for buses to the universities."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (09:31), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-transport-for-wales-llandudno-p13",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "piccadilly-13-oxford-road-2-3",
+   "service": {
+    "operator": "Transport for Wales",
+    "headsign": "Llandudno",
+    "unit": "Class 197",
+    "cars": 2,
+    "lang": "en-GB",
+    "note": "Transport for Wales to Llandudno, from platform 13: illustrative (the leg's times note). The Class 197 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    36
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Transport for Wales service to Llandudno. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (09:36), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-northern-blackpool-north-p14",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "main",
+   "service": {
+    "operator": "Northern",
+    "headsign": "Blackpool North",
+    "unit": "Class 331",
+    "cars": 3,
+    "lang": "en-GB",
+    "note": "Northern to Blackpool North, from platform 14: illustrative (the leg's times note). The Class 331 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    40
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Blackpool North. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform. Change here for buses to the universities."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (09:40), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-transpennine-express-liverpool-lime-street-p13",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "piccadilly-13-oxford-road-2-3",
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 185",
+    "cars": 3,
+    "lang": "en-GB",
+    "note": "TransPennine Express to Liverpool Lime Street, from platform 13: illustrative (the leg's times note). The Class 185 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    44
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TransPennine Express service to Liverpool Lime Street. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (09:44), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-northern-wigan-north-western-p14",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "main",
+   "service": {
+    "operator": "Northern",
+    "headsign": "Wigan North Western",
+    "unit": "Class 331",
+    "cars": 3,
+    "lang": "en-GB",
+    "note": "Northern to Wigan North Western, from platform 14: illustrative (the leg's times note). The Class 331 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    48
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Wigan North Western. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform. Change here for buses to the universities."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (09:48), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-east-midlands-railway-liverpool-lime-street-p13",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "piccadilly-13-oxford-road-2-3",
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 158",
+    "cars": 2,
+    "lang": "en-GB",
+    "note": "East Midlands Railway to Liverpool Lime Street, from platform 13: illustrative (the leg's times note). The Class 158 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    53
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this East Midlands Railway service to Liverpool Lime Street. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (09:53), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-northern-chester-p14",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "main",
+   "service": {
+    "operator": "Northern",
+    "headsign": "Chester",
+    "unit": "Class 195",
+    "cars": 2,
+    "lang": "en-GB",
+    "note": "Northern to Chester, from platform 14: illustrative (the leg's times note). The Class 195 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    57
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Chester. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform. Change here for buses to the universities."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (09:57), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-northern-liverpool-lime-street-p13",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "piccadilly-13-oxford-road-2-3",
+   "service": {
+    "operator": "Northern",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 195",
+    "cars": 2,
+    "lang": "en-GB",
+    "note": "Northern to Liverpool Lime Street, from platform 13: illustrative (the leg's times note). The Class 195 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    2
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Liverpool Lime Street. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform. Change here for buses to the universities."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (10:02), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-transport-for-wales-chester-p14",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "main",
+   "service": {
+    "operator": "Transport for Wales",
+    "headsign": "Chester",
+    "unit": "Class 197",
+    "cars": 2,
+    "lang": "en-GB",
+    "note": "Transport for Wales to Chester, from platform 14: illustrative (the leg's times note). The Class 197 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    6
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Transport for Wales service to Chester. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (10:06), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-northern-blackpool-north-p13",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "piccadilly-13-oxford-road-2-3",
+   "service": {
+    "operator": "Northern",
+    "headsign": "Blackpool North",
+    "unit": "Class 331",
+    "cars": 3,
+    "lang": "en-GB",
+    "note": "Northern to Blackpool North, from platform 13: illustrative (the leg's times note). The Class 331 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    11
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Blackpool North. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform. Change here for buses to the universities."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (10:11), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-transpennine-express-liverpool-lime-street-p14",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "main",
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 185",
+    "cars": 3,
+    "lang": "en-GB",
+    "note": "TransPennine Express to Liverpool Lime Street, from platform 14: illustrative (the leg's times note). The Class 185 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    16
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TransPennine Express service to Liverpool Lime Street. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (10:16), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "piccadilly-oxford-road-northern-wigan-north-western-p13",
+   "run": "castlefield",
+   "corridor": "piccadilly-oxford-road",
+   "path": "piccadilly-13-oxford-road-2-3",
+   "service": {
+    "operator": "Northern",
+    "headsign": "Wigan North Western",
+    "unit": "Class 331",
+    "cars": 3,
+    "lang": "en-GB",
+    "note": "Northern to Wigan North Western, from platform 13: illustrative (the leg's times note). The Class 331 is from memory."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "arr": 3
+    }
+   ],
+   "minutes": [
+    21
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Wigan North Western. Our next stop is Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "We are now approaching Manchester Oxford Road. Please mind the gap between the train and the platform. Change here for buses to the universities."
+    }
+   ],
+   "timesNote": "Its minutes past each hour are its runs' times in stockport-piccadilly's route file (10:21), repeated through the day; first and last trains are a guess."
+  },
+  {
+   "id": "re8-stuttgart",
+   "corridor": "neckarsulm-heilbronn",
+   "path": "main",
+   "service": {
+    "operator": "Go-Ahead Baden-Württemberg",
+    "headsign": "Stuttgart Hbf",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Würzburg Hbf",
+    "note": "From memory: the RE 8 Würzburg to Stuttgart over the Frankenbahn, run by Go-Ahead Baden-Württemberg since 2019 under the bwegt brand with five-car Stadler FLIRT 3 units (about 74 m), roughly every hour, some calling at Neckarsulm. Not checked against a timetable here."
+   },
+   "calls": [
+    {
+     "place": "neckarsulm",
+     "platform": "1",
+     "arr": -1,
+     "dep": 0
+    },
+    {
+     "place": "heilbronn-hbf",
+     "platform": "2;3",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    24
+   ],
+   "hours": [
+    6,
+    22
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 8 nach Stuttgart Hauptbahnhof. Nächster Halt: Heilbronn Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "heilbronn-hbf"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Heilbronn Hauptbahnhof. Ausstieg in Fahrtrichtung links. Sie haben Anschluss an die Stadtbahn."
+    }
+   ],
+   "timesNote": "Roughly every hour, as the service's note says; first and last from memory."
+  }
+ ],
+ "interchanges": {
+  "piccadilly": {
+   "kind": "walk",
+   "id": "piccadilly-concourse",
+   "from": "piccadilly",
+   "to": "piccadilly",
+   "path": [],
+   "paths": "piccadilly",
+   "target": "platform",
+   "note": "Across Piccadilly's concourse from the platform the first train came in at to the connection's platform, 13 or 14: the way is the place's paths (from OSM), chosen once the platforms are known."
+  }
+ },
+ "links": {
+  "walk-to-mersey-square": {
+   "kind": "walk",
+   "from": "stockport",
+   "to": "mersey-square"
+  },
+  "bus-192": {
+   "kind": "bus",
+   "from": "mersey-square",
+   "to": "piccadilly-gardens"
+  },
+  "walk-to-replacement": {
+   "kind": "walk",
+   "from": "stockport",
+   "to": "stockport"
+  },
+  "rail-replacement": {
+   "kind": "bus",
+   "from": "stockport",
+   "to": "piccadilly",
+   "replacement": true
+  },
+  "walk-from-replacement": {
+   "kind": "walk",
+   "from": "piccadilly",
+   "to": "piccadilly"
+  }
+ },
+ "parked": [
+  {
+   "id": "bus",
+   "name": "The 192",
+   "blurb": "Slower, but every few minutes",
+   "legs": [
+    "walk-to-mersey-square",
+    "bus-192"
+   ],
+   "parked": true,
+   "from": "stockport"
+  }
+ ]
+}
