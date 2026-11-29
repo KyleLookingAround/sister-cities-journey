@@ -32,6 +32,13 @@
    "Class 220 Voyager"
   ]
  },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/crewe-stafford",
+ "sizes": {
+  "fine": 355,
+  "world": 101,
+  "bytes": 2670263,
+  "gzip": 1125953
+ },
  "relations": [
   {
    "id": 289291,
@@ -383,12 +390,5 @@
     ]
    ]
   }
- ],
- "sizes": {
-  "fine": 355,
-  "world": 101,
-  "bytes": 2670263,
-  "gzip": 1125953
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/crewe-stafford"
+ ]
 }

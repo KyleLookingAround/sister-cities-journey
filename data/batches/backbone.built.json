@@ -21,13 +21,21 @@
    "seconds": 2010,
    "at": "2026-11-29T16:49"
   },
-  "stafford-birmingham": {
-   "seconds": 1578,
-   "at": "2026-11-29T17:19"
+  "rugby-euston": {
+   "seconds": 8412,
+   "at": "2026-11-29T19:27"
+  },
+  "st-pancras-stratford": {
+   "seconds": 610,
+   "at": "2026-11-29T19:37"
   },
   "birmingham-rugby": {
    "seconds": 1794,
    "at": "2026-11-29T17:49"
+  },
+  "stafford-birmingham": {
+   "seconds": 1578,
+   "at": "2026-11-29T17:19"
   },
   "oxford-road-liverpool": {
    "seconds": 2486,
@@ -42,14 +50,14 @@
   }
  },
  "summary": {
-  "km": 161.4,
-  "places": 26,
-  "through": 8,
-  "hostedMb": 15.6,
-  "gzipMb": 7,
-  "mbPerKm": 0.097,
-  "baseMb": 1.5,
-  "minutes": 79,
+  "km": 553,
+  "places": 94,
+  "through": 16,
+  "hostedMb": 60.3,
+  "gzipMb": 27.5,
+  "mbPerKm": 0.109,
+  "baseMb": 5.3,
+  "minutes": 356,
   "lines": [
    {
     "id": "piccadilly-stockport",
@@ -86,11 +94,11 @@
     "km": 41.1,
     "corridors": 2,
     "places": 9,
-    "patterns": 4,
+    "patterns": 6,
     "fine": 343,
     "world": 117,
-    "mb": 4.67,
-    "gzipMb": 1.94,
+    "mb": 4.7,
+    "gzipMb": 1.95,
     "baseKb": 395,
     "mbPerKm": 0.114,
     "uploaded": true,
@@ -104,28 +112,72 @@
     "patterns": 4,
     "fine": 355,
     "world": 101,
-    "mb": 2.52,
-    "gzipMb": 1.06,
+    "mb": 2.55,
+    "gzipMb": 1.07,
     "baseKb": 403,
-    "mbPerKm": 0.063,
+    "mbPerKm": 0.064,
     "uploaded": true,
     "seconds": 1168
    },
    {
     "id": "stafford-birmingham",
-    "missing": true
+    "km": 46.4,
+    "corridors": 2,
+    "places": 8,
+    "patterns": 6,
+    "fine": 353,
+    "world": 126,
+    "mb": 5.51,
+    "gzipMb": 2.69,
+    "baseKb": 447,
+    "mbPerKm": 0.119,
+    "uploaded": true,
+    "seconds": 1578
    },
    {
     "id": "birmingham-rugby",
-    "missing": true
+    "km": 49.8,
+    "corridors": 2,
+    "places": 10,
+    "patterns": 5,
+    "fine": 390,
+    "world": 137,
+    "mb": 5.91,
+    "gzipMb": 2.61,
+    "baseKb": 476,
+    "mbPerKm": 0.119,
+    "uploaded": true,
+    "seconds": 1794
    },
    {
     "id": "rugby-euston",
-    "missing": true
+    "km": 133.3,
+    "corridors": 2,
+    "places": 12,
+    "patterns": 4,
+    "fine": 1107,
+    "world": 351,
+    "mb": 13.79,
+    "gzipMb": 6.43,
+    "baseKb": 1341,
+    "mbPerKm": 0.103,
+    "uploaded": true,
+    "seconds": 8412
    },
    {
     "id": "oxford-road-liverpool",
-    "missing": true
+    "km": 55.5,
+    "corridors": 2,
+    "places": 21,
+    "patterns": 5,
+    "fine": 447,
+    "world": 163,
+    "mb": 7.4,
+    "gzipMb": 3.19,
+    "baseKb": 528,
+    "mbPerKm": 0.133,
+    "uploaded": true,
+    "seconds": 2486
    },
    {
     "id": "piccadilly-leeds",
@@ -144,15 +196,47 @@
    },
    {
     "id": "leeds-york",
-    "missing": true
+    "km": 41.4,
+    "corridors": 2,
+    "places": 7,
+    "patterns": 4,
+    "fine": 349,
+    "world": 116,
+    "mb": 4.74,
+    "gzipMb": 1.97,
+    "baseKb": 409,
+    "mbPerKm": 0.115,
+    "uploaded": true,
+    "seconds": 1716
    },
    {
     "id": "hazel-grove-sheffield",
-    "missing": true
+    "km": 55.6,
+    "corridors": 2,
+    "places": 8,
+    "patterns": 2,
+    "fine": 453,
+    "world": 150,
+    "mb": 5.15,
+    "gzipMb": 2.54,
+    "baseKb": 603,
+    "mbPerKm": 0.093,
+    "uploaded": true
    },
    {
     "id": "st-pancras-stratford",
-    "missing": true
+    "km": 9.8,
+    "corridors": 2,
+    "places": 2,
+    "patterns": 2,
+    "fine": 101,
+    "world": 25,
+    "mb": 2.11,
+    "gzipMb": 1.03,
+    "baseKb": 97,
+    "mbPerKm": 0.216,
+    "uploaded": true,
+    "seconds": 610
    }
   ]
  }

@@ -154,7 +154,9 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
       if (x.n < 0) return;
       if (i === 0) { platforms[x.n] ??= here[i].platform; return; }
       platforms[x.n] = here[i].platform;
-      const arr = Math.max(Math.ceil((t0 + times[i] - 10) / 60), (mins[x.n - 1].dep ?? mins[x.n - 1].arr ?? 0) + 1);
+      // (after the last call timed: a stretch run through a junction can leave a gap)
+      const before = mins.slice(0, x.n).reverse().find(Boolean) ?? { dep: 0 };
+      const arr = Math.max(Math.ceil((t0 + times[i] - 10) / 60), (before.dep ?? before.arr ?? 0) + 1);
       mins[x.n] = { arr, ...(x.n < calls.length - 1 ? { dep: arr + (st[i].dwell >= 45 ? 1 : 0) } : {}) };
     });
     // on from the junction: the time it runs through it, or leaves its call there

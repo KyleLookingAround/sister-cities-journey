@@ -114,9 +114,10 @@ test('planner: Stockport to Piccadilly is the train straight there; on to Oxford
   assert.equal(on.id, 'via-piccadilly'); assert.equal(on.changes, 1);
   assert.deepEqual(on.rides.map(r => [r.corridor, r.from, r.to]), [['stockport-piccadilly', 'stockport', 'piccadilly'], ['piccadilly-oxford-road', 'piccadilly', 'oxford-road']]);
   assert.ok(on.rides[1]!.dep >= on.rides[0]!.arr + 15 * 60, 'Piccadilly\'s connection time kept');
-  // the stopper alone serves Heaton Chapel and Levenshulme
+  // only the stoppers serve Heaton Chapel and Levenshulme (the line's own, and Northern's through from Hazel Grove and
+  // Alderley Edge)
   const local = plan(net, 'heaton-chapel', 'levenshulme', clock, 1);
-  assert.equal(local.length, 1); assert.match(local[0]!.rides[0]!.trip, /^northern-stopper-/);
+  assert.equal(local.length, 1); assert.match(local[0]!.rides[0]!.trip, /^northern-/);
   // nothing between regions, nor anywhere no train goes
   assert.deepEqual(plan(net, 'stockport', 'heilbronn-hbf', clock, 1), []);
   assert.deepEqual(plan(net, 'stockport', 'stockport', clock, 1), []);
@@ -139,7 +140,8 @@ test('route: a journey boarding mid-line rides the corridor\'s track from its ow
   assert.equal(leg.corridor, 'stockport-piccadilly');
   assert.deepEqual(leg.calls.map(c => c.place), ['heaton-chapel', 'levenshulme']);
   assert.ok(leg.calls[0]!.at > 3000, 'the train runs in along the line from Stockport');
-  assert.ok((leg.services ?? []).every(s => s.pattern === 'northern-stopper'));
+  assert.ok((leg.services ?? []).every(s => /^northern-/.test(s.pattern)), 'the stoppers only');
+  assert.ok((leg.services ?? []).some(s => s.pattern === 'northern-stopper'));
   assert.equal(r.ways![0]!.replace, undefined, 'no coach: it replaces Stockport to Piccadilly only');
   assert.equal(r.name, 'Heaton Chapel to Levenshulme');
 });

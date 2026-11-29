@@ -1,0 +1,188 @@
+{
+ "id": "hazel-grove-sheffield",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Hazel Grove",
+  "Chinley",
+  "Edale",
+  "Hope",
+  "Bamford",
+  "Hathersage",
+  "Grindleford",
+  "Dore & Totley",
+  "Sheffield"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "hazel-grove-sheffield"
+  },
+  "places": [
+   "chinley",
+   "edale",
+   "hope",
+   "bamford",
+   "hathersage",
+   "grindleford",
+   "dore-and-totley",
+   "sheffield"
+  ],
+  "corridors": [
+   "hazel-grove-sheffield",
+   "sheffield-hazel-grove"
+  ],
+  "operators": [
+   "Northern",
+   "TransPennine Express"
+  ],
+  "units": [
+   "Class 195",
+   "Class 802 Nova 1"
+  ]
+ },
+ "relations": [
+  {
+   "id": 232991,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Hope Valley Line",
+   "ref": "Hope Valley Line",
+   "stops": [
+    [
+     53.340249,
+     -1.944397,
+     "Chinley"
+    ],
+    [
+     53.340101,
+     -1.944271,
+     "Chinley"
+    ],
+    [
+     53.345975,
+     -1.729634,
+     ""
+    ],
+    [
+     53.325796,
+     -1.65186,
+     ""
+    ],
+    [
+     53.305544,
+     -1.626034,
+     ""
+    ],
+    [
+     53.327522,
+     -1.515344,
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 237386,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine South: Manchester Airport => Cleethorpes",
+   "ref": "TP S",
+   "from": "Manchester Airport",
+   "to": "Cleethorpes",
+   "stops": [
+    [
+     53.340249,
+     -1.944397,
+     "Chinley"
+    ],
+    [
+     53.327522,
+     -1.515344,
+     ""
+    ],
+    [
+     53.37822,
+     -1.462515,
+     "Sheffield"
+    ]
+   ]
+  },
+  {
+   "id": 4234434,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine South: Cleethorpes => Manchester Airport",
+   "ref": "TP S",
+   "from": "Cleethorpes",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.377119,
+     -1.461537,
+     "Sheffield"
+    ],
+    [
+     53.32752,
+     -1.515284,
+     "Dore and Totley"
+    ],
+    [
+     53.340101,
+     -1.944271,
+     "Chinley"
+    ]
+   ]
+  },
+  {
+   "id": 9388690,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern Rail: Manchester Piccadilly => Sheffield",
+   "ref": "NR S",
+   "from": "Manchester Piccadilly",
+   "to": "Sheffield",
+   "stops": [
+    [
+     53.364941,
+     -1.816805,
+     "Edale"
+    ],
+    [
+     53.345844,
+     -1.729244,
+     "Hope"
+    ],
+    [
+     53.325789,
+     -1.651719,
+     "Hathersage"
+    ],
+    [
+     53.305582,
+     -1.625272,
+     "Grindleford"
+    ],
+    [
+     53.327902,
+     -1.515363,
+     "Dore and Totley"
+    ],
+    [
+     53.376965,
+     -1.462248,
+     "Sheffield"
+    ]
+   ]
+  }
+ ],
+ "sizes": {
+  "fine": 453,
+  "world": 150,
+  "bytes": 5399351,
+  "gzip": 2661126
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/hazel-grove-sheffield"
+}

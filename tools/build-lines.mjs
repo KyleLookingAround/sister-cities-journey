@@ -32,7 +32,11 @@ if (!has('--summary')) {
     const r = spawnSync(process.execPath, a, { stdio: 'inherit' });
     const secs = Math.round((Date.now() - t0) / 1000);
     if (r.status !== 0) { console.log(`${l.id} failed after ${secs} s`); built.lines[l.id] = { ...(built.lines[l.id] ?? {}), failed: true }; writeFileSync(builtFile, JSON.stringify(built, null, 1) + '\n'); process.exit(r.status ?? 1); }
-    built.lines[l.id] = { seconds: secs, at: new Date().toISOString().slice(0, 16) };
+    // (merged with the file as it is now: another batch may have written it meanwhile; a run without the tiles keeps
+    // the time the tiles took)
+    const now = existsSync(builtFile) ? JSON.parse(readFileSync(builtFile, 'utf8')) : built; Object.assign(built.lines, now.lines);
+    const tilesToo = !has('--no-terrain') || !has('--no-world');
+    built.lines[l.id] = tilesToo || !built.lines[l.id]?.seconds ? { seconds: secs, at: new Date().toISOString().slice(0, 16) } : built.lines[l.id];
     writeFileSync(builtFile, JSON.stringify(built, null, 1) + '\n');
   }
   console.log('\n=== the trains that run on from one line to the next');

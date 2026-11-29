@@ -218,7 +218,8 @@ const record = {
   id: lineId, note: 'The route builder\'s record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.',
   stations: rec.stations, ...(rec.relation ? { relation: rec.relation } : {}), ...(rec.bbox ? { bbox: rec.bbox } : {}), region: regionId, country: countryCode, both: !!rec.both, tiles: rec.tiles ?? 'remote', fetched: fetchedOn,
   owns: { ...(regionDef ? { region: regionId } : { tileSets: { [regionId]: lineId } }), places: Object.keys(placeFiles), corridors: out.corridors.map(c => c.id), operators: Object.keys(out.operators), units: Object.keys(out.units) },
-  ...(rec.tileBase ? { tileBase: rec.tileBase } : {}), ...(rec.sizes ? { sizes: rec.sizes } : {}),
+  // (the tiles' sizes and where they're hosted carry over from the line's record when this run doesn't make them again)
+  ...(() => { const was = existsSync(join(root, 'data/lines', lineId + '.json')) ? JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8')) : {}; const tb = rec.tileBase ?? was.tileBase, sz = rec.sizes ?? was.sizes; return { ...(tb ? { tileBase: tb } : {}), ...(sz ? { sizes: sz } : {}) }; })(),
   // the OSM route relations over the line and their stops, for the trains that run on beyond it (tools/line/through.mjs)
   relations: Object.values(Object.fromEntries(built.flatMap(b => b.relations).map(r => [r.id, r]))).sort((a, b) => a.id - b.id),
 };

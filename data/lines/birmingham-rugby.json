@@ -34,8 +34,7 @@
    "berkswell",
    "tile-hill",
    "canley",
-   "coventry",
-   "rugby"
+   "coventry"
   ],
   "corridors": [
    "birmingham-new-street-rugby",
@@ -51,6 +50,13 @@
    "Class 323",
    "Class 197"
   ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/birmingham-rugby",
+ "sizes": {
+  "fine": 390,
+  "world": 137,
+  "bytes": 6201004,
+  "gzip": 2734709
  },
  "relations": [
   {
@@ -711,12 +717,5 @@
     ]
    ]
   }
- ],
- "sizes": {
-  "fine": 390,
-  "world": 137,
-  "bytes": 6201004,
-  "gzip": 2734709
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/birmingham-rugby"
+ ]
 }

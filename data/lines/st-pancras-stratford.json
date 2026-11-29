@@ -1,0 +1,188 @@
+{
+ "id": "st-pancras-stratford",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "St Pancras International",
+  "Stratford International"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "st-pancras-stratford"
+  },
+  "places": [
+   "st-pancras-international",
+   "stratford-international"
+  ],
+  "corridors": [
+   "st-pancras-international-stratford-international",
+   "stratford-international-st-pancras-international"
+  ],
+  "operators": [
+   "Southeastern"
+  ],
+  "units": [
+   "Class 390 Pendolino"
+  ]
+ },
+ "relations": [
+  {
+   "id": 452775,
+   "kind": "fast",
+   "operator": "Southeastern",
+   "name": "Southeastern High Speed: St Pancras - Faversham",
+   "ref": "HS1",
+   "from": "London St Pancras",
+   "to": "Faversham",
+   "stops": [
+    [
+     51.532832,
+     -0.126497,
+     "London St Pancras"
+    ],
+    [
+     51.544883,
+     -0.008053,
+     "Stratford International"
+    ]
+   ]
+  },
+  {
+   "id": 452778,
+   "kind": "fast",
+   "operator": "Southeastern",
+   "name": "Southeastern High Speed: St Pancras - Ramsgate via Ashford",
+   "ref": "HS1",
+   "from": "London St Pancras",
+   "to": "Ramsgate",
+   "stops": [
+    [
+     51.532832,
+     -0.126497,
+     "London St Pancras"
+    ],
+    [
+     51.544883,
+     -0.008053,
+     "Stratford International"
+    ]
+   ]
+  },
+  {
+   "id": 3906308,
+   "kind": "fast",
+   "operator": "Southeastern",
+   "name": "Southeastern High Speed: Faversham - St. Pancras",
+   "ref": "HS1",
+   "from": "Faversham",
+   "to": "London St. Pancras",
+   "stops": [
+    [
+     51.544726,
+     -0.010795,
+     "Stratford International"
+    ],
+    [
+     51.532832,
+     -0.126497,
+     "London St Pancras"
+    ]
+   ]
+  },
+  {
+   "id": 9894316,
+   "kind": "fast",
+   "operator": "Southeastern",
+   "name": "Southeastern High Speed: St Pancras - Sandwich via Ashford",
+   "ref": "HS1",
+   "from": "London St Pancras",
+   "to": "Sandwich",
+   "stops": [
+    [
+     51.532832,
+     -0.126497,
+     "London St Pancras"
+    ],
+    [
+     51.544883,
+     -0.008053,
+     "Stratford International"
+    ]
+   ]
+  },
+  {
+   "id": 9894577,
+   "kind": "fast",
+   "operator": "Southeastern",
+   "name": "Southeastern High Speed: Ramsgate - St Pancras via Ashford",
+   "ref": "HS1",
+   "from": "Ramsgate",
+   "to": "London St Pancras",
+   "stops": [
+    [
+     51.544726,
+     -0.010795,
+     "Stratford International"
+    ],
+    [
+     51.532832,
+     -0.126497,
+     "London St Pancras"
+    ]
+   ]
+  },
+  {
+   "id": 9894578,
+   "kind": "fast",
+   "operator": "Southeastern",
+   "name": "Southeastern High Speed: Sandwich - St Pancras via Ashford",
+   "ref": "HS1",
+   "from": "Sandwich",
+   "to": "London St Pancras",
+   "stops": [
+    [
+     51.544726,
+     -0.010795,
+     "Stratford International"
+    ],
+    [
+     51.532832,
+     -0.126497,
+     "London St Pancras"
+    ]
+   ]
+  },
+  {
+   "id": 13110981,
+   "kind": "fast",
+   "operator": "Southeastern",
+   "name": "Southeastern High Speed: London St Pancras => Dover Priory",
+   "ref": "HS1",
+   "from": "London St Pancras",
+   "to": "Dover Priory",
+   "stops": [
+    [
+     51.532832,
+     -0.126497,
+     "London St Pancras"
+    ],
+    [
+     51.544883,
+     -0.008053,
+     "Stratford International"
+    ]
+   ]
+  }
+ ],
+ "sizes": {
+  "fine": 101,
+  "world": 25,
+  "bytes": 2207450,
+  "gzip": 1079947
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/st-pancras-stratford"
+}
