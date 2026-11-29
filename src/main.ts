@@ -93,7 +93,14 @@ const ground: Ground = {
 };
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { scene.add(buildLine(route, ground)); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); });
+  .then(() => { try { scene.add(oneSetOfStations(buildLine(route, ground))); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); });
+/** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
+ *  over, so only the first leg's are kept. */
+function oneSetOfStations(line: THREE.Group): THREE.Group {
+  const sets = line.children.flatMap(leg => leg.children.filter(c => c.name === 'stations'));
+  for (const extra of sets.slice(1)) { extra.removeFromParent(); extra.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); }
+  return line;
+}
 const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
 
 // ---- the morning, the journey and the train ----
@@ -148,6 +155,8 @@ function enterStep(i: number): void {
 function advance(t: number): number {
   let st = trip.steps[stepI]!;
   while (t >= st.end && stepI < trip.steps.length - 1) { const over = t - st.end; enterStep(stepI + 1); t = over; st = trip.steps[stepI]!; }
+  // a transfer coach: past its first half minute the clock moves on to it coming in (the legs view fades across)
+  if (st.kind === 'bus' && st.ride.cut && t > st.ride.cut.from && t < st.ride.cut.to) t = st.ride.cut.to;
   return Math.min(t, st.end + (stepI === trip.steps.length - 1 ? 300 : 0));
 }
 function onRail(): boolean { return trip.steps[stepI]?.kind === 'rail'; }
@@ -342,7 +351,7 @@ function tickLegs(): void {
   if (st.kind === 'bus' && lastStep() && legs.bus.phase === 'arrived' && !arrivedShown && T > st.end + 1.5) {
     arrivedShown = true;
     const mins = Math.round((st.start + st.end - trip.startClock) / 60), r = st.ride;
-    arrived.set(r.stops[r.to]!.name, hhmm(st.start + r.stops[r.to]!.arr), `${mins} minutes from ${route.places[route.legs[0]!.from]?.name ?? 'Stockport'} · by the ${st.leg.service.route}`);
+    arrived.set(r.stops[r.to]!.name, hhmm(st.start + r.stops[r.to]!.arr), `${mins} minutes from ${route.places[route.legs[0]!.from]?.name ?? 'Stockport'} · ${st.leg.replacement ? 'by the rail replacement coach' : `by the ${st.leg.service.route}`}`);
     arrived.open(); drop(SAVE_KEY);
   }
 }
@@ -466,7 +475,7 @@ window.__journey = {
   stops: () => j.stops.map(s => ({ id: s.id, name: s.name, arr: s.arr, dep: s.dep, platform: s.platform })),
   begin: (withSound = false) => begin(withSound),
   choose: (id: string) => { choose(id); refreshStart(); },
-  skip, jumpTo,
+  skip, jumpTo: (t: number) => { jumpTo(t); tick(); },
   /** Jump to a few seconds before an event (by id or name), or `offset` seconds from it. */
   jumpToEvent: (key: string, offset?: number) => { const e = j.events.find(e => e.id === key || e.name === key); if (e) jumpTo(offset === undefined ? e.land : e.t + offset); return !!e; },
   setRate: (r: Rate) => { clock.rate = r; },
@@ -477,7 +486,7 @@ window.__journey = {
   aboard: aboard.debug,
   // the trip's legs (src/sim/legs.ts)
   get way() { return wayId; }, get step() { return stepI; },
-  steps: () => trip.steps.map(s => ({ kind: s.kind, leg: s.leg.id, start: s.start, end: s.end, ...(s.kind === 'bus' ? { events: s.ride.events.map(e => ({ ...e })) } : {}) })),
+  steps: () => trip.steps.map(s => ({ kind: s.kind, leg: s.leg.id, start: s.start, end: s.end, ...(s.kind === 'bus' ? { events: s.ride.events.map(e => ({ ...e })), cut: s.ride.cut } : {}) })),
   connection: () => (trip.connection ? { ...trip.connection, departures: undefined } : null),
   blocked: () => ({ ...trip.blocked }),
   chooseWay: (id: string) => { wayId = id; makeTrip(); refreshStart(); },
@@ -488,6 +497,20 @@ window.__journey = {
 window.__view = {
   ready: lineReady,
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
+  /** What each of the scene's groups costs to draw on its own (calls, triangles), for finding what's over the budget. */
+  costs: () => {
+    const kids = [...scene.children], was = kids.map(k => k.visible), out: Record<string, { calls: number; triangles: number }> = {};
+    kids.forEach((k, i) => {
+      if (!was[i]) return;
+      kids.forEach((o, n) => { o.visible = n === i; });
+      renderer.render(scene, camera);
+      out[`${i}:${k.name || k.type}`] = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+      // the line by leg and stations
+      if (k.name === 'line') { const sub = [...k.children], sw = sub.map(c => c.visible); sub.forEach((c, n) => { sub.forEach((o, m) => { o.visible = m === n; }); renderer.render(scene, camera); out[`${i}.${n}:${c.name}`] = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; }); sub.forEach((c, n) => { c.visible = sw[n]!; }); }
+    });
+    kids.forEach((k, i) => { k.visible = was[i]!; });
+    return out;
+  },
   weather: () => ({ ...weather, rain: weatherView.rain, night: weatherView.night, when: prefs.when }),
   /** The other trains passing the passenger's, from boarding to arrival: when (journey t), where (s), and which. */
   meetings: () => { const tmp = { s: 0, v: 0, a: 0 }; return meetings(lanes, trains, j.track, c => j.train(c - j.start, tmp), j.start + j.tSeated, j.start + j.tArrived).map(m => ({ t: m.clock - j.start, s: m.s, id: m.id, closing: m.closing })); },
