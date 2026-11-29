@@ -99,7 +99,7 @@ if (unknown.length) { console.log(`no check group "${unknown[0]}"; the groups ar
 // Shards are balanced by each group's minutes on a CI runner, heaviest first onto the lightest shard; a group not
 // listed counts as one minute.
 // Fill in from CI's "-- group took" lines once there are enough groups to shard.
-const MINUTES = { rules: 0.1, camera: 6 };
+const MINUTES = { rules: 0.1, camera: 8 };
 const shardOf = new Map(), load = shard ? Array(shard[1]).fill(0) : [];
 if (shard) for (const g of [...groups].sort((a, b) => (MINUTES[b] ?? 1) - (MINUTES[a] ?? 1) || a.localeCompare(b))) {
   const i = load.indexOf(Math.min(...load)); shardOf.set(g, i); load[i] += MINUTES[g] ?? 1;

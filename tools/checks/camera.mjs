@@ -6,6 +6,12 @@
 // vertical invert and the tilt.
 // Covers: @page src/render/camera.ts src/render/outside.ts src/render/look.ts src/ui/hud.ts src/ui/sheets.ts src/app/prefs.ts src/ui/styles/ride.css
 export default async function ({ open, ok, side }) {
+  // a click that waits for nothing: Playwright's own click waits for the page to be "stable" over several frames, which
+  // a software-rendered page under load may never be in time for. It still checks the button is what's under its middle.
+  const press = (page, sel) => page.evaluate(sel => {
+    const b = document.querySelector(sel), r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    const hit = !!top && b.contains(top); b.click(); return hit;
+  }, sel);
   // The page runs on frame time (steady): a frame counts for 40 ms however long it really takes, so on a loaded machine
   // a wait of "1.5 s" is waited out in frames, not in real time, and an ease finishes when it should.
   const frames = page => async ms => { const t = await page.evaluate(() => window.__frameT ?? 0); await page.waitForFunction(t => (window.__frameT ?? 0) >= t, t + ms, { timeout: 120000 }).catch(() => {}); };
@@ -66,11 +72,11 @@ export default async function ({ open, ok, side }) {
         const c1 = await get('look'); await page.keyboard.press('KeyC'); await fr(1000); const c2 = await get('look');
         ok('camera: C swings between the window and ahead', Math.abs(c1.yaw - c2.yaw) > 40 && (Math.abs(c1.yaw) < 3 || Math.abs(c2.yaw) < 3), `${c1.yaw.toFixed(0)} ${c2.yaw.toFixed(0)}`);
         // HUD buttons
-        await page.click('.looks [data-look="forward"]'); await fr(1000);
+        const h1 = await press(page, '.looks [data-look="forward"]'); await fr(1000);
         const hf = (await get('look')).yaw;
-        await page.click('.looks [data-look="window"]'); await fr(1000);
+        const h2 = await press(page, '.looks [data-look="window"]'); await fr(1000);
         const hw = (await get('look')).yaw;
-        ok('camera: the Window and Ahead buttons swing the view', Math.abs(hf) < 3 && Math.abs(hw) > 50, `${hf.toFixed(0)} ${hw.toFixed(0)}`);
+        ok('camera: the Window and Ahead buttons swing the view', h1 && h2 && Math.abs(hf) < 3 && Math.abs(hw) > 50, `${hf.toFixed(0)} ${hw.toFixed(0)}`);
         // a drag that starts on the HUD never turns the camera; one that starts on the canvas keeps going across the HUD
         const m0 = await get('moves'), s0 = await page.locator('.controls').boundingBox();
         await move(s0.x + 20, s0.y + 10, s0.x + 20, s0.y - 200, 6, 10); await page.mouse.up();
@@ -146,7 +152,7 @@ export default async function ({ open, ok, side }) {
         const turned = Math.acos(Math.max(-1, Math.min(1, t0[0] * t1[0] + t0[1] * t1[1] + t0[2] * t1[2]))) * 180 / Math.PI;
         ok('camera: turning the phone adds to where you look', turned > 12 && Math.abs(base) < 3, `${turned.toFixed(0)} degrees`);
         // settings
-        await page.click('.tools [aria-label="Settings"]'); await fr(400);
+        await press(page, '.tools [aria-label="Settings"]'); await fr(400);
         const rows = await page.evaluate(() => ({ sens: !!document.querySelector('.sheet input[aria-label="Look sensitivity"]'), inv: !!document.querySelector('.sheet input[aria-label="Invert vertical look"]'), gyro: !!document.querySelector('.sheet input[aria-label="Look by moving the phone"]') }));
         ok('camera: the settings offer sensitivity, invert and tilt', rows.sens && rows.inv && rows.gyro, JSON.stringify(rows));
         await page.evaluate(() => { const i = document.querySelector('.sheet input[aria-label="Look sensitivity"]'); i.value = '2'; i.dispatchEvent(new Event('input', { bubbles: true })); const v = document.querySelector('.sheet input[aria-label="Invert vertical look"]'); v.click(); });
