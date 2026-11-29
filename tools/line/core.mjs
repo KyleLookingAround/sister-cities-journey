@@ -261,7 +261,8 @@ export function buildDirection(ctx, stations, dir) {
     for (const w of rail) if (!w.tags.service || w.tags.service === 'siding') for (const id of w.nodes) { const d = dist(P(id), pts); if (d < (st.reach ?? 160)) m.set(id, Math.min(m.get(id) ?? Infinity, d)); }
     return m;
   };
-  const ringsAll = st => { const have = ctx.existing[st.id]?.platforms?.filter(q => q.edge && !q.abandoned); return have?.length ? have.map(q => q.edge.map(([la, lo]) => xz(la, lo))) : st.platforms.map(outlineOf).filter(r => r.length >= 2); };
+  // (a station this run made in the other direction aims for all of OSM's platforms, as when it was made)
+  const ringsAll = st => { const have = !ctx.madeHere?.has(st.id) && ctx.existing[st.id]?.platforms?.filter(q => q.edge && !q.abandoned); return have?.length ? have.map(q => q.edge.map(([la, lo]) => xz(la, lo))) : st.platforms.map(outlineOf).filter(r => r.length >= 2); };
   const ringsOf = st => ringsAll(st).length;
   const beside = (st, only) => {
     const edges = new Set(), nodesOf = new Map();

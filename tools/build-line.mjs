@@ -191,7 +191,8 @@ const dirs = [stations, ...(rec.both ? [[...stations].reverse()] : [])];
 // the new stations' files are made once, by the first direction (platforms OSM doesn't number are numbered across the
 // line, which would come out the other way round from the other side), and the second stops at their faces
 const built = [];
-for (const st of dirs) { const b = buildDirection(ctx, st, { matches: t => slug(t.to ?? '') !== slug(st[0].name) }); built.push(b); Object.assign(ctx.existing, b.files); }
+ctx.madeHere = new Set();
+for (const st of dirs) { const b = buildDirection(ctx, st, { matches: t => slug(t.to ?? '') !== slug(st[0].name) }); built.push(b); Object.assign(ctx.existing, b.files); for (const id of Object.keys(b.files)) ctx.madeHere.add(id); }
 for (const b of built) {
   console.log(`${b.corridor.id}: ${(b.L / 1000).toFixed(2)} km, ${b.corridor.paths.main.track.length} points, ${b.wired ? 'electrified' : 'not electrified'} ${b.lineType}; stops ${b.stops.map(s => `${s.place} ${s.at}${s.platform ? ' p' + s.platform : ''}`).join(', ')}`);
   console.log(`  features: ${b.corridor.features.map(f => `${f.kind} ${f.name}`).join('; ').slice(0, 600)}`);

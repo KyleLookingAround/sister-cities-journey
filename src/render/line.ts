@@ -147,7 +147,7 @@ function clipLeg(route: RouteDef, leg: RailLegDef, a: number, b: number): { leg:
       const q = near(p[0], p[1]), ins = inside(q, reach);
       if (prev && prev.in !== ins && prev.q && q && Math.abs(prev.q.offset) < reach && Math.abs(q.offset) < reach) {
         const bound = (prev.q.s < lo) !== (q.s < lo) ? lo : hi, t = (bound - prev.q.s) / ((q.s - prev.q.s) || 1);
-        if (t > 0 && t < 1) { const c: [number, number] = [prev.p[0] + (p[0] - prev.p[0]) * t, prev.p[1] + (p[1] - prev.p[1]) * t]; if (ins) run.push(c); else { run.push(c); } }
+        if (t > 0 && t < 1) run.push([prev.p[0] + (p[0] - prev.p[0]) * t, prev.p[1] + (p[1] - prev.p[1]) * t]);
       }
       if (ins) run.push(p); else if (run.length) { if (run.length > 1) out.push(run); run = []; }
       prev = { p, q, in: ins };
