@@ -23,6 +23,10 @@ export interface WalkOptions {
   target?: string;
   /** In the street: heights are the ground's (the view's), and `bridges` the point ranges carried over it. */
   street?: boolean; bridges?: [number, number][];
+  /** Segments that climb as a ramp or an inclined travelator, walked at the level pace (and quicker when moving). */
+  ramps?: number[];
+  /** Quicken the long level stretches (over 12 m, not stairs or moving) by this much: a long walk condensed. */
+  brisk?: number;
 }
 
 interface WKey { t: number; x: number; z: number; dy: number; yaw: number; walking: boolean; fade: number; seg: number }
@@ -52,7 +56,7 @@ export class Walk {
     this.ss = [0];
     for (let i = 1; i < pts.length; i++) this.ss.push(this.ss[i - 1]! + Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.z - pts[i - 1]!.z));
     this.length = this.ss[this.ss.length - 1]!;
-    const steps = new Set(opts.steps ?? []), moving = new Set(opts.moving ?? []);
+    const steps = new Set(opts.steps ?? []), moving = new Set(opts.moving ?? []), ramps = new Set(opts.ramps ?? []);
     const first = pts[0]!;
     let yaw = pts.length > 1 ? yawOf(pts[1]!.x - first.x, pts[1]!.z - first.z) : 0, t = 0;
     const key = (x: number, z: number, dy: number, walking: boolean, seg: number) => this.keys.push({ t, x, z, dy, yaw, walking, fade: 0, seg });
@@ -64,10 +68,12 @@ export class Walk {
       yaw = yaw + wrap(ny - yaw);
       const slope = Math.hypot(d, climb), seg = i - 1;
       let v = WALK_PACE;
-      if (moving.has(seg)) v = climb > 0.3 ? ESCALATOR : WALK_PACE + TRAVELATOR;
+      if (ramps.has(seg)) v = WALK_PACE * (opts.brisk && d > 12 ? opts.brisk : 1) + (moving.has(seg) ? TRAVELATOR : 0);
+      else if (moving.has(seg)) v = climb > 0.3 ? ESCALATOR : WALK_PACE + TRAVELATOR;
       else if (steps.has(seg) || climb > 0.3) v = WALK_PACE * STAIRS;
+      else if (opts.brisk && d > 12) v = WALK_PACE * opts.brisk;
       t += slope / v;
-      key(b.x, b.z, b.dy, !(moving.has(seg) && climb > 0.3), seg);
+      key(b.x, b.z, b.dy, ramps.has(seg) || !(moving.has(seg) && climb > 0.3), seg);
     }
     // a moment to stop at the end
     t += 0.6; key(pts[pts.length - 1]!.x, pts[pts.length - 1]!.z, pts[pts.length - 1]!.dy, false, pts.length - 2);

@@ -30,12 +30,12 @@ export default async function ({ open, ok, side }) {
     // the moments that need page flags (the 192, another journey) on a page of their own
     const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
     for (const key of [...new Set(list.map(setup))]) {
-      const init = JSON.parse(key), way = init.way ?? init.from ?? null;
+      const init = JSON.parse(key), way = init.way ?? init.from ?? (init.walkIn ? 'walk-in' : null);
       const here = list.filter(m => setup(m) === key);
       const { ctx, page, errs } = await open(vp, { touch, dsf: 1, seed: 1, real: true });
       try {
         await page.evaluate(([k, q]) => localStorage.setItem(k, JSON.stringify({ quality: q })), [PREFS_KEY, quality]);
-        if (way) await ctx.addInitScript(a => { if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; }, init);
+        if (way || init.walkIn) await ctx.addInitScript(a => { if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.walkIn) window.__walkIn = true; }, init);
         await page.reload();
         await page.waitForSelector('html[data-sim="ready"]', { timeout: 90000 });
         await page.evaluate(() => window.__view.ready);
