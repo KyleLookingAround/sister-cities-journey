@@ -103,24 +103,36 @@ export function boardStatus(st: RunState, clock: number): { text: string; delay:
   return { text: 'Exp ' + hhmm(secs(st.dep) + d), delay: d, late: true };
 }
 
+/** m between two trains held at the signal outside the terminus, one behind the other. */
+const HOLD_GAP = 150;
+
 /** A train's planned journey on the day: its state, and the Journey run from it (null when it's cancelled). */
 export interface Plan { state: RunState; journey: Journey | null; arrives: number | null }
 
 /** Every train's journey from the day's states, in departure order; an express that leaves after a slower train and
  *  would catch it up is held outside the terminus to the headway behind it. */
-export function planDay(route: RouteDef, seed: number, opts: Omit<JourneyOptions, 'run' | 'state' | 'notBefore'> = {}): { day: DayState; plans: Plan[] } {
+export function planDay(route: RouteDef, seed: number, opts: Omit<JourneyOptions, 'run' | 'state' | 'notBefore' | 'holdBack'> = {}): { day: DayState; plans: Plan[] } {
   const day = drawDay(route, seed), odds = oddsFor(route);
   const order = [...day.runs].sort((a, b) => secs(a.dep) + a.delay - (secs(b.dep) + b.delay));
   const plans = new Map<string, Plan>();
-  const done: { dep: number; arr: number }[] = [];
+  const done: { dep: number; arr: number; j?: Journey }[] = [];
   for (const st of order) {
     if (st.status === 'cancelled') { plans.set(st.id, { state: st, journey: null, arrives: null }); continue; }
     const depAt = secs(st.dep) + st.delay;
     const ahead = done.filter(d => d.dep < depAt).map(d => d.arr + odds.headway);
     const notBefore = ahead.length ? Math.max(...ahead) : undefined;
-    const j = new Journey(route, seed, { ...opts, run: st.id, state: st, ...(notBefore !== undefined ? { notBefore } : {}) });
+    const make = (holdBack?: number) => new Journey(route, seed, { ...opts, run: st.id, state: st, ...(notBefore !== undefined ? { notBefore } : {}), ...(holdBack !== undefined ? { holdBack } : {}) });
+    let j = make();
+    // held at the signal while another is held there: it stands behind that one, clear of it, the lines being one there
+    const heldAt = (x: Journey) => x.hold ? { from: x.start + x.hold.from, to: x.start + x.hold.to, back: x.stops[x.stops.length - 1]!.at - x.hold.s } : null;
+    for (let k = 0; k < 4; k++) {
+      const me = heldAt(j); if (!me) break;
+      const blocking = done.flatMap(d => { const o = d.j && heldAt(d.j); return o && o.from < me.to && me.from < o.to && me.back < o.back + d.j!.length + HOLD_GAP ? [o.back + d.j!.length + HOLD_GAP] : []; });
+      if (!blocking.length) break;
+      j = make(Math.max(...blocking));
+    }
     const arr = j.start + j.stops[j.stops.length - 1]!.arr;
-    done.push({ dep: j.start + j.stops[0]!.dep, arr });
+    done.push({ dep: j.start + j.stops[0]!.dep, arr, j });
     plans.set(st.id, { state: st, journey: j, arrives: arr });
   }
   return { day, plans: day.runs.map(s => plans.get(s.id)!) };

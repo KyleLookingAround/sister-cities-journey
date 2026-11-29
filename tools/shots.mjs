@@ -22,6 +22,8 @@
 //   album     photographs from the viaduct as postcards (phone and desktop)
 //   outside-viaduct  the Outside view alongside the train on the viaduct;  outside-high  high over the Mersey
 //   outside-platform  Outside at Stockport platform, behind the passenger (phone and desktop)
+//   outside-xc-approach, outside-xc-throat, outside-xc-arrived  the CrossCountry at midday running in to Piccadilly from
+//             alongside, over the throat from high, and its passengers stepping off;  outside-gaps  close alongside at Stockport
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
@@ -98,6 +100,12 @@ Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
   'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },
   'outside-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase'); } },
+  // the CrossCountry at midday into Piccadilly from outside: running in, over the throat from high, and its passengers
+  // stepping off at the platform; and the gaps between cars, close alongside at Stockport
+  'outside-xc-approach': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('end', -150); j.outside(true, 'alongside', 60); } },
+  'outside-xc-throat': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('end', -70); j.outside(true, 'high', 260); } },
+  'outside-xc-arrived': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); const s = j.stops(), e = s[s.length - 1]; j.jumpTo(e.arr + 9); j.outside(true, 'high', 40); } },
+  'outside-gaps': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', 2); j.outside(true, 'alongside', 18); } },
 });
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png' };

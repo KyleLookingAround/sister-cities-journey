@@ -35,7 +35,9 @@ export interface PatternDef {
 export interface TrafficDef { span: [number, number]; runs: Record<string, string>; lanes: Record<string, LaneDef>; patterns: PatternDef[] }
 /** Something else on a track the traffic must keep clear of (the trains the passenger can choose): its s at a clock
  *  time, or null while it's not there. */
-export interface Obstacle { track: string; length: number; at(clock: number): number | null }
+export interface Obstacle { track: string; length: number; at(clock: number): number | null;
+  /** Where its s is in the world (its own track, s its chainage), to keep clear of it where the tracks fan out. */
+  path?: { track: Track; chain(s: number): number } }
 
 export const TRAFFIC = trafficJson as unknown as TrafficDef;
 const STEP = 20;               // m between a lane's samples
@@ -113,19 +115,44 @@ function partSamples(part: LanePart, base: Track, leg: RailLegDef, route: RouteD
   return { off, sMax };
 }
 
-/** Fill NaNs between known samples linearly, and past the ends with the end values. */
+/** Fill NaNs between known samples linearly, and past the ends with the values near the ends. */
 function fill(a: Float64Array): boolean {
   let first = -1, last = -1;
   for (let i = 0; i < a.length; i++) if (!Number.isNaN(a[i]!)) { if (first < 0) first = i; last = i; }
   if (first < 0) return false;
-  for (let i = 0; i < first; i++) a[i] = a[first]!;
-  for (let i = last + 1; i < a.length; i++) a[i] = a[last]!;
+  // past the ends, the middle value of ten samples a little in from each (a way's first points can be off the line)
+  const known: number[] = []; for (let i = first; i <= last; i++) if (!Number.isNaN(a[i]!)) known.push(a[i]!);
+  const med = (v: number[]) => { const o = [...v].sort((x, y) => x - y); return o[Math.floor(o.length / 2)]!; };
+  const head = med(known.slice(3, 13).length ? known.slice(3, 13) : known), tail = med(known.slice(-13, -3).length ? known.slice(-13, -3) : known);
+  for (let i = 0; i < first; i++) a[i] = head;
+  for (let i = last + 1; i < a.length; i++) a[i] = tail;
   let prev = first;
   for (let i = first + 1; i <= last; i++) if (!Number.isNaN(a[i]!)) {
     for (let k = prev + 1; k < i; k++) a[k] = a[prev]! + (a[i]! - a[prev]!) * (k - prev) / (i - prev);
     prev = i;
   }
   return true;
+}
+
+/** How fast a lane may move across the line (m across per m along: a 1 in 8 crossover), and how fast that may change
+ *  (m across per STEP, per STEP), so a train on it runs through the throat as on real track: no kinks, no doubling back. */
+const MAX_SLOPE = 1 / 8, MAX_BEND = 0.8;
+/** Smooth a lane's offsets in place, only where they move across or bend faster than a train could (where OSM leaves a
+ *  gap between two parts' tracks, or its ways wobble), widening the ease there till nowhere does. */
+export function ease(lane: Float64Array): void {
+  const n = lane.length, tmp = new Float64Array(n), bad = new Uint8Array(n);
+  for (let iter = 0; iter < 2000; iter++) {
+    let any = false; bad.fill(0);
+    for (let i = 1; i < n; i++) if (Math.abs(lane[i]! - lane[i - 1]!) > MAX_SLOPE * STEP + 1e-6) { bad[i] = bad[i - 1] = 1; any = true; }
+    for (let i = 1; i < n - 1; i++) if (Math.abs(lane[i + 1]! - 2 * lane[i]! + lane[i - 1]!) > MAX_BEND + 1e-6) { bad[i - 1] = bad[i] = bad[i + 1] = 1; any = true; }
+    if (!any) return;
+    tmp.set(lane);
+    for (let i = 0; i < n; i++) {
+      if (!bad[i]) continue;
+      let s = 0, c = 0; for (let k = -2; k <= 2; k++) { const v = tmp[i + k]; if (v !== undefined) { s += v; c++; } }
+      lane[i] = s / c;
+    }
+  }
 }
 
 /** Every lane the traffic file names, built from the route. */
@@ -161,6 +188,7 @@ export function buildLanes(route: RouteDef, def: TrafficDef = TRAFFIC): Map<stri
       }
       lane[i] = v;
     }
+    ease(lane);
     const pts: [number, number][] = [];
     for (let i = 0; i < n; i++) {
       const e = extend(base, s0 + i * STEP), x = e.x - e.dz * lane[i]!, z = e.z + e.dx * lane[i]!;
@@ -290,34 +318,102 @@ export function drawTraffic(route: RouteDef, seed: number, from: number, to: num
         t0, t1: t0 + S.length * DT, s: Float32Array.from(S), v: Float32Array.from(V), stops, board: !!p.board, refTime: when + late, platform: p.platform ?? null, late });
     }
   }
-  return clear(out.sort((a, b) => a.refTime - b.refTime), obstacles, def).sort((a, b) => a.t0 - b.t0);
+  return clear(out.sort((a, b) => a.refTime - b.refTime), obstacles, def, lanes).sort((a, b) => a.t0 - b.t0);
 }
 
 const THROAT = 9150;      // s past which the lanes fan out to Piccadilly's platforms
 const MARGIN = 250;       // m kept between trains on one track
+const CLOSING = 90;       // m/s: the fastest two trains close on each other (both at 100 mph)
+const NEAR = 250;         // m apart along the line (their chainages differ by up to about this) past which two trains cannot foul
 
-/** Each train in turn, held back behind those before it on its track (and the obstacles) till it's clear of them. */
-function clear(trains: TrafficTrain[], obstacles: Obstacle[], def: TrafficDef): TrafficTrain[] {
+/** m: two trains nearer than this, centre to centre, are on top of each other (a body's width, 2.8 m, less a little for
+ *  the map's tracks, drawn to about that; real tracks side by side are 3.4 m apart or more). */
+export const FOUL = 2.6;
+/** Points along a train every ~5 m, front to back, on its path, into out (x, z pairs); how many. */
+function along(path: { track: Track; chain(s: number): number }, s: number, length: number, out: Float64Array): number {
+  const c = path.chain(s), n = Math.min(out.length / 2, Math.max(2, Math.ceil(length / 5) + 1)), p = { x: 0, z: 0, dx: 0, dz: 0 };
+  for (let k = 0; k < n; k++) { const e = extendInto(path.track, c + (k / (n - 1) - 0.5) * length, p); out[2 * k] = e.x; out[2 * k + 1] = e.z; }
+  return n;
+}
+function extendInto(track: Track, s: number, out: { x: number; z: number; dx: number; dz: number }) {
+  const c = Math.max(0, Math.min(track.length, s)); track.at(c, out); out.x += out.dx * (s - c); out.z += out.dz * (s - c); return out;
+}
+const PA = new Float64Array(160), PB = new Float64Array(160);
+/** Whether two trains on their paths foul each other: any part of one within FOUL of any part of the other. */
+export function fouls(pa: { track: Track; chain(s: number): number }, sa: number, la: number, pb: { track: Track; chain(s: number): number }, sb: number, lb: number): boolean {
+  // far apart, by their middles: no need to look closer
+  const ca = pa.chain(sa), cb = pb.chain(sb), ma = extendInto(pa.track, ca, TA), mb = extendInto(pb.track, cb, TB);
+  if (Math.hypot(ma.x - mb.x, ma.z - mb.z) > (la + lb) / 2 + 10) return false;
+  const na = along(pa, sa, la, PA), nb = along(pb, sb, lb, PB);
+  for (let i = 0; i < na; i++) {
+    const x = PA[2 * i]!, z = PA[2 * i + 1]!;
+    for (let k = 0; k < nb; k++) { const dx = x - PB[2 * k]!, dz = z - PB[2 * k + 1]!; if (dx * dx + dz * dz < FOUL * FOUL) return true; }
+  }
+  return false;
+}
+const TA = { x: 0, z: 0, dx: 0, dz: 0 }, TB = { x: 0, z: 0, dx: 0, dz: 0 };
+
+const LANE_NEAR = new WeakMap<object, Map<object, Int32Array>>();
+/** Where along a lane another path comes near enough to foul it: a running count over the lane's samples of those
+ *  within FOUL (and a little) of the other path's points thereabouts, so whether any of a stretch is near is one sum. */
+function nearCount(a: Lane, b: { track: Track; chain(s: number): number }): Int32Array {
+  const n = a.track.xs.length, out = new Int32Array(n + 1), bt = b.track, R = FOUL + 3;
+  const idx = (c: number) => { let lo = 0, hi = bt.ss.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (bt.ss[m]! < c) lo = m + 1; else hi = m; } return lo; };
+  for (let i = 0; i < n; i++) {
+    const s = a.s0 + i * STEP, x = a.track.xs[i]!, z = a.track.zs[i]!;
+    const k0 = Math.max(0, idx(b.chain(s - 300)) - 1), k1 = Math.min(bt.ss.length - 1, idx(b.chain(s + 300)) + 1);
+    let near = 0;
+    for (let k = k0; k < k1 && !near; k++) {
+      const x0 = bt.xs[k]!, z0 = bt.zs[k]!, ex = bt.xs[k + 1]! - x0, ez = bt.zs[k + 1]! - z0, L2 = ex * ex + ez * ez || 1;
+      const u = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / L2));
+      if (Math.hypot(x - x0 - ex * u, z - z0 - ez * u) < R) near = 1;
+    }
+    out[i + 1] = out[i]! + near;
+  }
+  return out;
+}
+
+/** Each train in turn, held back behind those before it on its track (and the obstacles) till it's clear of them: on
+ *  the same track it keeps MARGIN behind (till the lanes fan out over the throat's crossovers to the platform roads);
+ *  and anywhere it keeps clear of anything whose path it would foul (the same platform road, or a crossing path). */
+function clear(trains: TrafficTrain[], obstacles: Obstacle[], def: TrafficDef, lanes: Map<string, Lane>): TrafficTrain[] {
   const kept: TrafficTrain[] = [], a = { s: 0, v: 0, on: false }, b = { s: 0, v: 0, on: false };
   const trackOf = (t: TrafficTrain) => def.lanes[t.lane]?.track ?? t.lane;
+  // where each lane comes near each other lane (kept with the lanes) and each obstacle (worked out when first wanted)
+  const counts = new Map<object, Map<object, Int32Array>>();
+  const nearAt = (a: Lane, b: { track: Track; chain(s: number): number }, s: number, half: number): boolean => {
+    const store = b instanceof Lane ? LANE_NEAR : counts;
+    let m = store.get(a); if (!m) store.set(a, m = new Map());
+    let cnt = m.get(b); if (!cnt) m.set(b, cnt = nearCount(a, b));
+    const i0 = Math.max(0, Math.floor((s - half - 20 - a.s0) / STEP)), i1 = Math.min(cnt.length - 1, Math.ceil((s + half + 20 - a.s0) / STEP) + 1);
+    return i1 > i0 && cnt[i1]! - cnt[i0]! > 0;
+  };
   const clash = (t: TrafficTrain, shift: number): boolean => {
-    const tk = trackOf(t);
+    const tk = trackOf(t), lt = lanes.get(t.lane);
     for (const o of kept) {
-      if (trackOf(o) !== tk) continue;
+      const same = trackOf(o) === tk, lo = lanes.get(o.lane);
       const c0 = Math.max(t.t0 + shift, o.t0), c1 = Math.min(t.t1 + shift, o.t1);
-      for (let c = c0; c <= c1; c += 4) {
+      for (let c = c0; c <= c1; c += 1) {
         trafficAt(t, c - shift, a); trafficAt(o, c, b);
         if (!a.on || !b.on) continue;
-        if ((a.s > THROAT || b.s > THROAT) && o.lane !== t.lane) continue;
-        if (Math.abs(a.s - b.s) < (t.length + o.length) / 2 + MARGIN) return true;
+        // far apart: skip ahead as far as they could close in the meantime
+        const gap = Math.abs(a.s - b.s) - (t.length + o.length) / 2 - Math.max(MARGIN, NEAR);
+        if (gap > CLOSING) { c += Math.floor(gap / CLOSING) - 1; continue; }
+        const fanned = (a.s > THROAT || b.s > THROAT) && o.lane !== t.lane;
+        if (same && !fanned && Math.abs(a.s - b.s) < (t.length + o.length) / 2 + MARGIN) return true;
+        if (lt && lo && Math.abs(a.s - b.s) < (t.length + o.length) / 2 + NEAR && (lt === lo || nearAt(lt, lo, a.s, t.length / 2)) && fouls(lt, a.s, t.length, lo, b.s, o.length)) return true;
       }
     }
     for (const o of obstacles) {
-      if (o.track !== tk) continue;
-      for (let c = t.t0 + shift; c <= t.t1 + shift; c += 4) {
+      const same = o.track === tk;
+      if (!same && !o.path) continue;
+      for (let c = t.t0 + shift; c <= t.t1 + shift; c += 1) {
         const os = o.at(c); if (os === null) continue;
-        trafficAt(t, c - shift, a); if (!a.on || a.s > THROAT || os > THROAT) continue;
-        if (Math.abs(a.s - os) < (t.length + o.length) / 2 + MARGIN) return true;
+        trafficAt(t, c - shift, a); if (!a.on) continue;
+        const gap = Math.abs(a.s - os) - (t.length + o.length) / 2 - Math.max(MARGIN, NEAR);
+        if (gap > CLOSING) { c += Math.floor(gap / CLOSING) - 1; continue; }
+        if (same && a.s <= THROAT && os <= THROAT && Math.abs(a.s - os) < (t.length + o.length) / 2 + MARGIN) return true;
+        if (o.path && lt && Math.abs(a.s - os) < (t.length + o.length) / 2 + NEAR && nearAt(lt, o.path, a.s, t.length / 2) && fouls(lt, a.s, t.length, o.path, os, o.length)) return true;
       }
     }
     return false;
@@ -334,8 +430,8 @@ function clear(trains: TrafficTrain[], obstacles: Obstacle[], def: TrafficDef): 
 
 /** The trains the passenger can choose, as obstacles for the traffic: their runs' tracks from the traffic file, and
  *  where each is (its own track's chainage stands in for the default's, near enough to keep a margin by). */
-export function obstaclesOf(runs: { id: string; alt: { of: string } | null; length: number; at(clock: number): number | null }[], def: TrafficDef = TRAFFIC): Obstacle[] {
-  return runs.flatMap(r => { const tk = def.runs[r.alt?.of ?? r.id] ?? def.runs[r.id]; return tk ? [{ track: tk, length: r.length, at: r.at }] : []; });
+export function obstaclesOf(runs: { id: string; alt: { of: string } | null; length: number; at(clock: number): number | null; path?: Obstacle['path'] }[], def: TrafficDef = TRAFFIC): Obstacle[] {
+  return runs.flatMap(r => { const tk = def.runs[r.alt?.of ?? r.id] ?? def.runs[r.id]; return tk ? [{ track: tk, length: r.length, at: r.at, ...(r.path ? { path: r.path } : {}) }] : []; });
 }
 
 /** Where a train is at a clock time: its middle's s and speed, and whether it's on the line at all. */
@@ -370,7 +466,7 @@ export function planObstacles(plans: Plan[], def: TrafficDef = TRAFFIC): Obstacl
   return obstaclesOf(plans.flatMap(p => {
     const j = p.journey; if (!j) return [];
     const tmp = { s: 0, v: 0, a: 0 };
-    return [{ id: j.run.id, alt: j.run.alt, length: j.length, at: (c: number) => { const t = c - j.start; return t < j.tSeen || t > j.tArrived + PLAN_STAND ? null : j.train(t, tmp).s; } }];
+    return [{ id: j.run.id, alt: j.run.alt, length: j.length, path: { track: j.track, chain: (s: number) => s }, at: (c: number) => { const t = c - j.start; return t < j.tSeen || t > j.tArrived + PLAN_STAND ? null : j.train(t, tmp).s; } }];
   }), def);
 }
 /** How long a train the passenger didn't choose stands at Piccadilly after it's in, before it's taken away (s). */

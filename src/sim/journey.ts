@@ -27,7 +27,7 @@ const APPROACH = 650;               // m before the first call the train is firs
 const APPROACH_V = 13.4;            // m/s (30 mph) running in to the first call
 const RUN_IN = 70;                  // s before the timetabled departure a train on time arrives at the first call
 const LEAD_MAX = 150, LEAD_MIN = 90;   // s the passenger waits on the platform for a train on time, at most and least
-const HOLD_BACK = 1100;             // m short of the last stop a train held for the headway stands
+export const HOLD_BACK = 1500;      // m short of the last stop a train held for the headway stands (before Ardwick, where the lines close up)
 const MIN_DWELL_FIRST = 45, MIN_DWELL = 30, MAX_WAIT = 60;
 const EASE_MIN = 0.6;               // the least of the line speed a driver running early eases down to   // s: the least a train stands, and the most it waits for time
 const DOORS_OPEN = 3.5, DOORS_WARN = 7, DOORS_SHUT = 4;   // s after stopping, and before leaving, the doors open, beep, shut
@@ -112,6 +112,8 @@ export interface JourneyOptions {
   state?: RunState;
   /** The clock (s after midnight) before which it may not reach the last stop: held at a signal outside till then. */
   notBefore?: number;
+  /** How far short of the last stop it stands when held there, m (HOLD_BACK; more behind another train held there). */
+  holdBack?: number;
 }
 
 /** "HH:MM" or "HH:MM:SS" to seconds after midnight. */
@@ -256,15 +258,14 @@ export class Journey {
       const due = Number.isNaN(nx.ttArr) ? Infinity : last || Number.isNaN(nx.ttDep) ? nx.ttArr : Math.min(nx.ttArr, nx.ttDep - MIN_DWELL);
       let leg = this.runToTime(st.at, nx.at, due - st.dep);
       // held at a signal outside the last stop, to keep the headway behind a train in front
-      const holdS = nx.at - HOLD_BACK;
+      const holdS = nx.at - (opts.holdBack ?? HOLD_BACK);
       if (last && opts.notBefore !== undefined && holdS > st.at + 300 && this.start + st.dep + leg.s.length * DT < opts.notBefore) {
         const a = this.runTo(st.at, 0, holdS, 1), b = this.runTo(holdS, 0, nx.at, 1);
+        // a brief stand at the least, where stopping costs more time than it had in hand
         const wait = opts.notBefore - this.start - st.dep - (a.s.length + b.s.length) * DT;
-        if (wait > 5) {
-          const n = Math.ceil(wait / DT), from = st.dep + a.s.length * DT;
-          leg = { s: [...a.s, ...new Array<number>(n).fill(holdS), ...b.s], v: [...a.v, ...new Array<number>(n).fill(0), ...b.v] };
-          this.hold = { s: holdS, from, to: from + n * DT };
-        }
+        const n = Math.max(4, Math.ceil(wait / DT)), from = st.dep + a.s.length * DT;
+        leg = { s: [...a.s, ...new Array<number>(n).fill(holdS), ...b.s], v: [...a.v, ...new Array<number>(n).fill(0), ...b.v] };
+        this.hold = { s: holdS, from, to: from + n * DT };
       }
       sv.push(...leg.s); vv.push(...leg.v);
     }

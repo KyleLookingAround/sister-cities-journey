@@ -206,15 +206,17 @@ export class TrafficView {
     for (const mv of this.movers) {
       mv.at(clock, this.pos);
       if (!this.pos.on) { this.near.delete(mv.id); continue; }
-      const md = this.models.get(mv.model)!, s = this.pos.s, tr = mv.path.track;
-      const mid = poseAt(tr, mv.path.chain(s), this.tp);
+      // the train's middle on its path, and each car at its own distance from it measured along the path itself (not
+      // the line's chainage, which runs at another rate where the path crosses over), each on its own two bogies
+      const md = this.models.get(mv.model)!, c0 = mv.path.chain(this.pos.s), tr = mv.path.track;
+      const mid = poseAt(tr, c0, this.tp);
       if (Math.hypot(mid.x - cam.x, mid.z - cam.z) > FAR + md.length(mv.cars) / 2) { this.near.delete(mv.id); continue; }
       const offs = md.offsets(mv.cars);
       let best = Infinity, bx = 0, bz = 0;
       for (let k = 0; k < offs.length; k++) {
         const kd = md.kinds.get(md.kindOf(k, mv.cars, mv.id))!;
-        const sc = s + mv.dir * offs[k]!;
-        const a = poseAt(tr, mv.path.chain(sc + mv.dir * kd.half), this.tp), b = poseAt(tr, mv.path.chain(sc - mv.dir * kd.half), this.tq);
+        const cc = c0 + mv.dir * offs[k]!;
+        const a = poseAt(tr, cc + mv.dir * kd.half, this.tp), b = poseAt(tr, cc - mv.dir * kd.half, this.tq);
         const ya = ground.railLevel(a.x, a.z), yb = ground.railLevel(b.x, b.z);
         const dx = a.x - b.x, dz = a.z - b.z, len = Math.hypot(dx, dz) || 1;
         this.p.set((a.x + b.x) / 2, (ya + yb) / 2, (a.z + b.z) / 2);
