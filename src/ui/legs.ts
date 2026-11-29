@@ -1,5 +1,5 @@
-// The panels for a journey of several legs: the start screen's choice of way (the train, or the 192: "slower, but every
-// few minutes") with a word on each and a notice when the line's blocked; the HUD's words while walking (where to,
+// The panels for a journey of several legs: the start screen's choice of way (the train to Piccadilly, or on to Oxford Road;
+// the 192 is parked) with a word on each and a notice when the line's blocked; the HUD's words while walking (where to,
 // how long, the train it's for), waiting for and riding a bus or the replacement coach, and on the connection's
 // platform; the notice when the connection's gone ("Your connection has gone; the next is 10:02"); and the small
 // departure board of the connecting trains. Refreshed on the HUD's timer, never every frame.

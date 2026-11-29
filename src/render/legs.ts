@@ -21,6 +21,7 @@ import { boardRows } from '../ui/legs.ts';
 const DEG = Math.PI / 180;
 /** m from its bounds beyond which the concourse (an interior) isn't drawn (src/render/cull.ts). */
 const CONCOURSE_FAR = 150;
+const CUT_FADE = 4;   // s of the journey's time a transfer coach takes to fade out and back in
 
 interface BusParts { view: BusView; stops: THREE.Group; level: RoadLevel; kerb: Ground }
 
@@ -109,7 +110,9 @@ export class LegsView {
       b.view.group.visible = s.visible || s.pax.where === 'train';
       b.view.setDoors(s.doors); b.view.setStopping(s.stopping);
       Object.assign(this.pax, s.pax);
-      this.fade = 0; this.caption = '';
+      // a transfer coach fades out as the clock moves on, and back in near the end: "18 minutes later"
+      const c = r.cut, f = c ? Math.max(0, 1 - Math.abs(t - c.from) / CUT_FADE, t >= c.to ? 1 - (t - c.to) / CUT_FADE : 0) : 0;
+      this.fade = Math.min(1, f); this.caption = c && f > 0.5 ? `${Math.round((c.to - c.from) / 60)} minutes later` : '';
       const seated = s.phase === 'seated';
       const place = s.pax.where === 'world' ? (s.phase === 'arrived' || s.phase === 'alighting' ? 'bus-off' : 'bus-stop') : seated ? 'seated' : 'bus-walk';
       // at the stop: looking back up the road for the bus; seated: out of the front window, a little down to the road

@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import type { RouteDef } from '../sim/types.ts';
 import { toXZ } from '../sim/geo.ts';
-import { BASE, Heights, TerrainLayer } from './terrain.ts';
+import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
 import { BuildingsLayer, decodeWorld, SQUARE } from './buildings.ts';
 
 export interface World {
@@ -24,9 +24,13 @@ export interface World {
 
 const FINE_URLS = import.meta.glob<string>('../data/terrain/fine/*.txt', { query: '?url', import: 'default', eager: true });
 const WORLD_URLS = import.meta.glob<string>('../data/world/*.txt', { query: '?url', import: 'default', eager: true });
+// A route abroad names its region (route.region): its tiles are in src/data/regions/<region>/ (the same formats, made
+// by tools/de-bw-terrain.mjs and tools/de-bw-world.mjs). A route with none uses the Stockport tiles above.
+const REGION_FINE = import.meta.glob<string>('../data/regions/*/terrain/fine/*.txt', { query: '?url', import: 'default', eager: true });
+const REGION_WORLD = import.meta.glob<string>('../data/regions/*/world/*.txt', { query: '?url', import: 'default', eager: true });
+const REGION_BASE = import.meta.glob<TerrainData>('../data/regions/*/terrain/base.json', { import: 'default', eager: true });
 const keyOf = (path: string) => path.slice(path.lastIndexOf('/') + 1, -4);
-const fineUrls = new Map(Object.entries(FINE_URLS).map(([p, u]) => [keyOf(p), u]));
-const worldUrls = new Map(Object.entries(WORLD_URLS).map(([p, u]) => [keyOf(p), u]));
+const tilesOf = (g: Record<string, string>, region?: string) => new Map(Object.entries(g).filter(([p]) => !region || p.includes(`/regions/${region}/`)).map(([p, u]) => [keyOf(p), u]));
 
 const LOOK = 200;          // ms between looks round the train
 const AHEAD = 300;         // m: the point the streaming is centred on, ahead of the camera in the direction of travel
@@ -47,9 +51,12 @@ async function fetchText(url: string): Promise<string | null> {
 const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => Math.hypot(Math.max(x0 - x, 0, x - x0 - size), Math.max(z0 - z, 0, z - z0 - size));
 
 export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }): World {
-  const o = route.origin;
-  if (Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
-  const R = REACH[opts.quality], heights = new Heights(undefined, route), terrain = new TerrainLayer(heights, opts.quality);
+  const o = route.origin, region = route.region;
+  const fineUrls = region ? tilesOf(REGION_FINE, region) : tilesOf(FINE_URLS), worldUrls = region ? tilesOf(REGION_WORLD, region) : tilesOf(WORLD_URLS);
+  const base = region ? REGION_BASE[`../data/regions/${region}/terrain/base.json`] : undefined;
+  if (region && !base) throw new Error(`no terrain for the region ${region}`);
+  if (!region && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
+  const R = REACH[opts.quality], heights = new Heights(base, route), terrain = new TerrainLayer(heights, opts.quality);
   const squareKeys = [...worldUrls.keys()];
   const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o);
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);

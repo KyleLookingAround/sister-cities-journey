@@ -43,7 +43,9 @@
 //    corner, w, d and h every 0.1 m, yaw in 8100ths of a half turn. roof: f flat, p pitched, h hipped. wall and top
 //    name colours (the --map-bld-* tokens). flags: a digit of
 //    the alphabet, the sum of 1 the height is guessed (2 storeys), 2 from the LIDAR, 4 the roof is assumed, 8 the outline
-//    is from the LIDAR (OSM has no building there).
+//    is from the LIDAR (OSM has no building there), 16 and 32 the front's side; 1 and 2 together: newer than the LIDAR (OSM has
+//    the building, the surface model shows none: its height is from its levels or by what it is). Kind v is a roof on posts
+//    (building=roof or canopy), top g a green roof (a roof garden over 15 per cent of it).
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -226,9 +228,31 @@ function simplify(pts, tol) {
 // ---------------------------------------------------------------------------------------------------------------
 // Buildings
 const HOUSE = new Set(['house', 'terrace', 'semidetached_house', 'detached', 'bungalow', 'residential', 'cottage', 'farm']);
-const SKIP = new Set(['no', 'construction', 'proposed', 'demolished', 'ruins', 'collapsed', 'roof', 'carport', 'canopy']);
+const SKIP = new Set(['no', 'construction', 'proposed', 'demolished', 'ruins', 'collapsed', 'carport']);
+/** Roofs on posts (building=roof or canopy): drawn as a slab on columns, kind v, unless the route's station already draws it. */
+const CANOPY = t => t.building === 'roof' || t.building === 'canopy';
+const routeDrawn = new Set(Object.values(route.places).flatMap(p => (p.structures ?? []).map(st => st.osm)));
 const ROOF = { flat: 'f', gabled: 'p', 'half-hipped': 'h', hipped: 'h', side_hipped: 'h', 'gabled;hipped': 'h', 'hipped;gabled': 'h', pyramidal: 'y', mansard: 'h', gambrel: 'p', saltbox: 'p', skillion: 'f', dome: 'y', round: 'f', onion: 'y', cone: 'y', spire: 'y' };
 const hash = (n, k) => { const s = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
+
+/** The outer rings of a multipolygon relation: its outer ways joined end to end by their shared nodes (a ring split over
+ * several ways is common for a big building); each is a list of node ids, closed where the ways close it, with `.way` the
+ * one way's id where a ring is a single way. A ring that doesn't close is left as the polyline it is. */
+function outerRings(rel, ways) {
+  const segs = rel.members.filter(m => m.type === 'way' && (m.role === 'outer' || m.role === '') && ways.has(m.ref)).map(m => ({ id: m.ref, n: [...ways.get(m.ref).nodes] }));
+  const out = [];
+  while (segs.length) {
+    const first = segs.shift(), ring = [...first.n]; let joined = 1;
+    while (ring[0] !== ring[ring.length - 1]) {
+      const end = ring[ring.length - 1], k = segs.findIndex(s => s.n[0] === end || s.n[s.n.length - 1] === end);
+      if (k < 0) break;
+      const [s] = segs.splice(k, 1), n = s.n[0] === end ? s.n : [...s.n].reverse(); ring.push(...n.slice(1)); joined++;
+    }
+    if (joined === 1) ring.way = first.id;
+    out.push(ring);
+  }
+  return out;
+}
 
 /** Every building in a square's elements whose middle is in the square: { id, ring (game metres), nodes (ids), tags }. */
 function buildings(key, els) {
@@ -242,13 +266,16 @@ function buildings(key, els) {
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     if (Math.floor(cx / SQ) !== i || Math.floor(cz / SQ) !== j) return;
     if (area(pts) < 0) pts.reverse();
-    if (Math.abs(area(pts)) < 6) return;   // a shed in a garden: too small to show
+    if (Math.abs(area(pts)) < (CANOPY(tags) ? 12 : 6)) return;   // a shed in a garden: too small to show
+    if (CANOPY(tags) && routeDrawn.has(`way/${id}`)) return;   // a station's canopy: the line draws it
     out.push({ id, ring: pts, nodes: ids.slice(0, ids[0] === ids[ids.length - 1] ? -1 : undefined), tags });
   };
   for (const e of els) {
     if (e.type === 'way' && e.tags?.building) add(e.id, e.nodes, e.tags);
+    // a multipolygon's outer ways joined end to end into its rings (Stockport Interchange's is three ways), each ring one
+    // building under the relation's tags; its holes are left (a tower standing in one stands on it: standOn below)
     if (e.type === 'relation' && e.tags?.building && e.tags.type === 'multipolygon')
-      for (const m of e.members) if (m.type === 'way' && m.role === 'outer' && ways.has(m.ref)) add(m.ref, ways.get(m.ref).nodes, { ...ways.get(m.ref).tags, ...e.tags });
+      outerRings(e, ways).forEach((ids, k) => add(ids.way ?? (k ? e.id + k / 1000 : e.id), ids, { ...(ids.way ? ways.get(ids.way).tags : {}), ...e.tags }));
   }
   // a building mapped in parts (Simple 3D Buildings: building:part ways inside its outline, each with its own height,
   // min_height and roof) stands as its parts where they cover most of it: the CIS Tower's slab and service tower, Beetham
@@ -314,6 +341,18 @@ function kindOf(t, h, house, ar) {
   return 'y';
 }
 
+/** Buildings low or open by nature, whose surface sitting at the ground says nothing about the survey's date. */
+const NEWER_LOW = new Set(['garage', 'garages', 'shed', 'container', 'carport', 'hut', 'kiosk', 'greenhouse', 'conservatory', 'service', 'roof', 'canopy', 'ruins']);
+/** Storeys for a building newer than the LIDAR where OSM gives none, by what it is (a transport building is a concourse
+ * under a deck). */
+const NEWER_LEVELS = { transportation: 3, train_station: 3, retail: 2, supermarket: 2, industrial: 2, warehouse: 2, church: 2, civic: 3, public: 3, hospital: 4, university: 4, school: 2, office: 3, commercial: 3, apartments: 4, hotel: 4, dormitory: 4 };
+/** A roof on posts (building=roof, canopy): a slab (kind v) at its tagged height, else 3.4 m up, 0.5 m thick. */
+function canopy(b, rect) {
+  const t = b.tags, top = parseFloat(t.height), glass = t['building:material'] === 'glass' || /glass/.test(t['roof:material'] ?? '');
+  const lift = Number.isFinite(top) ? Math.max(2.4, top - 0.5) : 3.4;
+  return { id: b.id, ring: b.ring, nodes: [], rect, fill: area(b.ring) / (rect.w * rect.d), h: 0.5, roof: 'f', wall: glass ? 'g' : 'c', top: 'm', flags: 0, house: false, kind: 'v', lift, rise: 0, tags: t, part: false, canopy: true };
+}
+
 /** A building's shape, walls, roof and colours. A part (b.part) may start above the ground (min_height, or its first
  * level) and give its roof's height: `lift` and `rise`, in metres, 0 where the drawing's own rule holds. */
 function describe(b, palette) {
@@ -322,13 +361,19 @@ function describe(b, palette) {
   let flags = 0, h, roof, rise = 0, lift = 0;
   const lv = parseFloat(t['building:levels']), st = b.part ? [] : standing(b.ring);
   const ht = parseFloat(t.height), roofHt = parseFloat(t['roof:height']);
+  if (CANOPY(t)) return canopy(b, rect);
+  // Newer than the LIDAR: OSM has a building the surface model doesn't show (the surface is the ground over most of its
+  // footprint, so it was built, or finished, after the survey). Its height can't be read, so it comes from OSM's levels
+  // or, by rule, from what it is (a transport building's deck of two storeys over a concourse; anything else two storeys).
+  const newer = !b.part && !Number.isFinite(ht) && !Number.isFinite(lv) && st.length >= 6 && ar >= 60 && pct(st, 0.5) < 0.5 && pct(st, 0.85) < 3.0 && !NEWER_LOW.has(type);
+  const guessLevels = newer ? (NEWER_LEVELS[type] ?? 2) : 2;
   if (b.part) lift = Number.isFinite(parseFloat(t.min_height)) ? parseFloat(t.min_height) : Number.isFinite(parseFloat(t['building:min_level'])) ? parseFloat(t['building:min_level']) * STOREY : 0;
-  const flatTop = st.length > 6 && pct(st, 0.85) - pct(st, 0.25) < 1.0;
+  const flatTop = st.length > 6 && pct(st, 0.85) - pct(st, 0.25) < 1.0 || (newer && rect.d > 14);
   // roof first: the walls stand under it
   if (ROOF[t['roof:shape']]) roof = ROOF[t['roof:shape']];
   else {
     flags |= 4;
-    const levels = Number.isFinite(lv) ? lv : Number.isFinite(ht) ? ht / STOREY : st.length ? pct(st, 0.8) / STOREY : 2;
+    const levels = Number.isFinite(lv) ? lv : Number.isFinite(ht) ? ht / STOREY : newer ? guessLevels : st.length ? pct(st, 0.8) / STOREY : 2;
     if (b.part) roof = 'f';
     else if (house) roof = levels > 4 || rect.d > 30 ? 'f' : 'p';
     else roof = flatTop || rect.d > 22 || levels > 4 ? 'f' : rect.d > 14 ? 'h' : 'p';
@@ -339,6 +384,7 @@ function describe(b, palette) {
   const drawnRise = roof === 'f' ? 0 : rise || Math.min(5, rect.d * 0.35);
   if (Number.isFinite(ht)) h = Math.max(2.5, ht - drawnRise - lift);
   else if (Number.isFinite(lv)) h = Math.max(2.5, lv * STOREY - lift);
+  else if (newer) { h = guessLevels * STOREY; flags |= 3; }   // 3: guessed (1) and not from the LIDAR (2) at once, never otherwise: newer than the LIDAR
   else if (st.length >= 4) {
     // the roof's top from the LIDAR: the walls are the top less the roof's rise (a pitched roof's average is half of it)
     const top = roof === 'f' ? pct(st, 0.6) : pct(st, 0.75) + drawnRise * 0.25;
@@ -346,7 +392,9 @@ function describe(b, palette) {
   } else { h = 2 * STOREY; flags |= 1; }
   if ((roof === 'p' || roof === 'h') && rect.d > 30) roof = 'f';
   const kind = kindOf(t, h + lift, house, ar);
-  const { wall, top } = palette(b, house, roof, h + lift, rect, kind);
+  let { wall, top } = palette(b, house, roof, h + lift, rect, kind);
+  // a building of the last few years: render, cladding, concrete or glass, not the Victorian brick the palette leans to
+  if (newer && !t['building:material'] && !t['building:colour']) { const r = hash(b.id, 5); wall = r < 0.4 ? 'c' : r < 0.7 ? 'r' : r < 0.9 ? 'm' : 'g'; top = roofColour({ id: b.id, tags: t }, roof, wall, kind); }
   return { id: b.id, ring: b.ring, nodes: b.nodes, rect, fill, h, roof, wall, top, flags, house, kind, lift: Math.max(0, lift), rise: roof === 'f' ? 0 : rise, tags: t, part: !!b.part };
 }
 
@@ -403,6 +451,46 @@ function city(b, house, roof, h, rect, kind) {
  * elsewhere. */
 const [picX, picZ] = placeAt(opts('--city')[0] ?? railLegs[railLegs.length - 1]?.to ?? Object.keys(route.places).pop());
 const paletteFor = key => { const [i, j] = key.split('_').map(Number); return Math.hypot((i + 0.5) * SQ - picX, (j + 0.5) * SQ - picZ) < 1600 ? city : suburb; };
+
+/** A building on a higher layer whose middle is inside a lower one stands on its roof (a tower on a bus station's deck, a
+ * pavilion on a roof park): its walls start at the host's top. Hosts are in the same square. */
+function standOn(list) {
+  let n = 0;
+  for (const d of list) {
+    const layer = +(d.tags.layer ?? 0); if (d.part || layer < 1) continue;
+    const hosts = list.filter(h => h !== d && !h.canopy && !h.part && +(h.tags.layer ?? 0) < layer && area(h.ring) > area(d.ring) * 1.2 && inside(d.rect.x, d.rect.z, h.ring));
+    if (!hosts.length) continue;
+    const host = hosts.sort((a, b) => area(a.ring) - area(b.ring))[0];
+    d.lift += host.h + host.lift; d.on = host.id; n++;
+  }
+  return n;
+}
+/** OSM's roof gardens and parks: leisure=garden or park on a layer above the ground, or garden:type=roof_garden. */
+const isRoofGarden = t => t['garden:type'] === 'roof_garden' || (+(t.layer ?? 0) >= 1 && (['garden', 'park'].includes(t.leisure) || ['grass', 'flowerbed', 'meadow'].includes(t.landuse)));
+function roofGardens(els) {
+  const nodes = new Map(); for (const e of els) if (e.type === 'node') nodes.set(e.id, e);
+  const out = [], seen = new Set();
+  for (const e of els) {
+    if (e.type !== 'way' || !e.tags || !isRoofGarden(e.tags) || seen.has(e.id) || e.nodes[0] !== e.nodes[e.nodes.length - 1]) continue; seen.add(e.id);
+    const ring = e.nodes.map(id => nodes.get(id)).filter(Boolean).map(n => toGame(n.lat, n.lon)); if (ring.length >= 4) out.push({ id: e.id, ring: ring.slice(0, -1) });
+  }
+  return out;
+}
+/** A flat roof 15% or more of which is roof garden is a green roof (top g). */
+function greenRoofs(list, gardens) {
+  let n = 0;
+  for (const d of list) {
+    if (d.canopy || d.part || d.roof !== 'f' || area(d.ring) < 150) continue;
+    const near = gardens.filter(g => g.some(([x, z]) => inside(x, z, d.ring))); if (!near.length) continue;
+    let tot = 0, hit = 0;
+    const R = (d.rect.w + d.rect.d) / 2;
+    for (let x = d.rect.x - R; x <= d.rect.x + R; x += 3) for (let z = d.rect.z - R; z <= d.rect.z + R; z += 3) {
+      if (!inside(x, z, d.ring)) continue; tot++; if (near.some(g => inside(x, z, g))) hit++;
+    }
+    if (tot && hit / tot >= 0.15) { d.top = 'g'; d.green = hit / tot; n++; }
+  }
+  return n;
+}
 
 /** A house whose outline isn't nearly a rectangle (a terrace's back wing, an L-shaped semi) as rectangles: the biggest
  * that fits inside it first (the house, which keeps its nodes, so it can still join its row), then up to two more (the
@@ -680,7 +768,7 @@ function cover(key, els) {
   const line = ids => ids.map(id => nodes.get(id)).filter(Boolean).map(n => toGame(n.lat, n.lon));
   const areas = [], streets = [], seen = new Set();
   const area = (id, ids, t) => {
-    const cls = AREA.find(([f]) => f(t))?.[1]; if (!cls || seen.has(id)) return; seen.add(id);
+    const cls = AREA.find(([f]) => f(t))?.[1]; if (!cls || seen.has(id) || isRoofGarden(t)) return; seen.add(id);   // (a roof garden is its building's roof: greenRoofs)
     if (ids[0] !== ids[ids.length - 1]) return;
     const r = clip(simplify(line(ids).slice(0, -1), 1.0), x0, z0, x1, z1); if (r.length >= 3 && Math.abs(area_(r)) > 40) areas.push({ cls, ring: r, a: Math.abs(area_(r)) });
   };
@@ -783,14 +871,19 @@ function encode(key, pieces) {
   const plain = p => p.fill >= 0.8 && !p.lift && !p.rise, raised = p => p.fill >= 0.8 && !plain(p);
   return ['R' + pieces.filter(plain).map(rect).join(''), 'U' + pieces.filter(raised).map(p => rect(p) + num(p.lift * 10, 2) + num(p.rise * 10, 2)).join(''), ...pieces.filter(p => p.fill < 0.8).map(p => {
     const ring = simplify(p.ring, 0.4).slice(0, 89);
-    return 'P' + num(p.h * 10, 2) + num(p.lift * 10, 2) + 'f' + p.wall + (p.top === 'f' || p.top === 'm' ? p.top : 'f') + ALPHA[p.flags] + p.kind + ALPHA[ring.length] + ring.map(([x, z]) => xz(x, z)).join('');
+    return 'P' + num(p.h * 10, 2) + num(p.lift * 10, 2) + 'f' + p.wall + (p.top === 'f' || p.top === 'm' || p.top === 'g' ? p.top : 'f') + ALPHA[p.flags] + p.kind + ALPHA[ring.length] + ring.map(([x, z]) => xz(x, z)).join('');
   })].join('\n');
 }
 
+// every roof garden in every square first, so a deck whose park runs over a square's edge has all of it
+const allGardens = new Map();
+for (const key of [...squares].sort()) for (const g of roofGardens(await osmSquare(key))) allGardens.set(g.id, g.ring);
 for (const key of [...squares].sort()) {
   const els = await osmSquare(key); await loadRasters(key);
   const osm = buildings(key, els), extra = lidarBuildings(key, osm, els), raw = [...osm, ...extra], trees = lidarTrees(key, extra.rasters, extra);
   const described = raw.map(b => { const d = describe(b, paletteFor(key)); if (b.lidar) d.flags |= 8; return d; });
+  if (process.env.NEWER) for (const d of described) if ((d.flags & 3) === 3 || d.canopy || d.on || d.top === 'g') console.log(`\n  ${key} ${d.id} ${d.tags.building} ${d.tags.name ?? ''} ${Math.round(area(d.ring))}m2 h${d.h} flags${d.flags} ${d.canopy ? 'canopy' : ''}`);
+  const stood = standOn(described), green = greenRoofs(described, [...allGardens.values()]);
   const split = described.flatMap(d => d.house && d.fill < 0.8 && area(d.ring) < 320 ? splitHouse(d) : [d]);
   const pieces = join_(split);
   const cov = cover(key, els);
@@ -799,8 +892,8 @@ for (const key of [...squares].sort()) {
   const kinds = {}; for (const p of pieces) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1;
   const n = { buildings: raw.length, fromLidar: extra.length, trees: trees.length, pieces: pieces.length, rects: pieces.filter(p => p.fill >= 0.8).length, joined: pieces.filter(p => p.joined).reduce((s, p) => s + p.joined, 0),
     parts: pieces.filter(p => p.part).length, wings: pieces.filter(p => p.wing).length, fronts: pieces.filter(p => p.flags & 48).length, chimneys: chimneys.length, kinds,
-    levels: described.filter(b => !(b.flags & 3)).length, lidar: described.filter(b => b.flags & 2).length, guessed: described.filter(b => b.flags & 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
-  const head = { v: 2, square: key, src: 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs', note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from the LIDAR`, n };
+    levels: described.filter(b => !(b.flags & 3) && !b.canopy).length, newer: described.filter(b => (b.flags & 3) === 3).length, canopies: described.filter(b => b.canopy).length, stood, green, lidar: described.filter(b => (b.flags & 3) === 2).length, guessed: described.filter(b => (b.flags & 3) === 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
+  const head = { v: 2, square: key, src: 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs', note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from the LIDAR`, n };
   const [si, sj] = key.split('_').map(Number), TX = si * SQ - 500, TZ = sj * SQ - 500;
   // a line's points: the first every 0.25 m from the square's corner less 500 m, then each the step from the last in
   // whole metres, one character each way while it's within 44 m ('~' and the point in full otherwise)

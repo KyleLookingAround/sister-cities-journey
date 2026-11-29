@@ -19,6 +19,7 @@ export const MOMENTS = {
   viaduct: { go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); } },
   'crowd-heaton': { go: j => { j.jumpToEvent('call:heaton-chapel', 5.5); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 48, -8); }, 400); } },
   levenshulme: { go: j => j.jumpToEvent('call:levenshulme', 8) },
+  'look-forward': { go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.eyes.preset('forward'), 400); } },
   'crowd-full': { go: j => { j.jumpToEvent('end', -60); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 22, -9); }, 400); } },
   approach: { go: j => j.jumpToEvent('end', -45) },
   voyager: { go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },

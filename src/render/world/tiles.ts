@@ -10,8 +10,9 @@ const num = (s: string, p: number, digits: number) => { let v = 0; for (let k = 
 
 /** What a building is, for how it's drawn: t a terrace, s a pair of semis, h a detached house, a flats, m a mill or
  * warehouse of several storeys, i a shed, r a shop, c offices, o a tower, w a church, x a station, p a public building,
- * g a garage, y anything else (kindOf in the tool). */
-export type Kind = 't' | 's' | 'h' | 'a' | 'm' | 'i' | 'r' | 'c' | 'o' | 'w' | 'x' | 'p' | 'g' | 'y';
+ * g a garage, v a roof on posts (building=roof or canopy: a slab `lift` up, columns under it), y anything else (kindOf in
+ * the tool). */
+export type Kind = 't' | 's' | 'h' | 'a' | 'm' | 'i' | 'r' | 'c' | 'o' | 'w' | 'x' | 'p' | 'g' | 'v' | 'y';
 /** A roof: f flat, p pitched (gabled), h hipped, y a point (a pyramid, a spire). */
 export type Roof = 'f' | 'p' | 'h' | 'y';
 

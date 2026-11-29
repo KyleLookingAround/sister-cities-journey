@@ -5611,8 +5611,25 @@
  "ways": [
   {
    "id": "train",
-   "name": "Train",
-   "blurb": "To Piccadilly, then across the concourse for a train on to Oxford Road",
+   "name": "Train to Piccadilly",
+   "blurb": "The stopping train to Manchester Piccadilly",
+   "legs": [
+    "northern-to-piccadilly"
+   ],
+   "replace": {
+    "legs": [
+     "northern-to-piccadilly"
+    ],
+    "with": [
+     "walk-to-replacement",
+     "rail-replacement"
+    ]
+   }
+  },
+  {
+   "id": "oxford-road",
+   "name": "On to Oxford Road",
+   "blurb": "Change at Piccadilly: across the concourse for a train on to Oxford Road",
    "legs": [
     "northern-to-piccadilly",
     "piccadilly-concourse",
@@ -5637,7 +5654,8 @@
    "legs": [
     "walk-to-mersey-square",
     "bus-192"
-   ]
+   ],
+   "parked": true
   }
  ]
 }

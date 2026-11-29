@@ -12,11 +12,12 @@
 //   arrived   the arrival card
 //   pendolino, voyager  the Avanti and CrossCountry trains running in (phone and desktop)
 //   inside    seated, looking back down the car (phone and desktop)
-//   concourse walking Piccadilly's concourse to platforms 13 and 14 (phone and desktop)
+//   concourse on to Oxford Road: walking Piccadilly's concourse to platforms 13 and 14 (phone and desktop)
 //   connection  the connection gone (forced): the boards and the notice, on the concourse (phone and desktop)
 //   oxford    running in to Manchester Oxford Road on the connection (phone and desktop)
-//   bus       the 192's top deck front seat on the A6 (phone and desktop)
+//   bus       the 192 (parked, by its id): the top deck front seat on the A6 (phone and desktop)
 //   coach     the line blocked (forced): waiting at the rail replacement coach stop as it pulls in (phone and desktop)
+//   coach-cut the replacement coach fading back in near Piccadilly after its cut (phone and desktop)
 // A moment's `init` sets page flags before it loads (window.__way, __blocked, __miss).
 //   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
 //   rain      rain on the window at speed (weather fixed to Rain)
@@ -36,6 +37,7 @@
 //   stk-high, stk-approach, stk-seat4, stk-canopy, stk-subway, stk-p0, stk-p0-sign  Stockport station from above, the
 //             stopper running in from the south, from the seat at platform 4, under the west island's canopy, in the
 //             subway, along platform 0 and back at its number (fixed cameras through window.__view.pose)
+//   interchange-approach, interchange-high, interchange-east  Stockport Interchange (the new bus station, its roof park and the flats) from the line, from high and from the east (phone and desktop)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
@@ -70,11 +72,12 @@ const MOMENTS = {
   inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 80, -14); }, 400); } },
   pendolino: { only: ['phone', 'desktop'], go: j => { j.choose('avanti-euston'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
   voyager: { only: ['phone', 'desktop'], go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
-  concourse: { only: ['phone', 'desktop'], go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.16); } },
-  connection: { only: ['phone', 'desktop'], init: { miss: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.2); setTimeout(() => j.look(-25, 10), 300); } },
-  oxford: { only: ['phone', 'desktop'], go: j => { const i = j.steps().length - 1; j.jumpToStep(i, 0); j.jumpToEvent('end', -35); } },
+  concourse: { only: ['phone', 'desktop'], init: { way: 'oxford-road' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.16); } },
+  connection: { only: ['phone', 'desktop'], init: { way: 'oxford-road', miss: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.2); setTimeout(() => j.look(-25, 10), 300); } },
+  oxford: { only: ['phone', 'desktop'], init: { way: 'oxford-road' }, go: j => { const i = j.steps().length - 1; j.jumpToStep(i, 0); j.jumpToEvent('end', -35); } },
   bus: { only: ['phone', 'desktop'], init: { way: 'bus' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.jumpToStep(i, e.t - 50); } },
   coach: { only: ['phone', 'desktop'], init: { blocked: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events[0]; j.jumpToStep(i, e.t - 4); setTimeout(() => j.look(-15, -2), 300); } },
+  'coach-cut': { only: ['phone', 'desktop'], init: { blocked: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), c = j.steps()[i].cut; j.jumpToStep(i, c ? c.to + 1 : 0); } },
   passing: { only: ['phone', 'desktop'], seat: 'right', go: j => {
     const ms = window.__view.meetings(), m = ms.find(m => m.s > 760 && m.s < 1290) ?? ms[0];
     j.jumpTo(m ? m.t - 0.6 : 200);
@@ -123,6 +126,11 @@ Object.assign(MOMENTS, {
     () => window.__shot.guard(1.5), () => window.__journey.aboard.show(), () => window.__journey.jumpToEvent('call:levenshulme', 8), () => window.__journey.aboard.shoot(), () => window.__journey.aboard.journal()] },
 });
 Object.assign(MOMENTS, {
+  'look-window': { only: ['phone', 'phone-320', 'desktop'], wait: 2500, go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.eyes.preset('window'), 400); } },
+  'look-forward': { only: ['phone', 'phone-320', 'desktop'], wait: 2500, go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.eyes.preset('forward'), 400); } },
+  'look-free': { only: ['phone', 'phone-320', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('call:heaton-chapel', -70); j.outside(true, 'alongside', 55); } },
+});
+Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
   'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },
   'picc-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -50); j.outside(true, 'high', 170); } },
@@ -146,6 +154,10 @@ Object.assign(MOMENTS, {
   'stk-canopy': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.404956, -2.163353, 2.5], [53.405719, -2.163496, 3.0]); } },
   'stk-subway': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405531, -2.163255, -2.0], [53.405675, -2.162833, -2.1]); } },
   'stk-p0': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40527, -2.162441, 2.5], [53.406124, -2.162667, 2.8]); } },
+  // Stockport Interchange (the new bus station, its roof park and The Interchange flats), fixed cameras: from the line's approach, from the south-west high, from the east road
+  'interchange-approach': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40655, -2.16495, 14], [53.40835, -2.16345, 14]); } },
+  'interchange-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40745, -2.16725, 95], [53.40855, -2.16355, 6]); } },
+  'interchange-east': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40905, -2.16, 28], [53.40835, -2.1637, 12]); } },
   'stk-top': { only: ['desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40554, -2.163044, 170], [53.405539, -2.163044, 0]); } },
   'stk-top0': { only: ['desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40545, -2.1625015, 18], [53.4054491, -2.1625008, 0]); } },
   'stk-p0-sign': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405495, -2.162622, 2.5], [53.405091, -2.162441, 2.6]); } },

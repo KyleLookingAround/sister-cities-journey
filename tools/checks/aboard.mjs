@@ -35,8 +35,11 @@ export default async function ({ open, ok, side, out }) {
         const j = window.__journey;
         if (!j.aboard.plan) for (const r of j.runs()) { if (r.cancelled) continue; j.choose(r.id); j.begin(false); j.pause(true); if (j.aboard.plan) break; }
         const p = j.aboard.plan; if (!p) return null;
+        // from the guard coming on, Skip goes to each thing before them (a call, say) and then stops for them, never past
         j.jumpTo(p.tEnter + 1);
-        const sk = j.hud().skip;
+        let sk = j.hud().skip;
+        for (let k = 0; k < 12 && sk !== 'Ticket check' && j.t < p.tReach - 6; k++) { j.skip(); sk = j.hud().skip; }
+        if (j.t >= p.tReach) sk = 'past the guard';
         j.jumpTo(p.tReach + 1); await new Promise(r => setTimeout(r, 500));
         return { skip: sk, pose: j.aboard.guardPose().phase };
       });
