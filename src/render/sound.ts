@@ -30,7 +30,7 @@ export class Sound {
   private on: boolean; private volume: number;
   private n: Record<string, AudioParam> = {};
   private motorA: OscillatorNode | null = null; private motorB: OscillatorNode | null = null;
-  private dist = 0; private beepUntil = 0; private nextBeep = 0;
+  private dist = 0; private nextJoint = 200; private beepUntil = 0; private nextBeep = 0;
   private speechQueue: string[] = []; private speaking = false; private speechTimer = 0; private audio: HTMLAudioElement | null = null;
   private voices: SpeechSynthesisVoice[] = [];
   /** What the checks read: whether it's running, and how many of each it has played. */
@@ -56,8 +56,14 @@ export class Sound {
     this.master.connect(comp).connect(ctx.destination);
     const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     // brown-ish noise for the rumble's body: white noise, lightly integrated
+    // The buffer loops, so it must end where it starts: the integrated part wanders, and a jump at the loop point would
+    // click (a thump through the rumble's low-pass) every time any of the looping sounds wrapped. Taking out the
+    // wander's straight-line drift joins the ends without changing how it sounds.
     let last = 0;
-    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.04 * w) / 1.04; d[i] = w * 0.5 + last * 6; } // cosmetic
+    const brown = new Float32Array(len);
+    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.04 * w) / 1.04; brown[i] = last * 6; d[i] = w * 0.5; } // cosmetic
+    const drift = brown[len - 1]! - brown[0]!;
+    for (let i = 0; i < len; i++) d[i] = d[i]! + brown[i]! - drift * i / (len - 1);
     this.noise = buf;
     const chain = (name: string, type: BiquadFilterType, f: number, q: number) => {
       const src = this.loop(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -116,10 +122,15 @@ export class Sound {
       this.motorA.frequency.setTargetAtTime(f, ctx.currentTime, 0.2); this.motorB.frequency.setTargetAtTime(f * 1.5, ctx.currentTime, 0.2);
       this.set('motorF', f * 2.2, 0.2);
     }
-    // the rail joints: a pair of clacks for each bogie every rail length
+    // the rail: main lines are welded, so there's no clickety-clack every rail length, only an occasional joint (an
+    // insulated joint, a weld, the end of a bridge) every few hundred metres, irregularly: a soft double thud as each
+    // bogie's wheels cross it, felt more than heard
     if (v > 1.5 && near > 0.05) {
       this.dist += v * dt * (h.rate > 0 ? 1 : 0);
-      if (this.dist > 27) { this.dist = 0; const g = 0.12 * Math.min(1, k * 1.5) * near * muffle; this.clack(g, 0); this.clack(g * 0.85, 2.6 / v); }
+      if (this.dist > this.nextJoint) {
+        this.dist = 0; this.nextJoint = 140 + Math.random() * 260; // cosmetic
+        const g = 0.05 * Math.min(1, k * 1.5) * near * muffle; this.clack(g, 0); this.clack(g * 0.8, 2.6 / v);
+      }
     }
     // the door warning, while it lasts
     const now = ctx.currentTime;
@@ -243,8 +254,10 @@ export class Sound {
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + attack); g.gain.setValueAtTime(gain, at + attack + hold); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + hold + release);
     o.connect(g).connect(this.master!); o.start(at); o.stop(at + attack + hold + release + 0.05);
   }
+  /** A wheel crossing a rail joint: a short low thud with only a touch of click, not a burst of hiss. */
   private clack(gain: number, after: number): void {
     const t = this.ctx!.currentTime + after;
-    this.burst('bandpass', 380, 200, 1.4, gain, t, 0.003, 0.01, 0.09);
+    this.tone('sine', 95, 55, gain, t, 0.004, 0.015, 0.12);
+    this.burst('lowpass', 260, 120, 0.7, gain * 0.35, t, 0.002, 0.006, 0.05);
   }
 }
