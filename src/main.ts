@@ -26,6 +26,8 @@ import { buildLine } from './render/line.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
+import { buildWhatsNew } from './ui/whatsnew.ts';
+import { whatsNewDue } from './app/whatsnew.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildChrome } from './ui/chrome.ts';
 import { buildBoard, calling } from './ui/board.ts';
@@ -53,6 +55,7 @@ declare global {
 
 const screen = loading();
 screen.progress('code', 1);
+const showWhatsNew = whatsNewDue();   // before anything saves the prefs: a first visit has none yet
 const prefs: Prefs = loadPrefs();
 // the journey chosen (src/boot.ts, src/app/network.ts): from one place to another through the network, its route
 // planned at the time of day chosen (src/sim/network.ts) with its connections (the walk across Piccadilly, the train
@@ -322,9 +325,11 @@ const settings = settingsSheet(prefs, {
   gyro: async v => { const on = await rig.setGyro(v); prefs.gyro = on; keepPrefs(); return on; },
   restart: () => restart(),
   voice: () => sound.voiceFor('en-GB')?.name ?? null,
+  whatsNew: () => news.open(),
 });
 const arrived = arrivedSheet(() => restart());
-ui.append(start.el, hud.el, settings.el, credits.el, arrived.el);
+const news = buildWhatsNew();
+ui.append(start.el, hud.el, settings.el, credits.el, arrived.el, news.el);
 ui.append(...ui.querySelectorAll('.chrome-show, .chrome-hint'));   // after the HUD, so each comes over it
 const account = buildTogetherUi(together, ui);
 start.el.querySelector('.together-slot')?.replaceWith(account.start);
@@ -490,7 +495,7 @@ function frame(now: number): void {
   together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
   renderer.render(scene, camera);
   aboard.afterRender();
-  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); }
+  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
   if (!started) return;
 
   // what's heard
@@ -538,7 +543,7 @@ function legsFrame(real: number, dt: number): void {
   parts.resize();
   culler.update(camera.position, real);
   renderer.render(scene, camera);
-  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); }
+  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
   if (!started) return;
   hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; tick(); }
   saveAcc += real; if (saveAcc > 3) { saveAcc = 0; persist(); }

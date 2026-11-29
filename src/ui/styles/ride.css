@@ -168,3 +168,20 @@ button{font:inherit;color:inherit}
 .views,.looks{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--s-3) + var(--sa-b) + 64px);padding:var(--s-1)}
 .views[hidden],.looks[hidden]{display:none}
 .tools .btn[aria-pressed="true"]{border-color:var(--accent)}
+
+/* what's new: a compact card; the newest entry's lines, older ones under More */
+.wn{max-height:min(100%,560px)}
+.wn h3{display:flex;align-items:center;gap:var(--s-2)}
+.wn h3::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--accent)}
+.wn-date{font-size:var(--text-xs);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:var(--s-2)}
+.wn ul{margin:0 0 var(--s-3);padding:0;list-style:none;display:grid;gap:var(--s-2)}
+.wn li{position:relative;padding-left:var(--s-4);font-size:var(--text-sm);line-height:1.45}
+.wn li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:2px;background:var(--accent);opacity:.75}
+.wn-older{border-top:1px solid var(--panel-line);padding-top:var(--s-3)}
+.wn-older .wn-entry+.wn-entry{margin-top:var(--s-3)}
+.wn-older .wn-date{color:var(--soft)}
+.wn-actions{display:flex;gap:var(--s-2);justify-content:flex-end;position:sticky;bottom:calc(-1*var(--s-4));padding:var(--s-2) 0;background:var(--panel-strong)}
+.sheet.whatsnew{background:var(--shade)}
+.sheet.whatsnew:not(.gone)>.panel{animation:wn-in 260ms ease-out}
+@keyframes wn-in{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.sheet.whatsnew:not(.gone)>.panel{animation:none}}
