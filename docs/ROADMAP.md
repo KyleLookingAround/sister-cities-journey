@@ -132,6 +132,17 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 
 Eventually any place to any place. The network grows until every station, port and tram stop is in it; the planner joins them with the ways people really travel: trains, ferries and trams ridden in full, and where there's no rail, the gaps bridged honestly as short faded transfers (a walk, a coach, a local bus, a taxi to the station), in the way rail replacement works today, so any two points connect without building every road in detail. Long journeys condense their dull stretches (docs/DESIGN.md, Shorter journeys). Each step toward it is more of the network built by the route builder, not a new kind of game.
 
+## Places that feel alive (the owner, 29 November 2026)
+
+Everywhere the train passes should feel lived in, by rule from the data, the time and the weather:
+
+- **Streets with life**: cars, vans and buses moving on the mapped roads beside the line (cheap, instanced, along OSM's roads; denser at rush hour), level crossings with barriers coming down, traffic waiting at them.
+- **People out and about**: pedestrians on pavements and in parks, dog walkers, cyclists on paths, people at bus stops, queues outside chippies on a Friday night, joggers by the river; fewer at night and in the rain, more at lunchtime in town centres.
+- **Things happening**: football on pitches at weekends, floodlights on at night matches, washing on lines, smoke from chimneys in winter, gardeners on allotments, boats on canals and rivers, ducks and swans, birds lifting off as the train passes, building sites with cranes swinging.
+- **Lights and windows**: windows lit and curtains drawn by time of day, shop fronts open and shutters down, Christmas lights in December, street lamps coming on at dusk.
+- **Station life**: cleaners, staff in hi-vis, announcements, a coffee kiosk with a queue, pigeons, a busker at the big stations.
+- **Driven by packs and calendars**: what happens where comes from the place's tags (packs and tags) and the date (calendars: match days, markets, festivals), so it scales everywhere without hand placing.
+
 ## Next, in order (the owner, 29 November 2026)
 
 1. **Local culture packs** (docs/decisions/ADR-2026-11-29-packs-and-tags.md): country, regional and local packs with tagged items, placed by rule.
