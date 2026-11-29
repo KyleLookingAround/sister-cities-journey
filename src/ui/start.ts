@@ -7,7 +7,7 @@ import { buildBoard } from './board.ts';
 import { buildPicker, type PickerData } from './picker.ts';
 import { h } from './dom.ts';
 
-export interface StartScreen { el: HTMLElement; board: ReturnType<typeof buildBoard>; show(): void; hide(): void; setResume(on: boolean): void; setSeat(s: SeatPref): void; setSky(words: string): void;
+export interface StartScreen { el: HTMLElement; board: ReturnType<typeof buildBoard>; show(): void; hide(): void; setResume(on: boolean): void; setSeat(s: SeatPref): void; setSky(words: string): void; setDailyCount(n: number): void;
   /** Whether the train chosen has two decks: the seat's choices offer upstairs or down only then. */
   setDecks(two: boolean): void }
 
@@ -67,7 +67,7 @@ export function buildStart(opts: { title: string; route: string; when: string; p
   const el = h('section', { class: 'start', 'aria-label': 'Start' },
     h('div', { class: 'head' }, h('h1', {}, opts.title), h('h2', {}, opts.route), h('p', { class: 'when' }, opts.when)),
     h('div', { class: 'body' },
-      ...(picker ? [picker.el] : []),
+      ...(picker ? [h('div', { class: 'journey' }, ...(picker.daily ? [picker.daily] : []), picker.el)] : []),
       opts.ways ? opts.ways.el : board.el,
       h('div', { class: 'panel seat' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'Your seat'), words), h('button', { class: 'btn', type: 'button', onclick: openSeats }, 'Change')),
       ...(skyPanel ? [skyPanel] : []),
@@ -80,6 +80,7 @@ export function buildStart(opts: { title: string; route: string; when: string; p
     show() { el.classList.remove('gone'); el.removeAttribute('inert'); },
     hide() { el.classList.add('gone'); el.setAttribute('inert', ''); closeSeats(); closeSky(); picker?.close(); },
     setSky(w: string) { skyWords.textContent = w; },
+    setDailyCount(n: number) { picker?.setDailyCount(n); },
     setResume(on: boolean) { go.textContent = on ? 'Continue journey' : 'Start journey'; again.hidden = !on; },
     setSeat(s: SeatPref) { seat = { ...s }; words.textContent = seatWords(seat, decks); place.set(s.aisle ? 'aisle' : 'window'); facing.set(s.facing); side.set(s.side); table.set(s.table ? 'yes' : 'no'); deck.set(s.deck); },
     setDecks(two: boolean) { decks = two ? 2 : 1; deckRow.hidden = !two; words.textContent = seatWords(seat, decks); },

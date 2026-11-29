@@ -214,6 +214,7 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 - **Destinations:** first the twin towns as goals (28 November), then any journey anywhere with no twin-town suggestions (29 November).
 - **The start:** on the platform, not at a front door (the owner, 28 November 2026).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
+- **Daily journey streak:** the owner, 29 November 2026: "a daily streak would be cool for riding the daily train". The one exception to no scores: the days in a row the Daily journey's been ridden, kept on the device, with the longest; friendly, never pressing (no reminders, no loss messages, a single missed day forgiven once a week, the number simply resetting). The Daily journey itself ("have a daily route too, which is where you'll catch most people on the multiplayer mode", the same day): one iconic journey a day for everyone, its shared departures every ten minutes so players meet (docs/DESIGN.md, The Daily journey).
 
 ## Open questions for the owner
 

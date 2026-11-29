@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planDay } from '../src/sim/day.ts';
 import { Journey, secs } from '../src/sim/journey.ts';
-import { GATHER, KEEPALIVE, PHRASES, SLOT_MIN, carChannel, catchable, channelName, copyFull, hopBack, matchSlot, partyChannel, partyTime, presenceDue, decodePresence, encodePresence, hopSlots, joinSlot, lerpSpot, party, seatsTaken, sharedClock, slotAt, type Presence } from '../src/sim/shared.ts';
+import { GATHER, KEEPALIVE, PHRASES, SLOT_MIN, carChannel, catchable, channelName, copyFull, hopBack, matchSlot, DAILY_EVERY, dailyChannel, partyChannel, partyTime, presenceDue, decodePresence, encodePresence, hopSlots, joinSlot, lerpSpot, party, seatsTaken, sharedClock, slotAt, type Presence } from '../src/sim/shared.ts';
 import type { RouteDef } from '../src/sim/types.ts';
 import { stockport } from './net.ts';
 import { DEFAULT_AVATAR, avatarOf, packAvatar, unpackAvatar } from '../src/sim/avatar.ts';
@@ -131,6 +131,23 @@ test('shared: skip hops back whole departures, never past the last stop', () => 
   const s0 = slotAt(route.id, at('2026-11-28T10:00:00Z')), now = s0.startsMs + 30000;
   const back = slotAt(route.id, s0.startsMs - 3 * p * 1000);
   assert.equal(sharedClock(route, back, now) - sharedClock(route, s0, now), 3 * p);
+});
+
+test('shared: the Daily journey leaves every DAILY_EVERY slots, so its players gather, and skips by whole departures', () => {
+  const p = SLOT_MIN * 60, base = slotAt(route.id, at('2026-11-28T10:00:00Z'));
+  assert.equal(base.index % DAILY_EVERY, 0, '10:00 is a daily departure');
+  // anyone joining between two daily departures is put on one of them, the same for all
+  for (const m of [1000, 3 * 60000, 7 * 60000, 9.9 * 60000]) {
+    const j = joinSlot(route, base.startsMs + m, plan, DAILY_EVERY);
+    assert.equal(j.slot.index % DAILY_EVERY, 0, `+${m} ms`);
+    assert.ok(j.slot.index === base.index || j.slot.index === base.index + DAILY_EVERY);
+  }
+  assert.equal(joinSlot(route, base.startsMs + 1000, plan, DAILY_EVERY).slot.index, base.index);
+  // a skip hops back a whole number of daily departures, never past the last stop
+  const hop = hopBack(route.id, base, 100, 100 + 3 * p, 1e9, DAILY_EVERY);
+  assert.equal(base.index - hop.index, DAILY_EVERY);
+  assert.equal(hopBack(route.id, base, 100, 100 + 3 * p, 100 + 4 * p, DAILY_EVERY), base, 'no whole departure fits');
+  assert.equal(dailyChannel('2026-11-29'), 'tt:daily:2026-11-29');
 });
 
 test('shared: a skip never hops into another day, whose morning differs', () => {

@@ -21,6 +21,8 @@ export interface JournalPage {
   arrived: number | null;
   /** Real time it was started (ms since 1970). */
   started: number;
+  /** Ridden as the Daily journey: the day of the streak it made (1 on its own). */
+  daily?: number;
 }
 interface Book { v: number; pages: JournalPage[] }
 
@@ -51,12 +53,13 @@ export function everFound(): Set<string> { return new Set(book.pages.flatMap(p =
 
 export function noteFound(page: JournalPage, f: Found): void { if (!page.found.some(x => x.id === f.id)) { page.found.push(f); write(); } }
 export function noteTicket(page: JournalPage, by: string, clock: number): void { page.ticket = { checked: true, by, clock }; write(); }
+export function noteDaily(page: JournalPage, day: number): void { if (!page.daily) { page.daily = day; write(); } }
 export function noteArrived(page: JournalPage, clock: number): void { if (page.arrived === null) { page.arrived = clock; write(); } }
 
 /** The pages, newest first. */
 export function pages(): JournalPage[] { return book.pages.slice().reverse(); }
 /** Whether a page has anything on it besides the train (photos are the album's to say). */
-export const hasNews = (p: JournalPage): boolean => p.arrived !== null || p.found.length > 0 || p.ticket.checked;
+export const hasNews = (p: JournalPage): boolean => p.arrived !== null || p.found.length > 0 || p.ticket.checked || !!p.daily;
 
 /** Forget the journal (from the settings, or a check). */
 export function clearJournal(): void { book = { v: VERSION, pages: [] }; write(); }
