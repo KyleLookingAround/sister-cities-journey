@@ -43,6 +43,8 @@ const TALL = 18;          // m: a building this tall (walls) or more stands in t
 const LINE_NEAR = 420;    // m: buildings this near the line keep their real roofs far off (on Low too)
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
 const BIG_TREE = 4;       // m spread: only clumps this wide or wider are drawn far off (on Low beyond the near chunks)
+const FAR_TREES_MID = 900;  // m from the camera to a chunk's edge: beyond FAR_TREES_ALL only clumps BIG_TREE wide, beyond this only those three times as wide
+const FAR_TREES_END = 2000; // m from the camera to a chunk's edge: beyond it a tree is a pixel or two across and isn't drawn
 const FAR_TREES_ALL = 500; // m from the camera to a chunk's edge: on High every far tree within it, only the big ones beyond
 const BARE = 0.42;        // the share of broadleaves already bare (late November)
 const CONIFER = 0.14;     // the share of trees that are conifers (a guess: the LIDAR doesn't tell them apart)
@@ -77,10 +79,10 @@ export class BuildingsLayer {
   private twigs = twigMaterial();
   private branch = new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') });
   private branches = branchGeometry();
-  private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.IcosahedronGeometry(1, 0), 0.04);
+  private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
-  private crown = smooth(new THREE.IcosahedronGeometry(1, 1), 0.14); private crownFine = this.crown; private plain = smooth(new THREE.IcosahedronGeometry(1, 0), 0.08);
-  private cone = smooth(new THREE.ConeGeometry(1, 2, 8, 2), 0.08); private coneFar = smooth(new THREE.ConeGeometry(1, 2, 5, 1), 0);
+  private crown = smooth(new THREE.IcosahedronGeometry(1, 1), 0.14); private crownFine = this.crown; private plain = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.08);
+  private cone = smooth(new THREE.ConeGeometry(1, 2, 8, 2), 0.08); private coneFar = smooth(new THREE.ConeGeometry(1, 2, 5, 1, true), 0);
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
   private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
@@ -241,18 +243,19 @@ export class BuildingsLayer {
    *  within the far trees' reach of (x, z) (on Low only in a chunk drawn in full), only the big ones beyond. */
   private farTrees(sq: Square, x: number, z: number): void {
     const allIn = (c: Chunk) => (this.low ? !!c.full : Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7 < FAR_TREES_ALL);
+    const bigOf = (c: Chunk) => { const d = Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7; return d < FAR_TREES_MID ? BIG_TREE : d < FAR_TREES_END ? BIG_TREE * 3 : Infinity; };
     let key = '';
-    for (const c of sq.chunks) key += c.nearKey.replace(/f/g, 'n') + (allIn(c) ? 'a' : 'b');
+    for (const c of sq.chunks) key += c.nearKey.replace(/f/g, 'n') + (allIn(c) ? 'a' : bigOf(c) === BIG_TREE ? 'b' : bigOf(c) === Infinity ? 'd' : 'c');
     if (key === sq.farKey) return;
     sq.farKey = key;
     for (const m of sq.farTrees) this.dispose(m);
     // one list for the square: every tree of the chunks within reach, the big ones of the rest
     const list: number[] = [];
     for (const c of sq.chunks) {
-      const every = allIn(c);
+      const every = allIn(c), big = bigOf(c);
       c.cells.forEach((t, q) => {
         if ((c.nearKey[q] ?? '-') !== '-') return;
-        for (let k = 0; k < t.trees.length; k += TREE) if (every || t.trees[k + 4]! >= BIG_TREE) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
+        for (let k = 0; k < t.trees.length; k += TREE) if (every || t.trees[k + 4]! >= big) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
       });
     }
     sq.farTrees = this.treeMeshes(list, true);

@@ -25,11 +25,12 @@ import { farByName, farLimit } from './cull.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 
-const CELL = 100, CHUNK = 500;
+const CELL = 100, CHUNK = 1250;
 /** m from the camera beyond which a chunk's masts and booms, its insulators, and its faint far wires aren't drawn. */
 const OLE_FAR = 900, INSULATOR_FAR = 300, WIRES_FAR = 1100;
 /** m beyond which a chunk's track bed isn't drawn: a strip a few pixels across at most, deep in the haze. */
 const BED_FAR = 2500;
+const BED_BLOCK = 1500;     // m: the bed and shoulders of every track in a block of this size are one pair of meshes
 
 /** The track(s), OLE, stations and landmarks for every rail leg. */
 export function buildLine(route: RouteDef, ground: Ground): THREE.Group {
@@ -111,13 +112,13 @@ const BODY: [number, number][] = [[0.036, 0], [0.037, -0.04], [0.009, -0.05], [0
 interface CellParts { bed: Builder; shoulder: Builder; head: Builder; body: Builder; headMid: Builder; sleepers: THREE.Matrix4[]; centre: THREE.Vector3; n: number }
 
 function buildTracks(ctx: LineCtx): void {
-  // the bed and its shoulders merged per 500 m chunk (always drawn, few draw calls); the rails and sleepers per 100 m
+  // the bed and its shoulders merged per BED_BLOCK square (drawn out to BED_FAR, few draw calls: two a block, not two a chunk); the rails and sleepers per 100 m
   // cell, under a level of detail
-  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<THREE.Group, { bed: Builder; shoulder: Builder }>();
+  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<string, { bed: Builder; shoulder: Builder; home: THREE.Group }>();
   const partsAt = (x: number, z: number) => {
     const c = ctx.cell(x, z); let p = parts.get(c);
     if (!p) {
-      const k = ctx.chunk(x, z); let b = beds.get(k); if (!b) { b = { bed: new Builder(), shoulder: new Builder() }; beds.set(k, b); }
+      const bk = `${Math.floor(x / BED_BLOCK)},${Math.floor(z / BED_BLOCK)}`; let b = beds.get(bk); if (!b) { b = { bed: new Builder(), shoulder: new Builder(), home: ctx.chunk(x, z) }; beds.set(bk, b); }
       p = { bed: b.bed, shoulder: b.shoulder, head: new Builder(), body: new Builder(), headMid: new Builder(), sleepers: [], centre: new THREE.Vector3(), n: 0 }; parts.set(c, p);
     }
     return p;
@@ -163,7 +164,7 @@ function buildTracks(ctx: LineCtx): void {
   const bodyMat = matte('rail-web', '#4a3a30');
   const sleeperMat = matte('sleeper', '#a9a49a', concreteTex());
   const sleeperGeo = new THREE.BoxGeometry(M.sleeperLen, M.sleeperH, M.sleeperW);
-  for (const [k, b] of beds) { const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'); if (bed) k.add(farLimit(bed, BED_FAR)); if (sh) k.add(farLimit(sh, BED_FAR)); }
+  for (const b of beds.values()) { const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'); if (bed) b.home.add(farLimit(bed, BED_FAR)); if (sh) b.home.add(farLimit(sh, BED_FAR)); }
   for (const [c, p] of parts) {
     p.centre.divideScalar(Math.max(1, p.n));
     const lod = new THREE.LOD(); lod.name = 'track-lod'; lod.position.copy(p.centre); lod.updateMatrix();
@@ -366,7 +367,7 @@ function buildOle(ctx: LineCtx): void {
   const farMat = thinWire(new LineMaterial({ color: wireColour.getHex(), linewidth: 1.5, worldUnits: false, transparent: true, opacity: 0.5, depthWrite: false }), WIRE_D, 0.3);
   const size = new THREE.Vector2();
   const resize = (r: THREE.WebGLRenderer, m: LineMaterial) => { r.getSize(size); m.resolution.copy(size); };
-  // near: per 100 m cell, drawn within 170 m; far (faint): per 500 m chunk, always (frustum culled)
+  // near: per 100 m cell, drawn within 170 m; far (faint): per CHUNK square, always (frustum culled)
   const mk = (arr: number[], mat: LineMaterial) => { const g = new LineSegmentsGeometry(); g.setPositions(arr); const l = new LineSegments2(g, mat); l.onBeforeRender = (r) => resize(r, mat); l.computeLineDistances(); return l; };
   for (const [c, segs] of near) {
     const lod = new THREE.LOD(); lod.name = 'wires';
