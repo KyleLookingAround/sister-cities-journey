@@ -51,8 +51,8 @@ if (!rec.stations && !rec.relation && !rec.bbox) { console.error('usage: node to
 
 // ---- Nominatim, politely, cached ----
 const rawDir = join(root, 'data/raw'); mkdirSync(join(rawDir, 'nominatim'), { recursive: true });
-async function nominatim(q, near) {
-  const params = new URLSearchParams({ q, format: 'jsonv2', limit: '10', addressdetails: '1' });
+async function nominatim(q, near, cc) {
+  const params = new URLSearchParams({ q, format: 'jsonv2', limit: '10', addressdetails: '1', ...(cc ? { countrycodes: cc.toLowerCase() } : {}) });
   if (near) { const d = 0.6; params.set('viewbox', `${near.lon - d},${near.lat + d},${near.lon + d},${near.lat - d}`); params.set('bounded', '1'); }
   const file = join(rawDir, 'nominatim', slug(params.toString()).slice(0, 180) + '.json');
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
@@ -70,6 +70,8 @@ const ownRec = (() => { const id = recFile ? JSON.parse(readFileSync(join(root, 
 const owned = new Set(ownRec?.owns?.places ?? []);
 const placeByName = name => Object.entries(net.places).find(([id, p]) => slug(p.name) === slug(name) && p.kind === 'station' && !owned.has(id));
 const COUNTRY_OF = { gb: 'GB', fr: 'FR', de: 'DE' };
+/** A station's name without "station", "railway station" or "Bahnhof" round it. */
+const cleanName = n => (n ?? '').replace(/\s+(railway\s+)?station$/i, '').replace(/^(gare de |bahnhof )/i, '').trim();
 
 // ---- 1. the stations ----
 let specs = [], countryCode = rec.country, relEls = null;
@@ -96,11 +98,19 @@ if (rec.relation) {
   for (const name of rec.stations) {
     const have = placeByName(name);
     if (have) { const [id, p] = have; specs.push({ id, name: p.name, at: { lat: p.lat, lon: p.lon }, existing: true }); prev = { lat: p.lat, lon: p.lon }; continue; }
-    const hits = (await nominatim(`${name} station`, prev)).filter(h => h.category === 'railway' && ['station', 'halt'].includes(h.type));
-    const hit = hits.find(h => slug(h.name) === slug(name)) ?? hits[0];
+    // a station node first, else a public transport station, else the station's building (OSM sometimes has only that
+    // in Nominatim's index); the station node itself is found again in the OSM fetched (stationsOf)
+    // failing those, anything Nominatim finds by the name (a tram stop, the station's bus stops, a cafe on the
+    // concourse) as a hint of where it is: the station node itself is found by name in the OSM fetched round it
+    const rank = h => h.category === 'railway' && ['station', 'halt'].includes(h.type) ? 0 : h.category === 'public_transport' && h.type === 'station' ? 1 : h.category === 'building' && h.type === 'train_station' ? 2
+      : slug(h.name ?? '').includes(slug(name)) || slug(h.display_name ?? '').includes(slug(name)) ? 5 : 9;
+    // "<name> railway station" is Nominatim's phrase for railway=station; "<name> station" finds shops and bus stops as often
+    let hits = (await nominatim(`${name} railway station`, prev, rec.country)).filter(h => rank(h) < 9).sort((a, b) => rank(a) - rank(b));
+    if (!hits.length) hits = (await nominatim(`${name} station`, prev, rec.country)).filter(h => rank(h) < 9).sort((a, b) => rank(a) - rank(b));
+    const hit = hits.find(h => slug(cleanName(h.name)) === slug(name)) ?? hits[0];
     if (!hit) throw new Error(`Nominatim found no station called ${name}${prev ? ' near the one before' : ''}`);
     countryCode ??= COUNTRY_OF[hit.address?.country_code];
-    specs.push({ name: hit.name, at: { lat: +hit.lat, lon: +hit.lon }, osm: hit.osm_type === 'node' ? +hit.osm_id : undefined });
+    specs.push({ name: rank(hit) < 5 ? cleanName(hit.name) || name : name, at: { lat: +hit.lat, lon: +hit.lon }, osm: hit.osm_type === 'node' ? +hit.osm_id : undefined });
     prev = { lat: +hit.lat, lon: +hit.lon };
   }
 }
@@ -175,7 +185,8 @@ for (const [cid, c] of Object.entries(net.corridors)) {
 }
 const stations = stationsOf(O, specs);
 const nameOf = id => specs.find(s => s.id === id)?.name ?? net.places[id]?.name ?? id;
-const ctx = { O, Track, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : null };
+const placeName = n => Object.values(net.places).find(p => p.kind === 'station' && slug(p.name) === slug(n))?.name ?? specs.find(s => slug(s.name) === slug(n))?.name;
+const ctx = { placeName, O, Track, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : null };
 const dirs = [stations, ...(rec.both ? [[...stations].reverse()] : [])];
 const built = dirs.map(st => buildDirection(ctx, st, { matches: t => slug(t.to ?? '') !== slug(st[0].name) }));
 for (const b of built) {
@@ -198,6 +209,8 @@ const record = {
   stations: rec.stations, ...(rec.relation ? { relation: rec.relation } : {}), ...(rec.bbox ? { bbox: rec.bbox } : {}), region: regionId, country: countryCode, both: !!rec.both, tiles: rec.tiles ?? 'remote', fetched: fetchedOn,
   owns: { ...(regionDef ? { region: regionId } : { tileSets: { [regionId]: lineId } }), places: Object.keys(placeFiles), corridors: out.corridors.map(c => c.id), operators: Object.keys(out.operators), units: Object.keys(out.units) },
   ...(rec.tileBase ? { tileBase: rec.tileBase } : {}), ...(rec.sizes ? { sizes: rec.sizes } : {}),
+  // the OSM route relations over the line and their stops, for the trains that run on beyond it (tools/line/through.mjs)
+  relations: Object.values(Object.fromEntries(built.flatMap(b => b.relations).map(r => [r.id, r]))).sort((a, b) => a.id - b.id),
 };
 if (!has('--write')) { console.log('(not written: add --write)'); process.exit(0); }
 writeLine(root, out);
