@@ -94,9 +94,10 @@ const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => 
 export interface WorldOpts { quality: 'high' | 'low'; styleAt?: (lat: number, lon: number) => BuildStyle }
 
 export function createWorld(route: RouteDef, opts: WorldOpts): World {
-  const o = route.origin, region = route.tier === 0 ? undefined : route.region, sets = route.tier === 0 ? [] : (route.tileSets ?? []).filter(x => x !== region);
+  const tier0 = route.tier === 0 || !!route.bare;
+  const o = route.origin, region = tier0 ? undefined : route.region, sets = tier0 ? [] : (route.tileSets ?? []).filter(x => x !== region);
   let fineUrls: Source<string>, worldUrls: Source<string | WorldSquare>, base: TerrainData | undefined, info = '';
-  if (route.tier === 0) {
+  if (tier0) {
     // a skeleton line: the ground and the world made by rule round its track (src/render/tier0/), nothing fetched but
     // the coarse heights (already in: src/boot.ts)
     const g = tier0Ground(route, demLoaded()), towns = townsOf(route), styles = new Map<string, BuildStyle>();
@@ -247,7 +248,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       let drawCalls = 0;
       const walk = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh && o.geometry.index?.count !== 0) drawCalls++; for (const c of o.children) walk(c); };
       walk(group);
-      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, ...(route.tier === 0 ? { tier0: info } : {}) };
+      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, ...(tier0 ? { tier0: info } : {}) };
     },
   };
 }

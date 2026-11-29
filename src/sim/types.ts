@@ -35,6 +35,8 @@ export interface RouteDef {
   /** 0 when the journey runs on skeleton lines (docs/DESIGN.md, Tier 0): no terrain or world tiles, the page draws the
    *  ground, towns, fields and stations by rule round the track (src/render/tier0/, src/sim/tier0.ts). */
   tier?: number;
+  /** The start's region has no tiles (a skeleton region): drawn by rule as tier 0. */
+  bare?: boolean;
   note?: string;
 }
 
@@ -52,6 +54,9 @@ export interface PlaceDef {
   paths?: PathDef[];
   /** Its OpenStreetMap element, e.g. "node/5356293946". */
   osm?: string;
+  /** The settlement round it, from the nearest OSM place node (a skeleton import's size hint for the town drawn by
+   *  rule, src/sim/tier0.ts). */
+  settlement?: { kind: 'city' | 'town' | 'suburb' | 'village' | 'hamlet'; population?: number };
   /** Its minimum connection time, minutes (the national timetable's interchange time). */
   mct?: number;
   /** A big station's concourse, for the page to draw (src/render/concourse.ts). */
@@ -442,6 +447,8 @@ export interface RegionDef {
   fare?: { currency: string; base: number; perKm: number };
   /** 0 for a region of skeleton lines with no tiles: its journeys are drawn by rule (RouteDef.tier). */
   tier?: number;
+  /** A skeleton region: no tiles (RouteDef.bare). */
+  bare?: boolean;
   note?: string;
 }
 

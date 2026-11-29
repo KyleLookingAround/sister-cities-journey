@@ -74,7 +74,7 @@ const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]
 // a skeleton line (tier 0, docs/DESIGN.md): drawn by rule, its stations' missing parts made by rule (src/sim/tier0.ts);
 // ?tier=0 draws a built line so too, as the skeleton import would give it, to compare the look
 const tier0 = tier0Wanted();
-const routeAt = (hours: number) => { const r = plannedAt(hours); return tier0 ? dressStations(r.tier === 0 ? r : asSkeleton(r)) : r; };
+const routeAt = (hours: number) => { const r = plannedAt(hours); return tier0 ? dressStations(r.tier === 0 || r.bare ? r : asSkeleton(r)) : r; };
 if (tier0) CREDITS.splice(1, 2, ...(demLoaded() ? [TERRAIN_CREDIT] : []));
 else if (region.credits) CREDITS.splice(1, 2, ...region.credits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;

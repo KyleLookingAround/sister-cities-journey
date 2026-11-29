@@ -122,3 +122,13 @@ test('a square by rule: a town round the station, fields beyond, nothing on the 
   const out = sceneryFor(`${Math.floor(dav.x / 1000) + 6}_${Math.floor(dav.z / 1000) + 6}`, ctx);
   assert.ok(out.cover.filter(c => c.cls === 'f' || c.cls === 'e' || c.cls === 'w').length > 5 && out.hedges.length > 5 && out.pieces.length < 40);
 });
+
+test('a town\'s size from the settlement round it where the import gives one, else the platforms', async () => {
+  const { sizeOf } = await import('../src/sim/tier0.ts');
+  const base = { name: 'X', lat: 0, lon: 0, lang: 'en-GB' };
+  assert.equal(sizeOf({ ...base, settlement: { kind: 'city' } }), 3);
+  assert.equal(sizeOf({ ...base, settlement: { kind: 'village', population: 25000 } }), 2);
+  assert.equal(sizeOf({ ...base, settlement: { kind: 'hamlet' } }), 0);
+  assert.equal(sizeOf(base), 1);
+  assert.equal(sizeOf({ ...base, platforms: [{ id: '1' }] }), 0);
+});

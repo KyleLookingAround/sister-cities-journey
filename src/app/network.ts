@@ -63,7 +63,8 @@ export async function prepare(c: Choice, onProgress?: (done: number, total: numb
 export function tier0Wanted(): boolean {
   const q = new URLSearchParams(location.search).get('tier') ?? (typeof window.__tier === 'number' ? String(window.__tier) : null);
   if (q !== null) return q === '0';
-  return NET.regions[NET.places[chosen.from]?.region ?? '']?.tier === 0 || Object.values(parts.corridors).some(c => c.tier === 0);
+  const r = NET.regions[NET.places[chosen.from]?.region ?? ''];
+  return r?.tier === 0 || !!r?.bare || Object.values(parts.corridors).some(c => c.tier === 0);
 }
 /** The tracks of the corridors loaded for the journey (for the coarse heights round them, src/render/tier0/dem.ts). */
 export const loadedTracks = (): [number, number][][] => Object.values(parts.corridors).flatMap(c => Object.values(c.paths).map(p => p.track));

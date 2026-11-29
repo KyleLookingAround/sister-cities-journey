@@ -99,8 +99,13 @@ export function dressStations(route: RouteDef): RouteDef {
  *  the line's heading through it (radians from +x towards +z), and how big it is (0 a halt to 3 a city). */
 export interface Town { id: string; name: string; x: number; z: number; reach: number; heading: number; size: 0 | 1 | 2 | 3 }
 
-/** A station's size by rule: how many platforms it has (a halt with one, a city station with six or more). */
+/** A station's size by rule: the settlement round it (its population, else its kind), else how many platforms it has
+ *  (a halt with one, a city station with six or more). */
 export function sizeOf(pl: PlaceDef): Town['size'] {
+  // the settlement round it where the data says (a skeleton import's hint from OSM's place nodes)
+  const st = pl.settlement;
+  if (st?.population) return st.population >= 150000 ? 3 : st.population >= 20000 ? 2 : st.population >= 3000 ? 1 : 0;
+  if (st) return st.kind === 'city' ? 3 : st.kind === 'town' ? 2 : st.kind === 'suburb' || st.kind === 'village' ? 1 : 0;
   const n = pl.platforms?.length ?? 2;
   return n <= 1 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : 3;
 }
