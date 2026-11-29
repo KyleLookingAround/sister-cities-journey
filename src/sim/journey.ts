@@ -217,7 +217,7 @@ export class Journey {
     const roll = rand(g) < ALTER;
     const altered = variant !== null && (opts.alter ?? (state ? state.alter : roll));
     this.leg = altered ? variant!.leg : this.run.leg;
-    this.unit = unitFor(state ? { ...this.leg.service, cars: state.cars } : this.leg.service);
+    this.unit = unitFor(state ? { ...this.leg.service, cars: state.cars } : this.leg.service, opts.seat?.deck ?? DEFAULT_SEAT.deck);
     this.length = trainLength(this.unit);
     this.track = new Track(this.leg.track, route.origin);
 
@@ -432,6 +432,13 @@ export class Journey {
     return t;
   }
 
+  /** The stair from the vestibule of the door at u (along the car from its middle) to the deck, if the unit has one. */
+  private stairFor(u: number): { from: number; to: number } | null {
+    let best: { from: number; to: number } | null = null;
+    for (const s of this.unit.stairs) if (!best || Math.abs(s.from - u) < Math.abs(best.from - u)) best = s;
+    return best;
+  }
+
   /** From the platform to sitting down: keys from t (0, or after the alteration's walk); when they're seated. */
   private boardWalk(st: Stop, seat: Seat, from: number): number {
     const f = this.frames[0]!, side = sgn(st.side), face = yawTo(0, -side);
@@ -445,15 +452,22 @@ export class Journey {
     const edgeV = side * (EDGE + 0.45), toward = yawTo(door - u0, edgeV - v0);
     t += 0.4; this.key(t, 'platform', 0, u0, v0, EYE_STAND, toward, true);
     t += Math.hypot(u0 - door, v0 - edgeV) / WALK; this.key(t, 'platform', 0, door, edgeV, EYE_STAND, face, true);
-    // the step up, into the vestibule
-    const step = this.unit.floor - PLATFORM;
+    // the step up, into the vestibule (on a double-deck train, at the vestibule's floor, not the deck's)
+    const step = this.unit.entry - PLATFORM, vest = this.unit.entry - this.unit.floor;
     t += 0.8; this.key(t, 'platform', 0, door, side * EDGE, EYE_STAND + step, face, true);
-    this.key(t + 0.001, 'train', 0, door, side * EDGE, EYE_STAND, face, true);
-    t += 1.0; this.key(t, 'train', 0, door, aisle, EYE_STAND, face, true);
-    // along the aisle to the row, then into the seat and down
+    this.key(t + 0.001, 'train', 0, door, side * EDGE, EYE_STAND + vest, face, true);
+    t += 1.0; this.key(t, 'train', 0, door, aisle, EYE_STAND + vest, face, true);
+    // up or down the stair to the deck, then along the aisle to the row, into the seat and down
     const rowU = seat.u + sm, dir = rowU >= door ? 0 : Math.PI;
-    t += 0.6; this.key(t, 'train', 0, door, aisle, EYE_STAND, dir, true);
-    t += Math.abs(rowU - door) / WALK; this.key(t, 'train', 0, rowU, aisle, EYE_STAND, dir, true);
+    t += 0.6; this.key(t, 'train', 0, door, aisle, EYE_STAND + vest, dir, true);
+    const stair = this.stairFor(door - sm);
+    if (stair) {
+      const a = stair.from + sm, b = stair.to + sm;
+      t += Math.abs(a - door) / WALK; this.key(t, 'train', 0, a, aisle, EYE_STAND + vest, dir, true);
+      t += Math.max(Math.abs(b - a), Math.abs(vest) * 1.4) / (WALK * 0.55); this.key(t, 'train', 0, b, aisle, EYE_STAND, dir, true);
+          }
+    const onDeck = stair ? stair.to + sm : door;
+    t += Math.abs(rowU - onDeck) / WALK; this.key(t, 'train', 0, rowU, aisle, EYE_STAND, dir, true);
     const sideFace = yawTo(0, sv - aisle);
     t += 0.5; this.key(t, 'train', 0, rowU, aisle, EYE_STAND, sideFace, true);
     t += Math.abs(sv - aisle) / (WALK * 0.6); this.key(t, 'train', 0, rowU, sv * 0.96, EYE_STAND, sideFace, true);
@@ -470,12 +484,18 @@ export class Journey {
     const toAisle = yawTo(0, aisle - seat.v);
     t += 1.2; this.key(t, 'train', i, su, seat.v * 0.96, EYE_STAND, toAisle, true);
     t += Math.abs(seat.v - aisle) / (WALK * 0.6); this.key(t, 'train', i, su, aisle, EYE_STAND, toAisle, true);
-    const dir = door >= su ? 0 : Math.PI;
+    const dir = door >= su ? 0 : Math.PI, vest = this.unit.entry - this.unit.floor, stair = this.stairFor(door - sm);
     t += 0.5; this.key(t, 'train', i, su, aisle, EYE_STAND, dir, true);
-    t += Math.abs(door - su) / WALK; this.key(t, 'train', i, door, aisle, EYE_STAND, dir, true);
-    t += 0.5; this.key(t, 'train', i, door, aisle, EYE_STAND, out, true);
-    t += 1.0; this.key(t, 'train', i, door, side * EDGE, EYE_STAND, out, true);
-    this.key(t + 0.001, 'platform', i, door, side * EDGE, EYE_STAND + this.unit.floor - PLATFORM, out, true);
+    if (stair) {
+      // along the deck to the stair, and up or down it to the vestibule
+      const a = stair.to + sm, b = stair.from + sm;
+      t += Math.abs(a - su) / WALK; this.key(t, 'train', i, a, aisle, EYE_STAND, dir, true);
+      t += Math.max(Math.abs(b - a), Math.abs(vest) * 1.4) / (WALK * 0.55); this.key(t, 'train', i, b, aisle, EYE_STAND + vest, dir, true);
+      t += Math.abs(door - b) / WALK; this.key(t, 'train', i, door, aisle, EYE_STAND + vest, dir, true);
+    } else { t += Math.abs(door - su) / WALK; this.key(t, 'train', i, door, aisle, EYE_STAND, dir, true); }
+    t += 0.5; this.key(t, 'train', i, door, aisle, EYE_STAND + vest, out, true);
+    t += 1.0; this.key(t, 'train', i, door, side * EDGE, EYE_STAND + vest, out, true);
+    this.key(t + 0.001, 'platform', i, door, side * EDGE, EYE_STAND + this.unit.entry - PLATFORM, out, true);
     t += 0.8; this.key(t, 'platform', i, door, side * (EDGE + onPf(st.depth, 0.6)), EYE_STAND, out, true);
     // and away along the platform towards the concourse (the way the train ran in)
     t += 0.6; this.key(t, 'platform', i, door, side * (EDGE + onPf(st.depth, 0.6)), EYE_STAND, 0, true);
@@ -679,5 +699,5 @@ export function blankSnapshot(): Snapshot {
 }
 
 /** A save: which route and run, which seed and seat, how far along. Saves stay on the device. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number; /** the way and the step of the trip (src/sim/legs.ts) */ way?: string; step?: number }

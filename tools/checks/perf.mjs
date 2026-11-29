@@ -2,7 +2,9 @@
 // count, shadow pass included) on a phone on Low (390x844, touch; one pixel per CSS pixel, which changes neither) and a
 // desktop on High with its shadows (1440x900), at Stockport's platform as the train runs in, under its canopy, over the
 // viaduct, at Levenshulme, looking ahead along the car from the seat (desktop), the CrossCountry running in, on
-// the 192's top deck, and where the culture packs' decals are densest (Heaton Chapel cutting and bridge, Stockport's subway). The moments are tools/perf.mjs's
+// the 192's top deck, where the culture packs' decals are densest (Heaton Chapel cutting and bridge, Stockport's subway),
+// and among the spirals above Bergün on the Albula line (the mountains all round: 174 calls and 0.91M
+// triangles on a phone, 200 and 1.03M on desktop when added). The moments are tools/perf.mjs's
 // (node tools/perf.mjs prints each part's share); each budget is about 15% over the most seen at that moment over the
 // runs in docs/reviews/perf-2026-11-29.md (how much of the world has streamed in moves the figures by about that).
 // Stockport's platform (crowd-arrive) allows more since the Hazel Grove line (tools/build-line.mjs) joined there: its
@@ -14,8 +16,8 @@ import { MOMENTS, measure } from '../perf.mjs';
 const PREFS_KEY = 'twin-towns-prefs-v1';
 /** [calls, triangles] per moment for each size. */
 const BUDGET = {
-  'phone-low': { 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [275, 1.05e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6] },
-  'desktop-high': { 'crowd-arrive': [305, 1.28e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [300, 1.3e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6] },
+  'phone-low': { 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [275, 1.05e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6], albula: [200, 1.05e6] },
+  'desktop-high': { 'crowd-arrive': [305, 1.28e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [300, 1.3e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6], albula: [230, 1.19e6] },
 };
 const SIZES = [
   ['phone-low', { width: 390, height: 844 }, true, 'low'],
@@ -25,14 +27,15 @@ const SIZES = [
 export default async function ({ open, ok, side }) {
   await side(...SIZES.map(([name, vp, touch, quality]) => async () => {
     const budget = BUDGET[name], list = Object.keys(budget);
-    // the moments that need page flags (the 192) on a page of their own
-    for (const way of [null, 'bus']) {
-      const here = list.filter(m => (MOMENTS[m].init?.way ?? null) === way);
-      if (!here.length) continue;
+    // the moments that need page flags (the 192, another journey) on a page of their own
+    const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
+    for (const key of [...new Set(list.map(setup))]) {
+      const init = JSON.parse(key), way = init.way ?? init.from ?? null;
+      const here = list.filter(m => setup(m) === key);
       const { ctx, page, errs } = await open(vp, { touch, dsf: 1, seed: 1, real: true });
       try {
         await page.evaluate(([k, q]) => localStorage.setItem(k, JSON.stringify({ quality: q })), [PREFS_KEY, quality]);
-        if (way) await ctx.addInitScript(w => { window.__way = w; }, way);
+        if (way) await ctx.addInitScript(a => { if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; }, init);
         await page.reload();
         await page.waitForSelector('html[data-sim="ready"]', { timeout: 90000 });
         await page.evaluate(() => window.__view.ready);

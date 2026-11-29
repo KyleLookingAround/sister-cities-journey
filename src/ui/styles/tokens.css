@@ -32,7 +32,7 @@
   --map-water-sky:#7d93a8;
 
   /* the line: track, stations, landmarks */
-  --map-ballast:#9b968d; --map-ballast-shoulder:#8f897f; --map-sleeper:#9e9a91; --map-rail-head:#d7dade; --map-rail-web:#4d3b30;
+  --map-ballast:#9b968d; --map-ballast-shoulder:#8f897f; --map-sleeper:#9e9a91; --map-rail-head:#d7dade; --map-rail-web:#4d3b30; --map-tunnel-lining:#3b3631;
   --map-ole:#9aa1a6; --map-insulator:#7a5a46; --map-wire:#34332f; --map-buffer-stop:#b3261e; --map-facade-glass:#7f9fb0; --map-facade-frame:#c9ced2; --map-shed-slate:#737a80; --map-buffer-lamp:#ff3b2f;
   --map-platform:#9c9a94; --map-platform-wall:#7e4a3a; --map-coping:#d8d6cf; --map-tactile:#e3c65c; --map-yellow-line:#f2cf1d; --map-white-line:#f1f1ec;
   --map-station-steel:#3d4650; --map-station-dark:#2b2f33; --map-shelter-glass:#bcd3dc; --map-lamp:#f7f3e3; --map-bench:#4c5866; --map-fence:#2f3d36; --map-scrub:#55663a; --map-scrub-2:#6b7a3e; --map-scrub-3:#7a6a3a; --map-sapling-trunk:#5a4636; --map-trough:#8f8c84; --map-cabinet:#7d8a84; --map-signal-head:#1c1d1f; --map-signal-green:#4dff7a; --map-station-building:#8a5040; --map-station-roof:#4b4f55;
@@ -50,6 +50,10 @@
   --map-avanti-body:#3b4048; --map-avanti-lower:#25292f; --map-avanti-band:#3fb3a5; --map-avanti-door:#2c3036; --map-avanti-seat:#4a5666;
   --map-db-body:#eceeee; --map-db-lower:#b01e2e; --map-db-band:#c8102e; --map-db-door:#9c1a28; --map-db-seat:#5b6577;
   --map-xc-body:#c4c7cd; --map-xc-lower:#6d1b3a; --map-xc-band:#b5305e; --map-xc-door:#6d1b3a; --map-xc-seat:#6e3a46;
+  /* double-deck units (src/sim/units.ts): a TGV Duplex in inOui's colours, a KISS in SBB's, any other in a plain livery */
+  --map-inoui-body:#e8e9ec; --map-inoui-lower:#4a4e57; --map-inoui-band:#a8285e; --map-inoui-door:#5a5e67; --map-inoui-seat:#5a3550;
+  --map-sbb-body:#eef0f1; --map-sbb-lower:#c8102e; --map-sbb-band:#c8102e; --map-sbb-door:#c8102e; --map-sbb-seat:#4b5560;
+  --map-dd-body:#eceef0; --map-dd-lower:#3b4f7a; --map-dd-band:#5c87c4; --map-dd-door:#3b4f7a; --map-dd-seat:#45506a;
   /* the other trains on the line, their weather and their night (src/render/traffic.ts, weather.ts) */
   --map-tpe-body:#2e3f66; --map-tpe-lower:#1c2742; --map-tpe-band:#58b7e3; --map-tpe-door:#2e3f66;
   --map-emr-body:#5b2c83; --map-emr-lower:#3a1b57; --map-emr-band:#e9e3f0; --map-emr-door:#4a2470;
@@ -60,7 +64,7 @@
   --map-traffic-glass:#1e2833; --map-window-lit:#ffd9a0;
   --map-sky-zenith-grey:#8d97a3; --map-sky-horizon-grey:#b9bec3; --map-sky-zenith-night:#0a1022; --map-sky-horizon-night:#1c2232;
   --map-sky-glow-dusk:#ff9a5a; --map-cloud-grey:#a9b0b8; --map-rain:#c9d3dc; --map-puddle:#55606b; --map-lamp-glow:#ffcf8a; --map-frost:#e6edf2;
-  --map-seat-head:#cfc9d8; --map-cabin-wall:#ddd5c6; --map-cabin-ceiling:#ebe5d9; --map-cabin-floor:#4a4f5c; --map-cabin-aisle:#5a5f6b;
+  --map-seat-head:#cfc9d8; --map-cabin-wall:#ddd5c6; --map-cabin-ceiling:#ebe5d9; --map-cabin-floor:#4a4f5c; --map-cabin-aisle:#5a5f6b; --map-cabin-step:#6b707c;
   --map-cabin-trim:#8f8c86; --map-cabin-rubber:#2a2c30; --map-cabin-table:#b9bcc2; --map-cabin-pole:#e8c33a; --map-cabin-light:#fff3d9;
   --map-cabin-rack:#a9b0b8; --map-cabin-warm:#fff1dc;
   --map-coat-1:#3b4a63; --map-coat-2:#6e4a3f; --map-coat-3:#4c5a46; --map-coat-4:#6a6c70; --map-coat-5:#9a7a4e; --map-coat-6:#2b2d31;

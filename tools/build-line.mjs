@@ -7,7 +7,7 @@
 //    node tools/build-line.mjs --bbox w,s,e,n [--write]              (the stations in a box, in order along the line)
 //    node tools/build-line.mjs data/lines/<id>.json [--write]        (again, from a line's record)
 //  options: --id <line id>  --region <id> (default: the region of a station already in the network, else a new one
-//           at the first station)  --country GB|FR|DE (default: from Nominatim)  --both (both directions)
+//           at the first station)  --country GB|FR|DE|CH|AT (default: from Nominatim)  --both (both directions)
 //           --tiles bundled|remote  --no-terrain  --no-world  --upload (the tiles to Supabase Storage)  --fresh
 //
 // 1. The stations: those already in the network by name, the rest found by name through Nominatim (cached, a second
@@ -28,7 +28,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fetchBox, boxesAlong, boxAt, merge, root } from './osm-fetch.mjs';
-import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES } from './line/core.mjs';
+import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RAILS } from './line/core.mjs';
 import { writeLine } from './line/network.mjs';
 
 register();
@@ -69,7 +69,7 @@ async function fetchRelation(id) {
 const ownRec = (() => { const id = recFile ? JSON.parse(readFileSync(join(root, recFile.replace(/^\.?\//, '')), 'utf8')).id : opt('--id'); const f = id && join(root, 'data/lines', id + '.json'); return f && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; })();
 const owned = new Set(ownRec?.owns?.places ?? []);
 const placeByName = name => Object.entries(net.places).find(([id, p]) => slug(p.name) === slug(name) && p.kind === 'station' && !owned.has(id));
-const COUNTRY_OF = { gb: 'GB', fr: 'FR', de: 'DE' };
+const COUNTRY_OF = { gb: 'GB', fr: 'FR', de: 'DE', ch: 'CH', at: 'AT' };
 
 // ---- 1. the stations ----
 let specs = [], countryCode = rec.country, relEls = null;
@@ -96,7 +96,22 @@ if (rec.relation) {
   for (const name of rec.stations) {
     const have = placeByName(name);
     if (have) { const [id, p] = have; specs.push({ id, name: p.name, at: { lat: p.lat, lon: p.lon }, existing: true }); prev = { lat: p.lat, lon: p.lon }; continue; }
-    const hits = (await nominatim(`${name} station`, prev)).filter(h => h.category === 'railway' && ['station', 'halt'].includes(h.type));
+    const isStation = h => h.category === 'railway' && ['station', 'halt'].includes(h.type);
+    let hits = (await nominatim(`${name} station`, prev)).filter(isStation);
+    // a small station Nominatim doesn't find with "station" after it (a halt in the hills): its bare name
+    if (!hits.length) {
+      const any = await nominatim(name, prev); hits = any.filter(isStation);
+      // still none (Nominatim folds a station into its village): the map round the place of that name, its station
+      // node by name (or the nearest station to the place)
+      const at = !hits.length && (any.find(h => slug(h.name) === slug(name)) ?? any[0]);
+      if (at) {
+        const els = await fetchBox(boxAt(+at.lat, +at.lon, 2500), 'osm-line');
+        const st = els.filter(e => e.type === 'node' && ['station', 'halt'].includes(e.tags?.railway) && e.tags?.name && !e.tags.subway);
+        const d = e => Math.hypot(e.lat - +at.lat, (e.lon - +at.lon) * 0.7);
+        const n = st.filter(e => slug(e.tags.name) === slug(name))[0] ?? st.sort((a, b) => d(a) - d(b))[0];
+        if (n) hits = [{ name: n.tags.name, lat: n.lat, lon: n.lon, osm_type: 'node', osm_id: n.id, address: at.address }];
+      }
+    }
     const hit = hits.find(h => slug(h.name) === slug(name)) ?? hits[0];
     if (!hit) throw new Error(`Nominatim found no station called ${name}${prev ? ' near the one before' : ''}`);
     countryCode ??= COUNTRY_OF[hit.address?.country_code];
@@ -141,7 +156,7 @@ let els = merge(lists), O = indexOsm(els, origin, toXZ);
 // fetch on either side of it, further each round
 const kLat = 111320, kLon = kLat * Math.cos(origin.lat * Math.PI / 180);
 const joined = (a, b) => {
-  const adj = new Map(); for (const w of O.ways.values()) if (w.tags?.railway === 'rail') for (let i = 1; i < w.nodes.length; i++) { const x = w.nodes[i - 1], y = w.nodes[i]; (adj.get(x) ?? adj.set(x, []).get(x)).push(y); (adj.get(y) ?? adj.set(y, []).get(y)).push(x); }
+  const adj = new Map(); for (const w of O.ways.values()) if (RAILS.has(w.tags?.railway)) for (let i = 1; i < w.nodes.length; i++) { const x = w.nodes[i - 1], y = w.nodes[i]; (adj.get(x) ?? adj.set(x, []).get(x)).push(y); (adj.get(y) ?? adj.set(y, []).get(y)).push(x); }
   const near = s => [...adj.keys()].filter(id => { const nd = O.nodes.get(id); return nd && Math.hypot((nd.lat - s.at.lat) * kLat, (nd.lon - s.at.lon) * kLon) < 250; });
   const A = near(a), B = new Set(near(b)), seen = new Set(A), q = [...A];
   while (q.length) { const x = q.pop(); if (B.has(x)) return true; for (const y of adj.get(x) ?? []) if (!seen.has(y)) { seen.add(y); q.push(y); } }

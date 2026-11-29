@@ -15,8 +15,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import baseJson from '../data/terrain/base.json';
 import { mapColor } from './palette.ts';
+import { BORE_MIN } from './tunnels.ts';
 import { toXZ } from '../sim/geo.ts';
-import { runIds, runOf } from '../sim/route.ts';
+import { Track, runIds, runOf } from '../sim/route.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 
 declare global { interface ImportMeta { glob: <T = string>(pattern: string, opts: { query?: string; import: string; eager?: boolean }) => Record<string, T> } }
@@ -108,7 +109,7 @@ export class RailLine {
 let T_OUT = 0;
 
 const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 25, FCELL = 16;
-/** The railway's formation: every track of every run of the route's rail legs, the other tracks beside them (the leg's
+/** The railway's formation: every track of every run of the route's rail legs (out of its tunnels), the other tracks beside them (the leg's
  * `lines`, within LINE_REACH of a run), every track of the leg's network off bridges and out of tunnels (so a station's
  * junctions and sidings beyond the runs sit in the ground too), and every platform's outline. cut() lowers a ground height there. */
 export class Formation {
@@ -127,7 +128,19 @@ export class Formation {
     for (const leg of route.legs) {
       if (leg.kind !== 'rail') continue;
       const seen = new Set<RailLegDef['track']>();
-      for (const id of runIds(leg)) { const t = runOf(leg, id).track; if (!seen.has(t)) { seen.add(t); addLine(t, false); } }
+      // not through the leg's tunnels: the hill stays over them (src/render/tunnels.ts draws the bore)
+      const bores = leg.features.filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN), main = bores.length && leg.track.length > 1 ? new Track(leg.track, o) : null;
+      const open = (pts: [number, number][]): [number, number][][] => {
+        if (!main) return [pts];
+        const out: [number, number][][] = []; let cur: [number, number][] = [];
+        for (const p of pts) {
+          const q = xz(p), n = main.nearest(q.x, q.z), inside = Math.abs(n.offset) < 8 && bores.some(f => n.s > f.from + 6 && n.s < f.to - 6);
+          if (inside) { if (cur.length > 1) out.push(cur); cur = []; } else cur.push(p);
+        }
+        if (cur.length > 1) out.push(cur);
+        return out;
+      };
+      for (const id of runIds(leg)) { const t = runOf(leg, id).track; if (!seen.has(t)) { seen.add(t); for (const piece of open(t)) addLine(piece, false); } }
       for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
       for (const p of leg.network?.pieces ?? []) if (!p.tunnel && !p.bridge) addLine(p.points, false);

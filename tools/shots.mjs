@@ -46,6 +46,11 @@
 //   fuerth-seat, fuerth-outside, fuerth-high, fuerth-hbf, fuerth-arrive, nuernberg-arrive  Cadolzburg to Nuremberg (the Rangaubahn
 //             and on through Fürth, tier 3: Bavaria's DGM1 terrain and LoD2 buildings): from the seat before Zirndorf Kneippallee,
 //             Outside alongside there, high over the line, in Fürth Hbf, and running into Nuremberg
+//   albula-viaduct-seat, albula-viaduct-outside, albula-spirals-high, albula-tunnel, albula-arrive  Thusis to St. Moritz
+//             over the Albula line: the Landwasser Viaduct from the seat and alongside, high over the spirals above Bergün,
+//             in the Greifenstein tunnel looking ahead, running in
+//   upstairs, downstairs, duplex-outside  a double-deck TGV from Agde to Béziers: seated upstairs and downstairs looking
+//             out, and Outside alongside it (phone and desktop)
 //   culture-* the culture packs' decals (src/render/decals.ts), fixed cameras (phone and desktop): cutting (Heaton Chapel
 //             cutting's walls beyond the station), bridge (Heaton Moor Road bridge's fascia), hoardings (Stockport's
 //             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
@@ -164,6 +169,18 @@ Object.assign(MOMENTS, {
   'fuerth-hbf': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3000, go: j => j.jumpToEvent('call:furth-bayern-hauptbahnhof', 10) },
   'fuerth-arrive': { only: ['phone', 'desktop'], init: { from: 'nurnberg-hauptbahnhof', to: 'cadolzburg' }, go: j => j.jumpToEvent('end', -30) },
   'nuernberg-arrive': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3000, go: j => j.jumpToEvent('end', -30) },
+  upstairs: { only: ['phone', 'desktop'], init: { from: 'agde', to: 'beziers' }, go: j => { const r = j.runs().find(x => /sncf|tgv/i.test(x.id)); if (r) j.choose(r.id); j.begin(false); j.pause(true); j.jumpToEvent('end', -240); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -10); }, 400); } },
+  downstairs: { only: ['phone', 'desktop'], deck: 'lower', init: { from: 'agde', to: 'beziers' }, go: j => { const r = j.runs().find(x => /sncf|tgv/i.test(x.id)); if (r) j.choose(r.id); j.begin(false); j.pause(true); j.jumpToEvent('end', -240); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -4); }, 400); } },
+  'duplex-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'agde', to: 'beziers' }, go: j => { const r = j.runs().find(x => /sncf|tgv/i.test(x.id)); if (r) j.choose(r.id); j.begin(false); j.pause(true); j.jumpToEvent('end', -240); j.outside(true, 'alongside', 45); } },
+});
+// the Albula line (tools/build-line.mjs, tier 1 in the Alps): the Landwasser Viaduct from the seat and from Outside,
+// the spirals above Bergün from high, and the arrival at St. Moritz
+Object.assign(MOMENTS, {
+  'albula-viaduct-seat': { only: ['phone', 'desktop'], wait: 3500, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /landwasserviadukt/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 2 : j.duration * 0.35); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 70, -14); }, 400); } },
+  'albula-viaduct-outside': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /landwasserviadukt/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 5 : j.duration * 0.35); j.outside(true, 'alongside', 55); } },
+  'albula-spirals-high': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /rugnux-viadukt/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t : j.duration * 0.6); j.outside(true, 'high', 170); } },
+  'albula-tunnel': { only: ['phone', 'desktop'], wait: 3500, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /greifenstein-tunnel/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 4 : j.duration * 0.4); setTimeout(() => j.eyes.preset('forward'), 400); } },
+  'albula-arrive': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'thusis', to: 'st-moritz' }, go: j => j.jumpToEvent('end', -30) },
 });
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
@@ -261,7 +278,7 @@ async function settle(page, max = 20000) {
 
 for (const [name, w, h, touch] of SIZES) {
   // each set of moments that needs the same start (a forced alteration, a time of day, a weather, a seat, page flags) shares a page
-  const setup = m => JSON.stringify({ alter: !!MOMENTS[m].alter, when: MOMENTS[m].when ?? null, weather: MOMENTS[m].weather ?? null, seat: MOMENTS[m].seat ?? null, shared: !!MOMENTS[m].shared, ...(MOMENTS[m].init ?? {}) });
+  const setup = m => JSON.stringify({ alter: !!MOMENTS[m].alter, when: MOMENTS[m].when ?? null, weather: MOMENTS[m].weather ?? null, seat: MOMENTS[m].seat ?? null, deck: MOMENTS[m].deck ?? null, shared: !!MOMENTS[m].shared, ...(MOMENTS[m].init ?? {}) });
   for (const key of [...new Set(moments.map(setup))]) {
     const cfg = JSON.parse(key);
     const list = moments.filter(m => setup(m) === key && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
@@ -271,7 +288,7 @@ for (const [name, w, h, touch] of SIZES) {
     await ctx.addInitScript(a => {
       window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.to) window.__to = a.to; if (a.from) window.__from = a.from; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
-      try { localStorage.clear(); const pr = {}; if (a.seat) pr.seat = { side: a.seat, aisle: false, facing: 'forward', table: true }; if (a.quality) pr.quality = a.quality;
+      try { localStorage.clear(); const pr = {}; if (a.seat || a.deck) pr.seat = { side: a.seat ?? 'auto', aisle: false, facing: 'forward', table: true, deck: a.deck ?? 'upper' }; if (a.quality) pr.quality = a.quality;
         if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));
         if (a.shared) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {}
     }, { ...cfg, quality: process.env.QUALITY ?? null, shared: SHARED || cfg.shared });

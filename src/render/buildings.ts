@@ -47,7 +47,10 @@ const FAR_TREES_MID = 650;  // m from the camera to a chunk's edge: beyond FAR_T
 const FAR_TREES_END = 2000; // m from the camera to a chunk's edge: beyond it a tree is a pixel or two across and isn't drawn
 const FAR_TREES_ALL = 350; // m from the camera to a chunk's edge: on High every far tree within it, only the big ones beyond
 const BARE = 0.42;        // the share of broadleaves already bare (late November)
-const CONIFER = 0.14;     // the share of trees that are conifers (a guess: the LIDAR doesn't tell them apart)
+const CONIFER = 0.14;     // the share of trees that are conifers in the lowlands (a guess: the LIDAR doesn't tell them apart)
+/** The share of conifers by the ground's height above the datum, by rule everywhere: the lowland share to 600 m, rising
+ *  to 0.85 by 1,400 m (the spruce and larch of the montane and subalpine belts, in the Alps or anywhere as high). */
+const coniferShare = (y: number): number => CONIFER + (0.85 - CONIFER) * Math.min(1, Math.max(0, (y - 600) / 800));
 const WALL_STEP = 8;      // metres between the ground's heights read along a wall
 
 /** A chunk of a square: its pieces, chimneys (x, ground, z, height, half width each), trees (TREE numbers each) and
@@ -337,7 +340,7 @@ export class BuildingsLayer {
     const broad: number[] = [], bare: number[] = [], conif: number[] = [];
     for (let k = 0; k < n; k++) {
       const x = list[k * TREE]!, z = list[k * TREE + 2]!;
-      (hash(x * 1.3, z) < CONIFER ? conif : hash(x * 0.37, z * 0.53) < BARE ? bare : broad).push(k);
+      (hash(x * 1.3, z) < coniferShare(list[k * TREE + 1]!) ? conif : hash(x * 0.37, z * 0.53) < BARE ? bare : broad).push(k);
     }
     const crowns = (pick: number[], geo: THREE.BufferGeometry, conifer: boolean, mat: THREE.Material = this.leaves, colour = true) => {
       if (!pick.length) return;
@@ -360,7 +363,7 @@ export class BuildingsLayer {
     if (!far && n) {
       const tr = new THREE.InstancedMesh(this.trunk, this.bark, n); tr.name = 'trunks';
       for (let k = 0; k < n; k++) {
-        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, conifer = hash(list[b]! * 1.3, list[b + 2]!) < CONIFER, ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3);
+        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, conifer = hash(list[b]! * 1.3, list[b + 2]!) < coniferShare(list[b + 1]!), ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3);
         // a bare tree shows its trunk up into the crown
         V.set(list[b]!, list[b + 1]! - 0.3, list[b + 2]!); S.set(0.7 + r * 0.08, Math.max(1.5, ht - ch * (conifer ? 0.9 : 0.55)), 0.7 + r * 0.08); M4.compose(V, Q, S); tr.setMatrixAt(k, M4);
       }
