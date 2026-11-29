@@ -1,6 +1,7 @@
 {
  "id": "heilbronn-approach",
  "name": "Neckarsulm to Heilbronn Hauptbahnhof",
+ "region": "heilbronn",
  "origin": {
   "lat": 49.14314,
   "lon": 9.207664

@@ -493,7 +493,7 @@ const leg = {
 };
 const secrets = SECRETS.map(s => { const o = { ...s }; if (s.id === 'see-it-say-it') o.at = mainCalls.announcements.find(a => a.id === 'see-it-say-it').when.at; if (s.feature) { const f = features.find(f => f.id === s.feature); if (f) o.at = f.from; else console.warn(`secret ${s.id}: no feature ${s.feature}`); delete o.feature; } return o; });
 const out = {
-  id: ROUTE.id, name: ROUTE.name, origin: O, date: ROUTE.date, start: ROUTE.start,
+  id: ROUTE.id, name: ROUTE.name, region: 'heilbronn', origin: O, date: ROUTE.date, start: ROUTE.start,
   note: `Built by tools/de-heilbronn-route.mjs from OpenStreetMap (${SRC}; © OpenStreetMap contributors, ODbL). Each place, platform, structure and feature has a note saying where it came from; anything from memory says so.`,
   places, legs: [leg], secrets,
 };

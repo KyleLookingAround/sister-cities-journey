@@ -11,6 +11,8 @@ export interface RouteDef {
    *  datum where the route leaves Great Britain). A flat projection is fine within ~50 km of it; a longer route is cut
    *  into regions, each with its own origin (docs/DESIGN.md, The frame). */
   origin: LatLon;
+  /** The region whose terrain and world tiles it runs on (src/data/regions/<region>/); absent for the Stockport tiles. */
+  region?: string;
   /** The day the journey is set on (ISO date) and the time the passenger arrives at the first stop ("HH:MM"). */
   date: string;
   start: string;
