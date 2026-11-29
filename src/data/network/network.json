@@ -844,7 +844,8 @@
   },
   "TGV inOui": {
    "cars": 8,
-   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   "decks": 2,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. TGV inOui sets on the Languedoc coast are Duplex double-deck sets, from memory."
   },
   "Stadler Capricorn": {
    "cars": 4,

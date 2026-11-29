@@ -6,7 +6,9 @@ import type { SeatPref } from '../sim/units.ts';
 import { buildBoard } from './board.ts';
 import { h } from './dom.ts';
 
-export interface StartScreen { el: HTMLElement; board: ReturnType<typeof buildBoard>; show(): void; hide(): void; setResume(on: boolean): void; setSeat(s: SeatPref): void; setSky(words: string): void }
+export interface StartScreen { el: HTMLElement; board: ReturnType<typeof buildBoard>; show(): void; hide(): void; setResume(on: boolean): void; setSeat(s: SeatPref): void; setSky(words: string): void;
+  /** Whether the train chosen has two decks: the seat's choices offer upstairs or down only then. */
+  setDecks(two: boolean): void }
 
 /** When to travel and the weather (src/sim/timeofday.ts, src/sim/weather.ts): the choices, and what's chosen. */
 export interface SkyChoice { whens: [string, string][]; when: string; weathers: [string, string][]; weather: string; words: string; change(when: string, weather: string): void }
@@ -17,9 +19,9 @@ function seg<T extends string>(label: string, opts: [T, string][], value: T, set
   return { el: h('div', { class: 'seg', role: 'group', 'aria-label': label }, ...btns), set: mark };
 }
 
-/** The seat asked for, in a few words. */
-export function seatWords(s: SeatPref): string {
-  return [s.aisle ? 'Aisle' : 'Window', s.facing === 'forward' ? 'forwards' : 'backwards', s.table ? 'table' : 'no table', s.side === 'auto' ? 'best side' : `${s.side} side`].join(' · ');
+/** The seat asked for, in a few words (upstairs or down when the train has two decks). */
+export function seatWords(s: SeatPref, decks: 1 | 2 = 1): string {
+  return [...(decks === 2 ? [s.deck === 'lower' ? 'Downstairs' : 'Upstairs'] : []), s.aisle ? 'Aisle' : 'Window', s.facing === 'forward' ? 'forwards' : 'backwards', s.table ? 'table' : 'no table', s.side === 'auto' ? 'best side' : `${s.side} side`].join(' · ');
 }
 
 /** The journey: where from and to, the places to start from, those reachable from each, and what to do on a change. */
@@ -44,9 +46,11 @@ export function buildStart(opts: { title: string; route: string; when: string; p
   const board = buildBoard(opts.plans, opts.pick, false, [], opts.place ?? '');
   // the choice of way (src/ui/legs.ts), with the board in its slot
   opts.ways?.slot.append(board.el);
-  let seat = { ...opts.seat };
+  let seat = { ...opts.seat }, decks: 1 | 2 = 1;
   const words = h('b', {}, seatWords(seat));
-  const change = (p: Partial<SeatPref>) => { seat = { ...seat, ...p }; words.textContent = seatWords(seat); opts.seatChange(seat); };
+  const change = (p: Partial<SeatPref>) => { seat = { ...seat, ...p }; words.textContent = seatWords(seat, decks); opts.seatChange(seat); };
+  const deck = seg('Deck', [['upper', 'Upstairs'], ['lower', 'Downstairs']], seat.deck, v => change({ deck: v }));
+  const deckRow = h('div', { class: 'row', hidden: true }, h('span', {}, 'Deck'), deck.el);
   const place = seg('Window or aisle', [['window', 'Window'], ['aisle', 'Aisle']], seat.aisle ? 'aisle' : 'window', v => change({ aisle: v === 'aisle' }));
   const facing = seg('Facing', [['forward', 'Forwards'], ['backward', 'Backwards']], seat.facing, v => change({ facing: v }));
   const side = seg('Side', [['auto', 'Best'], ['left', 'Left'], ['right', 'Right']], seat.side, v => change({ side: v }));
@@ -54,7 +58,7 @@ export function buildStart(opts: { title: string; route: string; when: string; p
   // the seat's choices, in a sheet of their own
   const done = h('button', { class: 'btn primary done', type: 'button' }, 'Done');
   const sheetEl = h('div', { class: 'sheet gone seats', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Your seat', inert: true },
-    h('div', { class: 'panel' }, h('h3', {}, 'Your seat'),
+    h('div', { class: 'panel' }, h('h3', {}, 'Your seat'), deckRow,
       h('div', { class: 'row' }, h('span', {}, 'Seat'), place.el), h('div', { class: 'row' }, h('span', {}, 'Facing'), facing.el),
       h('div', { class: 'row' }, h('span', {}, 'Side'), side.el), h('div', { class: 'row' }, h('span', {}, 'Table'), table.el), done));
   const closeSeats = () => { sheetEl.classList.add('gone'); sheetEl.setAttribute('inert', ''); };
@@ -93,6 +97,7 @@ export function buildStart(opts: { title: string; route: string; when: string; p
     hide() { el.classList.add('gone'); el.setAttribute('inert', ''); closeSeats(); closeSky(); },
     setSky(w: string) { skyWords.textContent = w; },
     setResume(on: boolean) { go.textContent = on ? 'Continue journey' : 'Start journey'; again.hidden = !on; },
-    setSeat(s: SeatPref) { seat = { ...s }; words.textContent = seatWords(seat); place.set(s.aisle ? 'aisle' : 'window'); facing.set(s.facing); side.set(s.side); table.set(s.table ? 'yes' : 'no'); },
+    setSeat(s: SeatPref) { seat = { ...s }; words.textContent = seatWords(seat, decks); place.set(s.aisle ? 'aisle' : 'window'); facing.set(s.facing); side.set(s.side); table.set(s.table ? 'yes' : 'no'); deck.set(s.deck); },
+    setDecks(two: boolean) { decks = two ? 2 : 1; deckRow.hidden = !two; words.textContent = seatWords(seat, decks); },
   };
 }

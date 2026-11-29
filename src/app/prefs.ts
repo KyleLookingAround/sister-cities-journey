@@ -65,7 +65,8 @@ export function loadPrefs(): Prefs {
 function seatOf(x: unknown): SeatPref {
   const o = (x && typeof x === 'object' ? x : {}) as Partial<SeatPref>, d = DEFAULT_SEAT;
   return { side: o.side === 'left' || o.side === 'right' || o.side === 'auto' ? o.side : d.side, aisle: typeof o.aisle === 'boolean' ? o.aisle : d.aisle,
-    facing: o.facing === 'backward' || o.facing === 'forward' ? o.facing : d.facing, table: typeof o.table === 'boolean' ? o.table : d.table };
+    facing: o.facing === 'backward' || o.facing === 'forward' ? o.facing : d.facing, table: typeof o.table === 'boolean' ? o.table : d.table,
+    deck: o.deck === 'upper' || o.deck === 'lower' ? o.deck : d.deck };
 }
 
 export function savePrefs(p: Prefs): void { save(PREFS_KEY, p); }

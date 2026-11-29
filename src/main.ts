@@ -326,6 +326,7 @@ const start = buildStart({ ...(together ? {} : { ways }),
   extra: h('div', { class: 'together-slot' }),
 });
 function refreshStart(): void {
+  start.setDecks(j.unit.decks === 2);
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
   const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, others(3), fromName);
   start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
