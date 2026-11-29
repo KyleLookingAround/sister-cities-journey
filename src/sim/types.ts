@@ -451,6 +451,9 @@ export interface CorridorIndexDef {
   /** The path the corridor's features, signals and secrets are measured along. */
   ref: string;
   paths: Record<string, { stations: string[] }>;
+  /** The same line the other way (tools/build-line.mjs builds a line's two directions as a corridor each): drawn round a
+   *  journey that rides neither, one of the two is enough, its neighbouring tracks having the other's. */
+  twin?: string;
   /** When the line is blocked: the coach that replaces a train between these places, the walk out to it (legs), and
    *  the walk in to the next train when there is one (onward); the odds of it and why. */
   replacement?: { from: string; to: string; legs: string[]; onward?: string[]; blocked?: { chance: number; causes: string[] } };

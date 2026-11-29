@@ -12,9 +12,7 @@
  "tiles": "remote",
  "fetched": "2026-11-29",
  "owns": {
-  "tileSets": {
-   "beziers": "beziers-agde"
-  },
+  "region": "beziers",
   "places": [
    "beziers",
    "vias",
@@ -33,5 +31,12 @@
    "Régiolis",
    "TGV inOui"
   ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/beziers-agde",
+ "sizes": {
+  "fine": 184,
+  "world": 71,
+  "bytes": 4298359,
+  "gzip": 1228729
  }
 }

@@ -119,7 +119,9 @@ console.log(`line ${lineId} (${countryCode}): ${specs.map(s => `${s.name}${s.exi
 const existingRegion = specs.map(s => net.places[s.id]?.region).find(Boolean);
 const regionId = rec.region ?? existingRegion ?? slug(specs[0].name.split(/[ -]/)[0] ?? specs[0].name);
 const today = rec.date ?? new Date().toISOString().slice(0, 10);
-let regionDef = net.regions[regionId] ? null : {
+// the line's own region (made by it before, or new now) is written again; another's gets the line as a tile set
+const ownsRegion = !net.regions[regionId] || ownRec?.owns?.region === regionId;
+let regionDef = !ownsRegion ? null : {
   name: specs[0].name.replace(/\s+(station|gare|hbf|hauptbahnhof)$/i, ''), origin: { lat: +specs[0].at.lat.toFixed(6), lon: +specs[0].at.lon.toFixed(6) },
   tiles: lineId, date: '2026-11-28', start: '10:00', fare: { currency: country.currency, ...country.fare },
   credits: countryCode === 'GB' ? [] : ['Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.'],
@@ -166,10 +168,10 @@ const SRC = `OpenStreetMap contributors (ODbL), main API, ${fetchedOn}, tools/bu
 const existing = {};
 for (const s of specs) if (s.existing) existing[s.id] = JSON.parse(readFileSync(join(root, 'src/data/network/places', s.id + '.json'), 'utf8'));
 // what the region's other corridors already draw (their OSM tracks), so a station both serve isn't drawn twice
-const otherTracks = new Set();
+const otherTracks = new Set(), mine = new Set([...(ownRec?.owns?.corridors ?? []), `${specs[0].id}-${specs[specs.length - 1].id}`, `${specs[specs.length - 1].id}-${specs[0].id}`]);
 for (const [cid, c] of Object.entries(net.corridors)) {
   if (c.region !== regionId) continue; const f = join(root, 'src/data/network/tracks', cid + '.json');
-  if (existsSync(f) && !cid.startsWith(lineId)) for (const p of JSON.parse(readFileSync(f, 'utf8')).pieces) for (const q of p.points) otherTracks.add(q.join(','));
+  if (existsSync(f) && !mine.has(cid)) for (const p of JSON.parse(readFileSync(f, 'utf8')).pieces) for (const q of p.points) otherTracks.add(q.join(','));
 }
 const stations = stationsOf(O, specs);
 const nameOf = id => specs.find(s => s.id === id)?.name ?? net.places[id]?.name ?? id;
@@ -187,7 +189,7 @@ for (const b of built) {
 const placeFiles = Object.assign({}, ...built.map(b => b.files));
 const placeIndex = Object.fromEntries(Object.values(placeFiles).map(p => [p.id, { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, region: regionId, kind: 'station' }]));
 const out = {
-  region: { id: regionId, def: regionDef, tileSet: regionDef ? null : lineId },
+  id: lineId, region: { id: regionId, def: regionDef, tileSet: regionDef ? null : lineId },
   placeIndex, placeFiles, corridors: built.map(b => b.corridor), tracks: built.map(b => b.tracks), patterns: built.flatMap(b => b.patterns),
   operators: Object.assign({}, ...built.map(b => b.operators)), units: Object.assign({}, ...built.map(b => b.units)),
 };

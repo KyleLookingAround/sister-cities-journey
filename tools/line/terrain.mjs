@@ -183,7 +183,21 @@ const rail = legs.map(({ id, line, structures }) => {
   const xyz = [], every = RAIL_OUT / RAIL_STEP;
   for (let k = 0; k < n; k += every) { const [x, z] = line.at(k * RAIL_STEP); xyz.push(Math.round(x * 10), Math.round(z * 10), Math.round(r[k] * 100)); }
   if ((n - 1) % every) { const [x, z] = line.at(line.length); xyz.push(Math.round(x * 10), Math.round(z * 10), Math.round(r[n - 1] * 100)); }
-  return { leg: id, step: RAIL_OUT, xyz, level: (x, z) => { const q = line.nearest(x, z), k = Math.max(0, Math.min(n - 1, Math.round(q.s / RAIL_STEP))); return { d: q.d, y: r[k] }; } };
+  // the next corridor (the other direction, on the track beside) takes this one's level
+  { const pts = []; for (let q = 0; q < xyz.length; q += 3) pts.push([xyz[q] / 10, xyz[q + 1] / 10, xyz[q + 2] / 100]); others.push(pts); }
+  // the level near a point, quickly: a 50 m grid of the line's segments, each in every cell within 30 m of it
+  const C = 50, cells = new Map(), P = line.pts;
+  for (let k = 0; k < P.length - 1; k++) {
+    const [ax, az] = P[k], [bx, bz] = P[k + 1];
+    for (let i = Math.floor((Math.min(ax, bx) - 30) / C); i <= Math.floor((Math.max(ax, bx) + 30) / C); i++) for (let j = Math.floor((Math.min(az, bz) - 30) / C); j <= Math.floor((Math.max(az, bz) + 30) / C); j++) { const key = i * 1e6 + j; const l = cells.get(key); if (l) l.push(k); else cells.set(key, [k]); }
+  }
+  const level = (x, z) => {
+    const l = cells.get(Math.floor(x / C) * 1e6 + Math.floor(z / C)); if (!l) return { d: Infinity, y: 0 };
+    let best = Infinity, bs = 0;
+    for (const k of l) { const [ax, az] = P[k], ex = P[k + 1][0] - ax, ez = P[k + 1][1] - az, L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < best) { best = d; bs = line.cum[k] + t * Math.sqrt(L2); } }
+    return { d: best, y: r[Math.max(0, Math.min(n - 1, Math.round(bs / RAIL_STEP)))] };
+  };
+  return { leg: id, step: RAIL_OUT, xyz, level };
 });
 
 // the formation by rule, for a coarse model: within 12 m of a track the rail level less 0.6 m, eased to the model by 30 m

@@ -49,8 +49,14 @@ export function writeLine(root, out) {
   if (out.region.tileSet) { const r = net.regions[out.region.id]; const m = new Set(r.more ?? []); m.add(out.region.tileSet); r.more = [...m]; }
   for (const [id, p] of Object.entries(out.placeIndex)) net.places[id] = p;
   const cids = out.corridors.map(c => c.id);
-  for (const c of out.corridors) net.corridors[c.id] = { name: c.name, region: c.region, ref: c.ref, paths: Object.fromEntries(Object.entries(c.paths).map(([k, p]) => [k, { stations: p.stations.map(s => s.place) }])) };
+  for (const c of out.corridors) net.corridors[c.id] = { name: c.name, region: c.region, ref: c.ref, paths: Object.fromEntries(Object.entries(c.paths).map(([k, p]) => [k, { stations: p.stations.map(s => s.place) }])), ...(out.corridors.length === 2 ? { twin: out.corridors.find(x => x !== c).id } : {}) };
+  // the lines' patterns after the rest, line by line in order of their ids, so the index is the same however often or in
+  // whatever order the lines are built again
   net.patterns = [...net.patterns.filter(p => !cids.includes(p.corridor)), ...out.patterns];
+  const lineOf = new Map(); for (const r of lineRecords(root)) for (const c of r.owns?.corridors ?? []) lineOf.set(c, r.id);
+  for (const c of cids) lineOf.set(c, out.id);
+  const rank = p => lineOf.has(p.corridor) ? lineOf.get(p.corridor) : '';
+  net.patterns = net.patterns.map((p, i) => [p, i]).sort((a, b) => (rank(a[0]) < rank(b[0]) ? -1 : rank(a[0]) > rank(b[0]) ? 1 : a[1] - b[1])).map(([p]) => p);
   for (const [k, v] of Object.entries(out.operators)) net.operators[k] ??= v;
   for (const [k, v] of Object.entries(out.units)) net.units[k] ??= v;
   net.junctions = junctionsOf(net);

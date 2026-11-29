@@ -58,10 +58,7 @@
     "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
    ],
    "note": "Built by tools/build-line.mjs for beziers-agde: its origin is the first station's node, its tiles the line's set (src/data/regions/beziers-agde/). The morning: the passenger at the first station at 10:00.",
-   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
-   "more": [
-    "beziers-agde"
-   ]
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   }
  },
  "places": {
@@ -156,30 +153,6 @@
    "region": "heilbronn",
    "kind": "station"
   },
-  "davenport": {
-   "name": "Davenport",
-   "lat": 53.390734,
-   "lon": -2.152159,
-   "lang": "en-GB",
-   "region": "manchester",
-   "kind": "station"
-  },
-  "woodsmoor": {
-   "name": "Woodsmoor",
-   "lat": 53.386141,
-   "lon": -2.141243,
-   "lang": "en-GB",
-   "region": "manchester",
-   "kind": "station"
-  },
-  "hazel-grove": {
-   "name": "Hazel Grove",
-   "lat": 53.377467,
-   "lon": -2.122151,
-   "lang": "en-GB",
-   "region": "manchester",
-   "kind": "station"
-  },
   "beziers": {
    "name": "Béziers",
    "lat": 43.336099,
@@ -202,6 +175,30 @@
    "lon": 3.466103,
    "lang": "fr-FR",
    "region": "beziers",
+   "kind": "station"
+  },
+  "davenport": {
+   "name": "Davenport",
+   "lat": 53.390734,
+   "lon": -2.152159,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "woodsmoor": {
+   "name": "Woodsmoor",
+   "lat": 53.386141,
+   "lon": -2.141243,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "hazel-grove": {
+   "name": "Hazel Grove",
+   "lat": 53.377467,
+   "lon": -2.122151,
+   "lang": "en-GB",
+   "region": "manchester",
    "kind": "station"
   }
  },
@@ -320,6 +317,36 @@
     }
    }
   },
+  "beziers-agde": {
+   "name": "Béziers to Agde",
+   "region": "beziers",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "beziers",
+      "vias",
+      "agde"
+     ]
+    }
+   },
+   "twin": "agde-beziers"
+  },
+  "agde-beziers": {
+   "name": "Agde to Béziers",
+   "region": "beziers",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "agde",
+      "vias",
+      "beziers"
+     ]
+    }
+   },
+   "twin": "beziers-agde"
+  },
   "stockport-hazel-grove": {
    "name": "Stockport to Hazel Grove",
    "region": "manchester",
@@ -333,7 +360,8 @@
       "hazel-grove"
      ]
     }
-   }
+   },
+   "twin": "hazel-grove-stockport"
   },
   "hazel-grove-stockport": {
    "name": "Hazel Grove to Stockport",
@@ -348,35 +376,8 @@
       "stockport"
      ]
     }
-   }
-  },
-  "beziers-agde": {
-   "name": "Béziers to Agde",
-   "region": "beziers",
-   "ref": "main",
-   "paths": {
-    "main": {
-     "stations": [
-      "beziers",
-      "vias",
-      "agde"
-     ]
-    }
-   }
-  },
-  "agde-beziers": {
-   "name": "Agde to Béziers",
-   "region": "beziers",
-   "ref": "main",
-   "paths": {
-    "main": {
-     "stations": [
-      "agde",
-      "vias",
-      "beziers"
-     ]
-    }
-   }
+   },
+   "twin": "stockport-hazel-grove"
   }
  },
  "junctions": [
@@ -398,33 +399,6 @@
     "piccadilly-oxford-road"
    ],
    "note": "Manchester Piccadilly: both corridors' trains call here, so a passenger changes between them on foot."
-  },
-  {
-   "id": "davenport",
-   "place": "davenport",
-   "corridors": [
-    "stockport-hazel-grove",
-    "hazel-grove-stockport"
-   ],
-   "note": "Davenport: both corridors' trains call here, so a passenger changes between them on foot."
-  },
-  {
-   "id": "woodsmoor",
-   "place": "woodsmoor",
-   "corridors": [
-    "stockport-hazel-grove",
-    "hazel-grove-stockport"
-   ],
-   "note": "Woodsmoor: both corridors' trains call here, so a passenger changes between them on foot."
-  },
-  {
-   "id": "hazel-grove",
-   "place": "hazel-grove",
-   "corridors": [
-    "stockport-hazel-grove",
-    "hazel-grove-stockport"
-   ],
-   "note": "Hazel Grove: both corridors' trains call here, so a passenger changes between them on foot."
   },
   {
    "id": "beziers",
@@ -452,6 +426,33 @@
     "agde-beziers"
    ],
    "note": "Agde: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "davenport",
+   "place": "davenport",
+   "corridors": [
+    "stockport-hazel-grove",
+    "hazel-grove-stockport"
+   ],
+   "note": "Davenport: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "woodsmoor",
+   "place": "woodsmoor",
+   "corridors": [
+    "stockport-hazel-grove",
+    "hazel-grove-stockport"
+   ],
+   "note": "Woodsmoor: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "hazel-grove",
+   "place": "hazel-grove",
+   "corridors": [
+    "stockport-hazel-grove",
+    "hazel-grove-stockport"
+   ],
+   "note": "Hazel Grove: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
