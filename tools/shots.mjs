@@ -58,7 +58,9 @@
 //             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
 //             opposite), heilbronn and heilbronn-bridge (Heilbronn Hbf's hoardings, the Karl-Wüst-Straße bridge)
 //   culture-cadolzburg, culture-zirndorf, culture-fuerth, culture-nuernberg  the Franconian packs' decals at the route's stations
-//   picker-from, picker-search, picker-to  the journey picker on the start screen: the From sheet, "man" searched, the To sheet
+//   picker-from, picker-search, picker-to, picker-iconic, picker-filter, picker-saved  the journey picker on the start
+//             screen: the From sheet, "man" searched, the To sheet, the iconic journeys, Germany's stations, and Saved
+//             (the journey saved, and the recent ones)
 //   sign-fuerth  Fürth Hbf's platform looking along it at the "Gleis 8" sign and the name board (German stations' DB blue)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
@@ -84,6 +86,10 @@ const MOMENTS = {
   'picker-from': { go: 'start', ui: () => document.querySelector('.start [data-pick="from"]').click() },
   'picker-search': { go: 'start', ui: () => { document.querySelector('.start [data-pick="from"]').click(); const i = document.querySelector('[data-picker] input'); i.value = 'man'; i.dispatchEvent(new Event('input')); } },
   'picker-to': { go: 'start', ui: () => document.querySelector('.start [data-pick="to"]').click() },
+  'picker-iconic': { go: 'start', ui: () => { document.querySelector('.start [data-pick="from"]').click(); document.querySelector('[data-picker] [data-tab="iconic"]').click(); } },
+  'picker-filter': { go: 'start', ui: () => { document.querySelector('.start [data-pick="from"]').click(); document.querySelector('[data-picker] [data-tab="stations"]').click(); document.querySelector('[data-picker] .pk-chip[data-country="DE"]').click(); } },
+  // last of the picker's: it saves the journey (the trip panel's Save), which the page keeps
+  'picker-saved': { go: 'start', ui: () => { const b = document.querySelector('.start .trip .save'); if (b.getAttribute('aria-pressed') !== 'true') b.click(); document.querySelector('.start [data-pick="from"]').click(); document.querySelector('[data-picker] [data-tab="saved"]').click(); } },
   platform: { go: j => j.jumpToEvent('arrive', -16) },
   alter: { alter: true, go: j => { j.jumpTo((j.alteration?.t ?? 10) + 4); } },
   viaduct: { go: j => {

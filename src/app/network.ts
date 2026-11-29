@@ -6,7 +6,7 @@
 import netJson from '../data/network/network.json';
 import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
-import suggestedJson from '../data/suggested.json';
+import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, TrackNetDef } from '../sim/types.ts';
 
@@ -99,10 +99,10 @@ export function journeyLine(from: string, to: string): string {
   return `About ${mins} min · ${!at.length ? 'direct' : `${at.length === 1 ? '1 change' : `${at.length} changes`} at ${at.join(', ')}`}`;
 }
 
-/** A journey worth suggesting (src/data/suggested.json). */
-export interface Suggestion { from: string; to: string; name: string; blurb: string }
-/** The suggested journeys the network can plan, those starting in `region` first. */
-export function suggestions(region = ''): Suggestion[] {
-  const all = (suggestedJson as { journeys: Suggestion[] }).journeys.filter(s => starts(NET).includes(s.from) && destinations(NET, s.from).includes(s.to));
+/** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags. */
+export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[] }
+/** The iconic journeys the network can plan (the others wait for their lines), those starting in `region` first. */
+export function iconic(region = ''): Iconic[] {
+  const all = (iconicJson as { journeys: Iconic[] }).journeys.filter(s => NET.places[s.from] && NET.places[s.to] && starts(NET).includes(s.from) && destinations(NET, s.from).includes(s.to));
   return all.sort((a, b) => Number(NET.places[b.from]?.region === region) - Number(NET.places[a.from]?.region === region));
 }
