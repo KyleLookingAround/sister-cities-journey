@@ -33,6 +33,10 @@ import { arrivedSheet, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
 import connectionsJson from './data/routes/stockport-piccadilly.connections.json';
 import { withConnections, waysOf, type ConnectionsDef } from './sim/connections.ts';
+import tracksJson from './data/routes/stockport-piccadilly.tracks.json';
+import { withTracks, type TracksDef } from './sim/tracks.ts';
+import walkableJson from './data/routes/stockport-piccadilly.walkable.json';
+import { withWalkable, type WalkableFileDef } from './sim/walkable.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
@@ -49,7 +53,7 @@ declare global {
 const prefs: Prefs = loadPrefs();
 // the route as it runs at the time of day chosen (src/sim/timeofday.ts): every time in it moved by whole hours
 // with its connections (the walk across Piccadilly, the train on to Oxford Road, the 192, the coach)
-const baseRoute = withConnections(routeJson as unknown as RouteDef, connectionsJson as unknown as ConnectionsDef);
+const baseRoute = withWalkable(withTracks(withConnections(routeJson as unknown as RouteDef, connectionsJson as unknown as ConnectionsDef), tracksJson as unknown as TracksDef), walkableJson as unknown as WalkableFileDef);
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;
 let route = routeAt(baseRoute, prefs.when);

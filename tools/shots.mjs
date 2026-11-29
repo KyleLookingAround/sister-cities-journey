@@ -27,6 +27,7 @@
 //   checked   the ticket clipped and stamped (phone and desktop)
 //   album     photographs from the viaduct as postcards (phone and desktop)
 //   outside-viaduct  the Outside view alongside the train on the viaduct;  outside-high  high over the Mersey
+//   picc-high, picc-throat, picc-along, picc-shed  Outside over, alongside and behind the train into Piccadilly
 //   outside-platform  Outside at Stockport platform, behind the passenger (phone and desktop)
 //   crowd-*   the other passengers: arrive (Stockport), board (from the seat), heaton (getting off), full (near Piccadilly)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
@@ -115,6 +116,10 @@ Object.assign(MOMENTS, {
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
   'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },
+  'picc-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -50); j.outside(true, 'high', 170); } },
+  'picc-throat': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -75); j.outside(true, 'high', 110); } },
+  'picc-along': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -35); j.outside(true, 'alongside', 45); } },
+  'picc-shed': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -3); j.outside(true, 'chase', 30); } },
   'outside-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase'); } },
 });
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);

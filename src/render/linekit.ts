@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import type { Track } from '../sim/route.ts';
+import type { EndKind } from '../sim/tracks.ts';
 
 /** The line's measures, m (the real ones, from memory of UK practice unless said). */
 export const M = {
@@ -289,12 +290,17 @@ export interface DrawnTrack {
   path: Path2; kind: 'run' | 'line'; electrified: boolean; ref?: string; service?: string; covered?: boolean; tunnel?: boolean;
   /** How much lower its bed sits than a run's, so beds where tracks meet never fight for the same depth. */
   sink: number;
+  /** What its ends are, where it's from the leg's network: a buffer stop, a switch where it leaves another track, or
+   *  open. */
+  ends?: [EndKind, EndKind];
 }
 export interface LineCtx {
   route: RouteDef; leg: RailLegDef; ground: GroundLike;
   /** The default run's track (chainage, side) and the same as a Path2. */
   main: Track; mainPath: Path2;
   tracks: DrawnTrack[];
+  /** The tracks in a grid, to find those beside a point. */
+  index: TrackIndex;
   xz(lat: number, lon: number): { x: number; z: number };
   /** The rail top at (x, z). */
   railY(x: number, z: number): number;
@@ -303,4 +309,71 @@ export interface LineCtx {
   formation(s: number): [number, number];
   /** The group of the 100 m cell a point is in (cells keep frustum culling and the levels of detail local). */
   cell(x: number, z: number): THREE.Group;
+}
+
+/** Every drawn track sampled every metre in a grid of 5 m cells, to find the tracks beside a point: where tracks
+ *  meet (the long timbers under a turnout) and how far a portal of the overhead line must span. */
+export class TrackIndex {
+  private cells = new Map<number, number[]>();
+  /** per sample: track index, chainage, x, z, dx, dz */
+  private t: number[] = []; private s: number[] = []; private x: number[] = []; private z: number[] = []; private dx: number[] = []; private dz: number[] = [];
+  constructor(readonly tracks: DrawnTrack[]) {
+    tracks.forEach((tr, i) => {
+      for (let s = 0; s <= tr.path.length; s += 1) {
+        const p = tr.path.at(s), k = this.t.length;
+        this.t.push(i); this.s.push(s); this.x.push(p.x); this.z.push(p.z); this.dx.push(p.dx); this.dz.push(p.dz);
+        const key = TrackIndex.key(Math.floor(p.x / 5), Math.floor(p.z / 5)); let c = this.cells.get(key); if (!c) { c = []; this.cells.set(key, c); } c.push(k);
+      }
+    });
+  }
+  private static key(i: number, j: number): number { return (i + 30000) * 60000 + (j + 30000); }
+  /** Where the line through (x, z) across (rx, rz) meets each track within `reach` of (x, z) and running within
+   *  acos(minDot) of `along`: per track its offset along (rx, rz), chainage and direction, from the sample nearest the
+   *  line (within 0.8 m of it). `out` is reused. */
+  across(x: number, z: number, rx: number, rz: number, reach: number, minDot: number, out: Map<number, { o: number; s: number; dot: number }>): Map<number, { o: number; s: number; dot: number }> {
+    out.clear();
+    const ax = rz, az = -rx;   // along: square to (rx, rz)
+    const best = new Map<number, number>();
+    const i0 = Math.floor((x - reach) / 5), i1 = Math.floor((x + reach) / 5), j0 = Math.floor((z - reach) / 5), j1 = Math.floor((z + reach) / 5);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const c = this.cells.get(TrackIndex.key(i, j)); if (!c) continue;
+      for (const k of c) {
+        const vx = this.x[k]! - x, vz = this.z[k]! - z, o = vx * rx + vz * rz; if (Math.abs(o) > reach) continue;
+        const dot = this.dx[k]! * ax + this.dz[k]! * az; if (Math.abs(dot) < minDot) continue;
+        // the distance off the cross line, measured along the track
+        const a = Math.abs((vx * ax + vz * az) / Math.abs(dot)); if (a > 0.8) continue;
+        const ti = this.t[k]!; if (best.has(ti) && best.get(ti)! <= a) continue;
+        best.set(ti, a); out.set(ti, { o, s: this.s[k]!, dot });
+      }
+    }
+    return out;
+  }
+  /** How far (x, z) is from the nearest track's middle, up to `max`. */
+  clearance(x: number, z: number, max: number): number {
+    let best = max;
+    for (let i = Math.floor((x - max) / 5); i <= Math.floor((x + max) / 5); i++) for (let j = Math.floor((z - max) / 5); j <= Math.floor((z + max) / 5); j++) {
+      const c = this.cells.get(TrackIndex.key(i, j)); if (!c) continue;
+      for (const k of c) best = Math.min(best, Math.hypot(this.x[k]! - x, this.z[k]! - z));
+    }
+    return best;
+  }
+  /** The nearest track's sample to (x, z) within `max`: its track index, chainage and direction; null if none. */
+  nearest(x: number, z: number, max: number): { t: number; s: number; dx: number; dz: number; d: number } | null {
+    let best = max, bk = -1;
+    for (let i = Math.floor((x - max) / 5); i <= Math.floor((x + max) / 5); i++) for (let j = Math.floor((z - max) / 5); j <= Math.floor((z + max) / 5); j++) {
+      const c = this.cells.get(TrackIndex.key(i, j)); if (!c) continue;
+      for (const k of c) { const d = Math.hypot(this.x[k]! - x, this.z[k]! - z); if (d < best) { best = d; bk = k; } }
+    }
+    return bk < 0 ? null : { t: this.t[bk]!, s: this.s[bk]!, dx: this.dx[bk]!, dz: this.dz[bk]!, d: best };
+  }
+  /** Across the tracks at (x, z), square to (dx, dz): the offsets of the outermost tracks of the formation the nearest
+   *  track to (x, z) is in (out through gaps under `gap` m), or null. */
+  spread(x: number, z: number, dx: number, dz: number, gap = 7): [number, number] | null {
+    const all = [...this.across(x, z, -dz, dx, 45, 0.9, this.tmp).values()].map(e => e.o).sort((a, b) => a - b);
+    if (!all.length) return null;
+    let k = 0; for (let i = 1; i < all.length; i++) if (Math.abs(all[i]!) < Math.abs(all[k]!)) k = i;
+    let a = k, b = k; while (a > 0 && all[a]! - all[a - 1]! < gap) a--; while (b < all.length - 1 && all[b + 1]! - all[b]! < gap) b++;
+    return [all[a]!, all[b]!];
+  }
+  private tmp = new Map<number, { o: number; s: number; dot: number }>();
 }
