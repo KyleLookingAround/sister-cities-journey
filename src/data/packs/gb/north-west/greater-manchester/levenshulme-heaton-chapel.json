@@ -1,0 +1,41 @@
+{
+  "name": "Levenshulme and Heaton Chapel",
+  "note": "The suburbs along the A6 between Stockport and the city: Levenshulme ('Levy'), its Saturday market and antiques shops, the terraces backing on to the line; Heaton Chapel and the Heatons. From memory, as text; bands, papers and shops made up.",
+  "where": { "places": ["levenshulme", "heaton-chapel"], "around": [[53.4449, -2.1930, 1.3], [53.4260, -2.1793, 1.2]] },
+  "tags": ["suburb", "terrace", "a6"],
+  "density": { "cutting": 0.34, "terrace": 0.3 },
+  "uses": {
+    "cutting": { "graffiti": 6, "phrase": 2.2, "mural": 1 }
+  },
+  "items": [
+    { "kind": "phrase", "style": "painted", "text": "LEVY", "palette": ["#f2f2f2"], "weight": 2.2 },
+    { "kind": "phrase", "style": "painted", "text": "LEVY LOVES YOU", "palette": ["#ff9ec7"], "weight": 1.2 },
+    { "kind": "phrase", "style": "painted", "text": "THE HEATONS", "palette": ["#9fe0c8"] },
+    { "kind": "phrase", "style": "painted", "text": "A6 FOREVER", "palette": ["#f2d23c"], "weight": 0.8 },
+    { "kind": "phrase", "style": "painted", "text": "TA-RA, CHAPEL", "palette": ["#f2ece0"], "weight": 0.8 },
+    { "kind": "mural", "style": "mural", "text": "LEVY", "motif": "bee", "palette": ["#2fb5a8", "#f2d23c", "#141414"], "weight": 2 },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "flowers", "palette": ["#e2553a", "#f2d23c", "#2e7d32"], "weight": 1.6 },
+    { "kind": "graffiti", "style": "throwup", "text": "LEVY", "palette": ["#f2f2f2", "#2a3b8f"], "weight": 1.4 },
+    { "kind": "graffiti", "style": "tag", "text": "CHPL", "palette": ["#141414"] },
+
+    { "kind": "band", "name": "The A6 Ramblers" },
+    { "kind": "band", "name": "Bric-a-Brac Riot" },
+    { "kind": "band", "name": "Levy Lights" },
+    { "kind": "venue", "name": "the Klondyke Club", "note": "A Levenshulme social club, as text (from memory)." },
+
+    { "kind": "poster", "style": "event", "title": "Levenshulme Market", "lines": ["every Saturday", "food · makers · vintage"], "palette": ["#2fb5a8", "#ffffff", "#141414"], "weight": 4, "note": "Levenshulme's Saturday market, as text (from memory)." },
+    { "kind": "poster", "style": "event", "title": "Antiques & vintage", "lines": ["Stockport Road", "open all weekend"], "palette": ["#7a4a1d", "#f2ece0", "#e8c547"], "weight": 2 },
+    { "kind": "poster", "style": "event", "title": "Community quiz", "lines": ["{venue}", "{date} · teams of six"], "palette": ["#3b2a6b", "#f2d23c", "#ffffff"], "weight": 1.5 },
+    { "kind": "poster", "style": "event", "title": "Allotment open day", "lines": ["{allotment}", "{date}"], "palette": ["#2e7d32", "#f2ece0", "#e8c547"], "tags": ["allotment"], "weight": 2 },
+
+    { "kind": "newspaper", "id": "paper:local", "name": "The A6 Advertiser", "palette": ["#2fb5a8", "#141414"], "weight": 3, "headlines": ["Market's best Saturday of the year", "Station gets new planters", "Cycle lane plans for Stockport Road", "Antiques dealer finds a 1930s tram ticket", "Terrace street party raises £800"] },
+
+    { "kind": "snippet", "text": "Are you going Levy market Saturday?", "weight": 2 },
+    { "kind": "snippet", "text": "Traffic on the A6 was murder this morning." },
+    { "kind": "snippet", "text": "We're getting off at Heaton Chapel, love." },
+
+    { "kind": "shop", "style": "convenience", "name": "Levy Food & Wine", "palette": ["#0f6b3e", "#ffffff"], "font": "sans-serif", "weight": 2 },
+    { "kind": "shop", "style": "takeaway", "name": "A6 Grill House", "palette": ["#c0392b", "#f2d23c"], "font": "sans-serif" },
+    { "kind": "shop", "style": "antiques", "name": "Chapel Antiques", "palette": ["#3a2a1d", "#e8c547"], "font": "serif" }
+  ]
+}

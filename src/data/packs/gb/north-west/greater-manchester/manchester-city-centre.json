@@ -1,0 +1,47 @@
+{
+  "name": "Manchester city centre",
+  "note": "The middle of Manchester: the bee everywhere, the Northern Quarter's music and murals, Ancoats and the canals, Piccadilly, the universities down Oxford Road, the Christmas markets. Real places and venues as text (from memory); bands, papers and shops made up.",
+  "where": { "places": ["piccadilly", "oxford-road", "piccadilly-gardens"], "around": [[53.4790, -2.2400, 1.6]] },
+  "tags": ["city", "bee", "music"],
+  "density": { "bridge": 0.75, "wall": 0.16, "hoarding": 0.95, "subway": 0.7 },
+  "uses": {
+    "bridge": { "graffiti": 4, "phrase": 2, "mural": 1.8 },
+    "wall": { "graffiti": 3, "phrase": 1.2, "poster": 2.4, "mural": 0.8 },
+    "hoarding": { "poster": 10, "notice": 0.8 }
+  },
+  "items": [
+    { "kind": "mural", "id": "mural:bee", "style": "mural", "text": "", "motif": "bee", "palette": ["#f2d23c", "#141414", "#c7d4e0"], "weight": 6 },
+    { "kind": "mural", "style": "mural", "text": "MCR", "motif": "bee", "palette": ["#e2553a", "#f2d23c", "#141414"], "weight": 2 },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "chimney", "palette": ["#7a4a1d", "#e8c547", "#3a3a3a"], "weight": 1.2 },
+    { "kind": "phrase", "style": "painted", "text": "NORTHERN QUARTER", "palette": ["#f2f2f2"], "size": [3, 0.6] },
+    { "kind": "phrase", "style": "painted", "text": "COTTONOPOLIS", "palette": ["#e8c547"] },
+    { "kind": "phrase", "style": "painted", "text": "ANCOATS", "palette": ["#f2ece0"], "weight": 0.8 },
+    { "kind": "phrase", "style": "painted", "text": "TOGETHER", "palette": ["#9fe0c8"], "motif": "bee" },
+    { "kind": "graffiti", "style": "piece", "text": "MCR", "palette": ["#f2d23c", "#141414", "#3a64e2", "#ffffff"], "size": [3.4, 1.4], "weight": 1.6 },
+    { "kind": "graffiti", "style": "throwup", "text": "NQ", "palette": ["#ff9ec7", "#141414"] },
+    { "kind": "graffiti", "style": "tag", "text": "M1", "palette": ["#141414"], "size": [0.8, 0.6] },
+
+    { "kind": "band", "name": "Northern Quarterlies" },
+    { "kind": "band", "name": "Canal Street Lights" },
+    { "kind": "band", "name": "The Tib Street Shuffle" },
+    { "kind": "band", "name": "Ancoats Assembly" },
+
+    { "kind": "poster", "style": "gig", "title": "{band}", "lines": ["{venue}", "{date}", "tickets on the door"], "palette": ["#141414", "#ff9ec7", "#f2f2f2"], "weight": 5 },
+    { "kind": "poster", "style": "gig", "title": "{band}", "lines": ["+ {band}", "Band on the Wall", "{date}"], "palette": ["#f2ece0", "#2a3b8f", "#141414"], "weight": 3 },
+    { "kind": "poster", "style": "event", "title": "Freshers' gig", "lines": ["{band}", "Oxford Road · {date}"], "palette": ["#3b2a6b", "#f2d23c", "#ffffff"], "tags": ["student"], "weight": 3 },
+    { "kind": "poster", "style": "event", "title": "Student night", "lines": ["every {day}", "£3 entry with NUS"], "palette": ["#2fb5a8", "#141414", "#ffffff"], "tags": ["student"], "weight": 2 },
+    { "kind": "poster", "style": "event", "title": "Christmas Markets", "lines": ["Piccadilly Gardens", "& Albert Square", "open now"], "palette": ["#7a1730", "#e8c547", "#f2ece0"], "tags": ["christmas"], "weight": 5 },
+    { "kind": "poster", "style": "event", "title": "Science & Industry", "lines": ["the museum on Liverpool Road", "free entry"], "palette": ["#141414", "#e2553a", "#ffffff"], "weight": 1.5 },
+
+    { "kind": "newspaper", "name": "The Northern Quarterly", "palette": ["#ff9ec7", "#141414"], "headlines": ["Vinyl shops: the comeback continues", "New mural for Tib Street", "Canal-side flats get the green light", "Brunch queue reaches record length"] },
+
+    { "kind": "snippet", "text": "Are you getting off at Piccadilly or Oxford Road?", "weight": 2 },
+    { "kind": "snippet", "text": "Let's do the Northern Quarter after, yeah?" },
+    { "kind": "snippet", "text": "My lecture's at ten, I'm never making that.", "tags": ["student"], "weight": 2 },
+    { "kind": "snippet", "text": "Mulled wine at the markets? Go on then.", "tags": ["christmas"], "weight": 2 },
+
+    { "kind": "shop", "style": "cafe", "name": "Bee Line Coffee", "palette": ["#f2d23c", "#141414"], "font": "sans-serif", "weight": 2 },
+    { "kind": "shop", "style": "records", "name": "Groove Quarter Records", "palette": ["#141414", "#ff9ec7"], "font": "sans-serif" },
+    { "kind": "shop", "style": "takeaway", "name": "Piccadilly Noodle Bar", "palette": ["#c0392b", "#ffffff"], "font": "sans-serif" }
+  ]
+}

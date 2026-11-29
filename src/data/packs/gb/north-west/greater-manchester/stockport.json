@@ -1,0 +1,48 @@
+{
+  "name": "Stockport",
+  "note": "Stockport's own: hat-making (the town's trade for centuries; Hat Works, the hatting museum, on Wellington Road South), County 'the Hatters', the viaduct (1840 to 1842), the Mersey beginning here where the Tame and the Goyt meet, the Plaza, the Underbanks, the market hall (1861) and the Pyramid. From memory, as text and plain motifs; bands, papers and shops made up.",
+  "where": { "places": ["stockport", "mersey-square"], "around": [[53.4085, -2.1590, 2.2]] },
+  "tags": ["stockport", "hats", "viaduct"],
+  "density": { "bridge": 0.7, "terrace": 0.28 },
+  "items": [
+    { "kind": "mural", "id": "mural:hat", "style": "mural", "text": "", "motif": "hat", "palette": ["#1b1b1b", "#c0392b", "#f2ece0"], "weight": 4, "note": "A top hat: Stockport's hatting." },
+    { "kind": "mural", "style": "mural", "text": "SK", "motif": "hat", "palette": ["#1b4a9e", "#ffffff", "#f2d23c"], "weight": 2 },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "arches", "palette": ["#9a4a2e", "#c7d4e0", "#3a64e2"], "weight": 2.5, "note": "The viaduct's arches." },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "bee", "palette": ["#f2d23c", "#141414", "#c7d4e0"], "weight": 0.8 },
+    { "kind": "phrase", "style": "painted", "text": "HATTERS", "palette": ["#f2f2f2"], "weight": 2 },
+    { "kind": "phrase", "style": "painted", "text": "UP THE HATTERS", "palette": ["#9fc4ff"], "weight": 1.6 },
+    { "kind": "phrase", "style": "painted", "text": "MAD AS A HATTER", "palette": ["#f2d23c"], "weight": 1.2 },
+    { "kind": "phrase", "style": "painted", "text": "THE MERSEY STARTS HERE", "palette": ["#9fe0c8"], "size": [3.2, 0.6] },
+    { "kind": "phrase", "style": "painted", "text": "STOPFORD", "palette": ["#f2ece0"], "weight": 0.6, "note": "An old spelling of the town's name." },
+    { "kind": "graffiti", "style": "throwup", "text": "SK1", "palette": ["#1b4a9e", "#ffffff"], "weight": 1.6 },
+    { "kind": "graffiti", "style": "tag", "text": "HATZ", "palette": ["#141414"] },
+    { "kind": "graffiti", "style": "piece", "text": "HAT", "palette": ["#c0392b", "#1b1b1b", "#f2d23c", "#ffffff"], "size": [2.6, 1.2] },
+
+    { "kind": "band", "name": "The Hatbox Collective" },
+    { "kind": "band", "name": "Mersey Source" },
+    { "kind": "band", "name": "Velvet Viaduct" },
+    { "kind": "band", "name": "Felt & Ribbon" },
+    { "kind": "venue", "name": "Stockport Plaza", "note": "The 1932 cinema and theatre on Mersey Square, as text." },
+    { "kind": "venue", "name": "the Underbanks" },
+
+    { "kind": "poster", "style": "event", "title": "Hat Works", "lines": ["the museum of hatting", "Wellington Road South", "free entry"], "palette": ["#1b1b1b", "#f2ece0", "#c0392b"], "weight": 3 },
+    { "kind": "poster", "style": "event", "title": "Foodie Friday", "lines": ["Market Place", "last Friday of the month"], "palette": ["#0f3d2e", "#f2d23c", "#ffffff"], "weight": 2, "note": "Stockport's monthly evening food market in the Market Place (from memory)." },
+    { "kind": "poster", "style": "event", "title": "Classic film night", "lines": ["Stockport Plaza", "{date} · 7.30pm"], "palette": ["#7a1730", "#e8c547", "#f2ece0"], "weight": 2 },
+    { "kind": "poster", "style": "event", "title": "County", "lines": ["Edgeley Park", "{date} · 3pm", "come on you Hatters"], "palette": ["#1b4a9e", "#ffffff", "#f2d23c"], "weight": 2 },
+    { "kind": "poster", "style": "event", "title": "Market hall", "lines": ["since 1861", "open Tue–Sat"], "palette": ["#2e5a3a", "#f2ece0", "#e8c547"], "weight": 1.5 },
+
+    { "kind": "newspaper", "id": "paper:local", "name": "The Stockport Hatter", "palette": ["#1b4a9e", "#ffffff"], "weight": 3, "headlines": ["Viaduct's arches get a wash and brush-up", "Hat Works welcomes school parties", "Underbanks shops: new life on old streets", "Hatters fans make the long trip south", "Pyramid lit up blue for charity", "Market hall traders brave the drizzle"] },
+
+    { "kind": "snippet", "text": "Meet you by the Plaza at seven?", "weight": 2 },
+    { "kind": "snippet", "text": "We walked up the Underbanks, it's dead nice now." },
+    { "kind": "snippet", "text": "Hat Works is actually mint, you know." },
+    { "kind": "snippet", "text": "Up the Hatters!", "tags": ["matchday"] },
+
+    { "kind": "shop", "style": "cafe", "name": "The Hatter's Brew", "palette": ["#1b1b1b", "#c0392b"], "font": "serif", "weight": 2 },
+    { "kind": "shop", "style": "bakery", "name": "Viaduct Bakery", "palette": ["#9a4a2e", "#f2ece0"], "font": "serif" },
+    { "kind": "shop", "style": "newsagent", "name": "Edgeley News", "palette": ["#1b4a9e", "#ffffff"], "font": "sans-serif" },
+    { "kind": "shop", "style": "barber", "name": "Top Hat Barbers", "palette": ["#141414", "#e8c547"], "font": "serif" },
+
+    { "kind": "club", "id": "club:county", "name": "County", "colours": ["#1b4a9e", "#ffffff"], "ground": "Edgeley Park", "kickoff": "15:00", "weight": 3, "note": "In Stockport, County first." }
+  ]
+}
