@@ -157,6 +157,11 @@ export class Sound {
   }
   /** The door warning beeps for the next `secs` real seconds. */
   beep(secs: number): void { if (this.ctx) { this.beepUntil = this.ctx.currentTime + secs; this.nextBeep = this.ctx.currentTime; } }
+  /** A bus's bell, a stop requested: two bright dings. */
+  bell(): void {
+    const ctx = this.ctx; if (!ctx || !this.on) return; const t = ctx.currentTime;
+    this.tone('sine', 1318, 1318, 0.06, t, 0.004, 0.04, 0.5); this.tone('sine', 1318, 1318, 0.06, t + 0.24, 0.004, 0.04, 0.6);
+  }
   /** Brakes on, the last few metres into a stop: a falling hiss and a faint squeal. */
   brakes(): void {
     const ctx = this.ctx; if (!ctx || !this.on) return; const t = ctx.currentTime;

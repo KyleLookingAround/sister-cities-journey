@@ -18,6 +18,9 @@ export interface RouteDef {
   legs: LegDef[];
   /** Things people from the place would recognise, each found somewhere along the journey. */
   secrets?: SecretDef[];
+  /** The ways to make it (by train and a connection, by bus...), from a connections file (src/sim/connections.ts);
+   *  a route without them is its first rail leg. */
+  ways?: WayDef[];
   note?: string;
 }
 
@@ -34,6 +37,21 @@ export interface PlaceDef {
   /** Ways on foot between its platforms (for a platform alteration), each way round once: from < to. */
   paths?: PathDef[];
   /** Its OpenStreetMap element, e.g. "node/5356293946". */
+  osm?: string;
+  /** Its minimum connection time, minutes (the national timetable's interchange time). */
+  mct?: number;
+  /** A big station's concourse, for the page to draw (src/render/concourse.ts). */
+  concourse?: ConcourseDef;
+  note?: string;
+}
+
+/** A concourse: the building's outline, its shops and cafes, the travelators and escalators, rooms upstairs. */
+export interface ConcourseDef {
+  outline: [number, number][];
+  height?: number;
+  shops: { name: string; kind?: string; at: [number, number]; osm?: string }[];
+  movers: { kind: 'travelator' | 'escalator'; points: [number, number, number][]; osm?: string }[];
+  rooms?: { name: string; outline: [number, number][]; minHeight: number; height: number; osm?: string }[];
   osm?: string;
   note?: string;
 }
@@ -78,10 +96,12 @@ export interface PathDef {
   points: [number, number, number][];
   /** Indices of the segments (points[i] to points[i+1]) that are stairs. */
   steps?: number[];
+  /** Indices of the segments that are travelators or escalators. */
+  moving?: number[];
   note?: string;
 }
 
-export type LegDef = RailLegDef | WalkLegDef;
+export type LegDef = RailLegDef | WalkLegDef | BusLegDef;
 
 /** A rail leg. Its own fields are its default run (the first of `services`): code that reads leg.track, leg.calls and
  *  leg.service rides that train. Other runs, the other trains the passenger can take over the same line and the same
@@ -164,9 +184,83 @@ export interface WalkLegDef {
   id: string;
   from: string;
   to: string;
-  /** The path, [lat, lon] points. */
+  /** The path, [lat, lon] points (empty when the way is a place's paths, or out of sight). */
   path: [number, number][];
+  /** Out in the street: heights are the ground's (straight across each bridge), not the platform's. */
+  street?: boolean;
+  /** Point index ranges [i0, i1] carried on a bridge (a street walk's heights go straight across). */
+  bridges?: [number, number][];
+  /** Indices of the segments that are stairs. */
+  steps?: number[];
+  /** The way is the paths of this place (PlaceDef.paths), between the platform the passenger arrives at and the one
+   *  the next train leaves from. */
+  paths?: string;
+  /** Out of sight (the screen fades, with the target as a caption): a walk through a station the data doesn't map. */
+  hidden?: boolean;
+  /** How long an out-of-sight walk takes, minutes. */
+  minutes?: number;
+  /** What's shown as the walk's goal ("Platform 13"; "platform" names the next train's platform). */
+  target?: string;
   note?: string;
+}
+
+/** A bus or coach: its road, its stops along it, and how often it runs. */
+export interface BusLegDef {
+  kind: 'bus';
+  id: string;
+  from: string;
+  to: string;
+  /** A rail replacement coach, used only when the line is blocked. */
+  replacement?: boolean;
+  service: BusServiceDef;
+  /** The road it drives, [lat, lon] about every 15 m. */
+  road: [number, number][];
+  /** Speed limits: [metres along the road where it starts, mph]. */
+  speeds: [number, number][];
+  /** The traffic signals, metres along the road. */
+  signals?: number[];
+  /** Where the road is on a bridge: [from, to] metres along it. */
+  bridges?: [number, number][];
+  /** The stops in order, the first and last its ends. */
+  stops: BusStopDef[];
+  /** When it runs: the first and last departure from the first stop ("HH:MM") and the minutes between. */
+  timetable: { first?: string; last?: string; every: number };
+  notes?: Record<string, string>;
+  note?: string;
+}
+
+export interface BusServiceDef {
+  operator: string;
+  /** The route's number ("192"), or what it's signed as. */
+  route: string;
+  headsign: string;
+  network?: string;
+  vehicle: 'double-decker' | 'single-decker' | 'coach';
+  lang: string;
+  note?: string;
+}
+
+export interface BusStopDef {
+  name: string;
+  /** Metres along the road. */
+  at: number;
+  lat: number;
+  lon: number;
+  /** Its NaPTAN ATCO code; the place it serves (a station), if any. */
+  naptan?: string;
+  place?: string;
+  /** Which side of the road it's on, the bus driving the leg's way. */
+  side?: 'left' | 'right';
+  street?: string;
+}
+
+/** A way to make the journey: the legs in order, and the legs that replace some of them when the line is blocked. */
+export interface WayDef {
+  id: string;
+  name: string;
+  blurb?: string;
+  legs: string[];
+  replace?: { legs: string[]; with: string[] };
 }
 
 export interface ServiceDef {

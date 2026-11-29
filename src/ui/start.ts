@@ -21,8 +21,10 @@ export function seatWords(s: SeatPref): string {
   return [s.aisle ? 'Aisle' : 'Window', s.facing === 'forward' ? 'forwards' : 'backwards', s.table ? 'table' : 'no table', s.side === 'auto' ? 'best side' : `${s.side} side`].join(' · ');
 }
 
-export function buildStart(opts: { title: string; route: string; when: string; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void; sky?: SkyChoice }): StartScreen {
+export function buildStart(opts: { title: string; route: string; when: string; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void; sky?: SkyChoice; ways?: { el: HTMLElement; slot: HTMLElement } }): StartScreen {
   const board = buildBoard(opts.plans, opts.pick);
+  // the choice of way (src/ui/legs.ts), with the board in its slot
+  opts.ways?.slot.append(board.el);
   let seat = { ...opts.seat };
   const words = h('b', {}, seatWords(seat));
   const change = (p: Partial<SeatPref>) => { seat = { ...seat, ...p }; words.textContent = seatWords(seat); opts.seatChange(seat); };
@@ -58,7 +60,7 @@ export function buildStart(opts: { title: string; route: string; when: string; p
   const el = h('section', { class: 'start', 'aria-label': 'Start' },
     h('div', { class: 'head' }, h('h1', {}, opts.title), h('h2', {}, opts.route), h('p', { class: 'when' }, opts.when)),
     h('div', { class: 'body' },
-      board.el,
+      opts.ways ? opts.ways.el : board.el,
       h('div', { class: 'panel seat' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'Your seat'), words), h('button', { class: 'btn', type: 'button', onclick: openSeats }, 'Change')),
       ...(skyPanel ? [skyPanel] : []),
       h('div', { class: 'go' }, go, again),

@@ -35,6 +35,7 @@ export class EyeRig {
   private ptrs = new Map<number, { x: number; y: number }>();
   private pinch = 0;
   private bump = 0; private sway = 0; private lastYaw = 0;
+  private stride = 0; private phase = 0;
   private q = new THREE.Quaternion(); private qy = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ');
   private v = new THREE.Vector3();
   /** While set and returning true for `on`, drags and zoom go to the outside view (src/render/outside.ts), not the eyes. */
@@ -142,9 +143,13 @@ export class EyeRig {
         const f = frames[pax.frame] ?? frames[0]!, p = frameXZ(f, pax.u, pax.v);
         x = p.x; z = p.z; heading = Math.atan2(-p.dx, -p.dz);
       }
-      const y = ground.railLevel(x, z) + PLATFORM + pax.h;
+      // walking: a gentle bob and sway in step (about two steps a second)
+      this.stride = pax.walking && !this.reduced ? Math.min(1, this.stride + dt * 3) : Math.max(0, this.stride - dt * 3);
+      if (this.stride > 0) this.phase += dt * 2 * Math.PI * 0.95;
+      const bob = this.stride * Math.abs(Math.sin(this.phase)) * 0.035, sway = this.stride * Math.sin(this.phase) * 0.006;
+      const y = ground.railLevel(x, z) + PLATFORM + pax.h + bob - this.stride * 0.015;
       this.camera.position.set(x, y, z);
-      this.e.set(this.look.pitch, heading + pax.yaw + this.look.yaw, 0, 'YXZ');
+      this.e.set(this.look.pitch, heading + pax.yaw + this.look.yaw, sway, 'YXZ');
       this.camera.quaternion.setFromEuler(this.e);
     }
     this.forward.set(0, 0, -1).applyQuaternion(this.camera.quaternion);

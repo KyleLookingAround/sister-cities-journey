@@ -1,0 +1,15 @@
+/* The start screen's choice of way and its notices (src/ui/legs.ts). Colours and sizes from tokens.css. */
+.routes{display:flex;flex-direction:column;gap:var(--s-2);min-width:0}
+.way-pick{display:flex;align-items:center;gap:var(--s-3);flex-wrap:wrap;padding:var(--s-2);border-radius:var(--r);background:var(--panel-strong);border:1px solid var(--panel-line);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur))}
+.way-pick .seg{flex:none}
+.way-pick .blurb{margin:0;font-size:var(--text-sm);color:var(--soft);flex:1 1 140px;line-height:1.35}
+.way-info{padding:var(--s-3);font-size:var(--text-sm);line-height:1.45}
+.way-info b{color:var(--accent);font-size:var(--text-lg);margin-right:var(--s-1)}
+.way-info span{color:var(--soft)}
+.way-notice{padding:var(--s-2) var(--s-3);font-size:var(--text-sm);border-color:var(--board-edge);background:var(--late-wash)}
+.way-notice b{color:var(--late)}
+.way-slot{min-width:0}
+@media (orientation:landscape) and (max-height:520px){
+  .start .routes{grid-area:board;align-self:end;max-height:100%;overflow-y:auto}
+  .start .routes .board{max-height:none;overflow:visible}
+}

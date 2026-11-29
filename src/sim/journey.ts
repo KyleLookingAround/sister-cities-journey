@@ -104,6 +104,10 @@ export interface JourneyOptions {
   state?: RunState;
   /** The clock (s after midnight) before which it may not reach the last stop: held at a signal outside till then. */
   notBefore?: number;
+  /** Which rail leg (its id): the route's first otherwise (a connection's, src/sim/legs.ts). */
+  leg?: string;
+  /** The clock the passenger reaches the platform, coming from another leg (src/sim/legs.ts): t = 0 then. */
+  arriveAt?: number;
 }
 
 /** "HH:MM" or "HH:MM:SS" to seconds after midnight. */
@@ -116,9 +120,9 @@ export function hhmm(sec: number): string {
   return String(h).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 }
 
-/** The first rail leg of a route (the journey this slice rides). */
-export function railLeg(route: RouteDef): RailLegDef {
-  const leg = route.legs.find((l): l is RailLegDef => l.kind === 'rail');
+/** The first rail leg of a route (the journey this slice rides), or the rail leg with this id. */
+export function railLeg(route: RouteDef, id?: string): RailLegDef {
+  const leg = route.legs.find((l): l is RailLegDef => l.kind === 'rail' && (!id || l.id === id));
   if (!leg) throw new Error(`route ${route.id} has no rail leg`);
   return leg;
 }
@@ -188,7 +192,7 @@ export class Journey {
 
   constructor(route: RouteDef, seed: number, opts: JourneyOptions = {}) {
     this.route = route; this.seed = seed >>> 0;
-    this.runs = runsOf(railLeg(route));
+    this.runs = runsOf(railLeg(route, opts.leg));
     const pickable = choosable(this.runs);
     this.run = pickable.find(r => r.id === opts.run) ?? this.runs.find(r => r.id === opts.run && !r.alt) ?? pickable[0] ?? this.runs[0]!;
     const g = { rngState: this.seed || 1 };
@@ -211,7 +215,7 @@ export class Journey {
     // the clock: the passenger is there a minute or two before the train's due in, and no earlier than the route says
     const calls = this.leg.calls, c0 = calls[0]!, routeStart = secs(route.start);
     const firstDep = c0.dep ? secs(c0.dep) : routeStart + LEAD_MAX + RUN_IN, expDep = firstDep + known0;
-    this.start = Math.min(expDep - RUN_IN - LEAD_MIN, Math.max(routeStart, expDep - RUN_IN - LEAD_MAX));
+    this.start = opts.arriveAt ?? Math.min(expDep - RUN_IN - LEAD_MIN, Math.max(routeStart, expDep - RUN_IN - LEAD_MAX));
     const tt = (hm?: string) => (hm ? secs(hm) - this.start : NaN);
 
     // the stops, timetabled
@@ -655,4 +659,4 @@ export function blankSnapshot(): Snapshot {
 
 /** A save: which route and run, which seed and seat, how far along. Saves stay on the device. */
 export const SAVE_VERSION = 1;
-export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number }
+export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number; /** the way and the step of the trip (src/sim/legs.ts) */ way?: string; step?: number }
