@@ -604,6 +604,8 @@ window.__view = {
   meetings: () => { const tmp = { s: 0, v: 0, a: 0 }; return meetings(lanes, trains, j.track, c => j.train(c - j.start, tmp), j.start + j.tSeated, j.start + j.tArrived).map(m => ({ t: m.clock - j.start, s: m.s, id: m.id, closing: m.closing })); },
   trains: () => trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - j.start, t1: t.t1 - j.start })),
   heard: () => ({ ...sound.heard }),
+  /** The ground and the rail level under the camera (m above the datum), for the checks. */
+  ground: () => { const c = camera.position; return { x: c.x, y: c.y, z: c.z, ground: world?.heightAt(c.x, c.z) ?? null, rail: world?.railLevel(c.x, c.z) ?? null }; },
   /** The trains on the board the passenger didn't choose, and when each is in sight at the platform (journey t, from seen to taken away). */
   others: () => { const stand = planStand(plans); return plans.filter(p => p !== plan && p.journey).map(p => ({ id: p.state.id, from: p.journey!.start + p.journey!.tSeen - j.start, to: p.journey!.start + p.journey!.tArrived + stand(p) - j.start })); },
   crowd: () => ({ visible: j.passengers.at(T).length, aboard: j.passengers.aboardAt(T), drawn: people?.drawn ?? 0 }),
