@@ -69,6 +69,7 @@ const STOREY = 3;
 const lineId = opts('--line')[0];
 let route, outDir, rawOsm = join(root, 'data/raw/osm'), lidarOn = !args.includes('--lidar') || opts('--lidar')[0] !== 'none', pack = 'GB';
 const skipSquares = new Set();
+let lineKept = null, lidarAsked = null;
 const routeId = lineId ?? opts('--route')[0] ?? 'stockport-piccadilly';
 if (lineId) {
   const rec = JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8')), net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
@@ -81,6 +82,10 @@ if (lineId) {
   if (Math.abs(region.origin.lat - 53.40545) > 1e-6 || Math.abs(region.origin.lon + 2.163044) > 1e-6) rawOsm = join(root, 'data/raw', `osm-${rec.region}`);
   if (!args.includes('--lidar')) lidarOn = rec.country === 'GB';
   pack = rec.country;
+  // a line across a border: each square takes its nearest station's country (from its language), the LIDAR only in
+  // England, and only the stretches a train is seen on are built (the line's record, src/sim/condense.ts)
+  lineKept = rec.kept ?? null; lidarAsked = args.includes('--lidar') ? lidarOn : null;
+  route.legs.forEach((l, k) => { l.kept = lineKept?.[corridors[k].id] ?? null; });
   // the squares the region already has: the Stockport tiles for Greater Manchester, and its other sets'
   const have = dir => { if (existsSync(dir)) for (const f of readdirSync(dir)) if (f.endsWith('.txt')) skipSquares.add(f.slice(0, -4)); };
   if (!region.tiles) have(join(root, 'src/data/world'));
@@ -137,12 +142,19 @@ const addCircle = (x, z, r) => { for (let i = Math.floor((x - r) / SQ); i <= Mat
   pl.forEach((id, k) => { const [x, z] = placeAt(id); addCircle(x, z, +(rs[k] ?? rs[0] ?? 600)); });
   const ext = +(opts('--extend')[0] ?? 1200);
   for (const r of opts('--corridor')) for (const leg of railLegs) {
-    const pts = leg.track.map(([la, lo]) => toGame(la, lo)), n = pts.length;
+    const all = leg.track.map(([la, lo]) => toGame(la, lo)), cum = [0]; for (let k = 1; k < all.length; k++) cum.push(cum[k - 1] + Math.hypot(all[k][0] - all[k - 1][0], all[k][1] - all[k - 1][1]));
+    const seen = s => !leg.kept || leg.kept.some(([a, b]) => s >= a && s <= b);
+    // the points a train is seen near, in runs; the line carried on beyond its own ends only
+    const runs = []; let cur = null; all.forEach((p, k) => { if (seen(cum[k])) { if (!cur) runs.push(cur = []); cur.push(p); } else cur = null; });
+    for (const run of runs) {
+    const pts = run, n = pts.length; if (n < 2) continue;
+    const atStart = pts[0] === all[0], atEnd = pts[n - 1] === all[all.length - 1];
     // carried on straight beyond each end
     const dir = (a, b) => { const L = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [(a[0] - b[0]) / L, (a[1] - b[1]) / L]; };
     const d0 = dir(pts[0], pts[Math.min(2, n - 1)]), d1 = dir(pts[n - 1], pts[Math.max(0, n - 3)]);
-    const line = [[pts[0][0] + d0[0] * ext, pts[0][1] + d0[1] * ext], ...pts, [pts[n - 1][0] + d1[0] * ext, pts[n - 1][1] + d1[1] * ext]];
+    const line = [...(atStart ? [[pts[0][0] + d0[0] * ext, pts[0][1] + d0[1] * ext]] : []), ...pts, ...(atEnd ? [[pts[n - 1][0] + d1[0] * ext, pts[n - 1][1] + d1[1] * ext]] : [])];
     for (let k = 1; k < line.length; k++) { const [ax, az] = line[k - 1], [bx, bz] = line[k], L = Math.hypot(bx - ax, bz - az); for (let t = 0; t <= L; t += 50) addCircle(ax + (bx - ax) * t / L, az + (bz - az) * t / L, +r); }
+    }
   }
   for (const q of opts('--square')) squares.add(q);
   if (args.includes('--all')) for (const f of readdirSync(outDir)) if (f.endsWith('.txt')) squares.add(f.replace('.txt', ''));
@@ -481,7 +493,19 @@ function city(b, house, roof, h, rect, kind) {
 /** Each square's palette: the city's within 1.6 km of the city's place (--city, else the route's last stop), the suburbs'
  * elsewhere. */
 const [picX, picZ] = placeAt(opts('--city')[0] ?? railLegs[railLegs.length - 1]?.to ?? Object.keys(route.places).pop());
-const paletteFor = key => { const [i, j] = key.split('_').map(Number), inCity = Math.hypot((i + 0.5) * SQ - picX, (j + 0.5) * SQ - picZ) < 1600; return PACKS[pack] ? PACKS[pack](inCity) : inCity ? city : suburb; };
+const paletteFor = key => { const [i, j] = key.split('_').map(Number), inCity = Math.hypot((i + 0.5) * SQ - picX, (j + 0.5) * SQ - picZ) < 1600, [lat] = toLatLon((i + 0.5) * SQ, (j + 0.5) * SQ), P = packFor(pack, lat); return PACKS[P] ? PACKS[P](inCity) : inCity ? city : suburb; };
+/** The palette's pack for a country at a latitude: France's north (and Belgium) brick, the Paris basin render and stone
+ *  under slate and zinc, the south its own (from memory; regional packs as rules until they're data). */
+const packFor = (country, lat) => country === 'BE' || (country === 'FR' && lat >= 49.6) ? 'NORTH' : country === 'FR' && lat >= 46.5 ? 'BASIN' : country;
+const ENGLAND_SQ = (lat, lon) => lat > 49.9 && lat < 55.8 && lon > -5.8 && lon < 1.8 && !(lat > 51.35 && lon < -2.65 && lat < 53.45 && lon < -3.0);
+/** A square's country (its nearest station's) and whether the LIDAR covers it, for a line; the asked or default otherwise. */
+function setSquare(key) {
+  if (!lineId) return;
+  const [i, j] = key.split('_').map(Number), x = (i + 0.5) * SQ, z = (j + 0.5) * SQ, [lat, lon] = toLatLon(x, z);
+  let best = Infinity, lang = 'en-GB'; for (const p of Object.values(route.places)) { const [px, pz] = toGame(p.lat, p.lon), d = Math.hypot(px - x, pz - z); if (d < best) { best = d; lang = p.lang; } }
+  pack = (lang.split('-')[1] ?? 'GB').toUpperCase();
+  lidarOn = lidarAsked ?? (pack === 'GB' && ENGLAND_SQ(lat, lon));
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // By rule where there's no LIDAR (a line's tiles outside England, --lidar none): the country's palette, storeys by what
@@ -504,6 +528,10 @@ const PACKS = {
     return { wall, top };
   },
 };
+// France's north and Belgium: red and brown brick terraces and farms, slate and pantile roofs; the Paris basin: render
+// and pale stone under slate and zinc (from memory)
+PACKS.NORTH = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind), r = hash(b.id, 4); if (!b.tags['building:material'] && (p.wall === 'r' || p.wall === 'u' || p.wall === 's')) p.wall = r < 0.72 ? 'b' : r < 0.9 ? 'r' : 'u'; if (p.top === 't' && hash(b.id, 5) < 0.45) p.top = 'l'; return p; };
+PACKS.BASIN = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind), r = hash(b.id, 6); if (p.top === 't' && !b.tags['roof:material']) p.top = r < 0.6 ? 'l' : r < 0.75 ? 'm' : 't'; return p; };
 PACKS.DE = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind); if (p.top === 't' && hash(b.id, 3) < 0.25) p.top = 'l'; return p; };
 /** Storeys for a building OSM gives no height or levels, by what it is and how big (no LIDAR to read it from). */
 function levelsByRule(t, ar, house) {
@@ -982,6 +1010,7 @@ function encode(key, pieces) {
 const allGardens = new Map();
 for (const key of [...squares].sort()) for (const g of roofGardens(await osmSquare(key))) allGardens.set(g.id, g.ring);
 for (const key of [...squares].sort()) {
+  setSquare(key);
   const els = await osmSquare(key); if (lidarOn) await loadRasters(key);
   const osm = buildings(key, els), extra = lidarBuildings(key, osm, els), raw = [...osm, ...extra], trees = lidarOn ? lidarTrees(key, extra.rasters, extra) : osmTrees(key, els, osm);
   const described = raw.map(b => { const d = describe(b, paletteFor(key)); if (b.lidar) d.flags |= 8; return d; });
