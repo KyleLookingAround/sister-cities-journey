@@ -126,6 +126,10 @@ The Environment Agency's LIDAR covers England only. What stands in elsewhere (to
 
 Each source's licence and attribution goes in `docs/DATA.md` and the page's credits when it's first used.
 
+## All the cities (the owner, 29 November 2026)
+
+Every city and town with a railway station as a place you can start from or travel to, built by the route builder in tiers (docs/decisions/ADR-2026-11-29-any-journey-anywhere.md), country by country: the UK first, then Europe, then the world. And every twinning as a suggested journey: Wikidata's "twinned administrative body" (CC0) gives the sister cities of every town, so the start screen can offer "Your twin towns" from wherever you start, with the way there planned through the network. Cities get their landmarks, local packs and hand-checked stations as people ask for them.
+
 ## Double-deck trains and great routes (the owner, 29 November 2026)
 
 - **Sit upstairs**: double-deck units (TGV Duplex and Ouigo, SNCF's TER 2N, DB's Dosto regional coaches, the Swiss IC2000 and KISS, the Dutch VIRM and DDZ) as unit kinds with two decks, stairs at the vestibules and an upper-deck view; the seat choice offers "upstairs" when the train has one. The unit registry says which trains are double-deck.
