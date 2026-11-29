@@ -61,7 +61,7 @@
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   },
   "channel": {
-   "name": "London St. Pancras International",
+   "name": "London to Paris",
    "origin": {
     "lat": 50.2,
     "lon": 1.1

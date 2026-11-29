@@ -143,7 +143,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const squareKeys = [...worldUrls.keys()];
   // the skyline (tall buildings far off) only from built squares: a rule-made one has none, and the map's are fetched
   // only as the train nears them
-  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o);
+  const houseStyleAt = opts.styleAt ? (x: number, z: number): BuildStyle => { const p = toLatLon(x, z, o); return opts.styleAt!(p.lat, p.lon); } : undefined;
+  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt);
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);
   const F = heights.fineSize;
 

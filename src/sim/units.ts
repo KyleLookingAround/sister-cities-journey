@@ -118,6 +118,8 @@ function ends(id: string, name: string, cars: number, car: number, halfW: number
 const INOUI = { body: 'inoui-body', lower: 'inoui-lower', band: 'inoui-band', door: 'inoui-door', roof: 'train-roof', seat: 'inoui-seat', seatHead: 'seat-head' };
 const SBB = { body: 'sbb-body', lower: 'sbb-lower', band: 'sbb-band', door: 'sbb-door', roof: 'train-roof', seat: 'sbb-seat', seatHead: 'seat-head' };
 const DD = { body: 'dd-body', lower: 'dd-lower', band: 'dd-band', door: 'dd-door', roof: 'train-roof', seat: 'dd-seat', seatHead: 'seat-head' };
+const TER = { body: 'ter-body', lower: 'ter-lower', band: 'ter-band', door: 'ter-door', roof: 'train-roof', seat: 'ter-seat', seatHead: 'seat-head' };
+const RHB = { body: 'rhb-body', lower: 'rhb-lower', band: 'rhb-band', door: 'rhb-door', roof: 'train-roof', seat: 'rhb-seat', seatHead: 'seat-head' };
 
 /** A window's sill and head made taller by WINDOW_TALLER, as enlarge does, kept under the ceiling. */
 function taller(sill: number, head: number, ceiling: number): { sill: number; head: number } {
@@ -215,6 +217,17 @@ export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'> 
     // facing bays with tables the length of the saloon, a window to each, so every seat has the view
     hst.rows = []; hst.windows = []; bays(-hst.car / 2 + 2.6, hst.car / 2 - 2.6, 'all', hst.rows, hst.windows, 1.3);
     return withPower(enlarge(hst), 20);
+  }
+  // France's and the Alps' regional units by rule (the route builder names them, tools/line/core.mjs COUNTRIES), so they
+  // never fall through to Britain's Class 323 in Northern colours: a TER electric unit (a Régiolis, an AGC, a railcar)
+  // in SNCF's grey with a blue band, and a metre-gauge unit of the Rhaetian or Matterhorn Gotthard railways in red
+  const region = /r[ée]giolis|\bagc\b|x ?73\d{3}|\bter\b|z ?2\d{4}|b ?8[1-5]\d{3}/i.test(name) ? 'ter' : /capricorn|allegra|\babe\b|\brhb\b|\bmgb\b|komet|orion/i.test(name) ? 'rhb' : '';
+  if (region) {
+    const spec = region === 'ter'
+      ? thirds('fr-ter', name || 'TER unit', cars || 4, 18.0, [-1.0, -0.55, 0.55, 1.0], 0, 'round', 'A stand-in for a French regional unit (an Alstom Régiolis or a Bombardier AGC): 2+2, doors a third of the way along, in SNCF\'s TER grey with a blue band, from memory.', 'alternate')
+      : thirds('ch-metre', name || 'Metre-gauge unit', cars || 4, 19.0, [-0.95, -0.52, 0.52, 0.95], 0, 'civity', 'A stand-in for a metre-gauge Alpine unit (the Rhaetian Railway\'s Stadler Capricorn or Allegra): 2+2, doors a third of the way along, in the railway\'s red, from memory.', 'alternate');
+    spec.livery = region === 'ter' ? TER : RHB; if (/x ?73\d{3}/i.test(name)) spec.diesel = true;
+    return enlarge(spec);
   }
   const spec = cls === 331
     ? thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate')

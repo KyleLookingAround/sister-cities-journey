@@ -1,5 +1,5 @@
 // The stations along a rail leg, from the route's places (src/data/network/places/, from OpenStreetMap): every platform
-// from its real outline, 915 mm above the rail, with brick faces, coping stones along the edge beside its track, the
+// from its real outline, 915 mm above the rail, with brick faces (concrete on the continent, by the sign style), coping stones along the edge beside its track, the
 // tactile strip and the yellow line; lamp posts, benches and glass shelters where OSM says it has them; running-in
 // name boards in the managing operator's colours with crisp canvas lettering; the canopies and train sheds from OSM's
 // roofs (Piccadilly's two glass barrel vaults); and the footbridges over the line. The station buildings
@@ -11,7 +11,7 @@ import { mapColor } from './palette.ts';
 import { signStyle, type SignStyle } from './signs.ts';
 import { EDGE } from '../sim/units.ts';
 import { buildUnderpass, stairHoles } from './underpass.ts';
-import { Builder, PAVE, brickTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
+import { Builder, PAVE, brickTex, concreteTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
 import { farByName } from './cull.ts';
 
 type XZ = { x: number; z: number };
@@ -54,10 +54,10 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   const tex = boardTex(pl.name, who);
   const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) sg.add(farByName(mesh)); };
   add(k.top, matte('platform', '#8f8d88', pavingTex()), 'platform-top');
-  add(k.wall, matte('platform-wall', '#7e4a3a', brickTex('platform-wall', '#7e4a3a')), 'platform-wall');
+  add(k.wall, who.wall === 'concrete' ? matte('platform-wall-concrete', '#a8a59d', concreteTex()) : matte('platform-wall', '#7e4a3a', brickTex('platform-wall', '#7e4a3a')), 'platform-wall');
   add(k.coping, matte('coping', '#d8d6cf', copingTex(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 'coping');
-  add(k.tactile, matte('tactile', '#e0c45a', tactileTex(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 'tactile');
-  add(k.paint, matte('yellow-line', '#f2cf1d', undefined, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }), 'yellow-line');
+  add(k.tactile, matte(who.tactile ?? 'tactile', who.tactile ? '#d6d4cc' : '#e0c45a', tactileTex(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 'tactile');
+  add(k.paint, matte(who.line ?? 'yellow-line', who.line ? '#f1f1ec' : '#f2cf1d', undefined, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }), 'yellow-line');
   add(k.white, matte('white-line', '#f1f1ec', undefined, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }), 'white-line');
   add(k.steel, matte('station-steel', '#3d4650'), 'steel');
   add(k.dark, matte('station-dark', '#2b2f33'), 'dark');
@@ -70,7 +70,7 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   add(k.grate, matte('grating', '#3a3c3e', gratingTex(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }), 'gratings');
   add(k.frame, matte('canopy-frame', '#9aa5ae'), 'canopy-frame');
   add(k.fence, matte('fence', '#2f3d36'), 'fence');
-  add(k.building, matte('station-building', '#8a5040', brickTex('station-building', '#8a5040')), 'station-buildings');
+  add(k.building, who.building ? matte(who.building, '#cfc4ae', concreteTex()) : matte('station-building', '#8a5040', brickTex('station-building', '#8a5040')), 'station-buildings');
   add(k.roof, matte('station-roof', '#4b4f55', undefined, { side: THREE.DoubleSide }), 'station-roofs');
   add(k.pales, matte('fence', '#2f3d36', palesTex(), { alphaTest: 0.5, side: THREE.DoubleSide }), 'pales');
   add(k.shedGlass, shiny('shed-glass', '#cfe0e8', { transparent: true, opacity: 0.62, shininess: 60, depthWrite: false, side: THREE.DoubleSide }), 'shed-glass');
@@ -154,7 +154,7 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     if (!p.abandoned) {
       strip(k.white, 0.6, 0.66, 0.012, 10);
       strip(k.tactile, 0.66, 1.06, 0.012, 0.4, 1);     // blister paving 400 mm deep, 600 mm back from the edge (from memory)
-      strip(k.paint, 1.3, 1.4, 0.012, 10);             // the yellow line behind it
+      strip(k.paint, 1.3, 1.4, 0.012, 10);             // the line behind it (yellow in Britain, white on the continent: the sign style's)
     }
     // the coping's face over the wall
     edge.forEach((q, i) => { if (i + 1 >= edge.length) return; const r = edge[i + 1]!, [nx, nz] = nrm[i]!, y0 = yOf(q) + 0.02, y1 = yOf(r) + 0.02;

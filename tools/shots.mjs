@@ -208,6 +208,24 @@ Object.assign(MOMENTS, {
   'albula-tunnel': { only: ['phone', 'desktop'], wait: 3500, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /greifenstein-tunnel/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 4 : j.duration * 0.4); setTimeout(() => j.eyes.preset('forward'), 400); } },
   'albula-arrive': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'thusis', to: 'st-moritz' }, go: j => j.jumpToEvent('end', -30) },
 });
+// the area review (docs/reviews/areas.md): the same six moments in every region, from its first station to its last:
+// review-<region>-platform (on the first platform as the train runs in), -seat (from the seat halfway, looking out),
+// -outside (alongside at two thirds), -high (Outside high at a third), -town (running in to the last station), -dusk (the
+// seat halfway at dusk). The bodies are strings because a moment's go is sent to the page as its source.
+const REVIEW = { manchester: ['stockport', 'piccadilly'], heilbronn: ['neckarsulm', 'heilbronn-hbf'], beziers: ['beziers', 'agde'],
+  channel: ['london-st-pancras-international', 'paris-gare-du-nord'], fuerth: ['cadolzburg', 'nurnberg-hauptbahnhof'], albula: ['thusis', 'st-moritz'] };
+const lookOut = "setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400);";
+for (const [r, [from, to]] of Object.entries(REVIEW)) {
+  const init = { from, to }, only = ['phone'];
+  Object.assign(MOMENTS, {
+    [`review-${r}-platform`]: { only, init, wait: 3000, go: new Function('j', "j.jumpToEvent('arrive', -16);") },
+    [`review-${r}-seat`]: { only, init, wait: 3000, go: new Function('j', `j.jumpTo(j.duration * 0.5); ${lookOut}`) },
+    [`review-${r}-outside`]: { only, init, wait: 3500, go: new Function('j', "j.jumpTo(j.duration * 0.66); j.outside(true, 'alongside', 55);") },
+    [`review-${r}-high`]: { only, init, wait: 3500, go: new Function('j', "j.jumpTo(j.duration * 0.33); j.outside(true, 'high', 170);") },
+    [`review-${r}-town`]: { only, init, wait: 3000, go: new Function('j', "j.jumpToEvent('end', -30);") },
+    [`review-${r}-dusk`]: { only, init, when: 'dusk', wait: 3000, go: new Function('j', `j.jumpTo(j.duration * 0.5); ${lookOut}`) },
+  });
+}
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
   'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },

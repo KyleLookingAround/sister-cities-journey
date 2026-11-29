@@ -13,6 +13,7 @@
  ],
  "relation": 2905896,
  "region": "channel",
+ "regionName": "London to Paris",
  "country": "GB",
  "both": true,
  "tiles": "remote",

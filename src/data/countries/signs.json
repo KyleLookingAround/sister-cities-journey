@@ -1,5 +1,5 @@
 {
-  "note": "Station signs by country and place (docs/decisions/ADR-2026-11-29-packs-and-tags.md): a country's broad style for every station in it, and a place's own (the station's manager's) where it's known, the most specific winning. Colours are tokens (--map-<name>, src/ui/styles/tokens.css). Styles from memory, no logos: Britain's white on the manager's colour with the double arrow; France's white on SNCF's dark blue-grey, the platform a 'Voie'; Belgium's white on the SNCB's blue, 'Voie' and 'Spoor'; Germany's white on DB's blue, 'Gleis'; Switzerland's white on blue, 'Gleis' (German-speaking stations).",
+  "note": "Station signs by country and place (docs/decisions/ADR-2026-11-29-packs-and-tags.md): a country's broad style for every station in it, and a place's own (the station's manager's) where it's known, the most specific winning. Colours are tokens (--map-<name>, src/ui/styles/tokens.css). Styles from memory, no logos: Britain's white on the manager's colour with the double arrow; France's white on SNCF's dark blue-grey, the platform a 'Voie'; Belgium's white on the SNCB's blue, 'Voie' and 'Spoor'; Germany's white on DB's blue, 'Gleis'; Switzerland's white on blue, 'Gleis' (German-speaking stations). The platform's edge comes with the style too: Britain's brick faces, buff blister paving and yellow line; the continent's concrete faces, pale tactile strips and a white line (from memory). And the station building's walls: brick unless the style names a wall token (SNCF's and SNCB's pale stone, Switzerland's render; from memory).",
   "styles": {
     "northern": {
       "board": "board-northern",
@@ -37,7 +37,11 @@
       "frame": false,
       "arrow": false,
       "platform": "Voie",
-      "suffix": ""
+      "suffix": "",
+      "wall": "concrete",
+      "line": "white-line",
+      "tactile": "tactile-light",
+      "building": "bld-stone"
     },
     "sncb": {
       "board": "board-sncb",
@@ -46,7 +50,11 @@
       "frame": true,
       "arrow": false,
       "platform": "Voie · Spoor",
-      "suffix": ""
+      "suffix": "",
+      "wall": "concrete",
+      "line": "white-line",
+      "tactile": "tactile-light",
+      "building": "bld-stone"
     },
     "db": {
       "board": "board-db",
@@ -55,7 +63,10 @@
       "frame": true,
       "arrow": false,
       "platform": "Gleis",
-      "suffix": ""
+      "suffix": "",
+      "wall": "concrete",
+      "line": "white-line",
+      "tactile": "tactile-light"
     },
     "sbb": {
       "board": "board-sbb",
@@ -64,7 +75,11 @@
       "frame": true,
       "arrow": false,
       "platform": "Gleis",
-      "suffix": ""
+      "suffix": "",
+      "wall": "concrete",
+      "line": "white-line",
+      "tactile": "tactile-light",
+      "building": "bld-render"
     }
   },
   "packs": {
