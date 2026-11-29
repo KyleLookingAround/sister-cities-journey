@@ -175,7 +175,8 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   const shell = new Geo(null), inside = new Geo({ floor: fl, top: spec.ceiling }, warm), seats = new Geo({ floor: fl, top: spec.ceiling }, warm), glass = new Geo(null), lamps = new Geo(null);
   const nose = cab ? NOSE_LEN[spec.nose] : 0;
   // the straight body runs from xa to xb; a cab end loses its nose's length to the loft
-  const xa = cab === -1 ? -L / 2 + nose : -L / 2, xb = cab === 1 ? L / 2 - nose : L / 2;
+  // (a gangway end stops half the gap over the coupler short of the car's pitch, so cars stand apart: src/sim/units.ts)
+  const g = spec.gap / 2, xa = cab === -1 ? -L / 2 + nose : -L / 2 + g, xb = cab === 1 ? L / 2 - nose : L / 2 - g;
   const lowerTop = fl + 0.42, bandTop = fl + 0.56, sill = fl + spec.sill, head_ = fl + spec.head, cant = fl + 2.3;
   const livAt = (y: number) => (y < lowerTop ? lower : y < bandTop ? band : body);
   const doors = spec.doors.map(d => [d - spec.doorW / 2, d + spec.doorW / 2] as [number, number]);
@@ -188,7 +189,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     if (x < to) out.push([x, to]); return out;
   };
   const cabWall = cab === 1 ? L / 2 - spec.cab : cab === -1 ? -L / 2 + spec.cab : NaN;
-  const ia = cab === -1 ? cabWall : -L / 2 + 0.12, ib = cab === 1 ? cabWall : L / 2 - 0.12;
+  const ia = cab === -1 ? cabWall : -L / 2 + g + 0.12, ib = cab === 1 ? cabWall : L / 2 - g - 0.12;
 
   for (const s of [-1, 1]) {
     const zo0 = s > 0 ? hw - 0.04 : -hw, zo1 = s > 0 ? hw : -hw + 0.04;     // the shell's skin
@@ -254,10 +255,14 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     shell.box(bx - 1.3, bx + 1.3, 0.25, 0.85, -1.05, 1.05, bogieC);
     for (const w of [-0.9, 0.9]) for (const z of [-0.78, 0.72]) shell.box(bx + w - 0.42, bx + w + 0.42, 0.02, 0.86, z, z + 0.06, under);
     if (e === -1 ? cab !== -1 : cab !== 1) {
-      // a gangway end: the end wall and the dark gangway between cars
-      const ex = e * L / 2, w0 = e < 0 ? ex : ex - 0.05, w1 = e < 0 ? ex + 0.05 : ex;
+      // a gangway end: the end wall, and half the gap to the next car: the dark bellows of the gangway (its folds a
+      // little proud), and the coupler under it, meeting the next car's half at the pitch's end
+      const ex = e * (L / 2 - g), w0 = e < 0 ? ex : ex - 0.05, w1 = e < 0 ? ex + 0.05 : ex, ox = e * (L / 2 + 0.02);
+      const g0 = Math.min(ex, ox), g1 = Math.max(ex, ox);
       shell.box(w0, w1, fl - 0.22, cant + 0.25, -hw, hw, body);
-      shell.box(e < 0 ? ex - 0.25 : ex, e < 0 ? ex : ex + 0.25, fl, fl + 2.05, -0.55, 0.55, gang);
+      shell.box(g0, g1, fl - 0.08, fl + 2.12, -0.6, 0.6, gang);
+      for (let k = 1; k <= 2; k++) { const x = ex + e * g * k / 3; shell.box(x - 0.03, x + 0.03, fl - 0.1, fl + 2.15, -0.64, 0.64, col('gangway-fold', '#2e3036')); }
+      shell.box(g0, g1, fl - 0.62, fl - 0.42, -0.14, 0.14, under);
     }
   }
   // inside: the floor (an aisle down it, yellow edges at the doorways), the ceiling with its light strips, the ends
