@@ -8,6 +8,8 @@ import './ui/styles/tokens.css';
 import './ui/styles/ride.css';
 import * as THREE from 'three';
 import routeJson from './data/routes/stockport-piccadilly.json';
+import heilbronnJson from './data/routes/heilbronn-approach.json';
+import heilbronnTracksJson from './data/routes/heilbronn-approach.tracks.json';
 import type { RouteDef } from './sim/types.ts';
 import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
 import { planDay, boardStatus, dayAnnouncements, type Plan } from './sim/day.ts';
@@ -55,9 +57,8 @@ declare global {
 const prefs: Prefs = loadPrefs();
 // the route as it runs at the time of day chosen (src/sim/timeofday.ts): every time in it moved by whole hours
 // with its connections (the walk across Piccadilly, the train on to Oxford Road, the 192, the coach)
-// ?route=heilbronn-approach runs the route abroad (its own region's tiles, loaded only then); the default stays Stockport's
-const abroad = new URLSearchParams(location.search).get('route') === 'heilbronn-approach'
-  ? { route: (await import('./data/routes/heilbronn-approach.json')).default, tracks: (await import('./data/routes/heilbronn-approach.tracks.json')).default } : null;
+// ?route=heilbronn-approach runs the route abroad (its own region's tiles, fetched only then); the default stays Stockport's
+const abroad = new URLSearchParams(location.search).get('route') === 'heilbronn-approach' ? { route: heilbronnJson, tracks: heilbronnTracksJson } : null;
 if (abroad) CREDITS.splice(1, 2, 'Terrain, buildings and trees: Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (geändert).');
 const baseRoute = abroad ? withTracks(abroad.route as unknown as RouteDef, abroad.tracks as unknown as TracksDef)
   : withWalkable(withTracks(withConnections(routeJson as unknown as RouteDef, connectionsJson as unknown as ConnectionsDef), tracksJson as unknown as TracksDef), walkableJson as unknown as WalkableFileDef);
