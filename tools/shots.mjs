@@ -36,6 +36,7 @@
 //   stk-high, stk-approach, stk-seat4, stk-canopy, stk-subway, stk-p0, stk-p0-sign  Stockport station from above, the
 //             stopper running in from the south, from the seat at platform 4, under the west island's canopy, in the
 //             subway, along platform 0 and back at its number (fixed cameras through window.__view.pose)
+//   interchange-approach, interchange-high, interchange-east  Stockport Interchange (the new bus station, its roof park and the flats) from the line, from high and from the east (phone and desktop)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
@@ -146,6 +147,10 @@ Object.assign(MOMENTS, {
   'stk-canopy': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.404956, -2.163353, 2.5], [53.405719, -2.163496, 3.0]); } },
   'stk-subway': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405531, -2.163255, -2.0], [53.405675, -2.162833, -2.1]); } },
   'stk-p0': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40527, -2.162441, 2.5], [53.406124, -2.162667, 2.8]); } },
+  // Stockport Interchange (the new bus station, its roof park and The Interchange flats), fixed cameras: from the line's approach, from the south-west high, from the east road
+  'interchange-approach': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40655, -2.16495, 14], [53.40835, -2.16345, 14]); } },
+  'interchange-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40745, -2.16725, 95], [53.40855, -2.16355, 6]); } },
+  'interchange-east': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40905, -2.16, 28], [53.40835, -2.1637, 12]); } },
   'stk-top': { only: ['desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40554, -2.163044, 170], [53.405539, -2.163044, 0]); } },
   'stk-top0': { only: ['desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40545, -2.1625015, 18], [53.4054491, -2.1625008, 0]); } },
   'stk-p0-sign': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405495, -2.162622, 2.5], [53.405091, -2.162441, 2.6]); } },
