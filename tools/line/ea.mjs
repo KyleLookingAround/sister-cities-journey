@@ -32,7 +32,10 @@ export async function eaGrid(e0, n0, e1, n1, w, h) {
   const url = `${WCS}?service=WCS&version=2.0.1&request=GetCoverage&coverageId=${COVERAGE}&subset=E(${e0},${e1})&subset=N(${n0},${n1})&format=text/plain&scalesize=i(${w}),j(${h})`;
   for (let tries = 0; ; tries++) {
     try {
-      const res = await fetch(url); if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const res = await fetch(url);
+      // outside the survey (the sea off the coast): a void, not an error
+      if (res.status === 404) return new Float32Array(w * h).fill(NaN);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text(), at = text.indexOf('Band 0:'); if (at < 0) throw new Error('no band in the answer: ' + text.slice(0, 200));
       const vals = text.slice(at + 7).trim().split(/\s+/).map(Number);
       if (vals.length !== w * h) throw new Error(`${vals.length} values for ${w}x${h}`);
