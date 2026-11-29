@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-11-29",
+    "id": "upstairs",
+    "items": [
+      "Double-deck trains: sit upstairs or downstairs (Your seat, Change) on the TGVs between Béziers and Agde, climbing the stairs from the doors."
+    ]
+  },
+  {
+    "date": "2026-11-29",
     "id": "2026-11-29b",
     "items": [
       "Local colour along the line: gig posters, graffiti and murals, club colours near the grounds, a local paper on your table and the odd overheard line in the local way of talking, from Stockport to Heilbronn.",

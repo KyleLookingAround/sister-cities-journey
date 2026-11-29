@@ -331,6 +331,8 @@ export interface ServiceDef {
   /** The unit, e.g. "Class 323", and how many cars. */
   unit: string;
   cars: number;
+  /** Two decks (from the units registry when the pattern doesn't say; src/sim/network.ts). */
+  decks?: 1 | 2;
   lang: string;
   /** Where the train started its journey, if not here (e.g. "London Euston"). */
   origin?: string;
@@ -494,7 +496,8 @@ export interface JunctionDef { id: string; place: string; corridors: string[]; n
 
 /** A train operator: its country, the language it announces in, its livery and who checks the tickets. */
 export interface OperatorDef { country: string; lang: string; livery?: string; staff?: string; note?: string }
-export interface UnitDef { cars: number; note?: string }
+/** A unit in the registry: its usual cars, and two decks where it has them (src/sim/units.ts builds it so). */
+export interface UnitDef { cars: number; decks?: 1 | 2; note?: string }
 
 /** A service pattern: a line's stopping pattern, the times it leaves at through the day, and its announcements; the
  *  timetable is generated from these (src/sim/network.ts, timetable). Made up but realistic. */
