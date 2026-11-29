@@ -140,7 +140,7 @@ test('route: a journey boarding mid-line rides the corridor\'s track from its ow
   assert.equal(leg.corridor, 'stockport-piccadilly');
   assert.deepEqual(leg.calls.map(c => c.place), ['heaton-chapel', 'levenshulme']);
   assert.ok(leg.calls[0]!.at > 3000, 'the train runs in along the line from Stockport');
-  assert.ok((leg.services ?? []).every(s => /^northern-/.test(s.pattern)), 'the stoppers only');
+  assert.ok((leg.services ?? []).every(s => /^northern-/.test(s.pattern ?? '')), 'the stoppers only');
   assert.ok((leg.services ?? []).some(s => s.pattern === 'northern-stopper'));
   assert.equal(r.ways![0]!.replace, undefined, 'no coach: it replaces Stockport to Piccadilly only');
   assert.equal(r.name, 'Heaton Chapel to Levenshulme');

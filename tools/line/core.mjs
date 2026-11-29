@@ -807,9 +807,13 @@ function servicesOf(c) {
   const regionals = chosen.filter(c => kindOf(c.t) === 'regional').length;
   const patterns = [], operators = {}, units = {};
   const AN = ANNOUNCE[country.lang] ?? ANNOUNCE['en-GB'];
+  // a train made by rule where no relation fits is run by whoever runs most of the relations over the line (London
+  // Northwestern between Rugby and Euston, not the country's usual), else the country's usual
+  const ops = {}; for (const x of routes) { const o = opOf(x.t); ops[o] = (ops[o] ?? 0) + (kindOf(x.t) === 'regional' ? 2 : 1); }
+  const usual = Object.entries(ops).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? country.operator;
   const make = (x, idx) => {
     const t = x?.t ?? {}, kind = x ? kindOf(t) : spd >= 110 && lineType === 'main' ? 'long' : 'regional';
-    const op = x ? opOf(t) : country.operator;
+    const op = x ? opOf(t) : usual;
     const u = unitOf(country, op, kind, wired);
     // which stations: the relation's own stops where it lists them; a fast train the bigger stations (most platforms) and
     // both ends; otherwise all of them
@@ -852,7 +856,7 @@ function servicesOf(c) {
       note: x ? `From OpenStreetMap's route relation ${x.r.id} (${[t.name, t.ref && `ref ${t.ref}`, t.operator && `operator ${t.operator}`].filter(Boolean).join(', ')}): who runs it${t.operator && op !== t.operator ? ` (${op} now, from memory)` : ''}, where it goes and which stations it stops at. ${UNITS_NOTE}` : `No route relation over this line in OpenStreetMap: an all-stations train by the line's type (${wired ? 'electrified' : 'not electrified'}, ${lineType}), its operator the country's usual, by rule. ${UNITS_NOTE}` };
     patterns.push({ id, corridor: null, path: 'main', ...(x ? { relation: x.r.id } : {}), service, calls: callStops.map((s, k) => ({ place: s.place, ...(s.platform ? { platform: s.platform } : {}), ...mins[k] })), minutes, hours: kind === 'regional' ? [6, 23] : [7, 21], announcements,
       timesNote: `Made up but realistic, by rule: ${minutes.length === 1 ? 'hourly' : `every ${every} minutes`} (${kind === 'regional' ? (wired ? 'an electrified' : 'a') + ` ${lineType} line's stopping train` : 'a faster train'}), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with ${callStops.some(s => s.dwell >= 60) ? 'a minute at the bigger stations and ' : ''}half a minute at the others. Not a published timetable.` });
-    operators[op] ??= { country: ctx.countryCode, lang: country.lang, staff: country.staff, note: x ? `From OpenStreetMap's route relation ${x.r.id}.` : 'The country\'s usual operator for such a line, by rule.' };
+    operators[op] ??= { country: ctx.countryCode, lang: country.lang, staff: country.staff, note: x ? `From OpenStreetMap's route relation ${x.r.id}.` : op === country.operator ? 'The country\'s usual operator for such a line, by rule.' : 'Who runs most of the relations over the line, by rule.' };
     units[u.unit] ??= { cars: u.cars, note: UNITS_NOTE };
   };
   if (chosen.length) chosen.forEach((x, i) => make(x, i));

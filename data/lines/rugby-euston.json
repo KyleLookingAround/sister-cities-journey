@@ -43,14 +43,20 @@
    "london-euston-rugby"
   ],
   "operators": [
-   "Northern",
-   "Avanti West Coast",
-   "West Midlands Trains"
+   "West Midlands Trains",
+   "Avanti West Coast"
   ],
   "units": [
    "Class 323",
    "Class 390 Pendolino"
   ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/rugby-euston",
+ "sizes": {
+  "fine": 1107,
+  "world": 351,
+  "bytes": 14459639,
+  "gzip": 6737600
  },
  "relations": [
   {
@@ -837,12 +843,5 @@
     ]
    ]
   }
- ],
- "sizes": {
-  "fine": 1107,
-  "world": 351,
-  "bytes": 14459639,
-  "gzip": 6737600
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/rugby-euston"
+ ]
 }

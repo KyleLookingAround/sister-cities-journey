@@ -6366,11 +6366,11 @@
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "northern-long-rugby-london-euston",
+   "id": "west-midlands-trains-long-rugby-london-euston",
    "corridor": "rugby-london-euston",
    "path": "main",
    "service": {
-    "operator": "Northern",
+    "operator": "West Midlands Trains",
     "headsign": "London Euston",
     "unit": "Class 323",
     "cars": 3,
@@ -6402,7 +6402,7 @@
     }
    ],
    "minutes": [
-    34
+    14
    ],
    "hours": [
     7,
@@ -6414,7 +6414,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to London Euston. This train will call at Bletchley, Watford Junction and London Euston."
+     "text": "Welcome aboard this West Midlands Trains service to London Euston. This train will call at Bletchley, Watford Junction and London Euston."
     },
     {
      "when": {
@@ -6435,7 +6435,7 @@
       "approach": "london-euston"
      },
      "lang": "en-GB",
-     "text": "We will shortly be arriving at London Euston, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+     "text": "We will shortly be arriving at London Euston, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Trains."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
@@ -6457,7 +6457,7 @@
    "calls": [
     {
      "place": "london-euston",
-     "platform": "22",
+     "platform": "20",
      "dep": 0
     },
     {
@@ -6508,17 +6508,18 @@
    "calls": [
     {
      "place": "london-euston",
-     "platform": "22",
+     "platform": "20",
      "dep": 0
     },
     {
      "place": "milton-keynes-central",
      "platform": "5",
-     "arr": 33,
-     "dep": 34
+     "arr": 34,
+     "dep": 35
     },
     {
      "place": "rugby",
+     "platform": "2",
      "arr": 55
     }
    ],
@@ -6549,7 +6550,7 @@
       "approach": "rugby"
      },
      "lang": "en-GB",
-     "text": "The next station is Rugby."
+     "text": "The next station is Rugby. Doors will open on the left side."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
@@ -6571,7 +6572,7 @@
    "calls": [
     {
      "place": "london-euston",
-     "platform": "22",
+     "platform": "20",
      "dep": 0
     },
     {
@@ -6606,6 +6607,7 @@
     },
     {
      "place": "rugby",
+     "platform": "2",
      "arr": 63
     }
    ],
@@ -6664,7 +6666,7 @@
       "approach": "rugby"
      },
      "lang": "en-GB",
-     "text": "The next station is Rugby."
+     "text": "The next station is Rugby. Doors will open on the left side."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
