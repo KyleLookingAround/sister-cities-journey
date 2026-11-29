@@ -41,7 +41,7 @@ for (const d of [outDir, rawOsm]) mkdirSync(d, { recursive: true });
 // ---------------------------------------------------------------------------------------------------------------
 // The route, and the map between its frame, WGS84 and UTM 32N
 const routeId = opts('--route')[0] ?? 'heilbronn-approach';
-const route = JSON.parse(readFileSync(join(root, `src/data/routes/${routeId}.json`), 'utf8')), O = route.origin;
+const route = JSON.parse(readFileSync(join(root, `data/routes/${routeId}.json`), 'utf8')), O = route.origin;
 const kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI / 180);
 const toLatLon = (x, z) => [O.lat - z / kLat, O.lon + x / kLon];
 const toGame = (lat, lon) => [(lon - O.lon) * kLon, (O.lat - lat) * kLat];

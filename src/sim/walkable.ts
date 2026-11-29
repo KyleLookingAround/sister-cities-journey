@@ -1,4 +1,4 @@
-// Where a passenger can walk in a station (src/data/routes/<route>.walkable.json, written by tools/osm-to-walkable.mjs):
+// Where a passenger can walk in a station (each place's `walkable` in src/data/network/places/, from tools/osm-to-walkable.mjs):
 // merged into each place as its walkable, and the areas joined into a graph a walker can route through (walkGraph says
 // how), crossing a ticket barrier's line only by its gates. Pure data in, data out.
 import type { RouteDef, WalkableDef, WalkAreaDef } from './types.ts';

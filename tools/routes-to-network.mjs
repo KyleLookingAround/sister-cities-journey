@@ -5,15 +5,15 @@
 // timetable (src/sim/network.ts). The runs a route lists become patterns: their minutes past the hour come from their
 // times (or from FREQUENCY, where a service's note says how often it runs), so the same trains come out at the same
 // times. Plain Node, no dependencies.
-//    node tools/routes-to-network.mjs            reads data/routes/ (or src/data/routes/) and reports what it would write
+//    node tools/routes-to-network.mjs            reads data/routes/ and reports what it would write
 //    node tools/routes-to-network.mjs --write    and writes src/data/network/
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const IN = [join(root, 'data/routes'), join(root, 'src/data/routes')].find(d => existsSync(d) && readdirSync(d).some(f => f.endsWith('.json')));
-if (!IN) { console.log('no route files in data/routes/ or src/data/routes/: nothing to fold in'); process.exit(0); }
+const IN = join(root, 'data/routes');
+if (!existsSync(IN) || !readdirSync(IN).some(f => f.endsWith('.json'))) { console.log('no route files in data/routes/: nothing to fold in'); process.exit(0); }
 const OUT = join(root, 'src/data/network');
 const read = f => (existsSync(join(IN, f)) ? JSON.parse(readFileSync(join(IN, f), 'utf8')) : null);
 
@@ -23,8 +23,8 @@ const ROUTES = [
   { id: 'heilbronn-approach', region: 'heilbronn', corridors: { 're8-to-heilbronn': 'neckarsulm-heilbronn' } },
 ];
 const REGIONS = {
-  manchester: { name: 'Greater Manchester', note: 'The frame of the Stockport tiles (src/data/world/, src/data/terrain/): its origin is the route file\'s, a point just north of Stockport station. The morning: a late-November Saturday, the passenger at the station at 09:10.' },
-  heilbronn: { name: 'Heilbronn', tiles: 'heilbronn', credits: ['Terrain, buildings and trees: Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (geändert).'], note: 'The Heilbronn tiles (src/data/regions/heilbronn/), origin at Heilbronn Hauptbahnhof. The morning: the passenger at Neckarsulm at 10:20.' },
+  manchester: { name: 'Greater Manchester', fare: { currency: '£', base: 2.4, perKm: 0.31 }, note: 'The frame of the Stockport tiles (src/data/world/, src/data/terrain/): its origin is the route file\'s, a point just north of Stockport station. The morning: a late-November Saturday, the passenger at the station at 09:10.' },
+  heilbronn: { name: 'Heilbronn', tiles: 'heilbronn', fare: { currency: '€', base: 1.9, perKm: 0.23 }, credits: ['Terrain, buildings and trees: Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (geändert).'], note: 'The Heilbronn tiles (src/data/regions/heilbronn/), origin at Heilbronn Hauptbahnhof. The morning: the passenger at Neckarsulm at 10:20.' },
 };
 // How often a service runs, where its own note says (minutes past each hour, through these hours); otherwise the
 // minutes of its runs' times.
@@ -35,6 +35,9 @@ const FREQUENCY = {
   're8-stuttgart': { minutes: [24], hours: [6, 22], note: 'Roughly every hour, as the service\'s note says; first and last from memory.' },
 };
 const HOURS = [6, 23];
+// What a ticket calls a place where it isn't its name: National Rail's station groups (from memory).
+const TICKET = { piccadilly: 'Manchester Stns', 'oxford-road': 'Manchester Stns' };
+const FARE_NOTE = 'The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative (£5.30 for Stockport to Manchester, as on an off-peak day single in 2026, from memory).';
 const OPERATORS = {
   'Northern': { country: 'GB', lang: 'en-GB', livery: 'northern', staff: 'conductor' },
   'Avanti West Coast': { country: 'GB', lang: 'en-GB', livery: 'avanti', staff: 'train manager' },
@@ -57,7 +60,7 @@ const placeFiles = {}, corridorFiles = {}, trackFiles = {}, linkFiles = {};
 for (const R of ROUTES) {
   let route = read(`${R.id}.json`); if (!route) continue;
   const conn = read(`${R.id}.connections.json`), tracks = read(`${R.id}.tracks.json`), walk = read(`${R.id}.walkable.json`);
-  net.regions[R.region] = { ...REGIONS[R.region], origin: route.origin, date: route.date, start: route.start };
+  net.regions[R.region] = { ...REGIONS[R.region], origin: route.origin, date: route.date, start: route.start, fareNote: FARE_NOTE };
   // places, merged field by field with the connections' (as src/sim/connections.ts did)
   const places = structuredClone(route.places);
   for (const [id, add] of Object.entries(conn?.places ?? {})) {
@@ -71,7 +74,7 @@ for (const R of ROUTES) {
   const secrets = route.secrets ?? [];
   for (const [id, p] of Object.entries(places)) {
     const kind = p.naptan ? 'stop' : 'station';
-    net.places[id] = { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, region: R.region, kind, ...(p.mct ? { mct: p.mct } : {}) };
+    net.places[id] = { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, region: R.region, kind, ...(p.mct ? { mct: p.mct } : {}), ...(TICKET[id] ? { ticket: TICKET[id] } : {}) };
     const mine = secrets.filter(s => s.place === id && !s.leg);
     placeFiles[id] = { id, ...p, ...(mine.length ? { secrets: mine } : {}) };
   }

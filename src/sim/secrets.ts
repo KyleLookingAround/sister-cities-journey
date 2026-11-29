@@ -1,4 +1,4 @@
-// Noticing things from your seat: the route's local secrets (src/data/routes/*.json, `secrets`) as spots in the frame,
+// Noticing things from your seat: the route's local secrets (the network's places and corridors, `secrets`) as spots in the frame,
 // whether one is near the middle of the view, in a photograph's frame or heard in an announcement, and a Noticer that
 // finds a secret once it has been looked at for about a second; and the words for a photograph: where you are (the
 // station, the stretch of line, or between two stations), which way you're looking, and what's in the frame.

@@ -18,7 +18,8 @@ export function calling(plan: Plan): string {
   return 'Calling at ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]);
 }
 
-export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, compact = false, others: OtherDep[] = []): { el: HTMLElement; rows: BoardRow[]; update(clock: number, chosen: string): void } {
+/** The board at a station (its name in the caption): the trains to pick from, and the others leaving. */
+export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, compact = false, others: OtherDep[] = [], place = ''): { el: HTMLElement; rows: BoardRow[]; update(clock: number, chosen: string): void } {
   const rows: BoardRow[] = [];
   const list = h('div', { role: pick ? 'radiogroup' : 'list', 'aria-label': 'Departures' });
   const sorted = [...plans].sort((a, b) => secs(a.state.dep) - secs(b.state.dep));
@@ -42,7 +43,7 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
     const all = [...rows.map(r => ({ t: secs(r.plan.state.dep), el: r.el })), ...otherRows.map(r => ({ t: r.o.dep, el: r.el }))].sort((a, b) => a.t - b.t);
     list.replaceChildren(...all.map(x => x.el));
   }
-  const el = h('div', { class: 'board' + (compact ? ' mini' : '') }, h('div', { class: 'cap' }, h('span', {}, 'Departures'), h('span', {}, 'Stockport')), list);
+  const el = h('div', { class: 'board' + (compact ? ' mini' : '') }, h('div', { class: 'cap' }, h('span', {}, 'Departures'), h('span', {}, place)), list);
   function update(clock: number, chosen: string): void {
     for (const r of otherRows) {
       const late = r.o.exp - r.o.dep >= 60;

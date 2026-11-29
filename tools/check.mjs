@@ -111,7 +111,7 @@ if (shard) for (const g of [...groups].sort((a, b) => (MINUTES[b] ?? 1) - (MINUT
 const ALWAYS = new Set(['ride']);
 const SETS = {
   '@page': ['src/main.ts', 'index.html', 'src/ui/**', 'src/app/**', 'src/render/scene.ts', 'src/render/pick.ts', 'src/render/palette.ts', 'vite.config.ts', 'public/**'],
-  '@sim': ['src/sim/**', 'src/data/routes/**'],
+  '@sim': ['src/sim/**', 'src/data/network/**'],
 };
 const EVERYTHING = ['tools/check.mjs', 'package.json', 'package-lock.json', '.github/workflows/main-check.yml', 'tools/build.mjs'];
 const glob = g => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '.*') + '$');

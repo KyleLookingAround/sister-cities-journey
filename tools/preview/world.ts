@@ -2,7 +2,7 @@
 // seat's height at a point, looking one way. Query: ?lat=&lon=&look=<degrees from north, clockwise>&q=high|low&fov=
 // (or ?s=<chainage along the first rail leg>&side=left|right|ahead). Sets window.__settled once the tiles stop arriving.
 import * as THREE from 'three';
-import route from '../../src/data/routes/stockport-piccadilly.json';
+import route from '../../data/routes/stockport-piccadilly.json';
 import { createWorld } from '../../src/render/world.ts';
 import { toXZ } from '../../src/sim/geo.ts';
 import { Track } from '../../src/sim/route.ts';

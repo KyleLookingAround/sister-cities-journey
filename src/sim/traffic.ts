@@ -2,7 +2,7 @@
 // from src/data/traffic.json and the journey's seed. A lane is one of the railway's tracks (Down Slow, Down Fast, Up
 // Slow, Up Fast, the lines through Piccadilly's platforms 13 and 14), found from the route's own data: the offset across
 // the line from the default run's track, sampled from the neighbouring lines with that railway:track_ref and from the
-// other runs' tracks, eased across between parts where the real railway has crossovers. Positions are kept as the
+// corridor's other paths' tracks, eased across between parts where the real railway has crossovers. Positions are kept as the
 // default run's chainage (s), so a train's speed limits, stations and stops all read from the one leg; the lane turns
 // s into a point. Each train's run (standing at its first platform, pulling away, held to the line speed and its own
 // top speed, stopping at its stations, standing at the end) is worked out once, every half second. Pure and seeded:
@@ -32,7 +32,9 @@ export interface PatternDef {
   /** Its platform at the board's station. */
   platform?: string;
 }
-export interface TrafficDef { span: [number, number]; runs: Record<string, string>; lanes: Record<string, LaneDef>; patterns: PatternDef[] }
+/** The traffic file: the corridor it's for, how far either side of the start it times trains, which lane the trains
+ *  the passenger can choose run on (by their service pattern), the lanes, and the other trains' patterns. */
+export interface TrafficDef { corridor?: string; span: [number, number]; runs: Record<string, string>; lanes: Record<string, LaneDef>; patterns: PatternDef[] }
 /** Something else on a track the traffic must keep clear of (the trains the passenger can choose): its s at a clock
  *  time, or null while it's not there. */
 export interface Obstacle { track: string; length: number; at(clock: number): number | null;
@@ -92,9 +94,9 @@ function partSamples(part: LanePart, base: Track, leg: RailLegDef, route: RouteD
   const lo = part.from ?? -Infinity, hi = part.to ?? Infinity;
   if (part.src === 'zero') { for (let i = 0; i < n; i++) { const s = s0 + i * STEP; if (s >= lo && s <= hi) off[i] = 0; } return { off, sMax: base.length }; }
   const lines: [number, number][][] = [];
-  if (part.src.startsWith('run:')) {
-    const id = part.src.slice(4), r = leg.services?.find(x => x.id === id);
-    if (r?.track) lines.push(r.track);
+  if (part.src.startsWith('path:')) {
+    const t = leg.paths?.[part.src.slice(5)];
+    if (t) lines.push(t);
   } else if (part.src.startsWith('ref:')) {
     const ref = part.src.slice(4);
     for (const l of (leg.lines ?? []) as LineDef[]) if (l.ref === ref && l.service !== 'siding' && l.service !== 'yard' && l.service !== 'crossover') lines.push(l.points);
@@ -158,6 +160,8 @@ export function ease(lane: Float64Array): void {
 /** Every lane the traffic file names, built from the route. */
 export function buildLanes(route: RouteDef, def: TrafficDef = TRAFFIC): Map<string, Lane> {
   const leg = railLeg(route), base = new Track(leg.track, route.origin);
+  // the traffic is its corridor's: none on another line
+  if (def.corridor && leg.corridor !== def.corridor) return new Map();
   const s0 = -S_BEFORE, s1 = base.length + S_AFTER, n = Math.ceil((s1 - s0) / STEP) + 1;
   const out = new Map<string, Lane>();
   for (const [id, ld] of Object.entries(def.lanes)) {
@@ -264,6 +268,7 @@ const isNight = (clock: number) => { const h = ((clock / 3600) % 24 + 24) % 24; 
 export function drawTraffic(route: RouteDef, seed: number, from: number, to: number, lanes: Map<string, Lane> = buildLanes(route), obstacles: Obstacle[] = [], def: TrafficDef = TRAFFIC): TrafficTrain[] {
   const leg = railLeg(route), g = { rngState: ((seed >>> 0) ^ 0x51ed270b) || 1 };
   const placeAt = (place: string): number | null => {
+    const st = leg.stations?.find(x => x.place === place); if (st) return st.at;
     const c = leg.calls.find(x => x.place === place) ?? null; if (c) return c.at;
     const p = (leg.passes ?? []).find(x => x.place === place); return p ? p.at : null;
   };
@@ -307,7 +312,7 @@ export function drawTraffic(route: RouteDef, seed: number, from: number, to: num
         }
       }
       // time it so it's at its reference place at the minute (plus any lateness)
-      const refS = placeAt(p.ref) ?? (dir > 0 ? 0 : leg.calls[leg.calls.length - 1]!.at);
+      const refS = placeAt(p.ref) ?? (dir > 0 ? 0 : (leg.stations ?? leg.calls)[(leg.stations ?? leg.calls).length - 1]!.at);
       let k = 0;
       if (p.ref === p.stops[0] && standFirst) k = standFirst;
       else { const st = stops.find(x => x.place === p.ref); if (st) k = Math.round(st.dep / DT); else while (k < S.length - 1 && (S[k]! - refS) * dir < 0) k++; }
@@ -430,8 +435,8 @@ function clear(trains: TrafficTrain[], obstacles: Obstacle[], def: TrafficDef, l
 
 /** The trains the passenger can choose, as obstacles for the traffic: their runs' tracks from the traffic file, and
  *  where each is (its own track's chainage stands in for the default's, near enough to keep a margin by). */
-export function obstaclesOf(runs: { id: string; alt: { of: string } | null; length: number; at(clock: number): number | null; path?: Obstacle['path'] }[], def: TrafficDef = TRAFFIC): Obstacle[] {
-  return runs.flatMap(r => { const tk = def.runs[r.alt?.of ?? r.id] ?? def.runs[r.id]; return tk ? [{ track: tk, length: r.length, at: r.at, ...(r.path ? { path: r.path } : {}) }] : []; });
+export function obstaclesOf(runs: { id: string; pattern?: string | null; alt: { of: string } | null; length: number; at(clock: number): number | null; path?: Obstacle['path'] }[], def: TrafficDef = TRAFFIC): Obstacle[] {
+  return runs.flatMap(r => { const tk = (r.pattern ? def.runs[r.pattern] : undefined) ?? def.runs[r.alt?.of ?? r.id] ?? def.runs[r.id]; return tk ? [{ track: tk, length: r.length, at: r.at, ...(r.path ? { path: r.path } : {}) }] : []; });
 }
 
 /** Where a train is at a clock time: its middle's s and speed, and whether it's on the line at all. */
@@ -466,7 +471,7 @@ export function planObstacles(plans: Plan[], def: TrafficDef = TRAFFIC): Obstacl
   return obstaclesOf(plans.flatMap(p => {
     const j = p.journey; if (!j) return [];
     const tmp = { s: 0, v: 0, a: 0 };
-    return [{ id: j.run.id, alt: j.run.alt, length: j.length, path: { track: j.track, chain: (s: number) => s }, at: (c: number) => { const t = c - j.start; return t < j.tSeen || t > j.tArrived + PLAN_STAND ? null : j.train(t, tmp).s; } }];
+    return [{ id: j.run.id, pattern: j.run.pattern, alt: j.run.alt, length: j.length, path: { track: j.track, chain: (s: number) => s }, at: (c: number) => { const t = c - j.start; return t < j.tSeen || t > j.tArrived + PLAN_STAND ? null : j.train(t, tmp).s; } }];
   }), def);
 }
 /** How long a train the passenger didn't choose stands at Piccadilly after it's in, before it's taken away (s). */

@@ -1,6 +1,6 @@
 # Routes as data
 
-28 November 2026. Accepted.
+28 November 2026. Accepted; superseded on 29 November 2026 by `ADR-2026-11-29-network-as-data.md` (a journey is now a path through a shared network, planned, not a file). Kept for the reasoning.
 
 ## Context
 

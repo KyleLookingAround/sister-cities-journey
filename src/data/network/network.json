@@ -3,17 +3,28 @@
  "regions": {
   "manchester": {
    "name": "Greater Manchester",
+   "fare": {
+    "currency": "£",
+    "base": 2.4,
+    "perKm": 0.31
+   },
    "note": "The frame of the Stockport tiles (src/data/world/, src/data/terrain/): its origin is the route file's, a point just north of Stockport station. The morning: a late-November Saturday, the passenger at the station at 09:10.",
    "origin": {
     "lat": 53.40545,
     "lon": -2.163044
    },
    "date": "2026-11-28",
-   "start": "09:10"
+   "start": "09:10",
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative (£5.30 for Stockport to Manchester, as on an off-peak day single in 2026, from memory)."
   },
   "heilbronn": {
    "name": "Heilbronn",
    "tiles": "heilbronn",
+   "fare": {
+    "currency": "€",
+    "base": 1.9,
+    "perKm": 0.23
+   },
    "credits": [
     "Terrain, buildings and trees: Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (geändert)."
    ],
@@ -23,7 +34,8 @@
     "lon": 9.207664
    },
    "date": "2026-11-28",
-   "start": "10:20"
+   "start": "10:20",
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative (£5.30 for Stockport to Manchester, as on an off-peak day single in 2026, from memory)."
   }
  },
  "places": {
@@ -66,7 +78,8 @@
    "lang": "en-GB",
    "region": "manchester",
    "kind": "station",
-   "mct": 15
+   "mct": 15,
+   "ticket": "Manchester Stns"
   },
   "oxford-road": {
    "name": "Manchester Oxford Road",
@@ -74,7 +87,8 @@
    "lon": -2.242276,
    "lang": "en-GB",
    "region": "manchester",
-   "kind": "station"
+   "kind": "station",
+   "ticket": "Manchester Stns"
   },
   "mersey-square": {
    "name": "Mersey Square (Stop AA)",

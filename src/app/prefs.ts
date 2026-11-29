@@ -1,4 +1,5 @@
-// The player's settings: sound on or off and its volume, the drawing quality, and the seat they ask for. Kept on
+// The player's settings: sound on or off and its volume, the drawing quality, the seat they ask for, and the journey
+// last chosen (from and to, place ids in the network; made good against it by src/app/network.ts). Kept on
 // the device (localStorage 'twin-towns-prefs-v1'). Quality starts Low on a phone-sized or touch-only screen and High
 // otherwise. The checks set `shadows` and `sharp` off to draw the cheap way (tools/check.mjs); a player never sees those.
 import { load, save } from './storage.ts';
@@ -17,6 +18,8 @@ export interface Prefs {
   when: When; weather: WeatherChoice;
   /** Looking round: how far a swipe turns (0.4 to 2.5, 1 the usual), drag up to look up, and the phone's tilt (off). */
   lookSens: number; lookInvert: boolean; gyro: boolean;
+  /** The journey last chosen on the start screen: where from and to (place ids). */
+  from?: string; to?: string;
   /** Overrides for the checks: no shadows, one pixel per CSS pixel. */
   shadows?: boolean;
   sharp?: boolean;
@@ -39,6 +42,8 @@ export function loadPrefs(): Prefs {
     lookSens: typeof p.lookSens === 'number' && isFinite(p.lookSens) ? Math.max(0.4, Math.min(2.5, p.lookSens)) : d.lookSens,
     lookInvert: typeof p.lookInvert === 'boolean' ? p.lookInvert : d.lookInvert,
     gyro: typeof p.gyro === 'boolean' ? p.gyro : d.gyro,
+    ...(typeof p.from === 'string' ? { from: p.from } : {}),
+    ...(typeof p.to === 'string' ? { to: p.to } : {}),
     ...(typeof p.shadows === 'boolean' ? { shadows: p.shadows } : {}),
     ...(typeof p.sharp === 'boolean' ? { sharp: p.sharp } : {}),
   };

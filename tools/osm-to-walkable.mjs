@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Where a passenger can walk in each station of a route, for walking to a chosen place on foot (first person, along the
 // walkable area): the areas with their heights, the ticket barriers with their gates, and the named places to walk to.
-// Written to src/data/routes/<route>.walkable.json beside the route; read by src/sim/walkable.ts (docs/DESIGN.md,
+// Written to data/routes/<route>.walkable.json beside the route; read by src/sim/walkable.ts (docs/DESIGN.md,
 // Walking in a station). Everything comes from the route and its connections (themselves from OpenStreetMap) and
 // OpenStreetMap's nodes in the station, by rules that apply to any station:
 //
@@ -35,8 +35,8 @@ const { withConnections } = await import('../src/sim/connections.ts');
 
 const TODAY = '2026-11-29';
 const SRC = `OpenStreetMap contributors (ODbL), main API, ${TODAY}, tools/osm-to-walkable.mjs`;
-const base = JSON.parse(readFileSync(join(root, 'src/data/routes/stockport-piccadilly.json'), 'utf8'));
-const more = JSON.parse(readFileSync(join(root, 'src/data/routes/stockport-piccadilly.connections.json'), 'utf8'));
+const base = JSON.parse(readFileSync(join(root, 'data/routes/stockport-piccadilly.json'), 'utf8'));
+const more = JSON.parse(readFileSync(join(root, 'data/routes/stockport-piccadilly.connections.json'), 'utf8'));
 const route = withConnections(base, more);
 const O = route.origin;
 const xz = (lat, lon) => toXZ(lat, lon, O);
@@ -323,4 +323,4 @@ const data = {
   note: `${SRC}, from the route, its connections and OSM's nodes in each station: the areas a passenger can walk (platforms, concourse, the platform ends, the station's footbridges, subways, ramps, stairs and travelators as 4.2 m corridors), the ticket barriers with their gates, and the places to walk to. Heights are metres above platform level (level 2 taken as 5 m up, from memory); a corridor's level is [at its first end, at its last], along gives its line. Anything by rule or from memory says so in its note.`,
   places: out,
 };
-if (process.argv.includes('--write')) { writeFileSync(join(root, 'src/data/routes/stockport-piccadilly.walkable.json'), JSON.stringify(data, null, 1) + '\n'); console.log('wrote src/data/routes/stockport-piccadilly.walkable.json'); }
+if (process.argv.includes('--write')) { writeFileSync(join(root, 'data/routes/stockport-piccadilly.walkable.json'), JSON.stringify(data, null, 1) + '\n'); console.log('wrote data/routes/stockport-piccadilly.walkable.json'); }

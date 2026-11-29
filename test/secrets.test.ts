@@ -4,13 +4,13 @@
 // call and before the passenger stands, and walks on once the ticket's shown. node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { Journey } from '../src/sim/journey.ts';
 import { Noticer, spotsFor, onScreen, facing, viewWords, DWELL, type Eye } from '../src/sim/secrets.ts';
 import { planGuard, guardAt, guardLeaves, type GuardPose } from '../src/sim/guard.ts';
 import type { RouteDef } from '../src/sim/types.ts';
+import { stockport } from './net.ts';
 
-const route = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
+const route = stockport();
 const flat = () => 40;
 /** Eyes at chainage s of a journey's track, 4 m up, looking at (x, z) or along (fx, fz). */
 function eyeAt(j: Journey, s: number, look: { x: number; z: number } | { fx: number; fz: number }, inTrain = true): Eye {

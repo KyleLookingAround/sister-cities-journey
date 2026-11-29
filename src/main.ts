@@ -7,10 +7,6 @@
 import './ui/styles/tokens.css';
 import './ui/styles/ride.css';
 import * as THREE from 'three';
-import routeJson from './data/routes/stockport-piccadilly.json';
-import heilbronnJson from './data/routes/heilbronn-approach.json';
-import heilbronnTracksJson from './data/routes/heilbronn-approach.tracks.json';
-import type { RouteDef } from './sim/types.ts';
 import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
 import { planDay, boardStatus, dayAnnouncements, type Plan } from './sim/day.ts';
 import { freshSeed } from './sim/random.ts';
@@ -33,16 +29,13 @@ import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildBoard, calling } from './ui/board.ts';
 import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
-import connectionsJson from './data/routes/stockport-piccadilly.connections.json';
-import { withConnections, waysOf, type ConnectionsDef } from './sim/connections.ts';
-import tracksJson from './data/routes/stockport-piccadilly.tracks.json';
-import { withTracks, type TracksDef } from './sim/tracks.ts';
-import walkableJson from './data/routes/stockport-piccadilly.walkable.json';
-import { withWalkable, type WalkableFileDef } from './sim/walkable.ts';
+import { waysOf } from './sim/connections.ts';
+import { NET, choice, routeAt, startPlaces, destinationsFrom } from './app/network.ts';
+import { fareFor } from './sim/network.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
-import { routeAt, WHENS, type When } from './sim/timeofday.ts';
+import { WHENS, type When } from './sim/timeofday.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, trafficAt, meetings, boardOthers, PLAN_STAND, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, liveryOf, type Mover } from './render/traffic.ts';
@@ -55,13 +48,12 @@ declare global {
 }
 
 const prefs: Prefs = loadPrefs();
-// the route as it runs at the time of day chosen (src/sim/timeofday.ts): every time in it moved by whole hours
-// with its connections (the walk across Piccadilly, the train on to Oxford Road, the 192, the coach)
-// ?route=heilbronn-approach runs the route abroad (its own region's tiles, fetched only then); the default stays Stockport's
-const abroad = new URLSearchParams(location.search).get('route') === 'heilbronn-approach' ? { route: heilbronnJson, tracks: heilbronnTracksJson } : null;
-if (abroad) CREDITS.splice(1, 2, 'Terrain, buildings and trees: Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (geändert).');
-const baseRoute = abroad ? withTracks(abroad.route as unknown as RouteDef, abroad.tracks as unknown as TracksDef)
-  : withWalkable(withTracks(withConnections(routeJson as unknown as RouteDef, connectionsJson as unknown as ConnectionsDef), tracksJson as unknown as TracksDef), walkableJson as unknown as WalkableFileDef);
+// the journey chosen (src/boot.ts, src/app/network.ts): from one place to another through the network, its route
+// planned at the time of day chosen (src/sim/network.ts) with its connections (the walk across Piccadilly, the train
+// on to Oxford Road, the coach, the parked 192); a region abroad has its own tiles, fetched only then, and credits
+const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]!;
+if (region.credits) CREDITS.splice(1, 2, ...region.credits);
+const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;
 // riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has.
@@ -71,7 +63,7 @@ const soloSky = { when: prefs.when, weather: prefs.weather }, sharedMode = loadM
 if (sharedMode) { prefs.when = 'morning'; prefs.weather = 'seeded'; }
 const keepPrefs = () => savePrefs(sharedMode ? { ...prefs, ...soloSky } : prefs);
 const SHARED_WAY = 'shared-train';
-let route = routeAt(baseRoute, prefs.when);
+let route = routeAt(hoursOf(prefs.when));
 if (sharedMode) { const rail = route.legs.find(l => l.kind === 'rail'); if (rail) route = { ...route, ways: [{ id: SHARED_WAY, name: 'Train', legs: [rail.id] }] }; }
 const saved = load<JourneySave>(SAVE_KEY);
 const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans) : null;
@@ -138,9 +130,10 @@ let people: CrowdView | null = null;
 const snap: Snapshot = blankSnapshot();
 let T = 0;
 
-function choose(id: string | undefined): void {
+/** Take a train: by its id, else by its service pattern's (the first of it: a time of day moves the ids). */
+function choose(id: string | undefined, pattern?: string | null): void {
   if (together) id = together.pick(plans, id);
-  const pick = plans.find(p => p.state.id === id && p.journey) ?? plans.filter(p => p.journey).sort((a, b) => a.journey!.start - b.journey!.start)[0]!;
+  const pick = plans.find(p => p.state.id === id && p.journey) ?? plans.find(p => p.journey && p.journey.run.pattern === (pattern ?? id)) ?? plans.filter(p => p.journey).sort((a, b) => a.journey!.start - b.journey!.start)[0]!;
   plan = pick; j = pick.journey!;
   train?.dispose();
   train = new TrainView(j.unit, env, wantsShadows(prefs)); scene.add(train.group);
@@ -192,12 +185,12 @@ function stepSkip(t: number): { t: number; name: string } | null {
   return s;
 }
 function replan(keepRun = true): void {
-  const was = keepRun && plan ? plan.state.id : undefined;
+  const was = keepRun && plan ? plan.state.id : undefined, wasPattern = keepRun && plan ? plan.journey?.run.pattern : undefined;
   day = planDay(route, seed, dayOpts());
   sayDay = dayAnnouncements(route, day.day);
   plans = day.plans;
   drawTrains();
-  choose(was);
+  choose(was, wasPattern);
 }
 plans = day.plans;
 /** The day's other trains, kept clear of the trains the passenger can choose. */
@@ -219,7 +212,7 @@ function setSky(when: string, choice: string): void {
   const w = WHENS.find(x => x.id === when)?.id ?? prefs.when, c = WEATHER_CHOICES.find(x => x[0] === choice)?.[0] ?? prefs.weather;
   const moved = w !== prefs.when;
   prefs.when = w; prefs.weather = c; keepPrefs();
-  if (moved) { route = routeAt(baseRoute, w); replan(); }
+  if (moved) { route = routeAt(hoursOf(w)); replan(); }
   weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather);
   sky.setCloud(cloudOf()); sky.setClock(j.start + T);
   const old = env; env = makeEnv();
@@ -227,7 +220,7 @@ function setSky(when: string, choice: string): void {
   traffic.setEnv(env); weatherView.setEnv(env); old?.dispose();
   start.setSky(skyWords()); refreshStart();
 }
-/** The other trains on Stockport's board: the next few leaving in the quarter of an hour from the start. */
+/** The other trains on the start's board: the next few leaving in the quarter of an hour from the start. */
 const others = (n: number) => { const t0 = secs(route.start); return boardOthers(route, trains, railLeg().from).filter(o => o.exp >= t0 && o.dep < t0 + 900).slice(0, n); };
 const skyWords = () => `${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
 
@@ -246,9 +239,18 @@ let started = false, showBoard = innerWidth >= 700, arrivedShown = false, nextSa
 
 const credits = creditsSheet();
 const ways = buildWays(waysOf(route), wayId, id => { if (id === wayId) return; wayId = id; makeTrip(); refreshStart(); });
+const fromName = NET.places[journey.from]!.name, toName = NET.places[journey.to]!.name;
+/** Another journey from the start screen: kept for next time, and the page loads it (its files, its region). */
+function goTo(from: string, to: string): void {
+  if (from === journey.from && to === journey.to) return;
+  prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY);
+  const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
+  location.search = q.toString();
+}
 const start = buildStart({ ...(together ? {} : { ways }),
-  title: 'Window Seat', route: abroad ? route.name : 'Stockport to Manchester Piccadilly',
-  when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + (abroad ? ` · ${route.places[railLeg().from]?.name ?? ''}` : ' · Stockport station'),
+  title: 'Window Seat', route: route.name,
+  when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`,
+  place: fromName, trip: { from: journey.from, to: journey.to, starts: startPlaces(), destinations: destinationsFrom, change: goTo },
   plans, seat: prefs.seat,
   pick: id => { choose(id); refreshStart(); },
   seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },
@@ -258,7 +260,7 @@ const start = buildStart({ ...(together ? {} : { ways }),
 });
 function refreshStart(): void {
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
-  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, others(3));
+  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, others(3), fromName);
   start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
   // the start screen's board shows the platform as the passenger finds it, whichever train is picked: the earliest
   // moment any of the day's journeys begins, so picking a later train never hides the earlier ones
@@ -267,7 +269,9 @@ function refreshStart(): void {
   // the way: a bus way shows its word in place of the trains; a blocked line says so
   const word = wayInfo(trip), coach = trip.steps.find(x => x.kind === 'bus');
   ways.info(word); start.board.el.hidden = !!word; ways.set(wayId);
-  ways.blocked(trip.blocked.blocked && trip.way.replace ? `<b>No trains between Stockport and Manchester Piccadilly</b> · due to ${trip.blocked.cause}. Rail replacement coaches run from Station Road every ${coach?.kind === 'bus' ? coach.leg.timetable.every : 10} minutes.` : null);
+  const cut = route.legs.find(l => l.id === trip.way.replace?.legs[0]), cutWords = cut ? `${route.places[cut.from]?.name ?? cut.from} and ${route.places[cut.to]?.name ?? cut.to}` : '';
+  const out = trip.way.replace ? route.legs.find(l => l.id === trip.way.replace!.with[0]) : undefined, from = out?.kind === 'walk' && out.target ? ` from ${out.target.replace(/^Rail replacement coaches, /, '')}` : '';
+  ways.blocked(trip.blocked.blocked && trip.way.replace ? `<b>No trains between ${cutWords}</b> · due to ${trip.blocked.cause}. Rail replacement coaches run${from} every ${coach?.kind === 'bus' ? coach.leg.timetable.every : 10} minutes.` : null);
 }
 const connBoard = connectionBoard();
 const hud = buildHud({
@@ -277,15 +281,15 @@ const hud = buildHud({
   view: () => setOutside(!outside.on), preset: p => { outside.preset(p as Preset); hud.setFree(false); },
   look: k => rig.to(k), free: () => { hud.setFree(outside.toggleFree()); },
 });
-let mini = buildBoard(plans, null, true);
+let mini = buildBoard(plans, null, true, [], fromName);
 // things to do from the seat: the camera, the album, the ticket and the guard, the secrets and the journal
 const aboard = buildAboard({
   route, ui, tools: hud.el.querySelector('.tools') as HTMLElement, camera, canvas,
   heightAt: (x, z) => ground.heightAt(x, z), sound: () => prefs.sound, volume: () => prefs.volume,
   rate: () => clock.rate, setRate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
   weather: () => (sky.daylight < 0.2 ? 'After dark' : Math.asin(Math.max(-1, Math.min(1, sky.dir.y))) < 0.3 ? 'Sunny spells, a low winter sun' : 'Sunny spells'),
-  // the fare is the illustrative off-peak single, printed as texture as on a real ticket
-  ticket: { from: route.places[railLeg().from]?.name ?? 'Stockport', to: abroad ? route.places[railLeg().to]?.name ?? '' : 'Manchester Stns', date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: '£5.30' },
+  // the fare is the illustrative single for the way (src/sim/network.ts), printed as texture as on a real ticket
+  ticket: { from: NET.places[journey.from]!.ticket ?? fromName, to: NET.places[journey.to]!.ticket ?? toName, date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: fareFor(NET, route, wayId) },
 });
 const settings = settingsSheet(prefs, {
   sound: v => { prefs.sound = v; keepPrefs(); sound.setOn(v); },
@@ -316,7 +320,7 @@ function begin(withSound: boolean): void {
   if (started) return;
   started = true; start.hide(); hud.show(true); aboard.started();
   if (withSound && prefs.sound) sound.start();
-  mini = buildBoard(plans, null, true, others(2)); hud.mini.replaceChildren(mini.el);
+  mini = buildBoard(plans, null, true, others(2), fromName); hud.mini.replaceChildren(mini.el);
   skipSays(); tick();
 }
 function restart(): void {
@@ -373,7 +377,7 @@ function tick(): void {
   if (snap.phase === 'arrived' && !arrivedShown && T > j.tArrived + 1.5 && lastStep()) {
     arrivedShown = true;
     const end = j.stops[j.stops.length - 1]!, mins = Math.round((j.start + end.arr - trip.startClock) / 60), late = Math.round((end.arr - end.ttArr) / 60);
-    const from = route.places[route.legs[0]!.from]?.name ?? first.name;
+    const from = fromName;
     arrived.set(end.name, hhmm(j.start + end.arr), `${mins} minutes from ${from}${trip.connection?.missed ? ' · a connection missed' : ''} · ${late >= 1 ? `${late} min late` : 'on time'}`);
     arrived.open(); drop(SAVE_KEY);
   }
@@ -392,7 +396,7 @@ function tickLegs(): void {
   if (st.kind === 'bus' && lastStep() && legs.bus.phase === 'arrived' && !arrivedShown && T > st.end + 1.5) {
     arrivedShown = true;
     const mins = Math.round((st.start + st.end - trip.startClock) / 60), r = st.ride;
-    arrived.set(r.stops[r.to]!.name, hhmm(st.start + r.stops[r.to]!.arr), `${mins} minutes from ${route.places[route.legs[0]!.from]?.name ?? 'Stockport'} · ${st.leg.replacement ? 'by the rail replacement coach' : `by the ${st.leg.service.route}`}`);
+    arrived.set(r.stops[r.to]!.name, hhmm(st.start + r.stops[r.to]!.arr), `${mins} minutes from ${fromName} · ${st.leg.replacement ? 'by the rail replacement coach' : `by the ${st.leg.service.route}`}`);
     arrived.open(); drop(SAVE_KEY);
   }
 }

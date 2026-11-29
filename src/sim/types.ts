@@ -47,7 +47,7 @@ export interface PlaceDef {
   mct?: number;
   /** A big station's concourse, for the page to draw (src/render/concourse.ts). */
   concourse?: ConcourseDef;
-  /** Where a passenger can walk in the station, and the places to walk to (src/data/routes/<route>.walkable.json,
+  /** Where a passenger can walk in the station, and the places to walk to (the place's file in src/data/network/places/, from tools/osm-to-walkable.mjs;
    *  merged by src/sim/walkable.ts). */
   walkable?: WalkableDef;
   note?: string;
@@ -171,7 +171,7 @@ export interface RailLegDef {
   /** The other tracks seen from the train: the neighbouring lines, junctions, sidings and depots, less what any run
    *  runs on (draw those from the runs' tracks). */
   lines?: LineDef[];
-  /** Every track along the leg as OpenStreetMap maps it (src/data/routes/<route>.tracks.json, merged by
+  /** Every track along the leg as OpenStreetMap maps it (src/data/network/tracks/<corridor>.json, read by
    *  src/sim/tracks.ts): what the renderer draws, runs and neighbours alike. */
   network?: TrackNetDef;
   /** The lineside signals, from OpenStreetMap. */
@@ -424,6 +424,8 @@ export interface RegionDef {
   date: string; start: string;
   /** The data's licences to credit on the page, beyond OpenStreetMap's. */
   credits?: string[];
+  /** The illustrative fare printed on a ticket: so much plus so much a kilometre, in its currency. */
+  fare?: { currency: string; base: number; perKm: number };
   note?: string;
 }
 
@@ -431,6 +433,8 @@ export interface PlaceIndexDef {
   name: string; lat: number; lon: number; lang: string; region: string;
   kind: 'station' | 'stop' | 'port';
   mct?: number;
+  /** What a ticket calls it, where that isn't its name (a station group: "Manchester Stns"). */
+  ticket?: string;
 }
 
 /** A place's full record (places/<id>.json): the PlaceDef, and the secrets found there. */

@@ -313,3 +313,17 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
 export function morning(net: NetworkDef, from: string, hours = 0): number {
   const r = net.regions[net.places[from]?.region ?? '']; return secs(r?.start ?? '09:00') + hours * 3600;
 }
+
+/** The illustrative fare for a way through the route, printed on the ticket as texture: its region's so much plus so
+ *  much a kilometre ridden (along each rail leg's first train, from its first call to its last). */
+export function fareFor(net: NetworkDef, route: RouteDef, wayId?: string): string {
+  const way = route.ways?.find(w => w.id === wayId) ?? route.ways?.find(w => !w.parked);
+  const from = route.legs.find(l => l.id === way?.legs[0])?.from ?? route.legs[0]?.from ?? '';
+  const f = net.regions[net.places[from]?.region ?? '']?.fare; if (!f) return '';
+  let m = 0;
+  for (const id of way?.legs ?? []) {
+    const l = route.legs.find(x => x.id === id); if (l?.kind !== 'rail') continue;
+    const c = l.calls; m += (c[c.length - 1]?.at ?? 0) - (c[0]?.at ?? 0);
+  }
+  return f.currency + (Math.round((f.base + f.perKm * m / 1000) * 10) / 10).toFixed(2);
+}

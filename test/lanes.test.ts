@@ -5,15 +5,15 @@
 // node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { buildLanes, drawTraffic, trafficAt, planObstacles, fouls, PLAN_STAND, type Lane } from '../src/sim/traffic.ts';
 import { planDay } from '../src/sim/day.ts';
 import { railLeg, secs } from '../src/sim/journey.ts';
 import { Track, runIds, runOf } from '../src/sim/route.ts';
 import { unitFor } from '../src/sim/units.ts';
 import type { RouteDef } from '../src/sim/types.ts';
+import { stockport } from './net.ts';
 
-const route = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
+const route = stockport();
 const lanes = buildLanes(route);
 const leg = railLeg(route);
 const MAX_TURN = 0.6;          // degrees per metre: tighter than any curve a train takes here (a 95 m radius)

@@ -6,7 +6,7 @@ These notes are the short core every session needs. The details live with their 
 
 | Topic | Where |
 | --- | --- |
-| What the game is, routes as data, the frame, the journey | `docs/DESIGN.md` |
+| What the game is, the network, the frame, the journey | `docs/DESIGN.md` |
 | Where this is going, what's next, and the owner's open questions | `docs/ROADMAP.md` |
 | Ideas to pick from | `docs/IDEAS.md` |
 | Where the map data comes from, its licences, and the tools | `docs/DATA.md` |
@@ -21,7 +21,7 @@ Until the owner calls the first shareable release, speed wins and things may bre
 - **Push straight to `main`** (the owner, 28 November 2026). No PR needed. One commit per change, plain message, no attribution lines.
 - **Before a push:** `npm run rules` and `npm test` (seconds). Run `npm run check` when you've touched the page; look at `npm run shots` when you've touched the look.
 - **Reshape anything**: route data, saved state, the sim. Raise `SAVE_VERSION` when the save's shape changes.
-- **Still keep:** the four layers and the seeded sim (the build refuses otherwise), routes as data, real places, the owner's preferences, UK English, tokens for colours.
+- **Still keep:** the four layers and the seeded sim (the build refuses otherwise), the network as data, real places, the owner's preferences, UK English, tokens for colours.
 
 ## Commits, PRs and attribution (always)
 
@@ -43,7 +43,7 @@ Until the owner calls the first shareable release, speed wins and things may bre
 ## Rules every change keeps
 
 - **Four layers** (`docs/decisions/ADR-2026-11-28-layers-and-seeded-sim.md`): `src/sim/` (the journey, pure), `src/data/` (routes, world and terrain tiles, plain data), `src/app/` (the clock, storage, prefs) and the view (`src/render/` for Three.js, `src/ui/` for the panels). The sim and its data import nothing from the view or the app and never name the DOM; the `rules` check enforces it.
-- **Routes are data** (`docs/decisions/ADR-2026-11-28-routes-as-data.md`): a journey is a route file of legs (rail, walk, later coach and ferry) with real track geometry, calls, stations passed, line speeds and features; nothing about a particular line lives in code. Which side a landmark is on is computed from its position and the track, never written by hand.
+- **The network is data** (`docs/decisions/ADR-2026-11-29-network-as-data.md`): places, corridors (each line built once, with the real track of every path its trains take, line speeds, features), junctions, operators and service patterns live in `src/data/network/`; a journey is a plan through it (`src/sim/network.ts`), never a file, and nothing about a particular line lives in code. Which side a landmark is on is computed from its position and the track, never written by hand.
 - **The world by rules, not by place** (`docs/decisions/ADR-2026-11-28-world-by-rules.md`): generate from data with rules that apply everywhere (region style packs as data), fix looks globally, and keep hand work to named landmarks.
 - **Packs and tags** (`docs/decisions/ADR-2026-11-29-packs-and-tags.md`): culture and style come from country, regional and local packs of tagged items, matched to places' tags (inherited and from the map); the most specific wins.
 - **Built from map data, not invented.** Buildings, terrain, track, stations and landmarks come from OpenStreetMap, LIDAR and other open data through the tools in `tools/`. Where something has to be from memory or a stand-in, its data says so in a `note`. Keep the licences' attributions (`docs/DATA.md`, and the credits on the page).

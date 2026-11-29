@@ -3,13 +3,13 @@
 // it shouldn't trust; the seats other players hold are left free. node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { planDay } from '../src/sim/day.ts';
 import { Journey, secs } from '../src/sim/journey.ts';
 import { GATHER, KEEPALIVE, PHRASES, SLOT_MIN, carChannel, catchable, channelName, copyFull, hopBack, matchSlot, partyChannel, partyTime, presenceDue, decodePresence, encodePresence, hopSlots, joinSlot, lerpSpot, party, seatsTaken, sharedClock, slotAt, type Presence } from '../src/sim/shared.ts';
 import type { RouteDef } from '../src/sim/types.ts';
+import { stockport } from './net.ts';
 
-const route = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
+const route = stockport();
 const at = (iso: string) => Date.parse(iso);
 const plan = (seed: number) => planDay(route, seed).plans;
 

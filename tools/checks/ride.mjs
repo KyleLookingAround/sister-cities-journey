@@ -1,11 +1,13 @@
 // The ride: the page loads with no errors and draws its first frame; the start screen offers the morning's trains and
 // Start dismisses it; the journey runs on the clock (4x moves it four times as fast); Skip moves on to each thing worth
 // seeing in turn and the HUD names what's next; seated, the passenger is in the train, and at the end the arrival card
-// shows. A phone at 320 px (touch) checks nothing in the HUD overlaps or falls off the screen. The ways: the start screen
-// offers the train to Piccadilly (the default) and on to Oxford Road; that way crosses Piccadilly's concourse with the
-// connection's departures on the HUD's board and ends at Oxford Road; a blocked line takes the rail replacement coach as a
-// short faded transfer that still counts its time. Screenshots of a failure go to build/check/.
-// Covers: @page @sim src/render/train.ts src/render/camera.ts src/render/sky.ts src/render/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/legs.ts src/render/bus.ts src/render/concourse.ts src/render/walk.ts src/ui/legs.ts src/data/routes/stockport-piccadilly.connections.json
+// shows. A phone at 320 px (touch) checks nothing in the HUD overlaps or falls off the screen. The journey: the start
+// screen offers From and To over the network's places, Stockport to Manchester Piccadilly by default, its board captioned
+// with the start; picking To Oxford Road loads that journey, which changes at Piccadilly: across its concourse with the
+// connection's departures on the HUD's board, ending at Oxford Road; Neckarsulm to Heilbronn runs abroad; a blocked
+// line takes the rail replacement coach as a short faded transfer that still counts its time. Screenshots of a failure
+// go to build/check/.
+// Covers: @page @sim src/boot.ts src/render/train.ts src/render/camera.ts src/render/sky.ts src/render/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/legs.ts src/render/bus.ts src/render/concourse.ts src/render/walk.ts src/ui/legs.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
@@ -77,12 +79,19 @@ export default async function ({ open, ok, side, out }) {
       } finally { await ctx.close(); }
     },
     async () => {
-      // the ways, and on to Oxford Road (wide enough that the HUD's board shows without opening it)
+      // the journey, and on to Oxford Road (wide enough that the HUD's board shows without opening it)
       const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
       try {
-        const ways = await page.evaluate(() => [...document.querySelectorAll('.start .way-pick .seg button')].map(b => [b.textContent.trim(), b.getAttribute('aria-pressed')]));
-        ok('ride: the start screen offers the train to Piccadilly (picked) and on to Oxford Road, and no bus', ways.length === 2 && ways[0][0] === 'Train to Piccadilly' && ways[0][1] === 'true' && /Oxford Road/.test(ways[1][0]), JSON.stringify(ways));
-        await page.evaluate(() => document.querySelector('.start .way-pick .seg button:nth-child(2)').click());
+        const trip = await page.evaluate(() => ({ from: document.querySelector('.start .trip select[aria-label="From"]')?.value, to: document.querySelector('.start .trip select[aria-label="To"]')?.value,
+          starts: [...document.querySelectorAll('.start .trip select[aria-label="From"] option')].map(o => o.textContent), cap: document.querySelector('.start .board .cap')?.textContent,
+          ways: [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim()) }));
+        ok('ride: the start screen offers From and To over the network, Stockport to Manchester Piccadilly by train, the board at Stockport',
+          trip.from === 'stockport' && trip.to === 'piccadilly' && ['Stockport', 'Heaton Chapel', 'Levenshulme', 'Manchester Piccadilly', 'Neckarsulm'].every(n => trip.starts.includes(n)) && /Stockport/.test(trip.cap ?? '') && trip.ways.length === 1 && /Piccadilly/.test(trip.ways[0]), JSON.stringify(trip));
+        await page.selectOption('.start .trip select[aria-label="To"]', 'oxford-road');
+        await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.click('.start .trip .btn')]);
+        await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 60000 }).catch(() => {});
+        const name = await page.evaluate(() => [document.querySelector('.start h2')?.textContent, [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim())]);
+        ok('ride: To Oxford Road loads that journey, changing at Piccadilly', /Oxford Road/.test(name[0] ?? '') && /Change at Manchester Piccadilly/.test(name[1].join()), JSON.stringify(name));
         const steps = await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); return j.steps().map(s => s.kind); });
         ok('ride: on to Oxford Road is the train, the concourse and the connection', JSON.stringify(steps) === '["rail","walk","rail"]', JSON.stringify(steps));
         await page.evaluate(() => window.__journey.jumpToStep(1, 5));
@@ -95,6 +104,17 @@ export default async function ({ open, ok, side, out }) {
         const cardText = card ? await page.evaluate(() => document.querySelector('.sheet:not(.gone) .arrived .big')?.textContent ?? '') : '';
         ok('ride: on to Oxford Road ends at Oxford Road', card && /Manchester Oxford Road · \d\d:\d\d/.test(cardText ?? ''), cardText);
         ok('ride: no errors on the Oxford Road way', !errs.length, errs.slice(0, 2).join(' | '));
+      } finally { await ctx.close(); }
+    },
+    async () => {
+      // abroad: Neckarsulm to Heilbronn, its own region and board
+      const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
+      try {
+        await ctx.addInitScript(() => { window.__from = 'neckarsulm'; window.__to = 'heilbronn-hbf'; });
+        await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 60000 }).catch(() => {});
+        const s = await page.evaluate(() => ({ h2: document.querySelector('.start h2')?.textContent, cap: document.querySelector('.start .board .cap')?.textContent, runs: window.__journey.runs().length }));
+        ok('ride: Neckarsulm to Heilbronn runs abroad, its board at Neckarsulm', /Heilbronn/.test(s.h2 ?? '') && /Neckarsulm/.test(s.cap ?? '') && s.runs >= 1, JSON.stringify(s));
+        ok('ride: no errors abroad', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     },
     async () => {

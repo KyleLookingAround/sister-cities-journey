@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Build a route's connections from OpenStreetMap and NaPTAN: the legs beyond the first train and the other ways to go,
-// written beside the route as src/data/routes/<route>.connections.json and merged into it by src/sim/connections.ts
+// written beside the route as data/routes/<route>.connections.json and merged into it by src/sim/connections.ts
 // (docs/DESIGN.md, Connections). For Stockport to Manchester Piccadilly:
 //
 // - the walk across Piccadilly from each of platforms 1 to 12 to platforms 13 and 14: the shortest way through OSM's
@@ -33,7 +33,7 @@ const { toXZ, toLatLon } = await import('../src/sim/geo.ts');
 const TODAY = '2026-11-28';
 const SRC = `OpenStreetMap contributors (ODbL), main API, ${TODAY}, tools/osm-to-connections.mjs`;
 const NAPTAN = `NaPTAN (Department for Transport, Open Government Licence v3.0), ${TODAY}`;
-const base = JSON.parse(readFileSync(join(root, 'src/data/routes/stockport-piccadilly.json'), 'utf8'));
+const base = JSON.parse(readFileSync(join(root, 'data/routes/stockport-piccadilly.json'), 'utf8'));
 const O = base.origin;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -552,7 +552,7 @@ const out = {
 };
 
 if (process.argv.includes('--write')) {
-  const file = join(root, 'src/data/routes/stockport-piccadilly.connections.json');
+  const file = join(root, 'data/routes/stockport-piccadilly.connections.json');
   const text = JSON.stringify(out, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)(?:,\s+(-?[\d.]+))?\s+\]/g, (m, a, b, c) => c !== undefined ? `[${a}, ${b}, ${c}]` : `[${a}, ${b}]`);
   JSON.parse(text); writeFileSync(file, text + '\n');
   console.log(`wrote ${file} (${(text.length / 1024).toFixed(0)} kB)`);

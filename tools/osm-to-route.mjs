@@ -7,7 +7,7 @@
 // electrified); OSM comes from the main API in small boxes (tools/osm-fetch.mjs: Overpass is blocked here).
 //
 //    node tools/osm-to-route.mjs            fetches what isn't cached in data/raw/, prints a summary
-//    node tools/osm-to-route.mjs --write    and writes src/data/routes/stockport-piccadilly.json
+//    node tools/osm-to-route.mjs --write    and writes data/routes/stockport-piccadilly.json
 //
 // The route's line, stations, landmarks, timetable and announcements are the ROUTE constant below: which OSM tracks
 // the train keeps to (railway:track_ref DS, the down slow), which platform it uses at each end, and the things that
@@ -674,7 +674,7 @@ console.log(`signals: ${signals.length} (${signals.filter(x => x.faces === 'with
 console.log(`lines: ${lines.length} runs, ${lines.reduce((a, l) => a + l.points.length, 0)} points`);
 
 if (process.argv.includes('--write')) {
-  const file = join(root, 'src/data/routes', ROUTE.id + '.json');
+  const file = join(root, 'data/routes', ROUTE.id + '.json');
   const text = JSON.stringify(out, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)(?:,\s+(-?[\d.]+))?\s+\]/g, (m, a, b, c) => c !== undefined ? `[${a}, ${b}, ${c}]` : `[${a}, ${b}]`);
   JSON.parse(text); writeFileSync(file, text + '\n');
   console.log(`wrote ${file} (${(text.length / 1024).toFixed(0)} kB)`);

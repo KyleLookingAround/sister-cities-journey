@@ -3,13 +3,13 @@
 // a real player's seat leaves the others' choice. node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { Journey } from '../src/sim/journey.ts';
 import { routeAt } from '../src/sim/timeofday.ts';
 import type { Trip } from '../src/sim/crowd.ts';
 import type { RouteDef } from '../src/sim/types.ts';
+import { stockport } from './net.ts';
 
-const route = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
+const route = stockport();
 const who = (j: Journey) => j.passengers.trips.map(t => [t.from, t.to, t.car, t.seat, t.slot, t.luggage, t.look.coat, t.keys.length, t.enter, t.exit]);
 const seated = (t: Trip) => t.seat >= 0 && t.keys.length > 0 && t.to >= 0;
 

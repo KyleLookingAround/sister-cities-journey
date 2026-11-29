@@ -18,7 +18,7 @@ import { toXZ } from '../sim/geo.ts';
 import { runIds, runOf } from '../sim/route.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 
-declare global { interface ImportMeta { glob: <T = string>(pattern: string, opts: { query?: string; import: string; eager: boolean }) => Record<string, T> } }
+declare global { interface ImportMeta { glob: <T = string>(pattern: string, opts: { query?: string; import: string; eager?: boolean }) => Record<string, T> } }
 
 // ---- the tiles' text encoding (encodeGrid in tools/lidar-to-terrain.mjs) ----
 const ALPHA: number[] = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(k);

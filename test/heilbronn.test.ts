@@ -1,17 +1,17 @@
-// The first region abroad: the Heilbronn approach (src/data/routes/heilbronn-approach.json, from
+// The first region abroad: Neckarsulm to Heilbronn (the network's, test/net.ts; its corridor from
 // tools/de-heilbronn-route.mjs) is a route like any other: its own origin at Heilbronn Hauptbahnhof, the train calls in
 // order and arrives, the landmarks fall on the side the map puts them, and the exit side announced is the platform's.
 // node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { heilbronn } from './net.ts';
 import { Journey, blankSnapshot } from '../src/sim/journey.ts';
 import { planDay } from '../src/sim/day.ts';
 import { Track, sideOf, lineSpeed } from '../src/sim/route.ts';
 import { toXZ } from '../src/sim/geo.ts';
 import type { RailLegDef, RouteDef } from '../src/sim/types.ts';
 
-const route = JSON.parse(readFileSync(new URL('../src/data/routes/heilbronn-approach.json', import.meta.url), 'utf8')) as RouteDef;
+const route: RouteDef = heilbronn();
 const leg = route.legs.find(l => l.kind === 'rail') as RailLegDef;
 const track = new Track(leg.track, route.origin);
 
