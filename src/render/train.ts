@@ -564,21 +564,27 @@ export class TrainView {
     }
   }
 
-  /** Newspapers left on seats: on each (car, seat index of seatsOf), a folded paper lying on the cushion at a slant,
-   *  its front page `tex` (src/render/decals.ts, paperTexture), or on the table in front of it; drawn with the car's
-   *  inside, so only near. */
-  addPapers(papers: { car: number; seat: number; yaw: number; tex: THREE.Texture; table?: boolean }[]): void {
-    const geo = new THREE.PlaneGeometry(0.29, 0.4); geo.rotateX(-Math.PI / 2); this.geos.push(geo);
-    for (const p of papers) {
-      const car = this.cars[p.car], st = seatsOf(this.spec, p.car)[p.seat]; if (!car || !st) continue;
-      const mat = new THREE.MeshBasicMaterial({ map: p.tex }); this.mats.push(mat);
-      const m = new THREE.Mesh(geo, selfLit(mat)); m.name = 'newspaper';
+  /** Newspapers left in one car, on seats (seat index of seatsOf) or on the table in front of one: folded papers lying
+   *  at a slant, their front pages the sheet's cells left to right (src/render/decals.ts, paperSheet); merged into one
+   *  mesh drawn with the car's inside, so one draw, and only near. */
+  addPapers(car: number, sheet: THREE.Texture, papers: { seat: number; yaw: number; table?: boolean }[]): void {
+    const cv = this.cars[car], seats = seatsOf(this.spec, car), n = papers.length; if (!cv || !n) return;
+    const pos: number[] = [], uv: number[] = [], idx: number[] = [], hw = 0.145, hd = 0.2;
+    papers.forEach((p, i) => {
+      const st = seats[p.seat]; if (!st) return;
       // on the cushion; or on the table in front of the seat (0.7 m ahead of it, its top 0.75 m up)
-      if (p.table && st.table) m.position.set(st.u + st.facing * 0.7, this.spec.floor + 0.755, st.v);
-      else m.position.set(st.u + st.facing * 0.04, this.spec.floor + CUSHION + 0.012, st.v);
-      m.rotation.y = p.yaw;
-      car.group.add(m); car.inside.push(m);
-    }
+      const onTable = p.table && st.table, cx = st.u + st.facing * (onTable ? 0.7 : 0.04), cy = this.spec.floor + (onTable ? 0.755 : CUSHION + 0.012), cz = st.v;
+      const c = Math.cos(p.yaw), s = Math.sin(p.yaw), k = pos.length / 3;
+      for (const [a, b, u, v] of [[-hw, hd, i / n, 0], [hw, hd, (i + 1) / n, 0], [hw, -hd, (i + 1) / n, 1], [-hw, -hd, i / n, 1]] as const) {
+        pos.push(cx + a * c + b * s, cy, cz - a * s + b * c); uv.push(u, v);
+      }
+      idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
+    });
+    if (!idx.length) return;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ map: sheet, side: THREE.DoubleSide }); this.geos.push(geo); this.mats.push(mat);
+    const m = new THREE.Mesh(geo, selfLit(mat)); m.name = 'newspaper';
+    cv.group.add(m); cv.inside.push(m);
   }
 
   dispose(): void {

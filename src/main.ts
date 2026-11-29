@@ -46,9 +46,8 @@ import { Together, buildTogetherUi, loadMode } from './together.ts';
 import { perfReport } from './render/perf.ts';
 import { Culler } from './render/cull.ts';
 import { PACKS, contextFor, withMatch } from './app/packs.ts';
-import { DecalAtlas, WorldDecals, paperTexture, type Decor } from './render/decals.ts';
+import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
 import { newspaperFor, snippetsFor, unit } from './sim/packs.ts';
-import { seatsOf } from './sim/units.ts';
 import type { CrowdEntry } from './sim/crowd.ts';
 import { buildOverheard } from './ui/overheard.ts';
 
@@ -185,26 +184,22 @@ function useTrain(): void {
 }
 /** The context of where a journey starts, from the packs (for what's left on its seats and said in its carriage). */
 const startCtx = (jj: Journey) => { const id = jj.leg.from, p = route.places[id]; return contextFor(route, p ? { lat: p.lat, lon: p.lon } : route.origin, { place: id, weather }); };
-/** Newspapers left on seats in the passenger's car and the next: on seats nobody takes on the whole run, from the
- *  packs where the train starts, by the seed. */
+/** Newspapers left in the passenger's car: on the table at their seat if it has one, and on the free seats nearest
+ *  theirs that nobody takes on the whole run; from the packs where the train starts, by the seed; one sheet, one draw. */
 function placePapers(): void {
   if (!train) return;
   const used = new Set<string>([`${j.car}:${j.seat}`]), list: CrowdEntry[] = [];
-  for (let t = 0; t <= j.tArrived; t += 15) for (const e of j.passengers.at(t, list)) if (e.seat >= 0) used.add(`${e.car}:${e.seat}`);
-  const ctx = startCtx(j), out: { car: number; seat: number; yaw: number; tex: THREE.Texture; table?: boolean }[] = [];
-  // at a table, someone's left the paper on it
+  for (let t = 0; t <= j.tArrived; t += 15) for (const e of j.passengers.at(t, list)) if (e.seat >= 0 && e.car === j.car) used.add(`${e.car}:${e.seat}`);
+  const ctx = startCtx(j), out: { seat: number; yaw: number; table?: boolean }[] = [], pages: { masthead: string; headline: string; palette: string[] }[] = [];
   const mine = newspaperFor(PACKS, ctx, `paper:${seed}:table`);
-  if (j.seats[j.seat]?.table && mine) out.push({ car: j.car, seat: j.seat, yaw: 0.25 + (unit(`paper-yaw:${seed}`) - 0.5) * 0.6, table: true, tex: paperTexture(mine.masthead, mine.headline, mine.palette) });
-  for (const car of [j.car, j.car > 0 ? j.car - 1 : j.car + 1]) {
-    // in the passenger's own car the free seat nearest theirs first (a paper left in the bay), then any by the seed
-    const seats = seatsOf(j.unit, car), me = j.seats[j.seat]!, far = (i: number) => (car === j.car ? Math.hypot(seats[i]!.u - me.u, seats[i]!.v - me.v) : 0) + unit(`paper:${seed}:${car}:${i}`) * 4;
-    const free = seats.map((_, i) => i).filter(i => !used.has(`${car}:${i}`)).sort((x, y) => far(x) - far(y));
-    for (const i of free.slice(0, car === j.car ? 2 : 1)) {
-      const paper = newspaperFor(PACKS, ctx, `paper:${seed}:${car}:${i}`); if (!paper) continue;
-      out.push({ car, seat: i, yaw: (unit(`paper-yaw:${seed}:${i}`) - 0.5) * 1.2, tex: paperTexture(paper.masthead, paper.headline, paper.palette) });
-    }
+  if (j.seats[j.seat]?.table && mine) { out.push({ seat: j.seat, yaw: 0.25 + (unit(`paper-yaw:${seed}`) - 0.5) * 0.6, table: true }); pages.push(mine); }
+  const seats = j.seats, me = seats[j.seat]!, far = (i: number) => Math.hypot(seats[i]!.u - me.u, seats[i]!.v - me.v) + unit(`paper:${seed}:${j.car}:${i}`) * 4;
+  const free = seats.map((_, i) => i).filter(i => !used.has(`${j.car}:${i}`)).sort((x, y) => far(x) - far(y));
+  for (const i of free.slice(0, 2)) {
+    const paper = newspaperFor(PACKS, ctx, `paper:${seed}:${j.car}:${i}`); if (!paper) continue;
+    out.push({ seat: i, yaw: (unit(`paper-yaw:${seed}:${i}`) - 0.5) * 1.2 }); pages.push(paper);
   }
-  train.addPapers(out);
+  if (out.length) train.addPapers(j.car, paperSheet(pages), out);
 }
 /** What's overheard in the carriage on a journey: a few lines in the local phrasing, by the seed. */
 const heardOn = (jj: Journey) => snippetsFor(PACKS, startCtx(jj), `heard:${seed}:${jj.run.pattern}`, 6);
