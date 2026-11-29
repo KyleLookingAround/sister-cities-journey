@@ -75,6 +75,14 @@ test('skeleton: a station it has under another id near a built one is the built 
   assert.deepEqual(net.patterns.find(p => p.id === 'test-rail-stockport')!.calls.map(c => c.place), ['south', 'stockport']);
 });
 
+test('skeleton: a built station is listed under the region the skeleton has it in, its frame kept', () => {
+  const x = idx(), st = builtNet.places.stockport!;
+  x.places.push(['stockport-and-edgeley', 'Stockport & Edgeley', st.lat + 0.0005, st.lon, 'test-shire', '']);
+  const net = addSkeleton(fresh(), x), p = net.places.stockport!;
+  assert.equal(p.area, 'test-shire');
+  assert.equal(p.region, st.region, 'drawn in its own frame still');
+});
+
 test('planner: across two skeleton lines with a change where they meet', () => {
   const net = addSkeleton(fresh(), idx());
   const ways = plan(net, 'north', 'east', 9 * 3600, 1);

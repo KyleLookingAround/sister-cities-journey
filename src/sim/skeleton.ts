@@ -61,9 +61,11 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
   const builtSt = Object.entries(net.places).filter(([, p]) => p.kind === 'station' && !idx.regions[p.region]);
   const alias = new Map<string, string>(); ALIAS.set(net, alias);
   for (const [id, name, lat, lon, region, , alt, st] of idx.places) {
-    if (net.places[id]) continue;
+    // (a built station is listed under the region it stands in, its frame's aside: Euston in Greater London)
+    const listed = (bid: string) => { const b = net.places[bid]!; if (b.region !== region && net.regions[region]) b.area = region; };
+    if (net.places[id]) { listed(id); continue; }
     const twin = builtSt.find(([bid, b]) => { const d = metres([lat, lon], [b.lat, b.lon]), sn = slugOf(name), bn = slugOf(b.name); return d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn === slugOf(bid))); });
-    if (twin) { alias.set(id, twin[0]); continue; }
+    if (twin) { alias.set(id, twin[0]); listed(twin[0]); continue; }
     const r = idx.regions[region], lang = idx.countries[r?.country ?? '']?.lang ?? 'en-GB';
     net.places[id] = { name, lat, lon, lang, region, kind: 'station', ...(alt?.length ? { alt } : {}), ...(st ? { settlement: st[1] ? { kind: st[0], population: st[1] } : { kind: st[0] } } : {}) };
   }

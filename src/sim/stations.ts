@@ -46,8 +46,8 @@ export function stationIndex(net: NetworkDef): Station[] {
   const out: Station[] = [];
   for (const [id, p] of Object.entries(net.places)) {
     if (!called.has(id)) continue;
-    const regionName = net.regions[p.region]?.name ?? p.region, alt = p.alt ?? [];
-    out.push({ id, name: p.name, alt, region: p.region, regionName, country: top(country.get(id))[0] ?? '', to: top(heads.get(id)), detail: !outline(p.region),
+    const listed = p.area ?? p.region, regionName = net.regions[listed]?.name ?? listed, alt = p.alt ?? [];
+    out.push({ id, name: p.name, alt, region: listed, regionName, country: top(country.get(id))[0] ?? '', to: top(heads.get(id)), detail: !outline(p.region),
       words: [p.name, ...alt].flatMap(n => fold(n).split(' ')).filter(Boolean), near: fold(regionName).split(' ').filter(Boolean) });
   }
   return out;

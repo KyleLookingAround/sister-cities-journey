@@ -166,7 +166,9 @@ function lineTick(x: number, z: number, dt: number, all = false): void {
   lineAcc += dt; if (!lineRoot || (lineAcc < 0.2 && !all)) return; lineAcc = 0;
   const w = window as unknown as { __lineWaiting?: number; __lineBuilt?: number };
   w.__lineWaiting = updateLine(lineRoot, x, z, g => culler.scan(g), g => culler.forget(g), all);
-  w.__lineBuilt = ((lineRoot.userData.sections ?? []) as { group: unknown }[]).filter(s => s.group).length;
+  // (the most built of any one leg: the ways overlap, a joined leg over its parts' track, each track drawn once)
+  const per = new Map<unknown, number>(); for (const s of (lineRoot.userData.sections ?? []) as { group: unknown; parent: unknown }[]) if (s.group) per.set(s.parent, (per.get(s.parent) ?? 0) + 1);
+  w.__lineBuilt = Math.max(0, ...per.values());
 }
 // the loading screen goes once the line is built and the first frame is drawn: the start screen is then over the live view
 let firstFrame!: () => void;

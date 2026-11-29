@@ -469,6 +469,9 @@ export interface RegionDef {
 
 export interface PlaceIndexDef {
   name: string; lat: number; lon: number; lang: string; region: string;
+  /** The region it's listed under where that isn't its frame's (a built station the skeleton has in the region it
+   *  stands in: Euston, built in Greater Manchester's frame, is in Greater London). */
+  area?: string;
   /** Its other names a passenger might search for (in English, or a short form), beside its own. */
   alt?: string[];
   kind: 'station' | 'stop' | 'port';
