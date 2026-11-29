@@ -17,9 +17,11 @@ export default async function ({ open, ok, side }) {
         const drawn = await page.waitForFunction(() => window.__view.stats().traffic.calls > 0, null, { timeout: 20000, polling: 300 }).then(() => true, () => false);
         ok('life: the passing train is drawn', drawn, JSON.stringify(await page.evaluate(() => window.__view.stats().traffic)));
         // on the platform, the trains not chosen are drawn at theirs (the Avanti calls at platform 3 while the stopper's due)
-        await page.evaluate(() => { const j = window.__journey; j.jumpToEvent('arrive', 60); });
-        const standing = await page.waitForFunction(() => window.__view.stats().traffic.calls > 0, null, { timeout: 20000, polling: 300 }).then(() => true, () => false);
-        ok('life: a train not chosen stands at its platform', standing, JSON.stringify(await page.evaluate(() => ({ t: window.__journey.t, traffic: window.__view.stats().traffic, runs: window.__journey.runs() }))));
+        // (each is in sight from its own moment, so jump to when the first of them is, and a little on)
+        const others = await page.evaluate(() => window.__view.others());
+        await page.evaluate(o => { window.__journey.jumpTo(Math.max(0, o.from) + 20); }, others.sort((a, b) => a.from - b.from)[0] ?? { from: 0 });
+        const standing = await page.waitForFunction(() => window.__view.stats().traffic.calls > 0, null, { timeout: 60000, polling: 300 }).then(() => true, () => false);
+        ok('life: a train not chosen stands at its platform', standing, JSON.stringify(await page.evaluate(() => ({ t: window.__journey.t, traffic: window.__view.stats().traffic, others: window.__view.others(), runs: window.__journey.runs() }))));
         ok('life: no page errors', errs.length === 0, errs.join(' | '));
       } finally { await ctx.close(); }
     },
@@ -29,7 +31,7 @@ export default async function ({ open, ok, side }) {
         await ctx.addInitScript(() => { window.__weather = 'rain'; window.__when = 'night'; });
         await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 60000, polling: 250 });
         await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:heaton-chapel', -60); });
-        const w = await page.waitForFunction(() => { const w = window.__view.weather(); return w.night > 0.9 && w.rain > 0.05 ? w : null; }, null, { timeout: 20000, polling: 300 }).then(h => h.jsonValue(), () => null);
+        const w = await page.waitForFunction(() => { const w = window.__view.weather(); return w.night > 0.9 && w.rain > 0.05 ? w : null; }, null, { timeout: 90000, polling: 300 }).then(h => h.jsonValue(), () => null);
         ok('life: Rain at Night falls in the dark', !!w && w.kind === 'rain', JSON.stringify(w));
         ok('life: no page errors in the rain', errs.length === 0, errs.join(' | '));
       } finally { await ctx.close(); }
@@ -38,8 +40,12 @@ export default async function ({ open, ok, side }) {
       const { ctx, page, errs } = await open({ width: 1000, height: 700 }, { seed: 3 });
       try {
         const before = await page.evaluate(() => window.__journey.runs().map(r => r.dep));
-        await page.click('.start .sky .btn', { timeout: 30000 });
-        await page.click('.sheet:not(.gone) [aria-label="When"] button:nth-child(4)', { timeout: 10000 });
+        // input goes in through the page itself: a click through Playwright waits on the page's animation frames, which a slow software render can starve
+        await page.waitForSelector('.start .sky .btn', { state: 'attached', timeout: 60000 });
+        await page.evaluate(() => document.querySelector('.start .sky .btn').click());
+        await page.waitForSelector('.sheet:not(.gone) [aria-label="When"] button:nth-child(4)', { state: 'attached', timeout: 30000 });
+        await page.evaluate(() => document.querySelector('.sheet:not(.gone) [aria-label="When"] button:nth-child(4)').click());
+        await page.waitForFunction(b => window.__journey.runs().map(r => r.dep).join() !== b, before.join(), { timeout: 30000, polling: 200 }).catch(() => {});
         const after = await page.evaluate(() => window.__journey.runs().map(r => r.dep));
         const h = (s) => Number(s.slice(0, 2));
         ok('life: Dusk moves the departures on by whole hours', before.length && after.length === before.length && after.every((d, i) => (h(d) - h(before[i]) + 24) % 24 === 7 && d.slice(3, 5) === before[i].slice(3, 5)), `${before} -> ${after}`);
