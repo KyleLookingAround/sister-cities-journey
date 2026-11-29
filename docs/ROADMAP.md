@@ -32,7 +32,8 @@ Built (28 November 2026; docs/DESIGN.md, Connections):
 
 Still to do:
 
-- Choosing a place in a station and walking there (the walkable data is ready); Stockport's subway and the 13 and 14 stairs drawn as real stairs.
+- Choosing a place in a station and walking there (the walkable data is ready); Piccadilly's 13 and 14 stairs drawn as real stairs (Stockport's subway and stairs are drawn).
+- Stockport's station building inside (the booking office, the gates, Gourmet) and the street-level hall; its gates are by rule and from memory until someone checks them.
 - Piccadilly from photographs: the shed's real span widths and rib spacing (OSM's roofs and memory now), the undercroft's arches under the station, Mayfield's old station drawn as itself, check rails at the crossing noses.
 
 - Platform alterations, late-running and cancellations of the connecting trains, shown on the boards and announced.

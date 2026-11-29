@@ -77,6 +77,7 @@
   --map-concourse-shop:#2d3138; --map-concourse-fascia:#f3f1ea; --map-concourse-shopfront:#e6dcc4; --map-belt:#2d2f33; --map-balustrade:#c5d4da;
   --map-board-case:#16181b; --map-board-led:#ffb000; --map-board-led-dim:#8a6200; --map-board-led-late:#ff7a3a; --map-board-white:#f4f4f0;
   --map-sign-nr:#1d2b4a; --map-sign-ink:#ffffff;
+  --map-sign-avanti:#25282d; --map-sign-avanti-accent:#3fb3a5; --map-subway-wall:#ebe7dc; --map-subway-floor:#8d8a84; --map-subway-ceiling:#dcdad3; --map-subway-band:#2f6f8f; --map-stair-nosing:#e0c45a; --map-handrail:#9aa1a6; --map-station-fascia:#25282d;
   /* the ride's panels */
   --panel:rgba(14,18,34,.62); --panel-strong:rgba(14,18,34,.82); --panel-line:rgba(255,255,255,.12); --blur:14px;
   --late:#ff9f6b; --ontime:#9fe0a8; --ticket:#f6efe1; --ticket-ink:#2a2418; --ticket-accent:#c8553d; --shade:rgba(4,6,14,.55);

@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import type { RailLegDef, RouteDef } from '../src/sim/types.ts';
 import { strands, withTracks, type TracksDef } from '../src/sim/tracks.ts';
 import { toXZ, type XZ } from '../src/sim/geo.ts';
-import { runIds, runOf } from '../src/sim/route.ts';
+import { Track, runIds, runOf } from '../src/sim/route.ts';
+import { trainLength, unitFor } from '../src/sim/units.ts';
 
 const base = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
 const more = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.tracks.json', import.meta.url), 'utf8')) as TracksDef;
@@ -104,4 +105,18 @@ test("Stockport's platforms 0 to 4 each have a track along their edge, and its t
   assert.ok(buxton.length >= 2, `${buxton.length} tracks towards Hazel Grove`);
   const bufs = leg.network!.nodes.filter(n => n.kind === 'buffer').map(n => toXZ(n.at[0], n.at[1], route.origin)).filter(p => Math.hypot(p.x - c.x, p.z - c.z) < 250);
   assert.ok(bufs.length >= 6, `${bufs.length} buffer stops in Stockport's sidings`);
+});
+
+test('every train standing at Stockport (each run and its platform alteration) stands on drawn track beside its platform, the whole train', () => {
+  for (const id of runIds(leg)) {
+    const r = runOf(leg, id), c = r.calls.find(q => q.place === 'stockport'); if (!c) continue;
+    const tr = new Track(r.track, route.origin), len = trainLength(unitFor(r.service));
+    const pf = route.places.stockport!.platforms!.find(p => p.id === c.platform)!, ring = pf.outline!.map(([la, lo]) => toXZ(la, lo, route.origin));
+    for (let s = c.at - len / 2; s <= c.at + len / 2; s += 5) {
+      const p = tr.at(s), [d] = nearest(p);
+      assert.ok(d < 0.45, `${id}: ${d.toFixed(2)} m off drawn track at ${s.toFixed(0)} m`);
+      let e = Infinity; for (let i = 0; i < ring.length; i++) { const a = ring[i]!, b = ring[(i + 1) % ring.length]!, ex = b.x - a.x, ez = b.z - a.z, u = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.z - a.z) * ez) / (ex * ex + ez * ez || 1))); e = Math.min(e, Math.hypot(a.x + ex * u - p.x, a.z + ez * u - p.z)); }
+      assert.ok(e > 0.8 && e < 3.2, `${id} at platform ${c.platform}: its edge ${e.toFixed(2)} m from the track at ${s.toFixed(0)} m`);
+    }
+  }
 });
