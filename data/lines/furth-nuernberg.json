@@ -1,0 +1,37 @@
+{
+ "id": "furth-nuernberg",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Fürth (Bayern) Hauptbahnhof",
+  "Nürnberg Hauptbahnhof"
+ ],
+ "region": "fuerth",
+ "country": "DE",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "fuerth": "furth-nuernberg"
+  },
+  "places": [],
+  "corridors": [
+   "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof"
+  ],
+  "operators": [
+   "DB Regio AG - Regio Bayern",
+   "DB Regio Mittelfranken"
+  ],
+  "units": [
+   "Stadler FLIRT 3"
+  ]
+ },
+ "sizes": {
+  "fine": 98,
+  "world": 0,
+  "bytes": 1631280,
+  "gzip": 479425
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/furth-nuernberg"
+}

@@ -80,7 +80,10 @@
     "Building heights and roofs: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; combined with OpenStreetMap outlines, changes made)."
    ],
    "note": "Built by tools/build-line.mjs for cadolzburg-nuernberg: its origin is the first station's node, its tiles the line's set (src/data/regions/cadolzburg-nuernberg/). The morning: the passenger at the first station at 10:00.",
-   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
+   "more": [
+    "furth-nuernberg"
+   ]
   }
  },
  "places": {
@@ -524,6 +527,34 @@
     }
    },
    "twin": "cadolzburg-nurnberg-hauptbahnhof"
+  },
+  "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof": {
+   "name": "Fürth (Bayern) Hauptbahnhof to Nürnberg Hauptbahnhof",
+   "region": "fuerth",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "furth-bayern-hauptbahnhof",
+      "nurnberg-hauptbahnhof"
+     ]
+    }
+   },
+   "twin": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof"
+  },
+  "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof": {
+   "name": "Nürnberg Hauptbahnhof to Fürth (Bayern) Hauptbahnhof",
+   "region": "fuerth",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "nurnberg-hauptbahnhof",
+      "furth-bayern-hauptbahnhof"
+     ]
+    }
+   },
+   "twin": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof"
   }
  },
  "junctions": [
@@ -677,18 +708,22 @@
    "place": "furth-bayern-hauptbahnhof",
    "corridors": [
     "cadolzburg-nurnberg-hauptbahnhof",
-    "nurnberg-hauptbahnhof-cadolzburg"
+    "nurnberg-hauptbahnhof-cadolzburg",
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof"
    ],
-   "note": "Fürth (Bayern) Hauptbahnhof: both corridors' trains call here, so a passenger changes between them on foot."
+   "note": "Fürth (Bayern) Hauptbahnhof: these corridors' trains call here, so a passenger changes between them on foot."
   },
   {
    "id": "nurnberg-hauptbahnhof",
    "place": "nurnberg-hauptbahnhof",
    "corridors": [
     "cadolzburg-nurnberg-hauptbahnhof",
-    "nurnberg-hauptbahnhof-cadolzburg"
+    "nurnberg-hauptbahnhof-cadolzburg",
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof"
    ],
-   "note": "Nürnberg Hauptbahnhof: both corridors' trains call here, so a passenger changes between them on foot."
+   "note": "Nürnberg Hauptbahnhof: these corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -766,6 +801,12 @@
    "lang": "de-DE",
    "staff": "Zugbegleiter",
    "note": "From OpenStreetMap's route relation 15466163."
+  },
+  "DB Regio Mittelfranken": {
+   "country": "DE",
+   "lang": "de-DE",
+   "staff": "Zugbegleiter",
+   "note": "From OpenStreetMap's route relation 17013061."
   }
  },
  "units": {
@@ -2168,8 +2209,8 @@
     1
    ],
    "hours": [
-    6,
-    23
+    11,
+    12
    ],
    "announcements": [
     {
@@ -2243,7 +2284,7 @@
      "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable. A through train only in the hours 11 to 12, by rule. OpenStreetMap has RB 11 relations both to Fürth Hbf and through to Nürnberg Hbf, and the owner remembers changing at Fürth (or a bus) from Cadolzburg, so most trains end at Fürth Hbf, where a passenger changes to the S-Bahn or a regional train to Nuremberg (the second line, Fürth to Nürnberg), and only a few run through (11:00 and 12:00 here). How many run through, if any, is not checked against a timetable."
   },
   {
    "id": "db-regio-ag-regio-bayern-semi-fast-cadolzburg-furth-bayern-hauptbahnhof-2",
@@ -2463,6 +2504,154 @@
     3
    ],
    "hours": [
+    11,
+    12
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RB 11 nach Cadolzburg."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "furth-westvorstadt"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth Westvorstadt. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "furth-dambach"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth-Dambach. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "furth-alte-veste"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth Alte Veste. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "zirndorf"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zirndorf. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "zirndorf-kneippallee"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zirndorf Kneippallee. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "weiherhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Weiherhof. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "egersdorf"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Egersdorf. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "cadolzburg"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Cadolzburg. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable. A through train only in the hours 11 to 12, by rule. OpenStreetMap has RB 11 relations both to Fürth Hbf and through to Nürnberg Hbf, and the owner remembers changing at Fürth (or a bus) from Cadolzburg, so most trains end at Fürth Hbf, where a passenger changes to the S-Bahn or a regional train to Nuremberg (the second line, Fürth to Nürnberg), and only a few run through (11:00 and 12:00 here). How many run through, if any, is not checked against a timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-cadolzburg-short",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Cadolzburg",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Fürth (Bayern) Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 15466163 (Regionalbahn RB 11: Nürnberg Hauptbahnhof => Cadolzburg, ref RB 11, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. The short service over the branch, made by rule: OpenStreetMap has RB 11 relations both to Fürth Hbf and through to Nürnberg Hbf, and the owner remembers changing at Fürth (or a bus) from Cadolzburg, so most trains end at Fürth Hbf, where a passenger changes to the S-Bahn or a regional train to Nuremberg (the second line, Fürth to Nürnberg), and only a few run through (11:00 and 12:00 here). How many run through, if any, is not checked against a timetable."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "furth-westvorstadt",
+     "platform": "1",
+     "arr": 2,
+     "dep": 2
+    },
+    {
+     "place": "furth-dambach",
+     "platform": "1",
+     "arr": 4,
+     "dep": 4
+    },
+    {
+     "place": "furth-alte-veste",
+     "platform": "1",
+     "arr": 6,
+     "dep": 6
+    },
+    {
+     "place": "zirndorf",
+     "platform": "1",
+     "arr": 9,
+     "dep": 9
+    },
+    {
+     "place": "zirndorf-kneippallee",
+     "platform": "1",
+     "arr": 11,
+     "dep": 11
+    },
+    {
+     "place": "weiherhof",
+     "platform": "1",
+     "arr": 14,
+     "dep": 14
+    },
+    {
+     "place": "egersdorf",
+     "platform": "1",
+     "arr": 18,
+     "dep": 18
+    },
+    {
+     "place": "cadolzburg",
+     "platform": "2",
+     "arr": 20
+    }
+   ],
+   "minutes": [
+    31
+   ],
+   "hours": [
     6,
     23
    ],
@@ -2538,7 +2727,109 @@
      "text": "Nächster Halt: Cadolzburg. Endstation. Bitte alle aussteigen."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly over the branch to Fürth (Bayern) Hauptbahnhof. OpenStreetMap has RB 11 relations both to Fürth Hbf and through to Nürnberg Hbf, and the owner remembers changing at Fürth (or a bus) from Cadolzburg, so most trains end at Fürth Hbf, where a passenger changes to the S-Bahn or a regional train to Nuremberg (the second line, Fürth to Nürnberg), and only a few run through (11:00 and 12:00 here). How many run through, if any, is not checked against a timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Nürnberg Hauptbahnhof",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Markt Erlbach",
+    "note": "From OpenStreetMap's route relation 10585864 (Regionalbahn RB 12: Markt Erlbach => Nürnberg Hauptbahnhof, ref RB 12, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "5",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    16,
+    46
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RB 12 nach Nürnberg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-mittelfranken-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio Mittelfranken",
+    "headsign": "Bamberg",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Hersbruck (li. Pegnitz)",
+    "note": "From OpenStreetMap's route relation 17013061 (S-Bahn S1: Hersbruck (li. Pegnitz) => Bamberg, ref S1, operator DB Regio Mittelfranken): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "20;21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    17,
+    47
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im S1 nach Bamberg."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "northern-stopper-stockport-hazel-grove",

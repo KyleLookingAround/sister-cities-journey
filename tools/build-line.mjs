@@ -8,7 +8,7 @@
 //    node tools/build-line.mjs data/lines/<id>.json [--write]        (again, from a line's record)
 //  options: --id <line id>  --region <id> (default: the region of a station already in the network, else a new one
 //           at the first station)  --country GB|FR|DE (default: from Nominatim)  --both (both directions)
-//           --tiles bundled|remote  --no-terrain  --no-world  --upload (the tiles to Supabase Storage)  --fresh
+//           --tiles bundled|remote  (a record may carry `split`: { at, throughHours, note }, see below)  --no-terrain  --no-world  --upload (the tiles to Supabase Storage)  --fresh
 //
 // 1. The stations: those already in the network by name, the rest found by name through Nominatim (cached, a second
 //    apart; a station near the one before it), or a relation's stops, or a box's stations.
@@ -185,6 +185,29 @@ for (const b of built) {
   for (const p of b.patterns) console.log(`  pattern ${p.id}: ${p.service.operator} ${p.service.unit} to ${p.service.headsign} at :${p.minutes.join(', :')}; ${p.calls.map(c => `${c.place}${c.platform ? ' p' + c.platform : ''} ${c.arr ?? ''}/${c.dep ?? ''}`).join(', ')}`);
 }
 
+// ---- a line that splits where another begins (rec.split: { at, throughHours, note }) ----
+// A through train over the whole line is the odd one out: most trains end where the other line takes over (a passenger changes
+// there, on a second line built beside), so the through train runs only in `throughHours` and the short service over the branch
+// (the side with more stations) is added where OSM's relations gave none. The note carries the uncertainty into the data.
+if (rec.split) {
+  const sp = rec.split;
+  for (const b of built) {
+    const n = b.corridor.paths.main.stations.length;
+    const T = b.patterns.find(p => p.calls.length === n && p.calls[0].place !== sp.at && p.calls[p.calls.length - 1].place !== sp.at && p.calls.some(c => c.place === sp.at));
+    if (!T) continue;
+    const idx = T.calls.findIndex(c => c.place === sp.at), headFirst = idx > T.calls.length / 2;
+    const short = headFirst ? T.calls.slice(0, idx + 1) : T.calls.slice(idx);
+    const hasShort = b.patterns.some(p => p !== T && (headFirst ? p.calls[p.calls.length - 1].place === sp.at : p.calls[0].place === sp.at));
+    if (!hasShort) {
+      const t0 = short[0].dep ?? short[0].arr ?? 0, calls = short.map((c, i) => { const o = { place: c.place, ...(c.platform ? { platform: c.platform } : {}) }; if (i) o.arr = Math.round(((c.arr ?? c.dep) - t0) * 10) / 10; if (i < short.length - 1) o.dep = i ? Math.round((c.dep - t0) * 10) / 10 : 0; return o; });
+      const name = id => nameOf(id);
+      const minute = ((T.minutes?.[0] ?? 0) + 21 + (headFirst ? 0 : Math.round(t0))) % 60;
+      b.patterns.push({ ...T, id: `${T.id}-short`, service: { ...T.service, headsign: headFirst ? name(sp.at) : T.service.headsign, origin: headFirst ? T.service.origin : name(sp.at), note: `${T.service.note ?? ''} The short service over the branch, made by rule: ${sp.note}` }, calls, minutes: [minute], timesNote: `Made up but realistic, by rule: hourly over the branch to ${name(sp.at)}. ${sp.note}` });
+    }
+    T.hours = sp.throughHours; T.timesNote = `${T.timesNote ?? ''} A through train only in the hours ${sp.throughHours[0]} to ${sp.throughHours[1]}, by rule. ${sp.note}`;
+  }
+}
+
 // ---- 4. into the network ----
 const placeFiles = Object.assign({}, ...built.map(b => b.files));
 const placeIndex = Object.fromEntries(Object.values(placeFiles).map(p => [p.id, { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, region: regionId, kind: 'station' }]));
@@ -195,7 +218,7 @@ const out = {
 };
 const record = {
   id: lineId, note: 'The route builder\'s record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.',
-  stations: rec.stations, ...(rec.relation ? { relation: rec.relation } : {}), ...(rec.bbox ? { bbox: rec.bbox } : {}), region: regionId, country: countryCode, both: !!rec.both, tiles: rec.tiles ?? 'remote', fetched: fetchedOn,
+  stations: rec.stations, ...(rec.split ? { split: rec.split } : {}), ...(rec.relation ? { relation: rec.relation } : {}), ...(rec.bbox ? { bbox: rec.bbox } : {}), region: regionId, country: countryCode, both: !!rec.both, tiles: rec.tiles ?? 'remote', fetched: fetchedOn,
   owns: { ...(regionDef ? { region: regionId } : { tileSets: { [regionId]: lineId } }), places: Object.keys(placeFiles), corridors: out.corridors.map(c => c.id), operators: Object.keys(out.operators), units: Object.keys(out.units) },
   ...(rec.tileBase ? { tileBase: rec.tileBase } : {}), ...(rec.sizes ? { sizes: rec.sizes } : {}),
 };
