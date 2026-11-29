@@ -1,3 +1,5 @@
-/* overheard in the carriage: a small, quiet italic line low in the middle, fading in and out */
-.overheard{position:absolute;left:50%;bottom:calc(var(--s-3) + var(--sa-b) + var(--touch) + var(--s-4));transform:translate(-50%,4px);max-width:min(420px,calc(100% - 2*var(--s-4)));padding:var(--s-1) var(--s-3);border-radius:var(--r-pill);background:var(--panel);color:var(--ink);font-size:var(--text-sm);font-style:italic;opacity:0;transition:opacity 900ms,transform 900ms;pointer-events:none;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* overheard in the carriage: a small, quiet italic line low in the middle, fading in and out, above Window / Ahead (and the
+   outside presets) so it never sits behind them; on a phone held sideways those move to the bottom left, so it drops back down */
+.overheard{position:absolute;left:50%;bottom:calc(var(--s-3) + var(--sa-b) + 64px + var(--touch) + var(--s-4));transform:translate(-50%,4px);max-width:min(420px,calc(100% - 2*var(--s-4)));padding:var(--s-1) var(--s-3);border-radius:var(--r-pill);background:var(--panel);color:var(--ink);font-size:var(--text-sm);font-style:italic;opacity:0;transition:opacity 900ms,transform 900ms;pointer-events:none;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .overheard.on{opacity:.82;transform:translate(-50%,0)}
+@media (orientation:landscape) and (max-height:520px){body .ui .overheard{bottom:calc(var(--s-3) + var(--sa-b) + var(--touch) + var(--s-4))}}
