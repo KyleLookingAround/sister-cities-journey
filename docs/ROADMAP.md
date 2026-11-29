@@ -16,7 +16,7 @@ Five streams at once: the world's buildings by type and detail on phones; browse
 - Check your ticket (done: the guard checks it on most journeys); a departure board on the platform with the real calling pattern.
 - Other passengers on the platform and in the carriage, getting on and off.
 - Walking: down the platform, through the doors, to your seat, rather than a cut.
-- Weather (rain on the window, low cloud) and the light through the day; a late train. Done in a first form: the weather from the seed and the climate (or chosen), rain on the window and round the camera, fog, wet platforms and puddles, the time of day chosen at the start, dusk and night with lamps and lit trains; the other trains on the line, passing, overtaking, standing at platforms and on the board. Still to come: street lamps and lit windows in buildings after dark (the world reads `NIGHT` from `src/render/scene.ts`), rain kept out from under canopies and the train shed, leaves on the line, the real timetable for the other trains.
+- Weather (rain on the window, low cloud) and the light through the day; a late train. Done in a first form: the weather from the seed and the climate (or chosen), rain on the window and round the camera, fog, wet platforms and puddles, the time of day chosen at the start, dusk and night with lamps and lit trains; the other trains on the line, passing, overtaking, standing at platforms and on the board. Street lamps and lit windows in buildings after dark are in. Still to come: rain kept out from under canopies and the train shed, leaves on the line, the real timetable for the other trains.
 - Better unit models: the real Northern stock on this line, inside and out.
 - Recorded or better-voiced announcements (see the open questions).
 

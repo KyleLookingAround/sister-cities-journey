@@ -156,7 +156,7 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
       vec3 far = mix(wall, glass, area * 0.55);
       diffuseColor.rgb = mix(far, mix(wall, framed, win), near);
       gGlass = win * near * 0.3;
-      gLit = litC * mix(area * 0.6 * share, isLit * paneIn * pane, near);
+      gLit = litC * mix(area * 0.9 * share, isLit * paneIn * pane, near);
     }
   }
 }`)
@@ -167,7 +167,7 @@ if (gGlass > 0.01) {
   float fres = 0.15 + 0.85 * pow(1.0 - clamp(abs(dot(normal, toEye)), 0.0, 1.0), 2.0);
   totalEmissiveRadiance += uGlassSky * gGlass * fres * 0.55 * (0.8 + 0.2 * clamp(dot(normal, up) + 0.5, 0.0, 1.0)) * (1.0 - 0.9 * uNight);
 }
-totalEmissiveRadiance += gLit * uNight * 1.5;`);
+totalEmissiveRadiance += gLit * uNight * 2.6;`);
   };
   mat.customProgramCacheKey = () => 'facade3';
   return mat;

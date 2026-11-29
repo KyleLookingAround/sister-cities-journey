@@ -14,7 +14,7 @@
 //   inside    seated, looking back down the car (phone and desktop)
 //   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
 //   rain      rain on the window at speed (weather fixed to Rain)
-//   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night;  levenshulme-night  at Levenshulme at night
+//   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night;  levenshulme-night  at Levenshulme at night;  outside-night  Outside alongside, running in to Levenshulme at night
 //   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name)
 //   camera    the viewfinder over the view from Stockport Viaduct (phone and desktop)
 //   guard     the guard at the row asking for tickets (phone and desktop)
@@ -65,6 +65,7 @@ const MOMENTS = {
   dusk: { only: ['phone', 'desktop'], when: 'dusk', go: j => j.jumpToEvent('call:levenshulme', 8) },
   night: { only: ['phone', 'desktop'], when: 'night', go: j => j.jumpToEvent('end', -25) },
   'levenshulme-night': { only: ['phone', 'desktop'], when: 'night', go: j => j.jumpToEvent('call:levenshulme', 8) },
+  'outside-night': { only: ['phone', 'desktop'], when: 'night', wait: 3000, go: j => { j.jumpToEvent('call:levenshulme', -30); j.outside(true, 'alongside', 60); } },
 };
 // things to do from the seat, as steps (each runs in the page; window.__shot's helpers are added at start-up)
 const SHOT_HELPERS = () => {

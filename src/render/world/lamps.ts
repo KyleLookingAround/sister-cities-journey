@@ -12,7 +12,7 @@ const LAMP_STEP = 34;      // m between lamps along a street
 const MIN_WIDTH = 4;       // m: narrower is a path or a lane, left unlit
 const LINE_CLEAR = 14;     // m: none this near the line
 const HEIGHT = 7;          // m: a column's height
-const POOL = 7;            // m: the radius of the light on the road
+const POOL = 8;            // m: the radius of the light on the road
 
 export interface LampGround { heightAt(x: number, z: number): number; rail: { distance(x: number, z: number): number } }
 
@@ -26,7 +26,7 @@ function columnGeometry(): THREE.BufferGeometry {
   };
   box(-0.09, 0.09, 0, HEIGHT, -0.09, 0.09, 0);               // the column
   box(0, 1.3, HEIGHT - 0.12, HEIGHT, -0.05, 0.05, 0);         // the arm
-  box(1.0, 1.6, HEIGHT - 0.32, HEIGHT - 0.08, -0.16, 0.16, 1); // the lantern
+  box(0.9, 1.7, HEIGHT - 0.38, HEIGHT - 0.06, -0.22, 0.22, 1); // the lantern
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('glow', new THREE.Float32BufferAttribute(glow, 1));
@@ -36,7 +36,13 @@ function columnGeometry(): THREE.BufferGeometry {
 /** The lamps' shared geometry and materials; `build` makes a square's meshes. */
 export class Lamps {
   private column = columnGeometry();
-  private pool = (() => { const g = new THREE.CircleGeometry(POOL, 12); g.rotateX(-Math.PI / 2); return g; })();
+  /** The pool: brightest under the lantern, fading to nothing at its edge (vertex colours, added to what's there). */
+  private pool = (() => {
+    const g = new THREE.CircleGeometry(POOL, 16); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position!, c: number[] = [];
+    for (let k = 0; k < p.count; k++) { const r = Math.hypot(p.getX(k), p.getZ(k)) / POOL, v = Math.max(0, 1 - r) ** 1.6; c.push(v, v, v); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
+  })();
   readonly columnMat: THREE.MeshLambertMaterial;
   readonly poolMat: THREE.MeshBasicMaterial;
   constructor(private reach: number) {
@@ -48,7 +54,7 @@ export class Lamps {
       s.fragmentShader = 'varying float vGlow;\nuniform vec3 uGlow;\nuniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlow * vGlow * (0.05 + uNight * 4.0);');
     };
     this.columnMat.customProgramCacheKey = () => 'street-lamp';
-    this.poolMat = new THREE.MeshBasicMaterial({ color: mapColor('street-lamp-glow', '#ffb85c'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.poolMat = new THREE.MeshBasicMaterial({ color: mapColor('street-lamp-glow', '#ffb85c'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   }
 
   /** A square's lamps (and their pools), or null where it has no lit street near the line. */
@@ -86,7 +92,7 @@ export class Lamps {
   /** After dark, the pools on: call now and then (cheap). */
   night(meshes: Iterable<THREE.Object3D>): void {
     const n = NIGHT.value, on = n > 0.05;
-    this.poolMat.opacity = 0.22 * n;
+    this.poolMat.opacity = 0.6 * n;
     for (const m of meshes) if (m.name === 'lamp-pools') m.visible = on;
   }
 }
