@@ -130,3 +130,36 @@ To weigh: it needs a service beyond a static site (cost, and the owner's say on 
 ## Local culture packs (the owner, 29 November 2026)
 
 General local culture, as a regional pack of data used everywhere in the world: gig posters (made-up local bands; real venues and heritage as text), original graffiti and murals with local motifs, local phrases and humour, football (club colours and scarves on match days, floodlights where seen), food and drink (the chippy, the pie shop, real heritage breweries where they're buildings), pubs with their mapped names, market days, newspapers left on seats, overheard snippets in the local accent, festivals by date (bonfire night, Christmas markets, the Béziers feria, Heilbronn's wine village), and symbols (Manchester's bee, Stockport's hats). The same rules place them in every region; a new place gets a new pack.
+
+## More ideas (29 November 2026)
+
+**The journey itself**
+- **Your journeys log**: every trip you've made drawn on a map of Europe like a well-worn rail map; a record, not a target.
+- **Plan it like a real traveller**: pick a departure time and see the connections, with "Fastest", "Fewest changes" and "Most scenic" (the game knows which lines are beautiful, from tags and packs).
+- **Sleeper trains**: the Caledonian Sleeper, the Nightjet, the night train south; fall asleep, the night condenses, wake to a new country outside the window.
+- **Ride in the cab**: the driver's view from a front seat where the train has one (some Swiss and German units, the DLR), or behind the driver on a tram.
+- **Window weather you can feel**: steam off a coffee, misted glass you wipe with a finger, sun flare on curves, rain chasing sideways at speed.
+
+**Things to notice**
+- **"What's that?"**: tap anything out of the window (a castle, a stadium, a river, a mill) for a one-line label from the map data, Wikidata or a local pack; works everywhere at once.
+- **Stamp collecting, no score**: stations visited, viaducts crossed, borders crossed, tunnels ridden, kept in the journal.
+- **Then and now**: on famous lines, an old photograph or historic map beside today's view (openly licensed sources only).
+
+**Social, but gentle**
+- **Postcards**: send a photo from your journey as a link that opens the game at that moment of the trip.
+- **Ride a friend's journey**: replay someone's trip with the same seed, delays and weather.
+- **A shared carriage for a famous route**: a weekly "everyone rides the Glacier Express at 9am Saturday" in the online mode.
+
+**Calm and comfort**
+- **Sleep mode**: a dimmed screen, quieter sound, and a gentle chime before your stop.
+- **Ambient TV mode**: leave it running on a big screen as a living window, picking random journeys round the world.
+- **Focus timer**: a 25-minute journey as a work timer, arriving when it's up.
+
+**Building the world faster, by rule**
+- **Players report what's wrong**: a "this looks wrong here" button that saves the place and a note, so the worst places are fixed first.
+- **Tiers on a map**: show each region's data quality, so it's clear where better data would help most.
+- **Seasons from the calendar**: blossom in April, autumn colour in October, snow on high lines in January.
+
+**Sound and language**
+- **Phrasebook moments**: an announcement in Dutch with a subtitle, and the words you've heard collected in the journal.
+- **A local radio feel**: a passenger's tinny phone playing something generic and regional, faint and occasional.
