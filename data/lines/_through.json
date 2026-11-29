@@ -12,8 +12,8 @@
    "northern-through-hazel-grove-manchester-piccadilly",
    "transport-for-wales-through-crewe-manchester-piccadilly",
    "transport-for-wales-through-manchester-piccadilly-cardiff-central",
-   "west-midlands-trains-through-birmingham-new-street-liverpool-lime-street",
-   "west-midlands-trains-through-birmingham-new-street-liverpool-lime-street-20686451",
+   "west-midlands-railway-through-birmingham-new-street-liverpool-lime-street",
+   "west-midlands-railway-through-birmingham-new-street-liverpool-lime-street-20686451",
    "northern-through-crewe-manchester-piccadilly",
    "northern-through-alderley-edge-manchester-piccadilly",
    "northern-through-manchester-piccadilly-alderley-edge",
@@ -248,13 +248,13 @@
    "path": "main",
    "relation": 20686442,
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "Liverpool Lime Street",
     "unit": "Class 323",
     "cars": 3,
     "lang": "en-GB",
     "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 20686442 (LNWR: Birmingham New Street → Liverpool Lime Street (stopping), operator West Midlands Trains): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20686442 (LNWR: Birmingham New Street → Liverpool Lime Street (stopping), operator West Midlands Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -292,7 +292,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Liverpool Lime Street. This train will call at Wolverhampton, Penkridge and Stafford."
+     "text": "Welcome aboard this West Midlands Railway service to Liverpool Lime Street. This train will call at Wolverhampton, Penkridge and Stafford."
     },
     {
      "when": {
@@ -324,13 +324,13 @@
    "path": "main",
    "relation": 20686451,
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "Liverpool Lime Street",
     "unit": "Class 323",
     "cars": 3,
     "lang": "en-GB",
     "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 20686451 (LNWR: Birmingham New Street → Liverpool Lime Street (fast), operator West Midlands Trains): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20686451 (LNWR: Birmingham New Street → Liverpool Lime Street (fast), operator West Midlands Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -374,7 +374,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Liverpool Lime Street. This train will call at Coseley, Wolverhampton, Penkridge and Stafford."
+     "text": "Welcome aboard this West Midlands Railway service to Liverpool Lime Street. This train will call at Coseley, Wolverhampton, Penkridge and Stafford."
     },
     {
      "when": {

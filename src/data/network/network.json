@@ -3044,6 +3044,15 @@
    "note": "Sheffield: both corridors' trains call here, so a passenger changes between them on foot."
   },
   {
+   "id": "london-st-pancras-international",
+   "place": "london-st-pancras-international",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "London St. Pancras International: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
    "id": "stratford-international",
    "place": "stratford-international",
    "corridors": [
@@ -3051,6 +3060,60 @@
     "paris-gare-du-nord-london-st-pancras-international"
    ],
    "note": "Stratford International: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "ebbsfleet-international",
+   "place": "ebbsfleet-international",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Ebbsfleet International: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "ashford-international",
+   "place": "ashford-international",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Ashford International: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "calais-frethun",
+   "place": "calais-frethun",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Calais - Fréthun: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "lille-europe",
+   "place": "lille-europe",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Lille-Europe: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "tgv-haute-picardie",
+   "place": "tgv-haute-picardie",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "TGV Haute-Picardie: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "paris-gare-du-nord",
+   "place": "paris-gare-du-nord",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Paris Gare du Nord: both corridors' trains call here, so a passenger changes between them on foot."
   },
   {
    "id": "cadolzburg",
@@ -3253,69 +3316,6 @@
     "st-moritz-thusis"
    ],
    "note": "St. Moritz: both corridors' trains call here, so a passenger changes between them on foot."
-  },
-  {
-   "id": "london-st-pancras-international",
-   "place": "london-st-pancras-international",
-   "corridors": [
-    "london-st-pancras-international-paris-gare-du-nord",
-    "paris-gare-du-nord-london-st-pancras-international"
-   ],
-   "note": "London St. Pancras International: both corridors' trains call here, so a passenger changes between them on foot."
-  },
-  {
-   "id": "ebbsfleet-international",
-   "place": "ebbsfleet-international",
-   "corridors": [
-    "london-st-pancras-international-paris-gare-du-nord",
-    "paris-gare-du-nord-london-st-pancras-international"
-   ],
-   "note": "Ebbsfleet International: both corridors' trains call here, so a passenger changes between them on foot."
-  },
-  {
-   "id": "ashford-international",
-   "place": "ashford-international",
-   "corridors": [
-    "london-st-pancras-international-paris-gare-du-nord",
-    "paris-gare-du-nord-london-st-pancras-international"
-   ],
-   "note": "Ashford International: both corridors' trains call here, so a passenger changes between them on foot."
-  },
-  {
-   "id": "calais-frethun",
-   "place": "calais-frethun",
-   "corridors": [
-    "london-st-pancras-international-paris-gare-du-nord",
-    "paris-gare-du-nord-london-st-pancras-international"
-   ],
-   "note": "Calais - Fréthun: both corridors' trains call here, so a passenger changes between them on foot."
-  },
-  {
-   "id": "lille-europe",
-   "place": "lille-europe",
-   "corridors": [
-    "london-st-pancras-international-paris-gare-du-nord",
-    "paris-gare-du-nord-london-st-pancras-international"
-   ],
-   "note": "Lille-Europe: both corridors' trains call here, so a passenger changes between them on foot."
-  },
-  {
-   "id": "tgv-haute-picardie",
-   "place": "tgv-haute-picardie",
-   "corridors": [
-    "london-st-pancras-international-paris-gare-du-nord",
-    "paris-gare-du-nord-london-st-pancras-international"
-   ],
-   "note": "TGV Haute-Picardie: both corridors' trains call here, so a passenger changes between them on foot."
-  },
-  {
-   "id": "paris-gare-du-nord",
-   "place": "paris-gare-du-nord",
-   "corridors": [
-    "london-st-pancras-international-paris-gare-du-nord",
-    "paris-gare-du-nord-london-st-pancras-international"
-   ],
-   "note": "Paris Gare du Nord: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -3406,12 +3406,6 @@
    "staff": "conductor",
    "note": "From OpenStreetMap's route relation 6354618."
   },
-  "West Midlands Trains": {
-   "country": "GB",
-   "lang": "en-GB",
-   "staff": "conductor",
-   "note": "From OpenStreetMap's route relation 20686450."
-  },
   "North TransPennine": {
    "country": "GB",
    "lang": "en-GB",
@@ -3453,6 +3447,12 @@
    "lang": "de-DE",
    "staff": "Zugbegleiter",
    "note": "From OpenStreetMap's route relation 17013061."
+  },
+  "West Midlands Railway": {
+   "country": "GB",
+   "lang": "en-GB",
+   "staff": "conductor",
+   "note": "From OpenStreetMap's route relation 20686450."
   }
  },
  "units": {
@@ -4865,7 +4865,7 @@
    "path": "main",
    "relation": 285302,
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "London Euston",
     "unit": "Class 323",
     "cars": 3,
@@ -4934,7 +4934,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to London Euston. This train will call at Birmingham International, Hampton-in-Arden, Berkswell, Tile Hill, Canley, Coventry and Rugby."
+     "text": "Welcome aboard this West Midlands Railway service to London Euston. This train will call at Birmingham International, Hampton-in-Arden, Berkswell, Tile Hill, Canley, Coventry and Rugby."
     },
     {
      "when": {
@@ -5045,7 +5045,7 @@
    "path": "main",
    "relation": 20686447,
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "Birmingham New Street",
     "unit": "Class 323",
     "cars": 3,
@@ -5114,7 +5114,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Birmingham New Street. This train will call at Coventry, Canley, Tile Hill, Berkswell, Hampton-in-Arden, Birmingham International and Birmingham New Street."
+     "text": "Welcome aboard this West Midlands Railway service to Birmingham New Street. This train will call at Coventry, Canley, Tile Hill, Berkswell, Hampton-in-Arden, Birmingham International and Birmingham New Street."
     },
     {
      "when": {
@@ -5163,7 +5163,7 @@
       "approach": "birmingham-new-street"
      },
      "lang": "en-GB",
-     "text": "We will shortly be arriving at Birmingham New Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Trains."
+     "text": "We will shortly be arriving at Birmingham New Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Railway."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
@@ -5225,7 +5225,7 @@
    "path": "main",
    "relation": 20686441,
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "Birmingham New Street",
     "unit": "Class 323",
     "cars": 3,
@@ -5259,7 +5259,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Birmingham New Street. This train will call at Stafford."
+     "text": "Welcome aboard this West Midlands Railway service to Birmingham New Street. This train will call at Stafford."
     },
     {
      "when": {
@@ -5328,7 +5328,7 @@
    "path": "main",
    "relation": 20686450,
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "Crewe",
     "unit": "Class 323",
     "cars": 3,
@@ -5362,14 +5362,14 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Crewe. This train will call at Crewe."
+     "text": "Welcome aboard this West Midlands Railway service to Crewe. This train will call at Crewe."
     },
     {
      "when": {
       "approach": "crewe"
      },
      "lang": "en-GB",
-     "text": "We will shortly be arriving at Crewe, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Trains."
+     "text": "We will shortly be arriving at Crewe, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Railway."
     }
    ],
    "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
@@ -7084,7 +7084,7 @@
    "corridor": "rugby-london-euston",
    "path": "main",
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "London Euston",
     "unit": "Class 323",
     "cars": 3,
@@ -7128,7 +7128,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to London Euston. This train will call at Bletchley, Watford Junction and London Euston."
+     "text": "Welcome aboard this West Midlands Railway service to London Euston. This train will call at Bletchley, Watford Junction and London Euston."
     },
     {
      "when": {
@@ -7149,7 +7149,7 @@
       "approach": "london-euston"
      },
      "lang": "en-GB",
-     "text": "We will shortly be arriving at London Euston, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Trains."
+     "text": "We will shortly be arriving at London Euston, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Railway."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
@@ -7211,7 +7211,7 @@
    "path": "main",
    "relation": 6409013,
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "Crewe",
     "unit": "Class 323",
     "cars": 3,
@@ -7250,7 +7250,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Crewe. This train will call at Milton Keynes Central and Rugby."
+     "text": "Welcome aboard this West Midlands Railway service to Crewe. This train will call at Milton Keynes Central and Rugby."
     },
     {
      "when": {
@@ -7275,7 +7275,7 @@
    "path": "main",
    "relation": 20686447,
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "Birmingham New Street",
     "unit": "Class 323",
     "cars": 3,
@@ -7338,7 +7338,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Birmingham New Street. This train will call at Watford Junction, Leighton Buzzard, Bletchley, Milton Keynes Central, Wolverton and Rugby."
+     "text": "Welcome aboard this West Midlands Railway service to Birmingham New Street. This train will call at Watford Junction, Leighton Buzzard, Bletchley, Milton Keynes Central, Wolverton and Rugby."
     },
     {
      "when": {
@@ -7530,7 +7530,7 @@
    "path": "main",
    "relation": 20686441,
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "Birmingham New Street",
     "unit": "Class 323",
     "cars": 3,
@@ -7574,7 +7574,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Birmingham New Street. This train will call at Penkridge, Wolverhampton and Birmingham New Street."
+     "text": "Welcome aboard this West Midlands Railway service to Birmingham New Street. This train will call at Penkridge, Wolverhampton and Birmingham New Street."
     },
     {
      "when": {
@@ -7595,7 +7595,7 @@
       "approach": "birmingham-new-street"
      },
      "lang": "en-GB",
-     "text": "We will shortly be arriving at Birmingham New Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Trains."
+     "text": "We will shortly be arriving at Birmingham New Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Railway."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
@@ -7606,7 +7606,7 @@
    "path": "main",
    "relation": 20686443,
    "service": {
-    "operator": "West Midlands Trains",
+    "operator": "West Midlands Railway",
     "headsign": "Birmingham New Street",
     "unit": "Class 323",
     "cars": 3,
@@ -7656,7 +7656,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Birmingham New Street. This train will call at Penkridge, Wolverhampton, Coseley and Birmingham New Street."
+     "text": "Welcome aboard this West Midlands Railway service to Birmingham New Street. This train will call at Penkridge, Wolverhampton, Coseley and Birmingham New Street."
     },
     {
      "when": {
@@ -7684,7 +7684,7 @@
       "approach": "birmingham-new-street"
      },
      "lang": "en-GB",
-     "text": "We will shortly be arriving at Birmingham New Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Trains."
+     "text": "We will shortly be arriving at Birmingham New Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Railway."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
@@ -7752,1836 +7752,6 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "transpennine-express-long-sheffield-manchester-airport",
-   "corridor": "sheffield-hazel-grove",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "hazel-grove-stockport",
-     "path": "main",
-     "from": "hazel-grove",
-     "call": 3
-    },
-    {
-     "corridor": "stockport-piccadilly",
-     "path": "stockport-3-piccadilly-5",
-     "from": "stockport",
-     "call": 3
-    }
-   ],
-   "relation": 4234434,
-   "service": {
-    "operator": "TransPennine Express",
-    "headsign": "Manchester Airport",
-    "unit": "Class 802 Nova 1",
-    "cars": 5,
-    "lang": "en-GB",
-    "origin": "Cleethorpes",
-    "note": "From OpenStreetMap's route relation 4234434 (Transpennine South: Cleethorpes => Manchester Airport, ref TP S), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from sheffield-hazel-grove to hazel-grove-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "sheffield",
-     "platform": "8b",
-     "dep": 0
-    },
-    {
-     "place": "dore-and-totley",
-     "platform": "1",
-     "arr": 5,
-     "dep": 6
-    },
-    {
-     "place": "chinley",
-     "platform": "1",
-     "arr": 25,
-     "dep": 26
-    },
-    {
-     "place": "stockport",
-     "platform": "3",
-     "arr": 39,
-     "dep": 39
-    },
-    {
-     "place": "piccadilly",
-     "platform": "5",
-     "arr": 46
-    }
-   ],
-   "minutes": [
-    26
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this TP S service to Manchester Airport. This train will call at Dore and Totley, Chinley, Stockport and Manchester Piccadilly."
-    },
-    {
-     "when": {
-      "approach": "dore-and-totley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Dore and Totley."
-    },
-    {
-     "when": {
-      "approach": "chinley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Chinley."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Manchester Piccadilly."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "avanti-west-coast-fast-manchester-piccadilly-london-euston",
-   "corridor": "piccadilly-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-crewe",
-     "path": "main",
-     "from": "stockport",
-     "call": 1
-    }
-   ],
-   "relation": 6343608,
-   "service": {
-    "operator": "Avanti West Coast",
-    "headsign": "London Euston",
-    "unit": "Class 390 Pendolino",
-    "cars": 9,
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 6343608 (Manchester Piccadilly => London Euston (via Crewe), ref VT E), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "piccadilly",
-     "dep": 0
-    },
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "arr": 8,
-     "dep": 8
-    },
-    {
-     "place": "wilmslow",
-     "platform": "4",
-     "arr": 14,
-     "dep": 15
-    },
-    {
-     "place": "crewe",
-     "platform": "1",
-     "arr": 28
-    }
-   ],
-   "minutes": [
-    17
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to London Euston. This train will call at Stockport, Wilmslow and Crewe."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "wilmslow"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wilmslow."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "avanti-west-coast-fast-birmingham-new-street-london-euston",
-   "corridor": "birmingham-new-street-rugby",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "rugby-london-euston",
-     "path": "main",
-     "from": "rugby",
-     "call": 3
-    }
-   ],
-   "relation": 6345528,
-   "service": {
-    "operator": "Avanti West Coast",
-    "headsign": "London Euston",
-    "unit": "Class 390 Pendolino",
-    "cars": 9,
-    "lang": "en-GB",
-    "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 6345528 (Birmingham New Street => London Euston (fast), ref VT B), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from birmingham-new-street-rugby to rugby-london-euston. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "birmingham-new-street",
-     "platform": "1a",
-     "dep": 0
-    },
-    {
-     "place": "birmingham-international",
-     "platform": "4",
-     "arr": 7,
-     "dep": 8
-    },
-    {
-     "place": "coventry",
-     "platform": "4",
-     "arr": 15,
-     "dep": 16
-    },
-    {
-     "place": "london-euston",
-     "platform": "8",
-     "arr": 78
-    }
-   ],
-   "minutes": [
-    8
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this VT B service to London Euston. This train will call at Birmingham International, Coventry and London Euston."
-    },
-    {
-     "when": {
-      "approach": "birmingham-international"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Birmingham International."
-    },
-    {
-     "when": {
-      "approach": "coventry"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Coventry."
-    },
-    {
-     "when": {
-      "approach": "london-euston"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at London Euston, where this train terminates. Please take all your belongings with you. Thank you for travelling with Avanti West Coast."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "northern-through-cheadle-hulme-manchester-piccadilly",
-   "corridor": "crewe-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-piccadilly",
-     "path": "stockport-3-piccadilly-6",
-     "from": "stockport",
-     "call": 1
-    }
-   ],
-   "relation": 9491244,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Stoke-on-Trent",
-    "note": "From OpenStreetMap's route relation 9491244 (Northern: Stoke => Manchester Piccadilly), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from crewe-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "cheadle-hulme",
-     "platform": "1",
-     "dep": 0
-    },
-    {
-     "place": "stockport",
-     "platform": "3",
-     "arr": 4,
-     "dep": 4
-    },
-    {
-     "place": "heaton-chapel",
-     "arr": 7,
-     "dep": 8
-    },
-    {
-     "place": "piccadilly",
-     "platform": "6",
-     "arr": 13
-    }
-   ],
-   "minutes": [
-    38
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Stockport, Heaton Chapel and Manchester Piccadilly."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "heaton-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Heaton Chapel."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "northern-through-manchester-piccadilly-stoke-on-trent",
-   "corridor": "piccadilly-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-crewe",
-     "path": "main",
-     "from": "stockport",
-     "call": 2
-    }
-   ],
-   "relation": 9491512,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Stoke-on-Trent",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 9491512 (Northern: Manchester Piccadilly => Stoke), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "piccadilly",
-     "dep": 0
-    },
-    {
-     "place": "heaton-chapel",
-     "arr": 7,
-     "dep": 7
-    },
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "arr": 9,
-     "dep": 9
-    },
-    {
-     "place": "cheadle-hulme",
-     "platform": "2",
-     "arr": 12
-    }
-   ],
-   "minutes": [
-    41
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Stoke-on-Trent. This train will call at Heaton Chapel, Stockport and Cheadle Hulme."
-    },
-    {
-     "when": {
-      "approach": "heaton-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Heaton Chapel."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "cheadle-hulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Cheadle Hulme."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "northern-through-manchester-piccadilly-buxton",
-   "corridor": "piccadilly-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-hazel-grove",
-     "path": "main",
-     "from": "stockport",
-     "call": 2
-    }
-   ],
-   "relation": 9530104,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Buxton",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 9530104 (Northern: Manchester Piccadilly => Buxton), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-hazel-grove. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "piccadilly",
-     "dep": 0
-    },
-    {
-     "place": "heaton-chapel",
-     "arr": 7,
-     "dep": 7
-    },
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "arr": 9,
-     "dep": 9
-    },
-    {
-     "place": "davenport",
-     "platform": "1",
-     "arr": 12,
-     "dep": 13
-    },
-    {
-     "place": "woodsmoor",
-     "platform": "1",
-     "arr": 14,
-     "dep": 15
-    },
-    {
-     "place": "hazel-grove",
-     "platform": "1",
-     "arr": 16
-    }
-   ],
-   "minutes": [
-    20
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Buxton. This train will call at Heaton Chapel, Stockport, Davenport, Woodsmoor and Hazel Grove."
-    },
-    {
-     "when": {
-      "approach": "heaton-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Heaton Chapel."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "davenport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Davenport."
-    },
-    {
-     "when": {
-      "approach": "woodsmoor"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Woodsmoor."
-    },
-    {
-     "when": {
-      "approach": "hazel-grove"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Hazel Grove."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "northern-through-hazel-grove-manchester-piccadilly",
-   "corridor": "hazel-grove-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-piccadilly",
-     "path": "stockport-3-piccadilly-5",
-     "from": "stockport",
-     "call": 3
-    }
-   ],
-   "relation": 9530105,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Buxton",
-    "note": "From OpenStreetMap's route relation 9530105 (Northern: Buxton => Manchester Piccadilly), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from hazel-grove-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "hazel-grove",
-     "platform": "2",
-     "dep": 0
-    },
-    {
-     "place": "woodsmoor",
-     "platform": "2",
-     "arr": 2,
-     "dep": 3
-    },
-    {
-     "place": "davenport",
-     "platform": "2",
-     "arr": 4,
-     "dep": 5
-    },
-    {
-     "place": "stockport",
-     "platform": "3",
-     "arr": 7,
-     "dep": 7
-    },
-    {
-     "place": "heaton-chapel",
-     "platform": "2",
-     "arr": 10,
-     "dep": 11
-    },
-    {
-     "place": "levenshulme",
-     "platform": "2",
-     "arr": 12,
-     "dep": 13
-    },
-    {
-     "place": "piccadilly",
-     "platform": "5",
-     "arr": 17
-    }
-   ],
-   "minutes": [
-    30
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Woodsmoor, Davenport, Stockport, Heaton Chapel, Levenshulme and Manchester Piccadilly."
-    },
-    {
-     "when": {
-      "approach": "woodsmoor"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Woodsmoor."
-    },
-    {
-     "when": {
-      "approach": "davenport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Davenport."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "heaton-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Heaton Chapel."
-    },
-    {
-     "when": {
-      "approach": "levenshulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Levenshulme."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "transport-for-wales-through-crewe-manchester-piccadilly",
-   "corridor": "crewe-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-piccadilly",
-     "path": "stockport-3-piccadilly-6",
-     "from": "stockport",
-     "call": 2
-    }
-   ],
-   "relation": 20636913,
-   "service": {
-    "operator": "Transport for Wales",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 197",
-    "cars": 2,
-    "lang": "en-GB",
-    "origin": "Cardiff Central",
-    "note": "From OpenStreetMap's route relation 20636913 (TfW: Cardiff Central → Manchester Piccadilly, ref CDF–MAN), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from crewe-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "crewe",
-     "platform": "5",
-     "dep": 0
-    },
-    {
-     "place": "wilmslow",
-     "platform": "3",
-     "arr": 14,
-     "dep": 15
-    },
-    {
-     "place": "stockport",
-     "platform": "3",
-     "arr": 20,
-     "dep": 20
-    },
-    {
-     "place": "piccadilly",
-     "platform": "6",
-     "arr": 27
-    }
-   ],
-   "minutes": [
-    44
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this CDF–MAN service to Manchester Piccadilly. This train will call at Wilmslow, Stockport and Manchester Piccadilly."
-    },
-    {
-     "when": {
-      "approach": "wilmslow"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wilmslow."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Transport for Wales."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "transport-for-wales-through-manchester-piccadilly-cardiff-central",
-   "corridor": "piccadilly-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-crewe",
-     "path": "main",
-     "from": "stockport",
-     "call": 1
-    }
-   ],
-   "relation": 20636914,
-   "service": {
-    "operator": "Transport for Wales",
-    "headsign": "Cardiff Central",
-    "unit": "Class 197",
-    "cars": 2,
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20636914 (TfW: Manchester Piccadilly → Cardiff Central, ref MAN–CDF), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "piccadilly",
-     "dep": 0
-    },
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "arr": 8,
-     "dep": 8
-    },
-    {
-     "place": "wilmslow",
-     "platform": "4",
-     "arr": 14,
-     "dep": 15
-    },
-    {
-     "place": "crewe",
-     "platform": "1",
-     "arr": 28
-    }
-   ],
-   "minutes": [
-    59
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this MAN–CDF service to Cardiff Central. This train will call at Stockport, Wilmslow and Crewe."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "wilmslow"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wilmslow."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "west-midlands-trains-through-birmingham-new-street-liverpool-lime-street",
-   "corridor": "birmingham-new-street-stafford",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stafford-crewe",
-     "path": "main",
-     "from": "stafford",
-     "call": 3
-    }
-   ],
-   "relation": 20686442,
-   "service": {
-    "operator": "West Midlands Trains",
-    "headsign": "Liverpool Lime Street",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 20686442 (LNWR: Birmingham New Street → Liverpool Lime Street (stopping)), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from birmingham-new-street-stafford to stafford-crewe. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "birmingham-new-street",
-     "dep": 0
-    },
-    {
-     "place": "wolverhampton",
-     "platform": "2a",
-     "arr": 14,
-     "dep": 15
-    },
-    {
-     "place": "penkridge",
-     "platform": "1",
-     "arr": 23,
-     "dep": 24
-    },
-    {
-     "place": "stafford",
-     "platform": "6",
-     "arr": 28,
-     "dep": 28
-    },
-    {
-     "place": "crewe",
-     "platform": "8",
-     "arr": 45
-    }
-   ],
-   "minutes": [
-    48
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Liverpool Lime Street. This train will call at Wolverhampton, Penkridge, Stafford and Crewe."
-    },
-    {
-     "when": {
-      "approach": "wolverhampton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wolverhampton."
-    },
-    {
-     "when": {
-      "approach": "penkridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Penkridge."
-    },
-    {
-     "when": {
-      "approach": "stafford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stafford."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "west-midlands-trains-through-birmingham-new-street-liverpool-lime-street-20686451",
-   "corridor": "birmingham-new-street-stafford",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stafford-crewe",
-     "path": "main",
-     "from": "stafford",
-     "call": 4
-    }
-   ],
-   "relation": 20686451,
-   "service": {
-    "operator": "West Midlands Trains",
-    "headsign": "Liverpool Lime Street",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 20686451 (LNWR: Birmingham New Street → Liverpool Lime Street (fast)), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from birmingham-new-street-stafford to stafford-crewe. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "birmingham-new-street",
-     "dep": 0
-    },
-    {
-     "place": "coseley",
-     "platform": "2",
-     "arr": 11,
-     "dep": 12
-    },
-    {
-     "place": "wolverhampton",
-     "platform": "2a",
-     "arr": 15,
-     "dep": 16
-    },
-    {
-     "place": "penkridge",
-     "platform": "1",
-     "arr": 24,
-     "dep": 25
-    },
-    {
-     "place": "stafford",
-     "platform": "6",
-     "arr": 30,
-     "dep": 30
-    },
-    {
-     "place": "crewe",
-     "platform": "8",
-     "arr": 47
-    }
-   ],
-   "minutes": [
-    39
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Trains service to Liverpool Lime Street. This train will call at Coseley, Wolverhampton, Penkridge, Stafford and Crewe."
-    },
-    {
-     "when": {
-      "approach": "coseley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Coseley."
-    },
-    {
-     "when": {
-      "approach": "wolverhampton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wolverhampton."
-    },
-    {
-     "when": {
-      "approach": "penkridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Penkridge."
-    },
-    {
-     "when": {
-      "approach": "stafford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stafford."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "northern-through-crewe-manchester-piccadilly",
-   "corridor": "crewe-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-piccadilly",
-     "path": "stockport-3-piccadilly-6",
-     "from": "stockport",
-     "call": 5
-    }
-   ],
-   "relation": 20726894,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Crewe",
-    "note": "From OpenStreetMap's route relation 20726894 (NT: Crewe → Manchester Piccadilly via Manchester Airport), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from crewe-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "crewe",
-     "platform": "5",
-     "dep": 0
-    },
-    {
-     "place": "sandbach",
-     "platform": "2",
-     "arr": 5,
-     "dep": 6
-    },
-    {
-     "place": "holmes-chapel",
-     "platform": "2",
-     "arr": 9,
-     "dep": 10
-    },
-    {
-     "place": "alderley-edge",
-     "platform": "1",
-     "arr": 16,
-     "dep": 17
-    },
-    {
-     "place": "wilmslow",
-     "platform": "3",
-     "arr": 19,
-     "dep": 20
-    },
-    {
-     "place": "piccadilly",
-     "platform": "6",
-     "arr": 32
-    }
-   ],
-   "minutes": [
-    28
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Sandbach, Holmes Chapel, Alderley Edge, Wilmslow and Manchester Piccadilly."
-    },
-    {
-     "when": {
-      "approach": "sandbach"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Sandbach."
-    },
-    {
-     "when": {
-      "approach": "holmes-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Holmes Chapel."
-    },
-    {
-     "when": {
-      "approach": "alderley-edge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Alderley Edge."
-    },
-    {
-     "when": {
-      "approach": "wilmslow"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wilmslow."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "northern-through-alderley-edge-manchester-piccadilly",
-   "corridor": "crewe-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-piccadilly",
-     "path": "stockport-3-piccadilly-5",
-     "from": "stockport",
-     "call": 4
-    }
-   ],
-   "relation": 20726896,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Alderley Edge",
-    "note": "From OpenStreetMap's route relation 20726896 (NT: Alderley Edge → Manchester Piccadilly), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from crewe-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "alderley-edge",
-     "platform": "1",
-     "dep": 0
-    },
-    {
-     "place": "wilmslow",
-     "platform": "3",
-     "arr": 2,
-     "dep": 3
-    },
-    {
-     "place": "handforth",
-     "platform": "2",
-     "arr": 5,
-     "dep": 6
-    },
-    {
-     "place": "cheadle-hulme",
-     "platform": "1",
-     "arr": 8,
-     "dep": 9
-    },
-    {
-     "place": "stockport",
-     "platform": "3",
-     "arr": 12,
-     "dep": 12
-    },
-    {
-     "place": "heaton-chapel",
-     "platform": "2",
-     "arr": 15,
-     "dep": 16
-    },
-    {
-     "place": "levenshulme",
-     "platform": "2",
-     "arr": 17,
-     "dep": 18
-    },
-    {
-     "place": "piccadilly",
-     "platform": "5",
-     "arr": 22
-    }
-   ],
-   "minutes": [
-    54
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Wilmslow, Handforth, Cheadle Hulme, Stockport, Heaton Chapel, Levenshulme and Manchester Piccadilly."
-    },
-    {
-     "when": {
-      "approach": "wilmslow"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wilmslow."
-    },
-    {
-     "when": {
-      "approach": "handforth"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Handforth."
-    },
-    {
-     "when": {
-      "approach": "cheadle-hulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Cheadle Hulme."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "heaton-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Heaton Chapel."
-    },
-    {
-     "when": {
-      "approach": "levenshulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Levenshulme."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "northern-through-manchester-piccadilly-alderley-edge",
-   "corridor": "piccadilly-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-crewe",
-     "path": "main",
-     "from": "stockport",
-     "call": 3
-    }
-   ],
-   "relation": 20726897,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Alderley Edge",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20726897 (NT: Manchester Piccadilly → Alderley Edge), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "piccadilly",
-     "dep": 0
-    },
-    {
-     "place": "levenshulme",
-     "arr": 6,
-     "dep": 6
-    },
-    {
-     "place": "heaton-chapel",
-     "arr": 8,
-     "dep": 8
-    },
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "arr": 10,
-     "dep": 10
-    },
-    {
-     "place": "cheadle-hulme",
-     "platform": "2",
-     "arr": 13,
-     "dep": 14
-    },
-    {
-     "place": "handforth",
-     "platform": "1",
-     "arr": 16,
-     "dep": 17
-    },
-    {
-     "place": "wilmslow",
-     "platform": "4",
-     "arr": 19,
-     "dep": 20
-    },
-    {
-     "place": "alderley-edge",
-     "platform": "2",
-     "arr": 22
-    }
-   ],
-   "minutes": [
-    32
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Alderley Edge. This train will call at Levenshulme, Heaton Chapel, Stockport, Cheadle Hulme, Handforth, Wilmslow and Alderley Edge."
-    },
-    {
-     "when": {
-      "approach": "levenshulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Levenshulme."
-    },
-    {
-     "when": {
-      "approach": "heaton-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Heaton Chapel."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "cheadle-hulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Cheadle Hulme."
-    },
-    {
-     "when": {
-      "approach": "handforth"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Handforth."
-    },
-    {
-     "when": {
-      "approach": "wilmslow"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wilmslow."
-    },
-    {
-     "when": {
-      "approach": "alderley-edge"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Alderley Edge, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "northern-through-crewe-manchester-piccadilly-20726898",
-   "corridor": "crewe-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-piccadilly",
-     "path": "stockport-3-piccadilly-7",
-     "from": "stockport",
-     "call": 9
-    }
-   ],
-   "relation": 20726898,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Crewe",
-    "note": "From OpenStreetMap's route relation 20726898 (NT: Crewe → Manchester Piccadilly via Stockport), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from crewe-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "crewe",
-     "platform": "5",
-     "dep": 0
-    },
-    {
-     "place": "sandbach",
-     "platform": "2",
-     "arr": 5,
-     "dep": 6
-    },
-    {
-     "place": "holmes-chapel",
-     "platform": "2",
-     "arr": 9,
-     "dep": 10
-    },
-    {
-     "place": "goostrey",
-     "platform": "2",
-     "arr": 12,
-     "dep": 13
-    },
-    {
-     "place": "chelford",
-     "platform": "1",
-     "arr": 16,
-     "dep": 17
-    },
-    {
-     "place": "alderley-edge",
-     "platform": "1",
-     "arr": 20,
-     "dep": 21
-    },
-    {
-     "place": "wilmslow",
-     "platform": "3",
-     "arr": 22,
-     "dep": 23
-    },
-    {
-     "place": "handforth",
-     "platform": "2",
-     "arr": 25,
-     "dep": 26
-    },
-    {
-     "place": "cheadle-hulme",
-     "platform": "1",
-     "arr": 28,
-     "dep": 29
-    },
-    {
-     "place": "stockport",
-     "platform": "3",
-     "arr": 32,
-     "dep": 32
-    },
-    {
-     "place": "heaton-chapel",
-     "arr": 35,
-     "dep": 36
-    },
-    {
-     "place": "levenshulme",
-     "arr": 37,
-     "dep": 38
-    },
-    {
-     "place": "piccadilly",
-     "platform": "7",
-     "arr": 42
-    }
-   ],
-   "minutes": [
-    15
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Sandbach, Holmes Chapel, Goostrey, Chelford, Alderley Edge, Wilmslow, Handforth, Cheadle Hulme, Stockport, Heaton Chapel, Levenshulme and Manchester Piccadilly."
-    },
-    {
-     "when": {
-      "approach": "sandbach"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Sandbach."
-    },
-    {
-     "when": {
-      "approach": "holmes-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Holmes Chapel."
-    },
-    {
-     "when": {
-      "approach": "goostrey"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Goostrey."
-    },
-    {
-     "when": {
-      "approach": "chelford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Chelford."
-    },
-    {
-     "when": {
-      "approach": "alderley-edge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Alderley Edge."
-    },
-    {
-     "when": {
-      "approach": "wilmslow"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wilmslow."
-    },
-    {
-     "when": {
-      "approach": "handforth"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Handforth."
-    },
-    {
-     "when": {
-      "approach": "cheadle-hulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Cheadle Hulme."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "heaton-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Heaton Chapel."
-    },
-    {
-     "when": {
-      "approach": "levenshulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Levenshulme."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "northern-through-manchester-piccadilly-crewe",
-   "corridor": "piccadilly-stockport",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stockport-crewe",
-     "path": "main",
-     "from": "stockport",
-     "call": 3
-    }
-   ],
-   "relation": 20726899,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Crewe",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20726899 (NT: Manchester Piccadilly → Crewe via Stockport), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "piccadilly",
-     "dep": 0
-    },
-    {
-     "place": "levenshulme",
-     "arr": 6,
-     "dep": 6
-    },
-    {
-     "place": "heaton-chapel",
-     "arr": 8,
-     "dep": 8
-    },
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "arr": 10,
-     "dep": 10
-    },
-    {
-     "place": "cheadle-hulme",
-     "platform": "2",
-     "arr": 13,
-     "dep": 14
-    },
-    {
-     "place": "handforth",
-     "platform": "1",
-     "arr": 16,
-     "dep": 17
-    },
-    {
-     "place": "wilmslow",
-     "platform": "4",
-     "arr": 19,
-     "dep": 20
-    },
-    {
-     "place": "alderley-edge",
-     "platform": "2",
-     "arr": 22,
-     "dep": 23
-    },
-    {
-     "place": "chelford",
-     "platform": "2",
-     "arr": 25,
-     "dep": 26
-    },
-    {
-     "place": "goostrey",
-     "platform": "1",
-     "arr": 29,
-     "dep": 30
-    },
-    {
-     "place": "holmes-chapel",
-     "platform": "1",
-     "arr": 32,
-     "dep": 33
-    },
-    {
-     "place": "sandbach",
-     "platform": "1",
-     "arr": 36,
-     "dep": 37
-    },
-    {
-     "place": "crewe",
-     "platform": "1",
-     "arr": 42
-    }
-   ],
-   "minutes": [
-    14
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Crewe. This train will call at Levenshulme, Heaton Chapel, Stockport, Cheadle Hulme, Handforth, Wilmslow, Alderley Edge, Chelford, Goostrey, Holmes Chapel, Sandbach and Crewe."
-    },
-    {
-     "when": {
-      "approach": "levenshulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Levenshulme."
-    },
-    {
-     "when": {
-      "approach": "heaton-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Heaton Chapel."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport."
-    },
-    {
-     "when": {
-      "approach": "cheadle-hulme"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Cheadle Hulme."
-    },
-    {
-     "when": {
-      "approach": "handforth"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Handforth."
-    },
-    {
-     "when": {
-      "approach": "wilmslow"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wilmslow."
-    },
-    {
-     "when": {
-      "approach": "alderley-edge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Alderley Edge."
-    },
-    {
-     "when": {
-      "approach": "chelford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Chelford."
-    },
-    {
-     "when": {
-      "approach": "goostrey"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Goostrey."
-    },
-    {
-     "when": {
-      "approach": "holmes-chapel"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Holmes Chapel."
-    },
-    {
-     "when": {
-      "approach": "sandbach"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Sandbach."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Crewe, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
   },
   {
    "id": "db-regio-ag-regio-bayern-stopper-cadolzburg-nurnberg-hauptbahnhof",
@@ -12221,6 +10391,1836 @@
    ],
    "condense": true,
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-sheffield-manchester-airport",
+   "corridor": "sheffield-hazel-grove",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "hazel-grove-stockport",
+     "path": "main",
+     "from": "hazel-grove",
+     "call": 3
+    },
+    {
+     "corridor": "stockport-piccadilly",
+     "path": "stockport-3-piccadilly-5",
+     "from": "stockport",
+     "call": 3
+    }
+   ],
+   "relation": 4234434,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Manchester Airport",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Cleethorpes",
+    "note": "From OpenStreetMap's route relation 4234434 (Transpennine South: Cleethorpes => Manchester Airport, ref TP S), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from sheffield-hazel-grove to hazel-grove-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "sheffield",
+     "platform": "8b",
+     "dep": 0
+    },
+    {
+     "place": "dore-and-totley",
+     "platform": "1",
+     "arr": 5,
+     "dep": 6
+    },
+    {
+     "place": "chinley",
+     "platform": "1",
+     "arr": 25,
+     "dep": 26
+    },
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": 39,
+     "dep": 39
+    },
+    {
+     "place": "piccadilly",
+     "platform": "5",
+     "arr": 46
+    }
+   ],
+   "minutes": [
+    26
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TP S service to Manchester Airport. This train will call at Dore and Totley, Chinley, Stockport and Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "dore-and-totley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dore and Totley."
+    },
+    {
+     "when": {
+      "approach": "chinley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chinley."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "avanti-west-coast-fast-manchester-piccadilly-london-euston",
+   "corridor": "piccadilly-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-crewe",
+     "path": "main",
+     "from": "stockport",
+     "call": 1
+    }
+   ],
+   "relation": 6343608,
+   "service": {
+    "operator": "Avanti West Coast",
+    "headsign": "London Euston",
+    "unit": "Class 390 Pendolino",
+    "cars": 9,
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 6343608 (Manchester Piccadilly => London Euston (via Crewe), ref VT E), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "wilmslow",
+     "platform": "4",
+     "arr": 14,
+     "dep": 15
+    },
+    {
+     "place": "crewe",
+     "platform": "1",
+     "arr": 28
+    }
+   ],
+   "minutes": [
+    17
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this VT E service to London Euston. This train will call at Stockport, Wilmslow and Crewe."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "wilmslow"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wilmslow."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crewe."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "avanti-west-coast-fast-birmingham-new-street-london-euston",
+   "corridor": "birmingham-new-street-rugby",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "rugby-london-euston",
+     "path": "main",
+     "from": "rugby",
+     "call": 3
+    }
+   ],
+   "relation": 6345528,
+   "service": {
+    "operator": "Avanti West Coast",
+    "headsign": "London Euston",
+    "unit": "Class 390 Pendolino",
+    "cars": 9,
+    "lang": "en-GB",
+    "origin": "Birmingham New Street",
+    "note": "From OpenStreetMap's route relation 6345528 (Birmingham New Street => London Euston (fast), ref VT B), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from birmingham-new-street-rugby to rugby-london-euston. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "1a",
+     "dep": 0
+    },
+    {
+     "place": "birmingham-international",
+     "platform": "4",
+     "arr": 7,
+     "dep": 8
+    },
+    {
+     "place": "coventry",
+     "platform": "4",
+     "arr": 15,
+     "dep": 16
+    },
+    {
+     "place": "london-euston",
+     "platform": "8",
+     "arr": 78
+    }
+   ],
+   "minutes": [
+    8
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this VT B service to London Euston. This train will call at Birmingham International, Coventry and London Euston."
+    },
+    {
+     "when": {
+      "approach": "birmingham-international"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Birmingham International."
+    },
+    {
+     "when": {
+      "approach": "coventry"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Coventry."
+    },
+    {
+     "when": {
+      "approach": "london-euston"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at London Euston, where this train terminates. Please take all your belongings with you. Thank you for travelling with Avanti West Coast."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "northern-through-cheadle-hulme-manchester-piccadilly",
+   "corridor": "crewe-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-piccadilly",
+     "path": "stockport-3-piccadilly-6",
+     "from": "stockport",
+     "call": 1
+    }
+   ],
+   "relation": 9491244,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Stoke-on-Trent",
+    "note": "From OpenStreetMap's route relation 9491244 (Northern: Stoke => Manchester Piccadilly), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from crewe-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "cheadle-hulme",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": 4,
+     "dep": 4
+    },
+    {
+     "place": "heaton-chapel",
+     "arr": 7,
+     "dep": 8
+    },
+    {
+     "place": "piccadilly",
+     "platform": "6",
+     "arr": 13
+    }
+   ],
+   "minutes": [
+    38
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Stockport, Heaton Chapel and Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "northern-through-manchester-piccadilly-stoke-on-trent",
+   "corridor": "piccadilly-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-crewe",
+     "path": "main",
+     "from": "stockport",
+     "call": 2
+    }
+   ],
+   "relation": 9491512,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Stoke-on-Trent",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 9491512 (Northern: Manchester Piccadilly => Stoke), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "heaton-chapel",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 9,
+     "dep": 9
+    },
+    {
+     "place": "cheadle-hulme",
+     "platform": "2",
+     "arr": 12
+    }
+   ],
+   "minutes": [
+    41
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Stoke-on-Trent. This train will call at Heaton Chapel, Stockport and Cheadle Hulme."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "cheadle-hulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Cheadle Hulme."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "northern-through-manchester-piccadilly-buxton",
+   "corridor": "piccadilly-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-hazel-grove",
+     "path": "main",
+     "from": "stockport",
+     "call": 2
+    }
+   ],
+   "relation": 9530104,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Buxton",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 9530104 (Northern: Manchester Piccadilly => Buxton), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-hazel-grove. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "heaton-chapel",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 9,
+     "dep": 9
+    },
+    {
+     "place": "davenport",
+     "platform": "1",
+     "arr": 12,
+     "dep": 13
+    },
+    {
+     "place": "woodsmoor",
+     "platform": "1",
+     "arr": 14,
+     "dep": 15
+    },
+    {
+     "place": "hazel-grove",
+     "platform": "1",
+     "arr": 16
+    }
+   ],
+   "minutes": [
+    20
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Buxton. This train will call at Heaton Chapel, Stockport, Davenport, Woodsmoor and Hazel Grove."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "davenport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Davenport."
+    },
+    {
+     "when": {
+      "approach": "woodsmoor"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Woodsmoor."
+    },
+    {
+     "when": {
+      "approach": "hazel-grove"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Hazel Grove."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "northern-through-hazel-grove-manchester-piccadilly",
+   "corridor": "hazel-grove-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-piccadilly",
+     "path": "stockport-3-piccadilly-5",
+     "from": "stockport",
+     "call": 3
+    }
+   ],
+   "relation": 9530105,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Buxton",
+    "note": "From OpenStreetMap's route relation 9530105 (Northern: Buxton => Manchester Piccadilly), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from hazel-grove-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "hazel-grove",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "woodsmoor",
+     "platform": "2",
+     "arr": 2,
+     "dep": 3
+    },
+    {
+     "place": "davenport",
+     "platform": "2",
+     "arr": 4,
+     "dep": 5
+    },
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "heaton-chapel",
+     "platform": "2",
+     "arr": 10,
+     "dep": 11
+    },
+    {
+     "place": "levenshulme",
+     "platform": "2",
+     "arr": 12,
+     "dep": 13
+    },
+    {
+     "place": "piccadilly",
+     "platform": "5",
+     "arr": 17
+    }
+   ],
+   "minutes": [
+    30
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Woodsmoor, Davenport, Stockport, Heaton Chapel, Levenshulme and Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "woodsmoor"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Woodsmoor."
+    },
+    {
+     "when": {
+      "approach": "davenport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Davenport."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel."
+    },
+    {
+     "when": {
+      "approach": "levenshulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Levenshulme."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "transport-for-wales-through-crewe-manchester-piccadilly",
+   "corridor": "crewe-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-piccadilly",
+     "path": "stockport-3-piccadilly-6",
+     "from": "stockport",
+     "call": 2
+    }
+   ],
+   "relation": 20636913,
+   "service": {
+    "operator": "Transport for Wales",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 197",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Cardiff Central",
+    "note": "From OpenStreetMap's route relation 20636913 (TfW: Cardiff Central → Manchester Piccadilly, ref CDF–MAN), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from crewe-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "crewe",
+     "platform": "5",
+     "dep": 0
+    },
+    {
+     "place": "wilmslow",
+     "platform": "3",
+     "arr": 14,
+     "dep": 15
+    },
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": 20,
+     "dep": 20
+    },
+    {
+     "place": "piccadilly",
+     "platform": "6",
+     "arr": 27
+    }
+   ],
+   "minutes": [
+    44
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CDF–MAN service to Manchester Piccadilly. This train will call at Wilmslow, Stockport and Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "wilmslow"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wilmslow."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Transport for Wales."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "transport-for-wales-through-manchester-piccadilly-cardiff-central",
+   "corridor": "piccadilly-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-crewe",
+     "path": "main",
+     "from": "stockport",
+     "call": 1
+    }
+   ],
+   "relation": 20636914,
+   "service": {
+    "operator": "Transport for Wales",
+    "headsign": "Cardiff Central",
+    "unit": "Class 197",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 20636914 (TfW: Manchester Piccadilly → Cardiff Central, ref MAN–CDF), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "wilmslow",
+     "platform": "4",
+     "arr": 14,
+     "dep": 15
+    },
+    {
+     "place": "crewe",
+     "platform": "1",
+     "arr": 28
+    }
+   ],
+   "minutes": [
+    59
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this MAN–CDF service to Cardiff Central. This train will call at Stockport, Wilmslow and Crewe."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "wilmslow"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wilmslow."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crewe."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "west-midlands-railway-through-birmingham-new-street-liverpool-lime-street",
+   "corridor": "birmingham-new-street-stafford",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stafford-crewe",
+     "path": "main",
+     "from": "stafford",
+     "call": 3
+    }
+   ],
+   "relation": 20686442,
+   "service": {
+    "operator": "West Midlands Railway",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 730 Aventra",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Birmingham New Street",
+    "note": "From OpenStreetMap's route relation 20686442 (LNWR: Birmingham New Street → Liverpool Lime Street (stopping)), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from birmingham-new-street-stafford to stafford-crewe. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "dep": 0
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "2a",
+     "arr": 14,
+     "dep": 15
+    },
+    {
+     "place": "penkridge",
+     "platform": "1",
+     "arr": 23,
+     "dep": 24
+    },
+    {
+     "place": "stafford",
+     "platform": "6",
+     "arr": 29,
+     "dep": 29
+    },
+    {
+     "place": "crewe",
+     "platform": "8",
+     "arr": 47
+    }
+   ],
+   "minutes": [
+    27
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this West Midlands Railway service to Liverpool Lime Street. This train will call at Wolverhampton, Penkridge, Stafford and Crewe."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton."
+    },
+    {
+     "when": {
+      "approach": "penkridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Penkridge."
+    },
+    {
+     "when": {
+      "approach": "stafford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stafford."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crewe."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "west-midlands-railway-through-birmingham-new-street-liverpool-lime-street-20686451",
+   "corridor": "birmingham-new-street-stafford",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stafford-crewe",
+     "path": "main",
+     "from": "stafford",
+     "call": 4
+    }
+   ],
+   "relation": 20686451,
+   "service": {
+    "operator": "West Midlands Railway",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 730 Aventra",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Birmingham New Street",
+    "note": "From OpenStreetMap's route relation 20686451 (LNWR: Birmingham New Street → Liverpool Lime Street (fast)), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from birmingham-new-street-stafford to stafford-crewe. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "dep": 0
+    },
+    {
+     "place": "coseley",
+     "platform": "2",
+     "arr": 11,
+     "dep": 12
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "2a",
+     "arr": 15,
+     "dep": 16
+    },
+    {
+     "place": "penkridge",
+     "platform": "1",
+     "arr": 25,
+     "dep": 26
+    },
+    {
+     "place": "stafford",
+     "platform": "6",
+     "arr": 30,
+     "dep": 30
+    },
+    {
+     "place": "crewe",
+     "platform": "8",
+     "arr": 48
+    }
+   ],
+   "minutes": [
+    54
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this West Midlands Railway service to Liverpool Lime Street. This train will call at Coseley, Wolverhampton, Penkridge, Stafford and Crewe."
+    },
+    {
+     "when": {
+      "approach": "coseley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Coseley."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton."
+    },
+    {
+     "when": {
+      "approach": "penkridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Penkridge."
+    },
+    {
+     "when": {
+      "approach": "stafford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stafford."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crewe."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "northern-through-crewe-manchester-piccadilly",
+   "corridor": "crewe-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-piccadilly",
+     "path": "stockport-3-piccadilly-6",
+     "from": "stockport",
+     "call": 5
+    }
+   ],
+   "relation": 20726894,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Crewe",
+    "note": "From OpenStreetMap's route relation 20726894 (NT: Crewe → Manchester Piccadilly via Manchester Airport), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from crewe-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "crewe",
+     "platform": "5",
+     "dep": 0
+    },
+    {
+     "place": "sandbach",
+     "platform": "2",
+     "arr": 5,
+     "dep": 6
+    },
+    {
+     "place": "holmes-chapel",
+     "platform": "2",
+     "arr": 9,
+     "dep": 10
+    },
+    {
+     "place": "alderley-edge",
+     "platform": "1",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "wilmslow",
+     "platform": "3",
+     "arr": 19,
+     "dep": 20
+    },
+    {
+     "place": "piccadilly",
+     "platform": "6",
+     "arr": 32
+    }
+   ],
+   "minutes": [
+    28
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Sandbach, Holmes Chapel, Alderley Edge, Wilmslow and Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "sandbach"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Sandbach."
+    },
+    {
+     "when": {
+      "approach": "holmes-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Holmes Chapel."
+    },
+    {
+     "when": {
+      "approach": "alderley-edge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Alderley Edge."
+    },
+    {
+     "when": {
+      "approach": "wilmslow"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wilmslow."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "northern-through-alderley-edge-manchester-piccadilly",
+   "corridor": "crewe-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-piccadilly",
+     "path": "stockport-3-piccadilly-5",
+     "from": "stockport",
+     "call": 4
+    }
+   ],
+   "relation": 20726896,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Alderley Edge",
+    "note": "From OpenStreetMap's route relation 20726896 (NT: Alderley Edge → Manchester Piccadilly), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from crewe-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "alderley-edge",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "wilmslow",
+     "platform": "3",
+     "arr": 2,
+     "dep": 3
+    },
+    {
+     "place": "handforth",
+     "platform": "2",
+     "arr": 5,
+     "dep": 6
+    },
+    {
+     "place": "cheadle-hulme",
+     "platform": "1",
+     "arr": 8,
+     "dep": 9
+    },
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": 12,
+     "dep": 12
+    },
+    {
+     "place": "heaton-chapel",
+     "platform": "2",
+     "arr": 15,
+     "dep": 16
+    },
+    {
+     "place": "levenshulme",
+     "platform": "2",
+     "arr": 17,
+     "dep": 18
+    },
+    {
+     "place": "piccadilly",
+     "platform": "5",
+     "arr": 22
+    }
+   ],
+   "minutes": [
+    54
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Wilmslow, Handforth, Cheadle Hulme, Stockport, Heaton Chapel, Levenshulme and Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "wilmslow"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wilmslow."
+    },
+    {
+     "when": {
+      "approach": "handforth"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Handforth."
+    },
+    {
+     "when": {
+      "approach": "cheadle-hulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Cheadle Hulme."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel."
+    },
+    {
+     "when": {
+      "approach": "levenshulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Levenshulme."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "northern-through-manchester-piccadilly-alderley-edge",
+   "corridor": "piccadilly-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-crewe",
+     "path": "main",
+     "from": "stockport",
+     "call": 3
+    }
+   ],
+   "relation": 20726897,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Alderley Edge",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 20726897 (NT: Manchester Piccadilly → Alderley Edge), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "levenshulme",
+     "arr": 6,
+     "dep": 6
+    },
+    {
+     "place": "heaton-chapel",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "cheadle-hulme",
+     "platform": "2",
+     "arr": 13,
+     "dep": 14
+    },
+    {
+     "place": "handforth",
+     "platform": "1",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "wilmslow",
+     "platform": "4",
+     "arr": 19,
+     "dep": 20
+    },
+    {
+     "place": "alderley-edge",
+     "platform": "2",
+     "arr": 22
+    }
+   ],
+   "minutes": [
+    32
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Alderley Edge. This train will call at Levenshulme, Heaton Chapel, Stockport, Cheadle Hulme, Handforth, Wilmslow and Alderley Edge."
+    },
+    {
+     "when": {
+      "approach": "levenshulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Levenshulme."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "cheadle-hulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Cheadle Hulme."
+    },
+    {
+     "when": {
+      "approach": "handforth"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Handforth."
+    },
+    {
+     "when": {
+      "approach": "wilmslow"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wilmslow."
+    },
+    {
+     "when": {
+      "approach": "alderley-edge"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Alderley Edge, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "northern-through-crewe-manchester-piccadilly-20726898",
+   "corridor": "crewe-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-piccadilly",
+     "path": "stockport-3-piccadilly-7",
+     "from": "stockport",
+     "call": 9
+    }
+   ],
+   "relation": 20726898,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Crewe",
+    "note": "From OpenStreetMap's route relation 20726898 (NT: Crewe → Manchester Piccadilly via Stockport), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from crewe-stockport to stockport-piccadilly. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "crewe",
+     "platform": "5",
+     "dep": 0
+    },
+    {
+     "place": "sandbach",
+     "platform": "2",
+     "arr": 5,
+     "dep": 6
+    },
+    {
+     "place": "holmes-chapel",
+     "platform": "2",
+     "arr": 9,
+     "dep": 10
+    },
+    {
+     "place": "goostrey",
+     "platform": "2",
+     "arr": 12,
+     "dep": 13
+    },
+    {
+     "place": "chelford",
+     "platform": "1",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "alderley-edge",
+     "platform": "1",
+     "arr": 20,
+     "dep": 21
+    },
+    {
+     "place": "wilmslow",
+     "platform": "3",
+     "arr": 22,
+     "dep": 23
+    },
+    {
+     "place": "handforth",
+     "platform": "2",
+     "arr": 25,
+     "dep": 26
+    },
+    {
+     "place": "cheadle-hulme",
+     "platform": "1",
+     "arr": 28,
+     "dep": 29
+    },
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": 32,
+     "dep": 32
+    },
+    {
+     "place": "heaton-chapel",
+     "arr": 35,
+     "dep": 36
+    },
+    {
+     "place": "levenshulme",
+     "arr": 37,
+     "dep": 38
+    },
+    {
+     "place": "piccadilly",
+     "platform": "7",
+     "arr": 42
+    }
+   ],
+   "minutes": [
+    15
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Sandbach, Holmes Chapel, Goostrey, Chelford, Alderley Edge, Wilmslow, Handforth, Cheadle Hulme, Stockport, Heaton Chapel, Levenshulme and Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "sandbach"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Sandbach."
+    },
+    {
+     "when": {
+      "approach": "holmes-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Holmes Chapel."
+    },
+    {
+     "when": {
+      "approach": "goostrey"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Goostrey."
+    },
+    {
+     "when": {
+      "approach": "chelford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chelford."
+    },
+    {
+     "when": {
+      "approach": "alderley-edge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Alderley Edge."
+    },
+    {
+     "when": {
+      "approach": "wilmslow"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wilmslow."
+    },
+    {
+     "when": {
+      "approach": "handforth"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Handforth."
+    },
+    {
+     "when": {
+      "approach": "cheadle-hulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Cheadle Hulme."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel."
+    },
+    {
+     "when": {
+      "approach": "levenshulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Levenshulme."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Piccadilly, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "northern-through-manchester-piccadilly-crewe",
+   "corridor": "piccadilly-stockport",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "stockport-crewe",
+     "path": "main",
+     "from": "stockport",
+     "call": 3
+    }
+   ],
+   "relation": 20726899,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Crewe",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 20726899 (NT: Manchester Piccadilly → Crewe via Stockport), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from piccadilly-stockport to stockport-crewe. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "levenshulme",
+     "arr": 6,
+     "dep": 6
+    },
+    {
+     "place": "heaton-chapel",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "cheadle-hulme",
+     "platform": "2",
+     "arr": 13,
+     "dep": 14
+    },
+    {
+     "place": "handforth",
+     "platform": "1",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "wilmslow",
+     "platform": "4",
+     "arr": 19,
+     "dep": 20
+    },
+    {
+     "place": "alderley-edge",
+     "platform": "2",
+     "arr": 22,
+     "dep": 23
+    },
+    {
+     "place": "chelford",
+     "platform": "2",
+     "arr": 25,
+     "dep": 26
+    },
+    {
+     "place": "goostrey",
+     "platform": "1",
+     "arr": 29,
+     "dep": 30
+    },
+    {
+     "place": "holmes-chapel",
+     "platform": "1",
+     "arr": 32,
+     "dep": 33
+    },
+    {
+     "place": "sandbach",
+     "platform": "1",
+     "arr": 36,
+     "dep": 37
+    },
+    {
+     "place": "crewe",
+     "platform": "1",
+     "arr": 42
+    }
+   ],
+   "minutes": [
+    14
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Crewe. This train will call at Levenshulme, Heaton Chapel, Stockport, Cheadle Hulme, Handforth, Wilmslow, Alderley Edge, Chelford, Goostrey, Holmes Chapel, Sandbach and Crewe."
+    },
+    {
+     "when": {
+      "approach": "levenshulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Levenshulme."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport."
+    },
+    {
+     "when": {
+      "approach": "cheadle-hulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Cheadle Hulme."
+    },
+    {
+     "when": {
+      "approach": "handforth"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Handforth."
+    },
+    {
+     "when": {
+      "approach": "wilmslow"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wilmslow."
+    },
+    {
+     "when": {
+      "approach": "alderley-edge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Alderley Edge."
+    },
+    {
+     "when": {
+      "approach": "chelford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chelford."
+    },
+    {
+     "when": {
+      "approach": "goostrey"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Goostrey."
+    },
+    {
+     "when": {
+      "approach": "holmes-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Holmes Chapel."
+    },
+    {
+     "when": {
+      "approach": "sandbach"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Sandbach."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Crewe, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
   }
  ],
  "interchanges": {

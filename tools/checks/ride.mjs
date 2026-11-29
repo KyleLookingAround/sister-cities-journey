@@ -4,11 +4,11 @@
 // shows. A phone at 320 px (touch) checks nothing in the HUD overlaps or falls off the screen. The journey: the start
 // screen offers From and To over the network's places, Stockport to Manchester Piccadilly by default, its board captioned
 // with the start; picking To Oxford Road loads that journey, which changes at Piccadilly: across its concourse with the
-// connection's departures on the HUD's board, ending at Oxford Road; Neckarsulm to Heilbronn runs abroad; the lines the route builder built (Stockport to Hazel Grove, Béziers to Agde) plan
-// and play; a blocked
+// connection's departures on the HUD's board, ending at Oxford Road; Neckarsulm to Heilbronn runs abroad; the lines the route builder built (Stockport to Hazel Grove, Béziers to Agde) and
+// the skeleton's (Stockport and York to Edinburgh) plan and play; a blocked
 // line takes the rail replacement coach as a short faded transfer that still counts its time. Screenshots of a failure
 // go to build/check/.
-// Covers: @page @sim tools/build-line.mjs src/boot.ts src/render/train.ts src/render/camera.ts src/render/sky.ts src/render/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/legs.ts src/render/bus.ts src/render/concourse.ts src/render/walk.ts src/ui/legs.ts src/ui/loading.ts index.html
+// Covers: @page @sim tools/build-line.mjs tools/build-network.mjs src/sim/skeleton.ts src/data/network/skeleton src/boot.ts src/render/train.ts src/render/camera.ts src/render/sky.ts src/render/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/legs.ts src/render/bus.ts src/render/concourse.ts src/render/walk.ts src/ui/legs.ts src/ui/loading.ts index.html
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
@@ -90,7 +90,7 @@ export default async function ({ open, ok, side, out }) {
           starts, cap: document.querySelector('.start .board .cap')?.textContent,
           ways: [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim()) }; });
         ok('ride: the start screen offers From and To over the network, Stockport to Manchester Piccadilly by train, the board at Stockport',
-          trip.from === 'Stockport' && trip.to === 'Manchester Piccadilly' && ['Stockport', 'Heaton Chapel', 'Levenshulme', 'Manchester Piccadilly', 'Neckarsulm'].every(n => trip.starts.includes(n)) && /Stockport/.test(trip.cap ?? '') && trip.ways.length === 1 && /Piccadilly/.test(trip.ways[0]), JSON.stringify(trip));
+          trip.from === 'Stockport' && trip.to === 'Manchester Piccadilly' && ['Stockport', 'Heaton Chapel', 'Levenshulme', 'Manchester Piccadilly'].every(n => trip.starts.includes(n)) && /Stockport/.test(trip.cap ?? '') && trip.ways.length === 1 && /Piccadilly/.test(trip.ways[0]), JSON.stringify(trip));
         // (from inside the page: in software GL a frame of the start screen's scene can take seconds, and Playwright's
         // waits for the element give up before the page answers)
         await Promise.all([page.waitForNavigation({ timeout: 120000 }), page.evaluate(() => { document.querySelector('.start [data-pick="to"]').click(); document.querySelector('[data-picker] [role="option"][data-id="oxford-road"]').click(); })]);
@@ -122,11 +122,12 @@ export default async function ({ open, ok, side, out }) {
         ok('ride: no errors abroad', !errs.length, errs.slice(0, 2).join(' | '));
         // the lines the route builder built: Stockport to Hazel Grove (a tile set of Greater Manchester's) and Béziers to
         // Agde (a region of its own, tier 1) and Cadolzburg to Nuremberg both ways (Bavaria's open geodata, a diesel unit through Fürth): each plans, offers its trains, and starts with its world in
-        for (const [from, to, at] of [['stockport', 'hazel-grove', 'Stockport'], ['beziers', 'agde', 'Béziers'], ['cadolzburg', 'nurnberg-hauptbahnhof', 'Cadolzburg'], ['nurnberg-hauptbahnhof', 'cadolzburg', 'N.rnberg']]) {
+        // and the skeleton (tier 0): Stockport to Edinburgh changes onto it, York to Edinburgh starts in a bare region
+        for (const [from, to, at] of [['stockport', 'hazel-grove', 'Stockport'], ['beziers', 'agde', 'Béziers'], ['cadolzburg', 'nurnberg-hauptbahnhof', 'Cadolzburg'], ['nurnberg-hauptbahnhof', 'cadolzburg', 'N.rnberg'], ['stockport', 'edinburgh-waverley', 'Stockport'], ['york', 'edinburgh-waverley', 'York']]) {
           await ctx.addInitScript(([f, t]) => { window.__from = f; window.__to = t; }, [from, to]);
           await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 90000 }).catch(() => {});
           const b = await page.evaluate(() => { const j = window.__journey; const n = j.runs().length; j.begin(false); j.pause(true); j.jumpTo(j.duration * 0.5); return { h2: document.querySelector('.start h2')?.textContent, cap: document.querySelector('.start .board .cap')?.textContent, runs: n, steps: j.steps().map(s => s.kind) }; });
-          ok(`ride: a built line plays, ${from} to ${to}`, b.runs >= 1 && b.steps.includes('rail') && new RegExp(at).test(b.cap ?? ''), JSON.stringify(b));
+          ok(`ride: a line plays, ${from} to ${to}`, b.runs >= 1 && b.steps.includes('rail') && new RegExp(at).test(b.cap ?? ''), JSON.stringify(b));
           ok(`ride: no errors on ${from} to ${to}`, !errs.length, errs.slice(0, 2).join(' | '));
         }
       } finally { await ctx.close(); }

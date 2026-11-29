@@ -17,6 +17,9 @@
 // each track drawn once (src/render/line.ts, onceOnly) and the lines not ridden keeping their beds nearer in: looking
 // south as the Voyager runs in, their junctions are in view, 287 calls on a phone and 327 on desktop at most seen, and
 // Stockport's platform 1.31M triangles on desktop.
+// With the map's buildings from OpenFreeMap (tier0-osm; the rule-made towns if the network won't give them): 185 and
+// 0.76M on a phone, 212 and 0.92M on desktop. A journey from the tiled line onto it as a skeleton one (tier0-mixed):
+// 195 and 1.04M on a phone, 227 and 1.21M on desktop.
 // A miss names the three costliest parts.
 // Covers: src/render/** src/main.ts src/data/world/** src/data/terrain/** src/data/regions/** src/data/network/** src/data/routes/** tools/perf.mjs
 import { MOMENTS, measure } from '../perf.mjs';
@@ -38,12 +41,12 @@ export default async function ({ open, ok, side }) {
     // the moments that need page flags (the 192, another journey) on a page of their own
     const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
     for (const key of [...new Set(list.map(setup))]) {
-      const init = JSON.parse(key), way = init.way ?? (init.tier === 0 ? 'tier 0' : init.from) ?? (init.walkIn ? 'walk-in' : null);
+      const init = JSON.parse(key), way = init.way ?? (init.tier0 ? 'tier 0 mixed' : init.tier === 0 ? (init.osm === 0 ? 'tier 0' : 'tier 0 osm') : init.from) ?? (init.walkIn ? 'walk-in' : null);
       const here = list.filter(m => setup(m) === key);
       const { ctx, page, errs } = await open(vp, { touch, dsf: 1, seed: 1, real: true });
       try {
         await page.evaluate(([k, q]) => localStorage.setItem(k, JSON.stringify({ quality: q })), [PREFS_KEY, quality]);
-        if (way || init.walkIn) await ctx.addInitScript(a => { if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.walkIn) window.__walkIn = true; if (a.tier !== undefined) window.__tier = a.tier; if (a.dem !== undefined) window.__dem = a.dem; }, init);
+        if (way || init.walkIn) await ctx.addInitScript(a => { if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.walkIn) window.__walkIn = true; if (a.tier !== undefined) window.__tier = a.tier; if (a.dem !== undefined) window.__dem = a.dem; if (a.osm !== undefined) window.__osm = a.osm; if (a.tier0) window.__tier0 = a.tier0; }, init);
         await page.reload();
         await page.waitForSelector('html[data-sim="ready"]', { timeout: 90000 });
         await page.evaluate(() => window.__view.ready);

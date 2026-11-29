@@ -34,7 +34,11 @@ export const MOMENTS = {
   albula: { init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /rugnux-viadukt/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t - 10 : j.duration * 0.6); setTimeout(() => j.eyes.preset('forward'), 400); } },
   // a skeleton line drawn by rule (tier 0): Stockport to Hazel Grove as the skeleton import would give it, flat (no
   // heights fetched, so the figures don't hang on the network), running past Davenport's town looking out
-  tier0: { init: { from: 'stockport', to: 'hazel-grove', tier: 0, dem: 0 }, go: j => j.jumpToEvent('call:davenport', -40) },
+  tier0: { init: { from: 'stockport', to: 'hazel-grove', tier: 0, dem: 0, osm: 0 }, go: j => j.jumpToEvent('call:davenport', -40) },
+  // the same with the map's real buildings, streets and land from OpenFreeMap (when the network allows; the rule-made
+  // towns otherwise), and a journey from the tiled line onto the same line treated as a skeleton one
+  'tier0-osm': { init: { from: 'stockport', to: 'hazel-grove', tier: 0, dem: 0 }, go: j => j.jumpToEvent('call:davenport', -40) },
+  'tier0-mixed': { init: { from: 'stockport', to: 'hazel-grove', tier0: 'stockport-hazel-grove', dem: 0, osm: 0 }, go: j => j.jumpToEvent('call:davenport', -40) },
   bus: { init: { way: 'bus' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.jumpToStep(i, e.t - 50); } },
 };
 /** The two ways the page is measured: a phone on Low, a desktop on High with its shadows. */
@@ -93,7 +97,7 @@ if (main) {
     for (const key of [...new Set(moments.map(setup))]) {
       const init = JSON.parse(key);
       const ctx = await browser.newContext({ viewport: size.viewport, deviceScaleFactor: size.touch ? 2 : 1, hasTouch: size.touch, isMobile: size.touch });
-      await ctx.addInitScript(a => { window.__seed = 1; window.__walkIn = !!a.walkIn; if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.tier !== undefined) window.__tier = a.tier; if (a.dem !== undefined) window.__dem = a.dem; try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: a.quality })); } catch {} }, { ...init, quality: size.quality });
+      await ctx.addInitScript(a => { window.__seed = 1; window.__walkIn = !!a.walkIn; if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.tier !== undefined) window.__tier = a.tier; if (a.dem !== undefined) window.__dem = a.dem; if (a.osm !== undefined) window.__osm = a.osm; if (a.tier0) window.__tier0 = a.tier0; try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: a.quality })); } catch {} }, { ...init, quality: size.quality });
       const page = await ctx.newPage();
       page.on('pageerror', e => console.log(`  page error: ${e.message}`));
       await page.goto(url);

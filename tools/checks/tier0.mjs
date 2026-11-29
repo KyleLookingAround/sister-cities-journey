@@ -4,10 +4,13 @@
 // drawing by rule; the ground's made and the squares round the start come in; every station on the line gets its
 // platforms, canopy, building and footbridge by rule and the train stops at them with the doors on the platform side;
 // running on, the world comes in round the train (towns by the stations, fields beyond) and nothing stands on the line;
-// the journey reaches Hazel Grove; and with the heights fetched (when the network allows) the ground follows them.
-// Covers: src/render/tier0/** src/sim/tier0.ts src/render/world.ts src/render/buildings.ts src/render/terrain.ts src/boot.ts src/app/network.ts src/sim/packs.ts src/data/packs/*.json
+// the journey reaches Hazel Grove (no map tiles fetched: __osm = 0). With the heights and the map's tiles fetched
+// (OpenFreeMap, when the network allows; the rule-made towns otherwise) the ground follows the heights and the squares
+// near the line carry the map's buildings. A journey from the tiled line onto the same line treated as a skeleton one
+// (__tier0) keeps its tiles, draws, and plays to the end.
+// Covers: src/render/tier0/** src/sim/tier0.ts src/sim/network.ts src/main.ts src/render/world.ts src/render/buildings.ts src/render/terrain.ts src/boot.ts src/app/network.ts src/sim/packs.ts src/data/packs/*.json
 export default async function ({ open, ok, side }) {
-  const tier0 = async (ctx, dem) => ctx.addInitScript(d => { window.__tier = 0; window.__dem = d; window.__from = 'stockport'; window.__to = 'hazel-grove'; }, dem);
+  const tier0 = async (ctx, dem, osm = dem) => ctx.addInitScript(([d, m]) => { window.__tier = 0; window.__dem = d; window.__osm = m; window.__from = 'stockport'; window.__to = 'hazel-grove'; }, [dem, osm]);
   const settle = async page => {
     let last = -1, steady = 0;
     for (let k = 0; k < 80 && steady < 3; k++) {
@@ -55,11 +58,30 @@ export default async function ({ open, ok, side }) {
         await tier0(ctx, 1); await page.reload();
         await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 });
         await page.evaluate(() => window.__view.ready);
+        await settle(page);
         const w = await page.evaluate(() => window.__view.stats().world);
-        if (w?.tier0 === 'dem') {
-          ok('tier0: with the heights fetched, the ground is theirs', true, JSON.stringify(w));
-          ok('tier0: no errors with the heights', !errs.length, errs.slice(0, 2).join(' | '));
-        } else ok('tier0: no heights to fetch here (offline): flat by rule instead', w?.tier0 === 'flat', JSON.stringify(w));
+        if (/^dem/.test(w?.tier0 ?? '')) ok('tier0: with the heights fetched, the ground is theirs', true, JSON.stringify(w));
+        else ok('tier0: no heights to fetch here (offline): flat by rule instead', /^flat/.test(w?.tier0 ?? ''), JSON.stringify(w));
+        if (w?.osm?.tiles) ok('tier0: the map\'s tiles come in for the squares near the line, a few at a time', w.osm.squares > 0 && w.osm.tiles <= 30, JSON.stringify(w.osm));
+        else ok('tier0: no map tiles here (offline): the rule-made towns instead', w?.osm?.failed >= 0 && w?.tiles > 4, JSON.stringify(w));
+        ok('tier0: no errors with the heights and the map', !errs.length, errs.slice(0, 2).join(' | '));
+      } finally { await ctx.close(); }
+    },
+    async () => {
+      // a journey from the tiled line onto a skeleton one: the tiles kept, the skeleton leg marked, to the end
+      const { ctx, page, errs } = await open({ width: 900, height: 600 }, { seed: 1 });
+      try {
+        await ctx.addInitScript(() => { window.__tier0 = 'stockport-hazel-grove'; window.__dem = 0; window.__osm = 0; window.__from = 'stockport'; window.__to = 'hazel-grove'; });
+        await page.reload();
+        await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 });
+        await page.evaluate(() => window.__view.ready);
+        const w = await page.evaluate(() => window.__view.stats().world);
+        ok('tier0: a journey onto a skeleton line keeps the tiles and draws its skeleton leg by rule', /^flat/.test(w?.tier0 ?? '') && w.tiles > 4, JSON.stringify(w));
+        await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:woodsmoor', -30); });
+        await settle(page);
+        const w2 = await page.evaluate(() => window.__view.stats().world);
+        ok('tier0: running on, the mixed world settles', !w2.pending, JSON.stringify(w2));
+        ok('tier0: no errors on the mixed journey', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     },
   );

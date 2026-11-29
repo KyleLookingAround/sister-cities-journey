@@ -132,3 +132,63 @@ test('a town\'s size from the settlement round it where the import gives one, el
   assert.equal(sizeOf(base), 1);
   assert.equal(sizeOf({ ...base, platforms: [{ id: '1' }] }), 0);
 });
+
+// ---- the map's tiles at runtime (src/render/tier0/mvt.ts) ----
+/** A protocol buffer writer, just enough for a vector tile. */
+const varint = (n: number): number[] => { const o: number[] = []; while (n > 127) { o.push((n & 127) | 128); n = Math.floor(n / 128); } o.push(n); return o; };
+const field = (f: number, w: number, body: number[]): number[] => [...varint(f * 8 + w), ...(w === 2 ? varint(body.length) : []), ...body];
+const str = (s: string): number[] => [...new TextEncoder().encode(s)];
+const zz = (n: number) => (n << 1) ^ (n >> 31);
+
+test('a vector tile reads back: its layers, tags and rings', async () => {
+  const { readTile } = await import('../src/render/tier0/mvt.ts');
+  // a 10 by 20 square from (100, 100), clockwise with y down, tagged render_height 9
+  const geom = [9, zz(100), zz(100), 26, zz(10), zz(0), zz(0), zz(20), zz(-10), zz(0), 15];
+  const feature = [...field(1, 0, varint(7)), ...field(2, 2, [0, 0]), ...field(3, 0, varint(3)), ...field(4, 2, geom.flatMap(varint))];
+  const val = field(4, 2, [...varint(5 * 8 + 0), ...varint(9)]);
+  const layer = [...field(15, 0, varint(2)), ...field(1, 2, str('building')), ...field(2, 2, feature), ...field(3, 2, str('render_height')), ...val, ...field(5, 0, varint(4096))];
+  const other = [...field(1, 2, str('poi')), ...field(5, 0, varint(4096))];
+  const tile = new Uint8Array([...field(3, 2, layer), ...field(3, 2, other)]);
+  const all = readTile(tile), only = readTile(tile, ['building']);
+  assert.deepEqual(all.map(l => l.name), ['building', 'poi']);
+  assert.equal(only.length, 1);
+  const f = only[0]!.features[0]!;
+  assert.equal(f.type, 3); assert.equal(f.tags.render_height, 9);
+  assert.deepEqual(f.geom, [[100, 100, 110, 100, 110, 120, 100, 120, 100, 100]]);
+});
+
+test('a journey from tiled lines onto skeleton ones keeps the tiles, its skeleton legs marked', async () => {
+  const { plan, routeFor, morning } = await import('../src/sim/network.ts');
+  const { net, partsFor } = await import('./net.ts');
+  const clock = morning(net, 'stockport'), ways = plan(net, 'stockport', 'hazel-grove', clock, 1), parts = partsFor(ways);
+  parts.corridors['stockport-hazel-grove'] = { ...parts.corridors['stockport-hazel-grove']!, tier: 0 };
+  const r = routeFor(net, parts, ways, { from: 'stockport', to: 'hazel-grove', clock });
+  assert.equal(r.tier, undefined, 'not drawn by rule throughout');
+  const rails = r.legs.filter((l): l is RailLegDef => l.kind === 'rail');
+  assert.ok(rails.some(l => l.corridor === 'stockport-hazel-grove' && l.tier === 0));
+  assert.ok(rails.some(l => l.corridor === 'stockport-piccadilly' && l.tier === undefined));
+  // the rule-made rail meets the built rail's level where the skeleton leg runs beside it
+  const built = { leg: 'built', step: 10, xyz: [] as number[] }, hz = rails.find(l => l.tier === 0)!;
+  for (const [la, lo] of hz.track.slice(0, 20)) { const q = toXZ(la, lo, r.origin); built.xyz.push(Math.round(q.x * 10), Math.round(q.z * 10), 5555); }
+  const g = tier0Ground(r, null, { legs: [hz], prior: [built] }), h = new Heights(g.data, r);
+  const p = toXZ(hz.track[5]![0], hz.track[5]![1], r.origin);
+  assert.ok(Math.abs(h.rail.level(p.x, p.z) - 55.55) < 0.6, `meets the built rail: ${h.rail.level(p.x, p.z)}`);
+});
+
+test('a map building: a rectangle where it nearly is one, its height from the map or the pack, its kind by size', async () => {
+  const { building } = await import('../src/render/tier0/osm.ts');
+  const style = buildStyleAt(PACKS, { lat: 53.4, lon: -2.16 });
+  // a 10 by 8 m house turned 30 degrees, no height mapped (OpenMapTiles' 5 m default)
+  const c = Math.cos(Math.PI / 6), s = Math.sin(Math.PI / 6), corner = (u: number, v: number) => [u * c - v * s, u * s + v * c];
+  const house = building([...corner(-5, -4), ...corner(5, -4), ...corner(5, 4), ...corner(-5, 4)], 5, 0, style, 1)!;
+  assert.ok(house && !house.ring, 'a rectangle');
+  assert.ok(Math.abs(house.w - 10) < 0.01 && Math.abs(house.d - 8) < 0.01);
+  assert.ok(['h', 's'].includes(house.kind) && house.roof !== 'f' && Math.abs(house.h - 5.8) < 0.01, `${house.kind} ${house.roof} ${house.h}`);
+  // an L-shaped block 24 m tall: its outline, flat, flats
+  const block = building([0, 0, 40, 0, 40, 15, 15, 15, 15, 40, 0, 40], 24, 0, style, 2)!;
+  assert.ok(block.ring && block.roof === 'f' && block.kind === 'a' && block.h === 24);
+  // a big low shed
+  const shed = building([0, 0, 60, 0, 60, 40, 0, 40], 5, 0, style, 3)!;
+  assert.equal(shed.kind, 'i');
+  assert.equal(building([0, 0, 3, 0, 3, 3, 0, 3], 5, 0, style, 4), null, 'too small to draw');
+});

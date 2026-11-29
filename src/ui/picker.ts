@@ -2,8 +2,8 @@
 // between them, the journey in a few words under them and a Save; a tap opens a full-height sheet. From has three
 // tabs at its top: Saved (the journeys saved, to go, rename or remove, and the recent ones, to save), Iconic (the
 // curated journeys the network can plan, as cards) and All stations (search by any name whatever the accents or case,
-// recent stations, then every station by country and region); country chips (and built in detail or outline, once
-// the lines carry tiers) filter every tab, combine with the search, and are remembered on the device. To offers only
+// recent stations, then every station by country and region); country chips (and built in detail or outline, where
+// both are offered) filter every tab, combine with the search, and are remembered on the device. To offers only
 // the places reachable from From, and says so of the others when searched for. Choosing commits at once (the page
 // loads that journey); closing changes nothing. The fields show only the journey loaded, so they can't drift from the
 // title. The stations are a listbox under a combobox (arrows, Enter); the tabs a tablist (arrows); Escape closes and
@@ -130,14 +130,15 @@ export function buildPicker(d: PickerData): Picker {
   let which: 'from' | 'to' = 'from', from = d.from, limit = MAX, opener: HTMLElement = fromBtn, tab: Tab = 'stations';
   let opts: HTMLElement[] = [], active = -1, renaming: SavedJourney | null = null, undo: { list: SavedJourney[]; timer: number } | null = null;
 
-  // the filters: by country (none chosen: every one) and, once the lines carry tiers, built in detail or outline
+  // the filters: by country (none chosen: every one) and built in detail or outline (where a tab has both)
   const inCountry = (cc: string) => !countries.size || countries.has(cc);
-  const inTier = (s?: Station) => tier === 'all' || !s || s.detail === null || s.detail === (tier === 'detail');
+  const inTier = (s?: Station) => tier === 'all' || !s || s.detail === (tier === 'detail');
   const shownJourney = (j: Journey) => { const a = byId.get(j.from), b = byId.get(j.to); return (inCountry(a?.country ?? '') || inCountry(b?.country ?? '')) && inTier(a) && inTier(b); };
   function drawChips(pool: Station[]): void {
     // the countries chosen show even where this tab has none of their stations, so a filter can always be cleared
     const ccs = [...new Set([...pool.map(s => s.country), ...countries])].sort((a, b) => countryName(a).localeCompare(countryName(b)));
-    const tiers = pool.some(s => s.detail !== null);
+    // the tier chips only where the tab has both kinds of station (or one is chosen)
+    const tiers = tier !== 'all' || (pool.some(s => s.detail) && pool.some(s => !s.detail));
     const chip = (label: string, on: boolean, attrs: Record<string, string>, act: () => void) =>
       h('button', { class: 'pk-chip', type: 'button', 'aria-pressed': String(on), ...attrs, onclick: () => { act(); d.filter([...countries], tier); render(); } }, label);
     const kids: HTMLElement[] = [];
