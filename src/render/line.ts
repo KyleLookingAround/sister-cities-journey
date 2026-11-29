@@ -33,11 +33,10 @@ const OLE_FAR = 900, INSULATOR_FAR = 300, WIRES_FAR = 1100;
 const BED_FAR = 2500;
 
 /** The track(s), OLE, stations and landmarks for every rail leg; with `dress`, the culture packs' decals along it
- *  (src/render/decals.ts). */
+ *  (src/render/decals.ts; the page seals the atlas after). */
 export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';
   for (const leg of route.legs) if (leg.kind === 'rail') root.add(buildLeg(route, leg, ground, dress));
-  dress?.atlas.seal();
   return root;
 }
 

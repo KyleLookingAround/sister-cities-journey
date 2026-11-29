@@ -78,6 +78,8 @@ export class DecalAtlas {
     this.cells.set(key, r); this.dirty = true;
     return r;
   }
+  /** How much of the atlas is used, 0 to 1 (by its shelves' height). */
+  fill(): number { const l = this.shelves[this.shelves.length - 1]; return l ? (l.y + l.h) / this.size : 0; }
   /** Whether the decal is painted (or can be, before the seal). */
   has(d: Decal, variant = 0): boolean {
     if (!this.sealed) return true;
@@ -279,14 +281,19 @@ export class WorldDecals {
   constructor(private route: import('../sim/types.ts').RouteDef, private decor: Decor, private atlas: DecalAtlas, private ground: { heightAt(x: number, z: number): number }) {
     this.group.name = 'world-decals';
     this.tracks = route.legs.filter(l => l.kind === 'rail').map(l => new Track((l as { track: [number, number][] }).track, route.origin));
-    // paint ahead: every 300 m along the line, a few of each use's decals and shop signs
-    for (const t of this.tracks) for (let s = 0; s < t.length; s += 300) {
+  }
+  /** Paint ahead, after the line's own decals and before the atlas is sealed: every 400 m along the line a few of each
+   *  use's decals and a shop sign, while the atlas has room. */
+  prepaint(): void {
+    const o = this.route.origin;
+    for (const t of this.tracks) for (let s = 0; s < t.length; s += 400) {
       const p = t.at(s);
       for (const use of ['terrace', 'wall', 'shop']) {
-        const ctx = decor.at(toLatLon(p.x, p.z, route.origin), { extra: [use] });
-        for (let k = 0, n = 0; k < 24 && n < (use === 'shop' ? 2 : 4); k++) {
+        if (this.atlas.fill() > 0.92) return;
+        const ctx = this.decor.at(toLatLon(p.x, p.z, o), { extra: [use] });
+        for (let k = 0, n = 0; k < 16 && n < (use === 'shop' ? 1 : 3); k++) {
           const d = this.decalOf(use, ctx, `pre:${Math.round(p.x)},${Math.round(p.z)}:${k}`, 5, true); if (!d) continue;
-          if (atlas.rect(d, d.kind === 'graffiti' ? k % 3 : 0)) { this.painted.push({ x: p.x, z: p.z, use, d }); n++; }
+          if (this.atlas.rect(d, d.kind === 'graffiti' ? k % 3 : 0)) { this.painted.push({ x: p.x, z: p.z, use, d }); n++; }
         }
       }
     }

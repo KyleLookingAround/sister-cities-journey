@@ -3,7 +3,7 @@
   "note": "The city region's pack: Mancunian phrasing (our kid, mint, buzzin', mither, barm, ginnel: common usage, from memory), the worker bee, the rain, the football. Club names and colours are the real clubs' as text and paint (no badges); bands, papers and shops made up.",
   "where": { "box": [53.33, -2.75, 53.69, -1.9] },
   "tags": ["manchester", "bee"],
-  "density": { "cutting": 0.3, "bridge": 0.65, "terrace": 0.24 },
+  "density": { "cutting": 0.3, "bridge": 0.8, "terrace": 0.24 },
   "uses": {
     "cutting": { "graffiti": 6, "phrase": 2, "mural": 0.9 },
     "bridge": { "graffiti": 5, "phrase": 2.2, "mural": 1.2 },
@@ -16,7 +16,7 @@
     { "kind": "phrase", "style": "painted", "text": "DON'T MITHER", "palette": ["#f2ece0"] },
     { "kind": "phrase", "style": "painted", "text": "BARM NOT BAP", "palette": ["#e8c547"], "weight": 0.7 },
     { "kind": "phrase", "style": "painted", "text": "SORTED", "palette": ["#c7d4e0"], "weight": 0.6 },
-    { "kind": "phrase", "style": "painted", "text": "RAINY CITY", "palette": ["#c7d4e0"], "tags": ["rain"] },
+    { "kind": "phrase", "style": "painted", "text": "RAINY CITY", "palette": ["#c7d4e0"], "note": "Manchester's nickname." },
     { "kind": "phrase", "style": "painted", "text": "MANC AS", "palette": ["#f2f2f2"], "weight": 0.7 },
     { "kind": "phrase", "style": "stencil", "text": "WORKER BEE", "palette": ["#f2d23c"], "motif": "bee", "weight": 0.8 },
 

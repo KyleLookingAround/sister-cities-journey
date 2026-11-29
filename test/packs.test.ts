@@ -155,3 +155,9 @@ test('packs: a wall near a ground wears its club\'s colours', () => {
   assert.ok(club, 'some bridge near the ground is painted in club colours');
   assert.deepEqual(club!.lines, ['COUNTY']);
 });
+
+test('packs: rain comes from the weather, not the region: a dry day draws nothing about rain', () => {
+  const dry = contextAt(packs, spots.manchester ?? [], at('stockport'), { place: 'stockport', date: DATE, weather: { kind: 'clear', temp: 9 } });
+  assert.ok(!dry.tags.has('rain'));
+  for (const kind of ['snippet', 'phrase', 'poster']) assert.ok(poolOf(packs, dry, kind).every(p => !p.item.tags?.includes('rain')), kind);
+});

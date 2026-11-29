@@ -4,7 +4,7 @@
   "note": "The country pack for France, broad, so the first French lines feel lived in before Occitanie or Béziers have packs: posters, graffiti, phrases and papers in French. Bands, papers, shops and graffiti names made up (any likeness is chance). Glosses in English.",
   "where": { "ring": [[51.1,2.5],[50.9,1.6],[50.1,1.4],[49.7,-1.3],[48.7,-1.6],[48.9,-3.5],[48.4,-4.8],[47.3,-2.6],[46.2,-1.3],[45.0,-1.3],[43.4,-1.8],[42.8,-0.5],[42.4,3.2],[43.2,3.3],[43.5,4.8],[43.0,6.0],[43.7,7.5],[44.4,6.9],[45.9,7.0],[46.4,6.1],[47.5,7.5],[48.0,7.6],[49.0,8.2],[49.5,6.4],[50.2,4.8],[50.8,3.0]] },
   "tags": ["fr"],
-  "density": { "cutting": 0.26, "bridge": 0.6, "terrace": 0.18, "wall": 0.14, "hoarding": 0.85, "subway": 0.6, "shop": 0.8 },
+  "density": { "cutting": 0.26, "bridge": 0.72, "terrace": 0.18, "wall": 0.14, "hoarding": 0.85, "subway": 0.6, "shop": 0.8 },
   "uses": {
     "cutting": { "graffiti": 7, "phrase": 1.2, "mural": 0.5 },
     "bridge": { "graffiti": 6, "phrase": 1.2, "mural": 0.8 },

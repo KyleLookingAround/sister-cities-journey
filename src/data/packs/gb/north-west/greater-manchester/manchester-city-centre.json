@@ -3,7 +3,7 @@
   "note": "The middle of Manchester: the bee everywhere, the Northern Quarter's music and murals, Ancoats and the canals, Piccadilly, the universities down Oxford Road, the Christmas markets. Real places and venues as text (from memory); bands, papers and shops made up.",
   "where": { "places": ["piccadilly", "oxford-road", "piccadilly-gardens"], "around": [[53.4790, -2.2400, 1.6]] },
   "tags": ["city", "bee", "music"],
-  "density": { "bridge": 0.75, "wall": 0.16, "hoarding": 0.95, "subway": 0.7 },
+  "density": { "bridge": 0.85, "wall": 0.16, "hoarding": 0.95, "subway": 0.7 },
   "uses": {
     "bridge": { "graffiti": 4, "phrase": 2, "mural": 1.8 },
     "wall": { "graffiti": 3, "phrase": 1.2, "poster": 2.4, "mural": 0.8 },
