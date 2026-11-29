@@ -11,6 +11,11 @@
 //     by rule the rail level is the model's lower envelope along the track, kept to a railway's gradients, and the
 //     ground within 12 m of every track is the formation at the rail level less 0.6 m (cut or filled), eased back to
 //     the model by 30 m: the embankments and cuttings the model can't see.
+//   - Bavaria (a line in Germany): the Bayerische Vermessungsverwaltung's DGM1 (1 m bare-earth terrain from laser
+//     scanning, Creative Commons Attribution 4.0, "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de"), its
+//     1 km GeoTIFFs (UTM 32N, named by the south-west corner in km) from download1.bayernwolke.de, cached in
+//     data/raw/bayern-dgm1/, for every block within the near ring; where a tile isn't there (another Land, or beyond
+//     the ring) Copernicus fills in. The DGM1 is the ground, so the rail level is read as from England's LIDAR.
 // The rail level along each corridor: the ground under it with spikes and dips taken out, straight through its tunnels
 // and across its viaducts, smoothed; where the line runs on a track another corridor of the region already levelled
 // (within 20 m of it, the same railway), that level, so a shared station has one.
@@ -38,8 +43,8 @@ const toLatLon = (x, z) => [O.lat - z / kLat, O.lon + x / kLon];
 const toGame = (lat, lon) => [(lon - O.lon) * kLon, (O.lat - lat) * kLat];
 const ENGLAND = ([lat, lon]) => lat > 49.9 && lat < 55.8 && lon > -5.8 && lon < 1.8 && !(lat > 51.35 && lon < -2.65 && lat < 53.45 && lon < -3.0);   // England, less Wales (roughly)
 const firstPt = corridors[0].paths.main.track[0];
-const source = opt('--source', rec.country === 'GB' && ENGLAND(firstPt) ? 'ea' : 'copernicus');
-console.log(`terrain for ${lineId} in ${regionId}'s frame from ${source === 'ea' ? 'the EA LIDAR DTM 1 m' : 'Copernicus GLO-30'}`);
+const source = opt('--source', rec.country === 'GB' && ENGLAND(firstPt) ? 'ea' : rec.country === 'DE' ? 'bayern' : 'copernicus');
+console.log(`terrain for ${lineId} in ${regionId}'s frame from ${source === 'ea' ? 'the EA LIDAR DTM 1 m' : source === 'bayern' ? "Bavaria's DGM1 where it covers, else Copernicus GLO-30" : 'Copernicus GLO-30'}`);
 
 // ---------------------------------------------------------------------------------------------------------------
 function polyline(pts) {
@@ -129,6 +134,39 @@ if (source === 'ea') {
   };
   fineElev = elev;
 }
+if (source === 'bayern') {
+  // Bavaria's DGM1 over the near ring and the fine band; Copernicus (loaded above) elsewhere
+  const { toUTM } = await import('../de-bw.mjs');
+  const dgmDir = join(root, 'data/raw/bayern-dgm1'); mkdirSync(dgmDir, { recursive: true });
+  const base = elev, tiles1 = new Map(), want = new Set();
+  const addBox = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + 250; x += 250) for (let z = z0; z <= z1 + 250; z += 250) { const [E, N] = toUTM(...toLatLon(Math.min(x, x1), Math.min(z, z1))); want.add(`${Math.floor(E / 1000)}_${Math.floor(N / 1000)}`); } };
+  for (const [bi, bj] of nearBlocks) addBox(bi * BS - 20, bj * BS - 20, (bi + 1) * BS + 20, (bj + 1) * BS + 20);
+  for (const [i, j] of fineTiles) addBox(i * FT - 10, j * FT - 10, (i + 1) * FT + 10, (j + 1) * FT + 10);
+  console.log(`DGM1: ${want.size} tiles of 1 km wanted`);
+  let got = 0, missing = 0;
+  for (const key of [...want].sort()) {
+    const file = join(dgmDir, key + '.tif');
+    if (fresh || !existsSync(file)) {
+      const r = await fetch(`https://download1.bayernwolke.de/a/dgm/dgm1/${key}.tif`);
+      if (!r.ok) { missing++; await sleep(300); continue; }
+      writeFileSync(file, Buffer.from(await r.arrayBuffer())); await sleep(300);
+    }
+    const t = readTiff(readFileSync(file)); tiles1.set(key, t); got++;
+  }
+  console.log(`DGM1: ${got} tiles read, ${missing} not there (Copernicus fills in)`);
+  if (got) {   // the credit CC BY asks for, on the region (kept when the line is built again: the region file keeps credits it has)
+    const nf = join(root, 'src/data/network/network.json'), nn = JSON.parse(readFileSync(nf, 'utf8')), rg = nn.regions[regionId], c = 'Terrain: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; resampled, changes made).';
+    if (rg && !(rg.credits ?? []).includes(c)) { rg.credits = [...(rg.credits ?? []), c]; writeFileSync(nf, JSON.stringify(nn, null, 1) + '\n'); }
+  }
+  const dgm = (lat, lon) => {
+    const [E, N] = toUTM(lat, lon), t = tiles1.get(`${Math.floor(E / 1000)}_${Math.floor(N / 1000)}`); if (!t) return NaN;
+    const fx = E - t.x0 - 0.5, fy = t.y0 - N - 0.5, i = Math.max(0, Math.min(t.w - 2, Math.floor(fx))), j = Math.max(0, Math.min(t.h - 2, Math.floor(fy))), tx = Math.max(0, Math.min(1, fx - i)), ty = Math.max(0, Math.min(1, fy - j)), v = t.v;
+    const a = v[j * t.w + i], b = v[j * t.w + i + 1], c = v[(j + 1) * t.w + i], d = v[(j + 1) * t.w + i + 1], s = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+    return Number.isFinite(s) ? s : [a, b, c, d].find(q => Number.isFinite(q) && q > -100) ?? NaN;
+  };
+  elev = (lat, lon) => { const v = dgm(lat, lon); return Number.isFinite(v) ? v : base(lat, lon); };
+  fineElev = elev;
+}
 const ground = (x, z, size, fineOnly = false) => {
   const f = fineOnly ? fineElev : elev, k = size <= 2 ? 1 : Math.min(4, Math.round(size / 4)), out = [];
   for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { const px = x + (k === 1 ? 0 : ((a + 0.5) / k - 0.5) * size), pz = z + (k === 1 ? 0 : ((b + 0.5) / k - 0.5) * size); const v = f(...toLatLon(px, pz)); if (Number.isFinite(v)) out.push(v); }
@@ -149,7 +187,7 @@ const levelled = (x, z) => {
   return { d: best, y };
 };
 const filter = (src, half, f) => Float64Array.from(src, (_, k) => f(Array.from(src.subarray(Math.max(0, k - half), Math.min(src.length, k + half + 1)))));
-const coarseModel = source !== 'ea';
+const coarseModel = source === 'copernicus';
 const rail = legs.map(({ id, line, structures }) => {
   const n = Math.floor(line.length / RAIL_STEP) + 1, under = new Float64Array(n);
   for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP); under[k] = ground(x, z, 2); }
@@ -241,7 +279,8 @@ for (let ti = ti0; ti <= ti1; ti++) for (let tj = tj0; tj <= tj1; tj++) tiles[`$
 for (const [bi, bj] of nearBlocks) near[`${bi},${bj}`] = grid(bi * BS, bj * BS, BASE_CELL, BLOCK + 1, false, true);
 let fineBytes = 0;
 for (const [i, j] of fineTiles) { const text = grid(i * FT, j * FT, FINE_CELL, TILE + 1, source === 'ea', true); writeFileSync(join(fineDir, `${i}_${j}.txt`), text); fineBytes += text.length; }
-const credit = source === 'ea' ? 'From the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence). Contains Environment Agency information © Environment Agency and/or database right.'
+const credit = source === 'bayern' ? 'From the Bayerische Vermessungsverwaltung\'s DGM1 (1 m terrain from laser scanning, CC BY 4.0, "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de"; resampled, and the ground under the track lowered by the page), with Copernicus DEM GLO-30 beyond it.'
+  : source === 'ea' ? 'From the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence). Contains Environment Agency information © Environment Agency and/or database right.'
   : 'From Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: the rail level its lower envelope along the track, and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.';
 const out = {
   note: `${credit} By tools/line/terrain.mjs for the line ${lineId}, in the region ${regionId}'s frame: heights in decimetres above the datum (Ordnance Datum, or the EGM2008 geoid for Copernicus), in metres from the origin (x east, z south); the rail level in centimetres.`,

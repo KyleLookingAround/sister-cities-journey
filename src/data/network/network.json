@@ -59,6 +59,28 @@
    ],
    "note": "Built by tools/build-line.mjs for beziers-agde: its origin is the first station's node, its tiles the line's set (src/data/regions/beziers-agde/). The morning: the passenger at the first station at 10:00.",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
+  },
+  "fuerth": {
+   "name": "Cadolzburg",
+   "origin": {
+    "lat": 49.460676,
+    "lon": 10.863115
+   },
+   "tiles": "cadolzburg-nuernberg",
+   "date": "2026-11-28",
+   "start": "10:00",
+   "fare": {
+    "currency": "€",
+    "base": 1.9,
+    "perKm": 0.23
+   },
+   "credits": [
+    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+    "Terrain: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; resampled, changes made).",
+    "Building heights and roofs: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; combined with OpenStreetMap outlines, changes made)."
+   ],
+   "note": "Built by tools/build-line.mjs for cadolzburg-nuernberg: its origin is the first station's node, its tiles the line's set (src/data/regions/cadolzburg-nuernberg/). The morning: the passenger at the first station at 10:00.",
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   }
  },
  "places": {
@@ -199,6 +221,86 @@
    "lon": -2.122151,
    "lang": "en-GB",
    "region": "manchester",
+   "kind": "station"
+  },
+  "cadolzburg": {
+   "name": "Cadolzburg",
+   "lat": 49.460622,
+   "lon": 10.863272,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "station"
+  },
+  "egersdorf": {
+   "name": "Egersdorf",
+   "lat": 49.464639,
+   "lon": 10.886977,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "station"
+  },
+  "weiherhof": {
+   "name": "Weiherhof",
+   "lat": 49.460093,
+   "lon": 10.927867,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "station"
+  },
+  "zirndorf-kneippallee": {
+   "name": "Zirndorf Kneippallee",
+   "lat": 49.449829,
+   "lon": 10.945594,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "station"
+  },
+  "zirndorf": {
+   "name": "Zirndorf",
+   "lat": 49.443832,
+   "lon": 10.95866,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "station"
+  },
+  "furth-alte-veste": {
+   "name": "Fürth Alte Veste",
+   "lat": 49.454304,
+   "lon": 10.972375,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "station"
+  },
+  "furth-dambach": {
+   "name": "Fürth-Dambach",
+   "lat": 49.460563,
+   "lon": 10.970286,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "station"
+  },
+  "furth-westvorstadt": {
+   "name": "Fürth Westvorstadt",
+   "lat": 49.46911,
+   "lon": 10.971536,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "station"
+  },
+  "furth-bayern-hauptbahnhof": {
+   "name": "Fürth (Bayern) Hauptbahnhof",
+   "lat": 49.469754,
+   "lon": 10.989936,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "station"
+  },
+  "nurnberg-hauptbahnhof": {
+   "name": "Nürnberg Hauptbahnhof",
+   "lat": 49.445199,
+   "lon": 11.082309,
+   "lang": "de-DE",
+   "region": "fuerth",
    "kind": "station"
   }
  },
@@ -378,6 +480,50 @@
     }
    },
    "twin": "stockport-hazel-grove"
+  },
+  "cadolzburg-nurnberg-hauptbahnhof": {
+   "name": "Cadolzburg to Nürnberg Hauptbahnhof",
+   "region": "fuerth",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "cadolzburg",
+      "egersdorf",
+      "weiherhof",
+      "zirndorf-kneippallee",
+      "zirndorf",
+      "furth-alte-veste",
+      "furth-dambach",
+      "furth-westvorstadt",
+      "furth-bayern-hauptbahnhof",
+      "nurnberg-hauptbahnhof"
+     ]
+    }
+   },
+   "twin": "nurnberg-hauptbahnhof-cadolzburg"
+  },
+  "nurnberg-hauptbahnhof-cadolzburg": {
+   "name": "Nürnberg Hauptbahnhof to Cadolzburg",
+   "region": "fuerth",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "nurnberg-hauptbahnhof",
+      "furth-bayern-hauptbahnhof",
+      "furth-westvorstadt",
+      "furth-dambach",
+      "furth-alte-veste",
+      "zirndorf",
+      "zirndorf-kneippallee",
+      "weiherhof",
+      "egersdorf",
+      "cadolzburg"
+     ]
+    }
+   },
+   "twin": "cadolzburg-nurnberg-hauptbahnhof"
   }
  },
  "junctions": [
@@ -453,6 +599,96 @@
     "hazel-grove-stockport"
    ],
    "note": "Hazel Grove: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "cadolzburg",
+   "place": "cadolzburg",
+   "corridors": [
+    "cadolzburg-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-cadolzburg"
+   ],
+   "note": "Cadolzburg: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "egersdorf",
+   "place": "egersdorf",
+   "corridors": [
+    "cadolzburg-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-cadolzburg"
+   ],
+   "note": "Egersdorf: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "weiherhof",
+   "place": "weiherhof",
+   "corridors": [
+    "cadolzburg-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-cadolzburg"
+   ],
+   "note": "Weiherhof: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "zirndorf-kneippallee",
+   "place": "zirndorf-kneippallee",
+   "corridors": [
+    "cadolzburg-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-cadolzburg"
+   ],
+   "note": "Zirndorf Kneippallee: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "zirndorf",
+   "place": "zirndorf",
+   "corridors": [
+    "cadolzburg-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-cadolzburg"
+   ],
+   "note": "Zirndorf: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "furth-alte-veste",
+   "place": "furth-alte-veste",
+   "corridors": [
+    "cadolzburg-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-cadolzburg"
+   ],
+   "note": "Fürth Alte Veste: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "furth-dambach",
+   "place": "furth-dambach",
+   "corridors": [
+    "cadolzburg-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-cadolzburg"
+   ],
+   "note": "Fürth-Dambach: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "furth-westvorstadt",
+   "place": "furth-westvorstadt",
+   "corridors": [
+    "cadolzburg-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-cadolzburg"
+   ],
+   "note": "Fürth Westvorstadt: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "furth-bayern-hauptbahnhof",
+   "place": "furth-bayern-hauptbahnhof",
+   "corridors": [
+    "cadolzburg-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-cadolzburg"
+   ],
+   "note": "Fürth (Bayern) Hauptbahnhof: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "nurnberg-hauptbahnhof",
+   "place": "nurnberg-hauptbahnhof",
+   "corridors": [
+    "cadolzburg-nurnberg-hauptbahnhof",
+    "nurnberg-hauptbahnhof-cadolzburg"
+   ],
+   "note": "Nürnberg Hauptbahnhof: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -524,6 +760,12 @@
    "lang": "fr-FR",
    "staff": "contrôleur",
    "note": "From OpenStreetMap's route relation 4720514."
+  },
+  "DB Regio AG - Regio Bayern": {
+   "country": "DE",
+   "lang": "de-DE",
+   "staff": "Zugbegleiter",
+   "note": "From OpenStreetMap's route relation 15466163."
   }
  },
  "units": {
@@ -560,6 +802,10 @@
   },
   "TGV inOui": {
    "cars": 8,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Alstom Coradia LINT": {
+   "cars": 2,
    "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
   }
  },
@@ -1844,6 +2090,455 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-cadolzburg-nurnberg-hauptbahnhof",
+   "corridor": "cadolzburg-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Nürnberg Hauptbahnhof",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Cadolzburg",
+    "note": "From OpenStreetMap's route relation 10579222 (Regionalbahn RB 11: Cadolzburg => Nürnberg Hauptbahnhof, ref RB 11, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "cadolzburg",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "egersdorf",
+     "platform": "1",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "weiherhof",
+     "platform": "1",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "zirndorf-kneippallee",
+     "platform": "1",
+     "arr": 9,
+     "dep": 9
+    },
+    {
+     "place": "zirndorf",
+     "platform": "1",
+     "arr": 11,
+     "dep": 11
+    },
+    {
+     "place": "furth-alte-veste",
+     "platform": "1",
+     "arr": 15,
+     "dep": 15
+    },
+    {
+     "place": "furth-dambach",
+     "platform": "1",
+     "arr": 16,
+     "dep": 16
+    },
+    {
+     "place": "furth-westvorstadt",
+     "platform": "1",
+     "arr": 19,
+     "dep": 19
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "15",
+     "arr": 21,
+     "dep": 22
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 27
+    }
+   ],
+   "minutes": [
+    1
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RB 11 nach Nürnberg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "egersdorf"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Egersdorf. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "weiherhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Weiherhof. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "zirndorf-kneippallee"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zirndorf Kneippallee. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "zirndorf"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zirndorf. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "furth-alte-veste"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth Alte Veste. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "furth-dambach"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth-Dambach. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "furth-westvorstadt"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth Westvorstadt. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-semi-fast-cadolzburg-furth-bayern-hauptbahnhof-2",
+   "corridor": "cadolzburg-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Fürth (Bayern) Hauptbahnhof",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Cadolzburg",
+    "note": "From OpenStreetMap's route relation 2204657 (Regionalbahn RB 11: Cadolzburg => Fürth (Bayern) Hauptbahnhof, ref RB 11, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "cadolzburg",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "egersdorf",
+     "platform": "1",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "weiherhof",
+     "platform": "1",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "zirndorf-kneippallee",
+     "platform": "1",
+     "arr": 9,
+     "dep": 9
+    },
+    {
+     "place": "zirndorf",
+     "platform": "1",
+     "arr": 11,
+     "dep": 11
+    },
+    {
+     "place": "furth-alte-veste",
+     "platform": "1",
+     "arr": 15,
+     "dep": 15
+    },
+    {
+     "place": "furth-dambach",
+     "platform": "1",
+     "arr": 16,
+     "dep": 16
+    },
+    {
+     "place": "furth-westvorstadt",
+     "platform": "1",
+     "arr": 19,
+     "dep": 19
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "15",
+     "arr": 21
+    }
+   ],
+   "minutes": [
+    22
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RB 11 nach Fürth (Bayern) Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "egersdorf"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Egersdorf. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "weiherhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Weiherhof. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "zirndorf-kneippallee"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zirndorf Kneippallee. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "zirndorf"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zirndorf. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "furth-alte-veste"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth Alte Veste. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "furth-dambach"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth-Dambach. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "furth-westvorstadt"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth Westvorstadt. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-cadolzburg",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Cadolzburg",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 15466163 (Regionalbahn RB 11: Nürnberg Hauptbahnhof => Cadolzburg, ref RB 11, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "15",
+     "arr": 6,
+     "dep": 7
+    },
+    {
+     "place": "furth-westvorstadt",
+     "platform": "1",
+     "arr": 9,
+     "dep": 9
+    },
+    {
+     "place": "furth-dambach",
+     "platform": "1",
+     "arr": 11,
+     "dep": 11
+    },
+    {
+     "place": "furth-alte-veste",
+     "platform": "1",
+     "arr": 13,
+     "dep": 13
+    },
+    {
+     "place": "zirndorf",
+     "platform": "1",
+     "arr": 16,
+     "dep": 16
+    },
+    {
+     "place": "zirndorf-kneippallee",
+     "platform": "1",
+     "arr": 18,
+     "dep": 18
+    },
+    {
+     "place": "weiherhof",
+     "platform": "1",
+     "arr": 21,
+     "dep": 21
+    },
+    {
+     "place": "egersdorf",
+     "platform": "1",
+     "arr": 25,
+     "dep": 25
+    },
+    {
+     "place": "cadolzburg",
+     "platform": "2",
+     "arr": 27
+    }
+   ],
+   "minutes": [
+    3
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RB 11 nach Cadolzburg."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "furth-westvorstadt"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth Westvorstadt. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "furth-dambach"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth-Dambach. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "furth-alte-veste"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth Alte Veste. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "zirndorf"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zirndorf. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "zirndorf-kneippallee"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zirndorf Kneippallee. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "weiherhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Weiherhof. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "egersdorf"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Egersdorf. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "cadolzburg"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Cadolzburg. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "northern-stopper-stockport-hazel-grove",

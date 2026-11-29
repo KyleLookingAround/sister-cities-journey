@@ -325,7 +325,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   // roof equipment, seen from above and from the hills: air-conditioning and vent boxes in a row, and a pantograph on
   // the cars that carry one (the diesel Voyager has exhaust vents instead)
   {
-    const gear = col('roof-gear', '#8e949c'), panC = col('pantograph', '#2c3036'), top = fl + 2.3 + ROOF_RISE * 0.96, electric = !/^22[01]$/.test(spec.id);
+    const gear = col('roof-gear', '#8e949c'), panC = col('pantograph', '#2c3036'), top = fl + 2.3 + ROOF_RISE * 0.96, electric = !spec.diesel;
     const x0 = Math.max(xa, -L / 2) + 1.6, x1 = Math.min(xb, L / 2) - 1.6;
     for (let x = x0; x < x1 - 1.2; x += 3.4) {
       if (pan && Math.abs(x - 0) < 2.4) continue;
@@ -511,7 +511,7 @@ export class TrainView {
     for (let k = 0; k < spec.cars; k++) {
       const cab: -1 | 0 | 1 = spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
       // a pantograph on the second car of a short unit, and on two cars of a long one (not the diesel Voyager)
-      const pan = cab === 0 && !/^22[01]$/.test(spec.id) && (spec.cars <= 4 ? k === 1 : k === 2 || k === spec.cars - 3);
+      const pan = cab === 0 && !spec.diesel && (spec.cars <= 4 ? k === 1 : k === 2 || k === spec.cars - 3);
       const g = geoFor(cab, cab === 1, pan);
       const group = new THREE.Group(); group.name = `car${k}`; group.rotation.order = 'YZX';
       const shell = new THREE.Mesh(g.shell, shellMat); shell.castShadow = shadows; shell.receiveShadow = shadows;

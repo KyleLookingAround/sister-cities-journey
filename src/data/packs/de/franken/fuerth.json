@@ -1,0 +1,44 @@
+{
+  "name": "Fürth, Zirndorf und Cadolzburg",
+  "note": "The Rangau and Fürth: the Rangaubahn from Cadolzburg (its Hohenzollern castle, the Burg) through Egersdorf, Weiherhof and Zirndorf (the Bibert, the Kneippallee, the Alte Veste where the armies camped in 1632) to Fürth, the old toy-and-mirror and Kleeblatt town (the green-and-white football club, the clover leaf), its Michaelis-Kirchweih in autumn, the Stadttheater, the Rednitz and the Pegnitz meeting on the way to Nuremberg, and the Ludwigsbahn that ran from here in 1835. Real places as text only; bands and papers made up. From memory.",
+  "where": { "places": ["cadolzburg", "egersdorf", "weiherhof", "zirndorf-kneippallee", "zirndorf", "furth-alte-veste", "furth-dambach", "furth-westvorstadt", "furth-bayern-hauptbahnhof"], "around": [[49.4560, 10.9250, 9]] },
+  "tags": ["fuerth", "rangau", "football", "kirchweih"],
+  "items": [
+    { "kind": "club", "id": "club:kleeblatt", "name": "Kleeblatt", "colours": ["#009a49", "#ffffff", "#141414"], "ground": "Sportpark Ronhof", "kickoff": "13:30", "weight": 1.2, "note": "Fürth's club in its green and white, as paint and scarves (no badge). Kick-off times vary; 13:30 is a placeholder." },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "flowers", "palette": ["#009a49", "#ffffff", "#141414"], "weight": 1.6, "note": "A clover leaf, as plain green flowers." },
+    { "kind": "mural", "style": "mural", "text": "FÜRTH", "motif": "wave", "palette": ["#1f6f8b", "#f2ece0", "#141414"], "weight": 1.2, "note": "The Rednitz and the Pegnitz." },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "arches", "palette": ["#9a5a2a", "#f2ece0", "#141414"], "weight": 1, "note": "The castle's gate." },
+    { "kind": "phrase", "style": "painted", "text": "FÜRTH", "palette": ["#f2f2f2"], "weight": 1.2 },
+    { "kind": "phrase", "style": "painted", "text": "KLEEBLATT", "palette": ["#009a49"], "gloss": "clover leaf: Fürth's emblem and its club's nickname", "weight": 1.4 },
+    { "kind": "phrase", "style": "painted", "text": "RANGAU", "palette": ["#f2ece0"], "gloss": "the country round Fürth and Zirndorf", "weight": 0.8 },
+    { "kind": "phrase", "style": "painted", "text": "KÄRWA", "palette": ["#c0392b", "#f2ece0"], "gloss": "the village fair", "months": [8, 10], "weight": 1.2 },
+    { "kind": "graffiti", "style": "throwup", "text": "FÜ", "palette": ["#009a49", "#ffffff"], "weight": 1.6, "note": "Fürth's car plate letters." },
+    { "kind": "graffiti", "style": "tag", "text": "RANGAU", "palette": ["#141414"], "weight": 0.6 },
+
+    { "kind": "band", "name": "Rednitz Rebellen" },
+    { "kind": "band", "name": "Die Rangau-Buam" },
+    { "kind": "band", "name": "Kleeblatt Kollektiv" },
+    { "kind": "venue", "name": "Stadttheater Fürth", "note": "The town's theatre, as text." },
+    { "kind": "venue", "name": "Kofferfabrik", "note": "A cultural centre in Fürth, as text (from memory)." },
+
+    { "kind": "poster", "style": "event", "title": "Michaelis-Kirchweih", "lines": ["Fürths große Kärwa", "zwölf Tage im Herbst"], "palette": ["#c0392b", "#e8c547", "#f2ece0"], "months": [9, 10], "weight": 4, "gloss": "Fürth's autumn fair, one of the big Franconian ones" },
+    { "kind": "poster", "style": "event", "title": "Weihnachtsmarkt", "lines": ["Fürther Altstadt", "ab {date}"], "palette": ["#7a1730", "#e8c547", "#f2ece0"], "tags": ["christmas"], "weight": 4 },
+    { "kind": "poster", "style": "event", "title": "Burg Cadolzburg", "lines": ["Führungen", "Hohenzollern-Burg im Rangau"], "palette": ["#6b3f1f", "#f2ece0", "#141414"], "weight": 1.6, "note": "The castle, as text." },
+    { "kind": "poster", "style": "event", "title": "Kleeblatt", "lines": ["Heimspiel", "Sportpark Ronhof", "{date}"], "palette": ["#009a49", "#ffffff", "#141414"], "weight": 1.5 },
+    { "kind": "poster", "style": "event", "title": "Wochenmarkt", "lines": ["Grüner Markt", "Mi · Fr · Sa"], "palette": ["#2e7d32", "#f2ece0", "#e8c547"], "weight": 1.2, "note": "Market days from memory, not checked." },
+
+    { "kind": "newspaper", "id": "paper:local", "name": "Rednitz-Kurier", "palette": ["#009a49", "#ffffff"], "weight": 3, "headlines": ["Kirchweih: Fahrgeschäfte werden aufgebaut", "Rangaubahn: Takt soll dichter werden", "Zirndorf: neue Fußgängerampel an der Kneippallee", "Kleeblatt holt einen Punkt", "Burg Cadolzburg: Weihnachtsmarkt im Hof"] },
+    { "kind": "newspaper", "id": "paper:rangau", "name": "Rangau-Anzeiger", "palette": ["#141414", "#e8c547"], "weight": 1.5, "headlines": ["Egersdorf: Bürgerfest am Samstag", "Weiherhof: Straße gesperrt", "Bibert: Wasserstand normal", "Cadolzburg: Burgfest im Sommer"] },
+
+    { "kind": "snippet", "text": "Fährst bis Fürth oder bis Nürnberg?", "gloss": "Are you going as far as Fürth or Nuremberg?", "weight": 2.4 },
+    { "kind": "snippet", "text": "Mir steign in Zirndorf aus.", "gloss": "We're getting off at Zirndorf.", "weight": 1.6 },
+    { "kind": "snippet", "text": "Die Kärwa is fei scho wieder rum.", "gloss": "The fair's over already, you know.", "months": [10, 11], "weight": 1.6 },
+    { "kind": "snippet", "text": "Auf die Burg gehn mir am Sonntag.", "gloss": "We're going up to the castle on Sunday.", "weight": 1.2 },
+    { "kind": "snippet", "text": "Des Kleeblatt spielt heit dahaam.", "gloss": "The Kleeblatt play at home today.", "tags": ["football"], "weight": 1.4 },
+
+    { "kind": "shop", "style": "bakery", "name": "Bäckerei am Rangau", "palette": ["#9a5a2a", "#f2ece0"], "font": "serif", "weight": 2 },
+    { "kind": "shop", "style": "cafe", "name": "Café Kneippallee", "palette": ["#2e7d32", "#f2ece0"], "font": "serif" },
+    { "kind": "shop", "style": "newsagent", "name": "Tabak & Zeitschriften", "palette": ["#2a3b8f", "#ffffff"], "font": "sans-serif" },
+    { "kind": "shop", "style": "takeaway", "name": "Imbiss am Eck", "palette": ["#7a1730", "#f2ece0"], "font": "sans-serif" }
+  ]
+}

@@ -29,6 +29,8 @@ export interface UnitSpec {
   /** Windows along a car: centre and width. */
   windows: { c: number; w: number }[];
   nose: Nose;
+  /** No wire needed: no pantograph on the roof, exhaust vents instead (a Voyager, a regional diesel unit). */
+  diesel?: boolean;
   /** The livery's tokens (--map-<name> colours, src/ui/styles/tokens.css): body, lower, band, doors, roof, seats. */
   livery: { body: string; lower: string; band: string; door: string; roof: string; seat: string; seatHead: string };
   note: string;
@@ -74,6 +76,7 @@ function evenWindows(u0: number, u1: number, pitch: number, w: number): { c: num
 
 const NORTHERN = { body: 'northern-body', lower: 'northern-lower', band: 'northern-band', door: 'northern-door', roof: 'train-roof', seat: 'northern-seat', seatHead: 'seat-head' };
 const AVANTI = { body: 'avanti-body', lower: 'avanti-lower', band: 'avanti-band', door: 'avanti-door', roof: 'train-roof', seat: 'avanti-seat', seatHead: 'seat-head' };
+const DB = { body: 'db-body', lower: 'db-lower', band: 'db-band', door: 'db-door', roof: 'train-roof', seat: 'db-seat', seatHead: 'seat-head' };
 const XC = { body: 'xc-body', lower: 'xc-lower', band: 'xc-band', door: 'xc-door', roof: 'train-roof', seat: 'xc-seat', seatHead: 'seat-head' };
 
 function thirds(id: string, name: string, cars: number, car: number, seatV: number[], aisleV: number, nose: Nose, note: string, tables: 'alternate' | 'all'): UnitSpec {
@@ -110,6 +113,19 @@ function enlarge(spec: UnitSpec): UnitSpec {
 /** The unit a service runs, from its "Class nnn" and car count; an unknown class gets the 323's shape. */
 export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'>): UnitSpec {
   const cls = Number((/(\d{3})/.exec(service.unit ?? '') ?? [])[1] ?? 0), cars = Math.max(1, service.cars || 0);
+  // Germany's regional units by rule (the route builder names them by the line's wire, tools/line/core.mjs COUNTRIES):
+  // the diesel railcar (a Desiro Classic or a Coradia LINT) where there's no wire, the electric multiple unit (a FLIRT
+  // or an S-Bahn set) where there is, and an ICE for the fast service
+  const de = /desiro|lint|coradia|vt ?6|diesel/i.test(service.unit ?? '') ? 'diesel' : /flirt|s-bahn|et ?4|talent|electric/i.test(service.unit ?? '') ? 'electric' : /\bice\b/i.test(service.unit ?? '') ? 'ice' : '';
+  if (de) {
+    const spec = de === 'diesel'
+      ? thirds('de-diesel', 'Regional diesel unit', cars || 2, 20.9, [-1.0, -0.55, 0.55, 1.0], 0, 'round', 'A stand-in for a German regional diesel railcar (a Siemens Desiro Classic or an Alstom Coradia LINT): two cars, 2+2, doors a third of the way along, in DB Regio colours, from memory.', 'alternate')
+      : de === 'electric'
+        ? thirds('de-electric', 'Regional electric unit', cars || 5, 16.8, [-1.0, -0.55, 0.55, 1.0], 0, 'civity', 'A stand-in for a German regional electric multiple unit (a Stadler FLIRT or an S-Bahn set): 2+2, doors a third of the way along, in DB Regio colours, from memory.', 'alternate')
+        : ends('de-ice', 'ICE', cars || 12, 24.8, 1.44, 1.34, [-1.0, -0.54, 0.54, 1.0], 'pointed', DB, (a, b) => evenWindows(a, b, 1.6, 1.0), 'A stand-in for an ICE 4: 2+2, plug doors at the car ends, in DB colours, from memory.');
+    spec.livery = DB; if (de === 'diesel') spec.diesel = true;
+    return enlarge(spec);
+  }
   const spec = cls === 331
     ? thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate')
     : cls === 390
@@ -117,6 +133,7 @@ export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'>)
       : cls === 220 || cls === 221
         ? ends(String(cls), `Class ${cls}`, cars || 4, 23.85, 1.37, 1.28, [-1.02, -0.56, 0.56, 1.02], 'voyager', XC, (a, b) => evenWindows(a, b, 1.95, 1.35), 'A stand-in for a Bombardier Voyager: 2+2, plug doors at the car ends, from memory.')
         : thirds('323', 'Class 323', cars || 3, 23.4, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, 'round', 'A stand-in for a Hunslet Class 323: 2+3 in bays, doors a third of the way along, from memory.', 'alternate');
+  if (cls === 220 || cls === 221) spec.diesel = true;
   if (/avanti/i.test(service.operator) && cls !== 390) spec.livery = AVANTI;
   if (/crosscountry|cross country/i.test(service.operator) && cls !== 220 && cls !== 221) spec.livery = XC;
   return enlarge(spec);

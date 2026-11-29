@@ -120,8 +120,8 @@ export default async function ({ open, ok, side, out }) {
         ok('ride: Neckarsulm to Heilbronn runs abroad, its board at Neckarsulm', /Heilbronn/.test(s.h2 ?? '') && /Neckarsulm/.test(s.cap ?? '') && s.runs >= 1, JSON.stringify(s));
         ok('ride: no errors abroad', !errs.length, errs.slice(0, 2).join(' | '));
         // the lines the route builder built: Stockport to Hazel Grove (a tile set of Greater Manchester's) and Béziers to
-        // Agde (a region of its own, tier 1): each plans, offers its trains, and starts with its world in
-        for (const [from, to, at] of [['stockport', 'hazel-grove', 'Stockport'], ['beziers', 'agde', 'Béziers']]) {
+        // Agde (a region of its own, tier 1) and Cadolzburg to Nuremberg both ways (Bavaria's open geodata, a diesel unit through Fürth): each plans, offers its trains, and starts with its world in
+        for (const [from, to, at] of [['stockport', 'hazel-grove', 'Stockport'], ['beziers', 'agde', 'Béziers'], ['cadolzburg', 'nurnberg-hauptbahnhof', 'Cadolzburg'], ['nurnberg-hauptbahnhof', 'cadolzburg', 'N.rnberg']]) {
           await ctx.addInitScript(([f, t]) => { window.__from = f; window.__to = t; }, [from, to]);
           await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 90000 }).catch(() => {});
           const b = await page.evaluate(() => { const j = window.__journey; const n = j.runs().length; j.begin(false); j.pause(true); j.jumpTo(j.duration * 0.5); return { h2: document.querySelector('.start h2')?.textContent, cap: document.querySelector('.start .board .cap')?.textContent, runs: n, steps: j.steps().map(s => s.kind) }; });

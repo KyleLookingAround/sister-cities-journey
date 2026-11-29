@@ -1,0 +1,310 @@
+{
+  "name": "Franken",
+  "note": "The regional pack for Franconia (Mittel-, Ober- and Unterfranken, not Bavaria's Altbayern): Franconian phrasing (Fei, Basst scho, Gell, Kärwa for the fair, Weggla for a roll: common usage, from memory), the Bratwurst in a roll, Lebkuchen, carp, the beer cellars and the Kirchweih year. Franconians are Bavarian by state and not by dialect, so the blue-and-white diamonds aren't the region's voice: the red-and-white Franconian rake (a flag, as colours only) is. Glosses in English; bands and papers made up.",
+  "where": {
+    "box": [
+      48.9,
+      10.0,
+      50.3,
+      12.0
+    ]
+  },
+  "tags": [
+    "franconia",
+    "brewery",
+    "kirchweih"
+  ],
+  "items": [
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "BASST SCHO",
+      "palette": [
+        "#f2f2f2"
+      ],
+      "gloss": "that's fine / it'll do (Franconian for 'passt schon')",
+      "weight": 1.6
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "FEI",
+      "palette": [
+        "#f2d23c"
+      ],
+      "gloss": "a Franconian 'really!', added to a sentence for emphasis",
+      "weight": 1.2
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "GRÜSS GOTT",
+      "palette": [
+        "#f2ece0"
+      ],
+      "gloss": "hello"
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "DREI IM WEGGLA",
+      "palette": [
+        "#f2d23c",
+        "#141414"
+      ],
+      "gloss": "three (sausages) in a roll",
+      "weight": 1.4
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "KÄRWA",
+      "palette": [
+        "#c0392b",
+        "#f2ece0"
+      ],
+      "gloss": "the village fair (Franconian 'Kerwa' / 'Kirchweih')",
+      "months": [
+        8,
+        10
+      ],
+      "weight": 1.4
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "pretzel",
+      "palette": [
+        "#9a5a2a",
+        "#f2ece0",
+        "#3a3a3a"
+      ],
+      "weight": 1
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "flowers",
+      "palette": [
+        "#6a9a3a",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "weight": 1.4,
+      "note": "Barley and hop flowers, as plain flowers: the beer country."
+    },
+    {
+      "kind": "graffiti",
+      "style": "throwup",
+      "text": "FRANKEN",
+      "palette": [
+        "#c0392b",
+        "#ffffff"
+      ],
+      "weight": 1.4
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "FRANKA",
+      "palette": [
+        "#141414"
+      ],
+      "weight": 0.6
+    },
+    {
+      "kind": "band",
+      "name": "Weggla Wunder"
+    },
+    {
+      "kind": "band",
+      "name": "Die Kellerkinder"
+    },
+    {
+      "kind": "band",
+      "name": "Karpfen Kombinat"
+    },
+    {
+      "kind": "band",
+      "name": "Fränkische Flut"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Kärwa",
+      "lines": [
+        "Festzelt · Bratwurst · Schunkeln",
+        "{date}"
+      ],
+      "palette": [
+        "#c0392b",
+        "#f2ece0",
+        "#e8c547"
+      ],
+      "months": [
+        8,
+        10
+      ],
+      "weight": 3,
+      "gloss": "the village fair"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Bierkeller",
+      "lines": [
+        "Kellerbier vom Fass",
+        "ab {date}"
+      ],
+      "palette": [
+        "#6b3f1f",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "months": [
+        4,
+        9
+      ],
+      "weight": 2,
+      "gloss": "the beer cellars' season"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Karpfenessen",
+      "lines": [
+        "frisch aus dem Aischgrund",
+        "ab September"
+      ],
+      "palette": [
+        "#1f6f8b",
+        "#f2ece0",
+        "#141414"
+      ],
+      "months": [
+        9,
+        12
+      ],
+      "weight": 1.5,
+      "gloss": "carp season (the months with an R)"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Flohmarkt",
+      "lines": [
+        "am Sonntag",
+        "ab 8 Uhr"
+      ],
+      "palette": [
+        "#f2ece0",
+        "#c0392b",
+        "#1b1b1b"
+      ],
+      "weight": 1
+    },
+    {
+      "kind": "newspaper",
+      "name": "Fränkischer Bote",
+      "palette": [
+        "#141414",
+        "#c0392b"
+      ],
+      "headlines": [
+        "Kärwa: Zelt wieder voll",
+        "Kellerbier: der Sommer kommt",
+        "Regionalbahn mit neuen Zügen",
+        "Frost im Knoblauchsland"
+      ]
+    },
+    {
+      "kind": "snippet",
+      "text": "Des basst scho, gell?",
+      "gloss": "That'll do, won't it?",
+      "weight": 2
+    },
+    {
+      "kind": "snippet",
+      "text": "Is der Platz noch frei?",
+      "gloss": "Is this seat free?",
+      "weight": 2
+    },
+    {
+      "kind": "snippet",
+      "text": "Des is fei weit.",
+      "gloss": "That's really far, you know.",
+      "weight": 1.6
+    },
+    {
+      "kind": "snippet",
+      "text": "Mir gehn nachher in an Keller.",
+      "gloss": "We're going to a beer cellar later.",
+      "tags": [
+        "brewery"
+      ],
+      "months": [
+        4,
+        9
+      ],
+      "weight": 2
+    },
+    {
+      "kind": "snippet",
+      "text": "Drei im Weggla und a Cola.",
+      "gloss": "Three in a roll and a cola.",
+      "weight": 1.6
+    },
+    {
+      "kind": "snippet",
+      "text": "Heit is aber kalt.",
+      "gloss": "It's cold today.",
+      "tags": [
+        "cold"
+      ],
+      "weight": 2
+    },
+    {
+      "kind": "snippet",
+      "text": "Gehst heut auf die Kärwa?",
+      "gloss": "Are you going to the fair today?",
+      "months": [
+        8,
+        10
+      ],
+      "weight": 2
+    },
+    {
+      "kind": "shop",
+      "style": "bakery",
+      "name": "Bäckerei Wegglamann",
+      "palette": [
+        "#9a5a2a",
+        "#f2ece0"
+      ],
+      "font": "serif"
+    },
+    {
+      "kind": "shop",
+      "style": "takeaway",
+      "name": "Imbiss am Eck",
+      "palette": [
+        "#7a1730",
+        "#f2ece0"
+      ],
+      "font": "sans-serif",
+      "note": "A snack stand: made up."
+    },
+    {
+      "kind": "shop",
+      "style": "cafe",
+      "name": "Café Lebkuchenhaus",
+      "palette": [
+        "#6b3f1f",
+        "#f2ece0"
+      ],
+      "font": "serif"
+    }
+  ]
+}
