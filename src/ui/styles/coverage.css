@@ -25,6 +25,11 @@ body{padding:max(var(--s-4),env(safe-area-inset-top)) max(var(--s-4),env(safe-ar
 .map .hit{fill:none;stroke:transparent;stroke-width:18;vector-effect:non-scaling-stroke;cursor:pointer}
 .map .plan{fill:none;stroke:var(--cov-planned);stroke-width:2;stroke-dasharray:5 5;vector-effect:non-scaling-stroke}
 .map .pdot{fill:var(--cov-sea);stroke:var(--cov-planned);stroke-width:2;vector-effect:non-scaling-stroke}
+.map .skline{fill:none;stroke:var(--cov-skeleton);stroke-width:1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.7}
+.map .skdot{fill:var(--cov-skeleton)}
+.sktable{width:100%;border-collapse:collapse;font-size:var(--text-sm);margin-top:var(--s-2)}
+.sktable th,.sktable td{text-align:left;padding:var(--s-1) var(--s-2);border-bottom:1px solid var(--cov-border)}
+.sktable td:not(:first-child),.sktable th:not(:first-child){text-align:right}
 .map .dot{stroke:var(--bg);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .map .stop{opacity:.75}
 .map .pname,.map .sname{fill:var(--ink);paint-order:stroke;stroke:var(--cov-sea);stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none;opacity:0;transition:opacity var(--motion)}

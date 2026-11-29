@@ -13,7 +13,9 @@ interface Region { id: string; name: string; country: string; status: string; ov
 interface Planned { id: string; name: string; country: string; status: string; why: string; points: [number, number][] }
 interface Country { id: string; name: string; status: string; regions: string[]; planned: string[]; overall?: number; categories?: Cat[] }
 interface Info { id: string; label: string; weight: number; parts: { id: string; label: string; weight: number; how: string }[] }
-interface Coverage { categories: Info[]; regions: Region[]; planned: Planned[]; countries: Country[]; places: { id: string; name: string; lat: number; lon: number; region: string; kind: string }[]; lines: { id: string; region: string; points: [number, number][] }[]; sources: string[] }
+interface SkRegion { id: string; name: string; country: string; stations: number; corridors: number; km: number; patterns: number; builtStations: number; builtCorridors: number }
+interface Skeleton { totals: { stations: number; corridors: number; patterns: number; km: number; regions: number }; regions: SkRegion[]; lines: { region: string; points: [number, number][] }[]; places: [number, number][]; how: string }
+interface Coverage { skeleton: Skeleton | null; categories: Info[]; regions: Region[]; planned: Planned[]; countries: Country[]; places: { id: string; name: string; lat: number; lon: number; region: string; kind: string }[]; lines: { id: string; region: string; points: [number, number][] }[]; sources: string[] }
 const D = coverageJson as unknown as Coverage;
 const OUT = outlinesJson as unknown as { unit: number; countries: { iso: string; name: string; rings: number[][] }[] };
 
@@ -46,7 +48,12 @@ const regionPts = (id: string): [number, number][] => [...D.places.filter(p => p
 const svg = s('svg', { class: 'map', role: 'img', 'aria-label': 'A map of the countries and stations built so far' });
 const sized: { el: Element; attr: string; px: number }[] = [];
 const size = (el: Element, attr: string, px: number) => { sized.push({ el, attr, px }); return el; };
-const land = s('g'), names = s('g'), planG = s('g'), lineG = s('g'), dotG = s('g');
+const land = s('g'), names = s('g'), planG = s('g'), lineG = s('g'), dotG = s('g'), skG = s('g');
+// the skeleton under everything built: its lines thin and its stations small, all one quiet colour
+if (D.skeleton) {
+  for (const l of D.skeleton.lines) skG.append(s('polyline', { points: l.points.map(([la, lo]) => `${X(lo).toFixed(3)},${Y(la).toFixed(3)}`).join(' ') }, 'skline'));
+  for (const [la, lo] of D.skeleton.places) skG.append(size(s('circle', { cx: X(lo).toFixed(3), cy: Y(la).toFixed(3) }, 'skdot'), 'r', 1.4));
+}
 const built = new Set(D.countries.filter(c => c.status === 'built').map(c => c.id));
 const planned = new Set(D.countries.filter(c => c.status !== 'built').map(c => c.id));
 for (const c of OUT.countries) {
@@ -81,7 +88,7 @@ for (const p of D.places) {
   size(t, 'font-size', 11); note(p.region, t);
   dotG.append(c, hot, t);
 }
-svg.append(land, names, planG, lineG, dotG);
+svg.append(land, names, skG, planG, lineG, dotG);
 
 // ---- the view: a box in map units, fitted to the picture's shape, eased to when it changes
 let view: Box = { x0: 0, y0: 0, x1: 1, y1: 1 }, focused: string | null = null, anim = 0;
@@ -154,6 +161,19 @@ const countryCard = (c: Country) => c.categories && c.overall !== undefined
   : h('article', { class: 'card panel', id: `c-${c.id}` }, h('header', {}, h('div', {}, h('div', { class: 'label' }, 'Country'), h('h3', {}, c.name)), h('span', { class: 'badge' }, c.status === 'in progress' ? 'In progress' : 'Planned')),
     h('p', { class: 'muted' }, `Still to come: ${c.planned.map(id => D.planned.find(p => p.id === id)?.name).join(', ')}`));
 
+/** The skeleton beside what's built, region by region. */
+function skeletonCard(k: Skeleton): HTMLElement {
+  const t = k.totals;
+  return h('article', { class: 'card panel sk' },
+    h('header', {}, h('div', {}, h('div', { class: 'label' }, 'Tier 0'), h('h3', {}, 'The skeleton')), h('span', { class: 'badge' }, `${t.stations} stations`)),
+    h('p', { class: 'facts' }, `${t.corridors} lines (${t.km} km) and ${t.patterns} service patterns in ${t.regions} regions, drawn grey on the map.`),
+    h('p', { class: 'muted' }, k.how),
+    h('details', { class: 'cat' }, h('summary', {}, h('b', {}, 'Tier 0 and built, by region')),
+      h('table', { class: 'sktable' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Region'), h('th', {}, 'Tier 0 stations'), h('th', {}, 'Lines'), h('th', {}, 'Built stations'), h('th', {}, 'Built lines'))),
+        h('tbody', {}, ...k.regions.map(r => h('tr', {}, h('td', {}, r.name), h('td', {}, String(r.stations)), h('td', {}, String(r.corridors)), h('td', {}, String(r.builtStations)), h('td', {}, String(r.builtCorridors))))))));
+}
+
 const app = document.getElementById('app')!;
 app.append(h('main', { class: 'cov' },
   h('div', { class: 'top' }, h('div', {}, h('div', { class: 'label' }, 'Window Seat'), h('h1', {}, 'Coverage'), h('p', { class: 'muted' }, 'How much is built, roughly. Worked out from the data at each build.')),
@@ -162,6 +182,7 @@ app.append(h('main', { class: 'cov' },
     h('div', { class: 'mapbox panel' }, svg, chips),
     h('div', { class: 'cards' },
       h('section', {}, h('h2', {}, 'Regions'), ...D.regions.map(regionCard), ...D.planned.map(plannedCard)),
+      ...(D.skeleton ? [h('section', {}, h('h2', {}, 'Tier 0'), skeletonCard(D.skeleton))] : []),
       h('section', {}, h('h2', {}, 'Countries'), ...D.countries.map(countryCard)))),
   h('div', { class: 'foot' }, h('p', {}, 'Each score is what the data holds over a target, capped at 100: a rough guide, not a promise. What each one counts is under its bar.'), ...D.sources.map(t => h('p', {}, t)))));
 document.title = 'Coverage · Window Seat';

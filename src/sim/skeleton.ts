@@ -1,0 +1,149 @@
+// The skeleton (docs/decisions/ADR-2026-11-29-tiers.md): every station and passenger line of a country by rule from
+// open data (tools/build-network.mjs), kept compact (src/data/network/skeleton/) and folded into the network here, so
+// the planner, the picker and routeFor read it as they read the built lines. Pure: plain data in, plain data out.
+//   addSkeleton(net, index)        the index's regions, places, corridors and patterns into the network, built ones winning
+//   corridorOf(net, id, file)      a skeleton line's body as the corridor routeFor rides: its track every ~20 m
+//   placeOf(net, id)               a skeleton station's file: its name, position, language and settlement
+//   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
+import { toXZ } from './geo.ts';
+import type {
+  AnnouncementDef, LatLon, CorridorDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonRegionDef,
+} from './types.ts';
+
+/** A Google encoded polyline to [lat, lon] points (1e-5 degrees). */
+export function decodeLine(s: string): [number, number][] {
+  const out: [number, number][] = []; let i = 0, lat = 0, lon = 0;
+  const next = (): number => { let r = 0, sh = 0, b: number; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1; };
+  while (i < s.length) { lat += next(); lon += next(); out.push([lat / 1e5, lon / 1e5]); }
+  return out;
+}
+/** [lat, lon] points to a Google encoded polyline (1e-5 degrees). */
+export function encodeLine(pts: [number, number][]): string {
+  let out = '', plat = 0, plon = 0;
+  const put = (v: number) => { let x = v < 0 ? ~(v << 1) : v << 1; while (x >= 32) { out += String.fromCharCode((32 | (x & 31)) + 63); x >>= 5; } out += String.fromCharCode(x + 63); };
+  for (const [a, b] of pts) { const la = Math.round(a * 1e5), lo = Math.round(b * 1e5); put(la - plat); put(lo - plon); plat = la; plon = lo; }
+  return out;
+}
+
+const M = 111320;
+/** Metres between two [lat, lon]. */
+export const metres = (a: [number, number], b: [number, number]): number => Math.hypot((b[0] - a[0]) * M, (b[1] - a[1]) * M * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180));
+/** A polyline with a point at least every `step` m (the track routeFor and the view expect). */
+export function densify(pts: [number, number][], step = 20): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i]!; if (i) { const q = pts[i - 1]!, n = Math.ceil(metres(q, p) / step); for (let k = 1; k < n; k++) out.push([q[0] + (p[0] - q[0]) * k / n, q[1] + (p[1] - q[1]) * k / n]); }
+    out.push(p);
+  }
+  return out;
+}
+
+const fill = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '');
+const listOf = (xs: string[], and: string) => xs.length > 1 ? xs.slice(0, -1).join(', ') + and + xs[xs.length - 1] : xs[0] ?? '';
+
+/** Fold the skeleton's index into the network (in place, and returned): its regions where the network has none of that
+ *  id, its places where none of that id, its corridors (tier 0) and their patterns where none of that id. A skeleton
+ *  corridor all of whose stations a built corridor serves in the same order is left out: the built one wins. */
+export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef {
+  for (const [id, r] of Object.entries(idx.regions)) {
+    if (net.regions[id]) continue;
+    const c = idx.countries[r.country];
+    net.regions[id] = { name: r.name, origin: r.origin, date: c?.date ?? '2026-11-28', start: c?.start ?? '09:10', bare: true, country: r.country,
+      ...(c?.fare ? { fare: c.fare } : {}), ...(c?.credits ? { credits: c.credits } : {}) };
+  }
+  for (const [id, name, lat, lon, region, , alt, st] of idx.places) {
+    if (net.places[id]) continue;
+    const r = idx.regions[region], lang = idx.countries[r?.country ?? '']?.lang ?? 'en-GB';
+    net.places[id] = { name, lat, lon, lang, region, kind: 'station', ...(alt?.length ? { alt } : {}), ...(st ? { settlement: st[1] ? { kind: st[0], population: st[1] } : { kind: st[0] } } : {}) };
+  }
+  // the built corridors' stations in order, for the overlap rule
+  const built = Object.values(net.corridors).filter(c => c.tier === undefined).flatMap(c => Object.values(c.paths).map(p => p.stations));
+  const within = (st: string[]) => built.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
+  const added = new Set<string>();
+  for (const [id, c] of Object.entries(idx.corridors)) {
+    if (net.corridors[id] || within(c.stations) || !c.stations.every(s => net.places[s])) continue;
+    net.corridors[id] = { name: c.name, region: c.region, ref: 'main', paths: { main: { stations: c.stations } }, tier: 0, ...(c.twin ? { twin: c.twin } : {}) };
+    added.add(id);
+  }
+  for (const [id, o] of Object.entries(idx.operators)) net.operators[id] ??= o;
+  for (const [id, u] of Object.entries(idx.units)) net.units[id] ??= u;
+  const have = new Set(net.patterns.map(p => p.id));
+  for (const p of idx.patterns) {
+    if (!added.has(p.corridor) || have.has(p.id)) continue;
+    const st = idx.corridors[p.corridor]!.stations, lang = net.operators[p.operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
+    const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep]) => ({ place: st[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}) }));
+    const names = calls.slice(1).map(c => net.places[c.place]!.name), last = calls[calls.length - 1]!.place;
+    const announcements: AnnouncementDef[] = T ? [
+      { when: { board: true }, lang, text: fill(T.board, { op: p.operator, to: p.headsign, calls: listOf(names, T.and) }) },
+      ...calls.slice(1).map(c => ({ when: { approach: c.place }, lang, text: fill(c.place === last ? T.last : T.next, { next: net.places[c.place]!.name, op: p.operator }) })),
+    ] : [];
+    net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator: p.operator, headsign: p.headsign, unit: p.unit, cars: p.cars, lang, ...(p.note ? { note: p.note } : {}) },
+      calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements,
+      timesNote: 'Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type. Not a published timetable.' });
+    have.add(p.id);
+  }
+  return net;
+}
+
+/** A line's body the other way round (a line OSM maps one way only): its track reversed, and everything measured along
+ *  it from the other end. */
+export function reverseBody(b: SkeletonCorridorDef): SkeletonCorridorDef {
+  const pts = decodeLine(b.line); let L = 0; for (let i = 1; i < pts.length; i++) L += metres(pts[i - 1]!, pts[i]!);
+  const runs = <T>(rs: [number, T][]): [number, T][] => rs.map((r, i): [number, T] => [Math.round(L - (rs[i + 1]?.[0] ?? L)), r[1]]).reverse().map((r, i): [number, T] => (i ? r : [0, r[1]]));
+  return {
+    line: encodeLine(pts.reverse()), speeds: runs(b.speeds), ...(b.electrified ? { electrified: runs(b.electrified) } : {}),
+    stations: b.stations.map(([p, at]): [string, number] => [p, Math.max(0, Math.round(L - at))]).reverse(),
+    ...(b.gauge ? { gauge: b.gauge } : {}), ...(b.features ? { features: b.features.map(([k, n, f, t]): [typeof k, string, number, number] => [k, n, Math.round(L - t), Math.round(L - f)]).reverse() } : {}),
+  };
+}
+
+/** A skeleton line's body, from its region's file, as the corridor routeFor rides: its one path ('main'), the track
+ *  every ~20 m. */
+export function corridorOf(net: NetworkDef, id: string, file: SkeletonRegionDef): CorridorDef | undefined {
+  const c = net.corridors[id], raw = file.corridors[id]; if (!c || !raw) return undefined;
+  const orig = 'reverse' in raw ? file.corridors[raw.reverse] : raw; if (!orig || 'reverse' in orig) return undefined;
+  const body = 'reverse' in raw ? reverseBody(orig) : orig;
+  const features: FeatureDef[] = (body.features ?? []).map(([kind, name, from, to], i) => ({ id: `${kind}-${i}`, kind, name, from, to }));
+  return {
+    id, name: c.name, region: c.region, ref: 'main', tier: 0, ...(body.gauge ? { gauge: body.gauge } : {}),
+    paths: { main: { track: densify(decodeLine(body.line)), speeds: body.speeds, ...(body.electrified ? { electrified: body.electrified } : {}), stations: body.stations.map(([place, at]) => ({ place, at })) } },
+    features, ...(body.note ? { note: body.note } : {}),
+  };
+}
+
+/** A skeleton corridor cut to the stretch a journey rides, from `before` m short of one place to `after` m past
+ *  another, everything on it measured again along the track as the route's frame draws it (flat about its origin, so
+ *  a long line's chainage and the frame's agree where the train stops). Only its one path. */
+export function clipSkeleton(c: CorridorDef, from: string, to: string, origin: LatLon, before = 1500, after = 800): CorridorDef {
+  const P = c.paths[c.ref]; if (!P) return c;
+  const a = P.stations.find(x => x.place === from)?.at, b = P.stations.find(x => x.place === to)?.at; if (a === undefined || b === undefined) return c;
+  const s0 = Math.max(0, a - before), s1 = b + after, tr = P.track;
+  // the corridor's chainage (along the ground) and the frame's (flat), point by point
+  const g: number[] = [0]; for (let i = 1; i < tr.length; i++) g.push(g[i - 1]! + metres(tr[i - 1]!, tr[i]!));
+  const i0 = Math.max(0, g.findIndex(v => v >= s0) - 1), i1e = g.findIndex(v => v >= s1), i1 = i1e < 0 ? tr.length - 1 : i1e;
+  const track = tr.slice(i0, i1 + 1), gg = g.slice(i0, i1 + 1), f: number[] = [0];
+  for (let i = 1; i < track.length; i++) { const p = toXZ(track[i - 1]![0], track[i - 1]![1], origin), q = toXZ(track[i]![0], track[i]![1], origin); f.push(f[i - 1]! + Math.hypot(q.x - p.x, q.z - p.z)); }
+  const lo = gg[0]!, hi = gg[gg.length - 1]!;
+  /** A corridor chainage as the frame's along the cut track. */
+  const map = (s: number): number => {
+    if (s <= lo) return 0; if (s >= hi) return f[f.length - 1]!;
+    let l = 0, h = gg.length - 1; while (h - l > 1) { const m = (l + h) >> 1; if (gg[m]! <= s) l = m; else h = m; }
+    const t = (s - gg[l]!) / ((gg[h]! - gg[l]!) || 1); return f[l]! + (f[h]! - f[l]!) * t;
+  };
+  const runs = <T>(rs: [number, T][]): [number, T][] => { const out: [number, T][] = []; for (const [s, v] of rs) { const m = map(s); if (out.length && m <= out[out.length - 1]![0]) out[out.length - 1] = [out[out.length - 1]![0], v]; else out.push([m, v]); } if (out[0]) out[0] = [0, out[0][1]]; return out; };
+  return {
+    ...c,
+    paths: { [c.ref]: { ...P, track, speeds: runs(P.speeds), ...(P.electrified ? { electrified: runs(P.electrified) } : {}),
+      stations: P.stations.filter(x => x.at >= lo && x.at <= hi).map(x => ({ ...x, at: map(x.at) })) } },
+    features: c.features.filter(x => x.to > lo && x.from < hi).map(x => ({ ...x, from: map(x.from), to: map(x.to) })),
+  };
+}
+
+/** A skeleton station's file: its name, position, language and settlement, nothing more until it's built. */
+export function placeOf(net: NetworkDef, id: string): PlaceFileDef | undefined {
+  const p = net.places[id];
+  return p ? { id, name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, ...(p.settlement ? { settlement: p.settlement } : {}) } : undefined;
+}
+
+/** Whether a corridor is a skeleton line. */
+export const isSkeleton = (net: NetworkDef, id: string): boolean => net.corridors[id]?.tier === 0;
