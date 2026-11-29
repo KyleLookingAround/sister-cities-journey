@@ -98,9 +98,9 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 
 ## Sound and language
 
-- **Per unit sound**: a 323's whine, a Voyager's diesel under the floor, the Pendolino's hush.
+- **Per unit sound** (**built** 29 November: the 323's whine, a Voyager's diesel, the Pendolino's tilt hum; `docs/DESIGN.md`, Sound); next, recorded or modelled sounds per class.
 - **Per country chimes**: the National Rail chime, SNCF's four notes, DB's gong.
-- **Space-aware acoustics**: the viaduct's openness, a cutting's closeness, the tunnel's roar, the train shed's echo.
+- **Space-aware acoustics**: the viaduct's openness, a cutting's closeness, the tunnel's roar, the train shed's echo (**built** 29 November: the soundscape engine's echoes per space).
 - **Wheel rhythm from data**: jointed track where the data says so, welded rail elsewhere (**built** 29 November: soft rare thuds on welded track).
 - **Licensed or recorded announcements**: a clip slot for each line (`docs/DESIGN.md`, Sound).
 - **A local radio feel**: a passenger's tinny phone playing something faint and regional.

@@ -160,7 +160,18 @@ Each service's state is drawn from the journey's seed when it starts (the owner,
 
 ## Sound
 
-Synthesised in the page (no recordings yet): the rumble and wheel noise rising with speed, the traction motors, the hollow note over a viaduct, the doors, the chime, the station's hubbub. Announcements are spoken by the device's own voice in the announcement's language (`speechSynthesis`), so the quality varies by device; see the open questions.
+Synthesised in the page by a soundscape engine (`src/render/soundscape/`, no recordings): every continuous layer is built once when the sound starts and only steered after, its targets worked out from the journey state twenty times a second by a pure mix (`mix.ts`, tested), with nothing allocated per frame and the context suspended while the page is hidden.
+
+- **Places**: an open platform, under a canopy, a train shed (the canopies and sheds from the stations' OSM outlines), a concourse, the carriage, the vestibule, the outside view, the street. Each has its bed and its echo: a procedurally made stereo impulse response per space (`reverb.ts`), two convolvers cross-faded as the place changes.
+- **The unit** (`src/sim/units.ts`): an electric's whine rising with speed (loud pulling away, softer braking), a Voyager's diesel throb idling at stations and revving with the notch, a Pendolino's whine and tilt hum.
+- **The line**, measured once a leg from the network's data (`acoustics.ts`): flange squeal on curves tighter than about 400 m at modest speed, clatter as the wheels cross the switches and crossings in the tracks data (a station's throat), the hollow of a viaduct, close reflections in a cutting, the rare soft thud of a rail joint on welded track.
+- **Passing trains**: the traffic's pass events give a pressure pulse at the nose and tail and a whoosh moving past on the far track, panned and falling in pitch.
+- **Weather and time**: rain drumming on the roof overhead (the carriage's, a canopy's) with drops ticking on the glass, a hiss of it in the open; wind in gusts; beds quieter at night and no birds.
+- **Beds**: a station's murmur (formant bands of noise and a few wandering voice pitches, swelling slowly), footsteps on paving, pigeons, the PA's hum, clicks of boards and gates, distant trains; in the carriage, the air conditioning, low talk, rattles rising with speed, a page turning; outside, traffic and crows or gulls by habitat.
+- **Packs** (`src/data/packs/sound.json`, `packs.ts`): chimes, siren styles and birds by country, matched by tags, the most specific winning (regional and local packs slot in under a country).
+- **The mix**: broadband noise kept low and shaped (pink and brown, low-passed, a gentle high-cut in the carriage), noise loops of different lengths and control curves that turn at irregular times (so nothing beats), small sounds at random (Poisson) times and capped in number, point sources panned round the listener as the camera turns, everything ducked under announcements, then a compressor and a limiter. **Sound detail: Full / Light** in the settings (Light, the default on phones, builds about half the graph, no echoes, half the small sounds).
+
+All randomness in it is cosmetic. `tools/audio-tap.mjs` records the page's real output in headless Chromium in five scenes and measures level, crest, spectral balance, what a phone's speaker plays and how like static it is, and periodicity; `tools/sound-bench.mjs` renders the engine alone offline, scene by scene and layer by layer, for tuning. Announcements are spoken by the device's own voice in the announcement's language (`speechSynthesis`), so the quality varies by device; see the open questions.
 
 ## The four layers
 

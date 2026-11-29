@@ -186,7 +186,7 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 - **Journeys across regions**: the seams between frames (docs/DESIGN.md, The frame).
 - **The automatic route builder** (`tools/build-line.mjs`, docs/DATA.md; done 29 November 2026 for a line at a time: Stockport to Hazel Grove and Béziers to Agde built with it, tiles hosted in Supabase Storage). Still to do on it: batches by region, corridors that join part-way so a train runs on beyond its first corridor, liveries and station signs for other countries, trams and ferries, the hand-built routes moved over to it.
 - **Walks between places in the planner** (a street walk from one station to another, a tram), and ferries.
-- **Liveries and voices as data**: they still live with the view (`src/render/traffic.ts`, `src/render/sound.ts`); the operators registry names a livery for each.
+- **Liveries and voices as data**: they still live with the view (`src/render/traffic.ts`, `src/render/sound.ts`); the operators registry names a livery for each. The chimes, siren styles and birds have moved to sound packs (`src/data/packs/sound.json`).
 - **The traffic as patterns too**: the other trains (`src/data/traffic.json`) are still the Stockport corridor's own file and timetable, not drawn from the network's patterns.
 - **Region tiles loaded lazily**: a region's terrain base is still in the main script (`src/render/world.ts`).
 

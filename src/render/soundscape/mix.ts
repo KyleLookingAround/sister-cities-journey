@@ -1,0 +1,154 @@
+// The soundscape's mix as numbers: from what the passenger hears from (the place, the unit, the speed and the braking,
+// the line under the wheels, the weather, the hour), the target level and colour of every continuous layer and how
+// often each kind of small sound happens. Pure, so the tests can hold it to its promises (quiet at rest, no hiss, the
+// carriage's high-cut, quieter at night, Light detail lighter); the engine (engine.ts) only sets these targets on nodes
+// it built once.
+import type { Space } from './reverb.ts';
+
+/** Where the passenger hears from. */
+export type Place = 'platform' | 'canopy' | 'shed' | 'concourse' | 'carriage' | 'vestibule' | 'outside' | 'street';
+/** How the train is driven: electric (motor whine), diesel (an engine's throb under the floor), tilting electric (the
+ *  whine and the tilt's hum), or a bus (a diesel, smaller). */
+export type UnitKind = 'emu' | 'diesel' | 'tilt' | 'bus';
+/** What's beside the line here. */
+export type LineKind = 'open' | 'viaduct' | 'bridge' | 'cutting' | 'tunnel';
+export type Habitat = 'urban' | 'suburban' | 'rural' | 'coast';
+export type Detail = 'full' | 'light';
+
+export interface Listen {
+  place: Place; unit: UnitKind; line: LineKind; habitat: Habitat; detail: Detail;
+  /** The train's speed (m/s) and acceleration (m/s², negative braking). */
+  speed: number; accel: number;
+  /** How near the train is, 1 inside or beside it to 0 out of earshot. */
+  near: number;
+  /** The doors, 0 shut to 1 open. */
+  doors: number;
+  /** The curve under the train, 1/radius (1/m). */
+  curve: number;
+  /** Rain 0 to 1, the wind's strength (m/s), the night 0 to 1. */
+  rain: number; wind: number; night: number;
+}
+
+/** The continuous layers' targets: gains (linear) and frequencies (Hz), and the small sounds' rates (a minute). */
+export interface Mix {
+  rumble: number; rumbleF: number;
+  roar: number; roarF: number;
+  air: number; airF: number;
+  /** The low-pass over everything the train makes: the body's high-cut inside. */
+  trainCut: number;
+  motor: number; motorF: number;
+  diesel: number; dieselF: number; throb: number;
+  tilt: number;
+  squeal: number; squealF: number;
+  hollow: number;
+  hvac: number;
+  rainRoof: number; rainHiss: number; rainCut: number;
+  wind: number;
+  murmur: number; murmurScale: number; murmurCut: number;
+  pa: number;
+  traffic: number;
+  space: Space;
+  /** The whole scene's level (quieter at night). */
+  level: number;
+  rates: { steps: number; pigeons: number; birds: number; rattles: number; pages: number; clicks: number; distant: number; drops: number };
+}
+
+const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
+const INSIDE = new Set<Place>(['carriage', 'vestibule']);
+const STATION = new Set<Place>(['platform', 'canopy', 'shed', 'concourse']);
+const ROOFED = new Set<Place>(['canopy', 'shed', 'concourse']);
+
+/** The unit's kind from its class (src/sim/units.ts ids): a Pendolino tilts, a Voyager is diesel, the rest electric. */
+export function unitKind(id: string): UnitKind {
+  if (id === '390') return 'tilt';
+  if (id === '220' || id === '221' || /^1[4-9]\d$/.test(id)) return 'diesel';
+  return 'emu';
+}
+
+/** The reverb's space for a place on a kind of line. */
+export function spaceFor(place: Place, line: LineKind): Space {
+  if (place === 'carriage' || place === 'vestibule') return line === 'tunnel' ? 'tunnel' : line === 'cutting' ? 'cutting' : place;
+  if (place === 'outside') return line === 'viaduct' || line === 'bridge' ? 'viaduct' : line === 'cutting' ? 'cutting' : line === 'tunnel' ? 'tunnel' : 'open';
+  if (place === 'street') return 'open';
+  return place;
+}
+
+export function mixFor(h: Listen, out: Mix = blankMix()): Mix {
+  const inside = INSIDE.has(h.place), station = STATION.has(h.place), roofed = ROOFED.has(h.place);
+  const v = Math.abs(h.speed), k = clamp(v / 40), moving = v > 0.3 ? 1 : clamp(v / 0.3);
+  const near = inside ? 1 : clamp(h.near);
+  const pull = clamp(Math.max(0, h.accel) / 0.8), brake = clamp(Math.max(0, -h.accel) / 0.8);
+  const drive = clamp(pull + 0.4 * brake) * moving;
+  const dayK = 1 - 0.6 * clamp(h.night), light = h.detail === 'light';
+  const viaduct = h.line === 'viaduct' || h.line === 'bridge', cutting = h.line === 'cutting' || h.line === 'tunnel';
+  const reflect = cutting ? 1.3 : 1;
+  // the train: a rumble felt more than heard, the rolling roar in the middle, air only at speed; through the body inside
+  const rumble = (0.025 + 0.19 * Math.pow(k, 0.7)) * moving * near * (viaduct ? 1.2 : 1);
+  const roar = (inside ? 0.38 : 0.45) * Math.pow(k, 0.8) * near * reflect * (viaduct ? 0.8 : 1);
+  const air = (inside ? 0.1 : 0.16) * Math.pow(k, 1.5) * near;
+  // the drive: an electric's whine rising with the speed, loud pulling away, softer braking (regenerating)
+  const electric = h.unit === 'emu' || h.unit === 'tilt';
+  const motor = electric ? (0.022 * drive + 0.006 * k * moving) * near * (inside ? 1 : 0.7) : 0;
+  const motorF = 45 + 26 * v;
+  // a diesel's engine: idling at a station, revving with the notch; its firing frequency and the crank's throb
+  const dieselUnit = h.unit === 'diesel' || h.unit === 'bus';
+  const rpm = 600 + 1200 * clamp(pull * 1.2), dieselF = (rpm / 60) * 3;
+  const diesel = dieselUnit ? (0.035 + 0.06 * clamp(pull * 1.2)) * near * (h.unit === 'bus' ? 0.8 : 1) : 0;
+  // the tilt: its actuators' hum, more on the curves it leans into
+  const tilt = h.unit === 'tilt' && inside ? (0.004 + 0.01 * clamp(h.curve * 600)) * moving : 0;
+  // flange squeal: tight curves (under about 400 m radius) at modest speed, hardly at walking pace or at line speed
+  const tight = clamp((h.curve - 1 / 450) / (1 / 180 - 1 / 450)), squealSpeed = clamp((v - 2) / 4) * clamp((28 - v) / 10);
+  const squeal = 0.012 * tight * squealSpeed * near * (inside ? 0.7 : 1);
+  // the hollow of a viaduct: the deck and the arches answering
+  const hollow = viaduct && v > 2 ? 0.2 * k * near : 0;
+  // the carriage's air conditioning: always on, a low hum
+  const hvac = inside ? 0.03 : 0;
+  // the rain: drumming on the roof overhead (the carriage's, a canopy's, a shed's), a soft hiss of it falling in the open
+  const rainRoof = h.rain * (inside ? 0.09 : roofed ? 0.1 : 0.015);
+  const rainHiss = h.rain * (inside ? 0.008 : roofed ? 0.02 : 0.04);
+  const rainCut = inside ? 1500 : roofed ? 3500 : 5500;
+  // the wind, in gusts: outside, more over a viaduct; a whisper round the body inside
+  const windK = clamp(Math.abs(h.wind) / 14);
+  const wind = inside ? 0.004 * windK : (0.012 + 0.03 * windK) * (viaduct ? 1.5 : 1) * (h.place === 'concourse' ? 0.2 : 1);
+  // people: a station's murmur by how enclosed it is; low talk in the carriage; the platform's through open doors
+  const crowd = h.place === 'concourse' ? 0.55 : h.place === 'shed' ? 0.5 : h.place === 'canopy' ? 0.4 : h.place === 'platform' ? 0.34 : h.place === 'street' ? 0.14 : 0;
+  const murmur = (inside ? 0.09 + 0.15 * h.doors : crowd) * dayK;
+  const pa = roofed ? 0.004 : station ? 0.002 : 0;
+  const town = h.habitat === 'urban' ? 1 : h.habitat === 'suburban' ? 0.6 : 0.25;
+  const traffic = (h.place === 'street' ? 0.05 : station && h.place !== 'concourse' ? 0.045 : h.place === 'outside' ? 0.025 : inside ? 0.01 * h.doors : 0) * town * (1 - 0.5 * clamp(h.night));
+  const ev = light ? 0.5 : 1, day = clamp(1 - h.night * 1.5), o = out, r = o.rates;
+  o.rumble = rumble; o.rumbleF = inside ? 70 + 160 * k : 110 + 300 * k;
+  o.roar = roar; o.roarF = (inside ? 220 : 300) + 380 * k;
+  o.air = air; o.airF = inside ? 700 + 900 * k : 1200 + 2000 * k;
+  o.trainCut = inside ? 1600 + 1200 * k : 9000;
+  o.motor = motor; o.motorF = motorF;
+  o.diesel = diesel; o.dieselF = dieselF; o.throb = rpm / 120;
+  o.tilt = tilt; o.squeal = squeal; o.squealF = 1900 + 500 * tight;
+  o.hollow = hollow; o.hvac = hvac;
+  o.rainRoof = rainRoof; o.rainHiss = rainHiss; o.rainCut = rainCut;
+  o.wind = wind;
+  o.murmur = murmur; o.murmurScale = inside ? 0.85 : 1; o.murmurCut = inside ? 1400 + 1600 * h.doors : 4000;
+  o.pa = pa; o.traffic = traffic;
+  o.space = spaceFor(h.place, h.line);
+  o.level = 1 - 0.15 * clamp(h.night);
+  const pl = h.place;
+  r.steps = ev * (pl === 'concourse' ? 14 : pl === 'shed' ? 10 : pl === 'canopy' ? 8 : pl === 'platform' ? 6 : pl === 'street' ? 8 : 0) * dayK;
+  r.pigeons = ev * day * (pl === 'shed' ? 2.5 : pl === 'canopy' ? 1.5 : pl === 'platform' ? 1 : pl === 'concourse' ? 0.5 : 0);
+  r.birds = ev * day * (pl === 'platform' || pl === 'outside' || pl === 'street' ? (h.habitat === 'rural' ? 3 : 1.2) : inside ? 0.2 * h.doors : 0);
+  r.rattles = inside && v > 3 ? ev * (3 + 30 * k) : 0;
+  r.pages = inside ? ev * 0.8 : 0;
+  r.clicks = ev * (pl === 'concourse' ? 1 : pl === 'shed' ? 0.6 : pl === 'canopy' ? 0.4 : 0);
+  r.distant = ev * (station ? 1 : pl === 'outside' ? 0.6 : 0);
+  r.drops = ev * h.rain * (inside ? 40 : roofed ? 25 : 0);
+  return o;
+}
+
+/** A mix of silence, to fill. */
+export function blankMix(): Mix {
+  return {
+    rumble: 0, rumbleF: 100, roar: 0, roarF: 300, air: 0, airF: 1000, trainCut: 9000, motor: 0, motorF: 60, diesel: 0, dieselF: 30, throb: 5,
+    tilt: 0, squeal: 0, squealF: 2000, hollow: 0, hvac: 0, rainRoof: 0, rainHiss: 0, rainCut: 5000, wind: 0, murmur: 0, murmurScale: 1, murmurCut: 4000,
+    pa: 0, traffic: 0, space: 'open', level: 1,
+    rates: { steps: 0, pigeons: 0, birds: 0, rattles: 0, pages: 0, clicks: 0, distant: 0, drops: 0 },
+  };
+}

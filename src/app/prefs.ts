@@ -1,4 +1,4 @@
-// The player's settings: sound on or off and its volume, the drawing quality, the seat they ask for, and the journey
+// The player's settings: sound on or off, its volume and detail, the drawing quality, the seat they ask for, and the journey
 // last chosen (from and to, place ids in the network; made good against it by src/app/network.ts). Kept on
 // the device (localStorage 'twin-towns-prefs-v1'). Quality starts Low on a phone-sized or touch-only screen and High
 // otherwise. The checks set `shadows` and `sharp` off to draw the cheap way (tools/check.mjs); a player never sees those.
@@ -12,6 +12,8 @@ export const PREFS_KEY = 'twin-towns-prefs-v1';
 export interface Prefs {
   sound: boolean;
   volume: number;            // 0 to 1
+  /** Sound detail: Full, or Light for low-end phones (fewer layers, no echoes). */
+  soundDetail: 'full' | 'light';
   quality: 'high' | 'low';
   seat: SeatPref;
   /** When to travel, and the weather: seeded, or fixed (the start screen). */
@@ -29,7 +31,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false, fullscreen: false, autoHide: false, hintSeen: false };
+  return { sound: true, volume: 0.7, soundDetail: small ? 'light' : 'full', quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false, fullscreen: false, autoHide: false, hintSeen: false };
 }
 
 export function loadPrefs(): Prefs {
@@ -37,6 +39,7 @@ export function loadPrefs(): Prefs {
   return {
     sound: typeof p.sound === 'boolean' ? p.sound : d.sound,
     volume: typeof p.volume === 'number' ? Math.max(0, Math.min(1, p.volume)) : d.volume,
+    soundDetail: p.soundDetail === 'full' || p.soundDetail === 'light' ? p.soundDetail : d.soundDetail,
     quality: p.quality === 'high' || p.quality === 'low' ? p.quality : d.quality,
     seat: seatOf(p.seat),
     when: WHENS.some(w => w.id === p.when) ? p.when! : d.when,

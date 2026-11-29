@@ -35,6 +35,7 @@ export class LegsView {
   private buses = new Map<number, BusParts>();
   private streets = new Map<number, Ground & { refresh(now: number): void }>();
   private concourse: Concourse | null = null;
+  private dir = new THREE.Vector3();
   private step = -1; private nextSay = 0; private lastDoors = 0; private rang = false; private boardAcc = 99;
 
   constructor(private scene: THREE.Scene, private route: RouteDef, private env: THREE.Texture | null, private shadows: boolean, private ground: Ground) {
@@ -132,8 +133,12 @@ export class LegsView {
         if (t - a.t < 4 * rate) sound.announce(a, rate);
       }
     }
-    // a bus's engine through the train's sound for now: slower and lower (a stand-in until it has its own)
-    if (started && sound) sound.update({ speed: speed * 0.55, accel: accel * 0.6, inside, viaduct: false, dist: inside ? 0 : 30, station: st.kind === 'walk' || this.bus.phase !== 'seated', rate }, real);
+    // the bus's diesel, or the concourse's or the street's bed on a walk
+    if (started && sound) {
+      camera.getWorldDirection(this.dir);
+      sound.update({ speed, accel, inside, viaduct: false, dist: inside ? 0 : 30, station: st.kind === 'walk' || this.bus.phase !== 'seated', rate,
+        place: st.kind === 'walk' ? (this.concourse ? 'concourse' : 'street') : inside ? 'carriage' : 'street', unit: 'bus', fx: this.dir.x, fz: this.dir.z }, real);
+    }
     return clock;
   }
 
