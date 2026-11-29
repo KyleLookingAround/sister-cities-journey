@@ -10,7 +10,7 @@ Any journey, anywhere (`ADR-2026-11-29-any-journey-anywhere.md`) can't be a file
 
 The data is one network (`src/data/network/`, shapes in `src/sim/types.ts`), built once and shared:
 
-- **Regions**: a frame's origin, its tile folder, its morning, its credits and its illustrative fare.
+- **Regions**: a frame's origin, its tile folder (and any more tile sets in the same frame), its morning, its credits and its illustrative fare.
 - **Places**: every station and stop once (`places/<id>.json`: platforms, structures, paths, concourse, walkable areas, the secrets found there), with a summary in the index.
 - **Corridors**: one stretch of line (`corridors/<id>.json`), with the **paths** its trains take through it (each running line and platform road its own track, line speeds, wires, and its stations with the chainage a train stops at), the features, neighbouring lines, signals and secrets along it, measured along its reference path; its OpenStreetMap tracks beside it (`tracks/<id>.json`).
 - **Junctions** where corridors meet (today at a station both serve, where the passenger changes on foot).
@@ -24,4 +24,4 @@ The page loads the index at the start and each journey's places, corridors, trac
 
 ## Consequences
 
-A new line is a corridor and its patterns; a new journey over existing lines needs no data at all. The OpenStreetMap tools still build route-shaped files (`data/routes/`, their working copies) and `tools/routes-to-network.mjs` folds them into the network; the tools should in time write the network directly, batch by region, for the automatic route builder. Run ids carry their time (`northern-stopper-0912`), and a pattern's id picks its first train. A journey can't yet cross from one region to another: that needs the seams of `docs/DESIGN.md`, The frame.
+A new line is a corridor and its patterns; a new journey over existing lines needs no data at all. The hand-tuned OpenStreetMap tools still build route-shaped files (`data/routes/`, their working copies) and `tools/routes-to-network.mjs` folds them into the network. The automatic route builder (`tools/build-line.mjs`, docs/DATA.md) writes the network directly: a line's corridors, new places, tracks and patterns, its record in `data/lines/` saying what it owns (so the fold keeps it), and its tiles as a set of its region (`more` in the region; the route's `tileSets`), their fine ground and world squares hosted in Supabase Storage with a manifest the page reads. Junctions are worked out again after either (one per station two or more corridors of a region serve). Run ids carry their time (`northern-stopper-0912`), and a pattern's id picks its first train. A journey can't yet cross from one region to another: that needs the seams of `docs/DESIGN.md`, The frame.

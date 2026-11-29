@@ -24,13 +24,40 @@ export interface World {
 
 const FINE_URLS = import.meta.glob<string>('../data/terrain/fine/*.txt', { query: '?url', import: 'default', eager: true });
 const WORLD_URLS = import.meta.glob<string>('../data/world/*.txt', { query: '?url', import: 'default', eager: true });
-// A route abroad names its region (route.region): its tiles are in src/data/regions/<region>/ (the same formats, made
-// by tools/de-bw-terrain.mjs and tools/de-bw-world.mjs). A route with none uses the Stockport tiles above.
+// A route abroad names its region's tiles (route.region): they're in src/data/regions/<region>/ (the same formats, made
+// by tools/de-bw-terrain.mjs and tools/de-bw-world.mjs, or tools/line/). A route with none uses the Stockport tiles
+// above. A region can have more tile sets in the same frame (route.tileSets: the lines tools/build-line.mjs added), each
+// with its base bundled and its fine ground and squares either bundled too or hosted elsewhere: its tiles.json says
+// where (url) and which there are (fine, world). Where two sets have the same tile, the region's own comes first.
 const REGION_FINE = import.meta.glob<string>('../data/regions/*/terrain/fine/*.txt', { query: '?url', import: 'default', eager: true });
 const REGION_WORLD = import.meta.glob<string>('../data/regions/*/world/*.txt', { query: '?url', import: 'default', eager: true });
-const REGION_BASE = import.meta.glob<TerrainData>('../data/regions/*/terrain/base.json', { import: 'default', eager: true });
+// each set's terrain base is its own chunk, loaded before the world is made (loadTerrain), so the main script carries
+// only the Stockport tiles'
+const REGION_BASE = import.meta.glob<() => Promise<TerrainData>>('../data/regions/*/terrain/base.json', { import: 'default' });
+const BASES = new Map<string, TerrainData>();
+/** Load the terrain bases a route's world needs (its region's and its region's other sets'): await before createWorld. */
+export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>): Promise<void> {
+  for (const set of [route.region, ...(route.tileSets ?? [])]) {
+    const f = set ? REGION_BASE[`../data/regions/${set}/terrain/base.json`] : undefined;
+    if (set && f && !BASES.has(set)) BASES.set(set, await f());
+  }
+}
+/** A tile set's manifest: where its hosted tiles are, and which there are. */
+export interface TileManifest { url?: string; fine: string[]; world: string[]; bytes?: number; note?: string }
+const REGION_TILES = import.meta.glob<TileManifest>('../data/regions/*/tiles.json', { import: 'default', eager: true });
 const keyOf = (path: string) => path.slice(path.lastIndexOf('/') + 1, -4);
 const tilesOf = (g: Record<string, string>, region?: string) => new Map(Object.entries(g).filter(([p]) => !region || p.includes(`/regions/${region}/`)).map(([p, u]) => [keyOf(p), u]));
+/** A set's tiles of one kind: bundled ones, else those its manifest says are hosted at its url. */
+function setTiles(set: string, kind: 'fine' | 'world'): Map<string, string> {
+  const bundled = tilesOf(kind === 'fine' ? REGION_FINE : REGION_WORLD, set), man = REGION_TILES[`../data/regions/${set}/tiles.json`];
+  if (man?.url) for (const k of man[kind]) if (!bundled.has(k)) bundled.set(k, `${man.url.replace(/\/$/, '')}/${kind === 'fine' ? 'terrain/fine' : 'world'}/${k}.txt`);
+  return bundled;
+}
+/** Two sets' terrain as one: the first's where both have a tile, the rail levels of both. */
+export function mergeTerrain(a: TerrainData, b: TerrainData): TerrainData {
+  if (a.cell !== b.cell || a.tile !== b.tile || a.farCell !== b.farCell || a.block !== b.block || a.fineCell !== b.fineCell) throw new Error(`the terrain of ${b.route} is on another grid than ${a.route}'s`);
+  return { ...a, tiles: { ...b.tiles, ...a.tiles }, near: { ...b.near, ...a.near }, rail: [...a.rail, ...b.rail], fine: [...new Set([...a.fine, ...b.fine])] };
+}
 
 const LOOK = 200;          // ms between looks round the train
 const AHEAD = 300;         // m: the point the streaming is centred on, ahead of the camera in the direction of travel
@@ -51,11 +78,17 @@ async function fetchText(url: string): Promise<string | null> {
 const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => Math.hypot(Math.max(x0 - x, 0, x - x0 - size), Math.max(z0 - z, 0, z - z0 - size));
 
 export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }): World {
-  const o = route.origin, region = route.region;
-  const fineUrls = region ? tilesOf(REGION_FINE, region) : tilesOf(FINE_URLS), worldUrls = region ? tilesOf(REGION_WORLD, region) : tilesOf(WORLD_URLS);
-  const base = region ? REGION_BASE[`../data/regions/${region}/terrain/base.json`] : undefined;
+  const o = route.origin, region = route.region, sets = (route.tileSets ?? []).filter(x => x !== region);
+  const fineUrls = region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), worldUrls = region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
+  let base = region ? BASES.get(region) : undefined;
   if (region && !base) throw new Error(`no terrain for the region ${region}`);
   if (!region && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
+  for (const set of sets) {
+    const b = BASES.get(set); if (!b) continue;
+    base = mergeTerrain(base ?? BASE, b);
+    for (const [k, u] of setTiles(set, 'fine')) if (!fineUrls.has(k)) fineUrls.set(k, u);
+    for (const [k, u] of setTiles(set, 'world')) if (!worldUrls.has(k)) worldUrls.set(k, u);
+  }
   const R = REACH[opts.quality], heights = new Heights(base, route), terrain = new TerrainLayer(heights, opts.quality);
   const squareKeys = [...worldUrls.keys()];
   const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o);

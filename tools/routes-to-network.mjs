@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { junctionsOf, keepLines } from './line/network.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const IN = join(root, 'data/routes');
@@ -169,12 +170,10 @@ for (const R of ROUTES) {
   }
 }
 
-// junctions: where corridors meet, at a station both serve (the end of one, any call of the other)
-const ends = Object.entries(net.corridors).map(([id, c]) => ({ id, places: new Set(Object.values(c.paths).flatMap(p => p.stations)) }));
-for (let i = 0; i < ends.length; i++) for (let k = i + 1; k < ends.length; k++) {
-  const a = ends[i], b = ends[k];
-  for (const p of a.places) if (b.places.has(p)) net.junctions.push({ id: `${p}`, place: p, corridors: [a.id, b.id], note: `${net.places[p]?.name ?? p}: both corridors' trains call here, so a passenger changes between them on foot.` });
-}
+// the lines tools/build-line.mjs wrote (data/lines/): kept as they are; then the junctions, where corridors meet at a
+// station each serves
+if (existsSync(join(OUT, 'network.json'))) keepLines(root, JSON.parse(readFileSync(join(OUT, 'network.json'), 'utf8')), net);
+else net.junctions = junctionsOf(net);
 
 const count = { places: Object.keys(placeFiles).length, corridors: Object.keys(corridorFiles).length, tracks: Object.keys(trackFiles).length, patterns: net.patterns.length, links: Object.keys(net.links).length, junctions: net.junctions.length };
 console.log(JSON.stringify(count));

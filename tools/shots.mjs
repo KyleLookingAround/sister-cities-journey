@@ -40,6 +40,9 @@
 //   interchange-approach, interchange-high, interchange-east  Stockport Interchange (the new bus station, its roof park and the flats) from the line, from high and from the east (phone and desktop)
 //   ui-platform, ui-seated, ui-outside, ui-hidden  the HUD's layout (every size, landscape phones especially): on the platform, seated, on the outside camera, and with Hide buttons pressed
 //   ui-online-platform, ui-online-seated, ui-online-open  the same with Ride with others on (a made-up rider shown), the chip closed and then open
+//   hazel-seat, hazel-outside, hazel-arrive  Stockport to Hazel Grove (a line the route builder built): from the seat
+//             before Woodsmoor, Outside alongside there, running in;  agde-seat, agde-outside, agde-high, agde-arrive  the same
+//             on Béziers to Agde (tier 1: Copernicus and OSM only), and high over the line near Béziers
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
@@ -136,6 +139,17 @@ Object.assign(MOMENTS, {
   'look-window': { only: ['phone', 'phone-320', 'desktop'], wait: 2500, go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.eyes.preset('window'), 400); } },
   'look-forward': { only: ['phone', 'phone-320', 'desktop'], wait: 2500, go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.eyes.preset('forward'), 400); } },
   'look-free': { only: ['phone', 'phone-320', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('call:heaton-chapel', -70); j.outside(true, 'alongside', 55); } },
+});
+// lines the route builder built (tools/build-line.mjs): Stockport to Hazel Grove (tier 2: the EA LIDAR) and Béziers
+// to Agde (tier 1: Copernicus and OSM only), from the seat and from Outside
+Object.assign(MOMENTS, {
+  'hazel-seat': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove' }, go: j => { j.jumpToEvent('call:woodsmoor', -45); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'hazel-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'stockport', to: 'hazel-grove' }, go: j => { j.jumpToEvent('call:woodsmoor', -45); j.outside(true, 'alongside', 55); } },
+  'hazel-arrive': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove' }, go: j => j.jumpToEvent('end', -30) },
+  'agde-seat': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'agde-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); j.outside(true, 'alongside', 55); } },
+  'agde-high': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpTo(j.duration * 0.1); j.outside(true, 'high', 170); } },
+  'agde-arrive': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde' }, go: j => j.jumpToEvent('end', -30) },
 });
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },

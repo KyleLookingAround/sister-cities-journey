@@ -5,3 +5,4 @@ dist/
 data/raw/
 build/
 .claude/worktrees/
+data/tiles/
