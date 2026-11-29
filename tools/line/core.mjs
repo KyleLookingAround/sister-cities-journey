@@ -714,7 +714,8 @@ function servicesOf(c) {
   const routes = [];
   for (const r of [...rels.values()].sort((a, b) => a.id - b.id)) {
     const t = r.tags ?? {}; if (t.type !== 'route' || !['train'].includes(t.route) || t.disused || t.state === 'proposed') continue;
-    const mw = r.members.filter(m => m.type === 'way' && pathWays.has(m.ref)); if (mw.length < 2) continue;
+    if (ctx.spec?.skipRefs?.includes(t.ref)) continue;   // a service another line of the record's neighbours models (the branch's own, over the trunk it changes onto)
+    const mw = r.members.filter(m => m.type === 'way' && pathWays.has(m.ref)); // (a relation counts if it stops at two of the line's stations in this direction's order, below, even when it runs on the other tracks beside: an S-Bahn's own)
     // its stops: the member nodes or platforms with a stop or platform role, as places along this line
     const stopPts = r.members.filter(m => /stop|platform/.test(m.role ?? '')).map(m => m.type === 'node' ? O.P(m.ref) : m.type === 'way' && ways.get(m.ref) ? centroid(ways.get(m.ref).nodes.map(O.P).filter(Boolean)) : null).filter(Boolean);
     const calls = stations.map((s, i) => ({ i, k: stopPts.findIndex(p => Math.hypot(p.x - s.p.x, p.z - s.p.z) < (s.radius ?? 260)) })).filter(x => x.k >= 0);
@@ -733,10 +734,10 @@ function servicesOf(c) {
   };
   const chosen = []; const seen = new Set();
   for (const x of routes.sort((a, b) => b.cover - a.cover || a.r.id - b.r.id)) {
-    const op = opOf(x.t), key = `${op}|${kindOf(x.t)}|${(x.calls ?? []).join(',')}`;
+    const op = opOf(x.t), key = `${op}|${kindOf(x.t)}|${(x.calls ?? []).join(',')}|${x.t.ref ?? ''}|${x.t.to ?? ''}`;
     if (seen.has(key)) continue;
-    // at most two stopping or semi-fast trains and one fast one
-    const k = kindOf(x.t) === 'regional' ? 'r' : 'f'; if (chosen.filter(c => (kindOf(c.t) === 'regional' ? 'r' : 'f') === k).length >= (k === 'r' ? 2 : 1)) continue;
+    // at most twelve stopping or semi-fast services and two fast ones (a trunk's S-Bahn, regional and express lines each their own)
+    const k = kindOf(x.t) === 'regional' ? 'r' : 'f'; if (chosen.filter(c => (kindOf(c.t) === 'regional' ? 'r' : 'f') === k).length >= (k === 'r' ? 12 : 2)) continue;
     seen.add(key); chosen.push(x);
   }
   const regionals = chosen.filter(c => kindOf(c.t) === 'regional').length;
@@ -772,7 +773,7 @@ function servicesOf(c) {
     const to = x && t.to && firstName && slug(firstName) === slug(t.to) ? t.from : t.to;
     const headsign = (lastStop && nodes.get(lastStop.ref)?.tags?.name) || (x && to && dir.matches({ ...t, to }) ? to : null) || nameOf(last.id);
     const id = slug(`${op}-${kind === 'regional' && calls.length === stations.length ? 'stopper' : kind === 'regional' ? 'semi-fast' : kind}-${nameOf(firstSt.id)}-${nameOf(last.id)}`) + (idx ? `-${idx + 1}` : '');
-    const every = kind === 'regional' ? (wired && lineType === 'main' && regionals < 2 ? 30 : 60) : 60;
+    const sbahn = kind === 'regional' && (/^S\d/.test(t.ref ?? '') || /S-?Bahn/i.test(`${t.name ?? ''} ${t.network ?? ''}`)), every = sbahn ? 20 : kind === 'regional' ? (wired && lineType === 'main' && regionals < 2 ? 30 : 60) : 60;   // an S-Bahn every 20 minutes (a German city's usual), by rule
     const offset = hash(id) % every;
     const minutes = []; for (let m = offset; m < 60; m += every) minutes.push(m);
     const callNames = calls.slice(1).map(i => nameOf(stations[i].id));
@@ -782,7 +783,7 @@ function servicesOf(c) {
     const service = { operator: op, headsign, unit: u.unit, cars: u.cars, lang: country.lang, ...(t.from ? { origin: t.from } : {}),
       note: x ? `From OpenStreetMap's route relation ${x.r.id} (${[t.name, t.ref && `ref ${t.ref}`, t.operator && `operator ${t.operator}`].filter(Boolean).join(', ')}): who runs it${t.operator && op !== t.operator ? ` (${op} now, from memory)` : ''}, where it goes and which stations it stops at. ${UNITS_NOTE}` : `No route relation over this line in OpenStreetMap: an all-stations train by the line's type (${wired ? 'electrified' : 'not electrified'}, ${lineType}), its operator the country's usual, by rule. ${UNITS_NOTE}` };
     patterns.push({ id, corridor: null, path: 'main', service, calls: callStops.map((s, k) => ({ place: s.place, ...(s.platform ? { platform: s.platform } : {}), ...mins[k] })), minutes, hours: kind === 'regional' ? [6, 23] : [7, 21], announcements,
-      timesNote: `Made up but realistic, by rule: ${minutes.length === 1 ? 'hourly' : `every ${every} minutes`} (${kind === 'regional' ? (wired ? 'an electrified' : 'a') + ` ${lineType} line's stopping train` : 'a faster train'}), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with ${callStops.some(s => s.dwell >= 60) ? 'a minute at the bigger stations and ' : ''}half a minute at the others. Not a published timetable.` });
+      timesNote: `Made up but realistic, by rule: ${minutes.length === 1 ? 'hourly' : `every ${every} minutes`} (${sbahn ? 'an S-Bahn, every 20 minutes by rule' : kind === 'regional' ? (wired ? 'an electrified' : 'a') + ` ${lineType} line's stopping train` : 'a faster train'}), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with ${callStops.some(s => s.dwell >= 60) ? 'a minute at the bigger stations and ' : ''}half a minute at the others. Not a published timetable.` });
     operators[op] ??= { country: ctx.countryCode, lang: country.lang, staff: country.staff, note: x ? `From OpenStreetMap's route relation ${x.r.id}.` : 'The country\'s usual operator for such a line, by rule.' };
     units[u.unit] ??= { cars: u.cars, ...(u.decks === 2 ? { decks: 2 } : {}), note: UNITS_NOTE + (u.decks === 2 ? ' A double-deck unit.' : '') };
   };

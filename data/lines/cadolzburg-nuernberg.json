@@ -13,6 +13,10 @@
   "Fürth (Bayern) Hauptbahnhof",
   "Nürnberg Hauptbahnhof"
  ],
+ "credits": [
+  "Terrain: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; resampled, changes made).",
+  "Building heights and roofs: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; combined with OpenStreetMap outlines, changes made)."
+ ],
  "split": {
   "at": "furth-bayern-hauptbahnhof",
   "throughHours": [
@@ -46,7 +50,8 @@
    "nurnberg-hauptbahnhof-cadolzburg"
   ],
   "operators": [
-   "DB Regio AG - Regio Bayern"
+   "DB Regio AG - Regio Bayern",
+   "DB Regio Mittelfranken"
   ],
   "units": [
    "Alstom Coradia LINT"
