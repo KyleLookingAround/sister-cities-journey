@@ -1,6 +1,15 @@
 [
   {
     "date": "2026-11-29",
+    "id": "2026-11-29-channel",
+    "items": [
+      "Cross the Channel: London St Pancras to Paris Gare du Nord on a high-speed train, under the sea through the Channel Tunnel.",
+      "Long trips play shorter: the dull stretches pass quicker and long tunnels go by in a minute of dark, with no cuts.",
+      "Over the border the welcome is in French, and the station signs change."
+    ]
+  },
+  {
+    "date": "2026-11-29",
     "id": "2026-11-29b",
     "items": [
       "Step outside and you can see yourself: choose your coat, hat, scarf, glasses and bag in Settings. Others riding with you see your look too.",

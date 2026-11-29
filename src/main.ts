@@ -616,6 +616,9 @@ window.__journey = {
     preset: (k: 'window' | 'forward') => rig.to(k), nearer: () => rig.nearer(), scroll: () => ({ x: scrollX, y: scrollY, h: document.documentElement.scrollHeight - innerHeight }),
   },
   hud: () => ({ ...info, snap: undefined }),
+  /** The train's shorter journey (src/sim/condense.ts): its seams, and how much it hurries at a chainage. */
+  condensed: () => (j.condensed ? { seams: j.condensed.seams.map(m => ({ ...m })), hurry: (s: number) => j.condensed!.hurry(s) } : null),
+  announcements: () => j.announcements.map(a => ({ t: a.t, lang: a.lang, text: a.text, where: a.where })),
   aboard: aboard.debug,
   // the trip's legs (src/sim/legs.ts)
   get way() { return wayId; }, get step() { return stepI; },
@@ -631,6 +634,8 @@ window.__view = {
   ready: lineReady,
   /** The player's own figure and whether it was drawn (for the checks). */
   avatar: () => ({ drawn: !!people?.me && people.group.visible, where: avatar.entry.where, u: avatar.entry.u, v: avatar.entry.v, y: avatar.entry.y ?? null, sit: avatar.entry.sit, seat: avatar.entry.seat, cam: camera.position.toArray(), h: onRail() ? snap.pax.h : legs.pax.h, count: people?.drawn ?? 0 }),
+  /** The tunnel round the train (src/render/tunnel.ts): drawn or not, how dark it is, and whether the world is hidden. */
+  tunnel: () => ({ drawn: !!tunnels?.mesh.visible, dark: tunnels && onRail() ? tunnels.dark(snap.s + (train?.cars[j.car]?.mid ?? 0)) : 0, world: world?.group.visible ?? null }),
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
   /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
   perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),

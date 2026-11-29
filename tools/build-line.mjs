@@ -182,7 +182,28 @@ const guides = relTrack ? keptAlong(relTrack, specs) : [specs.map(s => [s.at.lat
 const lists = [];
 const boxes = [...guides.flatMap(g => boxesAlong(g, 700, 450)), ...specs.map(s => boxAt(s.at.lat, s.at.lon, 900))];
 if (relTrack) console.log(`the relation's track: ${(relTrack.length / 1000).toFixed(1)} km, ${relTrack.dark.length} stretches of dark; fetching along ${(guides.reduce((a, g) => a + g.km, 0)).toFixed(1)} km of it`);
-let nb = 0; for (const b of boxes) { lists.push(await fetchBox(b, 'osm-line')); if (++nb % 10 === 0) process.stdout.write(`${nb}/${boxes.length} `); }
+// only what the line's corridor reads (a long line's boxes hold millions of elements, mostly houses and streets far
+// from any station): the railway, every way within reach of a station, bridges, tunnels, main roads and rivers, and
+// what could be a landmark; and the nodes those need. The world tool reads its own copy of the map.
+const NEAR_STATION = 1500, kLatS = 111320;
+const nearStation = (lat, lon) => specs.some(sp => Math.abs(sp.at.lat - lat) * kLatS < NEAR_STATION && Math.abs(sp.at.lon - lon) * kLatS * Math.cos(lat * Math.PI / 180) < NEAR_STATION);
+const MAJOR = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$/;
+function slim(els) {
+  const nodes = new Map(); for (const e of els) if (e.type === 'node') nodes.set(e.id, e);
+  const keep = new Set(), out = [];
+  for (const e of els) {
+    if (e.type !== 'way') continue;
+    const t = e.tags ?? {}, n0 = nodes.get(e.nodes[0]);
+    const want = t.railway || t.public_transport || t.waterway || t.wikidata || t.bridge || t.tunnel || t['man_made'] === 'bridge' || MAJOR.test(t.highway ?? '') || (n0 && nearStation(n0.lat, n0.lon));
+    if (!want) continue; out.push(e); for (const id of e.nodes) keep.add(id);
+  }
+  for (const e of els) {
+    if (e.type === 'relation') out.push(e);
+    else if (e.type === 'node' && (keep.has(e.id) || (e.tags && !e.tags.natural && (e.tags.railway || e.tags.public_transport || e.tags.wikidata || e.tags.name || nearStation(e.lat, e.lon))))) out.push(e);
+  }
+  return out;
+}
+let nb = 0; for (const b of boxes) { lists.push(slim(await fetchBox(b, 'osm-line'))); if (++nb % 10 === 0) process.stdout.write(`${nb}/${boxes.length} `); }
 if (relEls) lists.push(relEls);
 const backEls = rec.back ? await fetchRelation(rec.back) : null;
 if (backEls) lists.push(backEls);
@@ -204,7 +225,7 @@ for (let round = 1; round <= 4; round++) {
     const dx = (b.at.lon - a.at.lon) * kLon, dz = (b.at.lat - a.at.lat) * kLat, L = Math.hypot(dx, dz) || 1, off = 550 * round;
     for (const sgn of [-1, 1]) {
       const nx = -dz / L * off * sgn, nz = dx / L * off * sgn, g = [[a.at.lat + nz / kLat, a.at.lon + nx / kLon], [b.at.lat + nz / kLat, b.at.lon + nx / kLon]];
-      for (const bx of boxesAlong(g, 700, 450)) lists.push(await fetchBox(bx, 'osm-line'));
+      for (const bx of boxesAlong(g, 700, 450)) lists.push(slim(await fetchBox(bx, 'osm-line')));
     }
     console.log(`\n${a.name} and ${b.name} aren't joined by the rails fetched: fetching ${550 * round} m either side`);
   }

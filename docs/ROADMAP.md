@@ -150,12 +150,12 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 
 1. **Local culture packs** (docs/decisions/ADR-2026-11-29-packs-and-tags.md): country, regional and local packs with tagged items, placed by rule.
 2. **Cities**: more cities in the network, built by the route builder.
-3. **A connection across countries from the UK**: a real cross-border journey, e.g. Manchester to London and on through the Channel Tunnel to Paris or Brussels (or a ferry crossing), proving the network, regions and condensed long stretches end to end.
+3. **A connection across countries from the UK**: a real cross-border journey, e.g. Manchester to London and on through the Channel Tunnel to Paris or Brussels (or a ferry crossing), proving the network, regions and condensed long stretches end to end. **Begun (29 November 2026):** London St Pancras to Paris Gare du Nord both ways, built by the route builder from OpenStreetMap's Eurostar relations (HS1, the Channel Tunnel, LGV Nord, through Lille-Europe), condensed by rule (`src/sim/condense.ts`: seams in the dark of long tunnels, dull stretches hurried; about 50 minutes at true pace), the border by rule (the welcome from the country packs, signs by country), a generic high-speed train, tunnels drawn by rule. Still to do: Brussels-Midi off the same corridor at Lille (a branch of a corridor, or through trains across two), joining it to the West Coast line at Euston (the walk to St Pancras), time zones (the clock and the boards in local time), and the frame across hundreds of kilometres (one region's origin at Lille for now, `docs/DESIGN.md`, The frame).
 
 Suggested from the ideas (the owner decides; `docs/IDEAS.md`, Newest), each a rule that helps every line the builder makes:
 
 - *Suggested:* **trees for tier 1 from the global canopy height map**, the biggest gap in the route builder review.
-- *Suggested:* **the train by rule** (a generic unit and livery per country and kind of service from electrification and line speed), so new lines abroad stop showing British trains.
+- *Suggested:* **the train by rule** (a generic unit and livery per country and kind of service from electrification and line speed), so new lines abroad stop showing British trains. *(The generic high-speed train is the first: any fast service on a high-speed line.)*
 - *Suggested:* **scenery scored by rule**, which item 3's condensed long stretches need anyway, and which also feeds Skip and "Most scenic".
 
 Twin-town suggestions are dropped (the owner, 29 November 2026); the twin towns stay only as places the network can reach.
@@ -210,9 +210,11 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 
 Until answered, the work takes the default given.
 
-1. **The first crossing** (Next, item 3): through the Channel Tunnel to Paris or Brussels, or by ferry (Hull or Harwich to the Netherlands)? Default: the Tunnel.
+1. **The first crossing** (Next, item 3): through the Channel Tunnel to Paris or Brussels, or by ferry (Hull or Harwich to the Netherlands)? Default: the Tunnel. *(Built: St Pancras to Paris.)*
 2. **Dev tools.** The scaffold uses The Commute's dev tools (TypeScript, Vite, tsx, Playwright), with Three.js the only runtime dependency. Within your "ask before adding a dependency"? Default: yes.
 3. **Recorded announcements.** Would you record or commission a voice later, or stay with synthesised speech? Default: synthesised.
 4. **The weather's default.** Keep As it comes (so Manchester in November is mostly grey and wet)? Default: keep.
 5. **Share-alike data.** May the game use ODbL data beyond OpenStreetMap (the Trainline list of European stations), publishing any changes back? Default: yes, with credits.
 6. **Offline journeys.** May a journey save its tiles on the device (tens of MB) so it plays without signal? Default: only when asked.
+7. **Condensed times.** A condensed train keeps its own shorter timetable (St Pancras 10:01, Paris about an hour later), so the clock never jumps. Or keep the real times and let the clock leap forward in the dark at each seam? Default: the shorter timetable.
+8. **How short.** Long runs hurry up to 3× away from stations and viaducts, and long tunnels keep about ten seconds of dark at each end. More, less, or seams in the open too (a cutting, a station passed at speed)? Default: as built.

@@ -70,3 +70,12 @@ test('crossing a border: the welcome in the country\'s languages, then the train
   assert.deepEqual(borderWords('GB', 'en-GB').map(w => w.lang), ['en-GB']);
   assert.deepEqual(borderWords('XX', 'en-GB'), []);
 });
+
+test('station signs by country, a place\'s own on top', async () => {
+  const { signStyle } = await import('../src/render/signs.ts');
+  assert.equal(signStyle('lille-europe', 'fr-FR').platform, 'Voie');
+  assert.equal(signStyle('bruxelles-midi', 'fr-BE').id, 'sncb');
+  assert.equal(signStyle('stockport', 'en-GB').id, 'avanti');
+  assert.equal(signStyle('woodsmoor', 'en-GB').id, 'northern');
+  assert.equal(signStyle('somewhere', 'xx-ZZ').id, 'northern');
+});
