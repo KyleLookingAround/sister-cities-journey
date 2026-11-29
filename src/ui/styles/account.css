@@ -30,7 +30,7 @@ body.following .others-pill{bottom:calc(var(--s-3) + env(safe-area-inset-bottom,
 .names span{position:absolute;left:0;top:0;padding:2px var(--s-2);border-radius:var(--r-pill);background:var(--panel-strong);color:var(--ink);font-size:var(--text-xs);font-weight:600;white-space:nowrap;will-change:transform}
 .names span.waving{background:var(--accent);color:var(--accent-ink)}
 @media (orientation:landscape) and (max-height:520px){
-  .start{grid-template-rows:1fr auto auto auto auto auto;grid-template-areas:"head board" "trip board" "seat board" "mode board" "go board" "foot board"}
+  .start{grid-template-rows:auto 1fr auto auto auto auto;grid-template-areas:"head trip" "head board" "seat board" "mode board" "go board" "foot board"}
   .start .together{grid-area:mode}
   .together .row+.row{display:none}
 }

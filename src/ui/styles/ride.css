@@ -132,7 +132,7 @@ button{font:inherit;color:inherit}
 
 /* a phone held sideways: the start screen in two columns, the HUD tighter */
 @media (orientation:landscape) and (max-height:520px){
-  .start{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);grid-template-rows:1fr auto auto auto auto;grid-template-areas:"head board" "trip board" "seat board" "go board" "foot board";column-gap:var(--s-4);row-gap:var(--s-2);overflow:hidden}
+  .start{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);grid-template-rows:auto 1fr auto auto auto;grid-template-areas:"head trip" "head board" "seat board" "go board" "foot board";column-gap:var(--s-4);row-gap:var(--s-2);overflow:hidden}
   .start .body{display:contents}
   .start .head{grid-area:head;margin:0}
   .start .board{grid-area:board;align-self:end;max-height:100%;overflow-y:auto}
