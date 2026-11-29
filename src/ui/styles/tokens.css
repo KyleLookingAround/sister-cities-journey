@@ -95,4 +95,8 @@
   --hand:"Bradley Hand","Segoe Print","Chalkboard SE","Noteworthy","Comic Neue",Georgia,serif;
   --ticket-font:"OCR B","OCR-B",ui-monospace,"DejaVu Sans Mono",Menlo,monospace;
   --text-hand:19px; --shutter-size:72px; --thumb:84px;
+  /* the light and the grade, for the whole world (src/render/scene.ts, src/render/materials.ts): the low sun, the
+     sky's fill under cloud and by night, the moon, the soft rim of the sky round things, and the glow round lamps */
+  --map-sun-light-low:#ffb36b; --map-hemi-cloud:#c4cad1; --map-hemi-night-sky:#5d6884; --map-hemi-night-ground:#2c2e3a;
+  --map-moon:#b9c8e6; --map-rim:#e3ebf4; --map-rim-night:#41507a; --map-halo:#ffc47e;
 }

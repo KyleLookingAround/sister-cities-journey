@@ -21,6 +21,7 @@ import type { Heights } from './terrain.ts';
 import skipJson from '../data/world/skip.json';
 import { toXZ } from '../sim/geo.ts';
 import type { LatLon } from '../sim/types.ts';
+import { clumps, soften } from './materials.ts';
 import { corners, decodeWorld, riseOf, SQUARE, type Cover, type Hedge, type Piece, type WorldSquare } from './world/tiles.ts';
 import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
@@ -62,8 +63,8 @@ export class BuildingsLayer {
   readonly group = new THREE.Group();
   readonly material = facadeMaterial();
   /** Leafy crowns, smooth and lit from above: a little darker underneath (crownMaterial). */
-  private leaves = crownMaterial();
-  private hedgeMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private leaves = soften(clumps(crownMaterial()), 0.5, 0.25);
+  private hedgeMat = soften(clumps(new THREE.MeshLambertMaterial({ vertexColors: true }), 1.6, 0.22), 0.3, 0.2);
   /** A bare tree's crown: its branches near (branchGeometry), and round them a soft haze of twigs, see-through at its
    * edge and denser and darker to its middle (twigMaterial); far off only the haze, a soft blob. */
   private twigs = twigMaterial();
@@ -93,6 +94,8 @@ export class BuildingsLayer {
   constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }) {
     this.group.name = 'buildings';
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
+    // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
+    if (!low) { this.crown.dispose(); this.crown = smooth(new THREE.IcosahedronGeometry(1, 2), 0.1); }
     this.lamps = new Lamps(low ? LAMP_REACH.low : LAMP_REACH.high);
     this.skip = skipJson.skip.map(k => { const p = toXZ(k.lat, k.lon, origin); return [p.x, p.z] as [number, number]; });
 
@@ -502,6 +505,10 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
     if (at.b > 0.5) {
       vec2 uv = fract(vCoverXZ / ${SQUARE.toFixed(1)});
       vec4 cov = at.a > 0.5 ? texture(uCover, vec3(uv, floor(at.r * 255.0 + 0.5))) : texture(uCoverFar, vec3(uv, floor(at.g * 255.0 + 0.5)));
+      // close up a texel is many pixels: sharpen the cover's edge against the grass there (a kerb, a field's edge)
+      // instead of a metre-wide blur, eased back to the texture's own softness once a texel is under a pixel
+      { float tw = length(fwidth(vCoverXZ)) * ${(COVER_PX / SQUARE).toFixed(3)}, k = clamp(tw * 0.5, 0.06, 0.5);
+        cov.a = mix(smoothstep(0.5 - k, 0.5 + k, cov.a), cov.a, smoothstep(0.6, 1.2, tw)); }
       diffuseColor.rgb = mix(diffuseColor.rgb, cov.rgb, cov.a * 0.92);
       // what the cover is, by its colour (soft at the edges, where the colours blend): each paved kind its own texture
       vec3 c = pow(cov.rgb, vec3(1.0 / 2.2));

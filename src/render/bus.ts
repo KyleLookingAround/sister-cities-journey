@@ -9,6 +9,7 @@
 // material; nothing allocates per frame.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
+import { selfLit } from './materials.ts';
 import { LANE, type BusSpec } from '../sim/bus.ts';
 import type { BusLegDef } from '../sim/types.ts';
 import type { Track } from '../sim/route.ts';
@@ -197,7 +198,7 @@ export class BusView {
     if (dd) for (let x = x0 + 1; x < x1 - 0.8; x += 2.2) for (const z of [-0.75, 0.75]) lamps.box(x - 0.5, x + 0.5, upperFloor - 0.18, upperFloor - 0.16, z - 0.06, z + 0.06, col('cabin-light', '#fff3d9'), false);
 
     const shellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.1, envMap: env, envMapIntensity: 0.6, side: THREE.DoubleSide });
-    const insideMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const insideMat = selfLit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     const glassMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.3, envMap: env, envMapIntensity: 1, depthWrite: false, side: THREE.DoubleSide });
     const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     this.mats.push(shellMat, insideMat, glassMat, lampMat);

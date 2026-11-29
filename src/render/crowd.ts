@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mapColor } from './palette.ts';
+import { soften } from './materials.ts';
 import { CUSHION, PLATFORM, carMiddle, type UnitSpec } from '../sim/units.ts';
 import type { Crowd, CrowdEntry } from '../sim/crowd.ts';
 import type { Track, TrackPoint } from '../sim/route.ts';
@@ -192,8 +193,8 @@ export class CrowdView {
     const low = opts.quality === 'low';
     this.cap = low ? 120 : 280; this.nearD = low ? 22 : 45; this.farD = low ? 140 : 240;
     this.pointT = opts.pointAt ?? NaN;
-    const geos = partGeometries(), mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const umat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const geos = partGeometries(), mat = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.45, 0.45);
+    const umat = soften(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     for (const name of Object.keys(geos) as PartName[]) {
       const n = this.cap * (PER[name] ?? 1);
       const m = new THREE.InstancedMesh(geos[name], name === 'umbrella' ? umat : mat, n);

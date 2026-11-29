@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mapColor } from './palette.ts';
+import { soften } from './materials.ts';
 import type { GuardPose } from '../sim/guard.ts';
 
 type C = THREE.Color;
@@ -24,7 +25,7 @@ export class GuardView {
   readonly group = new THREE.Group();
   private legs: THREE.Mesh[] = [];
   private geos: THREE.BufferGeometry[] = [];
-  private mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private mat = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.45, 0.45);
   private phase = 0;
 
   constructor(operator: string, floor: number) {
