@@ -187,13 +187,57 @@ export function build() {
     return { ...out, overall: Math.round(mean(rs.map(r => r.overall))), categories: cats };
   });
 
+  // ---- the skeleton (tier 0, docs/decisions/ADR-2026-11-29-tiers.md): its stations and lines by region, beside what's built
+  const skeleton = skeletonOf(net, rubric);
+
   return {
     // what each score counts (the rubric's words), once, for the page to read beside the scores
     categories: Object.entries(rubric.categories).map(([id, c]) => ({ id, label: c.label, weight: rubric.overall[id], parts: Object.entries(c.parts).map(([pid, d]) => ({ id: pid, label: d.label, weight: d.weight, how: d.how })) })),
     regions, planned, countries,
-    places: placesOut, lines: linesOut,
+    places: placesOut, lines: linesOut, skeleton,
     sources: ['Map data © OpenStreetMap contributors (ODbL).', 'Country outlines: Natural Earth, public domain.'],
   };
+}
+
+/** The skeleton by region: its stations and lines (tier 0) beside the built ones there, the lines simplified for the
+ *  map (one direction of each), and every skeleton station as a point. */
+function skeletonOf(net, rubric) {
+  const f = 'src/data/network/skeleton/index.json'; if (!has(f)) return null;
+  const sk = rd(f), regs = new Map();
+  const reg = id => { let r = regs.get(id); if (!r) { const b = net.regions[id], s = sk.regions[id]; r = { id, name: b?.name ?? s?.name ?? id, country: s?.country ?? (b ? 'GB' : ''), stations: 0, corridors: 0, km: 0, patterns: 0, builtStations: 0, builtCorridors: 0 }; regs.set(id, r); } return r; };
+  for (const [, , , , region] of sk.places) reg(region).stations++;
+  for (const [id, p] of Object.entries(net.places)) if (regs.has(p.region) || Object.values(sk.corridors).some(c => c.stations.includes(id))) reg(p.region).builtStations++;
+  for (const c of Object.values(net.corridors)) if (regs.has(c.region)) reg(c.region).builtCorridors++;
+  // the track once: services share it, so each line is cut where it runs over track already drawn (cells of about
+  // 500 m), and the network's length is what's drawn
+  const lines = [], cells = new Set(), bodies = new Map(), cellOf = ([a, o]) => `${Math.round(a * 220)},${Math.round(o * 140)}`;
+  for (const [id, c] of Object.entries(sk.corridors)) {
+    const r = reg(c.region); r.corridors++;
+    let b = bodies.get(c.region); if (!b) { b = has(`src/data/network/skeleton/regions/${c.region}.json`) ? rd(`src/data/network/skeleton/regions/${c.region}.json`) : { corridors: {} }; bodies.set(c.region, b); }
+    // (a line run the other way by rule is the same track as the one it reverses)
+    const body = b.corridors[id]; if (!body?.line) continue;
+    const pts = decode(body.line), dense = [];
+    pts.forEach((p, i) => { if (i) { const q = pts[i - 1], n = Math.ceil(metres(q, p) / 250); for (let k = 1; k < n; k++) dense.push([q[0] + (p[0] - q[0]) * k / n, q[1] + (p[1] - q[1]) * k / n]); } dense.push(p); });
+    let run = [];
+    const flush = () => { if (run.length > 1) { r.km += lengthKm(run); lines.push({ region: c.region, points: simplify(run, 0.004).map(([a, o]) => [Math.round(a * 1e3) / 1e3, Math.round(o * 1e3) / 1e3]) }); } run = []; };
+    const mine = new Set();
+    for (const p of dense) { const k = cellOf(p); mine.add(k); if (cells.has(k)) { if (run.length) { run.push(p); flush(); } continue; } run.push(p); }
+    flush(); for (const k of mine) cells.add(k);
+  }
+  for (const p of sk.patterns) { const c = sk.corridors[p.corridor]; if (c) reg(c.region).patterns++; }
+  const regions = [...regs.values()].map(r => ({ ...r, km: Math.round(r.km) })).sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name));
+  return {
+    totals: { stations: sk.places.length, corridors: Object.keys(sk.corridors).length, patterns: sk.patterns.length, km: regions.reduce((s, r) => s + r.km, 0), regions: regions.length },
+    regions, lines, places: sk.places.map(p => [Math.round(p[2] * 1e3) / 1e3, Math.round(p[3] * 1e3) / 1e3]),
+    how: rubric.skeletonNote ?? '',
+  };
+}
+/** A Google encoded polyline to [lat, lon]. */
+function decode(s) {
+  const out = []; let i = 0, lat = 0, lon = 0;
+  const next = () => { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1; };
+  while (i < s.length) { lat += next(); lon += next(); out.push([lat / 1e5, lon / 1e5]); }
+  return out;
 }
 
 // the categories' scores, from each part's raw score, by the rubric's weights

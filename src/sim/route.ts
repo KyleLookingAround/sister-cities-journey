@@ -34,14 +34,40 @@ export class Track {
     out.dx = (x1 - x0) / L; out.dz = (z1 - z0) / L;
     return out;
   }
-  /** The chainage nearest a point, and how far off the track it is (positive to the right of travel). */
+  /** The segments by grid cell (CELL m a side), built the first time nearest is asked on a long track. */
+  private grid: Map<number, number[]> | null = null;
+  private static CELL = 200;
+  private cellsOf(): Map<number, number[]> {
+    if (this.grid) return this.grid;
+    const g = new Map<number, number[]>(), C = Track.CELL;
+    for (let i = 0; i < this.ss.length - 1; i++) {
+      const x0 = Math.floor(Math.min(this.xs[i]!, this.xs[i + 1]!) / C), x1 = Math.floor(Math.max(this.xs[i]!, this.xs[i + 1]!) / C);
+      const z0 = Math.floor(Math.min(this.zs[i]!, this.zs[i + 1]!) / C), z1 = Math.floor(Math.max(this.zs[i]!, this.zs[i + 1]!) / C);
+      for (let a = x0; a <= x1; a++) for (let b = z0; b <= z1; b++) { const k = (a + 50000) * 100000 + (b + 50000); const l = g.get(k); if (l) l.push(i); else g.set(k, [i]); }
+    }
+    return (this.grid = g);
+  }
+  /** The chainage nearest a point, and how far off the track it is (positive to the right of travel). A long track
+   *  looks only in the grid's cells round the point, ring by ring, until no nearer segment can be further out. */
   nearest(x: number, z: number): { s: number; offset: number } {
     let best = Infinity, bs = 0, bo = 0;
-    for (let i = 0; i < this.ss.length - 1; i++) {
+    const seg = (i: number) => {
       const x0 = this.xs[i]!, z0 = this.zs[i]!, ex = this.xs[i + 1]! - x0, ez = this.zs[i + 1]! - z0;
       const L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / L2));
       const px = x0 + ex * t, pz = z0 + ez * t, d = Math.hypot(x - px, z - pz);
       if (d < best) { best = d; bs = this.ss[i]! + t * Math.sqrt(L2); bo = (ex * (z - z0) - ez * (x - x0)) > 0 ? d : -d; }
+    };
+    const n = this.ss.length - 1;
+    if (n < 400) { for (let i = 0; i < n; i++) seg(i); return { s: bs, offset: bo }; }
+    const g = this.cellsOf(), C = Track.CELL, ci = Math.floor(x / C), cj = Math.floor(z / C);
+    for (let r = 0; r < 5000; r++) {
+      // every cell on ring r; once a segment is nearer than the ring's inner edge, nothing further out can beat it
+      if (best < (r - 1) * C) break;
+      for (let a = ci - r; a <= ci + r; a++) for (let b = cj - r; b <= cj + r; b++) {
+        if (Math.max(Math.abs(a - ci), Math.abs(b - cj)) !== r) continue;
+        const l = g.get((a + 50000) * 100000 + (b + 50000)); if (l) for (const i of l) seg(i);
+      }
+      if (r > 50 && best === Infinity) { for (let i = 0; i < n; i++) seg(i); break; }
     }
     return { s: bs, offset: bo };
   }

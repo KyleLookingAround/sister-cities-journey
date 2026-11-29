@@ -12,6 +12,7 @@ import type { RouteDef } from '../sim/types.ts';
 import { toXZ } from '../sim/geo.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
 import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
+import { mapColor } from './palette.ts';
 
 export interface World {
   group: THREE.Group;                       // add to the scene
@@ -81,11 +82,12 @@ async function fetchText(url: string): Promise<string | null> {
 const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => Math.hypot(Math.max(x0 - x, 0, x - x0 - size), Math.max(z0 - z, 0, z - z0 - size));
 
 export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }): World {
-  const o = route.origin, region = route.region, sets = (route.tileSets ?? []).filter(x => x !== region);
-  const fineUrls = region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), worldUrls = region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
-  let base = region ? BASES.get(region) : undefined;
+  const o = route.origin, region = route.region, sets = (route.tileSets ?? []).filter(x => x !== region), bare = !!route.bare && !region;
+  // a bare region (the skeleton's, docs/decisions/ADR-2026-11-29-tiers.md) has no tiles: flat ground at datum
+  const fineUrls = bare ? new Map<string, string>() : region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), worldUrls = bare ? new Map<string, string>() : region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
+  let base = bare ? { ...BASE, route: route.id, fine: [], tiles: {}, near: {}, rail: [] } : region ? BASES.get(region) : undefined;
   if (region && !base) throw new Error(`no terrain for the region ${region}`);
-  if (!region && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
+  if (!region && !bare && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
   for (const set of sets) {
     const b = BASES.get(set); if (!b) continue;
     base = mergeTerrain(base ?? BASE, b);
@@ -96,6 +98,12 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
   const squareKeys = [...worldUrls.keys()];
   const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o);
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);
+  // the flat ground of a bare region: one square, 8 km a side, kept under the camera (one draw call, two triangles)
+  let flat: THREE.Mesh | null = null;
+  if (bare) {
+    flat = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: mapColor('ground', '#66804a') }));
+    flat.name = 'ground-flat'; flat.position.y = -0.4; flat.receiveShadow = true; group.add(flat);
+  }
   const F = heights.fineSize;
 
   // ---- fine ground ----
@@ -206,6 +214,7 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
     railLevel: (x, z) => heights.rail.level(x, z),
     update(camX, camZ, dirX, dirZ) {
       cam.x = camX; cam.z = camZ;
+      if (flat) { flat.position.x = Math.round(camX / 100) * 100; flat.position.z = Math.round(camZ / 100) * 100; }
       const L = Math.hypot(dirX, dirZ); if (L > 1e-6) { cam.dx = dirX / L; cam.dz = dirZ / L; }
       const now = performance.now(); if (now - last < LOOK) return; last = now;   // cosmetic: when to look again
       look();

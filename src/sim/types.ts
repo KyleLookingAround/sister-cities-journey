@@ -26,6 +26,9 @@ export interface RouteDef {
   legs: LegDef[];
   /** Things people from the place would recognise, each found somewhere along the journey. */
   secrets?: SecretDef[];
+  /** No tiles of its own (a skeleton region, docs/decisions/ADR-2026-11-29-tiers.md): the ground is drawn flat, or by
+   *  rule, not from the Stockport tiles. */
+  bare?: boolean;
   /** The ways to make it (by train and a connection, by bus...), from a connections file (src/sim/connections.ts);
    *  a route without them is its first rail leg. */
   ways?: WayDef[];
@@ -168,6 +171,9 @@ export interface RailLegDef {
   /** The trains the passenger can take: the first is the leg's own fields (only its id and service are given), the
    *  rest each have their own track and everything measured along it. */
   services?: ServiceRunDef[];
+  /** The corridor's tier (docs/decisions/ADR-2026-11-29-tiers.md): 0 for a skeleton line (the real track, stations,
+   *  speeds and wires, no terrain, world or station detail); absent for a built one. */
+  tier?: number;
   /** The corridor it runs on (src/data/network/corridors/), and that corridor's paths by id (the other running lines
    *  and platform roads, for what's measured across the line, src/sim/traffic.ts); its own track is the reference's. */
   corridor?: string;
@@ -437,6 +443,10 @@ export interface RegionDef {
   credits?: string[];
   /** The illustrative fare printed on a ticket: so much plus so much a kilometre, in its currency. */
   fare?: { currency: string; base: number; perKm: number };
+  /** No tiles of its own, not even the Stockport ones (a skeleton region): its journeys' ground is flat, or by rule. */
+  bare?: boolean;
+  /** ISO 3166-1 alpha-2, where it says (the skeleton's regions). */
+  country?: string;
   note?: string;
 }
 
@@ -461,6 +471,10 @@ export interface CorridorIndexDef {
   /** The same line the other way (tools/build-line.mjs builds a line's two directions as a corridor each): drawn round a
    *  journey that rides neither, one of the two is enough, its neighbouring tracks having the other's. */
   twin?: string;
+  /** Its tier (docs/decisions/ADR-2026-11-29-tiers.md): 0 for a skeleton line, its body in src/data/network/skeleton/
+   *  regions/<region>.json, not corridors/<id>.json; absent for a built one. Built corridors win: a skeleton train
+   *  isn't offered between two places the built lines go between (with changes or not). */
+  tier?: number;
   /** When the line is blocked: the coach that replaces a train between these places, the walk out to it (legs), and
    *  the walk in to the next train when there is one (onward); the odds of it and why. */
   replacement?: { from: string; to: string; legs: string[]; onward?: string[]; blocked?: { chance: number; causes: string[] } };
@@ -470,6 +484,8 @@ export interface CorridorIndexDef {
  *  running lines and platform roads, each with its own track), what's along it, the neighbouring lines and signals. */
 export interface CorridorDef {
   id: string; name: string; region: string; ref: string;
+  /** 0 for a skeleton line (src/sim/skeleton.ts expands it from its compact form); absent for a built one. */
+  tier?: number;
   /** The track gauge, mm, where it isn't standard (1435): 1000 for a metre-gauge line. */
   gauge?: number;
   paths: Record<string, CorridorPathDef>;
@@ -523,4 +539,54 @@ export interface PatternDef {
   alts?: { run: string; place: string; platform: string; path: string; at?: Record<string, number>; announcements?: AnnouncementDef[]; note?: string }[];
   announcements?: AnnouncementDef[];
   timesNote?: string;
+}
+
+// ---- the skeleton (src/data/network/skeleton/, docs/decisions/ADR-2026-11-29-tiers.md) ----
+
+/** The skeleton's index (src/data/network/skeleton/index.json): every station and line of a country by rule from open
+ *  data (tools/build-network.mjs), compact, loaded once by the page and folded into the network (src/sim/skeleton.ts,
+ *  addSkeleton) where nothing built is there already. A corridor's body is in its region's file. */
+export interface SkeletonIndexDef {
+  version: 1;
+  note?: string;
+  /** Per country: the language, the day and morning, the fare, the credits a skeleton region of it takes. */
+  countries: Record<string, { lang: string; date: string; start: string; fare: { currency: string; base: number; perKm: number }; credits?: string[] }>;
+  /** The skeleton's regions: a built region of the same id keeps its own frame and only gains the places and lines. */
+  regions: Record<string, { name: string; country: string; origin: LatLon }>;
+  /** Every station: [id, name, lat, lon, region, code, other names?]; code is the national one (Great Britain's CRS),
+   *  or ''; the other names are its names in the other languages there (Welsh, Gaelic, Irish). */
+  places: ([string, string, number, number, string, string] | [string, string, number, number, string, string, string[]])[];
+  /** Every line: its name, region (its body's file), stations in order (place ids), length (km), its OpenStreetMap route
+   *  relation, and its other direction where there's one. */
+  corridors: Record<string, { name: string; region: string; stations: string[]; km: number; osm: number; twin?: string }>;
+  operators: Record<string, OperatorDef>;
+  units: Record<string, UnitDef>;
+  /** Service patterns: the corridor's stations it calls at, [station index, arr, dep] (minutes after leaving the
+   *  first; -1 for none), and the rest of a PatternDef's fields. */
+  patterns: SkeletonPatternDef[];
+  /** How a line's announcements go, by language: {to}, {calls} and {next} are filled in (src/sim/skeleton.ts). */
+  announce: Record<string, { board: string; next: string; last: string; and: string }>;
+}
+export interface SkeletonPatternDef {
+  id: string; corridor: string; operator: string; headsign: string; unit: string; cars: number;
+  calls: [number, number, number][];
+  minutes?: number[]; every?: number; hours: [number, number];
+  note?: string;
+}
+
+/** A skeleton region's file (src/data/network/skeleton/regions/<region>.json): the bodies of its lines. */
+export interface SkeletonRegionDef { region: string; corridors: Record<string, SkeletonCorridorDef | SkeletonReverseDef> }
+/** A line OSM maps one way only, run the other way by rule: the body of the line it reverses, in the same file. */
+export interface SkeletonReverseDef { reverse: string }
+/** A skeleton line's body: its track as a Google encoded polyline (1e-5 degrees, simplified to a few metres; expanded
+ *  to a point about every 20 m), line speeds and wires ([chainage m, value], increasing), each station's chainage, its
+ *  gauge where it isn't standard, and its tunnels and viaducts ([kind, name, from m, to m]). */
+export interface SkeletonCorridorDef {
+  line: string;
+  speeds: [number, number][];
+  electrified?: [number, boolean][];
+  stations: [string, number][];
+  gauge?: number;
+  features?: [FeatureKind, string, number, number][];
+  note?: string;
 }

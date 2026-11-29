@@ -4,7 +4,7 @@
 // country and region; the search ignores accents and case, keys move through the list, a station that can't be
 // chosen says why, and Escape closes it changing nothing, focus back on the field; a From that can't reach To opens
 // To from it, and closing that changes nothing either; choosing To loads that journey, which then shows its change
-// and the journey left as a recent one; the swap goes only where there's a train back; and on a phone (portrait,
+// and the journey left as a recent one; the swap goes where there's a train back (and not to Heilbronn, where none starts); and on a phone (portrait,
 // landscape, 320 px) the sheet fills the screen with big enough targets and nothing off its side.
 // Covers: src/ui/picker.ts src/ui/styles/picker.css src/ui/start.ts src/sim/stations.ts src/data/suggested.json src/app/network.ts src/app/prefs.ts
 export default async function ({ open, ok, side }) {
@@ -34,14 +34,16 @@ export default async function ({ open, ok, side }) {
         await click(page, '.start [data-pick="from"]'); await page.waitForTimeout(250);
         s = await state(page);
         ok('picker: From opens the sheet with the search focused', s.open && s.sheet === 'From' && s.focus === 'search', JSON.stringify({ open: s.open, sheet: s.sheet, focus: s.focus }));
-        ok('picker: every start, grouped by country and region, with suggested journeys', ['Stockport', 'Béziers', 'Neckarsulm', 'Hazel Grove'].every(n => s.opts.some(o => o.name === n))
-          && ['United Kingdom · Greater Manchester', 'France · Béziers', 'Germany · Heilbronn'].every(t => s.heads.some(x => x.includes(t))) && s.cards >= 2 && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To '), JSON.stringify({ heads: s.heads, cards: s.cards }));
+        // (thousands of stations with the skeleton: the journey's own region first, the rest after "Show more")
+        ok('picker: every start, grouped by country and region, with suggested journeys', ['Stockport', 'Hazel Grove'].every(n => s.opts.some(o => o.name === n))
+          && s.heads[0]?.includes('United Kingdom · Greater Manchester') && s.heads.length > 3 && s.cards >= 2 && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To ')
+          && await page.locator('[data-picker] .pk-more:not([hidden])').count() > 0, JSON.stringify({ heads: s.heads, cards: s.cards }));
         await page.keyboard.type('BEZ'); s = await state(page);
         ok('picker: the search ignores accents and case', s.opts[0]?.name === 'Béziers' && !s.cards, JSON.stringify(s.opts.slice(0, 3)));
         await page.keyboard.press('ArrowDown'); s = await state(page);
         ok('picker: the arrows move through the list', !!s.active && await page.evaluate(id => document.getElementById(id)?.dataset.id, s.active) === 'beziers');
-        await fill(page, 'oxford'); s = await state(page);
-        ok('picker: a station that can\'t be a start says why', s.opts.some(o => o.id === 'oxford-road' && o.off && /No trains start here/.test(o.line)), JSON.stringify(s.opts));
+        await fill(page, 'heilbronn'); s = await state(page);
+        ok('picker: a station that can\'t be a start says why', s.opts.some(o => o.id === 'heilbronn-hbf' && o.off && /No trains start here/.test(o.line)), JSON.stringify(s.opts));
         await page.keyboard.press('Escape'); await page.waitForTimeout(250); s = await state(page);
         ok('picker: Escape closes it, nothing changed, focus back on From', !s.open && s.focus === 'from' && s.from === 'Stockport' && matches(s), JSON.stringify(s));
         // a From that can't reach To: on to choosing To from it; closing that changes nothing
@@ -55,11 +57,11 @@ export default async function ({ open, ok, side }) {
         ok('picker: To offers only what\'s reachable from From', s.sheet === 'To' && s.opts.some(o => o.id === 'oxford-road') && !s.opts.some(o => o.id === 'agde' || o.id === 'stockport'), JSON.stringify(s.opts.map(o => o.id)));
         await fill(page, 'agde'); s = await state(page);
         ok('picker: a place out of reach says so', s.opts.length === 1 && s.opts[0].off && /No train from Stockport/.test(s.opts[0].line) && s.heads.some(x => /Not reachable from Stockport/.test(x)), JSON.stringify(s));
-        await fill(page, 'oxf');
+        await fill(page, 'oxford road');
         await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.keyboard.press('Enter')]);
         await ready(page); s = await state(page);
         ok('picker: choosing To loads that journey, its change in its words', s.from === 'Stockport' && s.to === 'Manchester Oxford Road' && matches(s) && /1 change at Manchester Piccadilly/.test(s.line ?? ''), JSON.stringify(s));
-        ok('picker: no swap where there\'s no train back', !s.swap);
+        ok('picker: the swap where there\'s a train back', s.swap);
         await click(page, '.start [data-pick="from"]'); s = await state(page);
         ok('picker: the journey left is a recent one', s.heads[0] === 'Recent journeys' && s.opts[0]?.id === 'stockport>piccadilly', JSON.stringify(s.opts.slice(0, 2)));
         ok('picker: no errors', !errs.length, errs.slice(0, 2).join(' | '));
@@ -75,6 +77,8 @@ export default async function ({ open, ok, side }) {
         await Promise.all([page.waitForNavigation({ timeout: 60000 }), click(page, '.start .trip .swap')]);
         await ready(page); s = await state(page);
         ok('picker: the swap loads the journey back', s.from === 'Agde' && s.to === 'Béziers' && matches(s), JSON.stringify(s));
+        await page.goto(page.url().replace(/\?.*$/, '') + '?from=neckarsulm&to=heilbronn-hbf'); await ready(page); s = await state(page);
+        ok('picker: no swap where there\'s no train back', s.to === 'Heilbronn Hauptbahnhof' && !s.swap, JSON.stringify(s));
         ok('picker: abroad, no errors', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     },
