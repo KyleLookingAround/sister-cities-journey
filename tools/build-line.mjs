@@ -56,8 +56,14 @@ async function nominatim(q, near, cc) {
   if (near) { const d = 0.6; params.set('viewbox', `${near.lon - d},${near.lat + d},${near.lon + d},${near.lat - d}`); params.set('bounded', '1'); }
   const file = join(rawDir, 'nominatim', slug(params.toString()).slice(0, 180) + '.json');
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
-  const r = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'user-agent': UA } });
-  if (!r.ok) throw new Error(`Nominatim ${r.status} for ${q}`);
+  // (a refusal or an odd status under load passes: wait and ask again, a few times)
+  let r;
+  for (let tries = 1; ; tries++) {
+    r = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'user-agent': UA } }).catch(() => null);
+    if (r?.ok || tries >= 6 || (r && r.status >= 400 && r.status < 429)) break;
+    console.error(`  Nominatim ${r?.status ?? 'unreachable'}: retrying`); await sleep(5000 * tries);
+  }
+  if (!r?.ok) throw new Error(`Nominatim ${r?.status} for ${q}`);
   const j = await r.json(); writeFileSync(file, JSON.stringify(j)); await sleep(1100); return j;
 }
 async function fetchRelation(id) {
