@@ -126,3 +126,7 @@ Seeing other real people on the platforms and in the carriages, and riding toget
 What makes it cheap here: the trains are seeded and timetabled, so every player can run the same trains from the same clock without sending them over the network. Only the passengers move: a few bytes each. Choices now that keep the door open: positions as (leg, run, car, seat) rather than coordinates; the journey's clock able to follow a shared real-time clock; other passengers drawn from one list so real players can join it.
 
 To weigh: it needs a service beyond a static site (cost, and the owner's say on any dependency); people's presence leaves the device (the saves can still stay there); safety (no free chat, only gestures and set phrases; and nothing that identifies anyone).
+
+## Local culture packs (the owner, 29 November 2026)
+
+General local culture, as a regional pack of data used everywhere in the world: gig posters (made-up local bands; real venues and heritage as text), original graffiti and murals with local motifs, local phrases and humour, football (club colours and scarves on match days, floodlights where seen), food and drink (the chippy, the pie shop, real heritage breweries where they're buildings), pubs with their mapped names, market days, newspapers left on seats, overheard snippets in the local accent, festivals by date (bonfire night, Christmas markets, the Béziers feria, Heilbronn's wine village), and symbols (Manchester's bee, Stockport's hats). The same rules place them in every region; a new place gets a new pack.
