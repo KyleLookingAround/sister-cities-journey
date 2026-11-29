@@ -101,9 +101,9 @@
  },
  "sizes": {
   "fine": 3521,
-  "world": 135,
-  "bytes": 62149786,
-  "gzip": 13496854
+  "world": 1361,
+  "bytes": 75653687,
+  "gzip": 22838856
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/london-paris"
 }

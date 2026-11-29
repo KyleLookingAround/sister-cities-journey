@@ -60,7 +60,7 @@ Built so far (29 November 2026), with sizes:
 | --- | --- | --- | --- | --- |
 | Stockport to Hazel Grove (Davenport, Woodsmoor), in Greater Manchester | 2: EA LIDAR | 5.5 km each way | 73 fine + 14 world, 1.60 MB (0.64 MB gzipped) | 93 KB |
 | Béziers to Agde (Vias), a new region | 1: Copernicus and OSM | 21.4 km each way | 184 fine + 71 world, 4.10 MB (1.17 MB gzipped) | 228 KB |
-| London St Pancras to Paris Gare du Nord (the Channel Tunnel), a new region | 2 in England (EA LIDAR), 1 in France (Copernicus and OSM) | 494 km each way | 3,521 fine + 135 world (round the stations and near Ashford), 59.3 MB (12.9 MB gzipped) | 4.4 MB |
+| London St Pancras to Paris Gare du Nord (the Channel Tunnel), a new region | 2 in England (EA LIDAR), 1 in France (Copernicus and OSM) | 494 km each way | 3,521 fine + 1,361 world (the whole line, from extracts), 72.2 MB (21.8 MB gzipped) | 4.4 MB |
 | Fürth to Nuremberg (the trunk the Rangaubahn changes onto), same region | 3: Bavaria's DGM1 and LoD2 | 8.8 km each way | 98 fine, no new world, 1.56 MB (0.46 MB gzipped) | 135 KB |
 | Cadolzburg to Nuremberg (Egersdorf, Weiherhof, Zirndorf Kneippallee, Zirndorf, Fürth Alte Veste, Dambach and Westvorstadt, Fürth Hbf), a new region | 3: Bavaria's DGM1 and LoD2 | 21.1 km each way | 191 fine + 72 world, 5.17 MB (2.24 MB gzipped) | 251 KB |
 | Thusis to St. Moritz over the Albula line (Tiefencastel, Surava, Alvaneu, Filisur, Bergün/Bravuogn, Preda, Spinas, Bever, Samedan, Celerina), a new region `albula`, metre gauge | 1: Copernicus and OSM | 62.3 km each way | 490 fine + 178 world, 10.92 MB (3.48 MB gzipped) | 994 KB |
