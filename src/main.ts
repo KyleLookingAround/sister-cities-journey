@@ -26,6 +26,7 @@ import { buildLine } from './render/line.ts';
 import { h } from './ui/dom.ts';
 import { buildStart } from './ui/start.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
+import { buildChrome } from './ui/chrome.ts';
 import { buildBoard, calling } from './ui/board.ts';
 import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
@@ -295,7 +296,11 @@ const aboard = buildAboard({
   // the fare is the illustrative single for the way (src/sim/network.ts), printed as texture as on a real ticket
   ticket: { from: NET.places[journey.from]!.ticket ?? fromName, to: NET.places[journey.to]!.ticket ?? toName, date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: fareFor(NET, route, wayId) },
 });
+// full screen and Hide buttons: two more buttons on the HUD's rail
+const chrome = buildChrome({ ui, canvas, tools: hud.el.querySelector('.tools') as HTMLElement, prefs, keep: keepPrefs, synced: () => settings.sync(prefs) });
 const settings = settingsSheet(prefs, {
+  fullscreen: chrome.canFullscreen ? v => chrome.setFullscreen(v) : undefined,
+  autoHide: v => chrome.setAutoHide(v),
   sound: v => { prefs.sound = v; keepPrefs(); sound.setOn(v); },
   volume: v => { prefs.volume = v; keepPrefs(); sound.setVolume(v); },
   quality: q => { if (q === prefs.quality) return; prefs.quality = q; keepPrefs(); persist(); location.reload(); },
@@ -307,6 +312,7 @@ const settings = settingsSheet(prefs, {
 });
 const arrived = arrivedSheet(() => restart());
 ui.append(start.el, hud.el, settings.el, credits.el, arrived.el);
+ui.append(...ui.querySelectorAll('.chrome-show, .chrome-hint'));   // after the HUD, so each comes over it
 const account = buildTogetherUi(together, ui);
 start.el.querySelector('.together-slot')?.replaceWith(account.start);
 settings.el.querySelector('.credits')?.before(account.settings);
@@ -322,7 +328,7 @@ refreshStart();
 
 function begin(withSound: boolean): void {
   if (started) return;
-  started = true; start.hide(); hud.show(true); aboard.started();
+  started = true; start.hide(); hud.show(true); aboard.started(); chrome.began();
   if (withSound && prefs.sound) sound.start();
   mini = buildBoard(plans, null, true, others(2), fromName); hud.mini.replaceChildren(mini.el);
   skipSays(); tick();
@@ -333,7 +339,7 @@ function restart(): void {
   arrived.close(); sound.stopSpeech(); aboard.stopped(); aboard.closeAll();
   started = false; replan(false); weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather); sky.setCloud(cloudOf()); start.setSky(skyWords());
   start.setResume(false); refreshStart();
-  hud.show(false); start.show();
+  hud.show(false); start.show(); chrome.reset();
 }
 function jumpTo(t: number): void { rig.cut(); if (together && !together.canSpeed()) return; T = Math.max(0, advance(t)); sound.stopSpeech(); skipSays(); legs.skipped(T); }
 function skip(): void {

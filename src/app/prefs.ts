@@ -20,6 +20,8 @@ export interface Prefs {
   lookSens: number; lookInvert: boolean; gyro: boolean;
   /** The journey last chosen on the start screen: where from and to (place ids). */
   from?: string; to?: string;
+  /** Full screen (asked for again at each Start, since a page can only go full screen when tapped), hiding the buttons after a few idle seconds, and the add-to-home-screen hint seen. */
+  fullscreen: boolean; autoHide: boolean; hintSeen: boolean;
   /** Overrides for the checks: no shadows, one pixel per CSS pixel. */
   shadows?: boolean;
   sharp?: boolean;
@@ -27,7 +29,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false };
+  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false, fullscreen: false, autoHide: false, hintSeen: false };
 }
 
 export function loadPrefs(): Prefs {
@@ -44,6 +46,9 @@ export function loadPrefs(): Prefs {
     gyro: typeof p.gyro === 'boolean' ? p.gyro : d.gyro,
     ...(typeof p.from === 'string' ? { from: p.from } : {}),
     ...(typeof p.to === 'string' ? { to: p.to } : {}),
+    fullscreen: typeof p.fullscreen === 'boolean' ? p.fullscreen : d.fullscreen,
+    autoHide: typeof p.autoHide === 'boolean' ? p.autoHide : d.autoHide,
+    hintSeen: typeof p.hintSeen === 'boolean' ? p.hintSeen : d.hintSeen,
     ...(typeof p.shadows === 'boolean' ? { shadows: p.shadows } : {}),
     ...(typeof p.sharp === 'boolean' ? { sharp: p.sharp } : {}),
   };
