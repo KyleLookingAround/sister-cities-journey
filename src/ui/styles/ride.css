@@ -180,7 +180,7 @@ button{font:inherit;color:inherit}
 .wn-older{border-top:1px solid var(--panel-line);padding-top:var(--s-3)}
 .wn-older .wn-entry+.wn-entry{margin-top:var(--s-3)}
 .wn-older .wn-date{color:var(--soft)}
-.wn-actions{display:flex;gap:var(--s-2);justify-content:flex-end;position:sticky;bottom:calc(-1*var(--s-4));padding:var(--s-2) 0;background:var(--panel-strong)}
+.wn-actions{display:flex;gap:var(--s-2);justify-content:flex-end;position:sticky;bottom:calc(-1*var(--s-4));padding:var(--s-2) 0 var(--s-1);background:var(--surface);box-shadow:0 -10px 10px -4px var(--surface)}
 .sheet.whatsnew{background:var(--shade)}
 .sheet.whatsnew:not(.gone)>.panel{animation:wn-in 260ms ease-out}
 @keyframes wn-in{from{opacity:0;transform:translateY(14px)}}
