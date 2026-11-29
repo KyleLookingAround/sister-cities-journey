@@ -126,6 +126,10 @@ The Environment Agency's LIDAR covers England only. What stands in elsewhere (to
 
 Each source's licence and attribution goes in `docs/DATA.md` and the page's credits when it's first used.
 
+## The north star: anywhere to anywhere (the owner, 29 November 2026)
+
+Eventually any place to any place. The network grows until every station, port and tram stop is in it; the planner joins them with the ways people really travel: trains, ferries and trams ridden in full, and where there's no rail, the gaps bridged honestly as short faded transfers (a walk, a coach, a local bus, a taxi to the station), in the way rail replacement works today, so any two points connect without building every road in detail. Long journeys condense their dull stretches (docs/DESIGN.md, Shorter journeys). Each step toward it is more of the network built by the route builder, not a new kind of game.
+
 ## All the cities (the owner, 29 November 2026)
 
 Every city and town with a railway station as a place you can start from or travel to, built by the route builder in tiers (docs/decisions/ADR-2026-11-29-any-journey-anywhere.md), country by country: the UK first, then Europe, then the world. And every twinning as a suggested journey: Wikidata's "twinned administrative body" (CC0) gives the sister cities of every town, so the start screen can offer "Your twin towns" from wherever you start, with the way there planned through the network. Cities get their landmarks, local packs and hand-checked stations as people ask for them.
