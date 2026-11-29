@@ -1,6 +1,14 @@
 [
   {
     "date": "2026-11-29",
+    "id": "2026-11-29-start-fits",
+    "items": [
+      "The start screen fits every phone: scroll it if it's taller than your screen, and Start journey is always in view.",
+      "The departures board shows only the trains for your journey. Tap All departures to see the station's other trains too."
+    ]
+  },
+  {
+    "date": "2026-11-29",
     "id": "2026-11-29-skeleton",
     "items": [
       "Every station in Great Britain: pick any of about 2,500 stations as your start or destination and the journey planner finds the trains, with changes where you need them (Stockport to Edinburgh, Liverpool to Norwich). Most lines are a first sketch for now: the real route, speeds and stations, on open ground, with the scenery to come."

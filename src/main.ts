@@ -355,10 +355,13 @@ const start = buildStart({ ...(together ? {} : { ways }),
 });
 // With others, signed in: how many others are on today's journey (its lobby), on the Daily card
 if (together && daily) together.watchDaily(dailyChannel(today()), onDaily, n => start.setDailyCount(n));
+const START_ROWS = 3;   // trains on the start screen's board before More
 function refreshStart(): void {
   start.setDecks(j.unit.decks === 2);
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
-  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, others(3), fromName);
+  // only the trains for this journey; the station's other traffic behind All departures (off unless chosen)
+  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, prefs.allDeps ? others(3) : [], fromName,
+    { cap: START_ROWS, all: !!prefs.allDeps, setAll: on => { prefs.allDeps = on; keepPrefs(); refreshStart(); } });
   start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
   // the start screen's board shows the platform as the passenger finds it, whichever train is picked: the earliest
   // moment any of the day's journeys begins, so picking a later train never hides the earlier ones

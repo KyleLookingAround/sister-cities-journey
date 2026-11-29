@@ -23,7 +23,7 @@ export function seatWords(s: SeatPref, decks: 1 | 2 = 1): string {
 
 export function buildStart(opts: { title: string; route: string; when: string; place?: string; trip?: PickerData; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void; sky?: SkyChoice; ways?: { el: HTMLElement; slot: HTMLElement }; extra?: HTMLElement }): StartScreen {
   const picker = opts.trip ? buildPicker(opts.trip) : null;
-  const board = buildBoard(opts.plans, opts.pick, false, [], opts.place ?? '');
+  const board = buildBoard(opts.plans, opts.pick, false, [], opts.place ?? '', { cap: 3 });
   // the choice of way (src/ui/legs.ts), with the board in its slot
   opts.ways?.slot.append(board.el);
   let seat = { ...opts.seat }, decks: 1 | 2 = 1;
