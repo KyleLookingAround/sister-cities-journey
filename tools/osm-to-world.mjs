@@ -14,6 +14,9 @@
 //    node tools/osm-to-world.mjs --all        (writes again every square already in src/data/world/)
 //    add --city <place> to set where the city's palette is used (within 1.6 km of it: the route's last stop by default),
 //    and --fresh to fetch again what's in data/raw/
+//    add --extract <file.osm.pbf> (once for each, a line across regions) to read OSM from bulk extracts instead of the
+//    API (tools/osm-extract.mjs, osmium-tool): cut a file a square into data/raw/osm-<region>-extract/, so a long line's
+//    hundreds of squares take minutes, not days of the API's polite rate
 //
 // A square i_j covers x from 1000 i, z from 1000 j in the route's frame (x east, z south of its origin, metres).
 //
@@ -47,8 +50,9 @@
 //    the building, the surface model shows none: its height is from its levels or by what it is). Kind v is a roof on posts
 //    (building=roof or canopy), top g a green roof (a roof garden over 15 per cent of it).
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { prepareSquares, readSquare } from './osm-extract.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -98,6 +102,8 @@ if (lineId) {
   route = JSON.parse(readFileSync(join(root, `data/routes/${routeId}.json`), 'utf8'));
 }
 const rawDsm = join(root, 'data/raw/dsm'), rawDtm = join(root, 'data/raw/dtm'), rawLst = join(root, 'data/raw/dsm-last');
+// the bulk extracts, if asked for (resolved from the working directory), and where their squares are cut to
+const extracts = opts('--extract').map(f => resolve(f)), extractDir = rawOsm + '-extract';
 for (const d of [outDir, rawOsm, rawDsm, rawDtm, rawLst]) mkdirSync(d, { recursive: true });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -215,6 +221,7 @@ async function get(url, kind) {
 }
 /** OSM's elements in a square, from its quarters' boxes (cached). */
 async function osmSquare(key) {
+  if (extracts.length) return readSquare(extractDir, key);
   const [i, j] = key.split('_').map(Number), out = [], q = SQ / OSM_SPLIT;
   for (let a = 0; a < OSM_SPLIT; a++) for (let b = 0; b < OSM_SPLIT; b++) {
     const file = join(rawOsm, `${key}_${a}${b}.json`);
@@ -1039,6 +1046,9 @@ function encode(key, pieces) {
     return 'P' + num(p.h * 10, 2) + num(p.lift * 10, 2) + 'f' + p.wall + (p.top === 'f' || p.top === 'm' || p.top === 'g' ? p.top : 'f') + ALPHA[p.flags] + p.kind + ALPHA[ring.length] + ring.map(([x, z]) => xz(x, z)).join('');
   })].join('\n');
 }
+
+// from bulk extracts: every square cut from them first (its box, as the API's map call is asked for it)
+if (extracts.length) prepareSquares({ pbfs: extracts, squares, dir: extractDir, bbox: k => { const [i, j] = k.split('_').map(Number), [n, w] = toLatLon(i * SQ, j * SQ), [s, e] = toLatLon((i + 1) * SQ, (j + 1) * SQ); return [w, s, e, n]; } });
 
 // every roof garden in every square first, so a deck whose park runs over a square's edge has all of it
 const allGardens = new Map();
