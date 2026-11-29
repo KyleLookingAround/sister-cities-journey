@@ -40,12 +40,17 @@ export interface Look {
   umbrella: boolean;
 }
 
+/** The share of people with each: hat, scarf and umbrella drawn into the look here; the rest the renderer's cosmetic
+ *  choices from the look (src/render/crowd.ts). */
+export interface Dress { hat: number; scarf: number; umbrella: number; cap: number; glasses: number; headphones: number; coffee: number; phone: number }
+
 export interface CrowdDemand {
   profiles: Record<string, number[]>; stations: Record<string, number>; boarders: number; aboard: number; towards: number;
   long: { operators: string[]; boarders: number; aboard: number };
   pairs: Record<string, number>; children: Record<string, number>; older: number; standers: number;
   luggage: Record<string, Record<Luggage, number>>;
-  dress: { hat: number; scarf: number; umbrella: number };
+  /** What people wear and carry by season (the month of the route's date picks the season): see Dress. */
+  dress: { months: Record<string, string>; seasons: Record<string, Dress> };
   loiterers: number;
   matches: { date: string; kickoff: string; ground?: string; fans?: number }[];
 }
@@ -226,6 +231,11 @@ export class Crowd {
 
   // ---- demand ----
 
+  /** What people wear and carry on the route's date, by its season. */
+  get dress(): Dress {
+    const d = this.demand.dress, month = String(new Date(this.host.route.date + 'T12:00:00Z').getUTCMonth() + 1);
+    return d.seasons[d.months[month] ?? 'winter'] ?? Object.values(d.seasons)[0]!;
+  }
   private dayKind(): string { const d = new Date(this.host.route.date + 'T12:00:00Z').getUTCDay(); return d === 6 ? 'saturday' : d === 0 ? 'sunday' : 'weekday'; }
   private profile(t: number): number {
     const p = this.demand.profiles[this.dayKind()] ?? this.demand.profiles.weekday ?? [], h = ((this.host.start + t) / 3600) % 24;
@@ -244,7 +254,7 @@ export class Crowd {
   }
 
   private drawLook(g: G, child: boolean, colours: boolean): Look {
-    const kind = this.dayKind(), dress = this.demand.dress, older = !child && rand(g) < this.demand.older;
+    const kind = this.dayKind(), dress = this.dress, older = !child && rand(g) < this.demand.older;
     const age: Look['age'] = child ? 'child' : older ? 'older' : 'adult';
     const height = child ? 1.05 + rand(g) * 0.4 : (rand(g) < 0.5 ? 1.58 : 1.68) + rand(g) * 0.2 - (older ? 0.04 : 0);
     void kind;

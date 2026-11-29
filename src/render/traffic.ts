@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mapColor } from './palette.ts';
-import { carGeometry, leafGeometry, poseAt, BOGIE_IN, type Ground } from './train.ts';
+import { carGeometry, leafGeometry, leafMatrix, poseAt, BOGIE_IN, type Ground } from './train.ts';
 import { unitFor, type UnitSpec } from '../sim/units.ts';
 import type { Track, TrackPoint } from '../sim/route.ts';
 
@@ -178,7 +178,7 @@ export class TrafficView {
         const out: THREE.BufferGeometry[] = [g], w = spec.doorW / spec.leaves;
         for (const d of spec.doors) for (const s of [-1, 1]) for (let l = 0; l < spec.leaves; l++) {
           const dir = spec.leaves === 2 ? (l === 0 ? -1 : 1) : 1, x = d + (spec.leaves === 2 ? dir * w / 2 : 0), z = s * (spec.halfW - 0.035);
-          out.push((pane ? leaf.pane : leaf.leaf).clone().applyMatrix4(new THREE.Matrix4().makeTranslation(x, spec.floor, z)));
+          out.push((pane ? leaf.pane : leaf.leaf).clone().applyMatrix4(leafMatrix(spec, s, x, z)));
         }
         return out;
       };

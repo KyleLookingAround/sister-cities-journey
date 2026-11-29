@@ -270,8 +270,9 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
 }
 const COL = new THREE.Color();
 
-/** The ground's own detail, in the shader from where it is: broad patches of lusher and drier grass and a finer mottle,
- * the finer fading where it would be under a pixel, so the ground is never one flat green and never shimmers. */
+/** The ground's own detail, in the shader from where it is: a patchwork of plots, broad patches of lusher and drier
+ * grass and a finer mottle, the finer fading where it would be under a pixel, so the ground is never one flat green and
+ * never shimmers. */
 function groundDetail(mat: THREE.MeshLambertMaterial): void {
   const uniforms = { uDry: { value: mapColor('ground-dry', '#838255') }, uLush: { value: mapColor('ground-lush', '#52703e') } };
   mat.onBeforeCompile = shader => {
@@ -294,6 +295,11 @@ float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
              + mix(gNoise(p / 1.9) - 0.5, 0.0, smoothstep(0.5, 2.0, fw)) * 0.7
              + mix(gNoise(p / 0.45) - 0.5, 0.0, smoothstep(0.12, 0.5, fw)) * 0.55;
   vec3 tint = broad < 0.5 ? mix(uLush, diffuseColor.rgb, broad * 2.0) : mix(diffuseColor.rgb, uDry, (broad - 0.5) * 1.1);
+  // a patchwork of plots a hundred metres or so across, their edges wandering, each lusher or drier than the next, so
+  // the open ground far off isn't one even green
+  vec2 cellP = (p + (vec2(gNoise(p / 37.0), gNoise(p / 41.0 + 7.3)) - 0.5) * 46.0) / 115.0;
+  float plot = gHash(floor(cellP));
+  tint = mix(tint, plot < 0.5 ? uLush : uDry, abs(plot - 0.5) * 0.7);
   float grass = 1.0 - clamp(gPaved + gWater, 0.0, 1.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.45 * grass) * (1.0 + fine * (0.08 + 0.16 * grass));
 }`);

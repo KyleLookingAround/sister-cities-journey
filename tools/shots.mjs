@@ -40,14 +40,15 @@
 //   interchange-approach, interchange-high, interchange-east  Stockport Interchange (the new bus station, its roof park and the flats) from the line, from high and from the east (phone and desktop)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
-// Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
+// Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
+// Uses CHROMIUM_PATH when set, and SwiftShader for WebGL. SHOTS_DIST serves another build, SHOTS_OUT writes elsewhere.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist'), out = join(root, 'build/shots');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = process.env.SHOTS_DIST ?? join(root, 'dist'), out = process.env.SHOTS_OUT ?? join(root, 'build/shots');
 mkdirSync(out, { recursive: true });
 const argv = process.argv.slice(2), sizesAsked = [];
 for (let k = argv.indexOf('--size'); k >= 0; k = argv.indexOf('--size')) { sizesAsked.push(argv[k + 1]); argv.splice(k, 2); }
@@ -216,12 +217,12 @@ for (const [name, w, h, touch] of SIZES) {
       if (mo.go === 'start') { await settle(page); await page.waitForTimeout(1200); }
       else if (mo.steps) {
         await page.evaluate(SHOT_HELPERS);
-        await page.evaluate(() => { const j = window.__journey; window.__view?.pose?.(null); j.begin(false); j.pause(true); });
+        await page.evaluate(() => { const j = window.__journey; window.__view?.pose?.(null); j.outside?.(false); j.begin(false); j.pause(true); });
         for (const step of mo.steps) { await page.evaluate(step); await page.waitForTimeout(600); await settle(page, 8000); await page.waitForTimeout(900); }
         await page.waitForTimeout(mo.wait ?? 600);
       }
       else {
-        await page.evaluate(go => { const j = window.__journey; window.__view?.pose?.(null); j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
+        await page.evaluate(go => { const j = window.__journey; window.__view?.pose?.(null); j.outside?.(false); j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);
       }
       const file = `${SHARED ? 'shared-' : ''}${name}-${m}.png`;

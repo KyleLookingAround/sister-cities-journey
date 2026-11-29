@@ -4,7 +4,10 @@
 // up to the rack, and hold a pole, a phone, a suitcase's handle, a bike or a pushchair. Seated, some look at their
 // phones, some out of the window, someone dozes against it; a child points out of the window crossing the viaduct.
 // On a platform in the rain, those with an umbrella open it where there's no roof. Variety from each one's look: age,
-// height and build, coat, trousers, hair (short or long, grey for some), a beanie or a flat cap, a scarf.
+// height and build, coat, trousers, hair (short or long, grey for some), a beanie or a flat cap, a scarf. No faces, on
+// purpose: smooth bodies (a coat turned on a lathe, with its hem, collar, placket and pockets; rounded shoes) and what
+// people wear and carry by the season's odds (src/data/crowd.json's dress): a baseball cap, glasses, headphones, a
+// takeaway coffee, a phone in hand on the move; glasses, headphones and coffee only on the nearest figures.
 // One instanced mesh per part type for the whole crowd (about twenty draws, each skipped when empty), and a second set
 // with fewer segments round each part for those beyond MID; far figures are a single rounded body and a head. Matrices are built in reused scratch objects: nothing is allocated per frame. Colours are
 // the --map-coat/legs/hair/scarf/bag/umbrella tokens. Nothing here changes the journey: the small idle movements are
@@ -14,7 +17,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mapColor } from './palette.ts';
 import { soften } from './materials.ts';
 import { CUSHION, PLATFORM, carMiddle, type UnitSpec } from '../sim/units.ts';
-import type { Crowd, CrowdEntry } from '../sim/crowd.ts';
+import type { Crowd, CrowdEntry, Dress } from '../sim/crowd.ts';
 import type { Track, TrackPoint } from '../sim/route.ts';
 import type { Ground } from './train.ts';
 
@@ -44,70 +47,123 @@ const SEAT_HIP = CUSHION + 0.07;
 /** m from the camera beyond which a figure is drawn with fewer segments round each part. */
 const MID = 8;
 
-/** Every part's geometry, jointed at its origin: limbs hang down -y from the joint; the figure faces +x, +z its right. */
+/** A primitive coloured per vertex by where each vertex is (a multiplier on the instance's colour), moved into place. */
+function paintBy(g: THREE.BufferGeometry, by: (x: number, y: number, z: number) => number, m?: THREE.Matrix4): THREE.BufferGeometry {
+  const geo = paint(g, WHITE), p = geo.attributes.position!, col = geo.attributes.color!;
+  for (let i = 0; i < p.count; i++) { const k = by(p.getX(i), p.getY(i), p.getZ(i)); col.setXYZ(i, k, k, k); }
+  if (m) geo.applyMatrix4(m);
+  return geo;
+}
+/** A coat or jacket's body, hem to collar, turned on a lathe (round, then flattened front to back): a little flared at
+ * the hem, in at the waist, fuller at the chest, the shoulders rounded down to the neck. Colour multipliers: a darker
+ * hem band and collar, a placket (zip or buttons) down the front and two pockets, so it reads as a coat. Shared with
+ * the guard (src/render/guard.ts). */
+export function coatGeometry(seg: number, length = 0.14): THREE.BufferGeometry {
+  const prof: [number, number][] = [[0.152, -length], [0.158, -length + 0.06], [0.16, 0.02], [0.149, 0.17], [0.158, 0.32], [0.171, 0.44], [0.168, 0.51], [0.135, 0.548], [0.085, 0.566], [0.058, 0.572]];
+  const lathe = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg, Math.PI / 2);
+  const body = paintBy(lathe, (_x, y) => (y < -length + 0.035 ? 0.84 : y > 0.535 ? 0.72 : 1), at(0, 0, 0, 0, 0, 0, 0.6, 1, 1));
+  return merge([
+    body,
+    paint(new THREE.BoxGeometry(0.012, 0.6, 0.016), grey(0.62), at(0.094, 0.22 - length / 2 + 0.02, 0)),                 // the placket
+    paint(new THREE.BoxGeometry(0.012, 0.06, 0.07), grey(0.8), at(0.093, 0.04, 0.075, 0, 0.35, 0)),                      // the pockets
+    paint(new THREE.BoxGeometry(0.012, 0.06, 0.07), grey(0.8), at(0.093, 0.04, -0.075, 0, -0.35, 0)),
+    paint(new THREE.TorusGeometry(0.066, 0.02, 4, Math.max(6, seg)), grey(0.7), at(0, 0.565, 0, Math.PI / 2, 0, 0, 0.95, 1, 1)), // the collar
+  ]);
+}
+/** A head with no face: an egg on a neck, the ears for its shape. */
+export function headGeometry(seg: number, s = (n: number) => n): THREE.BufferGeometry {
+  return merge([
+    paint(new THREE.CylinderGeometry(0.047, 0.055, 0.11, s(8)), WHITE, at(0, 0.045, 0)),
+    paint(new THREE.SphereGeometry(1, seg, Math.max(5, Math.round(seg * 0.7))), WHITE, at(0.006, 0.17, 0, 0, 0, 0, 0.094, 0.117, 0.084)),
+    paint(new THREE.SphereGeometry(1, s(6), s(4)), WHITE, at(-0.004, 0.162, 0.082, 0, 0, 0, 0.014, 0.024, 0.009)),
+    paint(new THREE.SphereGeometry(1, s(6), s(4)), WHITE, at(-0.004, 0.162, -0.082, 0, 0, 0, 0.014, 0.024, 0.009)),
+  ]);
+}
+
+/** Every part's geometry, jointed at its origin: limbs hang down -y from the joint; the figure faces +x, +z its right.
+ *  No faces, on purpose: smooth shapes, clothes that read as clothes, and what people wear and carry. */
 function partGeometries(k = 1) {
   // segments round, scaled by k (fewer for the mid-distance figures), never under 3 (4 round a sphere)
   const S = (n: number) => Math.max(n >= 6 ? 4 : 3, Math.round(n * k));
-  const sole = grey(0.2), dark = grey(0.35), face = grey(0.92);
-  const torso = merge([
-    paint(new THREE.CylinderGeometry(0.165, 0.15, TORSO, S(12)), WHITE, at(0, TORSO / 2, 0, 0, 0, 0, 0.66, 1, 1)),
-    paint(new THREE.SphereGeometry(1, S(12), S(7)), WHITE, at(-0.01, TORSO - 0.03, 0, 0, 0, 0, 0.12, 0.075, 0.215)),
-    // the coat's skirt, down over the top of the legs, and its collar
-    paint(new THREE.CylinderGeometry(0.152, 0.168, 0.22, S(12), 1, true), WHITE, at(0, -0.09, 0, 0, 0, 0, 0.72, 1, 1)),
-    paint(new THREE.CylinderGeometry(0.065, 0.08, 0.06, S(10)), dark, at(0, TORSO, 0)),
-  ]);
-  const head = merge([
-    paint(new THREE.CylinderGeometry(0.048, 0.055, 0.11, S(8)), WHITE, at(0, 0.045, 0)),
-    paint(new THREE.SphereGeometry(1, S(14), S(10)), WHITE, at(0.008, 0.17, 0, 0, 0, 0, 0.096, 0.118, 0.086)),
-    paint(new THREE.SphereGeometry(1, S(6), S(4)), face, at(0.098, 0.16, 0, 0, 0, 0, 0.022, 0.03, 0.018)),
-    paint(new THREE.SphereGeometry(1, S(6), S(4)), face, at(0.0, 0.165, 0.083, 0, 0, 0, 0.013, 0.022, 0.009)),
-    paint(new THREE.SphereGeometry(1, S(6), S(4)), face, at(0.0, 0.165, -0.083, 0, 0, 0, 0.013, 0.022, 0.009)),
-  ]);
+  const sole = grey(0.2), dark = grey(0.35);
+  const torso = coatGeometry(S(14));
+  const head = headGeometry(S(14), S);
   const cap = (k: number) => new THREE.SphereGeometry(1, S(14), S(8), 0, Math.PI * 2, 0, Math.PI * k);
-  const hairShort = merge([paint(cap(0.6), WHITE, at(-0.01, 0.182, 0, 0, 0, 0.45, 0.105, 0.126, 0.095))]);
+  const hairShort = merge([paint(cap(0.6), WHITE, at(-0.012, 0.182, 0, 0, 0, 0.45, 0.103, 0.125, 0.093))]);
   const hairLong = merge([
-    paint(cap(0.62), WHITE, at(-0.01, 0.182, 0, 0, 0, 0.4, 0.107, 0.128, 0.097)),
-    paint(new THREE.SphereGeometry(1, S(10), S(8)), WHITE, at(-0.058, 0.085, 0, 0, 0, 0.12, 0.06, 0.15, 0.092)),
+    paint(cap(0.62), WHITE, at(-0.012, 0.182, 0, 0, 0, 0.4, 0.105, 0.127, 0.095)),
+    paint(new THREE.SphereGeometry(1, S(10), S(8)), WHITE, at(-0.06, 0.08, 0, 0, 0, 0.12, 0.058, 0.155, 0.09)),
   ]);
   const beanie = merge([
-    paint(cap(0.5), WHITE, at(-0.006, 0.205, 0, 0, 0, 0.2, 0.104, 0.11, 0.097)),
-    paint(new THREE.CylinderGeometry(0.104, 0.104, 0.045, S(14)), grey(0.85), at(-0.006, 0.212, 0, 0, 0, 0.2, 1, 1, 0.93)),
-    paint(new THREE.SphereGeometry(0.03, S(6), S(4)), WHITE, at(-0.03, 0.315, 0)),
+    paint(cap(0.5), WHITE, at(-0.006, 0.2, 0, 0, 0, 0.2, 0.104, 0.112, 0.097)),
+    paintBy(new THREE.CylinderGeometry(0.106, 0.106, 0.05, S(14), 2, true), (_x, y) => 0.8 + 0.06 * Math.sign(y), at(-0.006, 0.208, 0, 0, 0, 0.2, 1, 1, 0.93)),
+    paint(new THREE.SphereGeometry(0.032, S(8), S(5)), grey(0.92), at(-0.03, 0.316, 0)),
   ]);
   const flatCap = merge([
-    paint(new THREE.CylinderGeometry(0.1, 0.106, 0.045, S(14)), WHITE, at(-0.005, 0.255, 0, 0, 0, 0.12, 1, 1, 0.94)),
-    paint(new THREE.BoxGeometry(0.085, 0.012, 0.17), WHITE, at(0.1, 0.245, 0, 0, 0, -0.12)),
+    paint(new THREE.SphereGeometry(1, S(14), S(5), 0, Math.PI * 2, 0, Math.PI * 0.45), WHITE, at(0.0, 0.232, 0, 0, 0, 0.14, 0.11, 0.06, 0.1)),
+    paint(new THREE.CylinderGeometry(0.075, 0.075, 0.01, S(10), 1, false, -Math.PI / 2, Math.PI), grey(0.85), at(0.085, 0.24, 0, 0, 0, -0.14, 0.8, 1, 1.25)),
+  ]);
+  // a baseball cap: a round crown and its peak forward
+  const baseball = merge([
+    paint(cap(0.5), WHITE, at(-0.004, 0.198, 0, 0, 0, 0.12, 0.103, 0.1, 0.096)),
+    paint(new THREE.CylinderGeometry(0.07, 0.07, 0.008, S(10), 1, false, -Math.PI / 2, Math.PI), WHITE, at(0.09, 0.205, 0, 0, 0, -0.1, 1, 1, 1.25)),
+    paint(new THREE.SphereGeometry(0.012, S(5), S(3)), grey(0.8), at(-0.004, 0.298, 0)),
   ]);
   const scarf = merge([
-    paint(new THREE.TorusGeometry(0.068, 0.032, S(6), S(14)), WHITE, at(0, 0.03, 0, Math.PI / 2, 0, 0, 0.92, 1, 1)),
-    paint(new THREE.BoxGeometry(0.03, 0.24, 0.07), WHITE, at(0.12, -0.08, 0.04, 0, 0, 0.12)),
+    paint(new THREE.TorusGeometry(0.07, 0.034, S(7), S(14)), WHITE, at(0, 0.03, 0, Math.PI / 2, 0, 0, 0.92, 1, 1)),
+    paint(new THREE.CapsuleGeometry(0.02, 0.2, 2, S(6)), WHITE, at(0.11, -0.08, 0.045, 0, 0, 0.12, 0.7, 1, 1.6)),
   ]);
-  const thigh = merge([paint(new THREE.CapsuleGeometry(0.074, THIGH - 0.08, 2, S(8)), WHITE, at(0, -THIGH / 2, 0))]);
+  // glasses: two rims and the bridge in front of the eyes, the arms back to the ears
+  const rim = (z: number) => paint(new THREE.TorusGeometry(0.021, 0.0035, 3, S(10)), WHITE, at(0.101, 0.168, z, 0, Math.PI / 2, 0));
+  const glasses = merge([
+    rim(0.034), rim(-0.034),
+    paint(new THREE.BoxGeometry(0.004, 0.004, 0.026), WHITE, at(0.103, 0.172, 0)),
+    paint(new THREE.BoxGeometry(0.085, 0.004, 0.004), WHITE, at(0.05, 0.172, 0.08)),
+    paint(new THREE.BoxGeometry(0.085, 0.004, 0.004), WHITE, at(0.05, 0.172, -0.08)),
+  ]);
+  // headphones: the band over the crown, a cup over each ear
+  const headphones = merge([
+    paint(new THREE.TorusGeometry(0.108, 0.011, 4, S(16), Math.PI), WHITE, at(-0.006, 0.175, 0, 0, Math.PI / 2, 0, 1, 1.08, 1)),
+    paint(new THREE.CylinderGeometry(0.038, 0.038, 0.03, S(10)), WHITE, at(-0.006, 0.168, 0.1, Math.PI / 2, 0, 0)),
+    paint(new THREE.CylinderGeometry(0.038, 0.038, 0.03, S(10)), WHITE, at(-0.006, 0.168, -0.1, Math.PI / 2, 0, 0)),
+  ]);
+  const thigh = merge([paint(new THREE.CapsuleGeometry(0.076, THIGH - 0.08, 2, S(10)), WHITE, at(0, -THIGH / 2, 0, 0, 0, 0, 1, 1, 0.94))]);
+  // the shin, and a rounded shoe on a flat sole
   const shin = merge([
-    paint(new THREE.CapsuleGeometry(0.058, SHIN - 0.08, 2, S(8)), WHITE, at(0, -SHIN / 2 + 0.01, 0)),
-    paint(new THREE.BoxGeometry(0.25, 0.08, 0.105), sole, at(0.05, -SHIN - 0.0, 0)),
+    paint(new THREE.CapsuleGeometry(0.058, SHIN - 0.08, 2, S(10)), WHITE, at(0, -SHIN / 2 + 0.01, 0)),
+    paint(new THREE.SphereGeometry(1, S(10), S(6), 0, Math.PI * 2, 0, Math.PI / 2), sole, at(0.045, -SHIN - 0.03, 0, 0, 0, 0, 0.135, 0.07, 0.056)),
+    paint(new THREE.CylinderGeometry(1, 1, 0.022, S(10)), grey(0.12), at(0.045, -SHIN - 0.03, 0, 0, 0, 0, 0.138, 1, 0.058)),
   ]);
-  const upper = merge([paint(new THREE.CapsuleGeometry(0.052, UPPER - 0.07, 2, S(7)), WHITE, at(0, -UPPER / 2, 0))]);
-  const fore = merge([paint(new THREE.CapsuleGeometry(0.045, FORE - 0.07, 2, S(7)), WHITE, at(0, -FORE / 2, 0))]);
-  const hand = merge([paint(new THREE.SphereGeometry(1, S(8), S(6)), WHITE, at(0, -0.03, 0, 0, 0, 0, 0.034, 0.042, 0.028))]);
+  const upper = merge([paint(new THREE.CapsuleGeometry(0.054, UPPER - 0.07, 2, S(8)), WHITE, at(0, -UPPER / 2, 0))]);
+  // the sleeve, a little darker at the cuff
+  const fore = merge([paint(new THREE.CapsuleGeometry(0.046, FORE - 0.07, 2, S(8)), WHITE, at(0, -FORE / 2, 0)), paint(new THREE.CylinderGeometry(0.049, 0.049, 0.035, S(8), 1, true), grey(0.8), at(0, -FORE + 0.035, 0))]);
+  const hand = merge([paint(new THREE.SphereGeometry(1, S(8), S(6)), WHITE, at(0, -0.03, 0, 0, 0, 0, 0.034, 0.045, 0.026))]);
   const phone = merge([
     paint(new THREE.BoxGeometry(0.075, 0.012, 0.14), WHITE, at(0, 0, 0)),
     paint(new THREE.BoxGeometry(0.066, 0.002, 0.125), grey(3.2), at(0, 0.007, 0)),
   ]);
+  // a takeaway coffee: the cup, its card sleeve and its lid (their own colours: drawn white)
+  const cupC = mapColor('cup', '#efe9df'), sleeveC = mapColor('cup-sleeve', '#7b5a3c');
+  const cup = merge([
+    paint(new THREE.CylinderGeometry(0.04, 0.031, 0.12, S(10)), cupC, at(0, 0.06, 0)),
+    paint(new THREE.CylinderGeometry(0.039, 0.035, 0.05, S(10), 1, true), sleeveC, at(0, 0.065, 0, 0, 0, 0, 1.03, 1, 1.03)),
+    paint(new THREE.CylinderGeometry(0.042, 0.042, 0.012, S(10)), cupC.clone().multiplyScalar(0.85), at(0, 0.125, 0)),
+  ]);
   // what they carry, each from its own origin: a shoulder bag at the hip, a rucksack on the back, a suitcase on its
   // wheels, a bike and a pushchair on the ground, an umbrella from the hand
   const bag = merge([
-    paint(new THREE.BoxGeometry(0.11, 0.25, 0.32), WHITE, at(0, 0, 0)),
-    paint(new THREE.BoxGeometry(0.115, 0.08, 0.322), grey(0.75), at(0.002, 0.09, 0)),
+    paint(rounded(0.11, 0.25, 0.32, 0.03, S), WHITE, at(0, 0, 0)),
+    paint(new THREE.BoxGeometry(0.116, 0.07, 0.322), grey(0.75), at(0.002, 0.095, 0)),
     paint(new THREE.BoxGeometry(0.02, 0.62, 0.025), grey(0.6), at(-0.04, 0.4, -0.14, 0.38, 0, 0)),
   ]);
   const rucksack = merge([
-    paint(new THREE.BoxGeometry(0.19, 0.42, 0.3), WHITE, at(0, 0, 0)),
-    paint(new THREE.BoxGeometry(0.07, 0.2, 0.24), grey(0.8), at(-0.12, -0.06, 0)),
-    paint(new THREE.CylinderGeometry(0.05, 0.05, 0.3, S(8)), grey(0.85), at(0.0, 0.2, 0, Math.PI / 2, 0, 0, 1, 1, 0.6)),
+    paint(rounded(0.19, 0.42, 0.3, 0.07, S), WHITE, at(0, 0, 0)),
+    paint(rounded(0.07, 0.2, 0.24, 0.03, S), grey(0.8), at(-0.12, -0.06, 0)),
+    paint(new THREE.BoxGeometry(0.04, 0.36, 0.035), grey(0.6), at(0.11, 0.0, 0.1)),
+    paint(new THREE.BoxGeometry(0.04, 0.36, 0.035), grey(0.6), at(0.11, 0.0, -0.1)),
   ]);
   const suitcase = merge([
-    paint(new THREE.BoxGeometry(0.42, 0.56, 0.24), WHITE, at(0, 0.33, 0)),
+    paint(rounded(0.42, 0.56, 0.24, 0.05, S), WHITE, at(0, 0.33, 0)),
     paint(new THREE.BoxGeometry(0.02, 0.38, 0.02), grey(0.55), at(-0.16, 0.8, 0.07)),
     paint(new THREE.BoxGeometry(0.02, 0.38, 0.02), grey(0.55), at(-0.16, 0.8, -0.07)),
     paint(new THREE.BoxGeometry(0.03, 0.03, 0.17), grey(0.4), at(-0.16, 0.99, 0)),
@@ -130,25 +186,40 @@ function partGeometries(k = 1) {
   const pushchair = merge([
     small(-0.25, 0.2), small(-0.25, -0.2), small(0.25, 0.2), small(0.25, -0.2),
     paint(new THREE.BoxGeometry(0.42, 0.06, 0.38), grey(0.5), at(0, 0.18, 0)),
-    paint(new THREE.BoxGeometry(0.36, 0.3, 0.36), WHITE, at(0.02, 0.5, 0, 0, 0, -0.25)),
+    paint(rounded(0.36, 0.3, 0.36, 0.06, S), WHITE, at(0.02, 0.5, 0, 0, 0, -0.25)),
     paint(new THREE.SphereGeometry(1, S(10), S(6), 0, Math.PI, 0, Math.PI / 2), WHITE, at(-0.1, 0.66, 0, 0, Math.PI / 2, 0, 0.2, 0.24, 0.19)),
     paint(new THREE.BoxGeometry(0.03, 0.85, 0.03), grey(0.5), at(-0.3, 0.55, 0.17, 0, 0, 0.35)),
     paint(new THREE.BoxGeometry(0.03, 0.85, 0.03), grey(0.5), at(-0.3, 0.55, -0.17, 0, 0, 0.35)),
     paint(new THREE.BoxGeometry(0.04, 0.04, 0.4), sole, at(-0.44, 0.94, 0)),
   ]);
+  // an umbrella: the shaft, a domed canopy in eight panels, the handle
   const umbrella = merge([
-    paint(new THREE.CylinderGeometry(0.008, 0.008, 0.9, S(5)), grey(0.25), at(0, 0.45, 0)),
-    paint(new THREE.ConeGeometry(0.52, 0.2, S(10), 1, true), WHITE, at(0, 0.82, 0)),
-    paint(new THREE.CylinderGeometry(0.014, 0.014, 0.1, S(5)), grey(0.25), at(0, -0.02, 0)),
+    paint(new THREE.CylinderGeometry(0.008, 0.008, 1.0, S(5)), grey(0.25), at(0, 0.5, 0)),
+    paintBy(new THREE.SphereGeometry(0.56, 8, S(4), 0, Math.PI * 2, 0, Math.PI * 0.32), (x, _y, z) => 0.9 + 0.1 * Math.cos(Math.atan2(z, x) * 8), at(0, 0.5, 0, 0, 0, 0, 1, 0.75, 1)),
+    paint(new THREE.TorusGeometry(0.03, 0.007, 3, S(8), Math.PI), grey(0.25), at(0.03, -0.02, 0, 0, 0, Math.PI)),
   ]);
-  // far away: one rounded body (the head is drawn with the near ones)
+  // far away: one rounded body in a coat over darker legs (the head is drawn with the near ones)
   const far = merge([
-    paint(new THREE.CapsuleGeometry(0.17, 0.62, 2, S(6)), WHITE, at(0, 1.08, 0, 0, 0, 0, 0.75, 1, 1)),
-    paint(new THREE.CapsuleGeometry(0.15, 0.62, 2, S(6)), grey(0.4), at(0, 0.47, 0, 0, 0, 0, 0.7, 1, 1)),
+    paint(new THREE.CapsuleGeometry(0.17, 0.62, 2, S(6)), WHITE, at(0, 1.08, 0, 0, 0, 0, 0.7, 1, 1)),
+    paint(new THREE.CapsuleGeometry(0.15, 0.62, 2, S(6)), grey(0.4), at(0, 0.47, 0, 0, 0, 0, 0.66, 1, 1)),
   ]);
-  return { torso, head, hairShort, hairLong, beanie, flatCap, scarf, thigh, shin, upper, fore, hand, phone, bag, rucksack, suitcase, bike, pushchair, umbrella, far };
+  return { torso, head, hairShort, hairLong, beanie, flatCap, baseball, scarf, glasses, headphones, thigh, shin, upper, fore, hand, phone, cup, bag, rucksack, suitcase, bike, pushchair, umbrella, far };
+}
+/** A softened box w by h by d, its edges rounded r: for the bags, cases and pushchair (fewer segments round far off). */
+function rounded(w: number, h: number, d: number, r: number, S: (n: number) => number): THREE.BufferGeometry {
+  const n = S(6) >= 6 ? 3 : 1, g = new THREE.BoxGeometry(w, h, d, n, n, n), p = g.attributes.position!, hw = w / 2 - r, hh = h / 2 - r, hd = d / 2 - r;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), cx = Math.max(-hw, Math.min(hw, x)), cy = Math.max(-hh, Math.min(hh, y)), cz = Math.max(-hd, Math.min(hd, z));
+    const dx = x - cx, dy = y - cy, dz = z - cz, L = Math.hypot(dx, dy, dz) || 1;
+    p.setXYZ(i, cx + dx / L * r, cy + dy / L * r, cz + dz / L * r);
+  }
+  g.computeVertexNormals(); return g;
 }
 type PartName = keyof ReturnType<typeof partGeometries>;
+/** Parts drawn only for the nearest figures (within MID): too small to see beyond, so no simpler set is made. */
+const NEAR_ONLY = new Set<string>(['glasses', 'headphones', 'cup']);
+/** A second, third… draw from a figure's look for the renderer's own choices (cosmetic). */
+const pick = (k: number, salt: number) => { const x = Math.sin(k * 7919.13 + salt * 12.9898) * 43758.5453; return x - Math.floor(x); };
 /** How many of each part a figure can have. */
 const PER: Partial<Record<PartName, number>> = { thigh: 2, shin: 2, upper: 2, fore: 2, hand: 2, bag: 2, rucksack: 2 };
 
@@ -182,10 +253,12 @@ export class CrowdView {
   private armR: Arm = { sw: 0, roll: 0, elbow: 0, out: 0 }; private armL: Arm = { sw: 0, roll: 0, elbow: 0, out: 0 }; private tmpArm: Arm = { sw: 0, roll: 0, elbow: 0, out: 0 };
   // scratch
   private W = new THREE.Matrix4(); private H = new THREE.Matrix4(); private N = new THREE.Matrix4(); private J = new THREE.Matrix4(); private K = new THREE.Matrix4();
-  private L = new THREE.Matrix4(); private M = new THREE.Matrix4();
+  private L = new THREE.Matrix4(); private M = new THREE.Matrix4(); private G = new THREE.Matrix4();
   private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'XYZ'); private v = new THREE.Vector3(); private s = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
-  private colours: { coat: C[]; legs: C[]; hair: C[]; skin: C[]; scarf: C[]; bag: C[]; umbrella: C[]; team: C; player: C; teamScarf: C; phone: C; bike: C; pushchair: C };
+  private colours: { coat: C[]; legs: C[]; hair: C[]; skin: C[]; scarf: C[]; bag: C[]; umbrella: C[]; caps: C[]; team: C; player: C; teamScarf: C; phone: C; bike: C; pushchair: C; glasses: C; headphones: C };
+  /** What people wear and carry on the route's date (src/data/crowd.json's dress, by season). */
+  private dress: Dress;
   private cap: number; private nearD: number; private farD: number;
   private pointT: number;
   private now = 0;
@@ -204,7 +277,7 @@ export class CrowdView {
     const umat = soften(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     // the parts in full, and with fewer segments for those beyond MID (one mesh a part for the whole crowd, either way)
     for (const [lod, geos] of [partGeometries(), partGeometries(0.5)].entries()) for (const name of Object.keys(geos) as PartName[]) {
-      if (lod === 1 && name === 'far') { geos[name].dispose(); continue; }
+      if (lod === 1 && (name === 'far' || NEAR_ONLY.has(name))) { geos[name].dispose(); continue; }
       const n = this.cap * (PER[name] ?? 1);
       const m = new THREE.InstancedMesh(geos[name], name === 'umbrella' ? umat : mat, n);
       m.count = 0; m.visible = false; m.frustumCulled = false; m.name = (lod ? 'crowd-mid-' : 'crowd-') + name;
@@ -215,9 +288,11 @@ export class CrowdView {
     const list = (pre: string, n: number, fb: string) => Array.from({ length: n }, (_, i) => mapColor(`${pre}-${i + 1}`, fb));
     this.colours = {
       coat: list('coat', 10, '#3b4a63'), legs: list('legs', 4, '#262a33'), hair: list('hair', 6, '#3a2b22'), skin: list('skin', 4, '#c68e63'),
-      scarf: list('scarf', 4, '#a8323a'), bag: list('bag', 4, '#2b2a2a'), umbrella: list('umbrella', 3, '#1b1d22'),
+      scarf: list('scarf', 4, '#a8323a'), bag: list('bag', 4, '#2b2a2a'), umbrella: list('umbrella', 3, '#1b1d22'), caps: list('cap', 3, '#1f2a44'),
+      glasses: mapColor('glasses', '#18191b'), headphones: mapColor('headphones', '#202124'),
       team: mapColor('coat-team', '#6cabdd'), player: mapColor('player-coat', '#c8553d'), teamScarf: mapColor('scarf-team', '#f2f4f7'), phone: mapColor('phone', '#0d0e10'), bike: mapColor('bike', '#2d6f5a'), pushchair: mapColor('pushchair', '#2a2c31'),
     };
+    this.dress = crowd.dress;
     this.group.name = 'crowd';
     scene.add(this.group);
   }
@@ -282,8 +357,8 @@ export class CrowdView {
 
   /** One instance of a part at M (copied), in a colour. */
   private put(name: PartName, m: THREE.Matrix4, c: C): void {
-    const l = name === 'far' ? 0 : this.lod, mesh = this.meshes[l]!.get(name)!, counts = this.counts[l]!, n = counts.get(name)!;
-    if (n >= mesh.instanceMatrix.count) return;
+    const l = name === 'far' ? 0 : this.lod, mesh = this.meshes[l]!.get(name), counts = this.counts[l]!, n = counts.get(name) ?? 0;
+    if (!mesh || n >= mesh.instanceMatrix.count) return;
     mesh.setMatrixAt(n, m); mesh.setColorAt(n, c); counts.set(name, n + 1);
   }
   /** out = parent × (translate, rotate XYZ, scale). */
@@ -315,6 +390,14 @@ export class CrowdView {
     const seatedNow = sit > 0.6;
     const viaduct = inTrain && Math.abs(o.t - this.pointT) < 14;
     const habit = (k * 7.13) % 1;   // a second draw from the look, for their habit
+    // what else they wear and carry, by the season's odds (cosmetic draws from the look)
+    const D = this.dress, adult = !child, near = this.lod === 0;
+    const glasses = near && pick(k, 1) < D.glasses * (lk.age === 'older' ? 1.9 : child ? 0.4 : 1);
+    const phones = near && adult && lk.age !== 'older' && pick(k, 2) < D.headphones;
+    const baseball = lk.hat === 0 && !lk.colours && pick(k, 3) < D.cap * (lk.age === 'older' ? 0.3 : 1);
+    const free = !inTrain && sit < 0.5 && lug !== 'bike' && lug !== 'pushchair';
+    const coffee = near && adult && free && pick(k, 4) < D.coffee;
+    const walkPhone = adult && free && !coffee && wk > 0.5 && pick(k, 5) < D.phone * 0.35;
     let usePhone = false, headYaw = 0, headPitch = 0, headRoll = 0, leanBack = 0.12 * sit - 0.05 * wk;
     const R = this.armR, Lf = this.armL;
     // the window's side in their own frame: +z is their right
@@ -336,6 +419,8 @@ export class CrowdView {
       else if (habit < 0.55 && !child) { arm(R, -0.12, -0.28, 0.55); arm(Lf, -0.12, -0.28, 0.55); }
       if (!usePhone && e.phase !== 'queueing' && e.phase !== 'boarding') headYaw = Math.sin(now * 0.31 + ph * 2) * 0.4 * still;
     } else if (brolly) arm(R, 0.55, 0.3, 1.45);
+    if (walkPhone && !brolly && sit < 0.5 && wk >= 0.5) { usePhone = true; arm(R, 0.2, 0.45, 1.3); headPitch = -0.4; }
+    if (coffee && !usePhone) arm(Lf, wk > 0.5 ? 0.12 : 0.22, 0.22, wk > 0.5 ? 1.15 : 1.4);
     if (carrying && lug === 'pushchair' && sit < 0.5) { arm(R, 0.85, 0.15, 0.35); arm(Lf, 0.85, 0.15, 0.35); }
     else if (carrying && lug === 'bike' && sit < 0.5) arm(R, 0.55, -0.1, 0.45);
     else if (carrying && lug === 'suitcase' && wk > 0.3 && sit < 0.5) arm(R, -0.4, -0.12, 0.05);
@@ -354,7 +439,10 @@ export class CrowdView {
     const hairC = C.hair[lk.hair % 6]!, long = !child && lk.age !== 'older' && ((k * 13.7) % 1) < 0.42;
     if (lk.hat === 1) this.put('beanie', this.K, lk.colours ? C.teamScarf : C.scarf[Math.floor(k * 31) % 4]!);
     else if (lk.hat === 2) this.put('flatCap', this.K, C.coat[(lk.coat + 3) % 10]!);
+    else if (baseball) this.put('baseball', this.K, C.caps[Math.floor(k * 37) % 3]!);
     if (lk.hat !== 2 || long) this.put(long ? 'hairLong' : 'hairShort', this.K, hairC);
+    if (glasses) this.put('glasses', this.K, C.glasses);
+    if (phones) this.put('headphones', this.K, C.headphones);
     if (lk.scarf >= 0) { this.joint(this.M, this.J, 0, TORSO - 0.02, 0, 0, 0, 0, lk.build, 1, lk.build); this.put('scarf', this.M, lk.scarf === 9 ? C.teamScarf : C.scarf[lk.scarf % 4]!); }
     // legs: from the hips, swinging as they walk, bent to sit
     for (const side of [-1, 1]) {
@@ -369,13 +457,18 @@ export class CrowdView {
       this.joint(this.K, this.J, -0.01, TORSO - 0.04, side * SHOULDER * lk.build, side * a.roll, -side * a.out, a.sw); this.put('upper', this.K, coat);
       this.joint(this.M, this.K, 0, -UPPER, 0, 0, 0, a.elbow); this.put('fore', this.M, coat);
       this.joint(this.K, this.M, 0, -FORE, 0); this.put('hand', this.K, skin);
-      if (side > 0) this.H.copy(this.K);   // the right hand's frame, for what it holds
+      if (side > 0) this.H.copy(this.K); else this.G.copy(this.K);   // each hand's frame, for what it holds
     }
     if (usePhone) { this.joint(this.M, this.H, 0.02, -0.06, -0.03, 0, 0, -0.4 + Math.sin(now * 0.7 + ph) * 0.05); this.put('phone', this.M, C.phone); }
     if (brolly) {
       // held upright whatever the arm does: from the hand's position, in the root's orientation
       this.v.setFromMatrixPosition(this.H); this.K.copy(this.W).setPosition(this.v);
       this.joint(this.M, this.K, 0, -0.05, 0, 0.06, 0, -0.08); this.put('umbrella', this.M, C.umbrella[Math.floor(k * 17) % 3]!);
+    }
+    if (coffee && !usePhone) {
+      // a takeaway coffee in the left hand, held upright
+      this.v.setFromMatrixPosition(this.G); this.K.copy(this.W).setPosition(this.v);
+      this.joint(this.M, this.K, 0, -0.07 * sc, 0, 0, 0, 0, sc, sc, sc); this.put('cup', this.M, WHITE);
     }
     // what they carry
     const bagC = C.bag[Math.floor(k * 23) % 4]!;

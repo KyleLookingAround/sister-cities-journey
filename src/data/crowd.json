@@ -19,7 +19,16 @@
     "saturday": { "none": 26, "bag": 40, "rucksack": 20, "suitcase": 6, "bike": 2, "pushchair": 6 },
     "long":     { "none": 14, "bag": 34, "rucksack": 22, "suitcase": 28, "bike": 1, "pushchair": 1 }
   },
-  "dress": { "hat": 0.38, "scarf": 0.45, "umbrella": 0.3, "note": "Late November in Manchester: coats, a good share of hats and scarves, umbrellas to hand." },
+  "dress": {
+    "note": "What people wear and carry by season, the month of the route's date choosing it. hat, scarf and umbrella are drawn by the sim into each one's look; the rest are the renderer's own cosmetic choices from each look: a baseball cap for some without a hat, glasses, headphones, a takeaway coffee in hand, a phone in hand on the move. Winter is late November in Manchester: coats, a good share of beanies and scarves, umbrellas to hand. From memory, not counts.",
+    "months": { "1": "winter", "2": "winter", "3": "spring", "4": "spring", "5": "spring", "6": "summer", "7": "summer", "8": "summer", "9": "autumn", "10": "autumn", "11": "winter", "12": "winter" },
+    "seasons": {
+      "winter": { "hat": 0.38, "scarf": 0.45, "umbrella": 0.3, "cap": 0.04, "glasses": 0.22, "headphones": 0.16, "coffee": 0.14, "phone": 0.3 },
+      "spring": { "hat": 0.12, "scarf": 0.15, "umbrella": 0.28, "cap": 0.1, "glasses": 0.24, "headphones": 0.2, "coffee": 0.12, "phone": 0.32 },
+      "summer": { "hat": 0.02, "scarf": 0.01, "umbrella": 0.12, "cap": 0.18, "glasses": 0.3, "headphones": 0.22, "coffee": 0.1, "phone": 0.34 },
+      "autumn": { "hat": 0.18, "scarf": 0.25, "umbrella": 0.3, "cap": 0.07, "glasses": 0.23, "headphones": 0.18, "coffee": 0.13, "phone": 0.32 }
+    }
+  },
   "loiterers": 7,
   "matches": [],
   "matchesNote": "Football: an entry { \"date\": \"YYYY-MM-DD\", \"kickoff\": \"HH:MM\", \"ground\": \"...\", \"fans\": 40, \"note\": \"...\" } brings fans in their colours on trains in the five hours before kick-off, boarding with the rest and riding to the last stop. No fixture list is read here, so none is set for the route's day."

@@ -1,5 +1,6 @@
 // The sky: where the sun is for the route's date, clock and place (the NOAA approximation, good to a fraction of a
-// degree), a dome that follows the camera with a zenith-to-horizon gradient and a warm glow round the sun and its disc,
+// degree), a dome that follows the camera with a zenith-to-horizon gradient and a warm glow round the sun, its small
+// soft disc and corona (warmer low down),
 // and a layer of soft clouds drifting overhead. Late November, mid-morning in Stockport: a low sun in the south-south-
 // east, about ten degrees up. Drawn, so nothing here changes the journey. Colours from the --map-* tokens.
 import * as THREE from 'three';
@@ -69,8 +70,12 @@ export class Sky {
           vec3 col = mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55));
           col = mix(col, horizon * 0.82, clamp(-h * 6.0, 0.0, 1.0));
           float s = max(dot(d, sunDir), 0.0);
-          col += glow * (pow(s, 8.0) * 0.2 + pow(s, 64.0) * 0.32) * (1.0 - 0.5 * clamp(h, 0.0, 1.0));
-          col = mix(col, sun * 3.0, smoothstep(0.99965, 0.99985, s) * disc);
+          // a broad warm brightening of the sky towards the sun, kept gentle so it doesn't blow out to a white circle
+          col += glow * (pow(s, 6.0) * 0.14 + pow(s, 40.0) * 0.1) * (1.0 - 0.5 * clamp(h, 0.0, 1.0));
+          // the sun: a small disc a little over its real half a degree across, a soft edge, and a corona fading out over
+          // a few degrees round it, warmer the lower it is; bright, but not the blown-out white circle a 3x disc was
+          col += sun * (pow(s, 2200.0) * 0.45 + pow(s, 300.0) * 0.12) * disc;
+          col = mix(col, sun * 1.4, smoothstep(0.99988, 0.99994, s) * disc);
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -115,6 +120,9 @@ export class Sky {
     this.u.horizon.value.copy(this.base.horizon).lerp(hg, c * 0.85).lerp(hn, night).lerp(dg, dusk * 0.28);
     this.u.glow.value.copy(this.base.glow).lerp(dg, Math.min(1, night + dusk)).multiplyScalar(1 - c * 0.85);
     this.u.disc.value = 1 - Math.min(1, Math.max(0, (c - 0.35) / 0.4));
+    // the sun's own colour: warmer as it nears the horizon (through more air), white-gold high up
+    const low = 1 - Math.min(1, Math.max(0, this.dir.y / 0.35));
+    this.u.sun.value.copy(mapColor('sun', '#fff4dc')).lerp(dg, low * low * 0.45);
     this.cloudMat.opacity = 0.5 + 0.45 * c;
     this.cloudMat.color.copy(mapColor('cloud', '#ffffff')).lerp(mapColor('cloud-grey', '#a9b0b8'), c * 0.8).lerp(dg, dusk * 0.35).multiplyScalar(0.12 + 0.88 * Math.min(1, dl * 1.4));
     this.clouds.count = Math.round(this.puffs.length * (0.3 + 0.7 * c));

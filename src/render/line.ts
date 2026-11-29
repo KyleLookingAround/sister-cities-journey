@@ -329,8 +329,8 @@ function buildOle(ctx: LineCtx): void {
   for (const [c, b] of insul) { const m = b.mesh(insMat, 'insulators'); if (m) c.add(farLimit(m, INSULATOR_FAR)); }
 
   // the wires: per wired track, registered at its portals (else every M.mastEvery m), the contact wire staggered
-  // ±0.2 m, the catenary sagging between, droppers every ~9 m. Drawn as screen-space lines (antialiased, a fixed
-  // width in pixels), near and far in their cells.
+  // ±0.2 m, the catenary sagging between, droppers every ~9 m. Drawn as screen-space lines a couple of pixels wide
+  // with soft edges, inked by how wide the wire really is on screen (thinWire), near and far in their cells.
   const near = new Map<THREE.Group, number[]>(), far = new Map<THREE.Group, number[]>();
   const push = (m: Map<THREE.Group, number[]>, x: number, z: number, seg: number[]) => { const c = ctx.cell(x, z); let a = m.get(c); if (!a) { a = []; m.set(c, a); } a.push(...seg); };
   const pushFar = (x: number, z: number, seg: number[]) => { const c = ctx.chunk(x, z); let a = far.get(c); if (!a) { a = []; far.set(c, a); } a.push(...seg); };
@@ -362,8 +362,8 @@ function buildOle(ctx: LineCtx): void {
     }
   }
   const wireColour = mapColor('wire', '#3b3a37');
-  const nearMat = new LineMaterial({ color: wireColour.getHex(), linewidth: 1.25, worldUnits: false, transparent: true, opacity: 0.95 });
-  const farMat = new LineMaterial({ color: wireColour.getHex(), linewidth: 0.7, worldUnits: false, transparent: true, opacity: 0.22 });
+  const nearMat = thinWire(new LineMaterial({ color: wireColour.getHex(), linewidth: 2, worldUnits: false, transparent: true, opacity: 0.95, depthWrite: false }), WIRE_D, 0.14);
+  const farMat = thinWire(new LineMaterial({ color: wireColour.getHex(), linewidth: 1.5, worldUnits: false, transparent: true, opacity: 0.5, depthWrite: false }), WIRE_D, 0.3);
   const size = new THREE.Vector2();
   const resize = (r: THREE.WebGLRenderer, m: LineMaterial) => { r.getSize(size); m.resolution.copy(size); };
   // near: per 100 m cell, drawn within 170 m; far (faint): per 500 m chunk, always (frustum culled)
@@ -380,6 +380,26 @@ function buildOle(ctx: LineCtx): void {
     c.add(lod);
   }
   for (const [c, segs] of far) { const l = mk(segs, farMat); l.name = 'wires-far'; c.add(farLimit(l, WIRES_FAR)); }
+}
+
+/** A wire's apparent thickness, m: a little over a contact wire's real 12 mm, as glare and contrast make it read. */
+const WIRE_D = 0.02;
+/** A screen-space line that doesn't crawl when it's thinner than a pixel: drawn at the material's width with a soft
+ * edge across it (coverage from its own distance to the line's middle), and its ink scaled by how many pixels the wire
+ * (d m thick) really covers at its depth, never under `floor` of full, so a far wire is a steady faint line rather than
+ * a 1 px line flickering on and off as it moves across the pixel grid. */
+function thinWire(mat: LineMaterial, d: number, floor: number): LineMaterial {
+  mat.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying float vWirePx;\n' + shader.vertexShader.replace('vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );',
+      'vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );\n\t\t\tvWirePx = ' + d.toFixed(4) + ' * 0.5 * resolution.y * projectionMatrix[1][1] / max(0.1, position.y < 0.5 ? -start.z : -end.z);');
+    shader.fragmentShader = 'varying float vWirePx;\n' + shader.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, alpha );',
+      `float wAcross = abs(vUv.x), wPx = 2.0 / linewidth;
+\t\t\talpha *= 1.0 - smoothstep(1.0 - 1.6 * wPx, 1.0, wAcross);
+\t\t\talpha *= clamp(vWirePx / (0.6 * linewidth), ${floor.toFixed(3)}, 1.0);
+\t\t\tvec4 diffuseColor = vec4( diffuse, alpha );`);
+  };
+  mat.customProgramCacheKey = () => `thin-wire|${d}|${floor}`;
+  return mat;
 }
 
 /** Tests for being under a train shed (the places' structures of kind shed), in the ground plane. */

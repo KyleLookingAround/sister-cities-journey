@@ -139,7 +139,9 @@ export class WeatherView {
   hookTrain(glass: THREE.MeshStandardMaterial, paint: THREE.MeshStandardMaterial[]): void {
     this.glass = { mat: glass, color: glass.color.clone(), opacity: glass.opacity, env: glass.envMapIntensity };
     this.paint = paint.map(m => ({ mat: m, env: m.envMapIntensity }));
-    glass.onBeforeCompile = sh => {
+    const prev = glass.onBeforeCompile.bind(glass), prevKey = glass.customProgramCacheKey.bind(glass);
+    glass.onBeforeCompile = (sh, r) => {
+      prev(sh, r);
       Object.assign(sh.uniforms, this.glassU);
       sh.vertexShader = 'varying vec2 vRainP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRainP = position.xy;');
       sh.fragmentShader = GLASS_RAIN + '\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
@@ -151,7 +153,7 @@ export class WeatherView {
           gl_FragColor.a = max(gl_FragColor.a, m * 0.42);
         }`);
     };
-    glass.customProgramCacheKey = () => 'glass-rain';
+    glass.customProgramCacheKey = () => prevKey() + '|glass-rain';
     glass.needsUpdate = true;
   }
 
