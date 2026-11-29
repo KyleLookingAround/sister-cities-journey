@@ -2,7 +2,7 @@
 // Piccadilly; src/app/network.ts), loads the network's files and the region's terrain for it (or, for a skeleton line,
 // the coarse heights round it: src/render/tier0/dem.ts), then starts the page itself (src/main.ts), so
 // no journey's data is in the first script.
-import { NET, choice, loadedTracks, lore, pickChoice, prepare, tier0Wanted } from './app/network.ts';
+import { NET, choice, loadedTracks, lore, pickChoice, prepare, tier0Forced, tier0Region, tier0Wanted } from './app/network.ts';
 import { loading } from './ui/loading.ts';
 import { loadPrefs } from './app/prefs.ts';
 
@@ -13,10 +13,9 @@ screen.progress('files', 0);
 // the region's terrain bases (its own and its other tile sets', src/render/world.ts) are their own chunks, loaded here too
 const terrain = async () => {
   // a skeleton line (tier 0): the coarse heights round its tracks, fetched once (?dem=0 leaves it flat by rule)
-  if (tier0Wanted()) {
-    if (new URLSearchParams(location.search).get('dem') !== '0' && (window as { __dem?: number }).__dem !== 0) await (await import('./render/tier0/dem.ts')).loadDem(loadedTracks()).catch(() => null);
-    return;
-  }
+  if (tier0Wanted() && new URLSearchParams(location.search).get('dem') !== '0' && (window as { __dem?: number }).__dem !== 0) await (await import('./render/tier0/dem.ts')).loadDem(loadedTracks()).catch(() => null);
+  // the tiles, unless the whole journey is drawn by rule (a journey onto skeleton lines keeps them for its built legs)
+  if (tier0Forced() || tier0Region()) return;
   const r = NET.regions[NET.places[choice().from]?.region ?? ''];
   if (r?.tiles || r?.more?.length) await (await import('./render/world.ts')).loadTerrain({ ...(r.tiles ? { region: r.tiles } : {}), ...(r.more ? { tileSets: r.more } : {}) });
 };

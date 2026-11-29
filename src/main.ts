@@ -39,7 +39,7 @@ import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today } from './app/network.ts';
 import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
@@ -59,6 +59,7 @@ import { PACKS, contextFor, withMatch } from './app/packs.ts';
 import { buildStyleAt } from './sim/packs.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
+import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
 import { newspaperFor, snippetsFor, unit } from './sim/packs.ts';
 import type { CrowdEntry } from './sim/crowd.ts';
@@ -78,10 +79,11 @@ const prefs: Prefs = loadPrefs();
 const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]!;
 // a skeleton line (tier 0, docs/DESIGN.md): drawn by rule, its stations' missing parts made by rule (src/sim/tier0.ts);
 // ?tier=0 draws a built line so too, as the skeleton import would give it, to compare the look
-const tier0 = tier0Wanted();
-const routeAt = (hours: number) => { const r = plannedAt(hours); return tier0 ? dressStations(r.tier === 0 || r.bare ? r : asSkeleton(r)) : r; };
-if (tier0) CREDITS.splice(1, 2, ...(demLoaded() ? [TERRAIN_CREDIT] : []));
-else if (region.credits) CREDITS.splice(1, 2, ...region.credits);
+// a journey from tiled lines onto skeleton ones has its skeleton legs so, the rest from their tiles
+const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
+const routeAt = (hours: number) => { const r = plannedAt(hours); return forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r; };
+const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
+CREDITS.splice(1, 2, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 3)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;
@@ -138,7 +140,7 @@ function makeEnv(): THREE.Texture | null {
 let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
-try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }) }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
+try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
 screen.progress('terrain', 1);
 if (world) { const w = world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
 const flat = 40;

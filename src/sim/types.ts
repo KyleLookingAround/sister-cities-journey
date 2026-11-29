@@ -154,6 +154,8 @@ export type LegDef = RailLegDef | WalkLegDef | BusLegDef;
 export interface RailLegDef {
   kind: 'rail';
   id: string;
+  /** 0 over a skeleton line (CorridorDef.tier): drawn by rule (src/render/tier0/), the legs beside it by their tiles. */
+  tier?: number;
   from: string;
   to: string;
   service: ServiceDef;
