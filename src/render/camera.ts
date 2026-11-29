@@ -15,7 +15,7 @@ import type { Pax, PlatformFrame } from '../sim/journey.ts';
 import { frameXZ } from '../sim/journey.ts';
 import type { Ground } from './train.ts';
 import { PLATFORM } from '../sim/units.ts';
-import { Flick, clamp, clampZoom, ease, glide, keyVelocity, limitMove, limitsFor, pinchZoom, radPerPx, snapPart, springBack, stick, wheelFactor, wrap, deviceLook, smooth, type Limits, type Look } from './look.ts';
+import { DEG, Flick, clamp, clampZoom, zoomRange, ease, glide, keyVelocity, limitMove, limitsFor, pinchZoom, radPerPx, snapPart, springBack, stick, wheelFactor, wrap, deviceLook, smooth, type Limits, type Look } from './look.ts';
 
 const FOV_MIN = 30, FOV_MAX = 85;
 const EASE = 1.4;          // s to ease to a new natural look
@@ -72,6 +72,7 @@ export class EyeRig {
   private last = { ok: false, where: '', frame: -1, u: 0, v: 0, h: 0, yaw: 0 };
   private carry = { u: 0, v: 0, h: 0, yaw: 0 };
   private bump = 0; private sway = 0; private lastYaw = 0;
+  private stride = 0; private phase = 0;
   private q = new THREE.Quaternion(); private qy = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ');
   private v = new THREE.Vector3();
   outside: OutsideLike | null = null;
@@ -103,7 +104,7 @@ export class EyeRig {
         if (this.pinch) {
           const f = d / this.pinch;
           if (this.outside?.on) this.outside.zoom(f, ((a.x + b.x) / 2 - this.rect.left) / this.rect.w * 2 - 1, 1 - ((a.y + b.y) / 2 - this.rect.top) / this.rect.h * 2);
-          else this.zoomTo = clampZoom(pinchZoom(this.zoomTo, this.pinch, d));
+          else this.zoomTo = this.cz(pinchZoom(this.zoomTo, this.pinch, d));
           this.seen.pinches++;
         }
         this.pinch = d; return;
@@ -136,7 +137,7 @@ export class EyeRig {
       e.preventDefault(); measure(); this.seen.wheels++;
       const f = wheelFactor(e.deltaY, e.deltaMode, e.ctrlKey);
       if (this.outside?.on) this.outside.zoom(f, (e.clientX - this.rect.left) / this.rect.w * 2 - 1, 1 - (e.clientY - this.rect.top) / this.rect.h * 2);
-      else this.zoomTo = clampZoom(this.zoomTo * f);
+      else this.zoomTo = this.cz(this.zoomTo * f);
     }, { passive: false });
     const owns = (t: EventTarget | null) => t instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || t.isContentEditable);
     addEventListener('keydown', e => {
@@ -160,6 +161,11 @@ export class EyeRig {
     return radPerPx({ width: this.rect.w, vfov: fov, aspect: c.aspect || 1, coarse: this.coarse, sens: this.prefs.sens });
   }
 
+  /** A zoom kept to what the field of view can show: a zoom beyond the narrowest or widest view would sit there
+   *  doing nothing, and zooming back would seem not to work until it came in again. */
+  private cz(z: number): number {
+    return clampZoom(z, zoomRange(this.camera.aspect || 1, FOV_MIN, FOV_MAX));
+  }
   private turn(dyaw: number, dpitch: number): void {
     this.easeT = 1;
     this.refreshLimits();
@@ -178,6 +184,12 @@ export class EyeRig {
     if (place === this.place) return;
     this.place = place; this.rest.yaw = restYaw; this.rest.pitch = restPitch;
     this.from.yaw = this.look.yaw; this.from.pitch = this.look.pitch; this.easeT = 0; this.easeDur = EASE; this.gliding = false; this.flick.reset();
+  }
+  /** A new place for a walk or a bus step (src/render/legs.ts): eases to its natural look, the way given, and keeps the
+   *  last seat's side for the window preset. Standing places have no seat limits; a bus seat is 'seated'. */
+  settle(place: string, rest: Look): void {
+    const seated = place === 'seated';
+    this.context(place, rest.yaw, rest.pitch, this.wSign * 78 * DEG, seated ? -3 * DEG : -2 * DEG, this.wSign, this.byWindow);
   }
   /** Look this way (from the body's facing): for the checks and shots. */
   setLook(yaw: number, pitch: number): void { this.look.yaw = yaw; this.look.pitch = pitch; this.easeT = 1; this.gliding = false; this.refreshLimits(); this.look.pitch = clamp(this.look.pitch, this.lim.pitchMin, this.lim.pitchMax); if (this.place === 'seated') this.look.yaw = clamp(this.look.yaw, this.lim.yawMin, this.lim.yawMax); }
@@ -230,7 +242,7 @@ export class EyeRig {
     const trig = (g.buttons[7]?.value ?? 0) - (g.buttons[6]?.value ?? 0);
     const zoom = -ly + trig;
     if (rx || ry) { this.seen.pad++; const s = 1.9 * this.prefs.sens; if (this.outside?.on) this.outside.push(-rx * s, ry * s * (this.prefs.invert ? -1 : 1), dt); else { this.gliding = false; this.turn(-rx * s * dt, -ry * s * dt * (this.prefs.invert ? -1 : 1)); this.moves++; } }
-    if (zoom) { const f = Math.exp(zoom * dt * 1.4); if (this.outside?.on) this.outside.zoom(f, 0, 0); else this.zoomTo = clampZoom(this.zoomTo * f); }
+    if (zoom) { const f = Math.exp(zoom * dt * 1.4); if (this.outside?.on) this.outside.zoom(f, 0, 0); else this.zoomTo = this.cz(this.zoomTo * f); }
     const y = !!g.buttons[3]?.pressed; if (y && !this.padY) this.onView?.(); this.padY = y;
     const x = !!g.buttons[2]?.pressed; if (x && !this.padX) this.cycle(); this.padX = x;
   }
@@ -250,8 +262,8 @@ export class EyeRig {
       if (Math.abs(this.kv.yaw) < 0.002) this.kv.yaw = 0; if (Math.abs(this.kv.pitch) < 0.002) this.kv.pitch = 0;
       if (this.kv.yaw || this.kv.pitch) { this.turn(this.kv.yaw * dt, this.kv.pitch * dt); this.moves++; }
     }
-    if (kd.has('Equal') || kd.has('NumpadAdd')) { if (outside) this.outside!.zoom(Math.exp(dt * 1.2), 0, 0); else this.zoomTo = clampZoom(this.zoomTo * Math.exp(dt * 1.2)); }
-    if (kd.has('Minus') || kd.has('NumpadSubtract')) { if (outside) this.outside!.zoom(Math.exp(-dt * 1.2), 0, 0); else this.zoomTo = clampZoom(this.zoomTo * Math.exp(-dt * 1.2)); }
+    if (kd.has('Equal') || kd.has('NumpadAdd')) { if (outside) this.outside!.zoom(Math.exp(dt * 1.2), 0, 0); else this.zoomTo = this.cz(this.zoomTo * Math.exp(dt * 1.2)); }
+    if (kd.has('Minus') || kd.has('NumpadSubtract')) { if (outside) this.outside!.zoom(Math.exp(-dt * 1.2), 0, 0); else this.zoomTo = this.cz(this.zoomTo * Math.exp(-dt * 1.2)); }
     if (this.pad) this.stepPad(dt);
     if (this.gliding && !outside && this.ptrs.size === 0) {
       this.flick.yaw = glide(this.flick.yaw, dt); this.flick.pitch = glide(this.flick.pitch, dt);
@@ -338,9 +350,13 @@ export class EyeRig {
         const f = frames[pax.frame] ?? frames[0]!, p = frameXZ(f, pu, pv);
         x = p.x; z = p.z; heading = Math.atan2(-p.dx, -p.dz);
       }
-      const y = ground.railLevel(x, z) + PLATFORM + ph;
+      // walking: a gentle bob and sway in step (about two steps a second)
+      this.stride = pax.walking && !this.reduced ? Math.min(1, this.stride + dt * 3) : Math.max(0, this.stride - dt * 3);
+      if (this.stride > 0) this.phase += dt * 2 * Math.PI * 0.95;
+      const bob = this.stride * Math.abs(Math.sin(this.phase)) * 0.035, wsway = this.stride * Math.sin(this.phase) * 0.006;
+      const y = ground.railLevel(x, z) + PLATFORM + ph + bob - this.stride * 0.015;
       this.camera.position.set(x, y, z);
-      this.e.set(pitch, heading + pyaw + yaw, 0, 'YXZ');
+      this.e.set(pitch, heading + pyaw + yaw, wsway, 'YXZ');
       this.camera.quaternion.setFromEuler(this.e);
     }
     this.forward.set(0, 0, -1).applyQuaternion(this.camera.quaternion);

@@ -12,6 +12,7 @@
 import { rand } from './random.ts';
 import { Track, lineSpeed, sideOf } from './route.ts';
 import { toXZ } from './geo.ts';
+import { platformFit } from './platform.ts';
 import { choosable, runsOf, type Run } from './services.ts';
 import { Crowd } from './crowd.ts';
 import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, type Seat, type SeatPref, type UnitSpec } from './units.ts';
@@ -27,7 +28,7 @@ const APPROACH = 650;               // m before the first call the train is firs
 const APPROACH_V = 13.4;            // m/s (30 mph) running in to the first call
 const RUN_IN = 70;                  // s before the timetabled departure a train on time arrives at the first call
 const LEAD_MAX = 150, LEAD_MIN = 90;   // s the passenger waits on the platform for a train on time, at most and least
-const HOLD_BACK = 1100;             // m short of the last stop a train held for the headway stands
+export const HOLD_BACK = 1500;      // m short of the last stop a train held for the headway stands (before Ardwick, where the lines close up)
 const MIN_DWELL_FIRST = 45, MIN_DWELL = 30, MAX_WAIT = 60;
 const EASE_MIN = 0.6;               // the least of the line speed a driver running early eases down to   // s: the least a train stands, and the most it waits for time
 const DOORS_OPEN = 3.5, DOORS_WARN = 7, DOORS_SHUT = 4;   // s after stopping, and before leaving, the doors open, beep, shut
@@ -37,17 +38,22 @@ const ALTER_SAY = 10, ALTER_GO = 18;
 const NEIGHBOUR = 6;                // m: a track this near alongside is a neighbour, not the view
 const CLUSTER = 20;                 // s: things worth seeing closer than this to the one before share its skip   // s: the alteration's announced, and the passenger sets off
 const MPH = 0.44704;
+const PLAYER_IDS = 1_000_000;        // the ids of the seats other real players hold (src/sim/crowd.ts addExternal)
 
 export type Phase = 'waiting' | 'arriving' | 'boarding' | 'seated' | 'alighting' | 'arrived';
 export type Side = 'left' | 'right';
 
 /** A platform the passenger can stand on: chainage `at` on a track, on one side of it. u runs along the track from `at`,
  *  v across it (positive to the right of the way trains run), heights above the platform. */
-export interface PlatformFrame { track: Track; at: number; side: Side; place: string; platform: string | null }
+export interface PlatformFrame { track: Track; at: number; side: Side; place: string; platform: string | null;
+  /** How deep the platform is back from its edge beside the train, m (src/sim/platform.ts). */
+  depth?: number }
 
 /** A call as the journey runs it: timetabled and actual times (t), where, and which side the platform is. */
 export interface Stop {
   call: CallDef; place: PlaceDef; id: string; name: string; at: number; side: Side; platform: string | null;
+  /** How deep its platform is back from the edge beside the train, m. */
+  depth: number;
   /** Timetabled arrival and departure (t), NaN where the timetable has none. */
   ttArr: number; ttDep: number;
   /** When the train stops and leaves (t); the last stop's dep is Infinity. */
@@ -104,6 +110,17 @@ export interface JourneyOptions {
   state?: RunState;
   /** The clock (s after midnight) before which it may not reach the last stop: held at a signal outside till then. */
   notBefore?: number;
+  /** Which rail leg (its id): the route's first otherwise (a connection's, src/sim/legs.ts). */
+  leg?: string;
+  /** The clock the passenger reaches the platform, coming from another leg (src/sim/legs.ts): t = 0 then. */
+  arriveAt?: number;
+  /** How far short of the last stop it stands when held there, m (HOLD_BACK; more behind another train held there). */
+  holdBack?: number;
+  /** Seats in the ride car (Journey.seats order) taken by other real players on a shared departure (src/sim/shared.ts):
+   *  neither the passenger nor anyone the sim seats takes them. */
+  avoid?: number[];
+  /** A seat (Journey.seats order) to sit as near as possible to, for a player joining another's journey. */
+  near?: number;
 }
 
 /** "HH:MM" or "HH:MM:SS" to seconds after midnight. */
@@ -116,9 +133,9 @@ export function hhmm(sec: number): string {
   return String(h).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 }
 
-/** The first rail leg of a route (the journey this slice rides). */
-export function railLeg(route: RouteDef): RailLegDef {
-  const leg = route.legs.find((l): l is RailLegDef => l.kind === 'rail');
+/** The first rail leg of a route (the journey this slice rides), or the rail leg with this id. */
+export function railLeg(route: RouteDef, id?: string): RailLegDef {
+  const leg = route.legs.find((l): l is RailLegDef => l.kind === 'rail' && (!id || l.id === id));
   if (!leg) throw new Error(`route ${route.id} has no rail leg`);
   return leg;
 }
@@ -129,18 +146,10 @@ export function departures(route: RouteDef): { id: string; leg: RailLegDef; dep:
     .sort((a, b) => secs(a.dep || '0') - secs(b.dep || '0'));
 }
 
-/** Which side of the track a platform is on: the side the data gives (worked out from the map by the route's tools,
- *  as the line's drawing places it), else from its edge in the map, else the left (left-hand running puts the outer
- *  platform on the left). */
-export function platformSide(route: RouteDef, place: string, platform: string | null | undefined, track: Track): Side {
-  const pfs = route.places[place]?.platforms, pf = pfs?.find(p => p.id === platform) ?? (platform ? undefined : pfs?.[0]);
-  if (pf?.side) return pf.side;
-  const edge = pf?.edge;
-  if (edge && edge.length) {
-    const mid = edge[Math.floor(edge.length / 2)]!, p = toXZ(mid[0], mid[1], route.origin);
-    return sideOf(track, p.x, p.z);
-  }
-  return 'left';
+/** Which side of the track a platform is on, for a train whose middle stands at `at` (src/sim/platform.ts): from the
+ *  platform's outline in the map against the train's own track, else the data's side, its edge, or the left. */
+export function platformSide(route: RouteDef, place: string, platform: string | null | undefined, track: Track, at?: number, length?: number): Side {
+  return platformFit(route, place, platform, track, at, length).side;
 }
 
 /** A point in a platform frame to game metres. */
@@ -150,6 +159,9 @@ export function frameXZ(f: PlatformFrame, u: number, v: number): { x: number; z:
 }
 
 const sgn = (side: Side) => (side === 'right' ? 1 : -1);
+const fitOf = (f: { side: Side; depth: number }) => ({ side: f.side, depth: f.depth });
+/** How far back from the edge someone may stand on a platform `depth` deep, at most `want` m. */
+const onPf = (depth: number | undefined, want: number) => Math.max(0.3, Math.min(want, (depth ?? 3) - 0.5));
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 const yawTo = (du: number, dv: number) => Math.atan2(-dv, du);
 /** A world heading (dx, dz) as a yaw from north (-z), positive turning left. */
@@ -188,7 +200,7 @@ export class Journey {
 
   constructor(route: RouteDef, seed: number, opts: JourneyOptions = {}) {
     this.route = route; this.seed = seed >>> 0;
-    this.runs = runsOf(railLeg(route));
+    this.runs = runsOf(railLeg(route, opts.leg));
     const pickable = choosable(this.runs);
     this.run = pickable.find(r => r.id === opts.run) ?? this.runs.find(r => r.id === opts.run && !r.alt) ?? pickable[0] ?? this.runs[0]!;
     const g = { rngState: this.seed || 1 };
@@ -211,7 +223,7 @@ export class Journey {
     // the clock: the passenger is there a minute or two before the train's due in, and no earlier than the route says
     const calls = this.leg.calls, c0 = calls[0]!, routeStart = secs(route.start);
     const firstDep = c0.dep ? secs(c0.dep) : routeStart + LEAD_MAX + RUN_IN, expDep = firstDep + known0;
-    this.start = Math.min(expDep - RUN_IN - LEAD_MIN, Math.max(routeStart, expDep - RUN_IN - LEAD_MAX));
+    this.start = opts.arriveAt ?? Math.min(expDep - RUN_IN - LEAD_MIN, Math.max(routeStart, expDep - RUN_IN - LEAD_MAX));
     const tt = (hm?: string) => (hm ? secs(hm) - this.start : NaN);
 
     // the stops, timetabled
@@ -219,16 +231,16 @@ export class Journey {
       const place = route.places[call.place];
       if (!place) throw new Error(`call at unknown place ${call.place}`);
       const platform = call.platform ?? null;
-      this.stops.push({ call, place, id: call.place, name: place.name, at: call.at, platform, side: platformSide(route, call.place, platform, this.track),
+      this.stops.push({ call, place, id: call.place, name: place.name, at: call.at, platform, ...fitOf(platformFit(route, call.place, platform, this.track, call.at, this.length)),
         ttArr: tt(call.arr), ttDep: tt(call.dep), arr: 0, dep: Infinity, doorsOpen: 0, doorsWarn: Infinity, doorsShut: Infinity, off: 0, on: 0 });
     }
     if (this.stops.length < 2) throw new Error('a rail leg needs two calls');
-    for (const st of this.stops) this.frames.push({ track: this.track, at: st.at, side: st.side, place: st.id, platform: st.platform });
+    for (const st of this.stops) this.frames.push({ track: this.track, at: st.at, side: st.side, depth: st.depth, place: st.id, platform: st.platform });
     const first = this.stops[0]!;
     let shownFrame = 0;
     if (altered) {
       const t0 = new Track(this.run.leg.track, route.origin), o0 = this.run.leg.calls[0]!;
-      this.frames.push({ track: t0, at: o0.at, side: platformSide(route, o0.place, o0.platform, t0), place: o0.place, platform: o0.platform ?? null });
+      this.frames.push({ track: t0, at: o0.at, ...fitOf(platformFit(route, o0.place, o0.platform, t0, o0.at, this.length)), place: o0.place, platform: o0.platform ?? null });
       shownFrame = this.frames.length - 1;
     }
 
@@ -253,15 +265,14 @@ export class Journey {
       const due = Number.isNaN(nx.ttArr) ? Infinity : last || Number.isNaN(nx.ttDep) ? nx.ttArr : Math.min(nx.ttArr, nx.ttDep - MIN_DWELL);
       let leg = this.runToTime(st.at, nx.at, due - st.dep);
       // held at a signal outside the last stop, to keep the headway behind a train in front
-      const holdS = nx.at - HOLD_BACK;
+      const holdS = nx.at - (opts.holdBack ?? HOLD_BACK);
       if (last && opts.notBefore !== undefined && holdS > st.at + 300 && this.start + st.dep + leg.s.length * DT < opts.notBefore) {
         const a = this.runTo(st.at, 0, holdS, 1), b = this.runTo(holdS, 0, nx.at, 1);
+        // a brief stand at the least, where stopping costs more time than it had in hand
         const wait = opts.notBefore - this.start - st.dep - (a.s.length + b.s.length) * DT;
-        if (wait > 5) {
-          const n = Math.ceil(wait / DT), from = st.dep + a.s.length * DT;
-          leg = { s: [...a.s, ...new Array<number>(n).fill(holdS), ...b.s], v: [...a.v, ...new Array<number>(n).fill(0), ...b.v] };
-          this.hold = { s: holdS, from, to: from + n * DT };
-        }
+        const n = Math.max(4, Math.ceil(wait / DT)), from = st.dep + a.s.length * DT;
+        leg = { s: [...a.s, ...new Array<number>(n).fill(holdS), ...b.s], v: [...a.v, ...new Array<number>(n).fill(0), ...b.v] };
+        this.hold = { s: holdS, from, to: from + n * DT };
       }
       sv.push(...leg.s); vv.push(...leg.v);
     }
@@ -279,7 +290,13 @@ export class Journey {
     this.seatSide = pref.side === 'left' || pref.side === 'right' ? pref.side : this.bestSide();
     this.car = rideCar(this.unit); this.seats = seatsOf(this.unit, this.car);
     this.passengers = new Crowd(this);
-    this.seat = Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, i => this.passengers.takenOnArrival(this.car, i)));
+    // other real players on a shared departure (src/sim/shared.ts) hold their seats: the crowd plans round them, and
+    // neither it nor the passenger takes them; a player joining another's journey sits as near them as the car allows
+    const avoid = new Set(opts.avoid ?? []);
+    if (avoid.size) this.passengers.addExternal([...avoid].map((seat, k) => ({ id: PLAYER_IDS + k, from: 0, to: this.stops.length - 1, car: this.car, seat })));
+    const taken = (i: number) => avoid.has(i) || this.passengers.takenOnArrival(this.car, i);
+    const by = opts.near !== undefined ? this.seats[opts.near] : undefined;
+    this.seat = by ? nearestSeat(this.seats, by, i => taken(i) || i === opts.near) : Math.max(0, pickSeat(this.unit, this.seats, pref, this.seatSide, taken));
     const mySeat = this.seats[this.seat]!;
     // the seat facing theirs stays free, so the view across is clear
     const opposite = this.seats.findIndex(s => s !== mySeat && s.facing === -mySeat.facing && s.v === mySeat.v && Math.abs(s.u - mySeat.u) < 1.6 && (s.u - mySeat.u) * mySeat.facing > 0);
@@ -378,7 +395,7 @@ export class Journey {
     return d + carMiddle(this.unit, this.car);
   }
   /** Where the passenger waits for the train on frame f: back from the edge, a little past their door. */
-  private waitSpot(f: PlatformFrame, seat: Seat): { u: number; v: number } { return { u: this.doorFor(seat) + 3.2, v: sgn(f.side) * (EDGE + 2.4) }; }
+  private waitSpot(f: PlatformFrame, seat: Seat): { u: number; v: number } { return { u: this.doorFor(seat) + 3.2, v: sgn(f.side) * (EDGE + onPf(f.depth, 2.4)) }; }
 
   /** The platform alteration's walk: waiting on the platform it was shown on, told, then along the station's path to
    *  the new one (a straight walk out of sight if the data has no path). Keys from t = 0; when they're there. */
@@ -458,10 +475,10 @@ export class Journey {
     t += 0.5; this.key(t, 'train', i, door, aisle, EYE_STAND, out, true);
     t += 1.0; this.key(t, 'train', i, door, side * EDGE, EYE_STAND, out, true);
     this.key(t + 0.001, 'platform', i, door, side * EDGE, EYE_STAND + this.unit.floor - PLATFORM, out, true);
-    t += 0.8; this.key(t, 'platform', i, door, side * (EDGE + 0.6), EYE_STAND, out, true);
+    t += 0.8; this.key(t, 'platform', i, door, side * (EDGE + onPf(st.depth, 0.6)), EYE_STAND, out, true);
     // and away along the platform towards the concourse (the way the train ran in)
-    t += 0.6; this.key(t, 'platform', i, door, side * (EDGE + 0.6), EYE_STAND, 0, true);
-    t += Math.hypot(9, 1.6) / WALK; this.key(t, 'platform', i, door + 9, side * (EDGE + 2.2), EYE_STAND, 0, false);
+    t += 0.6; this.key(t, 'platform', i, door, side * (EDGE + onPf(st.depth, 0.6)), EYE_STAND, 0, true);
+    t += Math.hypot(9, 1.6) / WALK; this.key(t, 'platform', i, door + 9, side * (EDGE + onPf(st.depth, 2.2)), EYE_STAND, 0, false);
     return t;
   }
 
@@ -648,6 +665,13 @@ export class Journey {
   }
 }
 
+/** The free seat nearest another (falling back to the first seat if none is free). */
+function nearestSeat(seats: Seat[], by: Seat, taken: (i: number) => boolean): number {
+  let best = 0, bd = Infinity;
+  seats.forEach((s, i) => { if (taken(i)) return; const d = Math.hypot(s.u - by.u, s.v - by.v); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+
 export function blankSnapshot(): Snapshot {
   return { t: 0, clock: 0, phase: 'waiting', s: 0, v: 0, a: 0, visible: false, at: -1, next: 0, doors: 0, doorSide: null, beeping: false, delay: 0, feature: -1, caption: '',
     pax: { where: 'platform', frame: 0, u: 0, v: 0, h: EYE_STAND, yaw: 0, walking: false, seated: false, fade: 0 } };
@@ -655,4 +679,4 @@ export function blankSnapshot(): Snapshot {
 
 /** A save: which route and run, which seed and seat, how far along. Saves stay on the device. */
 export const SAVE_VERSION = 1;
-export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number }
+export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number; /** the way and the step of the trip (src/sim/legs.ts) */ way?: string; step?: number }

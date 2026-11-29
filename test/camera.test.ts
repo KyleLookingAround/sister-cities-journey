@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEG, Flick, clampZoom, deviceLook, glide, glideDistance, limitMove, limitsFor, pinchZoom, radPerPx, seatYaw, snapPart, springBack, stick, wheelFactor, zoomShift, wrap, ZOOM_EYES } from '../src/render/look.ts';
+import { DEG, Flick, clampZoom, deviceLook, glide, glideDistance, limitMove, limitsFor, pinchZoom, radPerPx, seatYaw, snapPart, springBack, stick, wheelFactor, zoomShift, wrap, ZOOM_EYES, zoomRange } from '../src/render/look.ts';
 
 const L = () => ({ yawMin: 0, yawMax: 0, pitchMin: 0, pitchMax: 0 });
 
@@ -70,4 +70,12 @@ test('the phone\'s tilt gives the way its back points', () => {
   deviceLook(0, 120, 0, o); assert.ok(o.pitch > 20 * DEG, 'tipped back looks up');
   deviceLook(0, 0, 0, o); assert.ok(Math.abs(o.pitch + 90 * DEG) < 1e-9, 'flat: the camera looks down');
   assert.ok(Math.abs(Math.abs(wrap(3 * Math.PI)) - Math.PI) < 1e-9);
+});
+
+test("the zoom range ends where the field of view does, so winding back out works at once", () => {
+  for (const aspect of [0.5, 0.46, 1, 1.6]) {
+    const [lo, hi] = zoomRange(aspect), base = aspect < 1 ? 82 - 16 * aspect : 60;
+    assert.ok(Math.abs(base / hi - 30) < 1e-9 && Math.abs(base / lo - 85) < 1e-9);
+    assert.ok(clampZoom(10, [lo, hi]) === hi && clampZoom(0.01, [lo, hi]) === lo);
+  }
 });

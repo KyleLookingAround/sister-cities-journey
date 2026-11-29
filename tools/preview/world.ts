@@ -46,7 +46,17 @@ function frame() {
   if (str !== lastStats) { lastStats = str; lastChange = performance.now(); }
   status.textContent = `${str} calls ${renderer.info.render.calls} tris ${renderer.info.render.triangles} rail ${world.railLevel(x, z).toFixed(1)} ground ${world.heightAt(x, z).toFixed(1)}`;
   (window as unknown as Record<string, unknown>).__stats = { ...s, calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
-  if (performance.now() - lastChange > 2500) (window as unknown as Record<string, unknown>).__settled = true;
+  if (performance.now() - lastChange > 2500 && !(window as unknown as Record<string, unknown>).__settled) {
+    (window as unknown as Record<string, unknown>).__settled = true;
+    // what the triangles are, by mesh name (every mesh switched on, before the frustum culls: an upper bound)
+    const by: Record<string, number> = {};
+    world.group.traverseVisible(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const g = o.geometry as THREE.BufferGeometry, t = (g.index ? g.index.count : g.attributes.position!.count) / 3 * (o instanceof THREE.InstancedMesh ? o.count : 1);
+      by[o.name || '?'] = (by[o.name || '?'] ?? 0) + Math.round(t);
+    });
+    (window as unknown as Record<string, unknown>).__breakdown = by;
+  }
   requestAnimationFrame(frame);
 }
 void world.ready.then(() => { (window as unknown as Record<string, unknown>).__ready = true; });

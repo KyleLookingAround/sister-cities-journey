@@ -307,7 +307,7 @@ export class TerrainLayer {
   private blocks = new Map<string, Block>();
   private fineMeshes = new Map<string, THREE.Mesh>();
   private grass = mapColor('ground', '#66804a'); private bank = mapColor('ground-bank', '#6f6648');
-  /** fine samples between the vertices drawn: 1 (every 2 m) on high, 2 (every 4 m) on low */
+  /** fine samples between the vertices drawn unless the caller says: 1 (every 2 m) on high, 2 (every 4 m) on low */
   private step: number;
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
@@ -329,17 +329,23 @@ export class TerrainLayer {
       this.blocks.set(key, { i, j, mesh, y, m: g.n });
     }
   }
-  /** Draw a fine tile whose samples are in (Heights.addFine), and sink the blocks' ground under it. */
-  showFine(key: string): void {
-    const g = this.h.fine.get(key); if (!g || this.fineMeshes.has(key)) return;
-    const mesh = new THREE.Mesh(gridGeometry(g, this.step, this.grass, this.bank), this.material);
+  /** Draw a fine tile whose samples are in (Heights.addFine), every `step` samples (1, every 2 m, near the camera; 2
+   * further off), and sink the blocks' ground under it. Drawn again if it was at another step. */
+  showFine(key: string, step = this.step): void {
+    const g = this.h.fine.get(key); if (!g) return;
+    const was = this.fineMeshes.get(key);
+    if (was && this.fineSteps.get(key) === step) return;
+    const mesh = new THREE.Mesh(gridGeometry(g, step, this.grass, this.bank), this.material);
     mesh.name = 'ground-fine'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
-    this.group.add(mesh); this.fineMeshes.set(key, mesh); this.resink(g.x0, g.z0);
+    if (was) { this.group.remove(was); was.geometry.dispose(); }
+    this.group.add(mesh); this.fineMeshes.set(key, mesh); this.fineSteps.set(key, step);
+    if (!was) this.resink(g.x0, g.z0);
   }
+  private fineSteps = new Map<string, number>();
   /** Take a fine tile away, and raise the blocks' ground under it again. */
   hideFine(key: string): void {
     const mesh = this.fineMeshes.get(key); if (!mesh) return;
-    this.group.remove(mesh); mesh.geometry.dispose(); this.fineMeshes.delete(key);
+    this.group.remove(mesh); mesh.geometry.dispose(); this.fineMeshes.delete(key); this.fineSteps.delete(key);
     const [i, j] = key.split('_').map(Number) as [number, number]; this.resink(i * this.h.fineSize, j * this.h.fineSize);
   }
   get fineShown(): number { return this.fineMeshes.size; }

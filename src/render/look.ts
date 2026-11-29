@@ -149,3 +149,11 @@ export function deviceLook(alpha: number, beta: number, gamma: number, out: Look
   out.yaw = Math.atan2(-east, north); out.pitch = Math.asin(clamp(up, -1, 1));
   return out;
 }
+
+/** The zoom range the field of view can actually show: from the widest view (85 degrees) to the narrowest (30), given
+ *  the base field of view for the screen (82 - 16 * aspect upright, else 60). A zoom beyond it does nothing, and the
+ *  wheel would then seem stuck when winding back out. */
+export function zoomRange(aspect: number, fovMin = 30, fovMax = 85): [number, number] {
+  const base = aspect < 1 ? 82 - 16 * aspect : 60;
+  return [base / fovMax, base / fovMin];
+}

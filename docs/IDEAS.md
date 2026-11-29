@@ -115,6 +115,8 @@ A long list to pick from. Nothing here is promised; the owner moves things into 
 
 ## Multiplayer, later
 
+The owner chose the shared world (hosted realtime) on 28 November 2026, and its foundation is built: `docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`.
+
 Seeing other real people on the platforms and in the carriages, and riding together. Options, cheapest first:
 
 - **Same train, no server**: share a link with a seed and a departure; friends ride the same seeded train at the same time and see the same delays. No avatars, just the shared journey.

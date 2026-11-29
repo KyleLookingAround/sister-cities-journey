@@ -30,6 +30,10 @@ export function routeAt(route: RouteDef, when: When): RouteDef {
   return {
     ...route, start: shift(route.start, h)!,
     legs: route.legs.map(l => {
+      if (l.kind === 'bus') {
+        const tt = { ...l.timetable }; if (tt.first) tt.first = shift(tt.first, h)!; if (tt.last) tt.last = shift(tt.last, h)!;
+        return { ...l, timetable: tt };
+      }
       if (l.kind !== 'rail') return l;
       const leg: RailLegDef = { ...l, calls: shiftCalls(l.calls, h)! };
       if (l.services) leg.services = l.services.map(s => (s.calls ? { ...s, calls: shiftCalls(s.calls, h)! } : s));

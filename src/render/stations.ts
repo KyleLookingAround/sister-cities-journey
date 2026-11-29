@@ -27,10 +27,10 @@ export function buildStations(ctx: LineCtx): THREE.Group {
   return g;
 }
 
-interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder; soffit: Builder; base: Builder; grate: Builder }
+interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder; soffit: Builder; base: Builder; grate: Builder; facade: Builder; mullion: Builder; sign: Builder; slate: Builder }
 
 function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): void {
-  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder(), soffit: new Builder(), base: new Builder(), grate: new Builder() };
+  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder(), soffit: new Builder(), base: new Builder(), grate: new Builder(), facade: new Builder(), mullion: new Builder(), sign: new Builder(), slate: new Builder() };
   const roofs = (pl.structures ?? []).filter(s => s.kind === 'canopy' || s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
   const outlines = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)));
   (pl.platforms ?? []).forEach((p, i) => platform(ctx, p, k, roofs, outlines.filter((o, j) => j !== i && o.length > 2)));
@@ -62,6 +62,10 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   add(k.board, new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.35 }), 'running-in');
   add(k.boardBack, matte('station-dark', '#2b2f33'), 'running-in-back');
   add(k.bench, matte('bench', '#4c5866'), 'benches');
+  add(k.facade, shiny('facade-glass', '#7f9fb0', { transparent: true, opacity: 0.55, shininess: 90, depthWrite: false, side: THREE.DoubleSide }), 'facade-glass');
+  add(k.mullion, matte('facade-frame', '#c9ced2'), 'facade-frames');
+  add(k.slate, matte('shed-slate', '#737a80', undefined, { side: THREE.DoubleSide }), 'shed-slate');
+  if (k.sign.count) add(k.sign, new THREE.MeshBasicMaterial({ map: signAtlas(), toneMapped: false }), 'platform-signs');
 }
 
 // ---- platforms ----
@@ -166,6 +170,24 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     const f = along(L * 0.45), dd = depth(f, f.n[0], f.n[1]);
     if (dd >= 3.2 && !covered(f)) { const d = Math.min(4.2, dd - 1.0); shelterAt(k, f.x + f.n[0] * d, yOf(f), f.z + f.n[1] * d, f.dx, f.dz, f.n); }
   }
+  // under a train shed: the platform's number hung over it near each end and every 60 m between, double-sided, facing
+  // along the platform (Network Rail's dark blue with white figures, from memory); and pendant lamps every 12 m
+  if (/^\d{1,2}$/.test(p.id) && +p.id <= SIGN_MAX) {
+    for (let s = 12; s < L - 6; s += 12) {
+      const f = along(s), d = Math.min(2.4, depth(f, f.n[0], f.n[1]) / 2), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d;
+      if (!covered({ x, z })) continue;
+      const y = yOf(f);
+      k.steel.box(x, y + 5.6, z, f.dx, f.dz, 0.03, 2.2, 0.03);
+      k.lamp.box(x, y + 4.45, z, f.dx, f.dz, 1.4, 0.1, 0.2);
+    }
+    const marks: number[] = [Math.min(18, L * 0.2), Math.max(L - 18, L * 0.8)];
+    for (let s = marks[0]! + 60; s < marks[1]! - 30; s += 60) marks.push(s);
+    for (const s of marks) {
+      const f = along(s), d = Math.min(2.8, depth(f, f.n[0], f.n[1]) / 2), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d;
+      if (!covered({ x, z })) continue;
+      signAt(k, x, yOf(f) + 3.3, z, f.dx, f.dz, +p.id);
+    }
+  }
   // running-in boards: near each end and the middle of a long platform, facing the track, 2.9 m back
   const spots = L > 120 ? [0.15, 0.5, 0.85] : [0.2, 0.75];
   for (const t of spots) {
@@ -187,6 +209,37 @@ function boardAt(k: Kit, x: number, y: number, z: number, dx: number, dz: number
   k.board.faceN([c(u1, 0, -0.04), c(u0, 0, -0.04), c(u0, H, -0.04), c(u1, H, -0.04)], [-fx, 0, -fz], [[0, 0], [1, 0], [1, 1], [0, 1]]);
   k.boardBack.box(x, base + H / 2, z, dx, dz, W + 0.08, H + 0.08, 0.07);
   if (posts) for (const e of [-1.5, 1.5]) k.steel.box(x + dx * e, (y + base + H) / 2, z + dz * e, dx, dz, 0.09, base + H - y, 0.09);
+}
+
+/** The platform number signs' figures: 0 to SIGN_MAX in an atlas of 256 by 128 px cells, four across. */
+const SIGN_MAX = 19;
+let signTex: THREE.CanvasTexture | null = null;
+function signAtlas(): THREE.CanvasTexture {
+  if (signTex) return signTex;
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128 * Math.ceil((SIGN_MAX + 1) / 4);
+  const g = cv.getContext('2d')!, bg = '#' + mapColor('sign-nr', '#1d2b4a').getHexString(), ink = '#' + mapColor('sign-ink', '#ffffff').getHexString();
+  for (let i = 0; i <= SIGN_MAX; i++) {
+    const x = (i % 4) * 256, y = Math.floor(i / 4) * 128;
+    g.fillStyle = bg; g.fillRect(x, y, 256, 128);
+    g.strokeStyle = ink; g.lineWidth = 4; g.strokeRect(x + 8, y + 8, 240, 112);
+    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 26px system-ui, sans-serif'; g.fillText('Platform', x + 128, y + 32);
+    g.font = '700 64px system-ui, sans-serif'; g.fillText(String(i), x + 128, y + 82);
+  }
+  signTex = new THREE.CanvasTexture(cv); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 4;
+  return signTex;
+}
+/** A platform number sign 1.2 by 0.6 m hung from rods, its two faces along the platform (each reads the right way). */
+function signAt(k: Kit, x: number, y: number, z: number, dx: number, dz: number, n: number): void {
+  const W = 0.6, H = 0.3, rx = -dz, rz = dx, u0 = (n % 4) / 4, v1 = 1 - Math.floor(n / 4) / Math.ceil((SIGN_MAX + 1) / 4), v0 = v1 - 1 / Math.ceil((SIGN_MAX + 1) / 4);
+  for (const side of [1, -1]) {
+    const ox = dx * side * 0.03, oz = dz * side * 0.03, sx = rx * side, sz = rz * side;
+    // facing +side along the platform: its right (as read) is -side across
+    k.sign.faceN([{ x: x + ox - sx * W, y: y - H, z: z + oz - sz * W }, { x: x + ox + sx * W, y: y - H, z: z + oz + sz * W }, { x: x + ox + sx * W, y: y + H, z: z + oz + sz * W }, { x: x + ox - sx * W, y: y + H, z: z + oz - sz * W }],
+      [dx * side, 0, dz * side], [[u0 + 0.25, v0], [u0, v0], [u0, v1], [u0 + 0.25, v1]]);
+  }
+  k.dark.box(x, y, z, rx, rz, W * 2 + 0.06, H * 2 + 0.06, 0.05);
+  for (const e of [-0.45, 0.45]) k.steel.box(x + rx * e, y + H + 1.2, z + rz * e, dx, dz, 0.03, 2.4, 0.03);
 }
 
 /** A glass shelter 4.2 m long and 1.5 m deep with a flat roof, its open front to the track. */
@@ -230,21 +283,72 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
       k.steel.box(x, (base + 0.915 + under) / 2, z, ax.dx, ax.dz, 0.2, under - base - 0.915, 0.2);
     }
   } else if (st.kind === 'shed') {
-    // a train shed: a glass barrel vault along its long side, ribs every 6 m, on girders and columns at the sides
+    // a Victorian train shed's span (Piccadilly's four, from OSM's roofs: height to the crown, roofHeight the arch's
+    // rise): a segmental arch of glass between its two long sides, carried on lattice ribs every 7.5 m (a top and a
+    // bottom chord and their bracing), purlins along it and a solid band each side where the real roof is slated
+    // (from memory of photos); at the sides a valley gutter on a lattice girder, on cast iron columns every 9 m with
+    // their bases and capitals; and at each end a glazed screen in the arch with radial bars. Each rib spans the outline
+    // where the outline is its full width, so a span with skewed ends stops square instead of overhanging.
     const ax = axis(pts), H = st.height ?? 20, rise = Math.min(H * 0.6, st.roofHeight ?? 8), spring = base + H - rise, W = ax.wid;
-    const n = 14, ribs: number[] = []; for (let s = -ax.len / 2; s <= ax.len / 2 + 0.01; s += 6) ribs.push(s);
-    const arc = (t: number, s: number) => { const a = Math.PI * t, u = -W / 2 * Math.cos(a), y = spring + rise * Math.sin(a); return { x: ax.c.x + ax.dx * s + ax.rx * u, y, z: ax.c.z + ax.dz * s + ax.rz * u }; };
-    for (let j = 0; j + 1 < ribs.length; j++) for (let i = 0; i < n; i++) {
-      const a = arc(i / n, ribs[j]!), b = arc((i + 1) / n, ribs[j]!), cc = arc((i + 1) / n, ribs[j + 1]!), d = arc(i / n, ribs[j + 1]!);
-      k.shedGlass.face([a, b, cc, d]);
+    const n = 16, ribs: { s: number; m: number; w: number }[] = [];
+    for (let s = -ax.len / 2; s <= ax.len / 2 + 0.01; s += 1.5) {
+      const e = across(pts, { x: ax.c.x + ax.dx * s, z: ax.c.z + ax.dz * s }, { x: ax.rx, z: ax.rz });
+      if (e && e[1] - e[0] > W * 0.9) ribs.push({ s, m: (e[0] + e[1]) / 2, w: e[1] - e[0] });
     }
-    for (const s of ribs) for (let i = 0; i < n; i++) k.rib.beam(arc(i / n, s), arc((i + 1) / n, s), 0.22, ax.dx, ax.dz);
+    if (ribs.length < 2) return;
+    const s0 = ribs[0]!.s, s1 = ribs[ribs.length - 1]!.s, len = s1 - s0, nb = Math.max(1, Math.round(len / 7.5)), bay = len / nb;
+    const mAt = (s: number) => { let best = ribs[0]!; for (const r of ribs) if (Math.abs(r.s - s) < Math.abs(best.s - s)) best = r; return best.m; };
+    // the arch's point at t (0 one side to 1 the other) at s; `drop` below the roof's surface
+    const R = (W * W / 4 + rise * rise) / (2 * rise), th = Math.asin(Math.min(1, W / 2 / R));
+    const arc = (t: number, s: number, drop = 0) => {
+      const a = -th + 2 * th * t, u = (R - drop) * Math.sin(a), y = spring + (R - drop) * Math.cos(a) - (R - rise);
+      const m = mAt(s); return { x: ax.c.x + ax.dx * s + ax.rx * (m + u), y, z: ax.c.z + ax.dz * s + ax.rz * (m + u) };
+    };
+    for (let j = 0; j < nb; j++) {
+      const sa = s0 + j * bay, sb = sa + bay;
+      for (let i = 0; i < n; i++) {
+        const q = [arc(i / n, sa), arc((i + 1) / n, sa), arc((i + 1) / n, sb), arc(i / n, sb)];
+        // the outer two panels each side are slated, the rest glazed
+        (i < 2 || i >= n - 2 ? k.slate : k.shedGlass).face(q);
+      }
+    }
+    for (let j = 0; j <= nb; j++) {
+      const s = s0 + j * bay;
+      for (let i = 0; i < n; i++) {
+        k.rib.beam(arc(i / n, s), arc((i + 1) / n, s), 0.16, ax.dx, ax.dz);
+        k.rib.beam(arc(i / n, s, 0.9), arc((i + 1) / n, s, 0.9), 0.12, ax.dx, ax.dz);
+        k.rib.beam(arc(i / n, s), arc((i + 1) / n, s, 0.9), 0.07, ax.dx, ax.dz);
+      }
+    }
     // purlins along the vault
-    for (let i = 0; i <= n; i += 2) { const a = arc(i / n, -ax.len / 2), b = arc(i / n, ax.len / 2); k.rib.box((a.x + b.x) / 2, a.y, (a.z + b.z) / 2, ax.dx, ax.dz, ax.len, 0.12, 0.12); }
-    for (const side of [-1, 1]) {
-      const u = side * W / 2;
-      k.rib.box(ax.c.x + ax.rx * u, spring - 0.6, ax.c.z + ax.rz * u, ax.dx, ax.dz, ax.len, 1.2, 0.5);
-      for (let s = -ax.len / 2; s <= ax.len / 2; s += 12) k.rib.box(ax.c.x + ax.dx * s + ax.rx * u, (base + spring) / 2, ax.c.z + ax.dz * s + ax.rz * u, ax.dx, ax.dz, 0.5, spring - base, 0.5);
+    for (let i = 1; i < n; i += 2) for (let j = 0; j < nb; j++) k.rib.beam(arc(i / n, s0 + j * bay, -0.05), arc(i / n, s0 + (j + 1) * bay, -0.05), 0.1, ax.rx, ax.rz);
+    // the sides: a lattice girder carrying the valley gutter, on columns every 9 m
+    for (const t of [0, 1]) {
+      const nc = Math.max(1, Math.round(len / 9));
+      for (let j = 0; j < nb; j++) {
+        const a = arc(t, s0 + j * bay), b = arc(t, s0 + (j + 1) * bay);
+        k.rib.beam({ x: a.x, y: spring - 0.1, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.3, ax.rx, ax.rz);
+        k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 1.4, z: b.z }, 0.25, ax.rx, ax.rz);
+        k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.08, ax.rx, ax.rz);
+      }
+      for (let j = 0; j <= nc; j++) {
+        const s = s0 + j * len / nc, p = arc(t, s);
+        k.rib.box(p.x, (base + 0.9 + spring - 1.4) / 2, p.z, ax.dx, ax.dz, 0.26, spring - 1.4 - base - 0.9, 0.26);
+        k.rib.box(p.x, base + 0.915 + 0.5, p.z, ax.dx, ax.dz, 0.46, 0.9, 0.46);                 // its base
+        k.rib.box(p.x, spring - 1.6, p.z, ax.dx, ax.dz, 0.6, 0.35, 0.6);                       // its capital
+        k.rib.beam({ x: p.x, y: spring - 3.2, z: p.z }, arc(t > 0 ? 0.94 : 0.06, s, 0.9), 0.12, ax.dx, ax.dz);   // a spandrel brace into the rib
+      }
+    }
+    // the end screens: glass in the arch above a deep valance, radial glazing bars
+    for (const s of [s0, s1]) {
+      const c = arc(0.5, s), cy = spring - 2.5, low = spring - 0.4;
+      for (let i = 0; i < n; i++) {
+        const a = arc(i / n, s), b = arc((i + 1) / n, s);
+        k.shedGlass.face([{ x: a.x, y: Math.max(low, a.y - 0.05), z: a.z }, { x: b.x, y: Math.max(low, b.y - 0.05), z: b.z }, { x: c.x, y: Math.max(low, cy), z: c.z }]);
+        if (i % 2 === 0) k.rib.beam({ x: c.x, y: low, z: c.z }, a, 0.1, ax.dx, ax.dz);
+      }
+      const l = arc(0, s), r = arc(1, s);
+      k.rib.beam({ x: l.x, y: low, z: l.z }, { x: r.x, y: low, z: r.z }, 0.35, ax.dx, ax.dz);
     }
   } else if (st.kind === 'building' || st.kind === 'signalbox') {
     // the station's own buildings (the world leaves those by the line to the line): walls to OSM's height, a flat roof
@@ -254,6 +358,16 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i]!, b = pts[(i + 1) % pts.length]!, L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 0.05) continue;
       let nx = (b.z - a.z) / L, nz = -(b.x - a.x) / L; if (inPoly({ x: (a.x + b.x) / 2 + nx * 0.2, z: (a.z + b.z) / 2 + nz * 0.2 }, pts)) { nx = -nx; nz = -nz; }
+      if (st.material === 'glass') {
+        // a glazed front (Piccadilly's 2002 concourse building): a curtain wall, mullions every 1.5 m, transoms
+        // every 3.4 m, a solid band where each floor meets it
+        k.facade.faceN([{ x: a.x, y: y0, z: a.z }, { x: b.x, y: y0, z: b.z }, { x: b.x, y: y1, z: b.z }, { x: a.x, y: y1, z: a.z }], [nx, 0, nz]);
+        const ux = (b.x - a.x) / L, uz = (b.z - a.z) / L;
+        for (let d = 0; d <= L + 0.01; d += L / Math.max(1, Math.round(L / 1.5))) k.mullion.box(a.x + ux * d + nx * 0.05, (y0 + y1) / 2, a.z + uz * d + nz * 0.05, ux, uz, 0.09, y1 - y0, 0.14);
+        for (let y = y0 + 3.4; y < y1 - 0.5; y += 3.4) k.mullion.box((a.x + b.x) / 2 + nx * 0.05, y, (a.z + b.z) / 2 + nz * 0.05, ux, uz, L, 0.4, 0.16);
+        k.mullion.box((a.x + b.x) / 2 + nx * 0.05, y1 - 0.4, (a.z + b.z) / 2 + nz * 0.05, ux, uz, L + 0.2, 0.8, 0.3);
+        continue;
+      }
       k.building.faceN([{ x: a.x, y: y0, z: a.z }, { x: b.x, y: y0, z: b.z }, { x: b.x, y: y1, z: b.z }, { x: a.x, y: y1, z: a.z }], [nx, 0, nz], [[0, 0], [L / 1.2, 0], [L / 1.2, (y1 - y0) / 0.6], [0, (y1 - y0) / 0.6]]);
     }
     slab(k.roof, pts, y1, y1 + 0.3);
@@ -265,7 +379,7 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
       const dx = (b.x - a.x) / L, dz = (b.z - a.z) / L, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
       k.steel.box(mx, deck - 0.4, mz, dx, dz, L + 0.2, 0.8, w + 0.4);
       for (const sd of [-1, 1]) { k.glass.box(mx - dz * sd * w / 2, deck + 1.1, mz + dx * sd * w / 2, dx, dz, L, 2.2, 0.04); k.steel.box(mx - dz * sd * w / 2, deck + 2.3, mz + dx * sd * w / 2, dx, dz, L, 0.2, 0.25); }
-      k.dark.box(mx, deck + 2.45, mz, dx, dz, L + 0.2, 0.15, w + 0.6);
+      k.frame.box(mx, deck + 2.45, mz, dx, dz, L + 0.2, 0.15, w + 0.6);
     }
   }
 }
