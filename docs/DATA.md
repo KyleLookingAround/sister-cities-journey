@@ -53,7 +53,7 @@ Built so far (29 November 2026), with sizes:
 | Stockport to Hazel Grove (Davenport, Woodsmoor), in Greater Manchester | 2: EA LIDAR | 5.5 km each way | 73 fine + 14 world, 1.60 MB (0.64 MB gzipped) | 93 KB |
 | Béziers to Agde (Vias), a new region | 1: Copernicus and OSM | 21.4 km each way | 184 fine + 71 world, 4.10 MB (1.17 MB gzipped) | 228 KB |
 
-What it can't do yet: corridors joining part-way (a train runs Stockport to Hazel Grove, not on from Piccadilly), headsigns where OSM's route relations are muddled, liveries and station signs for other countries (the view draws the British ones), trams and ferries, and a relation's real timetable (by the owner's choice, none).
+What it can't do yet: corridors joining part-way (a train runs Stockport to Hazel Grove, not on from Piccadilly), headsigns where OSM's route relations are muddled, liveries for other countries (station signs now come by country, `src/data/packs/signs.json`), the world along a long line's open country (OSM's main API is too slow for hundreds of squares; London to Paris has it round its stations only), trams and ferries, and a relation's real timetable (by the owner's choice, none).
 
 ## The world and the terrain
 
