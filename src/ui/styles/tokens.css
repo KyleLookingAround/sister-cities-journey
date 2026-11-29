@@ -17,6 +17,10 @@
   --map-bld-brick:#a4553d; --map-bld-brick-dark:#7c4334; --map-bld-buff:#cdb488; --map-bld-render:#e6dfcf; --map-bld-stone:#bfa983;
   --map-bld-concrete:#b9b4aa; --map-bld-glass:#7f9fb8; --map-bld-shed:#9aa7b3; --map-bld-slate:#545b69; --map-bld-tile:#93503f;
   --map-bld-felt:#7c7a80; --map-bld-metal:#8693a0; --map-bld-window:#2a323c; --map-bld-window-sky:#8ea3b5; --map-bld-frame:#e4e0d6;
+  --map-bld-door-a:#24272c; --map-bld-door-b:#2e3f5e; --map-bld-door-c:#2f4a3a; --map-bld-door-d:#6b2b2b; --map-bld-lintel:#cbbfa6;
+  --map-bld-pot:#a5573b; --map-bld-lead:#5d636b; --map-bld-fascia:#2f3337; --map-bld-mullion:#39414a; --map-bld-spandrel:#47525d;
+  --map-bld-clad-a:#cfcbc1; --map-bld-clad-b:#8e908c; --map-bld-clad-c:#a7653f; --map-bld-glass-sky:#b4c6d6; --map-bld-plant:#9a9a96;
+  --map-bld-window-lit:#ffc978; --map-bld-window-lit-cool:#e9eef2; --map-street-lamp:#5a5f63; --map-street-lamp-glow:#ffb85c; --map-viaduct-bounce:#c9a98a;
   --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40;
   --map-trunk:#56473b; --map-branch:#4e443d;
   --map-cover-park:#5b7e44; --map-cover-pitch:#628b48; --map-cover-field:#76884b; --map-cover-wood:#36553a; --map-cover-scrub:#5c7142;
@@ -38,7 +42,7 @@
   --map-sky-zenith:#3f7fd6; --map-sky-horizon:#e4e6e0; --map-sky-glow:#ffd9a0; --map-sun:#fff4dc; --map-sun-light:#ffe7c4;
   --map-cloud:#ffffff; --map-cloud-shade:#c9d2dc; --map-hemi-sky:#cad8ec; --map-hemi-ground:#7a6f58;
   --map-train-roof:#5d636c; --map-roof-gear:#8e949c; --map-pantograph:#2c3036; --map-underframe:#2b2d31; --map-bogie:#1f2023; --map-glass:#8fa7b6; --map-windscreen:#11151b;
-  --map-headlight:#fff6dd; --map-tail:#ff3b2f; --map-warning:#f2c230; --map-gangway:#1c1d20;
+  --map-headlight:#fff6dd; --map-tail:#ff3b2f; --map-warning:#f2c230; --map-gangway:#1c1d20; --map-gangway-fold:#2e3036;
   --map-northern-body:#f4f5f7; --map-northern-lower:#262e6b; --map-northern-band:#7d3f98; --map-northern-door:#2f3a8c; --map-northern-seat:#444a7c;
   --map-avanti-body:#3b4048; --map-avanti-lower:#25292f; --map-avanti-band:#3fb3a5; --map-avanti-door:#2c3036; --map-avanti-seat:#4a5666;
   --map-xc-body:#c4c7cd; --map-xc-lower:#6d1b3a; --map-xc-band:#b5305e; --map-xc-door:#6d1b3a; --map-xc-seat:#6e3a46;

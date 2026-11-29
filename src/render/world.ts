@@ -32,10 +32,12 @@ const LOOK = 200;          // ms between looks round the train
 const AHEAD = 300;         // m: the point the streaming is centred on, ahead of the camera in the direction of travel
 const START = 700;         // m round the route's start that `ready` waits for
 const FETCHES = 3;         // at once
-/** The reaches, m from the point ahead: fine ground drawn, squares loaded, chunks drawn in full (from the camera). */
+/** The reaches, m from the point ahead: fine ground drawn, squares loaded; and from the camera: the fine ground at every
+ * 2 m (beyond, every 4 m), chunks of buildings drawn in full. Low draws the ground at 2 m as near as High's 4 m
+ * reaches, so the view down off the viaduct is as sharp, and further out at 4 m than it did. */
 const REACH = {
-  high: { fineShow: 800, squareLoad: 2000, squareDrop: 2800, near: 650 },
-  low: { fineShow: 750, squareLoad: 1300, squareDrop: 1900, near: 420 },
+  high: { fineShow: 950, fine2m: 480, squareLoad: 2000, squareDrop: 2800, near: 650 },
+  low: { fineShow: 850, fine2m: 280, squareLoad: 1300, squareDrop: 1900, near: 420 },
 };
 
 async function fetchText(url: string): Promise<string | null> {
@@ -65,7 +67,8 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
     }
     return p;
   };
-  const dropFine = (key: string) => { terrain.hideFine(key); heights.dropFine(key); fineData.delete(key); };
+  const fineStep = new Map<string, number>();
+  const dropFine = (key: string) => { terrain.hideFine(key); fineStep.delete(key); heights.dropFine(key); fineData.delete(key); };
 
   // ---- squares ----
   const squares = new Map<string, Promise<void>>();
@@ -105,12 +108,17 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
     for (const key of fineUrls.keys()) {
       const [i, j] = key.split('_').map(Number) as [number, number], d = boxDist(fx, fz, i * F, j * F, F);
       if (d < R.fineShow) fineWant.push([key, d]);
-      else if (d > R.fineShow + 200) terrain.hideFine(key);
+      else if (d > R.fineShow + 200) { terrain.hideFine(key); fineStep.delete(key); }
       if (d > R.squareDrop && fineData.has(key)) dropFine(key);
     }
     fineWant.sort((a, b) => a[1] - b[1]);
     for (const [key] of fineWant) {
-      if (heights.fine.has(key)) terrain.showFine(key);
+      if (heights.fine.has(key)) {
+        // every 2 m near the camera, every 4 m further off (a little slack either way, so a tile doesn't flicker between)
+        const [i, j] = key.split('_').map(Number) as [number, number], dc = boxDist(cam.x, cam.z, i * F, j * F, F), was = fineStep.get(key);
+        const step = dc < R.fine2m - (was === 2 ? 40 : 0) || (was === 1 && dc < R.fine2m + 60) ? 1 : 2;
+        fineStep.set(key, step); terrain.showFine(key, step);
+      }
       else if (!fineData.has(key) && inFlight < FETCHES) { inFlight++; void loadFine(key).then(ok => { inFlight--; if (ok) last = -Infinity; }); }
     }
     // squares
@@ -134,7 +142,7 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
   const startFine = [...fineUrls.keys()].filter(k => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(s0.x, s0.z, i * F, j * F, F) < START; });
   const startSquares = squareKeys.filter(k => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(s0.x, s0.z, i * SQUARE, j * SQUARE, SQUARE) < START; });
   const ready = Promise.all([...startFine.map(loadFine), ...startSquares.map(loadSquare)]).then(() => {
-    for (const k of startFine) terrain.showFine(k);
+    for (const k of startFine) { const [i, j] = k.split('_').map(Number) as [number, number], s = boxDist(cam.x, cam.z, i * F, j * F, F) < R.fine2m ? 1 : 2; fineStep.set(k, s); terrain.showFine(k, s); }
     buildings.near(cam.x, cam.z, R.near, 64);
     skyQueue = [...squareKeys].sort((a, b) => {
       const d = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return Math.hypot((i + 0.5) * SQUARE - s0.x, (j + 0.5) * SQUARE - s0.z); };

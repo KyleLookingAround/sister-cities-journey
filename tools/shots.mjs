@@ -20,7 +20,8 @@
 // A moment's `init` sets page flags before it loads (window.__way, __blocked, __miss).
 //   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
 //   rain      rain on the window at speed (weather fixed to Rain)
-//   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night
+//   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night;  levenshulme-night  at Levenshulme at night;  outside-night  Outside alongside, running in to Levenshulme at night
+//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name)
 //   camera    the viewfinder over the view from Stockport Viaduct (phone and desktop)
 //   guard     the guard at the row asking for tickets (phone and desktop)
 //   ticket    the ticket offered to them (phone and desktop)
@@ -30,6 +31,8 @@
 //   picc-high, picc-throat, picc-into, picc-along, picc-shed  Outside over, alongside and behind the train into Piccadilly
 //   outside-platform  Outside at Stockport platform, behind the passenger (phone and desktop)
 //   crowd-*   the other passengers: arrive (Stockport), board (from the seat), heaton (getting off), full (near Piccadilly)
+//   outside-xc-approach, outside-xc-throat, outside-xc-arrived  the CrossCountry at midday running in to Piccadilly from
+//             alongside, over the throat from high, and its passengers stepping off;  outside-gaps  close alongside at Stockport
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
@@ -76,6 +79,8 @@ const MOMENTS = {
   rain: { only: ['phone', 'desktop'], weather: 'rain', go: j => { j.jumpToEvent('call:heaton-chapel', -75); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 60, -4); }, 400); } },
   dusk: { only: ['phone', 'desktop'], when: 'dusk', go: j => j.jumpToEvent('call:levenshulme', 8) },
   night: { only: ['phone', 'desktop'], when: 'night', go: j => j.jumpToEvent('end', -25) },
+  'levenshulme-night': { only: ['phone', 'desktop'], when: 'night', go: j => j.jumpToEvent('call:levenshulme', 8) },
+  'outside-night': { only: ['phone', 'desktop'], when: 'night', wait: 3000, go: j => { j.jumpToEvent('call:levenshulme', -30); j.outside(true, 'alongside', 60); } },
 };
 // things to do from the seat, as steps (each runs in the page; window.__shot's helpers are added at start-up)
 const SHOT_HELPERS = () => {
@@ -122,6 +127,12 @@ Object.assign(MOMENTS, {
   'picc-into': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -22); j.outside(true, 'high', 150); } },
   'picc-shed': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -3); j.outside(true, 'chase', 30); } },
   'outside-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase'); } },
+  // the CrossCountry at midday into Piccadilly from outside: running in, over the throat from high, and its passengers
+  // stepping off at the platform; and the gaps between cars, close alongside at Stockport
+  'outside-xc-approach': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('end', -150); j.outside(true, 'alongside', 60); } },
+  'outside-xc-throat': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('end', -28); j.outside(true, 'high', 200); } },
+  'outside-xc-arrived': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); const s = j.stops(), e = s[s.length - 1]; j.jumpTo(e.arr + 9); j.outside(true, 'high', 40); } },
+  'outside-gaps': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', 2); j.outside(true, 'alongside', 18); } },
 });
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png' };
@@ -162,8 +173,9 @@ for (const [name, w, h, touch] of SIZES) {
     await ctx.addInitScript(a => {
       window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
-      try { localStorage.clear(); if (a.seat) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ seat: { side: a.seat, aisle: false, facing: 'forward', table: true } })); } catch {}
-    }, cfg);
+      try { localStorage.clear(); const pr = {}; if (a.seat) pr.seat = { side: a.seat, aisle: false, facing: 'forward', table: true }; if (a.quality) pr.quality = a.quality;
+        if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr)); } catch {}
+    }, { ...cfg, quality: process.env.QUALITY ?? null });
     const page = await ctx.newPage();
     page.on('pageerror', e => console.log(`  page error (${name}): ${e.message}`));
     await page.goto(url);
@@ -183,9 +195,8 @@ for (const [name, w, h, touch] of SIZES) {
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);
       }
       await page.screenshot({ path: join(out, `${name}-${m}.png`), timeout: 180000 });
-      // with SHOT_STATS=1, the frame's draw calls and triangles too
-      const st = process.env.SHOT_STATS ? await page.evaluate(() => { const s = window.__view?.stats?.(); return s ? ` (${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles)` : ''; }).catch(() => '') : '';
-      console.log(`${name}-${m}.png${st}`);
+      const st = await page.evaluate(() => window.__view?.stats?.()).catch(() => null);
+      console.log(`${name}-${m}.png`, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
     }
     await ctx.close();
   }

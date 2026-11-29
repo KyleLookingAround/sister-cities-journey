@@ -227,7 +227,7 @@ function simplify(pts, tol) {
 // Buildings
 const HOUSE = new Set(['house', 'terrace', 'semidetached_house', 'detached', 'bungalow', 'residential', 'cottage', 'farm']);
 const SKIP = new Set(['no', 'construction', 'proposed', 'demolished', 'ruins', 'collapsed', 'roof', 'carport', 'canopy']);
-const ROOF = { flat: 'f', gabled: 'p', 'half-hipped': 'h', hipped: 'h', pyramidal: 'h', mansard: 'h', gambrel: 'p', saltbox: 'p', skillion: 'f', dome: 'f', round: 'f', onion: 'h', cone: 'h' };
+const ROOF = { flat: 'f', gabled: 'p', 'half-hipped': 'h', hipped: 'h', side_hipped: 'h', 'gabled;hipped': 'h', 'hipped;gabled': 'h', pyramidal: 'y', mansard: 'h', gambrel: 'p', saltbox: 'p', skillion: 'f', dome: 'y', round: 'f', onion: 'y', cone: 'y', spire: 'y' };
 const hash = (n, k) => { const s = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 /** Every building in a square's elements whose middle is in the square: { id, ring (game metres), nodes (ids), tags }. */
@@ -250,15 +250,33 @@ function buildings(key, els) {
     if (e.type === 'relation' && e.tags?.building && e.tags.type === 'multipolygon')
       for (const m of e.members) if (m.type === 'way' && m.role === 'outer' && ways.has(m.ref)) add(m.ref, ways.get(m.ref).nodes, { ...ways.get(m.ref).tags, ...e.tags });
   }
-  // a tower mapped as parts (building:part with a height) stands as tall as its tallest part inside its outline, where
-  // that's taller than the building's own height or levels say (the CIS Tower: 25 levels, its service tower 118 m)
-  for (const e of els) {
-    const t = e.tags; if (e.type !== 'way' || !t?.['building:part'] || t['building:part'] === 'no') continue;
-    const h = parseFloat(t.height), pts = ring(e.nodes); if (!Number.isFinite(h) || !pts) continue;
+  // a building mapped in parts (Simple 3D Buildings: building:part ways inside its outline, each with its own height,
+  // min_height and roof) stands as its parts where they cover most of it: the CIS Tower's slab and service tower, Beetham
+  // Tower's slab and its cantilevered upper floors, a church's tower and spire. Each part takes the building's tags under
+  // its own. A part inside no building in the square is left out (its building is another square's).
+  const parts = [];
+  const addPart = (id, ids, tags) => {
+    if (used.has('p' + id)) return; used.add('p' + id);
+    if (!tags['building:part'] || ['no', 'roof', 'balcony', 'canopy', 'steps'].includes(tags['building:part']) || +(tags.layer ?? 0) < 0) return;
+    const pts = ring(ids); if (!pts) return;
+    if (area(pts) < 0) pts.reverse();
+    if (area(pts) < 4) return;
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-    for (const b of out) if (inside(cx, cz, b.ring)) b.partHeight = Math.max(b.partHeight ?? 0, h);
+    parts.push({ id, ring: pts, tags, cx, cz, a: area(pts), taken: false });
+  };
+  for (const e of els) {
+    if (e.type === 'way' && e.tags?.['building:part']) addPart(e.id, e.nodes, e.tags);
+    if (e.type === 'relation' && e.tags?.['building:part'] && e.tags.type === 'multipolygon')
+      for (const m of e.members) if (m.type === 'way' && m.role === 'outer' && ways.has(m.ref)) addPart(m.ref, ways.get(m.ref).nodes, { ...ways.get(m.ref).tags, ...e.tags });
   }
-  return out;
+  const kept = [];
+  for (const b of out) {
+    const mine = parts.filter(q => !q.taken && inside(q.cx, q.cz, b.ring));
+    if (!mine.length || mine.reduce((s, q) => s + q.a, 0) < area(b.ring) * 0.5) { kept.push(b); continue; }
+    const base = { ...b.tags }; for (const k of ['height', 'building:levels', 'roof:shape', 'roof:height', 'min_height', 'building:min_level', 'roof:levels']) delete base[k];
+    for (const q of mine) { q.taken = true; kept.push({ id: q.id, ring: q.ring, nodes: [], tags: { ...base, ...q.tags }, part: true }); }
+  }
+  return kept;
 }
 
 /** The DSM less the DTM inside a ring, sorted (metres standing above the ground). */
@@ -274,71 +292,156 @@ function standing(ring) {
 }
 const pct = (v, p) => v.length ? v[Math.min(v.length - 1, Math.floor(p * v.length))] : NaN;
 
-/** A building's shape, walls, roof and colours. */
+/** A building's kind, for how it's drawn (src/render/world/): t a terrace, s a pair of semis, h a detached house, a flats,
+ * m a mill or warehouse of several storeys, i a shed (industry, a warehouse of one), r a shop, c offices and commerce, o a
+ * tower (35 m or more), w a church or chapel, x a station, p a public building (a school, a hospital, a college), g a
+ * garage or shed, y anything else. Houses get theirs once they're joined into rows (rowKinds). */
+const MILLISH = /\b(mill|works|warehouse|foundry|brewery)\b/i;
+function kindOf(t, h, house, ar) {
+  const type = t.building, tall = h >= 32;
+  if (house) return type === 'terrace' ? 't' : type === 'semidetached_house' ? 's' : 'h';
+  if (['church', 'chapel', 'cathedral', 'mosque', 'synagogue', 'temple', 'religious'].includes(type) || t.amenity === 'place_of_worship') return 'w';
+  if (['train_station', 'transportation'].includes(type) || t.railway === 'station') return 'x';
+  if (['garage', 'garages', 'shed', 'container', 'carport', 'hut', 'kiosk', 'greenhouse', 'conservatory'].includes(type)) return 'g';
+  if (['industrial', 'warehouse', 'manufacture', 'mill', 'factory', 'storage'].includes(type) || MILLISH.test(t.name ?? '') || t.historic === 'mill' || t.man_made === 'works')
+    return h >= 9 && t['building:material'] !== 'metal' ? 'm' : 'i';
+  if (tall) return 'o';
+  if (['retail', 'supermarket', 'shop', 'kiosk'].includes(type)) return 'r';
+  if (['apartments', 'residential', 'dormitory', 'hotel', 'flats'].includes(type)) return 'a';
+  if (['office', 'commercial', 'bank'].includes(type)) return 'c';
+  if (['school', 'hospital', 'university', 'college', 'civic', 'public', 'kindergarten', 'fire_station', 'police', 'library', 'government', 'townhall', 'museum'].includes(type) || t.amenity === 'school') return 'p';
+  if (h < 9 && ar > 900) return 'i';
+  return 'y';
+}
+
+/** A building's shape, walls, roof and colours. A part (b.part) may start above the ground (min_height, or its first
+ * level) and give its roof's height: `lift` and `rise`, in metres, 0 where the drawing's own rule holds. */
 function describe(b, palette) {
   const t = b.tags, rect = minRect(b.ring), ar = area(b.ring), fill = ar / (rect.w * rect.d), type = t.building;
-  const house = HOUSE.has(type) || (type === 'yes' && ar < 160);
-  let flags = 0, h, roof;
-  const lv = parseFloat(t['building:levels']), st = standing(b.ring);
-  let ht = parseFloat(t.height); if (b.partHeight && !(ht >= b.partHeight) && !(lv * STOREY >= b.partHeight)) ht = b.partHeight;
+  const house = !b.part && (HOUSE.has(type) || (type === 'yes' && ar < 160));
+  let flags = 0, h, roof, rise = 0, lift = 0;
+  const lv = parseFloat(t['building:levels']), st = b.part ? [] : standing(b.ring);
+  const ht = parseFloat(t.height), roofHt = parseFloat(t['roof:height']);
+  if (b.part) lift = Number.isFinite(parseFloat(t.min_height)) ? parseFloat(t.min_height) : Number.isFinite(parseFloat(t['building:min_level'])) ? parseFloat(t['building:min_level']) * STOREY : 0;
   const flatTop = st.length > 6 && pct(st, 0.85) - pct(st, 0.25) < 1.0;
   // roof first: the walls stand under it
   if (ROOF[t['roof:shape']]) roof = ROOF[t['roof:shape']];
   else {
     flags |= 4;
     const levels = Number.isFinite(lv) ? lv : Number.isFinite(ht) ? ht / STOREY : st.length ? pct(st, 0.8) / STOREY : 2;
-    if (house) roof = levels > 4 || rect.d > 30 ? 'f' : 'p';
+    if (b.part) roof = 'f';
+    else if (house) roof = levels > 4 || rect.d > 30 ? 'f' : 'p';
     else roof = flatTop || rect.d > 22 || levels > 4 ? 'f' : rect.d > 14 ? 'h' : 'p';
   }
-  const rise = roof === 'f' ? 0 : Math.min(5, rect.d * 0.35);
-  if (Number.isFinite(ht)) h = Math.max(2.5, ht - rise);
-  else if (Number.isFinite(lv)) h = Math.max(2.5, lv * STOREY);
+  // a point (a spire, a pyramid's cap): its rise as tagged, else a spire's two and a half times its width
+  if (roof === 'y') rise = Number.isFinite(roofHt) ? roofHt : Math.min(rect.w, rect.d) * (/cone|spire/.test(t['roof:shape'] ?? '') ? 2.5 : 0.6);
+  else if (Number.isFinite(roofHt) && roof !== 'f') rise = roofHt;
+  const drawnRise = roof === 'f' ? 0 : rise || Math.min(5, rect.d * 0.35);
+  if (Number.isFinite(ht)) h = Math.max(2.5, ht - drawnRise - lift);
+  else if (Number.isFinite(lv)) h = Math.max(2.5, lv * STOREY - lift);
   else if (st.length >= 4) {
     // the roof's top from the LIDAR: the walls are the top less the roof's rise (a pitched roof's average is half of it)
-    const top = roof === 'f' ? pct(st, 0.6) : pct(st, 0.75) + rise * 0.25;
-    h = Math.max(2.5, Math.min(120, top - rise)); flags |= 2;
+    const top = roof === 'f' ? pct(st, 0.6) : pct(st, 0.75) + drawnRise * 0.25;
+    h = Math.max(2.5, Math.min(120, top - drawnRise)); flags |= 2;
   } else { h = 2 * STOREY; flags |= 1; }
-  if (roof !== 'f' && rect.d > 30) roof = 'f';
-  const { wall, top } = palette(b, house, roof, h, rect);
-  return { id: b.id, ring: b.ring, nodes: b.nodes, rect, fill, h, roof, wall, top, flags, house };
+  if ((roof === 'p' || roof === 'h') && rect.d > 30) roof = 'f';
+  const kind = kindOf(t, h + lift, house, ar);
+  const { wall, top } = palette(b, house, roof, h + lift, rect, kind);
+  return { id: b.id, ring: b.ring, nodes: b.nodes, rect, fill, h, roof, wall, top, flags, house, kind, lift: Math.max(0, lift), rise: roof === 'f' ? 0 : rise, tags: t, part: !!b.part };
 }
 
 /** The suburbs' palette: red brick and slate, some render and buff, tiled 1930s hips; sheds and the bigger blocks plain.
  * (The city's palette is city() below.) Colours: wall b brick, d dark brick, u buff, r render, s stone, c concrete, g glass, m metal shed; top l slate,
  * t tile, f felt (a flat roof), m metal. */
-function suburb(b, house, roof, h, rect) {
+function suburb(b, house, roof, h, rect, kind) {
   const t = b.tags, r = hash(b.id, 1), type = t.building;
   const mat = t['building:material'] ?? '', col = t['building:colour'] ?? '';
-  let wall = mat === 'stone' || mat === 'sandstone' ? 's' : mat === 'concrete' ? 'c' : mat === 'glass' ? 'g' : mat === 'plaster' || mat === 'render' || /white|cream/.test(col) ? 'r' : null;
+  let wall = mat === 'stone' || mat === 'sandstone' ? 's' : mat === 'concrete' ? 'c' : mat === 'glass' ? 'g' : mat === 'metal' ? 'm' : mat === 'brick' ? (r < 0.75 ? 'b' : 'd') : mat === 'plaster' || mat === 'render' || /white|cream/.test(col) ? 'r' : null;
   if (!wall) {
-    if (['industrial', 'warehouse', 'hangar', 'storage_tank'].includes(type)) wall = r < 0.7 ? 'm' : 'b';
+    if (kind === 'm') wall = r < 0.7 ? 'b' : 'd';
+    else if (kind === 'w') wall = r < 0.55 ? 's' : r < 0.85 ? 'd' : 'b';
+    else if (kind === 't') wall = r < 0.72 ? 'b' : r < 0.92 ? 'd' : 'r';
+    else if (kind === 'o') wall = r < 0.5 ? 'c' : r < 0.8 ? 'g' : 'u';
+    else if (['industrial', 'warehouse', 'hangar', 'storage_tank'].includes(type) || kind === 'i') wall = r < 0.7 ? 'm' : 'b';
     else if (['retail', 'supermarket', 'service'].includes(type) || (!house && rect.d > 20 && h < 12)) wall = r < 0.4 ? 'b' : r < 0.65 ? 'u' : r < 0.85 ? 'r' : 'm';
     else if (['church', 'chapel', 'cathedral'].includes(type) || t.amenity === 'place_of_worship') wall = r < 0.5 ? 's' : 'd';
     else if (['office', 'commercial', 'hospital', 'university', 'college', 'apartments'].includes(type) && h > 12) wall = r < 0.5 ? 'c' : r < 0.8 ? 'u' : 'b';
     else wall = r < 0.62 ? 'b' : r < 0.8 ? 'd' : r < 0.9 ? 'r' : 'u';
   }
-  const top = roof === 'f' ? (wall === 'm' ? 'm' : 'f') : roof === 'h' ? (hash(b.id, 2) < 0.65 ? 't' : 'l') : (hash(b.id, 2) < 0.8 ? 'l' : 't');
+  const top = roofColour(b, roof, wall, kind);
   return { wall, top };
+}
+/** A roof's colour: felt or metal on a flat one; slate on terraces, churches and mills, red tile mostly on the 1930s
+ * hips; OSM's roof:material or roof:colour where it has one. */
+function roofColour(b, roof, wall, kind) {
+  const t = b.tags, rm = t['roof:material'] ?? '', rc = t['roof:colour'] ?? '', r = hash(b.id, 2);
+  if (roof === 'f') return wall === 'm' || rm === 'metal' ? 'm' : 'f';
+  if (rm === 'slate' || /grey|gray|black|#[0-6]/.test(rc)) return 'l';
+  if (rm === 'roof_tiles' || rm === 'tile' || /red|brown|orange/.test(rc)) return 't';
+  if (rm === 'metal' || rm === 'copper') return 'm';
+  if (kind === 't' || kind === 'w' || kind === 'm' || kind === 'x') return r < 0.92 ? 'l' : 't';
+  if (kind === 's' || roof === 'h') return r < 0.7 ? 't' : 'l';
+  return r < 0.75 ? 'l' : 't';
 }
 
 /** The city's palette, towards Piccadilly: Victorian warehouses in red and dark brick, buff and stone, the newer blocks in
  * concrete and glass, the tall ones mostly glass; flat roofs in felt. */
-function city(b, house, roof, h, rect) {
+function city(b, house, roof, h, rect, kind) {
   const t = b.tags, r = hash(b.id, 1), mat = t['building:material'] ?? '';
-  if (house) return suburb(b, house, roof, h, rect);
-  let wall = mat === 'glass' ? 'g' : mat === 'concrete' ? 'c' : mat === 'stone' || mat === 'sandstone' ? 's' : mat === 'brick' ? (r < 0.6 ? 'b' : 'd') : null;
+  if (house) return suburb(b, house, roof, h, rect, kind);
+  let wall = mat === 'glass' ? 'g' : mat === 'concrete' ? 'c' : mat === 'stone' || mat === 'sandstone' ? 's' : mat === 'metal' ? 'm' : mat === 'brick' ? (r < 0.6 ? 'b' : 'd') : null;
   if (!wall) {
-    if (['industrial', 'warehouse', 'retail', 'supermarket', 'service'].includes(t.building) && h < 12) wall = r < 0.55 ? 'm' : 'b';
+    if (kind === 'm') wall = r < 0.6 ? 'b' : 'd';
+    else if (kind === 'w') wall = r < 0.6 ? 's' : 'd';
+    else if (['industrial', 'warehouse', 'retail', 'supermarket', 'service'].includes(t.building) && h < 12) wall = r < 0.55 ? 'm' : 'b';
     else if (h > 24) wall = r < 0.55 ? 'g' : r < 0.85 ? 'c' : 'u';
     else wall = r < 0.38 ? 'b' : r < 0.58 ? 'd' : r < 0.72 ? 'c' : r < 0.84 ? 'u' : r < 0.93 ? 's' : 'g';
   }
-  const top = roof === 'f' ? (wall === 'm' ? 'm' : 'f') : hash(b.id, 2) < 0.75 ? 'l' : 't';
-  return { wall, top };
+  return { wall, top: roofColour(b, roof, wall, kind) };
 }
 /** Each square's palette: the city's within 1.6 km of the city's place (--city, else the route's last stop), the suburbs'
  * elsewhere. */
 const [picX, picZ] = placeAt(opts('--city')[0] ?? railLegs[railLegs.length - 1]?.to ?? Object.keys(route.places).pop());
 const paletteFor = key => { const [i, j] = key.split('_').map(Number); return Math.hypot((i + 0.5) * SQ - picX, (j + 0.5) * SQ - picZ) < 1600 ? city : suburb; };
+
+/** A house whose outline isn't nearly a rectangle (a terrace's back wing, an L-shaped semi) as rectangles: the biggest
+ * that fits inside it first (the house, which keeps its nodes, so it can still join its row), then up to two more (the
+ * outrigger behind it, a side extension), each its own roof, so a narrower wing has a lower ridge as it really does. */
+const CELL = 0.5;
+function splitHouse(d) {
+  const r = d.rect, ux = Math.cos(r.yaw), uz = Math.sin(r.yaw);
+  const W = Math.max(1, Math.round(r.w / CELL)), D = Math.max(1, Math.round(r.d / CELL)), grid = new Uint8Array(W * D);
+  let filled = 0;
+  for (let b = 0; b < D; b++) for (let a = 0; a < W; a++) {
+    const s = -r.w / 2 + (a + 0.5) * CELL, q = -r.d / 2 + (b + 0.5) * CELL;
+    if (inside(r.x + ux * s - uz * q, r.z + uz * s + ux * q, d.ring)) { grid[b * W + a] = 1; filled++; }
+  }
+  const out = [];
+  for (let n = 0; n < 3 && filled > 0; n++) {
+    // the largest rectangle of filled cells (each row's histogram of heights, and a stack)
+    const hist = new Int32Array(W); let best = null;
+    for (let b = 0; b < D; b++) {
+      for (let a = 0; a < W; a++) hist[a] = grid[b * W + a] === 1 ? hist[a] + 1 : 0;
+      const st = [];
+      for (let a = 0; a <= W; a++) {
+        const hh = a < W ? hist[a] : 0; let start = a;
+        while (st.length && st[st.length - 1][1] >= hh) { const [s0, h0] = st.pop(); const ar = h0 * (a - s0); if (!best || ar > best.ar) best = { ar, a0: s0, a1: a, b0: b - h0 + 1, b1: b + 1 }; start = s0; }
+        st.push([start, hh]);
+      }
+    }
+    if (!best || best.ar * CELL * CELL < (n ? 7 : 20) || Math.min(best.a1 - best.a0, best.b1 - best.b0) * CELL < 2.2) break;
+    for (let b = best.b0; b < best.b1; b++) for (let a = best.a0; a < best.a1; a++) if (grid[b * W + a] === 1) { grid[b * W + a] = 2; filled--; }
+    const sm = -r.w / 2 + (best.a0 + best.a1) / 2 * CELL, qm = -r.d / 2 + (best.b0 + best.b1) / 2 * CELL;
+    let w = (best.a1 - best.a0) * CELL, dd = (best.b1 - best.b0) * CELL, yaw = r.yaw;
+    if (dd > w) { [w, dd] = [dd, w]; yaw = (yaw + Math.PI / 2) % Math.PI; }
+    const rect = { x: r.x + ux * sm - uz * qm, z: r.z + uz * sm + ux * qm, w, d: dd, yaw };
+    const cu = Math.cos(yaw), cz = Math.sin(yaw), A = w / 2, B = dd / 2;
+    const ring = [[rect.x - cu * A + cz * B, rect.z - cz * A - cu * B], [rect.x + cu * A + cz * B, rect.z + cz * A - cu * B], [rect.x + cu * A - cz * B, rect.z + cz * A + cu * B], [rect.x - cu * A - cz * B, rect.z - cz * A + cu * B]];
+    if (area(ring) < 0) ring.reverse();
+    out.push({ ...d, rect, ring, fill: 1, nodes: n ? [] : d.nodes, wing: n > 0, h: n ? Math.max(2.5, d.h - 0.4) : d.h, roof: d.roof === 'f' ? 'f' : n ? 'p' : d.roof });
+  }
+  return out.length ? out : [d];
+}
 
 /** Join terraces: rectangles sharing a wall, alike, into rows that stay nearly rectangles. */
 function join_(list) {
@@ -375,6 +478,48 @@ function join_(list) {
       if (run.length && ar / (r.w * r.d) < 0.86) { flush(); run = [k]; } else run = next;
     }
     flush();
+  }
+  return out;
+}
+
+/** Houses' kinds once they're in rows: three or more joined a terrace (a pitched roof along the row, unless OSM says
+ * otherwise), two a pair of semis (hipped, unless OSM says otherwise), one as tagged. And which long side is the front,
+ * where a street runs along one side and not the other (flags 16: the side towards +across, (-sin yaw, cos yaw); 32:
+ * the other), for the doors and bay windows. */
+function rowKinds(pieces, streets) {
+  const segs = []; for (const s of streets) for (let k = 1; k < s.pts.length; k++) segs.push([...s.pts[k - 1], ...s.pts[k]]);
+  const dist = (x, z) => { let m = Infinity; for (const [ax, az, bx, bz] of segs) {
+    if (Math.max(ax, bx) < x - 60 || Math.min(ax, bx) > x + 60 || Math.max(az, bz) < z - 60 || Math.min(az, bz) > z + 60) continue;
+    const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2));
+    m = Math.min(m, Math.hypot(ax + ex * t - x, az + ez * t - z));
+  } return m; };
+  for (const p of pieces) {
+    if (!p.house || p.wing) continue;
+    const n = p.joined ?? 1;
+    if (n >= 3) p.kind = 't'; else if (n === 2 && p.kind !== 't') p.kind = 's';
+    if (p.flags & 4 && p.roof !== 'f') { p.roof = p.kind === 's' ? 'h' : p.kind === 't' ? 'p' : p.roof; p.top = roofColour({ id: p.id, tags: p.tags }, p.roof, p.wall, p.kind); }
+    if (p.fill < 0.8) continue;
+    const r = p.rect, nx = -Math.sin(r.yaw), nz = Math.cos(r.yaw), a = dist(r.x + nx * r.d / 2, r.z + nz * r.d / 2), b = dist(r.x - nx * r.d / 2, r.z - nz * r.d / 2);
+    if (Math.min(a, b) < 35 && Math.abs(a - b) > 1.5) p.flags |= a < b ? 16 : 32;
+  }
+}
+
+/** The chimneys OSM has (man_made=chimney, a mill's or a works'), in the square: where, how tall (OSM's height, else the
+ * LIDAR's highest return over it less the ground, else 30 m) and how wide at the foot. */
+function chimneysOf(key, els) {
+  const [i, j] = key.split('_').map(Number), nodes = new Map(); for (const e of els) if (e.type === 'node') nodes.set(e.id, e);
+  const out = [], seen = new Set();
+  for (const e of els) {
+    const t = e.tags; if (!t || !(t.man_made === 'chimney' || t['tower:type'] === 'chimney') || seen.has(e.id)) continue; seen.add(e.id);
+    let x, z, r = 0;
+    if (e.type === 'node') [x, z] = toGame(e.lat, e.lon);
+    else if (e.type === 'way') { const pts = e.nodes.map(id => nodes.get(id)).filter(Boolean).map(n => toGame(n.lat, n.lon)); if (pts.length < 3) continue; x = pts.reduce((s, p) => s + p[0], 0) / pts.length; z = pts.reduce((s, p) => s + p[1], 0) / pts.length; r = Math.sqrt(Math.abs(area(pts)) / Math.PI); }
+    else continue;
+    if (Math.floor(x / SQ) !== i || Math.floor(z / SQ) !== j) continue;
+    let h = parseFloat(t.height);
+    if (!Number.isFinite(h)) { let top = -Infinity; for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { const v = lidar('dsm', x + dx, z + dz); if (Number.isFinite(v)) top = Math.max(top, v); } h = top - lidar('dtm', x, z); }
+    if (!Number.isFinite(h) || h < 8) h = 30;
+    out.push({ x, z, h: Math.min(120, h), r: Math.max(1, Math.min(4, r || h * 0.045)) });
   }
   return out;
 }
@@ -634,20 +779,28 @@ const num = (v, digits) => { let n = Math.max(0, Math.min(90 ** digits - 1, Math
 function encode(key, pieces) {
   const [i, j] = key.split('_').map(Number), X = i * SQ - 500, Z = j * SQ - 500;
   const xz = (x, z) => num((x - X) * 4, 2) + num((z - Z) * 4, 2);
-  const rects = pieces.filter(p => p.fill >= 0.8).map(p => xz(p.rect.x, p.rect.z) + num(p.rect.w * 10, 2) + num(p.rect.d * 10, 2) + num(p.rect.yaw / Math.PI * 8100, 2) + num(p.h * 10, 2) + p.roof + p.wall + p.top + ALPHA[p.flags]);
-  return ['R' + rects.join(''), ...pieces.filter(p => p.fill < 0.8).map(p => {
+  const rect = p => xz(p.rect.x, p.rect.z) + num(p.rect.w * 10, 2) + num(p.rect.d * 10, 2) + num(p.rect.yaw / Math.PI * 8100, 2) + num(p.h * 10, 2) + p.roof + p.wall + p.top + ALPHA[p.flags] + p.kind;
+  const plain = p => p.fill >= 0.8 && !p.lift && !p.rise, raised = p => p.fill >= 0.8 && !plain(p);
+  return ['R' + pieces.filter(plain).map(rect).join(''), 'U' + pieces.filter(raised).map(p => rect(p) + num(p.lift * 10, 2) + num(p.rise * 10, 2)).join(''), ...pieces.filter(p => p.fill < 0.8).map(p => {
     const ring = simplify(p.ring, 0.4).slice(0, 89);
-    return 'P' + num(p.h * 10, 2) + 'f' + p.wall + (p.top === 'f' || p.top === 'm' ? p.top : 'f') + ALPHA[p.flags] + ALPHA[ring.length] + ring.map(([x, z]) => xz(x, z)).join('');
+    return 'P' + num(p.h * 10, 2) + num(p.lift * 10, 2) + 'f' + p.wall + (p.top === 'f' || p.top === 'm' ? p.top : 'f') + ALPHA[p.flags] + p.kind + ALPHA[ring.length] + ring.map(([x, z]) => xz(x, z)).join('');
   })].join('\n');
 }
 
 for (const key of [...squares].sort()) {
   const els = await osmSquare(key); await loadRasters(key);
   const osm = buildings(key, els), extra = lidarBuildings(key, osm, els), raw = [...osm, ...extra], trees = lidarTrees(key, extra.rasters, extra);
-  const described = raw.map(b => { const d = describe(b, paletteFor(key)); if (b.lidar) d.flags |= 8; return d; }), pieces = join_(described);
+  const described = raw.map(b => { const d = describe(b, paletteFor(key)); if (b.lidar) d.flags |= 8; return d; });
+  const split = described.flatMap(d => d.house && d.fill < 0.8 && area(d.ring) < 320 ? splitHouse(d) : [d]);
+  const pieces = join_(split);
+  const cov = cover(key, els);
+  rowKinds(pieces, cov.streets);
+  const chimneys = chimneysOf(key, els);
+  const kinds = {}; for (const p of pieces) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1;
   const n = { buildings: raw.length, fromLidar: extra.length, trees: trees.length, pieces: pieces.length, rects: pieces.filter(p => p.fill >= 0.8).length, joined: pieces.filter(p => p.joined).reduce((s, p) => s + p.joined, 0),
+    parts: pieces.filter(p => p.part).length, wings: pieces.filter(p => p.wing).length, fronts: pieces.filter(p => p.flags & 48).length, chimneys: chimneys.length, kinds,
     levels: described.filter(b => !(b.flags & 3)).length, lidar: described.filter(b => b.flags & 2).length, guessed: described.filter(b => b.flags & 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
-  const head = { v: 1, square: key, src: 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs', note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none) as ${n.pieces} pieces (${n.joined} houses joined into rows); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; roofs assumed for ${n.roofAssumed} (flags in each line); ${n.trees} trees and clumps from the LIDAR`, n };
+  const head = { v: 2, square: key, src: 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs', note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from the LIDAR`, n };
   const [si, sj] = key.split('_').map(Number), TX = si * SQ - 500, TZ = sj * SQ - 500;
   // a line's points: the first every 0.25 m from the square's corner less 500 m, then each the step from the last in
   // whole metres, one character each way while it's within 44 m ('~' and the point in full otherwise)
@@ -661,14 +814,15 @@ for (const key of [...squares].sort()) {
     }
     px = qx; pz = qz;
   }); return out; };
-  const cov = cover(key, els);
   const coverLines = [...cov.areas.map(a => 'A' + a.cls + num(a.ring.length, 2) + pts(a.ring)), ...cov.streets.map(r => 'L' + num(r.w * 2, 1) + num(r.pts.length, 2) + pts(r.pts))];
   n.areas = cov.areas.length; n.streets = cov.streets.length;
   const hedgeLines = hedges(key, els, extra.rasters).map(d => 'H' + num(d.h * 10, 1) + num(d.pts.length, 2) + pts(d.pts));
   n.hedges = hedgeLines.length;
   // a tree's place every 1.25 m from 20 m before the square's corner, x and z in three characters together
   const treeLine = 'T' + trees.map(t => num(Math.round((t.x - si * SQ + 20) / 1.25) * 832 + Math.round((t.z - sj * SQ + 20) / 1.25), 3) + num(t.h * 2, 1) + num(t.r * 5, 1)).join('');
-  const text = JSON.stringify(head) + '\n' + encode(key, pieces) + '\n' + treeLine + '\n' + coverLines.join('\n') + '\n' + hedgeLines.map(l => l + '\n').join('');
+  // a chimney: its place as a piece's, its height every 0.1 m and its foot's half width every 0.1 m
+  const chimneyLine = 'C' + chimneys.map(c => num((c.x - TX) * 4, 2) + num((c.z - TZ) * 4, 2) + num(c.h * 10, 2) + num(c.r * 10, 1)).join('');
+  const text = JSON.stringify(head) + '\n' + encode(key, pieces) + '\n' + treeLine + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + hedgeLines.map(l => l + '\n').join('');
   writeFileSync(join(outDir, `${key}.txt`), text);
   console.log(`\n${key}: ${head.note}; ${(text.length / 1024).toFixed(1)} KB`);
 }

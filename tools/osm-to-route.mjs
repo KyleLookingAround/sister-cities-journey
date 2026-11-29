@@ -223,18 +223,31 @@ function graph(keep) {
   }
   return adj;
 }
-/** The cheapest path between two rail nodes: its nodes and the way each step is on. */
-function shortest(adj, start, goal) {
-  const D = new Map([[start, 0]]), prev = new Map(), done = new Set(), heap = [[0, start]];
-  const push = (d, n) => { heap.push([d, n]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+/** The cheapest path between two rail nodes that a train could run: never turning back on itself (no step bends more
+ *  than MAX_TURN from the one before, so a path can't run past a pair of switches and reverse through a crossover onto
+ *  the next track), searched over (node, the node before it). Its nodes and the way each step is on. */
+const MAX_TURN = 60 * Math.PI / 180;
+function shortest(adj, start, goal, turn = MAX_TURN, from = 0) {
+  const key = (from, n) => from + '>' + n;
+  const D = new Map([[key(from, start), 0]]), prev = new Map(), done = new Set(), heap = [[0, start, from]];
+  const push = (d, n, f) => { heap.push([d, n, f]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  const bend = (a, b, c) => { const ax = P(b).x - P(a).x, az = P(b).z - P(a).z, bx = P(c).x - P(b).x, bz = P(c).z - P(b).z;
+    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz); if (la < 1e-6 || lb < 1e-6) return 0;
+    return Math.acos(Math.max(-1, Math.min(1, (ax * bx + az * bz) / (la * lb)))); };
+  if (start === goal) return { nodes: [start], ways: [] };
+  let end = null;
   while (heap.length) {
-    const [d, u] = pop(); if (done.has(u)) continue; done.add(u); if (u === goal) break;
-    for (const [v, c, wid] of adj.get(u) ?? []) { const nd = d + c; if (nd < (D.get(v) ?? Infinity)) { D.set(v, nd); prev.set(v, [u, wid]); push(nd, v); } }
+    const [d, u, f] = pop(), ku = key(f, u); if (done.has(ku)) continue; done.add(ku); if (u === goal) { end = ku; break; }
+    for (const [v, c, wid] of adj.get(u) ?? []) {
+      if (v === f || (f && bend(f, u, v) > turn)) continue;
+      const kv = key(u, v), nd = d + c; if (nd < (D.get(kv) ?? Infinity)) { D.set(kv, nd); prev.set(kv, [ku, u, wid]); push(nd, v, u); }
+    }
   }
-  if (start !== goal && !prev.has(goal)) throw new Error(`no rail path ${start} -> ${goal}`);
-  const seq = [goal]; while (prev.has(seq[seq.length - 1]) && seq[seq.length - 1] !== start) seq.push(prev.get(seq[seq.length - 1])[0]);
-  seq.reverse(); return { nodes: seq, ways: seq.slice(1).map(n => prev.get(n)[1]) };
+  if (!end) throw new Error(`no rail path ${start} -> ${goal}`);
+  const nodes = [goal], wayIds = []; let k = end;
+  while (prev.has(k)) { const [pk, pu, wid] = prev.get(k); nodes.push(pu); wayIds.push(wid); k = pk; }
+  return { nodes: nodes.reverse(), ways: wayIds.reverse() };
 }
 
 // ---- stations and platforms ----
@@ -287,14 +300,18 @@ function buildRun(spec, boardRef) {
       for (const id of [w.nodes[0], w.nodes[w.nodes.length - 1]]) { if ((adj.get(id) ?? []).length === 1) ends.push(id); for (const [, , wid] of adj.get(id) ?? []) { const o = ways.get(wid); if (o?.tags['railway:track_ref'] === spec.alight.trackRef) stack.push(o); } } } }
   const bufferNode = ends.sort((a, b) => dist(P(b), boardPl.p) - dist(P(a), boardPl.p))[0];
   let startNode = null; { let bd = Infinity; const g = xz(...GUIDE[0]); for (const w of rail) if (spec.keep.includes(w.tags['railway:track_ref'])) for (const id of w.nodes) { const p = P(id); if (p && dist(p, g) < bd) { bd = dist(p, g); startNode = id; } } }
-  const parts = [shortest(adj, startNode, boardTrack.node), shortest(adj, boardTrack.node, alightTrack.node), shortest(adj, alightTrack.node, bufferNode)];
+  // each part carries on the way the one before it ran
+  const parts = [shortest(adj, startNode, boardTrack.node)];
+  for (const goal of [alightTrack.node, bufferNode]) { const n = parts[parts.length - 1].nodes; parts.push(shortest(adj, n[n.length - 1], goal, MAX_TURN, n.length > 1 ? n[n.length - 2] : 0)); }
   const pathNodes = [], pathWays = [];
   for (const [k, l] of parts.entries()) { pathNodes.push(...(k ? l.nodes.slice(1) : l.nodes)); pathWays.push(...l.ways); }
-  const dense = pathNodes.map(P), ds = [0]; for (let i = 1; i < dense.length; i++) ds.push(ds[i - 1] + dist(dense[i - 1], dense[i]));
+    const dense = pathNodes.map(P), ds = [0]; for (let i = 1; i < dense.length; i++) ds.push(ds[i - 1] + dist(dense[i - 1], dense[i]));
   const nearestDense = p => { let best = Infinity, bs = 0; for (let i = 1; i < dense.length; i++) { const q = toSeg(p, dense[i - 1], dense[i]), d = dist(p, q); if (d < best) { best = d; bs = ds[i - 1] + dist(dense[i - 1], q); } } return bs; };
   const sStart = Math.min(...outlineOf(boardPlat).map(nearestDense)) - ROUTE.before, sEnd = ds[ds.length - 1];
   const denseAt = s => { let i = 1; while (i < ds.length - 1 && ds[i] < s) i++; const t = (s - ds[i - 1]) / ((ds[i] - ds[i - 1]) || 1); return { x: dense[i - 1].x + (dense[i].x - dense[i - 1].x) * t, z: dense[i - 1].z + (dense[i].z - dense[i - 1].z) * t }; };
-  const samples = []; for (let s = sStart; s < sEnd - 5; s += 20) samples.push(denseAt(s)); samples.push(denseAt(sEnd));
+  const samples = []; let sl = sStart; for (let s = sStart; s < sEnd - 5; s += 20) { samples.push(denseAt(s)); sl = s; }
+  if (sEnd - sl > 20) samples.push(denseAt((sl + sEnd) / 2));   // no step longer than 20 m at the end either
+  samples.push(denseAt(sEnd));
   const trackLL = samples.map(p => ll(p.x, p.z)), track = new Track(trackLL, O), L = track.length;
   const segs = [];
   for (let i = 1; i < pathNodes.length; i++) { const s0 = ds[i - 1] - sStart, s1 = ds[i] - sStart; if (s1 <= 0 || s0 >= L) continue;
@@ -517,7 +534,7 @@ for (const s of ROUTE.stations) {
       const on = R => [...fadj.keys()].filter(id => !subNode(id) && (inPoly(P(id), R) || gap([P(id)], R) < 3));
       const sa = on(A), sb = on(B); if (!sa.length || !sb.length) continue;
       let best = null;
-      for (const x of sa) { const r = (() => { try { return shortest(fadj, x, sb[0]); } catch { return null; } })(); if (!r) continue;
+      for (const x of sa) { const r = (() => { try { return shortest(fadj, x, sb[0], Math.PI); } catch { return null; } })(); if (!r) continue;
         // trim to the last node on A and the first on B
         let i0 = 0; for (let i = 0; i < r.nodes.length; i++) if (sa.includes(r.nodes[i])) i0 = i;
         let i1 = r.nodes.length - 1; for (let i = i0; i < r.nodes.length; i++) if (sb.includes(r.nodes[i])) { i1 = i; break; }

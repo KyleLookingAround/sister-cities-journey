@@ -2320,77 +2320,71 @@
     [53.470885, -2.213534],
     [53.471001, -2.213764],
     [53.471116, -2.213996],
-    [53.471229, -2.21423],
-    [53.471341, -2.214466],
-    [53.471455, -2.214699],
-    [53.471569, -2.214932],
-    [53.471684, -2.215164],
-    [53.471798, -2.215397],
-    [53.471911, -2.215631],
-    [53.472024, -2.215864],
-    [53.472138, -2.216098],
-    [53.472251, -2.216332],
-    [53.472365, -2.216565],
-    [53.472479, -2.216798],
-    [53.472594, -2.217029],
-    [53.47271, -2.21726],
-    [53.472825, -2.217491],
-    [53.472941, -2.217722],
-    [53.473056, -2.217953],
-    [53.473172, -2.218183],
-    [53.473288, -2.218414],
-    [53.4734, -2.218649],
-    [53.473509, -2.218888],
-    [53.473617, -2.219129],
-    [53.473723, -2.219372],
-    [53.47383, -2.219615],
-    [53.473934, -2.219861],
-    [53.47403, -2.220115],
-    [53.474126, -2.22037],
-    [53.474223, -2.220624],
-    [53.474319, -2.220878],
-    [53.474414, -2.221134],
-    [53.47451, -2.221389],
-    [53.474605, -2.221645],
-    [53.474701, -2.2219],
-    [53.474796, -2.222155],
-    [53.474891, -2.222411],
-    [53.474987, -2.222666],
-    [53.47508, -2.222924],
-    [53.475182, -2.223171],
-    [53.47529, -2.223413],
-    [53.475396, -2.223656],
-    [53.475495, -2.223907],
-    [53.475602, -2.224149],
-    [53.475712, -2.224388],
-    [53.475739, -2.224416],
-    [53.475653, -2.224152],
-    [53.475569, -2.223885],
-    [53.47551, -2.223688],
-    [53.475608, -2.22394],
-    [53.475707, -2.224192],
-    [53.47581, -2.224438],
-    [53.475928, -2.224666],
-    [53.476023, -2.224921],
-    [53.476119, -2.225175],
-    [53.476221, -2.225424],
-    [53.476311, -2.225685],
-    [53.476397, -2.225949],
-    [53.476471, -2.226223],
-    [53.476533, -2.226506],
-    [53.476587, -2.226794],
-    [53.476637, -2.227083],
-    [53.476686, -2.227373],
-    [53.476736, -2.227662],
-    [53.476792, -2.227949],
-    [53.476857, -2.22823],
-    [53.476923, -2.22851],
-    [53.476989, -2.22879],
-    [53.477055, -2.229071],
-    [53.47712, -2.229351],
-    [53.477184, -2.229633],
-    [53.477249, -2.229914],
-    [53.477313, -2.230196],
+    [53.471236, -2.21422],
+    [53.47136, -2.214438],
+    [53.471477, -2.214667],
+    [53.471591, -2.2149],
+    [53.471705, -2.215132],
+    [53.471819, -2.215365],
+    [53.471933, -2.215598],
+    [53.472047, -2.215831],
+    [53.472163, -2.216061],
+    [53.472289, -2.216276],
+    [53.472414, -2.216493],
+    [53.472529, -2.216724],
+    [53.472646, -2.216953],
+    [53.472762, -2.217183],
+    [53.472879, -2.217412],
+    [53.472995, -2.217642],
+    [53.47311, -2.217873],
+    [53.473225, -2.218105],
+    [53.473339, -2.218337],
+    [53.473449, -2.218576],
+    [53.473558, -2.218815],
+    [53.473667, -2.219055],
+    [53.473776, -2.219295],
+    [53.473883, -2.219537],
+    [53.473988, -2.219781],
+    [53.474093, -2.220025],
+    [53.474196, -2.220273],
+    [53.474296, -2.220524],
+    [53.474394, -2.220776],
+    [53.474491, -2.22103],
+    [53.474587, -2.221284],
+    [53.474684, -2.221538],
+    [53.474781, -2.221792],
+    [53.474878, -2.222045],
+    [53.474975, -2.222299],
+    [53.475071, -2.222553],
+    [53.475168, -2.222807],
+    [53.475266, -2.22306],
+    [53.475364, -2.223312],
+    [53.475462, -2.223565],
+    [53.47556, -2.223817],
+    [53.475659, -2.224069],
+    [53.475757, -2.224322],
+    [53.47587, -2.224555],
+    [53.475977, -2.224796],
+    [53.476071, -2.225053],
+    [53.476171, -2.225303],
+    [53.476268, -2.225557],
+    [53.476356, -2.22582],
+    [53.476436, -2.226089],
+    [53.476504, -2.226367],
+    [53.476561, -2.226653],
+    [53.476613, -2.226942],
+    [53.476662, -2.227232],
+    [53.476712, -2.227521],
+    [53.476765, -2.227809],
+    [53.476825, -2.228093],
+    [53.476891, -2.228374],
+    [53.476957, -2.228654],
+    [53.477023, -2.228934],
+    [53.477089, -2.229214],
+    [53.477153, -2.229496],
+    [53.477217, -2.229777],
+    [53.477282, -2.230059],
+    [53.477346, -2.23034],
     [53.47738, -2.230485]
    ],
    "speeds": [
@@ -2398,13 +2392,12 @@
     [343, 15],
     [767, 75],
     [7490, 65],
-    [8688, 40],
-    [9427, 15],
-    [9478, 25],
-    [9504, 15],
-    [9552, 20],
-    [9617, 25],
-    [9701, 15]
+    [8688, 30],
+    [8725, 45],
+    [8857, 30],
+    [8898, 40],
+    [9421, 25],
+    [9571, 15]
    ],
    "electrified": [
     [
@@ -2435,7 +2428,7 @@
     },
     {
      "place": "piccadilly",
-     "at": 10053,
+     "at": 9945,
      "platform": "5",
      "arr": "09:27"
     }
@@ -3979,26 +3972,14 @@
      "kind": "viaduct",
      "name": "Viaduct over Grey Street, Hyde Road (A57), Bennett Street and more",
      "from": 7965,
-     "to": 9943,
+     "to": 8993,
      "detail": {
-      "crosses": "Grey Street; Hyde Road (A57); Bennett Street; Cornbrook; a railway; a road; Blind Lane; Devonshire Street North (A665); Union Street; Mancunian Way (A635); a footpath; Chapelfield Road; River Medlock; Hoyle Street; Fairfield Street (B6469); Travis Street",
-      "length": 1978,
+      "crosses": "Grey Street; Hyde Road (A57); Bennett Street; Cornbrook; a railway; a road; Blind Lane; Devonshire Street North (A665)",
+      "length": 1028,
       "osmBridge": "viaduct"
      },
      "osm": "way/227713381",
-     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: the run of the train's track tagged bridge=viaduct; what it crosses from the ways beneath it; its outline is way 1254850074.",
-     "path": [
-      [53.474092, -2.22054],
-      [53.474347, -2.220237],
-      [53.47439, -2.220324],
-      [53.474435, -2.220416],
-      [53.474505, -2.220534],
-      [53.474539, -2.220599],
-      [53.474556, -2.22063],
-      [53.474581, -2.220677],
-      [53.474268, -2.220988],
-      [53.474126, -2.220627]
-     ]
+     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: the run of the train's track tagged bridge=viaduct; what it crosses from the ways beneath it."
     },
     {
      "id": "longsight-depot-junction",
@@ -4137,11 +4118,45 @@
      ]
     },
     {
+     "id": "ardwick-junction",
+     "kind": "junction",
+     "name": "Ardwick Junction",
+     "from": 8863,
+     "to": 8863,
+     "at": {
+      "lat": 53.472272,
+      "lon": -2.215944
+     },
+     "osm": "node/1679660809",
+     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: node 1679660809 (railway=junction)."
+    },
+    {
+     "id": "a665",
+     "kind": "road",
+     "name": "Devonshire Street North (A665)",
+     "from": 8871,
+     "to": 8871,
+     "at": {
+      "lat": 53.472237,
+      "lon": -2.216187
+     },
+     "detail": {
+      "under": "Viaduct over Grey Street, Hyde Road (A57), Bennett Street and more",
+      "highway": "trunk"
+     },
+     "path": [
+      [53.472132, -2.216162],
+      [53.472243, -2.216189]
+     ],
+     "osm": "way/187746133",
+     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: way 187746133 (trunk) where it passes under Viaduct over Grey Street, Hyde Road (A57), Bennett Street and more."
+    },
+    {
      "id": "etihad",
      "kind": "landmark",
      "name": "Etihad Stadium",
-     "from": 8825,
-     "to": 8825,
+     "from": 8900,
+     "to": 8900,
      "at": {
       "lat": 53.483161,
       "lon": -2.200382
@@ -4298,51 +4313,57 @@
      ]
     },
     {
-     "id": "ardwick-junction",
-     "kind": "junction",
-     "name": "Ardwick Junction",
-     "from": 8861,
-     "to": 8861,
-     "at": {
-      "lat": 53.472272,
-      "lon": -2.215944
+     "id": "under-8993",
+     "kind": "bridge",
+     "name": "Underbridge",
+     "from": 8993,
+     "to": 9023,
+     "detail": {
+      "crosses": "nothing OSM marks",
+      "length": 30,
+      "osmBridge": "yes"
      },
-     "osm": "node/1679660809",
-     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: node 1679660809 (railway=junction)."
+     "osm": "way/314942864",
+     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: the run of the train's track tagged bridge=yes; what it crosses from the ways beneath it."
     },
     {
-     "id": "a665",
-     "kind": "road",
-     "name": "Devonshire Street North (A665)",
-     "from": 8866,
-     "to": 8866,
-     "at": {
-      "lat": 53.472174,
-      "lon": -2.216172
-     },
+     "id": "under-9023",
+     "kind": "viaduct",
+     "name": "Viaduct over Union Street, Mancunian Way (A635), a footpath and more",
+     "from": 9023,
+     "to": 9813,
      "detail": {
-      "under": "Viaduct over Grey Street, Hyde Road (A57), Bennett Street and more",
-      "highway": "trunk"
+      "crosses": "Union Street; Mancunian Way (A635); a footpath; Chapelfield Road; River Medlock; Hoyle Street; Fairfield Street (B6469); Travis Street",
+      "length": 789,
+      "osmBridge": "viaduct"
      },
+     "osm": "way/314942876",
+     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: the run of the train's track tagged bridge=viaduct; what it crosses from the ways beneath it; its outline is way 1254850074.",
      "path": [
-      [53.472132, -2.216162],
-      [53.472243, -2.216189]
-     ],
-     "osm": "way/187746133",
-     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: way 187746133 (trunk) where it passes under Viaduct over Grey Street, Hyde Road (A57), Bennett Street and more."
+      [53.474092, -2.22054],
+      [53.474347, -2.220237],
+      [53.47439, -2.220324],
+      [53.474435, -2.220416],
+      [53.474505, -2.220534],
+      [53.474539, -2.220599],
+      [53.474556, -2.22063],
+      [53.474581, -2.220677],
+      [53.474268, -2.220988],
+      [53.474126, -2.220627]
+     ]
     },
     {
      "id": "a635",
      "kind": "road",
      "name": "Mancunian Way (A635)",
-     "from": 9242,
-     "to": 9242,
+     "from": 9243,
+     "to": 9243,
      "at": {
-      "lat": 53.474231,
-      "lon": -2.220647
+      "lat": 53.47431,
+      "lon": -2.22056
      },
      "detail": {
-      "under": "Viaduct over Grey Street, Hyde Road (A57), Bennett Street and more",
+      "under": "Viaduct over Union Street, Mancunian Way (A635), a footpath and more",
       "highway": "trunk"
      },
      "path": [
@@ -4351,21 +4372,21 @@
       [53.474164, -2.220722]
      ],
      "osm": "way/187746087",
-     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: way 187746087 (trunk) where it passes under Viaduct over Grey Street, Hyde Road (A57), Bennett Street and more."
+     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: way 187746087 (trunk) where it passes under Viaduct over Union Street, Mancunian Way (A635), a footpath and more."
     },
     {
      "id": "river-medlock",
      "kind": "river",
      "name": "River Medlock",
-     "from": 9400,
-     "to": 9400,
+     "from": 9390,
+     "to": 9390,
      "at": {
-      "lat": 53.474987,
-      "lon": -2.222668
+      "lat": 53.475025,
+      "lon": -2.222431
      },
      "worth": true,
      "detail": {
-      "under": "Viaduct over Grey Street, Hyde Road (A57), Bennett Street and more",
+      "under": "Viaduct over Union Street, Mancunian Way (A635), a footpath and more",
       "waterway": "river"
      },
      "path": [
@@ -4382,14 +4403,14 @@
       [53.474629, -2.22339]
      ],
      "osm": "way/135997733",
-     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: way 135997733 (river) where it passes under Viaduct over Grey Street, Hyde Road (A57), Bennett Street and more."
+     "note": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: way 135997733 (river) where it passes under Viaduct over Union Street, Mancunian Way (A635), a footpath and more."
     },
     {
      "id": "manchester-piccadilly-south-junction",
      "kind": "junction",
      "name": "Manchester Piccadilly South Junction",
-     "from": 9619,
-     "to": 9619,
+     "from": 9510,
+     "to": 9510,
      "at": {
       "lat": 53.475628,
       "lon": -2.223928
@@ -4401,8 +4422,8 @@
      "id": "manchester-piccadilly-east-junction",
      "kind": "junction",
      "name": "Manchester Piccadilly East Junction",
-     "from": 9727,
-     "to": 9727,
+     "from": 9618,
+     "to": 9618,
      "at": {
       "lat": 53.476064,
       "lon": -2.225402
@@ -4414,8 +4435,8 @@
      "id": "gateway-house",
      "kind": "landmark",
      "name": "Gateway House",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.478339,
       "lon": -2.231782
@@ -4461,8 +4482,8 @@
      "id": "beetham",
      "kind": "landmark",
      "name": "Beetham Tower",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.475446,
       "lon": -2.250477
@@ -4502,8 +4523,8 @@
      "id": "deansgate-south",
      "kind": "landmark",
      "name": "Deansgate Square South Tower",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.471947,
       "lon": -2.251598
@@ -4530,8 +4551,8 @@
      "id": "deansgate-east",
      "kind": "landmark",
      "name": "Deansgate Square East Tower",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.472221,
       "lon": -2.250928
@@ -4558,8 +4579,8 @@
      "id": "deansgate-west",
      "kind": "landmark",
      "name": "Deansgate Square West Tower",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.472995,
       "lon": -2.252509
@@ -4591,8 +4612,8 @@
      "id": "deansgate-north",
      "kind": "landmark",
      "name": "Deansgate Square North Tower",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.472436,
       "lon": -2.251695
@@ -4619,8 +4640,8 @@
      "id": "three60",
      "kind": "landmark",
      "name": "Three60",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.471489,
       "lon": -2.254618
@@ -4664,8 +4685,8 @@
      "id": "the-blade",
      "kind": "landmark",
      "name": "The Blade",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.471682,
       "lon": -2.255422
@@ -4703,8 +4724,8 @@
      "id": "viadux",
      "kind": "landmark",
      "name": "Viadux",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.475245,
       "lon": -2.249358
@@ -4728,8 +4749,8 @@
      "id": "city-tower",
      "kind": "landmark",
      "name": "City Tower",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.480213,
       "lon": -2.23848
@@ -4752,8 +4773,8 @@
      "id": "cis-tower",
      "kind": "landmark",
      "name": "CIS Tower",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.486658,
       "lon": -2.238288
@@ -4784,8 +4805,8 @@
      "id": "one-angel-square",
      "kind": "landmark",
      "name": "One Angel Square",
-     "from": 10098,
-     "to": 10098,
+     "from": 9990,
+     "to": 9990,
      "at": {
       "lat": 53.488064,
       "lon": -2.237499
@@ -5346,77 +5367,71 @@
       [53.470932, -2.213626],
       [53.471048, -2.213857],
       [53.471162, -2.214089],
-      [53.471274, -2.214325],
-      [53.471387, -2.21456],
-      [53.471501, -2.214792],
-      [53.471615, -2.215025],
-      [53.471729, -2.215257],
-      [53.471843, -2.215491],
-      [53.471956, -2.215724],
-      [53.47207, -2.215958],
-      [53.472183, -2.216192],
-      [53.472297, -2.216425],
-      [53.47241, -2.216659],
-      [53.472525, -2.216891],
-      [53.472641, -2.217122],
-      [53.472756, -2.217353],
-      [53.472871, -2.217584],
-      [53.472987, -2.217814],
-      [53.473103, -2.218045],
-      [53.473218, -2.218276],
-      [53.473334, -2.218506],
-      [53.473444, -2.218745],
-      [53.473553, -2.218984],
-      [53.47366, -2.219227],
-      [53.473766, -2.219469],
-      [53.473871, -2.219714],
-      [53.473973, -2.219962],
-      [53.474069, -2.220217],
-      [53.474165, -2.220471],
-      [53.474261, -2.220726],
-      [53.474357, -2.220981],
-      [53.474453, -2.221236],
-      [53.474548, -2.221492],
-      [53.474643, -2.221747],
-      [53.474739, -2.222002],
-      [53.474834, -2.222258],
-      [53.474929, -2.222513],
-      [53.475024, -2.222769],
-      [53.475118, -2.223026],
-      [53.475225, -2.223268],
-      [53.475333, -2.22351],
-      [53.475436, -2.223756],
-      [53.475537, -2.224005],
-      [53.475646, -2.224244],
-      [53.475755, -2.224484],
-      [53.475705, -2.22431],
-      [53.475619, -2.224045],
-      [53.475536, -2.223778],
-      [53.475549, -2.223789],
-      [53.475648, -2.224041],
-      [53.475746, -2.224293],
-      [53.475857, -2.22453],
-      [53.475966, -2.224767],
-      [53.47606, -2.225024],
-      [53.47616, -2.225275],
-      [53.476258, -2.225527],
-      [53.476346, -2.22579],
-      [53.476428, -2.226058],
-      [53.476498, -2.226335],
-      [53.476555, -2.226621],
-      [53.476607, -2.226909],
-      [53.476657, -2.227199],
-      [53.476706, -2.227489],
-      [53.476758, -2.227777],
-      [53.476817, -2.228062],
-      [53.476883, -2.228342],
-      [53.476949, -2.228622],
-      [53.477015, -2.228902],
-      [53.477081, -2.229183],
-      [53.477146, -2.229464],
-      [53.47721, -2.229745],
-      [53.477274, -2.230027],
-      [53.477339, -2.230308],
+      [53.471286, -2.214308],
+      [53.471408, -2.214528],
+      [53.471523, -2.21476],
+      [53.471637, -2.214993],
+      [53.471751, -2.215225],
+      [53.471865, -2.215458],
+      [53.471979, -2.215691],
+      [53.472093, -2.215924],
+      [53.472213, -2.216147],
+      [53.472339, -2.216362],
+      [53.47246, -2.216586],
+      [53.472576, -2.216816],
+      [53.472692, -2.217045],
+      [53.472809, -2.217275],
+      [53.472925, -2.217504],
+      [53.473041, -2.217735],
+      [53.473157, -2.217965],
+      [53.473271, -2.218198],
+      [53.473384, -2.218432],
+      [53.473493, -2.218672],
+      [53.473602, -2.218911],
+      [53.473711, -2.219151],
+      [53.473819, -2.219391],
+      [53.473925, -2.219635],
+      [53.47403, -2.219879],
+      [53.474136, -2.220123],
+      [53.474236, -2.220373],
+      [53.474335, -2.220624],
+      [53.474433, -2.220878],
+      [53.474529, -2.221132],
+      [53.474626, -2.221385],
+      [53.474723, -2.221639],
+      [53.47482, -2.221893],
+      [53.474916, -2.222147],
+      [53.475013, -2.222401],
+      [53.47511, -2.222655],
+      [53.475207, -2.222908],
+      [53.475305, -2.223161],
+      [53.475403, -2.223414],
+      [53.475501, -2.223666],
+      [53.4756, -2.223918],
+      [53.475698, -2.22417],
+      [53.475799, -2.224419],
+      [53.475917, -2.224646],
+      [53.476015, -2.224899],
+      [53.47611, -2.225154],
+      [53.476212, -2.225403],
+      [53.476303, -2.225662],
+      [53.47639, -2.225926],
+      [53.476465, -2.226199],
+      [53.476528, -2.226482],
+      [53.476582, -2.226769],
+      [53.476633, -2.227058],
+      [53.476682, -2.227348],
+      [53.476732, -2.227637],
+      [53.476787, -2.227924],
+      [53.476851, -2.228206],
+      [53.476917, -2.228486],
+      [53.476983, -2.228766],
+      [53.477049, -2.229046],
+      [53.477115, -2.229327],
+      [53.477179, -2.229609],
+      [53.477243, -2.22989],
+      [53.477308, -2.230171],
+      [53.477344, -2.230328],
       [53.47738, -2.230485]
      ],
      "speeds": [
@@ -5428,13 +5443,12 @@
       [833, 15],
       [865, 75],
       [7522, 65],
-      [8720, 40],
-      [9459, 15],
-      [9510, 25],
-      [9536, 15],
-      [9584, 20],
-      [9649, 25],
-      [9733, 15]
+      [8720, 30],
+      [8757, 45],
+      [8889, 30],
+      [8930, 40],
+      [9453, 25],
+      [9603, 15]
      ],
      "electrified": [
       [
@@ -5465,7 +5479,7 @@
       },
       {
        "place": "piccadilly",
-       "at": 10082,
+       "at": 9977,
        "platform": "5",
        "arr": "09:27"
       }
@@ -5570,29 +5584,31 @@
       "up-freight-sidings": [7579, 7980],
       "north-shed-sidings": [7597, 7823],
       "down-shed": [7704, 7930],
-      "under-7965": [7997, 9971],
+      "under-7965": [7997, 9025],
       "longsight-depot-junction": [8062, 8062],
       "a57": [8136, 8136],
       "ardwick-depot": [8504, 8504],
-      "etihad": [8857, 8857],
-      "ardwick-junction": [8893, 8893],
-      "a665": [8898, 8898],
-      "a635": [9274, 9274],
-      "river-medlock": [9432, 9432],
-      "manchester-piccadilly-south-junction": [9647, 9647],
-      "manchester-piccadilly-east-junction": [9755, 9755],
-      "gateway-house": [10127, 10127],
-      "beetham": [10127, 10127],
-      "deansgate-south": [10127, 10127],
-      "deansgate-east": [10127, 10127],
-      "deansgate-west": [10127, 10127],
-      "deansgate-north": [10127, 10127],
-      "three60": [10127, 10127],
-      "the-blade": [10127, 10127],
-      "viadux": [10127, 10127],
-      "city-tower": [10127, 10127],
-      "cis-tower": [10127, 10127],
-      "one-angel-square": [10127, 10127]
+      "ardwick-junction": [8894, 8894],
+      "a665": [8903, 8903],
+      "etihad": [8940, 8940],
+      "under-8993": [9025, 9055],
+      "under-9023": [9055, 9845],
+      "a635": [9275, 9275],
+      "river-medlock": [9422, 9422],
+      "manchester-piccadilly-south-junction": [9542, 9542],
+      "manchester-piccadilly-east-junction": [9650, 9650],
+      "gateway-house": [10022, 10022],
+      "beetham": [10022, 10022],
+      "deansgate-south": [10022, 10022],
+      "deansgate-east": [10022, 10022],
+      "deansgate-west": [10022, 10022],
+      "deansgate-north": [10022, 10022],
+      "three60": [10022, 10022],
+      "the-blade": [10022, 10022],
+      "viadux": [10022, 10022],
+      "city-tower": [10022, 10022],
+      "cis-tower": [10022, 10022],
+      "one-angel-square": [10022, 10022]
      },
      "notes": {
       "track": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: the shortest path through OSM's rail ways keeping to railway:track_ref DS where it can (track_refs used: DS, ?, DF, 3, US, 5), from 420 m before the south end of Stockport's platform 3 (OSM way 273340888) along its line (track_ref 3, way 39380857) to the buffer stops of Piccadilly's platform 5 (way 636544265; its line way 1518496406), resampled every 20 m. Chainage 0 is its first point.",
@@ -6243,15 +6259,17 @@
       "up-freight-sidings": [7580, 7982],
       "north-shed-sidings": [7598, 7825],
       "down-shed": [7706, 7932],
-      "under-7965": [7999, 9870],
+      "under-7965": [7999, 9029],
       "longsight-depot-junction": [8064, 8064],
       "a57": [8138, 8138],
       "ardwick-depot": [8510, 8510],
-      "etihad": [8868, 8868],
       "ardwick-junction": [8897, 8897],
-      "a665": [8902, 8902],
+      "a665": [8907, 8907],
+      "etihad": [8868, 8868],
+      "under-8993": [9029, 9059],
+      "under-9023": [9059, 9848],
       "a635": [9278, 9278],
-      "river-medlock": [9437, 9437],
+      "river-medlock": [9426, 9426],
       "manchester-piccadilly-south-junction": [9546, 9546],
       "manchester-piccadilly-east-junction": [9656, 9656],
       "gateway-house": [10025, 10025],
@@ -6921,15 +6939,17 @@
       "up-freight-sidings": [7549, 7951],
       "north-shed-sidings": [7567, 7794],
       "down-shed": [7674, 7901],
-      "under-7965": [7968, 9838],
+      "under-7965": [7968, 8997],
       "longsight-depot-junction": [8033, 8033],
       "a57": [8107, 8107],
       "ardwick-depot": [8478, 8478],
-      "etihad": [8833, 8833],
       "ardwick-junction": [8866, 8866],
-      "a665": [8871, 8871],
+      "a665": [8876, 8876],
+      "etihad": [8833, 8833],
+      "under-8993": [8997, 9027],
+      "under-9023": [9027, 9817],
       "a635": [9247, 9247],
-      "river-medlock": [9405, 9405],
+      "river-medlock": [9395, 9395],
       "manchester-piccadilly-south-junction": [9514, 9514],
       "manchester-piccadilly-east-junction": [9624, 9624],
       "gateway-house": [9994, 9994],
@@ -7594,15 +7614,17 @@
       "up-freight-sidings": [7580, 7982],
       "north-shed-sidings": [7598, 7825],
       "down-shed": [7706, 7932],
-      "under-7965": [7999, 9870],
+      "under-7965": [7999, 9029],
       "longsight-depot-junction": [8064, 8064],
       "a57": [8138, 8138],
       "ardwick-depot": [8510, 8510],
-      "etihad": [8868, 8868],
       "ardwick-junction": [8897, 8897],
-      "a665": [8902, 8902],
+      "a665": [8907, 8907],
+      "etihad": [8868, 8868],
+      "under-8993": [9029, 9059],
+      "under-9023": [9059, 9848],
       "a635": [9278, 9278],
-      "river-medlock": [9437, 9437],
+      "river-medlock": [9426, 9426],
       "manchester-piccadilly-south-junction": [9546, 9546],
       "manchester-piccadilly-east-junction": [9656, 9656],
       "gateway-house": [10025, 10025],
@@ -8272,15 +8294,17 @@
       "up-freight-sidings": [7549, 7951],
       "north-shed-sidings": [7567, 7794],
       "down-shed": [7674, 7901],
-      "under-7965": [7968, 9839],
+      "under-7965": [7968, 8997],
       "longsight-depot-junction": [8033, 8033],
       "a57": [8107, 8107],
       "ardwick-depot": [8478, 8478],
-      "etihad": [8833, 8833],
       "ardwick-junction": [8866, 8866],
-      "a665": [8871, 8871],
+      "a665": [8876, 8876],
+      "etihad": [8833, 8833],
+      "under-8993": [8997, 9027],
+      "under-9023": [9027, 9816],
       "a635": [9247, 9247],
-      "river-medlock": [9405, 9405],
+      "river-medlock": [9395, 9395],
       "manchester-piccadilly-south-junction": [9514, 9514],
       "manchester-piccadilly-east-junction": [9624, 9624],
       "gateway-house": [9994, 9994],
@@ -11349,6 +11373,23 @@
     },
     {
      "points": [
+      [53.471164, -2.214094],
+      [53.471368, -2.214523],
+      [53.471758, -2.215315],
+      [53.472451, -2.216742],
+      [53.473013, -2.217866],
+      [53.47334, -2.218518],
+      [53.473567, -2.219016],
+      [53.473823, -2.2196]
+     ],
+     "osm": "way/227713377",
+     "ref": "DS",
+     "name": "Manchester-Crewe Line",
+     "electrified": true,
+     "bridge": true
+    },
+    {
+     "points": [
       [53.470557, -2.213],
       [53.470458, -2.212822],
       [53.470261, -2.212452]
@@ -11425,17 +11466,6 @@
     },
     {
      "points": [
-      [53.471164, -2.214094],
-      [53.471392, -2.214494]
-     ],
-     "osm": "way/585181239",
-     "name": "Manchester-Crewe Line",
-     "service": "crossover",
-     "electrified": true,
-     "bridge": true
-    },
-    {
-     "points": [
       [53.470968, -2.213346],
       [53.471084, -2.213567],
       [53.471465, -2.214208]
@@ -11451,11 +11481,7 @@
       [53.473395, -2.218541],
       [53.473068, -2.21788],
       [53.472463, -2.216683],
-      [53.472144, -2.216029],
-      [53.471771, -2.215265],
-      [53.471505, -2.214725],
-      [53.471486, -2.214687],
-      [53.471392, -2.214494]
+      [53.472144, -2.216029]
      ],
      "osm": "way/1533973276",
      "ref": "US",
@@ -11597,16 +11623,6 @@
     },
     {
      "points": [
-      [53.472401, -2.216467],
-      [53.472144, -2.216029]
-     ],
-     "osm": "way/1498818924",
-     "service": "crossover",
-     "electrified": true,
-     "bridge": true
-    },
-    {
-     "points": [
       [53.474187, -2.220139],
       [53.473912, -2.219494],
       [53.473739, -2.219117],
@@ -11722,12 +11738,37 @@
     },
     {
      "points": [
+      [53.473823, -2.2196],
+      [53.473939, -2.219874]
+     ],
+     "osm": "way/314942863",
+     "ref": "DS",
+     "name": "Manchester-Crewe Line",
+     "electrified": true,
+     "bridge": true
+    },
+    {
+     "points": [
       [53.473992, -2.2199],
       [53.473797, -2.219448],
       [53.473663, -2.219131]
      ],
      "osm": "way/314942890",
      "ref": "US",
+     "name": "Manchester-Crewe Line",
+     "electrified": true,
+     "bridge": true
+    },
+    {
+     "points": [
+      [53.473939, -2.219874],
+      [53.474274, -2.220759],
+      [53.474317, -2.220874],
+      [53.474814, -2.222203],
+      [53.475007, -2.22272]
+     ],
+     "osm": "way/314942894",
+     "ref": "DS",
      "name": "Manchester-Crewe Line",
      "electrified": true,
      "bridge": true
@@ -11764,6 +11805,18 @@
      "osm": "way/427333716",
      "ref": "US",
      "name": "Manchester-Crewe Line",
+     "electrified": true,
+     "bridge": true
+    },
+    {
+     "points": [
+      [53.475775, -2.224527],
+      [53.475627, -2.224071],
+      [53.475497, -2.223654]
+     ],
+     "osm": "way/155732607",
+     "name": "Crewe and Manchester Piccadilly Line",
+     "service": "crossover",
      "electrified": true,
      "bridge": true
     },
@@ -11838,9 +11891,51 @@
     {
      "points": [
       [53.475386, -2.223629],
+      [53.475111, -2.223009]
+     ],
+     "osm": "way/282627910",
+     "name": "Crewe and Manchester Piccadilly Line",
+     "service": "crossover",
+     "electrified": true,
+     "bridge": true
+    },
+    {
+     "points": [
+      [53.475775, -2.224527],
+      [53.475516, -2.22396]
+     ],
+     "osm": "way/314942930",
+     "service": "crossover",
+     "electrified": true,
+     "bridge": true
+    },
+    {
+     "points": [
+      [53.475386, -2.223629],
       [53.47516, -2.223041]
      ],
      "osm": "way/314942932",
+     "ref": "US",
+     "name": "Crewe and Manchester Piccadilly Line",
+     "electrified": true,
+     "bridge": true
+    },
+    {
+     "points": [
+      [53.475007, -2.22272],
+      [53.475111, -2.223009]
+     ],
+     "osm": "way/314942937",
+     "name": "Crewe and Manchester Piccadilly Line",
+     "electrified": true,
+     "bridge": true
+    },
+    {
+     "points": [
+      [53.475516, -2.22396],
+      [53.475386, -2.223629]
+     ],
+     "osm": "way/314942940",
      "ref": "US",
      "name": "Crewe and Manchester Piccadilly Line",
      "electrified": true,
@@ -12977,46 +13072,11 @@
       "lat": 53.473695,
       "lon": -2.219023
      },
-     "s": 9119,
+     "s": 9120,
      "faces": "against",
      "position": "left",
      "aspects": 4,
      "osm": "node/13725508338"
-    },
-    {
-     "at": {
-      "lat": 53.473711,
-      "lon": -2.219151
-     },
-     "s": 9127,
-     "faces": "against",
-     "position": "bridge",
-     "aspects": 4,
-     "osm": "node/13725508341",
-     "route": "feather"
-    },
-    {
-     "at": {
-      "lat": 53.473739,
-      "lon": -2.219117
-     },
-     "s": 9127,
-     "faces": "against",
-     "position": "bridge",
-     "aspects": 4,
-     "osm": "node/13725508342",
-     "route": "feather"
-    },
-    {
-     "at": {
-      "lat": 53.473799,
-      "lon": -2.219056
-     },
-     "s": 9128,
-     "faces": "against",
-     "position": "bridge",
-     "aspects": 4,
-     "osm": "node/13725508339"
     },
     {
      "at": {
@@ -13031,22 +13091,45 @@
     },
     {
      "at": {
-      "lat": 53.474274,
-      "lon": -2.220759
+      "lat": 53.473711,
+      "lon": -2.219151
      },
-     "s": 9250,
+     "s": 9128,
      "faces": "against",
      "position": "bridge",
      "aspects": 4,
-     "osm": "node/13725508344",
+     "osm": "node/13725508341",
      "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.473739,
+      "lon": -2.219117
+     },
+     "s": 9128,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508342",
+     "route": "feather"
+    },
+    {
+     "at": {
+      "lat": 53.473799,
+      "lon": -2.219056
+     },
+     "s": 9129,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508339"
     },
     {
      "at": {
       "lat": 53.474305,
       "lon": -2.220731
      },
-     "s": 9251,
+     "s": 9252,
      "faces": "against",
      "position": "bridge",
      "aspects": 4,
@@ -13055,10 +13138,22 @@
     },
     {
      "at": {
+      "lat": 53.474274,
+      "lon": -2.220759
+     },
+     "s": 9252,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508344",
+     "route": "feather"
+    },
+    {
+     "at": {
       "lat": 53.474244,
       "lon": -2.220797
      },
-     "s": 9251,
+     "s": 9252,
      "faces": "against",
      "position": "bridge",
      "aspects": 4,
@@ -13069,7 +13164,7 @@
       "lat": 53.474484,
       "lon": -2.220776
      },
-     "s": 9264,
+     "s": 9265,
      "faces": "against",
      "position": "right",
      "aspects": 4,
@@ -13080,7 +13175,7 @@
       "lat": 53.474719,
       "lon": -2.221401
      },
-     "s": 9313,
+     "s": 9314,
      "faces": "against",
      "position": "left",
      "aspects": 4,
@@ -13091,7 +13186,7 @@
       "lat": 53.474764,
       "lon": -2.221523
      },
-     "s": 9322,
+     "s": 9324,
      "faces": "against",
      "position": "right",
      "aspects": 4,
@@ -13102,7 +13197,7 @@
       "lat": 53.475081,
       "lon": -2.222469
      },
-     "s": 9394,
+     "s": 9396,
      "faces": "against",
      "position": "left",
      "aspects": 4,
@@ -13110,34 +13205,10 @@
     },
     {
      "at": {
-      "lat": 53.475229,
-      "lon": -2.222626
-     },
-     "s": 9411,
-     "faces": "against",
-     "position": "bridge",
-     "aspects": 4,
-     "osm": "node/13725508352",
-     "ref": "MP540"
-    },
-    {
-     "at": {
-      "lat": 53.475171,
-      "lon": -2.222701
-     },
-     "s": 9412,
-     "faces": "against",
-     "position": "bridge",
-     "aspects": 4,
-     "osm": "node/13725508350",
-     "ref": "MP544"
-    },
-    {
-     "at": {
       "lat": 53.475201,
       "lon": -2.222657
      },
-     "s": 9412,
+     "s": 9413,
      "faces": "against",
      "position": "bridge",
      "aspects": 4,
@@ -13146,10 +13217,22 @@
     },
     {
      "at": {
+      "lat": 53.475229,
+      "lon": -2.222626
+     },
+     "s": 9413,
+     "faces": "against",
+     "position": "bridge",
+     "aspects": 4,
+     "osm": "node/13725508352",
+     "ref": "MP540"
+    },
+    {
+     "at": {
       "lat": 53.475142,
       "lon": -2.222738
      },
-     "s": 9413,
+     "s": 9414,
      "faces": "against",
      "position": "bridge",
      "aspects": 4,
@@ -13158,21 +13241,22 @@
     },
     {
      "at": {
-      "lat": 53.475248,
-      "lon": -2.222675
+      "lat": 53.475171,
+      "lon": -2.222701
      },
-     "s": 9415,
+     "s": 9414,
      "faces": "against",
-     "position": "left",
+     "position": "bridge",
      "aspects": 4,
-     "osm": "node/13725508355"
+     "osm": "node/13725508350",
+     "ref": "MP544"
     },
     {
      "at": {
       "lat": 53.475221,
       "lon": -2.222708
      },
-     "s": 9416,
+     "s": 9417,
      "faces": "against",
      "position": "left",
      "aspects": 4,
@@ -13180,21 +13264,21 @@
     },
     {
      "at": {
-      "lat": 53.47519,
-      "lon": -2.222749
+      "lat": 53.475248,
+      "lon": -2.222675
      },
-     "s": 9416,
+     "s": 9417,
      "faces": "against",
      "position": "left",
      "aspects": 4,
-     "osm": "node/13725508357"
+     "osm": "node/13725508355"
     },
     {
      "at": {
       "lat": 53.47516,
       "lon": -2.222786
      },
-     "s": 9417,
+     "s": 9418,
      "faces": "against",
      "position": "right",
      "aspects": 4,
@@ -13202,14 +13286,14 @@
     },
     {
      "at": {
-      "lat": 53.475436,
-      "lon": -2.223395
+      "lat": 53.47519,
+      "lon": -2.222749
      },
-     "s": 9468,
+     "s": 9418,
      "faces": "against",
      "position": "left",
      "aspects": 4,
-     "osm": "node/13725508359"
+     "osm": "node/13725508357"
     },
     {
      "at": {
@@ -13224,10 +13308,21 @@
     },
     {
      "at": {
+      "lat": 53.475436,
+      "lon": -2.223395
+     },
+     "s": 9469,
+     "faces": "against",
+     "position": "left",
+     "aspects": 4,
+     "osm": "node/13725508359"
+    },
+    {
+     "at": {
       "lat": 53.475862,
       "lon": -2.224489
      },
-     "s": 9664,
+     "s": 9556,
      "faces": "against",
      "position": "left",
      "aspects": 4,
@@ -13238,7 +13333,7 @@
       "lat": 53.475899,
       "lon": -2.224455
      },
-     "s": 9665,
+     "s": 9557,
      "faces": "against",
      "position": "left",
      "aspects": 4,
@@ -13249,7 +13344,7 @@
       "lat": 53.475921,
       "lon": -2.224436
      },
-     "s": 9666,
+     "s": 9557,
      "faces": "against",
      "position": "left",
      "aspects": 4,
@@ -13260,7 +13355,7 @@
       "lat": 53.476303,
       "lon": -2.225661
      },
-     "s": 9756,
+     "s": 9648,
      "faces": "against",
      "position": "bridge",
      "aspects": 4,
@@ -13271,7 +13366,7 @@
       "lat": 53.476825,
       "lon": -2.226941
      },
-     "s": 9855,
+     "s": 9746,
      "faces": "with",
      "position": "left",
      "aspects": 4,
@@ -13283,7 +13378,7 @@
       "lat": 53.476795,
       "lon": -2.22696
      },
-     "s": 9855,
+     "s": 9746,
      "faces": "against",
      "position": "right",
      "aspects": 4,
@@ -13295,7 +13390,7 @@
       "lat": 53.476745,
       "lon": -2.226994
      },
-     "s": 9856,
+     "s": 9747,
      "faces": "with",
      "position": "left",
      "aspects": 4,
@@ -13307,7 +13402,7 @@
       "lat": 53.476717,
       "lon": -2.227017
      },
-     "s": 9856,
+     "s": 9748,
      "faces": "against",
      "position": "right",
      "aspects": 4,
@@ -13319,7 +13414,7 @@
       "lat": 53.47685,
       "lon": -2.227712
      },
-     "s": 9905,
+     "s": 9796,
      "faces": "against",
      "position": "left",
      "aspects": 4,
@@ -13328,7 +13423,7 @@
    ],
    "notes": {
     "signals": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: railway=signal nodes on the rail ways within 40 m of the default run's track: where each stands, its ref, its position (left, right, or bridge for a gantry), and whether it faces a train running the leg's way (with) or the other (against), from OSM's railway:signal:direction against the way's direction.",
-    "track": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: the shortest path through OSM's rail ways keeping to railway:track_ref DS where it can (track_refs used: DS, 4, ?, US, 5), from 420 m before the south end of Stockport's platform 4 (OSM way 273340890) along its line (track_ref 4, way 314942981) to the buffer stops of Piccadilly's platform 5 (way 636544265; its line way 1518496406), resampled every 20 m. Chainage 0 is its first point.",
+    "track": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: the shortest path through OSM's rail ways keeping to railway:track_ref DS where it can (track_refs used: DS, 4, ?, US, DF, 5), from 420 m before the south end of Stockport's platform 4 (OSM way 273340890) along its line (track_ref 4, way 314942981) to the buffer stops of Piccadilly's platform 5 (way 636544265; its line way 1518496406), resampled every 20 m. Chainage 0 is its first point.",
     "speeds": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: maxspeed of the OSM ways the track runs on, in mph, each from where it starts (a way without one holds the speed before it): the line's permitted speeds, not what a train reaches between close stations.",
     "electrified": "OpenStreetMap contributors (ODbL), main API, 2026-11-28, tools/osm-to-route.mjs: electrified=contact_line on the ways the track runs on (25 kV overhead; frequency 50 in OSM).",
     "calls": "Stopping points: the middle of the platform edge beside the track at Stockport and the through stations, and 10 m plus half the 70 m train short of Piccadilly's buffers (the unit's length from memory).",
