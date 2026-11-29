@@ -763,7 +763,9 @@ function servicesOf(c) {
     // (a relation whose first stop is its own `to` has them the wrong way round: its `from` then)
     const firstStop = x ? x.r.members.find(m => /stop/.test(m.role ?? '') && m.type === 'node') : null, firstName = firstStop && nodes.get(firstStop.ref)?.tags?.name;
     const to = x && t.to && firstName && slug(firstName) === slug(t.to) ? t.from : t.to;
-    const headsign = (lastStop && nodes.get(lastStop.ref)?.tags?.name) || (x && to && dir.matches({ ...t, to }) ? to : null) || nameOf(last.id);
+    // (a stop node named for its platform, "Paris Gare du Nord - Voie 6", is the station's own name)
+    const stopName = lastStop && nodes.get(lastStop.ref)?.tags?.name, own = stopName && slug(stopName).startsWith(slug(nameOf(last.id)));
+    const headsign = (own ? nameOf(last.id) : stopName) || (x && to && dir.matches({ ...t, to }) ? to : null) || nameOf(last.id);
     const id = slug(`${op}-${kind === 'regional' && calls.length === stations.length ? 'stopper' : kind === 'regional' ? 'semi-fast' : kind}-${nameOf(firstSt.id)}-${nameOf(last.id)}`) + (idx ? `-${idx + 1}` : '');
     const every = kind === 'regional' ? (wired && lineType === 'main' && regionals < 2 ? 30 : 60) : 60;
     const offset = hash(id) % every;
