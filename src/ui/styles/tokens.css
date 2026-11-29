@@ -57,6 +57,13 @@
   --map-cabin-rack:#a9b0b8; --map-cabin-warm:#fff1dc;
   --map-coat-1:#3b4a63; --map-coat-2:#6e4a3f; --map-coat-3:#4c5a46; --map-coat-4:#6a6c70; --map-coat-5:#9a7a4e; --map-coat-6:#2b2d31;
   --map-skin-1:#f0c9a8; --map-skin-2:#c68e63; --map-skin-3:#8d5a3b; --map-skin-4:#5c3a26; --map-hair:#3a2b22;
+  /* the other passengers (src/render/crowd.ts): late-November coats, trousers, hair, scarves and hats, what they carry */
+  --map-coat-7:#7a2e35; --map-coat-8:#1f3b4d; --map-coat-9:#8a8f6a; --map-coat-10:#c7c2b8; --map-coat-team:#6cabdd;
+  --map-legs-1:#262a33; --map-legs-2:#3d4a63; --map-legs-3:#4a4440; --map-legs-4:#1a1b1d;
+  --map-hair-1:#2a1f1a; --map-hair-2:#5a3e2b; --map-hair-3:#8a6a45; --map-hair-4:#c9a46a; --map-hair-5:#161414; --map-hair-6:#b7b4b0;
+  --map-scarf-1:#a8323a; --map-scarf-2:#d9b44a; --map-scarf-3:#2e5e8c; --map-scarf-4:#5d6b4a; --map-scarf-team:#f2f4f7;
+  --map-bag-1:#2b2a2a; --map-bag-2:#6b4a32; --map-bag-3:#3d4e6b; --map-bag-4:#7a2f3a;
+  --map-umbrella-1:#1b1d22; --map-umbrella-2:#2c4f8a; --map-umbrella-3:#9b2c34; --map-phone:#0d0e10; --map-bike:#2d6f5a; --map-pushchair:#2a2c31;
   /* the ride's panels */
   --panel:rgba(14,18,34,.62); --panel-strong:rgba(14,18,34,.82); --panel-line:rgba(255,255,255,.12); --blur:14px;
   --late:#ff9f6b; --ontime:#9fe0a8; --ticket:#f6efe1; --ticket-ink:#2a2418; --ticket-accent:#c8553d; --shade:rgba(4,6,14,.55);

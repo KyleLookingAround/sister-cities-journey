@@ -14,9 +14,10 @@ void railLeg;
 test('journey: the same seed gives the same journey, and seeds differ somewhere', () => {
   const a = new Journey(route, 7), b = new Journey(route, 7);
   assert.deepEqual(a.samples().slice(0, 4000).map(x => x.s), b.samples().slice(0, 4000).map(x => x.s));
-  assert.deepEqual(a.riders, b.riders);
+  const who = (x: Journey) => x.passengers.trips.map(t => [t.from, t.to, t.car, t.seat, t.luggage, t.keys.length]);
+  assert.deepEqual(who(a), who(b));
   assert.deepEqual(a.stops.map(s => [s.arr, s.dep]), b.stops.map(s => [s.arr, s.dep]));
-  const differ = [1, 2, 3, 4, 5, 6, 8, 9].some(seed => JSON.stringify(new Journey(route, seed).riders) !== JSON.stringify(a.riders));
+  const differ = [1, 2, 3, 4, 5, 6, 8, 9].some(seed => JSON.stringify(who(new Journey(route, seed))) !== JSON.stringify(who(a)));
   assert.ok(differ);
 });
 
