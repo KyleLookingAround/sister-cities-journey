@@ -21,3 +21,5 @@ The twin towns were a way in, not the point. The pleasure is the real journey, a
 ## Consequences
 
 The network refactor and an automatic route builder come before more hand-built routes. Most places will be "tier 1" (plausible, generated) for a long time; quality rises where packs and better data arrive. The name may want to change.
+
+The first route builder (29 November 2026): `tools/build-line.mjs` builds a line from its stations' names, an OSM route relation or a box, end to end (docs/DATA.md, The route builder); Stockport to Hazel Grove (tier 2) and Béziers to Agde (tier 1) were built with it, their tiles in Supabase Storage (docs/reviews/route-builder-2026-11-29.md).
