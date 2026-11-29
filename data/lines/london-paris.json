@@ -1,0 +1,102 @@
+{
+ "id": "london-paris",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "London St Pancras International",
+  "Stratford International",
+  "Ebbsfleet International",
+  "Ashford International",
+  "Calais-Fréthun",
+  "Lille Europe",
+  "TGV Haute-Picardie",
+  "Paris Nord"
+ ],
+ "relation": 2905896,
+ "region": "channel",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "region": "channel",
+  "places": [
+   "london-st-pancras-international",
+   "stratford-international",
+   "ebbsfleet-international",
+   "ashford-international",
+   "calais-frethun",
+   "lille-europe",
+   "tgv-haute-picardie",
+   "paris-gare-du-nord"
+  ],
+  "corridors": [
+   "london-st-pancras-international-paris-gare-du-nord",
+   "paris-gare-du-nord-london-st-pancras-international"
+  ],
+  "operators": [
+   "Eurostar"
+  ],
+  "units": [
+   "High-speed train"
+  ]
+ },
+ "back": 2905798,
+ "origin": {
+  "lat": 50.2,
+  "lon": 1.1
+ },
+ "kept": {
+  "london-st-pancras-international-paris-gare-du-nord": [
+   [
+    0,
+    2600
+   ],
+   [
+    7800,
+    11500
+   ],
+   [
+    19200,
+    33800
+   ],
+   [
+    34400,
+    56500
+   ],
+   [
+    57200,
+    114400
+   ],
+   [
+    163000,
+    494176.9551333585
+   ]
+  ],
+  "paris-gare-du-nord-london-st-pancras-international": [
+   [
+    0,
+    331700
+   ],
+   [
+    380200,
+    437500
+   ],
+   [
+    438200,
+    460300
+   ],
+   [
+    460800,
+    475400
+   ],
+   [
+    483200,
+    486900
+   ],
+   [
+    492000,
+    494563.7488793972
+   ]
+  ]
+ }
+}
