@@ -13,6 +13,7 @@
     "hoarding": { "poster": 9, "notice": 1 },
     "subway": { "poster": 3, "graffiti": 2, "phrase": 0.8, "notice": 0.6 }
   },
+  "build": {"note": "From memory of British towns: Victorian terraces near the middle, interwar and postwar semis further out, detached houses at the edges; red and dark brick with slate, some render and buff, tiled hips; hedged fields with oaks and ashes along them.", "homes": {"terrace": 0.45, "semi": 0.35, "detached": 0.2}, "walls": {"home": {"b": 62, "d": 18, "r": 10, "u": 10}, "shop": {"b": 45, "d": 15, "u": 15, "r": 15, "s": 10}, "flats": {"b": 40, "c": 35, "u": 25}, "church": {"s": 60, "d": 30, "b": 10}, "shed": {"m": 70, "b": 30}, "farm": {"s": 35, "b": 45, "r": 20}}, "roofs": {"home": {"l": 72, "t": 28}, "shop": {"l": 85, "t": 15}, "church": {"l": 92, "t": 8}, "farm": {"l": 70, "t": 30}}, "storeys": {"home": 2, "shop": 3, "flats": 4}, "hip": 0.25, "flats": 0.06, "flatShops": 0.2, "fields": {"hedges": 0.85, "wood": 0.07, "treeEvery": 45, "size": 190}},
   "items": [
     { "kind": "graffiti", "style": "tag", "text": "ZEPH", "palette": ["#111418"] },
     { "kind": "graffiti", "style": "tag", "text": "OKRA", "palette": ["#1d2a6b"] },

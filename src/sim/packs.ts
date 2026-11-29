@@ -43,8 +43,40 @@ export interface PackDef {
    *  terrace, wall, hoarding, subway), and what kinds of decal each use draws, weighted; deeper packs override. */
   density?: Record<string, number>;
   uses?: Record<string, Record<string, number>>;
+  /** How the country or region builds, for the world drawn by rule round skeleton lines (src/render/tier0/scenery.ts):
+   *  deeper packs override it field by field. */
+  build?: BuildStyle;
   items: PackItem[];
   note?: string;
+}
+/** A region's style pack for building by rule: the mix of homes (terraced rows, semis, detached), what walls and roofs
+ *  each kind of building takes (the --map-bld-* colour letters of src/render/world/tiles.ts, weighted), how many
+ *  storeys, how many roofs are hipped, and the countryside's hedges, woods and hedgerow trees. */
+export interface BuildStyle {
+  homes?: { terrace: number; semi: number; detached: number };
+  /** Walls by kind (home, shop, flats, church, shed, farm): letter to weight. */
+  walls?: Record<string, Record<string, number>>;
+  /** Pitched roofs by kind: letter to weight. */
+  roofs?: Record<string, Record<string, number>>;
+  storeys?: { home?: number; shop?: number; flats?: number };
+  /** The share of detached houses and semis with hipped roofs, of a town's middle in flats, of shops with flat roofs. */
+  hip?: number; flats?: number; flatShops?: number;
+  /** The share of field edges hedged, of fields wooded, and hedgerow trees every so many metres along a hedge. */
+  fields?: { hedges?: number; wood?: number; treeEvery?: number; size?: number };
+  note?: string;
+}
+
+/** The style pack at a point: every pack in its chain with one, merged broadest first (the deepest wins field by field). */
+export function buildStyleAt(packs: Packs, at: LatLon): BuildStyle {
+  const out: BuildStyle = {};
+  for (const p of chainAt(packs, at)) {
+    const b = packs[p]?.build; if (!b) continue;
+    for (const [k, v] of Object.entries(b) as [keyof BuildStyle, unknown][]) {
+      if (k === 'note') continue;
+      (out as Record<string, unknown>)[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...(out[k] as object | undefined), ...v } : v;
+    }
+  }
+  return out;
 }
 /** Every pack, by its path under src/data/packs/ without `.json` ('gb', 'gb/north-west', ...). */
 export type Packs = Record<string, PackDef>;

@@ -314,6 +314,8 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), ...(region.more?.length ? { tileSets: region.more } : {}), date, start: clockOf(opts.clock).slice(0, 5),
     places, legs, ...(secrets.length ? { secrets } : {}), ways: wayDefs,
   };
+  // skeleton lines (a tier-0 region, or any corridor ridden or drawn marked tier 0): the page draws the world by rule
+  if (region.tier === 0 || region.bare || legs.some(l => l.kind === 'rail' && parts.corridors[l.corridor ?? '']?.tier === 0)) route.tier = 0;
   if (blockedFor[0]) (route as RouteDef & { blocked?: { chance: number; causes: string[] } }).blocked = blockedFor[0];
   return route;
 }

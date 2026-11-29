@@ -1,0 +1,135 @@
+// Skeleton lines, tier 0 (docs/DESIGN.md, Tier 0): what the route needs that a skeleton line's data doesn't carry,
+// inferred by rule from the track and the stations, each inference marked in a note. Pure: a route goes in, a route
+// comes out, the same every time.
+//   dressStations(route)   every station on a rail leg whose platforms have no outline gets them by rule beside the
+//                          track (a platform each side for two, one on the left for one), and a station with none of
+//                          its own structures gets a canopy and a glass shelter on each platform, a small building
+//                          behind the first and a footbridge across for two or more
+//   townsOf(route)         the towns round the stations, for the scenery by rule (src/render/tier0/scenery.ts): where
+//                          each is, how far it reaches and which way the line runs through it
+//   asSkeleton(route)      a built line as the skeleton import would give it (?tier=0, to compare the look): its
+//                          stations' outlines, structures and walkable areas left out
+import { Track } from './route.ts';
+import { toLatLon, toXZ } from './geo.ts';
+import { EDGE } from './units.ts';
+import type { PlaceDef, PlatformDef, RailLegDef, RouteDef, StructureDef } from './types.ts';
+
+const WIDTH = 3.6;        // m: a platform's width by rule
+const STEP = 10;          // m between an outline's points along the track
+const BEHIND = 4;         // m from a platform's back to the station building
+const NEAR_TRACK = 30;    // m: another track this near the station is one the platforms stand beside
+
+/** A platform's length by rule from how many the station has: a halt's 80 m, a station's 120 m, a big one's 200 m. */
+export const platformLength = (n: number): number => (n <= 1 ? 80 : n >= 4 ? 200 : 120);
+
+/** The rail leg whose track the place is on (by its chainage along it), and that chainage. */
+function legAt(route: RouteDef, id: string): { leg: RailLegDef; at: number } | null {
+  for (const l of route.legs) {
+    if (l.kind !== 'rail') continue;
+    const st = l.stations?.find(s => s.place === id) ?? l.calls.find(c => c.place === id);
+    if (st && 'at' in st && typeof st.at === 'number') return { leg: l, at: st.at };
+  }
+  return null;
+}
+
+/** The signed offsets (m, + to the right of travel) of the other tracks beside the leg's own at chainage s. */
+function besideAt(route: RouteDef, leg: RailLegDef, track: Track, s: number): number[] {
+  const o = route.origin, p = track.at(s), out = [0];
+  const others = [...Object.values(leg.paths ?? {}), ...(leg.lines ?? []).map(l => l.points)];
+  for (const pts of others) {
+    let best = Infinity, off = 0;
+    for (const [la, lo] of pts) { const q = toXZ(la, lo, o), d = Math.hypot(q.x - p.x, q.z - p.z); if (d < best) { best = d; off = (q.x - p.x) * -p.dz + (q.z - p.z) * p.dx; } }
+    if (best < NEAR_TRACK && Math.abs(off) > 2.5 && Math.abs(off) < 15) out.push(off);
+  }
+  return out;
+}
+
+/** A band beside the track from chainage s0 to s1, from offset a to b (m, + right of travel), as [lat, lon]. */
+function band(track: Track, origin: { lat: number; lon: number }, s0: number, s1: number, a: number, b: number): { ring: [number, number][]; near: [number, number][] } {
+  const n = Math.max(2, Math.ceil((s1 - s0) / STEP) + 1), near: [number, number][] = [], far: [number, number][] = [];
+  for (let k = 0; k < n; k++) {
+    const p = track.at(s0 + (s1 - s0) * k / (n - 1)), rx = -p.dz, rz = p.dx;
+    const A = toLatLon(p.x + rx * a, p.z + rz * a, origin), B = toLatLon(p.x + rx * b, p.z + rz * b, origin);
+    near.push([+A.lat.toFixed(7), +A.lon.toFixed(7)]); far.push([+B.lat.toFixed(7), +B.lon.toFixed(7)]);
+  }
+  return { ring: [...near, ...far.reverse()], near };
+}
+
+/** The route with every station's missing platforms and structures made by rule (dressStations above). */
+export function dressStations(route: RouteDef): RouteDef {
+  const places: Record<string, PlaceDef> = {};
+  for (const [id, pl] of Object.entries(route.places)) {
+    const have = (pl.platforms ?? []).some(p => p.outline && p.outline.length > 2), on = legAt(route, id);
+    if (have || !on || on.leg.track.length < 2) { places[id] = pl; continue; }
+    const { leg, at } = on, track = new Track(leg.track, route.origin), o = route.origin;
+    const n = Math.max(1, pl.platforms?.length ?? 2), L = platformLength(n);
+    const s0 = Math.max(0, at - 0.7 * L), s1 = Math.min(track.length, at + 0.3 * L);
+    const offs = besideAt(route, leg, track, at), left = Math.min(...offs), right = Math.max(...offs);
+    const sides: ('left' | 'right')[] = n === 1 ? [pl.platforms?.[0]?.side ?? 'left'] : ['left', 'right'];
+    const platforms: PlatformDef[] = sides.map((side, k) => {
+      const given = pl.platforms?.[k], sg = side === 'left' ? -1 : 1, base = side === 'left' ? left : right;
+      const a = base + sg * EDGE, b = base + sg * (EDGE + WIDTH), { ring, near } = band(track, o, s0, s1, Math.min(a, b), Math.max(a, b));
+      return { ...given, id: given?.id ?? String(k + 1), side: given?.side ?? side, outline: ring, edge: near, shelter: true, bench: true, lit: true,
+        note: `By rule (tier 0): ${L} m by ${WIDTH} m beside the track, ${side} of travel, its far end 30 per cent of its length past where the train stops (src/sim/tier0.ts).` };
+    });
+    // the platforms the station really has beyond the two drawn keep their numbers, without an outline
+    for (const p of (pl.platforms ?? []).slice(platforms.length)) platforms.push(p);
+    let structures: StructureDef[] | undefined = pl.structures;
+    if (!structures?.length) {
+      structures = [];
+      const mid0 = s0 + (s1 - s0) * 0.35, mid1 = s0 + (s1 - s0) * 0.65, sg0 = sides[0] === 'left' ? -1 : 1, base0 = sides[0] === 'left' ? left : right;
+      if (n >= 2) {
+        const c = band(track, o, mid0, mid1, base0 + sg0 * (EDGE + 0.4), base0 + sg0 * (EDGE + WIDTH - 0.4));
+        structures.push({ kind: 'canopy', outline: c.ring, note: 'By rule (tier 0): over the middle third of the first platform.' });
+      }
+      const bk = band(track, o, (s0 + s1) / 2 - 7, (s0 + s1) / 2 + 7, base0 + sg0 * (EDGE + WIDTH + BEHIND), base0 + sg0 * (EDGE + WIDTH + BEHIND + 7));
+      structures.push({ kind: 'building', outline: bk.ring.filter((_, k, r) => k === 0 || k === bk.near.length - 1 || k === bk.near.length || k === r.length - 1), name: pl.name, levels: n >= 3 ? 2 : 1, roof: 'hipped', note: 'By rule (tier 0): the booking office behind the first platform.' });
+      if (n >= 2) {
+        const sb = s0 + (s1 - s0) * 0.12, p = track.at(sb), rx = -p.dz, rz = p.dx, reach = EDGE + WIDTH / 2;
+        const A = toLatLon(p.x + rx * (left - reach), p.z + rz * (left - reach), o), B = toLatLon(p.x + rx * (right + reach), p.z + rz * (right + reach), o);
+        structures.push({ kind: 'footbridge', outline: [[A.lat, A.lon], [B.lat, B.lon]], width: 2.4, note: 'By rule (tier 0): across the line near the platforms\' far end.' });
+      }
+    }
+    places[id] = { ...pl, platforms, structures };
+  }
+  return { ...route, places };
+}
+
+/** A town round a station, for the scenery by rule: its middle (x, z in the route's frame), how far it reaches (m),
+ *  the line's heading through it (radians from +x towards +z), and how big it is (0 a halt to 3 a city). */
+export interface Town { id: string; name: string; x: number; z: number; reach: number; heading: number; size: 0 | 1 | 2 | 3 }
+
+/** A station's size by rule: the settlement round it (its population, else its kind), else how many platforms it has
+ *  (a halt with one, a city station with six or more). */
+export function sizeOf(pl: PlaceDef): Town['size'] {
+  // the settlement round it where the data says (a skeleton import's hint from OSM's place nodes)
+  const st = pl.settlement;
+  if (st?.population) return st.population >= 150000 ? 3 : st.population >= 20000 ? 2 : st.population >= 3000 ? 1 : 0;
+  if (st) return st.kind === 'city' ? 3 : st.kind === 'town' ? 2 : st.kind === 'suburb' || st.kind === 'village' ? 1 : 0;
+  const n = pl.platforms?.length ?? 2;
+  return n <= 1 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : 3;
+}
+const REACH = [380, 700, 1100, 1700];
+
+/** The towns round the route's stations (townsOf above), those on its rail legs. */
+export function townsOf(route: RouteDef): Town[] {
+  const out: Town[] = [];
+  for (const [id, pl] of Object.entries(route.places)) {
+    const on = legAt(route, id); if (!on || on.leg.track.length < 2) continue;
+    const t = new Track(on.leg.track, route.origin), p = t.at(on.at), q = toXZ(pl.lat, pl.lon, route.origin), size = sizeOf(pl);
+    // the place's own point where it's near the line (the station building), else the stop on the track
+    const near = Math.hypot(q.x - p.x, q.z - p.z) < 400;
+    out.push({ id, name: pl.name, x: near ? q.x : p.x, z: near ? q.z : p.z, reach: REACH[size]!, heading: Math.atan2(p.dz, p.dx), size });
+  }
+  return out;
+}
+
+/** A built line as a skeleton import gives it (asSkeleton above), and marked tier 0. */
+export function asSkeleton(route: RouteDef): RouteDef {
+  const places: Record<string, PlaceDef> = {};
+  for (const [id, pl] of Object.entries(route.places)) {
+    const { structures: _s, walkable: _w, concourse: _c, ...rest } = pl;
+    places[id] = { ...rest, ...(pl.platforms ? { platforms: pl.platforms.map(({ outline: _o, edge: _e, ...p }) => p) } : {}) };
+  }
+  return { ...route, places, tier: 0 };
+}

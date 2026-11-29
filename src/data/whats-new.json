@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-11-29",
+    "id": "2026-11-29d",
+    "items": [
+      "New lines can open before they're fully built: the scenery round them is drawn as you go, with towns round the stations, fields, hedges and trees, the real lie of the land, and stations with platforms, canopies and footbridges."
+    ]
+  },
+  {
+    "date": "2026-11-29",
     "id": "2026-11-29-menus",
     "items": [
       "Tidier menus: Settings is now in short sections (Sound, View and controls, Display, About), with the credits behind a row.",
