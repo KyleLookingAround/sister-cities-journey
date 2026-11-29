@@ -27,7 +27,7 @@ export default async function ({ open, ok, side }) {
       const { ctx, page, errs } = await open({ width: 1000, height: 700 }, { seed: 2 });
       try {
         await ctx.addInitScript(() => { window.__weather = 'rain'; window.__when = 'night'; });
-        await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 30000 });
+        await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 60000, polling: 250 });
         await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:heaton-chapel', -60); });
         const w = await page.waitForFunction(() => { const w = window.__view.weather(); return w.night > 0.9 && w.rain > 0.05 ? w : null; }, null, { timeout: 20000, polling: 300 }).then(h => h.jsonValue(), () => null);
         ok('life: Rain at Night falls in the dark', !!w && w.kind === 'rain', JSON.stringify(w));

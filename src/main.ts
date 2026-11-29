@@ -521,7 +521,7 @@ window.__journey = {
   blocked: () => ({ ...trip.blocked }),
   chooseWay: (id: string) => { wayId = id; makeTrip(); refreshStart(); },
   /** Jump to step i at t (from its start; a negative t counts back from its end). */
-  jumpToStep: (i: number, t = 0) => { enterStep(i); jumpTo(t < 0 ? trip.steps[stepI]!.end + t : t); },
+  jumpToStep: (i: number, t = 0) => { enterStep(i); jumpTo(t < 0 ? trip.steps[stepI]!.end + t : t); if (onRail()) j.at(T, snap); tick(); },
   legs: () => ({ bus: { ...legs.bus, pax: { ...legs.bus.pax } }, pax: { ...legs.pax }, fade: legs.fade, caption: legs.caption }),
 };
 window.__view = {

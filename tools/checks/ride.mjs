@@ -90,8 +90,9 @@ export default async function ({ open, ok, side, out }) {
         const mine = await page.locator('.hud .board.mini .dep[aria-current="true"] .dest').first().textContent().catch(() => '');
         ok('ride: crossing the concourse, the HUD\'s board shows the connection\'s departures', board && !!mine, mine);
         await page.evaluate(() => { const j = window.__journey; j.jumpToStep(2, 0); j.jumpTo(j.duration + 2); });
-        const card = await page.waitForSelector('.sheet:not(.gone) .arrived', { timeout: 20000 }).then(() => true, () => false);
-        const cardText = card ? await page.locator('.arrived .big').textContent() : '';
+        // polled on a timer, not per frame: the frames by Oxford Road can be slow while its tiles load in software GL
+        const card = await page.waitForFunction(() => document.querySelector('.sheet:not(.gone) .arrived'), null, { timeout: 30000, polling: 250 }).then(() => true, () => false);
+        const cardText = card ? await page.evaluate(() => document.querySelector('.sheet:not(.gone) .arrived .big')?.textContent ?? '') : '';
         ok('ride: on to Oxford Road ends at Oxford Road', card && /Manchester Oxford Road · \d\d:\d\d/.test(cardText ?? ''), cardText);
         ok('ride: no errors on the Oxford Road way', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
