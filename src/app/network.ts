@@ -20,7 +20,7 @@ const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'defaul
 export interface Choice { from: string; to: string }
 export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
-declare global { interface Window { __from?: string; __to?: string; __tier?: number } }
+declare global { interface Window { __from?: string; __to?: string; __tier?: number; __tier0?: string } }
 
 /** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
  *  with trains, a destination reachable from it), falling back to the default. */
@@ -56,18 +56,26 @@ export async function prepare(c: Choice, onProgress?: (done: number, total: numb
     }),
     ...n.links.map(async id => { const l = await get(LINKS, 'links', id); if (l) parts.links[id] = l; }),
   ]);
+  // ?tier0=<corridor>,...: those built lines treated as skeleton ones (a journey from tiled lines onto skeleton ones,
+  // to see and check without the skeleton import)
+  const as0 = new URLSearchParams(location.search).get('tier0') ?? window.__tier0 ?? '';
+  for (const id of as0.split(',').filter(Boolean)) { const c2 = parts.corridors[id]; if (c2) parts.corridors[id] = { ...c2, tier: 0 }; }
 }
 
-/** Whether the journey is drawn by rule (tier 0, docs/DESIGN.md): its region or a corridor it loaded is a skeleton
- *  line's, or the address asks (?tier=0, to see a built line by the rules beside its tiles; ?tier=1 keeps the tiles). */
+const tierAsked = (): string | null => new URLSearchParams(location.search).get('tier') ?? (typeof window.__tier === 'number' ? String(window.__tier) : null);
+/** Whether the address asks for a built line drawn by rule as a skeleton line (?tier=0; ?tier=1 keeps the tiles). */
+export const tier0Forced = (): boolean => tierAsked() === '0';
+/** Whether the journey's region is a skeleton one (no tiles): drawn by rule throughout. */
+export function tier0Region(): boolean { const r = NET.regions[NET.places[chosen.from]?.region ?? '']; return r?.tier === 0 || !!r?.bare; }
+/** Whether any of the journey is drawn by rule (tier 0, docs/DESIGN.md): the address asks, its region is a skeleton
+ *  one, or a corridor it loaded is a skeleton line's (a journey from tiled lines onto skeleton ones: those legs only). */
 export function tier0Wanted(): boolean {
-  const q = new URLSearchParams(location.search).get('tier') ?? (typeof window.__tier === 'number' ? String(window.__tier) : null);
-  if (q !== null) return q === '0';
-  const r = NET.regions[NET.places[chosen.from]?.region ?? ''];
-  return r?.tier === 0 || !!r?.bare || Object.values(parts.corridors).some(c => c.tier === 0);
+  const q = tierAsked(); if (q !== null) return q === '0';
+  return tier0Region() || Object.values(parts.corridors).some(c => c.tier === 0);
 }
-/** The tracks of the corridors loaded for the journey (for the coarse heights round them, src/render/tier0/dem.ts). */
-export const loadedTracks = (): [number, number][][] => Object.values(parts.corridors).flatMap(c => Object.values(c.paths).map(p => p.track));
+/** The tracks drawn by rule (for the coarse heights round them, src/render/tier0/dem.ts): every corridor loaded when
+ *  the whole journey is, else the skeleton lines'. */
+export const loadedTracks = (): [number, number][][] => Object.values(parts.corridors).filter(c => tier0Forced() || tier0Region() || c.tier === 0).flatMap(c => Object.values(c.paths).map(p => p.track));
 
 /** What's known of the places on the journey, for the loading screen: each secret's name and text, from the files loaded. */
 export const lore = (): { name: string; text: string }[] => Object.values(parts.places).flatMap(p => (p.secrets ?? []).map(x => ({ name: x.name, text: x.text })));

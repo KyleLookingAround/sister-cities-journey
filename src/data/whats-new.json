@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-11-29",
+    "id": "2026-11-29e",
+    "items": [
+      "On lines still being built, the real buildings, streets, rivers and woods from OpenStreetMap now appear as you go, and a journey can run on from a fully built line onto one of them."
+    ]
+  },
+  {
+    "date": "2026-11-29",
     "id": "2026-11-29d",
     "items": [
       "New lines can open before they're fully built: the scenery round them is drawn as you go, with towns round the stations, fields, hedges and trees, the real lie of the land, and stations with platforms, canopies and footbridges."
