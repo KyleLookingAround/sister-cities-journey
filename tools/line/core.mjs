@@ -460,9 +460,13 @@ export function buildDirection(ctx, stations, dir) {
  *  the rivers and main roads it crosses, and landmarks by rule. */
 function featuresOf(c) {
   const { O, segs, track, L, sOf, offOf, pathWays, ll, atLL, ringOf, outlineOf, rail, src } = c, { ways, nodes, P } = O;
+  // the path's segments by 200 m cell, so a way is tested only against those near it (a long line has tens of thousands)
+  const GC = 200, segGrid = new Map();
+  segs.forEach((g, k) => { for (let i = Math.floor(Math.min(g.a.x, g.b.x) / GC); i <= Math.floor(Math.max(g.a.x, g.b.x) / GC); i++) for (let j = Math.floor(Math.min(g.a.z, g.b.z) / GC); j <= Math.floor(Math.max(g.a.z, g.b.z) / GC); j++) { const key = i * 1e6 + j; const l = segGrid.get(key); if (l) l.push(k); else segGrid.set(key, [k]); } });
   const crossings = w => { const out = [], pts = w.nodes.map(P);
     for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; if (!a || !b) continue;
-      for (const g of segs) { if (Math.max(a.x, b.x) < Math.min(g.a.x, g.b.x) - 1 || Math.min(a.x, b.x) > Math.max(g.a.x, g.b.x) + 1) continue; const p = cross(g.a, g.b, a, b); if (p) out.push({ p, s: sOf(p), seg: g }); } }
+      const near = new Set(); for (let x = Math.floor((Math.min(a.x, b.x) - 1) / GC); x <= Math.floor((Math.max(a.x, b.x) + 1) / GC); x++) for (let z = Math.floor((Math.min(a.z, b.z) - 1) / GC); z <= Math.floor((Math.max(a.z, b.z) + 1) / GC); z++) for (const k of segGrid.get(x * 1e6 + z) ?? []) near.add(k);
+      for (const k of [...near].sort((p, q) => p - q)) { const g = segs[k]; if (Math.max(a.x, b.x) < Math.min(g.a.x, g.b.x) - 1 || Math.min(a.x, b.x) > Math.max(g.a.x, g.b.x) + 1) continue; const p = cross(g.a, g.b, a, b); if (p) out.push({ p, s: sOf(p), seg: g }); } }
     return out; };
   const layer = w => +(w.tags?.layer ?? (w.tags?.bridge ? 1 : w.tags?.tunnel ? -1 : 0));
   const bridgeOutlines = [...ways.values()].filter(w => w.tags?.man_made === 'bridge' && w.nodes.every(id => P(id))).map(w => ({ w, poly: ringOf(w) }));
