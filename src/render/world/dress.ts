@@ -19,7 +19,7 @@ export interface Palette { wall: Record<string, THREE.Color>; top: Record<string
 export function palette(): Palette {
   return {
     wall: { b: mapColor('bld-brick', '#a4553d'), d: mapColor('bld-brick-dark', '#7c4334'), u: mapColor('bld-buff', '#cdb488'), r: mapColor('bld-render', '#e6dfcf'), s: mapColor('bld-stone', '#bfa983'), c: mapColor('bld-concrete', '#b9b4aa'), g: mapColor('bld-glass', '#7f9fb8'), m: mapColor('bld-shed', '#9aa7b3') },
-    top: { l: mapColor('bld-slate', '#545b69'), t: mapColor('bld-tile', '#93503f'), f: mapColor('bld-felt', '#7c7a80'), m: mapColor('bld-metal', '#8693a0') },
+    top: { l: mapColor('bld-slate', '#545b69'), t: mapColor('bld-tile', '#93503f'), f: mapColor('bld-felt', '#7c7a80'), m: mapColor('bld-metal', '#8693a0'), g: mapColor('bld-green-roof', '#7f9a5c') },
     pot: mapColor('bld-pot', '#a5573b'), lead: mapColor('bld-lead', '#5d636b'), plant: mapColor('bld-plant', '#9a9a96'), render: mapColor('bld-render', '#e6dfcf'), under: mapColor('bld-spandrel', '#47525d'),
   };
 }
@@ -36,7 +36,8 @@ export function facadeOf(p: Piece): number {
     case 'i': return FACADE.SHED;
     case 'm': return FACADE.MILL;
     case 'w': return FACADE.CHURCH;
-    case 'x': return FACADE.MILL;
+    case 'x': return p.wall === 'g' ? FACADE.CURTAIN : p.wall === 'b' || p.wall === 'd' || p.wall === 's' ? FACADE.MILL : FACADE.BANDS;
+    case 'v': return FACADE.NONE;
     case 'r': return p.h < 7.5 && big > 1500 ? FACADE.SHED : FACADE.SHOP;
     case 't': case 's': case 'h': return FACADE.HOUSE;
     case 'o': return p.wall === 'g' ? FACADE.CURTAIN : p.wall === 'c' || p.wall === 'u' ? FACADE.BANDS : FACADE.CLAD;
@@ -54,6 +55,7 @@ export function drawPiece(b: Builder, q: Placed, wall: THREE.Color, top: THREE.C
   const p = q.p, kind = facadeOf(p), rise = riseOf(p);
   b.seed = Math.floor(hash(p.x, p.z) * 997);
   const y0 = p.lift > 0 ? q.base + p.lift : q.y0, under = p.lift > 2 ? P.under : null, fBase = p.lift > 0 ? y0 : q.base;
+  if (p.kind === 'v') { canopy(b, q, y0, wall, top, detail, P); return; }
   if (detail === 0) { b.prism(q.cs, y0, q.y1 + rise * 0.5, wall, top, kind, fBase, 0, undefined, q.y1, under); return; }
   if (p.roof === 'f' || p.ring) {
     // a flat roof: a parapet (a tower's taller), and near, the plant on a block's roof
@@ -117,6 +119,18 @@ export function drawPiece(b: Builder, q: Placed, wall: THREE.Color, top: THREE.C
     // the window's cell: the one beside the door (doors pair at the party walls); along +s on wall 0, -s on wall 2
     const cell = h * 2 + (h % 2 === 0 ? 1 : 0), s = sgn === -1 ? -p.w / 2 + (cell + 0.5) * cw : p.w / 2 - (cell + 0.5) * cw;
     bay(b, at(s, sgn * p.d / 2), [nx * sgn, nz * sgn], [ux, uz], q.base, twoStorey ? Math.min(q.y1 - 0.2, q.base + 5.4) : q.base + 2.75, wall, P.lead, twoStorey ? 2 : 1);
+  }
+}
+/** A roof on posts: its slab at y0 (p.h thick), and, unless it's far off, a column at each corner and every POST_GAP m along
+ * its edge down to the ground (a station's canopy, a bus shelter, a pavilion's roof). */
+const POST_GAP = 8;
+function canopy(b: Builder, q: Placed, y0: number, wall: THREE.Color, top: THREE.Color, detail: 0 | 1 | 2, P: Palette): void {
+  const p = q.p, cs = q.cs;
+  b.prism(cs, y0, y0 + p.h, wall, top, FACADE.NONE, y0, 0, undefined, y0 + p.h, P.under);
+  if (detail === 0) return;
+  for (let k = 0; k < cs.length; k += 2) {
+    const k2 = (k + 2) % cs.length, ax = cs[k]!, az = cs[k + 1]!, ex = cs[k2]! - ax, ez = cs[k2 + 1]! - az, n = Math.max(1, Math.round(Math.hypot(ex, ez) / POST_GAP));
+    for (let j = 0; j < n; j++) b.box(ax + ex * j / n, az + ez * j / n, q.base - 0.2, y0, 0.3, 0.3, 0, P.lead);
   }
 }
 const REND = new THREE.Color(), STACK = new THREE.Color();
