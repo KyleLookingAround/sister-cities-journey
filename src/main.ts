@@ -505,7 +505,7 @@ window.__journey = {
   stops: () => j.stops.map(s => ({ id: s.id, name: s.name, arr: s.arr, dep: s.dep, platform: s.platform })),
   begin: (withSound = false) => begin(withSound),
   choose: (id: string) => { choose(id); refreshStart(); },
-  skip, jumpTo: (t: number) => { jumpTo(t); tick(); },
+  skip, jumpTo: (t: number) => { jumpTo(t); if (onRail()) j.at(T, snap); tick(); },
   /** Jump to a few seconds before an event (by id or name), or `offset` seconds from it. */
   jumpToEvent: (key: string, offset?: number) => { const e = j.events.find(e => e.id === key || e.name === key); if (e) jumpTo(offset === undefined ? e.land : e.t + offset); return !!e; },
   setRate: (r: Rate) => { clock.rate = r; },
