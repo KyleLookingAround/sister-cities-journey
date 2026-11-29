@@ -3,7 +3,7 @@
    from 320 px, upright and sideways. */
 
 /* the HUD's tools take two more buttons: the departures board drops below them */
-.mini{top:calc(var(--s-3) + var(--sa-t) + 5*var(--touch) + 5*var(--s-2))}
+.mini{top:calc(var(--s-3) + var(--sa-t) + 8*var(--touch) + 8*var(--s-2))}
 .seat-btn{position:relative}
 .seat-btn.news::after,.tools .asked::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--panel-strong)}
 .tools .asked{border-color:var(--accent);animation:ask 1.4s ease-in-out infinite}

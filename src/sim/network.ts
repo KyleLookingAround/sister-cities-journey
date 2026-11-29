@@ -129,11 +129,18 @@ export interface Needs { places: string[]; corridors: string[]; links: string[] 
 export interface Parts { places: Record<string, PlaceFileDef>; corridors: Record<string, CorridorDef>; tracks: Record<string, TrackNetDef>; links: Record<string, LegDef> }
 
 /** The corridors drawn round a journey: those it rides, and every other in the region that serves a place they do
- *  (so a station's other platforms and the lines beyond it are there too). */
+ *  (so a station's other platforms and the lines beyond it are there too), one of a line's two directions where it
+ *  rides neither. */
 function corridorsFor(net: NetworkDef, ways: Way[]): string[] {
   const ridden = [...new Set(ways.flatMap(w => w.rides.map(r => r.corridor)))];
   const served = new Set(ridden.flatMap(c => Object.values(net.corridors[c]?.paths ?? {}).flatMap(p => p.stations)));
-  const more = Object.entries(net.corridors).filter(([id, c]) => !ridden.includes(id) && Object.values(c.paths).some(p => p.stations.some(s => served.has(s)))).map(([id]) => id);
+  const more: string[] = [];
+  for (const [id, c] of Object.entries(net.corridors)) {
+    if (ridden.includes(id) || !Object.values(c.paths).some(p => p.stations.some(s => served.has(s)))) continue;
+    // a line's other direction, when one of the two is already drawn: its neighbouring tracks have this one's
+    if (c.twin && (ridden.includes(c.twin) || more.includes(c.twin))) continue;
+    more.push(id);
+  }
   return [...ridden, ...more];
 }
 const linksFor = (net: NetworkDef, ways: Way[]): string[] => {
@@ -302,7 +309,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   }
   const route: RouteDef = {
     id: `${opts.from}-${opts.to}`, name: `${nameOf(net, opts.from)} to ${nameOf(net, opts.to)}`,
-    origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), date, start: clockOf(opts.clock).slice(0, 5),
+    origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), ...(region.more?.length ? { tileSets: region.more } : {}), date, start: clockOf(opts.clock).slice(0, 5),
     places, legs, ...(secrets.length ? { secrets } : {}), ways: wayDefs,
   };
   if (blockedFor[0]) (route as RouteDef & { blocked?: { chance: number; causes: string[] } }).blocked = blockedFor[0];

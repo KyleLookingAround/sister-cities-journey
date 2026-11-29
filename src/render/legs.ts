@@ -31,14 +31,17 @@ export class LegsView {
   readonly bus: BusSnap = blankBusSnap();
   readonly pax: Pax = { where: 'world', frame: 0, u: 0, v: 0, h: 1.6, yaw: 0, walking: false, seated: false, fade: 0 };
   fade = 0; caption = '';
+  /** Whether the step is a walk, and the ground under it at the last frame (the streets', where it has them). */
+  walking = false; ground_: Ground;
   private trip: Trip | null = null;
   private buses = new Map<number, BusParts>();
   private streets = new Map<number, Ground & { refresh(now: number): void }>();
   private concourse: Concourse | null = null;
+  private dir = new THREE.Vector3();
   private step = -1; private nextSay = 0; private lastDoors = 0; private rang = false; private boardAcc = 99;
 
   constructor(private scene: THREE.Scene, private route: RouteDef, private env: THREE.Texture | null, private shadows: boolean, private ground: Ground) {
-    this.group.name = 'legs'; scene.add(this.group);
+    this.group.name = 'legs'; scene.add(this.group); this.ground_ = ground;
   }
 
   /** The concourse, once the ground under it is in. */
@@ -94,9 +97,10 @@ export class LegsView {
     if (!trip || !st || st.kind === 'rail') return 0;
     const now = performance.now();   // cosmetic: when to read the ground again
     let clock = st.start + t, speed = 0, accel = 0, inside = false;
+    this.walking = st.kind === 'walk';
     if (st.kind === 'walk') {
       st.walk.at(t, this.pax);
-      const g = this.streets.get(this.step); g?.refresh(now);
+      const g = this.streets.get(this.step); g?.refresh(now); this.ground_ = g ?? this.ground;
       this.fade = this.pax.fade; this.caption = this.pax.fade > 0.5 ? st.walk.target : '';
       rig.settle(`walk${this.step}`, { yaw: 0, pitch: -6 * DEG });
       rig.update(this.pax, [], null, 0, 0, g ?? this.ground, 0, real);
@@ -132,8 +136,12 @@ export class LegsView {
         if (t - a.t < 4 * rate) sound.announce(a, rate);
       }
     }
-    // a bus's engine through the train's sound for now: slower and lower (a stand-in until it has its own)
-    if (started && sound) sound.update({ speed: speed * 0.55, accel: accel * 0.6, inside, viaduct: false, dist: inside ? 0 : 30, station: st.kind === 'walk' || this.bus.phase !== 'seated', rate }, real);
+    // the bus's diesel, or the concourse's or the street's bed on a walk
+    if (started && sound) {
+      camera.getWorldDirection(this.dir);
+      sound.update({ speed, accel, inside, viaduct: false, dist: inside ? 0 : 30, station: st.kind === 'walk' || this.bus.phase !== 'seated', rate,
+        place: st.kind === 'walk' ? (this.concourse ? 'concourse' : 'street') : inside ? 'carriage' : 'street', unit: 'bus', fx: this.dir.x, fz: this.dir.z }, real);
+    }
     return clock;
   }
 

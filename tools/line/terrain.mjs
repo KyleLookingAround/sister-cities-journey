@@ -1,0 +1,253 @@
+#!/usr/bin/env node
+// The lie of the land along a line the route builder built (tools/build-line.mjs), into a tile set of its region
+// (src/data/regions/<line>/terrain/: base.json bundled, fine/<i>_<j>.txt fetched near the line), in the same formats as
+// tools/lidar-to-terrain.mjs writes (decodeGrid in src/render/terrain.ts), from the best elevation there is:
+//   - England: the Environment Agency's LIDAR Composite DTM 1 m (Open Government Licence), over its WCS, as
+//     tools/lidar-to-terrain.mjs fetches it (its cache, data/raw/dtm/, is shared);
+//   - anywhere else: Copernicus DEM GLO-30 (30 m; free to use and pass on with its credit: "© DLR e.V. 2010-2014 and ©
+//     Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights
+//     reserved"), its 1 degree tiles from the public bucket on AWS (copernicus-dem-30m), cached in data/raw/copernicus/.
+//     It is a surface model (the radar's tops of woods and roofs), and 30 m is coarser than a railway's earthworks, so
+//     by rule the rail level is the model's lower envelope along the track, kept to a railway's gradients, and the
+//     ground within 12 m of every track is the formation at the rail level less 0.6 m (cut or filled), eased back to
+//     the model by 30 m: the embankments and cuttings the model can't see.
+// The rail level along each corridor: the ground under it with spikes and dips taken out, straight through its tunnels
+// and across its viaducts, smoothed; where the line runs on a track another corridor of the region already levelled
+// (within 20 m of it, the same railway), that level, so a shared station has one.
+//
+//    node tools/line/terrain.mjs --line <id> --region <id> [--source ea|copernicus] [--fresh]
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readTiff } from '../de-bw.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
+const fresh = args.includes('--fresh'), lineId = opt('--line');
+if (!lineId) { console.error('usage: node tools/line/terrain.mjs --line <id> [--region <id>] [--source ea|copernicus] [--fresh]'); process.exit(1); }
+const rec = JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8'));
+const net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
+const regionId = opt('--region', rec.region), region = net.regions[regionId];
+const corridors = rec.owns.corridors.map(id => JSON.parse(readFileSync(join(root, 'src/data/network/corridors', id + '.json'), 'utf8')));
+
+// the same grid as tools/lidar-to-terrain.mjs, so the sets of a region join up
+const PAD = 3000, EXTEND = 1200, BASE_CELL = 32, FINE_CELL = 2, TILE = 128, FAR_CELL = 128, BLOCK = 32, NEAR_RING = 1600, FINE_BAND = 100;
+const RAIL_STEP = 5, RAIL_OUT = 10, EDGE = 60;
+const O = region.origin, kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI / 180);
+const toLatLon = (x, z) => [O.lat - z / kLat, O.lon + x / kLon];
+const toGame = (lat, lon) => [(lon - O.lon) * kLon, (O.lat - lat) * kLat];
+const ENGLAND = ([lat, lon]) => lat > 49.9 && lat < 55.8 && lon > -5.8 && lon < 1.8 && !(lat > 51.35 && lon < -2.65 && lat < 53.45 && lon < -3.0);   // England, less Wales (roughly)
+const firstPt = corridors[0].paths.main.track[0];
+const source = opt('--source', rec.country === 'GB' && ENGLAND(firstPt) ? 'ea' : 'copernicus');
+console.log(`terrain for ${lineId} in ${regionId}'s frame from ${source === 'ea' ? 'the EA LIDAR DTM 1 m' : 'Copernicus GLO-30'}`);
+
+// ---------------------------------------------------------------------------------------------------------------
+function polyline(pts) {
+  const cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+  const length = cum[cum.length - 1];
+  const at = s => { s = Math.max(0, Math.min(length, s)); let k = 0; while (k < pts.length - 2 && cum[k + 1] < s) k++; const t = (s - cum[k]) / (cum[k + 1] - cum[k] || 1); return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t]; };
+  const nearest = (x, z) => { let best = Infinity, bs = 0; for (let k = 0; k < pts.length - 1; k++) { const [ax, az] = pts[k], ex = pts[k + 1][0] - ax, ez = pts[k + 1][1] - az, L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); const d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < best) { best = d; bs = cum[k] + t * Math.sqrt(L2); } } return { s: bs, d: best }; };
+  return { pts, cum, length, at, nearest };
+}
+const legs = corridors.map(c => ({ id: c.id, line: polyline(c.paths.main.track.map(([la, lo]) => toGame(la, lo))), structures: c.features.filter(f => (f.kind === 'tunnel' || f.kind === 'viaduct') && f.to > f.from) }));
+const areaLines = legs.map(({ line }) => { const p = line.pts, n = p.length, a = p[0], a1 = line.at(50), b = p[n - 1], b1 = line.at(line.length - 50), la = Math.hypot(a[0] - a1[0], a[1] - a1[1]) || 1, lb = Math.hypot(b[0] - b1[0], b[1] - b1[1]) || 1;
+  return [[a[0] + (a[0] - a1[0]) / la * EXTEND, a[1] + (a[1] - a1[1]) / la * EXTEND], ...p, [b[0] + (b[0] - b1[0]) / lb * EXTEND, b[1] + (b[1] - b1[1]) / lb * EXTEND]]; });
+const segs = areaLines.flatMap(p => p.slice(1).map((q, k) => [p[k][0], p[k][1], q[0], q[1]]));
+const boxDist = (x0, z0, x1, z1) => { let m = Infinity; for (const [ax, az, bx, bz] of segs) for (let t = 0; t <= 1; t += 0.05) { const x = ax + (bx - ax) * t, z = az + (bz - az) * t, d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); if (d < m) m = d; } return m; };
+// every track the region's corridors run (this line's and the others'), for the formation
+const allTracks = Object.keys(net.corridors).filter(id => net.corridors[id].region === regionId).flatMap(id => {
+  const f = join(root, 'src/data/network/corridors', id + '.json'); if (!existsSync(f)) return [];
+  return Object.values(JSON.parse(readFileSync(f, 'utf8')).paths).map(p => p.track.map(([la, lo]) => toGame(la, lo)));
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The area, snapped out to whole base tiles
+let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+for (const [x, z] of areaLines.flat()) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
+const BT = BASE_CELL * TILE, BS = BASE_CELL * BLOCK, FT = FINE_CELL * TILE;
+const ti0 = Math.floor((minX - PAD) / BT), ti1 = Math.ceil((maxX + PAD) / BT) - 1, tj0 = Math.floor((minZ - PAD) / BT), tj1 = Math.ceil((maxZ + PAD) / BT) - 1;
+const nearBlocks = [], fineTiles = [];
+for (let bi = Math.floor((minX - NEAR_RING) / BS); bi <= Math.floor((maxX + NEAR_RING) / BS); bi++) for (let bj = Math.floor((minZ - NEAR_RING) / BS); bj <= Math.floor((maxZ + NEAR_RING) / BS); bj++)
+  if (boxDist(bi * BS, bj * BS, (bi + 1) * BS, (bj + 1) * BS) < NEAR_RING) nearBlocks.push([bi, bj]);
+for (let i = Math.floor((minX - FINE_BAND) / FT); i <= Math.floor((maxX + FINE_BAND) / FT); i++) for (let j = Math.floor((minZ - FINE_BAND) / FT); j <= Math.floor((maxZ + FINE_BAND) / FT); j++)
+  if (boxDist(i * FT, j * FT, (i + 1) * FT, (j + 1) * FT) < FINE_BAND) fineTiles.push([i, j]);
+console.log(`area: far tiles ${ti0}..${ti1} by ${tj0}..${tj1}, ${nearBlocks.length} near blocks, ${fineTiles.length} fine tiles`);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Sources: elev(lat, lon) in metres, NaN where none
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let elev, fineElev;
+if (source === 'ea') {
+  const { toBNG, eaGrid } = await import('./ea.mjs');
+  const rasters = { coarse: [], fine: [] }, rawDir = join(root, 'data/raw/dtm'); mkdirSync(rawDir, { recursive: true });
+  const load = async (kind, e0, n0, size, res) => {
+    const file = join(rawDir, `${kind}-${e0}-${n0}${kind === 'coarse' ? `-${size}-${res}` : ''}.f32`), w = size / res;
+    let data; if (!fresh && existsSync(file)) data = new Float32Array(readFileSync(file).buffer.slice(0));
+    else { data = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); writeFileSync(file, Buffer.from(data.buffer)); process.stdout.write('.'); await sleep(1000); }
+    rasters[kind].push({ e0, n0, size, res, w, data });
+  };
+  const bng = (x0, z0, x1, z1) => { let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity; for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { const [E, N] = toBNG(...toLatLon(x, z)); e0 = Math.min(e0, E); e1 = Math.max(e1, E); n0 = Math.min(n0, N); n1 = Math.max(n1, N); } return [e0, n0, e1, n1]; };
+  { const [e0, n0, e1, n1] = bng(ti0 * BT, tj0 * BT, (ti1 + 1) * BT, (tj1 + 1) * BT), C = 4000; for (let e = Math.floor((e0 - 50) / C) * C; e < e1 + 50; e += C) for (let n = Math.floor((n0 - 50) / C) * C; n < n1 + 50; n += C) await load('coarse', e, n, C, 8); }
+  { const C = 500, want = new Set(); for (const [i, j] of fineTiles) { const [e0, n0, e1, n1] = bng(i * FT - 10, j * FT - 10, (i + 1) * FT + 10, (j + 1) * FT + 10); for (let e = Math.floor(e0 / C) * C; e < e1; e += C) for (let n = Math.floor(n0 / C) * C; n < n1; n += C) want.add(`${e},${n}`); }
+    for (const key of [...want].sort()) { const [e, n] = key.split(',').map(Number); await load('fine', e, n, C, 1); } }
+  const dtm = (E, N, fineOnly) => {
+    for (const kind of fineOnly ? ['fine'] : ['fine', 'coarse']) for (const r of rasters[kind]) {
+      if (E < r.e0 || E >= r.e0 + r.size || N <= r.n0 || N > r.n0 + r.size) continue;
+      const fx = (E - r.e0) / r.res - 0.5, fy = (r.n0 + r.size - N) / r.res - 0.5, i = Math.max(0, Math.min(r.w - 2, Math.floor(fx))), j = Math.max(0, Math.min(r.w - 2, Math.floor(fy))), tx = Math.max(0, Math.min(1, fx - i)), ty = Math.max(0, Math.min(1, fy - j));
+      const d = r.data, a = d[j * r.w + i], b = d[j * r.w + i + 1], c = d[(j + 1) * r.w + i], dd = d[(j + 1) * r.w + i + 1], v = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + dd * tx) * ty;
+      if (Number.isFinite(v)) return v; const ok = [a, b, c, dd].filter(Number.isFinite); if (ok.length) return ok.reduce((s, q) => s + q, 0) / ok.length;
+    }
+    return NaN;
+  };
+  elev = (lat, lon) => dtm(...toBNG(lat, lon), false);
+  fineElev = (lat, lon) => dtm(...toBNG(lat, lon), true);
+} else {
+  const rawDir = join(root, 'data/raw/copernicus'); mkdirSync(rawDir, { recursive: true });
+  const tiles = new Map();
+  const name = (la, lo) => `Copernicus_DSM_COG_10_${la >= 0 ? 'N' : 'S'}${String(Math.abs(la)).padStart(2, '0')}_00_${lo >= 0 ? 'E' : 'W'}${String(Math.abs(lo)).padStart(3, '0')}_00_DEM`;
+  const need = new Set();
+  for (const [x, z] of [[ti0 * BT, tj0 * BT], [(ti1 + 1) * BT, tj0 * BT], [ti0 * BT, (tj1 + 1) * BT], [(ti1 + 1) * BT, (tj1 + 1) * BT]]) { const [la, lo] = toLatLon(x, z); need.add(`${Math.floor(la)},${Math.floor(lo)}`); }
+  for (const k of [...need].sort()) {
+    const [la, lo] = k.split(',').map(Number), n = name(la, lo), file = join(rawDir, n + '.tif');
+    if (fresh || !existsSync(file)) {
+      console.log(`fetching ${n} (about 30 MB)`);
+      const r = await fetch(`https://copernicus-dem-30m.s3.amazonaws.com/${n}/${n}.tif`);
+      if (r.status === 404 || r.status === 403) { console.log(`  none (sea): ${r.status}`); continue; }
+      if (!r.ok) throw new Error(`Copernicus ${r.status} for ${n}`);
+      writeFileSync(file, Buffer.from(await r.arrayBuffer())); await sleep(500);
+    }
+    const t = readTiff(readFileSync(file));
+    tiles.set(k, { ...t, rx: 1 / t.w, ry: 1 / t.h, lat0: la + 1, lon0: lo });
+  }
+  // the samples are points every 1/w degree from the tile's corner (pixel is point), rows from the north
+  elev = (lat, lon) => {
+    const t = tiles.get(`${Math.floor(lat)},${Math.floor(lon)}`); if (!t) return 0;   // no tile: the sea
+    const fx = (lon - t.lon0) / t.rx, fy = (t.lat0 - lat) / t.ry, i = Math.max(0, Math.min(t.w - 2, Math.floor(fx))), j = Math.max(0, Math.min(t.h - 2, Math.floor(fy))), tx = fx - i, ty = fy - j, v = t.v;
+    const a = v[j * t.w + i], b = v[j * t.w + i + 1], c = v[(j + 1) * t.w + i], d = v[(j + 1) * t.w + i + 1];
+    const s = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+    return Number.isFinite(s) ? s : [a, b, c, d].find(Number.isFinite) ?? NaN;
+  };
+  fineElev = elev;
+}
+const ground = (x, z, size, fineOnly = false) => {
+  const f = fineOnly ? fineElev : elev, k = size <= 2 ? 1 : Math.min(4, Math.round(size / 4)), out = [];
+  for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { const px = x + (k === 1 ? 0 : ((a + 0.5) / k - 0.5) * size), pz = z + (k === 1 ? 0 : ((b + 0.5) / k - 0.5) * size); const v = f(...toLatLon(px, pz)); if (Number.isFinite(v)) out.push(v); }
+  return out.length ? out.reduce((s, q) => s + q, 0) / out.length : NaN;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// The rail level along each corridor
+const others = [];   // the region's levels already worked out: its other sets' and the Stockport tiles' rail
+for (const set of [region.tiles, ...(region.more ?? [])].filter(s => s !== lineId)) {
+  const f = set ? join(root, 'src/data/regions', set, 'terrain/base.json') : join(root, 'src/data/terrain/base.json');
+  if (existsSync(f)) for (const r of JSON.parse(readFileSync(f, 'utf8')).rail) { const p = []; for (let q = 0; q < r.xyz.length; q += 3) p.push([r.xyz[q] / 10, r.xyz[q + 1] / 10, r.xyz[q + 2] / 100]); others.push(p); }
+}
+if (!region.tiles && regionId === 'manchester' && !(region.more ?? []).includes('__none')) { /* the Stockport tiles' base is read above (set undefined) */ }
+const levelled = (x, z) => {
+  let best = Infinity, y = NaN;
+  for (const p of others) for (let k = 1; k < p.length; k++) { const [ax, az, ay] = p[k - 1], [bx, bz, by] = p[k], ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < best) { best = d; y = ay + (by - ay) * t; } }
+  return { d: best, y };
+};
+const filter = (src, half, f) => Float64Array.from(src, (_, k) => f(Array.from(src.subarray(Math.max(0, k - half), Math.min(src.length, k + half + 1)))));
+const coarseModel = source !== 'ea';
+const rail = legs.map(({ id, line, structures }) => {
+  const n = Math.floor(line.length / RAIL_STEP) + 1, under = new Float64Array(n);
+  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP); under[k] = ground(x, z, 2); }
+  for (let k = 0; k < n; k++) if (!Number.isFinite(under[k])) under[k] = k ? under[k - 1] : under.find(Number.isFinite) ?? 0;
+  let r;
+  if (coarseModel) {
+    // a surface model: its lower envelope (the 20th percentile over 300 m), so a wood or a roof beside the line doesn't lift it
+    r = filter(under, 30, w => w.sort((a, b) => a - b)[Math.floor(w.length * 0.2)]);
+  } else {
+    r = filter(under, 3, w => w.sort((a, b) => a - b)[w.length >> 1]);
+    r = filter(filter(r, 8, w => Math.max(...w)), 8, w => Math.min(...w));
+  }
+  for (const f of structures) {
+    const k0 = Math.max(0, Math.floor((f.from - 10) / RAIL_STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / RAIL_STEP)), ya = r[Math.max(0, k0 - 2)], yb = r[Math.min(n - 1, k1 + 2)];
+    if (f.kind === 'viaduct') { const edge = Math.round(EDGE / RAIL_STEP), hb0 = Math.max(...r.subarray(k1, Math.min(n, k1 + edge + 1))), hi0 = k0 - edge < 0 ? hb0 : Math.max(...r.subarray(Math.max(0, k0 - edge), k0 + 1)), hi = k1 + edge >= n ? hi0 : hi0, hb = k1 + edge >= n ? hi0 : hb0; for (let k = k0; k <= k1; k++) r[k] = hi + (hb - hi) * (k - k0) / (k1 - k0 || 1); }
+    else for (let k = k0; k <= k1; k++) r[k] = ya + (yb - ya) * (k - k0) / (k1 - k0 || 1);
+    console.log(`${id}: ${f.name} (${f.kind}) from ${f.from} to ${f.to} m straight across`);
+  }
+  r = filter(r, coarseModel ? 30 : 10, w => w.reduce((s, q) => s + q, 0) / w.length);
+  // where it runs beside a track already levelled (another corridor's, within 20 m: the same railway), that level, eased
+  // in over 50 m
+  let took = 0;
+  const own = Float64Array.from(r);
+  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), o = levelled(x, z); if (o.d < 20) { own[k] = NaN; r[k] = o.y; took++; } }
+  if (took) for (let k = 0; k < n; k++) if (Number.isFinite(own[k])) {
+    let dn = Infinity, yn = 0; for (let q = Math.max(0, k - 10); q <= Math.min(n - 1, k + 10); q++) if (!Number.isFinite(own[q]) && Math.abs(q - k) < dn) { dn = Math.abs(q - k); yn = r[q]; }
+    if (dn <= 10) { const t = dn / 10; r[k] = yn * (1 - t) + own[k] * t; }
+  }
+  if (took) console.log(`${id}: ${took * RAIL_STEP} m on track another corridor levelled, at its level`);
+  console.log(`${id}: rail level every km: ` + Array.from({ length: Math.ceil(line.length / 1000) + 1 }, (_, i) => r[Math.min(n - 1, i * 1000 / RAIL_STEP)].toFixed(1)).join(' '));
+  const xyz = [], every = RAIL_OUT / RAIL_STEP;
+  for (let k = 0; k < n; k += every) { const [x, z] = line.at(k * RAIL_STEP); xyz.push(Math.round(x * 10), Math.round(z * 10), Math.round(r[k] * 100)); }
+  if ((n - 1) % every) { const [x, z] = line.at(line.length); xyz.push(Math.round(x * 10), Math.round(z * 10), Math.round(r[n - 1] * 100)); }
+  // the next corridor (the other direction, on the track beside) takes this one's level
+  { const pts = []; for (let q = 0; q < xyz.length; q += 3) pts.push([xyz[q] / 10, xyz[q + 1] / 10, xyz[q + 2] / 100]); others.push(pts); }
+  // the level near a point, quickly: a 50 m grid of the line's segments, each in every cell within 30 m of it
+  const C = 50, cells = new Map(), P = line.pts;
+  for (let k = 0; k < P.length - 1; k++) {
+    const [ax, az] = P[k], [bx, bz] = P[k + 1];
+    for (let i = Math.floor((Math.min(ax, bx) - 30) / C); i <= Math.floor((Math.max(ax, bx) + 30) / C); i++) for (let j = Math.floor((Math.min(az, bz) - 30) / C); j <= Math.floor((Math.max(az, bz) + 30) / C); j++) { const key = i * 1e6 + j; const l = cells.get(key); if (l) l.push(k); else cells.set(key, [k]); }
+  }
+  const level = (x, z) => {
+    const l = cells.get(Math.floor(x / C) * 1e6 + Math.floor(z / C)); if (!l) return { d: Infinity, y: 0 };
+    let best = Infinity, bs = 0;
+    for (const k of l) { const [ax, az] = P[k], ex = P[k + 1][0] - ax, ez = P[k + 1][1] - az, L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < best) { best = d; bs = line.cum[k] + t * Math.sqrt(L2); } }
+    return { d: best, y: r[Math.max(0, Math.min(n - 1, Math.round(bs / RAIL_STEP)))] };
+  };
+  return { leg: id, step: RAIL_OUT, xyz, level };
+});
+
+// the formation by rule, for a coarse model: within 12 m of a track the rail level less 0.6 m, eased to the model by 30 m
+const formed = coarseModel ? (x, z, y) => {
+  let best = { d: Infinity, y: 0 }; for (const l of rail) { const q = l.level(x, z); if (q.d < best.d) best = q; }
+  if (best.d > 30) return y;
+  const f = best.y - 0.6, t = Math.max(0, Math.min(1, (best.d - 12) / 18)), e = t * t * (3 - 2 * t);
+  return f + (y - f) * e;
+} : (x, z, y) => y;
+
+// ---------------------------------------------------------------------------------------------------------------
+// The encoding (decodeGrid in src/render/terrain.ts)
+const ALPHA = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(String.fromCharCode(k));
+const ESC = ALPHA[89], NONE = '!';
+function encodeGrid(v, w, h) {
+  let out = '';
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = v[j * w + i];
+    if (x === null) { let k = 1; while (k < 90 && i + k < w && v[j * w + i + k] === null) k++; out += NONE + ALPHA[k - 1]; i += k - 1; continue; }
+    const L = i > 0 ? v[j * w + i - 1] : null, U = j > 0 ? v[(j - 1) * w + i] : null, UL = i > 0 && j > 0 ? v[(j - 1) * w + i - 1] : null;
+    const pred = L !== null && U !== null && UL !== null ? L + U - UL : L !== null ? L : U !== null ? U : 0, r = x - pred;
+    if (r >= -44 && r <= 44) out += ALPHA[r + 44]; else { const q = r + 131072; out += ESC + ALPHA[(q >> 12) & 63] + ALPHA[(q >> 6) & 63] + ALPHA[q & 63]; }
+  }
+  return out;
+}
+function grid(x0, z0, cell, n, fineOnly = false, form = false) {
+  const v = new Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * cell, z = z0 + j * cell; let h = ground(x, z, cell, fineOnly); if (form && Number.isFinite(h)) h = formed(x, z, h); v[j * n + i] = Number.isFinite(h) ? Math.round(h * 10) : null; }
+  for (let pass = 0; pass < 64 && v.includes(null); pass++) for (let k = 0; k < v.length; k++) if (v[k] === null) {
+    const i = k % n, j = (k / n) | 0, nb = [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n).map(([a, b]) => v[b * n + a]).filter(q => q !== null && q !== undefined);
+    if (nb.length) v[k] = Math.round(nb.reduce((s, q) => s + q, 0) / nb.length);
+  }
+  return encodeGrid(v.map(q => q ?? 0), n, n);
+}
+// the base is bundled; the fine tiles are the set's to host (data/tiles/<line>/, git-ignored, uploaded by tools/line/tiles.mjs)
+// unless the line's tiles are bundled with the page
+const outDir = join(root, 'src/data/regions', lineId, 'terrain'), fineDir = join(root, rec.tiles === 'bundled' ? 'src/data/regions' : 'data/tiles', lineId, 'terrain/fine');
+rmSync(fineDir, { recursive: true, force: true }); mkdirSync(fineDir, { recursive: true }); mkdirSync(outDir, { recursive: true });
+const tiles = {}, near = {};
+for (let ti = ti0; ti <= ti1; ti++) for (let tj = tj0; tj <= tj1; tj++) tiles[`${ti},${tj}`] = grid(ti * BT, tj * BT, FAR_CELL, BT / FAR_CELL + 1);
+for (const [bi, bj] of nearBlocks) near[`${bi},${bj}`] = grid(bi * BS, bj * BS, BASE_CELL, BLOCK + 1, false, true);
+let fineBytes = 0;
+for (const [i, j] of fineTiles) { const text = grid(i * FT, j * FT, FINE_CELL, TILE + 1, source === 'ea', true); writeFileSync(join(fineDir, `${i}_${j}.txt`), text); fineBytes += text.length; }
+const credit = source === 'ea' ? 'From the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence). Contains Environment Agency information © Environment Agency and/or database right.'
+  : 'From Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: the rail level its lower envelope along the track, and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.';
+const out = {
+  note: `${credit} By tools/line/terrain.mjs for the line ${lineId}, in the region ${regionId}'s frame: heights in decimetres above the datum (Ordnance Datum, or the EGM2008 geoid for Copernicus), in metres from the origin (x east, z south); the rail level in centimetres.`,
+  route: lineId, source, cell: BASE_CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND,
+  fine: fineTiles.map(([i, j]) => `${i}_${j}`), tiles, near, rail: rail.map(({ leg, step, xyz }) => ({ leg, step, xyz })),
+};
+writeFileSync(join(outDir, 'base.json'), JSON.stringify(out) + '\n');
+const baseBytes = statSync(join(outDir, 'base.json')).size;
+console.log(`wrote src/data/regions/${lineId}/terrain/base.json (${(baseBytes / 1024).toFixed(0)} KB) and ${fineTiles.length} fine tiles in ${fineDir.slice(root.length + 1)}/ (${(fineBytes / 1024).toFixed(0)} KB)`);

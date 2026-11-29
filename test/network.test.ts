@@ -120,7 +120,8 @@ test('planner: the places to start from and go to', () => {
   const s = starts(net);
   for (const p of ['stockport', 'heaton-chapel', 'levenshulme', 'piccadilly', 'neckarsulm']) assert.ok(s.includes(p), p);
   assert.ok(!s.includes('oxford-road') && !s.includes('ardwick') && !s.includes('mersey-square'));
-  assert.deepEqual(destinations(net, 'stockport'), ['heaton-chapel', 'levenshulme', 'piccadilly', 'oxford-road']);
+  for (const p of ['heaton-chapel', 'levenshulme', 'piccadilly', 'oxford-road']) assert.ok(destinations(net, 'stockport').includes(p), p);
+  assert.ok(!destinations(net, 'stockport').includes('neckarsulm'), 'nothing in another region');
   assert.deepEqual(destinations(net, 'neckarsulm'), ['heilbronn-hbf']);
 });
 

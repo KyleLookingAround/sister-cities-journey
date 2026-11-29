@@ -1,0 +1,42 @@
+{
+ "id": "beziers-agde",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Béziers",
+  "Vias",
+  "Agde"
+ ],
+ "region": "beziers",
+ "country": "FR",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "region": "beziers",
+  "places": [
+   "beziers",
+   "vias",
+   "agde"
+  ],
+  "corridors": [
+   "beziers-agde",
+   "agde-beziers"
+  ],
+  "operators": [
+   "TER Provence-Alpes-Côte d'Azur",
+   "SNCF Voyageurs",
+   "TER Occitanie"
+  ],
+  "units": [
+   "Régiolis",
+   "TGV inOui"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/beziers-agde",
+ "sizes": {
+  "fine": 184,
+  "world": 71,
+  "bytes": 4298359,
+  "gzip": 1228729
+ }
+}

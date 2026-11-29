@@ -1,6 +1,6 @@
 # Window Seat (working name)
 
-A first-person passenger journey simulator: you travel as a passenger on any journey you choose, by train, ferry and tram, on the real lines through scenery built from map data, across as much of the UK, Europe and the world as open data covers (docs/decisions/ADR-2026-11-29-any-journey-anywhere.md). Stockport to Manchester Piccadilly is the first slice; the twin towns, Béziers and Heilbronn, are suggested journeys. It is a simulator: no money, score or random story cards. It's a static site: TypeScript built by Vite, a Three.js world built from OpenStreetMap and Environment Agency LIDAR, HTML panels, and a pure seeded simulation of the journey that runs the same in a test and on the page. GitHub Actions publishes `dist/` to GitHub Pages on every push to `main` that can change it.
+A first-person passenger journey simulator: you travel as a passenger on any journey you choose, by train, ferry and tram, on the real lines through scenery built from map data, across as much of the UK, Europe and the world as open data covers (docs/decisions/ADR-2026-11-29-any-journey-anywhere.md). Stockport to Manchester Piccadilly is the first slice. It is a simulator: no money, score or random story cards. It's a static site: TypeScript built by Vite, a Three.js world built from OpenStreetMap and Environment Agency LIDAR, HTML panels, and a pure seeded simulation of the journey that runs the same in a test and on the page. GitHub Actions publishes `dist/` to GitHub Pages on every push to `main` that can change it.
 
 These notes are the short core every session needs. The details live with their topic:
 
@@ -11,6 +11,7 @@ These notes are the short core every session needs. The details live with their 
 | Ideas to pick from | `docs/IDEAS.md` |
 | Where the map data comes from, its licences, and the tools | `docs/DATA.md` |
 | Why things are shaped this way | `docs/decisions/` |
+| The standing brief for every workstream: scale first, performance always | `docs/STREAM-BRIEF.md` |
 
 Keep them true: a change to how something works updates its topic's file in the same commit.
 
@@ -40,7 +41,13 @@ Until the owner calls the first shareable release, speed wins and things may bre
 - `npm run dev` for a live page. `npm run shots` after a build writes phone (portrait, landscape, 320 px), tablet and desktop screenshots to `build/shots/`.
 - Chromium is at `/opt/pw-browsers/chromium` in web sessions; the session-start hook points the checks at it.
 
+## What's new
+
+A change a player can see or hear adds a line to `src/data/whats-new.json` (newest entry first: `date`, `id`, `items`, short UK English for players, no jargon) when it reaches `main`. The card shows once per device when the newest `id` is one it hasn't seen (never on a first visit), and from Settings any time.
+
 ## Rules every change keeps
+
+- **Scale first** (`docs/STREAM-BRIEF.md`): the goal is anywhere to anywhere, as much of the world as quickly as possible, so every change should work for every place from data and rules, with place-specific work only as named exceptions on top.
 
 - **Four layers** (`docs/decisions/ADR-2026-11-28-layers-and-seeded-sim.md`): `src/sim/` (the journey, pure), `src/data/` (routes, world and terrain tiles, plain data), `src/app/` (the clock, storage, prefs) and the view (`src/render/` for Three.js, `src/ui/` for the panels). The sim and its data import nothing from the view or the app and never name the DOM; the `rules` check enforces it.
 - **The network is data** (`docs/decisions/ADR-2026-11-29-network-as-data.md`): places, corridors (each line built once, with the real track of every path its trains take, line speeds, features), junctions, operators and service patterns live in `src/data/network/`; a journey is a plan through it (`src/sim/network.ts`), never a file, and nothing about a particular line lives in code. Which side a landmark is on is computed from its position and the track, never written by hand.

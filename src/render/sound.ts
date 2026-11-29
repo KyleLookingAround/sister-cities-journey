@@ -1,12 +1,22 @@
-// The journey's sound, made in the browser with the Web Audio API from noise and oscillators (no recordings to
-// license): the train's rumble and the hiss of the wheels rising with speed, the clack of the rail joints, the
-// traction motors' whine as it pulls away (and lower as it brakes), the hollow boom of a viaduct, the cabin's air and
-// a station's murmur, the doors (the warning beeps and the slam, the hiss as they open), and the chime before each
-// announcement, which is then spoken with the device's speech synthesis in the announcement's language (a British
-// voice for en-GB where the device has one: a female voice first, a touch slower, with short pauses between sentences),
-// or played from a recording when the route names one. It starts only after a tap (the browser's rule), follows the
-// mute and volume settings, and changes nothing: it reads what the sim says and is told of events.
+// The journey's sound: a front on the soundscape engine (src/render/soundscape/), which makes everything in the browser
+// with the Web Audio API from noise and oscillators (no recordings to license): the train by its unit (an electric's
+// whine, a Voyager's diesel throb, a Pendolino's tilt hum), its rumble and roll rising with speed, the line under it
+// (squeal on tight curves, clatter over the points at a station's throat, the hollow of a viaduct), passing trains, the
+// weather, and the place's bed (a station's murmur, footsteps and pigeons, the carriage's air conditioning and low
+// talk, traffic and birds outside), each in its own echo; the doors (the warning beeps, the slam, the hiss as they
+// open), and the chime before each announcement, which is then spoken with the device's speech synthesis in the
+// announcement's language (a British voice for en-GB where the device has one: a female voice first, a touch slower,
+// with short pauses between sentences), or played from a recording when the route names one, the rest ducking under
+// it. Everything passes a compressor and a limiter. It starts only after a tap (the browser's rule), follows the mute,
+// volume and detail settings, sleeps while the page is hidden, and changes nothing: it reads what the sim says and is
+// told of events.
 import type { Announcement } from '../sim/journey.ts';
+import type { Track } from '../sim/route.ts';
+import type { FeatureKind, LatLon, PlaceDef, TrackNetDef } from '../sim/types.ts';
+import { Engine } from './soundscape/engine.ts';
+import { blankMix, mixFor, unitKind, type Detail, type Habitat, type LineKind, type Listen, type Place } from './soundscape/mix.ts';
+import { curveAt, lineAcoustics, roofAt, roofsOf, switchesCrossed, type LineAcoustics, type RoofShape } from './soundscape/acoustics.ts';
+import { birdsOf, chimeNotes, countryOf } from './soundscape/packs.ts';
 
 export interface Hearing {
   /** Train speed (m/s) and acceleration (m/s², negative braking). */
@@ -17,27 +27,45 @@ export interface Hearing {
   station: boolean;
   /** Real seconds to sim seconds now (1, 4, 16). */
   rate: number;
+  /** Where the passenger hears from, when the caller knows better than inside/station (a roof is found from x, z). */
+  place?: Place;
+  /** The listener's position in the frame and the way the camera faces (on the ground). */
+  x?: number; z?: number; fx?: number; fz?: number;
+  /** The unit's class (src/sim/units.ts id), or 'bus'. */
+  unit?: string;
+  /** The train's track, its OSM nodes and its middle's chainage; its heading; the feature under it. */
+  track?: Track; net?: TrackNetDef; s?: number; hx?: number; hz?: number; feature?: FeatureKind | null;
+  /** The doors, 0 shut to 1 open; the night 0 to 1; the wind (m/s); the rain 0 to 1. */
+  doors?: number; night?: number; wind?: number; rain?: number;
 }
 
 const GB_FEMALE = /Google UK English Female|Serena|Kate|Libby|Sonia|Martha|Stephanie|Fiona|Hazel|Susan|Maisie|Bella|Female/i;
 // voices that are British by name, for devices that label their language loosely
 const GB_NAME = /\bUK\b|British|United Kingdom|Serena|Kate|Daniel|Arthur|Oliver|Libby|Sonia|Ryan|Hazel|Susan|George|Martha|Stephanie|Fiona|Maisie|Thomas/i;
+/** How often the mix is worked out and its targets set, s (the frames in between only count time). */
+const MIX_EVERY = 0.05;
+/** How far below the rest the scene sits under an announcement (linear). */
+const DUCK = 0.45;
 
 export class Sound {
   private ctx: AudioContext | null = null;
-  private master: GainNode | null = null;
-  private noise: AudioBuffer | null = null;
-  private on: boolean; private volume: number;
-  private n: Record<string, AudioParam> = {};
-  private motorA: OscillatorNode | null = null; private motorB: OscillatorNode | null = null;
-  private dist = 0; private beepUntil = 0; private nextBeep = 0;
+  private master: GainNode | null = null; private duck: GainNode | null = null; private events: GainNode | null = null; private chimes: GainNode | null = null;
+  private engine: Engine | null = null;
+  private on: boolean; private volume: number; private detail: Detail;
+  private listen: Listen = { place: 'platform', unit: 'emu', line: 'open', habitat: 'urban', detail: 'full', speed: 0, accel: 0, near: 0, doors: 0, curve: 0, rain: 0, wind: 0, night: 0 };
+  private mix = blankMix();
+  private mixAcc = 0; private dtAcc = 0;
+  private roofs: RoofShape[] = []; private origin: LatLon | null = null; private where = 'gb'; private habitat: Habitat = 'urban';
+  private line: LineAcoustics | null = null; private lineOf: Track | null = null; private lastS = NaN;
+  private hx = 0; private hz = -1; private rain = 0;
+  private dist = 0; private nextJoint = 200; private beepUntil = 0; private nextBeep = 0; private duckUntil = 0;
   private speechQueue: string[] = []; private speaking = false; private speechTimer = 0; private audio: HTMLAudioElement | null = null;
   private voices: SpeechSynthesisVoice[] = [];
-  /** What the checks read: whether it's running, and how many of each it has played. */
-  readonly heard = { running: false, chimes: 0, spoken: 0, doors: 0, beeps: 0, passes: 0 };
+  /** What the checks read: whether it's running, how many of each it has played, and the engine's state. */
+  readonly heard = { running: false, chimes: 0, spoken: 0, doors: 0, beeps: 0, passes: 0, clatter: 0, nodes: 0, playing: 0, place: '', space: '', detail: '' as string, updates: 0, made: {} as Record<string, number> };
 
-  constructor(on: boolean, volume: number) {
-    this.on = on; this.volume = volume;
+  constructor(on: boolean, volume: number, detail: Detail = 'full') {
+    this.on = on; this.volume = volume; this.detail = detail;
     if (typeof speechSynthesis !== 'undefined') {
       const load = () => { this.voices = speechSynthesis.getVoices(); };
       load(); speechSynthesis.addEventListener?.('voiceschanged', load);
@@ -45,103 +73,101 @@ export class Sound {
     document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) { void this.ctx.suspend(); this.stopSpeech(); } else if (this.on) void this.ctx.resume(); });
   }
 
-  /** Start on the player's tap: makes the context and the continuous parts once, resumes it after. */
+  /** Start on the player's tap: makes the context, the master chain and the engine once, resumes it after. */
   start(): void {
     if (this.ctx) { if (this.on && this.ctx.state !== 'running') void this.ctx.resume(); this.heard.running = true; return; }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
-    const ctx = new AC(); this.ctx = ctx;
+    const ctx = new AC({ latencyHint: 'playback' }); this.ctx = ctx;
+    // the master: the scene ducks under announcements; a gentle compressor holds the mix together and a limiter
+    // catches anything that would clip; then the volume
+    this.duck = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -22; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3;
+    const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -4; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.1;
     this.master = ctx.createGain(); this.master.gain.value = 0;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3;
-    this.master.connect(comp).connect(ctx.destination);
-    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-    // brown-ish noise for the rumble's body: white noise, lightly integrated
-    let last = 0;
-    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.04 * w) / 1.04; d[i] = w * 0.5 + last * 6; } // cosmetic
-    this.noise = buf;
-    const chain = (name: string, type: BiquadFilterType, f: number, q: number) => {
-      const src = this.loop(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
-      flt.type = type; flt.frequency.value = f; flt.Q.value = q; g.gain.value = 0;
-      src.connect(flt).connect(g).connect(this.master!);
-      this.n[name] = g.gain; this.n[name + 'F'] = flt.frequency;
-      return flt;
-    };
-    chain('rumble', 'lowpass', 120, 0.7);
-    chain('wheels', 'bandpass', 1600, 0.9);
-    chain('hollow', 'bandpass', 95, 3.5);
-    chain('air', 'highpass', 2500, 0.5);
-    chain('murmur', 'bandpass', 520, 0.6);
-    // the rain: a hiss of it falling, and its drumming on the roof when inside
-    chain('rainHiss', 'bandpass', 5200, 0.4);
-    chain('rainRoof', 'lowpass', 420, 0.8);
-    // the traction motors: two tones a fifth apart through a band, their pitch following the speed
-    const mf = ctx.createBiquadFilter(), mg = ctx.createGain(); mf.type = 'bandpass'; mf.Q.value = 2.2; mg.gain.value = 0;
-    this.motorA = ctx.createOscillator(); this.motorB = ctx.createOscillator(); this.motorA.type = 'sawtooth'; this.motorB.type = 'triangle';
-    this.motorA.connect(mf); this.motorB.connect(mf); mf.connect(mg).connect(this.master);
-    this.motorA.start(); this.motorB.start(); this.n['motor'] = mg.gain; this.n['motorF'] = mf.frequency;
+    this.duck.connect(comp); comp.connect(limit).connect(this.master).connect(ctx.destination);
+    this.events = ctx.createGain(); this.events.connect(this.duck);
+    this.chimes = ctx.createGain(); this.chimes.connect(comp);
+    this.build();
     this.level(); this.heard.running = true;
     if (ctx.state !== 'running') void ctx.resume();
+  }
+  private build(): void {
+    if (!this.ctx || !this.duck) return;
+    this.engine?.dispose();
+    this.engine = new Engine(this.ctx, this.detail); this.engine.out.connect(this.duck);
+    this.engine.setBirds(birdsOf(this.where, this.habitat, true));
+    this.heard.nodes = this.engine.built; this.heard.detail = this.detail; this.heard.made = this.engine.made;
   }
 
   setOn(on: boolean): void { this.on = on; if (on) this.start(); this.level(); if (!on) { this.stopSpeech(); if (this.ctx) void this.ctx.suspend(); } }
   setVolume(v: number): void { this.volume = Math.max(0, Math.min(1, v)); this.level(); }
+  /** Full or Light: Light builds about half the layers, no echoes and fewer small sounds, for low-end phones. */
+  setDetail(d: Detail): void { if (d === this.detail) return; this.detail = d; this.build(); }
   private level(): void { if (this.ctx && this.master) this.master.gain.setTargetAtTime(this.on ? this.volume * this.volume * 0.9 : 0, this.ctx.currentTime, 0.05); }
 
-  private loop(): AudioBufferSourceNode {
-    const s = this.ctx!.createBufferSource(); s.buffer = this.noise; s.loop = true;
-    s.start(0, Math.random() * 1.5); // cosmetic
-    return s;
+  /** The journey's stations (for their canopies and sheds), the frame's origin, the language (for the country's
+   *  packs) and the habitat (for its birds and traffic). */
+  setWorld(places: Iterable<PlaceDef>, origin: LatLon, lang: string, habitat: Habitat = 'urban'): void {
+    this.roofs = roofsOf(places, origin); this.origin = origin; this.where = countryOf(lang); this.habitat = habitat;
+    this.engine?.setBirds(birdsOf(this.where, habitat, true));
   }
-  private set(name: string, v: number, tc = 0.25): void { const p = this.n[name]; if (p && this.ctx) p.setTargetAtTime(v, this.ctx.currentTime, tc); }
 
-  /** Follow the ride: call every frame or so (it only sets targets). */
+  /** Follow the ride: call every frame (it counts time, and a few times a second works out the mix and sets targets). */
   update(h: Hearing, dt: number): void {
-    const ctx = this.ctx; if (!ctx || !this.on) return;
-    const v = Math.abs(h.speed), k = Math.min(1, v / 40);
-    // outside, the train is heard by how near it is; inside, all of it, muffled by the body
+    const eng = this.engine; if (!this.ctx || !eng || !this.on) return;
+    const v = Math.abs(h.speed);
+    // the line under the train: measured once a track, then its curve and the switches crossed since the last frame
+    if (h.track && h.track !== this.lineOf && this.origin) { this.lineOf = h.track; this.line = lineAcoustics(h.track, h.net, this.origin); this.lastS = NaN; }
+    if (h.hx !== undefined && h.hz !== undefined) { this.hx = h.hx; this.hz = h.hz; }
     const near = h.inside ? 1 : Math.max(0, 1 - h.dist / 450) ** 2;
-    const muffle = h.inside ? 0.6 : 1;
-    this.set('rumble', (0.08 + 0.55 * Math.pow(k, 0.7)) * near * (v > 0.2 ? 1 : 0.15) * (h.viaduct ? 1.35 : 1));
-    this.set('rumbleF', (h.inside ? 90 : 140) + 320 * k * muffle);
-    this.set('wheels', 0.09 * Math.pow(k, 1.2) * near * muffle);
-    this.set('wheelsF', 900 + 1600 * k);
-    this.set('hollow', h.viaduct && v > 2 ? 0.5 * k * near : 0, 0.6);
-    this.set('air', h.inside ? 0.022 : 0.006, 1);
-    this.set('murmur', h.station ? 0.06 : 0, 1.5);
-    // the motors: loud pulling away, softer braking (regenerating), quiet coasting
-    const pull = Math.max(0, h.accel) / 0.8, brake = Math.max(0, -h.accel) / 0.7, drive = Math.min(1, pull + 0.45 * brake);
-    this.set('motor', (0.05 * drive + 0.008 * k) * near * (v > 0.1 ? 1 : 0), 0.3);
-    if (this.motorA && this.motorB) {
-      const f = 60 + v * 22;
-      this.motorA.frequency.setTargetAtTime(f, ctx.currentTime, 0.2); this.motorB.frequency.setTargetAtTime(f * 1.5, ctx.currentTime, 0.2);
-      this.set('motorF', f * 2.2, 0.2);
+    if (this.line && h.s !== undefined && h.track === this.lineOf) {
+      const crossed = Number.isNaN(this.lastS) || Math.abs(h.s - this.lastS) > 60 ? 0 : switchesCrossed(this.line, this.lastS, h.s);
+      if (crossed && h.rate <= 4 && v > 1 && near > 0.05) { eng.clatter(0.05 * Math.min(1, 0.4 + v / 25) * near * (h.inside ? 0.8 : 1), v); this.heard.clatter++; }
+      this.lastS = h.s;
     }
-    // the rail joints: a pair of clacks for each bogie every rail length
-    if (v > 1.5 && near > 0.05) {
+    // the rail: main lines are welded, so only an occasional joint (an insulated joint, a weld, the end of a bridge)
+    // every few hundred metres, irregularly: a soft double thud as each bogie's wheels cross it, felt more than heard
+    if (v > 1.5 && near > 0.05 && h.unit !== 'bus') {
       this.dist += v * dt * (h.rate > 0 ? 1 : 0);
-      if (this.dist > 27) { this.dist = 0; const g = 0.12 * Math.min(1, k * 1.5) * near * muffle; this.clack(g, 0); this.clack(g * 0.85, 2.6 / v); }
+      if (this.dist > this.nextJoint) {
+        this.dist = 0; this.nextJoint = 140 + Math.random() * 260; // cosmetic
+        eng.joint(0.04 * Math.min(1, v / 25) * near * (h.inside ? 0.7 : 1), v);
+      }
     }
     // the door warning, while it lasts
-    const now = ctx.currentTime;
-    if (now < this.beepUntil && now >= this.nextBeep) { this.tone('square', 2200, 2200, 0.05, now, 0.01, 0.17, 0.04); this.nextBeep = now + 0.38; this.heard.beeps++; }
+    const now = this.ctx.currentTime;
+    if (now < this.beepUntil && now >= this.nextBeep && this.events) { eng.tone(this.events, 'square', 2200, 2200, 0.035, now, 0.01, 0.17, 0.04); this.nextBeep = now + 0.38; this.heard.beeps++; }
+    if (this.duckUntil && now > this.duckUntil && !this.speaking && !this.audio) this.unduck();
+    // the mix, a few times a second
+    this.mixAcc += dt; this.dtAcc += dt;
+    if (this.mixAcc < MIX_EVERY) return;
+    this.mixAcc = 0;
+    const l = this.listen;
+    l.place = this.placeOf(h); l.unit = h.unit === 'bus' ? 'bus' : unitKind(h.unit ?? ''); l.line = lineKind(h.feature ?? (h.viaduct ? 'viaduct' : null));
+    l.habitat = this.habitat; l.detail = this.detail;
+    l.speed = h.speed; l.accel = h.accel; l.near = near; l.doors = h.doors ?? (h.station && h.inside ? 0.3 : 0);
+    l.curve = this.line && h.s !== undefined ? curveAt(this.line, h.s) : 0;
+    l.rain = h.rain ?? this.rain; l.wind = h.wind ?? 3; l.night = h.night ?? 0;
+    mixFor(l, this.mix);
+    eng.set(this.mix, this.dtAcc); this.dtAcc = 0;
+    if (h.fx !== undefined && h.fz !== undefined) eng.face(h.fx, h.fz);
+    this.heard.place = l.place; this.heard.space = this.mix.space; this.heard.playing = eng.playing; this.heard.updates++;
+  }
+  private placeOf(h: Hearing): Place {
+    const p = h.place ?? (h.inside ? 'carriage' : h.station ? 'platform' : 'outside');
+    if (p === 'platform' && h.x !== undefined && h.z !== undefined) { const r = roofAt(this.roofs, h.x, h.z); if (r) return r; }
+    return p;
   }
 
-  /** The rain, 0 to 1: its hiss outside, its drumming on the roof inside (where the hiss is muffled). */
-  setRain(level: number, inside: boolean): void {
-    if (!this.ctx || !this.on) return;
-    this.set('rainHiss', level * (inside ? 0.025 : 0.07), 1.2);
-    this.set('rainRoof', level * (inside ? 0.16 : 0.03), 1.2);
-  }
+  /** The rain, 0 to 1 (its drumming and hiss come from the place's mix). */
+  setRain(level: number, _inside?: boolean): void { this.rain = Math.max(0, Math.min(1, level)); }
 
-  /** Another train passing close by: the pressure wave's thump as its nose passes, the roar along it for `dur` real
-   *  seconds (louder the faster it closes), and the thump of its tail; muffled inside. */
+  /** Another train passing close by: its nose's pressure pulse, a whoosh moving past for `dur` real seconds (louder
+   *  the faster it closes), its tail's; muffled inside. */
   passBy(dur: number, speed: number, inside: boolean): void {
-    const ctx = this.ctx; if (!ctx || !this.on) return;
-    const t = ctx.currentTime, k = (inside ? 0.55 : 1) * Math.min(1, speed / 50), d = Math.max(0.25, Math.min(8, dur));
-    this.burst('lowpass', 140, 60, 0.9, 0.55 * k, t, 0.01, 0.05, 0.3);
-    this.burst('bandpass', inside ? 500 : 900, inside ? 300 : 600, 0.6, 0.22 * k, t + 0.02, 0.08, d, 0.6);
-    this.burst('highpass', 2500, 1800, 0.5, 0.06 * k * (inside ? 0.4 : 1), t + 0.05, 0.1, d * 0.8, 0.5);
-    this.burst('lowpass', 120, 60, 0.9, 0.4 * k, t + d, 0.01, 0.04, 0.3);
+    if (!this.ctx || !this.on || !this.engine) return;
+    this.engine.pass(dur, speed, inside, this.hx, this.hz);
     this.heard.passes++;
   }
 
@@ -149,31 +175,33 @@ export class Sound {
 
   /** The doors: opening (a hiss and the slide) or the warning beeps then closing (beeps, then the slam). */
   doors(open: boolean, inside: boolean): void {
-    const ctx = this.ctx; if (!ctx || !this.on) return;
+    const ctx = this.ctx, e = this.engine, to = this.events; if (!ctx || !this.on || !e || !to) return;
     const t = ctx.currentTime, k = inside ? 1 : 0.6;
-    if (open) { this.burst('highpass', 3000, 1500, 0.7, 0.12 * k, t, 0.02, 0.3, 0.5); this.burst('bandpass', 700, 400, 1, 0.16 * k, t + 0.3, 0.05, 0.9, 0.3); this.tone('sine', 880, 880, 0.05 * k, t + 0.1, 0.01, 0.15, 0.2); }
-    else { this.burst('bandpass', 600, 350, 1, 0.16 * k, t, 0.05, 1.2, 0.2); this.burst('lowpass', 260, 90, 0.7, 0.5 * k, t + 1.4, 0.005, 0.03, 0.25); }
+    if (open) { e.burst(to, 'bandpass', 2400, 1400, 0.7, 0.07 * k, t, 0.02, 0.25, 0.4); e.burst(to, 'bandpass', 600, 380, 1, 0.12 * k, t + 0.3, 0.05, 0.9, 0.3); e.tone(to, 'sine', 880, 880, 0.04 * k, t + 0.1, 0.01, 0.15, 0.2); }
+    else { e.burst(to, 'bandpass', 550, 350, 1, 0.12 * k, t, 0.05, 1.2, 0.2); e.burst(to, 'lowpass', 240, 90, 0.7, 0.4 * k, t + 1.4, 0.005, 0.03, 0.25); }
     this.heard.doors++;
   }
   /** The door warning beeps for the next `secs` real seconds. */
   beep(secs: number): void { if (this.ctx) { this.beepUntil = this.ctx.currentTime + secs; this.nextBeep = this.ctx.currentTime; } }
   /** A bus's bell, a stop requested: two bright dings. */
   bell(): void {
-    const ctx = this.ctx; if (!ctx || !this.on) return; const t = ctx.currentTime;
-    this.tone('sine', 1318, 1318, 0.06, t, 0.004, 0.04, 0.5); this.tone('sine', 1318, 1318, 0.06, t + 0.24, 0.004, 0.04, 0.6);
+    const ctx = this.ctx, e = this.engine, to = this.events; if (!ctx || !this.on || !e || !to) return; const t = ctx.currentTime;
+    e.tone(to, 'sine', 1318, 1318, 0.05, t, 0.004, 0.04, 0.5); e.tone(to, 'sine', 1318, 1318, 0.05, t + 0.24, 0.004, 0.04, 0.6);
   }
-  /** Brakes on, the last few metres into a stop: a falling hiss and a faint squeal. */
+  /** Brakes on, the last few metres into a stop: a soft falling sigh and a faint squeal. */
   brakes(): void {
-    const ctx = this.ctx; if (!ctx || !this.on) return; const t = ctx.currentTime;
-    this.burst('bandpass', 2400, 900, 1.2, 0.06, t, 0.2, 1.2, 0.8); this.tone('sine', 2600, 2300, 0.01, t + 0.8, 0.2, 0.6, 0.4);
+    const ctx = this.ctx, e = this.engine, to = this.events; if (!ctx || !this.on || !e || !to) return; const t = ctx.currentTime;
+    e.burst(to, 'bandpass', 1400, 700, 1, 0.035, t, 0.2, 1.0, 0.8); e.tone(to, 'sine', 2400, 2150, 0.006, t + 0.8, 0.2, 0.6, 0.4);
   }
 
   /** An announcement: the chime (the station's, or the operator's on board), then the words. */
   announce(a: Announcement, rate: number): void {
     const ctx = this.ctx; if (!ctx || !this.on) return;
     const t = ctx.currentTime;
-    const notes = a.where === 'platform' ? [659.3, 523.3, 784] : /avanti/i.test(a.operator) ? [587.3, 880, 740] : /crosscountry/i.test(a.operator) ? [784, 659.3] : [659.3, 523.3];
-    notes.forEach((f, i) => { this.tone('sine', f, f, 0.14, t + i * 0.42, 0.01, 0.06, 1.0); this.tone('sine', f * 2, f * 2, 0.025, t + i * 0.42, 0.01, 0.03, 0.5); });
+    const notes = chimeNotes(this.where, a.where === 'platform', a.operator), e = this.engine, to = this.chimes;
+    if (e && to) notes.forEach((f, i) => { e.tone(to, 'sine', f, f, 0.12, t + i * 0.42, 0.01, 0.06, 1.0); e.tone(to, 'sine', f * 2, f * 2, 0.02, t + i * 0.42, 0.01, 0.03, 0.5); });
+    // the scene sinks under the chime and the words (about fourteen characters a second, read slowly)
+    this.duckFor(notes.length * 0.42 + 0.5 + (rate > 4 ? 1 : a.text.length / 13 + 1));
     this.heard.chimes++;
     // at the fastest rates the words would fall far behind: the chime alone
     if (rate > 4) return;
@@ -185,6 +213,7 @@ export class Sound {
   private play(src: string, a: Announcement, wait: number): void {
     this.stopSpeech();
     const el = new Audio(src); el.volume = this.volume; this.audio = el;
+    el.addEventListener('ended', () => { if (this.audio === el) { this.audio = null; this.unduck(); } });
     el.addEventListener('error', () => { if (this.audio === el) { this.audio = null; this.say(a.text, a.lang, 0, a.operator); } });
     setTimeout(() => { if (this.audio === el) void el.play().catch(() => this.say(a.text, a.lang, 0, a.operator)); }, wait);
     this.heard.spoken++;
@@ -212,11 +241,11 @@ export class Sound {
     this.speechQueue = text.split(/(?<=[.?!])\s+/).filter(Boolean);
     const voice = this.voiceFor(lang), avanti = /avanti/i.test(operator);
     const next = () => {
-      const s = this.speechQueue.shift(); if (!s) { this.speaking = false; return; }
+      const s = this.speechQueue.shift(); if (!s) { this.speaking = false; this.unduck(); return; }
       const u = new SpeechSynthesisUtterance(s); u.lang = lang; if (voice) u.voice = voice;
       u.rate = avanti ? 0.96 : 0.92; u.pitch = 1; u.volume = Math.max(0.05, this.volume);
       u.onend = () => { this.speechTimer = window.setTimeout(next, 260); };
-      u.onerror = () => { this.speaking = false; };
+      u.onerror = () => { this.speaking = false; this.unduck(); };
       speechSynthesis.speak(u);
     };
     this.speaking = true; this.heard.spoken++;
@@ -230,21 +259,18 @@ export class Sound {
     if (this.audio) { this.audio.pause(); this.audio = null; }
   }
 
-  // ---- the building blocks ----
-  private burst(type: BiquadFilterType, f0: number, f1: number, q: number, gain: number, at: number, attack: number, hold: number, release: number): void {
-    const ctx = this.ctx!, src = this.loop(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + attack + hold + release);
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + attack); g.gain.setValueAtTime(gain, at + attack + hold); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + hold + release);
-    src.connect(f).connect(g).connect(this.master!); src.stop(at + attack + hold + release + 0.05);
+  /** The scene sinks under an announcement until it's said (or `secs` at most), then comes back. */
+  private duckFor(secs: number): void {
+    const ctx = this.ctx; if (!ctx || !this.duck) return;
+    this.duck.gain.setTargetAtTime(DUCK, ctx.currentTime, 0.25); this.duckUntil = ctx.currentTime + secs;
   }
-  private tone(type: OscillatorType, f0: number, f1: number, gain: number, at: number, attack: number, hold: number, release: number): void {
-    const ctx = this.ctx!, o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + attack + hold + release);
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + attack); g.gain.setValueAtTime(gain, at + attack + hold); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + hold + release);
-    o.connect(g).connect(this.master!); o.start(at); o.stop(at + attack + hold + release + 0.05);
+  private unduck(): void {
+    const ctx = this.ctx; this.duckUntil = 0; if (!ctx || !this.duck) return;
+    this.duck.gain.setTargetAtTime(1, ctx.currentTime, 0.8);
   }
-  private clack(gain: number, after: number): void {
-    const t = this.ctx!.currentTime + after;
-    this.burst('bandpass', 380, 200, 1.4, gain, t, 0.003, 0.01, 0.09);
-  }
+}
+
+/** The kind of line from the feature under the train. */
+function lineKind(f: FeatureKind | null): LineKind {
+  return f === 'viaduct' ? 'viaduct' : f === 'bridge' ? 'bridge' : f === 'cutting' ? 'cutting' : f === 'tunnel' ? 'tunnel' : 'open';
 }

@@ -86,6 +86,8 @@ button{font:inherit;color:inherit}
 /* the HUD */
 .hud{position:fixed;inset:0;pointer-events:none;transition:opacity 260ms}
 .hud.gone{opacity:0}
+/* a faded HUD must not catch taps meant for the start screen under it */
+.hud.gone,.hud.gone *{pointer-events:none!important}
 .hud>*{pointer-events:auto}
 .where{position:absolute;top:calc(var(--s-3) + var(--sa-t));left:calc(var(--s-3) + var(--sa-l));max-width:min(420px,calc(100% - 2*var(--touch) - 4*var(--s-3) - var(--sa-l) - var(--sa-r)));padding:var(--s-2) var(--s-3)}
 .where .clock{display:flex;align-items:baseline;gap:var(--s-2)}
@@ -166,3 +168,29 @@ button{font:inherit;color:inherit}
 .views,.looks{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--s-3) + var(--sa-b) + 64px);padding:var(--s-1)}
 .views[hidden],.looks[hidden]{display:none}
 .tools .btn[aria-pressed="true"]{border-color:var(--accent)}
+
+/* what's new: a compact card; the newest entry's lines, older ones under More */
+.wn{max-height:min(100%,560px)}
+.wn h3{display:flex;align-items:center;gap:var(--s-2)}
+.wn h3::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--accent)}
+.wn-date{font-size:var(--text-xs);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:var(--s-2)}
+.wn ul{margin:0 0 var(--s-3);padding:0;list-style:none;display:grid;gap:var(--s-2)}
+.wn li{position:relative;padding-left:var(--s-4);font-size:var(--text-sm);line-height:1.45}
+.wn li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:2px;background:var(--accent);opacity:.75}
+.wn-older{border-top:1px solid var(--panel-line);padding-top:var(--s-3)}
+.wn-older .wn-entry+.wn-entry{margin-top:var(--s-3)}
+.wn-older .wn-date{color:var(--soft)}
+.wn-actions{display:flex;gap:var(--s-2);justify-content:flex-end;position:sticky;bottom:calc(-1*var(--s-4));padding:var(--s-2) 0;background:var(--panel-strong)}
+.sheet.whatsnew{background:var(--shade)}
+.sheet.whatsnew:not(.gone)>.panel{animation:wn-in 260ms ease-out}
+@keyframes wn-in{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.sheet.whatsnew:not(.gone)>.panel{animation:none}}
+/* the look picker in the settings (src/ui/look.ts) */
+.look{padding:var(--s-2) 0;border-top:1px solid var(--panel-line)}
+.look .label{margin-bottom:var(--s-2)}
+.look-view{display:flex;justify-content:center;padding:var(--s-2) 0;background:var(--well);border-radius:var(--r)}
+.look-view svg{height:132px;width:auto}
+.look-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:var(--touch)}
+.look-row .seg{flex-wrap:wrap;justify-content:flex-end;border-radius:var(--r)}
+.look-row .seg button.sw{min-width:28px;min-height:28px;padding:0;border-radius:50%;background:var(--sw);border:2px solid transparent}
+.look-row .seg button.sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg)}

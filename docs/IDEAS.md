@@ -1,132 +1,144 @@
 # Ideas
 
-A long list to pick from. Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data, no money or score pressure.
+A list to pick from. Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
+
+## Newest (29 November 2026, the ideas round)
+
+- **Trees everywhere from a global canopy map**: Meta and WRI's 1 m canopy height map (CC BY 4.0 on the AWS registry, to confirm at source) gives tier 1 a crown for every tree the satellite saw, closing the gap the route builder review called the biggest (gardens and street trees missing).
+- **Ground cover where OSM is thin**: ESA WorldCover's 10 m land cover (CC BY 4.0, to confirm) fills unmapped fields, scrub, wetland and bare rock by rule, so far ground isn't one green outside well-mapped places.
+- **Every station in Europe as a place**: the Trainline stations list (about 30,000 stops, UIC codes, names in several languages; ODbL, so changes are published back) seeds the places registry before each line is built.
+- **The train by rule**: a generic unit for each country and kind of service, chosen from the corridor's `electrified` and line speed and the service pattern (diesel where there's no wire, double-deck where the country's regional trains are), until a real unit is drawn; no more Class 323s in France.
+- **Scenery scored by rule**: the builder scores each stretch (water in view, height above the land around from the terrain, viaducts, landmarks, open views) so Skip, condensed stretches, "Most scenic" and "sit on the left" all come from one score, never hand marking.
+- **"Sit on the left for the viaduct"**: the seat choice says which side has more to see, from the landmarks' computed sides and the scenery score.
+- **Signals that respond**: OSM's signals (drawn) show aspects from the seeded block occupancy: red behind the train ahead, double yellow, then green as you pass; same seed, same aspects.
+- **Crossing a border, by rule**: where the plan crosses a country boundary, a phone buzz with a roaming text, the announcements switch language and the signs change; from OSM's boundaries, for every border at once.
+- **Ride offline**: before a journey, save its tiles on the device (a service worker, no dependency), with the size shown, so it plays on a real train through a tunnel with no signal.
+- **Now**: a start option that takes the device's date and time, so the light, the season and the trains match your own moment.
+- **Spoken view**: an accessibility mode that speaks "What's that?" labels for what's passing, as an audio description of the line.
+
+Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stations list, data.gouv.fr/datasets/trainline-libere-les-gares-europeennes (ODbL, semicolon-separated). Each licence to be confirmed at source and written into `docs/DATA.md` before use.
 
 ## Being there
 
-- **The window is alive**: rain beading and streaking sideways with speed, condensation you can wipe with a drag, your reflection at dusk, sunlight sweeping across the table on curves.
-- **The carriage as a place**: a coffee cup that trembles, a newspaper left on a seat (today's date, made-up headlines), a phone charging, a bike in the vestibule, a dog under a table.
+- **The window is alive**: rain beading and streaking sideways with speed (**built** 28 November: rain on the window), condensation you wipe with a drag, your reflection at dusk (**built**: night windows mirror the carriage), sun sweeping across the table on curves, steam off a coffee.
+- **The carriage as a place**: a coffee cup that trembles, a newspaper left on a seat, a phone charging, a bike in the vestibule, a dog under a table.
 - **Tunnel moments**: the ears pop, the window turns to a mirror, the lights flicker, the sound closes in.
 - **Head out of the window** on heritage stock, or **stand in the vestibule** by the door window.
-- **Walk the train**: through the carriages to the café car, the quiet coach, first class you can't sit in, the cab door with a glimpse through its window.
-- **The platform as a place**: pigeons, a vending machine, the yellow line, the wind as an express runs through, a departure board that clicks over.
-- **Real station clocks**: the clock on the platform shows the game's time; hang around and watch the minute hand.
-- **Breathing scenery**: smoke from chimneys in winter, washing lines on Saturdays, floodlights on at a match, allotments busy on Sunday morning.
+- **Walk the train**: to the café car, the quiet coach, first class you can't sit in, the cab door's window.
+- **Ride in the cab view**: a front seat where the train has one (some Swiss and German units, the DLR), or behind the driver on a tram.
+- **The platform as a place**: pigeons, a vending machine, the yellow line, the wind as an express runs through, a board that clicks over.
+- **Real station clocks**: the platform clock shows the game's time; hang around and watch the minute hand.
+- **Breathing scenery**: chimney smoke in winter, washing on Saturdays, floodlit matches, busy allotments on Sunday morning *(roadmap: places that feel alive)*.
 
 ## The real line, closer up
 
-- **Lineside furniture from data**: signals (OSM `railway=signal`) showing aspects as the train passes, mileposts and quarter-mile posts every 440 yards, speed boards, AWS magnets that clunk, OLE mast numbers.
-- **Trains passing the other way**: from a timetable, the blast and the blur, a Pendolino tilting past.
-- **Freight**: a container train on the slow lines, a stone train, Network Rail's yellow measurement train once in a while.
-- **The view down the hill**: Stockport's viaduct from the deck, then the town's roofs dropping away; Manchester's towers growing as the line curves in.
-- **Gradient and curve you can feel**: the ride camera leans on curves, the motors labour up banks, the brakes bite before Piccadilly.
-- **Points and crossings**: the clatter through Edgeley Junction and the throat at Piccadilly, with the rails visibly splitting under the window.
-- **Real bridge names** on the overbridges as you go under them (from OSM `name` and `bridge:name`), shown only if you look.
+- **Lineside furniture from data**: signals (**built** 29 November, from OSM), mileposts every quarter mile, speed boards, AWS magnets that clunk, OLE mast numbers.
+- **Trains passing the other way** (**built** 28 November: the other trains, passing and overtaking); a Pendolino tilting past.
+- **Freight**: a container train on the slow lines, a stone train, the yellow measurement train now and then.
+- **The view down the hill**: the town's roofs dropping away off a viaduct; a city's towers growing as the line curves in.
+- **Gradient and curve you can feel**: the camera leans on curves, motors labour up banks, the brakes bite before the terminus.
+- **Points and crossings**: the clatter through junctions and throats, the rails visibly splitting under the window (**built** 29 November: every switch drawn from OSM).
+- **Real bridge names** on overbridges from OSM `name` and `bridge:name`, shown only if you look.
 
 ## Things to do from your seat
 
-- **Photographs** with a viewfinder: an album with place, time and weather; a photo of a secret or a landmark gets its caption; share as a postcard.
-- **Spotter's notebook**: unit numbers of trains you see, signal boxes, stations passed, landmarks spotted; a page per route, like an Ian Allan book.
-- **The ticket**: tap to inspect it; the guard comes through and checks it (a quiet clip sound); railcards, seat reservations, the orange-and-cream ticket look.
-- **The map of the line**: a strip map of the route with the train's dot; tap a station for a line about it.
-- **Listen in**: an overheard snatch of conversation, in the local accent (written, not spoken), as people sit near you.
-- **Headphones mode**: the train's sound dims and a calm "ambient" soundtrack built from the rhythm of the wheels plays.
-- **Read**: a book on your phone screen (public domain: Bradshaw's guides, travel writing about the places you're passing).
-- **Postcards home**: at each arrival write a postcard from a few phrases; they collect on a fridge at home in Stockport.
+- **Photographs, the album and postcards** (**built** 28 November: camera, album, share); next, a photo opens the game at that moment of the trip as a link.
+- **The ticket and the guard** (**built** 28 November); railcards and seat reservations as texture.
+- **The map of the line** (**built** 28 November: the strip map in the journal); a live one with the train's dot, tap a station for a line about it.
+- **"What's that?"**: tap anything out of the window for a one-line label from the map, Wikidata or a local pack; everywhere at once.
+- **Spotter's notebook**: unit numbers seen, signal boxes, stations passed; a page per route like an Ian Allan book.
+- **Listen in**: overheard snatches in the local accent, written not spoken *(roadmap: local culture packs)*.
+- **Read**: public-domain travel writing and Bradshaw's guides about the places you're passing.
+- **Headphones mode**: the train dims and a calm soundtrack built from the wheels' rhythm plays.
 
 ## Time and conditions
 
-- **The real sun and moon** for the date and place; long winter shadows; the low November sun flaring off the windows.
-- **Weather from climate**: Manchester rain by month, Béziers sun and mistral, Heilbronn fog in the Neckar valley; leaves on the line in autumn (a slower run, a "low adhesion" announcement).
-- **Seasonal touches**: Christmas lights on Stockport's Merseyway, blossom on the line in April, bonfire night fireworks over the terraces, the Béziers feria in August.
-- **Any day, any time**: pick the date and hour; a late-night journey has the drunk lads and the cleaning staff, a dawn one has the early commuters.
-- **Disruption, gently**: a signal check that stops you on the viaduct for a minute, a delay repay message, a rail replacement bus that's itself a ride, a missed connection and the next one.
+- **The real sun and moon** for date and place; long winter shadows; a low sun flaring off windows.
+- **Weather from climate** (**built** 28 November for Manchester's November); every region's climate as data, the mistral at Béziers, Neckar valley fog.
+- **Leaves on the line**: a slower autumn run and a "low adhesion" announcement.
+- **Seasons from the calendar**: blossom in April, autumn colour in October, snow on high lines in January, Christmas lights in December *(roadmap: calendars as data)*.
+- **Any day, any time** (**built** 28 November: the time of day at the start); pick the date too; late-night and dawn crowds differ.
+- **Disruption, gently** (**built** 28 November: seeded delays, alterations, rail replacement, missed connections); a signal check that holds you on a viaduct for a minute.
 
 ## Stations and connections
 
-- **Platform alterations and changes** shown on boards and announced; walking the subway or footbridge.
-- **Connections that can be missed** with real minimum connection times; run (a quicker walk with heavier breathing) or relax.
-- **Station interiors**: Piccadilly's concourse, the Metrolink stop below, the escalators; St Pancras's Betjeman statue and the Eurostar check-in; Paris Gare de Lyon's Le Train Bleu clock.
-- **The departure board as a game screen**: real styles per country (UK dot matrix, the French Solari split-flap at Gare de Lyon, German DB's white-on-blue).
-- **Buy a drink**: a coffee from the trolley or a kiosk (no money shown; just the ritual).
-- **Station dogs, buskers and the piano**: Piccadilly's public piano, St Pancras's pianos.
+- **Platform alterations and missable connections** (**built** 28 November); running for it (a quicker walk, heavier breathing) or relaxing.
+- **Station interiors** (**built** 28 November: Piccadilly's concourse); St Pancras's Betjeman statue, Gare de Lyon's Le Train Bleu clock.
+- **Departure boards in each country's style**: UK dot matrix, French split-flap, DB white on blue, from the country pack.
+- **Buy a drink**: a coffee from the trolley or kiosk, the ritual with no money shown.
+- **Station pianos, dogs and buskers**: Piccadilly's and St Pancras's pianos.
 
-## The road to the twin towns
+## Long journeys and borders
 
-- **Eurostar through the Channel Tunnel**: the ears, the 20 minutes of dark, the "we are now in France" moment as the sun comes back and announcements switch language.
-- **Ferry crossing**: walk the deck, the White Cliffs falling away, gulls, the duty-free, the car deck's smell; Calais's Rodin-free quay.
-- **ICE at 300 km/h**: the speed display in the carriage, the Rhine valley, the Köln cathedral as the train rolls into the Hbf.
-- **TGV**: the double-deck upper level view, vineyards, the Canal du Midi and the Fonserannes locks near Béziers.
-- **Coach legs**: the Megabus window seat on the M6, the service station at night.
-- **Arriving in the twin town**: a short walk to a place that marks the twinning (a Stockport street sign or plaque, a twin-town board), the end of the journey and a stamp in a passport-style journal.
-- **Language as texture**: announcements in French and German with subtitles you can turn on, signs in the local language, a phrase book page that fills as you hear words.
+- **Plan it like a real traveller**: a departure time, then "Fastest", "Fewest changes" (**built** 29 November) and "Most scenic".
+- **Sleeper trains**: the Caledonian Sleeper, the Nightjet; the night condenses and you wake to a new country.
+- **Eurostar through the Channel Tunnel**: twenty minutes of dark, then France and the announcements in French.
+- **Ferry crossings**: walk the deck, the White Cliffs falling away, gulls *(roadmap: ferries)*.
+- **High speed**: the speed display in the carriage at 300 km/h, the upper deck of a TGV over vineyards *(roadmap: double-deck)*.
+- **Long-distance coach legs** on motorways where a route needs one (motorways behave like rail corridors).
+- **Arriving**: a short walk out of the station to a place that marks the end, and a stamp in the journal.
+- **Language as texture**: announcements in the local language with subtitles, signs in it, a phrasebook that fills as you hear words.
 
 ## Local secrets
 
-- **Stockport**: platform 0; "See it. Say it. Sorted."; the Pyramid; Hatters' hat on the town's signs; Robinsons' brewery chimney; the viaduct's 1880s widening seam under the arches; the Plaza's Art Deco; Stockport County's Edgeley Park floodlights from the line.
-- **Manchester**: the bee on the bins and bollards; Piccadilly's long walk to platforms 13 and 14; the "Mancunian Way" flying over; the Beetham Tower's hum; Manchester's rain.
-- **Béziers**: the camel (le chameau, the town's symbol and its procession); Paul Riquet's statue; the cathedral of Saint-Nazaire on its hill; rugby (ASBH) and the feria.
-- **Heilbronn**: the Käthchen of Heilbronn; the Kilianskirche tower; the Neckar; the experimenta science centre's cube; wine terraces on the Wartberg.
-- **On the way**: Crewe's clock, Euston's arch that isn't there, the Thames from the Eurostar, Lille's Euralille, Paris's Sacré-Cœur glimpsed from the Gare du Nord approach.
-- **Found, not shown**: a secret is part of the world; spotting it (looking at it, photographing it) adds it to the journal with a line of local lore.
+- **Found, not shown** (**built** 28 November: secrets noticed by sight, kept in the journal).
+- **Stockport**: platform 0 (**built**); the Pyramid; hats on the town's signs; Robinsons' chimney; the viaduct's widening seam; the Plaza; Edgeley Park's floodlights.
+- **Manchester**: the worker bee (**built**); the long walk to 13 and 14; the Mancunian Way overhead.
+- **Béziers**: le chameau; Paul Riquet's statue; Saint-Nazaire on its hill; the feria.
+- **Heilbronn**: the Käthchen; the Kilianskirche; experimenta's cube; wine terraces on the Wartberg.
+- **On the way**: Crewe's clock, the Thames from the Eurostar, Euralille, Sacré-Cœur glimpsed on the Gare du Nord approach.
 
 ## Journal, not score
 
-- **A travel journal**: the journey drawn as a hand-drawn route map, with the photos, tickets, secrets and postcards stuck in; no points.
-- **Journeys you've made** on a map of Europe, with lines drawn as you complete them.
-- **A passport of stamps**: Stockport, Manchester, London, Paris, Béziers, Heilbronn.
-- **Ride log**: miles travelled, tunnels, viaducts crossed, longest at speed; for curiosity, never a target.
+- **A travel journal** (**built** 28 November: a page a journey with map, photos, secrets, ticket).
+- **Your journeys on a map** of Europe like a well-worn rail map; a record, not a target.
+- **Stamps**: stations visited, viaducts and borders crossed, tunnels ridden.
+- **Ride log**: distance, tunnels, longest at speed; for curiosity, never a target.
+- **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 
-## Sound
+## Sound and language
 
-- **Per unit sound**: the 323's motor whine, a Voyager's diesel under the floor, the Pendolino's hush and tilt hum, a Pacer-like bounce on heritage lines.
-- **Per country chimes**: the National Rail chime, SNCF's famous four notes, DB's gong.
-- **Space-aware acoustics**: the viaduct's openness, a cutting's closeness, the tunnel's roar, the train shed's echo at Piccadilly.
-- **Wheel rhythm from data**: jointed track where OSM or history says so (the classic clickety-clack), continuous welded rail elsewhere.
-- **Licensed or recorded announcements**: a slot for each line of each route (`DESIGN.md`, Sound).
+- **Per unit sound** (**built** 29 November: the 323's whine, a Voyager's diesel, the Pendolino's tilt hum; `docs/DESIGN.md`, Sound); next, recorded or modelled sounds per class.
+- **Per country chimes**: the National Rail chime, SNCF's four notes, DB's gong.
+- **Space-aware acoustics**: the viaduct's openness, a cutting's closeness, the tunnel's roar, the train shed's echo (**built** 29 November: the soundscape engine's echoes per space).
+- **Wheel rhythm from data**: jointed track where the data says so, welded rail elsewhere (**built** 29 November: soft rare thuds on welded track).
+- **Licensed or recorded announcements**: a clip slot for each line (`docs/DESIGN.md`, Sound).
+- **A local radio feel**: a passenger's tinny phone playing something faint and regional.
+
+## Calm, comfort and access
+
+- **Subtitles for every announcement**, with the language shown.
+- **Reduced motion** (**built**: sway off on request).
+- **Haptics** on phones: a tick on points, a buzz as the doors close.
+- **A calm mode**: no delays or missed connections, just the ride.
+- **Sleep mode**: a dimmed screen, quieter sound, a gentle chime before your stop.
+- **Ambient window**: leave it running on a big screen, picking journeys round the world.
+- **Focus timer**: a 25-minute journey as a work timer, arriving when it's up.
+- **One thumb**: every control in reach at the bottom of a phone (**built** 29 November for a phone held sideways).
 
 ## Making it look good on a phone
 
-- **Picture quality by distance**: high detail within 300 m of the line, cheap silhouettes beyond, a painted skyline at the horizon from building heights.
-- **Imposters for far towns** baked by the tools from the tiles.
+- **Detail by distance**: full detail near the line, silhouettes beyond, a skyline at the horizon from building heights; far towns as baked imposters.
 - **A photo mode** that pauses and renders one frame at high quality.
-- **Portrait-first framing**: in portrait the window fills the screen and the HUD tucks into one line; landscape shows the seat and the table too.
-
-## Accessibility and comfort
-
-- **Subtitles for every announcement**, with the language shown.
-- **Reduced motion** turns off sway and bumps.
-- **Haptics** on phones: a tick on joints and points, a buzz as the doors close.
-- **A calm mode**: no delays, no missed connections, just the ride.
-- **Play with one thumb**: every control reachable at the bottom of a phone screen.
+- **Portrait framing**: the window fills the screen and the HUD is one line.
 
 ## Tools and data
 
-- **A route builder** in `tools/`: name a start and end station and the operator, and it fetches OSM, LIDAR and NaPTAN and writes the route and its tiles.
-- **Photo-checking**: screenshots from the same place as a geograph.org.uk photo, side by side, to check a station or landmark.
-- **A data health page**: which buildings have guessed heights, which features are from memory.
+- **The route builder** (**built** 29 November, a line at a time); batches by region next *(roadmap)*.
+- **Photo-checking**: shots from the same place as a geograph.org.uk photo, side by side.
+- **A data health page and tiers on a map**: guessed heights, features from memory, each region's tier *(roadmap: provenance)*.
+- **"This looks wrong here"**: a button that saves the place and a note on the device, so the worst places are fixed first.
+
+## Riding with others
+
+The foundation is **built** (28 November; `docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`): shared departures, others in their seats, gestures and set phrases.
+
+- **Ride a friend's journey**: replay someone's trip from its seed, delays and weather.
+- **A shared carriage for a famous route**: everyone rides the Glacier Express at 9 on a Saturday.
+- **Station channels**: players on different departures meet on a platform *(roadmap)*.
 
 ## Later, maybe
 
-- **Ride along with someone**: a friend on another phone in the seat opposite, seeing the same view.
-- **Ghost journeys**: replay the same journey at a different date and see what's changed (the weather, the season).
-- **Historic runs**: the same line in 1960 with a steam train, from historic maps (the NLS's OS maps are openly viewable; their licence needs checking).
-- **VR**: a WebXR mode where the window seat is the headset.
-
-## Multiplayer, later
-
-The owner chose the shared world (hosted realtime) on 28 November 2026, and its foundation is built: `docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`.
-
-Seeing other real people on the platforms and in the carriages, and riding together. Options, cheapest first:
-
-- **Same train, no server**: share a link with a seed and a departure; friends ride the same seeded train at the same time and see the same delays. No avatars, just the shared journey.
-- **Friends by link (peer to peer)**: WebRTC between a few players, with a tiny signalling service only to introduce them. Each sends where they are (leg, train, car, seat, or a point on a walk) a few times a second.
-- **A shared world (hosted realtime)**: a small realtime service (a hosted presence channel such as Supabase Realtime, or a Cloudflare Durable Object) so everyone on the same route at the same time shares one world: strangers on the platform, people walking to their seats.
-
-What makes it cheap here: the trains are seeded and timetabled, so every player can run the same trains from the same clock without sending them over the network. Only the passengers move: a few bytes each. Choices now that keep the door open: positions as (leg, run, car, seat) rather than coordinates; the journey's clock able to follow a shared real-time clock; other passengers drawn from one list so real players can join it.
-
-To weigh: it needs a service beyond a static site (cost, and the owner's say on any dependency); people's presence leaves the device (the saves can still stay there); safety (no free chat, only gestures and set phrases; and nothing that identifies anyone).
-
-## Local culture packs (the owner, 29 November 2026)
-
-General local culture, as a regional pack of data used everywhere in the world: gig posters (made-up local bands; real venues and heritage as text), original graffiti and murals with local motifs, local phrases and humour, football (club colours and scarves on match days, floodlights where seen), food and drink (the chippy, the pie shop, real heritage breweries where they're buildings), pubs with their mapped names, market days, newspapers left on seats, overheard snippets in the local accent, festivals by date (bonfire night, Christmas markets, the Béziers feria, Heilbronn's wine village), and symbols (Manchester's bee, Stockport's hats). The same rules place them in every region; a new place gets a new pack.
+- **Ghost journeys**: the same journey on a different date: the season and weather changed.
+- **Historic runs**: the same line in 1960 behind steam, from historic maps.
+- **VR**: a WebXR mode where the headset is the window seat.

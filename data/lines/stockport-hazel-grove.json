@@ -1,0 +1,42 @@
+{
+ "id": "stockport-hazel-grove",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Stockport",
+  "Davenport",
+  "Woodsmoor",
+  "Hazel Grove"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "stockport-hazel-grove"
+  },
+  "places": [
+   "davenport",
+   "woodsmoor",
+   "hazel-grove"
+  ],
+  "corridors": [
+   "stockport-hazel-grove",
+   "hazel-grove-stockport"
+  ],
+  "operators": [
+   "Northern"
+  ],
+  "units": [
+   "Class 323"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/stockport-hazel-grove",
+ "sizes": {
+  "fine": 73,
+  "world": 14,
+  "bytes": 1681000,
+  "gzip": 665998
+ }
+}

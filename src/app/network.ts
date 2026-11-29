@@ -38,10 +38,14 @@ const parts: Parts = { places: {}, corridors: {}, tracks: {}, links: {} };
 const waysAt = (c: Choice, hours: number): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1);
 
 /** Load the files for a journey, at every time of day the start screen offers, so changing it needs nothing more. */
-export async function prepare(c: Choice): Promise<void> {
+export async function prepare(c: Choice, onProgress?: (done: number, total: number) => void): Promise<void> {
   chosen = c;
   const ways = WHENS.flatMap(w => waysAt(c, w.hours)), n = needs(NET, ways);
-  const get = async <T>(g: Loaders<T>, dir: string, id: string): Promise<T | undefined> => { const f = g[`../data/network/${dir}/${id}.json`]; return f ? f() : undefined; };
+  const total = n.places.length + n.corridors.length * 2 + n.links.length; let done = 0;
+  const get = async <T>(g: Loaders<T>, dir: string, id: string): Promise<T | undefined> => {
+    const f = g[`../data/network/${dir}/${id}.json`], r = f ? await f() : undefined;
+    onProgress?.(++done, total); return r;
+  };
   await Promise.all([
     ...n.places.map(async id => { const p = await get(PLACES, 'places', id); if (p) parts.places[id] = p; }),
     ...n.corridors.map(async id => {
@@ -51,6 +55,9 @@ export async function prepare(c: Choice): Promise<void> {
     ...n.links.map(async id => { const l = await get(LINKS, 'links', id); if (l) parts.links[id] = l; }),
   ]);
 }
+
+/** What's known of the places on the journey, for the loading screen: each secret's name and text, from the files loaded. */
+export const lore = (): { name: string; text: string }[] => Object.values(parts.places).flatMap(p => (p.secrets ?? []).map(x => ({ name: x.name, text: x.text })));
 
 /** The journey chosen. */
 export const choice = (): Choice => ({ ...chosen });

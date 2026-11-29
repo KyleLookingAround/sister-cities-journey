@@ -38,6 +38,11 @@
 //             stopper running in from the south, from the seat at platform 4, under the west island's canopy, in the
 //             subway, along platform 0 and back at its number (fixed cameras through window.__view.pose)
 //   interchange-approach, interchange-high, interchange-east  Stockport Interchange (the new bus station, its roof park and the flats) from the line, from high and from the east (phone and desktop)
+//   ui-platform, ui-seated, ui-outside, ui-hidden  the HUD's layout (every size, landscape phones especially): on the platform, seated, on the outside camera, and with Hide buttons pressed
+//   ui-online-platform, ui-online-seated, ui-online-open  the same with Ride with others on (a made-up rider shown), the chip closed and then open
+//   hazel-seat, hazel-outside, hazel-arrive  Stockport to Hazel Grove (a line the route builder built): from the seat
+//             before Woodsmoor, Outside alongside there, running in;  agde-seat, agde-outside, agde-high, agde-arrive  the same
+//             on Béziers to Agde (tier 1: Copernicus and OSM only), and high over the line near Béziers
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
@@ -52,7 +57,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = process
 mkdirSync(out, { recursive: true });
 const argv = process.argv.slice(2), sizesAsked = [];
 for (let k = argv.indexOf('--size'); k >= 0; k = argv.indexOf('--size')) { sizesAsked.push(argv[k + 1]); argv.splice(k, 2); }
-const SIZES = [['phone', 390, 844, true], ['phone-landscape', 844, 390, true], ['phone-320', 320, 640, true], ['tablet', 820, 1180, true], ['desktop', 1440, 900, false]]
+const SIZES = [['phone', 390, 844, true], ['phone-landscape', 844, 390, true], ['phone-landscape-long', 932, 430, true], ['phone-320', 320, 640, true], ['tablet', 820, 1180, true], ['desktop', 1440, 900, false]]
   .filter(s => !sizesAsked.length || sizesAsked.includes(s[0]));
 // each moment: how to get there (in the page), and whether it needs the platform alteration forced
 const SHARED = process.env.SHOTS_SHARED === '1';
@@ -93,6 +98,10 @@ const MOMENTS = {
 // things to do from the seat, as steps (each runs in the page; window.__shot's helpers are added at start-up)
 const SHOT_HELPERS = () => {
   window.__shot = {
+    /** Seated before Heaton Chapel, first person. */
+    seated(j) { j.outside(false); j.jumpToEvent('call:heaton-chapel', -70); },
+    /** Ride with others on, a made-up rider in the chip. */
+    online() { const f = () => { const p = document.querySelector('.others-pill'); if (!p) return; p.classList.remove('solo'); p.querySelector('.pill-words span').textContent = 'No one else yet'; p.querySelector('.pill-toggle span:last-child').textContent = '0'; const w = p.querySelector('.pill-words .muted'); w.hidden = false; w.textContent = 'Travelling with denise'; }; f(); setInterval(f, 100); },
     /** Over the Mersey on the viaduct, turned to the window, looking out a little down. */
     viaduct() {
       window.__journey.aboard.camera(false);
@@ -131,6 +140,17 @@ Object.assign(MOMENTS, {
   'look-forward': { only: ['phone', 'phone-320', 'desktop'], wait: 2500, go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.eyes.preset('forward'), 400); } },
   'look-free': { only: ['phone', 'phone-320', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('call:heaton-chapel', -70); j.outside(true, 'alongside', 55); } },
 });
+// lines the route builder built (tools/build-line.mjs): Stockport to Hazel Grove (tier 2: the EA LIDAR) and Béziers
+// to Agde (tier 1: Copernicus and OSM only), from the seat and from Outside
+Object.assign(MOMENTS, {
+  'hazel-seat': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove' }, go: j => { j.jumpToEvent('call:woodsmoor', -45); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'hazel-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'stockport', to: 'hazel-grove' }, go: j => { j.jumpToEvent('call:woodsmoor', -45); j.outside(true, 'alongside', 55); } },
+  'hazel-arrive': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove' }, go: j => j.jumpToEvent('end', -30) },
+  'agde-seat': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'agde-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); j.outside(true, 'alongside', 55); } },
+  'agde-high': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpTo(j.duration * 0.1); j.outside(true, 'high', 170); } },
+  'agde-arrive': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde' }, go: j => j.jumpToEvent('end', -30) },
+});
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
   'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },
@@ -139,6 +159,13 @@ Object.assign(MOMENTS, {
   'picc-along': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -35); j.outside(true, 'alongside', 45); } },
   'picc-into': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -22); j.outside(true, 'high', 150); } },
   'picc-shed': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -3); j.outside(true, 'chase', 30); } },
+  // the player's own figure (src/render/avatar.ts): seated beside the window from outside, waiting on the platform,
+  // stepping off at Piccadilly, walking the concourse, and the look picker in the settings
+  'avatar-seat': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('call:heaton-chapel', -70); j.outside(true, 'alongside', 9); } },
+  'avatar-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase', 6); } },
+  'avatar-alight': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('end', 14); j.outside(true, 'chase', 6); } },
+  'avatar-concourse': { only: ['phone', 'desktop'], wait: 3000, init: { to: 'oxford-road' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.16); j.outside(true, 'chase', 3); } },
+  'avatar-look': { only: ['phone', 'desktop'], steps: [() => { window.__journey.begin(false); document.querySelector('[aria-label="Settings"]')?.click(); const p = document.querySelector('.sheet:not(.gone) .panel'); p?.querySelector('.look')?.scrollIntoView(); }] },
   'outside-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase'); } },
   // the CrossCountry at midday into Piccadilly from outside: running in, over the throat from high, and its passengers
   // stepping off at the platform; and the gaps between cars, close alongside at Stockport
@@ -163,8 +190,24 @@ Object.assign(MOMENTS, {
   'stk-top0': { only: ['desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40545, -2.1625015, 18], [53.4054491, -2.1625008, 0]); } },
   'stk-p0-sign': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405495, -2.162622, 2.5], [53.405091, -2.162441, 2.6]); } },
 });
+
+// the layout of the buttons and panels at every size, with Ride with others off and on (a made-up rider is put in the chip)
+Object.assign(MOMENTS, {
+  'ui-platform': { go: j => { j.outside(false); j.jumpToEvent('arrive', -16); } },
+  'ui-seated': { go: j => window.__shot.seated(j) },
+  'ui-outside': { wait: 3000, go: j => { j.jumpToEvent('call:heaton-chapel', -70); j.outside(true, 'alongside', 55); } },
+  'ui-hidden': { go: j => { window.__shot.seated(j); document.querySelector('[data-chrome="hide"]').click(); } },
+  'ui-online-platform': { shared: true, go: j => { j.outside(false); j.jumpToEvent('arrive', -16); window.__shot.online(); } },
+  'ui-online-seated': { shared: true, go: j => { window.__shot.seated(j); window.__shot.online(); } },
+  'ui-online-open': { shared: true, go: j => { window.__shot.seated(j); window.__shot.online(); document.querySelector('.pill-toggle').click(); } },
+});
+// the loading screen held part-way, over a page that has loaded (last, so nothing after it sits under it)
+Object.assign(MOMENTS, {
+  'loading-files': { go: () => window.__loading.hold('files', 0.5) },
+  'loading-tiles': { go: () => window.__loading.hold('tiles', 0.6) },
+});
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const base = (readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/[^"]*?\/)assets\//) || [, '/'])[1];
 const server = createServer((req, res) => {
   try {
@@ -193,7 +236,7 @@ async function settle(page, max = 20000) {
 
 for (const [name, w, h, touch] of SIZES) {
   // each set of moments that needs the same start (a forced alteration, a time of day, a weather, a seat, page flags) shares a page
-  const setup = m => JSON.stringify({ alter: !!MOMENTS[m].alter, when: MOMENTS[m].when ?? null, weather: MOMENTS[m].weather ?? null, seat: MOMENTS[m].seat ?? null, ...(MOMENTS[m].init ?? {}) });
+  const setup = m => JSON.stringify({ alter: !!MOMENTS[m].alter, when: MOMENTS[m].when ?? null, weather: MOMENTS[m].weather ?? null, seat: MOMENTS[m].seat ?? null, shared: !!MOMENTS[m].shared, ...(MOMENTS[m].init ?? {}) });
   for (const key of [...new Set(moments.map(setup))]) {
     const cfg = JSON.parse(key);
     const list = moments.filter(m => setup(m) === key && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
@@ -206,7 +249,7 @@ for (const [name, w, h, touch] of SIZES) {
       try { localStorage.clear(); const pr = {}; if (a.seat) pr.seat = { side: a.seat, aisle: false, facing: 'forward', table: true }; if (a.quality) pr.quality = a.quality;
         if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));
         if (a.shared) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {}
-    }, { ...cfg, quality: process.env.QUALITY ?? null, shared: SHARED });
+    }, { ...cfg, quality: process.env.QUALITY ?? null, shared: SHARED || cfg.shared });
     const page = await ctx.newPage();
     page.on('pageerror', e => console.log(`  page error (${name}): ${e.message}`));
     await page.goto(url);
@@ -228,11 +271,13 @@ for (const [name, w, h, touch] of SIZES) {
         await page.waitForTimeout(mo.wait ?? 600);
       }
       else {
+        await page.evaluate(SHOT_HELPERS);
         await page.evaluate(go => { const j = window.__journey; window.__view?.pose?.(null); j.outside?.(false); j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);
       }
       const file = `${SHARED ? 'shared-' : ''}${name}-${m}.png`;
       await page.screenshot({ path: join(out, file), timeout: 180000 });
+      if (process.env.AVATAR_DEBUG) console.log(JSON.stringify(await page.evaluate(() => window.__view.avatar())));
       const st = await page.evaluate(() => window.__view?.stats?.()).catch(() => null);
       console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
     }

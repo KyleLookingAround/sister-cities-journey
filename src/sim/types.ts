@@ -16,6 +16,9 @@ export interface RouteDef {
   origin: LatLon;
   /** The region whose terrain and world tiles it runs on (src/data/regions/<region>/); absent for the Stockport tiles. */
   region?: string;
+  /** More tile sets in the region's frame (src/data/regions/<set>/: the lines tools/build-line.mjs added), drawn where
+   *  the region's own tiles have none. */
+  tileSets?: string[];
   /** The day the journey is set on (ISO date) and the time the passenger arrives at the first stop ("HH:MM"). */
   date: string;
   start: string;
@@ -420,6 +423,9 @@ export interface RegionDef {
   origin: LatLon;
   /** Its tile folder under src/data/regions/; absent for the Stockport tiles (src/data/world/, src/data/terrain/). */
   tiles?: string;
+  /** More tile sets in its frame (src/data/regions/<set>/), each a line tools/build-line.mjs added; their tiles.json
+   *  says where their hosted tiles are. */
+  more?: string[];
   /** The day journeys in it are set on, and the time the passenger reaches the station in the morning. */
   date: string; start: string;
   /** The data's licences to credit on the page, beyond OpenStreetMap's. */
@@ -445,6 +451,9 @@ export interface CorridorIndexDef {
   /** The path the corridor's features, signals and secrets are measured along. */
   ref: string;
   paths: Record<string, { stations: string[] }>;
+  /** The same line the other way (tools/build-line.mjs builds a line's two directions as a corridor each): drawn round a
+   *  journey that rides neither, one of the two is enough, its neighbouring tracks having the other's. */
+  twin?: string;
   /** When the line is blocked: the coach that replaces a train between these places, the walk out to it (legs), and
    *  the walk in to the next train when there is one (onward); the odds of it and why. */
   replacement?: { from: string; to: string; legs: string[]; onward?: string[]; blocked?: { chance: number; causes: string[] } };

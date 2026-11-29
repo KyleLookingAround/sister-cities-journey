@@ -121,7 +121,12 @@ export function buildAccount(o: {
   const count = h('span', {}), with_ = h('span', { class: 'muted', hidden: true });
   const phrases = h('div', { class: 'panel phrases', hidden: true },
     ...PHRASES.slice(1).map((p, i) => h('button', { class: 'btn', type: 'button', onclick: () => { o.say(i + 1); phrases.hidden = true; } }, p)));
+  // in a phone held sideways the pill is a small chip in a corner (the toggle and a count) that opens on a tap
+  const short = h('span', {}, '0');
+  const tog = h('button', { class: 'btn pill-toggle', type: 'button', 'aria-expanded': 'false', 'aria-label': 'Riding with others', onclick: () => { const on = !pill.classList.contains('open'); pill.classList.toggle('open', on); tog.setAttribute('aria-expanded', String(on)); if (!on) phrases.hidden = true; } },
+    h('span', { 'aria-hidden': 'true', html: ICON.people }), short);
   const pill = h('div', { class: 'panel others-pill', hidden: !shared },
+    tog,
     h('div', { class: 'pill-words' }, count, with_),
     h('button', { class: 'btn', type: 'button', onclick: () => o.say(0) }, 'Wave'),
     h('button', { class: 'btn', type: 'button', 'aria-label': 'Say something', onclick: () => { phrases.hidden = !phrases.hidden; } }, 'Say'),
@@ -137,6 +142,7 @@ export function buildAccount(o: {
       pill.classList.toggle('solo', !name);
     },
     setCount(onTrain, here, status) {
+      text(short, status === 'live' ? String(onTrain > 0 ? onTrain : here) : '–');
       text(count, status !== 'live' ? (status === 'error' ? 'Offline: riding alone' : status === 'off' ? 'Sign in to see others' : 'Joining…')
         : onTrain > 0 ? `${onTrain} other${onTrain === 1 ? '' : 's'} on this train` : here > 0 ? `${here} other${here === 1 ? '' : 's'} on this departure` : 'No one else yet');
     },

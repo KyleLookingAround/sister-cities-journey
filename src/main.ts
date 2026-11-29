@@ -18,14 +18,20 @@ import { createScene } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
 import { CrowdView } from './render/crowd.ts';
+import { Avatar } from './render/avatar.ts';
+import { packAvatar } from './sim/avatar.ts';
 import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
 import { buildLine } from './render/line.ts';
 import { h } from './ui/dom.ts';
+import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
+import { buildWhatsNew } from './ui/whatsnew.ts';
+import { whatsNewDue } from './app/whatsnew.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
+import { buildChrome } from './ui/chrome.ts';
 import { buildBoard, calling } from './ui/board.ts';
 import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
@@ -49,6 +55,9 @@ declare global {
   interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice; __blocked?: boolean; __miss?: boolean; __way?: string }
 }
 
+const screen = loading();
+screen.progress('code', 1);
+const showWhatsNew = whatsNewDue();   // before anything saves the prefs: a first visit has none yet
 const prefs: Prefs = loadPrefs();
 // the journey chosen (src/boot.ts, src/app/network.ts): from one place to another through the network, its route
 // planned at the time of day chosen (src/sim/network.ts) with its connections (the walk across Piccadilly, the train
@@ -69,6 +78,7 @@ let route = routeAt(hoursOf(prefs.when));
 if (sharedMode) { const rail = route.legs.find(l => l.kind === 'rail'); if (rail) route = { ...route, ways: [{ id: SHARED_WAY, name: 'Train', legs: [rail.id] }] }; }
 const saved = load<JourneySave>(SAVE_KEY);
 const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans) : null;
+if (together) together.look = packAvatar(prefs.avatar);
 const resumable = !together && saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
 const params = new URLSearchParams(location.search);
 const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') !== '0' : undefined);
@@ -101,6 +111,8 @@ let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
 try { world = createWorld(route, { quality: prefs.quality }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
+screen.progress('terrain', 1);
+if (world) { const w = world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
 const flat = 40;
 // small static things hidden far off (src/render/cull.ts)
 const culler = new Culler();
@@ -110,7 +122,11 @@ const ground: Ground = {
 };
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground)); scene.add(line); culler.scan(line); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); culler.scan(legs.group); });
+  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground)); scene.add(line); culler.scan(line); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+// the loading screen goes once the line is built and the first frame is drawn: the start screen is then over the live view
+let firstFrame!: () => void;
+const framed = new Promise<void>(r => { firstFrame = r; });
+void Promise.all([lineReady, framed]).then(() => { screen.progress('frame', 1); screen.hide(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -131,6 +147,7 @@ const dayOpts = () => ({ seat: prefs.seat, ...(forceAlter !== undefined ? { alte
 let day = planDay(route, seed, dayOpts());
 let sayDay = dayAnnouncements(route, day.day);
 let people: CrowdView | null = null;
+const avatar = new Avatar(); avatar.dress(prefs.avatar);
 const snap: Snapshot = blankSnapshot();
 let T = 0;
 
@@ -232,7 +249,8 @@ const skyWords = () => `${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · $
 const ui = h('div', { class: 'ui' });
 document.body.append(h('div', { class: 'vignette' }), ui);
 const clock = new Clock();
-const sound = new Sound(prefs.sound, prefs.volume);
+const sound = new Sound(prefs.sound, prefs.volume, prefs.soundDetail);
+sound.setWorld(Object.values(route.places), route.origin, route.places[route.legs[0]?.from ?? '']?.lang ?? 'en-GB');
 const rig = new EyeRig(camera, canvas);
 const outside = new OutsideRig(); rig.outside = outside;
 rig.prefs.sens = prefs.lookSens; rig.prefs.invert = prefs.lookInvert; rig.gyro = prefs.gyro;
@@ -249,7 +267,9 @@ function goTo(from: string, to: string): void {
   if (from === journey.from && to === journey.to) return;
   prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY);
   const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
-  location.search = q.toString();
+  // the same loading screen while the page loads the other journey (its files, its region)
+  screen.show(`${NET.places[from]?.name ?? from} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[from]?.region ?? '']?.name); screen.progress('files', 0);
+  setTimeout(() => { location.search = q.toString(); }, 350);   // cosmetic: lets it fade in first
 }
 const start = buildStart({ ...(together ? {} : { ways }),
   title: 'Window Seat', route: route.name,
@@ -295,18 +315,27 @@ const aboard = buildAboard({
   // the fare is the illustrative single for the way (src/sim/network.ts), printed as texture as on a real ticket
   ticket: { from: NET.places[journey.from]!.ticket ?? fromName, to: NET.places[journey.to]!.ticket ?? toName, date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: fareFor(NET, route, wayId) },
 });
+// full screen and Hide buttons: two more buttons on the HUD's rail
+const chrome = buildChrome({ ui, canvas, tools: hud.el.querySelector('.tools') as HTMLElement, prefs, keep: keepPrefs, synced: () => settings.sync(prefs) });
 const settings = settingsSheet(prefs, {
+  fullscreen: chrome.canFullscreen ? v => chrome.setFullscreen(v) : undefined,
+  autoHide: v => chrome.setAutoHide(v),
   sound: v => { prefs.sound = v; keepPrefs(); sound.setOn(v); },
   volume: v => { prefs.volume = v; keepPrefs(); sound.setVolume(v); },
+  detail: d => { prefs.soundDetail = d; keepPrefs(); sound.setDetail(d); },
   quality: q => { if (q === prefs.quality) return; prefs.quality = q; keepPrefs(); persist(); location.reload(); },
   sens: v => { prefs.lookSens = v; rig.prefs.sens = v; keepPrefs(); },
   invert: v => { prefs.lookInvert = v; rig.prefs.invert = v; keepPrefs(); },
   gyro: async v => { const on = await rig.setGyro(v); prefs.gyro = on; keepPrefs(); return on; },
+  avatar: a => { prefs.avatar = a; keepPrefs(); avatar.dress(a); if (together) together.look = packAvatar(a); },
   restart: () => restart(),
   voice: () => sound.voiceFor('en-GB')?.name ?? null,
+  whatsNew: () => news.open(),
 });
 const arrived = arrivedSheet(() => restart());
-ui.append(start.el, hud.el, settings.el, credits.el, arrived.el);
+const news = buildWhatsNew();
+ui.append(start.el, hud.el, settings.el, credits.el, arrived.el, news.el);
+ui.append(...ui.querySelectorAll('.chrome-show, .chrome-hint'));   // after the HUD, so each comes over it
 const account = buildTogetherUi(together, ui);
 start.el.querySelector('.together-slot')?.replaceWith(account.start);
 settings.el.querySelector('.credits')?.before(account.settings);
@@ -322,7 +351,7 @@ refreshStart();
 
 function begin(withSound: boolean): void {
   if (started) return;
-  started = true; start.hide(); hud.show(true); aboard.started();
+  started = true; start.hide(); hud.show(true); aboard.started(); chrome.began();
   if (withSound && prefs.sound) sound.start();
   mini = buildBoard(plans, null, true, others(2), fromName); hud.mini.replaceChildren(mini.el);
   skipSays(); tick();
@@ -333,7 +362,7 @@ function restart(): void {
   arrived.close(); sound.stopSpeech(); aboard.stopped(); aboard.closeAll();
   started = false; replan(false); weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather); sky.setCloud(cloudOf()); start.setSky(skyWords());
   start.setResume(false); refreshStart();
-  hud.show(false); start.show();
+  hud.show(false); start.show(); chrome.reset();
 }
 function jumpTo(t: number): void { rig.cut(); if (together && !together.canSpeed()) return; T = Math.max(0, advance(t)); sound.stopSpeech(); skipSays(); legs.skipped(T); }
 function skip(): void {
@@ -406,7 +435,7 @@ function tickLegs(): void {
 }
 
 // ---- the loop ----
-const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
+const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
 /** A fixed camera for screenshots (window.__view.pose): x, y, z, then the point looked at; null in normal play. */
 let pose: number[] | null = null;
 let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, skyAcc = 1, drawn = false, idle = 0;
@@ -437,6 +466,13 @@ function frame(now: number): void {
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(restYaw + Math.sin(idle * 0.12) * 0.12, restPitch); }
   const car = tv.cars[j.car]!;
   rig.update(p, j.frames, car.group, car.mid, j.unit.floor, ground, snap.v, real);
+  // the player's own figure, where the eyes are, for the outside view (never in first person)
+  const showMe = outside.on || outside.active;
+  if (showMe) {
+    if (p.where === 'train') avatar.onTrain(j, snap, real);
+    else avatar.onFoot(camera.position.x, camera.position.y - p.h, camera.position.z, rig.bodyYaw + Math.PI / 2, p.walking);
+  } else avatar.hide();
+  if (people) people.me = showMe ? avatar.entry : null;
   // the outside view: round the train (or the passenger) instead of the eyes
   const heading0 = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
   if (outside.on || outside.active) {
@@ -471,15 +507,18 @@ function frame(now: number): void {
   together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
   renderer.render(scene, camera);
   aboard.afterRender();
-  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
+  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
   if (!started) return;
 
   // what's heard
   const inside = p.where === 'train' && outside.blend < 0.5;
   tmpV.copy(car.group.position);
   const f = snap.feature >= 0 ? j.leg.features[snap.feature] : null;
-  sound.update({ speed: snap.v, accel: snap.a, inside, viaduct: f?.kind === 'viaduct', dist: inside ? 0 : tmpV.distanceTo(camera.position), station: snap.phase !== 'seated' || snap.doors > 0, rate: clock.rate }, real);
-  sound.setRain(weatherView.rain, inside);
+  camera.getWorldDirection(camDir);
+  const pl = inside ? (snap.phase === 'seated' && p.seated ? 'carriage' : 'vestibule') : p.where === 'platform' ? 'platform' : p.where === 'train' ? 'outside' : 'street';
+  sound.update({ speed: snap.v, accel: snap.a, inside, viaduct: f?.kind === 'viaduct', dist: inside ? 0 : tmpV.distanceTo(camera.position), station: snap.phase !== 'seated' || snap.doors > 0, rate: clock.rate,
+    place: outside.blend >= 0.5 ? 'outside' : pl, x: camera.position.x, z: camera.position.z, fx: camDir.x, fz: camDir.z, unit: j.unit.id,
+    track: j.track, net: j.leg.network, s: snap.s, hx: heading.dx, hz: heading.dz, feature: f?.kind ?? null, doors: snap.doors, night: weatherView.night, wind: weather.wind, rain: weatherView.rain }, real);
   for (const pb of traffic.passes) if (dt < 2) sound.passBy(pb.dur, pb.speed, inside);
   if (snap.doors > 0 && lastDoors === 0 && dt < 2) sound.doors(true, inside);
   if (snap.doors < lastDoors && lastDoors >= 0.999 && dt < 2) sound.doors(false, inside);
@@ -506,6 +545,16 @@ function legsFrame(real: number, dt: number): void {
   if (train) train.group.visible = false;
   if (people) people.group.visible = false;
   const clockNow = legs.frame(T, real, rig, camera, started ? sound : null, clock.rate, started);
+  // a walk can be seen from outside too: the player's figure alone, on the street or the concourse
+  const showMe = legs.walking && (outside.on || outside.active);
+  if (showMe && people) {
+    const p = legs.pax;
+    avatar.onFoot(camera.position.x, camera.position.y - p.h, camera.position.z, rig.bodyYaw + Math.PI / 2, p.walking);
+    outsideAt.copy(camera.position); outsideAt.y -= 0.5;
+    outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, legs.ground_, real);
+    people.me = avatar.entry; people.live.length = 0; people.group.visible = true;
+    people.update({ t: T, real, cam: camera.position, frames: [], cars: [], train: people.group, rain: weatherView.rain, solo: true });
+  } else { avatar.hide(); if (people) people.me = null; }
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(clockNow); }
   sky.update(camera, real);
@@ -516,7 +565,7 @@ function legsFrame(real: number, dt: number): void {
   parts.resize();
   culler.update(camera.position, real);
   renderer.render(scene, camera);
-  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
+  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
   if (!started) return;
   hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; tick(); }
   saveAcc += real; if (saveAcc > 3) { saveAcc = 0; persist(); }
@@ -564,6 +613,8 @@ window.__journey = {
 };
 window.__view = {
   ready: lineReady,
+  /** The player's own figure and whether it was drawn (for the checks). */
+  avatar: () => ({ drawn: !!people?.me && people.group.visible, where: avatar.entry.where, u: avatar.entry.u, v: avatar.entry.v, y: avatar.entry.y ?? null, sit: avatar.entry.sit, seat: avatar.entry.seat, cam: camera.position.toArray(), h: onRail() ? snap.pax.h : legs.pax.h, count: people?.drawn ?? 0 }),
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
   /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
   perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),
