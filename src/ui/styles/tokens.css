@@ -12,7 +12,7 @@
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px;
   --r-sm:6px; --r:10px; --r-pill:999px; --touch:44px; --motion:160ms;
   /* the journey picker (src/ui/picker.ts): a field's height, the search's text (16 px or more, so a phone doesn't zoom), an iconic card's narrowest, the sheet at its biggest */
-  --field:48px; --text-input:16px; --card:150px; --sheet-w:520px; --sheet-h:760px;
+  --field:48px; --text-input:16px; --card:150px; --sheet-w:520px; --sheet-h:760px; --picker-w:520px;
 
   /* the world: terrain, buildings, trees, streets */
   --map-ground:#66804a; --map-ground-bank:#6f6648; --map-ground-dry:#838255; --map-ground-lush:#52703e;

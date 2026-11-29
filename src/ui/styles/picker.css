@@ -21,7 +21,7 @@
 /* visible at once on opening, so the search can take focus (and bring the keyboard up) in the same tap */
 .sheet.picker:not(.gone){transition:opacity var(--motion),visibility 0s}
 .sheet.picker.gone>.panel{transform:none}
-.sheet.picker>.panel{display:flex;flex-direction:column;width:min(var(--sheet-w),100%);height:100%;max-height:none;padding:0;border-radius:0;overflow:hidden}
+.sheet.picker>.panel{display:flex;flex-direction:column;width:min(var(--picker-w),100%);height:100%;max-height:none;padding:0;border-radius:0;overflow:hidden}
 .pk-top{display:flex;align-items:flex-start;gap:var(--s-2);padding:calc(var(--s-3) + var(--sa-t)) calc(var(--s-3) + var(--sa-r)) 0 calc(var(--s-4) + var(--sa-l))}
 .pk-title{flex:1;min-width:0;padding-top:var(--s-1)}
 .pk-title h3{margin:0;font-size:var(--text-lg)}
