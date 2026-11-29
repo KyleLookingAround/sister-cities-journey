@@ -1,7 +1,7 @@
 // The HUD while travelling: the clock and where the train's going next (or, on the platform, the train being waited
 // for and how it's running), the time controls (1x, 4x, 16x and Skip to the next thing worth seeing), the ticket and
 // settings buttons, a small departure board while on the platform, a notice for a platform alteration or a hold, and
-// a hint to drag. Refreshed on a timer, not every frame.
+// a hint to drag. Outside, beside the presets, a button for Your look. Refreshed on a timer, not every frame.
 import type { Snapshot } from '../sim/journey.ts';
 import { hhmm } from '../sim/journey.ts';
 import { RATES, type Rate } from '../app/clock.ts';
@@ -9,7 +9,7 @@ import { h, text, ICON } from './dom.ts';
 
 export interface HudInfo { snap: Snapshot; line1: string; line2: string; status: { text: string; late: boolean } | null; skip: string | null; notice: string; toast: string; rate: Rate; board: boolean; boardOpen: boolean }
 
-export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
+export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void; you?(): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
   const time = h('span', { class: 'time' }), chip = h('span', { class: 'chip ok', hidden: true });
   const line1 = h('div', { class: 'line1' }), line2 = h('div', { class: 'line2' });
   const where = h('div', { class: 'panel where', 'aria-live': 'polite' }, h('div', { class: 'clock' }, time, chip), line1, line2);
@@ -17,7 +17,7 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
   const skipName = h('span', {}, '');
   const skip = h('button', { class: 'btn skip', type: 'button', onclick: () => on.skip(), html: ICON.skip }, h('small', {}, 'Skip to'), skipName);
   const controls = h('div', { class: 'panel controls' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'Speed' }, ...rates), skip);
-  const boardBtn = h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Departures', html: ICON.board, onclick: () => on.board() });
+  const boardBtn = h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Departures', title: 'Departures', html: ICON.board, onclick: () => on.board() });
   // the view toggle (First person / Outside) and, outside, the presets
   const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   const viewBtn = h('button', { class: 'btn icon', type: 'button', 'aria-label': 'View: first person', 'aria-pressed': 'false', title: 'First person / Outside', html: EYE, onclick: () => on.view?.() });
@@ -27,9 +27,11 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
   const looks = h('div', { class: 'panel views looks' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'Where to look' }, lookBtn('window', 'Window', 'Look out of the window'), lookBtn('forward', 'Ahead', 'Look ahead')));
   const freeBtn = h('button', { type: 'button', 'data-free': '', 'aria-pressed': 'false', 'aria-label': 'Free look: stop following the train', onclick: () => on.free?.() }, 'Free');
   views.querySelector('.seg')!.append(freeBtn);
+  // outside, where your figure is in view: Your look, beside the presets
+  if (on.you) views.append(h('button', { class: 'btn icon', type: 'button', 'data-you': '', 'aria-label': 'Your look', title: 'Your look', html: ICON.person, onclick: () => on.you?.() }));
   const tools = h('div', { class: 'tools' }, viewBtn,
-    h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Ticket', html: ICON.ticket, onclick: () => on.ticket() }),
-    h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Settings', html: ICON.settings, onclick: () => on.settings() }), boardBtn);
+    h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Ticket', title: 'Ticket', html: ICON.ticket, onclick: () => on.ticket() }),
+    h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Settings', title: 'Settings', html: ICON.settings, onclick: () => on.settings() }), boardBtn);
   const notice = h('div', { class: 'panel notice', hidden: true, role: 'status' });
   const toast = h('div', { class: 'panel toast', hidden: true });
   const mini = h('div', { class: 'mini-slot' });

@@ -3,7 +3,7 @@
 // the planner, the picker and routeFor read it as they read the built lines. Pure: plain data in, plain data out.
 //   addSkeleton(net, index)        the index's regions, places, corridors and patterns into the network, built ones winning
 //   corridorOf(net, id, file)      a skeleton line's body as the corridor routeFor rides: its track every ~20 m
-//   placeOf(net, id)               a skeleton station's file: only its name, position and language
+//   placeOf(net, id)               a skeleton station's file: its name, position, language and settlement
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
 import { toXZ } from './geo.ts';
 import type {
@@ -51,10 +51,10 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
     net.regions[id] = { name: r.name, origin: r.origin, date: c?.date ?? '2026-11-28', start: c?.start ?? '09:10', bare: true, country: r.country,
       ...(c?.fare ? { fare: c.fare } : {}), ...(c?.credits ? { credits: c.credits } : {}) };
   }
-  for (const [id, name, lat, lon, region, , alt] of idx.places) {
+  for (const [id, name, lat, lon, region, , alt, st] of idx.places) {
     if (net.places[id]) continue;
     const r = idx.regions[region], lang = idx.countries[r?.country ?? '']?.lang ?? 'en-GB';
-    net.places[id] = { name, lat, lon, lang, region, kind: 'station', ...(alt?.length ? { alt } : {}) };
+    net.places[id] = { name, lat, lon, lang, region, kind: 'station', ...(alt?.length ? { alt } : {}), ...(st ? { settlement: st[1] ? { kind: st[0], population: st[1] } : { kind: st[0] } } : {}) };
   }
   // the built corridors' stations in order, for the overlap rule
   const built = Object.values(net.corridors).filter(c => c.tier === undefined).flatMap(c => Object.values(c.paths).map(p => p.stations));
@@ -139,9 +139,10 @@ export function clipSkeleton(c: CorridorDef, from: string, to: string, origin: L
   };
 }
 
-/** A skeleton station's file: its name, position and language, nothing more until it's built. */
+/** A skeleton station's file: its name, position, language and settlement, nothing more until it's built. */
 export function placeOf(net: NetworkDef, id: string): PlaceFileDef | undefined {
-  const p = net.places[id]; return p ? { id, name: p.name, lat: p.lat, lon: p.lon, lang: p.lang } : undefined;
+  const p = net.places[id];
+  return p ? { id, name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, ...(p.settlement ? { settlement: p.settlement } : {}) } : undefined;
 }
 
 /** Whether a corridor is a skeleton line. */

@@ -11,8 +11,8 @@
   --text-xs:12px; --text-sm:13px; --text:15px; --text-lg:17px; --text-xl:24px;
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px;
   --r-sm:6px; --r:10px; --r-pill:999px; --touch:44px; --motion:160ms;
-  /* the journey picker (src/ui/picker.ts): a field's height, the search's text (16 px or more, so a phone doesn't zoom), a suggestion card's width, the sheet at its biggest */
-  --field:48px; --text-input:16px; --card:180px; --sheet-w:520px; --sheet-h:760px;
+  /* the journey picker (src/ui/picker.ts): a field's height, the search's text (16 px or more, so a phone doesn't zoom), an iconic card's narrowest, the sheet at its biggest */
+  --field:48px; --text-input:16px; --card:150px; --sheet-w:520px; --sheet-h:760px;
 
   /* the world: terrain, buildings, trees, streets */
   --map-ground:#66804a; --map-ground-bank:#6f6648; --map-ground-dry:#838255; --map-ground-lush:#52703e;
@@ -39,7 +39,7 @@
   --map-platform:#9c9a94; --map-platform-wall:#7e4a3a; --map-coping:#d8d6cf; --map-tactile:#e3c65c; --map-yellow-line:#f2cf1d; --map-white-line:#f1f1ec;
   --map-station-steel:#3d4650; --map-station-dark:#2b2f33; --map-shelter-glass:#bcd3dc; --map-lamp:#f7f3e3; --map-bench:#4c5866; --map-fence:#2f3d36; --map-scrub:#55663a; --map-scrub-2:#6b7a3e; --map-scrub-3:#7a6a3a; --map-sapling-trunk:#5a4636; --map-trough:#8f8c84; --map-cabinet:#7d8a84; --map-signal-head:#1c1d1f; --map-signal-green:#4dff7a; --map-station-building:#8a5040; --map-station-roof:#4b4f55;
   --map-canopy:#e6e4dd; --map-canopy-valance:#d8d2c2; --map-canopy-frame:#9aa5ae; --map-canopy-soffit:#f2f0ea; --map-lamp-base:#a8a59e; --map-grating:#6a6c6e; --map-shed-glass:#cfe0e8; --map-shed-rib:#e9ecee;
-  --map-board-db:#0b2a6b; --map-sign-db:#0b2a6b; --map-board-northern:#262a6e; --map-board-avanti:#26292e; --map-board-nr:#1d2b4a;
+  --map-board-db:#0b2a6b; --map-sign-db:#0b2a6b; --map-board-sbb:#0b2a6b; --map-sign-sbb:#0b2a6b; --map-board-northern:#262a6e; --map-board-avanti:#26292e; --map-board-nr:#1d2b4a;
   --map-brick:#8c4a36; --map-brick-dark:#74493a; --map-mortar:#b9ad9c; --map-stone-coping:#b8ab90; --map-girder:#3e4a52; --map-road:#4a4a4c;
   --map-pyramid:#2f5fb3; --map-tower-glass:#8fa3b3; --map-tower-slab:#c9ced2;
 
@@ -50,6 +50,7 @@
   --map-headlight:#fff6dd; --map-tail:#ff3b2f; --map-warning:#f2c230; --map-gangway:#1c1d20; --map-gangway-fold:#2e3036;
   --map-northern-body:#f4f5f7; --map-northern-lower:#262e6b; --map-northern-band:#7d3f98; --map-northern-door:#2f3a8c; --map-northern-seat:#444a7c;
   --map-avanti-body:#3b4048; --map-avanti-lower:#25292f; --map-avanti-band:#3fb3a5; --map-avanti-door:#2c3036; --map-avanti-seat:#4a5666;
+  --map-hst-body:#e9ecef; --map-hst-lower:#3a4250; --map-hst-band:#25386b; --map-hst-door:#d5d9de; --map-hst-seat:#3d4a66;
   --map-db-body:#eceeee; --map-db-lower:#b01e2e; --map-db-band:#c8102e; --map-db-door:#9c1a28; --map-db-seat:#5b6577;
   --map-xc-body:#c4c7cd; --map-xc-lower:#6d1b3a; --map-xc-band:#b5305e; --map-xc-door:#6d1b3a; --map-xc-seat:#6e3a46;
   /* double-deck units (src/sim/units.ts): a TGV Duplex in inOui's colours, a KISS in SBB's, any other in a plain livery */
@@ -88,7 +89,8 @@
   --map-concourse-floor:#c9c4ba; --map-concourse-joint:#a9a49a; --map-concourse-ceiling:#eeede8; --map-concourse-steel:#b3b9be; --map-concourse-glass:#a9c3d0;
   --map-concourse-shop:#2d3138; --map-concourse-fascia:#f3f1ea; --map-concourse-shopfront:#e6dcc4; --map-belt:#2d2f33; --map-balustrade:#c5d4da;
   --map-board-case:#16181b; --map-board-led:#ffb000; --map-board-led-dim:#8a6200; --map-board-led-late:#ff7a3a; --map-board-white:#f4f4f0;
-  --map-sign-nr:#1d2b4a; --map-sign-ink:#ffffff;
+  --map-sign-nr:#1d2b4a; --map-sign-ink:#ffffff; --map-board-sncf:#2b3440; --map-sign-sncf-accent:#c8a96a; --map-board-sncb:#1f4f8f;
+  --map-tunnel-wall:#4b4a47; --map-tunnel-floor:#2a2927; --map-tunnel-lamp:#fff2d0; --map-tunnel-head:#6d6a63; --map-tunnel-dark:#0d0d0c;
   --map-sign-avanti:#25282d; --map-sign-avanti-accent:#3fb3a5; --map-subway-wall:#ebe7dc; --map-subway-floor:#8d8a84; --map-subway-ceiling:#dcdad3; --map-subway-band:#2f6f8f; --map-stair-nosing:#e0c45a; --map-handrail:#9aa1a6; --map-station-fascia:#25282d;
   --map-avatar-coat-1:#c8553d; --map-avatar-coat-2:#2b3a55; --map-avatar-coat-3:#4c5a46; --map-avatar-coat-4:#6a6c70; --map-avatar-coat-5:#6e4a3f; --map-avatar-coat-6:#7a2e35; --map-avatar-coat-7:#2a6670; --map-avatar-coat-8:#d8d2c2;   /* the player's own coats (src/sim/avatar.ts) */
   --map-player-coat:#c8553d;   /* other real players riding with you */
@@ -96,6 +98,11 @@
   --panel:rgba(14,18,34,.62); --panel-strong:rgba(14,18,34,.82); --panel-line:rgba(255,255,255,.12); --blur:14px;
   --late:#ff9f6b; --ontime:#9fe0a8; --ticket:#f6efe1; --ticket-ink:#2a2418; --ticket-accent:#c8553d; --shade:rgba(4,6,14,.55);
   --shadow:0 8px 28px rgba(0,0,0,.35);
+  /* the menus (src/ui/sheet.ts, src/ui/rows.ts, src/ui/styles/sheets.css): the sheet's widths, the gap above one that
+     rises from a phone's bottom edge, a row's height, the switch, the swatches and Your look's figure */
+  --sheet-w:440px; --sheet-w-wide:640px; --sheet-w-cols:800px; --sheet-top:48px; --r-lg:16px; --row-h:48px;
+  --switch-w:48px; --switch-h:28px; --switch-knob:22px; --switch-off:rgba(255,255,255,.16); --chev:18px;
+  --swatch:44px; --swatch-gap:6px; --look-figure:140px; --look-figure-short:100px; --look-figure-sm:34px; --sheet-solid:#121831;
   --board-bg:rgba(8,8,10,.86); --board-amber:#ffb238; --board-dim:#c78a2c; --board-late:#ff8a4c; --board-note:#ffd27a; --board-pick:rgba(255,178,56,.12); --board-edge:rgba(255,178,56,.45);
   --ticket-mute:#7a6a50; --ticket-rule:#b9ab8e; --fade-bg:#05070c; --vignette:rgba(0,0,0,.28); --top-shade:rgba(6,9,20,.55); --low-shade:rgba(6,9,20,.9);
   --wash:rgba(255,255,255,.06); --wash-2:rgba(255,255,255,.12); --well:rgba(0,0,0,.28); --ok-wash:rgba(159,224,168,.16); --late-wash:rgba(255,159,107,.16); --hairline:rgba(255,255,255,.08); --deep-shadow:0 18px 50px rgba(0,0,0,.5);

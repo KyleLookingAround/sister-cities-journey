@@ -32,7 +32,13 @@ const polyD = (p: XZ, poly: XZ[]) => { if (inPoly(p, poly)) return 0; let d = In
  *  concourse) join where their outlines overlap or meet; a corridor (one with along) joins at its ends, to a floor
  *  its end is on or another corridor's end beside it, at the same height; and a join is cut where the way from the
  *  corridor's end to its middle crosses a barrier other than through a gate. */
-export function walkGraph(w: WalkableDef, origin: { lat: number; lon: number }): Map<string, Set<string>> {
+export function walkGraph(w: WalkableDef, origin: { lat: number; lon: number }): Map<string, Set<string>> { return walkNet(w, origin).graph; }
+
+/** The areas' graph and, for each join, where it is (the way through between two areas, with its height): keyed
+ *  "a|b" both ways round. A floor-to-floor join is the point of the shared edge (or the gate) nearest the middle of
+ *  all the points where they join; a corridor's is its end. */
+export interface WalkNet { graph: Map<string, Set<string>>; portals: Map<string, { x: number; z: number; dy: number }> }
+export function walkNet(w: WalkableDef, origin: { lat: number; lon: number }): WalkNet {
   const xz = (ll: [number, number]) => toXZ(ll[0], ll[1], origin);
   const polys = w.areas.map(a => a.outline.map(xz));
   const lines = w.barriers.map(b => {
@@ -62,34 +68,43 @@ export function walkGraph(w: WalkableDef, origin: { lat: number; lon: number }):
   // floors' outlines sampled every 0.5 m
   const ring = polys.map(poly => { const out: XZ[] = []; for (let i = 0; i < poly.length; i++) { const a = poly[i]!, b = poly[(i + 1) % poly.length]!, L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(L / 0.5)); for (let k = 0; k < n; k++) out.push({ x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n }); } return out; });
   const g = new Map<string, Set<string>>(); for (const a of w.areas) g.set(a.id, new Set());
-  const joins = (i: number, j: number): boolean => {
+  /** Where areas i and j join, or null. */
+  const joins = (i: number, j: number): XZ | null => {
     const A = w.areas[i]!, B = w.areas[j]!, eA = ends[i], eB = ends[j];
     if (!eA && !eB) {
+      const hits: XZ[] = [];
       for (const [P, k, ra, rb] of [[ring[i]!, j, A, B], [ring[j]!, i, B, A]] as const) for (const p of P) {
         if (polyD(p, polys[k]!) > 0.6 || Math.abs(levelAt(ra, p, origin) - levelAt(rb, p, origin)) > 0.6) continue;
-        if (onBarrier(p) !== 'shut') return true;
+        if (onBarrier(p) !== 'shut') hits.push(p);
       }
-      return false;
+      if (!hits.length) return null;
+      let mx = 0, mz = 0; for (const p of hits) { mx += p.x; mz += p.z; } mx /= hits.length; mz /= hits.length;
+      let best = hits[0]!, bd = Infinity; for (const p of hits) { const d = Math.hypot(p.x - mx, p.z - mz); if (d < bd) { bd = d; best = p; } }
+      return best;
     }
     if (eA && eB) {
       const mA = { x: (eA[0].x + eA[1].x) / 2, z: (eA[0].z + eA[1].z) / 2 }, mB = { x: (eB[0].x + eB[1].x) / 2, z: (eB[0].z + eB[1].z) / 2 };
       for (const p of eA) for (const q of eB) {
         if (Math.hypot(p.x - q.x, p.z - q.z) > 1.3 || Math.abs(levelAt(A, p, origin) - levelAt(B, q, origin)) > 0.6) continue;
-        if (!blocked(p, mA) && !blocked(q, mB)) return true;
+        if (!blocked(p, mA) && !blocked(q, mB)) return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 };
       }
-      return false;
+      return null;
     }
     const [ci, fi] = eA ? [i, j] : [j, i], e = ends[ci]!, m = { x: (e[0].x + e[1].x) / 2, z: (e[0].z + e[1].z) / 2 };
     for (const p of e) {
       if (polyD(p, polys[fi]!) > 1.3 || Math.abs(levelAt(w.areas[ci]!, p, origin) - levelAt(w.areas[fi]!, p, origin)) > 0.6) continue;
-      if (!blocked(p, m)) return true;
+      if (!blocked(p, m)) return p;
     }
-    return false;
+    return null;
   };
+  const portals = new Map<string, { x: number; z: number; dy: number }>();
   for (let i = 0; i < w.areas.length; i++) for (let j = i + 1; j < w.areas.length; j++) {
-    if (joins(i, j)) { g.get(w.areas[i]!.id)!.add(w.areas[j]!.id); g.get(w.areas[j]!.id)!.add(w.areas[i]!.id); }
+    const p = joins(i, j); if (!p) continue;
+    const a = w.areas[i]!, b = w.areas[j]!, q = { x: p.x, z: p.z, dy: a.along ? levelAt(a, p, origin) : levelAt(b, p, origin) };
+    g.get(a.id)!.add(b.id); g.get(b.id)!.add(a.id);
+    portals.set(a.id + '|' + b.id, q); portals.set(b.id + '|' + a.id, q);
   }
-  return g;
+  return { graph: g, portals };
 }
 
 /** The areas from one to another through the graph (ids, first to last), or null if there's no way. */
@@ -103,3 +118,4 @@ export function routeBetween(g: Map<string, Set<string>>, from: string, to: stri
   const out = [to]; while (out[0] !== from) out.unshift(prev.get(out[0]!)!);
   return out;
 }
+export { polyD as polyDist };

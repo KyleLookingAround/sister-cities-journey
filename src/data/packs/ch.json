@@ -13,6 +13,7 @@
     "hoarding": { "poster": 9, "notice": 1.5 },
     "subway": { "poster": 3, "graffiti": 1.5, "phrase": 0.6, "notice": 0.8 }
   },
+  "build": {"note": "From memory of Swiss villages and towns: detached chalets and houses, blocks of flats, render and timber, tiled and slated roofs; meadows, woods on the slopes, few hedges.", "homes": {"terrace": 0.1, "semi": 0.15, "detached": 0.75}, "walls": {"home": {"r": 70, "u": 20, "s": 10}, "shop": {"r": 70, "c": 20, "s": 10}, "flats": {"r": 60, "c": 40}, "church": {"r": 60, "s": 40}, "shed": {"m": 55, "u": 45}, "farm": {"u": 60, "r": 40}}, "roofs": {"home": {"t": 65, "l": 35}, "shop": {"t": 65, "l": 35}, "church": {"t": 50, "l": 50}, "farm": {"t": 50, "l": 50}}, "storeys": {"home": 2, "shop": 3, "flats": 4}, "hip": 0.2, "flats": 0.15, "flatShops": 0.1, "fields": {"hedges": 0.05, "wood": 0.25, "treeEvery": 90, "size": 220}},
   "items": [
     { "kind": "graffiti", "style": "tag", "text": "GLETSCHER", "palette": ["#111418"] },
     { "kind": "graffiti", "style": "tag", "text": "FÖHN", "palette": ["#1d2a6b"] },

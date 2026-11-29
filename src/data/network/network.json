@@ -60,6 +60,26 @@
    "note": "Built by tools/build-line.mjs for beziers-agde: its origin is the first station's node, its tiles the line's set (src/data/regions/beziers-agde/). The morning: the passenger at the first station at 10:00.",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   },
+  "channel": {
+   "name": "London St. Pancras International",
+   "origin": {
+    "lat": 50.2,
+    "lon": 1.1
+   },
+   "tiles": "london-paris",
+   "date": "2026-11-28",
+   "start": "10:00",
+   "fare": {
+    "currency": "£",
+    "base": 2.4,
+    "perKm": 0.31
+   },
+   "credits": [
+    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
+   ],
+   "note": "Built by tools/build-line.mjs for london-paris: its origin the one asked for, its tiles the line's set (src/data/regions/london-paris/). The morning: the passenger at the first station at 10:00.",
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
+  },
   "fuerth": {
    "name": "Fürth and Nuremberg",
    "origin": {
@@ -75,15 +95,12 @@
     "perKm": 0.23
    },
    "credits": [
-    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.",
     "Terrain: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; resampled, changes made).",
-    "Building heights and roofs: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; combined with OpenStreetMap outlines, changes made)."
+    "Building heights and roofs: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; combined with OpenStreetMap outlines, changes made).",
+    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
    ],
    "note": "Built by tools/build-line.mjs for cadolzburg-nuernberg: its origin is the first station's node, its tiles the line's set (src/data/regions/cadolzburg-nuernberg/). The morning: the passenger at the first station at 10:00.",
-   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
-   "more": [
-    "furth-nuernberg"
-   ]
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   },
   "albula": {
    "name": "The Albula line",
@@ -244,6 +261,70 @@
    "lon": -2.122151,
    "lang": "en-GB",
    "region": "manchester",
+   "kind": "station"
+  },
+  "london-st-pancras-international": {
+   "name": "London St. Pancras International",
+   "lat": 51.53272,
+   "lon": -0.127003,
+   "lang": "en-GB",
+   "region": "channel",
+   "kind": "station"
+  },
+  "stratford-international": {
+   "name": "Stratford International",
+   "lat": 51.544795,
+   "lon": -0.008749,
+   "lang": "en-GB",
+   "region": "channel",
+   "kind": "station"
+  },
+  "ebbsfleet-international": {
+   "name": "Ebbsfleet International",
+   "lat": 51.443525,
+   "lon": 0.321375,
+   "lang": "en-GB",
+   "region": "channel",
+   "kind": "station"
+  },
+  "ashford-international": {
+   "name": "Ashford International",
+   "lat": 51.143379,
+   "lon": 0.875232,
+   "lang": "en-GB",
+   "region": "channel",
+   "kind": "station"
+  },
+  "calais-frethun": {
+   "name": "Calais - Fréthun",
+   "lat": 50.901912,
+   "lon": 1.81144,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
+  },
+  "lille-europe": {
+   "name": "Lille-Europe",
+   "lat": 50.638983,
+   "lon": 3.075714,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
+  },
+  "tgv-haute-picardie": {
+   "name": "TGV Haute-Picardie",
+   "lat": 49.859237,
+   "lon": 2.831846,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
+  },
+  "paris-gare-du-nord": {
+   "name": "Paris Gare du Nord",
+   "lat": 48.8804,
+   "lon": 2.354973,
+   "lang": "fr-FR",
+   "region": "channel",
    "kind": "station"
   },
   "cadolzburg": {
@@ -599,6 +680,46 @@
     }
    },
    "twin": "stockport-hazel-grove"
+  },
+  "london-st-pancras-international-paris-gare-du-nord": {
+   "name": "London St. Pancras International to Paris Gare du Nord",
+   "region": "channel",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "london-st-pancras-international",
+      "stratford-international",
+      "ebbsfleet-international",
+      "ashford-international",
+      "calais-frethun",
+      "lille-europe",
+      "tgv-haute-picardie",
+      "paris-gare-du-nord"
+     ]
+    }
+   },
+   "twin": "paris-gare-du-nord-london-st-pancras-international"
+  },
+  "paris-gare-du-nord-london-st-pancras-international": {
+   "name": "Paris Gare du Nord to London St. Pancras International",
+   "region": "channel",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "paris-gare-du-nord",
+      "tgv-haute-picardie",
+      "lille-europe",
+      "calais-frethun",
+      "ashford-international",
+      "ebbsfleet-international",
+      "stratford-international",
+      "london-st-pancras-international"
+     ]
+    }
+   },
+   "twin": "london-st-pancras-international-paris-gare-du-nord"
   },
   "cadolzburg-nurnberg-hauptbahnhof": {
    "name": "Cadolzburg to Nürnberg Hauptbahnhof",
@@ -996,6 +1117,78 @@
     "st-moritz-thusis"
    ],
    "note": "St. Moritz: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "london-st-pancras-international",
+   "place": "london-st-pancras-international",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "London St. Pancras International: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "stratford-international",
+   "place": "stratford-international",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Stratford International: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "ebbsfleet-international",
+   "place": "ebbsfleet-international",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Ebbsfleet International: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "ashford-international",
+   "place": "ashford-international",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Ashford International: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "calais-frethun",
+   "place": "calais-frethun",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Calais - Fréthun: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "lille-europe",
+   "place": "lille-europe",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Lille-Europe: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "tgv-haute-picardie",
+   "place": "tgv-haute-picardie",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "TGV Haute-Picardie: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "paris-gare-du-nord",
+   "place": "paris-gare-du-nord",
+   "corridors": [
+    "london-st-pancras-international-paris-gare-du-nord",
+    "paris-gare-du-nord-london-st-pancras-international"
+   ],
+   "note": "Paris Gare du Nord: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -1068,6 +1261,12 @@
    "staff": "contrôleur",
    "note": "From OpenStreetMap's route relation 4720514."
   },
+  "Eurostar": {
+   "country": "GB",
+   "lang": "fr-FR",
+   "staff": "conductor",
+   "note": "From OpenStreetMap's route relation 2905798."
+  },
   "DB Regio AG - Regio Bayern": {
    "country": "DE",
    "lang": "de-DE",
@@ -1129,6 +1328,10 @@
    "cars": 8,
    "decks": 2,
    "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line. TGV inOui sets on the Languedoc coast are Duplex double-deck sets, from memory."
+  },
+  "High-speed train": {
+   "cars": 8,
+   "note": "The generic high-speed train (src/sim/units.ts), by rule for a fast service on a high-speed line where no particular model is drawn yet."
   },
   "Alstom Coradia LINT": {
    "cars": 2,
@@ -2460,9 +2663,9 @@
     },
     {
      "place": "zirndorf",
-     "platform": "1",
-     "arr": 11,
-     "dep": 11
+     "platform": "2",
+     "arr": 12,
+     "dep": 12
     },
     {
      "place": "furth-alte-veste",
@@ -2484,14 +2687,14 @@
     },
     {
      "place": "furth-bayern-hauptbahnhof",
-     "platform": "15",
+     "platform": "8",
      "arr": 21,
      "dep": 22
     },
     {
      "place": "nurnberg-hauptbahnhof",
      "platform": "9",
-     "arr": 27
+     "arr": 28
     }
    ],
    "minutes": [
@@ -2614,9 +2817,9 @@
     },
     {
      "place": "zirndorf",
-     "platform": "1",
-     "arr": 11,
-     "dep": 11
+     "platform": "2",
+     "arr": 12,
+     "dep": 12
     },
     {
      "place": "furth-alte-veste",
@@ -2638,12 +2841,12 @@
     },
     {
      "place": "furth-bayern-hauptbahnhof",
-     "platform": "15",
+     "platform": "8",
      "arr": 21
     }
    ],
    "minutes": [
-    22
+    38
    ],
    "hours": [
     6,
@@ -2714,7 +2917,7 @@
      "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Endstation. Bitte alle aussteigen."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable. Timed by rule to connect at Fürth (Bayern) Hauptbahnhof: it arrives 7 minutes before the Nürnberg Hauptbahnhof train leaves (db-regio-ag-regio-bayern-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-3). Not a published timetable."
   },
   {
    "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-cadolzburg",
@@ -2737,7 +2940,7 @@
     },
     {
      "place": "furth-bayern-hauptbahnhof",
-     "platform": "15",
+     "platform": "8",
      "arr": 6,
      "dep": 7
     },
@@ -2761,7 +2964,7 @@
     },
     {
      "place": "zirndorf",
-     "platform": "1",
+     "platform": "2",
      "arr": 16,
      "dep": 16
     },
@@ -2780,8 +2983,8 @@
     {
      "place": "egersdorf",
      "platform": "1",
-     "arr": 25,
-     "dep": 25
+     "arr": 24,
+     "dep": 24
     },
     {
      "place": "cadolzburg",
@@ -3397,7 +3600,7 @@
    "calls": [
     {
      "place": "furth-bayern-hauptbahnhof",
-     "platform": "15",
+     "platform": "8",
      "dep": 0
     },
     {
@@ -3420,7 +3623,7 @@
     },
     {
      "place": "zirndorf",
-     "platform": "1",
+     "platform": "2",
      "arr": 9,
      "dep": 9
     },
@@ -3439,8 +3642,8 @@
     {
      "place": "egersdorf",
      "platform": "1",
-     "arr": 18,
-     "dep": 18
+     "arr": 17,
+     "dep": 17
     },
     {
      "place": "cadolzburg",
@@ -3449,7 +3652,7 @@
     }
    ],
    "minutes": [
-    31
+    12
    ],
    "hours": [
     6,
@@ -3527,7 +3730,7 @@
      "text": "Nächster Halt: Cadolzburg. Endstation. Bitte alle aussteigen."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly over the branch to Fürth (Bayern) Hauptbahnhof. OpenStreetMap has RB 11 relations both to Fürth Hbf and through to Nürnberg Hbf, and the owner remembers changing at Fürth (or a bus) from Cadolzburg, so most trains end at Fürth Hbf, where a passenger changes to the S-Bahn or a regional train to Nuremberg (the second line, Fürth to Nürnberg), and only a few run through (11:00 and 12:00 here). How many run through, if any, is not checked against a timetable."
+   "timesNote": "Made up but realistic, by rule: hourly over the branch to Fürth (Bayern) Hauptbahnhof. OpenStreetMap has RB 11 relations both to Fürth Hbf and through to Nürnberg Hbf, and the owner remembers changing at Fürth (or a bus) from Cadolzburg, so most trains end at Fürth Hbf, where a passenger changes to the S-Bahn or a regional train to Nuremberg (the second line, Fürth to Nürnberg), and only a few run through (11:00 and 12:00 here). How many run through, if any, is not checked against a timetable. Timed by rule to connect at Fürth (Bayern) Hauptbahnhof: it leaves 7 minutes after the Nürnberg Hauptbahnhof train arrives (db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-4). Not a published timetable."
   },
   {
    "id": "db-regio-ag-regio-bayern-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
@@ -3545,7 +3748,7 @@
    "calls": [
     {
      "place": "furth-bayern-hauptbahnhof",
-     "platform": "5",
+     "platform": "1",
      "dep": 0
     },
     {
@@ -3555,7 +3758,6 @@
     }
    ],
    "minutes": [
-    16,
     46
    ],
    "hours": [
@@ -3578,7 +3780,7 @@
      "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "db-regio-mittelfranken-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
@@ -3586,9 +3788,465 @@
    "path": "main",
    "service": {
     "operator": "DB Regio Mittelfranken",
-    "headsign": "Bamberg",
+    "headsign": "Forchheim (Oberfr.)",
     "unit": "Stadler FLIRT 3",
     "cars": 5,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 10452380 (S-Bahn S1: Nürnberg Hauptbahnhof => Forchheim (Oberfr.), ref S1, operator DB Regio Mittelfranken): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    17,
+    37,
+    57
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im S1 nach Forchheim (Oberfr.)."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 20 minutes (an S-Bahn, every 20 minutes by rule), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-semi-fast-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-3",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Markt Erlbach",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 10585863 (Regionalbahn RB 12: Nürnberg Hauptbahnhof => Markt Erlbach, ref RB 12, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "8",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    54
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RB 12 nach Markt Erlbach."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-semi-fast-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-4",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Würzburg Hauptbahnhof",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 544546 (Regionalbahn RE 10: Nürnberg Hauptbahnhof => Hagenbüchach => Würzburg, ref RE 10, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "8",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    59
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 10 nach Würzburg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-semi-fast-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-5",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Neustadt (Aisch)",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 2213213 (S-Bahn S6: Nürnberg Hauptbahnhof => Neustadt (Aisch), ref S6, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "8",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    0,
+    20,
+    40
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im S6 nach Neustadt (Aisch)."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 20 minutes (an S-Bahn, every 20 minutes by rule), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-mittelfranken-semi-fast-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-6",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio Mittelfranken",
+    "headsign": "Forchheim (Oberfr.)",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 10452380 (S-Bahn S1: Nürnberg Hauptbahnhof => Forchheim (Oberfr.), ref S1, operator DB Regio Mittelfranken): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "8",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    10,
+    30,
+    50
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im S1 nach Forchheim (Oberfr.)."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 20 minutes (an S-Bahn, every 20 minutes by rule), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-semi-fast-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-7",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Sonneberg (Thür) Hbf",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hbf",
+    "note": "From OpenStreetMap's route relation 12585702 (RE 19: Nürnberg => Sonneberg, ref RE 19, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "8",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    58
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 19 nach Sonneberg (Thür) Hbf."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-semi-fast-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-8",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Saalfeld (Saale)",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hbf",
+    "note": "From OpenStreetMap's route relation 12585780 (RE 14: Nürnberg => Saalfeld, ref RE 14, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "8",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    3
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 14 nach Saalfeld (Saale)."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-semi-fast-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-9",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Sonneberg (Thür) Hbf",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hbf",
+    "note": "From OpenStreetMap's route relation 12585853 (RE 28: Nürnberg => Sonneberg, ref RE 28, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "8",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    4
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 28 nach Sonneberg (Thür) Hbf."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-semi-fast-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-10",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Würzburg Hbf",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hbf",
+    "note": "From OpenStreetMap's route relation 12590182 (RE 20: Nürnberg => Würzburg, ref RE 20, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "8",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    20
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 20 nach Würzburg Hbf."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-mittelfranken-semi-fast-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-11",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio Mittelfranken",
+    "headsign": "Bamberg",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
     "lang": "de-DE",
     "origin": "Hersbruck (li. Pegnitz)",
     "note": "From OpenStreetMap's route relation 17013061 (S-Bahn S1: Hersbruck (li. Pegnitz) => Bamberg, ref S1, operator DB Regio Mittelfranken): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -3596,18 +4254,19 @@
    "calls": [
     {
      "place": "nurnberg-hauptbahnhof",
-     "platform": "2;3",
+     "platform": "6",
      "dep": 0
     },
     {
      "place": "furth-bayern-hauptbahnhof",
-     "platform": "20;21",
-     "arr": 5
+     "platform": "8",
+     "arr": 6
     }
    ],
    "minutes": [
-    17,
-    47
+    2,
+    22,
+    42
    ],
    "hours": [
     6,
@@ -3629,7 +4288,1134 @@
      "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: every 20 minutes (an S-Bahn, every 20 minutes by rule), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-semi-fast-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-12",
+   "corridor": "nurnberg-hauptbahnhof-cadolzburg",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Erfurt Hbf",
+    "unit": "Alstom Coradia LINT",
+    "cars": 2,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hbf",
+    "note": "From OpenStreetMap's route relation 17189554 (RE 29: Nürnberg => Erfurt, ref RE 29, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "8",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    18
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 29 nach Erfurt Hbf."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-2",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Nürnberg Hauptbahnhof",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Würzburg Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 544547 (Regionalbahn RE 10: Würzburg Hauptbahnhof => Hagenbüchach => Nürnberg Hauptbahnhof, ref RE 10, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    45
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 10 nach Nürnberg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-3",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Nürnberg Hauptbahnhof",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Neustadt (Aisch)",
+    "note": "From OpenStreetMap's route relation 10593918 (S-Bahn S6: Neustadt (Aisch) => Nürnberg Hauptbahnhof, ref S6, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    6,
+    26,
+    46
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im S6 nach Nürnberg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 20 minutes (an S-Bahn, every 20 minutes by rule), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-5",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Nürnberg Hauptbahnhof",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Sonneberg (Thür) Hbf",
+    "note": "From OpenStreetMap's route relation 12585701 (RE 19: Sonneberg => Nürnberg, ref RE 19, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    52
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 19 nach Nürnberg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-6",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Nürnberg Hauptbahnhof",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Saalfeld (Saale)",
+    "note": "From OpenStreetMap's route relation 12585779 (RE 14: Saalfeld => Nürnberg, ref RE 14, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    49
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 14 nach Nürnberg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-7",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Nürnberg Hauptbahnhof",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Sonneberg (Thür) Hbf",
+    "note": "From OpenStreetMap's route relation 12586311 (RE 28: Sonneberg => Nürnberg, ref RE 28, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    50
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 28 nach Nürnberg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-8",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Nürnberg Hauptbahnhof",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Würzburg Hbf",
+    "note": "From OpenStreetMap's route relation 12590647 (RE 20: Würzburg => Nürnberg, ref RE 20, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    55
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 20 nach Nürnberg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-mittelfranken-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-9",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio Mittelfranken",
+    "headsign": "Hersbruck (li. Pegnitz)",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Bamberg",
+    "note": "From OpenStreetMap's route relation 17013060 (S-Bahn S1: Bamberg => Hersbruck (li. Pegnitz), ref S1, operator DB Regio Mittelfranken): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    19,
+    39,
+    59
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im S1 nach Hersbruck (li. Pegnitz)."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 20 minutes (an S-Bahn, every 20 minutes by rule), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-mittelfranken-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-10",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio Mittelfranken",
+    "headsign": "Lauf (li. Pegnitz)",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Forchheim (Oberfr.)",
+    "note": "From OpenStreetMap's route relation 17013073 (S-Bahn S1: Forchheim (Oberfr.) => Lauf (li. Pegnitz), ref S1, operator DB Regio Mittelfranken): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    5,
+    25,
+    45
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im S1 nach Lauf (li. Pegnitz)."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 20 minutes (an S-Bahn, every 20 minutes by rule), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-mittelfranken-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-2",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio Mittelfranken",
+    "headsign": "Bamberg",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Hersbruck (li. Pegnitz)",
+    "note": "From OpenStreetMap's route relation 17013061 (S-Bahn S1: Hersbruck (li. Pegnitz) => Bamberg, ref S1, operator DB Regio Mittelfranken): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    14,
+    34,
+    54
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im S1 nach Bamberg."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 20 minutes (an S-Bahn, every 20 minutes by rule), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-3",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Würzburg Hauptbahnhof",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 544546 (Regionalbahn RE 10: Nürnberg Hauptbahnhof => Hagenbüchach => Würzburg, ref RE 10, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    2
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 10 nach Würzburg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-4",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Neustadt (Aisch)",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 2213213 (S-Bahn S6: Nürnberg Hauptbahnhof => Neustadt (Aisch), ref S6, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    19,
+    39,
+    59
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im S6 nach Neustadt (Aisch)."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 20 minutes (an S-Bahn, every 20 minutes by rule), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-5",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Markt Erlbach",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hauptbahnhof",
+    "note": "From OpenStreetMap's route relation 10585863 (Regionalbahn RB 12: Nürnberg Hauptbahnhof => Markt Erlbach, ref RB 12, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    0
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RB 12 nach Markt Erlbach."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-6",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Sonneberg (Thür) Hbf",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hbf",
+    "note": "From OpenStreetMap's route relation 12585702 (RE 19: Nürnberg => Sonneberg, ref RE 19, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    57
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 19 nach Sonneberg (Thür) Hbf."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-7",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Saalfeld (Saale)",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hbf",
+    "note": "From OpenStreetMap's route relation 12585780 (RE 14: Nürnberg => Saalfeld, ref RE 14, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    58
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 14 nach Saalfeld (Saale)."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-8",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Sonneberg (Thür) Hbf",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hbf",
+    "note": "From OpenStreetMap's route relation 12585853 (RE 28: Nürnberg => Sonneberg, ref RE 28, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    55
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 28 nach Sonneberg (Thür) Hbf."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-9",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Würzburg Hbf",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hbf",
+    "note": "From OpenStreetMap's route relation 12590182 (RE 20: Nürnberg => Würzburg, ref RE 20, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 20 nach Würzburg Hbf."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-10",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Erfurt Hbf",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Nürnberg Hbf",
+    "note": "From OpenStreetMap's route relation 17189554 (RE 29: Nürnberg => Erfurt, ref RE 29, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "21",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 29 nach Erfurt Hbf."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof. Ausstieg in Fahrtrichtung links."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-mittelfranken-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-4",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio Mittelfranken",
+    "headsign": "Nürnberg Hauptbahnhof",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Forchheim (Oberfr.)",
+    "note": "From OpenStreetMap's route relation 10452313 (S-Bahn S1: Forchheim (Oberfr.) => Nürnberg Hauptbahnhof, ref S1, operator DB Regio Mittelfranken): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    12,
+    32,
+    52
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im S1 nach Nürnberg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 20 minutes (an S-Bahn, every 20 minutes by rule), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "db-regio-ag-regio-bayern-stopper-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-11",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "path": "main",
+   "service": {
+    "operator": "DB Regio AG - Regio Bayern",
+    "headsign": "Nürnberg Hauptbahnhof",
+    "unit": "Stadler FLIRT 3",
+    "cars": 5,
+    "lang": "de-DE",
+    "origin": "Erfurt Hbf",
+    "note": "From OpenStreetMap's route relation 17189553 (RE 29: Erfurt => Nürnberg, ref RE 29, operator DB Regio AG - Regio Bayern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "platform": "9",
+     "arr": 5
+    }
+   ],
+   "minutes": [
+    19
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "Willkommen im RE 29 nach Nürnberg Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "eurostar-fast-london-st-pancras-international-paris-gare-du-nord",
+   "corridor": "london-st-pancras-international-paris-gare-du-nord",
+   "path": "main",
+   "service": {
+    "operator": "Eurostar",
+    "headsign": "Paris Gare du Nord",
+    "unit": "High-speed train",
+    "cars": 8,
+    "lang": "en-GB",
+    "origin": "London St. Pancras",
+    "note": "From OpenStreetMap's route relation 2905896 (Eurostar : London → Paris, ref ES, operator Eurostar International Ltd): who runs it (Eurostar now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-st-pancras-international",
+     "platform": "12",
+     "dep": 0
+    },
+    {
+     "place": "paris-gare-du-nord",
+     "platform": "41;43",
+     "arr": 53
+    }
+   ],
+   "minutes": [
+    42
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Eurostar service to Paris Gare du Nord. This train will call at Paris Gare du Nord."
+    },
+    {
+     "when": {
+      "approach": "paris-gare-du-nord"
+     },
+     "lang": "fr-FR",
+     "text": "Nous arrivons à Paris Gare du Nord, terminus de ce train. Veillez à ne rien oublier à bord. Merci d'avoir voyagé avec nous."
+    },
+    {
+     "when": {
+      "approach": "paris-gare-du-nord"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Paris Gare du Nord, where this train terminates. Please take all your belongings with you. Thank you for travelling with Eurostar."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "eurostar-fast-paris-gare-du-nord-london-st-pancras-international",
+   "corridor": "paris-gare-du-nord-london-st-pancras-international",
+   "path": "main",
+   "service": {
+    "operator": "Eurostar",
+    "headsign": "London St Pancras",
+    "unit": "High-speed train",
+    "cars": 8,
+    "lang": "fr-FR",
+    "origin": "Paris Gare du Nord",
+    "note": "From OpenStreetMap's route relation 2905798 (Eurostar : Paris → London, ref ES, operator Eurostar International Ltd): who runs it (Eurostar now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "paris-gare-du-nord",
+     "dep": 0
+    },
+    {
+     "place": "london-st-pancras-international",
+     "platform": "11",
+     "arr": 52
+    }
+   ],
+   "minutes": [
+    48
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Welcome aboard this Eurostar service to London St Pancras. This train will call at London St. Pancras International."
+    },
+    {
+     "when": {
+      "approach": "london-st-pancras-international"
+     },
+     "lang": "en-GB",
+     "text": "The next station is London St. Pancras International. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "london-st-pancras-international"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : London St. Pancras International. Descente côté gauche."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   }
  ],
  "interchanges": {

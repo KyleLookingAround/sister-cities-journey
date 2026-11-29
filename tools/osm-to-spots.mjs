@@ -7,6 +7,7 @@
 //
 //    node tools/osm-to-spots.mjs            every corridor and place in src/data/network/
 //    node tools/osm-to-spots.mjs --region <id>   only that region's (a new line's, without fetching the others again)
+// A long corridor (over 60 km: a crossing, a main line) is fetched only within 2.5 km of its stations.
 //
 // A line or area (a canal, a river, a park) becomes points about every 80 m along its line or at its middle, so
 // "within reach" is a plain distance. Names are kept as OSM has them (real places as text, never logos).
@@ -18,6 +19,9 @@ const NET = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'),
 const BAND = [-1000, -500, 0, 500, 1000];   // m either side of the line: the strips of boxes
 const BOX = 560, EVERY = 480;
 const kLat = 111320;
+const LONG = 60000, NEAR = 2500;   // m: a corridor longer than LONG is fetched only within NEAR of its region's places
+/** A polyline's length, m. */
+function lengthOf(line) { let L = 0; for (let i = 1; i < line.length; i++) { const kLon = kLat * Math.cos(line[i][0] * Math.PI / 180); L += Math.hypot((line[i][1] - line[i - 1][1]) * kLon, (line[i][0] - line[i - 1][0]) * kLat); } return L; }
 
 /** A polyline [lat, lon] moved `off` m to its right. */
 function offset(line, off) {
@@ -79,7 +83,14 @@ const only = process.argv.includes('--region') ? process.argv[process.argv.index
 for (const [region, corridors] of byRegion) {
   if (only && region !== only) continue;
   const boxes = [];
-  for (const c of corridors) for (const off of BAND) boxes.push(...boxesAlong(offset(thin(c.track, 200), off), BOX, EVERY));
+  // a long corridor (over LONG) only near its stations: a place's tags are what's round it, and hundreds of kilometres of
+  // open line would be thousands of boxes for nothing a station's posters would name
+  const placesHere = Object.values(NET.places).filter(p => p.region === region);
+  const nearPlace = b => { const lat = (b[1] + b[3]) / 2, lon = (b[0] + b[2]) / 2, kLon = kLat * Math.cos(lat * Math.PI / 180); return placesHere.some(p => Math.hypot((p.lat - lat) * kLat, (p.lon - lon) * kLon) < NEAR); };
+  for (const c of corridors) {
+    const long = lengthOf(c.track) > LONG;
+    for (const off of BAND) boxes.push(...boxesAlong(offset(thin(c.track, 200), off), BOX, EVERY).filter(b => !long || nearPlace(b)));
+  }
   for (const [, p] of Object.entries(NET.places).filter(([, p]) => p.region === region)) for (const dx of [-700, 0, 700]) for (const dz of [-700, 0, 700]) {
     const kLon = kLat * Math.cos(p.lat * Math.PI / 180); boxes.push(...boxesAlong([[p.lat + dz / kLat, p.lon + dx / kLon]], BOX, EVERY).slice(0, 1));
   }

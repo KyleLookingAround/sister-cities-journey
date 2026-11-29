@@ -8,6 +8,40 @@
   },
   {
     "date": "2026-11-29",
+    "id": "2026-11-29d",
+    "items": [
+      "New lines can open before they're fully built: the scenery round them is drawn as you go, with towns round the stations, fields, hedges and trees, the real lie of the land, and stations with platforms, canopies and footbridges.",
+      "Save the journeys you like: tap Save under a journey, or the star by a recent one, and find them first when you choose where from. Rename or remove them any time.",
+      "Iconic journeys to pick from, like the Albula line over the Landwasser Viaduct, and filters to show one country's stations."
+    ]
+  },
+  {
+    "date": "2026-11-29",
+    "id": "2026-11-29-menus",
+    "items": [
+      "Tidier menus: Settings is now in short sections (Sound, View and controls, Display, About), with the credits behind a row.",
+      "Your look has its own page, with your figure at the top and the choices grouped. Open it from Settings, or from the button beside the outside views.",
+      "Every menu works the same way: Back, Close and Escape, bigger buttons, and on a phone they rise from the bottom of the screen."
+    ]
+  },
+  {
+    "date": "2026-11-29",
+    "id": "2026-11-29-channel",
+    "items": [
+      "Cross the Channel: London St Pancras to Paris Gare du Nord on a high-speed train, under the sea through the Channel Tunnel.",
+      "Long trips play shorter: the dull stretches pass quicker and long tunnels go by in a minute of dark, with no cuts.",
+      "Over the border the welcome is in French, and the station signs change."
+    ]
+  },
+  {
+    "date": "2026-11-29",
+    "id": "2026-11-29-walk-in",
+    "items": [
+      "Walk in through the station: a journey now starts at the entrance, and you walk through to your train's platform, down Stockport's subway or across Piccadilly's concourse and over the bridge. Skip to the platform any time, or turn it off in Settings to start on the platform."
+    ]
+  },
+  {
+    "date": "2026-11-29",
     "id": "2026-11-29c",
     "items": [
       "Ride the Rangaubahn: Cadolzburg to Fürth, through Egersdorf, Weiherhof and Zirndorf, in a red-and-white diesel railcar, then change at Fürth for the S-Bahn on to Nürnberg Hauptbahnhof (a few trains run straight through). Every station is a place to start from or go to.",

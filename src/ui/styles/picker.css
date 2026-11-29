@@ -1,6 +1,6 @@
 /* The journey picker (src/ui/picker.ts): From and To as two big fields with the swap beside them, the journey's
    words under them; the sheet full height on a phone, a tall card on a bigger screen. */
-.trip{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"from swap" "to swap" "line line";gap:var(--s-1) var(--s-2);align-items:center;padding:var(--s-2)}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"from swap" "to swap" "line save";gap:var(--s-1) var(--s-2);align-items:center;padding:var(--s-2)}
 .trip .pick-field[data-pick="from"]{grid-area:from}.trip .pick-field[data-pick="to"]{grid-area:to}.trip .swap{grid-area:swap}
 .pick-field{display:flex;align-items:center;gap:var(--s-3);min-height:var(--field);width:100%;min-width:0;padding:0 var(--s-3);border:1px solid var(--hairline);border-radius:var(--r-sm);background:var(--wash);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background var(--motion),border-color var(--motion)}
 .pick-field:hover{background:var(--wash-2)}
@@ -10,6 +10,10 @@
 .pick-name b{font-size:var(--text-lg);font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick-name small{font-size:var(--text-xs);color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trip .swap{background:var(--wash)}
+.trip .save{grid-area:save;justify-self:end;padding:0 var(--s-3);border:0;background:none;color:var(--soft);font-size:var(--text-sm)}
+.trip .save svg{width:20px;height:20px}
+.trip .save[aria-pressed="true"]{color:var(--accent)}
+.trip .save[aria-pressed="true"] svg,.pk-row .star[aria-pressed="true"] svg{fill:currentColor}
 .trip-line{grid-area:line;margin:var(--s-1) var(--s-1) 0;font-size:var(--text-sm);color:var(--soft)}
 .trip-line:empty{display:none}
 
@@ -26,9 +30,7 @@
 .pk-search input{width:100%;min-height:var(--touch);padding:0 var(--s-3);border:1px solid var(--panel-line);border-radius:var(--r-sm);background:var(--well);color:var(--ink);font:inherit;font-size:var(--text-input)}
 .pk-search input:focus{outline:2px solid var(--accent);outline-offset:0}
 .pk-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 calc(var(--s-2) + var(--sa-r)) calc(var(--s-4) + var(--sa-b)) calc(var(--s-2) + var(--sa-l))}
-.pk-ideas{display:flex;gap:var(--s-2);overflow-x:auto;padding:var(--s-1) var(--s-2) var(--s-3);scroll-snap-type:x proximity}
-.pk-ideas[hidden]{display:none}
-.pk-card{flex:none;width:var(--card);min-height:var(--touch);display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:var(--s-2) var(--s-3);border:1px solid var(--board-edge);border-radius:var(--r-sm);background:var(--board-pick);color:var(--ink);font:inherit;text-align:left;cursor:pointer;scroll-snap-align:start}
+.pk-card{min-height:var(--touch);display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:var(--s-2) var(--s-3);border:1px solid var(--board-edge);border-radius:var(--r-sm);background:var(--board-pick);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
 .pk-card b{font-size:var(--text-sm);font-weight:650}
 .pk-card span{font-size:var(--text-xs);color:var(--soft)}
 .pk-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -47,6 +49,38 @@
 .pk-status{margin:var(--s-3) var(--s-2) 0;font-size:var(--text-sm);color:var(--soft)}
 .pk-status:empty{display:none}
 
+/* the sheet's tabs and filters */
+.pk-tabs{display:flex;gap:var(--s-1);margin:var(--s-3) calc(var(--s-4) + var(--sa-r)) 0 calc(var(--s-4) + var(--sa-l));padding:3px;border-radius:var(--r-pill);background:var(--well);border:1px solid var(--panel-line)}
+.pk-tabs[hidden]{display:none}
+.pk-tab{flex:1 1 0;min-width:0;min-height:var(--touch);padding:0 var(--s-2);border:0;border-radius:var(--r-pill);background:transparent;color:var(--ink);font:inherit;font-size:var(--text-sm);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-tab[aria-selected="true"]{background:var(--ink);color:var(--bg);font-weight:650}
+.pk-tab:focus-visible,.pk-chip:focus-visible,.pk-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pk-chips{display:flex;gap:var(--s-2);overflow-x:auto;padding:0 calc(var(--s-4) + var(--sa-r)) var(--s-2) calc(var(--s-4) + var(--sa-l));scrollbar-width:none}
+.pk-chips[hidden]{display:none}
+.pk-chip{flex:none;min-height:var(--touch);padding:0 var(--s-3);border:1px solid var(--panel-line);border-radius:var(--r-pill);background:var(--wash);color:var(--ink);font:inherit;font-size:var(--text-sm);cursor:pointer;white-space:nowrap}
+.pk-chip[aria-pressed="true"]{background:var(--board-pick);border-color:var(--board-edge);color:var(--accent);font-weight:600}
+
+/* saved and recent journeys: a row each, to go, rename or remove (or save) */
+h4.pk-head{margin:0}
+.pk-rows{list-style:none;margin:0 0 var(--s-2);padding:0}
+.pk-row{display:flex;align-items:center;gap:var(--s-1)}
+.pk-row+.pk-row{border-top:1px solid var(--panel-line)}
+.pk-go{flex:1;min-width:0;min-height:var(--touch);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:var(--s-2) var(--s-3);border:0;border-radius:var(--r-sm);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;line-height:1.25}
+.pk-go:hover{background:var(--wash-2)}
+.pk-go b{font-size:var(--text);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-go span{font-size:var(--text-xs);color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-go[aria-current="true"] b::after,.pk-card[aria-current="true"] b::after{content:" ✓";color:var(--accent)}
+.pk-row .btn.icon{flex:none;border:0;background:none;color:var(--soft)}
+.pk-row.editing{padding:var(--s-1) 0}
+.pk-rename{flex:1;min-width:0;min-height:var(--touch);padding:0 var(--s-3);border:1px solid var(--accent);border-radius:var(--r-sm);background:var(--well);color:var(--ink);font:inherit;font-size:var(--text-input)}
+.pk-empty{margin:var(--s-1) var(--s-2) var(--s-3);font-size:var(--text-sm);color:var(--soft)}
+.pk-undo{margin:0 var(--s-2) var(--s-3)}
+
+/* the iconic journeys: short cards, two across where there's room */
+.pk-cards{list-style:none;margin:0;padding:var(--s-1) var(--s-2);display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--card),1fr));gap:var(--s-2)}
+.pk-cards .pk-card{width:100%;height:100%}
+.pk-card .pk-why{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink);opacity:.85}
+
 /* a bigger screen: the sheet a tall card in the middle */
 @media (min-width:700px) and (min-height:560px){
   .sheet.picker{place-items:center;padding:var(--s-5)}
@@ -60,7 +94,7 @@
 }
 /* room enough: From, the swap and To in a row, to keep the start screen short */
 @media (min-width:600px) and (min-height:521px){
-  .trip{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"from swap to" "line line line"}
+  .trip{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"from swap to" "line line save"}
   .pick-field{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:var(--s-1) var(--s-3)}
   .pick-field .label{width:auto}
 }

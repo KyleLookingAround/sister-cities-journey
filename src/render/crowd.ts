@@ -334,7 +334,7 @@ export class CrowdView {
       } else if (e.frame < 0) {
         const dx = e.u - o.cam.x, dz = e.v - o.cam.z;
         if (dx * dx + dz * dz > this.farD * this.farD && !e.look.own) continue;
-        this.W.compose(this.v.set(e.u, e.y ?? this.ground.railLevel(e.u, e.v) + PLATFORM, e.v), this.q.setFromAxisAngle(UP, e.yaw), this.one);
+        this.W.compose(this.v.set(e.u, e.y ?? this.ground.railLevel(e.u, e.v) + PLATFORM + (e.dy ?? 0), e.v), this.q.setFromAxisAngle(UP, e.yaw), this.one);
       } else {
         const f = o.frames[e.frame]; if (!f) continue;
         const p = f.track.at(f.at + e.u, this.tp);

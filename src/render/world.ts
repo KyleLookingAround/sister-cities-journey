@@ -9,10 +9,14 @@
 // - update() is cheap: it looks again only every LOOK ms, and fetches a few tiles at a time.
 import * as THREE from 'three';
 import type { RouteDef } from '../sim/types.ts';
-import { toXZ } from '../sim/geo.ts';
+import { toLatLon, toXZ } from '../sim/geo.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
 import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
-import { mapColor } from './palette.ts';
+import type { BuildStyle } from '../sim/packs.ts';
+import { townsOf } from '../sim/tier0.ts';
+import { demLoaded } from './tier0/dem.ts';
+import { tier0Ground } from './tier0/ground.ts';
+import { sceneryFor } from './tier0/scenery.ts';
 
 export interface World {
   group: THREE.Group;                       // add to the scene
@@ -21,7 +25,7 @@ export interface World {
   update(camX: number, camZ: number, dirX: number, dirZ: number): void;  // call each frame (cheap)
   ready: Promise<void>;                     // resolves when the tiles round the route's start are in
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
-  stats(): { tiles: number; drawCalls: number; pending: number };
+  stats(): { tiles: number; drawCalls: number; pending: number; tier0?: string };
   /** Something else that dresses each square as it loads and drops (the decals by the line). */
   dress(d: { add(key: string, sq: WorldSquare): void; drop(key: string): void }): void;
 }
@@ -78,32 +82,50 @@ const REACH = {
 async function fetchText(url: string): Promise<string | null> {
   try { const res = await fetch(url); return res.ok ? await res.text() : null; } catch { return null; }
 }
+/** Where each tile comes from: fetched from its url, or made on the spot (a skeleton line's, src/render/tier0/). */
+type Source<T> = Map<string, () => Promise<T | null>>;
+const fetched = (urls: Map<string, string>): Source<string> => new Map([...urls].map(([k, u]) => [k, () => fetchText(u)]));
+/** A frame later, so making several tiles doesn't hold up one frame (cosmetic: when, not what). */
+const soon = <T>(f: () => T): Promise<T> => new Promise(r => setTimeout(() => r(f()), 0));
 /** How far (x, z) is from a box. */
 const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => Math.hypot(Math.max(x0 - x, 0, x - x0 - size), Math.max(z0 - z, 0, z - z0 - size));
 
-export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }): World {
-  const o = route.origin, region = route.region, sets = (route.tileSets ?? []).filter(x => x !== region), bare = !!route.bare && !region;
-  // a bare region (the skeleton's, docs/decisions/ADR-2026-11-29-tiers.md) has no tiles: flat ground at datum
-  const fineUrls = bare ? new Map<string, string>() : region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), worldUrls = bare ? new Map<string, string>() : region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
-  let base = bare ? { ...BASE, route: route.id, fine: [], tiles: {}, near: {}, rail: [] } : region ? BASES.get(region) : undefined;
-  if (region && !base) throw new Error(`no terrain for the region ${region}`);
-  if (!region && !bare && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
-  for (const set of sets) {
-    const b = BASES.get(set); if (!b) continue;
-    base = mergeTerrain(base ?? BASE, b);
-    for (const [k, u] of setTiles(set, 'fine')) if (!fineUrls.has(k)) fineUrls.set(k, u);
-    for (const [k, u] of setTiles(set, 'world')) if (!worldUrls.has(k)) worldUrls.set(k, u);
+/** The world's options: the quality, and for a skeleton line (route.tier 0) the region's style pack at a point. */
+export interface WorldOpts { quality: 'high' | 'low'; styleAt?: (lat: number, lon: number) => BuildStyle }
+
+export function createWorld(route: RouteDef, opts: WorldOpts): World {
+  const tier0 = route.tier === 0 || !!route.bare;
+  const o = route.origin, region = tier0 ? undefined : route.region, sets = tier0 ? [] : (route.tileSets ?? []).filter(x => x !== region);
+  let fineUrls: Source<string>, worldUrls: Source<string | WorldSquare>, base: TerrainData | undefined, info = '';
+  if (tier0) {
+    // a skeleton line: the ground and the world made by rule round its track (src/render/tier0/), nothing fetched but
+    // the coarse heights (already in: src/boot.ts)
+    const g = tier0Ground(route, demLoaded()), towns = townsOf(route), styles = new Map<string, BuildStyle>();
+    const styleAt = (x: number, z: number): BuildStyle => {
+      const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let st = styles.get(k);
+      if (!st) { const p = toLatLon(x, z, o); st = opts.styleAt?.(p.lat, p.lon) ?? {}; styles.set(k, st); }
+      return st;
+    };
+    base = g.data; info = g.source;
+    fineUrls = new Map(g.fineKeys.map(k => [k, () => soon(() => g.fineTile(k))]));
+    worldUrls = new Map(g.squares.map(k => [k, () => soon(() => sceneryFor(k, { towns, track: g.trackDistance, styleAt }))]));
+  } else {
+    const fu = region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), wu = region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
+    base = region ? BASES.get(region) : undefined;
+    if (region && !base) throw new Error(`no terrain for the region ${region}`);
+    if (!region && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
+    for (const set of sets) {
+      const b = BASES.get(set); if (!b) continue;
+      base = mergeTerrain(base ?? BASE, b);
+      for (const [k, u] of setTiles(set, 'fine')) if (!fu.has(k)) fu.set(k, u);
+      for (const [k, u] of setTiles(set, 'world')) if (!wu.has(k)) wu.set(k, u);
+    }
+    fineUrls = fetched(fu); worldUrls = fetched(wu);
   }
   const R = REACH[opts.quality], heights = new Heights(base, route), terrain = new TerrainLayer(heights, opts.quality);
   const squareKeys = [...worldUrls.keys()];
   const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o);
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);
-  // the flat ground of a bare region: one square, 8 km a side, kept under the camera (one draw call, two triangles)
-  let flat: THREE.Mesh | null = null;
-  if (bare) {
-    flat = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: mapColor('ground', '#66804a') }));
-    flat.name = 'ground-flat'; flat.position.y = -0.4; flat.receiveShadow = true; group.add(flat);
-  }
   const F = heights.fineSize;
 
   // ---- fine ground ----
@@ -112,8 +134,8 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
   const loadFine = (key: string): Promise<boolean> => {
     let p = fineData.get(key);
     if (!p) {
-      const url = fineUrls.get(key);
-      p = url ? fetchText(url).then(t => { if (t === null || !fineData.has(key)) { fineData.delete(key); return false; } heights.addFine(key, t); return true; }) : Promise.resolve(false);
+      const load = fineUrls.get(key);
+      p = load ? load().then(t => { if (t === null || !fineData.has(key)) { fineData.delete(key); return false; } heights.addFine(key, t); return true; }) : Promise.resolve(false);
       fineData.set(key, p);
     }
     return p;
@@ -130,7 +152,7 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
       const [i, j] = key.split('_').map(Number) as [number, number];
       const under: string[] = [];
       for (let a = Math.floor(i * SQUARE / F); a <= Math.floor(((i + 1) * SQUARE - 0.01) / F); a++) for (let b = Math.floor(j * SQUARE / F); b <= Math.floor(((j + 1) * SQUARE - 0.01) / F); b++) if (fineUrls.has(`${a}_${b}`)) under.push(`${a}_${b}`);
-      p = Promise.all(under.map(loadFine)).then(() => fetchText(worldUrls.get(key)!)).then(t => {
+      p = Promise.all(under.map(loadFine)).then(() => worldUrls.get(key)!()).then(t => {
         if (!squares.has(key)) return;
         if (t === null) { squares.delete(key); return; }
         const sq = buildings.add(key, t); if (sq) for (const d of dressers) d.add(key, sq);
@@ -147,7 +169,7 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
     if (!skyQueue || skyBusy) return;
     const key = skyQueue.find(k => !buildings.hasSkyline(k)); if (!key) { skyQueue = null; return; }
     skyBusy = true;
-    void fetchText(worldUrls.get(key)!).then(t => { skyBusy = false; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } buildings.addSkyline(key, decodeWorld(key, t)); });
+    void worldUrls.get(key)!().then(t => { skyBusy = false; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } buildings.addSkyline(key, typeof t === 'string' ? decodeWorld(key, t) : t); });
   };
 
   // ---- looking round ----
@@ -214,7 +236,6 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
     railLevel: (x, z) => heights.rail.level(x, z),
     update(camX, camZ, dirX, dirZ) {
       cam.x = camX; cam.z = camZ;
-      if (flat) { flat.position.x = Math.round(camX / 100) * 100; flat.position.z = Math.round(camZ / 100) * 100; }
       const L = Math.hypot(dirX, dirZ); if (L > 1e-6) { cam.dx = dirX / L; cam.dz = dirZ / L; }
       const now = performance.now(); if (now - last < LOOK) return; last = now;   // cosmetic: when to look again
       look();
@@ -227,7 +248,7 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
       let drawCalls = 0;
       const walk = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh && o.geometry.index?.count !== 0) drawCalls++; for (const c of o.children) walk(c); };
       walk(group);
-      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending };
+      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, ...(tier0 ? { tier0: info } : {}) };
     },
   };
 }

@@ -43,6 +43,8 @@
 //   hazel-seat, hazel-outside, hazel-arrive  Stockport to Hazel Grove (a line the route builder built): from the seat
 //             before Woodsmoor, Outside alongside there, running in;  agde-seat, agde-outside, agde-high, agde-arrive  the same
 //             on Béziers to Agde (tier 1: Copernicus and OSM only), and high over the line near Béziers
+//   tier0-hazel-seat, tier0-hazel-outside, tier0-hazel-arrive, tier0-agde-seat, tier0-agde-high  the same moments with the
+//             lines drawn by rule as skeleton lines (tier 0, docs/DESIGN.md), to set beside the built ones
 //   fuerth-seat, fuerth-outside, fuerth-high, fuerth-hbf, fuerth-arrive, nuernberg-arrive  Cadolzburg to Nuremberg (the Rangaubahn
 //             and on through Fürth, tier 3: Bavaria's DGM1 terrain and LoD2 buildings): from the seat before Zirndorf Kneippallee,
 //             Outside alongside there, high over the line, in Fürth Hbf, and running into Nuremberg
@@ -56,7 +58,10 @@
 //             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
 //             opposite), heilbronn and heilbronn-bridge (Heilbronn Hbf's hoardings, the Karl-Wüst-Straße bridge)
 //   culture-cadolzburg, culture-zirndorf, culture-fuerth, culture-nuernberg  the Franconian packs' decals at the route's stations
-//   picker-from, picker-search, picker-to  the journey picker on the start screen: the From sheet, "man" searched, the To sheet
+//   picker-from, picker-search, picker-to, picker-iconic, picker-filter, picker-saved  the journey picker on the start
+//             screen: the From sheet, "man" searched, the To sheet, the iconic journeys, Germany's stations, and Saved
+//             (the journey saved, and the recent ones)
+//   sign-fuerth  Fürth Hbf's platform looking along it at the "Gleis 8" sign and the name board (German stations' DB blue)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
@@ -81,6 +86,10 @@ const MOMENTS = {
   'picker-from': { go: 'start', ui: () => document.querySelector('.start [data-pick="from"]').click() },
   'picker-search': { go: 'start', ui: () => { document.querySelector('.start [data-pick="from"]').click(); const i = document.querySelector('[data-picker] input'); i.value = 'man'; i.dispatchEvent(new Event('input')); } },
   'picker-to': { go: 'start', ui: () => document.querySelector('.start [data-pick="to"]').click() },
+  'picker-iconic': { go: 'start', ui: () => { document.querySelector('.start [data-pick="from"]').click(); document.querySelector('[data-picker] [data-tab="iconic"]').click(); } },
+  'picker-filter': { go: 'start', ui: () => { document.querySelector('.start [data-pick="from"]').click(); document.querySelector('[data-picker] [data-tab="stations"]').click(); document.querySelector('[data-picker] .pk-chip[data-country="DE"]').click(); } },
+  // last of the picker's: it saves the journey (the trip panel's Save), which the page keeps
+  'picker-saved': { go: 'start', ui: () => { const b = document.querySelector('.start .trip .save'); if (b.getAttribute('aria-pressed') !== 'true') b.click(); document.querySelector('.start [data-pick="from"]').click(); document.querySelector('[data-picker] [data-tab="saved"]').click(); } },
   platform: { go: j => j.jumpToEvent('arrive', -16) },
   alter: { alter: true, go: j => { j.jumpTo((j.alteration?.t ?? 10) + 4); } },
   viaduct: { go: j => {
@@ -96,6 +105,12 @@ const MOMENTS = {
   inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 80, -14); }, 400); } },
   pendolino: { only: ['phone', 'desktop'], go: j => { j.choose('avanti-euston'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
   voyager: { only: ['phone', 'desktop'], go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
+  // the walk in through the station at the start (src/sim/walkin.ts): Stockport's subway, Piccadilly's concourse and its
+  // boards, Fürth Hbf's platform end, and Neckarsulm's on the way to Heilbronn Hbf (which has no departures yet)
+  'walk-in-stockport': { only: ['phone', 'phone-landscape', 'phone-320', 'desktop'], init: { walkIn: true }, go: j => j.jumpTo(j.walkIn().tPlatform * 0.45) },
+  'walk-in-piccadilly': { only: ['phone', 'desktop'], init: { walkIn: true, from: 'piccadilly', to: 'oxford-road' }, go: j => j.jumpTo(j.walkIn().tPlatform * 0.15) },
+  'walk-in-furth': { only: ['phone', 'desktop'], init: { walkIn: true, from: 'furth-bayern-hauptbahnhof', to: 'cadolzburg' }, go: j => j.jumpTo(0.5) },
+  'walk-in-neckarsulm': { only: ['phone', 'desktop'], init: { walkIn: true, from: 'neckarsulm', to: 'heilbronn-hbf' }, go: j => j.jumpTo(3) },
   concourse: { only: ['phone', 'desktop'], init: { to: 'oxford-road' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.16); } },
   connection: { only: ['phone', 'desktop'], init: { to: 'oxford-road', miss: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.2); setTimeout(() => j.look(-25, 10), 300); } },
   oxford: { only: ['phone', 'desktop'], init: { to: 'oxford-road' }, go: j => { const i = j.steps().length - 1; j.jumpToStep(i, 0); j.jumpToEvent('end', -35); } },
@@ -164,6 +179,12 @@ Object.assign(MOMENTS, {
   'hazel-seat': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove' }, go: j => { j.jumpToEvent('call:woodsmoor', -45); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
   'hazel-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'stockport', to: 'hazel-grove' }, go: j => { j.jumpToEvent('call:woodsmoor', -45); j.outside(true, 'alongside', 55); } },
   'hazel-arrive': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove' }, go: j => j.jumpToEvent('end', -30) },
+  // the same lines drawn by rule as skeleton lines (tier 0, with the heights fetched where the network allows), to set beside the built look
+  'tier0-hazel-seat': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove', tier: 0 }, go: j => { j.jumpToEvent('call:woodsmoor', -45); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'tier0-hazel-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'stockport', to: 'hazel-grove', tier: 0 }, go: j => { j.jumpToEvent('call:woodsmoor', -45); j.outside(true, 'alongside', 55); } },
+  'tier0-hazel-arrive': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove', tier: 0 }, go: j => j.jumpToEvent('end', -30) },
+  'tier0-agde-seat': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde', tier: 0 }, go: j => { j.jumpToEvent('end', -240); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'tier0-agde-high': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde', tier: 0 }, go: j => { j.jumpTo(j.duration * 0.1); j.outside(true, 'high', 170); } },
   'agde-seat': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
   'agde-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); j.outside(true, 'alongside', 55); } },
   'agde-high': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpTo(j.duration * 0.1); j.outside(true, 'high', 170); } },
@@ -223,6 +244,7 @@ Object.assign(MOMENTS, {
   'culture-zirndorf': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('call:zirndorf', 5); window.__view.pose([49.443838, 10.95866, 2.4], [49.443700, 10.958900, 2.2]); } },
   'culture-fuerth': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('call:furth-bayern-hauptbahnhof', 5); window.__view.pose([49.4697, 10.9899, 2.4], [49.4699, 10.9903, 2.2]); } },
   'culture-nuernberg': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -40); window.__view.pose([49.4448, 11.0827, 2.4], [49.4452, 11.0830, 2.2]); } },
+  'sign-fuerth': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('call:furth-bayern-hauptbahnhof', 10); window.__view.pose([49.469842, 10.988566, 2.2], [49.469929, 10.988322, 3.0]); } },
   'stk-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('arrive', -40); window.__view.pose([53.404462, -2.165606, 85], [53.405719, -2.162893, 0]); } },
   'stk-approach': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -38); window.__view.pose([53.404103, -2.162411, 7], [53.403204, -2.162923, 1.5]); } },
   'stk-seat4': { only: ['phone', 'desktop'], go: j => { window.__view.pose(null); j.outside(false); j.jumpToEvent('board', 30); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 72, -4); }, 400); } },
@@ -291,8 +313,10 @@ for (const [name, w, h, touch] of SIZES) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
     // SHOTS_SHARED=1: the page in With others mode, signed out (it makes no request then), shots named shared-*
     await ctx.addInitScript(a => {
-      window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
+      window.__seed = 1; window.__walkIn = !!a.walkIn; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.to) window.__to = a.to; if (a.from) window.__from = a.from; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
+      window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
+      if (a.way) window.__way = a.way; if (a.to) window.__to = a.to; if (a.from) window.__from = a.from; if (a.tier !== undefined) window.__tier = a.tier; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
       try { localStorage.clear(); const pr = {}; if (a.seat || a.deck) pr.seat = { side: a.seat ?? 'auto', aisle: false, facing: 'forward', table: true, deck: a.deck ?? 'upper' }; if (a.quality) pr.quality = a.quality;
         if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));
         if (a.shared) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {}

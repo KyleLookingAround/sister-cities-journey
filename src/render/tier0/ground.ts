@@ -1,0 +1,194 @@
+// The ground round skeleton lines (tier 0, docs/DESIGN.md), made at runtime in the formats the built lines' tiles
+// use (src/render/terrain.ts reads them the same), from the coarse heights fetched (src/render/tier0/dem.ts) or, with
+// none, flat by rule. The same rules as tools/line/terrain.mjs for a coarse model:
+// - The rail level along each rail leg: the ground's lower envelope (the 20th percentile over 300 m), straight through
+//   its tunnels and across its viaducts, smoothed over 300 m; a leg on a track another leg already levelled (within
+//   20 m, the line the other way) takes that level. With no heights, the leg's own profile if it has one, else level.
+// - The formation: within 12 m of a track the rail level less 0.6 m, eased back to the ground by 30 m: the cuttings
+//   and embankments a coarse model can't see; none in a tunnel (the hill stays over it), only cut on a viaduct.
+// - Flat by rule: the rail level less 0.6 m, rising and falling a few metres by a smooth noise beyond 40 m of the line.
+// The base (far tiles every 128 m within FAR_REACH, blocks every 32 m within NEAR_REACH) is made once; the fine tiles
+// (every 2 m within the fine band) as the train nears them (fineTile).
+import type { TerrainData } from '../terrain.ts';
+import { toLatLon, toXZ } from '../../sim/geo.ts';
+import type { RailLegDef, RouteDef } from '../../sim/types.ts';
+import type { Dem } from './dem.ts';
+
+const STEP = 10, OUT = 10;                 // m between the rail's samples, and between those kept
+const FAR_REACH = 6000, NEAR_REACH = 1600, SQUARE_REACH = 1500; // m from the line: far tiles, blocks, world squares
+const CELL = 32, TILE = 128, FAR_CELL = 128, BLOCK = 32, FINE_CELL = 2, FINE_BAND = 100;
+const FAR = CELL * TILE, NEAR = CELL * BLOCK, FINE = FINE_CELL * TILE;
+const FLAT = 40;                           // m above the datum: the rail with no heights and no profile
+export const BORE = 80;                    // m: a tunnel this long has a bore (src/render/tunnels.ts's BORE_MIN)
+
+// ---- the tiles' text encoding (decodeGrid in src/render/terrain.ts) ----
+const ALPHA: string[] = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(String.fromCharCode(k));
+/** A w by h grid of heights in decimetres, as text. */
+export function encodeGrid(v: Int32Array, w: number, h: number): string {
+  const out: string[] = [];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = v[j * w + i]!, L = i > 0 ? v[j * w + i - 1]! : null, U = j > 0 ? v[(j - 1) * w + i]! : null, UL = i > 0 && j > 0 ? v[(j - 1) * w + i - 1]! : null;
+    const pred = L !== null && U !== null && UL !== null ? L + U - UL : L !== null ? L : U !== null ? U : 0, r = x - pred;
+    if (r >= -44 && r <= 44) out.push(ALPHA[r + 44]!); else { const q = r + 131072; out.push(ALPHA[89]! + ALPHA[(q >> 12) & 63]! + ALPHA[(q >> 6) & 63]! + ALPHA[q & 63]!); }
+  }
+  return out.join('');
+}
+
+/** A smooth noise in [-1, 1] (cosmetic: the flat ground's lie, the same at a point every time). */
+function noise(x: number, z: number): number {
+  const h = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const i = Math.floor(x), j = Math.floor(z), u = x - i, w = z - j, su = u * u * (3 - 2 * u), sw = w * w * (3 - 2 * w);
+  return ((h(i, j) * (1 - su) + h(i + 1, j) * su) * (1 - sw) + (h(i, j + 1) * (1 - su) + h(i + 1, j + 1) * su) * sw) * 2 - 1;
+}
+
+/** One leg's rail, levelled: its points every STEP m, their levels, and what each is in (1 a tunnel, 2 a viaduct). */
+interface Rail { xs: Float64Array; zs: Float64Array; ys: Float64Array; inside: Uint8Array }
+
+/** The rails' nearest point to anywhere, quickly: a 50 m grid of segments within 40 m of each cell. */
+class RailIndex {
+  private cells = new Map<number, number[]>();   // per cell: rail index * 1e6 + segment
+  constructor(readonly rails: Rail[]) { rails.forEach((r, ri) => this.add(r, ri)); }
+  private add(r: Rail, ri: number): void {
+    const C = 50;
+    for (let k = 0; k + 1 < r.xs.length; k++) {
+      const ax = r.xs[k]!, az = r.zs[k]!, bx = r.xs[k + 1]!, bz = r.zs[k + 1]!;
+      for (let i = Math.floor((Math.min(ax, bx) - 40) / C); i <= Math.floor((Math.max(ax, bx) + 40) / C); i++)
+        for (let j = Math.floor((Math.min(az, bz) - 40) / C); j <= Math.floor((Math.max(az, bz) + 40) / C); j++) {
+          const key = (i + 40000) * 80000 + (j + 40000); let l = this.cells.get(key); if (!l) { l = []; this.cells.set(key, l); } l.push(ri * 1e6 + k);
+        }
+    }
+  }
+  /** The nearest rail point within 40 m: distance, level and what it's in; d Infinity beyond. */
+  near(x: number, z: number, out: { d: number; y: number; inside: number }): typeof out {
+    out.d = Infinity; out.y = 0; out.inside = 0;
+    const l = this.cells.get((Math.floor(x / 50) + 40000) * 80000 + (Math.floor(z / 50) + 40000)); if (!l) return out;
+    for (const id of l) {
+      const r = this.rails[Math.floor(id / 1e6)]!, k = id % 1e6, ax = r.xs[k]!, az = r.zs[k]!, ex = r.xs[k + 1]! - ax, ez = r.zs[k + 1]! - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9))), d = Math.hypot(ax + ex * t - x, az + ez * t - z);
+      if (d < out.d) { out.d = d; out.y = r.ys[k]! + (r.ys[k + 1]! - r.ys[k]!) * t; out.inside = t < 0.5 ? r.inside[k]! : r.inside[k + 1]!; }
+    }
+    return out;
+  }
+}
+
+/** The ground made for a tier-0 route: its base (for Heights), the fine tiles there are and how to make each, and the
+ *  rail level and the formation's ground at any point (for the scenery). */
+export interface Tier0Ground {
+  data: TerrainData;
+  fineKeys: string[];
+  fineTile(key: string): string;
+  /** The world's kilometre squares within SQUARE_REACH of the line, "i_j". */
+  squares: string[];
+  /** The ground at a point with the formation carved and filled, m above the datum. */
+  groundAt(x: number, z: number): number;
+  /** How far a point is from the nearest track, m (Infinity beyond 40 m). */
+  trackDistance(x: number, z: number): number;
+  source: 'dem' | 'flat';
+}
+
+/** Make the ground for a route (Tier0Ground above), from the heights fetched or flat by rule. */
+export function tier0Ground(route: RouteDef, dem: Dem | null): Tier0Ground {
+  const o = route.origin, legs = route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && l.track.length > 1);
+  const raw = (x: number, z: number): number => { if (!dem) return NaN; const p = toLatLon(x, z, o), h = dem.at(p.lat, p.lon); return h === h ? Math.max(-10, h) : NaN; };
+  // ---- the rails ----
+  const rails: Rail[] = [], probe = { d: 0, y: 0, inside: 0 };
+  for (const leg of legs) {
+    const pts = leg.track.map(([la, lo]) => toXZ(la, lo, o)), cum = [0];
+    for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1]! + Math.hypot(pts[k]!.x - pts[k - 1]!.x, pts[k]!.z - pts[k - 1]!.z));
+    const len = cum[cum.length - 1]!, n = Math.floor(len / STEP) + 1, xs = new Float64Array(n), zs = new Float64Array(n);
+    for (let k = 0, seg = 0; k < n; k++) {
+      const s = k * STEP; while (seg < pts.length - 2 && cum[seg + 1]! < s) seg++;
+      const a = pts[seg]!, b = pts[seg + 1]!, t = (s - cum[seg]!) / (cum[seg + 1]! - cum[seg]! || 1);
+      xs[k] = a.x + (b.x - a.x) * t; zs[k] = a.z + (b.z - a.z) * t;
+    }
+    const under = Float64Array.from({ length: n }, (_, k) => raw(xs[k]!, zs[k]!));
+    // the valleys under the viaducts are left out of the envelope (the line stays up at its ends' level over them)
+    const over = new Uint8Array(n);
+    for (const f of leg.features) if (f.kind === 'viaduct' && f.to > f.from) for (let k = Math.max(0, Math.floor((f.from - 10) / STEP)); k <= Math.min(n - 1, Math.ceil((f.to + 10) / STEP)); k++) over[k] = 1;
+    let ys: Float64Array;
+    if (under.some(v => v === v)) {
+      for (let k = 0; k < n; k++) if (under[k] !== under[k]) under[k] = k ? under[k - 1]! : under.find(v => v === v)!;
+      const kept = Float64Array.from(under, (v, k) => (over[k] ? NaN : v));
+      ys = filter(kept, 30, w => { const q = w.filter(v => v === v).sort((a, b) => a - b); return q.length ? q[Math.floor(q.length * 0.2)]! : NaN; });
+      for (let k = 0; k < n; k++) if (ys[k] !== ys[k]) ys[k] = under[k]!;
+    } else if (leg.profile?.length) {
+      const pr = leg.profile;
+      ys = Float64Array.from({ length: n }, (_, k) => { const s = k * STEP; let i = 0; while (i < pr.length - 2 && pr[i + 1]![0] < s) i++; const [s0, y0] = pr[i]!, [s1, y1] = pr[Math.min(pr.length - 1, i + 1)]!; return s1 > s0 ? y0 + (y1 - y0) * Math.max(0, Math.min(1, (s - s0) / (s1 - s0))) : y0; });
+    } else ys = new Float64Array(n).fill(FLAT);
+    const inside = new Uint8Array(n);
+    for (const f of leg.features) {
+      if ((f.kind !== 'tunnel' && f.kind !== 'viaduct') || f.to <= f.from) continue;
+      const k0 = Math.max(0, Math.floor((f.from - 10) / STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / STEP));
+      const ya = ys[Math.max(0, k0 - 2)]!, yb = ys[Math.min(n - 1, k1 + 2)]!;
+      // a viaduct straight across at the higher of its ends' levels, a tunnel straight through between its portals'
+      const hi = Math.max(ya, yb);
+      for (let k = k0; k <= k1; k++) ys[k] = f.kind === 'viaduct' ? hi : ya + (yb - ya) * (k - k0) / (k1 - k0 || 1);
+      if (f.kind === 'tunnel' && f.to - f.from < BORE) continue;
+      const pad = f.kind === 'tunnel' ? 6 : 0;
+      for (let k = Math.max(0, Math.ceil((f.from + pad) / STEP)); k <= Math.min(n - 1, Math.floor((f.to - pad) / STEP)); k++) inside[k] = f.kind === 'tunnel' ? 1 : 2;
+    }
+    ys = filter(ys, 30, w => w.reduce((s, q) => s + q, 0) / w.length);
+    // on a track another leg already levelled (the line the other way): that level, so the two lie together
+    if (rails.length) {
+      const prior = new RailIndex(rails);
+      for (let k = 0; k < n; k++) { prior.near(xs[k]!, zs[k]!, probe); if (probe.d < 20) ys[k] = probe.y; }
+    }
+    rails.push({ xs, zs, ys, inside });
+  }
+  const index = new RailIndex(rails);
+  const railData: TerrainData['rail'] = rails.map((r, i) => {
+    const xyz: number[] = [], every = OUT / STEP;
+    for (let k = 0; k < r.xs.length; k += every) xyz.push(Math.round(r.xs[k]! * 10), Math.round(r.zs[k]! * 10), Math.round(r.ys[k]! * 100));
+    return { leg: legs[i]!.id, step: OUT, xyz };
+  });
+  // the level anywhere, for the flat ground: the nearest rail's, however far (a coarse lookup beyond 40 m)
+  const coarse: [number, number, number][] = []; for (const r of rails) for (let k = 0; k < r.xs.length; k += 25) coarse.push([r.xs[k]!, r.zs[k]!, r.ys[k]!]);
+  const levelFar = (x: number, z: number): number => { let best = Infinity, y = FLAT; for (const [a, b, c] of coarse) { const d = (a - x) ** 2 + (b - z) ** 2; if (d < best) { best = d; y = c; } } return y; };
+  const flat = !dem;
+  // ---- the ground with the formation ----
+  const near = { d: 0, y: 0, inside: 0 };
+  const groundAt = (x: number, z: number): number => {
+    index.near(x, z, near);
+    let g = raw(x, z);
+    if (g !== g) {
+      // flat by rule: the rail's level, a few metres up and down by a smooth noise well away from the line
+      const base = near.d < 40 ? near.y : levelFar(x, z), away = Math.max(0, Math.min(1, ((near.d < 40 ? near.d : 200) - 40) / 260));
+      g = base - 0.6 + (noise(x / 420, z / 420) * 4 + noise(x / 130 + 9, z / 130) * 1.2) * away;
+    }
+    if (near.d > 30 || near.inside === 1) return g;
+    const f = near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t), h = f + (g - f) * e;
+    return near.inside === 2 ? Math.min(g, h) : h;
+  };
+  const grid = (x0: number, z0: number, cell: number, n: number): string => {
+    const v = new Int32Array(n * n);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) v[j * n + i] = Math.round(groundAt(x0 + i * cell, z0 + j * cell) * 10);
+    return encodeGrid(v, n, n);
+  };
+  // ---- which tiles: those within reach of any rail sample ----
+  const within = (size: number, reach: number): [number, number][] => {
+    const out = new Map<string, [number, number]>();
+    for (const r of rails) for (let k = 0; k < r.xs.length; k += Math.max(1, Math.floor(size / 4 / STEP))) {
+      const x = r.xs[k]!, z = r.zs[k]!;
+      for (let i = Math.floor((x - reach) / size); i <= Math.floor((x + reach) / size); i++) for (let j = Math.floor((z - reach) / size); j <= Math.floor((z + reach) / size); j++) {
+        const dx = Math.max(i * size - x, 0, x - (i + 1) * size), dz = Math.max(j * size - z, 0, z - (j + 1) * size);
+        if (Math.hypot(dx, dz) <= reach) out.set(`${i}_${j}`, [i, j]);
+      }
+    }
+    return [...out.values()];
+  };
+  const tiles: Record<string, string> = {}, nearT: Record<string, string> = {};
+  for (const [i, j] of within(FAR, FAR_REACH)) tiles[`${i},${j}`] = grid(i * FAR, j * FAR, FAR_CELL, FAR / FAR_CELL + 1);
+  for (const [i, j] of within(NEAR, NEAR_REACH)) nearT[`${i},${j}`] = grid(i * NEAR, j * NEAR, CELL, BLOCK + 1);
+  const fineKeys = within(FINE, FINE_BAND).map(([i, j]) => `${i}_${j}`);
+  const data: TerrainData = { route: route.id, cell: CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND, fine: fineKeys, tiles, near: nearT, rail: railData };
+  return {
+    data, fineKeys, source: flat ? 'flat' : 'dem', groundAt, squares: within(1000, SQUARE_REACH).map(([i, j]) => `${i}_${j}`),
+    fineTile: key => { const [i, j] = key.split('_').map(Number) as [number, number]; return grid(i * FINE, j * FINE, FINE_CELL, TILE + 1); },
+    trackDistance: (x, z) => index.near(x, z, near).d,
+  };
+}
+
+/** A running filter over a window of half-width `half`. */
+function filter(src: Float64Array, half: number, f: (w: number[]) => number): Float64Array {
+  return Float64Array.from(src, (_, k) => f(Array.from(src.subarray(Math.max(0, k - half), Math.min(src.length, k + half + 1)))));
+}

@@ -255,27 +255,27 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
   const ownTrack = (pathId: string): Partial<ServiceRunDef> => {
     if (pathId === c.ref) return {};
     const P = c.paths[pathId]!;
-    return { track: P.track, speeds: P.speeds, ...(P.electrified ? { electrified: P.electrified } : {}), ...(P.profile ? { profile: P.profile } : {}), ...(P.featureAt ? { featureAt: P.featureAt } : {}), ...(P.notes ? { notes: P.notes } : {}) };
+    return { track: P.track, speeds: P.speeds, ...(P.electrified ? { electrified: P.electrified } : {}), ...(P.profile ? { profile: P.profile } : {}), ...(P.featureAt ? { featureAt: P.featureAt } : {}), ...(P.notes ? { notes: P.notes } : {}), ...(P.borders ? { borders: P.borders } : {}) };
   };
   // a service's decks, from the units registry where its pattern doesn't say
   const withDecks = (sv: ServiceDef): ServiceDef => { const dk = sv.decks ?? net.units[sv.unit]?.decks; return dk && dk !== sv.decks ? { ...sv, decks: dk } : sv; };
   for (const d of trips) {
     const p = d.pattern, { calls, passes } = callsOf(d, p.path), service = withDecks(p.service);
-    runs.push({ id: d.id, pattern: p.id, path: p.path, service, ...ownTrack(p.path), calls, passes, ...(p.announcements ? { announcements: p.announcements } : {}) });
+    runs.push({ id: d.id, pattern: p.id, path: p.path, service, ...ownTrack(p.path), calls, passes, ...(p.announcements ? { announcements: p.announcements } : {}), ...(p.condense ? { condense: true } : {}) });
     for (const a of p.alts ?? []) if (a.place === from) {
       const alt = callsOf(d, a.path, a.at, [a.place, a.platform]);
       const ann: AnnouncementDef[] | undefined = a.announcements ?? p.announcements;
       runs.push({ id: `${a.run}-${stamp(d.dep)}`, pattern: p.id, path: a.path, service: a.note ? { ...service, note: a.note } : service, alt: { of: d.id, place: a.place, platform: a.platform },
-        ...ownTrack(a.path), calls: alt.calls, passes: alt.passes, ...(ann ? { announcements: ann } : {}) });
+        ...ownTrack(a.path), calls: alt.calls, passes: alt.passes, ...(ann ? { announcements: ann } : {}), ...(p.condense ? { condense: true } : {}) });
     }
   }
   // the leg's own fields: the reference path, and the first train's calls measured along it
   const first = runs[0]!, onRef = first.path === c.ref ? first : { ...first, ...callsOf(trips[0]!, c.ref) };
-  if (first.path === c.ref) { const keep: ServiceRunDef = { id: first.id, pattern: first.pattern!, path: first.path!, service: first.service! }; runs[0] = keep; }
+  if (first.path === c.ref) { const keep: ServiceRunDef = { id: first.id, pattern: first.pattern!, path: first.path!, service: first.service!, ...(first.condense ? { condense: true } : {}) }; runs[0] = keep; }
   const leg: RailLegDef = {
     kind: 'rail', id, from, to, corridor: c.id, ...(c.tier !== undefined ? { tier: c.tier } : {}), service: first.service!,
     track: ref.track, ...(ref.profile ? { profile: ref.profile } : {}), speeds: ref.speeds, ...(ref.electrified ? { electrified: ref.electrified } : {}),
-    calls: onRef.calls!, passes: onRef.passes!, features: c.features,
+    calls: onRef.calls!, passes: onRef.passes!, features: c.features, ...(ref.borders ? { borders: ref.borders } : {}), ...(first.condense ? { condense: true } : {}),
     ...(first.path === c.ref && first.announcements ? { announcements: first.announcements } : trips[0]!.pattern.announcements ? { announcements: trips[0]!.pattern.announcements } : {}),
     services: runs,
     ...(c.lines ? { lines: c.lines } : {}), ...(tracks ? { network: tracks } : {}), ...(c.signals ? { signals: c.signals } : {}),
@@ -387,6 +387,8 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), ...(region.bare ? { bare: true } : {}), ...(region.more?.length ? { tileSets: region.more } : {}), date, start: clockOf(opts.clock).slice(0, 5),
     places, legs, ...(secrets.length ? { secrets } : {}), ways: wayDefs,
   };
+  // skeleton lines (a tier-0 region, or any corridor ridden or drawn marked tier 0): the page draws the world by rule
+  if (region.tier === 0 || region.bare || legs.some(l => l.kind === 'rail' && parts.corridors[l.corridor ?? '']?.tier === 0)) route.tier = 0;
   if (blockedFor[0]) (route as RouteDef & { blocked?: { chance: number; causes: string[] } }).blocked = blockedFor[0];
   return route;
 }

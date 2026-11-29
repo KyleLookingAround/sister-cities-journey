@@ -29,7 +29,7 @@ const idx = (): SkeletonIndexDef => ({
   version: 1,
   countries: { GB: { lang: 'en-GB', date: '2026-11-28', start: '09:10', fare: { currency: '£', base: 2, perKm: 0.3 } } },
   regions: { 'test-shire': { name: 'Testshire', country: 'GB', origin: { lat: 54, lon: -2 } } },
-  places: [['north', 'North', 54.2, -2, 'test-shire', 'NTH'], ['middle', 'Middle', 54.1, -2, 'test-shire', ''], ['south', 'South', 54, -2, 'test-shire', ''], ['east', 'East', 54.1, -1.8, 'test-shire', '', ['Dwyrain']]],
+  places: [['north', 'North', 54.2, -2, 'test-shire', 'NTH'], ['middle', 'Middle', 54.1, -2, 'test-shire', ''], ['south', 'South', 54, -2, 'test-shire', ''], ['east', 'East', 54.1, -1.8, 'test-shire', '', ['Dwyrain'], ['town', 12000]], ['west', 'West', 54.1, -2.2, 'test-shire', '', [], ['hamlet']]],
   corridors: {
     'north-south': { name: 'North to South', region: 'test-shire', stations: ['north', 'middle', 'south'], km: 22, osm: 1 },
     'middle-east': { name: 'Middle to East', region: 'test-shire', stations: ['middle', 'east'], km: 13, osm: 2 },
@@ -59,6 +59,9 @@ test('skeleton: folds into the network, the built places and lines winning; its 
   assert.equal(p.announcements?.[0]?.text, 'This is Test Rail to South, calling at Middle and South.');
   assert.ok(stationIndex(net).some(s => s.id === 'east' && s.alt.includes('Dwyrain')));
   assert.equal(placeOf(net, 'east')?.name, 'East');
+  assert.deepEqual(placeOf(net, 'east')?.settlement, { kind: 'town', population: 12000 }, 'the settlement round it, for the scenery');
+  assert.deepEqual(placeOf(net, 'west')?.settlement, { kind: 'hamlet' });
+  assert.equal(net.places.west?.alt, undefined);
 });
 
 test('planner: across two skeleton lines with a change where they meet', () => {

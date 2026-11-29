@@ -7,7 +7,7 @@ import netJson from '../data/network/network.json';
 import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { addSkeleton, corridorOf, placeOf } from '../sim/skeleton.ts';
-import suggestedJson from '../data/suggested.json';
+import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
@@ -39,7 +39,7 @@ const regionFile = (r: string): Promise<SkeletonRegionDef | undefined> => {
 export interface Choice { from: string; to: string }
 export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
-declare global { interface Window { __from?: string; __to?: string } }
+declare global { interface Window { __from?: string; __to?: string; __tier?: number } }
 
 /** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
  *  with trains, a destination reachable from it), falling back to the default. */
@@ -84,6 +84,17 @@ export async function prepare(c: Choice, onProgress?: (done: number, total: numb
   ]);
 }
 
+/** Whether the journey is drawn by rule (tier 0, docs/DESIGN.md): its region or a corridor it loaded is a skeleton
+ *  line's, or the address asks (?tier=0, to see a built line by the rules beside its tiles; ?tier=1 keeps the tiles). */
+export function tier0Wanted(): boolean {
+  const q = new URLSearchParams(location.search).get('tier') ?? (typeof window.__tier === 'number' ? String(window.__tier) : null);
+  if (q !== null) return q === '0';
+  const r = NET.regions[NET.places[chosen.from]?.region ?? ''];
+  return r?.tier === 0 || !!r?.bare || Object.values(parts.corridors).some(c => c.tier === 0);
+}
+/** The tracks of the corridors loaded for the journey (for the coarse heights round them, src/render/tier0/dem.ts). */
+export const loadedTracks = (): [number, number][][] => Object.values(parts.corridors).flatMap(c => Object.values(c.paths).map(p => p.track));
+
 /** What's known of the places on the journey, for the loading screen: each secret's name and text, from the files loaded. */
 export const lore = (): { name: string; text: string }[] => Object.values(parts.places).flatMap(p => (p.secrets ?? []).map(x => ({ name: x.name, text: x.text })));
 
@@ -115,10 +126,10 @@ export function journeyLine(from: string, to: string): string {
   return `About ${mins} min · ${!at.length ? 'direct' : `${at.length === 1 ? '1 change' : `${at.length} changes`} at ${at.join(', ')}`}`;
 }
 
-/** A journey worth suggesting (src/data/suggested.json). */
-export interface Suggestion { from: string; to: string; name: string; blurb: string }
-/** The suggested journeys the network can plan, those starting in `region` first. */
-export function suggestions(region = ''): Suggestion[] {
-  const st = new Set(starts(NET)), all = (suggestedJson as { journeys: Suggestion[] }).journeys.filter(s => st.has(s.from) && destinationsFrom(s.from).includes(s.to));
+/** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags. */
+export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[] }
+/** The iconic journeys the network can plan (the others wait for their lines), those starting in `region` first. */
+export function iconic(region = ''): Iconic[] {
+  const st = new Set(starts(NET)), all = (iconicJson as { journeys: Iconic[] }).journeys.filter(s => NET.places[s.from] && NET.places[s.to] && st.has(s.from) && destinationsFrom(s.from).includes(s.to));
   return all.sort((a, b) => Number(NET.places[b.from]?.region === region) - Number(NET.places[a.from]?.region === region));
 }

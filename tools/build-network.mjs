@@ -104,6 +104,22 @@ for (const s of stations.filter(x => NATIONS.has(x.regionName) && !x.built)) {
   if (n) { s.region = n.region; s.regionName = n.regionName; }
 }
 console.log(`${stations.length} stations (${stations.filter(s => s.built).length} built already)`);
+// the settlement round each station, a size hint for the town the scenery draws: OSM's nearest place node (city or
+// town within 4 km, suburb, village or hamlet within 1.5 km, the biggest kind first) and its population where tagged
+const KINDS = ['city', 'town', 'suburb', 'village', 'hamlet'], REACH = { city: 4000, town: 4000, suburb: 1500, village: 1500, hamlet: 1500 };
+const settlements = [];
+for (const k of KINDS) for (const e of await overpass(`places-${k}`, `[out:json][timeout:600];${AREA}node[place=${k}](area.c);out qt;`)) settlements.push({ kind: k, lat: e.lat, lon: e.lon, pop: parseInt(String(e.tags?.population ?? '').replace(/[, ]/g, ''), 10) || 0 });
+const SG = 0.05, sgrid = new Map();
+for (const p of settlements) { const key = `${Math.floor(p.lat / SG)},${Math.floor(p.lon / SG)}`; (sgrid.get(key) ?? sgrid.set(key, []).get(key)).push(p); }
+const settlementOf = (lat, lon) => {
+  const i0 = Math.floor(lat / SG), j0 = Math.floor(lon / SG), near = [];
+  for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const p of sgrid.get(`${i},${j}`) ?? []) { const d = dist([lat, lon], [p.lat, p.lon]); if (d <= REACH[p.kind]) near.push([p, d]); }
+  // the biggest kind in reach, the nearest of that kind
+  near.sort((a, b) => KINDS.indexOf(a[0].kind) - KINDS.indexOf(b[0].kind) || a[1] - b[1]);
+  const p = near[0]?.[0]; return p ? (p.pop ? [p.kind, p.pop] : [p.kind]) : null;
+};
+for (const s of stations) s.settlement = settlementOf(s.lat, s.lon);
+console.log(`${settlements.length} settlements; ${stations.filter(s => s.settlement).length} stations with one`);
 // a grid of stations, for matching stops and the stations a line runs through
 const G = 0.01, grid = new Map();
 for (const s of stations) { const k = `${Math.floor(s.lat / G)},${Math.floor(s.lon / G)}`; (grid.get(k) ?? grid.set(k, []).get(k)).push(s); }
@@ -383,7 +399,7 @@ const index = {
   note: `The skeleton (tier 0) of ${CC}'s railway, by tools/build-network.mjs from OpenStreetMap (ODbL, © OpenStreetMap contributors): every national-network station a passenger line serves, and a corridor and its trains for every route=train relation. Made up but realistic timetables; units by rule. Regenerated, never edited by hand.`,
   countries: { [CC]: { lang: country.lang, date: '2026-11-28', start: '09:10', fare: { currency: country.currency, ...country.fare } } },
   regions: Object.fromEntries(Object.entries(regions).sort((a, b) => a[0].localeCompare(b[0]))),
-  places: places.sort((a, b) => a.id.localeCompare(b.id)).map(s => [s.id, s.name, s.lat, s.lon, s.region, s.code, ...(s.alt.length ? [s.alt] : [])]),
+  places: places.sort((a, b) => a.id.localeCompare(b.id)).map(s => [s.id, s.name, s.lat, s.lon, s.region, s.code, ...(s.alt.length || s.settlement ? [s.alt] : []), ...(s.settlement ? [s.settlement] : [])]),
   corridors: Object.fromEntries(sorted.map(l => [l.id, { name: l.name, region: l.region, stations: l.ids, km: l.km, osm: l.osm, ...(l.twin ? { twin: l.twin } : {}) }])),
   operators, units,
   patterns: patterns.sort((a, b) => a.id.localeCompare(b.id)).map(({ key, line, u, every, rel, ...p }) => ({ id: p.id, corridor: line.id, ...p })),
