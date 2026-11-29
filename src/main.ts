@@ -24,6 +24,7 @@ import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
 import { buildLine } from './render/line.ts';
 import { h } from './ui/dom.ts';
+import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildChrome } from './ui/chrome.ts';
@@ -50,6 +51,8 @@ declare global {
   interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice; __blocked?: boolean; __miss?: boolean; __way?: string }
 }
 
+const screen = loading();
+screen.progress('code', 1);
 const prefs: Prefs = loadPrefs();
 // the journey chosen (src/boot.ts, src/app/network.ts): from one place to another through the network, its route
 // planned at the time of day chosen (src/sim/network.ts) with its connections (the walk across Piccadilly, the train
@@ -102,6 +105,8 @@ let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
 try { world = createWorld(route, { quality: prefs.quality }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
+screen.progress('terrain', 1);
+if (world) { const w = world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
 const flat = 40;
 // small static things hidden far off (src/render/cull.ts)
 const culler = new Culler();
@@ -111,7 +116,11 @@ const ground: Ground = {
 };
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground)); scene.add(line); culler.scan(line); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); culler.scan(legs.group); });
+  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground)); scene.add(line); culler.scan(line); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+// the loading screen goes once the line is built and the first frame is drawn: the start screen is then over the live view
+let firstFrame!: () => void;
+const framed = new Promise<void>(r => { firstFrame = r; });
+void Promise.all([lineReady, framed]).then(() => { screen.progress('frame', 1); screen.hide(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -250,7 +259,9 @@ function goTo(from: string, to: string): void {
   if (from === journey.from && to === journey.to) return;
   prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY);
   const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
-  location.search = q.toString();
+  // the same loading screen while the page loads the other journey (its files, its region)
+  screen.show(`${NET.places[from]?.name ?? from} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[from]?.region ?? '']?.name); screen.progress('files', 0);
+  setTimeout(() => { location.search = q.toString(); }, 350);   // cosmetic: lets it fade in first
 }
 const start = buildStart({ ...(together ? {} : { ways }),
   title: 'Window Seat', route: route.name,
@@ -477,7 +488,7 @@ function frame(now: number): void {
   together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
   renderer.render(scene, camera);
   aboard.afterRender();
-  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
+  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); }
   if (!started) return;
 
   // what's heard
@@ -522,7 +533,7 @@ function legsFrame(real: number, dt: number): void {
   parts.resize();
   culler.update(camera.position, real);
   renderer.render(scene, camera);
-  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
+  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); }
   if (!started) return;
   hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; tick(); }
   saveAcc += real; if (saveAcc > 3) { saveAcc = 0; persist(); }

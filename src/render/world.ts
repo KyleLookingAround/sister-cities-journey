@@ -19,6 +19,7 @@ export interface World {
   railLevel(x: number, z: number): number;  // the rail top level near the line at this point, m above datum
   update(camX: number, camZ: number, dirX: number, dirZ: number): void;  // call each frame (cheap)
   ready: Promise<void>;                     // resolves when the tiles round the route's start are in
+  progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
   stats(): { tiles: number; drawCalls: number; pending: number };
 }
 
@@ -151,7 +152,9 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
   cam.x = s0.x; cam.z = s0.z; cam.dx = (s1.x - s0.x) / L0; cam.dz = (s1.z - s0.z) / L0;
   const startFine = [...fineUrls.keys()].filter(k => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(s0.x, s0.z, i * F, j * F, F) < START; });
   const startSquares = squareKeys.filter(k => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(s0.x, s0.z, i * SQUARE, j * SQUARE, SQUARE) < START; });
-  const ready = Promise.all([...startFine.map(loadFine), ...startSquares.map(loadSquare)]).then(() => {
+  let startDone = 0;
+  const counted = (p: Promise<unknown>) => p.then(v => { startDone++; return v; });
+  const ready = Promise.all([...startFine.map(k => counted(loadFine(k))), ...startSquares.map(k => counted(loadSquare(k)))]).then(() => {
     for (const k of startFine) { const [i, j] = k.split('_').map(Number) as [number, number], dc = boxDist(cam.x, cam.z, i * F, j * F, F), s = dc < R.fine2m ? 1 : dc < R.fine4m ? 2 : 4; fineStep.set(k, s); terrain.showFine(k, s); }
     buildings.near(cam.x, cam.z, R.near, 64);
     skyQueue = [...squareKeys].sort((a, b) => {
@@ -172,6 +175,7 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
       look();
     },
     ready,
+    progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },
     stats() {
       // the meshes switched on in the world (before the camera's frustum culls those out of view: about half are drawn)
       let drawCalls = 0;

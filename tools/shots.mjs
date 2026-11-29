@@ -180,6 +180,11 @@ Object.assign(MOMENTS, {
   'ui-online-seated': { shared: true, go: j => { window.__shot.seated(j); window.__shot.online(); } },
   'ui-online-open': { shared: true, go: j => { window.__shot.seated(j); window.__shot.online(); document.querySelector('.pill-toggle').click(); } },
 });
+// the loading screen held part-way, over a page that has loaded (last, so nothing after it sits under it)
+Object.assign(MOMENTS, {
+  'loading-files': { go: () => window.__loading.hold('files', 0.5) },
+  'loading-tiles': { go: () => window.__loading.hold('tiles', 0.6) },
+});
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const base = (readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/[^"]*?\/)assets\//) || [, '/'])[1];

@@ -7,7 +7,7 @@
 // connection's departures on the HUD's board, ending at Oxford Road; Neckarsulm to Heilbronn runs abroad; a blocked
 // line takes the rail replacement coach as a short faded transfer that still counts its time. Screenshots of a failure
 // go to build/check/.
-// Covers: @page @sim src/boot.ts src/render/train.ts src/render/camera.ts src/render/sky.ts src/render/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/legs.ts src/render/bus.ts src/render/concourse.ts src/render/walk.ts src/ui/legs.ts
+// Covers: @page @sim src/boot.ts src/ui/loading.ts index.html src/render/train.ts src/render/camera.ts src/render/sky.ts src/render/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/legs.ts src/render/bus.ts src/render/concourse.ts src/render/walk.ts src/ui/legs.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
