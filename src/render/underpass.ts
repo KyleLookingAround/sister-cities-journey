@@ -132,9 +132,10 @@ export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE
   const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) g.add(mesh); };
   add(floor, matte('subway-floor', '#8d8a84', tileTex('subway-floor', '#8d8a84', 0.18)), 'subway-floor');
   add(tread, matte('subway-floor', '#8d8a84'), 'stair-treads');
-  add(wall, matte('subway-wall', '#ebe7dc', tileTex('subway-wall', '#ebe7dc', 0.08), { side: THREE.DoubleSide }), 'subway-walls');
+  // lit by its own lamps, not the sky: the walls and ceiling glow a little in their own colour
+  add(wall, matte('subway-wall', '#ebe7dc', tileTex('subway-wall', '#ebe7dc', 0.08), { side: THREE.DoubleSide, emissive: mapColor('subway-wall', '#ebe7dc'), emissiveIntensity: 0.25 }), 'subway-walls');
   add(band, matte('subway-band', '#2f6f8f', undefined, { side: THREE.DoubleSide }), 'subway-band');
-  add(ceil, matte('subway-ceiling', '#dcdad3', undefined, { side: THREE.DoubleSide }), 'subway-ceiling');
+  add(ceil, matte('subway-ceiling', '#dcdad3', undefined, { side: THREE.DoubleSide, emissive: mapColor('subway-ceiling', '#dcdad3'), emissiveIntensity: 0.45 }), 'subway-ceiling');
   add(lamp, matte('lamp', '#f7f3e3', undefined, { emissive: mapColor('lamp', '#f7f3e3'), emissiveIntensity: 0.9 }), 'subway-lamps');
   add(nose, matte('stair-nosing', '#e0c45a'), 'stair-nosings');
   add(rail, matte('handrail', '#9aa1a6'), 'handrails');
