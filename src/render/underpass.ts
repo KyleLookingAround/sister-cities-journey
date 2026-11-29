@@ -1,4 +1,4 @@
-// A station's ways below its platforms, from its walkable areas (src/data/routes/<route>.walkable.json, from
+// A station's ways below its platforms, from its walkable areas (each place's `walkable` in src/data/network/places/, from
 // OpenStreetMap's footways): each subway corridor as a tiled tunnel (floor, walls with a coloured band, a ceiling with
 // strip lights), each flight of stairs as steps with yellow nosings between walls, a handrail each side, and where a
 // flight comes up through a platform an opening in the platform with railings round it (stairHoles gives the

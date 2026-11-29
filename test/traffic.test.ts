@@ -4,15 +4,15 @@
 // the whole timetable. node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { buildLanes, drawTraffic, trafficAt, meetings, planObstacles, TRAFFIC } from '../src/sim/traffic.ts';
 import { planDay } from '../src/sim/day.ts';
 import { Journey, railLeg, secs } from '../src/sim/journey.ts';
 import { Track, lineSpeed } from '../src/sim/route.ts';
 import { routeAt, WHENS } from '../src/sim/timeofday.ts';
 import type { RouteDef } from '../src/sim/types.ts';
+import { stockport } from './net.ts';
 
-const route = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
+const route = stockport();
 const lanes = buildLanes(route);
 const from = secs(route.start), to = from + 1500;
 

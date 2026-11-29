@@ -2,13 +2,13 @@
 // call, never runs over the line speed and arrives; skip lands before each thing worth seeing. node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { Journey, railLeg, blankSnapshot, departures, secs } from '../src/sim/journey.ts';
 import { drawDay, planDay, boardStatus } from '../src/sim/day.ts';
 import { lineSpeed } from '../src/sim/route.ts';
 import type { RouteDef } from '../src/sim/types.ts';
+import { stockport } from './net.ts';
 
-const route = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
+const route = stockport();
 void railLeg;
 
 test('journey: the same seed gives the same journey, and seeds differ somewhere', () => {

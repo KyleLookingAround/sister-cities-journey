@@ -68,7 +68,7 @@ for (const d of [outDir, rawOsm, rawDsm, rawDtm, rawLst]) mkdirSync(d, { recursi
 // ---------------------------------------------------------------------------------------------------------------
 // The route, and the map between its frame, WGS84 and the National Grid (as tools/lidar-to-terrain.mjs)
 const routeId = opts('--route')[0] ?? 'stockport-piccadilly';
-const route = JSON.parse(readFileSync(join(root, `src/data/routes/${routeId}.json`), 'utf8')), O = route.origin;
+const route = JSON.parse(readFileSync(join(root, `data/routes/${routeId}.json`), 'utf8')), O = route.origin;
 const kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI / 180);
 const toLatLon = (x, z) => [O.lat - z / kLat, O.lon + x / kLon];
 const toGame = (lat, lon) => [(lon - O.lon) * kLon, (O.lat - lat) * kLat];

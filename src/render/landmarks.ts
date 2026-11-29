@@ -1,4 +1,4 @@
-// The structures of the line and the landmarks seen from it, from the leg's features (src/data/routes/*.json, each
+// The structures of the line and the landmarks seen from it, from the leg's features (its corridor in src/data/network/corridors/, each
 // from OpenStreetMap with a note): Stockport Viaduct, its 27 brick arches on tall piers over the Mersey valley with a
 // string course and parapets, and the other viaducts (the brick arches into Piccadilly) wherever the rail stands well
 // above the ground; the girder underbridges; every road bridge over the line (brick arches where OSM says arch, else a

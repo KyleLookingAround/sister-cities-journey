@@ -4,15 +4,13 @@
 // seed gives the same ride. node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { Walk, WALK_PACE } from '../src/sim/walk.ts';
 import { BusRide, blankBusSnap } from '../src/sim/bus.ts';
-import { withConnections } from '../src/sim/connections.ts';
 import { blankSnapshot } from '../src/sim/journey.ts';
-import type { BusLegDef, RouteDef } from '../src/sim/types.ts';
+import type { BusLegDef } from '../src/sim/types.ts';
+import { stockport } from './net.ts';
 
-const base = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
-const route = withConnections(base, JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.connections.json', import.meta.url), 'utf8')));
+const route = stockport();
 const bus192 = route.legs.find(l => l.id === 'bus-192') as BusLegDef;
 
 test('walk: along the path at walking pace, slower up stairs', () => {

@@ -34,7 +34,7 @@ const BRIDGE_MIN = 30;     // a leg's bridges this long or longer are taken stra
 
 // ---------------------------------------------------------------------------------------------------------------
 // The route, and the map between its frame, WGS84 and UTM 32N
-const route = JSON.parse(readFileSync(join(root, `src/data/routes/${routeId}.json`), 'utf8'));
+const route = JSON.parse(readFileSync(join(root, `data/routes/${routeId}.json`), 'utf8'));
 const regionDir = join(root, 'src/data/regions', region, 'terrain');
 const spansFile = join(regionDir, 'spans.json');
 const spansDef = existsSync(spansFile) ? JSON.parse(readFileSync(spansFile, 'utf8')).spans : [];

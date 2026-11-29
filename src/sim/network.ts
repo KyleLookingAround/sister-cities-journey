@@ -1,0 +1,329 @@
+// The network as journeys (docs/DESIGN.md, The network): the timetable generated from the service patterns, the
+// planner that finds the ways from one place to another through it, and the route a chosen way becomes (what the
+// journey, the crowd, the traffic and the view read). Pure: the network's index and the files a journey needs go in,
+// plain data comes out, the same for the same day.
+//   timetable(net, ...)   every departure in a span of the day, from each pattern's minutes past the hour
+//   plan(net, from, to)   the ways (fastest, fewest changes): Dijkstra on arrival time over the departures, a change
+//                         costing the station's connection time and a penalty
+//   needs(net, ways)      which places, corridors, tracks and links a journey loads
+//   routeFor(net, parts)  the route: a rail leg per corridor ridden (offering every train over it in the window), the
+//                         walk at each change, the rail replacement and the parked ways
+import type {
+  AnnouncementDef, CallDef, CorridorDef, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
+  SecretDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
+} from './types.ts';
+
+/** "HH:MM" (or "HH:MM:SS") to seconds after midnight. */
+const secs = (hm: string): number => { const [h = 0, m = 0, s = 0] = hm.split(':').map(Number); return h * 3600 + m * 60 + s; };
+/** Seconds after midnight to "HH:MM", or "HH:MM:SS" when it isn't on the minute. */
+const clockOf = (t: number): string => {
+  const r = Math.round(t), h = Math.floor(r / 3600) % 24, m = Math.floor(r / 60) % 60, s = r % 60;
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + (s ? ':' + String(s).padStart(2, '0') : '');
+};
+const stamp = (t: number): string => clockOf(t).slice(0, 5).replace(':', '');
+/** FNV-1a: a stable 32-bit hash of a string. */
+const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+/** The timetable's seed for a day: everyone travelling that day sees the same timetable. */
+export const daySeed = (date: string): number => hash('timetable:' + date) || 1;
+
+/** One departure: a pattern's train leaving its first call at `dep`, its calls with their clock times (s). */
+export interface Departure {
+  id: string;
+  pattern: PatternDef;
+  dep: number;
+  calls: { place: string; platform: string | null; arr: number; dep: number }[];
+}
+
+/** Every departure whose first call leaves in [from, to) (s after midnight), in order of leaving. A pattern with
+ *  minutes leaves at them past each hour in its hours; one with only `every` leaves that often from a minute drawn
+ *  from the seed (the day's, unless given), so the same seed gives the same timetable. */
+export function timetable(net: NetworkDef, from: number, to: number, seed: number): Departure[] {
+  const out: Departure[] = [];
+  for (const p of net.patterns) {
+    const times: number[] = [];
+    const [h0, h1] = p.hours;
+    if (p.minutes?.length) { for (let h = h0; h <= h1; h++) for (const m of p.minutes) times.push(h * 3600 + m * 60); }
+    else if (p.every) { const every = p.every * 60, off = (hash(`${seed}:${p.id}`) % p.every) * 60; for (let t = h0 * 3600 + off; t < (h1 + 1) * 3600; t += every) times.push(t); }
+    for (const t0 of times) {
+      if (t0 < from || t0 >= to) continue;
+      out.push({ id: `${p.run ?? p.id}-${stamp(t0)}`, pattern: p, dep: t0, calls: p.calls.map(c => ({
+        place: c.place, platform: c.platform ?? null,
+        arr: t0 + (c.arr ?? c.dep ?? 0) * 60, dep: c.dep !== undefined ? t0 + c.dep * 60 : NaN,
+      })) });
+    }
+  }
+  return out.sort((a, b) => a.dep - b.dep || (a.id < b.id ? -1 : 1));
+}
+
+/** One ride in a way: a corridor from one place to another, on the train the planner found. */
+export interface Ride { corridor: string; from: string; to: string; trip: string; dep: number; arr: number }
+/** A way from one place to another: its rides, when it leaves and arrives, its changes and what it's best at. */
+export interface Way { id: string; from: string; to: string; rides: Ride[]; dep: number; arr: number; changes: number; best: ('fastest' | 'fewest changes')[] }
+
+const MCT = 5;            // minutes to change trains where a station gives no time of its own
+const SPAN = 4 * 3600;    // s of departures the planner looks through
+/** The penalties a change costs (s): none, the fastest way; a great deal, the fewest changes. */
+const PENALTIES: [number, Way['best'][number]][] = [[0, 'fastest'], [1e6, 'fewest changes']];
+
+interface Label { place: string; arr: number; cost: number; rides: number; prev: Label | null; trip: Departure | null; i: number; j: number }
+
+/** The ways from one place to another leaving from `clock` (s after midnight): the fastest and the one with fewest
+ *  changes (the same way when one is both), each the train found for it. Dijkstra on time over the day's departures:
+ *  boarding needs the station's minimum connection time after the last train in, a change costs a penalty. */
+export function plan(net: NetworkDef, from: string, to: string, clock: number, seed: number): Way[] {
+  if (from === to || !net.places[from] || !net.places[to]) return [];
+  const deps = timetable(net, clock - 3600, clock + SPAN, seed);
+  const at = new Map<string, { d: Departure; i: number }[]>();
+  for (const d of deps) d.calls.forEach((c, i) => { if (i < d.calls.length - 1) { const l = at.get(c.place) ?? []; l.push({ d, i }); at.set(c.place, l); } });
+  const found: Way[] = [];
+  for (const [penalty, best] of PENALTIES) {
+    const done = new Map<string, number>(), open: Label[] = [{ place: from, arr: clock, cost: clock, rides: 0, prev: null, trip: null, i: 0, j: 0 }];
+    let end: Label | null = null;
+    while (open.length) {
+      let k = 0; for (let n = 1; n < open.length; n++) if (open[n]!.cost < open[k]!.cost) k = n;
+      const L = open.splice(k, 1)[0]!;
+      if ((done.get(L.place) ?? Infinity) < L.cost) continue;
+      if (L.place === to) { end = L; break; }
+      const ready = L.arr + (L.rides ? (net.places[L.place]?.mct ?? MCT) * 60 : 0);
+      for (const { d, i } of at.get(L.place) ?? []) {
+        const c = d.calls[i]!; if (!(c.dep >= ready) || d === L.trip) continue;
+        for (let j = i + 1; j < d.calls.length; j++) {
+          const q = d.calls[j]!, cost = q.arr + penalty * L.rides;
+          if (cost < (done.get(q.place) ?? Infinity)) { done.set(q.place, cost); open.push({ place: q.place, arr: q.arr, cost, rides: L.rides + 1, prev: L, trip: d, i, j }); }
+        }
+      }
+    }
+    if (!end) continue;
+    const rides: Ride[] = [];
+    for (let L: Label | null = end; L?.trip; L = L.prev) rides.unshift({ corridor: L.trip.pattern.corridor, from: L.trip.calls[L.i]!.place, to: L.place, trip: L.trip.id, dep: L.trip.calls[L.i]!.dep, arr: L.arr });
+    const id = rides.length === 1 ? 'direct' : 'via-' + rides.slice(1).map(r => r.from).join('-');
+    const same = found.find(w => w.id === id);
+    if (same) { same.best.push(best); continue; }
+    found.push({ id, from, to, rides, dep: rides[0]!.dep, arr: end.arr, changes: rides.length - 1, best: [best] });
+  }
+  return found;
+}
+
+/** The places a journey can start from (those with a train leaving them), in the network's order. */
+export function starts(net: NetworkDef): string[] {
+  const s = new Set(net.patterns.flatMap(p => p.calls.slice(0, -1).map(c => c.place)));
+  return Object.keys(net.places).filter(id => s.has(id));
+}
+/** The places reachable by train from a place (through any number of changes), in the network's order. */
+export function destinations(net: NetworkDef, from: string): string[] {
+  const seen = new Set([from]), todo = [from];
+  while (todo.length) {
+    const p = todo.pop()!;
+    for (const pat of net.patterns) {
+      const i = pat.calls.findIndex(c => c.place === p); if (i < 0) continue;
+      for (const c of pat.calls.slice(i + 1)) if (!seen.has(c.place)) { seen.add(c.place); todo.push(c.place); }
+    }
+  }
+  seen.delete(from);
+  return Object.keys(net.places).filter(id => seen.has(id));
+}
+
+/** The files a journey needs: what's loaded for it (src/app/network.ts) before routeFor builds it. */
+export interface Needs { places: string[]; corridors: string[]; links: string[] }
+export interface Parts { places: Record<string, PlaceFileDef>; corridors: Record<string, CorridorDef>; tracks: Record<string, TrackNetDef>; links: Record<string, LegDef> }
+
+/** The corridors drawn round a journey: those it rides, and every other in the region that serves a place they do
+ *  (so a station's other platforms and the lines beyond it are there too). */
+function corridorsFor(net: NetworkDef, ways: Way[]): string[] {
+  const ridden = [...new Set(ways.flatMap(w => w.rides.map(r => r.corridor)))];
+  const served = new Set(ridden.flatMap(c => Object.values(net.corridors[c]?.paths ?? {}).flatMap(p => p.stations)));
+  const more = Object.entries(net.corridors).filter(([id, c]) => !ridden.includes(id) && Object.values(c.paths).some(p => p.stations.some(s => served.has(s)))).map(([id]) => id);
+  return [...ridden, ...more];
+}
+const linksFor = (net: NetworkDef, ways: Way[]): string[] => {
+  const out = new Set<string>();
+  for (const w of ways) {
+    const rep = net.corridors[w.rides[0]!.corridor]?.replacement, r0 = w.rides[0]!;
+    if (rep && rep.from === r0.from && rep.to === r0.to) { rep.legs.forEach(l => out.add(l)); if (w.rides.length > 1) rep.onward?.forEach(l => out.add(l)); }
+    for (const p of net.parked) if (p.from === w.from) p.legs.forEach(l => out.add(l));
+  }
+  return [...out];
+};
+export function needs(net: NetworkDef, ways: Way[]): Needs {
+  const corridors = corridorsFor(net, ways), links = linksFor(net, ways);
+  const places = new Set(corridors.flatMap(c => Object.values(net.corridors[c]!.paths).flatMap(p => p.stations)));
+  for (const l of links) { const k = net.links[l]; if (k) { places.add(k.from); places.add(k.to); } }
+  return { places: Object.keys(net.places).filter(p => places.has(p)), corridors, links };
+}
+
+const FIRST_WINDOW = 20 * 60;   // s: the trains offered from the start, leaving within this of the passenger getting there
+const ON_WINDOW = 60 * 60;      // s: the trains offered for a connection, from the first that could be made
+
+/** A rail leg over a corridor between two places, offering these departures (in order of leaving): the reference
+ *  path's track and what's along it; each train its own path's track, calls and announcements, and its platform
+ *  alterations at the first place. */
+function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: string, trips: Departure[], tracks?: TrackNetDef): RailLegDef | null {
+  const ref = c.paths[c.ref]; if (!ref || !trips.length) return null;
+  const runs: ServiceRunDef[] = [];
+  const callsOf = (d: Departure, pathId: string, overAt: Record<string, number> = {}, platformAt?: [string, string]): { calls: CallDef[]; passes: { place: string; at: number }[] } => {
+    const P = c.paths[pathId]!, i = d.calls.findIndex(x => x.place === from), j = d.calls.findIndex((x, k) => k > i && x.place === to);
+    const calls = d.calls.slice(i, j + 1).map((x, k, all) => {
+      const pc = d.pattern.calls[i + k]!, platform = platformAt && platformAt[0] === x.place ? platformAt[1] : x.platform;
+      const o: CallDef = { place: x.place, at: overAt[x.place] ?? (pathId === d.pattern.path ? pc.at : undefined) ?? P.stations.find(s => s.place === x.place)?.at ?? 0 };
+      if (platform) o.platform = platform;
+      if (pc.arr !== undefined && (k > 0 || pc.dep !== undefined)) o.arr = clockOf(x.arr);
+      if (k < all.length - 1 && Number.isFinite(x.dep)) o.dep = clockOf(x.dep);
+      return o;
+    });
+    const a = calls[0]!.at, b = calls[calls.length - 1]!.at, mine = new Set(calls.map(x => x.place));
+    return { calls, passes: P.stations.filter(s => !mine.has(s.place) && s.at > a && s.at < b).map(s => ({ place: s.place, at: s.at })) };
+  };
+  const ownTrack = (pathId: string): Partial<ServiceRunDef> => {
+    if (pathId === c.ref) return {};
+    const P = c.paths[pathId]!;
+    return { track: P.track, speeds: P.speeds, ...(P.electrified ? { electrified: P.electrified } : {}), ...(P.profile ? { profile: P.profile } : {}), ...(P.featureAt ? { featureAt: P.featureAt } : {}), ...(P.notes ? { notes: P.notes } : {}) };
+  };
+  for (const d of trips) {
+    const p = d.pattern, { calls, passes } = callsOf(d, p.path);
+    runs.push({ id: d.id, pattern: p.id, path: p.path, service: p.service, ...ownTrack(p.path), calls, passes, ...(p.announcements ? { announcements: p.announcements } : {}) });
+    for (const a of p.alts ?? []) if (a.place === from) {
+      const alt = callsOf(d, a.path, a.at, [a.place, a.platform]);
+      const ann: AnnouncementDef[] | undefined = a.announcements ?? p.announcements;
+      runs.push({ id: `${a.run}-${stamp(d.dep)}`, pattern: p.id, path: a.path, service: a.note ? { ...p.service, note: a.note } : p.service, alt: { of: d.id, place: a.place, platform: a.platform },
+        ...ownTrack(a.path), calls: alt.calls, passes: alt.passes, ...(ann ? { announcements: ann } : {}) });
+    }
+  }
+  // the leg's own fields: the reference path, and the first train's calls measured along it
+  const first = runs[0]!, onRef = first.path === c.ref ? first : { ...first, ...callsOf(trips[0]!, c.ref) };
+  if (first.path === c.ref) { const keep: ServiceRunDef = { id: first.id, pattern: first.pattern!, path: first.path!, service: first.service! }; runs[0] = keep; }
+  const leg: RailLegDef = {
+    kind: 'rail', id, from, to, corridor: c.id, service: first.service!,
+    track: ref.track, ...(ref.profile ? { profile: ref.profile } : {}), speeds: ref.speeds, ...(ref.electrified ? { electrified: ref.electrified } : {}),
+    calls: onRef.calls!, passes: onRef.passes!, features: c.features,
+    ...(first.path === c.ref && first.announcements ? { announcements: first.announcements } : trips[0]!.pattern.announcements ? { announcements: trips[0]!.pattern.announcements } : {}),
+    services: runs,
+    ...(c.lines ? { lines: c.lines } : {}), ...(tracks ? { network: tracks } : {}), ...(c.signals ? { signals: c.signals } : {}),
+    paths: Object.fromEntries(Object.entries(c.paths).map(([k, P]) => [k, P.track])),
+    stations: ref.stations.map(s => ({ place: s.place, at: s.at })),
+    ...(c.notes ? { notes: c.notes } : {}), ...(c.note ? { note: c.note } : {}),
+  };
+  return leg;
+}
+
+const nameOf = (net: NetworkDef, id: string): string => net.places[id]?.name ?? id;
+/** What the start screen calls a way, and says of it. */
+function wayWords(net: NetworkDef, w: Way): { name: string; blurb: string } {
+  const best = w.best.length === 2 ? 'Fastest, no fewer changes' : w.best[0] === 'fastest' ? 'Fastest' : 'Fewest changes';
+  if (!w.changes) return { name: `Train to ${nameOf(net, w.to)}`, blurb: `${best}: the train straight to ${nameOf(net, w.to)}` };
+  const at = w.rides.slice(1).map(r => nameOf(net, r.from)), list = at.length > 1 ? at.slice(0, -1).join(', ') + ' and ' + at[at.length - 1] : at[0]!;
+  return { name: `Change at ${list}`, blurb: `${w.changes === 1 ? 'One change' : `${w.changes} changes`}, at ${list} · ${best.toLowerCase()}` };
+}
+
+export interface RouteOptions { from: string; to: string; clock: number; seed?: number; date?: string }
+
+/** The route for the ways from one place to another (from plan), from the files they need (needs): every rail leg
+ *  ridden, offering the trains over it in the window (from the start: those leaving within 20 minutes of the
+ *  passenger getting there, or the next; for a connection: an hour of them from the first that could be made); the
+ *  walk at each change (the station's own between its platforms, or out of sight for its connection time); the
+ *  corridors round them drawn too; the rail replacement for the first train where the line can be blocked; and the
+ *  parked ways from the start. The route's frame is the start's region's. */
+export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: RouteOptions): RouteDef {
+  const p0 = net.places[opts.from]; if (!p0) throw new Error(`no place ${opts.from}`);
+  const region = net.regions[p0.region]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date);
+  const deps = timetable(net, opts.clock - 3600, opts.clock + SPAN + ON_WINDOW, seed);
+  const legs: LegDef[] = [], seen = new Map<string, RailLegDef>();
+  const serves = (d: Departure, a: string, b: string) => { const i = d.calls.findIndex(c => c.place === a); return i >= 0 && d.calls.findIndex((c, k) => k > i && c.place === b) > i; };
+  const leaving = (d: Departure, a: string) => d.calls.find(c => c.place === a)!.dep;
+  const legFor = (corridor: string, a: string, b: string, t0: number, span: number, fallback: boolean): RailLegDef | null => {
+    const key = `${corridor}:${a}:${b}`, have = seen.get(key); if (have) return have;
+    const c = parts.corridors[corridor]; if (!c) return null;
+    const over = deps.filter(d => d.pattern.corridor === corridor && serves(d, a, b) && Number.isFinite(leaving(d, a))).sort((x, y) => leaving(x, a) - leaving(y, a));
+    let offer = over.filter(d => leaving(d, a) >= t0 && leaving(d, a) < t0 + span);
+    if (!offer.length && fallback) { const next = over.find(d => leaving(d, a) >= t0); if (next) { const t1 = leaving(next, a); offer = over.filter(d => leaving(d, a) >= t1 && leaving(d, a) < t1 + span); } }
+    const used = [...seen.values()].filter(l => l.corridor === corridor).length;
+    const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor]);
+    if (leg) { seen.set(key, leg); legs.push(leg); }
+    return leg;
+  };
+  const wayDefs: WayDef[] = [];
+  const blockedFor: { chance: number; causes: string[] }[] = [];
+  for (const w of ways) {
+    const ids: string[] = [];
+    let t = opts.clock, ok = true;
+    let changeWalk: string | null = null;
+    for (let k = 0; k < w.rides.length; k++) {
+      const r = w.rides[k]!;
+      if (k > 0) {
+        // the walk at the change: the station's own, or out of sight
+        const own = net.interchanges[r.from];
+        const walk: WalkLegDef = own ?? { kind: 'walk', id: `${r.from}-change`, from: r.from, to: r.from, path: [], hidden: true, minutes: net.places[r.from]?.mct ?? MCT, target: 'platform' };
+        if (!legs.some(l => l.id === walk.id)) legs.push(walk);
+        ids.push(walk.id); if (k === 1) changeWalk = walk.id;
+      }
+      const leg = legFor(r.corridor, r.from, r.to, t, k ? ON_WINDOW : FIRST_WINDOW, k === 0);
+      if (!leg) { ok = false; break; }
+      ids.push(leg.id);
+      // the next leg's trains from the first arrival this one's could make
+      t = Math.min(...(leg.services ?? []).filter(s => !s.alt).map(s => { const c = s.calls ?? leg.calls; return secs(c[c.length - 1]!.arr ?? '0'); }));
+    }
+    if (!ok) continue;
+    const def: WayDef = { id: w.id, ...wayWords(net, w), legs: ids };
+    const r0 = w.rides[0]!, rep = net.corridors[r0.corridor]?.replacement;
+    if (rep && rep.from === r0.from && rep.to === r0.to && rep.legs.every(l => parts.links[l])) {
+      const onward = changeWalk && rep.onward?.every(l => parts.links[l]) ? rep.onward : null;
+      def.replace = { legs: onward ? [ids[0]!, changeWalk!] : [ids[0]!], with: [...rep.legs, ...(onward ?? [])] };
+      for (const l of def.replace.with) if (!legs.some(x => x.id === l)) legs.push(parts.links[l]!);
+      if (rep.blocked) blockedFor.push(rep.blocked);
+    }
+    wayDefs.push(def);
+  }
+  // the corridors round the journey, drawn though not ridden: the trains over the whole of each in the hour
+  for (const corridor of corridorsFor(net, ways)) {
+    if ([...seen.values()].some(l => l.corridor === corridor)) continue;
+    const stations = net.corridors[corridor]!.paths[net.corridors[corridor]!.ref]!.stations;
+    const a = stations[0]!, b = stations[stations.length - 1]!;
+    legFor(corridor, a, b, opts.clock, ON_WINDOW, true);
+  }
+  // the parked ways from the start (the 192)
+  for (const pw of net.parked) if (pw.from === opts.from && pw.legs.every(l => parts.links[l])) {
+    for (const l of pw.legs) if (!legs.some(x => x.id === l)) legs.push(parts.links[l]!);
+    const { from: _, ...way } = pw; wayDefs.push(way);
+  }
+  // ridden legs first: the first rail leg is the one the morning's board offers
+  const order = new Map(wayDefs.flatMap(w => w.legs).map((id, i) => [id, i] as [string, number]));
+  legs.sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9));
+  // the places along the legs, and the secrets found at them and along the corridors
+  const wanted = new Set<string>();
+  for (const l of legs) { wanted.add(l.from); wanted.add(l.to); if (l.kind === 'rail') for (const s of l.stations ?? []) wanted.add(s.place); }
+  const places: Record<string, PlaceDef> = {}, secrets: SecretDef[] = [];
+  for (const id of Object.keys(net.places)) {
+    const f = parts.places[id]; if (!f || !wanted.has(id)) continue;
+    const { id: _, secrets: s, ...place } = f; places[id] = place;
+  }
+  for (const l of legs) if (l.kind === 'rail') {
+    for (const st of l.stations ?? []) for (const s of parts.places[st.place]?.secrets ?? []) if (!secrets.some(x => x.id === s.id)) secrets.push(s);
+    for (const s of parts.corridors[l.corridor!]?.secrets ?? []) if (!secrets.some(x => x.id === s.id)) secrets.push({ ...s, leg: l.id });
+  }
+  const route: RouteDef = {
+    id: `${opts.from}-${opts.to}`, name: `${nameOf(net, opts.from)} to ${nameOf(net, opts.to)}`,
+    origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), date, start: clockOf(opts.clock).slice(0, 5),
+    places, legs, ...(secrets.length ? { secrets } : {}), ways: wayDefs,
+  };
+  if (blockedFor[0]) (route as RouteDef & { blocked?: { chance: number; causes: string[] } }).blocked = blockedFor[0];
+  return route;
+}
+
+/** The clock the passenger reaches the start in the morning, moved by whole hours for the time of day chosen. */
+export function morning(net: NetworkDef, from: string, hours = 0): number {
+  const r = net.regions[net.places[from]?.region ?? '']; return secs(r?.start ?? '09:00') + hours * 3600;
+}
+
+/** The illustrative fare for a way through the route, printed on the ticket as texture: its region's so much plus so
+ *  much a kilometre ridden (along each rail leg's first train, from its first call to its last). */
+export function fareFor(net: NetworkDef, route: RouteDef, wayId?: string): string {
+  const way = route.ways?.find(w => w.id === wayId) ?? route.ways?.find(w => !w.parked);
+  const from = route.legs.find(l => l.id === way?.legs[0])?.from ?? route.legs[0]?.from ?? '';
+  const f = net.regions[net.places[from]?.region ?? '']?.fare; if (!f) return '';
+  let m = 0;
+  for (const id of way?.legs ?? []) {
+    const l = route.legs.find(x => x.id === id); if (l?.kind !== 'rail') continue;
+    const c = l.calls; m += (c[c.length - 1]?.at ?? 0) - (c[0]?.at ?? 0);
+  }
+  return f.currency + (Math.round((f.base + f.perKm * m / 1000) * 10) / 10).toFixed(2);
+}

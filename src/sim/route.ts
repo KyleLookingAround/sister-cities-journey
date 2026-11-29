@@ -66,11 +66,11 @@ export function runIds(leg: RailLegDef): string[] {
   return leg.services?.length ? leg.services.map(r => r.id) : [leg.id];
 }
 
-/** One of a leg's trains as a full leg: its own service, track, calls, passes, speeds, wires and announcements, and
+/** One of a leg's trains (by its id, or a service pattern's id for its first train) as a full leg: its own service, track, calls, passes, speeds, wires and announcements, and
  *  the leg's features measured along its track (featureAt). The default run, an unknown id or a leg with no services
  *  gives the leg itself. Track, sideOf and lineSpeed take the result as they take any leg. */
 export function runOf(leg: RailLegDef, id: string): RailLegDef {
-  const r = leg.services?.find(x => x.id === id);
+  const r = leg.services?.find(x => x.id === id) ?? leg.services?.find(x => x.pattern === id && !x.alt);
   if (!r || r === leg.services?.[0] && !r.track) return r?.service ? { ...leg, service: r.service } : leg;
   const at = r.featureAt;
   const out: RailLegDef = {

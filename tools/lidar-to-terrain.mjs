@@ -46,7 +46,7 @@ mkdirSync(rawDir, { recursive: true });
 
 // ---------------------------------------------------------------------------------------------------------------
 // The route, and the map between its frame, WGS84 and the British National Grid
-const route = JSON.parse(readFileSync(join(root, `src/data/routes/${routeId}.json`), 'utf8'));
+const route = JSON.parse(readFileSync(join(root, `data/routes/${routeId}.json`), 'utf8'));
 const spansDef = JSON.parse(readFileSync(join(root, 'src/data/terrain/spans.json'), 'utf8')).spans;
 const O = route.origin, kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI / 180);
 const toLatLon = (x, z) => [O.lat - z / kLat, O.lon + x / kLon];

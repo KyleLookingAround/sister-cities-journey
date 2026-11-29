@@ -1,4 +1,4 @@
-// The stations along a rail leg, from the route's places (src/data/routes/*.json, from OpenStreetMap): every platform
+// The stations along a rail leg, from the route's places (src/data/network/places/, from OpenStreetMap): every platform
 // from its real outline, 915 mm above the rail, with brick faces, coping stones along the edge beside its track, the
 // tactile strip and the yellow line; lamp posts, benches and glass shelters where OSM says it has them; running-in
 // name boards in the managing operator's colours with crisp canvas lettering; the canopies and train sheds from OSM's

@@ -9,7 +9,7 @@
 // exercise (docs/DATA.md, Germany).
 //
 //    node tools/de-heilbronn-route.mjs            fetches what isn't cached in data/raw/, prints a summary
-//    node tools/de-heilbronn-route.mjs --write    and writes src/data/routes/heilbronn-approach.json
+//    node tools/de-heilbronn-route.mjs --write    and writes data/routes/heilbronn-approach.json
 import { register } from 'tsx/esm/api';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -506,7 +506,7 @@ console.log(`signals: ${signals.length} (${signals.filter(x => x.faces === 'with
 console.log(`lines: ${lines.length} runs, ${lines.reduce((a, l) => a + l.points.length, 0)} points`);
 
 if (process.argv.includes('--write')) {
-  const file = join(root, 'src/data/routes', ROUTE.id + '.json');
+  const file = join(root, 'data/routes', ROUTE.id + '.json');
   const text = JSON.stringify(out, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)(?:,\s+(-?[\d.]+))?\s+\]/g, (m, a, b, c) => c !== undefined ? `[${a}, ${b}, ${c}]` : `[${a}, ${b}]`);
   JSON.parse(text); writeFileSync(file, text + '\n');
   console.log(`wrote ${file} (${(text.length / 1024).toFixed(0)} kB)`);

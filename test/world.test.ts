@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { BASE, decodeGrid, Heights } from '../src/render/terrain.ts';
 import { decodeWorld, SQUARE } from '../src/render/buildings.ts';
 import { toXZ } from '../src/sim/geo.ts';
-import route from '../src/data/routes/stockport-piccadilly.json' with { type: 'json' };
+import { stockport } from './net.ts';
+const route = stockport();
 
 const dir = join(import.meta.dirname, '../src/data');
 const at = (lat: number, lon: number) => toXZ(lat, lon, route.origin);
@@ -77,7 +78,7 @@ test('every world square decodes, its counts as its header says and its building
 test('the formation is carved out of the ground: under every track and platform the ground is below the rail', () => {
   const h = new Heights(BASE, route as never), leg = route.legs[0]!;
   for (const f of BASE.fine) h.addFine(f, readFileSync(join(dir, 'terrain/fine', f + '.txt'), 'utf8'));
-  const pts = leg.track as [number, number][];
+  const pts = (leg as { track: [number, number][] }).track;
   for (let k = 0; k < pts.length; k += 5) {
     const p = at(...pts[k]!), d = h.heightAt(p.x, p.z) - h.rail.level(p.x, p.z);
     assert.ok(d <= -0.59, `ground ${d.toFixed(2)} m from the rail at ${pts[k]}`);

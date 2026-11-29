@@ -1,5 +1,6 @@
-// A route's connections: the legs beyond its first train and the other ways to go, kept in a file of their own beside
-// the route (src/data/routes/<route>.connections.json, written by tools/osm-to-connections.mjs) and merged into it
+// The ways a route can be made (waysOf) and the odds of its line being blocked (blockedOdds); and, for the tools'
+// route files, a route's connections: the legs beyond its first train and the other ways to go, kept in a file of their own beside
+// the route (data/routes/<route>.connections.json, written by tools/osm-to-connections.mjs; the tools' working files, folded into the network by tools/routes-to-network.mjs) and merged into it
 // here, so the route file and its connections can be rebuilt apart. Places merge field by field: a platform with the
 // same id is replaced (sided for the connection's leg), paths are added, anything else new is set; legs and ways are
 // added. Pure data in, data out.

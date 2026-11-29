@@ -16,13 +16,13 @@ test('route: a straight track northwards measures its length, and east is on the
   assert.ok(Math.abs(t.nearest(30, -400).s - 400) < 0.01);
 });
 
-// ---- the Stockport to Piccadilly route (src/data/routes/stockport-piccadilly.json, from tools/osm-to-route.mjs) ----
-import routeJson from '../src/data/routes/stockport-piccadilly.json' with { type: 'json' };
+// ---- the Stockport to Piccadilly route (the network's, test/net.ts; its corridor from tools/osm-to-route.mjs) ----
+import { stockport } from './net.ts';
 import { runIds, runOf, lineSpeed } from '../src/sim/route.ts';
 import { toXZ } from '../src/sim/geo.ts';
 import type { RailLegDef, RouteDef } from '../src/sim/types.ts';
 
-const R = routeJson as unknown as RouteDef;
+const R: RouteDef = stockport();
 const leg = R.legs.find(l => l.kind === 'rail') as RailLegDef;
 const trackOf = (l: RailLegDef) => new Track(l.track, R.origin);
 const sideAt = (l: RailLegDef, lat: number, lon: number) => { const p = toXZ(lat, lon, R.origin); return sideOf(trackOf(l), p.x, p.z); };

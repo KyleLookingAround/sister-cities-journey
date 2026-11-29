@@ -3,15 +3,15 @@
 // and the passenger's walk off the train at the end, and on at the start, stays on the platform. node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { Journey, railLeg, blankSnapshot, frameXZ } from '../src/sim/journey.ts';
 import { Track, runIds, runOf } from '../src/sim/route.ts';
 import { platformFit, outlineXZ, inside } from '../src/sim/platform.ts';
 import { unitFor, trainLength } from '../src/sim/units.ts';
 import { runsOf } from '../src/sim/services.ts';
 import type { RouteDef } from '../src/sim/types.ts';
+import { stockport } from './net.ts';
 
-const route = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
+const route = stockport();
 const leg = railLeg(route);
 // m: how far off a mapped outline counts as on it (OpenStreetMap's platforms are drawn to about this)
 const SLACK = 0.75;

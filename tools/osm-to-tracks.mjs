@@ -5,11 +5,11 @@
 // bridge or tunnel; and the nodes where track ends or divides (railway=switch with its railway:switch type,
 // railway=crossing for a diamond, railway=buffer_stop, and any other node where three or more pieces meet).
 // Near the stations named in STATIONS every track within their radius is kept whole (the throat, the platform roads,
-// the sidings by the buffers). Written to src/data/routes/<route>.tracks.json beside the route, merged into the leg by
+// the sidings by the buffers). Written to data/routes/<route>.tracks.json beside the route, merged into the leg by
 // src/sim/tracks.ts. OSM from the main API in small boxes, cached in data/raw/ (tools/osm-fetch.mjs).
 //
 //    node tools/osm-to-tracks.mjs            fetches what isn't cached, prints a summary
-//    node tools/osm-to-tracks.mjs --write    and writes src/data/routes/stockport-piccadilly.tracks.json
+//    node tools/osm-to-tracks.mjs --write    and writes data/routes/stockport-piccadilly.tracks.json
 //    node tools/osm-to-tracks.mjs --route heilbronn-approach [--write]    the same for another route (its station areas
 //                                            are in STATIONS_BY_ROUTE; the fetching is the same OSM API everywhere)
 import { register } from 'tsx/esm/api';
@@ -24,8 +24,8 @@ const { toXZ } = await import('../src/sim/geo.ts');
 const TODAY = '2026-11-29';
 const SRC = `OpenStreetMap contributors (ODbL), main API, ${TODAY}, tools/osm-to-tracks.mjs`;
 const ri = process.argv.indexOf('--route'), ROUTE_ID = ri > 0 ? process.argv[ri + 1] : 'stockport-piccadilly';
-const ROUTE_FILE = join(root, `src/data/routes/${ROUTE_ID}.json`);
-const OUT = join(root, `src/data/routes/${ROUTE_ID}.tracks.json`);
+const ROUTE_FILE = join(root, `data/routes/${ROUTE_ID}.json`);
+const OUT = join(root, `data/routes/${ROUTE_ID}.tracks.json`);
 /** How far either side of any run's track a way is kept, m. */
 const REACH = 60;
 /** Station areas kept whole, each every track within `radius` m of its guide (a line of [lat, lon], or one point):

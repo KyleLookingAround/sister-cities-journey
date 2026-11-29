@@ -101,7 +101,7 @@ export interface Snapshot {
 }
 
 export interface JourneyOptions {
-  /** Which run (train): its id (the leg's default run otherwise). */
+  /** Which run (train): its id, or a service pattern's id for its first train (the leg's default run otherwise). */
   run?: string;
   seat?: Partial<SeatPref>;
   /** Force the platform alteration on or off (from the state, or seeded, otherwise). */
@@ -202,7 +202,8 @@ export class Journey {
     this.route = route; this.seed = seed >>> 0;
     this.runs = runsOf(railLeg(route, opts.leg));
     const pickable = choosable(this.runs);
-    this.run = pickable.find(r => r.id === opts.run) ?? this.runs.find(r => r.id === opts.run && !r.alt) ?? pickable[0] ?? this.runs[0]!;
+    // a run by its id, or the first of a service pattern's (avanti-euston: the Avanti in the window)
+    this.run = pickable.find(r => r.id === opts.run) ?? this.runs.find(r => r.id === opts.run && !r.alt) ?? pickable.find(r => r.pattern === opts.run) ?? pickable[0] ?? this.runs[0]!;
     const g = { rngState: this.seed || 1 };
 
     // the train's delay leaving the first call and a platform alteration: from the morning's state, or drawn here
@@ -678,5 +679,5 @@ export function blankSnapshot(): Snapshot {
 }
 
 /** A save: which route and run, which seed and seat, how far along. Saves stay on the device. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export interface JourneySave { v: number; route: string; run: string; seed: number; seat: SeatPref; alter: boolean | null; t: number; /** the way and the step of the trip (src/sim/legs.ts) */ way?: string; step?: number }

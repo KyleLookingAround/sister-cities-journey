@@ -1,18 +1,16 @@
-// The tracks as OSM maps them (src/data/routes/stockport-piccadilly.tracks.json, src/sim/tracks.ts): joined into
+// The tracks as OSM maps them (src/data/network/tracks/stockport-piccadilly.json, src/sim/tracks.ts): joined into
 // strands that run on smoothly through the switches, every run of the leg lying on drawn track, every buffer stop at a
 // strand's end, and Piccadilly's platforms each beside a track.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import type { RailLegDef, RouteDef } from '../src/sim/types.ts';
-import { strands, withTracks, type TracksDef } from '../src/sim/tracks.ts';
+import { strands } from '../src/sim/tracks.ts';
+import { stockport } from './net.ts';
 import { toXZ, type XZ } from '../src/sim/geo.ts';
 import { Track, runIds, runOf } from '../src/sim/route.ts';
 import { trainLength, unitFor } from '../src/sim/units.ts';
 
-const base = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
-const more = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.tracks.json', import.meta.url), 'utf8')) as TracksDef;
-const route = withTracks(base, more);
+const route = stockport();
 const leg = route.legs.find(l => l.kind === 'rail') as RailLegDef;
 const S = strands(leg.network!, route.origin);
 

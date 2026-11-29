@@ -1,17 +1,13 @@
-// Where a passenger can walk in the stations (src/data/routes/stockport-piccadilly.walkable.json, src/sim/walkable.ts):
+// Where a passenger can walk in the stations (src/data/network/places/*.json's walkable, src/sim/walkable.ts):
 // at Piccadilly every train's platform reaches the concourse only through the gates, platforms 13 and 14 are reached
 // from both, and every place to walk to stands on an area that's reachable.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import type { RouteDef, WalkableDef } from '../src/sim/types.ts';
-import { routeBetween, walkGraph, withWalkable, type WalkableFileDef } from '../src/sim/walkable.ts';
-import { withConnections } from '../src/sim/connections.ts';
+import type { WalkableDef } from '../src/sim/types.ts';
+import { routeBetween, walkGraph } from '../src/sim/walkable.ts';
+import { stockport } from './net.ts';
 
-const base = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.json', import.meta.url), 'utf8')) as RouteDef;
-const conn = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.connections.json', import.meta.url), 'utf8'));
-const walk = JSON.parse(readFileSync(new URL('../src/data/routes/stockport-piccadilly.walkable.json', import.meta.url), 'utf8')) as WalkableFileDef;
-const route = withWalkable(withConnections(base, conn), walk);
+const route = stockport();
 const picc = route.places.piccadilly!.walkable!;
 const g = walkGraph(picc, route.origin);
 const shut: WalkableDef = { ...picc, barriers: picc.barriers.map(b => ({ ...b, gates: [] })) };
