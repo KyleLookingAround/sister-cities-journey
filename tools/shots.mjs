@@ -268,6 +268,12 @@ for (const [name, w, h, touch] of SIZES) {
     await page.evaluate(() => window.__view?.ready).catch(() => {});
     for (const m of list) {
       const mo = MOMENTS[m];
+      // moments share a page: put back what the last one left open or fixed (journal, album, viewfinder, ticket, sheets, a fixed camera)
+      await page.evaluate(() => {
+        const j = window.__journey; j?.aboard?.closeAll?.(); window.__view?.pose?.(null); j?.outside?.(false);
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        for (const b of document.querySelectorAll('.sheet:not(.gone) .close, .sheet:not(.gone) [aria-label="Close"]')) b.click();
+      }).catch(() => {});
       if (mo.go === 'start') { await settle(page); await page.waitForTimeout(1200); }
       else if (mo.steps) {
         await page.evaluate(SHOT_HELPERS);

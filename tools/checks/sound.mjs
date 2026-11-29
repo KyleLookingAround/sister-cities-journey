@@ -52,7 +52,7 @@ export default async function ({ open, ok, side, browser }) {
         // Sound detail: Light, from the settings
         await page.evaluate(() => document.querySelector('button[aria-label="Settings"]')?.click());
         const clicked = await page.evaluate(() => { const b = document.querySelector('[aria-label="Sound detail"] [data-d="light"]'); b?.click(); return !!b; });
-        await page.waitForTimeout(300);
+        await page.waitForFunction(() => window.__view.heard().detail === 'light', null, { timeout: 20000, polling: 100 }).catch(() => {});
         const light = await page.evaluate(() => window.__view.heard());
         ok('sound: Sound detail Light rebuilds the engine smaller', clicked && light.detail === 'light' && light.nodes < plat.nodes, `${clicked} ${light.detail} ${light.nodes} < ${plat.nodes}`);
         ok('sound: no errors on the page', !errs.length, errs.slice(0, 2).join(' | '));

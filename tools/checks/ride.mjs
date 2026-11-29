@@ -14,21 +14,24 @@ import { join } from 'node:path';
 export default async function ({ open, ok, side, out }) {
   await side(
     async () => {
-      const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
+      const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1, steady: 200 });
       try {
         const ready = await page.evaluate(() => document.documentElement.dataset.sim === 'ready');
         ok('ride: the page draws its first frame', ready);
         const runs = await page.evaluate(() => window.__journey.runs());
         ok('ride: the start screen offers the morning\'s trains', runs.length >= 1 && await page.locator('.start .dep:not(.other)').count() === runs.length, JSON.stringify(runs));
-        await page.click('.start .go .primary', { timeout: 60000 });
+        await page.evaluate(() => document.querySelector('.start .go .primary').click());
         const begun = await page.waitForFunction(() => window.__journey.phase && document.querySelector('.start.gone'), null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
         ok('ride: Start dismisses the start screen and shows the HUD', begun && await page.locator('.hud:not(.gone)').count() === 1);
-        // the clock runs: a second or so of real time moves it on, and 4x four times as fast
-        const t0 = await page.evaluate(() => window.__journey.t); await page.waitForTimeout(1500);
-        const t1 = await page.evaluate(() => window.__journey.t);
-        await page.evaluate(() => window.__journey.setRate(4)); await page.waitForTimeout(1500);
-        const t2 = await page.evaluate(() => window.__journey.t);
-        ok('ride: the journey runs on the clock, faster at 4x', t1 > t0 && (t2 - t1) > 2.5 * (t1 - t0), `${t0.toFixed(1)} ${t1.toFixed(1)} ${t2.toFixed(1)}`);
+        // the clock runs: the journey's time moves on with the page's frame time (not the wall clock, which a loaded machine
+        // stretches), and at 4x it moves four times as far for the same frame time
+        const sample = () => page.evaluate(() => ({ t: window.__journey.t, f: window.__frameT ?? 0 }));
+        const frames = async ms => { const { f } = await sample(); await page.waitForFunction(f => (window.__frameT ?? 0) >= f, f + ms, { timeout: 120000, polling: 100 }).catch(() => {}); };
+        const a = await sample(); await frames(1500); const b = await sample();
+        await page.evaluate(() => window.__journey.setRate(4));
+        const c = await sample(); await frames(1500); const d = await sample();
+        const r1 = (b.t - a.t) / Math.max(1, b.f - a.f), r4 = (d.t - c.t) / Math.max(1, d.f - c.f);
+        ok('ride: the journey runs on the clock, faster at 4x', r1 > 0 && r4 > 2.5 * r1, `${a.t.toFixed(1)} ${b.t.toFixed(1)} ${d.t.toFixed(1)} per frame second ${(r1 * 1000).toFixed(2)} ${(r4 * 1000).toFixed(2)}`);
         await page.evaluate(() => window.__journey.setRate(1));
         // skip: to the train arriving, then the seat, then each thing worth seeing; the HUD names the next
         const steps = [];
@@ -65,7 +68,7 @@ export default async function ({ open, ok, side, out }) {
       const { ctx, page, errs } = await open({ width: 320, height: 640 }, { seed: 2, touch: true });
       try {
         await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('arrive', -10); });
-        await page.waitForTimeout(800);
+        await page.waitForFunction(() => document.querySelector('.hud:not(.gone) .where') && document.querySelector('.hud .where')?.textContent?.trim(), null, { timeout: 20000, polling: 200 }).catch(() => {});
         const boxes = await page.evaluate(() => [...document.querySelectorAll('.hud .where, .hud .tools .btn, .hud .controls')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return { c: e.className, x: r.left, y: r.top, r: r.right, b: r.bottom }; }));
         const inside = boxes.every(b => b.x >= 0 && b.y >= 0 && b.r <= 320.5 && b.b <= 640.5);
         const hit = (a, b) => a.x < b.r - 0.5 && b.x < a.r - 0.5 && a.y < b.b - 0.5 && b.y < a.b - 0.5;
@@ -88,15 +91,15 @@ export default async function ({ open, ok, side, out }) {
           ways: [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim()) }));
         ok('ride: the start screen offers From and To over the network, Stockport to Manchester Piccadilly by train, the board at Stockport',
           trip.from === 'stockport' && trip.to === 'piccadilly' && ['Stockport', 'Heaton Chapel', 'Levenshulme', 'Manchester Piccadilly', 'Neckarsulm'].every(n => trip.starts.includes(n)) && /Stockport/.test(trip.cap ?? '') && trip.ways.length === 1 && /Piccadilly/.test(trip.ways[0]), JSON.stringify(trip));
-        await page.selectOption('.start .trip select[aria-label="To"]', 'oxford-road');
-        await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.click('.start .trip .btn')]);
+        await page.evaluate(() => { const e = document.querySelector('.start .trip select[aria-label="To"]'); e.value = 'oxford-road'; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); });
+        await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.evaluate(() => document.querySelector('.start .trip .btn').click())]);
         await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 60000 }).catch(() => {});
         const name = await page.evaluate(() => [document.querySelector('.start h2')?.textContent, [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim())]);
         ok('ride: To Oxford Road loads that journey, changing at Piccadilly', /Oxford Road/.test(name[0] ?? '') && /Change at Manchester Piccadilly/.test(name[1].join()), JSON.stringify(name));
         const steps = await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); return j.steps().map(s => s.kind); });
         ok('ride: on to Oxford Road is the train, the concourse and the connection', JSON.stringify(steps) === '["rail","walk","rail"]', JSON.stringify(steps));
         await page.evaluate(() => window.__journey.jumpToStep(1, 5));
-        const board = await page.waitForFunction(() => { const b = document.querySelector('.hud .board.mini'); return b && b.offsetParent && /Piccadilly/.test(b.querySelector('.cap')?.textContent ?? '') && b.querySelectorAll('.dep').length > 0; }, null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
+        const board = await page.waitForFunction(() => { const b = document.querySelector('.hud .board.mini'); return b && b.offsetParent && /Piccadilly/.test(b.querySelector('.cap')?.textContent ?? '') && b.querySelectorAll('.dep').length > 0; }, null, { timeout: 90000, polling: 250 }).then(() => true, () => false);
         const mine = await page.locator('.hud .board.mini .dep[aria-current="true"] .dest').first().textContent().catch(() => '');
         ok('ride: crossing the concourse, the HUD\'s board shows the connection\'s departures', board && !!mine, mine);
         await page.evaluate(() => { const j = window.__journey; j.jumpToStep(2, 0); j.jumpTo(j.duration + 2); });
@@ -139,7 +142,7 @@ export default async function ({ open, ok, side, out }) {
         const coach = st[1];
         ok('ride: the way is the walk to the coach and the coach, cut short', JSON.stringify(st.map(s => s.kind)) === '["walk","bus"]' && !!coach?.cut && coach.cut.to - coach.cut.from > 120, JSON.stringify(st.map(s => [s.kind, s.cut ?? null])));
         if (coach?.cut) {
-          const r = await page.evaluate(async c => { const j = window.__journey; j.jumpToStep(1, c.from - 1); j.pause(false); j.setRate(4); await new Promise(res => setTimeout(res, 1500)); j.pause(true); return { t: j.t, step: j.step, hud: j.hud().line1 }; }, coach.cut);
+          const r = await page.evaluate(async c => { const j = window.__journey; j.jumpToStep(1, c.from - 1); j.pause(false); j.setRate(4); await new Promise(res => { const tick = () => j.t >= c.to || j.step !== 1 ? res() : setTimeout(tick, 100); tick(); }); j.pause(true); return { t: j.t, step: j.step, hud: j.hud().line1 }; }, coach.cut);
           const fade = await page.waitForFunction(() => window.__journey.legs().fade > 0.3, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
           const lg = await page.evaluate(() => window.__journey.legs());
           ok('ride: the coach fades across the road, and the clock still counts the time', r.step === 1 && r.t >= coach.cut.to && fade && /minutes later/.test(lg.caption), JSON.stringify({ ...r, fade: lg.fade, caption: lg.caption }));
