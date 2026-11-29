@@ -466,6 +466,8 @@ export interface CorridorIndexDef {
  *  running lines and platform roads, each with its own track), what's along it, the neighbouring lines and signals. */
 export interface CorridorDef {
   id: string; name: string; region: string; ref: string;
+  /** The track gauge, mm, where it isn't standard (1435): 1000 for a metre-gauge line. */
+  gauge?: number;
   paths: Record<string, CorridorPathDef>;
   /** Measured along the reference path; each path says where they fall on its own track (featureAt). */
   features: FeatureDef[];

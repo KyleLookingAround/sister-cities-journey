@@ -59,6 +59,26 @@
    ],
    "note": "Built by tools/build-line.mjs for beziers-agde: its origin is the first station's node, its tiles the line's set (src/data/regions/beziers-agde/). The morning: the passenger at the first station at 10:00.",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
+  },
+  "albula": {
+   "name": "Thusis",
+   "origin": {
+    "lat": 46.698237,
+    "lon": 9.440516
+   },
+   "tiles": "thusis-st-moritz",
+   "date": "2026-11-28",
+   "start": "10:00",
+   "fare": {
+    "currency": "CHF ",
+    "base": 3,
+    "perKm": 0.31
+   },
+   "credits": [
+    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
+   ],
+   "note": "Built by tools/build-line.mjs for thusis-st-moritz: its origin is the first station's node, its tiles the line's set (src/data/regions/thusis-st-moritz/). The morning: the passenger at the first station at 10:00.",
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   }
  },
  "places": {
@@ -199,6 +219,102 @@
    "lon": -2.122151,
    "lang": "en-GB",
    "region": "manchester",
+   "kind": "station"
+  },
+  "thusis": {
+   "name": "Thusis",
+   "lat": 46.698237,
+   "lon": 9.440516,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "tiefencastel": {
+   "name": "Tiefencastel",
+   "lat": 46.664046,
+   "lon": 9.572498,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "surava": {
+   "name": "Surava",
+   "lat": 46.667024,
+   "lon": 9.620309,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "alvaneu": {
+   "name": "Alvaneu",
+   "lat": 46.671081,
+   "lon": 9.651635,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "filisur": {
+   "name": "Filisur",
+   "lat": 46.675146,
+   "lon": 9.682382,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "bergun-bravuogn": {
+   "name": "Bergün/Bravuogn",
+   "lat": 46.631531,
+   "lon": 9.746437,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "preda": {
+   "name": "Preda",
+   "lat": 46.588263,
+   "lon": 9.777353,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "spinas": {
+   "name": "Spinas",
+   "lat": 46.559808,
+   "lon": 9.845271,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "bever": {
+   "name": "Bever",
+   "lat": 46.54955,
+   "lon": 9.888184,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "samedan": {
+   "name": "Samedan",
+   "lat": 46.533812,
+   "lon": 9.873256,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "celerina-schlarigna": {
+   "name": "Celerina/Schlarigna",
+   "lat": 46.513825,
+   "lon": 9.858433,
+   "lang": "de-CH",
+   "region": "albula",
+   "kind": "station"
+  },
+  "st-moritz": {
+   "name": "St. Moritz",
+   "lat": 46.498021,
+   "lon": 9.845944,
+   "lang": "de-CH",
+   "region": "albula",
    "kind": "station"
   }
  },
@@ -378,6 +494,54 @@
     }
    },
    "twin": "stockport-hazel-grove"
+  },
+  "thusis-st-moritz": {
+   "name": "Thusis to St. Moritz",
+   "region": "albula",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "thusis",
+      "tiefencastel",
+      "surava",
+      "alvaneu",
+      "filisur",
+      "bergun-bravuogn",
+      "preda",
+      "spinas",
+      "bever",
+      "samedan",
+      "celerina-schlarigna",
+      "st-moritz"
+     ]
+    }
+   },
+   "twin": "st-moritz-thusis"
+  },
+  "st-moritz-thusis": {
+   "name": "St. Moritz to Thusis",
+   "region": "albula",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "st-moritz",
+      "celerina-schlarigna",
+      "samedan",
+      "bever",
+      "spinas",
+      "preda",
+      "bergun-bravuogn",
+      "filisur",
+      "alvaneu",
+      "surava",
+      "tiefencastel",
+      "thusis"
+     ]
+    }
+   },
+   "twin": "thusis-st-moritz"
   }
  },
  "junctions": [
@@ -453,6 +617,114 @@
     "hazel-grove-stockport"
    ],
    "note": "Hazel Grove: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "thusis",
+   "place": "thusis",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Thusis: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "tiefencastel",
+   "place": "tiefencastel",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Tiefencastel: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "surava",
+   "place": "surava",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Surava: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "alvaneu",
+   "place": "alvaneu",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Alvaneu: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "filisur",
+   "place": "filisur",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Filisur: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "bergun-bravuogn",
+   "place": "bergun-bravuogn",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Bergün/Bravuogn: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "preda",
+   "place": "preda",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Preda: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "spinas",
+   "place": "spinas",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Spinas: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "bever",
+   "place": "bever",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Bever: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "samedan",
+   "place": "samedan",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Samedan: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "celerina-schlarigna",
+   "place": "celerina-schlarigna",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "Celerina/Schlarigna: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "st-moritz",
+   "place": "st-moritz",
+   "corridors": [
+    "thusis-st-moritz",
+    "st-moritz-thusis"
+   ],
+   "note": "St. Moritz: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -524,6 +796,18 @@
    "lang": "fr-FR",
    "staff": "contrôleur",
    "note": "From OpenStreetMap's route relation 4720514."
+  },
+  "RhB": {
+   "country": "CH",
+   "lang": "de-CH",
+   "staff": "Zugbegleiter",
+   "note": "From OpenStreetMap's route relation 19392909."
+  },
+  "MGB": {
+   "country": "CH",
+   "lang": "de-CH",
+   "staff": "Zugbegleiter",
+   "note": "From OpenStreetMap's route relation 14616806."
   }
  },
  "units": {
@@ -560,6 +844,10 @@
   },
   "TGV inOui": {
    "cars": 8,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Stadler Capricorn": {
+   "cars": 4,
    "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
   }
  },
@@ -1998,6 +2286,363 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "rhb-semi-fast-thusis-st-moritz",
+   "corridor": "thusis-st-moritz",
+   "path": "main",
+   "service": {
+    "operator": "RhB",
+    "headsign": "St. Moritz",
+    "unit": "Stadler Capricorn",
+    "cars": 4,
+    "lang": "de-CH",
+    "origin": "Chur",
+    "note": "From OpenStreetMap's route relation 89799 (IR38: Chur => St. Moritz, ref IR38, operator RhB): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "thusis",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "tiefencastel",
+     "platform": "2",
+     "arr": 15,
+     "dep": 15
+    },
+    {
+     "place": "filisur",
+     "platform": "1",
+     "arr": 27,
+     "dep": 27
+    },
+    {
+     "place": "bergun-bravuogn",
+     "platform": "3",
+     "arr": 39,
+     "dep": 39
+    },
+    {
+     "place": "preda",
+     "platform": "2",
+     "arr": 54,
+     "dep": 54
+    },
+    {
+     "place": "spinas",
+     "platform": "1",
+     "arr": 61,
+     "dep": 61
+    },
+    {
+     "place": "samedan",
+     "platform": "1",
+     "arr": 68,
+     "dep": 68
+    },
+    {
+     "place": "celerina-schlarigna",
+     "platform": "2",
+     "arr": 71,
+     "dep": 71
+    },
+    {
+     "place": "st-moritz",
+     "platform": "1",
+     "arr": 74
+    }
+   ],
+   "minutes": [
+    0
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-CH",
+     "text": "Willkommen im IR38 nach St. Moritz. Nächste Halte: Tiefencastel, Filisur, Bergün/Bravuogn, Preda, Spinas, Samedan, Celerina/Schlarigna und St. Moritz."
+    },
+    {
+     "when": {
+      "approach": "tiefencastel"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Tiefencastel. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "filisur"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Filisur. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "bergun-bravuogn"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Bergün/Bravuogn. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "preda"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Preda. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "spinas"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Spinas. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "samedan"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Samedan. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "celerina-schlarigna"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Celerina/Schlarigna. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "st-moritz"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: St. Moritz. Endstation. Wir danken für Ihre Reise und wünschen einen schönen Tag."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified branch line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "rhb-semi-fast-st-moritz-thusis",
+   "corridor": "st-moritz-thusis",
+   "path": "main",
+   "service": {
+    "operator": "RhB",
+    "headsign": "Chur",
+    "unit": "Stadler Capricorn",
+    "cars": 4,
+    "lang": "de-CH",
+    "origin": "St. Moritz",
+    "note": "From OpenStreetMap's route relation 19392909 (IR38: St. Moritz => Chur, ref IR38, operator RhB): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "st-moritz",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "celerina-schlarigna",
+     "platform": "1",
+     "arr": 4,
+     "dep": 4
+    },
+    {
+     "place": "samedan",
+     "platform": "1",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "spinas",
+     "platform": "1",
+     "arr": 13,
+     "dep": 13
+    },
+    {
+     "place": "preda",
+     "arr": 20,
+     "dep": 20
+    },
+    {
+     "place": "bergun-bravuogn",
+     "platform": "3",
+     "arr": 36,
+     "dep": 36
+    },
+    {
+     "place": "filisur",
+     "platform": "1",
+     "arr": 47,
+     "dep": 47
+    },
+    {
+     "place": "tiefencastel",
+     "platform": "1",
+     "arr": 60,
+     "dep": 60
+    },
+    {
+     "place": "thusis",
+     "platform": "2",
+     "arr": 74
+    }
+   ],
+   "minutes": [
+    32
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-CH",
+     "text": "Willkommen im IR38 nach Chur. Nächste Halte: Celerina/Schlarigna, Samedan, Spinas, Preda, Bergün/Bravuogn, Filisur, Tiefencastel und Thusis."
+    },
+    {
+     "when": {
+      "approach": "celerina-schlarigna"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Celerina/Schlarigna. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "samedan"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Samedan. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "spinas"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Spinas. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "preda"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Preda."
+    },
+    {
+     "when": {
+      "approach": "bergun-bravuogn"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Bergün/Bravuogn. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "filisur"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Filisur. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "tiefencastel"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Tiefencastel. Ausstieg in Fahrtrichtung rechts."
+    },
+    {
+     "when": {
+      "approach": "thusis"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Thusis. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified branch line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "mgb-semi-fast-st-moritz-tiefencastel-2",
+   "corridor": "st-moritz-thusis",
+   "path": "main",
+   "service": {
+    "operator": "MGB",
+    "headsign": "Zermatt",
+    "unit": "Stadler Capricorn",
+    "cars": 4,
+    "lang": "de-CH",
+    "origin": "St. Moritz",
+    "note": "From OpenStreetMap's route relation 14616806 (Glacier Express: St. Moritz => Zermatt, ref PE, operator Matterhorn Gotthard Bahn): who runs it (MGB now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "st-moritz",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "samedan",
+     "platform": "1",
+     "arr": 6,
+     "dep": 6
+    },
+    {
+     "place": "filisur",
+     "platform": "1",
+     "arr": 44,
+     "dep": 44
+    },
+    {
+     "place": "tiefencastel",
+     "platform": "1",
+     "arr": 56
+    }
+   ],
+   "minutes": [
+    40
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-CH",
+     "text": "Willkommen im PE nach Zermatt. Nächste Halte: Samedan, Filisur und Tiefencastel."
+    },
+    {
+     "when": {
+      "approach": "samedan"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Samedan. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "filisur"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Filisur. Ausstieg in Fahrtrichtung links."
+    },
+    {
+     "when": {
+      "approach": "tiefencastel"
+     },
+     "lang": "de-CH",
+     "text": "Nächster Halt: Tiefencastel. Ausstieg in Fahrtrichtung rechts."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified branch line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
   }
  ],
  "interchanges": {

@@ -43,6 +43,8 @@
 //   hazel-seat, hazel-outside, hazel-arrive  Stockport to Hazel Grove (a line the route builder built): from the seat
 //             before Woodsmoor, Outside alongside there, running in;  agde-seat, agde-outside, agde-high, agde-arrive  the same
 //             on Béziers to Agde (tier 1: Copernicus and OSM only), and high over the line near Béziers
+//   albula-viaduct-seat, albula-viaduct-outside, albula-spirals-high, albula-arrive  Thusis to St. Moritz over the Albula
+//             line: the Landwasser Viaduct from the seat and alongside, high over the spirals above Bergün, running in
 //   culture-* the culture packs' decals (src/render/decals.ts), fixed cameras (phone and desktop): cutting (Heaton Chapel
 //             cutting's walls beyond the station), bridge (Heaton Moor Road bridge's fascia), hoardings (Stockport's
 //             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
@@ -154,6 +156,15 @@ Object.assign(MOMENTS, {
   'agde-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); j.outside(true, 'alongside', 55); } },
   'agde-high': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpTo(j.duration * 0.1); j.outside(true, 'high', 170); } },
   'agde-arrive': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde' }, go: j => j.jumpToEvent('end', -30) },
+});
+// the Albula line (tools/build-line.mjs, tier 1 in the Alps): the Landwasser Viaduct from the seat and from Outside,
+// the spirals above Bergün from high, and the arrival at St. Moritz
+const feature = (j, re) => j.events().find(e => e.kind === 'feature' && re.test(e.name ?? e.id));
+Object.assign(MOMENTS, {
+  'albula-viaduct-seat': { only: ['phone', 'desktop'], wait: 3500, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = feature(j, /landwasser/i); j.jumpTo(e ? e.t - 25 : j.duration * 0.35); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'albula-viaduct-outside': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = feature(j, /landwasser/i); j.jumpTo(e ? e.t + 5 : j.duration * 0.35); j.outside(true, 'alongside', 55); } },
+  'albula-spirals-high': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = feature(j, /rugnux-viadukt/i); j.jumpTo(e ? e.t : j.duration * 0.6); j.outside(true, 'high', 170); } },
+  'albula-arrive': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'thusis', to: 'st-moritz' }, go: j => j.jumpToEvent('end', -30) },
 });
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },

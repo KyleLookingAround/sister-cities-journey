@@ -689,6 +689,13 @@ function drawMotif(g: G, name: string, x: number, y: number, w: number, h: numbe
       g.strokeStyle = a; g.lineWidth = s * 0.04; for (let i = 0; i < 12; i++) { const ang = i * Math.PI / 6; g.beginPath(); g.moveTo(cx + Math.cos(ang) * s * 0.27, cy + Math.sin(ang) * s * 0.27); g.lineTo(cx + Math.cos(ang) * s * 0.42, cy + Math.sin(ang) * s * 0.42); g.stroke(); }
       break;
     }
+    case 'mountain': {
+      // two peaks, the higher snow-capped (an alpine pack's mural)
+      g.fillStyle = b; g.beginPath(); g.moveTo(cx - s * 0.48, cy + s * 0.3); g.lineTo(cx + s * 0.18, cy - s * 0.1); g.lineTo(cx + s * 0.5, cy + s * 0.3); g.fill();
+      g.fillStyle = b; g.beginPath(); g.moveTo(cx - s * 0.42, cy + s * 0.3); g.lineTo(cx - s * 0.1, cy - s * 0.38); g.lineTo(cx + s * 0.26, cy + s * 0.3); g.fill();
+      g.fillStyle = a; g.beginPath(); g.moveTo(cx - s * 0.1, cy - s * 0.38); g.lineTo(cx - s * 0.2, cy - s * 0.17); g.lineTo(cx - s * 0.1, cy - s * 0.22); g.lineTo(cx, cy - s * 0.17); g.fill();
+      break;
+    }
     default: g.fillStyle = a; star(g, cx, cy, s * 0.4);
   }
   g.restore();

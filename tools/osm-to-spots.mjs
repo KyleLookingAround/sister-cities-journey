@@ -6,6 +6,7 @@
 // the git-ignored data/raw/osm-spots/), so a second run is quick.
 //
 //    node tools/osm-to-spots.mjs            every corridor and place in src/data/network/
+//    node tools/osm-to-spots.mjs --region albula    one region's (a new line's) only
 //
 // A line or area (a canal, a river, a park) becomes points about every 80 m along its line or at its middle, so
 // "within reach" is a plain distance. Names are kept as OSM has them (real places as text, never logos).
@@ -74,7 +75,9 @@ for (const f of corridorFiles) {
   const list = byRegion.get(c.region) ?? []; list.push({ id: c.id, track }); byRegion.set(c.region, list);
 }
 mkdirSync(join(root, 'src/data/packs/spots'), { recursive: true });
+const onlyRegion = process.argv.includes('--region') ? process.argv[process.argv.indexOf('--region') + 1] : null;
 for (const [region, corridors] of byRegion) {
+  if (onlyRegion && region !== onlyRegion) continue;
   const boxes = [];
   for (const c of corridors) for (const off of BAND) boxes.push(...boxesAlong(offset(thin(c.track, 200), off), BOX, EVERY));
   for (const [, p] of Object.entries(NET.places).filter(([, p]) => p.region === region)) for (const dx of [-700, 0, 700]) for (const dz of [-700, 0, 700]) {

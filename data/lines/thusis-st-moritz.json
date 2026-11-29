@@ -1,0 +1,58 @@
+{
+ "id": "thusis-st-moritz",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Thusis",
+  "Tiefencastel",
+  "Surava",
+  "Alvaneu",
+  "Filisur",
+  "Bergün/Bravuogn",
+  "Preda",
+  "Spinas",
+  "Bever",
+  "Samedan",
+  "Celerina",
+  "St. Moritz"
+ ],
+ "region": "albula",
+ "country": "CH",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "region": "albula",
+  "places": [
+   "thusis",
+   "tiefencastel",
+   "surava",
+   "alvaneu",
+   "filisur",
+   "bergun-bravuogn",
+   "preda",
+   "spinas",
+   "bever",
+   "samedan",
+   "celerina-schlarigna",
+   "st-moritz"
+  ],
+  "corridors": [
+   "thusis-st-moritz",
+   "st-moritz-thusis"
+  ],
+  "operators": [
+   "RhB",
+   "MGB"
+  ],
+  "units": [
+   "Stadler Capricorn"
+  ]
+ },
+ "sizes": {
+  "fine": 490,
+  "world": 178,
+  "bytes": 11446249,
+  "gzip": 3644230
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/thusis-st-moritz"
+}
