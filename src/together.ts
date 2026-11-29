@@ -83,6 +83,7 @@ export class Together {
   private carTopic: string | null = null;
   private resettle = false;
   private leadHere = false;
+  private lastNow = 0;
   /** Seconds between lookups of a lead who's gone quiet: doubling while nothing changes, up to FOLLOW_EVERY. */
   private gap = QUIET / 1000;
   private onTrain = 0;
@@ -103,7 +104,7 @@ export class Together {
     document.body.classList.add('shared');
     (window as unknown as { __together: unknown }).__together = {
       get status() { return t.online.status; }, get name() { return t.online.name; }, get lead() { return t.lead; }, get slot() { return t.slot.name; },
-      get copy() { return t.copy; }, get private() { return !!t.token; }, get channels() { return t.online.joined(); },
+      get copy() { return t.copy; }, get private() { return !!t.token; }, get channels() { return t.online.joined(); }, get error() { return t.online.lastError; },
       get seat() { return t.me.seat; }, get run() { return t.me.run; }, get onTrain() { return t.onTrain; },
       others: () => [...t.online.others.values()].map(x => ({ name: x.next.name, run: x.next.run, seat: x.next.seat, kind: x.next.spot.kind, lead: x.next.lead, saying: t.views.find(v => v.name === x.next.name)?.saying ?? null })),
       party: () => party([...t.online.others.values()].map(x => x.next), t.online.name ?? ''),
@@ -208,8 +209,8 @@ export class Together {
 
   /** A word from this player, as a party's lead, to its members on the main channel. */
   private tellParty(c: Record<string, unknown>): void {
-    const top = this.online.main;
-    if (top && this.online.name) this.online.sendClock(top, { n: this.online.name, ...c });
+    // after any move under way, so it goes to the channel the party is on (members who miss it find the lead by name)
+    void this.moving.then(() => { const top = this.online.main; if (top && this.online.name) this.online.sendClock(top, { n: this.online.name, ...c }); });
   }
   /** A word from the lead: the party's clock, or a move (a hop, onto its own clock, back to the public one, a copy). */
   private heardClock(c: Record<string, unknown>): void {
@@ -265,7 +266,9 @@ export class Together {
     this.onTrain = this.others.update(this.views, j, o.run, o.train, o.ground, o.camera);
 
     const live = this.online.name && this.online.status === 'live';
-    for (const k of ['since', 'sinceDep', 'where', 'seats', 'follow', 'clock', 'live'] as const) this.acc[k] += o.real;
+    // the network's timers run on the wall clock (a slow frame mustn't slow them), at most a few seconds a frame
+    const wall = Math.min(5, Math.max(0, (now - (this.lastNow || now)) / 1000)); this.lastNow = now;
+    for (const k of ['since', 'sinceDep', 'where', 'seats', 'follow', 'clock', 'live'] as const) this.acc[k] += wall;
     if (!live) this.acc.live = 0;
     // a channel that failed (a lost signal, a refused join): try again every ten seconds
     if (this.online.name && this.online.status === 'error' && this.acc.where >= WHERE_EVERY) { this.acc.where = 0; void this.joinMain(); }
@@ -278,7 +281,7 @@ export class Together {
     }
 
     // where this player is: on a change, at most four times a second (once when still), and now and then anyway
-    this.acc.tick += o.real;
+    this.acc.tick += wall;
     if (live && this.acc.tick >= TICK) {
       this.acc.tick = 0;
       const me = this.me;
@@ -304,7 +307,7 @@ export class Together {
     if (this.acc.seats >= SEATS_EVERY) { this.acc.seats = 0; this.seats(j, o.run, o.snap); }
     // following: look the lead up now and then, and soon when they've gone from the departure or the party's own clock
     // has gone quiet (they may have moved)
-    const quiet = this.acc.live >= LISTEN && (this.token ? !this.clock || this.now() - this.clock.atMs > QUIET : !this.leadHere);
+    const quiet = (this.acc.live >= LISTEN || this.online.status === 'error') && (this.token ? !this.clock || this.now() - this.clock.atMs > QUIET : !this.leadHere);
     if (this.lead && (this.acc.follow >= FOLLOW_EVERY || (quiet && this.acc.follow >= this.gap))) { this.acc.follow = 0; void this.follow(); }
   }
 

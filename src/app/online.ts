@@ -154,7 +154,8 @@ export class Online {
       ch.on('broadcast', { event: 'c' }, ({ payload }) => this.onClock(payload as Record<string, unknown>));
       ch.on('presence', { event: 'leave' }, ({ key }) => { if (main) this.others.delete(String(key)); });
       this.channels.set(topic, ch);
-      ch.subscribe((s: string) => {
+      ch.subscribe((s: string, err?: Error) => {
+        if (err) this.lastError = `${topic.split(':')[1]} ${s}: ${err.message}`.slice(0, 200);
         if (s === 'SUBSCRIBED') { if (main && this.main === topic) this.status = 'live'; void ch.track({ n: this.name }); }
         else if (main && this.main === topic && (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT')) this.status = 'error';
       });
@@ -172,6 +173,8 @@ export class Online {
   }
   /** The channels joined now. */
   joined(): string[] { return [...this.channels.keys()]; }
+  /** The last channel failure, for the checks (no names in it). */
+  lastError = '';
   /** The main channel joined now, or null. */
   main: string | null = null;
 

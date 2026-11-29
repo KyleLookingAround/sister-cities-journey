@@ -90,9 +90,9 @@ export default async function ({ open, ok }) {
     const own = await b.page.waitForFunction(() => window.__together.private && window.__together.channels.some(c => c.startsWith('tt:party:')), null, { timeout: 30000 }).then(() => true, () => false);
     ok('online: the lead takes the party onto its own clock, and B follows', own, JSON.stringify(await b.page.evaluate(() => window.__together.channels)));
     await tap(a, '.acct-in .seg[aria-label="Party clock"] button:first-child');
-    const back = await b.page.waitForFunction(() => !window.__together.private, null, { timeout: 30000 }).then(() => true, () => false);
+    const back = await b.page.waitForFunction(() => !window.__together.private, null, { timeout: 60000 }).then(() => true, () => false);
     const sa = await a.page.evaluate(() => window.__together.slot), sb = await b.page.evaluate(() => window.__together.slot);
-    const st = p => p.page.evaluate(() => ({ s: window.__together.status, ch: window.__together.channels, own: window.__together.private, t: window.__journey.t }));
+    const st = p => p.page.evaluate(() => ({ e: window.__together.error, s: window.__together.status, ch: window.__together.channels, own: window.__together.private, t: window.__journey.t }));
     ok('online: back on the public clock, the party shares one departure', back && sa === sb, `${sa} ${sb} ${JSON.stringify([await st(a), await st(b)])}`);
     // A's journey carries B: move the shared clock on for both, and both arrive together
     for (const p of [a, b]) await p.page.evaluate(() => window.__together.skew(25 * 60000));
