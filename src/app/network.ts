@@ -137,7 +137,7 @@ export function journeyLine(from: string, to: string): string {
 
 /** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags. */
 export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[] }
-const plannable = (): Iconic[] => (iconicJson as { journeys: Iconic[] }).journeys.filter(s => NET.places[s.from] && NET.places[s.to] && starts(NET).includes(s.from) && destinations(NET, s.from).includes(s.to));
+const plannable = (): Iconic[] => { const st = new Set(starts(NET)); return (iconicJson as { journeys: Iconic[] }).journeys.filter(s => NET.places[s.from] && NET.places[s.to] && st.has(s.from) && destinationsFrom(s.from).includes(s.to)); };
 /** The iconic journeys the network can plan (the others wait for their lines), those starting in `region` first. */
 export function iconic(region = ''): Iconic[] {
   const all = plannable();

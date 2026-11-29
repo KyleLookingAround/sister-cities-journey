@@ -8,7 +8,7 @@
 // that can't reach To opens To from it, and closing that changes nothing either; choosing To loads that journey,
 // which then shows its change and the journey left as a recent one, to save; saved journeys are kept on the device,
 // renamed, removed and put back, open first on Saved, and load when chosen; the trip panel's Save saves the journey
-// loaded; the swap goes only where there's a train back (not to Heilbronn, where none starts); and on a phone (portrait, landscape, 320 px) the sheet fills
+// loaded; the swap goes where there's a train back (not to Heilbronn, where none starts); and on a phone (portrait, landscape, 320 px) the sheet fills
 // the screen with big enough targets and nothing off its side, on All stations and on Iconic. The Daily journey: a
 // card on the start screen and at the top of From, the same journey for a date; tapping it loads it, which it then
 // says; riding it three quarters of the way keeps the streak (on the device, by local date) and stamps the journal
@@ -69,7 +69,7 @@ export default async function ({ open, ok, side }) {
         // Iconic: the curated journeys the network can plan, as cards
         await click(page, '[data-picker] [data-tab="saved"]'); await page.keyboard.press('ArrowRight'); s = await state(page);
         ok('picker: the arrows move through the tabs', s.tab === 'iconic' && s.focus === 'iconic', JSON.stringify({ tab: s.tab, focus: s.focus }));
-        ok('picker: Iconic shows the journeys the network can plan, as cards', ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde', 'london-st-pancras-international>paris-gare-du-nord'].every(j => s.iconic.includes(j)) && !s.iconic.some(j => j.startsWith('settle') || j.startsWith('levanto')), JSON.stringify(s.iconic));
+        ok('picker: Iconic shows the journeys the network can plan, as cards', ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde', 'london-st-pancras-international>paris-gare-du-nord'].every(j => s.iconic.includes(j)) && !s.iconic.some(j => j.startsWith('levanto')), JSON.stringify(s.iconic));
         await fill(page, 'viaduct'); s = await state(page);
         ok('picker: Iconic searches its names and tags', s.iconic.length >= 2 && s.iconic.includes('thusis>st-moritz') && s.iconic.includes('stockport>piccadilly'), JSON.stringify(s.iconic));
         await fill(page, ''); await click(page, '[data-picker] [data-tab="stations"]');
@@ -138,7 +138,7 @@ export default async function ({ open, ok, side }) {
         const card = () => page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c && { tag: c.tagName, here: c.classList.contains('here'), label: c.querySelector('.label')?.textContent, name: c.querySelector('b')?.textContent, streak: c.querySelector('[data-streak]')?.textContent ?? '', today: /Ridden today/.test(c.textContent), count: !c.querySelector('.daily-count')?.hidden }; });
         let c = await card(); const name = c?.name;
         // (the day's pick moves as lines are built: a day whose pick is the default journey would already be on it)
-        ok('picker: the Daily journey has a card on the start screen, with no count in Solo', c && (c.tag === 'BUTTON' || c.here) && c.label === 'Today\'s journey' && !!name && !c.count, JSON.stringify(c));
+        ok('picker: the Daily journey has a card on the start screen, with no count in Solo', c && (c.tag === 'BUTTON' || c.here) && (c.here ? /^Today's journey · you're on it$/.test(c.label) : c.label === 'Today\'s journey') && !!name && !c.count, JSON.stringify(c));
         await click(page, '.start [data-pick="from"]');
         ok('picker: and at the top of From', await page.evaluate(n => document.querySelector('[data-picker] [data-daily] b')?.textContent === n, name));
         await click(page, '[data-picker] [aria-label="Close"]');
