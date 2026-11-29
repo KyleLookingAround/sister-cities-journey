@@ -13,6 +13,14 @@
   "Fürth (Bayern) Hauptbahnhof",
   "Nürnberg Hauptbahnhof"
  ],
+ "split": {
+  "at": "furth-bayern-hauptbahnhof",
+  "throughHours": [
+   11,
+   12
+  ],
+  "note": "OpenStreetMap has RB 11 relations both to Fürth Hbf and through to Nürnberg Hbf, and the owner remembers changing at Fürth (or a bus) from Cadolzburg, so most trains end at Fürth Hbf, where a passenger changes to the S-Bahn or a regional train to Nuremberg (the second line, Fürth to Nürnberg), and only a few run through (11:00 and 12:00 here). How many run through, if any, is not checked against a timetable."
+ },
  "relation": 10579222,
  "region": "fuerth",
  "country": "DE",
@@ -44,11 +52,11 @@
    "Alstom Coradia LINT"
   ]
  },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/cadolzburg-nuernberg",
  "sizes": {
   "fine": 191,
   "world": 72,
   "bytes": 5167807,
   "gzip": 2242034
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/cadolzburg-nuernberg"
+ }
 }
