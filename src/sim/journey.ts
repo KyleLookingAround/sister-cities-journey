@@ -12,6 +12,7 @@
 import { rand } from './random.ts';
 import { Track, lineSpeed, sideOf } from './route.ts';
 import { toXZ } from './geo.ts';
+import { platformFit } from './platform.ts';
 import { choosable, runsOf, type Run } from './services.ts';
 import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, type Seat, type SeatPref, type UnitSpec } from './units.ts';
 import type { CallDef, PlaceDef, RailLegDef, RouteDef } from './types.ts';
@@ -42,11 +43,15 @@ export type Side = 'left' | 'right';
 
 /** A platform the passenger can stand on: chainage `at` on a track, on one side of it. u runs along the track from `at`,
  *  v across it (positive to the right of the way trains run), heights above the platform. */
-export interface PlatformFrame { track: Track; at: number; side: Side; place: string; platform: string | null }
+export interface PlatformFrame { track: Track; at: number; side: Side; place: string; platform: string | null;
+  /** How deep the platform is back from its edge beside the train, m (src/sim/platform.ts). */
+  depth?: number }
 
 /** A call as the journey runs it: timetabled and actual times (t), where, and which side the platform is. */
 export interface Stop {
   call: CallDef; place: PlaceDef; id: string; name: string; at: number; side: Side; platform: string | null;
+  /** How deep its platform is back from the edge beside the train, m. */
+  depth: number;
   /** Timetabled arrival and departure (t), NaN where the timetable has none. */
   ttArr: number; ttDep: number;
   /** When the train stops and leaves (t); the last stop's dep is Infinity. */
@@ -132,18 +137,10 @@ export function departures(route: RouteDef): { id: string; leg: RailLegDef; dep:
     .sort((a, b) => secs(a.dep || '0') - secs(b.dep || '0'));
 }
 
-/** Which side of the track a platform is on: the side the data gives (worked out from the map by the route's tools,
- *  as the line's drawing places it), else from its edge in the map, else the left (left-hand running puts the outer
- *  platform on the left). */
-export function platformSide(route: RouteDef, place: string, platform: string | null | undefined, track: Track): Side {
-  const pfs = route.places[place]?.platforms, pf = pfs?.find(p => p.id === platform) ?? (platform ? undefined : pfs?.[0]);
-  if (pf?.side) return pf.side;
-  const edge = pf?.edge;
-  if (edge && edge.length) {
-    const mid = edge[Math.floor(edge.length / 2)]!, p = toXZ(mid[0], mid[1], route.origin);
-    return sideOf(track, p.x, p.z);
-  }
-  return 'left';
+/** Which side of the track a platform is on, for a train whose middle stands at `at` (src/sim/platform.ts): from the
+ *  platform's outline in the map against the train's own track, else the data's side, its edge, or the left. */
+export function platformSide(route: RouteDef, place: string, platform: string | null | undefined, track: Track, at?: number, length?: number): Side {
+  return platformFit(route, place, platform, track, at, length).side;
 }
 
 /** A point in a platform frame to game metres. */
@@ -153,6 +150,9 @@ export function frameXZ(f: PlatformFrame, u: number, v: number): { x: number; z:
 }
 
 const sgn = (side: Side) => (side === 'right' ? 1 : -1);
+const fitOf = (f: { side: Side; depth: number }) => ({ side: f.side, depth: f.depth });
+/** How far back from the edge someone may stand on a platform `depth` deep, at most `want` m. */
+const onPf = (depth: number | undefined, want: number) => Math.max(0.3, Math.min(want, (depth ?? 3) - 0.5));
 const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 const yawTo = (du: number, dv: number) => Math.atan2(-dv, du);
 /** A world heading (dx, dz) as a yaw from north (-z), positive turning left. */
@@ -222,16 +222,16 @@ export class Journey {
       const place = route.places[call.place];
       if (!place) throw new Error(`call at unknown place ${call.place}`);
       const platform = call.platform ?? null;
-      this.stops.push({ call, place, id: call.place, name: place.name, at: call.at, platform, side: platformSide(route, call.place, platform, this.track),
+      this.stops.push({ call, place, id: call.place, name: place.name, at: call.at, platform, ...fitOf(platformFit(route, call.place, platform, this.track, call.at, this.length)),
         ttArr: tt(call.arr), ttDep: tt(call.dep), arr: 0, dep: Infinity, doorsOpen: 0, doorsWarn: Infinity, doorsShut: Infinity, off: 0, on: 0 });
     }
     if (this.stops.length < 2) throw new Error('a rail leg needs two calls');
-    for (const st of this.stops) this.frames.push({ track: this.track, at: st.at, side: st.side, place: st.id, platform: st.platform });
+    for (const st of this.stops) this.frames.push({ track: this.track, at: st.at, side: st.side, depth: st.depth, place: st.id, platform: st.platform });
     const first = this.stops[0]!;
     let shownFrame = 0;
     if (altered) {
       const t0 = new Track(this.run.leg.track, route.origin), o0 = this.run.leg.calls[0]!;
-      this.frames.push({ track: t0, at: o0.at, side: platformSide(route, o0.place, o0.platform, t0), place: o0.place, platform: o0.platform ?? null });
+      this.frames.push({ track: t0, at: o0.at, ...fitOf(platformFit(route, o0.place, o0.platform, t0, o0.at, this.length)), place: o0.place, platform: o0.platform ?? null });
       shownFrame = this.frames.length - 1;
     }
 
@@ -380,7 +380,7 @@ export class Journey {
     return d + carMiddle(this.unit, this.car);
   }
   /** Where the passenger waits for the train on frame f: back from the edge, a little past their door. */
-  private waitSpot(f: PlatformFrame, seat: Seat): { u: number; v: number } { return { u: this.doorFor(seat) + 3.2, v: sgn(f.side) * (EDGE + 2.4) }; }
+  private waitSpot(f: PlatformFrame, seat: Seat): { u: number; v: number } { return { u: this.doorFor(seat) + 3.2, v: sgn(f.side) * (EDGE + onPf(f.depth, 2.4)) }; }
 
   /** The platform alteration's walk: waiting on the platform it was shown on, told, then along the station's path to
    *  the new one (a straight walk out of sight if the data has no path). Keys from t = 0; when they're there. */
@@ -459,10 +459,10 @@ export class Journey {
     t += 0.5; this.key(t, 'train', i, door, aisle, EYE_STAND, out, true);
     t += 1.0; this.key(t, 'train', i, door, side * EDGE, EYE_STAND, out, true);
     this.key(t + 0.001, 'platform', i, door, side * EDGE, EYE_STAND + this.unit.floor - PLATFORM, out, true);
-    t += 0.8; this.key(t, 'platform', i, door, side * (EDGE + 0.6), EYE_STAND, out, true);
+    t += 0.8; this.key(t, 'platform', i, door, side * (EDGE + onPf(st.depth, 0.6)), EYE_STAND, out, true);
     // and away along the platform towards the concourse (the way the train ran in)
-    t += 0.6; this.key(t, 'platform', i, door, side * (EDGE + 0.6), EYE_STAND, 0, true);
-    t += Math.hypot(9, 1.6) / WALK; this.key(t, 'platform', i, door + 9, side * (EDGE + 2.2), EYE_STAND, 0, false);
+    t += 0.6; this.key(t, 'platform', i, door, side * (EDGE + onPf(st.depth, 0.6)), EYE_STAND, 0, true);
+    t += Math.hypot(9, 1.6) / WALK; this.key(t, 'platform', i, door + 9, side * (EDGE + onPf(st.depth, 2.2)), EYE_STAND, 0, false);
     return t;
   }
 
@@ -508,7 +508,7 @@ export class Journey {
         let door = doorAt(Math.floor(rand(g) * cars * doors));
         if (Math.abs(door) > reach) door = doorAt(this.car * doors + Math.floor(rand(g) * doors));
         const t0 = st.doorsOpen + 0.8 + rand(g) * 5, away = (rand(g) < 0.5 ? -1 : 1) * (3 + rand(g) * 6);
-        this.figures.push({ frame: si, u0: door, v0: side * (EDGE + 0.4), u1: door + away, v1: side * (EDGE + 2 + rand(g) * 3), show: t0, move: t0, hide: t0 + 7, look: rand(g) });
+        this.figures.push({ frame: si, u0: door, v0: side * (EDGE + onPf(st.depth, 0.4)), u1: door + away, v1: side * (EDGE + onPf(st.depth, 2 + rand(g) * 3)), show: t0, move: t0, hide: t0 + 7, look: rand(g) });
       }
       st.off = offAll;
       if (last) return;
@@ -516,7 +516,7 @@ export class Journey {
       const waiting = Math.round((si === 0 ? 5 + Math.floor(rand(g) * 8) : 1 + Math.floor(rand(g) * 6)) * (0.6 + this.crowd * 1.4));
       st.on = waiting;
       for (let k = 0; k < waiting; k++) {
-        const u0 = (rand(g) * 2 - 1) * reach * 0.9, v0 = side * (EDGE + 1.6 + rand(g) * 3.2);
+        const u0 = (rand(g) * 2 - 1) * reach * 0.9, v0 = side * (EDGE + onPf(st.depth, 1.6 + rand(g) * 3.2));
         let best = 0, bd = Infinity;
         for (let d = 0; d < cars * doors; d++) { const du = Math.abs(doorAt(d) - u0); if (du < bd) { bd = du; best = d; } }
         const door = doorAt(best), move = st.doorsOpen + 2 + rand(g) * 3, walk = Math.hypot(door - u0, Math.abs(v0) - EDGE) / WALK;
