@@ -162,3 +162,7 @@ Alongside packs and tags (docs/decisions/ADR-2026-11-29-packs-and-tags.md), the 
 - **Sweeps, not spot checks**: every route, pack and tile checked by the same tools (data sanity, budgets, contact sheets every 500 m), so adding a hundred places adds no hand checking.
 - **Provenance everywhere**: each value says where it came from (data, rule, memory), gathered into a data health report, so the most guessed-at places are easy to find and improve.
 - **Localisation tables**: every phrase the game says or shows by language, so a country pack brings its words with it.
+
+## People's look (the owner, 29 November 2026)
+
+People stay relatively simple: a little better than the first figures (smoother, better proportioned bodies, believable clothes), with no faces, but with accessories that make them read as people: hats, caps, beanies, scarves, glasses, headphones, bags, umbrellas, a phone in hand, a coffee cup. Accessories come from the packs and tags (season, weather, events, region), so match days bring scarves and rain brings umbrellas.
