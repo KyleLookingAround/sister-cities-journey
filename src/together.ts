@@ -78,7 +78,9 @@ export class Together {
   private views: OtherView[] = [];
   private says = new Map<string, { wave: number; at: number }>();
   private wave_ = 0; private say_ = 0;
-  private me: Presence = { name: '', run: '', seat: -1, wave: 0, say: 0, lead: '', spot: { kind: 'away' } };
+  /** This player's own look, packed (src/sim/avatar.ts): sent in presence so the others see it. */
+  look = -1;
+  private me: Presence = { name: '', run: '', seat: -1, wave: 0, say: 0, lead: '', spot: { kind: 'away' }, look: -1 };
   private acc = { tick: 0, since: 0, sinceDep: 0, where: 0, seats: 0, follow: 0, clock: 0, live: 0 };
   private lastKey = ''; private lastWhere = ''; private lastSeat = -2; private lastRun = '';
   private carTopic: string | null = null;
@@ -258,8 +260,8 @@ export class Together {
       const k = Math.min(1, (now - x.nextAt) / Math.max(60, x.nextAt - x.prevAt));
       const w = this.says.get(x.key);
       if (!w) this.says.set(x.key, { wave: x.next.wave, at: -1e9 }); else if (w.wave !== x.next.wave) { w.wave = x.next.wave; w.at = now; }
-      const v = this.views[n] ?? (this.views[n] = { name: '', run: '', spot: { kind: 'away' }, saying: null });
-      v.name = x.next.name; v.run = x.next.run; v.spot = lerpSpot(x.prev.spot, x.next.spot, k);
+      const v = this.views[n] ?? (this.views[n] = { name: '', run: '', spot: { kind: 'away' }, saying: null, look: -1 });
+      v.look = x.next.look; v.name = x.next.name; v.run = x.next.run; v.spot = lerpSpot(x.prev.spot, x.next.spot, k);
       v.saying = now - (this.says.get(x.key)?.at ?? -1e9) < SAY_FOR ? PHRASES[x.next.say] ?? null : null;
       n++;
     }
@@ -286,7 +288,7 @@ export class Together {
     if (live && this.acc.tick >= TICK) {
       this.acc.tick = 0;
       const me = this.me;
-      me.name = this.online.name!; me.run = o.run; me.seat = j.seat; me.wave = this.wave_; me.say = this.say_; me.lead = this.lead ?? '';
+      me.name = this.online.name!; me.run = o.run; me.seat = j.seat; me.wave = this.wave_; me.say = this.say_; me.lead = this.lead ?? ''; me.look = this.look;
       me.spot = spotOf(j, o.snap, o.forward);
       const key = encodePresence(me).join(), changed = key !== this.lastKey;
       const still = me.spot.kind === 'seat' || (me.spot.kind !== 'away' && !o.snap.pax.walking);

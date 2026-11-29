@@ -14,6 +14,7 @@
 // runs), as Journey's platform frames; in the train, u from the train's middle and v across, at floor level. yaw is
 // the way they face from the way the train runs, positive turning left.
 import { rand } from './random.ts';
+import type { AvatarLook } from './avatar.ts';
 import { toXZ } from './geo.ts';
 import { EDGE, carMiddle, seatsOf, type Seat, type UnitSpec } from './units.ts';
 import type { Track } from './route.ts';
@@ -38,6 +39,8 @@ export interface Look {
   /** In their team's colours, going to the match. */
   colours: boolean;
   umbrella: boolean;
+  /** A real player's chosen look (src/sim/avatar.ts): their own coat, hat, scarf, glasses and bag, in place of the season's odds. */
+  own?: AvatarLook;
 }
 
 /** The share of people with each: hat, scarf and umbrella drawn into the look here; the rest the renderer's cosmetic
@@ -79,6 +82,8 @@ export interface CrowdEntry {
   id: number; role: Role; phase: CrowdPhase;
   where: 'platform' | 'train'; frame: number; car: number; seat: number;
   u: number; v: number; yaw: number; sit: number; reach: number; walking: boolean; carry: boolean;
+  /** On foot (frame -1): the height of their feet in the scene, where it isn't the platform's (a street, a concourse). */
+  y?: number;
   /** Distance walked so far (m): the renderer's stride. */
   stride: number;
   /** Under a roof: in the train, or on a platform under its canopy. */

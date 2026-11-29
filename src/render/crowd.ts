@@ -238,6 +238,8 @@ export interface CrowdUpdate {
   frames: CrowdFrame[]; cars: CrowdCar[]; train: THREE.Object3D;
   /** How hard it's raining (0 to 1). */
   rain: number;
+  /** Draw only the player's own figure and the other players: not the crowd (a walk or a bus, where the crowd isn't). */
+  solo?: boolean;
 }
 
 export class CrowdView {
@@ -256,7 +258,7 @@ export class CrowdView {
   private L = new THREE.Matrix4(); private M = new THREE.Matrix4(); private G = new THREE.Matrix4();
   private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'XYZ'); private v = new THREE.Vector3(); private s = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
-  private colours: { coat: C[]; legs: C[]; hair: C[]; skin: C[]; scarf: C[]; bag: C[]; umbrella: C[]; caps: C[]; team: C; player: C; teamScarf: C; phone: C; bike: C; pushchair: C; glasses: C; headphones: C };
+  private colours: { avatarCoat: C[]; coat: C[]; legs: C[]; hair: C[]; skin: C[]; scarf: C[]; bag: C[]; umbrella: C[]; caps: C[]; team: C; player: C; teamScarf: C; phone: C; bike: C; pushchair: C; glasses: C; headphones: C };
   /** What people wear and carry on the route's date (src/data/crowd.json's dress, by season). */
   private dress: Dress;
   private cap: number; private nearD: number; private farD: number;
@@ -268,6 +270,8 @@ export class CrowdView {
    *  coat; on foot their frame is -1 and u, v are the route's x, z (yaw from the world's +x). The crowd's own 'player'
    *  trips only hold their seats, so they aren't drawn. */
   live: CrowdEntry[] = [];
+  /** The player's own figure (src/render/avatar.ts), drawn first in their own look when set: one more instance of each part, no more draws. */
+  me: CrowdEntry | null = null;
 
   constructor(scene: THREE.Scene, readonly crowd: Crowd, readonly unit: UnitSpec, readonly ground: Ground, opts: { quality: 'high' | 'low'; pointAt?: number }) {
     const low = opts.quality === 'low';
@@ -287,7 +291,7 @@ export class CrowdView {
     }
     const list = (pre: string, n: number, fb: string) => Array.from({ length: n }, (_, i) => mapColor(`${pre}-${i + 1}`, fb));
     this.colours = {
-      coat: list('coat', 10, '#3b4a63'), legs: list('legs', 4, '#262a33'), hair: list('hair', 6, '#3a2b22'), skin: list('skin', 4, '#c68e63'),
+      avatarCoat: list('avatar-coat', 8, '#c8553d'), coat: list('coat', 10, '#3b4a63'), legs: list('legs', 4, '#262a33'), hair: list('hair', 6, '#3a2b22'), skin: list('skin', 4, '#c68e63'),
       scarf: list('scarf', 4, '#a8323a'), bag: list('bag', 4, '#2b2a2a'), umbrella: list('umbrella', 3, '#1b1d22'), caps: list('cap', 3, '#1f2a44'),
       glasses: mapColor('glasses', '#18191b'), headphones: mapColor('headphones', '#202124'),
       team: mapColor('coat-team', '#6cabdd'), player: mapColor('player-coat', '#c8553d'), teamScarf: mapColor('scarf-team', '#f2f4f7'), phone: mapColor('phone', '#0d0e10'), bike: mapColor('bike', '#2d6f5a'), pushchair: mapColor('pushchair', '#2a2c31'),
@@ -301,14 +305,14 @@ export class CrowdView {
   update(o: CrowdUpdate): void {
     this.now += o.real;
     for (const c of this.counts) for (const k of c.keys()) c.set(k, 0);
-    const list = this.crowd.at(o.t, this.list), un = this.unit;
+    const list = o.solo ? NONE : this.crowd.at(o.t, this.list), un = this.unit, me = this.me, nMe = me ? 1 : 0;
     o.train.updateMatrixWorld();
     const ease = Math.min(1, o.real * 7);
     let drawn = 0;
     const live = this.live, nLive = live.length;
-    for (let i = 0; i < nLive + list.length && drawn < this.cap; i++) {
-      const e = i < nLive ? live[i]! : list[i - nLive]!;
-      if (i >= nLive && e.role === 'player') continue;
+    for (let i = 0; i < nMe + nLive + list.length && drawn < this.cap; i++) {
+      const e = i < nMe ? me! : i < nMe + nLive ? live[i - nMe]! : list[i - nMe - nLive]!;
+      if (i >= nMe + nLive && e.role === 'player') continue;
       // where they stand, as a world matrix W facing the way they face
       if (e.where === 'train') {
         const car = o.cars[e.car]; if (!car) continue;
@@ -326,8 +330,8 @@ export class CrowdView {
         if (this.v.distanceToSquared(o.cam) > 75 * 75) continue;
       } else if (e.frame < 0) {
         const dx = e.u - o.cam.x, dz = e.v - o.cam.z;
-        if (dx * dx + dz * dz > this.farD * this.farD) continue;
-        this.W.compose(this.v.set(e.u, this.ground.railLevel(e.u, e.v) + PLATFORM, e.v), this.q.setFromAxisAngle(UP, e.yaw), this.one);
+        if (dx * dx + dz * dz > this.farD * this.farD && !e.look.own) continue;
+        this.W.compose(this.v.set(e.u, e.y ?? this.ground.railLevel(e.u, e.v) + PLATFORM, e.v), this.q.setFromAxisAngle(UP, e.yaw), this.one);
       } else {
         const f = o.frames[e.frame]; if (!f) continue;
         const p = f.track.at(f.at + e.u, this.tp);
@@ -343,8 +347,8 @@ export class CrowdView {
       if (this.now - this.seen[slot]! > 0.5) this.walkK[slot] = e.walking ? 1 : 0;
       this.seen[slot] = this.now;
       this.walkK[slot] = this.walkK[slot]! + ((e.walking ? 1 : 0) - this.walkK[slot]!) * ease;
-      this.lod = dist > MID ? 1 : 0;
-      if (dist > this.nearD && e.sit < 0.5) this.drawFar(e);
+      this.lod = dist > MID && !e.look.own ? 1 : 0;
+      if (dist > this.nearD && e.sit < 0.5 && !e.look.own) this.drawFar(e);
       else this.drawNear(e, this.walkK[slot]!, o);
       drawn++;
     }
@@ -367,7 +371,7 @@ export class CrowdView {
     return out.multiplyMatrices(parent, this.L);
   }
 
-  private coatOf(e: CrowdEntry): C { return e.role === 'player' ? this.colours.player : e.look.colours ? this.colours.team : this.colours.coat[e.look.coat % 10]!; }
+  private coatOf(e: CrowdEntry): C { const own = e.look.own; return own ? this.colours.avatarCoat[own.coat % 8]! : e.role === 'player' ? this.colours.player : e.look.colours ? this.colours.team : this.colours.coat[e.look.coat % 10]!; }
 
   private drawFar(e: CrowdEntry): void {
     const lk = e.look, sc = lk.height / TALL;
@@ -392,12 +396,13 @@ export class CrowdView {
     const habit = (k * 7.13) % 1;   // a second draw from the look, for their habit
     // what else they wear and carry, by the season's odds (cosmetic draws from the look)
     const D = this.dress, adult = !child, near = this.lod === 0;
-    const glasses = near && pick(k, 1) < D.glasses * (lk.age === 'older' ? 1.9 : child ? 0.4 : 1);
-    const phones = near && adult && lk.age !== 'older' && pick(k, 2) < D.headphones;
-    const baseball = lk.hat === 0 && !lk.colours && pick(k, 3) < D.cap * (lk.age === 'older' ? 0.3 : 1);
+    const own = lk.own;   // a real player: what they chose, not the season's odds
+    const glasses = near && (own ? own.glasses : pick(k, 1) < D.glasses * (lk.age === 'older' ? 1.9 : child ? 0.4 : 1));
+    const phones = !own && near && adult && lk.age !== 'older' && pick(k, 2) < D.headphones;
+    const baseball = own ? own.hat === 3 : lk.hat === 0 && !lk.colours && pick(k, 3) < D.cap * (lk.age === 'older' ? 0.3 : 1);
     const free = !inTrain && sit < 0.5 && lug !== 'bike' && lug !== 'pushchair';
-    const coffee = near && adult && free && pick(k, 4) < D.coffee;
-    const walkPhone = adult && free && !coffee && wk > 0.5 && pick(k, 5) < D.phone * 0.35;
+    const coffee = !own && near && adult && free && pick(k, 4) < D.coffee;
+    const walkPhone = !own && adult && free && !coffee && wk > 0.5 && pick(k, 5) < D.phone * 0.35;
     let usePhone = false, headYaw = 0, headPitch = 0, headRoll = 0, leanBack = 0.12 * sit - 0.05 * wk;
     const R = this.armR, Lf = this.armL;
     // the window's side in their own frame: +z is their right
@@ -437,9 +442,9 @@ export class CrowdView {
     this.joint(this.K, this.J, 0, TORSO, 0, headRoll, headYaw, headPitch);
     this.put('head', this.K, skin);
     const hairC = C.hair[lk.hair % 6]!, long = !child && lk.age !== 'older' && ((k * 13.7) % 1) < 0.42;
-    if (lk.hat === 1) this.put('beanie', this.K, lk.colours ? C.teamScarf : C.scarf[Math.floor(k * 31) % 4]!);
+    if (lk.hat === 1) this.put('beanie', this.K, lk.colours ? C.teamScarf : own ? C.scarf[own.accent % 4]! : C.scarf[Math.floor(k * 31) % 4]!);
     else if (lk.hat === 2) this.put('flatCap', this.K, C.coat[(lk.coat + 3) % 10]!);
-    else if (baseball) this.put('baseball', this.K, C.caps[Math.floor(k * 37) % 3]!);
+    else if (baseball) this.put('baseball', this.K, C.caps[(own ? own.accent : Math.floor(k * 37)) % 3]!);
     if (lk.hat !== 2 || long) this.put(long ? 'hairLong' : 'hairShort', this.K, hairC);
     if (glasses) this.put('glasses', this.K, C.glasses);
     if (phones) this.put('headphones', this.K, C.headphones);
@@ -471,7 +476,7 @@ export class CrowdView {
       this.joint(this.M, this.K, 0, -0.07 * sc, 0, 0, 0, 0, sc, sc, sc); this.put('cup', this.M, WHITE);
     }
     // what they carry
-    const bagC = C.bag[Math.floor(k * 23) % 4]!;
+    const bagC = C.bag[(own ? own.accent : Math.floor(k * 23)) % 4]!;
     if (lug === 'bag' || lug === 'rucksack') {
       if (carrying) {
         if (lug === 'bag') { this.joint(this.M, this.J, 0.0, -0.02, 0.24 * lk.build, 0, 0, 0); this.put('bag', this.M, bagC); }
@@ -501,3 +506,4 @@ export class CrowdView {
   }
 }
 const UP = new THREE.Vector3(0, 1, 0);
+const NONE: CrowdEntry[] = [];

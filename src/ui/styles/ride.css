@@ -166,3 +166,13 @@ button{font:inherit;color:inherit}
 .views,.looks{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--s-3) + var(--sa-b) + 64px);padding:var(--s-1)}
 .views[hidden],.looks[hidden]{display:none}
 .tools .btn[aria-pressed="true"]{border-color:var(--accent)}
+
+/* the look picker in the settings (src/ui/look.ts) */
+.look{padding:var(--s-2) 0;border-top:1px solid var(--panel-line)}
+.look .label{margin-bottom:var(--s-2)}
+.look-view{display:flex;justify-content:center;padding:var(--s-2) 0;background:var(--well);border-radius:var(--r)}
+.look-view svg{height:132px;width:auto}
+.look-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:var(--touch)}
+.look-row .seg{flex-wrap:wrap;justify-content:flex-end;border-radius:var(--r)}
+.look-row .seg button.sw{min-width:28px;min-height:28px;padding:0;border-radius:50%;background:var(--sw);border:2px solid transparent}
+.look-row .seg button.sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg)}

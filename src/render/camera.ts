@@ -76,6 +76,8 @@ export class EyeRig {
   private q = new THREE.Quaternion(); private qy = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'YXZ');
   private v = new THREE.Vector3();
   outside: OutsideLike | null = null;
+  /** On foot, which way the body faces (the eyes' heading before the head's turn): a yaw about y, forward -z. For the player's figure. */
+  bodyYaw = 0;
   /** World yaw the eyes face (for sound and streaming), and where they are. */
   readonly forward = new THREE.Vector3();
 
@@ -356,6 +358,7 @@ export class EyeRig {
       const bob = this.stride * Math.abs(Math.sin(this.phase)) * 0.035, wsway = this.stride * Math.sin(this.phase) * 0.006;
       const y = ground.railLevel(x, z) + PLATFORM + ph + bob - this.stride * 0.015;
       this.camera.position.set(x, y, z);
+      this.bodyYaw = heading + pyaw;
       this.e.set(pitch, heading + pyaw + yaw, wsway, 'YXZ');
       this.camera.quaternion.setFromEuler(this.e);
     }

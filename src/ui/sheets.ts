@@ -3,6 +3,8 @@
 // outside it, or Escape.
 import { h, ICON } from './dom.ts';
 import type { Prefs } from '../app/prefs.ts';
+import type { AvatarLook } from '../sim/avatar.ts';
+import { lookPicker } from './look.ts';
 
 export interface Sheet { el: HTMLElement; open(): void; close(): void; isOpen(): boolean }
 
@@ -48,7 +50,7 @@ export function ticketSheet(t: { from: string; to: string; date: string; number:
 }
 
 /** The settings: sound, volume, quality; and the credits. */
-export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v: number): void; quality(q: 'high' | 'low'): void; restart(): void; voice?(): string | null; sens?(v: number): void; invert?(v: boolean): void; gyro?(v: boolean): Promise<boolean> | boolean; fullscreen?(v: boolean): void; autoHide?(v: boolean): void }): Sheet & { sync(p: Prefs): void } {
+export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v: number): void; quality(q: 'high' | 'low'): void; restart(): void; voice?(): string | null; sens?(v: number): void; invert?(v: boolean): void; gyro?(v: boolean): Promise<boolean> | boolean; fullscreen?(v: boolean): void; autoHide?(v: boolean): void; avatar?(a: AvatarLook): void }): Sheet & { sync(p: Prefs): void } {
   let s!: Sheet;
   const sound = h('input', { type: 'checkbox', 'aria-label': 'Sound', onchange: (e: Event) => on.sound((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
   const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.05, 'aria-label': 'Volume', oninput: (e: Event) => on.volume(Number((e.target as HTMLInputElement).value)) }) as HTMLInputElement;
@@ -70,6 +72,8 @@ export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v:
   const autoRow = h('label', { class: 'row', 'data-row': 'autohide' }, h('span', {}, 'Hide buttons when idle'), auto);
   const voiceNote = h('span', { class: 'muted' }, '');
   const voiceRow = h('div', { class: 'row' }, h('span', {}, 'Voice'), voiceNote);
+  const picker = lookPicker({ ...p.avatar }, a => on.avatar?.({ ...a }));
+  picker.el.hidden = !on.avatar;
   const body = h('div', { class: 'panel' }, closeBtn(() => s), h('h3', {}, 'Settings'),
     h('label', { class: 'row' }, h('span', {}, 'Sound'), sound),
     h('label', { class: 'row' }, h('span', {}, 'Volume'), vol),
@@ -78,11 +82,11 @@ export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v:
     h('label', { class: 'row' }, h('span', {}, 'Invert vertical look'), invert),
     gyroRow,
     fullRow, autoRow,
-    voiceRow,
+    voiceRow, picker.el,
     h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Choose another train'), h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); on.restart(); } }, 'Start again')),
     h('div', { class: 'credits' }, h('div', { class: 'label' }, 'Credits'), ...CREDITS.map(c => h('p', {}, c))));
   s = sheet('Settings', body);
-  const sync = (pp: Prefs) => { const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings'; sound.checked = pp.sound; sens.value = String(pp.lookSens); invert.checked = pp.lookInvert; gyro.checked = pp.gyro; full.checked = pp.fullscreen; auto.checked = pp.autoHide; vol.value = String(pp.volume); qual.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === pp.quality))); };
+  const sync = (pp: Prefs) => { picker.sync(pp.avatar); const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings'; sound.checked = pp.sound; sens.value = String(pp.lookSens); invert.checked = pp.lookInvert; gyro.checked = pp.gyro; full.checked = pp.fullscreen; auto.checked = pp.autoHide; vol.value = String(pp.volume); qual.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === pp.quality))); };
   sync(p);
   const open = s.open.bind(s);
   return { ...s, open: () => { sync(p); open(); }, sync };

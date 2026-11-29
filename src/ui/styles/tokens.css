@@ -83,6 +83,7 @@
   --map-board-case:#16181b; --map-board-led:#ffb000; --map-board-led-dim:#8a6200; --map-board-led-late:#ff7a3a; --map-board-white:#f4f4f0;
   --map-sign-nr:#1d2b4a; --map-sign-ink:#ffffff;
   --map-sign-avanti:#25282d; --map-sign-avanti-accent:#3fb3a5; --map-subway-wall:#ebe7dc; --map-subway-floor:#8d8a84; --map-subway-ceiling:#dcdad3; --map-subway-band:#2f6f8f; --map-stair-nosing:#e0c45a; --map-handrail:#9aa1a6; --map-station-fascia:#25282d;
+  --map-avatar-coat-1:#c8553d; --map-avatar-coat-2:#2b3a55; --map-avatar-coat-3:#4c5a46; --map-avatar-coat-4:#6a6c70; --map-avatar-coat-5:#6e4a3f; --map-avatar-coat-6:#7a2e35; --map-avatar-coat-7:#2a6670; --map-avatar-coat-8:#d8d2c2;   /* the player's own coats (src/sim/avatar.ts) */
   --map-player-coat:#c8553d;   /* other real players riding with you */
   /* the ride's panels */
   --panel:rgba(14,18,34,.62); --panel-strong:rgba(14,18,34,.82); --panel-line:rgba(255,255,255,.12); --blur:14px;

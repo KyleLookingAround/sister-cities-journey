@@ -5,6 +5,7 @@
 import { load, save } from './storage.ts';
 import { DEFAULT_SEAT, type SeatPref } from '../sim/units.ts';
 import { WHENS, type When } from '../sim/timeofday.ts';
+import { avatarOf, DEFAULT_AVATAR, type AvatarLook } from '../sim/avatar.ts';
 import { WEATHER_CHOICES, type WeatherChoice } from '../sim/weather.ts';
 
 export const PREFS_KEY = 'twin-towns-prefs-v1';
@@ -22,6 +23,8 @@ export interface Prefs {
   from?: string; to?: string;
   /** Full screen (asked for again at each Start, since a page can only go full screen when tapped), hiding the buttons after a few idle seconds, and the add-to-home-screen hint seen. */
   fullscreen: boolean; autoHide: boolean; hintSeen: boolean;
+  /** The player's own look in the outside view and to other players (coat, hat, scarf, glasses, bag). */
+  avatar: AvatarLook;
   /** Overrides for the checks: no shadows, one pixel per CSS pixel. */
   shadows?: boolean;
   sharp?: boolean;
@@ -29,7 +32,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false, fullscreen: false, autoHide: false, hintSeen: false };
+  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false, fullscreen: false, autoHide: false, hintSeen: false, avatar: { ...DEFAULT_AVATAR } };
 }
 
 export function loadPrefs(): Prefs {
@@ -49,6 +52,7 @@ export function loadPrefs(): Prefs {
     fullscreen: typeof p.fullscreen === 'boolean' ? p.fullscreen : d.fullscreen,
     autoHide: typeof p.autoHide === 'boolean' ? p.autoHide : d.autoHide,
     hintSeen: typeof p.hintSeen === 'boolean' ? p.hintSeen : d.hintSeen,
+    avatar: avatarOf(p.avatar),
     ...(typeof p.shadows === 'boolean' ? { shadows: p.shadows } : {}),
     ...(typeof p.sharp === 'boolean' ? { sharp: p.sharp } : {}),
   };

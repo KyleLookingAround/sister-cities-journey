@@ -18,6 +18,8 @@ import { createScene } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
 import { CrowdView } from './render/crowd.ts';
+import { Avatar } from './render/avatar.ts';
+import { packAvatar } from './sim/avatar.ts';
 import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
@@ -70,6 +72,7 @@ let route = routeAt(hoursOf(prefs.when));
 if (sharedMode) { const rail = route.legs.find(l => l.kind === 'rail'); if (rail) route = { ...route, ways: [{ id: SHARED_WAY, name: 'Train', legs: [rail.id] }] }; }
 const saved = load<JourneySave>(SAVE_KEY);
 const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans) : null;
+if (together) together.look = packAvatar(prefs.avatar);
 const resumable = !together && saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
 const params = new URLSearchParams(location.search);
 const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') !== '0' : undefined);
@@ -132,6 +135,7 @@ const dayOpts = () => ({ seat: prefs.seat, ...(forceAlter !== undefined ? { alte
 let day = planDay(route, seed, dayOpts());
 let sayDay = dayAnnouncements(route, day.day);
 let people: CrowdView | null = null;
+const avatar = new Avatar(); avatar.dress(prefs.avatar);
 const snap: Snapshot = blankSnapshot();
 let T = 0;
 
@@ -307,6 +311,7 @@ const settings = settingsSheet(prefs, {
   sens: v => { prefs.lookSens = v; rig.prefs.sens = v; keepPrefs(); },
   invert: v => { prefs.lookInvert = v; rig.prefs.invert = v; keepPrefs(); },
   gyro: async v => { const on = await rig.setGyro(v); prefs.gyro = on; keepPrefs(); return on; },
+  avatar: a => { prefs.avatar = a; keepPrefs(); avatar.dress(a); if (together) together.look = packAvatar(a); },
   restart: () => restart(),
   voice: () => sound.voiceFor('en-GB')?.name ?? null,
 });
@@ -443,6 +448,13 @@ function frame(now: number): void {
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(restYaw + Math.sin(idle * 0.12) * 0.12, restPitch); }
   const car = tv.cars[j.car]!;
   rig.update(p, j.frames, car.group, car.mid, j.unit.floor, ground, snap.v, real);
+  // the player's own figure, where the eyes are, for the outside view (never in first person)
+  const showMe = outside.on || outside.active;
+  if (showMe) {
+    if (p.where === 'train') avatar.onTrain(j, snap, real);
+    else avatar.onFoot(camera.position.x, camera.position.y - p.h, camera.position.z, rig.bodyYaw + Math.PI / 2, p.walking);
+  } else avatar.hide();
+  if (people) people.me = showMe ? avatar.entry : null;
   // the outside view: round the train (or the passenger) instead of the eyes
   const heading0 = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
   if (outside.on || outside.active) {
@@ -512,6 +524,16 @@ function legsFrame(real: number, dt: number): void {
   if (train) train.group.visible = false;
   if (people) people.group.visible = false;
   const clockNow = legs.frame(T, real, rig, camera, started ? sound : null, clock.rate, started);
+  // a walk can be seen from outside too: the player's figure alone, on the street or the concourse
+  const showMe = legs.walking && (outside.on || outside.active);
+  if (showMe && people) {
+    const p = legs.pax;
+    avatar.onFoot(camera.position.x, camera.position.y - p.h, camera.position.z, rig.bodyYaw + Math.PI / 2, p.walking);
+    outsideAt.copy(camera.position); outsideAt.y -= 0.5;
+    outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, legs.ground_, real);
+    people.me = avatar.entry; people.live.length = 0; people.group.visible = true;
+    people.update({ t: T, real, cam: camera.position, frames: [], cars: [], train: people.group, rain: weatherView.rain, solo: true });
+  } else { avatar.hide(); if (people) people.me = null; }
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(clockNow); }
   sky.update(camera, real);
@@ -570,6 +592,8 @@ window.__journey = {
 };
 window.__view = {
   ready: lineReady,
+  /** The player's own figure and whether it was drawn (for the checks). */
+  avatar: () => ({ drawn: !!people?.me && people.group.visible, where: avatar.entry.where, u: avatar.entry.u, v: avatar.entry.v, y: avatar.entry.y ?? null, sit: avatar.entry.sit, seat: avatar.entry.seat, cam: camera.position.toArray(), h: onRail() ? snap.pax.h : legs.pax.h, count: people?.drawn ?? 0 }),
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
   /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
   perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),
