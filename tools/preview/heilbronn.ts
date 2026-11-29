@@ -6,7 +6,10 @@
 import * as THREE from 'three';
 import '../../src/ui/styles/tokens.css';
 import stockportRoute from '../../src/data/routes/stockport-piccadilly.json';
-import heilbronnRoute from '../../src/data/routes/heilbronn-approach.json';
+import heilbronnRoute0 from '../../src/data/routes/heilbronn-approach.json';
+import heilbronnTracks from '../../src/data/routes/heilbronn-approach.tracks.json';
+import { withTracks } from '../../src/sim/tracks.ts';
+const heilbronnRoute = withTracks(heilbronnRoute0 as unknown as RouteDef, heilbronnTracks as never);
 import stockportBase from '../../src/data/terrain/base.json';
 import { createScene } from '../../src/render/scene.ts';
 import { Sky } from '../../src/render/sky.ts';
