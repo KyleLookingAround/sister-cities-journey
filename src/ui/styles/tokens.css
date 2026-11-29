@@ -105,4 +105,8 @@
      sky's fill under cloud and by night, the moon, the soft rim of the sky round things, and the glow round lamps */
   --map-sun-light-low:#ffb36b; --map-hemi-cloud:#c4cad1; --map-hemi-night-sky:#5d6884; --map-hemi-night-ground:#2c2e3a;
   --map-moon:#b9c8e6; --map-rim:#e3ebf4; --map-rim-night:#41507a; --map-halo:#ffc47e;
+  /* the Coverage page (coverage.html, src/coverage.ts): the sea and land, a colour a region, and the bars */
+  --cov-sea:#10172c; --cov-land:#1a2140; --cov-land-built:#2a3566; --cov-border:#3a4478; --cov-planned:#9aa2bf;
+  --cov-1:#f2b63a; --cov-2:#6fd0c4; --cov-3:#ff9f6b; --cov-4:#b9a4ff; --cov-5:#9fe0a8; --cov-6:#7fb2ff;
+  --cov-bar:#222b52; --cov-gap:var(--s-4); --cov-max:1180px;
 }

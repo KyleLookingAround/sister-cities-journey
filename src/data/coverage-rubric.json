@@ -1,0 +1,67 @@
+{
+  "note": "The only hand-kept part of the Coverage page (tools/coverage.mjs reads it and the repo's data, and writes src/data/coverage.json). It says what each score counts and how much it weighs, and lists the regions still to build. Every number is rough: a part's score is what the data has divided by a target (the most a region could reasonably want), capped at 100. Change a target or a weight here and the page follows at the next build.",
+  "overall": { "map": 0.3, "culture": 0.3, "network": 0.25, "other": 0.15 },
+  "categories": {
+    "map": {
+      "label": "Map",
+      "parts": {
+        "terrain": { "label": "Terrain", "weight": 0.25, "how": "The tier of the ground: a national 1 m laser survey (Environment Agency LIDAR, Baden-Württemberg's DGM1) scores 100; the global Copernicus 30 m model scores 30, with the rail level and formation worked out by rule." },
+        "buildings": { "label": "Buildings", "weight": 0.2, "how": "How the walls' heights were got, over every building in the region's world squares: measured (LIDAR or LoD2) counts in full, OSM's height or levels 70%, guessed at 2 storeys nothing. Hosted squares aren't read here, so a region on them gets the stand-in below." },
+        "tracks": { "label": "Tracks and switches", "weight": 0.2, "how": "Per corridor: its OpenStreetMap track pieces and switches (50 and 25 points), and line speeds (25)." },
+        "stations": { "label": "Stations", "weight": 0.25, "how": "Per station: platforms from OSM outlines (25), buildings and structures (15), walkable areas (25), walking paths between platforms (10), and the hand-checked treatment Piccadilly and Stockport have (25)." },
+        "landmarks": { "label": "Landmarks", "weight": 0.1, "how": "Named landmarks, viaducts and tunnels along the corridors, per kilometre of line, against the target below." }
+      }
+    },
+    "culture": {
+      "label": "Culture",
+      "parts": {
+        "packs": { "label": "Packs", "weight": 0.25, "how": "The levels of pack that apply: a country pack (40), a regional pack (30) and local packs, scaled by the share of the region's stations a local pack names or surrounds (30)." },
+        "items": { "label": "Items", "weight": 0.35, "how": "The items in the packs that apply, by kind, each against its target: phrases and snippets, posters and notices, newspapers, shops, and sounds (chimes, sirens, bells)." },
+        "spots": { "label": "Map spots", "weight": 0.2, "how": "Spots from the map near the lines (src/data/packs/spots/): how many, and how many kinds of spot (half each)." },
+        "calendar": { "label": "Match days and calendar", "weight": 0.2, "how": "Football clubs plus match-day lines, and items tied to months or to a calendar tag, each against its target (half each)." }
+      }
+    },
+    "network": {
+      "label": "Network and trains",
+      "parts": {
+        "places": { "label": "Places", "weight": 0.2, "how": "Stations the region has, against the target." },
+        "corridors": { "label": "Corridors", "weight": 0.2, "how": "Corridors built, one per direction of a line, against the target." },
+        "patterns": { "label": "Service patterns", "weight": 0.2, "how": "Service patterns the timetable is made from, against the target." },
+        "units": { "label": "Units", "weight": 0.2, "how": "Different train units the country's operators run in the game, against the target." },
+        "announcements": { "label": "Announcements and voice", "weight": 0.2, "how": "Half the share of patterns with announcements in the local language, half the voice: the device's own speech voice by language, best tuned for en-GB (see the voices below)." }
+      }
+    },
+    "other": {
+      "label": "Other",
+      "parts": {
+        "secrets": { "label": "Secrets and lore", "weight": 0.35, "how": "Local secrets on the corridors and at the stations, against the target." },
+        "sounds": { "label": "Sound packs", "weight": 0.35, "how": "Items in the country's sound pack (src/data/soundscape.json), against the target." },
+        "modes": { "label": "Trams and ferries", "weight": 0.3, "how": "Corridors or patterns marked as trams or ferries. None built yet, so 0 until they are." }
+      }
+    }
+  },
+  "targets": {
+    "landmarksPerKm": 4,
+    "places": 10, "corridors": 6, "patterns": 12, "units": 10,
+    "phrases": 60, "posters": 40, "papers": 3, "shops": 30, "sounds": 8,
+    "spots": 800, "spotKinds": 12,
+    "matchDays": 6, "calendarItems": 8,
+    "secrets": 12, "soundPack": 12, "modes": 2
+  },
+  "terrainTiers": [
+    { "match": "Copernicus", "score": 30, "label": "Copernicus 30 m model" },
+    { "match": "LIDAR|DGM1", "score": 100, "label": "national 1 m laser survey" }
+  ],
+  "buildingWeights": { "measured": 1, "osm": 0.7, "guessed": 0 },
+  "hostedBuildings": { "score": 35, "label": "OSM outlines, heights from tags or guessed (hosted squares, not read here)" },
+  "handCheckedStations": ["stockport", "piccadilly"],
+  "calendarTags": ["christmas", "bonfire", "matchday", "easter", "carnival", "market", "fair", "harvest", "sunday"],
+  "voices": { "en-GB": { "score": 80, "label": "tuned: a British voice is picked by name" }, "default": { "score": 50, "label": "the device's own voice for the language, if it has one" } },
+  "countryNames": { "GB": "United Kingdom", "FR": "France", "DE": "Germany", "BE": "Belgium", "CH": "Switzerland", "NL": "Netherlands" },
+  "planned": [
+    { "id": "london-paris-brussels", "name": "London to Paris and Brussels", "country": "GB", "status": "planned", "why": "Stockport to London, the Channel Tunnel, on to Paris and Brussels: the first crossing.", "points": [[51.532, -0.126], [51.095, 1.12], [50.637, 3.075], [48.881, 2.355]], "dataDir": "london-paris-brussels" },
+    { "id": "mountain-line", "name": "The mountain line", "country": "CH", "status": "planned", "why": "A spectacular mountain railway, with steep ground and far views; the line is not chosen yet.", "points": [[46.85, 9.53], [46.4, 9.9]], "dataDir": "mountain-line" },
+    { "id": "cadolzburg-nuernberg", "name": "Cadolzburg, Fürth and Nürnberg", "country": "DE", "status": "planned", "why": "The Rangaubahn to Fürth and on to Nuremberg, with its own Franconian culture.", "points": [[49.4528, 10.8567], [49.4786, 10.9886], [49.4474, 11.0827]], "dataDir": "cadolzburg-nuernberg" },
+    { "id": "uk-cities", "name": "UK cities", "country": "GB", "status": "planned", "why": "Every UK city as a start, from the open data and the rules.", "points": [[52.4775, -1.8997], [53.7957, -1.5472], [53.4084, -2.9916], [54.9686, -1.6174], [55.9521, -3.1893], [51.4545, -2.5879], [51.4816, -3.1791]], "dataDir": "uk-cities" }
+  ]
+}
