@@ -21,7 +21,7 @@ export function seatWords(s: SeatPref): string {
   return [s.aisle ? 'Aisle' : 'Window', s.facing === 'forward' ? 'forwards' : 'backwards', s.table ? 'table' : 'no table', s.side === 'auto' ? 'best side' : `${s.side} side`].join(' · ');
 }
 
-export function buildStart(opts: { title: string; route: string; when: string; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void; sky?: SkyChoice; ways?: { el: HTMLElement; slot: HTMLElement } }): StartScreen {
+export function buildStart(opts: { title: string; route: string; when: string; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void; sky?: SkyChoice; ways?: { el: HTMLElement; slot: HTMLElement }; extra?: HTMLElement }): StartScreen {
   const board = buildBoard(opts.plans, opts.pick);
   // the choice of way (src/ui/legs.ts), with the board in its slot
   opts.ways?.slot.append(board.el);
@@ -63,6 +63,7 @@ export function buildStart(opts: { title: string; route: string; when: string; p
       opts.ways ? opts.ways.el : board.el,
       h('div', { class: 'panel seat' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'Your seat'), words), h('button', { class: 'btn', type: 'button', onclick: openSeats }, 'Change')),
       ...(skyPanel ? [skyPanel] : []),
+      ...(opts.extra ? [opts.extra] : []),
       h('div', { class: 'go' }, go, again),
       h('div', { class: 'foot' }, h('span', {}, 'Drag to look round'), h('button', { class: 'btn', type: 'button', onclick: () => opts.credits() }, '© OpenStreetMap contributors'))),
     sheetEl, skySheet);

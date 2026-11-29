@@ -45,6 +45,7 @@ import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from '
 import { buildLanes, drawTraffic, planObstacles, trafficAt, meetings, boardOthers, PLAN_STAND, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, liveryOf, type Mover } from './render/traffic.ts';
 import { WeatherView } from './render/weather.ts';
+import { Together, buildTogetherUi, loadMode } from './together.ts';
 
 declare global {
   interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice; __blocked?: boolean; __miss?: boolean; __way?: string }
@@ -56,16 +57,25 @@ const prefs: Prefs = loadPrefs();
 const baseRoute = withWalkable(withTracks(withConnections(routeJson as unknown as RouteDef, connectionsJson as unknown as ConnectionsDef), tracksJson as unknown as TracksDef), walkableJson as unknown as WalkableFileDef);
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;
+// riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has.
+// With others everyone shares one morning (the route's own time, the seeded weather; the solo choices stay saved)
+// and rides the first train alone (SHARED_WAY): the walks and onward legs are solo only for now.
+const soloSky = { when: prefs.when, weather: prefs.weather }, sharedMode = loadMode() === 'shared';
+if (sharedMode) { prefs.when = 'morning'; prefs.weather = 'seeded'; }
+const keepPrefs = () => savePrefs(sharedMode ? { ...prefs, ...soloSky } : prefs);
+const SHARED_WAY = 'shared-train';
 let route = routeAt(baseRoute, prefs.when);
+if (sharedMode) { const rail = route.legs.find(l => l.kind === 'rail'); if (rail) route = { ...route, ways: [{ id: SHARED_WAY, name: 'Train', legs: [rail.id] }] }; }
 const saved = load<JourneySave>(SAVE_KEY);
-const resumable = saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
+const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans) : null;
+const resumable = !together && saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
 const params = new URLSearchParams(location.search);
 const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') !== '0' : undefined);
-let seed = typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
+let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
 // the way (by train, or the 192) and the trip's legs (src/sim/legs.ts); ?blocked=1 forces the replacement coach, ?miss=1 the missed connection
 const forceBlocked = window.__blocked ?? (params.has('blocked') ? params.get('blocked') !== '0' : undefined);
 const forceMiss = window.__miss ?? params.has('miss');
-let wayId = window.__way ?? params.get('way') ?? resumable?.way ?? waysOf(route)[0]?.id ?? 'train';
+let wayId = together ? SHARED_WAY : window.__way ?? params.get('way') ?? resumable?.way ?? waysOf(route)[0]?.id ?? 'train';
 let trip!: Trip, stepI = 0;
 
 // ---- the scene ----
@@ -107,13 +117,15 @@ const lanes = buildLanes(route);
 const traffic = new TrafficView(env); scene.add(traffic.group);
 const weatherView = new WeatherView(scene, parts, route, ground, weather, env, prefs.quality);
 let trains: TrafficTrain[] = [];
-let day = planDay(route, seed, { seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}) });
+const dayOpts = () => ({ seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}), ...together?.dayOpts() });
+let day = planDay(route, seed, dayOpts());
 let sayDay = dayAnnouncements(route, day.day);
 let people: CrowdView | null = null;
 const snap: Snapshot = blankSnapshot();
 let T = 0;
 
 function choose(id: string | undefined): void {
+  if (together) id = together.pick(plans, id);
   const pick = plans.find(p => p.state.id === id && p.journey) ?? plans.filter(p => p.journey).sort((a, b) => a.journey!.start - b.journey!.start)[0]!;
   plan = pick; j = pick.journey!;
   train?.dispose();
@@ -165,7 +177,7 @@ function stepSkip(t: number): { t: number; name: string } | null {
 }
 function replan(keepRun = true): void {
   const was = keepRun && plan ? plan.state.id : undefined;
-  day = planDay(route, seed, { seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}) });
+  day = planDay(route, seed, dayOpts());
   sayDay = dayAnnouncements(route, day.day);
   plans = day.plans;
   drawTrains();
@@ -190,7 +202,7 @@ function setMovers(): void {
 function setSky(when: string, choice: string): void {
   const w = WHENS.find(x => x.id === when)?.id ?? prefs.when, c = WEATHER_CHOICES.find(x => x[0] === choice)?.[0] ?? prefs.weather;
   const moved = w !== prefs.when;
-  prefs.when = w; prefs.weather = c; savePrefs(prefs);
+  prefs.when = w; prefs.weather = c; keepPrefs();
   if (moved) { route = routeAt(baseRoute, w); replan(); }
   weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather);
   sky.setCloud(cloudOf()); sky.setClock(j.start + T);
@@ -215,14 +227,15 @@ let started = false, showBoard = innerWidth >= 700, arrivedShown = false, nextSa
 
 const credits = creditsSheet();
 const ways = buildWays(waysOf(route), wayId, id => { if (id === wayId) return; wayId = id; makeTrip(); refreshStart(); });
-const start = buildStart({ ways,
+const start = buildStart({ ...(together ? {} : { ways }),
   title: 'Twin Towns Express', route: 'Stockport to Manchester Piccadilly',
   when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ' · Stockport station',
   plans, seat: prefs.seat,
   pick: id => { choose(id); refreshStart(); },
-  seatChange: (s: SeatPref) => { prefs.seat = s; savePrefs(prefs); replan(); refreshStart(); },
+  seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },
   start: () => begin(true), fresh: () => restart(), credits: () => credits.open(),
-  sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, words: skyWords(), change: (w, c) => setSky(w, c) },
+  ...(together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, words: skyWords(), change: (w: string, c: string) => setSky(w, c) } }),
+  extra: h('div', { class: 'together-slot' }),
 });
 function refreshStart(): void {
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
@@ -239,7 +252,7 @@ function refreshStart(): void {
 }
 const connBoard = connectionBoard();
 const hud = buildHud({
-  rate: r => { clock.rate = r; tick(); },
+  rate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
   skip: () => skip(),
   ticket: () => aboard.openTicket(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
   view: () => setOutside(!outside.on), preset: p => outside.preset(p as Preset),
@@ -249,20 +262,24 @@ let mini = buildBoard(plans, null, true);
 const aboard = buildAboard({
   route, ui, tools: hud.el.querySelector('.tools') as HTMLElement, camera, canvas,
   heightAt: (x, z) => ground.heightAt(x, z), sound: () => prefs.sound, volume: () => prefs.volume,
-  rate: () => clock.rate, setRate: r => { clock.rate = r; tick(); },
+  rate: () => clock.rate, setRate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
   weather: () => (sky.daylight < 0.2 ? 'After dark' : Math.asin(Math.max(-1, Math.min(1, sky.dir.y))) < 0.3 ? 'Sunny spells, a low winter sun' : 'Sunny spells'),
   // the fare is the illustrative off-peak single, printed as texture as on a real ticket
   ticket: { from: route.places[railLeg().from]?.name ?? 'Stockport', to: 'Manchester Stns', date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: '£5.30' },
 });
 const settings = settingsSheet(prefs, {
-  sound: v => { prefs.sound = v; savePrefs(prefs); sound.setOn(v); },
-  volume: v => { prefs.volume = v; savePrefs(prefs); sound.setVolume(v); },
-  quality: q => { if (q === prefs.quality) return; prefs.quality = q; savePrefs(prefs); persist(); location.reload(); },
+  sound: v => { prefs.sound = v; keepPrefs(); sound.setOn(v); },
+  volume: v => { prefs.volume = v; keepPrefs(); sound.setVolume(v); },
+  quality: q => { if (q === prefs.quality) return; prefs.quality = q; keepPrefs(); persist(); location.reload(); },
   restart: () => restart(),
   voice: () => sound.voiceFor('en-GB')?.name ?? null,
 });
 const arrived = arrivedSheet(() => restart());
 ui.append(start.el, hud.el, settings.el, credits.el, arrived.el);
+const account = buildTogetherUi(together, ui);
+start.el.querySelector('.together-slot')?.replaceWith(account.start);
+settings.el.querySelector('.credits')?.before(account.settings);
+if (together) { together.onReplan = () => { replan(); refreshStart(); }; }
 function railLeg() { return route.legs.find(l => l.kind === 'rail')!; }
 
 // ---- resuming, starting, skipping ----
@@ -280,20 +297,26 @@ function begin(withSound: boolean): void {
   skipSays(); tick();
 }
 function restart(): void {
+  if (together) { location.reload(); return; }   // with others: the next shared departure
   seed = freshSeed(); drop(SAVE_KEY);
   arrived.close(); sound.stopSpeech(); aboard.stopped(); aboard.closeAll();
   started = false; replan(false); weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather); sky.setCloud(cloudOf()); start.setSky(skyWords());
   start.setResume(false); refreshStart();
   hud.show(false); start.show();
 }
-function jumpTo(t: number): void { T = Math.max(0, advance(t)); sound.stopSpeech(); skipSays(); legs.skipped(T); }
-function skip(): void { const s = aboard.skipStop(T, stepSkip(T)); if (s) jumpTo(s.t); tick(); }
+function jumpTo(t: number): void { if (together && !together.canSpeed()) return; T = Math.max(0, advance(t)); sound.stopSpeech(); skipSays(); legs.skipped(T); }
+function skip(): void {
+  const s = aboard.skipStop(T, stepSkip(T));
+  // with others on the public clock, Skip hops to an earlier departure at the matching point (src/together.ts)
+  if (s && together && !together.canSpeed()) together.hop(j, T, s.t); else if (s) jumpTo(s.t);
+  tick();
+}
 /** After a jump, nothing that's already been said is said again. */
 function skipSays(): void {
   nextSay = j.announcements.findIndex(a => a.t > T); if (nextSay < 0) nextSay = j.announcements.length;
   nextDay = sayDay.findIndex(a => a.clock > j.start + T); if (nextDay < 0 || stepI > 0) nextDay = sayDay.length;
 }
-function persist(): void { if (started) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T, way: wayId, step: stepI } satisfies JourneySave); }
+function persist(): void { if (started && !together) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T, way: wayId, step: stepI } satisfies JourneySave); }
 
 // ---- the HUD's words ----
 const info: HudInfo = { snap, line1: '', line2: '', status: null, skip: null, notice: '', toast: '', rate: 1, board: false, boardOpen: false };
@@ -359,7 +382,9 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
   const real = clock.real(window.__frameT ?? now);
   const dt = started ? clock.sim(real) : 0;
-  T = advance(T + dt);
+  if (together && !together.canSpeed() && clock.rate !== 1) clock.rate = 1;   // the public world runs at true pace
+  T = together ? together.t(j, advance(T + dt)) : advance(T + dt);
+  if (together?.takeJump()) { sound.stopSpeech(); skipSays(); }
   if (!onRail()) { legsFrame(real, dt); return; }
   j.at(T, snap);
   const tv = train!;
@@ -405,6 +430,7 @@ function frame(now: number): void {
   // the subway: dark while out of sight
   hud.fade(p.fade, snap.caption);
   parts.resize();
+  together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
   renderer.render(scene, camera);
   aboard.afterRender();
   if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
