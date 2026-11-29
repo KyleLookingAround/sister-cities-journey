@@ -108,7 +108,8 @@ let T_OUT = 0;
 
 const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 25, FCELL = 16;
 /** The railway's formation: every track of every run of the route's rail legs, the other tracks beside them (the leg's
- * `lines`, within LINE_REACH of a run), and every platform's outline. cut() lowers a ground height there. */
+ * `lines`, within LINE_REACH of a run), every track of the leg's network off bridges and out of tunnels (so a station's
+ * junctions and sidings beyond the runs sit in the ground too), and every platform's outline. cut() lowers a ground height there. */
 export class Formation {
   private segs: number[] = [];                    // ax, az, bx, bz
   private polys: Float64Array[] = [];             // x, z pairs
@@ -127,6 +128,8 @@ export class Formation {
       const seen = new Set<RailLegDef['track']>();
       for (const id of runIds(leg)) { const t = runOf(leg, id).track; if (!seen.has(t)) { seen.add(t); addLine(t, false); } }
       for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
+      // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
+      for (const p of leg.network?.pieces ?? []) if (!p.tunnel && !p.bridge) addLine(p.points, false);
     }
     for (const place of Object.values(route.places)) for (const pf of place.platforms ?? []) {
       if (!pf.outline || pf.outline.length < 3) continue;

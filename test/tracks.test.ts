@@ -87,3 +87,21 @@ test("Piccadilly's numbered platforms each have a track along their edge", () =>
     assert.ok(close >= 1, `platform ${pl.id}: no track along it`);
   }
 });
+
+test("Stockport's platforms 0 to 4 each have a track along their edge, and its tracks run from beyond Edgeley Junction to the viaduct's north end", () => {
+  const st = route.places.stockport!;
+  for (const id of ['0', '1;2', '3', '4']) {
+    const pl = st.platforms!.find(p => p.id === id)!, ring = pl.outline!.map(([la, lo]) => toXZ(la, lo, route.origin));
+    assert.ok(ring.filter(p => { const [d] = nearest(p); return d > 0.8 && d < 3.6; }).length >= 2, `platform ${id}: no track along it`);
+  }
+  const c = toXZ(st.lat, st.lon, route.origin);
+  // Edgeley Junction No. 1 (where the Buxton line leaves) is about 1.05 km south; the viaduct's north end 0.7 km north
+  const pts = S.flatMap(s => s.pts);
+  assert.ok(pts.some(p => p.z - c.z > 1150 && Math.abs(p.x - c.x) < 400), 'no track beyond Edgeley Junction');
+  assert.ok(pts.some(p => p.z - c.z < -660 && Math.abs(p.x - c.x) < 400), "no track to the viaduct's north end");
+  // the Buxton line's two tracks leaving it, carried on south past the main lines' curve west
+  const buxton = S.filter(s => s.pts.some(p => p.z - c.z > 1100 && p.x - c.x > -120));
+  assert.ok(buxton.length >= 2, `${buxton.length} tracks towards Hazel Grove`);
+  const bufs = leg.network!.nodes.filter(n => n.kind === 'buffer').map(n => toXZ(n.at[0], n.at[1], route.origin)).filter(p => Math.hypot(p.x - c.x, p.z - c.z) < 250);
+  assert.ok(bufs.length >= 6, `${bufs.length} buffer stops in Stockport's sidings`);
+});

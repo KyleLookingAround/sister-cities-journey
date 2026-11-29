@@ -25,9 +25,15 @@ const ROUTE_FILE = join(root, 'src/data/routes/stockport-piccadilly.json');
 const OUT = join(root, 'src/data/routes/stockport-piccadilly.tracks.json');
 /** How far either side of any run's track a way is kept, m. */
 const REACH = 60;
-/** Station areas kept whole: [lat, lon, radius m]. Piccadilly from Ardwick Junction's crossovers to the buffers,
- *  with the through platforms 13 and 14 and the Mayfield side. */
-const STATIONS = [{ id: 'piccadilly', lat: 53.4765, lon: -2.2275, radius: 520 }];
+/** Station areas kept whole, each every track within `radius` m of its guide (a line of [lat, lon], or one point):
+ *  the throat, the platform roads, the sidings and the junctions beside it, cut at the area's edge. Piccadilly from
+ *  Ardwick Junction's crossovers to the buffers, with the through platforms 13 and 14 and the Mayfield side; Stockport
+ *  from beyond Edgeley Junctions No. 1 and 2 (where the Buxton line and the Northenden branch leave) through the
+ *  station, the carriage sidings and the bay to the north end of the viaduct. */
+const STATIONS = [
+  { id: 'piccadilly', guide: [[53.4765, -2.2275]], radius: 520 },
+  { id: 'stockport', guide: [[53.39512, -2.16700], [53.39647, -2.16529], [53.39845, -2.16395], [53.40096, -2.16319], [53.40366, -2.16304], [53.40545, -2.16334], [53.40725, -2.16364], [53.40904, -2.16529], [53.41155, -2.16740]], radius: 110 },
+];
 
 const route = JSON.parse(readFileSync(ROUTE_FILE, 'utf8'));
 const O = route.origin;
@@ -36,7 +42,10 @@ const r7 = v => +v.toFixed(7);
 
 const lists = [];
 for (const b of boxesAlong(GUIDE)) lists.push(await fetchBox(b));
-for (const s of STATIONS) for (const [dl, dn] of [[0, 0], [0.0025, 0.004], [-0.0025, 0.004], [0.0025, -0.004], [-0.0025, -0.004]]) lists.push(await fetchBox(boxAt(s.lat + dl, s.lon + dn, 420), 'osm-stations'));
+for (const s of STATIONS) {
+  if (s.guide.length === 1) { const [lat, lon] = s.guide[0]; for (const [dl, dn] of [[0, 0], [0.0025, 0.004], [-0.0025, 0.004], [0.0025, -0.004], [-0.0025, -0.004]]) lists.push(await fetchBox(boxAt(lat + dl, lon + dn, 420), 'osm-stations')); }
+  else for (const b of boxesAlong(s.guide, Math.max(360, s.radius * 2 + 60), 220)) lists.push(await fetchBox(b, 'osm-stations'));
+}
 const els = merge(lists);
 const nodes = new Map(), ways = new Map();
 for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); }
@@ -48,8 +57,10 @@ for (const leg of route.legs) if (leg.kind === 'rail') {
   runTracks.push(new Track(leg.track, O));
   for (const s of leg.services ?? []) if (s.track) runTracks.push(new Track(s.track, O));
 }
-const stationsXZ = STATIONS.map(s => ({ ...s, ...xz(s.lat, s.lon) }));
-const keep = p => stationsXZ.some(s => Math.hypot(p.x - s.x, p.z - s.z) < s.radius) || runTracks.some(t => { const q = t.nearest(p.x, p.z); return Math.abs(q.offset) < REACH && q.s > -REACH && q.s < t.length + REACH; });
+const stationsXZ = STATIONS.map(s => ({ ...s, pts: s.guide.map(([la, lo]) => xz(la, lo)) }));
+const segD = (p, a, b) => { const ex = b.x - a.x, ez = b.z - a.z, t = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.z - a.z) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(a.x + ex * t - p.x, a.z + ez * t - p.z); };
+const guideD = (p, pts) => pts.length === 1 ? Math.hypot(p.x - pts[0].x, p.z - pts[0].z) : Math.min(...pts.slice(1).map((q, i) => segD(p, pts[i], q)));
+const keep = p => stationsXZ.some(s => guideD(p, s.pts) < s.radius) || runTracks.some(t => { const q = t.nearest(p.x, p.z); return Math.abs(q.offset) < REACH && q.s > -REACH && q.s < t.length + REACH; });
 
 const rail = [...ways.values()].filter(w => w.tags?.railway === 'rail' && w.nodes.every(id => nodes.has(id)));
 // how many rail ways use each node (a node in the middle of one way counts once), and whether it ends one
@@ -117,7 +128,7 @@ console.log(`pieces: ${out.length} (${Object.entries(counts).map(([k, v]) => `${
 const leg = route.legs.find(l => l.kind === 'rail');
 const data = {
   route: route.id,
-  note: `${SRC}: every railway=rail way within ${REACH} m of any run's track, and every one within ${STATIONS.map(s => `${s.radius} m of ${s.id}`).join(', ')}, at OSM's geometry, cut where ways meet; and the switches (railway=switch, railway:switch the type), diamond crossings, buffer stops and untagged meetings of three or more pieces among them. The renderer draws every track from these (src/render/tracks.ts); the runs' own tracks (resampled every 20 m) stay the trains' paths.`,
+  note: `${SRC}: every railway=rail way within ${REACH} m of any run's track, and every one within ${STATIONS.map(s => `${s.radius} m of ${s.id}${s.guide.length > 1 ? "'s guide (from beyond its junctions to the end of its viaduct)" : ''}`).join(', ')}, at OSM's geometry, cut where ways meet; and the switches (railway=switch, railway:switch the type), diamond crossings, buffer stops and untagged meetings of three or more pieces among them. The renderer draws every track from these (src/render/tracks.ts); the runs' own tracks (resampled every 20 m) stay the trains' paths.`,
   legs: { [leg.id]: { pieces: out, nodes: outNodes } },
 };
 if (process.argv.includes('--write')) { writeFileSync(OUT, JSON.stringify(data, null, 1) + "\n"); console.log(`wrote ${OUT}`); }
