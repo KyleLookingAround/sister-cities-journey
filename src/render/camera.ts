@@ -198,7 +198,7 @@ export class EyeRig {
     if (this.outside?.on) { this.outside.recentre(); return; }
     const g = p === 'window' ? this.win : this.fwd;
     this.from.yaw = this.look.yaw; this.from.pitch = this.look.pitch; this.rest.yaw = g.yaw; this.rest.pitch = g.pitch;
-    this.easeT = 0; this.easeDur = PRESET_EASE; this.gliding = false; this.flick.reset();
+    this.easeT = 0; this.easeDur = PRESET_EASE; this.gliding = false; this.flick.reset(); this.kv.yaw = 0; this.kv.pitch = 0;
     this.gyroRef = null;   // the phone's tilt starts again from here
     this.onPreset?.(p);
   }
