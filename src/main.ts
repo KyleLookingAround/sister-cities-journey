@@ -389,6 +389,7 @@ window.__journey = {
     zoom: () => rig.zoomNow, zoomWanted: () => rig.zoomWanted, gliding: () => rig.glidingNow, limits: () => { const l = rig.limitsNow(); return { yawMin: l.yawMin / DEG, yawMax: l.yawMax / DEG, pitchMin: l.pitchMin / DEG, pitchMax: l.pitchMax / DEG }; },
     orbit: () => ({ on: outside.on, free: outside.free, rel: outside.rel / DEG, pitch: outside.pitch / DEG, dist: outside.dist, focus: outside.focus.toArray() }),
     tilt: (a: number, b: number, g: number) => { rig.gyro = true; rig.tilt(a, b, g); },
+    aim: () => rig.forward.toArray(), prefs: () => ({ sens: rig.prefs.sens, invert: rig.prefs.invert, gyro: rig.gyro }),
     preset: (k: 'window' | 'forward') => rig.to(k), nearer: () => rig.nearer(), scroll: () => ({ x: scrollX, y: scrollY, h: document.documentElement.scrollHeight - innerHeight }),
   },
   hud: () => ({ ...info, snap: undefined }),

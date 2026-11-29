@@ -91,7 +91,7 @@ export class EyeRig {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       measure();
       this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, tl: e.timeStamp, drag: false });
-      el.setPointerCapture?.(e.pointerId); this.pinch = 0;
+      try { el.setPointerCapture?.(e.pointerId); } catch { /* a pointer the browser has already let go */ } this.pinch = 0;
       this.flick.reset(); this.gliding = false; this.outside?.grab();
       if (this.ptrs.size > 1) this.pinching = true;
     });
