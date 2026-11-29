@@ -92,7 +92,7 @@ export function indexOsm(els, origin, toXZ) {
   return { nodes, ways, rels, P: id => xy.get(id), origin, toXZ: (lat, lon) => toXZ(lat, lon, origin) };
 }
 
-const RUNNABLE = t => t?.railway === 'rail' && !['abandoned', 'disused', 'razed', 'construction', 'proposed'].includes(t.usage ?? '') && t.service !== 'disused';
+export const RUNNABLE = t => t?.railway === 'rail' && !['abandoned', 'disused', 'razed', 'construction', 'proposed'].includes(t.usage ?? '') && t.service !== 'disused';
 const wayCost = (w, members) => (members?.has(w.id) ? 0.7 : 1) * (!w.tags.service ? 1 : w.tags.service === 'crossover' ? 2.5 : w.tags.service === 'spur' ? 4 : 8);
 
 /** The rail graph: each node's neighbours along runnable rail ways, and which side of each segment (as it's drawn,
@@ -154,25 +154,30 @@ const gentle = (pa, pb, pc, min = 0.5) => { const ux = pb.x - pa.x, uz = pb.z - 
 
 /** The cheapest way from a start (a set of nodes with their costs, or a [prev, node] state) to any node of a goal set:
  *  Dijkstra over (from, node) states, so a train never turns back through a switch. Returns the nodes and the ways. */
-export function shortest(O, graph, start, goal, running, members, turn = 0.5) {
+export function shortest(O, graph, start, goal, running, members, turn = 0.5, via = null) {
   const { P } = O, { adj } = graph, D = new Map(), prev = new Map(), heap = new Heap();
-  const sk = (a, b) => `${a}>${b}`;
-  if (Array.isArray(start)) { D.set(sk(start[0], start[1]), 0); heap.push(0, [start[0], start[1]]); }
-  else for (const [n, c] of start) { D.set(sk(-1, n), c); heap.push(c, [-1, n]); }
+  // a state is the edge last run along, and (with `via`, a set of edges) whether the way has run along one of them yet
+  // `via` may be a list of sets, run along in order (a whole line's stations at once)
+  const vias = !via ? [] : Array.isArray(via) ? via : [via], last = vias.length;
+  const sk = (a, b, l = 0) => `${a}>${b}|${l}`;
+  const l0 = 0;
+  if (Array.isArray(start)) { D.set(sk(start[0], start[1], l0), 0); heap.push(0, [start[0], start[1], l0]); }
+  else for (const [n, c] of start) { D.set(sk(-1, n, l0), c); heap.push(c, [-1, n, l0]); }
   let end = null;
   while (heap.size) {
-    const [d, [a, b]] = heap.pop(), k = sk(a, b); if (d > (D.get(k) ?? Infinity)) continue;
-    if (a !== -1 && (goal.edges ? goal.edges.has(k) : goal.has(b))) { end = k; break; }
+    const [d, [a, b, l]] = heap.pop(), k = sk(a, b, l); if (d > (D.get(k) ?? Infinity)) continue;
+    if (a !== -1 && l === last && (goal.edges ? goal.edges.has(`${a}>${b}`) : goal.has(b))) { end = k; break; }
     for (const e of adj.get(b) ?? []) {
       if (e.to === a) continue;
       if (a !== -1 && !gentle(P(a), P(b), P(e.to), turn)) continue;
-      const c = d + e.L * wayCost(e.w, members) * (wrongSide(e, running) ? 3 : 1), k2 = sk(b, e.to);
-      if (c < (D.get(k2) ?? Infinity)) { D.set(k2, c); prev.set(k2, [k, e.w.id]); heap.push(c, [b, e.to]); }
+      const l2 = l < last && vias[l].has(`${b}>${e.to}`) ? l + 1 : l;
+      const c = d + e.L * wayCost(e.w, members) * (wrongSide(e, running) ? 3 : 1), k2 = sk(b, e.to, l2);
+      if (c < (D.get(k2) ?? Infinity)) { D.set(k2, c); prev.set(k2, [k, e.w.id]); heap.push(c, [b, e.to, l2]); }
     }
   }
   if (!end) return null;
   const nodes = [], wayIds = [];
-  for (let k = end; k; ) { const [a, b] = k.split('>').map(Number); nodes.push(b); const p = prev.get(k); if (!p) { if (a !== -1) nodes.push(a); break; } wayIds.push(p[1]); k = p[0]; }
+  for (let k = end; k; ) { const [a, b] = k.split('|')[0].split('>').map(Number); nodes.push(b); const p = prev.get(k); if (!p) { if (a !== -1) nodes.push(a); break; } wayIds.push(p[1]); k = p[0]; }
   nodes.reverse(); wayIds.reverse();
   // the first step from a set start has no way of its own
   while (wayIds.length < nodes.length - 1) wayIds.unshift(wayIds[0]);
@@ -301,12 +306,47 @@ export function buildDirection(ctx, stations, dir) {
         add(back); leg = legTo(k);
       }
     }
+    // the station before reached on a track that doesn't go on: the two stretches as one, from the stop before that,
+    // through this station's platforms, to the next
+    if (!leg && k > 0) {
+      pathNodes = [...keep[0]]; pathWays = [...keep[1]];
+      const bk = beside(stations[k]), bn = beside(stations[k + 1]), goal = bn ? Object.assign(new Set(), { edges: bn.edges }) : new Set(near(stations[k + 1]).keys());
+      const m = marks[k - 1], before = [pathNodes.slice(0, m[0]), pathWays.slice(0, m[1])];
+      const start = k - 1 === 0 ? (beside(stations[0])?.nodes ?? near(stations[0])) : [before[0][before[0].length - 2], before[0][before[0].length - 1]];
+      const two = bk ? shortest(O, graph, start, goal, running, members, 0.5, bk.edges) : null;
+      if (two) { pathNodes = before[0]; pathWays = before[1]; if (!pathNodes.length) { pathNodes = two.nodes; pathWays = two.ways; } else { pathNodes.push(...two.nodes.slice(2)); pathWays.push(...two.ways.slice(1)); } continue; }
+    }
     // a crossover OSM draws too sharply for the 60 degree rule: up to 90 degrees for this stretch alone, from where the
     // first try left off
     if (!leg) {
       pathNodes = [...keep[0]]; pathWays = [...keep[1]];
       const bg = beside(stations[k + 1]), goal = bg ? Object.assign(new Set(), { edges: bg.edges }) : new Set(near(stations[k + 1]).keys());
       if (k > 0 && pathNodes.length >= 2) leg = shortest(O, graph, [pathNodes[pathNodes.length - 2], pathNodes[pathNodes.length - 1]], goal, running, members, 0);
+    }
+    // last: from any node of the path at this station (cutting the path back to it), so long as it doesn't double back
+    if (!leg && k > 0) {
+      pathNodes = [...keep[0]]; pathWays = [...keep[1]];
+      const c0 = stations[k].platforms.length ? centroid(stations[k].platforms.flatMap(outlineOf)) : stations[k].p;
+      const own = new Map(pathNodes.slice(marks[k - 1][0]).filter(id => dist(P(id), c0) < (stations[k].reach ?? 250)).map(id => [id, 0]));
+      const bn = beside(stations[k + 1]), goal = bn ? Object.assign(new Set(), { edges: bn.edges }) : new Set(near(stations[k + 1]).keys());
+      const fr = own.size ? shortest(O, graph, own, goal, running, members) ?? shortest(O, graph, own, new Set(near(stations[k + 1]).keys()), running, members) : null;
+      if (process.env.LINE_DEBUG) console.log(`debug: restart from ${own.size} path nodes at ${stations[k].name}: ${fr ? fr.nodes.slice(0, 3).join(',') + ' after ' + pathNodes[pathNodes.lastIndexOf(fr.nodes[0]) - 1] : 'none'}`);
+      if (fr) { const i = pathNodes.lastIndexOf(fr.nodes[0]); if (i > 0 && fr.nodes[1] !== pathNodes[i - 1]) { pathNodes.length = i + 1; pathWays.length = i; leg = { nodes: [pathNodes[i - 1], ...fr.nodes], ways: [pathWays[i - 1] ?? fr.ways[0], ...fr.ways] }; } }
+    }
+    // the whole line so far at once: from the first station through each one's platforms in turn to the next (a wrong
+    // line chosen stations back, as round by Galton Bridge for Smethwick)
+    if (!leg) {
+      const edgesOf = st => { const b = beside(st); if (b) return b.edges; const e = new Set(); for (const id of near(st).keys()) for (const x of graph.adj.get(id) ?? []) { e.add(`${id}>${x.to}`); e.add(`${x.to}>${id}`); } return e; };
+      const vias = stations.slice(1, k + 1).map(edgesOf), bn = beside(stations[k + 1]), goal = bn ? Object.assign(new Set(), { edges: bn.edges }) : new Set(near(stations[k + 1]).keys());
+      const s0 = beside(stations[0])?.nodes ?? near(stations[0]);
+      const all = shortest(O, graph, s0, goal, running, members, 0.5, vias) ?? shortest(O, graph, s0, goal, running, members, 0, vias);
+      if (process.env.LINE_DEBUG) console.log(`debug: the line at once to ${stations[k + 1].name}: ${all ? all.nodes.length + ' nodes' : 'none'}`);
+      if (all) { pathNodes = all.nodes; pathWays = all.ways; continue; }
+    }
+    if (!leg && process.env.LINE_DEBUG) {
+      const bn = beside(stations[k + 1]), fresh = shortest(O, graph, near(stations[k]), new Set(near(stations[k + 1]).keys()), running, members);
+      const freshB = bn ? shortest(O, graph, near(stations[k]), Object.assign(new Set(), { edges: bn.edges }), running, members) : null;
+      console.log(`debug: ${stations[k].name} near ${near(stations[k]).size} nodes, ${stations[k + 1].name} near ${near(stations[k + 1]).size}, beside ${bn?.edges.size ?? 0} edges, platforms ${stations[k + 1].platforms.length}; fresh to near: ${!!fresh}, fresh to beside: ${!!freshB}; at`, pathNodes.slice(-2));
     }
     if (!leg) throw new Error(`no way along the rails from ${stations[k].name} to ${stations[k + 1].name}`);
     add(leg);

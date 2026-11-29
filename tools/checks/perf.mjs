@@ -7,6 +7,10 @@
 // runs in docs/reviews/perf-2026-11-29.md (how much of the world has streamed in moves the figures by about that).
 // Stockport's platform (crowd-arrive) allows more since the Hazel Grove line (tools/build-line.mjs) joined there: its
 // track, bridges and the squares round Davenport are in view, 290 calls on desktop and 248 on a phone at most seen.
+// Since the backbone (tools/build-lines.mjs) the Crewe line and the line out of Piccadilly run through Stockport too,
+// each track drawn once (src/render/line.ts, onceOnly) and the lines not ridden keeping their beds nearer in: looking
+// south as the Voyager runs in, their junctions are in view, 287 calls on a phone and 327 on desktop at most seen, and
+// Stockport's platform 1.31M triangles on desktop.
 // A miss names the three costliest parts.
 // Covers: src/render/** src/main.ts src/data/world/** src/data/terrain/** src/data/regions/** src/data/network/** src/data/routes/** tools/perf.mjs
 import { MOMENTS, measure } from '../perf.mjs';
@@ -14,8 +18,8 @@ import { MOMENTS, measure } from '../perf.mjs';
 const PREFS_KEY = 'twin-towns-prefs-v1';
 /** [calls, triangles] per moment for each size. */
 const BUDGET = {
-  'phone-low': { 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [275, 1.05e6], bus: [180, 0.92e6] },
-  'desktop-high': { 'crowd-arrive': [305, 1.28e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [300, 1.3e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6] },
+  'phone-low': { 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [300, 1.1e6], bus: [180, 0.92e6] },
+  'desktop-high': { 'crowd-arrive': [305, 1.38e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [345, 1.55e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6] },
 };
 const SIZES = [
   ['phone-low', { width: 390, height: 844 }, true, 'low'],

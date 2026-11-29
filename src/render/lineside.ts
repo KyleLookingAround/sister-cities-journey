@@ -16,6 +16,7 @@ type XZ = { x: number; z: number };
 const SCRUB_FAR = 600, TROUGH_FAR = 450;
 const hash = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
+const SIGNALS_DRAWN = new WeakMap<object, Set<string>>();
 export function buildLineside(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'lineside';
   const plats = Object.values(ctx.route.places).flatMap(p => (p.platforms ?? []).map(q => (q.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)))).filter(o => o.length > 2);
@@ -28,7 +29,9 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
   const L = ctx.main.length;
 
   // cable troughs along both cesses, 2.2 m beyond the outermost track, in 10 m runs
+  const mine = (s: number) => !ctx.shared?.(s);
   for (let s = 5; s < L - 5; s += 10) {
+    if (!mine(s)) continue;
     const p = ctx.mainPath.at(s), [l, r] = ctx.formation(s), y = ctx.railY(p.x, p.z) - 0.4;
     for (const o of [l - 2.2, r + 2.2]) {
       const x = p.x - p.dz * o, z = p.z + p.dx * o; if (onPlatform(x, z, 0.5)) continue;
@@ -39,7 +42,7 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
   }
   // equipment cabinets every 350 to 450 m, alternating sides, just beyond the trough
   for (let s = 180, i = 0; s < L - 50; s += 350 + hash(i) * 100, i++) {
-    if (!offDeck(s)) continue;
+    if (!offDeck(s) || !mine(s)) continue;
     const p = ctx.mainPath.at(s), [l, r] = ctx.formation(s), o = i % 2 ? r + 3.2 : l - 3.2, x = p.x - p.dz * o, z = p.z + p.dx * o;
     if (onPlatform(x, z, 2)) continue;
     const y = ctx.railY(p.x, p.z) - 0.45;
@@ -52,7 +55,7 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
   const greens = ['scrub', 'scrub-2', 'scrub-3'].map((t, i) => mapColor(t, ['#55663a', '#6b7a3e', '#7a6a3a'][i]!));
   for (let s = 3, i = 0; s < L - 3; s += 4.5, i++) {
-    if (!offDeck(s)) continue;
+    if (!offDeck(s) || !mine(s)) continue;
     const p = ctx.mainPath.at(s), [l, r] = ctx.formation(s), rail = ctx.railY(p.x, p.z);
     for (const side of [-1, 1]) {
       const h1 = hash(i * 2 + (side > 0 ? 1 : 0)); if (h1 > (inCutting(s) ? 0.8 : 0.5)) continue;
@@ -91,7 +94,10 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
   for (const f of cuttings) cuttingFence(ctx, f, pales, steel);
 
   // the signals
-  signals(ctx, ctx.leg.signals ?? [], steel, head, lit);
+  // each OSM signal once, whichever legs list it
+  let drawn = SIGNALS_DRAWN.get(ctx.route.legs); if (!drawn) { drawn = new Set(); SIGNALS_DRAWN.set(ctx.route.legs, drawn); }
+  const sigs = (ctx.leg.signals ?? []).filter(x => !x.osm || !drawn.has(x.osm)); for (const x of sigs) if (x.osm) drawn.add(x.osm);
+  signals(ctx, sigs, steel, head, lit);
 
   const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) g.add(mesh); };
   const troughMat = matte('trough', '#a7a49c', concreteTex());

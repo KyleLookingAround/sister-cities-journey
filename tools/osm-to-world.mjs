@@ -949,13 +949,18 @@ function hedges(key, els, R) {
     }
     return m;
   };
+  // without the LIDAR (a long line's open country, by rule), a field's edge in Britain is a hedgerow seven times in ten
+  // (seeded by where the edge starts), 1.4 to 2.6 m tall, where no building stands
+  const byRule = !lidarSq && pack === 'GB';
+  const ruled = (x, z, hh) => { const a0 = Math.floor(x - X), b0 = Math.floor(z - Z); if (a0 < 0 || b0 < 0 || a0 >= N || b0 >= N) return NaN; const k = b0 * N + a0; return taken?.[k] || roof?.[k] ? 0 : hh; };
   const out = [];
   for (const { pts, osm } of cands) {
+    const seed = Math.round(pts[0][0] * 3.1 + pts[0][1] * 7.7), hh = byRule && !osm && hash(seed, 11) < 0.7 ? 1.4 + hash(seed, 12) * 1.2 : 0;
     // samples every STEP m along the line, in the square
     const smp = [];
     for (let k = 1; k < pts.length; k++) {
       const [ax, az] = pts[k - 1], [bx, bz] = pts[k], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / STEP));
-      for (let q = k > 1 ? 1 : 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; smp.push([x, z, grows(x, z)]); }
+      for (let q = k > 1 ? 1 : 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; smp.push([x, z, byRule ? ruled(x, z, osm ? 2 : hh) : grows(x, z)]); }
     }
     let run = [], gap = 0;
     const flush = () => {
@@ -1037,7 +1042,20 @@ for (const key of [...squares].sort()) {
   }); return out; };
   const coverLines = [...cov.areas.map(a => 'A' + a.cls + num(a.ring.length, 2) + pts(a.ring)), ...cov.streets.map(r => 'L' + num(r.w * 2, 1) + num(r.pts.length, 2) + pts(r.pts))];
   n.areas = cov.areas.length; n.streets = cov.streets.length;
-  const hedgeLines = hedges(key, els, extra.rasters).map(d => 'H' + num(d.h * 10, 1) + num(d.pts.length, 2) + pts(d.pts));
+  const hedgeList = hedges(key, els, extra.rasters);
+  // and by rule (no LIDAR in Britain), a hedgerow tree every 35 to 70 m along them, 9 to 15 m tall, clear of buildings
+  if (!lidarSq && pack === 'GB') {
+    const before = trees.length;
+    for (const d of hedgeList) for (let k = 1; k < d.pts.length; k++) {
+      const [ax, az] = d.pts[k - 1], [bx, bz] = d.pts[k], L = Math.hypot(bx - ax, bz - az);
+      for (let q = 10 + hash(Math.round(ax * 5 + az * 3), 21) * 30; q < L; q += 35 + hash(Math.round(ax + q * 7), 22) * 35) {
+        const x = ax + (bx - ax) * q / L, z = az + (bz - az) * q / L, sd = Math.round(x * 3 + z * 5);
+        if (x >= si * SQ && x < (si + 1) * SQ && z >= sj * SQ && z < (sj + 1) * SQ && !trees.some(t => Math.abs(t.x - x) < 6 && Math.abs(t.z - z) < 6)) trees.push({ x, z, h: 9 + hash(sd, 23) * 6, r: 3 + hash(sd, 24) * 1.5 });
+      }
+    }
+    n.hedgeTrees = trees.length - before; n.trees = trees.length;
+  }
+  const hedgeLines = hedgeList.map(d => 'H' + num(d.h * 10, 1) + num(d.pts.length, 2) + pts(d.pts));
   n.hedges = hedgeLines.length;
   // a tree's place every 1.25 m from 20 m before the square's corner, x and z in three characters together
   const treeLine = 'T' + trees.map(t => num(Math.round((t.x - si * SQ + 20) / 1.25) * 832 + Math.round((t.z - sj * SQ + 20) / 1.25), 3) + num(t.h * 2, 1) + num(t.r * 5, 1)).join('');

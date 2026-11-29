@@ -28,7 +28,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fetchBox, boxesAlong, boxAt, merge, root } from './osm-fetch.mjs';
-import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES } from './line/core.mjs';
+import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RUNNABLE } from './line/core.mjs';
 import { writeLine } from './line/network.mjs';
 
 register();
@@ -151,7 +151,7 @@ let els = merge(lists), O = indexOsm(els, origin, toXZ);
 // fetch on either side of it, further each round
 const kLat = 111320, kLon = kLat * Math.cos(origin.lat * Math.PI / 180);
 const joined = (a, b) => {
-  const adj = new Map(); for (const w of O.ways.values()) if (w.tags?.railway === 'rail') for (let i = 1; i < w.nodes.length; i++) { const x = w.nodes[i - 1], y = w.nodes[i]; (adj.get(x) ?? adj.set(x, []).get(x)).push(y); (adj.get(y) ?? adj.set(y, []).get(y)).push(x); }
+  const adj = new Map(); for (const w of O.ways.values()) if (RUNNABLE(w.tags)) for (let i = 1; i < w.nodes.length; i++) { const x = w.nodes[i - 1], y = w.nodes[i]; (adj.get(x) ?? adj.set(x, []).get(x)).push(y); (adj.get(y) ?? adj.set(y, []).get(y)).push(x); }
   const near = s => [...adj.keys()].filter(id => { const nd = O.nodes.get(id); return nd && Math.hypot((nd.lat - s.at.lat) * kLat, (nd.lon - s.at.lon) * kLon) < 250; });
   const A = near(a), B = new Set(near(b)), seen = new Set(A), q = [...A];
   while (q.length) { const x = q.pop(); if (B.has(x)) return true; for (const y of adj.get(x) ?? []) if (!seen.has(y)) { seen.add(y); q.push(y); } }

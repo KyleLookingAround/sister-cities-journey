@@ -43,6 +43,9 @@
 //   hazel-seat, hazel-outside, hazel-arrive  Stockport to Hazel Grove (a line the route builder built): from the seat
 //             before Woodsmoor, Outside alongside there, running in;  agde-seat, agde-outside, agde-high, agde-arrive  the same
 //             on Béziers to Agde (tier 1: Copernicus and OSM only), and high over the line near Béziers
+//   crewe-seat, wcml-speed, euston-arrive, lime-street-leave, hope-valley, leeds-arrive  the backbone from Manchester:
+//             from the seat near Goostrey, on the West Coast Main Line at speed south of Rugby, running into Euston,
+//             leaving Liverpool Lime Street's cutting, past Edale in the Peak District, running into Leeds
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
@@ -150,6 +153,13 @@ Object.assign(MOMENTS, {
   'agde-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); j.outside(true, 'alongside', 55); } },
   'agde-high': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpTo(j.duration * 0.1); j.outside(true, 'high', 170); } },
   'agde-arrive': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde' }, go: j => j.jumpToEvent('end', -30) },
+  // the backbone from Manchester (tools/build-lines.mjs, data/batches/backbone.json): from the seat looking out
+  'crewe-seat': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'crewe' }, go: j => { const r = j.steps().findIndex(s => s.kind === 'rail'); j.jumpToStep(r, j.steps()[r].end * 0.6); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'wcml-speed': { only: ['phone', 'desktop'], init: { from: 'rugby', to: 'london-euston' }, go: j => { const r = j.steps().findIndex(s => s.kind === 'rail'); j.jumpToStep(r, j.steps()[r].end * 0.35); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 55, -5); }, 400); } },
+  'euston-arrive': { only: ['phone', 'desktop'], init: { from: 'watford-junction', to: 'london-euston' }, go: j => j.jumpToEvent('end', -40) },
+  'lime-street-leave': { only: ['phone', 'desktop'], init: { from: 'liverpool-lime-street', to: 'oxford-road' }, go: j => { const r = j.steps().findIndex(s => s.kind === 'rail'); j.jumpToStep(r, j.steps()[r].end * 0.12); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 40, 4); }, 400); } },
+  'hope-valley': { only: ['phone', 'desktop'], init: { from: 'hazel-grove', to: 'sheffield' }, go: j => { const r = j.steps().findIndex(s => s.kind === 'rail'); j.jumpToStep(r, j.steps()[r].end * 0.42); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, 2); }, 400); } },
+  'leeds-arrive': { only: ['phone', 'desktop'], init: { from: 'huddersfield', to: 'leeds' }, go: j => j.jumpToEvent('end', -40) },
 });
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },

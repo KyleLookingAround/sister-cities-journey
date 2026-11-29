@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
-import type { RailLegDef, RouteDef } from '../sim/types.ts';
+import type { RailLegDef, RouteDef, TrackNetDef } from '../sim/types.ts';
 import { toXZ } from '../sim/geo.ts';
 import { Track, runIds, runOf } from '../sim/route.ts';
 import { strands } from '../sim/tracks.ts';
@@ -30,6 +30,52 @@ const CELL = 100, CHUNK = 500;
 const OLE_FAR = 900, INSULATOR_FAR = 300, WIRES_FAR = 1100;
 /** m beyond which a chunk's track bed isn't drawn: a strip a few pixels across at most, deep in the haze. */
 const BED_FAR = 2500;
+
+/** Each track drawn once, whichever legs map it: a leg's pieces of track (and any stretch of one) within ONCE m of a track
+ *  a leg or section before it drew are left out (the other direction's corridor, a line sharing the same rails into a
+ *  station), and what's left is remembered for the next. Kept per route (its legs, which a section's copy shares). */
+const ONCE = 1.2, ONCE_CELL = 10;
+const drawnTracks = new WeakMap<object, Map<number, number[]>>();
+const gridKey = (i: number, j: number) => (i + 100000) * 200003 + (j + 100000);
+/** Whether a track a leg before this one drew passes within `r` m of a point. */
+function drawnNear(route: RouteDef, x: number, z: number, r = ONCE): boolean {
+  const grid = drawnTracks.get(route.legs); if (!grid) return false;
+  const i0 = Math.floor(x / ONCE_CELL), j0 = Math.floor(z / ONCE_CELL), n = Math.ceil(r / ONCE_CELL);
+  for (let i = i0 - n; i <= i0 + n; i++) for (let j = j0 - n; j <= j0 + n; j++) {
+    const l = grid.get(gridKey(i, j)); if (!l) continue;
+    for (let k = 0; k < l.length; k += 4) { const ax = l[k]!, az = l[k + 1]!, ex = l[k + 2]! - ax, ez = l[k + 3]! - az, L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); if (Math.hypot(ax + ex * t - x, az + ez * t - z) < r) return true; }
+  }
+  return false;
+}
+function onceOnly(route: RouteDef, net: TrackNetDef): TrackNetDef {
+  let grid = drawnTracks.get(route.legs); if (!grid) { grid = new Map(); drawnTracks.set(route.legs, grid); }
+  const o = route.origin, key = gridKey;
+  const near = (x: number, z: number) => {
+    const i0 = Math.floor(x / ONCE_CELL), j0 = Math.floor(z / ONCE_CELL);
+    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
+      const l = grid.get(key(i, j)); if (!l) continue;
+      for (let k = 0; k < l.length; k += 4) { const ax = l[k]!, az = l[k + 1]!, ex = l[k + 2]! - ax, ez = l[k + 3]! - az, L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); if (Math.hypot(ax + ex * t - x, az + ez * t - z) < ONCE) return true; }
+    }
+    return false;
+  };
+  const pieces: TrackNetDef['pieces'] = [];
+  for (const pc of net.pieces) {
+    // the runs of the piece not already drawn (a point and the middle of its step both clear)
+    const xz = pc.points.map(([la, lo]) => toXZ(la, lo, o)), free = xz.map((p, k) => !near(p.x, p.z) || (k > 0 && !near((p.x + xz[k - 1]!.x) / 2, (p.z + xz[k - 1]!.z) / 2)));
+    let run: [number, number][] = [];
+    pc.points.forEach((pt, k) => { if (free[k]) run.push(pt); else { if (run.length > 1) pieces.push({ ...pc, points: run }); run = []; } });
+    if (run.length > 1) pieces.push({ ...pc, points: run });
+  }
+  for (const pc of pieces) { const xz = pc.points.map(([la, lo]) => toXZ(la, lo, o)); for (let k = 1; k < xz.length; k++) {
+    const a = xz[k - 1]!, b = xz[k]!;
+    for (let i = Math.floor((Math.min(a.x, b.x) - ONCE) / ONCE_CELL); i <= Math.floor((Math.max(a.x, b.x) + ONCE) / ONCE_CELL); i++) for (let j = Math.floor((Math.min(a.z, b.z) - ONCE) / ONCE_CELL); j <= Math.floor((Math.max(a.z, b.z) + ONCE) / ONCE_CELL); j++) {
+      const kk = key(i, j); let l = grid.get(kk); if (!l) { l = []; grid.set(kk, l); } l.push(a.x, a.z, b.x, b.z);
+    }
+  } }
+  // the switches and buffers where a piece kept still ends or meets another
+  const ends = new Set(pieces.flatMap(pc => [pc.points[0]!.join(','), pc.points[pc.points.length - 1]!.join(',')]));
+  return { pieces, nodes: net.nodes.filter(nd => ends.has(nd.at.join(',')) || pieces.some(pc => pc.points.some(p => p[0] === nd.at[0] && p[1] === nd.at[1]))) };
+}
 
 /** A leg longer than LONG m is drawn in SECTION m sections of its chainage, each built when the camera comes within SHOW
  *  m of it and dropped beyond DROP (a long line's sleepers, masts and wires would be millions of things built at once). */
@@ -139,10 +185,12 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground): THREE.Group
   // the tracks: every track OSM maps along the leg, joined into strands through the switches (src/sim/tracks.ts),
   // where the leg has its network; else the default run whole, then each other run's stretches more than 1.5 m from
   // what's drawn already, then the neighbouring lines
+  // where along it a leg before this one already drew the railway (its lineside things are that leg's): every 20 m
+  const SH = 20, sharedAt = Uint8Array.from({ length: Math.ceil(main.length / SH) + 1 }, (_, k) => { const p = main.at(k * SH); return drawnNear(route, p.x, p.z, 2) ? 1 : 0; });
   const tracks: DrawnTrack[] = [];
   if (leg.network) {
     // beds sink a little more for each track lower in precedence, so where tracks meet they never fight for depth
-    strands(leg.network, route.origin).forEach((st, i) => tracks.push({ path: new Path2(st.pts), kind: i === 0 ? 'run' : 'line', electrified: st.electrified, ref: st.ref, service: st.service, covered: st.covered, tunnel: st.tunnel, sink: st.rank * 0.012 + (i % 6) * 0.002, ends: st.ends }));
+    strands(onceOnly(route, leg.network), route.origin).forEach((st, i) => tracks.push({ path: new Path2(st.pts), kind: i === 0 ? 'run' : 'line', electrified: st.electrified, ref: st.ref, service: st.service, covered: st.covered, tunnel: st.tunnel, sink: st.rank * 0.012 + (i % 6) * 0.002, ends: st.ends }));
   } else {
     tracks.push({ path: mainPath, kind: 'run', electrified: (leg.electrified ?? [[0, true]]).some(e => e[1]), sink: 0 });
     const drawn: Track[] = [main];
@@ -183,7 +231,8 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground): THREE.Group
     if (!c) { c = new THREE.Group(); c.name = `chunk:${key}`; chunks.set(key, c); g.add(c); }
     return c;
   };
-  const ctx: LineCtx = { route, leg, ground, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk };
+  const ctx: LineCtx = { route, leg, ground, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk,
+    shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1 };
 
   buildTracks(ctx);
   buildBuffers(ctx);
@@ -254,7 +303,9 @@ function buildTracks(ctx: LineCtx): void {
   const bodyMat = matte('rail-web', '#4a3a30');
   const sleeperMat = matte('sleeper', '#a9a49a', concreteTex());
   const sleeperGeo = new THREE.BoxGeometry(M.sleeperLen, M.sleeperH, M.sleeperW);
-  for (const [k, b] of beds) { const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'); if (bed) k.add(farLimit(bed, BED_FAR)); if (sh) k.add(farLimit(sh, BED_FAR)); }
+  // a corridor drawn round the journey but not ridden (the lines beyond its stations) keeps its bed nearer in
+  const ridden = !ctx.route.ways?.length || ctx.route.ways.some(w => w.legs.includes(ctx.leg.id)), bedFar = ridden ? BED_FAR : BED_FAR / 2;
+  for (const [k, b] of beds) { const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'); if (bed) k.add(farLimit(bed, bedFar)); if (sh) k.add(farLimit(sh, bedFar)); }
   for (const [c, p] of parts) {
     p.centre.divideScalar(Math.max(1, p.n));
     const lod = new THREE.LOD(); lod.name = 'track-lod'; lod.position.copy(p.centre); lod.updateMatrix();
