@@ -10,11 +10,14 @@
 //   field or now and then a wood, its edges hedged in the pack's share with hedgerow trees along them, and a farm
 //   now and then.
 // - The railway's own trees: a ragged belt 11 to 21 m from the track, thinner in the towns' middles.
+// - With the map's tiles in (src/render/tier0/osm.ts): its buildings, streets, water and land instead of the towns,
+//   trees in its woods and parks and by its houses, and the rule-made fields only where the map has nothing.
 // - Clear of the line: no building within CLEAR_BUILD of a track, no hedge or tree within CLEAR_GREEN, no street across.
 // Every choice is a hash of where it is (cosmetic: the same square looks the same every journey).
 import type { BuildStyle } from '../../sim/packs.ts';
 import type { Town } from '../../sim/tier0.ts';
 import type { Cover, Hedge, Kind, Piece, Roof, WorldSquare } from '../world/tiles.ts';
+import type { RealSquare } from './osm.ts';
 
 const SQ = 1000;
 const BLOCK_U = 92, BLOCK_V = 72;     // m: a town block along the line and across it
@@ -53,7 +56,7 @@ function urbanFor(t: Town, x: number, z: number): number {
 export function urbanAt(towns: Town[], x: number, z: number): number { let u = 0; for (const t of towns) u = Math.max(u, urbanFor(t, x, z)); return u; }
 
 /** A square's world by rule (above). */
-export function sceneryFor(key: string, ctx: SceneryCtx): WorldSquare {
+export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | null): WorldSquare {
   const [si, sj] = key.split('_').map(Number) as [number, number], X0 = si * SQ, Z0 = sj * SQ;
   const pieces: Piece[] = [], trees: number[] = [], cover: Cover[] = [], hedges: Hedge[] = [];
   const style = ctx.styleAt(X0 + SQ / 2, Z0 + SQ / 2);
@@ -79,7 +82,8 @@ export function sceneryFor(key: string, ctx: SceneryCtx): WorldSquare {
   };
 
   // ---- towns ----
-  const towns = ctx.towns.filter(t => t.x + t.reach * 1.3 > X0 && t.x - t.reach * 1.3 < X0 + SQ && t.z + t.reach * 1.3 > Z0 && t.z - t.reach * 1.3 < Z0 + SQ);
+  // with the map's buildings in (src/render/tier0/osm.ts) the towns are theirs: no rule-made ones
+  const towns = real ? [] : ctx.towns.filter(t => t.x + t.reach * 1.3 > X0 && t.x - t.reach * 1.3 < X0 + SQ && t.z + t.reach * 1.3 > Z0 && t.z - t.reach * 1.3 < Z0 + SQ);
   const homes = style.homes ?? { terrace: 0.3, semi: 0.3, detached: 0.4 }, storey = 2.9;
   const wallOf = (kind: string, r: number, f: string) => pick(style.walls?.[kind], r, f), roofOf = (kind: string, r: number) => pick(style.roofs?.[kind] ?? style.roofs?.home, r, 'l');
   for (const t of towns) {
@@ -172,6 +176,28 @@ export function sceneryFor(key: string, ctx: SceneryCtx): WorldSquare {
     }
   }
 
+  // ---- the map's, where it's in: its buildings, cover and streets, trees in its woods and parks and by its houses ----
+  if (real) {
+    for (const p of real.pieces) pieces.push(p);
+    for (const c of real.cover) {
+      cover.push(c);
+      if (c.cls !== 'w' && c.cls !== 'p') continue;
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < c.pts.length; k += 2) { x0 = Math.min(x0, c.pts[k]!); x1 = Math.max(x1, c.pts[k]!); z0 = Math.min(z0, c.pts[k + 1]!); z1 = Math.max(z1, c.pts[k + 1]!); }
+      const step = c.cls === 'w' ? 9 : 26, r = Array.from(c.pts);
+      for (let x = x0 + step / 2; x < x1; x += step) for (let z = z0 + step / 2; z < z1; z += step) {
+        const qx = x + (hash(Math.round(x), Math.round(z), 61) - 0.5) * step * 0.7, qz = z + (hash(Math.round(x), Math.round(z), 62) - 0.5) * step * 0.7;
+        if (inRing(qx, qz, r)) tree(qx, qz, (c.cls === 'w' ? 11 : 8) + hash(Math.round(qx), Math.round(qz), 63) * 9, 3 + hash(Math.round(qx), Math.round(qz), 64) * 2.5);
+      }
+    }
+    // a garden tree behind about half the houses
+    for (const p of real.pieces) {
+      if (p.kind !== 'h' && p.kind !== 's' && p.kind !== 't') continue;
+      const r = hash(Math.round(p.x * 3), Math.round(p.z * 3), 65); if (r > 0.5) continue;
+      const sd = r < 0.25 ? 1 : -1, off = p.d / 2 + 5 + r * 8, nx = -Math.sin(p.yaw) * sd * off, nz = Math.cos(p.yaw) * sd * off;
+      tree(p.x + nx, p.z + nz, 6 + r * 14, 2.2 + r * 5);
+    }
+  }
+
   // ---- fields ----
   const F = style.fields ?? {}, size = F.size ?? 200, hedgeShare = F.hedges ?? 0.6, woodShare = F.wood ?? 0.08, every = F.treeEvery ?? 50;
   const ang = noise(si / 3, sj / 3, 11) * Math.PI, cu = Math.cos(ang), cs = Math.sin(ang);
@@ -195,7 +221,7 @@ export function sceneryFor(key: string, ctx: SceneryCtx): WorldSquare {
     }
     return pts;
   };
-  const rural = (x: number, z: number) => urbanAt(towns, x, z) < URBAN;
+  const rural = (x: number, z: number) => urbanAt(towns, x, z) < URBAN && !real?.mapped(x, z);
   for (let a = -N; a < N; a++) for (let b = -N; b < N; b++) {
     const c00 = node(a, b), c10 = node(a + 1, b), c11 = node(a + 1, b + 1), c01 = node(a, b + 1);
     const mx = (c00[0] + c10[0] + c11[0] + c01[0]) / 4, mz = (c00[1] + c10[1] + c11[1] + c01[1]) / 4;

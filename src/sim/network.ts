@@ -247,7 +247,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     if (!offer.length && fallback) { const next = over.find(d => leaving(d, a) >= t0); if (next) { const t1 = leaving(next, a); offer = over.filter(d => leaving(d, a) >= t1 && leaving(d, a) < t1 + span); } }
     const used = [...seen.values()].filter(l => l.corridor === corridor).length;
     const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor]);
-    if (leg) { seen.set(key, leg); legs.push(leg); }
+    if (leg) { if (c.tier === 0) leg.tier = 0; seen.set(key, leg); legs.push(leg); }
     return leg;
   };
   const wayDefs: WayDef[] = [];
@@ -314,8 +314,10 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), ...(region.more?.length ? { tileSets: region.more } : {}), date, start: clockOf(opts.clock).slice(0, 5),
     places, legs, ...(secrets.length ? { secrets } : {}), ways: wayDefs,
   };
-  // skeleton lines (a tier-0 region, or any corridor ridden or drawn marked tier 0): the page draws the world by rule
-  if (region.tier === 0 || region.bare || legs.some(l => l.kind === 'rail' && parts.corridors[l.corridor ?? '']?.tier === 0)) route.tier = 0;
+  // skeleton lines (a tier-0 region, or every rail leg over a skeleton line): the page draws the world by rule; a
+  // journey from tiled lines onto skeleton ones keeps its region's tiles, its skeleton legs marked (RailLegDef.tier)
+  const rails = legs.filter(l => l.kind === 'rail');
+  if (region.tier === 0 || region.bare || (rails.length && rails.every(l => l.kind === 'rail' && l.tier === 0))) route.tier = 0;
   if (blockedFor[0]) (route as RouteDef & { blocked?: { chance: number; causes: string[] } }).blocked = blockedFor[0];
   return route;
 }
