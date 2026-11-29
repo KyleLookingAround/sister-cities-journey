@@ -158,7 +158,10 @@ const clock = new Clock();
 const sound = new Sound(prefs.sound, prefs.volume);
 const rig = new EyeRig(camera, canvas);
 const outside = new OutsideRig(); rig.outside = outside;
-const setOutside = (on: boolean) => { outside.set(on); hud.setView(on); };
+rig.prefs.sens = prefs.lookSens; rig.prefs.invert = prefs.lookInvert; rig.gyro = prefs.gyro;
+const setOutside = (on: boolean) => { outside.set(on); hud.setView(on); hud.setFree(outside.free); };
+rig.onView = () => setOutside(!outside.on);
+rig.onPreset = k => { hud.setLook(k); hud.setFree(outside.free); };
 let started = false, showBoard = innerWidth >= 700, arrivedShown = false, nextSay = 0, nextDay = 0;
 
 const credits = creditsSheet();
@@ -184,7 +187,8 @@ const hud = buildHud({
   rate: r => { clock.rate = r; tick(); },
   skip: () => skip(),
   ticket: () => aboard.openTicket(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
-  view: () => setOutside(!outside.on), preset: p => outside.preset(p as Preset),
+  view: () => setOutside(!outside.on), preset: p => { outside.preset(p as Preset); hud.setFree(false); },
+  look: k => rig.to(k), free: () => { hud.setFree(outside.toggleFree()); },
 });
 let mini = buildBoard(plans, null, true);
 // things to do from the seat: the camera, the album, the ticket and the guard, the secrets and the journal
@@ -200,6 +204,9 @@ const settings = settingsSheet(prefs, {
   sound: v => { prefs.sound = v; savePrefs(prefs); sound.setOn(v); },
   volume: v => { prefs.volume = v; savePrefs(prefs); sound.setVolume(v); },
   quality: q => { if (q === prefs.quality) return; prefs.quality = q; savePrefs(prefs); persist(); location.reload(); },
+  sens: v => { prefs.lookSens = v; rig.prefs.sens = v; savePrefs(prefs); },
+  invert: v => { prefs.lookInvert = v; rig.prefs.invert = v; savePrefs(prefs); },
+  gyro: async v => { const on = await rig.setGyro(v); prefs.gyro = on; savePrefs(prefs); return on; },
   restart: () => restart(),
   voice: () => sound.voiceFor('en-GB')?.name ?? null,
 });
@@ -225,7 +232,7 @@ function restart(): void {
   start.setResume(false); refreshStart();
   hud.show(false); start.show();
 }
-function jumpTo(t: number): void { T = Math.max(0, Math.min(t, j.tArrived + 300)); sound.stopSpeech(); skipSays(); }
+function jumpTo(t: number): void { rig.cut(); T = Math.max(0, Math.min(t, j.tArrived + 300)); sound.stopSpeech(); skipSays(); }
 function skip(): void { const s = aboard.skipStop(T, j.skip(T)); if (s) jumpTo(s.t); tick(); }
 /** After a jump, nothing that's already been said is said again. */
 function skipSays(): void {
@@ -287,9 +294,12 @@ function frame(now: number): void {
   const p = snap.pax, seat = j.seats[j.seat]!;
   const placeName = p.where === 'world' || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
   const side = j.frames[p.frame]?.side === 'right' ? 1 : -1;
-  const rest = placeName === 'platform' ? { yaw: side * 70 * DEG, pitch: -2 * DEG } : placeName === 'seated' ? { yaw: -Math.sign(seat.v) * seat.facing * (seat.byWindow ? 30 : 50) * DEG, pitch: -6 * DEG } : { yaw: 0, pitch: -4 * DEG };
-  rig.settle(placeName, rest);
-  if (!started) { idle += real; if (rig.moves === 0) rig.setLook(rest.yaw + Math.sin(idle * 0.12) * 0.12, rest.pitch); }
+  const seated = placeName === 'seated', wSign = -Math.sign(seat.v || 1) * seat.facing;
+  const restYaw = placeName === 'platform' ? side * 70 * DEG : seated ? wSign * (seat.byWindow ? 30 : 50) * DEG : 0;
+  const restPitch = placeName === 'platform' ? -2 * DEG : seated ? -6 * DEG : -4 * DEG;
+  // window and ahead, for double-tap and the HUD: the window is the track from the platform, the glass when seated
+  rig.context(placeName, restYaw, restPitch, seated ? wSign * 78 * DEG : side * 70 * DEG, seated ? -3 * DEG : -2 * DEG, seated ? wSign : side, seat.byWindow);
+  if (!started) { idle += real; if (rig.moves === 0) rig.setLook(restYaw + Math.sin(idle * 0.12) * 0.12, restPitch); }
   const car = tv.cars[j.car]!;
   rig.update(p, j.frames, car.group, car.mid, j.unit.floor, ground, snap.v, real);
   // the outside view: round the train (or the passenger) instead of the eyes
@@ -373,6 +383,14 @@ window.__journey = {
   pause: (v = true) => { clock.paused = v; },
   outside: (on: boolean, preset?: string, dist?: number) => { setOutside(on); if (preset) outside.preset(preset as Preset); if (dist) { outside.train = dist; outside.walk = dist; } },
   look: (yawDeg: number, pitchDeg = 0) => rig.setLook(yawDeg * DEG, pitchDeg * DEG),
+  eyes: {
+    look: () => ({ yaw: rig.look.yaw / DEG, pitch: rig.look.pitch / DEG }), fov: () => camera.fov, moves: () => rig.moves, seen: () => ({ ...rig.seen }),
+    zoom: () => rig.zoomNow, zoomWanted: () => rig.zoomWanted, gliding: () => rig.glidingNow, limits: () => { const l = rig.limitsNow(); return { yawMin: l.yawMin / DEG, yawMax: l.yawMax / DEG, pitchMin: l.pitchMin / DEG, pitchMax: l.pitchMax / DEG }; },
+    orbit: () => ({ on: outside.on, free: outside.free, rel: outside.rel / DEG, pitch: outside.pitch / DEG, dist: outside.dist, focus: outside.focus.toArray() }),
+    tilt: (a: number, b: number, g: number) => { rig.gyro = true; rig.tilt(a, b, g); },
+    aim: () => rig.forward.toArray(), prefs: () => ({ sens: rig.prefs.sens, invert: rig.prefs.invert, gyro: rig.gyro }),
+    preset: (k: 'window' | 'forward') => rig.to(k), nearer: () => rig.nearer(), scroll: () => ({ x: scrollX, y: scrollY, h: document.documentElement.scrollHeight - innerHeight }),
+  },
   hud: () => ({ ...info, snap: undefined }),
   aboard: aboard.debug,
 };

@@ -47,23 +47,35 @@ export function ticketSheet(t: { from: string; to: string; date: string; number:
 }
 
 /** The settings: sound, volume, quality; and the credits. */
-export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v: number): void; quality(q: 'high' | 'low'): void; restart(): void; voice?(): string | null }): Sheet & { sync(p: Prefs): void } {
+export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v: number): void; quality(q: 'high' | 'low'): void; restart(): void; voice?(): string | null; sens?(v: number): void; invert?(v: boolean): void; gyro?(v: boolean): Promise<boolean> | boolean }): Sheet & { sync(p: Prefs): void } {
   let s!: Sheet;
   const sound = h('input', { type: 'checkbox', 'aria-label': 'Sound', onchange: (e: Event) => on.sound((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
   const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.05, 'aria-label': 'Volume', oninput: (e: Event) => on.volume(Number((e.target as HTMLInputElement).value)) }) as HTMLInputElement;
   const q = (v: 'high' | 'low', name: string) => h('button', { type: 'button', 'data-q': v, onclick: () => on.quality(v) }, name);
   const qual = h('div', { class: 'seg', role: 'group', 'aria-label': 'Quality' }, q('high', 'High'), q('low', 'Low'));
+  const sens = h('input', { type: 'range', min: 0.4, max: 2.5, step: 0.1, 'aria-label': 'Look sensitivity', oninput: (e: Event) => on.sens?.(Number((e.target as HTMLInputElement).value)) }) as HTMLInputElement;
+  const invert = h('input', { type: 'checkbox', 'aria-label': 'Invert vertical look', onchange: (e: Event) => on.invert?.((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
+  const gyroNote = h('span', { class: 'muted' }, '');
+  const gyro = h('input', { type: 'checkbox', 'aria-label': 'Look by moving the phone', onchange: async (e: Event) => {
+    const box = e.target as HTMLInputElement; gyroNote.textContent = '';
+    const got = await on.gyro?.(box.checked); if (box.checked && !got) { box.checked = false; gyroNote.textContent = 'Not available'; }
+  } }) as HTMLInputElement;
+  const gyroRow = h('label', { class: 'row', 'data-row': 'gyro' }, h('span', {}, 'Look by moving the phone ', gyroNote), gyro);
+  gyroRow.hidden = typeof DeviceOrientationEvent === 'undefined' || !on.gyro;
   const voiceNote = h('span', { class: 'muted' }, '');
   const voiceRow = h('div', { class: 'row' }, h('span', {}, 'Voice'), voiceNote);
   const body = h('div', { class: 'panel' }, closeBtn(() => s), h('h3', {}, 'Settings'),
     h('label', { class: 'row' }, h('span', {}, 'Sound'), sound),
     h('label', { class: 'row' }, h('span', {}, 'Volume'), vol),
     h('div', { class: 'row' }, h('span', {}, 'Quality'), qual),
+    h('label', { class: 'row' }, h('span', {}, 'Look sensitivity'), sens),
+    h('label', { class: 'row' }, h('span', {}, 'Invert vertical look'), invert),
+    gyroRow,
     voiceRow,
     h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Choose another train'), h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); on.restart(); } }, 'Start again')),
     h('div', { class: 'credits' }, h('div', { class: 'label' }, 'Credits'), ...CREDITS.map(c => h('p', {}, c))));
   s = sheet('Settings', body);
-  const sync = (pp: Prefs) => { const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings'; sound.checked = pp.sound; vol.value = String(pp.volume); qual.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === pp.quality))); };
+  const sync = (pp: Prefs) => { const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings'; sound.checked = pp.sound; sens.value = String(pp.lookSens); invert.checked = pp.lookInvert; gyro.checked = pp.gyro; vol.value = String(pp.volume); qual.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === pp.quality))); };
   sync(p);
   const open = s.open.bind(s);
   return { ...s, open: () => { sync(p); open(); }, sync };
