@@ -1,0 +1,662 @@
+{
+ "id": "stockport-crewe",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Stockport",
+  "Cheadle Hulme",
+  "Handforth",
+  "Wilmslow",
+  "Alderley Edge",
+  "Chelford",
+  "Goostrey",
+  "Holmes Chapel",
+  "Sandbach",
+  "Crewe"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "stockport-crewe"
+  },
+  "places": [
+   "cheadle-hulme",
+   "handforth",
+   "wilmslow",
+   "alderley-edge",
+   "chelford",
+   "goostrey",
+   "holmes-chapel",
+   "sandbach",
+   "crewe"
+  ],
+  "corridors": [
+   "stockport-crewe",
+   "crewe-stockport"
+  ],
+  "operators": [
+   "Avanti West Coast",
+   "Transport for Wales",
+   "Northern"
+  ],
+  "units": [
+   "Class 390 Pendolino",
+   "Class 197",
+   "Class 323"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/stockport-crewe",
+ "sizes": {
+  "fine": 343,
+  "world": 117,
+  "bytes": 4923933,
+  "gzip": 2046069
+ },
+ "relations": [
+  {
+   "id": 6343608,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Manchester Piccadilly => London Euston (via Crewe)",
+   "ref": "VT E",
+   "from": "Manchester Piccadilly",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ],
+    [
+     53.326992,
+     -2.225851,
+     "Wilmslow"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 6345556,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Manchester Piccadilly (via Crewe)",
+   "ref": "VT E",
+   "from": "London Euston",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ],
+    [
+     53.326991,
+     -2.225896,
+     "Wilmslow"
+    ],
+    [
+     53.405869,
+     -2.163235,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 9491244,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern: Stoke => Manchester Piccadilly",
+   "from": "Stoke-on-Trent",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.376469,
+     -2.187851,
+     "Cheadle Hulme"
+    ],
+    [
+     53.405957,
+     -2.163629,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 9491512,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern: Manchester Piccadilly => Stoke",
+   "from": "Manchester Piccadilly",
+   "to": "Stoke-on-Trent",
+   "stops": [
+    [
+     53.405246,
+     -2.162503,
+     "Stockport"
+    ],
+    [
+     53.375149,
+     -2.188251,
+     "Cheadle Hulme"
+    ]
+   ]
+  },
+  {
+   "id": 13311798,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Birmingham => Manchester (via Crewe)",
+   "ref": "XC",
+   "from": "Bournemouth",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ],
+    [
+     53.405957,
+     -2.163629,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 13311799,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Manchester => Bournemouth (via Crewe)",
+   "ref": "XC",
+   "from": "Manchester Piccadilly",
+   "to": "Bournemouth",
+   "stops": [
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20636913,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Cardiff Central → Manchester Piccadilly",
+   "ref": "CDF–MAN",
+   "from": "Cardiff Central",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ],
+    [
+     53.326991,
+     -2.225896,
+     "Wilmslow"
+    ],
+    [
+     53.405869,
+     -2.163235,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 20636914,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Manchester Piccadilly → Cardiff Central",
+   "ref": "MAN–CDF",
+   "from": "Manchester Piccadilly",
+   "to": "Cardiff Central",
+   "stops": [
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ],
+    [
+     53.326992,
+     -2.225851,
+     "Wilmslow"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20636915,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Manchester Piccadilly → Cardiff Central",
+   "ref": "MAN–CDF",
+   "from": "Manchester Piccadilly",
+   "to": "Cardiff Central",
+   "stops": [
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ],
+    [
+     53.326992,
+     -2.225851,
+     "Wilmslow"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20636916,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Cardiff Central → Manchester Piccadilly",
+   "ref": "CDF–MAN",
+   "from": "Cardiff Central",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ],
+    [
+     53.326991,
+     -2.225896,
+     "Wilmslow"
+    ],
+    [
+     53.405869,
+     -2.163235,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 20655744,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Fishguard Harbour → Manchester Piccadilly",
+   "ref": "FGH–MAN",
+   "from": "Fishguard Harbour",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ],
+    [
+     53.326991,
+     -2.225896,
+     "Wilmslow"
+    ],
+    [
+     53.405869,
+     -2.163235,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 20655745,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Manchester Piccadilly → Fishguard Harbour",
+   "ref": "MAN–FGH",
+   "from": "Manchester Piccadilly",
+   "to": "Fishguard Harbour",
+   "stops": [
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ],
+    [
+     53.326992,
+     -2.225851,
+     "Wilmslow"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20655746,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Manchester Piccadilly → Milford Haven",
+   "ref": "MAN–MFH",
+   "from": "Manchester Piccadilly",
+   "to": "Milford Haven",
+   "stops": [
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ],
+    [
+     53.326992,
+     -2.225851,
+     "Wilmslow"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20655747,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Milford Haven → Manchester Piccadilly",
+   "ref": "MFH–MAN",
+   "from": "Milford Haven",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ],
+    [
+     53.326991,
+     -2.225896,
+     "Wilmslow"
+    ],
+    [
+     53.405869,
+     -2.163235,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 20726894,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Crewe → Manchester Piccadilly via Manchester Airport",
+   "from": "Crewe",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.088503,
+     -2.431842,
+     "Crewe"
+    ],
+    [
+     53.150757,
+     -2.393286,
+     "Sandbach"
+    ],
+    [
+     53.199283,
+     -2.351119,
+     "Holmes Chapel"
+    ],
+    [
+     53.304674,
+     -2.236218,
+     "Alderley Edge"
+    ],
+    [
+     53.328158,
+     -2.225915,
+     "Wilmslow"
+    ]
+   ]
+  },
+  {
+   "id": 20726895,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Manchester Piccadilly → Crewe via Manchester Airport",
+   "from": "Manchester Piccadilly",
+   "to": "Crewe",
+   "stops": [
+    [
+     53.326411,
+     -2.226176,
+     "Wilmslow"
+    ],
+    [
+     53.303859,
+     -2.236595,
+     "Alderley Edge"
+    ],
+    [
+     53.199265,
+     -2.351079,
+     "Holmes Chapel"
+    ],
+    [
+     53.149927,
+     -2.393841,
+     "Sandbach"
+    ],
+    [
+     53.088503,
+     -2.431842,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20726896,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Alderley Edge → Manchester Piccadilly",
+   "from": "Alderley Edge",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.304674,
+     -2.236218,
+     "Alderley Edge"
+    ],
+    [
+     53.326991,
+     -2.225896,
+     "Wilmslow"
+    ],
+    [
+     53.34645,
+     -2.213693,
+     "Handforth"
+    ],
+    [
+     53.376504,
+     -2.188009,
+     "Cheadle Hulme"
+    ],
+    [
+     53.405957,
+     -2.163629,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 20726897,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Manchester Piccadilly → Alderley Edge",
+   "from": "Manchester Piccadilly",
+   "to": "Alderley Edge",
+   "stops": [
+    [
+     53.405247,
+     -2.162459,
+     "Stockport"
+    ],
+    [
+     53.375317,
+     -2.189292,
+     "Cheadle Hulme"
+    ],
+    [
+     53.346442,
+     -2.213649,
+     "Handforth"
+    ],
+    [
+     53.326992,
+     -2.225851,
+     "Wilmslow"
+    ],
+    [
+     53.303859,
+     -2.236595,
+     "Alderley Edge"
+    ]
+   ]
+  },
+  {
+   "id": 20726898,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Crewe → Manchester Piccadilly via Stockport",
+   "from": "Crewe",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.088503,
+     -2.431842,
+     "Crewe"
+    ],
+    [
+     53.150757,
+     -2.393286,
+     "Sandbach"
+    ],
+    [
+     53.199283,
+     -2.351119,
+     "Holmes Chapel"
+    ],
+    [
+     53.223526,
+     -2.325378,
+     "Goostrey"
+    ],
+    [
+     53.270432,
+     -2.280474,
+     "Chelford"
+    ],
+    [
+     53.304674,
+     -2.236218,
+     "Alderley Edge"
+    ],
+    [
+     53.326991,
+     -2.225896,
+     "Wilmslow"
+    ],
+    [
+     53.34645,
+     -2.213693,
+     "Handforth"
+    ],
+    [
+     53.376504,
+     -2.188009,
+     "Cheadle Hulme"
+    ],
+    [
+     53.405957,
+     -2.163629,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 20726899,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Manchester Piccadilly → Crewe via Stockport",
+   "from": "Manchester Piccadilly",
+   "to": "Crewe",
+   "stops": [
+    [
+     53.405247,
+     -2.162459,
+     "Stockport"
+    ],
+    [
+     53.375317,
+     -2.189292,
+     "Cheadle Hulme"
+    ],
+    [
+     53.346442,
+     -2.213649,
+     "Handforth"
+    ],
+    [
+     53.326992,
+     -2.225851,
+     "Wilmslow"
+    ],
+    [
+     53.303859,
+     -2.236595,
+     "Alderley Edge"
+    ],
+    [
+     53.270418,
+     -2.280422,
+     "Chelford"
+    ],
+    [
+     53.222381,
+     -2.326509,
+     "Goostrey"
+    ],
+    [
+     53.199265,
+     -2.351079,
+     "Holmes Chapel"
+    ],
+    [
+     53.149927,
+     -2.393841,
+     "Sandbach"
+    ],
+    [
+     53.088503,
+     -2.431842,
+     "Crewe"
+    ]
+   ]
+  }
+ ]
+}

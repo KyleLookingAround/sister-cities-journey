@@ -1,0 +1,841 @@
+{
+ "id": "rugby-euston",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Rugby",
+  "Wolverton",
+  "Milton Keynes Central",
+  "Bletchley",
+  "Leighton Buzzard",
+  "Tring",
+  "Berkhamsted",
+  "Hemel Hempstead",
+  "Kings Langley",
+  "Watford Junction",
+  "Harrow & Wealdstone",
+  "London Euston"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "rugby-euston"
+  },
+  "places": [
+   "rugby",
+   "wolverton",
+   "milton-keynes-central",
+   "bletchley",
+   "leighton-buzzard",
+   "tring",
+   "berkhamsted",
+   "hemel-hempstead",
+   "kings-langley",
+   "watford-junction",
+   "harrow-wealdstone",
+   "london-euston"
+  ],
+  "corridors": [
+   "rugby-london-euston",
+   "london-euston-rugby"
+  ],
+  "operators": [
+   "Northern",
+   "Avanti West Coast",
+   "West Midlands Trains"
+  ],
+  "units": [
+   "Class 323",
+   "Class 390 Pendolino"
+  ]
+ },
+ "relations": [
+  {
+   "id": 285302,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Birmingham New Street → London Euston (stops Watford Junction)",
+   "from": "Birmingham New Street",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.379018,
+     -1.248794,
+     "Rugby"
+    ],
+    [
+     52.065446,
+     -0.804212,
+     "Wolverton"
+    ],
+    [
+     52.034143,
+     -0.77422,
+     "Milton Keynes Central"
+    ],
+    [
+     51.995326,
+     -0.7361,
+     "Bletchley"
+    ],
+    [
+     51.91587,
+     -0.67731,
+     "Leighton Buzzard"
+    ],
+    [
+     51.663925,
+     -0.396225,
+     "Watford Junction"
+    ],
+    [
+     51.528196,
+     -0.133946,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 3224913,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: London Euston => Fort William",
+   "ref": "CS H",
+   "from": "London Euston",
+   "to": "Fort William",
+   "stops": [
+    [
+     51.528819,
+     -0.133658,
+     "London Euston"
+    ],
+    [
+     51.663906,
+     -0.396262,
+     "Watford Junction"
+    ]
+   ]
+  },
+  {
+   "id": 6343610,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Manchester Piccadilly => London Euston (via Stoke-on-Trent & Milton Keynes)",
+   "ref": "VT E",
+   "from": "Manchester Piccadilly",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.033953,
+     -0.774597,
+     "Milton Keynes Central"
+    ],
+    [
+     51.528196,
+     -0.133946,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 6345529,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Birmingham New Street => London Euston (via Watford)",
+   "ref": "VT B",
+   "from": "Birmingham New Street",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.379018,
+     -1.248794,
+     "Rugby"
+    ],
+    [
+     52.033953,
+     -0.774597,
+     "Milton Keynes Central"
+    ],
+    [
+     51.663925,
+     -0.396225,
+     "Watford Junction"
+    ],
+    [
+     51.528067,
+     -0.134315,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 6345555,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Manchester Piccadilly (via Stoke & Milton Keynes)",
+   "ref": "VT E",
+   "from": "London Euston",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     51.528067,
+     -0.134315,
+     "London Euston"
+    ],
+    [
+     52.033872,
+     -0.7748,
+     "Milton Keynes Central"
+    ]
+   ]
+  },
+  {
+   "id": 6345558,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Birmingham New Street (via Watford)",
+   "ref": "VT B",
+   "from": "London Euston",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     51.528067,
+     -0.134315,
+     "London Euston"
+    ],
+    [
+     51.663906,
+     -0.396262,
+     "Watford Junction"
+    ],
+    [
+     52.033872,
+     -0.7748,
+     "Milton Keynes Central"
+    ],
+    [
+     52.379411,
+     -1.25323,
+     "Rugby"
+    ]
+   ]
+  },
+  {
+   "id": 6389380,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Lowland Sleeper: Edinburgh Waverley => London Euston",
+   "ref": "CS L",
+   "from": "Edinburgh Waverley",
+   "to": "London Euston",
+   "stops": [
+    [
+     51.663925,
+     -0.396225,
+     "Watford Junction"
+    ],
+    [
+     51.528802,
+     -0.13371,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 6389381,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Lowland Sleeper: Glasgow Central => London Euston",
+   "ref": "CS L",
+   "from": "Glasgow Central",
+   "to": "London Euston",
+   "stops": [
+    [
+     51.663925,
+     -0.396225,
+     "Watford Junction"
+    ],
+    [
+     51.528819,
+     -0.133658,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 6389382,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Lowland Sleeper: London Euston => Edinburgh Waverley",
+   "ref": "CS L",
+   "from": "London Euston",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     51.528802,
+     -0.13371,
+     "London Euston"
+    ],
+    [
+     51.663906,
+     -0.396262,
+     "Watford Junction"
+    ]
+   ]
+  },
+  {
+   "id": 6389383,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Lowland Sleeper: London Euston => Glasgow Central",
+   "ref": "CS L",
+   "from": "London Euston",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     51.528819,
+     -0.133658,
+     "London Euston"
+    ],
+    [
+     51.663906,
+     -0.396262,
+     "Watford Junction"
+    ]
+   ]
+  },
+  {
+   "id": 6393947,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: London Euston => Aberdeen",
+   "ref": "CS H",
+   "from": "London Euston",
+   "to": "Aberdeen",
+   "stops": [
+    [
+     51.528819,
+     -0.133658,
+     "London Euston"
+    ],
+    [
+     51.663906,
+     -0.396262,
+     "Watford Junction"
+    ]
+   ]
+  },
+  {
+   "id": 6393948,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: London Euston => Inverness",
+   "ref": "CS H",
+   "from": "London Euston",
+   "to": "Inverness",
+   "stops": [
+    [
+     51.528819,
+     -0.133658,
+     "London Euston"
+    ],
+    [
+     51.663906,
+     -0.396262,
+     "Watford Junction"
+    ]
+   ]
+  },
+  {
+   "id": 6409013,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: London Euston → Crewe",
+   "from": "London Euston",
+   "to": "Crewe",
+   "stops": [
+    [
+     51.528463,
+     -0.134478,
+     "London Euston"
+    ],
+    [
+     52.033872,
+     -0.7748,
+     "Milton Keynes Central"
+    ],
+    [
+     52.379411,
+     -1.25323,
+     "Rugby"
+    ]
+   ]
+  },
+  {
+   "id": 9752359,
+   "kind": "regional",
+   "operator": "Transport for London",
+   "name": "Lioness Line: Watford Junction → Euston",
+   "ref": "Lioness",
+   "from": "Watford Junction",
+   "to": "Euston",
+   "stops": [
+    [
+     51.663321,
+     -0.395993,
+     "Watford Junction"
+    ],
+    [
+     51.652207,
+     -0.392403,
+     "Watford High Street"
+    ],
+    [
+     51.645578,
+     -0.38514,
+     "Bushey"
+    ],
+    [
+     51.627208,
+     -0.385101,
+     "Carpenders Park"
+    ],
+    [
+     51.609551,
+     -0.368719,
+     "Hatch End"
+    ],
+    [
+     51.602449,
+     -0.356697,
+     "Headstone Lane"
+    ],
+    [
+     51.591823,
+     -0.334377,
+     "Harrow & Wealdstone"
+    ],
+    [
+     51.581532,
+     -0.316622,
+     "Kenton"
+    ],
+    [
+     51.570255,
+     -0.308395,
+     "South Kenton"
+    ],
+    [
+     51.562429,
+     -0.303864,
+     "North Wembley"
+    ],
+    [
+     51.552274,
+     -0.296814,
+     "Wembley Central"
+    ],
+    [
+     51.543939,
+     -0.275708,
+     "Stonebridge Park"
+    ],
+    [
+     51.536197,
+     -0.25742,
+     "Harlesden"
+    ],
+    [
+     51.532448,
+     -0.243925,
+     "Willesden Junction"
+    ],
+    [
+     51.530682,
+     -0.223572,
+     "Kensal Green"
+    ],
+    [
+     51.534234,
+     -0.204909,
+     "Queen's Park"
+    ],
+    [
+     51.537521,
+     -0.191953,
+     "Kilburn High Road"
+    ],
+    [
+     51.541552,
+     -0.178077,
+     "South Hampstead"
+    ],
+    [
+     51.528757,
+     -0.134184,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 20686447,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: London Euston → Birmingham New Street (stops Watford Junction)",
+   "from": "London Euston",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     51.528196,
+     -0.133946,
+     "London Euston"
+    ],
+    [
+     51.663906,
+     -0.396262,
+     "Watford Junction"
+    ],
+    [
+     51.916804,
+     -0.677038,
+     "Leighton Buzzard"
+    ],
+    [
+     51.995318,
+     -0.736136,
+     "Bletchley"
+    ],
+    [
+     52.034021,
+     -0.774458,
+     "Milton Keynes Central"
+    ],
+    [
+     52.066739,
+     -0.805396,
+     "Wolverton"
+    ],
+    [
+     52.379411,
+     -1.25323,
+     "Rugby"
+    ]
+   ]
+  },
+  {
+   "id": 20686448,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: London Euston → Birmingham New Street",
+   "from": "London Euston",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     51.528196,
+     -0.133946,
+     "London Euston"
+    ],
+    [
+     51.916804,
+     -0.677038,
+     "Leighton Buzzard"
+    ],
+    [
+     51.995318,
+     -0.736136,
+     "Bletchley"
+    ],
+    [
+     52.034021,
+     -0.774458,
+     "Milton Keynes Central"
+    ],
+    [
+     52.066739,
+     -0.805396,
+     "Wolverton"
+    ],
+    [
+     52.379411,
+     -1.25323,
+     "Rugby"
+    ]
+   ]
+  },
+  {
+   "id": 20686449,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Birmingham New Street → London Euston",
+   "from": "Birmingham New Street",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.379018,
+     -1.248794,
+     "Rugby"
+    ],
+    [
+     52.065446,
+     -0.804212,
+     "Wolverton"
+    ],
+    [
+     52.034143,
+     -0.77422,
+     "Milton Keynes Central"
+    ],
+    [
+     51.995326,
+     -0.7361,
+     "Bletchley"
+    ],
+    [
+     51.91587,
+     -0.67731,
+     "Leighton Buzzard"
+    ],
+    [
+     51.528196,
+     -0.133946,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 20686452,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Crewe → London Euston",
+   "from": "Crewe",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.379012,
+     -1.24892,
+     "Rugby"
+    ],
+    [
+     52.033953,
+     -0.774597,
+     "Milton Keynes Central"
+    ],
+    [
+     51.528463,
+     -0.134478,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 20686453,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Milton Keynes Central → London Euston",
+   "from": "Milton Keynes Central",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.034049,
+     -0.77441,
+     "Milton Keynes Central"
+    ],
+    [
+     51.995326,
+     -0.7361,
+     "Bletchley"
+    ],
+    [
+     51.91587,
+     -0.67731,
+     "Leighton Buzzard"
+    ],
+    [
+     51.8583,
+     -0.661869,
+     "Cheddington"
+    ],
+    [
+     51.799638,
+     -0.621084,
+     "Tring"
+    ],
+    [
+     51.763505,
+     -0.562083,
+     "Berkhamsted"
+    ],
+    [
+     51.742356,
+     -0.491135,
+     "Hemel Hempstead"
+    ],
+    [
+     51.732423,
+     -0.462883,
+     "Apsley"
+    ],
+    [
+     51.705344,
+     -0.437569,
+     "Kings Langley"
+    ],
+    [
+     51.664016,
+     -0.396049,
+     "Watford Junction"
+    ],
+    [
+     51.645054,
+     -0.384844,
+     "Bushey"
+    ],
+    [
+     51.592079,
+     -0.334213,
+     "Harrow & Wealdstone"
+    ],
+    [
+     51.528802,
+     -0.13371,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 20686454,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Tring → London Euston",
+   "from": "Tring",
+   "to": "London Euston",
+   "stops": [
+    [
+     51.800722,
+     -0.622309,
+     "Tring"
+    ],
+    [
+     51.763505,
+     -0.562083,
+     "Berkhamsted"
+    ],
+    [
+     51.742356,
+     -0.491135,
+     "Hemel Hempstead"
+    ],
+    [
+     51.664016,
+     -0.396049,
+     "Watford Junction"
+    ],
+    [
+     51.592079,
+     -0.334213,
+     "Harrow & Wealdstone"
+    ],
+    [
+     51.528802,
+     -0.13371,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 20818508,
+   "kind": "long",
+   "operator": "Lumo",
+   "name": "Lumo: Stirling → London Euston",
+   "from": "Stirling",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.033953,
+     -0.774597,
+     "Milton Keynes Central"
+    ],
+    [
+     51.529105,
+     -0.133188,
+     "London Euston"
+    ]
+   ]
+  },
+  {
+   "id": 20818509,
+   "kind": "long",
+   "operator": "Lumo",
+   "name": "Lumo: London Euston → Stirling",
+   "from": "London Euston",
+   "to": "Stirling",
+   "stops": [
+    [
+     51.529105,
+     -0.133188,
+     "London Euston"
+    ],
+    [
+     52.033872,
+     -0.7748,
+     "Milton Keynes Central"
+    ]
+   ]
+  },
+  {
+   "id": 20971124,
+   "kind": "regional",
+   "operator": "Greater Thameslink Railway",
+   "name": "Southern: Watford Junction → East Croydon",
+   "ref": "SN2",
+   "from": "Watford Junction",
+   "to": "East Croydon",
+   "stops": [
+    [
+     51.664186,
+     -0.395987,
+     "Watford Junction"
+    ],
+    [
+     51.592079,
+     -0.334213,
+     "Harrow & Wealdstone"
+    ],
+    [
+     51.552366,
+     -0.296474,
+     "Wembley Central"
+    ]
+   ]
+  },
+  {
+   "id": 20971125,
+   "kind": "regional",
+   "operator": "Greater Thameslink Railway",
+   "name": "Southern: Watford Junction → Clapham Junction",
+   "ref": "SN2",
+   "from": "Watford Junction",
+   "to": "Clapham Junction",
+   "stops": [
+    [
+     51.664186,
+     -0.395987,
+     "Watford Junction"
+    ],
+    [
+     51.592079,
+     -0.334213,
+     "Harrow & Wealdstone"
+    ],
+    [
+     51.552366,
+     -0.296474,
+     "Wembley Central"
+    ]
+   ]
+  }
+ ]
+}

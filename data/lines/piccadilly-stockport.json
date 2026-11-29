@@ -1,0 +1,360 @@
+{
+ "id": "piccadilly-stockport",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Manchester Piccadilly",
+  "Levenshulme",
+  "Heaton Chapel",
+  "Stockport"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": false,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "piccadilly-stockport"
+  },
+  "places": [],
+  "corridors": [
+   "piccadilly-stockport"
+  ],
+  "operators": [
+   "East Midlands",
+   "TransPennine Express",
+   "Transport for Wales"
+  ],
+  "units": [
+   "Class 323",
+   "Class 802 Nova 1",
+   "Class 197"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/piccadilly-stockport",
+ "sizes": {
+  "fine": 2,
+  "world": 0,
+  "bytes": 20876,
+  "gzip": 5793
+ },
+ "relations": [
+  {
+   "id": 237386,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine South: Manchester Airport => Cleethorpes",
+   "ref": "TP S",
+   "from": "Manchester Airport",
+   "to": "Cleethorpes",
+   "stops": [
+    [
+     53.476871,
+     -2.230921,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405246,
+     -2.162503,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 6343608,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Manchester Piccadilly => London Euston (via Crewe)",
+   "ref": "VT E",
+   "from": "Manchester Piccadilly",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.477369,
+     -2.230438,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 6343609,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Manchester Piccadilly => London Euston (via Stoke-on-Trent & Macclesfield)",
+   "ref": "VT E",
+   "from": "Manchester Piccadilly",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.477369,
+     -2.230438,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 6343610,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Manchester Piccadilly => London Euston (via Stoke-on-Trent & Milton Keynes)",
+   "ref": "VT E",
+   "from": "Manchester Piccadilly",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.477369,
+     -2.230438,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 6383954,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Hazel Grove",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "Hazel Grove",
+   "stops": [
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.444886,
+     -2.192888,
+     "Levenshulme"
+    ],
+    [
+     53.426007,
+     -2.1792,
+     "Heaton Chapel"
+    ],
+    [
+     53.405246,
+     -2.162503,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 9392891,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern Rail: Manchester Piccadilly => Chester",
+   "from": "Manchester Piccadilly",
+   "to": "Chester",
+   "stops": [
+    [
+     53.477456,
+     -2.230377,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 9499296,
+   "kind": "regional",
+   "operator": "East Midlands",
+   "name": "East Midlands: Liverpool => Norwich",
+   "ref": "Liverpool - Norwich",
+   "from": "Liverpool Lime Street",
+   "to": "Norwich",
+   "stops": [
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 9530104,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern: Manchester Piccadilly => Buxton",
+   "from": "Manchester Piccadilly",
+   "to": "Buxton",
+   "stops": [
+    [
+     53.477127,
+     -2.230603,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.426007,
+     -2.1792,
+     "Heaton Chapel"
+    ],
+    [
+     53.405246,
+     -2.162503,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 9818982,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Manchester Piccadilly → Bournemouth",
+   "ref": "MAN–BMH",
+   "from": "Manchester Piccadilly",
+   "to": "Bournemouth",
+   "stops": [
+    [
+     53.477456,
+     -2.230377,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 13311799,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Manchester => Bournemouth (via Crewe)",
+   "ref": "XC",
+   "from": "Manchester Piccadilly",
+   "to": "Bournemouth",
+   "stops": [
+    [
+     53.477456,
+     -2.230377,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 20636914,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Manchester Piccadilly → Cardiff Central",
+   "ref": "MAN–CDF",
+   "from": "Manchester Piccadilly",
+   "to": "Cardiff Central",
+   "stops": [
+    [
+     53.477323,
+     -2.230468,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 20636915,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Manchester Piccadilly → Cardiff Central",
+   "ref": "MAN–CDF",
+   "from": "Manchester Piccadilly",
+   "to": "Cardiff Central",
+   "stops": [
+    [
+     53.477323,
+     -2.230468,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 20655745,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Manchester Piccadilly → Fishguard Harbour",
+   "ref": "MAN–FGH",
+   "from": "Manchester Piccadilly",
+   "to": "Fishguard Harbour",
+   "stops": [
+    [
+     53.477323,
+     -2.230468,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 20655746,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Manchester Piccadilly → Milford Haven",
+   "ref": "MAN–MFH",
+   "from": "Manchester Piccadilly",
+   "to": "Milford Haven",
+   "stops": [
+    [
+     53.477323,
+     -2.230468,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  }
+ ]
+}
