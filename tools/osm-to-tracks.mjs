@@ -10,6 +10,8 @@
 //
 //    node tools/osm-to-tracks.mjs            fetches what isn't cached, prints a summary
 //    node tools/osm-to-tracks.mjs --write    and writes src/data/routes/stockport-piccadilly.tracks.json
+//    node tools/osm-to-tracks.mjs --route heilbronn-approach [--write]    the same for another route (its station areas
+//                                            are in STATIONS_BY_ROUTE; the fetching is the same OSM API everywhere)
 import { register } from 'tsx/esm/api';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,8 +23,9 @@ const { toXZ } = await import('../src/sim/geo.ts');
 
 const TODAY = '2026-11-29';
 const SRC = `OpenStreetMap contributors (ODbL), main API, ${TODAY}, tools/osm-to-tracks.mjs`;
-const ROUTE_FILE = join(root, 'src/data/routes/stockport-piccadilly.json');
-const OUT = join(root, 'src/data/routes/stockport-piccadilly.tracks.json');
+const ri = process.argv.indexOf('--route'), ROUTE_ID = ri > 0 ? process.argv[ri + 1] : 'stockport-piccadilly';
+const ROUTE_FILE = join(root, `src/data/routes/${ROUTE_ID}.json`);
+const OUT = join(root, `src/data/routes/${ROUTE_ID}.tracks.json`);
 /** How far either side of any run's track a way is kept, m. */
 const REACH = 60;
 /** Station areas kept whole, each every track within `radius` m of its guide (a line of [lat, lon], or one point):
@@ -30,10 +33,17 @@ const REACH = 60;
  *  Ardwick Junction's crossovers to the buffers, with the through platforms 13 and 14 and the Mayfield side; Stockport
  *  from beyond Edgeley Junctions No. 1 and 2 (where the Buxton line and the Northenden branch leave) through the
  *  station, the carriage sidings and the bay to the north end of the viaduct. */
-const STATIONS = [
+const STATIONS_BY_ROUTE = { 'stockport-piccadilly': [
   { id: 'piccadilly', guide: [[53.4765, -2.2275]], radius: 520 },
   { id: 'stockport', guide: [[53.39512, -2.16700], [53.39647, -2.16529], [53.39845, -2.16395], [53.40096, -2.16319], [53.40366, -2.16304], [53.40545, -2.16334], [53.40725, -2.16364], [53.40904, -2.16529], [53.41155, -2.16740]], radius: 110 },
-];
+],
+// Heilbronn Hauptbahnhof, a through station: every track in the throat and beside the platforms 500 m either way along
+// the line, and Neckarsulm's platforms and sidings
+'heilbronn-approach': [
+  { id: 'heilbronn-hbf', guide: [[49.14314, 9.207664]], radius: 450 },
+  { id: 'neckarsulm', guide: [[49.188957, 9.219927]], radius: 250 },
+] };
+const STATIONS = STATIONS_BY_ROUTE[ROUTE_ID] ?? [];
 
 const route = JSON.parse(readFileSync(ROUTE_FILE, 'utf8'));
 const O = route.origin;
@@ -41,7 +51,8 @@ const xz = (lat, lon) => toXZ(lat, lon, O);
 const r7 = v => +v.toFixed(7);
 
 const lists = [];
-for (const b of boxesAlong(GUIDE)) lists.push(await fetchBox(b));
+const guide = ROUTE_ID === 'stockport-piccadilly' ? GUIDE : route.legs.find(l => l.kind === 'rail').track.filter((_, i) => i % 8 === 0);
+for (const b of boxesAlong(guide)) lists.push(await fetchBox(b));
 for (const s of STATIONS) {
   if (s.guide.length === 1) { const [lat, lon] = s.guide[0]; for (const [dl, dn] of [[0, 0], [0.0025, 0.004], [-0.0025, 0.004], [0.0025, -0.004], [-0.0025, -0.004]]) lists.push(await fetchBox(boxAt(lat + dl, lon + dn, 420), 'osm-stations')); }
   else for (const b of boxesAlong(s.guide, Math.max(360, s.radius * 2 + 60), 220)) lists.push(await fetchBox(b, 'osm-stations'));

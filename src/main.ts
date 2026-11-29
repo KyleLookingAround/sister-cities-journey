@@ -8,6 +8,8 @@ import './ui/styles/tokens.css';
 import './ui/styles/ride.css';
 import * as THREE from 'three';
 import routeJson from './data/routes/stockport-piccadilly.json';
+import heilbronnJson from './data/routes/heilbronn-approach.json';
+import heilbronnTracksJson from './data/routes/heilbronn-approach.tracks.json';
 import type { RouteDef } from './sim/types.ts';
 import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
 import { planDay, boardStatus, dayAnnouncements, type Plan } from './sim/day.ts';
@@ -29,7 +31,7 @@ import { h } from './ui/dom.ts';
 import { buildStart } from './ui/start.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildBoard, calling } from './ui/board.ts';
-import { arrivedSheet, creditsSheet, settingsSheet } from './ui/sheets.ts';
+import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
 import connectionsJson from './data/routes/stockport-piccadilly.connections.json';
 import { withConnections, waysOf, type ConnectionsDef } from './sim/connections.ts';
@@ -55,7 +57,11 @@ declare global {
 const prefs: Prefs = loadPrefs();
 // the route as it runs at the time of day chosen (src/sim/timeofday.ts): every time in it moved by whole hours
 // with its connections (the walk across Piccadilly, the train on to Oxford Road, the 192, the coach)
-const baseRoute = withWalkable(withTracks(withConnections(routeJson as unknown as RouteDef, connectionsJson as unknown as ConnectionsDef), tracksJson as unknown as TracksDef), walkableJson as unknown as WalkableFileDef);
+// ?route=heilbronn-approach runs the route abroad (its own region's tiles, fetched only then); the default stays Stockport's
+const abroad = new URLSearchParams(location.search).get('route') === 'heilbronn-approach' ? { route: heilbronnJson, tracks: heilbronnTracksJson } : null;
+if (abroad) CREDITS.splice(1, 2, 'Terrain, buildings and trees: Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (geändert).');
+const baseRoute = abroad ? withTracks(abroad.route as unknown as RouteDef, abroad.tracks as unknown as TracksDef)
+  : withWalkable(withTracks(withConnections(routeJson as unknown as RouteDef, connectionsJson as unknown as ConnectionsDef), tracksJson as unknown as TracksDef), walkableJson as unknown as WalkableFileDef);
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;
 // riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has.
@@ -229,8 +235,8 @@ let started = false, showBoard = innerWidth >= 700, arrivedShown = false, nextSa
 const credits = creditsSheet();
 const ways = buildWays(waysOf(route), wayId, id => { if (id === wayId) return; wayId = id; makeTrip(); refreshStart(); });
 const start = buildStart({ ...(together ? {} : { ways }),
-  title: 'Window Seat', route: 'Stockport to Manchester Piccadilly',
-  when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ' · Stockport station',
+  title: 'Window Seat', route: abroad ? route.name : 'Stockport to Manchester Piccadilly',
+  when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + (abroad ? ` · ${route.places[railLeg().from]?.name ?? ''}` : ' · Stockport station'),
   plans, seat: prefs.seat,
   pick: id => { choose(id); refreshStart(); },
   seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },
@@ -266,7 +272,7 @@ const aboard = buildAboard({
   rate: () => clock.rate, setRate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
   weather: () => (sky.daylight < 0.2 ? 'After dark' : Math.asin(Math.max(-1, Math.min(1, sky.dir.y))) < 0.3 ? 'Sunny spells, a low winter sun' : 'Sunny spells'),
   // the fare is the illustrative off-peak single, printed as texture as on a real ticket
-  ticket: { from: route.places[railLeg().from]?.name ?? 'Stockport', to: 'Manchester Stns', date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: '£5.30' },
+  ticket: { from: route.places[railLeg().from]?.name ?? 'Stockport', to: abroad ? route.places[railLeg().to]?.name ?? '' : 'Manchester Stns', date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: '£5.30' },
 });
 const settings = settingsSheet(prefs, {
   sound: v => { prefs.sound = v; keepPrefs(); sound.setOn(v); },
