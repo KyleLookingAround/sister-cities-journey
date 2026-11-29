@@ -1,0 +1,174 @@
+// The buildings' material: vertex colours, and on the walls a façade drawn in the shader from the `facade` attribute
+// (u across the wall in window bays, v up it in storeys, the façade's kind, and a number for the building), so every
+// window, door, shopfront and curtain wall costs no geometry and no texture. Each fades to the wall's average where a bay
+// is only a few pixels across, so nothing shimmers far off. Glass reflects the sky, more at a glancing angle. After dark
+// (the scene's NIGHT) a share of the windows is lit warm, each its own by a hash of its cell and building: more in flats
+// and houses than in offices, every shopfront, few in a church or a mill; far off the wall glows by the lit share.
+import * as THREE from 'three';
+import { mapColor } from '../palette.ts';
+import { NIGHT } from '../scene.ts';
+
+/** The façades' kinds (the attribute's third number) and the bay and storey they're laid out in, metres. */
+export const FACADE = {
+  NONE: 0,
+  HOUSE: 1,      // sash windows with sills: a house's side and back
+  BANDS: 2,      // offices and flats: bands of wide windows
+  CURTAIN: 3,    // a curtain wall: glass panels on a grid of mullions, a spandrel at each floor
+  SHED: 4,       // cladding, ribbed, no windows
+  MILL: 5,       // a mill or warehouse: tall windows close together, stone sills and lintels
+  CHURCH: 6,     // tall pointed windows, far apart
+  FRONT: 7,      // a house's front: a door and a window to each house below (the bay window's in front of it), windows above
+  SHOP: 8,       // a shopfront and fascia below, windows above
+  CLAD: 9,       // newer flats: cladding panels in two or three tones, windows set in them
+  BAY: 10,       // a bay window's face: one wide window
+} as const;
+export const LAYOUT: Record<number, { across: number; storey: number }> = {
+  1: { across: 3.4, storey: 2.8 }, 2: { across: 2.4, storey: 3.4 }, 3: { across: 1.5, storey: 3.6 }, 4: { across: 0.9, storey: 99 },
+  5: { across: 2.6, storey: 3.5 }, 6: { across: 4.2, storey: 99 }, 7: { across: 2.4, storey: 2.8 }, 8: { across: 3.0, storey: 3.2 },
+  9: { across: 2.0, storey: 3.0 }, 10: { across: 99, storey: 99 },
+};
+
+export function facadeMaterial(): THREE.MeshLambertMaterial {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const c = (name: string, fb: string) => ({ value: mapColor(name, fb) });
+  const uniforms = {
+    uGlass: c('bld-window', '#2a323c'), uSky: c('bld-window-sky', '#8ea3b5'), uFrame: c('bld-frame', '#e4e0d6'), uGlassSky: c('bld-glass-sky', '#b4c6d6'),
+    uDoorA: c('bld-door-a', '#24272c'), uDoorB: c('bld-door-b', '#2e3f5e'), uDoorC: c('bld-door-c', '#2f4a3a'), uDoorD: c('bld-door-d', '#6b2b2b'),
+    uLintel: c('bld-lintel', '#cbbfa6'), uFascia: c('bld-fascia', '#2f3337'), uMullion: c('bld-mullion', '#39414a'), uSpandrel: c('bld-spandrel', '#47525d'),
+    uCladA: c('bld-clad-a', '#cfcbc1'), uCladB: c('bld-clad-b', '#8e908c'), uCladC: c('bld-clad-c', '#a7653f'),
+    uLit: c('bld-window-lit', '#ffc978'), uLitCool: c('bld-window-lit-cool', '#e9eef2'), uNight: NIGHT,
+  };
+  mat.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = 'attribute vec4 facade;\nvarying vec4 vFacade;\nvarying vec3 vFacadeW;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacade = facade;\nvFacadeW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = `varying vec4 vFacade; varying vec3 vFacadeW;
+uniform vec3 uGlass; uniform vec3 uSky; uniform vec3 uFrame; uniform vec3 uGlassSky;
+uniform vec3 uDoorA; uniform vec3 uDoorB; uniform vec3 uDoorC; uniform vec3 uDoorD;
+uniform vec3 uLit; uniform vec3 uLitCool; uniform float uNight;
+uniform vec3 uLintel; uniform vec3 uFascia; uniform vec3 uMullion; uniform vec3 uSpandrel; uniform vec3 uCladA; uniform vec3 uCladB; uniform vec3 uCladC;
+float fHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float fHash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float fNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(fHash(i), fHash(i + vec3(1,0,0)), f.x), mix(fHash(i + vec3(0,1,0)), fHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(fHash(i + vec3(0,0,1)), fHash(i + vec3(1,0,1)), f.x), mix(fHash(i + vec3(0,1,1)), fHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+/** 1 inside the box lo..hi of a cell, soft by e. */
+vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, f) - smoothstep(hi - e, hi + e, f); }
+` + shader.fragmentShader
+      .replace('void main() {', 'void main() {\n  float gGlass = 0.0; vec3 gLit = vec3(0.0);')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  // (the seed and kind are the same at every vertex of a face, but come through the interpolation a hair off)
+  float kind = floor(vFacade.z + 0.5), seed = floor(vFacade.w + 0.5);
+  // weathering: a soft mottle over every wall and roof, fading out where it would be under a pixel
+  float fwW = length(fwidth(vFacadeW));
+  float mottle = mix((fNoise(vFacadeW * 0.35) - 0.5) * 0.7 + (fNoise(vFacadeW * 1.7) - 0.5) * 0.3, 0.0, smoothstep(0.5, 3.0, fwW));
+  diffuseColor.rgb *= 1.0 + mottle * 0.14;
+  if (kind > 0.5) {
+    vec2 c = vFacade.xy, f = fract(c), id = floor(c), fw = fwidth(c);
+    // darker towards the foot of the wall (the ground's shade, the grime); a bay window's own face less so
+    diffuseColor.rgb *= mix(kind > 9.5 ? 0.9 : 0.74, 1.0, smoothstep(0.0, 0.9, vFacade.y));
+    float near = 1.0 - smoothstep(0.18, 0.45, max(fw.x, fw.y));
+    float h = fHash2(id + seed * 13.1 + kind * 4.13);
+    vec3 glass = mix(uGlass, uSky, 0.15 + 0.45 * h * h);
+    // after dark: the share of this kind's windows lit, and whether this one is (its own hash, not the glass's)
+    float share = kind < 1.5 ? 0.42 : kind < 2.5 ? 0.38 : kind < 3.5 ? 0.3 : kind < 4.5 ? 0.0 : kind < 5.5 ? 0.22 : kind < 6.5 ? 0.25 : kind < 7.5 ? 0.42 : kind < 8.5 ? 0.35 : kind < 9.5 ? 0.45 : 0.55;
+    float hl = fHash2(id * 1.37 + vec2(seed * 3.1, seed * 0.7) + 17.0);
+    float isLit = step(hl, share);
+    vec3 litC = (kind > 1.5 && kind < 3.5 ? mix(uLitCool, uLit, step(0.6, fract(hl * 7.0))) : uLit) * (0.6 + 0.6 * fract(hl * 13.0));
+    vec2 e = max(fw, vec2(0.002));
+    vec3 wall = diffuseColor.rgb;
+    float storey0 = 1.0 - step(1.0, c.y);
+    vec2 lo = vec2(0.3, 0.32), hi = vec2(0.7, 0.8);
+    if (kind < 1.5) { }
+    else if (kind < 2.5) { lo = vec2(0.1, 0.3); hi = vec2(0.9, 0.78); }
+    else if (kind < 3.5) { lo = vec2(0.035, 0.0); hi = vec2(0.965, 1.0); }
+    else if (kind < 4.5) { lo = vec2(0.45, 0.0); hi = vec2(0.55, 1.0); }
+    else if (kind < 5.5) { lo = vec2(0.27, 0.2); hi = vec2(0.73, 0.84); }
+    else if (kind < 6.5) { lo = vec2(0.37, 0.18); hi = vec2(0.63, 0.8); }
+    else if (kind < 7.5) { lo = vec2(0.2, 0.3); hi = vec2(0.8, 0.82); }
+    else if (kind < 8.5) { if (storey0 > 0.5) { lo = vec2(0.05, 0.04); hi = vec2(0.95, 0.7); } else { lo = vec2(0.28, 0.3); hi = vec2(0.72, 0.8); } }
+    else if (kind < 9.5) { lo = vec2(0.16, 0.24); hi = vec2(0.66, 0.86); }
+    else { lo = vec2(0.1, 0.18); hi = vec2(0.9, 0.86); }
+    vec2 inside = fBox(f, lo, hi, e);
+    float win = inside.x * inside.y;
+    if (kind > 3.5 && kind < 4.5) {
+      // cladding: a rib each bay, lit one side and shaded the other
+      float rib = smoothstep(0.0, 0.18, f.x) * (1.0 - smoothstep(0.82, 1.0, f.x));
+      diffuseColor.rgb = mix(wall * 0.93, wall * mix(0.8, 1.08, rib), near);
+    } else if (kind > 2.5 && kind < 3.5) {
+      // a curtain wall: each panel a touch different, a spandrel at each floor, the mullions
+      float span = 1.0 - smoothstep(0.13 - e.y, 0.13 + e.y, f.y);
+      vec3 pane = mix(wall * 0.55, mix(wall, uSky, 0.35), h * 0.6) * mix(0.92, 1.06, fHash2(vec2(id.y, seed)));
+      vec3 cw = mix(mix(uMullion, pane, win), uSpandrel, span * win);
+      diffuseColor.rgb = mix(mix(wall * 0.8, uMullion, 0.12), cw, near * 0.85 + 0.15);
+      gGlass = win * (1.0 - span) * 0.85;
+      gLit = litC * mix(share * 0.75, isLit * win * (1.0 - span), near);
+    } else {
+      // the glass, and its frame
+      vec2 lo2 = lo + vec2(0.035, 0.03), hi2 = hi - vec2(0.035, 0.03);
+      vec2 in2 = fBox(f, lo2, hi2, e);
+      vec3 fr = kind > 5.5 && kind < 6.5 ? wall * 0.7 : uFrame;
+      vec3 g = kind > 5.5 && kind < 6.5 ? uGlass * 0.85 : glass;
+      float paneIn = in2.x * in2.y, pane = 1.0;
+      // a church's window comes to a point
+      if (kind > 5.5 && kind < 6.5) {
+        float wdt = (hi.x - lo.x) * 0.5, top = hi.y - wdt * 1.2, dx = abs(f.x - 0.5) / wdt;
+        float arch = 1.0 - smoothstep(-e.y, e.y, f.y - (top + wdt * 1.2 * (1.0 - dx * dx)));
+        win *= f.y > top ? arch : 1.0; paneIn *= f.y > top ? arch : 1.0;
+      }
+      vec3 framed = mix(mix(wall, fr, 0.75), g, paneIn);
+      // stone sills under houses' windows, sills and lintels in a mill
+      if (kind < 1.5 || (kind > 6.5 && kind < 7.5) || kind > 8.5) {
+        float sill = (smoothstep(lo.y - 0.06 - e.y, lo.y - 0.06 + e.y, f.y) - smoothstep(lo.y - e.y, lo.y + e.y, f.y)) * inside.x;
+        framed = mix(framed, uFrame * 0.9, sill * (1.0 - win)); win = max(win, sill);
+      } else if (kind > 4.5 && kind < 5.5) {
+        float band = (smoothstep(lo.y - 0.05 - e.y, lo.y - 0.05 + e.y, f.y) - smoothstep(lo.y - e.y, lo.y + e.y, f.y)) + (smoothstep(hi.y - e.y, hi.y + e.y, f.y) - smoothstep(hi.y + 0.06 - e.y, hi.y + 0.06 + e.y, f.y));
+        float sl = band * fBox(f, lo - vec2(0.03, 0.0), hi + vec2(0.03, 0.0), e).x;
+        framed = mix(framed, uLintel, sl * (1.0 - win)); win = max(win, sl);
+      }
+      // a house's front: below, a door to each house (paired at the party walls), its paint the household's own
+      if (kind > 6.5 && kind < 7.5 && storey0 > 0.5) {
+        float house = floor(id.x / 2.0), within = mod(id.x, 2.0), doorAt = mod(house, 2.0);
+        if (abs(within - doorAt) < 0.5) {
+          vec2 dIn = fBox(f, vec2(0.24, 0.0), vec2(0.76, 0.82), e), dIn2 = fBox(f, vec2(0.3, 0.0), vec2(0.7, 0.7), e);
+          float k = fHash2(vec2(house, seed));
+          vec3 paint = k < 0.3 ? uDoorA : k < 0.5 ? uDoorB : k < 0.68 ? uDoorC : k < 0.82 ? uDoorD : uFrame * 0.95;
+          // the fanlight over it, then the door
+          vec3 door = mix(mix(wall, uFrame, 0.7), f.y > 0.72 ? glass : paint, dIn2.x * (f.y > 0.72 ? fBox(f, vec2(0.3, 0.73), vec2(0.7, 0.79), e).y : dIn2.y));
+          framed = door; win = dIn.x * dIn.y; pane = 0.0;
+        }
+      }
+      // a shop: the fascia over its window, the sign's colour its own
+      if (kind > 7.5 && kind < 8.5 && storey0 > 0.5) {
+        float fas = fBox(f, vec2(-0.1, 0.76), vec2(1.1, 0.95), e).y;
+        vec3 sign = mix(uFascia, mix(uDoorB, uDoorD, step(0.5, fHash2(vec2(seed, 3.0)))), step(0.55, fHash2(vec2(seed, 7.0))));
+        framed = mix(framed, sign, fas * (1.0 - win)); win = max(win, fas);
+        isLit = 1.0; pane = 1.0 - fas;
+      }
+      // newer flats: their cladding panels
+      if (kind > 8.5 && kind < 9.5) {
+        float t = fHash2(vec2(floor(id.x / 2.0) + id.y * 3.0, seed));
+        vec3 clad = t < 0.45 ? uCladA : t < 0.8 ? uCladB : uCladC;
+        wall = mix(wall, clad * mix(0.92, 1.04, fHash2(id + 0.5)), 0.85);
+        framed = mix(wall, framed, win);
+      }
+      float area = (hi.x - lo.x) * (hi.y - lo.y);
+      vec3 far = mix(wall, glass, area * 0.55);
+      diffuseColor.rgb = mix(far, mix(wall, framed, win), near);
+      gGlass = win * near * 0.3;
+      gLit = litC * mix(area * 0.9 * share, isLit * paneIn * pane, near);
+    }
+  }
+}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if (gGlass > 0.01) {
+  // the sky in the glass: more at a glancing angle, and more from the upper floors' clear view
+  vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), toEye = normalize(vViewPosition);
+  float fres = 0.15 + 0.85 * pow(1.0 - clamp(abs(dot(normal, toEye)), 0.0, 1.0), 2.0);
+  totalEmissiveRadiance += uGlassSky * gGlass * fres * 0.55 * (0.8 + 0.2 * clamp(dot(normal, up) + 0.5, 0.0, 1.0)) * (1.0 - 0.9 * uNight);
+}
+totalEmissiveRadiance += gLit * uNight * 2.6;`);
+  };
+  mat.customProgramCacheKey = () => 'facade3';
+  return mat;
+}

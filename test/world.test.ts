@@ -69,7 +69,7 @@ test('every world square decodes, its counts as its header says and its building
     assert.match(String(sq.head.src), /OpenStreetMap.*ODbL.*Environment Agency/);
     for (const p of sq.pieces) {
       assert.ok(p.x > i * SQUARE - 60 && p.x < (i + 1) * SQUARE + 60 && p.z > j * SQUARE - 60 && p.z < (j + 1) * SQUARE + 60, `${key}: a piece at ${p.x}, ${p.z}`);
-      assert.ok(p.h >= 2.5 && p.h < 300 && 'fph'.includes(p.roof));
+      assert.ok(p.h >= 2.5 && p.h < 300 && 'fphy'.includes(p.roof) && 'tshamircowxpgy'.includes(p.kind) && p.lift >= 0);
     }
   }
 });

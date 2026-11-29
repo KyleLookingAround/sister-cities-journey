@@ -12,6 +12,32 @@
 //   arrived   the arrival card
 //   pendolino, voyager  the Avanti and CrossCountry trains running in (phone and desktop)
 //   inside    seated, looking back down the car (phone and desktop)
+//   concourse walking Piccadilly's concourse to platforms 13 and 14 (phone and desktop)
+//   connection  the connection gone (forced): the boards and the notice, on the concourse (phone and desktop)
+//   oxford    running in to Manchester Oxford Road on the connection (phone and desktop)
+//   bus       the 192's top deck front seat on the A6 (phone and desktop)
+//   coach     the line blocked (forced): waiting at the rail replacement coach stop as it pulls in (phone and desktop)
+// A moment's `init` sets page flags before it loads (window.__way, __blocked, __miss).
+//   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
+//   rain      rain on the window at speed (weather fixed to Rain)
+//   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night;  levenshulme-night  at Levenshulme at night;  outside-night  Outside alongside, running in to Levenshulme at night
+//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name)
+//   camera    the viewfinder over the view from Stockport Viaduct (phone and desktop)
+//   guard     the guard at the row asking for tickets (phone and desktop)
+//   ticket    the ticket offered to them (phone and desktop)
+//   checked   the ticket clipped and stamped (phone and desktop)
+//   album     photographs from the viaduct as postcards (phone and desktop)
+//   outside-viaduct  the Outside view alongside the train on the viaduct;  outside-high  high over the Mersey
+//   picc-high, picc-throat, picc-into, picc-along, picc-shed  Outside over, alongside and behind the train into Piccadilly
+//   outside-platform  Outside at Stockport platform, behind the passenger (phone and desktop)
+//   crowd-*   the other passengers: arrive (Stockport), board (from the seat), heaton (getting off), full (near Piccadilly)
+//   outside-xc-approach, outside-xc-throat, outside-xc-arrived  the CrossCountry at midday running in to Piccadilly from
+//             alongside, over the throat from high, and its passengers stepping off;  outside-gaps  close alongside at Stockport
+//   stk-high, stk-approach, stk-seat4, stk-canopy, stk-subway, stk-p0, stk-p0-sign  Stockport station from above, the
+//             stopper running in from the south, from the seat at platform 4, under the west island's canopy, in the
+//             subway, along platform 0 and back at its number (fixed cameras through window.__view.pose)
+//   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
+// A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -26,6 +52,7 @@ for (let k = argv.indexOf('--size'); k >= 0; k = argv.indexOf('--size')) { sizes
 const SIZES = [['phone', 390, 844, true], ['phone-landscape', 844, 390, true], ['phone-320', 320, 640, true], ['tablet', 820, 1180, true], ['desktop', 1440, 900, false]]
   .filter(s => !sizesAsked.length || sizesAsked.includes(s[0]));
 // each moment: how to get there (in the page), and whether it needs the platform alteration forced
+const SHARED = process.env.SHOTS_SHARED === '1';
 const MOMENTS = {
   start: { go: 'start' },
   platform: { go: j => j.jumpToEvent('arrive', -16) },
@@ -43,7 +70,86 @@ const MOMENTS = {
   inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 80, -14); }, 400); } },
   pendolino: { only: ['phone', 'desktop'], go: j => { j.choose('avanti-euston'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
   voyager: { only: ['phone', 'desktop'], go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
+  concourse: { only: ['phone', 'desktop'], go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.16); } },
+  connection: { only: ['phone', 'desktop'], init: { miss: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.2); setTimeout(() => j.look(-25, 10), 300); } },
+  oxford: { only: ['phone', 'desktop'], go: j => { const i = j.steps().length - 1; j.jumpToStep(i, 0); j.jumpToEvent('end', -35); } },
+  bus: { only: ['phone', 'desktop'], init: { way: 'bus' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.jumpToStep(i, e.t - 50); } },
+  coach: { only: ['phone', 'desktop'], init: { blocked: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events[0]; j.jumpToStep(i, e.t - 4); setTimeout(() => j.look(-15, -2), 300); } },
+  passing: { only: ['phone', 'desktop'], seat: 'right', go: j => {
+    const ms = window.__view.meetings(), m = ms.find(m => m.s > 760 && m.s < 1290) ?? ms[0];
+    j.jumpTo(m ? m.t - 0.6 : 200);
+    setTimeout(() => { const p = j.snapshot().pax, fwd = Math.abs(p.yaw) < 1.6; j.look((fwd ? -1 : 1) * 62, -6); }, 400);
+  } },
+  rain: { only: ['phone', 'desktop'], weather: 'rain', go: j => { j.jumpToEvent('call:heaton-chapel', -75); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 60, -4); }, 400); } },
+  dusk: { only: ['phone', 'desktop'], when: 'dusk', go: j => j.jumpToEvent('call:levenshulme', 8) },
+  night: { only: ['phone', 'desktop'], when: 'night', go: j => j.jumpToEvent('end', -25) },
+  'levenshulme-night': { only: ['phone', 'desktop'], when: 'night', go: j => j.jumpToEvent('call:levenshulme', 8) },
+  'outside-night': { only: ['phone', 'desktop'], when: 'night', wait: 3000, go: j => { j.jumpToEvent('call:levenshulme', -30); j.outside(true, 'alongside', 60); } },
 };
+// things to do from the seat, as steps (each runs in the page; window.__shot's helpers are added at start-up)
+const SHOT_HELPERS = () => {
+  window.__shot = {
+    /** Over the Mersey on the viaduct, turned to the window, looking out a little down. */
+    viaduct() {
+      window.__journey.aboard.camera(false);
+      const j = window.__journey, e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature');
+      j.jumpTo(e ? e.t : 200);
+      setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 72, -9); }, 400);
+    },
+    /** On a train the guard comes on (seed 1's first if they do), at their row, looking across the aisle at them. */
+    guard(offset) {
+      const j = window.__journey;
+      j.aboard.camera(false);
+      if (!j.aboard.plan) for (const r of j.runs()) { if (r.cancelled) continue; j.choose(r.id); j.begin(false); j.pause(true); if (j.aboard.plan) break; }
+      const p = j.aboard.plan; if (!p) return;
+      j.jumpTo(p.tReach + offset);
+      setTimeout(() => { const s = j.snapshot().pax, back = Math.abs(s.yaw) > 1.6; j.look((s.v < 0 ? -1 : 1) * (back ? -1 : 1) * 40, 9); }, 400);
+    },
+  };
+};
+Object.assign(MOMENTS, {
+  camera: { only: ['phone', 'desktop'], steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.camera(true)] },
+  guard: { only: ['phone', 'desktop'], steps: [() => window.__shot.guard(1.5)] },
+  ticket: { only: ['phone', 'desktop'], steps: [() => window.__shot.guard(1.5), () => window.__journey.aboard.ticket()] },
+  checked: { only: ['phone', 'desktop'], steps: [() => window.__shot.guard(1.5), () => { window.__journey.aboard.ticket(); window.__journey.aboard.show(); }, () => window.__journey.aboard.ticket()], wait: 300 },
+  album: { only: ['phone', 'desktop'], steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.shoot(), () => { const j = window.__journey; j.jumpTo(j.t + 5); j.aboard.shoot(); }, () => window.__journey.aboard.album()] },
+  // the other passengers: Stockport's platform as the train comes in, boarding seen from the seat, getting off at
+  // Heaton Chapel (looking out at the platform side), and the fuller carriage near Piccadilly (along the aisle)
+  'crowd-arrive': { only: ['phone', 'desktop'], go: j => j.jumpToEvent('arrive', 7) },
+  'crowd-board': { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('board', 4); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 38, -10); }, 400); } },
+  'crowd-heaton': { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', 5.5); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 48, -8); }, 400); } },
+  'crowd-full': { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('end', -60); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 22, -9); }, 400); } },
+  journal: { only: ['phone', 'desktop'], steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.shoot(), () => { const j = window.__journey; j.jumpTo(j.t + 20); j.aboard.shoot(); },
+    () => window.__shot.guard(1.5), () => window.__journey.aboard.show(), () => window.__journey.jumpToEvent('call:levenshulme', 8), () => window.__journey.aboard.shoot(), () => window.__journey.aboard.journal()] },
+});
+Object.assign(MOMENTS, {
+  'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
+  'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },
+  'picc-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -50); j.outside(true, 'high', 170); } },
+  'picc-throat': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -75); j.outside(true, 'high', 110); } },
+  'picc-along': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -35); j.outside(true, 'alongside', 45); } },
+  'picc-into': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -22); j.outside(true, 'high', 150); } },
+  'picc-shed': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -3); j.outside(true, 'chase', 30); } },
+  'outside-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase'); } },
+  // the CrossCountry at midday into Piccadilly from outside: running in, over the throat from high, and its passengers
+  // stepping off at the platform; and the gaps between cars, close alongside at Stockport
+  'outside-xc-approach': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('end', -150); j.outside(true, 'alongside', 60); } },
+  'outside-xc-throat': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('end', -28); j.outside(true, 'high', 200); } },
+  'outside-xc-arrived': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); const s = j.stops(), e = s[s.length - 1]; j.jumpTo(e.arr + 9); j.outside(true, 'high', 40); } },
+  'outside-gaps': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', 2); j.outside(true, 'alongside', 18); } },
+  // Stockport station: from above (south-east, high), alongside the stopper running in from the south, from the seat at
+  // platform 4 looking out, on the west island under its canopy looking north, in the subway, and along platform 0
+  // (fixed cameras through window.__view.pose, released after each)
+  'stk-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('arrive', -40); window.__view.pose([53.404462, -2.165606, 85], [53.405719, -2.162893, 0]); } },
+  'stk-approach': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -38); window.__view.pose([53.404103, -2.162411, 7], [53.403204, -2.162923, 1.5]); } },
+  'stk-seat4': { only: ['phone', 'desktop'], go: j => { window.__view.pose(null); j.outside(false); j.jumpToEvent('board', 30); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 72, -4); }, 400); } },
+  'stk-canopy': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.404956, -2.163353, 2.5], [53.405719, -2.163496, 3.0]); } },
+  'stk-subway': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405531, -2.163255, -2.0], [53.405675, -2.162833, -2.1]); } },
+  'stk-p0': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40527, -2.162441, 2.5], [53.406124, -2.162667, 2.8]); } },
+  'stk-top': { only: ['desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40554, -2.163044, 170], [53.405539, -2.163044, 0]); } },
+  'stk-top0': { only: ['desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.40545, -2.1625015, 18], [53.4054491, -2.1625008, 0]); } },
+  'stk-p0-sign': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405495, -2.162622, 2.5], [53.405091, -2.162441, 2.6]); } },
+});
 const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png' };
 const base = (readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/[^"]*?\/)assets\//) || [, '/'])[1];
@@ -73,11 +179,21 @@ async function settle(page, max = 20000) {
 }
 
 for (const [name, w, h, touch] of SIZES) {
-  for (const alter of [false, true]) {
-    const list = moments.filter(m => !!MOMENTS[m].alter === alter && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
+  // each set of moments that needs the same start (a forced alteration, a time of day, a weather, a seat, page flags) shares a page
+  const setup = m => JSON.stringify({ alter: !!MOMENTS[m].alter, when: MOMENTS[m].when ?? null, weather: MOMENTS[m].weather ?? null, seat: MOMENTS[m].seat ?? null, ...(MOMENTS[m].init ?? {}) });
+  for (const key of [...new Set(moments.map(setup))]) {
+    const cfg = JSON.parse(key);
+    const list = moments.filter(m => setup(m) === key && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
     if (!list.length) continue;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
-    await ctx.addInitScript(a => { window.__seed = 1; if (a) window.__alter = true; try { localStorage.clear(); } catch {} }, alter);
+    // SHOTS_SHARED=1: the page in With others mode, signed out (it makes no request then), shots named shared-*
+    await ctx.addInitScript(a => {
+      window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
+      if (a.way) window.__way = a.way; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
+      try { localStorage.clear(); const pr = {}; if (a.seat) pr.seat = { side: a.seat, aisle: false, facing: 'forward', table: true }; if (a.quality) pr.quality = a.quality;
+        if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));
+        if (a.shared) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {}
+    }, { ...cfg, quality: process.env.QUALITY ?? null, shared: SHARED });
     const page = await ctx.newPage();
     page.on('pageerror', e => console.log(`  page error (${name}): ${e.message}`));
     await page.goto(url);
@@ -86,12 +202,20 @@ for (const [name, w, h, touch] of SIZES) {
     for (const m of list) {
       const mo = MOMENTS[m];
       if (mo.go === 'start') { await settle(page); await page.waitForTimeout(1200); }
+      else if (mo.steps) {
+        await page.evaluate(SHOT_HELPERS);
+        await page.evaluate(() => { const j = window.__journey; window.__view?.pose?.(null); j.begin(false); j.pause(true); });
+        for (const step of mo.steps) { await page.evaluate(step); await page.waitForTimeout(600); await settle(page, 8000); await page.waitForTimeout(900); }
+        await page.waitForTimeout(mo.wait ?? 600);
+      }
       else {
-        await page.evaluate(go => { const j = window.__journey; j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
+        await page.evaluate(go => { const j = window.__journey; window.__view?.pose?.(null); j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);
       }
-      await page.screenshot({ path: join(out, `${name}-${m}.png`) });
-      console.log(`${name}-${m}.png`);
+      const file = `${SHARED ? 'shared-' : ''}${name}-${m}.png`;
+      await page.screenshot({ path: join(out, file), timeout: 180000 });
+      const st = await page.evaluate(() => window.__view?.stats?.()).catch(() => null);
+      console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
     }
     await ctx.close();
   }

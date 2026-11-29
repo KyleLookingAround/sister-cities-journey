@@ -1,0 +1,23 @@
+{
+  "note": "The weather's odds by month for the route's region: how often each kind of day comes up, and the temperature. From memory of the Met Office's 1991-2020 averages for Manchester (Ringway and Woodford): in November about 13 days with a millimetre of rain or more, about 55 hours of sunshine, highs near 10 C and lows near 4 C, air frost on a few nights, and fog on a few mornings. The split between overcast, drizzle and rain is a judgement, not a statistic: to check against the Met Office's station data before calling it real.",
+  "places": {
+    "manchester": {
+      "11": {
+        "kinds": { "clear": 0.11, "fair": 0.17, "overcast": 0.27, "drizzle": 0.17, "rain": 0.2, "fog": 0.08 },
+        "high": 10, "low": 4, "frost": 0.35
+      },
+      "12": {
+        "kinds": { "clear": 0.1, "fair": 0.15, "overcast": 0.28, "drizzle": 0.17, "rain": 0.22, "fog": 0.08 },
+        "high": 7.5, "low": 2, "frost": 0.45
+      }
+    }
+  },
+  "kinds": {
+    "clear": { "cloud": 0.08, "rain": 0, "fog": 9000 },
+    "fair": { "cloud": 0.45, "rain": 0, "fog": 7000 },
+    "overcast": { "cloud": 0.9, "rain": 0, "fog": 4200 },
+    "drizzle": { "cloud": 0.97, "rain": 0.35, "fog": 2600 },
+    "rain": { "cloud": 1, "rain": 0.85, "fog": 1900 },
+    "fog": { "cloud": 0.85, "rain": 0, "fog": 380 }
+  }
+}

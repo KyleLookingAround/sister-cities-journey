@@ -118,15 +118,20 @@ function cuttingFence(ctx: LineCtx, f: FeatureDef, pales: Builder, steel: Builde
 /** Colour-light signals: a black head with its lamps, the lowest lit green for one facing the train (cosmetic: the
  *  aspects aren't the sim's yet), on a post 1.9 m to the side OSM gives or hung from a gantry over the line. */
 function signals(ctx: LineCtx, list: SignalDef[], steel: Builder, head: Builder, lit: Builder): void {
-  const gantries: number[] = [];
+  // a gantry where signals hang over the line: square to the track nearest them, spanning the formation that track is
+  // in (out through gaps under 7 m), one for the signals within 12 m of each other
+  const gantries: { x: number; z: number }[] = [];
   for (const sg of list) {
-    const P = ctx.xz(sg.at.lat, sg.at.lon), t = ctx.main.at(sg.s), dir = sg.faces === 'with' ? 1 : -1;
-    const tx = t.dx * dir, tz = t.dz * dir;              // the way the trains it faces run
+    const P = ctx.xz(sg.at.lat, sg.at.lon), near = ctx.index.nearest(P.x, P.z, 6);
+    const m = ctx.main.at(sg.s), t = near ?? m, dir0 = sg.faces === 'with' ? 1 : -1;
+    // the way the trains it faces run: along its own track, the leg's way round if it faces with the leg
+    const along = (t.dx * m.dx + t.dz * m.dz) >= 0 ? dir0 : -dir0;
+    const tx = t.dx * along, tz = t.dz * along;
     const y0 = ctx.railY(P.x, P.z);
     let x = P.x, z = P.z, y: number;
     if (sg.position === 'bridge') {
       y = y0 + 5.6;
-      if (!gantries.some(s => Math.abs(s - sg.s) < 25)) gantries.push(sg.s);
+      if (!gantries.some(g => Math.hypot(g.x - P.x, g.z - P.z) < 12)) gantries.push(P);
     } else {
       const side = sg.position === 'right' ? 1 : -1;      // right of travel is (-tz, tx)
       x += -tz * side * 1.9; z += tx * side * 1.9; y = y0 + 3.2;
@@ -141,12 +146,18 @@ function signals(ctx: LineCtx, list: SignalDef[], steel: Builder, head: Builder,
       head.box(fx - tx * 0.06, ly + 0.1, fz - tz * 0.06, tx, tz, 0.12, 0.03, 0.2);   // its hood
     }
   }
-  for (const s of gantries) {
-    const p = ctx.mainPath.at(s), [l, r] = ctx.formation(s), y0 = ctx.railY(p.x, p.z), a = l - 2.8, b = r + 2.8, top = y0 + 6.5;
-    for (const o of [a, b]) steel.box(p.x - p.dz * o, (y0 - 0.4 + top) / 2, p.z + p.dx * o, p.dx, p.dz, 0.3, top - y0 + 0.4, 0.3);
+  for (const P of gantries) {
+    const near = ctx.index.nearest(P.x, P.z, 6); if (!near) continue;
+    const sp = ctx.index.spread(P.x, P.z, near.dx, near.dz); if (!sp) continue;
+    const rx = -near.dz, rz = near.dx, y0 = ctx.railY(P.x, P.z), top = y0 + 6.5;
+    let a = sp[0] - 2.8, b = sp[1] + 2.8;
+    // posts clear of any track
+    for (let k = 0; k < 8 && ctx.index.clearance(P.x + rx * a, P.z + rz * a, 2.2) < 2.2; k++) a -= 0.5;
+    for (let k = 0; k < 8 && ctx.index.clearance(P.x + rx * b, P.z + rz * b, 2.2) < 2.2; k++) b += 0.5;
+    for (const o of [a, b]) steel.box(P.x + rx * o, (y0 - 0.4 + top) / 2, P.z + rz * o, near.dx, near.dz, 0.3, top - y0 + 0.4, 0.3);
     const c = (a + b) / 2;
-    steel.box(p.x - p.dz * c, top, p.z + p.dx * c, -p.dz, p.dx, b - a + 0.4, 0.5, 0.6);
-    steel.box(p.x - p.dz * c, top + 0.3, p.z + p.dx * c, -p.dz, p.dx, b - a + 0.4, 0.06, 1.0);   // its walkway
+    steel.box(P.x + rx * c, top, P.z + rz * c, rx, rz, b - a + 0.4, 0.5, 0.6);
+    steel.box(P.x + rx * c, top + 0.3, P.z + rz * c, rx, rz, b - a + 0.4, 0.06, 1.0);   // its walkway
   }
 }
 

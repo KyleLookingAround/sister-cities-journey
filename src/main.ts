@@ -9,17 +9,19 @@ import './ui/styles/ride.css';
 import * as THREE from 'three';
 import routeJson from './data/routes/stockport-piccadilly.json';
 import type { RouteDef } from './sim/types.ts';
-import { blankSnapshot, frameXZ, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
+import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
 import { planDay, boardStatus, dayAnnouncements, type Plan } from './sim/day.ts';
 import { freshSeed } from './sim/random.ts';
-import { PLATFORM, type SeatPref } from './sim/units.ts';
+import type { SeatPref } from './sim/units.ts';
 import { Clock, type Rate } from './app/clock.ts';
 import { loadPrefs, savePrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
 import { load, save, drop, SAVE_KEY } from './app/storage.ts';
 import { createScene } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
-import { TrainView, PlatformPeople, type Ground } from './render/train.ts';
+import { TrainView, type Ground } from './render/train.ts';
+import { CrowdView } from './render/crowd.ts';
 import { EyeRig } from './render/camera.ts';
+import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
 import { buildLine } from './render/line.ts';
@@ -27,19 +29,55 @@ import { h } from './ui/dom.ts';
 import { buildStart } from './ui/start.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildBoard, calling } from './ui/board.ts';
-import { arrivedSheet, creditsSheet, settingsSheet, ticketSheet } from './ui/sheets.ts';
+import { arrivedSheet, creditsSheet, settingsSheet } from './ui/sheets.ts';
+import { buildAboard } from './ui/aboard.ts';
+import connectionsJson from './data/routes/stockport-piccadilly.connections.json';
+import { withConnections, waysOf, type ConnectionsDef } from './sim/connections.ts';
+import tracksJson from './data/routes/stockport-piccadilly.tracks.json';
+import { withTracks, type TracksDef } from './sim/tracks.ts';
+import walkableJson from './data/routes/stockport-piccadilly.walkable.json';
+import { withWalkable, type WalkableFileDef } from './sim/walkable.ts';
+import { Trip } from './sim/legs.ts';
+import { LegsView } from './render/legs.ts';
+import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
+import { routeAt, WHENS, type When } from './sim/timeofday.ts';
+import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
+import { buildLanes, drawTraffic, planObstacles, trafficAt, meetings, boardOthers, PLAN_STAND, type TrafficTrain } from './sim/traffic.ts';
+import { TrafficView, modelKey, liveryOf, type Mover } from './render/traffic.ts';
+import { toXZ } from './sim/geo.ts';
+import { WeatherView } from './render/weather.ts';
+import { Together, buildTogetherUi, loadMode } from './together.ts';
 
 declare global {
-  interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number }
+  interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice; __blocked?: boolean; __miss?: boolean; __way?: string }
 }
 
-const route = routeJson as unknown as RouteDef;
 const prefs: Prefs = loadPrefs();
+// the route as it runs at the time of day chosen (src/sim/timeofday.ts): every time in it moved by whole hours
+// with its connections (the walk across Piccadilly, the train on to Oxford Road, the 192, the coach)
+const baseRoute = withWalkable(withTracks(withConnections(routeJson as unknown as RouteDef, connectionsJson as unknown as ConnectionsDef), tracksJson as unknown as TracksDef), walkableJson as unknown as WalkableFileDef);
+if (window.__when) prefs.when = window.__when;
+if (window.__weather) prefs.weather = window.__weather;
+// riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has.
+// With others everyone shares one morning (the route's own time, the seeded weather; the solo choices stay saved)
+// and rides the first train alone (SHARED_WAY): the walks and onward legs are solo only for now.
+const soloSky = { when: prefs.when, weather: prefs.weather }, sharedMode = loadMode() === 'shared';
+if (sharedMode) { prefs.when = 'morning'; prefs.weather = 'seeded'; }
+const keepPrefs = () => savePrefs(sharedMode ? { ...prefs, ...soloSky } : prefs);
+const SHARED_WAY = 'shared-train';
+let route = routeAt(baseRoute, prefs.when);
+if (sharedMode) { const rail = route.legs.find(l => l.kind === 'rail'); if (rail) route = { ...route, ways: [{ id: SHARED_WAY, name: 'Train', legs: [rail.id] }] }; }
 const saved = load<JourneySave>(SAVE_KEY);
-const resumable = saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
+const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans) : null;
+const resumable = !together && saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
 const params = new URLSearchParams(location.search);
 const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') !== '0' : undefined);
-let seed = typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
+let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
+// the way (by train, or the 192) and the trip's legs (src/sim/legs.ts); ?blocked=1 forces the replacement coach, ?miss=1 the missed connection
+const forceBlocked = window.__blocked ?? (params.has('blocked') ? params.get('blocked') !== '0' : undefined);
+const forceMiss = window.__miss ?? params.has('miss');
+let wayId = together ? SHARED_WAY : window.__way ?? params.get('way') ?? resumable?.way ?? waysOf(route)[0]?.id ?? 'train';
+let trip!: Trip, stepI = 0;
 
 // ---- the scene ----
 const canvas = document.getElementById('gl') as HTMLCanvasElement;
@@ -47,13 +85,19 @@ const parts = createScene(canvas, { quality: prefs.quality, shadows: wantsShadow
 const { renderer, scene, camera } = parts;
 const origin = route.origin;
 const sky = new Sky(scene, route.date, origin.lat, origin.lon);
+// the day's weather (src/sim/weather.ts), from the seed and the date's climate, or as chosen
+let weather = drawWeather(seed, route.date, secs(route.start), prefs.weather);
+const cloudOf = () => (weather.kind === 'fog' ? 1 : weather.cloud);
+sky.setCloud(cloudOf()); sky.setClock(secs(route.start));
 // the sky's reflection, for the glass and the paint: the dome drawn once into an environment map
-let env: THREE.Texture | null = null;
-try {
-  const envScene = new THREE.Scene(), envSky = new Sky(envScene, route.date, origin.lat, origin.lon);
-  envSky.setClock(secs(route.start) + 600); envSky.update(new THREE.PerspectiveCamera(), 0);
-  const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(envScene, 0.02, 0.1, 6000).texture; pm.dispose();
-} catch { env = null; }
+function makeEnv(): THREE.Texture | null {
+  try {
+    const envScene = new THREE.Scene(), envSky = new Sky(envScene, route.date, origin.lat, origin.lon);
+    envSky.setClock(secs(route.start) + 600); envSky.setCloud(cloudOf()); envSky.update(new THREE.PerspectiveCamera(), 0);
+    const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(envScene, 0.02, 0.1, 6000).texture; pm.dispose(); return t;
+  } catch { return null; }
+}
+let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
 try { world = createWorld(route, { quality: prefs.quality }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
@@ -64,33 +108,113 @@ const ground: Ground = {
 };
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { scene.add(buildLine(route, ground)); } catch (e) { console.warn('the line could not be built', e); } });
+  .then(() => { try { scene.add(buildLine(route, ground)); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); });
+const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
 
 // ---- the morning, the journey and the train ----
 let plans: Plan[] = [], plan!: Plan, j!: Journey, train: TrainView | null = null;
-let day = planDay(route, seed, { seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}) });
+// the other trains on the line (src/sim/traffic.ts), and the weather and the night (src/render/weather.ts)
+const lanes = buildLanes(route);
+const traffic = new TrafficView(env); scene.add(traffic.group);
+const weatherView = new WeatherView(scene, parts, route, ground, weather, env, prefs.quality);
+let trains: TrafficTrain[] = [];
+const dayOpts = () => ({ seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}), ...together?.dayOpts() });
+let day = planDay(route, seed, dayOpts());
 let sayDay = dayAnnouncements(route, day.day);
-const people = new PlatformPeople(scene, 200);
+let people: CrowdView | null = null;
 const snap: Snapshot = blankSnapshot();
 let T = 0;
 
 function choose(id: string | undefined): void {
+  if (together) id = together.pick(plans, id);
   const pick = plans.find(p => p.state.id === id && p.journey) ?? plans.filter(p => p.journey).sort((a, b) => a.journey!.start - b.journey!.start)[0]!;
   plan = pick; j = pick.journey!;
   train?.dispose();
   train = new TrainView(j.unit, env, wantsShadows(prefs)); scene.add(train.group);
+  weatherView.hookTrain(train.glass, train.paint);
+  people?.dispose();
+  people = new CrowdView(scene, j.passengers, j.unit, ground, { quality: prefs.quality, pointAt: j.events.find(e => e.id === 'feature:stockport-viaduct')?.t });
+  setMovers();
   T = 0; nextSay = 0; nextDay = 0; arrivedShown = false;
   arrived.close();
+  makeTrip();
   j.at(T, snap);
+  aboard.journey(j, pick.state.id, seed);
+}
+/** The trip for the way chosen, from the train chosen: its legs, and the view's buses and streets. */
+function makeTrip(): void {
+  const first = plan.journey!;
+  trip = new Trip(route, wayId, seed, first, { seat: prefs.seat, ...(forceBlocked !== undefined ? { blocked: forceBlocked } : {}), miss: forceMiss });
+  legs.setTrip(trip); stepI = 0; legs.enter(0); T = 0;
+  const s0 = trip.steps[0]!, want = s0.kind === 'rail' ? s0.journey : first;
+  if (want !== j) { j = want; useTrain(); }
+}
+/** A new view of the passenger's own train, for j: the weather's glass and paint hooked to it. */
+function useTrain(): void {
+  train?.dispose(); train = new TrainView(j.unit, env, wantsShadows(prefs)); scene.add(train.group);
+  weatherView.hookTrain(train.glass, train.paint);
+}
+/** On to step i of the trip, t from 0: a train gets its own view; a walk or a bus is the legs view's. */
+function enterStep(i: number): void {
+  stepI = Math.max(0, Math.min(i, trip.steps.length - 1)); const st = trip.steps[stepI]!;
+  if (st.kind === 'rail' && st.journey !== j) { j = st.journey; useTrain(); }
+  T = 0; nextSay = 0; nextDay = Infinity; legs.enter(stepI);
+  if (st.kind === 'rail') j.at(0, snap);
+}
+/** Move the trip's clock to t in the current step, going on through the steps it passes; held a while at the end. */
+function advance(t: number): number {
+  let st = trip.steps[stepI]!;
+  while (t >= st.end && stepI < trip.steps.length - 1) { const over = t - st.end; enterStep(stepI + 1); t = over; st = trip.steps[stepI]!; }
+  return Math.min(t, st.end + (stepI === trip.steps.length - 1 ? 300 : 0));
+}
+function onRail(): boolean { return trip.steps[stepI]?.kind === 'rail'; }
+function lastStep(): boolean { return stepI === trip.steps.length - 1; }
+/** Where Skip lands from t: the step's own next thing, else the next step's start. */
+function stepSkip(t: number): { t: number; name: string } | null {
+  const st = trip.steps[stepI]!, s = st.kind === 'rail' ? j.skip(t) : legs.skip(stepI, t);
+  if (s && !(st.kind === 'rail' && s.name === 'Arrived' && !lastStep())) return s;
+  if (!lastStep()) { const nx = trip.steps[stepI + 1]!; return { t: st.end, name: nx.kind === 'walk' ? nx.walk.target || 'Walk' : nx.kind === 'bus' ? 'The stop' : 'Your train' }; }
+  return s;
 }
 function replan(keepRun = true): void {
   const was = keepRun && plan ? plan.state.id : undefined;
-  day = planDay(route, seed, { seat: prefs.seat, ...(forceAlter !== undefined ? { alter: forceAlter } : {}) });
+  day = planDay(route, seed, dayOpts());
   sayDay = dayAnnouncements(route, day.day);
   plans = day.plans;
+  drawTrains();
   choose(was);
 }
 plans = day.plans;
+/** The day's other trains, kept clear of the trains the passenger can choose. */
+function drawTrains(): void { const t0 = secs(route.start); trains = drawTraffic(route, seed, t0, t0 + 2400, lanes, planObstacles(plans)); }
+drawTrains();
+/** Everything to draw but the passenger's own train: the traffic on its lanes, and the trains not chosen on their runs. */
+function setMovers(): void {
+  const ms: Mover[] = trains.map(tr => ({ id: tr.id, model: modelKey(tr.unit, tr.livery), cars: tr.cars, path: lanes.get(tr.lane)!, dir: tr.dir, at: (c: number, o: { s: number; v: number; on: boolean }) => { trafficAt(tr, c, o); } }));
+  for (const p of plans) {
+    const pj = p.journey; if (!pj || p === plan) continue;
+    const tmp = { s: 0, v: 0, a: 0 };
+    ms.push({ id: 'plan:' + p.state.id, model: modelKey(pj.leg.service.unit, liveryOf(pj.leg.service.operator)), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
+      at: (c, o) => { const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + PLAN_STAND; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v; } });
+  }
+  traffic.setMovers(ms);
+}
+/** A new time of day or weather from the start screen: the route's times, the day, the sky and its reflection. */
+function setSky(when: string, choice: string): void {
+  const w = WHENS.find(x => x.id === when)?.id ?? prefs.when, c = WEATHER_CHOICES.find(x => x[0] === choice)?.[0] ?? prefs.weather;
+  const moved = w !== prefs.when;
+  prefs.when = w; prefs.weather = c; keepPrefs();
+  if (moved) { route = routeAt(baseRoute, w); replan(); }
+  weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather);
+  sky.setCloud(cloudOf()); sky.setClock(j.start + T);
+  const old = env; env = makeEnv();
+  if (train) { train.glass.envMap = env; train.glass.needsUpdate = true; for (const m of train.paint) { m.envMap = env; m.needsUpdate = true; } }
+  traffic.setEnv(env); weatherView.setEnv(env); old?.dispose();
+  start.setSky(skyWords()); refreshStart();
+}
+/** The other trains on Stockport's board: the next few leaving in the quarter of an hour from the start. */
+const others = (n: number) => { const t0 = secs(route.start); return boardOthers(route, trains, railLeg().from).filter(o => o.exp >= t0 && o.dep < t0 + 900).slice(0, n); };
+const skyWords = () => `${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
 
 // ---- the panels ----
 const ui = h('div', { class: 'ui' });
@@ -98,69 +222,107 @@ document.body.append(h('div', { class: 'vignette' }), ui);
 const clock = new Clock();
 const sound = new Sound(prefs.sound, prefs.volume);
 const rig = new EyeRig(camera, canvas);
+const outside = new OutsideRig(); rig.outside = outside;
+const setOutside = (on: boolean) => { outside.set(on); hud.setView(on); };
 let started = false, showBoard = innerWidth >= 700, arrivedShown = false, nextSay = 0, nextDay = 0;
 
 const credits = creditsSheet();
-const start = buildStart({
+const ways = buildWays(waysOf(route), wayId, id => { if (id === wayId) return; wayId = id; makeTrip(); refreshStart(); });
+const start = buildStart({ ...(together ? {} : { ways }),
   title: 'Twin Towns Express', route: 'Stockport to Manchester Piccadilly',
   when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ' · Stockport station',
   plans, seat: prefs.seat,
   pick: id => { choose(id); refreshStart(); },
-  seatChange: (s: SeatPref) => { prefs.seat = s; savePrefs(prefs); replan(); refreshStart(); },
+  seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },
   start: () => begin(true), fresh: () => restart(), credits: () => credits.open(),
+  ...(together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, words: skyWords(), change: (w: string, c: string) => setSky(w, c) } }),
+  extra: h('div', { class: 'together-slot' }),
 });
 function refreshStart(): void {
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
-  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); });
+  const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, others(3));
   start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
-  start.board.update(j.start + T, plan.state.id);
+  // the start screen's board shows the platform as the passenger finds it, whichever train is picked: the earliest
+  // moment any of the day's journeys begins, so picking a later train never hides the earlier ones
+  const firstSeen = Math.min(...plans.flatMap(p => p.journey ? [p.journey.start] : []), secs(route.start));
+  start.board.update(started ? j.start + T : firstSeen, plan.state.id);
+  // the way: a bus way shows its word in place of the trains; a blocked line says so
+  const word = wayInfo(trip), coach = trip.steps.find(x => x.kind === 'bus');
+  ways.info(word); start.board.el.hidden = !!word; ways.set(wayId);
+  ways.blocked(trip.blocked.blocked && trip.way.replace ? `<b>No trains between Stockport and Manchester Piccadilly</b> · due to ${trip.blocked.cause}. Rail replacement coaches run from Station Road every ${coach?.kind === 'bus' ? coach.leg.timetable.every : 10} minutes.` : null);
 }
+const connBoard = connectionBoard();
 const hud = buildHud({
-  rate: r => { clock.rate = r; tick(); },
+  rate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
   skip: () => skip(),
-  ticket: () => ticket.open(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
+  ticket: () => aboard.openTicket(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
+  view: () => setOutside(!outside.on), preset: p => outside.preset(p as Preset),
 });
 let mini = buildBoard(plans, null, true);
-const ticket = ticketSheet({ from: route.places[railLeg().from]?.name ?? 'Stockport', to: 'Manchester Stns', date: route.date, number: `TTE ${String(seed % 100000).padStart(5, '0')} ${route.date.slice(8, 10)}${route.date.slice(5, 7)}` });
+// things to do from the seat: the camera, the album, the ticket and the guard, the secrets and the journal
+const aboard = buildAboard({
+  route, ui, tools: hud.el.querySelector('.tools') as HTMLElement, camera, canvas,
+  heightAt: (x, z) => ground.heightAt(x, z), sound: () => prefs.sound, volume: () => prefs.volume,
+  rate: () => clock.rate, setRate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
+  weather: () => (sky.daylight < 0.2 ? 'After dark' : Math.asin(Math.max(-1, Math.min(1, sky.dir.y))) < 0.3 ? 'Sunny spells, a low winter sun' : 'Sunny spells'),
+  // the fare is the illustrative off-peak single, printed as texture as on a real ticket
+  ticket: { from: route.places[railLeg().from]?.name ?? 'Stockport', to: 'Manchester Stns', date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: '£5.30' },
+});
 const settings = settingsSheet(prefs, {
-  sound: v => { prefs.sound = v; savePrefs(prefs); sound.setOn(v); },
-  volume: v => { prefs.volume = v; savePrefs(prefs); sound.setVolume(v); },
-  quality: q => { if (q === prefs.quality) return; prefs.quality = q; savePrefs(prefs); persist(); location.reload(); },
+  sound: v => { prefs.sound = v; keepPrefs(); sound.setOn(v); },
+  volume: v => { prefs.volume = v; keepPrefs(); sound.setVolume(v); },
+  quality: q => { if (q === prefs.quality) return; prefs.quality = q; keepPrefs(); persist(); location.reload(); },
   restart: () => restart(),
+  voice: () => sound.voiceFor('en-GB')?.name ?? null,
 });
 const arrived = arrivedSheet(() => restart());
-ui.append(start.el, hud.el, ticket.el, settings.el, credits.el, arrived.el);
+ui.append(start.el, hud.el, settings.el, credits.el, arrived.el);
+const account = buildTogetherUi(together, ui);
+start.el.querySelector('.together-slot')?.replaceWith(account.start);
+settings.el.querySelector('.credits')?.before(account.settings);
+if (together) { together.onReplan = () => { replan(); refreshStart(); }; }
 function railLeg() { return route.legs.find(l => l.kind === 'rail')!; }
 
 // ---- resuming, starting, skipping ----
-if (resumable) { choose(resumable.run); T = Math.max(0, Math.min(resumable.t, j.tArrived)); start.setResume(T > 1); nextSay = j.announcements.findIndex(a => a.t > T); } else choose(undefined);
+if (resumable) {
+  choose(resumable.run); if (resumable.step) enterStep(resumable.step);
+  T = Math.max(0, Math.min(resumable.t, trip.steps[stepI]!.end)); start.setResume(T > 1 || stepI > 0); nextSay = j.announcements.findIndex(a => a.t > T); legs.skipped(T);
+} else choose(undefined);
 refreshStart();
 
 function begin(withSound: boolean): void {
   if (started) return;
-  started = true; start.hide(); hud.show(true);
+  started = true; start.hide(); hud.show(true); aboard.started();
   if (withSound && prefs.sound) sound.start();
-  mini = buildBoard(plans, null, true); hud.mini.replaceChildren(mini.el);
+  mini = buildBoard(plans, null, true, others(2)); hud.mini.replaceChildren(mini.el);
   skipSays(); tick();
 }
 function restart(): void {
+  if (together) { location.reload(); return; }   // with others: the next shared departure
   seed = freshSeed(); drop(SAVE_KEY);
-  arrived.close(); sound.stopSpeech();
-  started = false; replan(false); start.setResume(false); refreshStart();
+  arrived.close(); sound.stopSpeech(); aboard.stopped(); aboard.closeAll();
+  started = false; replan(false); weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather); sky.setCloud(cloudOf()); start.setSky(skyWords());
+  start.setResume(false); refreshStart();
   hud.show(false); start.show();
 }
-function jumpTo(t: number): void { T = Math.max(0, Math.min(t, j.tArrived + 300)); sound.stopSpeech(); skipSays(); }
-function skip(): void { const s = j.skip(T); if (s) jumpTo(s.t); tick(); }
+function jumpTo(t: number): void { if (together && !together.canSpeed()) return; T = Math.max(0, advance(t)); sound.stopSpeech(); skipSays(); legs.skipped(T); }
+function skip(): void {
+  const s = aboard.skipStop(T, stepSkip(T));
+  // with others on the public clock, Skip hops to an earlier departure at the matching point (src/together.ts)
+  if (s && together && !together.canSpeed()) together.hop(j, T, s.t); else if (s) jumpTo(s.t);
+  tick();
+}
 /** After a jump, nothing that's already been said is said again. */
 function skipSays(): void {
   nextSay = j.announcements.findIndex(a => a.t > T); if (nextSay < 0) nextSay = j.announcements.length;
-  nextDay = sayDay.findIndex(a => a.clock > j.start + T); if (nextDay < 0) nextDay = sayDay.length;
+  nextDay = sayDay.findIndex(a => a.clock > j.start + T); if (nextDay < 0 || stepI > 0) nextDay = sayDay.length;
 }
-function persist(): void { if (started) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T } satisfies JourneySave); }
+function persist(): void { if (started && !together) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T, way: wayId, step: stepI } satisfies JourneySave); }
 
 // ---- the HUD's words ----
 const info: HudInfo = { snap, line1: '', line2: '', status: null, skip: null, notice: '', toast: '', rate: 1, board: false, boardOpen: false };
 function tick(): void {
+  if (!onRail()) { tickLegs(); return; }
   const st = plan.state, clockNow = j.start + T, first = j.stops[0]!, svc = j.leg.service;
   const onPlatform = snap.phase === 'waiting' || snap.phase === 'arriving' || snap.phase === 'boarding';
   if (onPlatform) {
@@ -179,39 +341,60 @@ function tick(): void {
   }
   const alt = j.alteration;
   info.notice = alt && T >= alt.t && T < first.arr ? `<b>Platform alteration</b> · now platform ${alt.to}` : j.hold && T >= j.hold.from && T < j.hold.to + 5 ? `Held at a red signal outside ${j.stops[j.stops.length - 1]!.name}` : '';
-  info.skip = j.skip(T)?.name ?? null;
+  if (stepI > 0) { const w = connectionWords(trip, snap, onPlatform); if (w.line1) { info.line1 = w.line1; info.line2 = w.line2 ?? ''; info.status = w.status ?? null; } if (w.notice) info.notice = w.notice; }
+  info.skip = aboard.skipStop(T, stepSkip(T))?.name ?? null;
   info.toast = started && rig.moves === 0 && T < 25 && !snap.caption ? 'Drag to look round' : '';
   info.rate = clock.rate; info.board = onPlatform; info.boardOpen = showBoard;
   hud.update(info);
-  if (onPlatform) mini.update(clockNow, plan.state.id);
-  if (snap.phase === 'arrived' && !arrivedShown && T > j.tArrived + 1.5) {
+  if (onPlatform && stepI === 0) mini.update(clockNow, plan.state.id);
+  if (onPlatform && stepI > 0) { if (hud.mini.firstChild !== connBoard.el) hud.mini.replaceChildren(connBoard.el); connBoard.update(trip, clockNow); }
+  if (snap.phase === 'arrived' && !arrivedShown && T > j.tArrived + 1.5 && lastStep()) {
     arrivedShown = true;
-    const end = j.stops[j.stops.length - 1]!, mins = Math.round((end.arr - first.dep) / 60), late = Math.round((end.arr - end.ttArr) / 60);
-    arrived.set(end.name, hhmm(j.start + end.arr), `${mins} minutes from ${first.name} · ${late >= 1 ? `${late} min late` : 'on time'}`);
+    const end = j.stops[j.stops.length - 1]!, mins = Math.round((j.start + end.arr - trip.startClock) / 60), late = Math.round((end.arr - end.ttArr) / 60);
+    const from = route.places[route.legs[0]!.from]?.name ?? first.name;
+    arrived.set(end.name, hhmm(j.start + end.arr), `${mins} minutes from ${from}${trip.connection?.missed ? ' · a connection missed' : ''} · ${late >= 1 ? `${late} min late` : 'on time'}`);
+    arrived.open(); drop(SAVE_KEY);
+  }
+}
+/** The HUD on a walk or a bus (src/ui/legs.ts). */
+function tickLegs(): void {
+  const st = trip.steps[stepI]!, clockNow = st.start + T;
+  const w = st.kind === 'walk' ? walkWords(trip, stepI, T) : busWords(trip, stepI, legs.bus);
+  snap.clock = clockNow;
+  info.line1 = w.line1; info.line2 = w.line2; info.status = w.status; info.notice = w.notice;
+  info.skip = stepSkip(T)?.name ?? null;
+  info.toast = started && rig.moves === 0 && stepI === 0 && T < 25 && !legs.caption ? 'Drag to look round' : '';
+  info.rate = clock.rate; info.board = w.board; info.boardOpen = showBoard;
+  hud.update(info);
+  if (w.board) { if (hud.mini.firstChild !== connBoard.el) hud.mini.replaceChildren(connBoard.el); connBoard.update(trip, clockNow); }
+  if (st.kind === 'bus' && lastStep() && legs.bus.phase === 'arrived' && !arrivedShown && T > st.end + 1.5) {
+    arrivedShown = true;
+    const mins = Math.round((st.start + st.end - trip.startClock) / 60), r = st.ride;
+    arrived.set(r.stops[r.to]!.name, hhmm(st.start + r.stops[r.to]!.arr), `${mins} minutes from ${route.places[route.legs[0]!.from]?.name ?? 'Stockport'} · by the ${st.leg.service.route}`);
     arrived.open(); drop(SAVE_KEY);
   }
 }
 
 // ---- the loop ----
-const tmpV = new THREE.Vector3(), DEG = Math.PI / 180;
-let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, peopleAcc = 1, skyAcc = 1, drawn = false, idle = 0;
-const place = (frame: number, u: number, v: number, out: THREE.Vector3) => {
-  const f = j.frames[frame] ?? j.frames[0]!, p = frameXZ(f, u, v);
-  out.set(p.x, ground.railLevel(p.x, p.z) + PLATFORM, p.z); return p;
-};
+const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
+/** A fixed camera for screenshots (window.__view.pose): x, y, z, then the point looked at; null in normal play. */
+let pose: number[] | null = null;
+let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, skyAcc = 1, drawn = false, idle = 0;
 
 function frame(now: number): void {
   requestAnimationFrame(frame);
   const real = clock.real(window.__frameT ?? now);
   const dt = started ? clock.sim(real) : 0;
-  T = Math.min(T + dt, j.tArrived + 300);
+  if (together && !together.canSpeed() && clock.rate !== 1) clock.rate = 1;   // the public world runs at true pace
+  T = together ? together.t(j, advance(T + dt)) : advance(T + dt);
+  if (together?.takeJump()) { sound.stopSpeech(); skipSays(); }
+  if (!onRail()) { legsFrame(real, dt); return; }
   j.at(T, snap);
   const tv = train!;
   // the train, its doors and who's aboard
   tv.group.visible = snap.visible;
   tv.place(j.track, snap.s, ground, camera.position);
-  tv.setDoors(snap.doors, snap.doorSide); tv.riders(j, T);
-  peopleAcc += real; if (peopleAcc > 0.1 || dt > 1) { peopleAcc = 0; people.update(j, T, place); }
+  tv.setDoors(snap.doors, snap.doorSide);
   // the eyes: a natural look for each place, kept where the player leaves it
   const p = snap.pax, seat = j.seats[j.seat]!;
   const placeName = p.where === 'world' || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
@@ -221,28 +404,49 @@ function frame(now: number): void {
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(rest.yaw + Math.sin(idle * 0.12) * 0.12, rest.pitch); }
   const car = tv.cars[j.car]!;
   rig.update(p, j.frames, car.group, car.mid, j.unit.floor, ground, snap.v, real);
+  // the outside view: round the train (or the passenger) instead of the eyes
+  const heading0 = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
+  if (outside.on || outside.active) {
+    if (p.where === 'train') { outsideAt.copy(car.group.position); outside.apply(camera, outsideAt, heading0.dx, heading0.dz, true, ground, real); }
+    else { outsideAt.copy(camera.position); outsideAt.y -= 0.5; outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, ground, real); }
+  }
+  if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
+  aboard.frame(T, snap, real, car.group);
   // the sky, the sun, the fog, the world round the camera
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(snap.clock); }
   sky.update(camera, real);
   parts.setSun(sky.dir, camera.position, sky.daylight);
   parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
+  // the weather and the night over that, and the other trains
+  const heading = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
+  carHalf.set(j.unit.car / 2, j.unit.floor + j.unit.ceiling + 0.75, j.unit.halfW + 0.06);
+  weatherView.update({ clock: snap.clock, t: T, sky, cam: camera.position, speed: snap.v, dirX: heading.dx, dirZ: heading.dz, inside: p.where === 'train' && outside.blend < 0.5, onPlatform: p.where === 'platform', car: car.group, carHalf, real });
+  traffic.setNight(weatherView.night, 0.15 + 0.85 * Math.min(1, sky.daylight * 1.3));
+  if (people) people.group.visible = true;
+  people?.update({ t: T, real, cam: camera.position, frames: j.frames, cars: tv.cars, train: tv.group, rain: weatherView.rain });
+  traffic.update(snap.clock, camera.position, ground, real);
   if (world) {
     const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
     const along = p.where === 'train' || snap.phase === 'waiting' || snap.phase === 'arriving';
-    world.update(camera.position.x, camera.position.z, along ? d.dx : rig.forward.x, along ? d.dz : rig.forward.z);
+    if (outside.active) world.update(outside.focus.x, outside.focus.z, along ? d.dx : rig.forward.x, along ? d.dz : rig.forward.z);
+    else world.update(camera.position.x, camera.position.z, along ? d.dx : rig.forward.x, along ? d.dz : rig.forward.z);
   }
   // the subway: dark while out of sight
   hud.fade(p.fade, snap.caption);
   parts.resize();
+  together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
   renderer.render(scene, camera);
+  aboard.afterRender();
   if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
   if (!started) return;
 
   // what's heard
-  const inside = p.where === 'train';
+  const inside = p.where === 'train' && outside.blend < 0.5;
   tmpV.copy(car.group.position);
   const f = snap.feature >= 0 ? j.leg.features[snap.feature] : null;
   sound.update({ speed: snap.v, accel: snap.a, inside, viaduct: f?.kind === 'viaduct', dist: inside ? 0 : tmpV.distanceTo(camera.position), station: snap.phase !== 'seated' || snap.doors > 0, rate: clock.rate }, real);
+  sound.setRain(weatherView.rain, inside);
+  for (const pb of traffic.passes) if (dt < 2) sound.passBy(pb.dur, pb.speed, inside);
   if (snap.doors > 0 && lastDoors === 0 && dt < 2) sound.doors(true, inside);
   if (snap.doors < lastDoors && lastDoors >= 0.999 && dt < 2) sound.doors(false, inside);
   if (snap.beeping && !lastBeep && dt < 2) sound.beep(3.2 / clock.rate);
@@ -252,13 +456,33 @@ function frame(now: number): void {
   // what's said: each announcement as its moment passes (not those a skip jumped over)
   while (nextSay < j.announcements.length && j.announcements[nextSay]!.t <= T) {
     const a = j.announcements[nextSay++]!;
-    if (T - a.t < 4 * clock.rate) sound.announce(a, clock.rate);
+    if (T - a.t < 4 * clock.rate) { sound.announce(a, clock.rate); aboard.heard(a.text, clock.rate); }
   }
   const onStation = snap.phase !== 'seated' && snap.phase !== 'alighting' && snap.phase !== 'arrived';
   while (nextDay < sayDay.length && sayDay[nextDay]!.clock <= j.start + T) {
     const a = sayDay[nextDay++]!;
     if (onStation && j.start + T - a.clock < 4 * clock.rate) sound.announce({ t: T, lang: a.lang, text: a.text, where: 'platform', operator: '' }, clock.rate);
   }
+  traffic.passes.length = 0;
+  hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; tick(); }
+  saveAcc += real; if (saveAcc > 3) { saveAcc = 0; persist(); }
+}
+/** A frame of a walk or a bus step: the legs view places the eyes and the bus; the sky, the world and the HUD as for a train. */
+function legsFrame(real: number, dt: number): void {
+  if (train) train.group.visible = false;
+  if (people) people.group.visible = false;
+  const clockNow = legs.frame(T, real, rig, camera, started ? sound : null, clock.rate, started);
+  if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
+  skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(clockNow); }
+  sky.update(camera, real);
+  parts.setSun(sky.dir, camera.position, sky.daylight);
+  parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
+  if (world) { const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
+  hud.fade(legs.fade, legs.caption);
+  parts.resize();
+  renderer.render(scene, camera);
+  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
+  if (!started) return;
   hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; tick(); }
   saveAcc += real; if (saveAcc > 3) { saveAcc = 0; persist(); }
 }
@@ -281,12 +505,34 @@ window.__journey = {
   jumpToEvent: (key: string, offset?: number) => { const e = j.events.find(e => e.id === key || e.name === key); if (e) jumpTo(offset === undefined ? e.land : e.t + offset); return !!e; },
   setRate: (r: Rate) => { clock.rate = r; },
   pause: (v = true) => { clock.paused = v; },
+  outside: (on: boolean, preset?: string, dist?: number) => { setOutside(on); if (preset) outside.preset(preset as Preset); if (dist) { outside.train = dist; outside.walk = dist; } },
   look: (yawDeg: number, pitchDeg = 0) => rig.setLook(yawDeg * DEG, pitchDeg * DEG),
   hud: () => ({ ...info, snap: undefined }),
+  aboard: aboard.debug,
+  // the trip's legs (src/sim/legs.ts)
+  get way() { return wayId; }, get step() { return stepI; },
+  steps: () => trip.steps.map(s => ({ kind: s.kind, leg: s.leg.id, start: s.start, end: s.end, ...(s.kind === 'bus' ? { events: s.ride.events.map(e => ({ ...e })) } : {}) })),
+  connection: () => (trip.connection ? { ...trip.connection, departures: undefined } : null),
+  blocked: () => ({ ...trip.blocked }),
+  chooseWay: (id: string) => { wayId = id; makeTrip(); refreshStart(); },
+  /** Jump to step i at t (from its start; a negative t counts back from its end). */
+  jumpToStep: (i: number, t = 0) => { enterStep(i); jumpTo(t < 0 ? trip.steps[stepI]!.end + t : t); },
+  legs: () => ({ bus: { ...legs.bus, pax: { ...legs.bus.pax } }, pax: { ...legs.pax }, fade: legs.fade, caption: legs.caption }),
 };
 window.__view = {
   ready: lineReady,
-  stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null }),
+  stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
+  weather: () => ({ ...weather, rain: weatherView.rain, night: weatherView.night, when: prefs.when }),
+  /** The other trains passing the passenger's, from boarding to arrival: when (journey t), where (s), and which. */
+  meetings: () => { const tmp = { s: 0, v: 0, a: 0 }; return meetings(lanes, trains, j.track, c => j.train(c - j.start, tmp), j.start + j.tSeated, j.start + j.tArrived).map(m => ({ t: m.clock - j.start, s: m.s, id: m.id, closing: m.closing })); },
+  trains: () => trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - j.start, t1: t.t1 - j.start })),
   heard: () => ({ ...sound.heard }),
+  crowd: () => ({ visible: j.passengers.at(T).length, aboard: j.passengers.aboardAt(T), drawn: people?.drawn ?? 0 }),
+  /** Hold the camera at a point in the route's frame looking at another (lat, lon and height above the rail there), or let it go. */
+  pose: (at: [number, number, number] | null, look?: [number, number, number]) => {
+    if (!at || !look) { pose = null; return; }
+    const a = toXZ(at[0], at[1], route.origin), b = toXZ(look[0], look[1], route.origin);
+    pose = [a.x, ground.railLevel(a.x, a.z) + at[2], a.z, b.x, ground.railLevel(b.x, b.z) + look[2], b.z];
+  },
   where: () => { const c = train!.cars[j.car]!; return { cam: camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: train!.group.visible, pax: { ...snap.pax }, fov: camera.fov }; },
 };

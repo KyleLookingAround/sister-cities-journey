@@ -10,33 +10,57 @@ Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: boar
 
 Five streams at once: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. The journey starts on the platform.
 
+Riding with others, the foundation: Solo by default, With others on shared departures every two minutes at true pace (Skip hops to an earlier departure), accounts by username and password, others drawn in the right car and seat, a wave and set phrases, full trains opening a second copy, join a player by name as a travelling party with an optional own clock (`docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`). Later: station channels so players on different departures meet on a platform, verified names in presence, and riding with others across the walks, connections, the 192 and the time of day (With others is the first train alone, in the morning, for now).
+
 ## 2. Make the slice feel real
 
-- Photographs from your seat, kept in an album with the place and time.
-- Check your ticket; a departure board on the platform with the real calling pattern.
-- Other passengers on the platform and in the carriage, getting on and off.
+- Photographs from your seat, kept in an album with the place and time (done: the camera, the album and the journal; next, the worker bee and other secrets drawn in the world, and a line of sight test for noticing).
+- Check your ticket (done: the guard checks it on most journeys); a departure board on the platform with the real calling pattern.
+- Other passengers on the platform and in the carriage, getting on and off (done: seeded trips by the hour, luggage, waiting, queueing, alighters first, seat choice, the rack, standing in the vestibule; next, the real football fixtures for match crowds, luggage stacks drawn by the doors, people moving through the station beyond the platform).
 - Walking: down the platform, through the doors, to your seat, rather than a cut.
-- Weather (rain on the window, low cloud) and the light through the day; a late train.
+- Weather (rain on the window, low cloud) and the light through the day; a late train. Done in a first form: the weather from the seed and the climate (or chosen), rain on the window and round the camera, fog, wet platforms and puddles, the time of day chosen at the start, dusk and night with lamps and lit trains; the other trains on the line, passing, overtaking, standing at platforms and on the board. Street lamps and lit windows in buildings after dark are in. Still to come: rain kept out from under canopies and the train shed, leaves on the line, the real timetable for the other trains.
 - Better unit models: the real Northern stock on this line, inside and out.
 - Recorded or better-voiced announcements (see the open questions).
 
 ## 3. Connections
 
-- Walk legs: across Piccadilly's concourse, a street, a footbridge.
-- A second rail leg with a connection that can be missed; the next service if it is.
-- Platform alterations, late-running and cancellations shown on the boards and announced, with the walk to the new platform.
-- The station as a place: concourse, boards, shops, from OSM and photographs.
+Built (28 November 2026; docs/DESIGN.md, Connections):
 
-## 3b. Buses and rail replacement
+- Walk legs in first person: across Piccadilly's concourse (OSM's footways, travelators and escalators, the bridge to 13 and 14), and in the street from Stockport station to Mersey Square.
+- A second rail leg, platform 13 or 14 over the Castlefield corridor viaducts to Manchester Oxford Road, with departures every few minutes and a connection planned on Piccadilly's minimum connection time; a late first train can mean the next one, said on the HUD and shown on the boards.
+- Piccadilly's concourse as a place: the station building's floor and glazed walls, the shops and cafes OSM names, the ticket barriers, the travelators, the departure boards, signs for 13 and 14.
+- Every track drawn from OSM's own ways (29 November 2026; docs/DESIGN.md, Routes as data): Piccadilly's throat from Ardwick to the buffers with its switches, long timbers under the turnouts, buffer stops, and portals that span the real spread of the tracks. The train shed's four spans as segmental glass arches on lattice ribs and iron columns, the concourse front as a curtain wall, platform numbers under the shed.
+- Where a passenger can walk in Piccadilly and Stockport, as data (`stockport-piccadilly.walkable.json`): areas with heights, the gatelines with their gates, and named places to walk to (every platform, the shops and cafes, toilets, tickets, exits, the Metrolink). Choosing one and walking there is still to build.
 
-The owner, 28 November 2026: buses and rail replacement services too.
+Still to do:
 
-- **Bus legs** in the route format: a road course from OpenStreetMap (The Commute's `tools/osm-to-roads.mjs` already finds the real roads between these stations, mostly the A6), stops from NaPTAN, the bus's own seats (top deck front seat, of course) and its stop announcements and bell.
-- **The 192 as an alternative** from Stockport to Manchester along the A6, every few minutes, slower than the train but turning up often: another choice on the boards.
-- **Rail replacement**: part of the seeded disruption (docs/DESIGN.md, Timetables and disruption). Engineering works on a chosen date, or a line blockage on the day, send passengers out to coaches at the station's replacement stop, signed and announced as the real ones are, along the roads beside the closed line, calling at each station's road side.
-- **Coaches** for the long legs later (section 4).
+- Choosing a place in a station and walking there (the walkable data is ready); Piccadilly's 13 and 14 stairs drawn as real stairs (Stockport's subway and stairs are drawn).
+- Stockport's station building inside (the booking office, the gates, Gourmet) and the street-level hall; its gates are by rule and from memory until someone checks them.
+- Piccadilly from photographs: the shed's real span widths and rib spacing (OSM's roofs and memory now), the undercroft's arches under the station, Mayfield's old station drawn as itself, check rails at the crossing noses.
 
-## 4. Towards the twin towns
+- Platform alterations, late-running and cancellations of the connecting trains, shown on the boards and announced.
+- Deansgate as a destination (the track runs on past Oxford Road; its station isn't drawn yet), and the train running on from Oxford Road rather than standing.
+- An announcement on the concourse for the missed connection, and the platform staff's own words.
+- The concourse from photographs: its real roof, the boards' real place and size (from memory now), the Metrolink below.
+- The rail level along the Castlefield leg: the terrain's rail profile covers the first leg only, so the second rides at the nearest level of the first (Piccadilly's), about right on the viaducts; `tools/lidar-to-terrain.mjs` would add it.
+- The view round Oxford Road: the world there is the corridor's existing squares and its 32 m terrain blocks.
+- The stairs down from the bridge to 13 and 14: OSM maps them as a short way, so the walk drops its 5 m in about a metre; give the walk the stairs' real length (and draw them).
+- The weather on walks and buses: rain and the night's lighting follow the train's frames only.
+- The streets round the stops: the replacement coach's stop on Station Road stands on the terrain's grass (no pavement or kerb drawn yet), and the A6 is a plain road surface.
+
+## 3b. Trams, not buses
+
+The owner, 29 November 2026: trains and ferries are the core. Buses are parked: from a bus the world is close-up street level (shop fronts, kerbs, junctions, traffic), far costlier per kilometre than a railway corridor, and a believable road needs its own traffic simulation. The 192 built on 28 November stays in the code, not offered. Rail replacement stays in the seeded disruption as a short faded transfer (the walk to the stop, a moment on the coach, on to the next train), not a ride along the whole road. Long-distance coaches on motorways stay possible later if a route needs one (motorways are like rail corridors).
+
+**Trams are the way to explore cities**: rail on fixed routes (OSM railway=tram, stops, overhead wires), so they fit the railway pipeline, and the street detail they need is only along a few city-centre corridors, built to a higher standard there:
+
+- **Manchester Metrolink** from Piccadilly's undercroft stop through Piccadilly Gardens, Market Street and St Peter's Square: the first, joining the slice.
+- **Twin towns and starts with trams**: Heilbronn's Stadtbahn (tram-trains running from the railway into the streets), Montpellier near Béziers, Cologne, Strasbourg, Lyon, Nantes, Kraków, Nottingham, Edinburgh, Sheffield.
+
+## 4. Towards the twin towns, then onwards
+
+The twin towns are the first goals; on arriving, the player sets the next: the other twin town or a couple of options in other countries (docs/DESIGN.md, Destinations). Less weight on the twin towns themselves; more on a network of good onward choices from each arrival.
+
 
 The routes, as data, each leg built from map data for its own region:
 
@@ -54,6 +78,39 @@ The routes, as data, each leg built from map data for its own region:
 ## 5. More routes
 
 Newcastle to Amsterdam by ferry, Dover to Calais, and others as data: a route file and its tiles, nothing in code.
+
+## 6. More starts, across Europe
+
+The owner, 28 November 2026: allow other starts, in any European country, each with its twin towns as the first goals and onward choices from there (docs/DESIGN.md, Destinations). Grown in steps:
+
+1. **Now:** Stockport.
+2. **A hand-picked set** of starts in different countries, each built with the route tool and checked by hand. The first pick (twinnings to be confirmed against Wikidata's "twinned administrative body" before each is built):
+
+   | Start | Country | Twin towns (first goals) |
+   | --- | --- | --- |
+   | Stockport | England | Béziers, Heilbronn |
+   | Liverpool | England | Cologne |
+   | Leeds | England | Lille, Dortmund |
+   | Newcastle | England | Nancy, Groningen, Gelsenkirchen |
+   | York | England | Dijon, Münster |
+   | Bristol | England | Bordeaux, Hannover, Porto |
+   | Cardiff | Wales | Nantes, Stuttgart |
+   | Edinburgh | Scotland | Munich, Florence, Kraków |
+   | Lyon | France | Birmingham, Frankfurt, Milan |
+   | Strasbourg | France | Stuttgart, Leicester |
+   | Cologne | Germany | Liverpool, Lille, Barcelona, Turin |
+   | Munich | Germany | Edinburgh, Verona |
+   | Groningen | Netherlands | Newcastle |
+   | Kraków | Poland | Edinburgh, Nuremberg |
+   | Aarhus | Denmark | Bergen, Gothenburg, Turku |
+   | Barcelona | Spain | Cologne |
+
+   Chosen for spread across countries, strong rail links to their twins, and journeys worth riding (the Channel Tunnel, the Rhine, the Alps, the North Sea by ferry, the Baltic bridges).
+3. **Any station** later: twin towns from Wikidata (CC0) for the station's town (its nearest twin, or a choice where there are several); stations from NaPTAN in Great Britain and OpenStreetMap elsewhere. Needs the route builder to run end to end without hands, and the tiles hosted outside GitHub Pages (a whole country's world is far beyond its size limit); stations not yet built by hand get a simpler world from the same data.
+
+### Data across Europe
+
+OpenStreetMap everywhere. Elevation and building heights by country (to confirm licence and access before each is used, as for England's LIDAR): France IGN RGE ALTI and LIDAR HD; Germany each Land's DGM1 and LoD2 (Baden-Württemberg, Bavaria, North Rhine-Westphalia, Hesse and others open); Netherlands AHN (CC0) and 3D BAG; Belgium's Flemish and Walloon LIDAR; Denmark's national elevation model (open); Spain IGN PNOA LIDAR (CC BY); Poland GUGiK's LIDAR (open); Switzerland swisstopo (open); Austria's Länder; Italy regional where open; Copernicus DEM GLO-30 as the fallback anywhere.
 
 ## Elevation outside England
 
@@ -74,6 +131,10 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 - **Timetable:** made up but realistic is fine, everywhere; no real timetables (the owner, 28 November 2026: don't worry about them), so no timetable feeds or registrations are needed. Don't make the player wait long: the first train is due within a few minutes, and the wait can be skipped.
 - **Announcements:** real recordings if they can be found under a licence we can use; otherwise synthesised speech with the best-fitting voice. The real on-board and station voices (Northern's recorded announcer, the "Anne" station voice) are the operators' and their suppliers' recordings, with no open licence found (28 November 2026), so the slice uses the device's own voice: a British female voice where the device has one, a little slower, with the chime before. A route's announcement can name an audio clip, so licensed or commissioned recordings can replace a line without code.
 - **Stations, transfers and platform changes** are wanted. The slice tries an occasional platform alteration at Stockport (announced, shown on the board, a walk through the subway to the new platform); changing trains with a connection that can be missed comes with section 3.
+- **Multiplayer:** a shared world on Supabase (in the house-reno project), accounts of a username and password with no email or recovery; the game starts in single player with no account, and riding with others is an opt-in choice (the owner, 28 November 2026). Once its foundation is in, the work focuses on single player.
+- **Buses parked, trams for cities:** trains and ferries are the core; buses are parked (street-level worlds cost too much); rail replacement as a short faded transfer; trams to explore cities (the owner, 29 November 2026).
+- **Shorter journeys:** time can seem faster than it is and journeys shorter, rendering only what matters, so long as it's seamless between stations (the owner, 28 November 2026; docs/DESIGN.md, Shorter journeys).
+- **Destinations:** the twin towns are initial goals; on arrival players set new ones, the other twin town or a couple of options in other countries (the owner, 28 November 2026).
 - **The start:** on the platform, not at a front door (the owner, 28 November 2026).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
@@ -82,6 +143,7 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 Until answered, the slice takes the default given.
 
 1. **Which twin town first** after the slice, and by which way: Heilbronn via the Channel Tunnel and ICE, or Béziers via Paris and the TGV? And are ferries wanted on those routes (Dover to Calais) as an alternative?
-2. **The name.** Twin Towns Express is the working title; the repository is sister-cities-journey. Keep it?
+2. **The name.** Twin Towns Express is the working title; with the twin towns now only the first goals, does it still fit, or would a broader name suit (the repository is sister-cities-journey)?
 3. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
 4. **Recorded announcements.** Would you record or commission a voice for the announcements later (your own recordings could go straight in), or stay with synthesised speech?
+5. **The weather's default.** The start screen offers As it comes (drawn from the seed and November's climate), Clear, Rain and Fog. Should As it comes stay the default, so most journeys are grey and often wet, as Manchester in November is? The slice keeps it.

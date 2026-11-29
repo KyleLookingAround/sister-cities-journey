@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import type { PlaceDef, PlatformDef, StructureDef } from '../sim/types.ts';
 import { mapColor } from './palette.ts';
+import { EDGE } from '../sim/units.ts';
+import { buildUnderpass, stairHoles } from './underpass.ts';
 import { Builder, PAVE, brickTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
 
 type XZ = { x: number; z: number };
@@ -16,10 +18,19 @@ type XZ = { x: number; z: number };
  *  Network Rail's, the rest Northern's). */
 const MANAGER: Record<string, 'avanti' | 'nr' | 'northern'> = { stockport: 'avanti', piccadilly: 'nr' };
 
+/** The places already drawn for each route: a station is drawn once, by the first rail leg whose tracks reach it (a
+ *  leg's own tracks snap its platforms' edges and decide its fences, so a leg that only passes far off can't). */
+const drawnFor = new WeakMap<object, Set<string>>();
+
 export function buildStations(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'stations';
+  let drawn = drawnFor.get(ctx.route); if (!drawn) { drawn = new Set(); drawnFor.set(ctx.route, drawn); }
   for (const [id, pl] of Object.entries(ctx.route.places)) {
     if (!pl.platforms?.length && !pl.structures?.length) continue;
+    if (drawn.has(id)) continue;
+    const pts = (pl.platforms ?? []).flatMap(p => p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon));
+    if (pts.length && !pts.some(q => ctx.index.nearest(q.x, q.z, 40))) continue;
+    drawn.add(id);
     const sg = new THREE.Group(); sg.name = `station:${id}`;
     buildStation(ctx, id, pl, sg);
     g.add(sg);
@@ -27,15 +38,23 @@ export function buildStations(ctx: LineCtx): THREE.Group {
   return g;
 }
 
-interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder; soffit: Builder; base: Builder; grate: Builder }
+interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder; soffit: Builder; base: Builder; grate: Builder; facade: Builder; mullion: Builder; sign: Builder; slate: Builder; fascia: Builder }
 
 function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): void {
-  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder(), soffit: new Builder(), base: new Builder(), grate: new Builder() };
-  const roofs = (pl.structures ?? []).filter(s => s.kind === 'canopy' || s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
+  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder(), soffit: new Builder(), base: new Builder(), grate: new Builder(), facade: new Builder(), mullion: new Builder(), sign: new Builder(), slate: new Builder(), fascia: new Builder() };
+  // a canopy is a platform's only where it's over one (OSM's building=roof also maps porches and carports nearby)
+  const plPolys = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon))).filter(o => o.length > 2);
+  const overPlatform = (st: StructureDef) => { const o = st.outline.map(([lat, lon]) => ctx.xz(lat, lon)); return plPolys.some(q => o.some(v => inPoly(v, q)) || q.some(v => inPoly(v, o))); };
+  const structs = (pl.structures ?? []).filter(s => s.kind !== 'canopy' || overPlatform(s));
+  const roofs = structs.filter(s => s.kind === 'canopy' || s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
+  const sheds = structs.filter(s => s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
+  const who = MANAGER[id] ?? 'northern';
   const outlines = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)));
-  (pl.platforms ?? []).forEach((p, i) => platform(ctx, p, k, roofs, outlines.filter((o, j) => j !== i && o.length > 2)));
-  for (const st of pl.structures ?? []) structure(ctx, st, k);
-  const tex = boardTex(pl.name, MANAGER[id] ?? 'northern');
+  const holes = pl.walkable ? stairHoles(ctx, pl) : [];
+  (pl.platforms ?? []).forEach((p, i) => platform(ctx, p, k, roofs, outlines.filter((o, j) => j !== i && o.length > 2), holes, sheds));
+  const under = pl.walkable ? buildUnderpass(ctx, pl, holes) : null; if (under) sg.add(under);
+  for (const st of structs) structure(ctx, st, k, pl.name, st.kind === 'building' && plPolys.some(q => inPoly(centroid(st.outline.map(([lat, lon]) => ctx.xz(lat, lon))), q)));
+  const tex = boardTex(pl.name, who);
   const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) sg.add(mesh); };
   add(k.top, matte('platform', '#8f8d88', pavingTex()), 'platform-top');
   add(k.wall, matte('platform-wall', '#7e4a3a', brickTex('platform-wall', '#7e4a3a')), 'platform-wall');
@@ -62,23 +81,29 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   add(k.board, new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.35 }), 'running-in');
   add(k.boardBack, matte('station-dark', '#2b2f33'), 'running-in-back');
   add(k.bench, matte('bench', '#4c5866'), 'benches');
+  add(k.facade, shiny('facade-glass', '#7f9fb0', { transparent: true, opacity: 0.55, shininess: 90, depthWrite: false, side: THREE.DoubleSide }), 'facade-glass');
+  add(k.mullion, matte('facade-frame', '#c9ced2'), 'facade-frames');
+  add(k.slate, matte('shed-slate', '#737a80', undefined, { side: THREE.DoubleSide }), 'shed-slate');
+  if (k.sign.count) add(k.sign, new THREE.MeshBasicMaterial({ map: signAtlas(who), toneMapped: false }), 'platform-signs');
+  if (k.fascia.count) add(k.fascia, new THREE.MeshLambertMaterial({ map: fasciaTex(pl.name, who), emissiveMap: fasciaTex(pl.name, who), emissive: 0xffffff, emissiveIntensity: 0.3 }), 'station-fascia');
 }
 
 // ---- platforms ----
-function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: XZ[][]): void {
+function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: XZ[][], allHoles: XZ[][] = [], sheds: XZ[][] = []): void {
   if (!p.outline || p.outline.length < 3) return;
-  const ring = p.outline.map(([lat, lon]) => ctx.xz(lat, lon));
+  const ring = p.outline.map(([lat, lon]) => snapEdge(ctx, ctx.xz(lat, lon)));
   const yOf = (q: XZ) => ctx.railY(q.x, q.z) + 0.915;
-  const ys = ring.map(yOf);
-  // the top: the outline triangulated
-  const tris = THREE.ShapeUtils.triangulateShape(ring.map(q => new THREE.Vector2(q.x, -q.z)), []);
+  // the top: the outline triangulated, less the openings where stairs come up through it (those wholly on it)
+  const holes = allHoles.filter(h => h.every(q => inPoly(q, ring)));
+  const verts = [...ring, ...holes.flat()], ys = verts.map(yOf);
+  const tris = THREE.ShapeUtils.triangulateShape(ring.map(q => new THREE.Vector2(q.x, -q.z)), holes.map(h => h.map(q => new THREE.Vector2(q.x, -q.z))));
   // paving laid square to the platform's length
   const pa = axis(ring);
-  const i0 = k.top.count; ring.forEach((q, i) => k.top.v(q.x, ys[i]!, q.z, 0, 1, 0, ((q.x - pa.c.x) * pa.dx + (q.z - pa.c.z) * pa.dz) / PAVE, ((q.x - pa.c.x) * pa.rx + (q.z - pa.c.z) * pa.rz) / PAVE));
+  const i0 = k.top.count; verts.forEach((q, i) => k.top.v(q.x, ys[i]!, q.z, 0, 1, 0, ((q.x - pa.c.x) * pa.dx + (q.z - pa.c.z) * pa.dz) / PAVE, ((q.x - pa.c.x) * pa.rx + (q.z - pa.c.z) * pa.rz) / PAVE));
   for (const t of tris) {
     const a = t[0]!, b = t[1]!, c = t[2]!;
     // keep every face up
-    const A = ring[a]!, B = ring[b]!, C = ring[c]!, up = (B.x - A.x) * (C.z - A.z) - (B.z - A.z) * (C.x - A.x);
+    const A = verts[a]!, B = verts[b]!, C = verts[c]!, up = (B.x - A.x) * (C.z - A.z) - (B.z - A.z) * (C.x - A.x);
     up < 0 ? k.top.tri(i0 + a, i0 + b, i0 + c) : k.top.tri(i0 + a, i0 + c, i0 + b);
   }
   // the faces: brick down to below the ballast, all round (an island's ends too)
@@ -112,29 +137,47 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
       k.pales.faceN([{ x: x0, y: y + 0.05, z: z0 }, { x: x1, y: y + 0.05, z: z1 }, { x: x1, y: y + 1.2, z: z1 }, { x: x0, y: y + 1.2, z: z0 }], [-dz, 0, dx], [[0, 0], [w, 0], [w, 1], [0, 1]]);
     }
   }
-  if (!p.edge || p.edge.length < 2) return;
-  // the edge beside the track, and the strips set back from it
-  const edge = p.edge.map(([lat, lon]) => ctx.xz(lat, lon));
-  const inward = (a: XZ, b: XZ): [number, number] => { const L = Math.hypot(b.x - a.x, b.z - a.z) || 1; let nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L; const m = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }; if (nx * (cen.x - m.x) + nz * (cen.z - m.z) < 0) { nx = -nx; nz = -nz; } return [nx, nz]; };
-  // a point's inward normal: the mean of its segments'
-  const nrm = edge.map((_, i) => { const a = inward(edge[Math.max(0, i - 1)]!, edge[Math.max(1, i)]!), b = inward(edge[Math.min(edge.length - 2, i)]!, edge[Math.min(edge.length - 1, i + 1)]!); const x = a[0] + b[0], z = a[1] + b[1], l = Math.hypot(x, z) || 1; return [x / l, z / l] as const; });
-  const run = [0]; for (let i = 1; i < edge.length; i++) run.push(run[i - 1]! + Math.hypot(edge[i]!.x - edge[i - 1]!.x, edge[i]!.z - edge[i - 1]!.z));
-  const strip = (b: Builder, d0: number, d1: number, lift: number, uScale: number, vSpan = 1) => {
-    const ids: number[] = [];
-    edge.forEach((q, i) => { const [nx, nz] = nrm[i]!, y = yOf(q) + lift; ids.push(b.v(q.x + nx * d0, y, q.z + nz * d0, 0, 1, 0, run[i]! / uScale, 0), b.v(q.x + nx * d1, y, q.z + nz * d1, 0, 1, 0, run[i]! / uScale, vSpan)); });
-    for (let i = 0; i + 1 < edge.length; i++) b.orient(ids[2 * i]!, ids[2 * i + 2]!, ids[2 * i + 3]!, ids[2 * i + 1]!, 0, 1, 0);
+  // the edges beside the tracks, and the strips set back from them: the mapped edge (beside its own track), and every
+  // other run of the outline set at a track (an island's far face)
+  const inward = (a: XZ, b: XZ): [number, number] => { const L = Math.hypot(b.x - a.x, b.z - a.z) || 1; let nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L; const m = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+    // into the platform: towards whichever side a probe lands inside the outline (a thin curved platform's middle can
+    // lie off it), else towards its middle
+    const inA = inPoly({ x: m.x + nx * 0.4, z: m.z + nz * 0.4 }, ring), inB = inPoly({ x: m.x - nx * 0.4, z: m.z - nz * 0.4 }, ring);
+    if (inA !== inB ? inB : nx * (cen.x - m.x) + nz * (cen.z - m.z) < 0) { nx = -nx; nz = -nz; } return [nx, nz]; };
+  const drawEdge = (edge: XZ[]) => {
+    // a point's inward normal: the mean of its segments'
+    const nrm = edge.map((_, i) => { const a = inward(edge[Math.max(0, i - 1)]!, edge[Math.max(1, i)]!), b = inward(edge[Math.min(edge.length - 2, i)]!, edge[Math.min(edge.length - 1, i + 1)]!); const x = a[0] + b[0], z = a[1] + b[1], l = Math.hypot(x, z) || 1; return [x / l, z / l] as const; });
+    const run = [0]; for (let i = 1; i < edge.length; i++) run.push(run[i - 1]! + Math.hypot(edge[i]!.x - edge[i - 1]!.x, edge[i]!.z - edge[i - 1]!.z));
+    const strip = (b: Builder, d0: number, d1: number, lift: number, uScale: number, vSpan = 1) => {
+      const ids: number[] = [];
+      edge.forEach((q, i) => { const [nx, nz] = nrm[i]!, y = yOf(q) + lift; ids.push(b.v(q.x + nx * d0, y, q.z + nz * d0, 0, 1, 0, run[i]! / uScale, 0), b.v(q.x + nx * d1, y, q.z + nz * d1, 0, 1, 0, run[i]! / uScale, vSpan)); });
+      for (let i = 0; i + 1 < edge.length; i++) b.orient(ids[2 * i]!, ids[2 * i + 2]!, ids[2 * i + 3]!, ids[2 * i + 1]!, 0, 1, 0);
+    };
+    strip(k.coping, -0.05, 0.6, 0.02, 1.8);          // coping stones, a little proud of the edge
+    if (!p.abandoned) {
+      strip(k.white, 0.6, 0.66, 0.012, 10);
+      strip(k.tactile, 0.66, 1.06, 0.012, 0.4, 1);     // blister paving 400 mm deep, 600 mm back from the edge (from memory)
+      strip(k.paint, 1.3, 1.4, 0.012, 10);             // the yellow line behind it
+    }
+    // the coping's face over the wall
+    edge.forEach((q, i) => { if (i + 1 >= edge.length) return; const r = edge[i + 1]!, [nx, nz] = nrm[i]!, y0 = yOf(q) + 0.02, y1 = yOf(r) + 0.02;
+      const a = { x: q.x - nx * 0.05, y: y0, z: q.z - nz * 0.05 }, b = { x: r.x - nx * 0.05, y: y1, z: r.z - nz * 0.05 };
+      k.coping.faceN([a, b, { ...b, y: y1 - 0.1 }, { ...a, y: y0 - 0.1 }], [-nx, 0, -nz], [[run[i]! / 1.8, 0], [run[i + 1]! / 1.8, 0], [run[i + 1]! / 1.8, 0.1], [run[i]! / 1.8, 0.1]]);
+    });
+    return { nrm, run };
   };
-  strip(k.coping, -0.05, 0.6, 0.02, 1.8);          // coping stones, a little proud of the edge
-  if (!p.abandoned) {
-    strip(k.white, 0.6, 0.66, 0.012, 10);
-    strip(k.tactile, 0.66, 1.06, 0.012, 0.4, 1);     // blister paving 400 mm deep, 600 mm back from the edge (from memory)
-    strip(k.paint, 1.3, 1.4, 0.012, 10);             // the yellow line behind it
+  const edge = (p.edge ?? []).map(([lat, lon]) => snapEdge(ctx, ctx.xz(lat, lon)));
+  const onEdge = (q: XZ) => edge.some(e => Math.hypot(e.x - q.x, e.z - q.z) < 0.3);
+  // the other runs of set vertices, round the ring from one that isn't
+  const start = ring.findIndex(q => !q.set || onEdge(q));
+  if (start >= 0) {
+    let cur: (XZ & { track?: number })[] = [];
+    const flush = () => { let L = 0; for (let i = 1; i < cur.length; i++) L += Math.hypot(cur[i]!.x - cur[i - 1]!.x, cur[i]!.z - cur[i - 1]!.z); if (cur.length > 1 && L > 8) drawEdge(cur); cur = []; };
+    for (let n = 1; n <= ring.length; n++) { const q = ring[(start + n) % ring.length]!; if (q.set && !onEdge(q)) { if (cur.length && (cur[cur.length - 1] as typeof q).track !== q.track) flush(); cur.push(q); } else flush(); }
+    flush();
   }
-  // the coping's face over the wall
-  edge.forEach((q, i) => { if (i + 1 >= edge.length) return; const r = edge[i + 1]!, [nx, nz] = nrm[i]!, y0 = yOf(q) + 0.02, y1 = yOf(r) + 0.02;
-    const a = { x: q.x - nx * 0.05, y: y0, z: q.z - nz * 0.05 }, b = { x: r.x - nx * 0.05, y: y1, z: r.z - nz * 0.05 };
-    k.coping.faceN([a, b, { ...b, y: y1 - 0.1 }, { ...a, y: y0 - 0.1 }], [-nx, 0, -nz], [[run[i]! / 1.8, 0], [run[i + 1]! / 1.8, 0], [run[i + 1]! / 1.8, 0.1], [run[i]! / 1.8, 0.1]]);
-  });
+  if (edge.length < 2) return;
+  const { nrm, run } = drawEdge(edge);
   if (p.abandoned) return;
   // furniture along the edge, at a distance back from it that stays on the platform
   const depth = (q: XZ, nx: number, nz: number) => { let d = 0; while (d < 12 && inPoly({ x: q.x + nx * (d + 0.3), z: q.z + nz * (d + 0.3) }, ring)) d += 0.3; return d; };
@@ -166,6 +209,31 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     const f = along(L * 0.45), dd = depth(f, f.n[0], f.n[1]);
     if (dd >= 3.2 && !covered(f)) { const d = Math.min(4.2, dd - 1.0); shelterAt(k, f.x + f.n[0] * d, yOf(f), f.z + f.n[1] * d, f.dx, f.dz, f.n); }
   }
+  // the platform's number near each end and, under a roof, every 60 m between, double-sided, facing along the platform
+  // (in the manager's colours, from memory): hung from the roof where it's covered, else on a post; an island mapped as
+  // one ("1;2") has a sign for each face, its own track's number on the mapped edge's side. Under a train shed,
+  // pendant lamps every 12 m.
+  const nums = p.id.split(';').filter(n => /^\d{1,2}$/.test(n) && +n <= SIGN_MAX);
+  if (nums.length) {
+    for (let s = 12; s < L - 6; s += 12) {
+      const f = along(s), d = Math.min(2.4, depth(f, f.n[0], f.n[1]) / 2), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d;
+      if (!sheds.some(r => inPoly({ x, z }, r))) continue;
+      const y = yOf(f);
+      k.steel.box(x, y + 5.6, z, f.dx, f.dz, 0.03, 2.2, 0.03);
+      k.lamp.box(x, y + 4.45, z, f.dx, f.dz, 1.4, 0.1, 0.2);
+    }
+    const marks: number[] = [Math.min(18, L * 0.2), Math.max(L - 18, L * 0.8)];
+    for (let s = marks[0]! + 60; s < marks[1]! - 30; s += 60) marks.push(s);
+    const own = nums.length > 1 && p.track && nums.includes(p.track) ? p.track : nums[0]!, other = nums.find(n => n !== own);
+    marks.forEach((s, mi) => {
+      const f = along(s), dd = depth(f, f.n[0], f.n[1]), faces: [string, number][] = other ? [[own, Math.min(2.2, dd * 0.25)], [other, dd - Math.min(2.2, dd * 0.25)]] : [[own, Math.min(2.8, dd / 2)]];
+      for (const [n, d] of faces) {
+        const x = f.x + f.n[0] * d, z = f.z + f.n[1] * d;
+        if (covered({ x, z })) signAt(k, x, yOf(f) + 3.3, z, f.dx, f.dz, +n);
+        else if (mi < 2) signAt(k, x, yOf(f) + 2.5, z, f.dx, f.dz, +n, true);
+      }
+    });
+  }
   // running-in boards: near each end and the middle of a long platform, facing the track, 2.9 m back
   const spots = L > 120 ? [0.15, 0.5, 0.85] : [0.2, 0.75];
   for (const t of spots) {
@@ -173,6 +241,19 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     if (covered({ x, z }) && (p.covered ?? false)) { boardAt(k, x, y + 2.4, z, f.dx, f.dz, f.n, false); continue; }
     boardAt(k, x, y, z, f.dx, f.dz, f.n, true);
   }
+}
+
+/** A platform's outline point beside a track (within SNAP m of its middle) moved square to it to EDGE from it, so
+ *  every platform's coping stands where the train's side and the passenger's step expect it, whatever the map's
+ *  drawing error (OpenStreetMap's outlines are good to about half a metre). */
+const SNAP = 3.4;
+function snapEdge(ctx: LineCtx, q: XZ): XZ & { set?: boolean; track?: number } {
+  const n = ctx.index.nearest(q.x, q.z, SNAP + 0.6); if (!n) return q;
+  const t = ctx.tracks[n.t]!, c = t.path.at(n.s), rx = -c.dz, rz = c.dx;
+  const o = (q.x - c.x) * rx + (q.z - c.z) * rz, a = (q.x - c.x) * c.dx + (q.z - c.z) * c.dz;
+  if (Math.abs(o) < 0.15 || Math.abs(o) > SNAP) return q;
+  const v = Math.sign(o) * EDGE;
+  return { x: c.x + c.dx * a + rx * v, z: c.z + c.dz * a + rz * v, set: true, track: n.t };
 }
 
 /** A running-in board 3.6 m by 0.62 m, its face to the track (the edge's outward side), on two posts (or hung). */
@@ -189,6 +270,42 @@ function boardAt(k: Kit, x: number, y: number, z: number, dx: number, dz: number
   if (posts) for (const e of [-1.5, 1.5]) k.steel.box(x + dx * e, (y + base + H) / 2, z + dz * e, dx, dz, 0.09, base + H - y, 0.09);
 }
 
+/** The platform number signs' figures: 0 to SIGN_MAX in an atlas of 256 by 128 px cells, four across. */
+const SIGN_MAX = 19;
+const signTex = new Map<string, THREE.CanvasTexture>();
+function signAtlas(who: 'avanti' | 'nr' | 'northern' = 'nr'): THREE.CanvasTexture {
+  const hit = signTex.get(who); if (hit) return hit;
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128 * Math.ceil((SIGN_MAX + 1) / 4);
+  // Avanti's: dark grey with a teal rule under the word (from memory, no logo); the rest Network Rail's dark blue
+  const g = cv.getContext('2d')!, bg = '#' + (who === 'avanti' ? mapColor('sign-avanti', '#25282d') : mapColor('sign-nr', '#1d2b4a')).getHexString(), ink = '#' + mapColor('sign-ink', '#ffffff').getHexString();
+  const accent = '#' + mapColor('sign-avanti-accent', '#3fb3a5').getHexString();
+  for (let i = 0; i <= SIGN_MAX; i++) {
+    const x = (i % 4) * 256, y = Math.floor(i / 4) * 128;
+    g.fillStyle = bg; g.fillRect(x, y, 256, 128);
+    if (who === 'avanti') { g.fillStyle = accent; g.fillRect(x + 70, y + 48, 116, 4); }
+    else { g.strokeStyle = ink; g.lineWidth = 4; g.strokeRect(x + 8, y + 8, 240, 112); }
+    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 26px system-ui, sans-serif'; g.fillText('Platform', x + 128, y + 32);
+    g.font = '700 64px system-ui, sans-serif'; g.fillText(String(i), x + 128, y + 82);
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; signTex.set(who, t);
+  return t;
+}
+/** A platform number sign 1.2 by 0.6 m hung from rods (or on a post), its two faces along the platform (each reads
+ *  the right way). */
+function signAt(k: Kit, x: number, y: number, z: number, dx: number, dz: number, n: number, post = false): void {
+  const W = 0.6, H = 0.3, rx = -dz, rz = dx, u0 = (n % 4) / 4, v1 = 1 - Math.floor(n / 4) / Math.ceil((SIGN_MAX + 1) / 4), v0 = v1 - 1 / Math.ceil((SIGN_MAX + 1) / 4);
+  for (const side of [1, -1]) {
+    const ox = dx * side * 0.045, oz = dz * side * 0.045, sx = rx * side, sz = rz * side;
+    // facing +side along the platform: its right (as read) is -side across
+    k.sign.faceN([{ x: x + ox - sx * W, y: y - H, z: z + oz - sz * W }, { x: x + ox + sx * W, y: y - H, z: z + oz + sz * W }, { x: x + ox + sx * W, y: y + H, z: z + oz + sz * W }, { x: x + ox - sx * W, y: y + H, z: z + oz - sz * W }],
+      [dx * side, 0, dz * side], [[u0 + 0.25, v0], [u0, v0], [u0, v1], [u0 + 0.25, v1]]);
+  }
+  k.dark.box(x, y, z, rx, rz, W * 2 + 0.06, H * 2 + 0.06, 0.05);
+  if (post) k.steel.box(x, y - H / 2 - 1.25, z, dx, dz, 0.08, 2.5 - H, 0.08);
+  else for (const e of [-0.45, 0.45]) k.steel.box(x + rx * e, y + H + 1.2, z + rz * e, dx, dz, 0.03, 2.4, 0.03);
+}
+
 /** A glass shelter 4.2 m long and 1.5 m deep with a flat roof, its open front to the track. */
 function shelterAt(k: Kit, x: number, y: number, z: number, dx: number, dz: number, n: readonly [number, number]): void {
   const L = 4.2, D = 1.5, Hh = 2.3;
@@ -202,7 +319,7 @@ function shelterAt(k: Kit, x: number, y: number, z: number, dx: number, dz: numb
 }
 
 // ---- structures ----
-function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
+function structure(ctx: LineCtx, st: StructureDef, k: Kit, station = '', onPlatform = false): void {
   const pts = st.outline.map(([lat, lon]) => ctx.xz(lat, lon)); if (pts.length < 2) return;
   const c = centroid(pts), base = ctx.railY(c.x, c.z);
   if (st.kind === 'canopy') {
@@ -230,21 +347,72 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
       k.steel.box(x, (base + 0.915 + under) / 2, z, ax.dx, ax.dz, 0.2, under - base - 0.915, 0.2);
     }
   } else if (st.kind === 'shed') {
-    // a train shed: a glass barrel vault along its long side, ribs every 6 m, on girders and columns at the sides
+    // a Victorian train shed's span (Piccadilly's four, from OSM's roofs: height to the crown, roofHeight the arch's
+    // rise): a segmental arch of glass between its two long sides, carried on lattice ribs every 7.5 m (a top and a
+    // bottom chord and their bracing), purlins along it and a solid band each side where the real roof is slated
+    // (from memory of photos); at the sides a valley gutter on a lattice girder, on cast iron columns every 9 m with
+    // their bases and capitals; and at each end a glazed screen in the arch with radial bars. Each rib spans the outline
+    // where the outline is its full width, so a span with skewed ends stops square instead of overhanging.
     const ax = axis(pts), H = st.height ?? 20, rise = Math.min(H * 0.6, st.roofHeight ?? 8), spring = base + H - rise, W = ax.wid;
-    const n = 14, ribs: number[] = []; for (let s = -ax.len / 2; s <= ax.len / 2 + 0.01; s += 6) ribs.push(s);
-    const arc = (t: number, s: number) => { const a = Math.PI * t, u = -W / 2 * Math.cos(a), y = spring + rise * Math.sin(a); return { x: ax.c.x + ax.dx * s + ax.rx * u, y, z: ax.c.z + ax.dz * s + ax.rz * u }; };
-    for (let j = 0; j + 1 < ribs.length; j++) for (let i = 0; i < n; i++) {
-      const a = arc(i / n, ribs[j]!), b = arc((i + 1) / n, ribs[j]!), cc = arc((i + 1) / n, ribs[j + 1]!), d = arc(i / n, ribs[j + 1]!);
-      k.shedGlass.face([a, b, cc, d]);
+    const n = 16, ribs: { s: number; m: number; w: number }[] = [];
+    for (let s = -ax.len / 2; s <= ax.len / 2 + 0.01; s += 1.5) {
+      const e = across(pts, { x: ax.c.x + ax.dx * s, z: ax.c.z + ax.dz * s }, { x: ax.rx, z: ax.rz });
+      if (e && e[1] - e[0] > W * 0.9) ribs.push({ s, m: (e[0] + e[1]) / 2, w: e[1] - e[0] });
     }
-    for (const s of ribs) for (let i = 0; i < n; i++) k.rib.beam(arc(i / n, s), arc((i + 1) / n, s), 0.22, ax.dx, ax.dz);
+    if (ribs.length < 2) return;
+    const s0 = ribs[0]!.s, s1 = ribs[ribs.length - 1]!.s, len = s1 - s0, nb = Math.max(1, Math.round(len / 7.5)), bay = len / nb;
+    const mAt = (s: number) => { let best = ribs[0]!; for (const r of ribs) if (Math.abs(r.s - s) < Math.abs(best.s - s)) best = r; return best.m; };
+    // the arch's point at t (0 one side to 1 the other) at s; `drop` below the roof's surface
+    const R = (W * W / 4 + rise * rise) / (2 * rise), th = Math.asin(Math.min(1, W / 2 / R));
+    const arc = (t: number, s: number, drop = 0) => {
+      const a = -th + 2 * th * t, u = (R - drop) * Math.sin(a), y = spring + (R - drop) * Math.cos(a) - (R - rise);
+      const m = mAt(s); return { x: ax.c.x + ax.dx * s + ax.rx * (m + u), y, z: ax.c.z + ax.dz * s + ax.rz * (m + u) };
+    };
+    for (let j = 0; j < nb; j++) {
+      const sa = s0 + j * bay, sb = sa + bay;
+      for (let i = 0; i < n; i++) {
+        const q = [arc(i / n, sa), arc((i + 1) / n, sa), arc((i + 1) / n, sb), arc(i / n, sb)];
+        // the outer two panels each side are slated, the rest glazed
+        (i < 2 || i >= n - 2 ? k.slate : k.shedGlass).face(q);
+      }
+    }
+    for (let j = 0; j <= nb; j++) {
+      const s = s0 + j * bay;
+      for (let i = 0; i < n; i++) {
+        k.rib.beam(arc(i / n, s), arc((i + 1) / n, s), 0.16, ax.dx, ax.dz);
+        k.rib.beam(arc(i / n, s, 0.9), arc((i + 1) / n, s, 0.9), 0.12, ax.dx, ax.dz);
+        k.rib.beam(arc(i / n, s), arc((i + 1) / n, s, 0.9), 0.07, ax.dx, ax.dz);
+      }
+    }
     // purlins along the vault
-    for (let i = 0; i <= n; i += 2) { const a = arc(i / n, -ax.len / 2), b = arc(i / n, ax.len / 2); k.rib.box((a.x + b.x) / 2, a.y, (a.z + b.z) / 2, ax.dx, ax.dz, ax.len, 0.12, 0.12); }
-    for (const side of [-1, 1]) {
-      const u = side * W / 2;
-      k.rib.box(ax.c.x + ax.rx * u, spring - 0.6, ax.c.z + ax.rz * u, ax.dx, ax.dz, ax.len, 1.2, 0.5);
-      for (let s = -ax.len / 2; s <= ax.len / 2; s += 12) k.rib.box(ax.c.x + ax.dx * s + ax.rx * u, (base + spring) / 2, ax.c.z + ax.dz * s + ax.rz * u, ax.dx, ax.dz, 0.5, spring - base, 0.5);
+    for (let i = 1; i < n; i += 2) for (let j = 0; j < nb; j++) k.rib.beam(arc(i / n, s0 + j * bay, -0.05), arc(i / n, s0 + (j + 1) * bay, -0.05), 0.1, ax.rx, ax.rz);
+    // the sides: a lattice girder carrying the valley gutter, on columns every 9 m
+    for (const t of [0, 1]) {
+      const nc = Math.max(1, Math.round(len / 9));
+      for (let j = 0; j < nb; j++) {
+        const a = arc(t, s0 + j * bay), b = arc(t, s0 + (j + 1) * bay);
+        k.rib.beam({ x: a.x, y: spring - 0.1, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.3, ax.rx, ax.rz);
+        k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 1.4, z: b.z }, 0.25, ax.rx, ax.rz);
+        k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.08, ax.rx, ax.rz);
+      }
+      for (let j = 0; j <= nc; j++) {
+        const s = s0 + j * len / nc, p = arc(t, s);
+        k.rib.box(p.x, (base + 0.9 + spring - 1.4) / 2, p.z, ax.dx, ax.dz, 0.26, spring - 1.4 - base - 0.9, 0.26);
+        k.rib.box(p.x, base + 0.915 + 0.5, p.z, ax.dx, ax.dz, 0.46, 0.9, 0.46);                 // its base
+        k.rib.box(p.x, spring - 1.6, p.z, ax.dx, ax.dz, 0.6, 0.35, 0.6);                       // its capital
+        k.rib.beam({ x: p.x, y: spring - 3.2, z: p.z }, arc(t > 0 ? 0.94 : 0.06, s, 0.9), 0.12, ax.dx, ax.dz);   // a spandrel brace into the rib
+      }
+    }
+    // the end screens: glass in the arch above a deep valance, radial glazing bars
+    for (const s of [s0, s1]) {
+      const c = arc(0.5, s), cy = spring - 2.5, low = spring - 0.4;
+      for (let i = 0; i < n; i++) {
+        const a = arc(i / n, s), b = arc((i + 1) / n, s);
+        k.shedGlass.face([{ x: a.x, y: Math.max(low, a.y - 0.05), z: a.z }, { x: b.x, y: Math.max(low, b.y - 0.05), z: b.z }, { x: c.x, y: Math.max(low, cy), z: c.z }]);
+        if (i % 2 === 0) k.rib.beam({ x: c.x, y: low, z: c.z }, a, 0.1, ax.dx, ax.dz);
+      }
+      const l = arc(0, s), r = arc(1, s);
+      k.rib.beam({ x: l.x, y: low, z: l.z }, { x: r.x, y: low, z: r.z }, 0.35, ax.dx, ax.dz);
     }
   } else if (st.kind === 'building' || st.kind === 'signalbox') {
     // the station's own buildings (the world leaves those by the line to the line): walls to OSM's height, a flat roof
@@ -254,9 +422,53 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i]!, b = pts[(i + 1) % pts.length]!, L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 0.05) continue;
       let nx = (b.z - a.z) / L, nz = -(b.x - a.x) / L; if (inPoly({ x: (a.x + b.x) / 2 + nx * 0.2, z: (a.z + b.z) / 2 + nz * 0.2 }, pts)) { nx = -nx; nz = -nz; }
+      if (st.material === 'glass') {
+        // a glazed front (Piccadilly's 2002 concourse building): a curtain wall, mullions every 1.5 m, transoms
+        // every 3.4 m, a solid band where each floor meets it
+        k.facade.faceN([{ x: a.x, y: y0, z: a.z }, { x: b.x, y: y0, z: b.z }, { x: b.x, y: y1, z: b.z }, { x: a.x, y: y1, z: a.z }], [nx, 0, nz]);
+        const ux = (b.x - a.x) / L, uz = (b.z - a.z) / L;
+        for (let d = 0; d <= L + 0.01; d += L / Math.max(1, Math.round(L / 1.5))) k.mullion.box(a.x + ux * d + nx * 0.05, (y0 + y1) / 2, a.z + uz * d + nz * 0.05, ux, uz, 0.09, y1 - y0, 0.14);
+        for (let y = y0 + 3.4; y < y1 - 0.5; y += 3.4) k.mullion.box((a.x + b.x) / 2 + nx * 0.05, y, (a.z + b.z) / 2 + nz * 0.05, ux, uz, L, 0.4, 0.16);
+        k.mullion.box((a.x + b.x) / 2 + nx * 0.05, y1 - 0.4, (a.z + b.z) / 2 + nz * 0.05, ux, uz, L + 0.2, 0.8, 0.3);
+        continue;
+      }
       k.building.faceN([{ x: a.x, y: y0, z: a.z }, { x: b.x, y: y0, z: b.z }, { x: b.x, y: y1, z: b.z }, { x: a.x, y: y1, z: a.z }], [nx, 0, nz], [[0, 0], [L / 1.2, 0], [L / 1.2, (y1 - y0) / 0.6], [0, (y1 - y0) / 0.6]]);
     }
-    slab(k.roof, pts, y1, y1 + 0.3);
+    if ((st.roof === 'hipped' || st.roof === 'gabled') && pts.length <= 6) {
+      // OSM's roof shape on its bounding rectangle: slates rising to a ridge along the long side, hipped or gabled ends
+      const ax = axis(pts), hl = ax.len / 2, hw = ax.wid / 2, rise = Math.min(3, ax.wid * 0.4), inset = st.roof === 'hipped' ? Math.min(hw, hl * 0.5) : 0;
+      const P = (u: number, v: number, y: number) => ({ x: ax.c.x + ax.dx * u + ax.rx * v, y, z: ax.c.z + ax.dz * u + ax.rz * v });
+      const a = P(-hl, -hw, y1), b = P(hl, -hw, y1), c = P(hl, hw, y1), d = P(-hl, hw, y1), r0 = P(-hl + inset, 0, y1 + rise), r1 = P(hl - inset, 0, y1 + rise);
+      k.slate.face([a, b, r1, r0]); k.slate.face([c, d, r0, r1]);
+      if (inset > 0) { k.slate.face([b, c, r1]); k.slate.face([d, a, r0]); }
+      else { k.building.face([b, c, r1]); k.building.face([d, a, r0]); }
+      slab(k.roof, pts, y1 - 0.05, y1);
+    } else slab(k.roof, pts, y1, y1 + 0.3);
+    // the station's own building (named for the station, or the station): its front is the longest wall facing away
+    // from the tracks, glazed along the ground floor with the entrance doors, the station's name on a fascia over them
+    if (st.kind === 'building' && !onPlatform && (!st.name || st.name === station || st.name === `${station} station` || /\brailway station\b/i.test(st.name))) {
+      let best: { a: XZ; b: XZ; L: number; nx: number; nz: number } | null = null;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i]!, b = pts[(i + 1) % pts.length]!, L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 6) continue;
+        let nx = (b.z - a.z) / L, nz = -(b.x - a.x) / L; if (inPoly({ x: (a.x + b.x) / 2 + nx * 0.2, z: (a.z + b.z) / 2 + nz * 0.2 }, pts)) { nx = -nx; nz = -nz; }
+        const m = { x: (a.x + b.x) / 2 + nx * 8, z: (a.z + b.z) / 2 + nz * 8 };
+        if (ctx.index.clearance(m.x, m.z, 12) < 12) continue;
+        if (!best || L > best.L) best = { a, b, L, nx, nz };
+      }
+      if (best && y1 - g0 > 4) {
+        const { a, b, L, nx, nz } = best, ux = (b.x - a.x) / L, uz = (b.z - a.z) / L, mx = (a.x + b.x) / 2 + nx * 0.07, mz = (a.z + b.z) / 2 + nz * 0.07;
+        const gl = Math.min(L * 0.7, 16), gy = Math.max(g0, y0) + 0.1;
+        k.facade.faceN([{ x: mx - ux * gl / 2, y: gy, z: mz - uz * gl / 2 }, { x: mx + ux * gl / 2, y: gy, z: mz + uz * gl / 2 }, { x: mx + ux * gl / 2, y: gy + 2.7, z: mz + uz * gl / 2 }, { x: mx - ux * gl / 2, y: gy + 2.7, z: mz - uz * gl / 2 }], [nx, 0, nz]);
+        for (let d = -gl / 2; d <= gl / 2 + 0.01; d += gl / Math.max(1, Math.round(gl / 1.8))) k.mullion.box(mx + ux * d, gy + 1.35, mz + uz * d, ux, uz, 0.1, 2.7, 0.12);
+        k.mullion.box(mx, gy + 2.75, mz, ux, uz, gl + 0.2, 0.12, 0.14);
+        const fl = Math.min(L * 0.6, 12), fy = gy + 3.2;
+        const c = (u: number, v: number) => ({ x: mx + nx * 0.1 + ux * u, y: fy + v, z: mz + nz * 0.1 + uz * u });
+        // read left to right as seen from outside: outside looks along -n, its right is (n x up) = (-nz, nx)... in plan
+        const right = (ux * -nz + uz * nx) > 0 ? -1 : 1;
+        k.fascia.faceN([c(-fl / 2 * right, 0), c(fl / 2 * right, 0), c(fl / 2 * right, 1.0), c(-fl / 2 * right, 1.0)], [nx, 0, nz], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+        k.dark.box(mx, fy + 0.5, mz, ux, uz, fl + 0.1, 1.1, 0.12);
+      }
+    }
   } else if (st.kind === 'footbridge') {
     // over the line: a deck 6.6 m over the rail (OSM's layer 2 at Piccadilly is the concourse level), glazed if indoor
     const w = st.width ?? 3, deck = base + 6.6;
@@ -265,7 +477,7 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
       const dx = (b.x - a.x) / L, dz = (b.z - a.z) / L, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
       k.steel.box(mx, deck - 0.4, mz, dx, dz, L + 0.2, 0.8, w + 0.4);
       for (const sd of [-1, 1]) { k.glass.box(mx - dz * sd * w / 2, deck + 1.1, mz + dx * sd * w / 2, dx, dz, L, 2.2, 0.04); k.steel.box(mx - dz * sd * w / 2, deck + 2.3, mz + dx * sd * w / 2, dx, dz, L, 0.2, 0.25); }
-      k.dark.box(mx, deck + 2.45, mz, dx, dz, L + 0.2, 0.15, w + 0.6);
+      k.frame.box(mx, deck + 2.45, mz, dx, dz, L + 0.2, 0.15, w + 0.6);
     }
   }
 }
@@ -331,6 +543,29 @@ function gratingTex(): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d')!;
   g.fillStyle = '#d0d0d0'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#202020'; for (let i = 3; i < 30; i += 4) g.fillRect(i, 3, 2, 26);
   grating = new THREE.CanvasTexture(c); grating.colorSpace = THREE.SRGBColorSpace; return grating;
+}
+
+// ---- the station building's fascia ----
+const fascias = new Map<string, THREE.CanvasTexture>();
+/** The station's name over its entrance: white on the manager's colour (Avanti's dark grey with a teal rule, from
+ *  memory, no logo), the double arrow at the left. */
+function fasciaTex(name: string, who: 'avanti' | 'nr' | 'northern'): THREE.CanvasTexture {
+  const key = `${who}:${name}`, hit = fascias.get(key); if (hit) return hit;
+  const W = 1024, H = 86, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
+  g.fillStyle = '#' + (who === 'avanti' ? mapColor('station-fascia', '#25282d') : mapColor(who === 'nr' ? 'board-nr' : 'board-northern', '#1d2b4a')).getHexString(); g.fillRect(0, 0, W, H);
+  if (who === 'avanti') { g.fillStyle = '#' + mapColor('sign-avanti-accent', '#3fb3a5').getHexString(); g.fillRect(0, H - 8, W, 8); }
+  g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.textAlign = 'center';
+  let size = 54; const font = (z: number) => `600 ${z}px "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif`;
+  const text = `${name} station`; g.font = font(size); while (g.measureText(text).width > W - 160 && size > 24) { size -= 2; g.font = font(size); }
+  g.fillText(text, W / 2 + 30, H / 2);
+  // the double arrow
+  const s = 58, ax = W / 2 - g.measureText(text).width / 2 - 50, ay = (H - s) / 2 - 2; g.save(); g.translate(ax, ay);
+  g.fillRect(s * 0.05, s * 0.3, s * 0.9, s * 0.12); g.fillRect(s * 0.05, s * 0.58, s * 0.9, s * 0.12);
+  g.beginPath(); g.moveTo(s * 0.62, s * 0.06); g.lineTo(s * 0.98, s * 0.36); g.lineTo(s * 0.78, s * 0.36); g.lineTo(s * 0.44, s * 0.06); g.fill();
+  g.beginPath(); g.moveTo(s * 0.38, s * 0.94); g.lineTo(s * 0.02, s * 0.64); g.lineTo(s * 0.22, s * 0.64); g.lineTo(s * 0.56, s * 0.94); g.fill();
+  g.beginPath(); g.moveTo(s * 0.62, s * 0.3); g.lineTo(s * 0.38, s * 0.7); g.lineTo(s * 0.5, s * 0.7); g.lineTo(s * 0.74, s * 0.3); g.fill();
+  g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; fascias.set(key, t); return t;
 }
 
 // ---- the running-in board's face ----

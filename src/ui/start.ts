@@ -5,7 +5,10 @@ import type { SeatPref } from '../sim/units.ts';
 import { buildBoard } from './board.ts';
 import { h } from './dom.ts';
 
-export interface StartScreen { el: HTMLElement; board: ReturnType<typeof buildBoard>; show(): void; hide(): void; setResume(on: boolean): void; setSeat(s: SeatPref): void }
+export interface StartScreen { el: HTMLElement; board: ReturnType<typeof buildBoard>; show(): void; hide(): void; setResume(on: boolean): void; setSeat(s: SeatPref): void; setSky(words: string): void }
+
+/** When to travel and the weather (src/sim/timeofday.ts, src/sim/weather.ts): the choices, and what's chosen. */
+export interface SkyChoice { whens: [string, string][]; when: string; weathers: [string, string][]; weather: string; words: string; change(when: string, weather: string): void }
 
 function seg<T extends string>(label: string, opts: [T, string][], value: T, set: (v: T) => void): { el: HTMLElement; set(v: T): void } {
   const btns = opts.map(([v, name]) => h('button', { type: 'button', 'aria-pressed': String(v === value), onclick: () => { set(v); mark(v); } }, name));
@@ -18,8 +21,10 @@ export function seatWords(s: SeatPref): string {
   return [s.aisle ? 'Aisle' : 'Window', s.facing === 'forward' ? 'forwards' : 'backwards', s.table ? 'table' : 'no table', s.side === 'auto' ? 'best side' : `${s.side} side`].join(' · ');
 }
 
-export function buildStart(opts: { title: string; route: string; when: string; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void }): StartScreen {
+export function buildStart(opts: { title: string; route: string; when: string; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void; sky?: SkyChoice; ways?: { el: HTMLElement; slot: HTMLElement }; extra?: HTMLElement }): StartScreen {
   const board = buildBoard(opts.plans, opts.pick);
+  // the choice of way (src/ui/legs.ts), with the board in its slot
+  opts.ways?.slot.append(board.el);
   let seat = { ...opts.seat };
   const words = h('b', {}, seatWords(seat));
   const change = (p: Partial<SeatPref>) => { seat = { ...seat, ...p }; words.textContent = seatWords(seat); opts.seatChange(seat); };
@@ -36,20 +41,37 @@ export function buildStart(opts: { title: string; route: string; when: string; p
   const closeSeats = () => { sheetEl.classList.add('gone'); sheetEl.setAttribute('inert', ''); };
   done.addEventListener('click', closeSeats); sheetEl.addEventListener('click', e => { if (e.target === sheetEl) closeSeats(); });
   const openSeats = () => { sheetEl.classList.remove('gone'); sheetEl.removeAttribute('inert'); };
+  // when to travel and the weather, in a sheet of their own
+  const sky = opts.sky;
+  let when = sky?.when ?? '', weather = sky?.weather ?? '';
+  const skyWords = h('b', {}, sky?.words ?? '');
+  const whenSeg = sky ? seg('When', sky.whens, when, v => { when = v; sky.change(when, weather); }) : null;
+  const weatherSeg = sky ? seg('Weather', sky.weathers, weather, v => { weather = v; sky.change(when, weather); }) : null;
+  const skyDone = h('button', { class: 'btn primary done', type: 'button' }, 'Done');
+  const skySheet = h('div', { class: 'sheet gone seats', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'When and weather', inert: true },
+    h('div', { class: 'panel' }, h('h3', {}, 'When and weather'),
+      ...(whenSeg && weatherSeg ? [h('div', { class: 'row' }, h('span', {}, 'When'), whenSeg.el), h('div', { class: 'row' }, h('span', {}, 'Weather'), weatherSeg.el)] : []), skyDone));
+  const closeSky = () => { skySheet.classList.add('gone'); skySheet.setAttribute('inert', ''); };
+  skyDone.addEventListener('click', closeSky); skySheet.addEventListener('click', e => { if (e.target === skySheet) closeSky(); });
+  const openSky = () => { skySheet.classList.remove('gone'); skySheet.removeAttribute('inert'); };
+  const skyPanel = sky ? h('div', { class: 'panel seat sky' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'When and weather'), skyWords), h('button', { class: 'btn', type: 'button', onclick: openSky }, 'Change')) : null;
   const go = h('button', { class: 'btn primary', type: 'button', onclick: () => opts.start() }, 'Start journey');
   const again = h('button', { class: 'btn', type: 'button', hidden: true, onclick: () => opts.fresh() }, 'New journey');
   const el = h('section', { class: 'start', 'aria-label': 'Start' },
     h('div', { class: 'head' }, h('h1', {}, opts.title), h('h2', {}, opts.route), h('p', { class: 'when' }, opts.when)),
     h('div', { class: 'body' },
-      board.el,
+      opts.ways ? opts.ways.el : board.el,
       h('div', { class: 'panel seat' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'Your seat'), words), h('button', { class: 'btn', type: 'button', onclick: openSeats }, 'Change')),
+      ...(skyPanel ? [skyPanel] : []),
+      ...(opts.extra ? [opts.extra] : []),
       h('div', { class: 'go' }, go, again),
       h('div', { class: 'foot' }, h('span', {}, 'Drag to look round'), h('button', { class: 'btn', type: 'button', onclick: () => opts.credits() }, '© OpenStreetMap contributors'))),
-    sheetEl);
+    sheetEl, skySheet);
   return {
     el, board,
     show() { el.classList.remove('gone'); el.removeAttribute('inert'); },
-    hide() { el.classList.add('gone'); el.setAttribute('inert', ''); closeSeats(); },
+    hide() { el.classList.add('gone'); el.setAttribute('inert', ''); closeSeats(); closeSky(); },
+    setSky(w: string) { skyWords.textContent = w; },
     setResume(on: boolean) { go.textContent = on ? 'Continue journey' : 'Start journey'; again.hidden = !on; },
     setSeat(s: SeatPref) { seat = { ...s }; words.textContent = seatWords(seat); place.set(s.aisle ? 'aisle' : 'window'); facing.set(s.facing); side.set(s.side); table.set(s.table ? 'yes' : 'no'); },
   };

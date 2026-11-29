@@ -112,3 +112,17 @@ A long list to pick from. Nothing here is promised; the owner moves things into 
 - **Ghost journeys**: replay the same journey at a different date and see what's changed (the weather, the season).
 - **Historic runs**: the same line in 1960 with a steam train, from historic maps (the NLS's OS maps are openly viewable; their licence needs checking).
 - **VR**: a WebXR mode where the window seat is the headset.
+
+## Multiplayer, later
+
+The owner chose the shared world (hosted realtime) on 28 November 2026, and its foundation is built: `docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`.
+
+Seeing other real people on the platforms and in the carriages, and riding together. Options, cheapest first:
+
+- **Same train, no server**: share a link with a seed and a departure; friends ride the same seeded train at the same time and see the same delays. No avatars, just the shared journey.
+- **Friends by link (peer to peer)**: WebRTC between a few players, with a tiny signalling service only to introduce them. Each sends where they are (leg, train, car, seat, or a point on a walk) a few times a second.
+- **A shared world (hosted realtime)**: a small realtime service (a hosted presence channel such as Supabase Realtime, or a Cloudflare Durable Object) so everyone on the same route at the same time shares one world: strangers on the platform, people walking to their seats.
+
+What makes it cheap here: the trains are seeded and timetabled, so every player can run the same trains from the same clock without sending them over the network. Only the passengers move: a few bytes each. Choices now that keep the door open: positions as (leg, run, car, seat) rather than coordinates; the journey's clock able to follow a shared real-time clock; other passengers drawn from one list so real players can join it.
+
+To weigh: it needs a service beyond a static site (cost, and the owner's say on any dependency); people's presence leaves the device (the saves can still stay there); safety (no free chat, only gestures and set phrases; and nothing that identifies anyone).

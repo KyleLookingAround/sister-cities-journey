@@ -19,7 +19,9 @@ export interface Hearing {
   rate: number;
 }
 
-const GB_FEMALE = /Google UK English Female|Serena|Kate|Libby|Sonia|Martha|Stephanie|Fiona|Hazel|Susan|Female/i;
+const GB_FEMALE = /Google UK English Female|Serena|Kate|Libby|Sonia|Martha|Stephanie|Fiona|Hazel|Susan|Maisie|Bella|Female/i;
+// voices that are British by name, for devices that label their language loosely
+const GB_NAME = /\bUK\b|British|United Kingdom|Serena|Kate|Daniel|Arthur|Oliver|Libby|Sonia|Ryan|Hazel|Susan|George|Martha|Stephanie|Fiona|Maisie|Thomas/i;
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -32,7 +34,7 @@ export class Sound {
   private speechQueue: string[] = []; private speaking = false; private speechTimer = 0; private audio: HTMLAudioElement | null = null;
   private voices: SpeechSynthesisVoice[] = [];
   /** What the checks read: whether it's running, and how many of each it has played. */
-  readonly heard = { running: false, chimes: 0, spoken: 0, doors: 0, beeps: 0 };
+  readonly heard = { running: false, chimes: 0, spoken: 0, doors: 0, beeps: 0, passes: 0 };
 
   constructor(on: boolean, volume: number) {
     this.on = on; this.volume = volume;
@@ -69,6 +71,9 @@ export class Sound {
     chain('hollow', 'bandpass', 95, 3.5);
     chain('air', 'highpass', 2500, 0.5);
     chain('murmur', 'bandpass', 520, 0.6);
+    // the rain: a hiss of it falling, and its drumming on the roof when inside
+    chain('rainHiss', 'bandpass', 5200, 0.4);
+    chain('rainRoof', 'lowpass', 420, 0.8);
     // the traction motors: two tones a fifth apart through a band, their pitch following the speed
     const mf = ctx.createBiquadFilter(), mg = ctx.createGain(); mf.type = 'bandpass'; mf.Q.value = 2.2; mg.gain.value = 0;
     this.motorA = ctx.createOscillator(); this.motorB = ctx.createOscillator(); this.motorA.type = 'sawtooth'; this.motorB.type = 'triangle';
@@ -121,6 +126,25 @@ export class Sound {
     if (now < this.beepUntil && now >= this.nextBeep) { this.tone('square', 2200, 2200, 0.05, now, 0.01, 0.17, 0.04); this.nextBeep = now + 0.38; this.heard.beeps++; }
   }
 
+  /** The rain, 0 to 1: its hiss outside, its drumming on the roof inside (where the hiss is muffled). */
+  setRain(level: number, inside: boolean): void {
+    if (!this.ctx || !this.on) return;
+    this.set('rainHiss', level * (inside ? 0.025 : 0.07), 1.2);
+    this.set('rainRoof', level * (inside ? 0.16 : 0.03), 1.2);
+  }
+
+  /** Another train passing close by: the pressure wave's thump as its nose passes, the roar along it for `dur` real
+   *  seconds (louder the faster it closes), and the thump of its tail; muffled inside. */
+  passBy(dur: number, speed: number, inside: boolean): void {
+    const ctx = this.ctx; if (!ctx || !this.on) return;
+    const t = ctx.currentTime, k = (inside ? 0.55 : 1) * Math.min(1, speed / 50), d = Math.max(0.25, Math.min(8, dur));
+    this.burst('lowpass', 140, 60, 0.9, 0.55 * k, t, 0.01, 0.05, 0.3);
+    this.burst('bandpass', inside ? 500 : 900, inside ? 300 : 600, 0.6, 0.22 * k, t + 0.02, 0.08, d, 0.6);
+    this.burst('highpass', 2500, 1800, 0.5, 0.06 * k * (inside ? 0.4 : 1), t + 0.05, 0.1, d * 0.8, 0.5);
+    this.burst('lowpass', 120, 60, 0.9, 0.4 * k, t + d, 0.01, 0.04, 0.3);
+    this.heard.passes++;
+  }
+
   // ---- events ----
 
   /** The doors: opening (a hiss and the slide) or the warning beeps then closing (beeps, then the slam). */
@@ -133,6 +157,11 @@ export class Sound {
   }
   /** The door warning beeps for the next `secs` real seconds. */
   beep(secs: number): void { if (this.ctx) { this.beepUntil = this.ctx.currentTime + secs; this.nextBeep = this.ctx.currentTime; } }
+  /** A bus's bell, a stop requested: two bright dings. */
+  bell(): void {
+    const ctx = this.ctx; if (!ctx || !this.on) return; const t = ctx.currentTime;
+    this.tone('sine', 1318, 1318, 0.06, t, 0.004, 0.04, 0.5); this.tone('sine', 1318, 1318, 0.06, t + 0.24, 0.004, 0.04, 0.6);
+  }
   /** Brakes on, the last few metres into a stop: a falling hiss and a faint squeal. */
   brakes(): void {
     const ctx = this.ctx; if (!ctx || !this.on) return; const t = ctx.currentTime;
@@ -161,12 +190,16 @@ export class Sound {
     this.heard.spoken++;
   }
 
-  /** The best voice the device has for a language: for British English a British female voice first. */
+  /** The best voice the device has for a language: for British English only a British voice (a female one first),
+   *  never an American or other English one; null if the device has none, and the browser's own choice for the
+   *  language is used. */
   voiceFor(lang: string): SpeechSynthesisVoice | null {
     const vs = this.voices.length ? this.voices : (typeof speechSynthesis !== 'undefined' ? speechSynthesis.getVoices() : []);
     const norm = (l: string) => l.replace('_', '-').toLowerCase(), want = norm(lang), base = want.split('-')[0]!;
-    const exact = vs.filter(v => norm(v.lang) === want), near = vs.filter(v => norm(v.lang).split('-')[0] === base);
-    const pool = exact.length ? exact : near;
+    const exact = vs.filter(v => norm(v.lang) === want);
+    let pool: SpeechSynthesisVoice[];
+    if (want === 'en-gb') pool = exact.length ? exact : vs.filter(v => GB_NAME.test(v.name) && norm(v.lang).startsWith('en'));
+    else pool = exact.length ? exact : vs.filter(v => norm(v.lang).split('-')[0] === base);
     if (!pool.length) return null;
     const score = (v: SpeechSynthesisVoice) => (want === 'en-gb' && GB_FEMALE.test(v.name) ? 4 : 0) + (/natural|neural|enhanced|premium/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0) + (/google/i.test(v.name) ? 1 : 0);
     return [...pool].sort((a, b) => score(b) - score(a))[0] ?? null;

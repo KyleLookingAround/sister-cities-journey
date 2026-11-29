@@ -17,6 +17,10 @@
   --map-bld-brick:#a4553d; --map-bld-brick-dark:#7c4334; --map-bld-buff:#cdb488; --map-bld-render:#e6dfcf; --map-bld-stone:#bfa983;
   --map-bld-concrete:#b9b4aa; --map-bld-glass:#7f9fb8; --map-bld-shed:#9aa7b3; --map-bld-slate:#545b69; --map-bld-tile:#93503f;
   --map-bld-felt:#7c7a80; --map-bld-metal:#8693a0; --map-bld-window:#2a323c; --map-bld-window-sky:#8ea3b5; --map-bld-frame:#e4e0d6;
+  --map-bld-door-a:#24272c; --map-bld-door-b:#2e3f5e; --map-bld-door-c:#2f4a3a; --map-bld-door-d:#6b2b2b; --map-bld-lintel:#cbbfa6;
+  --map-bld-pot:#a5573b; --map-bld-lead:#5d636b; --map-bld-fascia:#2f3337; --map-bld-mullion:#39414a; --map-bld-spandrel:#47525d;
+  --map-bld-clad-a:#cfcbc1; --map-bld-clad-b:#8e908c; --map-bld-clad-c:#a7653f; --map-bld-glass-sky:#b4c6d6; --map-bld-plant:#9a9a96;
+  --map-bld-window-lit:#ffc978; --map-bld-window-lit-cool:#e9eef2; --map-street-lamp:#5a5f63; --map-street-lamp-glow:#ffb85c; --map-viaduct-bounce:#c9a98a;
   --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40;
   --map-trunk:#56473b; --map-branch:#4e443d;
   --map-cover-park:#5b7e44; --map-cover-pitch:#628b48; --map-cover-field:#76884b; --map-cover-wood:#36553a; --map-cover-scrub:#5c7142;
@@ -26,7 +30,7 @@
 
   /* the line: track, stations, landmarks */
   --map-ballast:#9b968d; --map-ballast-shoulder:#8f897f; --map-sleeper:#9e9a91; --map-rail-head:#d7dade; --map-rail-web:#4d3b30;
-  --map-ole:#9aa1a6; --map-insulator:#7a5a46; --map-wire:#34332f;
+  --map-ole:#9aa1a6; --map-insulator:#7a5a46; --map-wire:#34332f; --map-buffer-stop:#b3261e; --map-facade-glass:#7f9fb0; --map-facade-frame:#c9ced2; --map-shed-slate:#737a80; --map-buffer-lamp:#ff3b2f;
   --map-platform:#9c9a94; --map-platform-wall:#7e4a3a; --map-coping:#d8d6cf; --map-tactile:#e3c65c; --map-yellow-line:#f2cf1d; --map-white-line:#f1f1ec;
   --map-station-steel:#3d4650; --map-station-dark:#2b2f33; --map-shelter-glass:#bcd3dc; --map-lamp:#f7f3e3; --map-bench:#4c5866; --map-fence:#2f3d36; --map-scrub:#55663a; --map-scrub-2:#6b7a3e; --map-scrub-3:#7a6a3a; --map-sapling-trunk:#5a4636; --map-trough:#8f8c84; --map-cabinet:#7d8a84; --map-signal-head:#1c1d1f; --map-signal-green:#4dff7a; --map-station-building:#8a5040; --map-station-roof:#4b4f55;
   --map-canopy:#e6e4dd; --map-canopy-valance:#d8d2c2; --map-canopy-frame:#9aa5ae; --map-canopy-soffit:#f2f0ea; --map-lamp-base:#a8a59e; --map-grating:#6a6c6e; --map-shed-glass:#cfe0e8; --map-shed-rib:#e9ecee;
@@ -37,16 +41,44 @@
   /* the ride: the sky, the train, its interior */
   --map-sky-zenith:#3f7fd6; --map-sky-horizon:#e4e6e0; --map-sky-glow:#ffd9a0; --map-sun:#fff4dc; --map-sun-light:#ffe7c4;
   --map-cloud:#ffffff; --map-cloud-shade:#c9d2dc; --map-hemi-sky:#cad8ec; --map-hemi-ground:#7a6f58;
-  --map-train-roof:#5d636c; --map-underframe:#2b2d31; --map-bogie:#1f2023; --map-glass:#8fa7b6; --map-windscreen:#11151b;
-  --map-headlight:#fff6dd; --map-tail:#ff3b2f; --map-warning:#f2c230; --map-gangway:#1c1d20;
+  --map-train-roof:#5d636c; --map-roof-gear:#8e949c; --map-pantograph:#2c3036; --map-underframe:#2b2d31; --map-bogie:#1f2023; --map-glass:#8fa7b6; --map-windscreen:#11151b;
+  --map-headlight:#fff6dd; --map-tail:#ff3b2f; --map-warning:#f2c230; --map-gangway:#1c1d20; --map-gangway-fold:#2e3036;
   --map-northern-body:#f4f5f7; --map-northern-lower:#262e6b; --map-northern-band:#7d3f98; --map-northern-door:#2f3a8c; --map-northern-seat:#444a7c;
   --map-avanti-body:#3b4048; --map-avanti-lower:#25292f; --map-avanti-band:#3fb3a5; --map-avanti-door:#2c3036; --map-avanti-seat:#4a5666;
   --map-xc-body:#c4c7cd; --map-xc-lower:#6d1b3a; --map-xc-band:#b5305e; --map-xc-door:#6d1b3a; --map-xc-seat:#6e3a46;
+  /* the other trains on the line, their weather and their night (src/render/traffic.ts, weather.ts) */
+  --map-tpe-body:#2e3f66; --map-tpe-lower:#1c2742; --map-tpe-band:#58b7e3; --map-tpe-door:#2e3f66;
+  --map-emr-body:#5b2c83; --map-emr-lower:#3a1b57; --map-emr-band:#e9e3f0; --map-emr-door:#4a2470;
+  --map-nmt-body:#f6d21a; --map-nmt-lower:#2b2c30; --map-nmt-band:#f6d21a; --map-nmt-door:#e8c210;
+  --map-loco-freight:#1f5a3c; --map-loco-freight-cab:#f2c230; --map-loco-gb:#1e3f8a; --map-loco-gb-band:#f07f1e;
+  --map-wagon:#34373b; --map-wagon-hopper:#5b5650; --map-stone:#a8a39a;
+  --map-box-1:#3f6f9a; --map-box-2:#b33a2e; --map-box-3:#d6d2c6; --map-box-4:#2f6b4f; --map-box-5:#c9a227; --map-box-6:#5d6a78;
+  --map-traffic-glass:#1e2833; --map-window-lit:#ffd9a0;
+  --map-sky-zenith-grey:#8d97a3; --map-sky-horizon-grey:#b9bec3; --map-sky-zenith-night:#0a1022; --map-sky-horizon-night:#1c2232;
+  --map-sky-glow-dusk:#ff9a5a; --map-cloud-grey:#a9b0b8; --map-rain:#c9d3dc; --map-puddle:#55606b; --map-lamp-glow:#ffcf8a; --map-frost:#e6edf2;
   --map-seat-head:#cfc9d8; --map-cabin-wall:#ddd5c6; --map-cabin-ceiling:#ebe5d9; --map-cabin-floor:#4a4f5c; --map-cabin-aisle:#5a5f6b;
   --map-cabin-trim:#8f8c86; --map-cabin-rubber:#2a2c30; --map-cabin-table:#b9bcc2; --map-cabin-pole:#e8c33a; --map-cabin-light:#fff3d9;
   --map-cabin-rack:#a9b0b8; --map-cabin-warm:#fff1dc;
   --map-coat-1:#3b4a63; --map-coat-2:#6e4a3f; --map-coat-3:#4c5a46; --map-coat-4:#6a6c70; --map-coat-5:#9a7a4e; --map-coat-6:#2b2d31;
   --map-skin-1:#f0c9a8; --map-skin-2:#c68e63; --map-skin-3:#8d5a3b; --map-skin-4:#5c3a26; --map-hair:#3a2b22;
+  /* the other passengers (src/render/crowd.ts): late-November coats, trousers, hair, scarves and hats, what they carry */
+  --map-coat-7:#7a2e35; --map-coat-8:#1f3b4d; --map-coat-9:#8a8f6a; --map-coat-10:#c7c2b8; --map-coat-team:#6cabdd;
+  --map-legs-1:#262a33; --map-legs-2:#3d4a63; --map-legs-3:#4a4440; --map-legs-4:#1a1b1d;
+  --map-hair-1:#2a1f1a; --map-hair-2:#5a3e2b; --map-hair-3:#8a6a45; --map-hair-4:#c9a46a; --map-hair-5:#161414; --map-hair-6:#b7b4b0;
+  --map-scarf-1:#a8323a; --map-scarf-2:#d9b44a; --map-scarf-3:#2e5e8c; --map-scarf-4:#5d6b4a; --map-scarf-team:#f2f4f7;
+  --map-bag-1:#2b2a2a; --map-bag-2:#6b4a32; --map-bag-3:#3d4e6b; --map-bag-4:#7a2f3a;
+  --map-umbrella-1:#1b1d22; --map-umbrella-2:#2c4f8a; --map-umbrella-3:#9b2c34; --map-phone:#0d0e10; --map-bike:#2d6f5a; --map-pushchair:#2a2c31;
+  /* buses, coaches and stops (src/render/bus.ts), and Piccadilly's concourse (src/render/concourse.ts) */
+  --map-bus-bee:#f6c200; --map-bus-skirt:#1d1e21; --map-bus-roof:#e9e6dc; --map-bus-glass:#22303b; --map-bus-seat:#3a4a6e; --map-bus-seat-2:#f6c200;
+  --map-bus-floor:#5a5e66; --map-bus-wall:#d9d6cf; --map-bus-ceiling:#f1efe9; --map-bus-pole:#f2c400; --map-bus-bell:#d23a2e; --map-bus-sign:#ff5a2a; --map-bus-dest:#ffb000;
+  --map-coach-body:#eef0f2; --map-coach-band:#2c5aa8; --map-coach-seat:#41455a;
+  --map-stop-pole:#3c4046; --map-stop-flag:#f6c200; --map-stop-shelter:#c9d6dc; --map-stop-rr:#e2231a;
+  --map-concourse-floor:#c9c4ba; --map-concourse-joint:#a9a49a; --map-concourse-ceiling:#eeede8; --map-concourse-steel:#b3b9be; --map-concourse-glass:#a9c3d0;
+  --map-concourse-shop:#2d3138; --map-concourse-fascia:#f3f1ea; --map-concourse-shopfront:#e6dcc4; --map-belt:#2d2f33; --map-balustrade:#c5d4da;
+  --map-board-case:#16181b; --map-board-led:#ffb000; --map-board-led-dim:#8a6200; --map-board-led-late:#ff7a3a; --map-board-white:#f4f4f0;
+  --map-sign-nr:#1d2b4a; --map-sign-ink:#ffffff;
+  --map-sign-avanti:#25282d; --map-sign-avanti-accent:#3fb3a5; --map-subway-wall:#ebe7dc; --map-subway-floor:#8d8a84; --map-subway-ceiling:#dcdad3; --map-subway-band:#2f6f8f; --map-stair-nosing:#e0c45a; --map-handrail:#9aa1a6; --map-station-fascia:#25282d;
+  --map-player-coat:#c8553d;   /* other real players riding with you */
   /* the ride's panels */
   --panel:rgba(14,18,34,.62); --panel-strong:rgba(14,18,34,.82); --panel-line:rgba(255,255,255,.12); --blur:14px;
   --late:#ff9f6b; --ontime:#9fe0a8; --ticket:#f6efe1; --ticket-ink:#2a2418; --ticket-accent:#c8553d; --shade:rgba(4,6,14,.55);
@@ -54,4 +86,13 @@
   --board-bg:rgba(8,8,10,.86); --board-amber:#ffb238; --board-dim:#c78a2c; --board-late:#ff8a4c; --board-note:#ffd27a; --board-pick:rgba(255,178,56,.12); --board-edge:rgba(255,178,56,.45);
   --ticket-mute:#7a6a50; --ticket-rule:#b9ab8e; --fade-bg:#05070c; --vignette:rgba(0,0,0,.28); --top-shade:rgba(6,9,20,.55); --low-shade:rgba(6,9,20,.9);
   --wash:rgba(255,255,255,.06); --wash-2:rgba(255,255,255,.12); --well:rgba(0,0,0,.28); --ok-wash:rgba(159,224,168,.16); --late-wash:rgba(255,159,107,.16); --hairline:rgba(255,255,255,.08); --deep-shadow:0 18px 50px rgba(0,0,0,.5);
+  /* things to do from your seat: the guard, the camera, the album, the ticket and the journal */
+  --map-guard-northern:#1f2540; --map-guard-northern-trim:#7d3f98; --map-guard-avanti:#25282d; --map-guard-avanti-trim:#3fb3a5;
+  --map-guard-xc:#2b2530; --map-guard-xc-trim:#b5305e; --map-guard-shirt:#eef0f2; --map-guard-shoe:#121316; --map-guard-machine:#2a2d33; --map-guard-screen:#9fd0e8;
+  --flash:#ffffff; --finder-line:rgba(255,255,255,.88); --finder-third:rgba(255,255,255,.26); --finder-shade:rgba(0,0,0,.38); --shutter:#f4f1ea; --shutter-ring:rgba(255,255,255,.75); --rec:#ff5a4a;
+  --rail-ticket:#f8ecd9; --rail-ticket-band:#e47b35; --rail-ticket-pattern:rgba(228,123,53,.12); --rail-ticket-ink:#1d1a16; --rail-ticket-faint:#8f6c4b; --stamp-ink:#4b3a8c; --clip-hole:#141a2e;
+  --paper:#f2e8d3; --paper-edge:#dccba7; --paper-ink:#3a3226; --paper-faint:#86775e; --paper-line:#c9b996; --paper-rule:rgba(150,128,90,.2); --route-ink:#b0432e; --route-dot:#2f3d5c; --tape:rgba(246,235,190,.78); --postcard:#fbf8f1; --postcard-ink:#2e2a24; --pin:#c8553d;
+  --hand:"Bradley Hand","Segoe Print","Chalkboard SE","Noteworthy","Comic Neue",Georgia,serif;
+  --ticket-font:"OCR B","OCR-B",ui-monospace,"DejaVu Sans Mono",Menlo,monospace;
+  --text-hand:19px; --shutter-size:72px; --thumb:84px;
 }

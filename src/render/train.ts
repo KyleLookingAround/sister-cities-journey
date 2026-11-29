@@ -7,18 +7,18 @@
 // light strips, luggage racks, seats with backs, headrests and moquette (a small canvas texture), tables at some bays,
 // grab handles, yellow poles at the vestibules and end walls; lit by baked vertex shading (soft corners, darker low
 // down, warm from above) rather than the sun, so it reads as a lit interior by day. Glass has a slight tint and the
-// sky's reflection. People: the passenger's car seats those the sim puts there; the other cars a cosmetic few.
+// sky's reflection. The people aboard are drawn by src/render/crowd.ts.
 // Each car is a few merged meshes sharing geometry by type (rear cab, middle, front cab); far cars drop their insides.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import type { Track, TrackPoint } from '../sim/route.ts';
-import { CUSHION, carMiddle, seatsOf, type Seat, type UnitSpec } from '../sim/units.ts';
+import { CUSHION, carMiddle, seatsOf, type UnitSpec } from '../sim/units.ts';
 import type { Journey } from '../sim/journey.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 
 type C = THREE.Color;
-const BOGIE_IN = 3.2;            // m from a car's end to its bogie centre
+export const BOGIE_IN = 3.2;            // m from a car's end to its bogie centre
 const INSIDE_NEAR = 70;          // m: cars nearer the camera than this draw their insides
 const ROOF_RISE = 0.48;          // m from the cantrail to the roof's crown
 const NOSE_LEN: Record<UnitSpec['nose'], number> = { round: 2.2, civity: 2.4, pointed: 5.2, voyager: 4.2 };
@@ -161,9 +161,9 @@ function moquette(): THREE.Texture {
 
 // ---- the parts of a car ----
 
-interface CarGeo { shell: THREE.BufferGeometry; inside: THREE.BufferGeometry; seats: THREE.BufferGeometry; glass: THREE.BufferGeometry; lamps: THREE.BufferGeometry }
+export interface CarGeo { shell: THREE.BufferGeometry; inside: THREE.BufferGeometry; seats: THREE.BufferGeometry; glass: THREE.BufferGeometry; lamps: THREE.BufferGeometry }
 
-function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
+export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan = false): CarGeo {
   const L = spec.car, hw = spec.halfW, iw = spec.inW, fl = spec.floor, liv = spec.livery;
   const col = (name: string, fb: string) => mapColor(name, fb);
   const body = col(liv.body, '#f4f5f7'), lower = col(liv.lower, '#262e6b'), band = col(liv.band, '#7d3f98'), roofC = col(liv.roof, '#5d636c');
@@ -175,7 +175,8 @@ function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
   const shell = new Geo(null), inside = new Geo({ floor: fl, top: spec.ceiling }, warm), seats = new Geo({ floor: fl, top: spec.ceiling }, warm), glass = new Geo(null), lamps = new Geo(null);
   const nose = cab ? NOSE_LEN[spec.nose] : 0;
   // the straight body runs from xa to xb; a cab end loses its nose's length to the loft
-  const xa = cab === -1 ? -L / 2 + nose : -L / 2, xb = cab === 1 ? L / 2 - nose : L / 2;
+  // (a gangway end stops half the gap over the coupler short of the car's pitch, so cars stand apart: src/sim/units.ts)
+  const g = spec.gap / 2, xa = cab === -1 ? -L / 2 + nose : -L / 2 + g, xb = cab === 1 ? L / 2 - nose : L / 2 - g;
   const lowerTop = fl + 0.42, bandTop = fl + 0.56, sill = fl + spec.sill, head_ = fl + spec.head, cant = fl + 2.3;
   const livAt = (y: number) => (y < lowerTop ? lower : y < bandTop ? band : body);
   const doors = spec.doors.map(d => [d - spec.doorW / 2, d + spec.doorW / 2] as [number, number]);
@@ -188,7 +189,7 @@ function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
     if (x < to) out.push([x, to]); return out;
   };
   const cabWall = cab === 1 ? L / 2 - spec.cab : cab === -1 ? -L / 2 + spec.cab : NaN;
-  const ia = cab === -1 ? cabWall : -L / 2 + 0.12, ib = cab === 1 ? cabWall : L / 2 - 0.12;
+  const ia = cab === -1 ? cabWall : -L / 2 + g + 0.12, ib = cab === 1 ? cabWall : L / 2 - g - 0.12;
 
   for (const s of [-1, 1]) {
     const zo0 = s > 0 ? hw - 0.04 : -hw, zo1 = s > 0 ? hw : -hw + 0.04;     // the shell's skin
@@ -220,24 +221,48 @@ function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
     // the cantrail's inside, curving into the ceiling
     inside.box(ia, ib, cant - 0.25, cant - 0.05, s > 0 ? iw - 0.18 : -iw, s > 0 ? iw : -iw + 0.18, ceil);
     // luggage racks over the windows, on brackets
-    const rk0 = s > 0 ? iw - 0.34 : -iw, rk1 = s > 0 ? iw : -iw + 0.34;
-    inside.box(ia + 0.4, ib - 0.4, fl + 1.9, fl + 1.93, rk0, rk1, rack);
-    inside.box(ia + 0.4, ib - 0.4, fl + 1.86, fl + 1.93, s > 0 ? rk0 : rk1 - 0.02, s > 0 ? rk0 + 0.02 : rk1, trim);
-    for (let x = ia + 1; x < ib - 0.5; x += 2.2) if (!inDoor(x)) inside.box(x - 0.02, x + 0.02, fl + 1.8, fl + 1.93, rk0, rk1, trim);
+    const rkY = Math.max(fl + 1.9, head_ + 0.06), rk0 = s > 0 ? iw - 0.34 : -iw, rk1 = s > 0 ? iw : -iw + 0.34;
+    inside.box(ia + 0.4, ib - 0.4, rkY, rkY + 0.03, rk0, rk1, rack);
+    inside.box(ia + 0.4, ib - 0.4, rkY - 0.04, rkY + 0.03, s > 0 ? rk0 : rk1 - 0.02, s > 0 ? rk0 + 0.02 : rk1, trim);
+    for (let x = ia + 1; x < ib - 0.5; x += 2.2) if (!inDoor(x)) inside.box(x - 0.02, x + 0.02, rkY - 0.1, rkY + 0.03, rk0, rk1, trim);
   }
   // the roof, outside; the ends; the underframe and bogies
   const roofRings = (k: number, drop: number) => roofProfile(spec, k, drop);
   shell.add(loft([{ x: xa, pts: roofRings(1, 0) }, { x: xb, pts: roofRings(1, 0) }], () => roofC, false));
+  // roof equipment, seen from above and from the hills: air-conditioning and vent boxes in a row, and a pantograph on
+  // the cars that carry one (the diesel Voyager has exhaust vents instead)
+  {
+    const gear = col('roof-gear', '#8e949c'), panC = col('pantograph', '#2c3036'), top = fl + 2.3 + ROOF_RISE * 0.96, electric = !/^22[01]$/.test(spec.id);
+    const x0 = Math.max(xa, -L / 2) + 1.6, x1 = Math.min(xb, L / 2) - 1.6;
+    for (let x = x0; x < x1 - 1.2; x += 3.4) {
+      if (pan && Math.abs(x - 0) < 2.4) continue;
+      shell.box(x, x + 1.5, top - 0.04, top + 0.17, -0.42, 0.42, gear);
+      shell.box(x + 0.15, x + 1.35, top + 0.17, top + 0.2, -0.36, 0.36, panC);
+      if (!electric) shell.box(x + 1.7, x + 1.9, top - 0.04, top + 0.12, -0.18, 0.18, panC);
+    }
+    if (pan) {
+      shell.box(-1.1, 1.1, top - 0.04, top + 0.12, -0.5, -0.36, panC); shell.box(-1.1, 1.1, top - 0.04, top + 0.12, 0.36, 0.5, panC);   // the base frame
+      for (const z of [-0.43, 0.43]) shell.box(-0.04, 0.04, top + 0.1, top + 0.16, z - 0.03, z + 0.03, gear);                             // insulators
+      shell.box(-0.78, 0.62, top + 0.16, top + 0.2, -0.4, -0.36, panC, 0.9, -0.78, top + 0.16);                                          // the lower arms
+      shell.box(-0.78, 0.62, top + 0.16, top + 0.2, 0.36, 0.4, panC, 0.9, -0.78, top + 0.16);
+      shell.box(0.24, 0.9, top + 0.9, top + 0.93, -0.08, 0.08, panC, -0.5, 0.24, top + 0.9);                                             // the upper arm
+      shell.box(0.4, 0.62, top + 1.4, top + 1.45, -0.7, 0.7, panC);                                                                      // the collector head
+    }
+  }
   shell.box(xa + 0.3, xb - 0.3, fl - 0.62, fl - 0.22, -hw + 0.25, hw - 0.25, under);
   for (const e of [-1, 1]) {
     const bx = e * (L / 2 - BOGIE_IN);
     shell.box(bx - 1.3, bx + 1.3, 0.25, 0.85, -1.05, 1.05, bogieC);
     for (const w of [-0.9, 0.9]) for (const z of [-0.78, 0.72]) shell.box(bx + w - 0.42, bx + w + 0.42, 0.02, 0.86, z, z + 0.06, under);
     if (e === -1 ? cab !== -1 : cab !== 1) {
-      // a gangway end: the end wall and the dark gangway between cars
-      const ex = e * L / 2, w0 = e < 0 ? ex : ex - 0.05, w1 = e < 0 ? ex + 0.05 : ex;
+      // a gangway end: the end wall, and half the gap to the next car: the dark bellows of the gangway (its folds a
+      // little proud), and the coupler under it, meeting the next car's half at the pitch's end
+      const ex = e * (L / 2 - g), w0 = e < 0 ? ex : ex - 0.05, w1 = e < 0 ? ex + 0.05 : ex, ox = e * (L / 2 + 0.02);
+      const g0 = Math.min(ex, ox), g1 = Math.max(ex, ox);
       shell.box(w0, w1, fl - 0.22, cant + 0.25, -hw, hw, body);
-      shell.box(e < 0 ? ex - 0.25 : ex, e < 0 ? ex : ex + 0.25, fl, fl + 2.05, -0.55, 0.55, gang);
+      shell.box(g0, g1, fl - 0.08, fl + 2.12, -0.6, 0.6, gang);
+      for (let k = 1; k <= 2; k++) { const x = ex + e * g * k / 3; shell.box(x - 0.03, x + 0.03, fl - 0.1, fl + 2.15, -0.64, 0.64, col('gangway-fold', '#2e3036')); }
+      shell.box(g0, g1, fl - 0.62, fl - 0.42, -0.14, 0.14, under);
     }
   }
   // inside: the floor (an aisle down it, yellow edges at the doorways), the ceiling with its light strips, the ends
@@ -324,7 +349,7 @@ function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean): CarGeo {
 }
 
 /** A door leaf, centred: a panel with a window, in the doors' colour; and its pane. */
-function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE.BufferGeometry } {
+export function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE.BufferGeometry } {
   const w = spec.doorW / spec.leaves, h = spec.doorH, c = mapColor(spec.livery.door, '#2f3a8c'), r = mapColor('cabin-rubber', '#2a2c30');
   const g = new Geo(null), p = new Geo(null), x0 = -w / 2, x1 = w / 2, wy0 = 0.95, wy1 = 1.8, d = 0.035;
   g.box(x0, x1, 0, wy0, -d, d, c); g.box(x0, x1, wy1, h, -d, d, c);
@@ -335,91 +360,21 @@ function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE
   return { leaf: g.build(), pane: p.build() };
 }
 
-// ---- people ----
-
-/** People, simple but rounded: a seated figure facing +x from its seat's middle at floor level, a standing one, and a
- *  head (from the neck up) with hair. Bodies take their coat's colour from the instance (trousers and shoes darker),
- *  heads their skin's (hair darker); a phone in the hands. */
-function peopleGeometry(): { seated: THREE.BufferGeometry; standing: THREE.BufferGeometry; stances: THREE.BufferGeometry[]; head: THREE.BufferGeometry } {
-  const coatC = new THREE.Color(1, 1, 1), legs = new THREE.Color(0.3, 0.3, 0.34), shoe = new THREE.Color(0.08, 0.08, 0.09), hand = new THREE.Color(0.9, 0.82, 0.76), phone = new THREE.Color(0.03, 0.03, 0.04);
-  const s = new Geo(null), st = new Geo(null), h = new Geo(null);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), mid = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  const capsules = new Map<string, THREE.BufferGeometry>();
-  /** A limb from a to b, of radius r. */
-  const limb = (g: Geo, ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number, c: C) => {
-    a.set(ax, ay, az); b.set(bx, by, bz); const len = a.distanceTo(b);
-    const key = `${r.toFixed(3)},${len.toFixed(2)}`; let cg = capsules.get(key);
-    if (!cg) { cg = new THREE.CapsuleGeometry(r, Math.max(0.01, len), 2, 7); capsules.set(key, cg); }
-    q.setFromUnitVectors(up, b.clone().sub(a).normalize()); mid.addVectors(a, b).multiplyScalar(0.5);
-    g.addGeom(cg, c, m.compose(mid, q, one));
-  };
-  const blob = (g: Geo, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: C, tilt = 0) => {
-    q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt); g.addGeom(new THREE.SphereGeometry(1, 10, 7), c, m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz)));
-  };
-  const torso = (g: Geo, x: number, y: number, tilt: number) => {
-    q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt);
-    g.addGeom(new THREE.CylinderGeometry(0.17, 0.155, 0.5, 9), coatC, m.compose(new THREE.Vector3(x, y, 0), q, new THREE.Vector3(0.66, 1, 1)));
-    blob(g, x - 0.03 * Math.sign(tilt || 1), y + 0.24, 0, 0.12, 0.08, 0.2, coatC);   // the shoulders
-  };
-  // seated: legs bent at the knee, back against the seat, hands with a phone in the lap
-  for (const z of [-0.095, 0.095]) {
-    limb(s, -0.04, 0.53, z, 0.4, 0.52, z, 0.072, legs);
-    limb(s, 0.43, 0.5, z, 0.47, 0.1, z, 0.055, legs);
-    s.addGeom(rounded(0.2, 0.08, 0.1, 0.03), shoe, placed(0.52, 0.04, z));
-    limb(s, -0.12, 0.98, z * 2.2, -0.04, 0.7, z * 2.1, 0.048, coatC);
-    limb(s, -0.04, 0.7, z * 2.1, 0.22, 0.66, z * 0.7, 0.042, coatC);
-    blob(s, 0.25, 0.66, z * 0.55, 0.045, 0.035, 0.04, hand);
-  }
-  torso(s, -0.1, 0.79, 0.12);
-  s.addGeom(rounded(0.08, 0.012, 0.15, 0.006), phone, placed(0.26, 0.69, 0, -0.5, 0.26, 0.69));
-  // standing, in a few stances: arms by the sides; weight on one leg, hands in pockets; a bag in one hand; reading a phone
-  const bag = new THREE.Color(0.16, 0.15, 0.15);
-  const stand = (g: Geo, kind: number) => {
-    for (const z of [-0.09, 0.09]) {
-      const relaxed = kind === 1 && z > 0;
-      // the relaxed leg out a little and bent, the weight on the other
-      if (relaxed) { limb(g, 0, 0.88, z, 0.05, 0.48, z + 0.04, 0.07, legs); limb(g, 0.05, 0.48, z + 0.04, 0.02, 0.1, z + 0.08, 0.062, legs); }
-      else limb(g, 0, 0.1, z, 0, 0.86, z, 0.07, legs);
-      g.addGeom(rounded(0.24, 0.08, 0.1, 0.03), shoe, placed(relaxed ? 0.07 : 0.04, 0.04, relaxed ? z + 0.08 : z));
-      const sz = z * 2.3;
-      if (kind === 1) { limb(g, -0.01, 1.38, sz, 0.0, 1.06, sz * 1.08, 0.048, coatC); limb(g, 0.0, 1.06, sz * 1.08, 0.06, 0.92, z * 1.6, 0.044, coatC); }
-      else if (kind === 3) { limb(g, -0.01, 1.38, sz, 0.03, 1.1, z * 1.9, 0.048, coatC); limb(g, 0.03, 1.1, z * 1.9, 0.24, 1.2, z * 0.55, 0.042, coatC); blob(g, 0.26, 1.2, z * 0.45, 0.045, 0.04, 0.04, hand); }
-      else { limb(g, -0.01, 1.38, sz, 0.02, 0.86, z * 2.4, 0.048, coatC); blob(g, 0.02, 0.82, z * 2.4, 0.045, 0.05, 0.04, hand); }
-    }
-    torso(g, kind === 1 ? -0.01 : 0, 1.12, 0);
-    if (kind === 2) g.addGeom(rounded(0.36, 0.26, 0.13, 0.05), bag, placed(0.02, 0.62, 0.27));
-    if (kind === 3) g.addGeom(rounded(0.08, 0.012, 0.15, 0.006), phone, placed(0.27, 1.23, 0, 0.9, 0.27, 1.23));
-  };
-  stand(st, 0);
-  const stances = [1, 2, 3].map(kind => { const g = new Geo(null); stand(g, kind); return g.build(); });
-  // the head: neck, a rounded head, hair over the top and back
-  h.addGeom(new THREE.CylinderGeometry(0.048, 0.055, 0.1, 8), coatC, m.compose(new THREE.Vector3(0, 0.03, 0), q.identity(), one));
-  blob(h, 0.005, 0.16, 0, 0.095, 0.118, 0.085, coatC);
-  const hair = new THREE.Color(0.24, 0.2, 0.18);
-  h.addGeom(new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), hair, m.compose(new THREE.Vector3(-0.006, 0.168, 0), q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5), new THREE.Vector3(0.108, 0.13, 0.098)));
-  return { seated: s.build(), standing: st.build(), stances, head: h.build() };
-}
-
-const COATS = ['coat-1', 'coat-2', 'coat-3', 'coat-4', 'coat-5', 'coat-6'], SKINS = ['skin-1', 'skin-2', 'skin-3', 'skin-4'];
-const coat = (k: number) => mapColor(COATS[Math.floor(k * COATS.length) % COATS.length]!, '#3a4560');
-const skin = (k: number) => mapColor(SKINS[Math.floor(k * 977) % SKINS.length]!, '#e0b090');
-const cos = (i: number, salt: number) => { const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x); };
-
 // ---- the train ----
 
-export interface CarView { group: THREE.Group; inside: THREE.Object3D[]; leaves: THREE.InstancedMesh; panes: THREE.InstancedMesh; mid: number; bodies: THREE.InstancedMesh; heads: THREE.InstancedMesh }
+export interface CarView { group: THREE.Group; inside: THREE.Object3D[]; leaves: THREE.InstancedMesh; panes: THREE.InstancedMesh; mid: number }
 
 export class TrainView {
   readonly group = new THREE.Group();
   readonly cars: CarView[] = [];
   readonly spec: UnitSpec;
-  private seats: Seat[];
   private mats: THREE.Material[] = [];
   private geos: THREE.BufferGeometry[] = [];
   private doorState = -1; private doorSide: string | null = null;
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 }; private tq: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
-  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private qp = new THREE.Quaternion(); private zAxis = new THREE.Vector3(0, 0, 1); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
-  private riderKey = -1;
+  private m = new THREE.Matrix4(); 
+  /** The windows' glass and the painted body, for the weather and the light (src/render/weather.ts). */
+  readonly glass: THREE.MeshStandardMaterial; readonly paint: THREE.MeshStandardMaterial[];
 
   constructor(spec: UnitSpec, env: THREE.Texture | null, shadows: boolean) {
     this.spec = spec; this.group.name = 'train';
@@ -428,60 +383,30 @@ export class TrainView {
     const seatMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: moquette() });
     const glassMat = new THREE.MeshStandardMaterial({ color: mapColor('glass', '#8fa7b6'), transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.3, envMap: env, envMapIntensity: 1.1, depthWrite: false, side: THREE.DoubleSide });
     const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-    const peopleMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1, envMap: env, envMapIntensity: 0.6 });
-    this.mats.push(shellMat, insideMat, seatMat, glassMat, lampMat, peopleMat, leafMat);
+    this.mats.push(shellMat, insideMat, seatMat, glassMat, lampMat, leafMat);
+    this.glass = glassMat; this.paint = [shellMat, leafMat];
     const kinds = new Map<string, CarGeo>();
-    const geoFor = (cab: -1 | 0 | 1, front: boolean) => { const k = `${cab}${front}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps); } return g; };
-    const leaf = leafGeometry(spec), people = peopleGeometry();
-    this.geos.push(leaf.leaf, leaf.pane, people.seated, people.standing, people.head);
-    this.seats = seatsOf(spec, Math.floor(spec.cars / 2));
+    const geoFor = (cab: -1 | 0 | 1, front: boolean, pan = false) => { const k = `${cab}${front}${pan}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front, pan); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps); } return g; };
+    const leaf = leafGeometry(spec);
+    this.geos.push(leaf.leaf, leaf.pane);
     const nLeaves = spec.doors.length * 2 * spec.leaves;
     for (let k = 0; k < spec.cars; k++) {
       const cab: -1 | 0 | 1 = spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
-      const g = geoFor(cab, cab === 1);
+      // a pantograph on the second car of a short unit, and on two cars of a long one (not the diesel Voyager)
+      const pan = cab === 0 && !/^22[01]$/.test(spec.id) && (spec.cars <= 4 ? k === 1 : k === 2 || k === spec.cars - 3);
+      const g = geoFor(cab, cab === 1, pan);
       const group = new THREE.Group(); group.name = `car${k}`; group.rotation.order = 'YZX';
       const shell = new THREE.Mesh(g.shell, shellMat); shell.castShadow = shadows; shell.receiveShadow = shadows;
       const inside = new THREE.Mesh(g.inside, insideMat), seats = new THREE.Mesh(g.seats, seatMat), glass = new THREE.Mesh(g.glass, glassMat), lamps = new THREE.Mesh(g.lamps, lampMat);
       glass.renderOrder = 2;
       const leaves = new THREE.InstancedMesh(leaf.leaf, leafMat, nLeaves), panes = new THREE.InstancedMesh(leaf.pane, glassMat, nLeaves);
       panes.renderOrder = 2; leaves.castShadow = shadows;
-      const seatsHere = seatsOf(spec, k);
-      const bodies = new THREE.InstancedMesh(people.seated, peopleMat, seatsHere.length), heads = new THREE.InstancedMesh(people.head, peopleMat, seatsHere.length);
-      bodies.count = 0; heads.count = 0;
-      group.add(shell, inside, seats, glass, lamps, leaves, panes, bodies, heads);
+      group.add(shell, inside, seats, glass, lamps, leaves, panes);
       this.group.add(group);
-      const car: CarView = { group, inside: [inside, seats, panes, bodies, heads], leaves, panes, mid: carMiddle(spec, k), bodies, heads };
-      this.cars.push(car);
-      // the other cars carry a cosmetic few, fixed by the car's place
-      if (k !== Math.floor(spec.cars / 2)) {
-        let n = 0;
-        seatsHere.forEach((st, i) => { if (cos(i, k) < 0.12) this.seatPerson(car, st, n++, cos(i, k + 9)); });
-        bodies.count = heads.count = n;
-      }
+      this.cars.push({ group, inside: [inside, seats, panes], leaves, panes, mid: carMiddle(spec, k) });
     }
     this.setDoors(0, null);
-  }
-
-  private seatPerson(car: CarView, st: Seat, n: number, look: number): void {
-    this.q.setFromAxisAngle(this.v.set(0, 1, 0), st.facing > 0 ? 0 : Math.PI);
-    this.m.compose(this.v.set(st.u, this.spec.floor, st.v), this.q, this.one); car.bodies.setMatrixAt(n, this.m); car.bodies.setColorAt(n, coat(look));
-    // about half are looking down at their phones
-    if (look > 0.45) this.q.multiply(this.qp.setFromAxisAngle(this.zAxis, -0.42));
-    this.m.compose(this.v.set(st.u - st.facing * 0.1, this.spec.floor + CUSHION + 0.6, st.v), this.q, this.one); car.heads.setMatrixAt(n, this.m); car.heads.setColorAt(n, skin(look));
-  }
-
-  /** Who's sitting in the passenger's car at t (from the sim); cheap to call every frame, it redoes the list only on a change. */
-  riders(j: Journey, t: number): void {
-    const car = this.cars[j.car]; if (!car) return;
-    let key = 0; for (let i = 0; i < j.riders.length; i++) { const r = j.riders[i]!; if (t >= r.on && t < r.off) key = (key * 31 + i + 1) | 0; }
-    if (key === this.riderKey) return;
-    this.riderKey = key; let n = 0;
-    for (const r of j.riders) if (t >= r.on && t < r.off) { const st = j.seats[r.seat]; if (st) this.seatPerson(car, st, n++, r.look); }
-    car.bodies.count = car.heads.count = n;
-    car.bodies.instanceMatrix.needsUpdate = car.heads.instanceMatrix.needsUpdate = true;
-    if (car.bodies.instanceColor) car.bodies.instanceColor.needsUpdate = true;
-    if (car.heads.instanceColor) car.heads.instanceColor.needsUpdate = true;
   }
 
   /** Open the doors on one side (0 shut to 1 open); the other side stays shut. */
@@ -534,62 +459,4 @@ export function poseAt(track: Track, s: number, out: TrackPoint): TrackPoint {
   return out;
 }
 
-/** The standing figures on the platforms (from the sim's list), in the world: in four stances (arms by the sides;
- *  weight on one leg, hands in pockets; holding a bag; reading a phone, head down), shifting a little as they wait,
- *  now and then two near each other turned to talk; walking with a slight bob. One instanced mesh a stance, and one for
- *  the heads. Cosmetic: the stances and the small movements come from each figure's look, never the journey. */
-export class PlatformPeople {
-  readonly bodies: THREE.InstancedMesh[]; readonly heads: THREE.InstancedMesh;
-  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private qh = new THREE.Quaternion(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
-  private zAxis = new THREE.Vector3(0, 0, 1);
-  private xs: Float32Array; private zs: Float32Array; private ys: Float32Array; private yaw: Float32Array; private idx: Int32Array; private still: Uint8Array;
-  constructor(scene: THREE.Scene, max: number) {
-    const g = peopleGeometry(), mat = new THREE.MeshLambertMaterial({ vertexColors: true }), n = Math.max(1, max);
-    this.bodies = [g.standing, ...g.stances].map(geo => new THREE.InstancedMesh(geo, mat, n));
-    this.heads = new THREE.InstancedMesh(g.head, mat, n);
-    for (const b of [...this.bodies, this.heads]) { b.count = 0; b.frustumCulled = false; scene.add(b); }
-    this.xs = new Float32Array(n); this.zs = new Float32Array(n); this.ys = new Float32Array(n); this.yaw = new Float32Array(n); this.idx = new Int32Array(n); this.still = new Uint8Array(n);
-  }
-  /** Each figure at t: standing, walking (facing the way it goes), or gone. place() turns a frame's (u, v) into the world. */
-  update(j: Journey, t: number, place: (frame: number, u: number, v: number, out: THREE.Vector3) => { dx: number; dz: number }): void {
-    const now = performance.now() / 1000, F = j.figures, cap = this.xs.length;
-    let n = 0;
-    // where each visible figure is, and which way it faces
-    for (let i = 0; i < F.length && n < cap; i++) {
-      const f = F[i]!;
-      if (t < f.show || t >= f.hide) continue;
-      const k = t < f.move ? 0 : Math.min(1, (t - f.move) / Math.max(0.1, f.hide - f.move));
-      const d = place(f.frame, f.u0 + (f.u1 - f.u0) * k, f.v0 + (f.v1 - f.v0) * k, this.v);
-      const du = k > 0 ? f.u1 - f.u0 : 0, dv = k > 0 ? f.v1 - f.v0 : -Math.sign(f.v0);
-      const fx = d.dx * du - d.dz * dv, fz = d.dz * du + d.dx * dv;
-      this.xs[n] = this.v.x; this.zs[n] = this.v.z; this.ys[n] = this.v.y; this.yaw[n] = Math.atan2(-fz, fx); this.idx[n] = i; this.still[n] = k === 0 ? 1 : 0;
-      n++;
-    }
-    // a few waiting near another turn to face them
-    for (let a = 0; a < n; a++) {
-      const f = F[this.idx[a]!]!;
-      if (!this.still[a] || f.look < 0.78) continue;
-      let best = -1, bd = 2.2;
-      for (let b = 0; b < n; b++) { if (b === a || !this.still[b]) continue; const d = Math.hypot(this.xs[b]! - this.xs[a]!, this.zs[b]! - this.zs[a]!); if (d < bd) { bd = d; best = b; } }
-      if (best >= 0) this.yaw[a] = Math.atan2(-(this.zs[best]! - this.zs[a]!), this.xs[best]! - this.xs[a]!);
-    }
-    const counts = [0, 0, 0, 0];
-    for (let a = 0; a < n; a++) {
-      const f = F[this.idx[a]!]!, kind = Math.floor(f.look * 97) % 4, ph = f.look * 40;
-      // waiting: a slow shift of weight; walking: a slight bob
-      const sway = this.still[a] ? Math.sin(now * 0.5 + ph) * 0.07 : 0, bob = this.still[a] ? 0 : Math.abs(Math.sin(now * 7 + ph)) * 0.025;
-      this.q.setFromAxisAngle(UP, this.yaw[a]! + sway);
-      this.v.set(this.xs[a]!, this.ys[a]! + bob, this.zs[a]!);
-      const mesh = this.bodies[kind]!, c = counts[kind]!++;
-      this.m.compose(this.v, this.q, this.one); mesh.setMatrixAt(c, this.m); mesh.setColorAt(c, coat(f.look));
-      // heads: down at the phone, or now and then glancing along the platform
-      this.qh.copy(this.q);
-      if (kind === 3) this.qh.multiply(this.q.setFromAxisAngle(this.zAxis, -0.45));
-      else if (this.still[a]) this.qh.multiply(this.q.setFromAxisAngle(UP, Math.sin(now * 0.31 + ph * 2) * 0.35));
-      this.v.y += 1.42; this.m.compose(this.v, this.qh, this.one); this.heads.setMatrixAt(a, this.m); this.heads.setColorAt(a, skin(f.look));
-    }
-    this.bodies.forEach((b, k) => { b.count = counts[k]!; b.instanceMatrix.needsUpdate = true; if (b.instanceColor) b.instanceColor.needsUpdate = true; });
-    this.heads.count = n; this.heads.instanceMatrix.needsUpdate = true; if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
-  }
-}
-const UP = new THREE.Vector3(0, 1, 0);
+

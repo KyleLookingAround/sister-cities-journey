@@ -144,15 +144,40 @@ const EARTHWORKS = [
 ];
 
 const SECRETS = [
-  { id: 'platform-0', name: 'Platform 0', place: 'stockport', text: 'Stockport has a platform 0: the bay at the south end for the trains to Hazel Grove and Buxton, one of a handful of platform zeros in Britain.',
-    note: 'The platform is OSM way 155562377 (ref 0). That it is one of only a few platform zeros in Britain is from memory.' },
-  { id: 'see-it-say-it', name: 'See it. Say it. Sorted.', leg: 'northern-to-piccadilly', text: 'The British Transport Police\'s announcement, heard on every train in Britain until locals can recite it.', note: 'From memory: the campaign started in 2016.' },
-  { id: 'viaduct-bricks', name: 'Eleven million bricks', leg: 'northern-to-piccadilly', feature: 'stockport-viaduct', text: 'Stockport Viaduct took about eleven million bricks, among the largest brick structures in Europe; L. S. Lowry painted it.', note: 'From memory (Wikipedia, Stockport Viaduct, not read here).' },
-  { id: 'pyramid-bank', name: 'The Co-op\'s pyramid', leg: 'northern-to-piccadilly', feature: 'pyramid', text: 'The blue glass pyramid by the M60 was the Co-operative Bank\'s for years; OSM now names it Royal Nawaab, a banqueting venue.', note: 'OSM way 32954436 (old_name The Co-operative Bank, name Royal Nawaab); the bank\'s years there from memory.' },
-  { id: 'hat-works', name: 'Hat Works', leg: 'northern-to-piccadilly', feature: 'hat-works', text: 'Stockport was a hatting town: Wellington Mill by the viaduct is Hat Works, the UK\'s museum of hatting.', note: 'OSM node 9043881464 (Hat Works, a local museum in Wellington Mill); "the UK\'s only hat museum" is from memory, so it is left at "the UK\'s museum of hatting".' },
-  { id: 'merseyway-river', name: 'The hidden Mersey', leg: 'northern-to-piccadilly', feature: 'merseyway', text: 'The Mersey runs under Merseyway: the shopping precinct was built on a deck over the river in the 1960s.', note: 'OSM tags the Mersey\'s way 566699469 tunnel=yes under the precinct; the date from The Commute\'s note.' },
-  { id: 'ardwick-quiet', name: 'Ardwick', place: 'ardwick', text: 'Ardwick station sees only a few trains a day and is among the least used stations in Greater Manchester; almost everything runs straight through.', note: 'From memory (the Office of Rail and Road\'s station usage figures, not read here).' },
-  { id: 'platforms-13-14', name: 'Platforms 13 and 14', place: 'piccadilly', text: 'Piccadilly\'s through platforms 13 and 14, on the far side from here, are among the busiest in Britain and the bottleneck of the north\'s railway.', note: 'Platforms 13 and 14 are OSM ways 187804328 and 187804327; the rest is from memory.' },
+  // Each is noticed one way (src/sim/secrets.ts): see (look at it, its OSM position, aimed height m up, from within range m),
+  // hear (words in an announcement), or feature (look out while the train is on that feature). A secret with a feature
+  // that is a landmark takes the landmark's position as its see.
+  { id: 'edgeley-park', name: 'Edgeley Park', place: 'stockport', see: { lat: 53.399666, lon: -2.166595 }, height: 14, range: 1100,
+    text: 'Stockport County, the Hatters, play at Edgeley Park, a few streets south-west of the station; on a match night its floodlights show over the terraces.',
+    note: 'Edgeley Park Stadium is OSM way 41405722 (its stands 5 to 13 m high in OSM). OSM maps no floodlight masts there, and whether the ground shows from the platform over the houses is not checked; the nickname and the floodlights are from memory.' },
+  { id: 'platform-0', name: 'Platform 0', place: 'stockport', see: { lat: 53.405838, lon: -2.162624 }, height: 1, range: 320,
+    text: 'Stockport has a platform 0, a short bay on the far side beyond platform 1. Only a handful of British stations have one.',
+    note: 'OSM way 155562377 (ref 0, name Platform 0); the position is the middle of its outline. That only a handful of stations have a platform 0 is from memory. An earlier note put it at the south end for the Buxton trains, which OSM\'s outline does not bear out, so that was dropped.' },
+  { id: 'see-it-say-it', name: 'See it. Say it. Sorted.', leg: 'northern-to-piccadilly', hear: 'See it. Say it. Sorted.',
+    text: 'The British Transport Police\'s announcement, heard on every train in Britain until locals can recite it.', note: 'From memory: the campaign started in 2016.' },
+  { id: 'viaduct-bricks', name: 'Eleven million bricks', leg: 'northern-to-piccadilly', feature: 'stockport-viaduct',
+    text: 'Stockport Viaduct took about eleven million bricks, among the largest brick structures in Europe. Widened in the 1880s, it has a seam along its arches where the new half meets the old; L. S. Lowry painted it.',
+    note: 'From memory (Wikipedia, Stockport Viaduct, not read here): the brick count, the widening of 1887 to 1889 and the seam under the arches. Found by looking out from the viaduct: the seam is under the deck, so it is not seen from the train.' },
+  { id: 'hat-works', name: 'Hat Works', leg: 'northern-to-piccadilly', feature: 'hat-works', height: 12, range: 900,
+    text: 'Stockport was a hatting town: Wellington Mill by the viaduct is Hat Works, the UK\'s museum of hatting.', note: 'OSM node 9043881464 (Hat Works, a local museum in Wellington Mill); "the UK\'s only hat museum" is from memory, so it is left at "the UK\'s museum of hatting".' },
+  { id: 'plaza', name: 'The Plaza', leg: 'northern-to-piccadilly', feature: 'plaza', height: 10, range: 700,
+    text: 'The Plaza on Mersey Square is a 1932 Art Deco super cinema, saved and restored by volunteers, its organ still played before the shows.',
+    note: 'OSM way 274262844 (the plaza landmark). The year, the volunteers and the organ are from memory.' },
+  { id: 'robinsons', name: 'The Unicorn Brewery', leg: 'northern-to-piccadilly', see: { lat: 53.409928, lon: -2.155024 }, height: 18, range: 1400,
+    text: 'Below St Mary\'s, Robinsons still brew at the Unicorn Brewery on Lower Hillgate, as the family has since the 19th century; Old Tom is theirs.',
+    note: 'The Unicorn Brewery is OSM way 979542099 (three storeys, 10 m in OSM); the aim is a little above it, for its tower, from memory. OSM maps no chimney at the brewery (the nearest, way 995944389, stands 350 m south-east and is not the brewery\'s), so the secret is the brewery itself. The family\'s years and Old Tom are from memory, and whether it shows from the viaduct over the town centre is not checked.' },
+  { id: 'merseyway-river', name: 'The hidden Mersey', leg: 'northern-to-piccadilly', feature: 'merseyway', height: 4, range: 900,
+    text: 'The Mersey runs under Merseyway: the shopping precinct was built on a deck over the river in the 1960s.', note: 'OSM tags the Mersey\'s way 566699469 tunnel=yes under the precinct; the date from The Commute\'s note.' },
+  { id: 'pyramid-bank', name: 'The Co-op\'s pyramid', leg: 'northern-to-piccadilly', feature: 'pyramid', height: 14, range: 1500,
+    text: 'The blue glass pyramid by the M60 was the Co-operative Bank\'s for years; OSM now names it Royal Nawaab, a banqueting venue.', note: 'OSM way 32954436 (old_name The Co-operative Bank, name Royal Nawaab); the bank\'s years there from memory.' },
+  { id: 'ardwick-quiet', name: 'Ardwick', place: 'ardwick', see: { lat: 53.471161, lon: -2.213209 }, height: 2, range: 400,
+    text: 'Ardwick station sees only a few trains a day and is among the least used stations in Greater Manchester; almost everything runs straight through.', note: 'OSM\'s station position. The rest is from memory (the Office of Rail and Road\'s station usage figures, not read here).' },
+  { id: 'platforms-13-14', name: 'Platforms 13 and 14', place: 'piccadilly', see: { lat: 53.476284, lon: -2.228443 }, height: 2, range: 450,
+    text: 'Piccadilly\'s through platforms 13 and 14, on the far side from here, are among the busiest in Britain and the bottleneck of the north\'s railway; changing to them is a long walk.',
+    note: 'Platforms 13 and 14 are OSM ways 187804328 and 187804327, aimed at the middle of 13\'s outline; the rest is from memory.' },
+  { id: 'worker-bee', name: 'The worker bee', place: 'piccadilly', see: { lat: 53.477866, lon: -2.231198 }, height: 3, range: 450,
+    text: 'Manchester\'s worker bee, on the city\'s coat of arms since 1842 for its busy mills, is on its bins and bollards; after 2017 it became the sign of the city standing together.',
+    note: 'From memory: the arms\' date, the bins and bollards, and the bee after the Manchester Arena attack in May 2017. Not drawn in the world yet: found by looking towards the concourse (the middle of OSM\'s Manchester Piccadilly building) once at Piccadilly.' },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -198,18 +223,31 @@ function graph(keep) {
   }
   return adj;
 }
-/** The cheapest path between two rail nodes: its nodes and the way each step is on. */
-function shortest(adj, start, goal) {
-  const D = new Map([[start, 0]]), prev = new Map(), done = new Set(), heap = [[0, start]];
-  const push = (d, n) => { heap.push([d, n]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+/** The cheapest path between two rail nodes that a train could run: never turning back on itself (no step bends more
+ *  than MAX_TURN from the one before, so a path can't run past a pair of switches and reverse through a crossover onto
+ *  the next track), searched over (node, the node before it). Its nodes and the way each step is on. */
+const MAX_TURN = 60 * Math.PI / 180;
+function shortest(adj, start, goal, turn = MAX_TURN, from = 0) {
+  const key = (from, n) => from + '>' + n;
+  const D = new Map([[key(from, start), 0]]), prev = new Map(), done = new Set(), heap = [[0, start, from]];
+  const push = (d, n, f) => { heap.push([d, n, f]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  const bend = (a, b, c) => { const ax = P(b).x - P(a).x, az = P(b).z - P(a).z, bx = P(c).x - P(b).x, bz = P(c).z - P(b).z;
+    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz); if (la < 1e-6 || lb < 1e-6) return 0;
+    return Math.acos(Math.max(-1, Math.min(1, (ax * bx + az * bz) / (la * lb)))); };
+  if (start === goal) return { nodes: [start], ways: [] };
+  let end = null;
   while (heap.length) {
-    const [d, u] = pop(); if (done.has(u)) continue; done.add(u); if (u === goal) break;
-    for (const [v, c, wid] of adj.get(u) ?? []) { const nd = d + c; if (nd < (D.get(v) ?? Infinity)) { D.set(v, nd); prev.set(v, [u, wid]); push(nd, v); } }
+    const [d, u, f] = pop(), ku = key(f, u); if (done.has(ku)) continue; done.add(ku); if (u === goal) { end = ku; break; }
+    for (const [v, c, wid] of adj.get(u) ?? []) {
+      if (v === f || (f && bend(f, u, v) > turn)) continue;
+      const kv = key(u, v), nd = d + c; if (nd < (D.get(kv) ?? Infinity)) { D.set(kv, nd); prev.set(kv, [ku, u, wid]); push(nd, v, u); }
+    }
   }
-  if (start !== goal && !prev.has(goal)) throw new Error(`no rail path ${start} -> ${goal}`);
-  const seq = [goal]; while (prev.has(seq[seq.length - 1]) && seq[seq.length - 1] !== start) seq.push(prev.get(seq[seq.length - 1])[0]);
-  seq.reverse(); return { nodes: seq, ways: seq.slice(1).map(n => prev.get(n)[1]) };
+  if (!end) throw new Error(`no rail path ${start} -> ${goal}`);
+  const nodes = [goal], wayIds = []; let k = end;
+  while (prev.has(k)) { const [pk, pu, wid] = prev.get(k); nodes.push(pu); wayIds.push(wid); k = pk; }
+  return { nodes: nodes.reverse(), ways: wayIds.reverse() };
 }
 
 // ---- stations and platforms ----
@@ -262,14 +300,18 @@ function buildRun(spec, boardRef) {
       for (const id of [w.nodes[0], w.nodes[w.nodes.length - 1]]) { if ((adj.get(id) ?? []).length === 1) ends.push(id); for (const [, , wid] of adj.get(id) ?? []) { const o = ways.get(wid); if (o?.tags['railway:track_ref'] === spec.alight.trackRef) stack.push(o); } } } }
   const bufferNode = ends.sort((a, b) => dist(P(b), boardPl.p) - dist(P(a), boardPl.p))[0];
   let startNode = null; { let bd = Infinity; const g = xz(...GUIDE[0]); for (const w of rail) if (spec.keep.includes(w.tags['railway:track_ref'])) for (const id of w.nodes) { const p = P(id); if (p && dist(p, g) < bd) { bd = dist(p, g); startNode = id; } } }
-  const parts = [shortest(adj, startNode, boardTrack.node), shortest(adj, boardTrack.node, alightTrack.node), shortest(adj, alightTrack.node, bufferNode)];
+  // each part carries on the way the one before it ran
+  const parts = [shortest(adj, startNode, boardTrack.node)];
+  for (const goal of [alightTrack.node, bufferNode]) { const n = parts[parts.length - 1].nodes; parts.push(shortest(adj, n[n.length - 1], goal, MAX_TURN, n.length > 1 ? n[n.length - 2] : 0)); }
   const pathNodes = [], pathWays = [];
   for (const [k, l] of parts.entries()) { pathNodes.push(...(k ? l.nodes.slice(1) : l.nodes)); pathWays.push(...l.ways); }
-  const dense = pathNodes.map(P), ds = [0]; for (let i = 1; i < dense.length; i++) ds.push(ds[i - 1] + dist(dense[i - 1], dense[i]));
+    const dense = pathNodes.map(P), ds = [0]; for (let i = 1; i < dense.length; i++) ds.push(ds[i - 1] + dist(dense[i - 1], dense[i]));
   const nearestDense = p => { let best = Infinity, bs = 0; for (let i = 1; i < dense.length; i++) { const q = toSeg(p, dense[i - 1], dense[i]), d = dist(p, q); if (d < best) { best = d; bs = ds[i - 1] + dist(dense[i - 1], q); } } return bs; };
   const sStart = Math.min(...outlineOf(boardPlat).map(nearestDense)) - ROUTE.before, sEnd = ds[ds.length - 1];
   const denseAt = s => { let i = 1; while (i < ds.length - 1 && ds[i] < s) i++; const t = (s - ds[i - 1]) / ((ds[i] - ds[i - 1]) || 1); return { x: dense[i - 1].x + (dense[i].x - dense[i - 1].x) * t, z: dense[i - 1].z + (dense[i].z - dense[i - 1].z) * t }; };
-  const samples = []; for (let s = sStart; s < sEnd - 5; s += 20) samples.push(denseAt(s)); samples.push(denseAt(sEnd));
+  const samples = []; let sl = sStart; for (let s = sStart; s < sEnd - 5; s += 20) { samples.push(denseAt(s)); sl = s; }
+  if (sEnd - sl > 20) samples.push(denseAt((sl + sEnd) / 2));   // no step longer than 20 m at the end either
+  samples.push(denseAt(sEnd));
   const trackLL = samples.map(p => ll(p.x, p.z)), track = new Track(trackLL, O), L = track.length;
   const segs = [];
   for (let i = 1; i < pathNodes.length; i++) { const s0 = ds[i - 1] - sStart, s1 = ds[i] - sStart; if (s1 <= 0 || s0 >= L) continue;
@@ -492,7 +534,7 @@ for (const s of ROUTE.stations) {
       const on = R => [...fadj.keys()].filter(id => !subNode(id) && (inPoly(P(id), R) || gap([P(id)], R) < 3));
       const sa = on(A), sb = on(B); if (!sa.length || !sb.length) continue;
       let best = null;
-      for (const x of sa) { const r = (() => { try { return shortest(fadj, x, sb[0]); } catch { return null; } })(); if (!r) continue;
+      for (const x of sa) { const r = (() => { try { return shortest(fadj, x, sb[0], Math.PI); } catch { return null; } })(); if (!r) continue;
         // trim to the last node on A and the first on B
         let i0 = 0; for (let i = 0; i < r.nodes.length; i++) if (sa.includes(r.nodes[i])) i0 = i;
         let i1 = r.nodes.length - 1; for (let i = i0; i < r.nodes.length; i++) if (sb.includes(r.nodes[i])) { i1 = i; break; }
@@ -616,7 +658,7 @@ const leg = {
   },
   note: 'From Stockport over Stockport Viaduct, through Heaton Chapel and Levenshulme, past Ardwick, into Manchester Piccadilly: the Northern stopper by default, or an express. Which side each landmark is on is worked out from its position and the track (src/sim/route.ts, sideOf).',
 };
-const secrets = SECRETS.map(s => { const o = { ...s }; if (s.id === 'see-it-say-it') o.at = mainCalls.announcements.find(a => a.id === 'see-it-say-it').when.at; if (s.feature) { const f = features.find(f => f.id === s.feature); if (f) o.at = f.from; else console.warn(`secret ${s.id}: no feature ${s.feature}`); delete o.feature; } return o; });
+const secrets = SECRETS.map(s => { const o = { ...s }; if (s.id === 'see-it-say-it') o.at = mainCalls.announcements.find(a => a.id === 'see-it-say-it').when.at; if (s.feature) { const f = features.find(f => f.id === s.feature); if (f) { o.at = f.from; if (f.at) { o.see = o.see ?? f.at; delete o.feature; } } else { console.warn(`secret ${s.id}: no feature ${s.feature}`); delete o.feature; } } return o; });
 const out = {
   id: ROUTE.id, name: ROUTE.name, origin: O, date: ROUTE.date, start: ROUTE.start,
   note: `Built by tools/osm-to-route.mjs from OpenStreetMap (${SRC}; © OpenStreetMap contributors, ODbL). Each place, platform, structure and feature has a note saying where it came from; anything from memory says so.`,
