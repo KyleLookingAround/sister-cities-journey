@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import type { RouteDef } from '../sim/types.ts';
 import { toXZ } from '../sim/geo.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
-import { BuildingsLayer, decodeWorld, SQUARE } from './buildings.ts';
+import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
 
 export interface World {
   group: THREE.Group;                       // add to the scene
@@ -20,6 +20,8 @@ export interface World {
   update(camX: number, camZ: number, dirX: number, dirZ: number): void;  // call each frame (cheap)
   ready: Promise<void>;                     // resolves when the tiles round the route's start are in
   stats(): { tiles: number; drawCalls: number; pending: number };
+  /** Something else that dresses each square as it loads and drops (the decals by the line). */
+  dress(d: { add(key: string, sq: WorldSquare): void; drop(key: string): void }): void;
 }
 
 const FINE_URLS = import.meta.glob<string>('../data/terrain/fine/*.txt', { query: '?url', import: 'default', eager: true });
@@ -78,6 +80,7 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
   const dropFine = (key: string) => { terrain.hideFine(key); fineStep.delete(key); heights.dropFine(key); fineData.delete(key); };
 
   // ---- squares ----
+  const dressers: { add(key: string, sq: WorldSquare): void; drop(key: string): void }[] = [];
   const squares = new Map<string, Promise<void>>();
   const loadSquare = (key: string): Promise<void> => {
     let p = squares.get(key);
@@ -88,13 +91,13 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
       p = Promise.all(under.map(loadFine)).then(() => fetchText(worldUrls.get(key)!)).then(t => {
         if (!squares.has(key)) return;
         if (t === null) { squares.delete(key); return; }
-        buildings.add(key, t);
+        const sq = buildings.add(key, t); if (sq) for (const d of dressers) d.add(key, sq);
       });
       squares.set(key, p);
     }
     return p;
   };
-  const dropSquare = (key: string) => { buildings.drop(key); squares.delete(key); };
+  const dropSquare = (key: string) => { buildings.drop(key); squares.delete(key); for (const d of dressers) d.drop(key); };
 
   // ---- the skyline, in the background ----
   let skyQueue: string[] | null = null, skyBusy = false;
@@ -172,6 +175,7 @@ export function createWorld(route: RouteDef, opts: { quality: 'high' | 'low' }):
       look();
     },
     ready,
+    dress(d) { dressers.push(d); },
     stats() {
       // the meshes switched on in the world (before the camera's frustum culls those out of view: about half are drawn)
       let drawCalls = 0;

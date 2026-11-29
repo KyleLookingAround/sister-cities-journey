@@ -245,7 +245,7 @@ export class Crowd {
   private weight(id: string): number { const s = this.demand.stations; return s[id] ?? s.default ?? 0.25; }
   private long(): boolean { return this.demand.long.operators.includes(this.host.leg.service.operator); }
   private match(t: number): { fans: number } | null {
-    for (const m of this.demand.matches ?? []) {
+    for (const m of [...(this.demand.matches ?? []), ...(this.host.route.matches ?? [])]) {
       if (m.date !== this.host.route.date) continue;
       const [h = 0, mi = 0] = m.kickoff.split(':').map(Number), before = h * 3600 + mi * 60 - (this.host.start + t);
       if (before > 0 && before < 5 * 3600) return { fans: m.fans ?? 40 };

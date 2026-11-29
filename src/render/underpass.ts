@@ -55,14 +55,7 @@ export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE
   const g = new THREE.Group(); g.name = 'underpass';
   const floor = new Builder(), wall = new Builder(), band = new Builder(), ceil = new Builder(), lamp = new Builder(), nose = new Builder(), rail = new Builder(), tread = new Builder();
   const yAt = (p: XZ, lv: number) => ctx.railY(p.x, p.z) + TOP + lv;
-  const floors = (pl.walkable?.areas ?? []).filter(a => !a.along).map(a => ({ poly: a.outline.map(([la, lo]) => ctx.xz(la, lo)), level: typeof a.level === 'number' ? a.level : 0 }));
-  // whether the way carries on past (x, z) at about level lv: another way's footprint or a floor at that height
-  const carries = (self: Way, p: XZ, lv: number) => ways.some(o => {
-    if (o === self) return false;
-    const vx = p.x - o.a.x, vz = p.z - o.a.z, s = vx * o.ux + vz * o.uz, r = Math.abs(vx * -o.uz + vz * o.ux);
-    if (s < -0.4 || s > o.L + 0.4 || r > o.w / 2 + 0.1) return false;
-    const ol = o.la + (o.lb - o.la) * Math.max(0, Math.min(1, s / o.L)); return Math.abs(ol - lv) < 1.2;
-  }) || floors.some(f => Math.abs(f.level - lv) < 0.6 && inPoly(p, f.poly));
+  const carries = carrierOf(ctx, pl, ways);
   for (const w of ways) {
     const steps = w.kind === 'stairs' && Math.abs(w.lb - w.la) > 0.3, rx = -w.uz, rz = w.ux, hw = w.w / 2;
     const lv = (s: number) => w.la + (w.lb - w.la) * Math.max(0, Math.min(1, s / w.L));
@@ -141,6 +134,42 @@ export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE
   add(nose, matte('stair-nosing', '#e0c45a'), 'stair-nosings');
   add(rail, matte('handrail', '#9aa1a6'), 'handrails');
   return g;
+}
+
+/** Whether a way carries on past (x, z) at about level lv: another way's footprint or a floor at that height. */
+function carrierOf(ctx: LineCtx, pl: PlaceDef, ways: Way[]): (self: Way, p: XZ, lv: number) => boolean {
+  const floors = (pl.walkable?.areas ?? []).filter(a => !a.along).map(a => ({ poly: a.outline.map(([la, lo]) => ctx.xz(la, lo)), level: typeof a.level === 'number' ? a.level : 0 }));
+  return (self, p, lv) => ways.some(o => {
+    if (o === self) return false;
+    const vx = p.x - o.a.x, vz = p.z - o.a.z, s = vx * o.ux + vz * o.uz, r = Math.abs(vx * -o.uz + vz * o.ux);
+    if (s < -0.4 || s > o.L + 0.4 || r > o.w / 2 + 0.1) return false;
+    const ol = o.la + (o.lb - o.la) * Math.max(0, Math.min(1, s / o.L)); return Math.abs(ol - lv) < 1.2;
+  }) || floors.some(f => Math.abs(f.level - lv) < 0.6 && inPoly(p, f.poly));
+}
+
+/** Plain stretches of subway wall at least `width` m long, for posters and paint (src/render/decals.ts): each one's
+ *  middle, the floor's height there, the wall's direction along and its face's normal (into the subway). */
+export function subwayWalls(ctx: LineCtx, pl: PlaceDef, width: number): { x: number; z: number; y: number; ux: number; uz: number; nx: number; nz: number }[] {
+  const ways = waysOf(ctx, pl), holes = stairHoles(ctx, pl), carries = carrierOf(ctx, pl, ways), out: ReturnType<typeof subwayWalls> = [];
+  for (const w of ways) {
+    if (w.kind === 'stairs' || Math.abs(w.lb - w.la) > 0.4 || w.L < width + 1) continue;
+    const rx = -w.uz, rz = w.ux, hw = w.w / 2;
+    const P = (s: number, o: number) => ({ x: w.a.x + w.ux * s + rx * o, z: w.a.z + w.uz * s + rz * o });
+    const lv = (s: number) => w.la + (w.lb - w.la) * Math.max(0, Math.min(1, s / w.L));
+    for (const side of [-1, 1]) {
+      let run = 0;
+      for (let s = 0.5; s < w.L - 0.4; s += 0.5) {
+        const plain = !carries(w, P(s, side * (hw + 0.35)), lv(s)) && !holes.some(h => inPoly(P(s, 0), h));
+        run = plain ? run + 0.5 : 0;
+        if (run >= width + 0.6) {
+          const sm = s - run / 2, c = P(sm, side * (hw - 0.02));
+          out.push({ x: c.x, z: c.z, y: ctx.railY(c.x, c.z) + TOP + lv(sm), ux: w.ux, uz: w.uz, nx: -rx * side, nz: -rz * side });
+          run = -0.6;   // a gap before the next
+        }
+      }
+    }
+  }
+  return out;
 }
 
 const tiles = new Map<string, THREE.CanvasTexture>();
