@@ -1,6 +1,14 @@
 [
   {
     "date": "2026-11-29",
+    "id": "2026-11-29-start-fits",
+    "items": [
+      "The start screen fits every phone: scroll it if it's taller than your screen, and Start journey is always in view.",
+      "The departures board shows only the trains for your journey. Tap All departures to see the station's other trains too."
+    ]
+  },
+  {
+    "date": "2026-11-29",
     "id": "2026-11-29e",
     "items": [
       "On lines still being built, the real buildings, streets, rivers and woods from OpenStreetMap now appear as you go, and a journey can run on from a fully built line onto one of them."
