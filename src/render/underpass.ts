@@ -130,7 +130,7 @@ export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE
     }
   }
   const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) g.add(mesh); };
-  add(floor, matte('subway-floor', '#8d8a84', tileTex('subway-floor', '#8d8a84', 0.18)), 'subway-floor');
+  add(floor, matte('subway-floor', '#8d8a84', tileTex('subway-floor', '#8d8a84', 0.18), { emissive: mapColor('subway-floor', '#8d8a84'), emissiveIntensity: 0.2 }), 'subway-floor');
   add(tread, matte('subway-floor', '#8d8a84'), 'stair-treads');
   // lit by its own lamps, not the sky: the walls and ceiling glow a little in their own colour
   add(wall, matte('subway-wall', '#ebe7dc', tileTex('subway-wall', '#ebe7dc', 0.08), { side: THREE.DoubleSide, emissive: mapColor('subway-wall', '#ebe7dc'), emissiveIntensity: 0.25 }), 'subway-walls');

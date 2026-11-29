@@ -140,7 +140,7 @@ Object.assign(MOMENTS, {
   // platform 4 looking out, on the west island under its canopy looking north, in the subway, and along platform 0
   // (fixed cameras through window.__view.pose, released after each)
   'stk-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('arrive', -40); window.__view.pose([53.404462, -2.165606, 85], [53.405719, -2.162893, 0]); } },
-  'stk-approach': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -14); window.__view.pose([53.403114, -2.162441, 7], [53.404642, -2.163074, 2]); } },
+  'stk-approach': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -38); window.__view.pose([53.404103, -2.162411, 7], [53.403204, -2.162923, 1.5]); } },
   'stk-seat4': { only: ['phone', 'desktop'], go: j => { window.__view.pose(null); j.outside(false); j.jumpToEvent('board', 30); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 72, -4); }, 400); } },
   'stk-canopy': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.404956, -2.163353, 2.5], [53.405719, -2.163496, 3.0]); } },
   'stk-subway': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405531, -2.163255, -2.0], [53.405675, -2.162833, -2.1]); } },
@@ -201,12 +201,12 @@ for (const [name, w, h, touch] of SIZES) {
       if (mo.go === 'start') { await settle(page); await page.waitForTimeout(1200); }
       else if (mo.steps) {
         await page.evaluate(SHOT_HELPERS);
-        await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); });
+        await page.evaluate(() => { const j = window.__journey; window.__view?.pose?.(null); j.begin(false); j.pause(true); });
         for (const step of mo.steps) { await page.evaluate(step); await page.waitForTimeout(600); await settle(page, 8000); await page.waitForTimeout(900); }
         await page.waitForTimeout(mo.wait ?? 600);
       }
       else {
-        await page.evaluate(go => { const j = window.__journey; j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
+        await page.evaluate(go => { const j = window.__journey; window.__view?.pose?.(null); j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);
       }
       await page.screenshot({ path: join(out, `${name}-${m}.png`), timeout: 180000 });
