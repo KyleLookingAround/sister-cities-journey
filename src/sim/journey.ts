@@ -365,7 +365,7 @@ export class Journey {
         allowed = Math.min(allowed, Math.sqrt(lim ** 2 + 2 * BRAKE * (pf - front)));
       }
       allowed = Math.min(allowed, Math.sqrt(2 * BRAKE * Math.max(0, P1 - P(sNext))));
-      const acc = Math.min(ACCEL, POWER / Math.max(v, 0.1));
+      const acc = Math.min(ACCEL, (this.unit.power ?? POWER) / Math.max(v, 0.1));
       v = v < allowed ? Math.min(allowed, v + acc * DT) : Math.max(allowed, v - BRAKE_MAX * DT, 0);
       s = go(s, v * DT);
       if (s >= s1 - 0.03 || (s1 - s < 0.4 && v < 0.15)) { S.push(s1); V.push(0); break; }

@@ -670,9 +670,11 @@ export function runTimes(stops, speeds, unit, condensed = null) {
     const a = stops[k - 1].at, b = stops[k].at, step = 10, n = Math.max(2, Math.ceil((b - a) / step)), h = (b - a) / n;
     const v = new Float64Array(n + 1), e = new Float64Array(n + 1);
     for (let i = 1; i <= n; i++) e[i] = felt(a + (i - 1) * h, a + i * h);
-    for (let i = 1; i <= n; i++) v[i] = Math.min(limit(a + i * h), Math.sqrt(v[i - 1] ** 2 + 2 * acc * e[i]));
+    // pulling away at the unit's rate, held by its traction's power as it gathers speed (the sim's rule, journey.ts)
+    const accAt = x => unit.power ? Math.min(acc, unit.power / Math.max(x, 0.1)) : acc;
+    for (let i = 1; i <= n; i++) v[i] = Math.min(limit(a + i * h), Math.sqrt(v[i - 1] ** 2 + 2 * accAt(v[i - 1]) * e[i]));
     v[n] = 0; for (let i = n - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * dec * e[i + 1]));
-    v[0] = 0; for (let i = 1; i <= n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * acc * e[i]));
+    v[0] = 0; for (let i = 1; i <= n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * accAt(v[i - 1]) * e[i]));
     let run = 0; for (let i = 1; i <= n; i++) run += e[i] / Math.max(0.5, (v[i - 1] + v[i]) / 2);
     t += run; out.push(t);
     t += stops[k].dwell ?? 0;
@@ -727,7 +729,7 @@ function servicesOf(c) {
   const AN = ANNOUNCE[country.lang] ?? ANNOUNCE['en-GB'], anOf = lang => ANNOUNCE[lang] ?? ANNOUNCE[lang.split('-')[0] + '-' + lang.split('-')[0].toUpperCase()] ?? AN;
   // a high-speed line (its fastest stretch at 155 mph, 250 km/h, or more) gets the generic high-speed train for a fast
   // service, there being no particular model of one yet (src/sim/units.ts)
-  const HIGH_SPEED = spd >= 155, HST = { unit: 'High-speed train', cars: 8, vmax: 186, accel: 0.45 };
+  const HIGH_SPEED = spd >= 155, HST = { unit: 'High-speed train', cars: 8, vmax: 186, accel: 0.45, power: 20 };
   const make = (x, idx) => {
     const t = x?.t ?? {}, kind = x ? kindOf(t) : spd >= 110 && lineType === 'main' ? 'long' : 'regional';
     const op = x ? opOf(t) : country.operator;
