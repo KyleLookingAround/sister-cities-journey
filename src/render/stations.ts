@@ -22,6 +22,8 @@ const MANAGER: Record<string, 'avanti' | 'nr' | 'northern'> = { stockport: 'avan
 /** The places already drawn for each route: a station is drawn once, by the first rail leg whose tracks reach it (a
  *  leg's own tracks snap its platforms' edges and decide its fences, so a leg that only passes far off can't). */
 const drawnFor = new WeakMap<object, Set<string>>();
+/** The places whose stations are drawn for a route (a long leg's sections draw the rest, and forget theirs when dropped). */
+export const stationsDrawn = (route: object): Set<string> => { let d = drawnFor.get(route); if (!d) { d = new Set(); drawnFor.set(route, d); } return d; };
 
 export function buildStations(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'stations';

@@ -210,10 +210,13 @@ export class Heights {
     this.rail = new RailLine(data.rail);
     if (route) this.formation = new Formation(route, this.rail);
   }
-  /** A fine tile's samples, in. */
+  /** A fine tile's samples, in. Between a long line's towns a tile is coarser (tools/line/terrain.mjs): its text starts
+   *  with its samples a side in double quotes ("65": every 4 m), the same 256 m square. */
   addFine(key: string, text: string): Grid {
-    const [i, j] = key.split('_').map(Number) as [number, number], n = this.fineN;
-    const g = { x0: i * this.fineSize, z0: j * this.fineSize, cell: this.data.fineCell, n, v: decodeGrid(text, n, n) }, F = this.formation;
+    const [i, j] = key.split('_').map(Number) as [number, number];
+    let n = this.fineN, body = text;
+    if (text.charCodeAt(0) === 34) { const end = text.indexOf('"', 1); n = Number(text.slice(1, end)) || n; body = text.slice(end + 1); }
+    const g = { x0: i * this.fineSize, z0: j * this.fineSize, cell: this.fineSize / (n - 1), n, v: decodeGrid(body, n, n) }, F = this.formation;
     if (F && F.any(g.x0, g.z0, g.x0 + this.fineSize, g.z0 + this.fineSize)) for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
       const k = b * n + a; g.v[k] = F.cut(g.x0 + a * g.cell, g.z0 + b * g.cell, g.v[k]!);
     }
@@ -311,6 +314,7 @@ float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
 interface Block { i: number; j: number; mesh: THREE.Mesh; y: Float32Array; m: number; off: number }
 /** Blocks merged into one mesh, this many each way. */
 const BLOCKS_MERGED = 2;
+const BLOCK_SHOW = 3500, FAR_SHOW = 10000;   // m: the blocks and the far tiles drawn round the camera
 
 /** The ground as drawn. */
 export class TerrainLayer {
@@ -321,44 +325,84 @@ export class TerrainLayer {
   private grass = mapColor('ground', '#66804a'); private bank = mapColor('ground-bank', '#6f6648');
   /** fine samples between the vertices drawn unless the caller says: 1 (every 2 m) on high, 2 (every 4 m) on low */
   private step: number;
+  /** The block groups (BLOCKS_MERGED across), by key: their blocks' keys. */
+  private groupKeys = new Map<string, string[]>();
+  private groupMeshes = new Map<string, THREE.Mesh>();
+  private farMeshes = new Map<string, THREE.Mesh>();
+  private farDirty = new Set<string>();
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
     groundDetail(this.material);
-    const d = h.data, per = h.farSize / h.nearSize, cellsPerBlock = h.nearSize / d.farCell;
-    // the far mesh: every far tile, with holes where there's a block
-    for (const g of h.far.values()) {
-      const ti = Math.round(g.x0 / h.farSize), tj = Math.round(g.z0 / h.farSize);
-      const geo = gridGeometry(g, 1, this.grass, this.bank, -FAR_DROP, (a, b) => h.near.has(`${ti * per + Math.floor(a / cellsPerBlock)},${tj * per + Math.floor(b / cellsPerBlock)}`));
-      const mesh = new THREE.Mesh(geo, this.material); mesh.name = 'ground-far'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
-      this.group.add(mesh);
-    }
-    // the blocks, merged BLOCKS_MERGED across into one mesh (fewer draw calls); each remembers where its vertices start
-    const groups = new Map<string, [string, number, number, THREE.BufferGeometry][]>();
-    for (const [key, g] of h.near) {
+    for (const key of h.near.keys()) {
       const [i, j] = key.split(',').map(Number) as [number, number], gk = `${Math.floor(i / BLOCKS_MERGED)},${Math.floor(j / BLOCKS_MERGED)}`;
-      let list = groups.get(gk); if (!list) { list = []; groups.set(gk, list); }
-      list.push([key, i, j, gridGeometry(g, 1, this.grass, this.bank)]);
-    }
-    for (const list of groups.values()) {
-      const geo = mergeGeometries(list.map(l => l[3])) ?? list[0]![3];
-      if (list.length > 1) for (const l of list) l[3].dispose();
-      geo.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geo, this.material); mesh.name = 'ground-block'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
-      this.group.add(mesh);
-      const pos = geo.attributes.position as THREE.BufferAttribute;
-      let off = 0;
-      for (const [key, i, j] of list) {
-        const m = h.near.get(key)!.n;
-        const y = Float32Array.from({ length: m * m }, (_, k) => pos.getY(off + k));
-        this.blocks.set(key, { i, j, mesh, y, m, off }); off += m * m;
-      }
+      const list = this.groupKeys.get(gk); if (list) list.push(key); else this.groupKeys.set(gk, [key]);
     }
   }
+  /** Build the ground round a point and drop what's far off (a long line's base has thousands of blocks and far tiles):
+   *  the blocks within BLOCK_SHOW, the far tiles within FAR_SHOW (the camera sees 9 km), each far tile with holes where
+   *  its blocks are drawn. Cheap when nothing changes. */
+  update(x: number, z: number): void {
+    const h = this.h, G = h.nearSize * BLOCKS_MERGED;
+    for (const [gk, keys] of this.groupKeys) {
+      const [gi, gj] = gk.split(',').map(Number) as [number, number], d = Math.hypot(Math.max(gi * G - x, 0, x - (gi + 1) * G), Math.max(gj * G - z, 0, z - (gj + 1) * G));
+      if (d < BLOCK_SHOW && !this.groupMeshes.has(gk)) this.buildGroup(gk, keys);
+      else if (d > BLOCK_SHOW + 800 && this.groupMeshes.has(gk)) this.dropGroup(gk, keys);
+    }
+    const F = h.farSize;
+    for (const [key, g] of h.far) {
+      const d = Math.hypot(Math.max(g.x0 - x, 0, x - g.x0 - F), Math.max(g.z0 - z, 0, z - g.z0 - F)), have = this.farMeshes.get(key);
+      if (d < FAR_SHOW && (!have || this.farDirty.has(key))) this.buildFar(key, g);
+      else if (d > FAR_SHOW + 2000 && have) { this.group.remove(have); have.geometry.dispose(); this.farMeshes.delete(key); }
+    }
+    this.farDirty.clear();
+  }
+  /** The far tiles a block group overlaps, to draw again with their holes. */
+  private dirtyFar(gk: string): void {
+    const [gi, gj] = gk.split(',').map(Number) as [number, number], G = this.h.nearSize * BLOCKS_MERGED, F = this.h.farSize;
+    for (let i = Math.floor(gi * G / F); i <= Math.floor(((gi + 1) * G - 0.01) / F); i++) for (let j = Math.floor(gj * G / F); j <= Math.floor(((gj + 1) * G - 0.01) / F); j++) if (this.farMeshes.has(`${i},${j}`)) this.farDirty.add(`${i},${j}`);
+  }
+  private buildFar(key: string, g: Grid): void {
+    const h = this.h, d = h.data, per = h.farSize / h.nearSize, cellsPerBlock = h.nearSize / d.farCell;
+    const ti = Math.round(g.x0 / h.farSize), tj = Math.round(g.z0 / h.farSize);
+    const geo = gridGeometry(g, 1, this.grass, this.bank, -FAR_DROP, (a, b) => this.blocks.has(`${ti * per + Math.floor(a / cellsPerBlock)},${tj * per + Math.floor(b / cellsPerBlock)}`));
+    const was = this.farMeshes.get(key); if (was) { this.group.remove(was); was.geometry.dispose(); }
+    const mesh = new THREE.Mesh(geo, this.material); mesh.name = 'ground-far'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+    this.group.add(mesh); this.farMeshes.set(key, mesh);
+  }
+  /** A group of blocks merged into one mesh (fewer draw calls); each remembers where its vertices start. */
+  private buildGroup(gk: string, keys: string[]): void {
+    const h = this.h, list = keys.map(key => { const [i, j] = key.split(',').map(Number) as [number, number]; return [key, i, j, gridGeometry(h.near.get(key)!, 1, this.grass, this.bank)] as const; });
+    const geo = mergeGeometries(list.map(l => l[3])) ?? list[0]![3];
+    if (list.length > 1) for (const l of list) l[3].dispose();
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, this.material); mesh.name = 'ground-block'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+    this.group.add(mesh); this.groupMeshes.set(gk, mesh);
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    let off = 0;
+    for (const [key, i, j] of list) {
+      const m = h.near.get(key)!.n;
+      const y = Float32Array.from({ length: m * m }, (_, k) => pos.getY(off + k));
+      this.blocks.set(key, { i, j, mesh, y, m, off }); off += m * m;
+    }
+    // sunk under the fine tiles already drawn over it
+    const [gi, gj] = gk.split(',').map(Number) as [number, number], G = h.nearSize * BLOCKS_MERGED, Fs = h.fineSize;
+    for (const fk of this.fineMeshes.keys()) { const [fi, fj] = fk.split('_').map(Number) as [number, number]; if ((fi + 1) * Fs >= gi * G && fi * Fs <= (gi + 1) * G && (fj + 1) * Fs >= gj * G && fj * Fs <= (gj + 1) * G) this.resink(fi * Fs, fj * Fs); }
+    this.dirtyFar(gk);
+  }
+  private dropGroup(gk: string, keys: string[]): void {
+    const mesh = this.groupMeshes.get(gk); if (!mesh) return;
+    this.group.remove(mesh); mesh.geometry.dispose(); this.groupMeshes.delete(gk);
+    for (const k of keys) this.blocks.delete(k);
+    this.dirtyFar(gk);
+  }
+  get drawn(): { blocks: number; far: number } { return { blocks: this.groupMeshes.size, far: this.farMeshes.size }; }
   /** Draw a fine tile whose samples are in (Heights.addFine), every `step` samples (1, every 2 m, near the camera; 2
    * further off), and sink the blocks' ground under it. Drawn again if it was at another step. */
   showFine(key: string, step = this.step): void {
     const g = this.h.fine.get(key); if (!g) return;
+    // a coarser tile (between a long line's towns) at as near the same spacing as its samples allow
+    if (g.n < this.h.fineN) step = Math.max(1, Math.round(step * (g.n - 1) / (this.h.fineN - 1)));
     const was = this.fineMeshes.get(key);
     if (was && this.fineSteps.get(key) === step) return;
     const mesh = new THREE.Mesh(gridGeometry(g, step, this.grass, this.bank), this.material);

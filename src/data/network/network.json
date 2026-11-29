@@ -361,7 +361,8 @@
      ]
     }
    },
-   "twin": "hazel-grove-stockport"
+   "twin": "hazel-grove-stockport",
+   "tiles": "stockport-hazel-grove"
   },
   "hazel-grove-stockport": {
    "name": "Hazel Grove to Stockport",
@@ -377,7 +378,8 @@
      ]
     }
    },
-   "twin": "stockport-hazel-grove"
+   "twin": "stockport-hazel-grove",
+   "tiles": "stockport-hazel-grove"
   }
  },
  "junctions": [

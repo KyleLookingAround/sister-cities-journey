@@ -18,7 +18,7 @@ import { Track, runIds, runOf } from '../sim/route.ts';
 import { strands } from '../sim/tracks.ts';
 import { mapColor } from './palette.ts';
 import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, matte, shiny, TrackIndex, type DrawnTrack, type LineCtx } from './linekit.ts';
-import { buildStations } from './stations.ts';
+import { buildStations, stationsDrawn } from './stations.ts';
 import { buildLandmarks } from './landmarks.ts';
 import { buildLineside } from './lineside.ts';
 import { farByName, farLimit } from './cull.ts';
@@ -31,11 +31,102 @@ const OLE_FAR = 900, INSULATOR_FAR = 300, WIRES_FAR = 1100;
 /** m beyond which a chunk's track bed isn't drawn: a strip a few pixels across at most, deep in the haze. */
 const BED_FAR = 2500;
 
-/** The track(s), OLE, stations and landmarks for every rail leg. */
+/** A leg longer than LONG m is drawn in SECTION m sections of its chainage, each built when the camera comes within SHOW
+ *  m of it and dropped beyond DROP (a long line's sleepers, masts and wires would be millions of things built at once). */
+const LONG = 15000, SECTION = 2500, SHOW = 3200, DROP = 5500;
+interface Section { route: RouteDef; leg: RailLegDef; ground: Ground; parent: THREE.Group; a: number; b: number; box: [number, number, number, number]; group: THREE.Group | null; places: string[] }
+
+/** The track(s), OLE, stations and landmarks for every rail leg: a short one built now, a long one in sections as the
+ *  camera nears them (updateLine). */
 export function buildLine(route: RouteDef, ground: Ground): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';
-  for (const leg of route.legs) if (leg.kind === 'rail') root.add(buildLeg(route, leg, ground));
+  const sections: Section[] = [];
+  for (const leg of route.legs) if (leg.kind === 'rail') {
+    const main = new Track(leg.track, route.origin);
+    if (main.length <= LONG) { root.add(buildLeg(route, leg, ground)); continue; }
+    const g = new THREE.Group(); g.name = `line:${leg.id}`; root.add(g);
+    const n = Math.ceil(main.length / SECTION);
+    for (let k = 0; k < n; k++) {
+      const a = k * main.length / n, b = (k + 1) * main.length / n;
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (let s = a; s <= b + 1; s += 50) { const p = main.at(Math.min(s, b)); x0 = Math.min(x0, p.x); z0 = Math.min(z0, p.z); x1 = Math.max(x1, p.x); z1 = Math.max(z1, p.z); }
+      sections.push({ route, leg, ground, parent: g, a, b, box: [x0, z0, x1, z1], group: null, places: [] });
+    }
+  }
+  root.userData.sections = sections;
   return root;
+}
+
+/** Build the long legs' sections near (x, z) and drop those far off: at most one built a call once started (a few tens
+ *  of milliseconds each), all within reach on the first. Calls back with each group added or dropped (for the culler). */
+export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g: THREE.Object3D) => void, dropped: (g: THREE.Object3D) => void, all = false): number {
+  const sections = root.userData.sections as Section[] | undefined; if (!sections?.length) return 0;
+  const d = (sc: Section) => Math.hypot(Math.max(sc.box[0] - x, 0, x - sc.box[2]), Math.max(sc.box[1] - z, 0, z - sc.box[3]));
+  let built = 0, waiting = 0;
+  for (const sc of sections) {
+    const dist = d(sc);
+    if (sc.group && dist > DROP) {
+      const drawn = stationsDrawn(sc.route); for (const p of sc.places) drawn.delete(p);
+      dropped(sc.group); sc.group.removeFromParent(); sc.group.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); sc.group = null; sc.places = [];
+    }
+  }
+  for (const sc of [...sections].sort((p, q) => d(p) - d(q))) {
+    if (sc.group || d(sc) > SHOW) continue;
+    if (built && !all) { waiting++; continue; }
+    const { leg, places } = clipLeg(sc.route, sc.leg, sc.a, sc.b);
+    const drawn = stationsDrawn(sc.route), mine = places.filter(p => !drawn.has(p));
+    const r: RouteDef = { ...sc.route, places: Object.fromEntries(mine.map(p => [p, sc.route.places[p]!])) };
+    const g = buildLeg(r, leg, sc.ground); g.name = `section:${Math.round(sc.a)}`;
+    sc.places = [...stationsDrawn(r)]; for (const p of sc.places) drawn.add(p);
+    sc.parent.add(g); sc.group = g; added(g); built++;
+  }
+  return waiting;
+}
+
+/** A leg cut to the chainage from a to b: its tracks, neighbouring lines, features, signals and stops within it (cut where
+ *  they cross its ends), measured from a; and the places whose stations stand along it. */
+function clipLeg(route: RouteDef, leg: RailLegDef, a: number, b: number): { leg: RailLegDef; places: string[] } {
+  const o = route.origin, main = new Track(leg.track, o), n = leg.track.length, M = 120, REACH = 250;
+  let i0 = 0; while (i0 < n - 2 && main.ss[i0 + 1]! <= a - M) i0++;
+  let i1 = n - 1; while (i1 > 1 && main.ss[i1 - 1]! >= b + M) i1--;
+  const win = new Track(leg.track.slice(i0, i1 + 1), o), s0 = main.ss[i0]!, lo = a - s0, hi = b - s0;
+  let bx0 = Infinity, bz0 = Infinity, bx1 = -Infinity, bz1 = -Infinity;
+  for (let k = 0; k < win.xs.length; k++) { bx0 = Math.min(bx0, win.xs[k]!); bz0 = Math.min(bz0, win.zs[k]!); bx1 = Math.max(bx1, win.xs[k]!); bz1 = Math.max(bz1, win.zs[k]!); }
+  const near = (lat: number, lon: number) => { const p = toXZ(lat, lon, o); if (p.x < bx0 - REACH || p.x > bx1 + REACH || p.z < bz0 - REACH || p.z > bz1 + REACH) return null; return win.nearest(p.x, p.z); };
+  const inside = (q: { s: number; offset: number } | null, reach = REACH) => !!q && q.s >= lo && q.s < hi && Math.abs(q.offset) < reach;
+  /** The runs of a polyline inside the window, cut exactly where it crosses the window's ends. */
+  const clip = (pts: [number, number][], reach = REACH): [number, number][][] => {
+    const out: [number, number][][] = []; let run: [number, number][] = [], prev: { p: [number, number]; q: { s: number; offset: number } | null; in: boolean } | null = null;
+    for (const p of pts) {
+      const q = near(p[0], p[1]), ins = inside(q, reach);
+      if (prev && prev.in !== ins && prev.q && q && Math.abs(prev.q.offset) < reach && Math.abs(q.offset) < reach) {
+        const bound = (prev.q.s < lo) !== (q.s < lo) ? lo : hi, t = (bound - prev.q.s) / ((q.s - prev.q.s) || 1);
+        if (t > 0 && t < 1) { const c: [number, number] = [prev.p[0] + (p[0] - prev.p[0]) * t, prev.p[1] + (p[1] - prev.p[1]) * t]; if (ins) run.push(c); else { run.push(c); } }
+      }
+      if (ins) run.push(p); else if (run.length) { if (run.length > 1) out.push(run); run = []; }
+      prev = { p, q, in: ins };
+    }
+    if (run.length > 1) out.push(run);
+    return out;
+  };
+  const track = clip(leg.track, 1e9).sort((x, y) => y.length - x.length)[0] ?? leg.track.slice(i0, i1 + 1);
+  const shift = <T>(xs: T[] | undefined, get: (x: T) => number, set: (x: T, s: number) => T) => xs?.filter(x => get(x) >= a && get(x) < b).map(x => set(x, get(x) - a));
+  const steps = <V>(xs: [number, V][] | undefined): [number, V][] | undefined => { if (!xs) return undefined; const at = xs.filter(([s]) => s <= a).pop() ?? xs[0]; return [...(at ? [[0, at[1]] as [number, V]] : []), ...xs.filter(([s]) => s > a && s < b).map(([s, v]) => [s - a, v] as [number, V])]; };
+  const net = leg.network ? {
+    pieces: leg.network.pieces.flatMap(pc => clip(pc.points).map(points => ({ ...pc, points }))),
+    nodes: leg.network.nodes.filter(nd => inside(near(nd.at[0], nd.at[1]))),
+  } : undefined;
+  const out: RailLegDef = {
+    ...leg, track, services: undefined,
+    speeds: steps(leg.speeds) ?? leg.speeds, ...(leg.electrified ? { electrified: steps(leg.electrified) } : {}), profile: undefined,
+    features: leg.features.filter(f => f.from === f.to ? f.from >= a && f.from < b : f.to >= a && f.from < b).map(f => ({ ...f, from: Math.max(f.from, a) - a, to: Math.min(f.to, b) - a })),
+    calls: shift(leg.calls, c => c.at, (c, s) => ({ ...c, at: s })) ?? [], passes: shift(leg.passes, c => c.at, (c, s) => ({ ...c, at: s })) ?? [],
+    ...(leg.signals ? { signals: shift(leg.signals, x => x.s, (x, s) => ({ ...x, s })) } : {}),
+    ...(leg.lines ? { lines: leg.lines.flatMap(l => clip(l.points).map(points => ({ ...l, points }))) } : {}),
+    ...(net ? { network: net } : {}),
+  };
+  const places = Object.entries(route.places).filter(([, p]) => inside(near(p.lat, p.lon), 400)).map(([id]) => id);
+  return { leg: out, places };
 }
 
 function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground): THREE.Group {

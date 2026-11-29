@@ -22,7 +22,7 @@ import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
-import { buildLine } from './render/line.ts';
+import { buildLine, updateLine } from './render/line.ts';
 import { h } from './ui/dom.ts';
 import { buildStart } from './ui/start.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
@@ -111,7 +111,14 @@ const ground: Ground = {
 };
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground)); scene.add(line); culler.scan(line); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); culler.scan(legs.group); });
+  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground)); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); culler.scan(legs.group); });
+/** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
+ *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
+let lineRoot: THREE.Group | null = null, lineAcc = 1;
+function lineTick(x: number, z: number, dt: number, all = false): void {
+  lineAcc += dt; if (!lineRoot || (lineAcc < 0.2 && !all)) return; lineAcc = 0;
+  (window as unknown as { __lineWaiting?: number }).__lineWaiting = updateLine(lineRoot, x, z, g => culler.scan(g), g => culler.forget(g), all);
+}
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -473,6 +480,7 @@ function frame(now: number): void {
   // the subway: dark while out of sight
   hud.fade(p.fade, snap.caption);
   parts.resize();
+  lineTick(camera.position.x, camera.position.z, real);
   culler.update(camera.position, real);
   together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
   renderer.render(scene, camera);
@@ -520,6 +528,7 @@ function legsFrame(real: number, dt: number): void {
   if (world) { const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
   hud.fade(legs.fade, legs.caption);
   parts.resize();
+  lineTick(camera.position.x, camera.position.z, real);
   culler.update(camera.position, real);
   renderer.render(scene, camera);
   if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }

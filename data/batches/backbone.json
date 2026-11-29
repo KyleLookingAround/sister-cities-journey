@@ -1,0 +1,18 @@
+{
+ "id": "backbone",
+ "note": "The backbone from Manchester (docs/ROADMAP.md, All the cities): the West Coast Main Line to London Euston by Crewe, Stafford and Birmingham, Manchester to Liverpool, Leeds and York, and the Hope Valley to Sheffield. Built in order by tools/build-lines.mjs, each line reusing the stations the lines before it made.",
+ "region": "manchester",
+ "lines": [
+  { "id": "piccadilly-stockport", "stations": ["Manchester Piccadilly", "Levenshulme", "Heaton Chapel", "Stockport"], "both": false },
+  { "id": "oxford-road-piccadilly", "stations": ["Manchester Oxford Road", "Manchester Piccadilly"], "both": false },
+  { "id": "stockport-crewe", "stations": ["Stockport", "Cheadle Hulme", "Handforth", "Wilmslow", "Alderley Edge", "Chelford", "Goostrey", "Holmes Chapel", "Sandbach", "Crewe"], "both": true },
+  { "id": "crewe-stafford", "stations": ["Crewe", "Stafford"], "both": true },
+  { "id": "stafford-birmingham", "stations": ["Stafford", "Penkridge", "Wolverhampton", "Coseley", "Tipton", "Dudley Port", "Sandwell & Dudley", "Smethwick Rolfe Street", "Birmingham New Street"], "both": true },
+  { "id": "birmingham-rugby", "stations": ["Birmingham New Street", "Adderley Park", "Stechford", "Lea Hall", "Marston Green", "Birmingham International", "Hampton-in-Arden", "Berkswell", "Tile Hill", "Canley", "Coventry", "Rugby"], "both": true },
+  { "id": "rugby-euston", "stations": ["Rugby", "Milton Keynes Central", "Watford Junction", "London Euston"], "both": true },
+  { "id": "oxford-road-liverpool", "stations": ["Manchester Oxford Road", "Deansgate", "Trafford Park", "Humphrey Park", "Urmston", "Chassen Road", "Flixton", "Irlam", "Glazebrook", "Birchwood", "Padgate", "Warrington Central", "Sankey for Penketh", "Widnes", "Hough Green", "Halewood", "Hunts Cross", "Liverpool South Parkway", "West Allerton", "Mossley Hill", "Edge Hill", "Liverpool Lime Street"], "both": true },
+  { "id": "piccadilly-leeds", "stations": ["Manchester Piccadilly", "Ashburys", "Guide Bridge", "Ashton-under-Lyne", "Stalybridge", "Mossley", "Greenfield", "Marsden", "Slaithwaite", "Huddersfield", "Deighton", "Mirfield", "Ravensthorpe", "Dewsbury", "Batley", "Morley", "Cottingley", "Leeds"], "both": true },
+  { "id": "leeds-york", "stations": ["Leeds", "Cross Gates", "Garforth", "East Garforth", "Micklefield", "Church Fenton", "Ulleskelf", "York"], "both": true },
+  { "id": "hazel-grove-sheffield", "stations": ["Hazel Grove", "Chinley", "Edale", "Hope", "Bamford", "Hathersage", "Grindleford", "Dore & Totley", "Sheffield"], "both": true }
+ ]
+}
