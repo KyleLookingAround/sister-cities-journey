@@ -38,6 +38,8 @@ const SHAPE: Record<UnitSpec['nose'], BodyShape> = {
   civity: { tumble: 0.09, shoulder: 2.9, len: 2.4, blunt: 3.6, rake: 0.38, drop: 0.1, screen: 0.58, yellow: 0.4 },
   pointed: { tumble: 0.15, shoulder: 2.3, len: 5.2, blunt: 1.8, rake: 0.55, drop: 0.3, screen: 0.4, yellow: 0.62 },
   voyager: { tumble: 0.12, shoulder: 2.5, len: 4.2, blunt: 2.1, rake: 0.5, drop: 0.24, screen: 0.44, yellow: 0.55 },
+  // the generic high-speed train's long sloping nose (src/sim/units.ts)
+  bullet: { tumble: 0.1, shoulder: 2.4, len: 8.0, blunt: 1.6, rake: 0.62, drop: 0.45, screen: 0.36, yellow: 0.72 },
 };
 
 /** A unit's body in section: the side's half-width at a height (tucked in at the skirt, widest at the waist, leaning in

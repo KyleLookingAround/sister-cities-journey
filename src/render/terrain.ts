@@ -17,6 +17,7 @@ import baseJson from '../data/terrain/base.json';
 import { mapColor } from './palette.ts';
 import { toXZ } from '../sim/geo.ts';
 import { runIds, runOf } from '../sim/route.ts';
+import { darkSpans } from '../sim/condense.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 
 declare global { interface ImportMeta { glob: <T = string>(pattern: string, opts: { query?: string; import: string; eager?: boolean }) => Record<string, T> } }
@@ -107,6 +108,8 @@ export class RailLine {
 }
 let T_OUT = 0;
 
+/** m into a tunnel the formation is still cut, so its mouth stands in a cutting (src/render/tunnel.ts). */
+const PORTAL = 25;
 const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 25, FCELL = 16;
 /** The railway's formation: every track of every run of the route's rail legs, the other tracks beside them (the leg's
  * `lines`, within LINE_REACH of a run), every track of the leg's network off bridges and out of tunnels (so a station's
@@ -117,9 +120,13 @@ export class Formation {
   private cells = new Map<number, number[]>();    // per FCELL cell: segment indices, then -1 - polygon index
   constructor(route: RouteDef, private rail: RailLine) {
     const o = route.origin, xz = (p: [number, number]) => toXZ(p[0], p[1], o);
-    const addLine = (pts: [number, number][], near: boolean) => {
+    // a track's points, less those deep in a tunnel (chainage stretches): the hill stays whole over a bore, its mouth in
+    // a cutting (src/render/tunnel.ts)
+    const addLine = (pts: [number, number][], near: boolean, uncut: [number, number][] = []) => {
+      let s = 0;
       for (let k = 1; k < pts.length; k++) {
-        const a = xz(pts[k - 1]!), b = xz(pts[k]!);
+        const a = xz(pts[k - 1]!), b = xz(pts[k]!), s0 = s; s += Math.hypot(b.x - a.x, b.z - a.z);
+        if (uncut.some(([x, y]) => s0 > x && s < y)) continue;
         if (near && rail.distance((a.x + b.x) / 2, (a.z + b.z) / 2) > LINE_REACH) continue;
         this.addSeg(a.x, a.z, b.x, b.z);
       }
@@ -127,7 +134,7 @@ export class Formation {
     for (const leg of route.legs) {
       if (leg.kind !== 'rail') continue;
       const seen = new Set<RailLegDef['track']>();
-      for (const id of runIds(leg)) { const t = runOf(leg, id).track; if (!seen.has(t)) { seen.add(t); addLine(t, false); } }
+      for (const id of runIds(leg)) { const r = runOf(leg, id), t = r.track; if (!seen.has(t)) { seen.add(t); addLine(t, false, darkSpans(r.features ?? []).filter(([a, b]) => b - a > 2 * PORTAL).map(([a, b]) => [a + PORTAL, b - PORTAL])); } }
       for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
       for (const p of leg.network?.pieces ?? []) if (!p.tunnel && !p.bridge) addLine(p.points, false);

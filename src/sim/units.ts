@@ -7,7 +7,7 @@
 // the right looking forwards), heights above the floor.
 import type { ServiceDef } from './types.ts';
 
-export type Nose = 'round' | 'civity' | 'pointed' | 'voyager';
+export type Nose = 'round' | 'civity' | 'pointed' | 'voyager' | 'bullet';
 export interface Row { u: number; /** +1 facing forwards, -1 backwards */ facing: 1 | -1; table: boolean }
 export interface Seat { car: number; u: number; v: number; facing: 1 | -1; table: boolean; byWindow: boolean; aisle: boolean }
 
@@ -74,6 +74,7 @@ function evenWindows(u0: number, u1: number, pitch: number, w: number): { c: num
 
 const NORTHERN = { body: 'northern-body', lower: 'northern-lower', band: 'northern-band', door: 'northern-door', roof: 'train-roof', seat: 'northern-seat', seatHead: 'seat-head' };
 const AVANTI = { body: 'avanti-body', lower: 'avanti-lower', band: 'avanti-band', door: 'avanti-door', roof: 'train-roof', seat: 'avanti-seat', seatHead: 'seat-head' };
+const HST = { body: 'hst-body', lower: 'hst-lower', band: 'hst-band', door: 'hst-door', roof: 'train-roof', seat: 'hst-seat', seatHead: 'seat-head' };
 const XC = { body: 'xc-body', lower: 'xc-lower', band: 'xc-band', door: 'xc-door', roof: 'train-roof', seat: 'xc-seat', seatHead: 'seat-head' };
 
 function thirds(id: string, name: string, cars: number, car: number, seatV: number[], aisleV: number, nose: Nose, note: string, tables: 'alternate' | 'all'): UnitSpec {
@@ -107,9 +108,17 @@ function enlarge(spec: UnitSpec): UnitSpec {
   return spec;
 }
 
+/** Names of high-speed units with no model of their own: they get the generic high-speed train. */
+const HIGH_SPEED = /high-speed train|\bTGV\b|inOui|\bICE\b|Eurostar|\be3[02]0\b|Thalys|Velaro/i;
+
 /** The unit a service runs, from its "Class nnn" and car count; an unknown class gets the 323's shape. */
 export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'>): UnitSpec {
   const cls = Number((/(\d{3})/.exec(service.unit ?? '') ?? [])[1] ?? 0), cars = Math.max(1, service.cars || 0);
+  // the generic high-speed train, for any fast service on a high-speed line with no particular model drawn yet (the
+  // route builder names it so by rule, tools/line/core.mjs): long cars, plug doors at their ends, 2+2 airline seats
+  // with tables in the middle, a pointed nose, white and grey with a band (from memory of such trains, no one model)
+  if (HIGH_SPEED.test(service.unit ?? '')) return enlarge(ends('hst', service.unit || 'High-speed train', cars || 8, 25.0, 1.45, 1.36, [-1.05, -0.58, 0.58, 1.05], 'bullet', HST, (a, b) => evenWindows(a, b, 1.95, 1.2),
+    'The generic high-speed train: a stand-in for any high-speed unit with no model of its own yet (Eurostar\'s e320, a TGV, an ICE), from memory of such trains, no one model.'));
   const spec = cls === 331
     ? thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate')
     : cls === 390

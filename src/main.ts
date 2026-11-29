@@ -24,6 +24,8 @@ import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
+import { Tunnels } from './render/tunnel.ts';
+import { mapColor } from './render/palette.ts';
 import { buildLine } from './render/line.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
@@ -435,6 +437,15 @@ function tickLegs(): void {
 }
 
 // ---- the loop ----
+/** The tunnels along the passenger's train's track, made again for each train (src/render/tunnel.ts). */
+let tunnels: Tunnels | null = null, tunnelsOf: Journey | null = null;
+const TUNNEL_DARK = mapColor('tunnel-dark', '#0d0d0c').clone();
+function tunnelsFor(jj: Journey): Tunnels {
+  if (tunnels && tunnelsOf === jj) return tunnels;
+  if (tunnels) { scene.remove(tunnels.mesh); tunnels.mesh.geometry.dispose(); }
+  tunnels = new Tunnels(jj.leg.features ?? [], jj.track, ground); tunnelsOf = jj; scene.add(tunnels.mesh);
+  return tunnels;
+}
 const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
 /** A fixed camera for screenshots (window.__view.pose): x, y, z, then the point looked at; null in normal play. */
 let pose: number[] | null = null;
@@ -454,6 +465,9 @@ function frame(now: number): void {
   tv.group.visible = snap.visible;
   tv.place(j.track, snap.s, ground, camera.position);
   tv.setDoors(snap.doors, snap.doorSide);
+  // a tunnel round the train, and how dark it is where the passenger's car is (src/render/tunnel.ts)
+  const tn = tunnelsFor(j); tn.update(snap.s);
+  const dark = snap.pax.where === 'world' ? 0 : tn.dark(snap.s + (tv.cars[j.car]?.mid ?? 0));
   // the eyes: a natural look for each place, kept where the player leaves it
   const p = snap.pax, seat = j.seats[j.seat]!;
   const placeName = p.where === 'world' || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
@@ -484,16 +498,17 @@ function frame(now: number): void {
   // the sky, the sun, the fog, the world round the camera
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(snap.clock); }
   sky.update(camera, real);
-  parts.setSun(sky.dir, camera.position, sky.daylight);
-  parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
+  parts.setSun(sky.dir, camera.position, sky.daylight * (1 - dark));
+  parts.fog.color.copy(sky.horizon).lerp(TUNNEL_DARK, dark); (scene.background as THREE.Color).copy(parts.fog.color);
   // the weather and the night over that, and the other trains
   const heading = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
   carHalf.set(j.unit.car / 2, j.unit.floor + j.unit.ceiling + 0.75, j.unit.halfW + 0.06);
-  weatherView.update({ clock: snap.clock, t: T, sky, cam: camera.position, speed: snap.v, dirX: heading.dx, dirZ: heading.dz, inside: p.where === 'train' && outside.blend < 0.5, onPlatform: p.where === 'platform', car: car.group, carHalf, real });
+  weatherView.update({ clock: snap.clock, t: T, sky, cam: camera.position, speed: snap.v, dirX: heading.dx, dirZ: heading.dz, inside: p.where === 'train' && outside.blend < 0.5, onPlatform: p.where === 'platform', car: car.group, carHalf, real, dark });
   traffic.setNight(weatherView.night, 0.15 + 0.85 * Math.min(1, sky.daylight * 1.3));
   if (people) people.group.visible = true;
   people?.update({ t: T, real, cam: camera.position, frames: j.frames, cars: tv.cars, train: tv.group, rain: weatherView.rain });
   traffic.update(snap.clock, camera.position, ground, real);
+  if (world) world.group.visible = dark < 0.98;
   if (world) {
     const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
     const along = p.where === 'train' || snap.phase === 'waiting' || snap.phase === 'arriving';
@@ -560,7 +575,8 @@ function legsFrame(real: number, dt: number): void {
   sky.update(camera, real);
   parts.setSun(sky.dir, camera.position, sky.daylight);
   parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
-  if (world) { const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
+  if (tunnels) tunnels.mesh.visible = false;
+  if (world) { world.group.visible = true; const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
   hud.fade(legs.fade, legs.caption);
   parts.resize();
   culler.update(camera.position, real);
