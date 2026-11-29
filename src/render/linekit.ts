@@ -309,6 +309,9 @@ export interface LineCtx {
   formation(s: number): [number, number];
   /** The group of the 100 m cell a point is in (cells keep frustum culling and the levels of detail local). */
   cell(x: number, z: number): THREE.Group;
+  /** The group of the 500 m chunk a point is in, for what's merged and always drawn (beds, the overhead line's steel,
+   *  buffer stops): fewer draw calls, still culled by the frustum. */
+  chunk(x: number, z: number): THREE.Group;
 }
 
 /** Every drawn track sampled every metre in a grid of 5 m cells, to find the tracks beside a point: where tracks

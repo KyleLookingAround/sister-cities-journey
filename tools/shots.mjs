@@ -27,7 +27,7 @@
 //   checked   the ticket clipped and stamped (phone and desktop)
 //   album     photographs from the viaduct as postcards (phone and desktop)
 //   outside-viaduct  the Outside view alongside the train on the viaduct;  outside-high  high over the Mersey
-//   picc-high, picc-throat, picc-along, picc-shed  Outside over, alongside and behind the train into Piccadilly
+//   picc-high, picc-throat, picc-into, picc-along, picc-shed  Outside over, alongside and behind the train into Piccadilly
 //   outside-platform  Outside at Stockport platform, behind the passenger (phone and desktop)
 //   crowd-*   the other passengers: arrive (Stockport), board (from the seat), heaton (getting off), full (near Piccadilly)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
@@ -119,6 +119,7 @@ Object.assign(MOMENTS, {
   'picc-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -50); j.outside(true, 'high', 170); } },
   'picc-throat': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -75); j.outside(true, 'high', 110); } },
   'picc-along': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -35); j.outside(true, 'alongside', 45); } },
+  'picc-into': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -22); j.outside(true, 'high', 150); } },
   'picc-shed': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -3); j.outside(true, 'chase', 30); } },
   'outside-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase'); } },
 });
@@ -182,7 +183,9 @@ for (const [name, w, h, touch] of SIZES) {
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);
       }
       await page.screenshot({ path: join(out, `${name}-${m}.png`), timeout: 180000 });
-      console.log(`${name}-${m}.png`);
+      // with SHOT_STATS=1, the frame's draw calls and triangles too
+      const st = process.env.SHOT_STATS ? await page.evaluate(() => { const s = window.__view?.stats?.(); return s ? ` (${s.calls} calls, ${Math.round(s.triangles / 1000)}k triangles)` : ''; }).catch(() => '') : '';
+      console.log(`${name}-${m}.png${st}`);
     }
     await ctx.close();
   }

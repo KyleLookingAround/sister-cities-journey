@@ -24,7 +24,7 @@ import { buildLineside } from './lineside.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 
-const CELL = 100;
+const CELL = 100, CHUNK = 500;
 
 /** The track(s), OLE, stations and landmarks for every rail leg. */
 export function buildLine(route: RouteDef, ground: Ground): THREE.Group {
@@ -81,7 +81,13 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground): THREE.Group
     if (!c) { c = new THREE.Group(); c.name = `cell:${key}`; cells.set(key, c); g.add(c); }
     return c;
   };
-  const ctx: LineCtx = { route, leg, ground, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell };
+  const chunks = new Map<string, THREE.Group>();
+  const chunk = (x: number, z: number) => {
+    const key = `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`; let c = chunks.get(key);
+    if (!c) { c = new THREE.Group(); c.name = `chunk:${key}`; chunks.set(key, c); g.add(c); }
+    return c;
+  };
+  const ctx: LineCtx = { route, leg, ground, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk };
 
   buildTracks(ctx);
   buildBuffers(ctx);
@@ -100,10 +106,15 @@ const BODY: [number, number][] = [[0.036, 0], [0.037, -0.04], [0.009, -0.05], [0
 interface CellParts { bed: Builder; shoulder: Builder; head: Builder; body: Builder; headMid: Builder; sleepers: THREE.Matrix4[]; centre: THREE.Vector3; n: number }
 
 function buildTracks(ctx: LineCtx): void {
-  const parts = new Map<THREE.Group, CellParts>();
+  // the bed and its shoulders merged per 500 m chunk (always drawn, few draw calls); the rails and sleepers per 100 m
+  // cell, under a level of detail
+  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<THREE.Group, { bed: Builder; shoulder: Builder }>();
   const partsAt = (x: number, z: number) => {
     const c = ctx.cell(x, z); let p = parts.get(c);
-    if (!p) { p = { bed: new Builder(), shoulder: new Builder(), head: new Builder(), body: new Builder(), headMid: new Builder(), sleepers: [], centre: new THREE.Vector3(), n: 0 }; parts.set(c, p); }
+    if (!p) {
+      const k = ctx.chunk(x, z); let b = beds.get(k); if (!b) { b = { bed: new Builder(), shoulder: new Builder() }; beds.set(k, b); }
+      p = { bed: b.bed, shoulder: b.shoulder, head: new Builder(), body: new Builder(), headMid: new Builder(), sleepers: [], centre: new THREE.Vector3(), n: 0 }; parts.set(c, p);
+    }
     return p;
   };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), scale = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
@@ -147,8 +158,8 @@ function buildTracks(ctx: LineCtx): void {
   const bodyMat = matte('rail-web', '#4a3a30');
   const sleeperMat = matte('sleeper', '#a9a49a', concreteTex());
   const sleeperGeo = new THREE.BoxGeometry(M.sleeperLen, M.sleeperH, M.sleeperW);
+  for (const [k, b] of beds) { const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'); if (bed) k.add(bed); if (sh) k.add(sh); }
   for (const [c, p] of parts) {
-    const bed = p.bed.mesh(bedMat, 'bed'), sh = p.shoulder.mesh(shoulderMat, 'ballast'); if (bed) c.add(bed); if (sh) c.add(sh);
     p.centre.divideScalar(Math.max(1, p.n));
     const lod = new THREE.LOD(); lod.name = 'track-lod'; lod.position.copy(p.centre); lod.updateMatrix();
     const near = new THREE.Group(), mid = new THREE.Group(), far = new THREE.Object3D();
@@ -216,7 +227,7 @@ function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx): void {
  *  and a red lamp on top (the design from memory). One mesh per material per cell. */
 function buildBuffers(ctx: LineCtx): void {
   const frame = new Map<THREE.Group, Builder>(), dark = new Map<THREE.Group, Builder>(), lamp = new Map<THREE.Group, Builder>();
-  const bOf = (m: Map<THREE.Group, Builder>, x: number, z: number) => { const c = ctx.cell(x, z); let b = m.get(c); if (!b) { b = new Builder(); m.set(c, b); } return b; };
+  const bOf = (m: Map<THREE.Group, Builder>, x: number, z: number) => { const c = ctx.chunk(x, z); let b = m.get(c); if (!b) { b = new Builder(); m.set(c, b); } return b; };
   for (const t of ctx.tracks) for (const [k, e] of (t.ends ?? []).entries()) {
     if (e !== 'buffer' || t.path.length < 4) continue;
     // the end, and the way a train runs into it
@@ -247,14 +258,17 @@ function buildOle(ctx: LineCtx): void {
   // within half a span needs none of its own. So every wire hangs from steel, however the tracks spread.
   const regs = new Map<DrawnTrack, number[]>(); for (const t of wired) regs.set(t, []);
   const steel = new Map<THREE.Group, Builder>(), insul = new Map<THREE.Group, Builder>();
-  const bOf = (m: Map<THREE.Group, Builder>, x: number, z: number) => { const c = ctx.cell(x, z); let b = m.get(c); if (!b) { b = new Builder(); m.set(c, b); } return b; };
+  const bOf = (m: Map<THREE.Group, Builder>, x: number, z: number) => { const c = ctx.chunk(x, z); let b = m.get(c); if (!b) { b = new Builder(); m.set(c, b); } return b; };
   // inside a train shed the wires hang from the roof: no portals there
   const sheds = shedBoxes(ctx);
   const plats = Object.values(ctx.route.places).flatMap(pl => (pl.platforms ?? []).map(q => (q.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)))).filter(o => o.length > 2);
   const beside = new Map<number, { o: number; s: number; dot: number }>();
+  const spans: { x: number; z: number; rx: number; rz: number; lo: number; hi: number }[] = [];
   const portal = (t: DrawnTrack, s: number): boolean => {
     const p = t.path.at(s), rx = -p.dz, rz = p.dx, y0 = ctx.railY(p.x, p.z);
     if (sheds.some(b => b(p.x, p.z))) return false;
+    // not within 14 m of another portal's line (a track the other doesn't reach is registered a little further on)
+    if (spans.some(q => { const vx = p.x - q.x, vz = p.z - q.z, u = vx * q.rx + vz * q.rz; return u > q.lo - 2 && u < q.hi + 2 && Math.abs(vx * q.rz - vz * q.rx) < 14; })) return false;
     const all = [...ctx.index.across(p.x, p.z, rx, rz, 45, 0.9, beside).entries()].map(([j, e]) => ({ t: ctx.tracks[j]!, o: e.o, s: e.s })).sort((a, b) => a.o - b.o);
     let i0 = all.findIndex(e => e.t === t); if (i0 < 0) return false;
     let i1 = i0;
@@ -273,6 +287,7 @@ function buildOle(ctx: LineCtx): void {
       return o;
     };
     const lo = post(group[0]!.o - 2.6, -1), hi = post(group[group.length - 1]!.o + 2.6, 1);
+    spans.push({ x: p.x, z: p.z, rx, rz, lo, hi });
     for (const o of [lo, hi]) {
       const x = p.x + rx * o, z = p.z + rz * o, base = Math.min(y0 - 0.4, ctx.ground.heightAt(x, z));
       b.box(x, (base + top + 0.25) / 2, z, p.dx, p.dz, 0.24, top + 0.25 - base, 0.24);
@@ -300,7 +315,7 @@ function buildOle(ctx: LineCtx): void {
     while (s < L - 3) {
       const by = r.filter(v => Math.abs(v - s) < M.mastEvery * 0.5);
       if (by.length) { s = Math.max(...by) + M.mastEvery; continue; }
-      s = portal(t, s) ? s + M.mastEvery : s + 10;
+      s = portal(t, s) ? s + M.mastEvery : s + 8;
     }
   }
   const steelMat = matte('ole', '#9aa1a6'), insMat = matte('insulator', '#7a5a46');
@@ -312,6 +327,7 @@ function buildOle(ctx: LineCtx): void {
   // width in pixels), near and far in their cells.
   const near = new Map<THREE.Group, number[]>(), far = new Map<THREE.Group, number[]>();
   const push = (m: Map<THREE.Group, number[]>, x: number, z: number, seg: number[]) => { const c = ctx.cell(x, z); let a = m.get(c); if (!a) { a = []; m.set(c, a); } a.push(...seg); };
+  const pushFar = (x: number, z: number, seg: number[]) => { const c = ctx.chunk(x, z); let a = far.get(c); if (!a) { a = []; far.set(c, a); } a.push(...seg); };
   for (const t of wired) {
     const P = t.path; let rs = regs.get(t)!.filter(s => s > 0 && s < P.length).sort((a, b) => a - b);
     // fill gaps longer than a span with registrations of its own
@@ -325,7 +341,7 @@ function buildOle(ctx: LineCtx): void {
       const ca = { x: pa.x - pa.dz * sa, y: ya + M.contact, z: pa.z + pa.dx * sa }, cb = { x: pb.x - pb.dz * sb, y: yb + M.contact, z: pb.z + pb.dx * sb };
       const cxm = (pa.x + pb.x) / 2, czm = (pa.z + pb.z) / 2;
       push(near, cxm, czm, [ca.x, ca.y, ca.z, cb.x, cb.y, cb.z]);
-      push(far, cxm, czm, [ca.x, ca.y, ca.z, cb.x, cb.y, cb.z]);
+      pushFar(cxm, czm, [ca.x, ca.y, ca.z, cb.x, cb.y, cb.z]);
       // the catenary over the span's chord, sagging 0.9 m at the middle, in four pieces, and the droppers
       const n = Math.max(2, Math.round((b - a) / 9));
       let prev: number[] | null = null;
@@ -344,13 +360,12 @@ function buildOle(ctx: LineCtx): void {
   const farMat = new LineMaterial({ color: wireColour.getHex(), linewidth: 0.7, worldUnits: false, transparent: true, opacity: 0.22 });
   const size = new THREE.Vector2();
   const resize = (r: THREE.WebGLRenderer, m: LineMaterial) => { r.getSize(size); m.resolution.copy(size); };
+  // near: per 100 m cell, drawn within 170 m; far (faint): per 500 m chunk, always (frustum culled)
+  const mk = (arr: number[], mat: LineMaterial) => { const g = new LineSegmentsGeometry(); g.setPositions(arr); const l = new LineSegments2(g, mat); l.onBeforeRender = (r) => resize(r, mat); l.computeLineDistances(); return l; };
   for (const [c, segs] of near) {
     const lod = new THREE.LOD(); lod.name = 'wires';
-    const f = far.get(c) ?? [];
-    const mk = (arr: number[], mat: LineMaterial) => { const g = new LineSegmentsGeometry(); g.setPositions(arr); const l = new LineSegments2(g, mat); l.onBeforeRender = (r) => resize(r, mat); l.computeLineDistances(); return l; };
     lod.addLevel(mk(segs, nearMat), 0);
-    lod.addLevel(f.length ? mk(f, farMat) : new THREE.Object3D(), 170);
-    lod.addLevel(new THREE.Object3D(), 750);
+    lod.addLevel(new THREE.Object3D(), 170);
     // the LOD's distance from the cell's middle
     const k = segs.length / 3; let x = 0, z = 0, y = 0; for (let i = 0; i < segs.length; i += 3) { x += segs[i]!; y += segs[i + 1]!; z += segs[i + 2]!; }
     lod.position.set(x / k, y / k, z / k); lod.updateMatrix();
@@ -358,6 +373,7 @@ function buildOle(ctx: LineCtx): void {
     for (const lv of lod.levels) { lv.object.position.set(-x / k, -y / k, -z / k); lv.object.updateMatrix(); }
     c.add(lod);
   }
+  for (const [c, segs] of far) { const l = mk(segs, farMat); l.name = 'wires-far'; c.add(l); }
 }
 
 /** Tests for being under a train shed (the places' structures of kind shed), in the ground plane. */
