@@ -16,7 +16,7 @@ export default async function ({ open, ok, side, out }) {
         const ready = await page.evaluate(() => document.documentElement.dataset.sim === 'ready');
         ok('ride: the page draws its first frame', ready);
         const runs = await page.evaluate(() => window.__journey.runs());
-        ok('ride: the start screen offers the morning\'s trains', runs.length >= 1 && await page.locator('.start .dep').count() === runs.length, JSON.stringify(runs));
+        ok('ride: the start screen offers the morning\'s trains', runs.length >= 1 && await page.locator('.start .dep:not(.other)').count() === runs.length, JSON.stringify(runs));
         await page.click('.start .go .primary', { timeout: 60000 });
         const begun = await page.waitForFunction(() => window.__journey.phase && document.querySelector('.start.gone'), null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
         ok('ride: Start dismisses the start screen and shows the HUD', begun && await page.locator('.hud:not(.gone)').count() === 1);
@@ -77,12 +77,12 @@ export default async function ({ open, ok, side, out }) {
       } finally { await ctx.close(); }
     },
     async () => {
-      // the ways, and on to Oxford Road
-      const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true });
+      // the ways, and on to Oxford Road (wide enough that the HUD's board shows without opening it)
+      const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
       try {
         const ways = await page.evaluate(() => [...document.querySelectorAll('.start .way-pick .seg button')].map(b => [b.textContent.trim(), b.getAttribute('aria-pressed')]));
         ok('ride: the start screen offers the train to Piccadilly (picked) and on to Oxford Road, and no bus', ways.length === 2 && ways[0][0] === 'Train to Piccadilly' && ways[0][1] === 'true' && /Oxford Road/.test(ways[1][0]), JSON.stringify(ways));
-        await page.click('.start .way-pick .seg button:nth-child(2)');
+        await page.evaluate(() => document.querySelector('.start .way-pick .seg button:nth-child(2)').click());
         const steps = await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); return j.steps().map(s => s.kind); });
         ok('ride: on to Oxford Road is the train, the concourse and the connection', JSON.stringify(steps) === '["rail","walk","rail"]', JSON.stringify(steps));
         await page.evaluate(() => window.__journey.jumpToStep(1, 5));

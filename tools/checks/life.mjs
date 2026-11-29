@@ -19,7 +19,7 @@ export default async function ({ open, ok, side }) {
         // on the platform, the trains not chosen are drawn at theirs (the Avanti calls at platform 3 while the stopper's due)
         await page.evaluate(() => { const j = window.__journey; j.jumpToEvent('arrive', 60); });
         const standing = await page.waitForFunction(() => window.__view.stats().traffic.calls > 0, null, { timeout: 20000, polling: 300 }).then(() => true, () => false);
-        ok('life: a train not chosen stands at its platform', standing);
+        ok('life: a train not chosen stands at its platform', standing, JSON.stringify(await page.evaluate(() => ({ t: window.__journey.t, traffic: window.__view.stats().traffic, runs: window.__journey.runs() }))));
         ok('life: no page errors', errs.length === 0, errs.join(' | '));
       } finally { await ctx.close(); }
     },
