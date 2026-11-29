@@ -5,6 +5,7 @@
 // look round, walking bobs), tells the sound, and says the step's announcements as their moments pass. The trains
 // stay with the page's own loop. Reads the sim, never changes it.
 import * as THREE from 'three';
+import { farLimit } from './cull.ts';
 import type { Trip, Step } from '../sim/legs.ts';
 import { blankBusSnap, type BusSnap } from '../sim/bus.ts';
 import type { Pax } from '../sim/journey.ts';
@@ -18,6 +19,8 @@ import type { Sound } from './sound.ts';
 import { boardRows } from '../ui/legs.ts';
 
 const DEG = Math.PI / 180;
+/** m from its bounds beyond which the concourse (an interior) isn't drawn (src/render/cull.ts). */
+const CONCOURSE_FAR = 150;
 
 interface BusParts { view: BusView; stops: THREE.Group; level: RoadLevel; kerb: Ground }
 
@@ -42,7 +45,7 @@ export class LegsView {
     if (this.concourse) return;
     const place = Object.keys(this.route.places).find(id => this.route.places[id]?.concourse);
     if (!place) return;
-    try { this.concourse = buildConcourse(this.route, place, this.ground); if (this.concourse) this.group.add(this.concourse.group); } catch (e) { console.warn('the concourse could not be built', e); }
+    try { this.concourse = buildConcourse(this.route, place, this.ground); if (this.concourse) this.group.add(farLimit(this.concourse.group, CONCOURSE_FAR)); } catch (e) { console.warn('the concourse could not be built', e); }
   }
 
   /** A new trip: its buses and their stops, the streets under its walks. */

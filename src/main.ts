@@ -47,6 +47,8 @@ import { TrafficView, modelKey, liveryOf, type Mover } from './render/traffic.ts
 import { toXZ } from './sim/geo.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi, loadMode } from './together.ts';
+import { perfReport } from './render/perf.ts';
+import { Culler } from './render/cull.ts';
 
 declare global {
   interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice; __blocked?: boolean; __miss?: boolean; __way?: string }
@@ -102,13 +104,15 @@ let env: THREE.Texture | null = makeEnv();
 let world: World | null = null;
 try { world = createWorld(route, { quality: prefs.quality }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
 const flat = 40;
+// small static things hidden far off (src/render/cull.ts)
+const culler = new Culler();
 const ground: Ground = {
   heightAt: (x, z) => (world ? world.heightAt(x, z) : flat),
   railLevel: (x, z) => { const y = world ? world.railLevel(x, z) : flat; return Number.isFinite(y) ? y : flat; },
 };
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { scene.add(buildLine(route, ground)); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); });
+  .then(() => { try { const line = buildLine(route, ground); scene.add(line); culler.scan(line); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); culler.scan(legs.group); });
 const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
 
 // ---- the morning, the journey and the train ----
@@ -434,6 +438,7 @@ function frame(now: number): void {
   // the subway: dark while out of sight
   hud.fade(p.fade, snap.caption);
   parts.resize();
+  culler.update(camera.position, real);
   together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
   renderer.render(scene, camera);
   aboard.afterRender();
@@ -480,6 +485,7 @@ function legsFrame(real: number, dt: number): void {
   if (world) { const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
   hud.fade(legs.fade, legs.caption);
   parts.resize();
+  culler.update(camera.position, real);
   renderer.render(scene, camera);
   if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; }
   if (!started) return;
@@ -522,6 +528,8 @@ window.__journey = {
 window.__view = {
   ready: lineReady,
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
+  /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
+  perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),
   weather: () => ({ ...weather, rain: weatherView.rain, night: weatherView.night, when: prefs.when }),
   /** The other trains passing the passenger's, from boarding to arrival: when (journey t), where (s), and which. */
   meetings: () => { const tmp = { s: 0, v: 0, a: 0 }; return meetings(lanes, trains, j.track, c => j.train(c - j.start, tmp), j.start + j.tSeated, j.start + j.tArrived).map(m => ({ t: m.clock - j.start, s: m.s, id: m.id, closing: m.closing })); },

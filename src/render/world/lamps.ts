@@ -16,6 +16,7 @@ const MIN_WIDTH = 4;       // m: narrower is a path or a lane, left unlit
 const LINE_CLEAR = 14;     // m: none this near the line
 const HEIGHT = 7;          // m: a column's height
 const POOL = 8;            // m: the radius of the light on the road
+const LAMP_FAR = 600;      // m: by day, a square's columns aren't drawn from further off than this
 
 export interface LampGround { heightAt(x: number, z: number): number; rail: { distance(x: number, z: number): number } }
 
@@ -102,10 +103,12 @@ export class Lamps {
     const glow = halos(heads, 2.6);
     return glow ? [cols, pools, glow] : [cols, pools];
   }
-  /** After dark, the pools on: call now and then (cheap). */
-  night(meshes: Iterable<THREE.Object3D>): void {
+  /** After dark, the pools on; by day a square's columns only within LAMP_FAR (`dist`, m from the camera to the
+   *  square), being a few pixels thin beyond, while after dark their lanterns glow from any distance. Call now and
+   *  then (cheap). */
+  night(meshes: Iterable<THREE.Object3D>, dist = 0): void {
     const on = NIGHT.value > 0.05;
-    for (const m of meshes) if (m.name === 'lamp-pools' || m.name === 'halos') m.visible = on;
+    for (const m of meshes) if (m.name === 'lamp-pools' || m.name === 'halos') m.visible = on; else if (m.name === 'street-lamps') m.visible = on || dist < LAMP_FAR;
   }
 }
 const Q = new THREE.Quaternion(), V = new THREE.Vector3(), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);

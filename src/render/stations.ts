@@ -11,6 +11,7 @@ import { mapColor } from './palette.ts';
 import { EDGE } from '../sim/units.ts';
 import { buildUnderpass, stairHoles } from './underpass.ts';
 import { Builder, PAVE, brickTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
+import { farByName } from './cull.ts';
 
 type XZ = { x: number; z: number };
 
@@ -55,7 +56,7 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   const under = pl.walkable ? buildUnderpass(ctx, pl, holes) : null; if (under) sg.add(under);
   for (const st of structs) structure(ctx, st, k, pl.name, st.kind === 'building' && plPolys.some(q => inPoly(centroid(st.outline.map(([lat, lon]) => ctx.xz(lat, lon))), q)));
   const tex = boardTex(pl.name, who);
-  const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) sg.add(mesh); };
+  const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) sg.add(farByName(mesh)); };
   add(k.top, matte('platform', '#8f8d88', pavingTex()), 'platform-top');
   add(k.wall, matte('platform-wall', '#7e4a3a', brickTex('platform-wall', '#7e4a3a')), 'platform-wall');
   add(k.coping, matte('coping', '#d8d6cf', copingTex(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 'coping');

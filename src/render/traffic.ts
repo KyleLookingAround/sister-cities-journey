@@ -112,7 +112,11 @@ function wagon(kind: string, v: number): THREE.BufferGeometry {
   return s.build();
 }
 
-interface Kind { meshes: THREE.InstancedMesh[]; n: number; half: number }
+/** A kind of car: its meshes, how many are placed this frame, half its bogie spacing, and the box round them this
+ *  frame (x0, y0, z0, x1, y1, z1), for its bounds. */
+interface Kind { meshes: THREE.InstancedMesh[]; n: number; half: number; box: Float64Array }
+/** m from a car's middle to its farthest point (half a 26 m car, and its height): the bounds' margin. */
+const CAR_REACH = 15;
 interface Model { kinds: Map<string, Kind>; offsets(cars: number): number[]; kindOf(k: number, cars: number, id: string): string; length(cars: number): number }
 
 /** All the other trains, drawn. */
@@ -149,10 +153,10 @@ export class TrafficView {
     const meshes: THREE.InstancedMesh[] = [];
     const add = (g: THREE.BufferGeometry, mat: THREE.Material) => {
       if (!g.getAttribute('position')?.count) return;
-      const im = new THREE.InstancedMesh(g, mat, cap); im.count = 0; im.frustumCulled = false; im.visible = false; this.group.add(im); meshes.push(im);
+      const im = new THREE.InstancedMesh(g, mat, cap); im.count = 0; im.visible = false; im.boundingSphere = new THREE.Sphere(); this.group.add(im); meshes.push(im);
     };
     add(shell, this.shellMat); if (glass) add(glass, this.glassMat); if (lamps) add(lamps, this.lampMat);
-    return { meshes, n: 0, half };
+    return { meshes, n: 0, half, box: new Float64Array(6) };
   }
 
   /** The model for a key ('unit|livery'), built on first use. */
@@ -200,7 +204,7 @@ export class TrafficView {
 
   /** Put every train near enough where it is at the clock; dt is real seconds since the last frame. */
   update(clock: number, cam: THREE.Vector3, ground: Ground, dt: number): void {
-    for (const md of this.models.values()) for (const k of md.kinds.values()) k.n = 0;
+    for (const md of this.models.values()) for (const k of md.kinds.values()) { k.n = 0; k.box.fill(Infinity, 0, 3); k.box.fill(-Infinity, 3, 6); }
     if (this.camInit && dt > 0) this.camV.subVectors(cam, this.lastCam).divideScalar(dt); else this.camV.set(0, 0, 0);
     this.lastCam.copy(cam); this.camInit = true;
     for (const mv of this.movers) {
@@ -226,6 +230,7 @@ export class TrafficView {
         this.e.set(0, Math.atan2(-dz, dx), Math.atan2(ya - yb, len), 'YZX'); this.q.setFromEuler(this.e);
         this.m.compose(this.p, this.q, this.one);
         for (const im of kd.meshes) im.setMatrixAt(kd.n, this.m);
+        const kb = kd.box; kb[0] = Math.min(kb[0]!, this.p.x); kb[1] = Math.min(kb[1]!, this.p.y); kb[2] = Math.min(kb[2]!, this.p.z); kb[3] = Math.max(kb[3]!, this.p.x); kb[4] = Math.max(kb[4]!, this.p.y); kb[5] = Math.max(kb[5]!, this.p.z);
         kd.n++;
       }
       // passing close by: the moment the nearest car comes abreast
@@ -238,7 +243,13 @@ export class TrafficView {
     }
     let calls = 0, tris = 0;
     for (const md of this.models.values()) for (const k of md.kinds.values()) for (const im of k.meshes) {
-      im.count = k.n; im.visible = k.n > 0; if (k.n) { im.instanceMatrix.needsUpdate = true; calls++; tris += k.n * im.geometry.getAttribute('position').count / 3; }
+      im.count = k.n; im.visible = k.n > 0;
+      if (k.n) {
+        // the bounds: round the cars' middles, out by a car's half length and height, so the frustum culls those out of view
+        const b = k.box, bs = im.boundingSphere!;
+        bs.center.set((b[0]! + b[3]!) / 2, (b[1]! + b[4]!) / 2, (b[2]! + b[5]!) / 2); bs.radius = Math.hypot(b[3]! - b[0]!, b[4]! - b[1]!, b[5]! - b[2]!) / 2 + CAR_REACH;
+        im.instanceMatrix.needsUpdate = true; calls++; tris += k.n * im.geometry.getAttribute('position').count / 3;
+      }
     }
     this.drawn = calls; this.tris = tris;
   }

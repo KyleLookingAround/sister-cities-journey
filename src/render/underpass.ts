@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { PlaceDef, WalkAreaDef } from '../sim/types.ts';
 import { mapColor } from './palette.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
+import { farByName } from './cull.ts';
 
 type XZ = { x: number; z: number };
 /** Platform top over the rail, m (as stations.ts draws it). */
@@ -129,7 +130,7 @@ export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE
       for (let s = 0; s <= L + 0.01; s += Math.max(0.5, L / Math.ceil(L / 1.2))) rail.box(p.x + ux * s, y + 0.53, p.z + uz * s, ux, uz, 0.05, 1.06, 0.05);
     }
   }
-  const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) g.add(mesh); };
+  const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) g.add(farByName(mesh)); };
   add(floor, matte('subway-floor', '#8d8a84', tileTex('subway-floor', '#8d8a84', 0.18), { emissive: mapColor('subway-floor', '#8d8a84'), emissiveIntensity: 0.2 }), 'subway-floor');
   add(tread, matte('subway-floor', '#8d8a84'), 'stair-treads');
   // lit by its own lamps, not the sky: the walls and ceiling glow a little in their own colour

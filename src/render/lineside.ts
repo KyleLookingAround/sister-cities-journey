@@ -8,9 +8,12 @@ import * as THREE from 'three';
 import type { FeatureDef, SignalDef } from '../sim/types.ts';
 import { mapColor } from './palette.ts';
 import { Builder, concreteTex, matte, palesTex, type LineCtx } from './linekit.ts';
+import { farLimit } from './cull.ts';
 
 type XZ = { x: number; z: number };
 /** A repeatable value in [0, 1) for an integer: the stand-ins' places never change between loads. */
+/** m beyond which a chunk's scrub and saplings, and its cable troughs, aren't drawn (small, low, and in the haze). */
+const SCRUB_FAR = 600, TROUGH_FAR = 450;
 const hash = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 export function buildLineside(ctx: LineCtx): THREE.Group {
@@ -21,7 +24,7 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
   const offDeck = (s: number) => !lifted.some(([a, b]) => s > a && s < b);
   const cuttings = ctx.leg.features.filter(f => f.kind === 'cutting');
   const inCutting = (s: number) => cuttings.some(f => s > f.from && s < f.to);
-  const concrete = new Builder(), cab = new Builder(), steel = new Builder(), head = new Builder(), lit = new Builder(), pales = new Builder();
+  const troughs = new Map<THREE.Group, Builder>(), cab = new Builder(), steel = new Builder(), head = new Builder(), lit = new Builder(), pales = new Builder();
   const L = ctx.main.length;
 
   // cable troughs along both cesses, 2.2 m beyond the outermost track, in 10 m runs
@@ -29,6 +32,7 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
     const p = ctx.mainPath.at(s), [l, r] = ctx.formation(s), y = ctx.railY(p.x, p.z) - 0.4;
     for (const o of [l - 2.2, r + 2.2]) {
       const x = p.x - p.dz * o, z = p.z + p.dx * o; if (onPlatform(x, z, 0.5)) continue;
+      const k = ctx.chunk(x, z); let concrete = troughs.get(k); if (!concrete) { concrete = new Builder(); troughs.set(k, concrete); }
       concrete.box(x, y, z, p.dx, p.dz, 9.9, 0.26, 0.42);
       concrete.box(x, y + 0.14, z, p.dx, p.dz, 9.9, 0.03, 0.46);   // its lid, a shade proud
     }
@@ -70,9 +74,14 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
     }
   }
   const leaf = new THREE.IcosahedronGeometry(1, 1);
+  // per 500 m chunk, each hidden beyond SCRUB_FAR (src/render/cull.ts)
   const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, ms: THREE.Matrix4[], name: string, colours?: THREE.Color[]) => {
-    if (!ms.length) return; const im = new THREE.InstancedMesh(geo, mat, ms.length); im.name = name;
-    ms.forEach((mm, i) => { im.setMatrixAt(i, mm); if (colours) im.setColorAt(i, colours[i]!); }); im.computeBoundingSphere(); g.add(im);
+    const by = new Map<THREE.Group, number[]>();
+    ms.forEach((mm, i) => { const k = ctx.chunk(mm.elements[12]!, mm.elements[14]!); let a = by.get(k); if (!a) { a = []; by.set(k, a); } a.push(i); });
+    for (const [k, list] of by) {
+      const im = new THREE.InstancedMesh(geo, mat, list.length); im.name = name;
+      list.forEach((i, j) => { im.setMatrixAt(j, ms[i]!); if (colours) im.setColorAt(j, colours[i]!); }); im.computeBoundingSphere(); k.add(farLimit(im, SCRUB_FAR));
+    }
   };
   inst(leaf, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), bushes, 'scrub', tint);
   inst(new THREE.BoxGeometry(1, 1, 1), matte('sapling-trunk', '#5a4636'), trunks, 'saplings');
@@ -85,7 +94,8 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
   signals(ctx, ctx.leg.signals ?? [], steel, head, lit);
 
   const add = (b: Builder, m: THREE.Material, name: string) => { const mesh = b.mesh(m, name); if (mesh) g.add(mesh); };
-  add(concrete, matte('trough', '#a7a49c', concreteTex()), 'troughs');
+  const troughMat = matte('trough', '#a7a49c', concreteTex());
+  for (const [k, b] of troughs) { const mesh = b.mesh(troughMat, 'troughs'); if (mesh) k.add(farLimit(mesh, TROUGH_FAR)); }
   add(cab, matte('cabinet', '#7d8a84'), 'cabinets');
   add(steel, matte('ole', '#9aa1a6'), 'lineside-steel');
   add(head, matte('signal-head', '#1c1d1f'), 'signal-heads');

@@ -21,10 +21,15 @@ import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, mat
 import { buildStations } from './stations.ts';
 import { buildLandmarks } from './landmarks.ts';
 import { buildLineside } from './lineside.ts';
+import { farByName, farLimit } from './cull.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 
 const CELL = 100, CHUNK = 500;
+/** m from the camera beyond which a chunk's masts and booms, its insulators, and its faint far wires aren't drawn. */
+const OLE_FAR = 900, INSULATOR_FAR = 300, WIRES_FAR = 1100;
+/** m beyond which a chunk's track bed isn't drawn: a strip a few pixels across at most, deep in the haze. */
+const BED_FAR = 2500;
 
 /** The track(s), OLE, stations and landmarks for every rail leg. */
 export function buildLine(route: RouteDef, ground: Ground): THREE.Group {
@@ -158,7 +163,7 @@ function buildTracks(ctx: LineCtx): void {
   const bodyMat = matte('rail-web', '#4a3a30');
   const sleeperMat = matte('sleeper', '#a9a49a', concreteTex());
   const sleeperGeo = new THREE.BoxGeometry(M.sleeperLen, M.sleeperH, M.sleeperW);
-  for (const [k, b] of beds) { const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'); if (bed) k.add(bed); if (sh) k.add(sh); }
+  for (const [k, b] of beds) { const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'); if (bed) k.add(farLimit(bed, BED_FAR)); if (sh) k.add(farLimit(sh, BED_FAR)); }
   for (const [c, p] of parts) {
     p.centre.divideScalar(Math.max(1, p.n));
     const lod = new THREE.LOD(); lod.name = 'track-lod'; lod.position.copy(p.centre); lod.updateMatrix();
@@ -242,7 +247,7 @@ function buildBuffers(ctx: LineCtx): void {
     f.box(p.x, y + 1.06, p.z, dx, dz, 0.35, 0.5, 2.6);
     bOf(lamp, p.x, p.z).box(p.x - dx * 0.05, y + 1.5, p.z - dz * 0.05, dx, dz, 0.16, 0.22, 0.22);
   }
-  const put = (m: Map<THREE.Group, Builder>, mat: THREE.Material, name: string) => { for (const [c, b] of m) { const mesh = b.mesh(mat, name); if (mesh) c.add(mesh); } };
+  const put = (m: Map<THREE.Group, Builder>, mat: THREE.Material, name: string) => { for (const [c, b] of m) { const mesh = b.mesh(mat, name); if (mesh) c.add(farByName(mesh)); } };
   put(frame, matte('buffer-stop', '#b3261e'), 'buffer-stops');
   put(dark, matte('station-steel', '#3d4650'), 'buffer-heads');
   put(lamp, matte('buffer-lamp', '#ff3b2f', undefined, { emissive: mapColor('buffer-lamp', '#ff3b2f'), emissiveIntensity: 0.8 }), 'buffer-lamps');
@@ -319,8 +324,9 @@ function buildOle(ctx: LineCtx): void {
     }
   }
   const steelMat = matte('ole', '#9aa1a6'), insMat = matte('insulator', '#7a5a46');
-  for (const [c, b] of steel) { const m = b.mesh(steelMat, 'ole'); if (m) c.add(m); }
-  for (const [c, b] of insul) { const m = b.mesh(insMat, 'insulators'); if (m) c.add(m); }
+  // masts and booms are a few pixels wide at most beyond OLE_FAR, insulators beyond INSULATOR_FAR (src/render/cull.ts)
+  for (const [c, b] of steel) { const m = b.mesh(steelMat, 'ole'); if (m) c.add(farLimit(m, OLE_FAR)); }
+  for (const [c, b] of insul) { const m = b.mesh(insMat, 'insulators'); if (m) c.add(farLimit(m, INSULATOR_FAR)); }
 
   // the wires: per wired track, registered at its portals (else every M.mastEvery m), the contact wire staggered
   // ±0.2 m, the catenary sagging between, droppers every ~9 m. Drawn as screen-space lines (antialiased, a fixed
@@ -373,7 +379,7 @@ function buildOle(ctx: LineCtx): void {
     for (const lv of lod.levels) { lv.object.position.set(-x / k, -y / k, -z / k); lv.object.updateMatrix(); }
     c.add(lod);
   }
-  for (const [c, segs] of far) { const l = mk(segs, farMat); l.name = 'wires-far'; c.add(l); }
+  for (const [c, segs] of far) { const l = mk(segs, farMat); l.name = 'wires-far'; c.add(farLimit(l, WIRES_FAR)); }
 }
 
 /** Tests for being under a train shed (the places' structures of kind shed), in the ground plane. */

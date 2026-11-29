@@ -12,6 +12,7 @@
 //   are in, the block's vertices under them are sunk out of sight, so the fine ground shows with no seam: a vertex sinks
 //   only once every fine tile touching it is in, so the block's ground never dips beside a tile that isn't.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import baseJson from '../data/terrain/base.json';
 import { mapColor } from './palette.ts';
 import { toXZ } from '../sim/geo.ts';
@@ -301,7 +302,9 @@ float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
 }
 
 /** A block as drawn: its mesh, and its vertices' own heights, to sink and raise again. */
-interface Block { i: number; j: number; mesh: THREE.Mesh; y: Float32Array; m: number }
+interface Block { i: number; j: number; mesh: THREE.Mesh; y: Float32Array; m: number; off: number }
+/** Blocks merged into one mesh, this many each way. */
+const BLOCKS_MERGED = 2;
 
 /** The ground as drawn. */
 export class TerrainLayer {
@@ -324,12 +327,26 @@ export class TerrainLayer {
       const mesh = new THREE.Mesh(geo, this.material); mesh.name = 'ground-far'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
       this.group.add(mesh);
     }
+    // the blocks, merged BLOCKS_MERGED across into one mesh (fewer draw calls); each remembers where its vertices start
+    const groups = new Map<string, [string, number, number, THREE.BufferGeometry][]>();
     for (const [key, g] of h.near) {
-      const [i, j] = key.split(',').map(Number) as [number, number], geo = gridGeometry(g, 1, this.grass, this.bank);
+      const [i, j] = key.split(',').map(Number) as [number, number], gk = `${Math.floor(i / BLOCKS_MERGED)},${Math.floor(j / BLOCKS_MERGED)}`;
+      let list = groups.get(gk); if (!list) { list = []; groups.set(gk, list); }
+      list.push([key, i, j, gridGeometry(g, 1, this.grass, this.bank)]);
+    }
+    for (const list of groups.values()) {
+      const geo = mergeGeometries(list.map(l => l[3])) ?? list[0]![3];
+      if (list.length > 1) for (const l of list) l[3].dispose();
+      geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, this.material); mesh.name = 'ground-block'; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
       this.group.add(mesh);
-      const y = Float32Array.from({ length: g.n * g.n }, (_, k) => (geo.attributes.position as THREE.BufferAttribute).getY(k));
-      this.blocks.set(key, { i, j, mesh, y, m: g.n });
+      const pos = geo.attributes.position as THREE.BufferAttribute;
+      let off = 0;
+      for (const [key, i, j] of list) {
+        const m = h.near.get(key)!.n;
+        const y = Float32Array.from({ length: m * m }, (_, k) => pos.getY(off + k));
+        this.blocks.set(key, { i, j, mesh, y, m, off }); off += m * m;
+      }
     }
   }
   /** Draw a fine tile whose samples are in (Heights.addFine), every `step` samples (1, every 2 m, near the camera; 2
@@ -364,7 +381,7 @@ export class TerrainLayer {
         if (x < x0 - e || x > x0 + F + e || z < z0 - e || z > z0 + F + e) continue;
         const sunk = drawn(x - e, z - e) && drawn(x + e, z - e) && drawn(x - e, z + e) && drawn(x + e, z + e);
         const k = b * B.m + a, y = B.y[k]! - (sunk ? SINK : 0);
-        if (pos.getY(k) !== y) { pos.setY(k, y); changed = true; }
+        if (pos.getY(B.off + k) !== y) { pos.setY(B.off + k, y); changed = true; }
       }
       if (changed) { pos.needsUpdate = true; B.mesh.geometry.computeBoundingSphere(); }
     }

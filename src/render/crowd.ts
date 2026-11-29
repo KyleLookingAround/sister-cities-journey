@@ -5,8 +5,8 @@
 // phones, some out of the window, someone dozes against it; a child points out of the window crossing the viaduct.
 // On a platform in the rain, those with an umbrella open it where there's no roof. Variety from each one's look: age,
 // height and build, coat, trousers, hair (short or long, grey for some), a beanie or a flat cap, a scarf.
-// One instanced mesh per part type (about twenty draws in all, each skipped when empty); far figures are a single
-// rounded body and a head. Matrices are built in reused scratch objects: nothing is allocated per frame. Colours are
+// One instanced mesh per part type for the whole crowd (about twenty draws, each skipped when empty), and a second set
+// with fewer segments round each part for those beyond MID; far figures are a single rounded body and a head. Matrices are built in reused scratch objects: nothing is allocated per frame. Colours are
 // the --map-coat/legs/hair/scarf/bag/umbrella tokens. Nothing here changes the journey: the small idle movements are
 // cosmetic, from each one's look.
 import * as THREE from 'three';
@@ -41,51 +41,55 @@ const grey = (k: number) => new THREE.Color(k, k, k);
 // the figure's proportions (m) for someone 1.72 m tall; everyone else is scaled from it
 const HIP = 0.92, TORSO = 0.56, SHOULDER = 0.2, HIP_Z = 0.09, THIGH = 0.44, SHIN = 0.44, UPPER = 0.29, FORE = 0.27, TALL = 1.72;
 const SEAT_HIP = CUSHION + 0.07;
+/** m from the camera beyond which a figure is drawn with fewer segments round each part. */
+const MID = 8;
 
 /** Every part's geometry, jointed at its origin: limbs hang down -y from the joint; the figure faces +x, +z its right. */
-function partGeometries() {
+function partGeometries(k = 1) {
+  // segments round, scaled by k (fewer for the mid-distance figures), never under 3 (4 round a sphere)
+  const S = (n: number) => Math.max(n >= 6 ? 4 : 3, Math.round(n * k));
   const sole = grey(0.2), dark = grey(0.35), face = grey(0.92);
   const torso = merge([
-    paint(new THREE.CylinderGeometry(0.165, 0.15, TORSO, 12), WHITE, at(0, TORSO / 2, 0, 0, 0, 0, 0.66, 1, 1)),
-    paint(new THREE.SphereGeometry(1, 12, 7), WHITE, at(-0.01, TORSO - 0.03, 0, 0, 0, 0, 0.12, 0.075, 0.215)),
+    paint(new THREE.CylinderGeometry(0.165, 0.15, TORSO, S(12)), WHITE, at(0, TORSO / 2, 0, 0, 0, 0, 0.66, 1, 1)),
+    paint(new THREE.SphereGeometry(1, S(12), S(7)), WHITE, at(-0.01, TORSO - 0.03, 0, 0, 0, 0, 0.12, 0.075, 0.215)),
     // the coat's skirt, down over the top of the legs, and its collar
-    paint(new THREE.CylinderGeometry(0.152, 0.168, 0.22, 12, 1, true), WHITE, at(0, -0.09, 0, 0, 0, 0, 0.72, 1, 1)),
-    paint(new THREE.CylinderGeometry(0.065, 0.08, 0.06, 10), dark, at(0, TORSO, 0)),
+    paint(new THREE.CylinderGeometry(0.152, 0.168, 0.22, S(12), 1, true), WHITE, at(0, -0.09, 0, 0, 0, 0, 0.72, 1, 1)),
+    paint(new THREE.CylinderGeometry(0.065, 0.08, 0.06, S(10)), dark, at(0, TORSO, 0)),
   ]);
   const head = merge([
-    paint(new THREE.CylinderGeometry(0.048, 0.055, 0.11, 8), WHITE, at(0, 0.045, 0)),
-    paint(new THREE.SphereGeometry(1, 14, 10), WHITE, at(0.008, 0.17, 0, 0, 0, 0, 0.096, 0.118, 0.086)),
-    paint(new THREE.SphereGeometry(1, 6, 4), face, at(0.098, 0.16, 0, 0, 0, 0, 0.022, 0.03, 0.018)),
-    paint(new THREE.SphereGeometry(1, 6, 4), face, at(0.0, 0.165, 0.083, 0, 0, 0, 0.013, 0.022, 0.009)),
-    paint(new THREE.SphereGeometry(1, 6, 4), face, at(0.0, 0.165, -0.083, 0, 0, 0, 0.013, 0.022, 0.009)),
+    paint(new THREE.CylinderGeometry(0.048, 0.055, 0.11, S(8)), WHITE, at(0, 0.045, 0)),
+    paint(new THREE.SphereGeometry(1, S(14), S(10)), WHITE, at(0.008, 0.17, 0, 0, 0, 0, 0.096, 0.118, 0.086)),
+    paint(new THREE.SphereGeometry(1, S(6), S(4)), face, at(0.098, 0.16, 0, 0, 0, 0, 0.022, 0.03, 0.018)),
+    paint(new THREE.SphereGeometry(1, S(6), S(4)), face, at(0.0, 0.165, 0.083, 0, 0, 0, 0.013, 0.022, 0.009)),
+    paint(new THREE.SphereGeometry(1, S(6), S(4)), face, at(0.0, 0.165, -0.083, 0, 0, 0, 0.013, 0.022, 0.009)),
   ]);
-  const cap = (k: number) => new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * k);
+  const cap = (k: number) => new THREE.SphereGeometry(1, S(14), S(8), 0, Math.PI * 2, 0, Math.PI * k);
   const hairShort = merge([paint(cap(0.6), WHITE, at(-0.01, 0.182, 0, 0, 0, 0.45, 0.105, 0.126, 0.095))]);
   const hairLong = merge([
     paint(cap(0.62), WHITE, at(-0.01, 0.182, 0, 0, 0, 0.4, 0.107, 0.128, 0.097)),
-    paint(new THREE.SphereGeometry(1, 10, 8), WHITE, at(-0.058, 0.085, 0, 0, 0, 0.12, 0.06, 0.15, 0.092)),
+    paint(new THREE.SphereGeometry(1, S(10), S(8)), WHITE, at(-0.058, 0.085, 0, 0, 0, 0.12, 0.06, 0.15, 0.092)),
   ]);
   const beanie = merge([
     paint(cap(0.5), WHITE, at(-0.006, 0.205, 0, 0, 0, 0.2, 0.104, 0.11, 0.097)),
-    paint(new THREE.CylinderGeometry(0.104, 0.104, 0.045, 14), grey(0.85), at(-0.006, 0.212, 0, 0, 0, 0.2, 1, 1, 0.93)),
-    paint(new THREE.SphereGeometry(0.03, 6, 4), WHITE, at(-0.03, 0.315, 0)),
+    paint(new THREE.CylinderGeometry(0.104, 0.104, 0.045, S(14)), grey(0.85), at(-0.006, 0.212, 0, 0, 0, 0.2, 1, 1, 0.93)),
+    paint(new THREE.SphereGeometry(0.03, S(6), S(4)), WHITE, at(-0.03, 0.315, 0)),
   ]);
   const flatCap = merge([
-    paint(new THREE.CylinderGeometry(0.1, 0.106, 0.045, 14), WHITE, at(-0.005, 0.255, 0, 0, 0, 0.12, 1, 1, 0.94)),
+    paint(new THREE.CylinderGeometry(0.1, 0.106, 0.045, S(14)), WHITE, at(-0.005, 0.255, 0, 0, 0, 0.12, 1, 1, 0.94)),
     paint(new THREE.BoxGeometry(0.085, 0.012, 0.17), WHITE, at(0.1, 0.245, 0, 0, 0, -0.12)),
   ]);
   const scarf = merge([
-    paint(new THREE.TorusGeometry(0.068, 0.032, 6, 14), WHITE, at(0, 0.03, 0, Math.PI / 2, 0, 0, 0.92, 1, 1)),
+    paint(new THREE.TorusGeometry(0.068, 0.032, S(6), S(14)), WHITE, at(0, 0.03, 0, Math.PI / 2, 0, 0, 0.92, 1, 1)),
     paint(new THREE.BoxGeometry(0.03, 0.24, 0.07), WHITE, at(0.12, -0.08, 0.04, 0, 0, 0.12)),
   ]);
-  const thigh = merge([paint(new THREE.CapsuleGeometry(0.074, THIGH - 0.08, 2, 8), WHITE, at(0, -THIGH / 2, 0))]);
+  const thigh = merge([paint(new THREE.CapsuleGeometry(0.074, THIGH - 0.08, 2, S(8)), WHITE, at(0, -THIGH / 2, 0))]);
   const shin = merge([
-    paint(new THREE.CapsuleGeometry(0.058, SHIN - 0.08, 2, 8), WHITE, at(0, -SHIN / 2 + 0.01, 0)),
+    paint(new THREE.CapsuleGeometry(0.058, SHIN - 0.08, 2, S(8)), WHITE, at(0, -SHIN / 2 + 0.01, 0)),
     paint(new THREE.BoxGeometry(0.25, 0.08, 0.105), sole, at(0.05, -SHIN - 0.0, 0)),
   ]);
-  const upper = merge([paint(new THREE.CapsuleGeometry(0.052, UPPER - 0.07, 2, 7), WHITE, at(0, -UPPER / 2, 0))]);
-  const fore = merge([paint(new THREE.CapsuleGeometry(0.045, FORE - 0.07, 2, 7), WHITE, at(0, -FORE / 2, 0))]);
-  const hand = merge([paint(new THREE.SphereGeometry(1, 8, 6), WHITE, at(0, -0.03, 0, 0, 0, 0, 0.034, 0.042, 0.028))]);
+  const upper = merge([paint(new THREE.CapsuleGeometry(0.052, UPPER - 0.07, 2, S(7)), WHITE, at(0, -UPPER / 2, 0))]);
+  const fore = merge([paint(new THREE.CapsuleGeometry(0.045, FORE - 0.07, 2, S(7)), WHITE, at(0, -FORE / 2, 0))]);
+  const hand = merge([paint(new THREE.SphereGeometry(1, S(8), S(6)), WHITE, at(0, -0.03, 0, 0, 0, 0, 0.034, 0.042, 0.028))]);
   const phone = merge([
     paint(new THREE.BoxGeometry(0.075, 0.012, 0.14), WHITE, at(0, 0, 0)),
     paint(new THREE.BoxGeometry(0.066, 0.002, 0.125), grey(3.2), at(0, 0.007, 0)),
@@ -100,20 +104,20 @@ function partGeometries() {
   const rucksack = merge([
     paint(new THREE.BoxGeometry(0.19, 0.42, 0.3), WHITE, at(0, 0, 0)),
     paint(new THREE.BoxGeometry(0.07, 0.2, 0.24), grey(0.8), at(-0.12, -0.06, 0)),
-    paint(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), grey(0.85), at(0.0, 0.2, 0, Math.PI / 2, 0, 0, 1, 1, 0.6)),
+    paint(new THREE.CylinderGeometry(0.05, 0.05, 0.3, S(8)), grey(0.85), at(0.0, 0.2, 0, Math.PI / 2, 0, 0, 1, 1, 0.6)),
   ]);
   const suitcase = merge([
     paint(new THREE.BoxGeometry(0.42, 0.56, 0.24), WHITE, at(0, 0.33, 0)),
     paint(new THREE.BoxGeometry(0.02, 0.38, 0.02), grey(0.55), at(-0.16, 0.8, 0.07)),
     paint(new THREE.BoxGeometry(0.02, 0.38, 0.02), grey(0.55), at(-0.16, 0.8, -0.07)),
     paint(new THREE.BoxGeometry(0.03, 0.03, 0.17), grey(0.4), at(-0.16, 0.99, 0)),
-    paint(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), sole, at(0.15, 0.03, 0.09, Math.PI / 2, 0, 0)),
-    paint(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), sole, at(0.15, 0.03, -0.09, Math.PI / 2, 0, 0)),
+    paint(new THREE.CylinderGeometry(0.03, 0.03, 0.03, S(8)), sole, at(0.15, 0.03, 0.09, Math.PI / 2, 0, 0)),
+    paint(new THREE.CylinderGeometry(0.03, 0.03, 0.03, S(8)), sole, at(0.15, 0.03, -0.09, Math.PI / 2, 0, 0)),
   ]);
-  const wheel = (x: number) => paint(new THREE.TorusGeometry(0.31, 0.022, 5, 18), sole, at(x, 0.335, 0));
+  const wheel = (x: number) => paint(new THREE.TorusGeometry(0.31, 0.022, S(5), S(18)), sole, at(x, 0.335, 0));
   const tube = (x0: number, y0: number, x1: number, y1: number) => {
     const len = Math.hypot(x1 - x0, y1 - y0), rz = Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2;
-    return paint(new THREE.CylinderGeometry(0.02, 0.02, len, 6), WHITE, at((x0 + x1) / 2, (y0 + y1) / 2, 0, 0, 0, rz));
+    return paint(new THREE.CylinderGeometry(0.02, 0.02, len, S(6)), WHITE, at((x0 + x1) / 2, (y0 + y1) / 2, 0, 0, 0, rz));
   };
   const bike = merge([
     wheel(-0.52), wheel(0.52),
@@ -122,25 +126,25 @@ function partGeometries() {
     paint(new THREE.BoxGeometry(0.03, 0.03, 0.5), sole, at(0.34, 0.93, 0)),
     paint(new THREE.BoxGeometry(0.22, 0.05, 0.1), sole, at(-0.22, 0.79, 0)),
   ]);
-  const small = (x: number, z: number) => paint(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 10), sole, at(x, 0.075, z, Math.PI / 2, 0, 0));
+  const small = (x: number, z: number) => paint(new THREE.CylinderGeometry(0.075, 0.075, 0.035, S(10)), sole, at(x, 0.075, z, Math.PI / 2, 0, 0));
   const pushchair = merge([
     small(-0.25, 0.2), small(-0.25, -0.2), small(0.25, 0.2), small(0.25, -0.2),
     paint(new THREE.BoxGeometry(0.42, 0.06, 0.38), grey(0.5), at(0, 0.18, 0)),
     paint(new THREE.BoxGeometry(0.36, 0.3, 0.36), WHITE, at(0.02, 0.5, 0, 0, 0, -0.25)),
-    paint(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI, 0, Math.PI / 2), WHITE, at(-0.1, 0.66, 0, 0, Math.PI / 2, 0, 0.2, 0.24, 0.19)),
+    paint(new THREE.SphereGeometry(1, S(10), S(6), 0, Math.PI, 0, Math.PI / 2), WHITE, at(-0.1, 0.66, 0, 0, Math.PI / 2, 0, 0.2, 0.24, 0.19)),
     paint(new THREE.BoxGeometry(0.03, 0.85, 0.03), grey(0.5), at(-0.3, 0.55, 0.17, 0, 0, 0.35)),
     paint(new THREE.BoxGeometry(0.03, 0.85, 0.03), grey(0.5), at(-0.3, 0.55, -0.17, 0, 0, 0.35)),
     paint(new THREE.BoxGeometry(0.04, 0.04, 0.4), sole, at(-0.44, 0.94, 0)),
   ]);
   const umbrella = merge([
-    paint(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 5), grey(0.25), at(0, 0.45, 0)),
-    paint(new THREE.ConeGeometry(0.52, 0.2, 10, 1, true), WHITE, at(0, 0.82, 0)),
-    paint(new THREE.CylinderGeometry(0.014, 0.014, 0.1, 5), grey(0.25), at(0, -0.02, 0)),
+    paint(new THREE.CylinderGeometry(0.008, 0.008, 0.9, S(5)), grey(0.25), at(0, 0.45, 0)),
+    paint(new THREE.ConeGeometry(0.52, 0.2, S(10), 1, true), WHITE, at(0, 0.82, 0)),
+    paint(new THREE.CylinderGeometry(0.014, 0.014, 0.1, S(5)), grey(0.25), at(0, -0.02, 0)),
   ]);
   // far away: one rounded body (the head is drawn with the near ones)
   const far = merge([
-    paint(new THREE.CapsuleGeometry(0.17, 0.62, 2, 6), WHITE, at(0, 1.08, 0, 0, 0, 0, 0.75, 1, 1)),
-    paint(new THREE.CapsuleGeometry(0.15, 0.62, 2, 6), grey(0.4), at(0, 0.47, 0, 0, 0, 0, 0.7, 1, 1)),
+    paint(new THREE.CapsuleGeometry(0.17, 0.62, 2, S(6)), WHITE, at(0, 1.08, 0, 0, 0, 0, 0.75, 1, 1)),
+    paint(new THREE.CapsuleGeometry(0.15, 0.62, 2, S(6)), grey(0.4), at(0, 0.47, 0, 0, 0, 0, 0.7, 1, 1)),
   ]);
   return { torso, head, hairShort, hairLong, beanie, flatCap, scarf, thigh, shin, upper, fore, hand, phone, bag, rucksack, suitcase, bike, pushchair, umbrella, far };
 }
@@ -167,8 +171,11 @@ export interface CrowdUpdate {
 
 export class CrowdView {
   readonly group = new THREE.Group();
-  private meshes = new Map<PartName, THREE.InstancedMesh>();
-  private counts = new Map<PartName, number>();
+  /** Each part's mesh and how many are drawn this frame: in full, and simpler (beyond MID). */
+  private meshes = [new Map<PartName, THREE.InstancedMesh>(), new Map<PartName, THREE.InstancedMesh>()];
+  private counts = [new Map<PartName, number>(), new Map<PartName, number>()];
+  /** Which of those the figure being drawn uses. */
+  private lod = 0;
   private list: CrowdEntry[] = [];
   // per figure (by id), eased between frames: walking, and the arms
   private walkK = new Float32Array(4096); private seen = new Float32Array(4096);
@@ -193,15 +200,17 @@ export class CrowdView {
     const low = opts.quality === 'low';
     this.cap = low ? 120 : 280; this.nearD = low ? 22 : 45; this.farD = low ? 140 : 240;
     this.pointT = opts.pointAt ?? NaN;
-    const geos = partGeometries(), mat = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.45, 0.45);
+    const mat = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.45, 0.45);
     const umat = soften(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    for (const name of Object.keys(geos) as PartName[]) {
+    // the parts in full, and with fewer segments for those beyond MID (one mesh a part for the whole crowd, either way)
+    for (const [lod, geos] of [partGeometries(), partGeometries(0.5)].entries()) for (const name of Object.keys(geos) as PartName[]) {
+      if (lod === 1 && name === 'far') { geos[name].dispose(); continue; }
       const n = this.cap * (PER[name] ?? 1);
       const m = new THREE.InstancedMesh(geos[name], name === 'umbrella' ? umat : mat, n);
-      m.count = 0; m.visible = false; m.frustumCulled = false; m.name = 'crowd-' + name;
+      m.count = 0; m.visible = false; m.frustumCulled = false; m.name = (lod ? 'crowd-mid-' : 'crowd-') + name;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.setColorAt(0, WHITE);
-      this.meshes.set(name, m); this.counts.set(name, 0); this.group.add(m);
+      this.meshes[lod]!.set(name, m); this.counts[lod]!.set(name, 0); this.group.add(m);
     }
     const list = (pre: string, n: number, fb: string) => Array.from({ length: n }, (_, i) => mapColor(`${pre}-${i + 1}`, fb));
     this.colours = {
@@ -216,7 +225,7 @@ export class CrowdView {
   /** Draw everyone in sight at t. */
   update(o: CrowdUpdate): void {
     this.now += o.real;
-    for (const k of this.counts.keys()) this.counts.set(k, 0);
+    for (const c of this.counts) for (const k of c.keys()) c.set(k, 0);
     const list = this.crowd.at(o.t, this.list), un = this.unit;
     o.train.updateMatrixWorld();
     const ease = Math.min(1, o.real * 7);
@@ -259,22 +268,23 @@ export class CrowdView {
       if (this.now - this.seen[slot]! > 0.5) this.walkK[slot] = e.walking ? 1 : 0;
       this.seen[slot] = this.now;
       this.walkK[slot] = this.walkK[slot]! + ((e.walking ? 1 : 0) - this.walkK[slot]!) * ease;
+      this.lod = dist > MID ? 1 : 0;
       if (dist > this.nearD && e.sit < 0.5) this.drawFar(e);
       else this.drawNear(e, this.walkK[slot]!, o);
       drawn++;
     }
     this.drawn = drawn;
-    for (const [k, m] of this.meshes) {
-      const n = this.counts.get(k)!; m.count = n; m.visible = n > 0;
+    for (let l = 0; l < 2; l++) for (const [k, m] of this.meshes[l]!) {
+      const n = this.counts[l]!.get(k)!; m.count = n; m.visible = n > 0;
       if (n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     }
   }
 
   /** One instance of a part at M (copied), in a colour. */
   private put(name: PartName, m: THREE.Matrix4, c: C): void {
-    const mesh = this.meshes.get(name)!, n = this.counts.get(name)!;
+    const l = name === 'far' ? 0 : this.lod, mesh = this.meshes[l]!.get(name)!, counts = this.counts[l]!, n = counts.get(name)!;
     if (n >= mesh.instanceMatrix.count) return;
-    mesh.setMatrixAt(n, m); mesh.setColorAt(n, c); this.counts.set(name, n + 1);
+    mesh.setMatrixAt(n, m); mesh.setColorAt(n, c); counts.set(name, n + 1);
   }
   /** out = parent × (translate, rotate XYZ, scale). */
   private joint(out: THREE.Matrix4, parent: THREE.Matrix4, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1): THREE.Matrix4 {
@@ -393,7 +403,7 @@ export class CrowdView {
   }
 
   dispose(): void {
-    for (const m of this.meshes.values()) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); m.dispose(); }
+    for (const ms of this.meshes) for (const m of ms.values()) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); m.dispose(); }
     this.group.removeFromParent();
   }
 }

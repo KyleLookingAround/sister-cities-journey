@@ -7,9 +7,11 @@
 // - Left out: anything within RAIL_CLEAR of the line (the station's own sheds and canopies are the line's to draw, and
 //   nothing may stand on the track).
 // - Drawn in CHUNK m chunks, each kind of building as src/render/world/dress.ts draws it: near the train each chunk in
-//   full (walls, roofs, chimney stacks and pots, bay windows, every tree with its trunk, the hedges); further off one
-//   mesh a chunk, the buildings within LINE_NEAR of the line still with their real roofs (what's seen from the train),
-//   the rest as blocks, and only the big trees.
+//   full (walls, roofs, chimney stacks and pots, bay windows, the hedges; its cells' trees in full with their trunks,
+//   one set of meshes a chunk, the roundest crowns on High only within TREE_FINE); further off one mesh a square for
+//   the chunks not in full, the buildings within LINE_NEAR of the line still with their real roofs (what's seen from
+//   the train), the rest as blocks, and one set of far trees a square: every tree within FAR_TREES_ALL (on Low only in
+//   the chunks in full), only the big ones beyond. Few draw calls, each frustum culled by its own bounds.
 // - The skyline: every square, fetched in the background, gives its tall buildings as plain blocks, kept for the horizon
 //   (Manchester's towers seen from the line) while the square itself isn't in.
 // - The ground's cover is painted into texture layers the terrain's material mixes in (coverPatch).
@@ -32,14 +34,16 @@ export { corners, decodeWorld, riseOf, SQUARE };
 export type { Cover, Hedge, Piece, WorldSquare };
 
 const CHUNK = 500, CELL = CHUNK / 2;
-const TREE_REACH = { high: 340, low: 230 };   // m from the camera: trees drawn in full, by cell
+const TREE_REACH = { high: 220, low: 220 };   // m from the camera: trees drawn in full, by cell
+const TREE_FINE = 100;    // m: on High the near crowns are rounder within this
 const RAIL_CLEAR = 8;     // m: nothing stands within this of the line (one track's middle; the others lie within it)
 const TREE_CLEAR = 5;     // m, and a crown's half spread besides
 const SMALL = 150;        // m²: on Low, a building smaller than this (a house, a garage) beyond LINE_NEAR is left out far off
 const TALL = 18;          // m: a building this tall (walls) or more stands in the skyline
 const LINE_NEAR = 420;    // m: buildings this near the line keep their real roofs far off (on Low too)
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
-const BIG_TREE = 4;       // m spread: on Low only clumps this wide or wider are drawn far off
+const BIG_TREE = 4;       // m spread: only clumps this wide or wider are drawn far off (on Low beyond the near chunks)
+const FAR_TREES_ALL = 500; // m from the camera to a chunk's edge: on High every far tree within it, only the big ones beyond
 const BARE = 0.42;        // the share of broadleaves already bare (late November)
 const CONIFER = 0.14;     // the share of trees that are conifers (a guess: the LIDAR doesn't tell them apart)
 const WALL_STEP = 8;      // metres between the ground's heights read along a wall
@@ -47,12 +51,15 @@ const WALL_STEP = 8;      // metres between the ground's heights read along a wa
 /** A chunk of a square: its pieces, chimneys (x, ground, z, height, half width each), trees (TREE numbers each) and
  * hedges (HEDGE numbers each), its far meshes, and its meshes in full while the train's near. */
 interface Chunk {
-  x: number; z: number; list: Placed[]; chimneys: number[]; cells: TreeCell[]; hedges: number[]; far: THREE.Object3D[]; full: THREE.Object3D[] | null;
-  farTrees: THREE.Object3D[]; farKey: string;
+  x: number; z: number; list: Placed[]; chimneys: number[]; cells: TreeCell[]; hedges: number[]; far: THREE.BufferGeometry | null; full: THREE.Object3D[] | null;
+  /** Its cells' trees in full (those in reach), and what they were made for. */
+  nearTrees: THREE.Object3D[]; nearKey: string;
 }
 /** A quarter of a chunk, CELL m across from (x, z): its trees, and their meshes in full while the train's near. */
-interface TreeCell { x: number; z: number; trees: number[]; full: THREE.Object3D[] | null }
-interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[] }
+interface TreeCell { x: number; z: number; trees: number[]; full: boolean; fine: boolean }
+/** A square: its chunks, its lamps, and its far trees (one set of meshes for the whole square, made again when its
+ *  chunks' cells or distance bands change: farKey says what they were made for). */
+interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; farTrees: THREE.Object3D[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
 /** The trees as placed: x, ground y, z, height, spread, lightness. */
 const TREE = 6;
 /** The hedges as placed: x, z at each end, ground y at each end, height. */
@@ -72,7 +79,7 @@ export class BuildingsLayer {
   private branches = branchGeometry();
   private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.IcosahedronGeometry(1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
-  private crown = smooth(new THREE.IcosahedronGeometry(1, 1), 0.14); private plain = smooth(new THREE.IcosahedronGeometry(1, 0), 0.08);
+  private crown = smooth(new THREE.IcosahedronGeometry(1, 1), 0.14); private crownFine = this.crown; private plain = smooth(new THREE.IcosahedronGeometry(1, 0), 0.08);
   private cone = smooth(new THREE.ConeGeometry(1, 2, 8, 2), 0.08); private coneFar = smooth(new THREE.ConeGeometry(1, 2, 5, 1), 0);
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
@@ -95,7 +102,7 @@ export class BuildingsLayer {
     this.group.name = 'buildings';
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
     // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
-    if (!low) { this.crown.dispose(); this.crown = smooth(new THREE.IcosahedronGeometry(1, 2), 0.1); }
+    if (!low) this.crownFine = smooth(new THREE.IcosahedronGeometry(1, 2), 0.1);
     this.lamps = new Lamps(low ? LAMP_REACH.low : LAMP_REACH.high);
     this.skip = skipJson.skip.map(k => { const p = toXZ(k.lat, k.lon, origin); return [p.x, p.z] as [number, number]; });
 
@@ -113,8 +120,8 @@ export class BuildingsLayer {
       const a = Math.floor(x / CHUNK), b = Math.floor(z / CHUNK), k = `${a},${b}`;
       let c = by.get(k);
       if (!c) {
-        const cells: TreeCell[] = []; for (let q = 0; q < 4; q++) cells.push({ x: a * CHUNK + (q % 2) * CELL, z: b * CHUNK + (q >> 1) * CELL, trees: [], full: null });
-        c = { x: (a + 0.5) * CHUNK, z: (b + 0.5) * CHUNK, list: [], chimneys: [], cells, hedges: [], far: [], full: null, farTrees: [], farKey: '' }; by.set(k, c);
+        const cells: TreeCell[] = []; for (let q = 0; q < 4; q++) cells.push({ x: a * CHUNK + (q % 2) * CELL, z: b * CHUNK + (q >> 1) * CELL, trees: [], full: false, fine: false });
+        c = { x: (a + 0.5) * CHUNK, z: (b + 0.5) * CHUNK, list: [], chimneys: [], cells, hedges: [], far: null, full: null, nearTrees: [], nearKey: '' }; by.set(k, c);
       }
       return c;
     };
@@ -134,21 +141,22 @@ export class BuildingsLayer {
     for (const c of chunks) {
       // far off: those by the line with their roofs, the rest as blocks (on Low, not the small ones)
       const shown = c.list.filter(q => q.near || q.p.w * q.p.d >= SMALL || q.p.h >= 9 || !this.low);
-      if (shown.length || c.chimneys.length) c.far.push(this.mesh(shown, 'far', 'buildings-far', c.chimneys));
-      for (const m of c.far) { m.visible = true; this.group.add(m); }
-      this.farTrees(c);
+      if (shown.length || c.chimneys.length) c.far = this.mesh(shown, 'far', 'buildings-far', c.chimneys).geometry;
     }
     const lamps = this.lamps.build(sq.cover, this.h) ?? [];
     for (const m of lamps) this.group.add(m);
-    this.squares.set(key, { key, chunks, lamps });
+    const square: Square = { key, chunks, lamps, farTrees: [], farKey: '', farBuildings: null, farBKey: '' };
+    this.squares.set(key, square);
+    this.farTrees(square, Infinity, Infinity); this.farBuildings(square);
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.paint(key, sq.cover);
   }
   /** Take a square away (its skyline stays). */
   drop(key: string): void {
     const sq = this.squares.get(key); if (!sq) return;
-    for (const c of sq.chunks) for (const m of [...c.far, ...(c.full ?? []), ...c.farTrees, ...c.cells.flatMap(t => t.full ?? [])]) this.dispose(m);
-    for (const m of sq.lamps) this.dispose(m);
+    for (const c of sq.chunks) { c.far?.dispose(); for (const m of [...(c.full ?? []), ...c.nearTrees]) this.dispose(m); }
+    for (const m of [...sq.lamps, ...sq.farTrees]) this.dispose(m);
+    if (sq.farBuildings) this.dispose(sq.farBuildings);
     this.squares.delete(key);
     const sky = this.skyline.get(key); if (sky) sky.visible = true;
   }
@@ -184,28 +192,69 @@ export class BuildingsLayer {
         const hg = this.hedgeMesh(c.hedges); if (hg) c.full.push(hg);
         for (const m of c.full) this.group.add(m);
       } else if (d > reach + 250 && c.full) { for (const m of c.full) this.dispose(m); c.full = null; }
-      for (const m of c.far) m.visible = !c.full;
+      // the trees in full: each cell in or out by its distance, on High its crowns roundest within TREE_FINE (a little
+      // slack either way, so a cell doesn't flicker between); the chunk's near trees made again when that changes
+      let key = '';
       for (const t of c.cells) {
         const dt = Math.hypot(Math.max(t.x - x, 0, x - t.x - CELL), Math.max(t.z - z, 0, z - t.z - CELL));
-        if (dt < this.treeReach && !t.full && t.trees.length) {
-          if (built >= budget * 2) continue;
-          built++;
-          t.full = this.treeMeshes(t.trees, false); for (const m of t.full) this.group.add(m);
-        } else if (dt > this.treeReach + 150 && t.full) { for (const m of t.full) this.dispose(m); t.full = null; }
+        if (dt < this.treeReach && t.trees.length) t.full = true; else if (dt > this.treeReach + 150) t.full = false;
+        t.fine = t.full && !this.low && dt < TREE_FINE + (t.fine ? 25 : -25);
+        key += t.full ? (t.fine ? 'f' : 'n') : '-';
       }
-      this.farTrees(c);
+      if (key !== c.nearKey && (built < budget * 2 || !key.replace(/-/g, ''))) {
+        built++; c.nearKey = key;
+        for (const m of c.nearTrees) this.dispose(m);
+        // the plain cells' trees first, then the fine cells' (only their broadleaf crowns differ: a mesh of their own)
+        const list: number[] = [];
+        for (const t of c.cells) if (t.full && !t.fine) for (const v of t.trees) list.push(v);
+        const fineFrom = list.length / TREE;
+        for (const t of c.cells) if (t.full && t.fine) for (const v of t.trees) list.push(v);
+        c.nearTrees = this.treeMeshes(list, false, fineFrom);
+        for (const m of c.nearTrees) this.group.add(m);
+      }
     }
+    for (const sq of this.squares.values()) { this.farTrees(sq, x, z); this.farBuildings(sq); }
     this.nearCover(x, z);
-    for (const sq of this.squares.values()) this.lamps.night(sq.lamps);
+    for (const sq of this.squares.values()) {
+      const [i, j] = sq.key.split('_').map(Number) as [number, number];
+      this.lamps.night(sq.lamps, Math.hypot(Math.max(i * SQUARE - x, 0, x - (i + 1) * SQUARE), Math.max(j * SQUARE - z, 0, z - (j + 1) * SQUARE)));
+    }
   }
-  /** A chunk's far trees: those of its cells not drawn in full (on Low, only the big ones unless the chunk's near). */
-  private farTrees(c: Chunk): void {
-    const key = c.cells.map(t => t.full ? 1 : 0).join('') + (c.full ? 'n' : '');
-    if (key === c.farKey) return;
-    c.farKey = key;
-    for (const m of c.farTrees) this.dispose(m);
-    c.farTrees = this.treeMeshes(c.cells.flatMap(t => t.full ? [] : t.trees), true, this.low && !c.full);
-    for (const m of c.farTrees) this.group.add(m);
+  /** A square's far buildings, in one mesh: its chunks' far geometry (kept), for the chunks not drawn in full. */
+  private farBuildings(sq: Square): void {
+    let key = ''; for (const c of sq.chunks) key += c.full ? '1' : '0';
+    if (key === sq.farBKey) return;
+    sq.farBKey = key;
+    if (sq.farBuildings) this.dispose(sq.farBuildings);
+    const geos = sq.chunks.flatMap(c => (!c.full && c.far ? [c.far] : []));
+    sq.farBuildings = null;
+    if (!geos.length) return;
+    const geo = geos.length === 1 ? geos[0]!.clone() : mergeGeometries(geos);
+    if (!geo) return;
+    geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, this.material); m.name = 'buildings-far'; m.receiveShadow = true; m.matrixAutoUpdate = false;
+    this.group.add(m); sq.farBuildings = m;
+  }
+  /** A square's far trees, in one set of meshes: those of its chunks' cells not drawn in full; every one in a chunk
+   *  within the far trees' reach of (x, z) (on Low only in a chunk drawn in full), only the big ones beyond. */
+  private farTrees(sq: Square, x: number, z: number): void {
+    const allIn = (c: Chunk) => (this.low ? !!c.full : Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7 < FAR_TREES_ALL);
+    let key = '';
+    for (const c of sq.chunks) key += c.nearKey.replace(/f/g, 'n') + (allIn(c) ? 'a' : 'b');
+    if (key === sq.farKey) return;
+    sq.farKey = key;
+    for (const m of sq.farTrees) this.dispose(m);
+    // one list for the square: every tree of the chunks within reach, the big ones of the rest
+    const list: number[] = [];
+    for (const c of sq.chunks) {
+      const every = allIn(c);
+      c.cells.forEach((t, q) => {
+        if ((c.nearKey[q] ?? '-') !== '-') return;
+        for (let k = 0; k < t.trees.length; k += TREE) if (every || t.trees[k + 4]! >= BIG_TREE) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
+      });
+    }
+    sq.farTrees = this.treeMeshes(list, true);
+    for (const m of sq.farTrees) this.group.add(m);
   }
 
   private dispose(m: THREE.Object3D): void {
@@ -275,12 +324,11 @@ export class BuildingsLayer {
   }
 
   /** Instanced crowns (broadleaves and conifers) and, near, trunks for a list of trees: in full, or plainer far off
-   * (and on Low only the big ones). Late November: most broadleaves bare or bronze, a few still green, the conifers dark. */
-  private treeMeshes(list: number[], far: boolean, bigOnly = false): THREE.InstancedMesh[] {
+   * (on High the roundest broadleaf crowns for the trees from `fineFrom` on). Late November: most broadleaves bare or bronze, a few still green, the conifers dark. */
+  private treeMeshes(list: number[], far: boolean, fineFrom = Infinity): THREE.InstancedMesh[] {
     const n = list.length / TREE, out: THREE.InstancedMesh[] = [];
     const broad: number[] = [], bare: number[] = [], conif: number[] = [];
     for (let k = 0; k < n; k++) {
-      if (bigOnly && list[k * TREE + 4]! < BIG_TREE) continue;
       const x = list[k * TREE]!, z = list[k * TREE + 2]!;
       (hash(x * 1.3, z) < CONIFER ? conif : hash(x * 0.37, z * 0.53) < BARE ? bare : broad).push(k);
     }
@@ -297,7 +345,8 @@ export class BuildingsLayer {
       im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); out.push(im);
       if (mat === this.twigs) im.renderOrder = 1;
     };
-    crowns(broad, far ? this.plain : this.crown, false);
+    if (far || fineFrom >= n || this.crownFine === this.crown) crowns(broad, far ? this.plain : this.crown, false);
+    else { crowns(broad.filter(k => k < fineFrom), this.crown, false); crowns(broad.filter(k => k >= fineFrom), this.crownFine, false); }
     if (!far) crowns(bare, this.branches, false, this.branch, false);
     crowns(bare, far ? this.hazeFar : this.haze, false, this.twigs);
     crowns(conif, far ? this.coneFar : this.cone, true);

@@ -21,6 +21,7 @@ export interface Ground { heightAt(x: number, z: number): number; railLevel(x: n
 type C = THREE.Color;
 export const BOGIE_IN = 3.2;            // m from a car's end to its bogie centre
 const INSIDE_NEAR = 70;          // m: cars nearer the camera than this draw their insides
+const SEATS_NEAR = 16;           // m: cars nearer than this (the camera's own, or beside it) draw their seats in full
 const ROOF_RISE = 0.48;          // m from the cantrail to the roof's crown
 const NOSE_LEN: Record<UnitSpec['nose'], number> = { round: 2.2, civity: 2.4, pointed: 5.2, voyager: 4.2 };
 
@@ -115,8 +116,15 @@ function loft(rings: { x: number; pts: [number, number][] }[], colour: (x: numbe
 /** A rounded block: a rounded rectangle w along x by h along y (corners r) made d deep along z, with softened edges;
  *  centred on the origin. Made once for each size and shared. */
 const roundCache = new Map<string, THREE.BufferGeometry>();
-function rounded(w: number, h: number, d: number, r: number): THREE.BufferGeometry {
-  const key = [w, h, d, r].map(v => v.toFixed(3)).join(); let g = roundCache.get(key); if (g) return g;
+function rounded(w: number, h: number, d: number, r: number, lo = false): THREE.BufferGeometry {
+  const key = [w, h, d, r].map(v => v.toFixed(3)).join() + (lo ? 'lo' : ''); let g = roundCache.get(key); if (g) return g;
+  if (lo) {
+    // seen from another car: a box with its corners cut, no bevel (a tenth of the triangles)
+    const x = w / 2, y = h / 2, c = Math.min(r, x - 0.001, y - 0.001), lsh = new THREE.Shape();
+    lsh.moveTo(-x + c, -y); lsh.lineTo(x - c, -y); lsh.lineTo(x, -y + c); lsh.lineTo(x, y - c); lsh.lineTo(x - c, y); lsh.lineTo(-x + c, y); lsh.lineTo(-x, y - c); lsh.lineTo(-x, -y + c); lsh.closePath();
+    g = new THREE.ExtrudeGeometry(lsh, { depth: d, bevelEnabled: false, curveSegments: 1 });
+    g.translate(0, 0, -d / 2); roundCache.set(key, g); return g;
+  }
   const e = Math.min(0.012, d / 4), rr = Math.min(r, w / 2 - e - 0.001, h / 2 - e - 0.001), x = w / 2 - e, y = h / 2 - e;
   const sh = new THREE.Shape();
   sh.moveTo(-x + rr, -y); sh.lineTo(x - rr, -y); sh.quadraticCurveTo(x, -y, x, -y + rr); sh.lineTo(x, y - rr); sh.quadraticCurveTo(x, y, x - rr, y);
@@ -164,7 +172,9 @@ function moquette(): THREE.Texture {
 
 export interface CarGeo { shell: THREE.BufferGeometry; inside: THREE.BufferGeometry; seats: THREE.BufferGeometry; glass: THREE.BufferGeometry; lamps: THREE.BufferGeometry }
 
-export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan = false): CarGeo {
+/** A car's geometry; `lo`: the seats and tables plainer, for a car seen from another (only its seats are used then). */
+export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan = false, lo = false): CarGeo {
+  const rd = (w: number, h: number, d: number, r: number) => rounded(w, h, d, r, lo);
   const L = spec.car, hw = spec.halfW, iw = spec.inW, fl = spec.floor, liv = spec.livery;
   const col = (name: string, fb: string) => mapColor(name, fb);
   const body = col(liv.body, '#f4f5f7'), lower = col(liv.lower, '#262e6b'), band = col(liv.band, '#7d3f98'), roofC = col(liv.roof, '#5d636c');
@@ -291,12 +301,12 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     const f = st.facing, u = st.u, z0 = st.v - halfSeat, z1 = st.v + halfSeat, cy = fl + CUSHION;
     const sw = z1 - z0, zc = st.v;
     // the cushion, the back and the headrest: rounded, the back leaning back a little
-    seats.addGeom(rounded(0.48, 0.1, sw, 0.04), seatC, placed(u + f * 0.01, cy - 0.045, zc));
+    seats.addGeom(rd(0.48, 0.1, sw, 0.04), seatC, placed(u + f * 0.01, cy - 0.045, zc));
     const bx = u - f * 0.27, tilt = 0.2 * f;
-    seats.addGeom(rounded(0.11, 0.64, sw, 0.05), seatC, placed(bx, cy + 0.3, zc, tilt, bx, cy));
-    seats.addGeom(rounded(0.13, 0.22, sw - 0.03, 0.06), seatC, placed(bx - f * 0.005, cy + 0.71, zc, tilt, bx, cy));
+    seats.addGeom(rd(0.11, 0.64, sw, 0.05), seatC, placed(bx, cy + 0.3, zc, tilt, bx, cy));
+    seats.addGeom(rd(0.13, 0.22, sw - 0.03, 0.06), seatC, placed(bx - f * 0.005, cy + 0.71, zc, tilt, bx, cy));
     // the headrest's cover, a paler cloth across its front
-    seats.addGeom(rounded(0.02, 0.17, sw - 0.09, 0.008), head, placed(bx + f * 0.066, cy + 0.71, zc, tilt, bx, cy));
+    seats.addGeom(rd(0.02, 0.17, sw - 0.09, 0.008), head, placed(bx + f * 0.066, cy + 0.71, zc, tilt, bx, cy));
     // the frame and leg under it
     inside.box(u - 0.2, u + 0.2, fl + 0.06, cy - 0.09, st.v - 0.04, st.v + 0.04, rubber);
     if (st.aisle) {
@@ -363,7 +373,8 @@ export function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane
 
 // ---- the train ----
 
-export interface CarView { group: THREE.Group; inside: THREE.Object3D[]; leaves: THREE.InstancedMesh; panes: THREE.InstancedMesh; mid: number }
+/** A car as drawn: its group, what's drawn only near (inside), its seats in full and plainer, its doors' leaves and panes. */
+export interface CarView { group: THREE.Group; inside: THREE.Object3D[]; seats: THREE.Mesh; seatsLo: THREE.Mesh; leaves: THREE.InstancedMesh; panes: THREE.InstancedMesh; mid: number }
 
 export class TrainView {
   readonly group = new THREE.Group();
@@ -388,7 +399,10 @@ export class TrainView {
     this.mats.push(shellMat, insideMat, seatMat, glassMat, lampMat, leafMat);
     this.glass = glassMat; this.paint = [shellMat, leafMat];
     const kinds = new Map<string, CarGeo>();
+    const kindsLo = new Map<string, THREE.BufferGeometry>();
     const geoFor = (cab: -1 | 0 | 1, front: boolean, pan = false) => { const k = `${cab}${front}${pan}`; let g = kinds.get(k); if (!g) { g = carGeometry(spec, cab, front, pan); kinds.set(k, g); this.geos.push(g.shell, g.inside, g.seats, g.glass, g.lamps); } return g; };
+    /** The plainer seats, for a car seen from another (the rest of that geometry isn't needed). */
+    const seatsLoFor = (cab: -1 | 0 | 1) => { const k = `${cab}`; let g = kindsLo.get(k); if (!g) { const c = carGeometry(spec, cab, cab === 1, false, true); for (const x of [c.shell, c.inside, c.glass, c.lamps]) x.dispose(); g = c.seats; kindsLo.set(k, g); this.geos.push(g); } return g; };
     const leaf = leafGeometry(spec);
     this.geos.push(leaf.leaf, leaf.pane);
     const nLeaves = spec.doors.length * 2 * spec.leaves;
@@ -403,9 +417,11 @@ export class TrainView {
       glass.renderOrder = 2;
       const leaves = new THREE.InstancedMesh(leaf.leaf, leafMat, nLeaves), panes = new THREE.InstancedMesh(leaf.pane, glassMat, nLeaves);
       panes.renderOrder = 2; leaves.castShadow = shadows;
-      group.add(shell, inside, seats, glass, lamps, leaves, panes);
+      const seatsLo = new THREE.Mesh(seatsLoFor(cab), seatMat); seatsLo.name = 'seats-far'; seatsLo.visible = false;
+      shell.name = 'shell'; inside.name = 'inside'; seats.name = 'seats'; glass.name = 'glass'; lamps.name = 'head-lamps'; leaves.name = 'doors'; panes.name = 'door-panes';
+      group.add(shell, inside, seats, seatsLo, glass, lamps, leaves, panes);
       this.group.add(group);
-      this.cars.push({ group, inside: [inside, seats, panes], leaves, panes, mid: carMiddle(spec, k) });
+      this.cars.push({ group, inside: [inside, seats, panes], seats, seatsLo, leaves, panes, mid: carMiddle(spec, k) });
     }
     this.setDoors(0, null);
   }
@@ -439,8 +455,10 @@ export class TrainView {
       const dx = a.x - b.x, dz = a.z - b.z, len = Math.hypot(dx, dz) || 1;
       car.group.position.set((a.x + b.x) / 2, (ya + yb) / 2, (a.z + b.z) / 2);
       car.group.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(ya - yb, len), 'YZX');
-      const near = car.group.position.distanceTo(cam) < INSIDE_NEAR;
+      const d = car.group.position.distanceTo(cam), near = d < INSIDE_NEAR;
       for (const o of car.inside) o.visible = near;
+      // the seats in full only in the car the camera's in or right by; plainer from further off
+      const full = d < SEATS_NEAR; car.seats.visible = near && full; car.seatsLo.visible = near && !full;
     }
   }
 

@@ -19,7 +19,7 @@ export const M = {
   ballastDrop: 0.30,     // rail top to the ballast's top surface (the sleepers' tops stand a little above it)
   platform: 0.915,       // platform top above rail (Network Rail standard)
   contact: 5.1, catenary: 6.3, mastEvery: 58,
-  sleeperLod: 150, railLod: 650,
+  sleeperLod: 120, railLod: 650,
 };
 
 // ---- materials ----
