@@ -17,8 +17,7 @@ export default async function ({ open, ok, side }) {
         ok('loading: the bar only moves forward', st.log.every((l, i) => !i || l.overall >= st.log[i - 1].overall));
         ok('loading: it hides, over the start screen', done && await page.locator('section.start:not(.gone)').count() === 1);
         // another journey from the start screen: the screen comes back, naming it
-        await page.evaluate(() => { const e = document.querySelector('.start select[aria-label="To"]'); e.value = 'oxford-road'; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); });
-        await page.evaluate(() => document.querySelector('.start .trip .btn').click());
+        await page.evaluate(() => { document.querySelector('.start [data-pick="to"]').click(); document.querySelector('[data-picker] [role="option"][data-id="oxford-road"]').click(); });
         const back = await page.waitForFunction(() => /Oxford Road/.test(document.querySelector('#loading .ld-journey')?.textContent ?? '') && !document.getElementById('loading').classList.contains('gone'), null, { timeout: 30000, polling: 50 }).then(() => true, () => false);
         ok('loading: a different journey brings it back, naming it', back);
         ok('loading: no errors', !errs.length, errs.slice(0, 2).join(' | '));

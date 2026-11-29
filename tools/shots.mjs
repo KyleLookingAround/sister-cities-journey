@@ -47,6 +47,7 @@
 //             cutting's walls beyond the station), bridge (Heaton Moor Road bridge's fascia), hoardings (Stockport's
 //             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
 //             opposite), heilbronn and heilbronn-bridge (Heilbronn Hbf's hoardings, the Karl-Wüst-Straße bridge)
+//   picker-from, picker-search, picker-to  the journey picker on the start screen: the From sheet, "man" searched, the To sheet
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
@@ -67,6 +68,10 @@ const SIZES = [['phone', 390, 844, true], ['phone-landscape', 844, 390, true], [
 const SHARED = process.env.SHOTS_SHARED === '1';
 const MOMENTS = {
   start: { go: 'start' },
+  // the journey picker (src/ui/picker.ts): the From sheet, a search in it, and the To sheet
+  'picker-from': { go: 'start', ui: () => document.querySelector('.start [data-pick="from"]').click() },
+  'picker-search': { go: 'start', ui: () => { document.querySelector('.start [data-pick="from"]').click(); const i = document.querySelector('[data-picker] input'); i.value = 'man'; i.dispatchEvent(new Event('input')); } },
+  'picker-to': { go: 'start', ui: () => document.querySelector('.start [data-pick="to"]').click() },
   platform: { go: j => j.jumpToEvent('arrive', -16) },
   alter: { alter: true, go: j => { j.jumpTo((j.alteration?.t ?? 10) + 4); } },
   viaduct: { go: j => {
@@ -274,7 +279,7 @@ for (const [name, w, h, touch] of SIZES) {
         dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         for (const b of document.querySelectorAll('.sheet:not(.gone) .close, .sheet:not(.gone) [aria-label="Close"]')) b.click();
       }).catch(() => {});
-      if (mo.go === 'start') { await settle(page); await page.waitForTimeout(1200); }
+      if (mo.go === 'start') { await settle(page); await page.waitForTimeout(1200); if (mo.ui) { await page.evaluate(mo.ui); await page.waitForTimeout(500); } }
       else if (mo.steps) {
         await page.evaluate(SHOT_HELPERS);
         await page.evaluate(() => { const j = window.__journey; window.__view?.pose?.(null); j.outside?.(false); j.begin(false); j.pause(true); });

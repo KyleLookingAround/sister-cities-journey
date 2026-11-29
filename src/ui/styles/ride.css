@@ -70,11 +70,7 @@ button{font:inherit;color:inherit}
 .dep .more b{color:var(--board-amber);font-weight:600}
 .dep .alter{grid-column:2/4;color:var(--board-note);font-size:var(--text-xs)}
 
-/* the journey: From and To */
-.trip{display:flex;gap:var(--s-2);align-items:flex-end;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-3)}
-.trip label{display:flex;flex-direction:column;gap:2px;flex:1 1 0;min-width:0}
-.trip select{width:100%;min-height:var(--touch);padding:0 var(--s-2);border:1px solid var(--hairline);border-radius:var(--r-sm);background:var(--panel-strong);color:var(--ink);font:inherit;font-size:var(--text-sm);text-overflow:ellipsis}
-.trip .btn{flex:none}
+/* the journey: From and To (src/ui/styles/picker.css) */
 
 /* the seat choice */
 .seat{display:flex;gap:var(--s-3);align-items:center;justify-content:space-between;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-3)}
