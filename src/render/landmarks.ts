@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import type { FeatureDef } from '../sim/types.ts';
 import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, matte, shiny, type LineCtx } from './linekit.ts';
+import { mapColor } from './palette.ts';
+import { NIGHT } from './scene.ts';
 
 type XZ = { x: number; z: number };
 type V2 = [number, number];
@@ -24,13 +26,32 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     // the skyline's towers are the world's (its tiles carry them at their OSM heights)
   }
   const add = (b: Builder, m: THREE.Material, name: string, to: THREE.Object3D = g) => { const mesh = b.mesh(m, name); if (mesh) to.add(mesh); };
-  add(k.brick, matte('brick', '#8c4a36', brickTex('brick', '#8c4a36')), 'brick');
-  add(k.dark, matte('brick-dark', '#5e3a2e', brickTex('brick-dark', '#5e3a2e')), 'brick-dark');
+  add(k.brick, bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36'))), 'brick');
+  add(k.dark, bounced(matte('brick-dark', '#5e3a2e', brickTex('brick-dark', '#5e3a2e'))), 'brick-dark');
   add(k.stone, matte('stone-coping', '#a9a090', copingTex()), 'stone');
   add(k.girder, matte('girder', '#3e4a52'), 'girders');
   add(k.deck, matte('ballast-shoulder', '#857d72', ballastTex()), 'deck');
   add(k.road, matte('road', '#4a4a4c'), 'road');
   return g;
+}
+
+/** The brick of the arches with the light that bounces up into them: an arch's soffit and the piers' inner faces see
+ *  little of the sky and none of the sun, but the valley floor and the far pier throw light back, so they read as warm
+ *  shaded brick, not black. A copy of the shared material, its brick texture kept; the bounce fades at night. */
+function bounced(m: THREE.MeshLambertMaterial): THREE.MeshLambertMaterial {
+  const b = m.clone(), uBounce = { value: mapColor('viaduct-bounce', '#c9a98a') };
+  b.onBeforeCompile = s => {
+    s.uniforms.uBounce = uBounce; s.uniforms.uNight = NIGHT;
+    s.fragmentShader = 'uniform vec3 uBounce;\nuniform float uNight;\n' + s.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+{
+  // facing down most (a soffit), a little on the upright faces (a pier's side in the arch's shade)
+  vec3 nW = inverseTransformDirection(normal, viewMatrix);
+  float under = max(0.0, -nW.y) * 0.85 + (1.0 - abs(nW.y)) * 0.18;
+  reflectedLight.indirectDiffuse += uBounce * BRDF_Lambert(diffuseColor.rgb) * under * 1.6 * (1.0 - 0.85 * uNight);
+}`);
+  };
+  b.customProgramCacheKey = () => 'brick-bounce';
+  return b;
 }
 
 // ---- a wall pierced by arches: a contour in (u, v) with holes, thickness along w ----
