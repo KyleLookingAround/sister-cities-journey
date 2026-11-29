@@ -62,6 +62,7 @@ Built so far (29 November 2026), with sizes:
 | --- | --- | --- | --- | --- |
 | Stockport to Hazel Grove (Davenport, Woodsmoor), in Greater Manchester | 2: EA LIDAR | 5.5 km each way | 73 fine + 14 world, 1.60 MB (0.64 MB gzipped) | 93 KB |
 | Béziers to Agde (Vias), a new region | 1: Copernicus and OSM | 21.4 km each way | 184 fine + 71 world, 4.10 MB (1.17 MB gzipped) | 228 KB |
+| The backbone from Manchester (`data/batches/backbone.json`): the WCML by Crewe, Stafford and Birmingham to London Euston, Liverpool Lime Street, Leeds and York, the Hope Valley to Sheffield, St Pancras to Stratford International | 2: EA LIDAR round the big stations, by rule between | 553 km each way, 12 lines | 4,478 fine + 1,487 world, 60.3 MB (27.5 MB gzipped), 0.109 MB/km; per line in docs/reviews/cities-2026-11-29.md | 5.3 MB |
 
 What it can't do yet: liveries and station signs for other countries (the view draws the British ones), trams and ferries, and a relation's real timetable (by the owner's choice, none).
 

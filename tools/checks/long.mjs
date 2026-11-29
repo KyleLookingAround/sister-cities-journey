@@ -1,5 +1,5 @@
-// A long line streams within budget: a journey over the longest corridor built (the West Coast Main Line to London Euston
-// once it's in, else Stockport to Crewe), its rail leg drawn in sections as the train nears them (src/render/line.ts) and
+// A long line streams within budget: a journey over the longest corridors built (Birmingham New Street to London Euston
+// on the West Coast Main Line, else Stockport to Crewe), its rail leg drawn in sections as the train nears them (src/render/line.ts) and
 // its ground and squares round the camera (src/render/world.ts, src/render/terrain.ts). At points along the leg, on a
 // phone on Low and a desktop on High: the frame's draw calls and triangles within the line budget of the perf group, the
 // sections of track built at once few (the rest not built), the JavaScript heap bounded however far along, and nothing
@@ -8,12 +8,15 @@
 import { settle } from '../perf.mjs';
 
 const PREFS_KEY = 'twin-towns-prefs-v1';
-const JOURNEYS = [['stockport', 'london-euston'], ['manchester-piccadilly', 'london-euston'], ['stockport', 'crewe']];
+// (Birmingham to Euston first: one Avanti over two corridors, 180 km at up to 125 mph)
+const JOURNEYS = [['birmingham-new-street', 'london-euston'], ['stockport', 'london-euston'], ['stockport', 'crewe']];
 // the moments along the leg (fractions of its run) and the budgets: the busiest station moments of the perf group, with
 // room for a long line's own (one section and its neighbours, a world of 4 m tiles between towns)
 const AT = [0.2, 0.45, 0.7, 0.93];
 const BUDGET = { 'phone-low': [275, 1.1e6], 'desktop-high': [320, 1.5e6] };
 const HEAP_MB = { 'phone-low': 700, 'desktop-high': 900 };
+// the tiles still on their way once settled (desktop High reaches further, so more are asked for at once)
+const PENDING = { 'phone-low': 16, 'desktop-high': 24 };
 const SIZES = [['phone-low', { width: 390, height: 844 }, true, 'low'], ['desktop-high', { width: 1440, height: 900 }, false, 'high']];
 
 export default async function ({ open, ok, side }) {
@@ -45,7 +48,7 @@ export default async function ({ open, ok, side }) {
         ok(`long: ${name} ${Math.round(f * 100)}% along within ${calls} calls and ${(tris / 1e6).toFixed(2)}M triangles`, r.info.calls <= calls && r.info.triangles <= tris,
           `${r.info.calls} calls, ${r.info.triangles} triangles; most: ${top}; ${r.sections} sections, heap ${r.heap} MB, world ${JSON.stringify(r.world)}`);
         // (in software GL a few tiles can still be on their way when the settling gives up)
-        ok(`long: ${name} ${Math.round(f * 100)}% along, its sections built, few tiles still to come and few sections at once`, r.waiting === 0 && (r.world?.pending ?? 0) <= 16 && (r.sections === 0 || r.sections <= 8), `${r.sections} sections, ${r.waiting} waiting, ${r.world?.pending} tiles pending`);
+        ok(`long: ${name} ${Math.round(f * 100)}% along, its sections built, few tiles still to come and few sections at once`, r.waiting === 0 && (r.world?.pending ?? 0) <= PENDING[name] && (r.sections === 0 || r.sections <= 8), `${r.sections} sections, ${r.waiting} waiting, ${r.world?.pending} tiles pending`);
       }
       const max = Math.max(...heaps.filter(h => h !== null));
       ok(`long: ${name} the heap stays under ${HEAP_MB[name]} MB along the line`, !Number.isFinite(max) || max <= HEAP_MB[name], heaps.join(', ') + ' MB');
