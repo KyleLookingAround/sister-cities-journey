@@ -574,6 +574,8 @@ window.__view = {
   meetings: () => { const tmp = { s: 0, v: 0, a: 0 }; return meetings(lanes, trains, j.track, c => j.train(c - j.start, tmp), j.start + j.tSeated, j.start + j.tArrived).map(m => ({ t: m.clock - j.start, s: m.s, id: m.id, closing: m.closing })); },
   trains: () => trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - j.start, t1: t.t1 - j.start })),
   heard: () => ({ ...sound.heard }),
+  /** The trains on the board the passenger didn't choose, and when each is in sight at the platform (journey t, from seen to taken away). */
+  others: () => plans.filter(p => p !== plan && p.journey).map(p => ({ id: p.state.id, from: p.journey!.start + p.journey!.tSeen - j.start, to: p.journey!.start + p.journey!.tArrived + PLAN_STAND - j.start })),
   crowd: () => ({ visible: j.passengers.at(T).length, aboard: j.passengers.aboardAt(T), drawn: people?.drawn ?? 0 }),
   /** Hold the camera at a point in the route's frame looking at another (lat, lon and height above the rail there), or let it go. */
   pose: (at: [number, number, number] | null, look?: [number, number, number]) => {
