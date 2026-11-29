@@ -79,7 +79,7 @@ A long list to pick from. Nothing here is promised; the owner moves things into 
 
 ## Sound
 
-- **Per unit sound**: the 323's motor whine, a Voyager's diesel under the floor, the Pendolino's hush and tilt hum, a Pacer-like bounce on heritage lines.
+- **Per unit sound**: built for the 323's whine, a Voyager's diesel and the Pendolino's tilt hum (docs/DESIGN.md, Sound); still to come, a Pacer-like bounce on heritage lines, and recorded or modelled sounds per class.
 - **Per country chimes**: the National Rail chime, SNCF's famous four notes, DB's gong.
 - **Space-aware acoustics**: the viaduct's openness, a cutting's closeness, the tunnel's roar, the train shed's echo at Piccadilly.
 - **Wheel rhythm from data**: jointed track where OSM or history says so (the classic clickety-clack), continuous welded rail elsewhere.

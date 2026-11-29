@@ -233,7 +233,8 @@ const skyWords = () => `${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · $
 const ui = h('div', { class: 'ui' });
 document.body.append(h('div', { class: 'vignette' }), ui);
 const clock = new Clock();
-const sound = new Sound(prefs.sound, prefs.volume);
+const sound = new Sound(prefs.sound, prefs.volume, prefs.soundDetail);
+sound.setWorld(Object.values(route.places), route.origin, route.places[route.legs[0]?.from ?? '']?.lang ?? 'en-GB');
 const rig = new EyeRig(camera, canvas);
 const outside = new OutsideRig(); rig.outside = outside;
 rig.prefs.sens = prefs.lookSens; rig.prefs.invert = prefs.lookInvert; rig.gyro = prefs.gyro;
@@ -303,6 +304,7 @@ const settings = settingsSheet(prefs, {
   autoHide: v => chrome.setAutoHide(v),
   sound: v => { prefs.sound = v; keepPrefs(); sound.setOn(v); },
   volume: v => { prefs.volume = v; keepPrefs(); sound.setVolume(v); },
+  detail: d => { prefs.soundDetail = d; keepPrefs(); sound.setDetail(d); },
   quality: q => { if (q === prefs.quality) return; prefs.quality = q; keepPrefs(); persist(); location.reload(); },
   sens: v => { prefs.lookSens = v; rig.prefs.sens = v; keepPrefs(); },
   invert: v => { prefs.lookInvert = v; rig.prefs.invert = v; keepPrefs(); },
@@ -412,7 +414,7 @@ function tickLegs(): void {
 }
 
 // ---- the loop ----
-const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
+const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
 /** A fixed camera for screenshots (window.__view.pose): x, y, z, then the point looked at; null in normal play. */
 let pose: number[] | null = null;
 let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, skyAcc = 1, drawn = false, idle = 0;
@@ -484,8 +486,11 @@ function frame(now: number): void {
   const inside = p.where === 'train' && outside.blend < 0.5;
   tmpV.copy(car.group.position);
   const f = snap.feature >= 0 ? j.leg.features[snap.feature] : null;
-  sound.update({ speed: snap.v, accel: snap.a, inside, viaduct: f?.kind === 'viaduct', dist: inside ? 0 : tmpV.distanceTo(camera.position), station: snap.phase !== 'seated' || snap.doors > 0, rate: clock.rate }, real);
-  sound.setRain(weatherView.rain, inside);
+  camera.getWorldDirection(camDir);
+  const pl = inside ? (snap.phase === 'seated' && p.seated ? 'carriage' : 'vestibule') : p.where === 'platform' ? 'platform' : p.where === 'train' ? 'outside' : 'street';
+  sound.update({ speed: snap.v, accel: snap.a, inside, viaduct: f?.kind === 'viaduct', dist: inside ? 0 : tmpV.distanceTo(camera.position), station: snap.phase !== 'seated' || snap.doors > 0, rate: clock.rate,
+    place: outside.blend >= 0.5 ? 'outside' : pl, x: camera.position.x, z: camera.position.z, fx: camDir.x, fz: camDir.z, unit: j.unit.id,
+    track: j.track, net: j.leg.network, s: snap.s, hx: heading.dx, hz: heading.dz, feature: f?.kind ?? null, doors: snap.doors, night: weatherView.night, wind: weather.wind, rain: weatherView.rain }, real);
   for (const pb of traffic.passes) if (dt < 2) sound.passBy(pb.dur, pb.speed, inside);
   if (snap.doors > 0 && lastDoors === 0 && dt < 2) sound.doors(true, inside);
   if (snap.doors < lastDoors && lastDoors >= 0.999 && dt < 2) sound.doors(false, inside);

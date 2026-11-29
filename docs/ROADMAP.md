@@ -156,7 +156,7 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 - **Journeys across regions**: the seams between frames (docs/DESIGN.md, The frame).
 - **The OSM tools writing the network directly**, by region, rather than route files folded in by `tools/routes-to-network.mjs`: the automatic route builder.
 - **Walks between places in the planner** (a street walk from one station to another, a tram), and ferries.
-- **Liveries and voices as data**: they still live with the view (`src/render/traffic.ts`, `src/render/sound.ts`); the operators registry names a livery for each.
+- **Liveries and voices as data**: they still live with the view (`src/render/traffic.ts`, `src/render/sound.ts`); the operators registry names a livery for each. The chimes, siren styles and birds have moved to sound packs (`src/data/packs/sound.json`).
 - **The traffic as patterns too**: the other trains (`src/data/traffic.json`) are still the Stockport corridor's own file and timetable, not drawn from the network's patterns.
 - **Region tiles loaded lazily**: a region's terrain base is still in the main script (`src/render/world.ts`).
 
