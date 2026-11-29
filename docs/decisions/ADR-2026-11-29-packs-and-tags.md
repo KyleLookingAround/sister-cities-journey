@@ -22,3 +22,19 @@ The same mechanism serves the building generator's style packs (docs/decisions/A
 ## Consequences
 
 Adding culture is writing data, not code. Packs must be checked for tone and for real names, logos and artwork that belong to others (made-up bands; real places and heritage as text). Tags from the map make some places feel right without anyone writing a word about them; places that matter get local packs.
+
+## What else uses packs and tags
+
+Anything that varies by country, region, place, operator, era or season, so a new place inherits a believable default and gets more specific over time:
+
+- **Sound**: announcement voices and phrasing templates, chimes (the National Rail chime, SNCF's four notes, DB's gong), door beeps by unit, sirens (two-tone, pin-pon, the German wail), birds by habitat and season, church bells, street hubbub.
+- **Language**: announcements, signs, the boards' wording, overheard snippets, newspaper mastheads; UI text stays the player's language.
+- **Railway look**: station kits (canopies, furniture, gates, footbridges) by country, manager and era; signage typefaces and colours by operator (tags like `operator:northern`, `operator:db`); rolling stock, liveries and interiors by operator; departure board styles (UK dot matrix, French split-flap, DB white on blue); ticket designs (orange-and-cream, SNCF, DB).
+- **Street furniture**: lamp posts, bins, bollards, post boxes (red pillar boxes, yellow La Poste), phone boxes, bus stops, road markings and kerbs, road signs.
+- **Traffic and vehicles**: the car mix, taxis (black cabs), buses and their liveries, by country and city.
+- **Nature and climate**: tree and hedge species by climate region, autumn colours and blossom by month, weather by region and month.
+- **People**: clothing by season, region and event (scarves on match days, umbrellas in the rain), crowd demand patterns by local habit (lunch hours, market days).
+- **Disruption**: causes and wording by country ("leaves on the line", "grève", "Signalstörung").
+- **Secrets and lore**: journal facts, stamps and postcard designs by place.
+
+Each starts as a country pack with broad items and gains regional and local items as the routes reach them.
