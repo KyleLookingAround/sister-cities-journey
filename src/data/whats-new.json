@@ -1,6 +1,15 @@
 [
   {
     "date": "2026-11-29",
+    "id": "2026-11-29-channel",
+    "items": [
+      "Cross the Channel: London St Pancras to Paris Gare du Nord on a high-speed train, under the sea through the Channel Tunnel.",
+      "Long trips play shorter: the dull stretches pass quicker and long tunnels go by in a minute of dark, with no cuts.",
+      "Over the border the welcome is in French, and the station signs change."
+    ]
+  },
+  {
+    "date": "2026-11-29",
     "id": "2026-11-29-walk-in",
     "items": [
       "Walk in through the station: a journey now starts at the entrance, and you walk through to your train's platform, down Stockport's subway or across Piccadilly's concourse and over the bridge. Skip to the platform any time, or turn it off in Settings to start on the platform."

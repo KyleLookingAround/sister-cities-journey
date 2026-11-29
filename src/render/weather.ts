@@ -159,10 +159,10 @@ export class WeatherView {
 
   /** Every frame: the light, the fog, the rain, the wet and the night. t is sim seconds (the drops' clock), speed the
    *  passenger's train (m/s), dir its heading, car its carriage (rain stays out), real the frame's real seconds. */
-  update(o: { clock: number; t: number; sky: Sky; cam: THREE.Vector3; speed: number; dirX: number; dirZ: number; inside: boolean; onPlatform: boolean; car: THREE.Object3D | null; carHalf: THREE.Vector3; real: number }): void {
+  update(o: { clock: number; t: number; sky: Sky; cam: THREE.Vector3; speed: number; dirX: number; dirZ: number; inside: boolean; onPlatform: boolean; car: THREE.Object3D | null; carHalf: THREE.Vector3; real: number; dark?: number }): void {
     const w = this.w, p = this.parts, dl = o.sky.daylight;
-    // the night: eased from the sun's height, all of it once the sun's well down
-    const night = Math.max(0, Math.min(1, 1 - dl * 1.35)); this.night = night; NIGHT.value = night;
+    // the night: eased from the sun's height, all of it once the sun's well down; and in a tunnel, as dark as night
+    const night = Math.max(o.dark ?? 0, Math.min(1, Math.max(0, 1 - dl * 1.35))); this.night = night; NIGHT.value = night;
     const cloud = w.kind === 'fog' ? 1 : w.cloud;
     // the light: the grade (src/render/scene.ts) dims the sun, greys the fill and opens the exposure by the cloud
     p.look.cloud = cloud;

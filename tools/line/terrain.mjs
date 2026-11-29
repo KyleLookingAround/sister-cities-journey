@@ -43,23 +43,46 @@ const O = region.origin, kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI
 const toLatLon = (x, z) => [O.lat - z / kLat, O.lon + x / kLon];
 const toGame = (lat, lon) => [(lon - O.lon) * kLon, (O.lat - lat) * kLat];
 const ENGLAND = ([lat, lon]) => lat > 49.9 && lat < 55.8 && lon > -5.8 && lon < 1.8 && !(lat > 51.35 && lon < -2.65 && lat < 53.45 && lon < -3.0);   // England, less Wales (roughly)
-const firstPt = corridors[0].paths.main.track[0];
-const source = opt('--source', rec.country === 'GB' && ENGLAND(firstPt) ? 'ea' : rec.country === 'DE' ? 'bayern' : 'copernicus');
-console.log(`terrain for ${lineId} in ${regionId}'s frame from ${source === 'ea' ? 'the EA LIDAR DTM 1 m' : source === 'bayern' ? "Bavaria's DGM1 where it covers, else Copernicus GLO-30" : 'Copernicus GLO-30'}`);
+// the source: the EA LIDAR in England, Bavaria's DGM1 in Germany, Copernicus elsewhere; a line that's in England and
+// beyond (crossing the border) takes each where it covers, point by point: the LIDAR for the fine ground and the rail
+// level in England, Copernicus for the rest
+const allPts = corridors.flatMap(c => c.paths.main.track), inEngland = allPts.filter(ENGLAND).length;
+const source = opt('--source', inEngland === allPts.length && rec.country === 'GB' ? 'ea' : inEngland > 0 ? 'mixed' : rec.country === 'DE' ? 'bayern' : 'copernicus');
+const isEA = (lat, lon) => source === 'ea' || (source === 'mixed' && ENGLAND([lat, lon]));
+console.log(`terrain for ${lineId} in ${regionId}'s frame from ${source === 'ea' ? 'the EA LIDAR DTM 1 m' : source === 'mixed' ? 'the EA LIDAR DTM 1 m in England and Copernicus GLO-30 elsewhere' : source === 'bayern' ? "Bavaria's DGM1 where it covers, else Copernicus GLO-30" : 'Copernicus GLO-30'}`);
 
 // ---------------------------------------------------------------------------------------------------------------
 function polyline(pts) {
   const cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
   const length = cum[cum.length - 1];
-  const at = s => { s = Math.max(0, Math.min(length, s)); let k = 0; while (k < pts.length - 2 && cum[k + 1] < s) k++; const t = (s - cum[k]) / (cum[k + 1] - cum[k] || 1); return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t]; };
+  const at = s => { s = Math.max(0, Math.min(length, s)); let lo = 0, hi = pts.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (cum[m] <= s) lo = m; else hi = m - 1; } const k = lo; const t = (s - cum[k]) / (cum[k + 1] - cum[k] || 1); return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t]; };
   const nearest = (x, z) => { let best = Infinity, bs = 0; for (let k = 0; k < pts.length - 1; k++) { const [ax, az] = pts[k], ex = pts[k + 1][0] - ax, ez = pts[k + 1][1] - az, L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); const d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < best) { best = d; bs = cum[k] + t * Math.sqrt(L2); } } return { s: bs, d: best }; };
   return { pts, cum, length, at, nearest };
 }
-const legs = corridors.map(c => ({ id: c.id, line: polyline(c.paths.main.track.map(([la, lo]) => toGame(la, lo))), structures: c.features.filter(f => (f.kind === 'tunnel' || f.kind === 'viaduct') && f.to > f.from) }));
-const areaLines = legs.map(({ line }) => { const p = line.pts, n = p.length, a = p[0], a1 = line.at(50), b = p[n - 1], b1 = line.at(line.length - 50), la = Math.hypot(a[0] - a1[0], a[1] - a1[1]) || 1, lb = Math.hypot(b[0] - b1[0], b[1] - b1[1]) || 1;
-  return [[a[0] + (a[0] - a1[0]) / la * EXTEND, a[1] + (a[1] - a1[1]) / la * EXTEND], ...p, [b[0] + (b[0] - b1[0]) / lb * EXTEND, b[1] + (b[1] - b1[1]) / lb * EXTEND]]; });
+const legs = corridors.map(c => ({ id: c.id, line: polyline(c.paths.main.track.map(([la, lo]) => toGame(la, lo))), structures: c.features.filter(f => (f.kind === 'tunnel' || f.kind === 'viaduct') && f.to > f.from), kept: rec.kept?.[c.id] ?? null }));
+// the area: each corridor's track where a train is seen on it (the line's record: what condensing leaves out needs no
+// ground, src/sim/condense.ts), carried on EXTEND beyond its ends
+const areaLines = legs.flatMap(({ line, kept }) => {
+  const L = line.length, parts = (kept ?? [[0, L]]).map(([a, b]) => [Math.max(0, a), Math.min(L, b)]).filter(([a, b]) => b > a);
+  return parts.map(([a, b]) => {
+    const pts = [line.at(a)]; for (let s = a + 50; s < b; s += 50) pts.push(line.at(s)); pts.push(line.at(b));
+    const out = [...pts];
+    if (a === 0) { const p0 = line.at(0), p1 = line.at(50), l = Math.hypot(p0[0] - p1[0], p0[1] - p1[1]) || 1; out.unshift([p0[0] + (p0[0] - p1[0]) / l * EXTEND, p0[1] + (p0[1] - p1[1]) / l * EXTEND]); }
+    if (b === L) { const p0 = line.at(L), p1 = line.at(L - 50), l = Math.hypot(p0[0] - p1[0], p0[1] - p1[1]) || 1; out.push([p0[0] + (p0[0] - p1[0]) / l * EXTEND, p0[1] + (p0[1] - p1[1]) / l * EXTEND]); }
+    return out;
+  });
+});
 const segs = areaLines.flatMap(p => p.slice(1).map((q, k) => [p[k][0], p[k][1], q[0], q[1]]));
-const boxDist = (x0, z0, x1, z1) => { let m = Infinity; for (const [ax, az, bx, bz] of segs) for (let t = 0; t <= 1; t += 0.05) { const x = ax + (bx - ax) * t, z = az + (bz - az) * t, d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); if (d < m) m = d; } return m; };
+// the segments by 1 km cell, so a box's distance from the line looks only nearby
+const SEG_CELL = 1000, segCells = new Map();
+segs.forEach(([ax, az, bx, bz], k) => { for (let i = Math.floor(Math.min(ax, bx) / SEG_CELL); i <= Math.floor(Math.max(ax, bx) / SEG_CELL); i++) for (let j = Math.floor(Math.min(az, bz) / SEG_CELL); j <= Math.floor(Math.max(az, bz) / SEG_CELL); j++) { const key = `${i},${j}`; const l = segCells.get(key); if (l) l.push(k); else segCells.set(key, [k]); } });
+const boxDist = (x0, z0, x1, z1, reach = Infinity) => {
+  const r = Math.min(reach, 20000), ks = new Set();
+  for (let i = Math.floor((x0 - r) / SEG_CELL); i <= Math.floor((x1 + r) / SEG_CELL); i++) for (let j = Math.floor((z0 - r) / SEG_CELL); j <= Math.floor((z1 + r) / SEG_CELL); j++) for (const k of segCells.get(`${i},${j}`) ?? []) ks.add(k);
+  let m = Infinity; for (const k of ks) { const [ax, az, bx, bz] = segs[k]; for (let t = 0; t <= 1; t += 0.05) { const x = ax + (bx - ax) * t, z = az + (bz - az) * t, d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); if (d < m) m = d; } } return m;
+};
+/** The cells of a grid of `size` m within `reach` of the line, found by walking along it (not scanning a box). */
+const cellsNear = (size, reach) => { const out = new Map(); for (const p of areaLines) for (let k = 0; k < p.length; k++) { const [x, z] = p[k]; for (let i = Math.floor((x - reach) / size); i <= Math.floor((x + reach) / size); i++) for (let j = Math.floor((z - reach) / size); j <= Math.floor((z + reach) / size); j++) out.set(`${i},${j}`, [i, j]); } return [...out.values()].filter(([i, j]) => boxDist(i * size, j * size, (i + 1) * size, (j + 1) * size, reach) < reach); };
 // every track the region's corridors run (this line's and the others'), for the formation
 const allTracks = Object.keys(net.corridors).filter(id => net.corridors[id].region === regionId).flatMap(id => {
   const f = join(root, 'src/data/network/corridors', id + '.json'); if (!existsSync(f)) return [];
@@ -72,18 +95,19 @@ let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
 for (const [x, z] of areaLines.flat()) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
 const BT = BASE_CELL * TILE, BS = BASE_CELL * BLOCK, FT = FINE_CELL * TILE;
 const ti0 = Math.floor((minX - PAD) / BT), ti1 = Math.ceil((maxX + PAD) / BT) - 1, tj0 = Math.floor((minZ - PAD) / BT), tj1 = Math.ceil((maxZ + PAD) / BT) - 1;
-const nearBlocks = [], fineTiles = [];
-for (let bi = Math.floor((minX - NEAR_RING) / BS); bi <= Math.floor((maxX + NEAR_RING) / BS); bi++) for (let bj = Math.floor((minZ - NEAR_RING) / BS); bj <= Math.floor((maxZ + NEAR_RING) / BS); bj++)
-  if (boxDist(bi * BS, bj * BS, (bi + 1) * BS, (bj + 1) * BS) < NEAR_RING) nearBlocks.push([bi, bj]);
-for (let i = Math.floor((minX - FINE_BAND) / FT); i <= Math.floor((maxX + FINE_BAND) / FT); i++) for (let j = Math.floor((minZ - FINE_BAND) / FT); j <= Math.floor((maxZ + FINE_BAND) / FT); j++)
-  if (boxDist(i * FT, j * FT, (i + 1) * FT, (j + 1) * FT) < FINE_BAND) fineTiles.push([i, j]);
-console.log(`area: far tiles ${ti0}..${ti1} by ${tj0}..${tj1}, ${nearBlocks.length} near blocks, ${fineTiles.length} fine tiles`);
+const nearBlocks = cellsNear(BS, NEAR_RING), fineTiles = cellsNear(FT, FINE_BAND);
+// the far tiles: the whole box for a short line, those within PAD of it for a long one (a line hundreds of km long
+// would have thousands in its box, nearly all far from it)
+const LONG = (ti1 - ti0 + 1) * (tj1 - tj0 + 1) > 400;
+const farTiles = LONG ? cellsNear(BT, PAD) : (() => { const o = []; for (let ti = ti0; ti <= ti1; ti++) for (let tj = tj0; tj <= tj1; tj++) o.push([ti, tj]); return o; })();
+console.log(`area: ${farTiles.length} far tiles${LONG ? ' (along the line)' : ` ${ti0}..${ti1} by ${tj0}..${tj1}`}, ${nearBlocks.length} near blocks, ${fineTiles.length} fine tiles`);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Sources: elev(lat, lon) in metres, NaN where none
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let elev, fineElev;
-if (source === 'ea') {
+let dtm = null;
+if (source === 'ea' || source === 'mixed') {
   const { toBNG, eaGrid } = await import('./ea.mjs');
   const rasters = { coarse: [], fine: [] }, rawDir = join(root, 'data/raw/dtm'); mkdirSync(rawDir, { recursive: true });
   const load = async (kind, e0, n0, size, res) => {
@@ -93,10 +117,10 @@ if (source === 'ea') {
     rasters[kind].push({ e0, n0, size, res, w, data });
   };
   const bng = (x0, z0, x1, z1) => { let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity; for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { const [E, N] = toBNG(...toLatLon(x, z)); e0 = Math.min(e0, E); e1 = Math.max(e1, E); n0 = Math.min(n0, N); n1 = Math.max(n1, N); } return [e0, n0, e1, n1]; };
-  { const [e0, n0, e1, n1] = bng(ti0 * BT, tj0 * BT, (ti1 + 1) * BT, (tj1 + 1) * BT), C = 4000; for (let e = Math.floor((e0 - 50) / C) * C; e < e1 + 50; e += C) for (let n = Math.floor((n0 - 50) / C) * C; n < n1 + 50; n += C) await load('coarse', e, n, C, 8); }
-  { const C = 500, want = new Set(); for (const [i, j] of fineTiles) { const [e0, n0, e1, n1] = bng(i * FT - 10, j * FT - 10, (i + 1) * FT + 10, (j + 1) * FT + 10); for (let e = Math.floor(e0 / C) * C; e < e1; e += C) for (let n = Math.floor(n0 / C) * C; n < n1; n += C) want.add(`${e},${n}`); }
+  if (source === 'ea') { const [e0, n0, e1, n1] = bng(ti0 * BT, tj0 * BT, (ti1 + 1) * BT, (tj1 + 1) * BT), C = 4000; for (let e = Math.floor((e0 - 50) / C) * C; e < e1 + 50; e += C) for (let n = Math.floor((n0 - 50) / C) * C; n < n1 + 50; n += C) await load('coarse', e, n, C, 8); }
+  { const C = 500, want = new Set(); for (const [i, j] of fineTiles) { if (!isEA(...toLatLon((i + 0.5) * FT, (j + 0.5) * FT))) continue; const [e0, n0, e1, n1] = bng(i * FT - 10, j * FT - 10, (i + 1) * FT + 10, (j + 1) * FT + 10); for (let e = Math.floor(e0 / C) * C; e < e1; e += C) for (let n = Math.floor(n0 / C) * C; n < n1; n += C) want.add(`${e},${n}`); }
     for (const key of [...want].sort()) { const [e, n] = key.split(',').map(Number); await load('fine', e, n, C, 1); } }
-  const dtm = (E, N, fineOnly) => {
+  dtm = (E, N, fineOnly) => {
     for (const kind of fineOnly ? ['fine'] : ['fine', 'coarse']) for (const r of rasters[kind]) {
       if (E < r.e0 || E >= r.e0 + r.size || N <= r.n0 || N > r.n0 + r.size) continue;
       const fx = (E - r.e0) / r.res - 0.5, fy = (r.n0 + r.size - N) / r.res - 0.5, i = Math.max(0, Math.min(r.w - 2, Math.floor(fx))), j = Math.max(0, Math.min(r.w - 2, Math.floor(fy))), tx = Math.max(0, Math.min(1, fx - i)), ty = Math.max(0, Math.min(1, fy - j));
@@ -107,12 +131,14 @@ if (source === 'ea') {
   };
   elev = (lat, lon) => dtm(...toBNG(lat, lon), false);
   fineElev = (lat, lon) => dtm(...toBNG(lat, lon), true);
-} else {
+  if (source === 'mixed') { const ea = fineElev; fineElev = (lat, lon) => isEA(lat, lon) ? ea(lat, lon) : elev(lat, lon); }
+}
+if (source !== 'ea') {
   const rawDir = join(root, 'data/raw/copernicus'); mkdirSync(rawDir, { recursive: true });
   const tiles = new Map();
   const name = (la, lo) => `Copernicus_DSM_COG_10_${la >= 0 ? 'N' : 'S'}${String(Math.abs(la)).padStart(2, '0')}_00_${lo >= 0 ? 'E' : 'W'}${String(Math.abs(lo)).padStart(3, '0')}_00_DEM`;
   const need = new Set();
-  for (const [x, z] of [[ti0 * BT, tj0 * BT], [(ti1 + 1) * BT, tj0 * BT], [ti0 * BT, (tj1 + 1) * BT], [(ti1 + 1) * BT, (tj1 + 1) * BT]]) { const [la, lo] = toLatLon(x, z); need.add(`${Math.floor(la)},${Math.floor(lo)}`); }
+  for (const [ti, tj] of farTiles) for (const [x, z] of [[ti * BT, tj * BT], [(ti + 1) * BT, tj * BT], [ti * BT, (tj + 1) * BT], [(ti + 1) * BT, (tj + 1) * BT]]) { const [la, lo] = toLatLon(x, z); need.add(`${Math.floor(la)},${Math.floor(lo)}`); }
   for (const k of [...need].sort()) {
     const [la, lo] = k.split(',').map(Number), n = name(la, lo), file = join(rawDir, n + '.tif');
     if (fresh || !existsSync(file)) {
@@ -133,7 +159,7 @@ if (source === 'ea') {
     const s = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
     return Number.isFinite(s) ? s : [a, b, c, d].find(Number.isFinite) ?? NaN;
   };
-  fineElev = elev;
+  if (source === 'copernicus') fineElev = elev;
 }
 if (source === 'bayern') {
   // Bavaria's DGM1 over the near ring and the fine band; Copernicus (loaded above) elsewhere
@@ -182,25 +208,31 @@ for (const set of [region.tiles, ...(region.more ?? [])].filter(s => s !== lineI
   if (existsSync(f)) for (const r of JSON.parse(readFileSync(f, 'utf8')).rail) { const p = []; for (let q = 0; q < r.xyz.length; q += 3) p.push([r.xyz[q] / 10, r.xyz[q + 1] / 10, r.xyz[q + 2] / 100]); others.push(p); }
 }
 if (!region.tiles && regionId === 'manchester' && !(region.more ?? []).includes('__none')) { /* the Stockport tiles' base is read above (set undefined) */ }
+// the levels already worked out, by 50 m cell (each segment in every cell within 25 m of it), so a long line looks only nearby
+const OC = 50, oCells = new Map(); let oDone = 0;
+const indexOthers = () => { for (; oDone < others.length; oDone++) { const p = others[oDone]; for (let k = 1; k < p.length; k++) { const [ax, az] = p[k - 1], [bx, bz] = p[k];
+  for (let i = Math.floor((Math.min(ax, bx) - 25) / OC); i <= Math.floor((Math.max(ax, bx) + 25) / OC); i++) for (let j = Math.floor((Math.min(az, bz) - 25) / OC); j <= Math.floor((Math.max(az, bz) + 25) / OC); j++) { const key = i * 1e6 + j; const l = oCells.get(key); if (l) l.push([oDone, k]); else oCells.set(key, [[oDone, k]]); } } } };
 const levelled = (x, z) => {
+  indexOthers();
   let best = Infinity, y = NaN;
-  for (const p of others) for (let k = 1; k < p.length; k++) { const [ax, az, ay] = p[k - 1], [bx, bz, by] = p[k], ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < best) { best = d; y = ay + (by - ay) * t; } }
+  for (const [o, k] of oCells.get(Math.floor(x / OC) * 1e6 + Math.floor(z / OC)) ?? []) { const p = others[o], [ax, az, ay] = p[k - 1], [bx, bz, by] = p[k], ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < best) { best = d; y = ay + (by - ay) * t; } }
   return { d: best, y };
 };
 const filter = (src, half, f) => Float64Array.from(src, (_, k) => f(Array.from(src.subarray(Math.max(0, k - half), Math.min(src.length, k + half + 1)))));
-const coarseModel = source === 'copernicus';
-const rail = legs.map(({ id, line, structures }) => {
-  const n = Math.floor(line.length / RAIL_STEP) + 1, under = new Float64Array(n);
-  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP); under[k] = ground(x, z, 2); }
+// a surface model (Copernicus) is coarse: the formation is cut into it by rule (formed, below)
+const coarseModel = source === 'copernicus' || source === 'mixed';
+const rail = legs.map(({ id, line, structures, kept }) => {
+  // per sample: under, the ground; fine, 1 where a ground model covers it (the LIDAR, the DGM1), else a surface model's
+  const n = Math.floor(line.length / RAIL_STEP) + 1, under = new Float64Array(n), ea = new Uint8Array(n);
+  // only where a train is seen (and a kilometre beyond): the rest is never ridden
+  const wanted = s => !kept || kept.some(([a, b]) => s > a - 1000 && s < b + 1000);
+  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), ll = toLatLon(x, z); ea[k] = source === 'bayern' || isEA(...ll) ? 1 : 0; under[k] = wanted(k * RAIL_STEP) ? ground(x, z, 2, source === 'mixed') : NaN; }
   for (let k = 0; k < n; k++) if (!Number.isFinite(under[k])) under[k] = k ? under[k - 1] : under.find(Number.isFinite) ?? 0;
-  let r;
-  if (coarseModel) {
-    // a surface model: its lower envelope (the 20th percentile over 300 m), so a wood or a roof beside the line doesn't lift it
-    r = filter(under, 30, w => w.sort((a, b) => a - b)[Math.floor(w.length * 0.2)]);
-  } else {
-    r = filter(under, 3, w => w.sort((a, b) => a - b)[w.length >> 1]);
-    r = filter(filter(r, 8, w => Math.max(...w)), 8, w => Math.min(...w));
-  }
+  // a surface model (Copernicus): its lower envelope (the 20th percentile over 300 m), so a wood or a roof beside the
+  // line doesn't lift it; the LIDAR's ground model: its median, spikes and dips taken out
+  const env = source === 'ea' || source === 'bayern' ? null : filter(under, 30, w => w.sort((a, b) => a - b)[Math.floor(w.length * 0.2)]);
+  const med = source === 'copernicus' ? null : (() => { const m = filter(under, 3, w => w.sort((a, b) => a - b)[w.length >> 1]); return filter(filter(m, 8, w => Math.max(...w)), 8, w => Math.min(...w)); })();
+  let r = Float64Array.from(under, (_, k) => (ea[k] ? med : env)?.[k] ?? (env ?? med)[k]);
   for (const f of structures) {
     const k0 = Math.max(0, Math.floor((f.from - 10) / RAIL_STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / RAIL_STEP)), ya = r[Math.max(0, k0 - 2)], yb = r[Math.min(n - 1, k1 + 2)];
     if (f.kind === 'viaduct') { const edge = Math.round(EDGE / RAIL_STEP), hb0 = Math.max(...r.subarray(k1, Math.min(n, k1 + edge + 1))), hi0 = k0 - edge < 0 ? hb0 : Math.max(...r.subarray(Math.max(0, k0 - edge), k0 + 1)), hi = k1 + edge >= n ? hi0 : hi0, hb = k1 + edge >= n ? hi0 : hb0; for (let k = k0; k <= k1; k++) r[k] = hi + (hb - hi) * (k - k0) / (k1 - k0 || 1); }
@@ -224,7 +256,7 @@ const rail = legs.map(({ id, line, structures }) => {
   if (took) console.log(`${id}: ${took * RAIL_STEP} m on track another corridor levelled, at its level`);
   console.log(`${id}: rail level every km: ` + Array.from({ length: Math.ceil(line.length / 1000) + 1 }, (_, i) => r[Math.min(n - 1, i * 1000 / RAIL_STEP)].toFixed(1)).join(' '));
   const xyz = [], every = RAIL_OUT / RAIL_STEP;
-  for (let k = 0; k < n; k += every) { const [x, z] = line.at(k * RAIL_STEP); xyz.push(Math.round(x * 10), Math.round(z * 10), Math.round(r[k] * 100)); }
+  for (let k = 0; k < n; k += every) { if (!wanted(k * RAIL_STEP) && k + every < n) continue; const [x, z] = line.at(k * RAIL_STEP); xyz.push(Math.round(x * 10), Math.round(z * 10), Math.round(r[k] * 100)); }
   if ((n - 1) % every) { const [x, z] = line.at(line.length); xyz.push(Math.round(x * 10), Math.round(z * 10), Math.round(r[n - 1] * 100)); }
   // the next corridor (the other direction, on the track beside) takes this one's level
   { const pts = []; for (let q = 0; q < xyz.length; q += 3) pts.push([xyz[q] / 10, xyz[q + 1] / 10, xyz[q + 2] / 100]); others.push(pts); }
@@ -247,6 +279,7 @@ const rail = legs.map(({ id, line, structures }) => {
 // the formation by rule, for a coarse model: within 12 m of a track the rail level less 0.6 m, eased to the model by 30 m;
 // none in a tunnel (the hill over it stays), and on a viaduct only cut, never filled (the gorge stays under it)
 const formed = coarseModel ? (x, z, y) => {
+  if (source === 'mixed' && isEA(...toLatLon(x, z))) return y;
   let best = { d: Infinity, y: 0, in: 0 }; for (const l of rail) { const q = l.level(x, z); if (q.d < best.d) best = q; }
   if (best.d > 30 || best.in === 1) return y;
   const f = best.y - 0.6, t = Math.max(0, Math.min(1, (best.d - 12) / 18)), e = t * t * (3 - 2 * t), g = f + (y - f) * e;
@@ -282,11 +315,12 @@ function grid(x0, z0, cell, n, fineOnly = false, form = false) {
 const outDir = join(root, 'src/data/regions', lineId, 'terrain'), fineDir = join(root, rec.tiles === 'bundled' ? 'src/data/regions' : 'data/tiles', lineId, 'terrain/fine');
 rmSync(fineDir, { recursive: true, force: true }); mkdirSync(fineDir, { recursive: true }); mkdirSync(outDir, { recursive: true });
 const tiles = {}, near = {};
-for (let ti = ti0; ti <= ti1; ti++) for (let tj = tj0; tj <= tj1; tj++) tiles[`${ti},${tj}`] = grid(ti * BT, tj * BT, FAR_CELL, BT / FAR_CELL + 1);
+for (const [ti, tj] of farTiles) tiles[`${ti},${tj}`] = grid(ti * BT, tj * BT, FAR_CELL, BT / FAR_CELL + 1);
 for (const [bi, bj] of nearBlocks) near[`${bi},${bj}`] = grid(bi * BS, bj * BS, BASE_CELL, BLOCK + 1, false, true);
 let fineBytes = 0;
-for (const [i, j] of fineTiles) { const text = grid(i * FT, j * FT, FINE_CELL, TILE + 1, source === 'ea', true); writeFileSync(join(fineDir, `${i}_${j}.txt`), text); fineBytes += text.length; }
+for (const [i, j] of fineTiles) { const text = grid(i * FT, j * FT, FINE_CELL, TILE + 1, source !== 'copernicus', true); writeFileSync(join(fineDir, `${i}_${j}.txt`), text); fineBytes += text.length; }
 const credit = source === 'bayern' ? 'From the Bayerische Vermessungsverwaltung\'s DGM1 (1 m terrain from laser scanning, CC BY 4.0, "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de"; resampled, and the ground under the track lowered by the page), with Copernicus DEM GLO-30 beyond it.'
+  : source === 'mixed' ? 'In England from the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence; contains Environment Agency information © Environment Agency and/or database right) near the line, elsewhere from Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: there the rail level its lower envelope along the track and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.'
   : source === 'ea' ? 'From the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence). Contains Environment Agency information © Environment Agency and/or database right.'
   : 'From Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: the rail level its lower envelope along the track, and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.';
 const out = {

@@ -7,7 +7,7 @@
 // the right looking forwards), heights above the floor.
 import type { ServiceDef } from './types.ts';
 
-export type Nose = 'round' | 'civity' | 'pointed' | 'voyager';
+export type Nose = 'round' | 'civity' | 'pointed' | 'voyager' | 'bullet';
 export interface Row { u: number; /** +1 facing forwards, -1 backwards */ facing: 1 | -1; table: boolean }
 export interface Seat { car: number; u: number; v: number; facing: 1 | -1; table: boolean; byWindow: boolean; aisle: boolean; /** 0 the lower deck (or the only one), 1 the upper */ deck: 0 | 1 }
 /** A row of windows along the body, outside: the floor it's on above rail, its sill and head above that floor. */
@@ -31,6 +31,8 @@ export interface UnitSpec {
   /** Windows along a car: centre and width. */
   windows: { c: number; w: number }[];
   nose: Nose;
+  /** Its traction's limit (m²/s³: power over mass), so it pulls harder slow than fast; the sim's usual if not given. */
+  power?: number;
   /** No wire needed: no pantograph on the roof, exhaust vents instead (a Voyager, a regional diesel unit). */
   diesel?: boolean;
   /** How many decks the unit has, and which this spec's inside (floor, ceiling, windows, seats) is: a double-deck unit is
@@ -95,6 +97,7 @@ function evenWindows(u0: number, u1: number, pitch: number, w: number): { c: num
 
 const NORTHERN = { body: 'northern-body', lower: 'northern-lower', band: 'northern-band', door: 'northern-door', roof: 'train-roof', seat: 'northern-seat', seatHead: 'seat-head' };
 const AVANTI = { body: 'avanti-body', lower: 'avanti-lower', band: 'avanti-band', door: 'avanti-door', roof: 'train-roof', seat: 'avanti-seat', seatHead: 'seat-head' };
+const HST = { body: 'hst-body', lower: 'hst-lower', band: 'hst-band', door: 'hst-door', roof: 'train-roof', seat: 'hst-seat', seatHead: 'seat-head' };
 const DB = { body: 'db-body', lower: 'db-lower', band: 'db-band', door: 'db-door', roof: 'train-roof', seat: 'db-seat', seatHead: 'seat-head' };
 const XC = { body: 'xc-body', lower: 'xc-lower', band: 'xc-band', door: 'xc-door', roof: 'train-roof', seat: 'xc-seat', seatHead: 'seat-head' };
 
@@ -171,6 +174,11 @@ function enlarge(spec: UnitSpec): UnitSpec {
   return spec;
 }
 
+/** Names of high-speed units with no model of their own: they get the generic high-speed train. */
+const HIGH_SPEED = /high-speed train|\bTGV\b|inOui|\bICE\b|Eurostar|\be3[02]0\b|Thalys|Velaro/i;
+
+const withPower = (spec: UnitSpec, power: number): UnitSpec => ({ ...spec, power });
+
 /** The unit a service runs, from its "Class nnn" and car count; an unknown class gets the 323's shape. A double-deck
  *  unit (the service's or registry's `decks`, else known by name) is built for the deck asked for, upstairs by default. */
 export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'> & { decks?: 1 | 2 }, deck: 'upper' | 'lower' = 'upper'): UnitSpec {
@@ -197,6 +205,16 @@ export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'> 
         : ends('de-ice', 'ICE', cars || 12, 24.8, 1.44, 1.34, [-1.0, -0.54, 0.54, 1.0], 'pointed', DB, (a, b) => evenWindows(a, b, 1.6, 1.0), 'A stand-in for an ICE 4: 2+2, plug doors at the car ends, in DB colours, from memory.');
     spec.livery = DB; if (de === 'diesel') spec.diesel = true;
     return enlarge(spec);
+  }
+  // the generic high-speed train, for any fast service on a high-speed line with no particular model drawn yet (the
+  // route builder names it so by rule, tools/line/core.mjs): long cars, plug doors at their ends, a long sloping nose,
+  // white and grey with a band (from memory of such trains, no one model)
+  if (HIGH_SPEED.test(service.unit ?? '')) {
+    const hst = ends('hst', service.unit || 'High-speed train', cars || 8, 25.0, 1.45, 1.36, [-1.05, -0.58, 0.58, 1.05], 'bullet', HST, (a, b) => evenWindows(a, b, 1.95, 1.2),
+      'The generic high-speed train: a stand-in for any high-speed unit with no model of its own yet (Eurostar\'s e320, a TGV, an ICE), from memory of such trains, no one model: 2+2 in facing bays round tables, each bay by its own pane.');
+    // facing bays with tables the length of the saloon, a window to each, so every seat has the view
+    hst.rows = []; hst.windows = []; bays(-hst.car / 2 + 2.6, hst.car / 2 - 2.6, 'all', hst.rows, hst.windows, 1.3);
+    return withPower(enlarge(hst), 20);
   }
   const spec = cls === 331
     ? thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate')
