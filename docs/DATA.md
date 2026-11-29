@@ -9,7 +9,9 @@ These must stay with the data and on the page's credits:
 - **OpenStreetMap**: buildings, their heights and roofs where mapped, ground cover, streets, hedges, track geometry. © OpenStreetMap contributors, available under the Open Database Licence (ODbL), <https://www.openstreetmap.org/copyright>.
 - **Environment Agency LIDAR**: the Composite DTM (terrain), the Composite first-return and last-return DSM (building heights, trees and hedges), 1 m. Open Government Licence v3.0. "Contains Environment Agency information © Environment Agency and/or database right."
 
-Each world tile's header line names both sources, and the terrain's `base.json` carries the Environment Agency attribution in its `note`.
+- **LGL Baden-Württemberg** (the Landesamt für Geoinformation und Landentwicklung's Open GeoData portal, <https://opengeodata.lgl-bw.de>), for the Heilbronn region: the DGM1 (terrain, 1 m), the nDOM1 (what stands on the ground, 1 m) and the LoD2 3D building models. Datenlizenz Deutschland – Namensnennung – Version 2.0 (<https://www.govdata.de/dl-de/by-2-0>, the licence text comes in every download). Credit: "Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0", and the licence asks that changed data say so: our tiles are resampled and joined to OSM, so the credit adds "(geändert)".
+
+Each world tile's header line names its sources, and the terrain's `base.json` carries its attribution in its `note`. The LGL credit must go on the page's credits when the Heilbronn region first appears there (today it shows only in the dev preview).
 
 ## The world and the terrain
 
