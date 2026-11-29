@@ -86,6 +86,8 @@ button{font:inherit;color:inherit}
 /* the HUD */
 .hud{position:fixed;inset:0;pointer-events:none;transition:opacity 260ms}
 .hud.gone{opacity:0}
+/* a faded HUD must not catch taps meant for the start screen under it */
+.hud.gone,.hud.gone *{pointer-events:none!important}
 .hud>*{pointer-events:auto}
 .where{position:absolute;top:calc(var(--s-3) + var(--sa-t));left:calc(var(--s-3) + var(--sa-l));max-width:min(420px,calc(100% - 2*var(--touch) - 4*var(--s-3) - var(--sa-l) - var(--sa-r)));padding:var(--s-2) var(--s-3)}
 .where .clock{display:flex;align-items:baseline;gap:var(--s-2)}
