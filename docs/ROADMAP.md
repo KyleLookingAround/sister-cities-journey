@@ -6,9 +6,9 @@ Where this is going, in the order it's likely to come. The owner decides what mo
 
 Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: board at Stockport platform 4, ride over the viaduct through Heaton Chapel and Levenshulme, past Ardwick, arrive at Piccadilly. A 3D world from the real data seen from a window seat, drag to look around, time control (true pace, faster, skip to the next thing worth seeing), synthesised sound and spoken announcements. Screenshots at phone and desktop sizes for the owner before going further.
 
-## In progress (28 November 2026)
+## Built in the first two days (28–29 November 2026)
 
-Five streams at once: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. The journey starts on the platform.
+Five streams, all merged: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. The journey starts on the platform. Since then (29 November): the look and performance passes, the network and planner, the phone held sideways, the Heilbronn spike and the route builder (`docs/reviews/`).
 
 Riding with others, the foundation: Solo by default, With others on shared departures every two minutes at true pace (Skip hops to an earlier departure), accounts by username and password, others drawn in the right car and seat, a wave and set phrases, full trains opening a second copy, join a player by name as a travelling party with an optional own clock (`docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`). Later: station channels so players on different departures meet on a platform, verified names in presence, and riding with others across the walks, connections, the 192 and the time of day (With others is the first train alone, in the morning, for now).
 
@@ -84,6 +84,8 @@ Newcastle to Amsterdam by ferry, Dover to Calais, and others as data: corridors,
 
 ## 6. More starts, across Europe
 
+*Superseded in part (29 November 2026): any station is the aim, and the twin towns below are no longer offered as goals; the table stays as a spread of first cities to build.*
+
 The owner, 28 November 2026: allow other starts, in any European country, each with its twin towns as the first goals and onward choices from there (docs/DESIGN.md, Destinations). Grown in steps:
 
 1. **Now:** Stockport.
@@ -150,6 +152,12 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 2. **Cities**: more cities in the network, built by the route builder.
 3. **A connection across countries from the UK**: a real cross-border journey, e.g. Manchester to London and on through the Channel Tunnel to Paris or Brussels (or a ferry crossing), proving the network, regions and condensed long stretches end to end.
 
+Suggested from the ideas (the owner decides; `docs/IDEAS.md`, Newest), each a rule that helps every line the builder makes:
+
+- *Suggested:* **trees for tier 1 from the global canopy height map**, the biggest gap in the route builder review.
+- *Suggested:* **the train by rule** (a generic unit and livery per country and kind of service from electrification and line speed), so new lines abroad stop showing British trains.
+- *Suggested:* **scenery scored by rule**, which item 3's condensed long stretches need anyway, and which also feeds Skip and "Most scenic".
+
 Twin-town suggestions are dropped (the owner, 29 November 2026); the twin towns stay only as places the network can reach.
 
 ## All the cities (the owner, 29 November 2026)
@@ -200,9 +208,11 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 
 ## Open questions for the owner
 
-Until answered, the slice takes the default given.
+Until answered, the work takes the default given.
 
-1. **Which twin town first** after the slice, and by which way: Heilbronn via the Channel Tunnel and ICE, or Béziers via Paris and the TGV? And are ferries wanted on those routes (Dover to Calais) as an alternative?
-3. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
-4. **Recorded announcements.** Would you record or commission a voice for the announcements later (your own recordings could go straight in), or stay with synthesised speech?
-5. **The weather's default.** The start screen offers As it comes (drawn from the seed and November's climate), Clear, Rain and Fog. Should As it comes stay the default, so most journeys are grey and often wet, as Manchester in November is? The slice keeps it.
+1. **The first crossing** (Next, item 3): through the Channel Tunnel to Paris or Brussels, or by ferry (Hull or Harwich to the Netherlands)? Default: the Tunnel.
+2. **Dev tools.** The scaffold uses The Commute's dev tools (TypeScript, Vite, tsx, Playwright), with Three.js the only runtime dependency. Within your "ask before adding a dependency"? Default: yes.
+3. **Recorded announcements.** Would you record or commission a voice later, or stay with synthesised speech? Default: synthesised.
+4. **The weather's default.** Keep As it comes (so Manchester in November is mostly grey and wet)? Default: keep.
+5. **Share-alike data.** May the game use ODbL data beyond OpenStreetMap (the Trainline list of European stations), publishing any changes back? Default: yes, with credits.
+6. **Offline journeys.** May a journey save its tiles on the device (tens of MB) so it plays without signal? Default: only when asked.
