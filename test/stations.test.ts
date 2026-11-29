@@ -1,7 +1,8 @@
 // The stations as the picker finds them (src/sim/stations.ts): every place a train calls at, with its country from
 // its operators and where its trains go; the search ignores accents and case, ranks a name's start first, and finds a
-// region's stations by its name; the groups put the country and region asked for first; and every suggested journey
-// (src/data/suggested.json) is one the network can plan. node:test.
+// region's stations by its name; the groups put the country and region asked for first; a station's tier is read from
+// its lines where they give one; and the iconic journeys (src/data/iconic.json) are well formed, the built ones
+// plannable. node:test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -53,8 +54,23 @@ test('stations: grouped by country then region, the one asked for first, each by
   assert.deepEqual(gb, [...gb].sort((a, b) => a.localeCompare(b)));
 });
 
-test('stations: every suggested journey can be planned', () => {
-  const s = JSON.parse(readFileSync(new URL('../src/data/suggested.json', import.meta.url), 'utf8')) as { journeys: { from: string; to: string; name: string }[] };
-  assert.ok(s.journeys.length >= 3);
-  for (const j of s.journeys) assert.ok(starts(net).includes(j.from) && destinations(net, j.from).includes(j.to), `${j.name}: ${j.from} to ${j.to}`);
+test('stations: built in detail or outline, from the lines\' tiers where they give one', () => {
+  assert.ok(list.every(s => s.detail === null) || list.some(s => s.detail !== null));
+  const corridors = Object.fromEntries(Object.entries(net.corridors).map(([k, c]) => [k, { ...c, tier: /hazel-grove/.test(k) ? 0 : 2 }]));
+  const t = new Map(stationIndex({ ...net, corridors } as typeof net).map(s => [s.id, s.detail]));
+  assert.equal(t.get('woodsmoor'), false, 'only on an outline line');
+  assert.equal(t.get('stockport'), true, 'on a detailed line too');
+});
+
+test('stations: the iconic journeys are well formed, and those whose line is built can be planned', () => {
+  const s = JSON.parse(readFileSync(new URL('../src/data/iconic.json', import.meta.url), 'utf8')) as { journeys: { from: string; to: string; name: string; why: string; country: string; tags: string[] }[] };
+  const ids = new Set<string>();
+  for (const j of s.journeys) {
+    assert.ok(j.name && j.why && /^[A-Z]{2}$/.test(j.country) && Array.isArray(j.tags), j.name);
+    assert.ok(!ids.has(`${j.from}>${j.to}`), `${j.name}: once`); ids.add(`${j.from}>${j.to}`);
+    // a journey whose stations both have trains is one its line has built: it must plan
+    const built = starts(net).includes(j.from) && net.patterns.some(p => p.calls.some(c => c.place === j.to));
+    if (built) assert.ok(destinations(net, j.from).includes(j.to), `${j.name}: ${j.from} to ${j.to}`);
+  }
+  for (const must of ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde']) assert.ok(ids.has(must) && starts(net).includes(must.split('>')[0]!), must);
 });

@@ -1,12 +1,16 @@
 // The journey picker on the start screen: From and To show the journey loaded, the same as the title, whichever
 // journey that is (the start screen once showed one journey's title over another's choices); the journey's words come
-// from the planner; the From sheet opens with the search focused, the suggested journeys and every start grouped by
-// country and region; the search ignores accents and case, keys move through the list, a station that can't be
-// chosen says why, and Escape closes it changing nothing, focus back on the field; a From that can't reach To opens
-// To from it, and closing that changes nothing either; choosing To loads that journey, which then shows its change
-// and the journey left as a recent one; the swap goes only where there's a train back; and on a phone (portrait,
-// landscape, 320 px) the sheet fills the screen with big enough targets and nothing off its side.
-// Covers: src/ui/picker.ts src/ui/styles/picker.css src/ui/start.ts src/sim/stations.ts src/data/suggested.json src/app/network.ts src/app/prefs.ts
+// from the planner; the From sheet opens on All stations (its tabs Saved, Iconic and All stations) with the search
+// focused, every start grouped by country and region, and a chip for each country; a country chip filters the list,
+// is remembered, and a station it hides says so when searched for; the search ignores accents and case, keys move
+// through the list and the tabs, a station that can't be chosen says why, and Escape closes it changing nothing, focus
+// back on the field; Iconic shows only the journeys the network can plan, as cards, searchable by their tags; a From
+// that can't reach To opens To from it, and closing that changes nothing either; choosing To loads that journey,
+// which then shows its change and the journey left as a recent one, to save; saved journeys are kept on the device,
+// renamed, removed and put back, open first on Saved, and load when chosen; the trip panel's Save saves the journey
+// loaded; the swap goes only where there's a train back; and on a phone (portrait, landscape, 320 px) the sheet fills
+// the screen with big enough targets and nothing off its side, on All stations and on Iconic.
+// Covers: src/ui/picker.ts src/ui/styles/picker.css src/ui/start.ts src/sim/stations.ts src/data/iconic.json src/app/network.ts src/app/prefs.ts
 export default async function ({ open, ok, side }) {
   const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)'), null, { timeout: 120000, polling: 100 }).catch(() => {});
   const state = page => page.evaluate(() => ({
@@ -16,7 +20,13 @@ export default async function ({ open, ok, side }) {
     open: !!document.querySelector('[data-picker]:not(.gone)'), sheet: document.querySelector('[data-picker] h3')?.textContent, sub: document.querySelector('[data-picker] .pk-sub')?.textContent,
     opts: [...document.querySelectorAll('[data-picker] [role="option"]')].map(o => ({ id: o.dataset.id ?? o.dataset.journey, name: o.querySelector('.pk-name').textContent, line: o.querySelector('.pk-line').textContent, off: o.getAttribute('aria-disabled') === 'true' })),
     heads: [...document.querySelectorAll('[data-picker] .pk-head')].map(e => e.textContent), cards: [...document.querySelectorAll('[data-picker] .pk-card')].filter(e => e.offsetParent).length,
-    focus: document.activeElement?.matches('[data-picker] input') ? 'search' : document.activeElement?.dataset?.pick ?? document.activeElement?.tagName,
+    focus: document.activeElement?.matches('[data-picker] input[type=search]') ? 'search' : document.activeElement?.dataset?.pick ?? document.activeElement?.dataset?.tab ?? document.activeElement?.tagName,
+    tab: document.querySelector('[data-picker] [role="tab"][aria-selected="true"]')?.dataset.tab ?? null, tabs: [...document.querySelectorAll('[data-picker] [role="tab"]')].map(t => t.textContent),
+    chips: [...document.querySelectorAll('[data-picker] .pk-chip')].filter(e => e.offsetParent).map(c => (c.getAttribute('aria-pressed') === 'true' ? '*' : '') + c.textContent),
+    rows: [...document.querySelectorAll('[data-picker] .pk-row')].map(r => r.dataset.journey + ':' + (r.querySelector('b')?.textContent ?? r.querySelector('input')?.value)),
+    iconic: [...document.querySelectorAll('[data-picker] .pk-cards .pk-card')].map(c => c.dataset.journey),
+    save: document.querySelector('.start .trip .save')?.getAttribute('aria-pressed'),
+    prefs: JSON.parse(localStorage.getItem('twin-towns-prefs-v1') || '{}'),
     active: document.querySelector('[data-picker] input')?.getAttribute('aria-activedescendant') ?? null,
   }));
   const matches = s => s.title === `${s.from} to ${s.to}`;
@@ -33,15 +43,32 @@ export default async function ({ open, ok, side }) {
         ok('picker: the journey in a few words, from the planner', /^About \d+ min · direct$/.test(s.line ?? ''), s.line);
         await click(page, '.start [data-pick="from"]'); await page.waitForTimeout(250);
         s = await state(page);
-        ok('picker: From opens the sheet with the search focused', s.open && s.sheet === 'From' && s.focus === 'search', JSON.stringify({ open: s.open, sheet: s.sheet, focus: s.focus }));
-        ok('picker: every start, grouped by country and region, with suggested journeys', ['Stockport', 'Béziers', 'Neckarsulm', 'Hazel Grove'].every(n => s.opts.some(o => o.name === n))
-          && ['United Kingdom · Greater Manchester', 'France · Béziers', 'Germany · Heilbronn'].every(t => s.heads.some(x => x.includes(t))) && s.cards >= 2 && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To '), JSON.stringify({ heads: s.heads, cards: s.cards }));
+        ok('picker: From opens on All stations, with the search focused', s.open && s.sheet === 'From' && s.focus === 'search' && s.tab === 'stations' && s.tabs.join() === 'Saved,Iconic,All stations', JSON.stringify({ open: s.open, sheet: s.sheet, focus: s.focus, tab: s.tab, tabs: s.tabs }));
+        ok('picker: every start, grouped by country and region, a chip for each country', ['Stockport', 'Béziers', 'Neckarsulm', 'Hazel Grove', 'Thusis'].every(n => s.opts.some(o => o.name === n))
+          && ['United Kingdom · Greater Manchester', 'France · Béziers', 'Germany · Heilbronn'].every(t => s.heads.some(x => x.includes(t))) && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To ')
+          && s.chips[0] === '*All countries' && ['France', 'Germany', 'Switzerland', 'United Kingdom'].every(c => s.chips.some(x => x.endsWith(c))), JSON.stringify({ heads: s.heads, chips: s.chips }));
         await page.keyboard.type('BEZ'); s = await state(page);
-        ok('picker: the search ignores accents and case', s.opts[0]?.name === 'Béziers' && !s.cards, JSON.stringify(s.opts.slice(0, 3)));
+        ok('picker: the search ignores accents and case', s.opts[0]?.name === 'Béziers', JSON.stringify(s.opts.slice(0, 3)));
         await page.keyboard.press('ArrowDown'); s = await state(page);
         ok('picker: the arrows move through the list', !!s.active && await page.evaluate(id => document.getElementById(id)?.dataset.id, s.active) === 'beziers');
         await fill(page, 'oxford'); s = await state(page);
         ok('picker: a station that can\'t be a start says why', s.opts.some(o => o.id === 'oxford-road' && o.off && /No trains start here/.test(o.line)), JSON.stringify(s.opts));
+        // a country chip: the list narrows, the choice is kept, and a station it hides says so
+        await fill(page, ''); await click(page, '[data-picker] .pk-chip[data-country="FR"]'); s = await state(page);
+        ok('picker: a country chip shows only its stations, and is remembered', s.opts.length === 3 && s.opts.every(o => ['beziers', 'vias', 'agde'].includes(o.id)) && s.chips.includes('*🇫🇷 France') && JSON.stringify(s.prefs.pickCountries) === '["FR"]', JSON.stringify({ opts: s.opts.map(o => o.id), chips: s.chips, kept: s.prefs.pickCountries }));
+        await fill(page, ''); await click(page, '[data-picker] [data-tab="saved"]'); s = await state(page);
+        ok('picker: a filter shows as a chip on every tab, so it can be cleared', s.chips.includes('*🇫🇷 France'), JSON.stringify(s.chips));
+        await click(page, '[data-picker] [data-tab="stations"]'); await fill(page, 'stockp'); s = await state(page);
+        ok('picker: search and filter combine, a hidden station saying why', s.opts.length === 1 && s.opts[0].id === 'stockport' && s.opts[0].off && /filter/.test(s.opts[0].line), JSON.stringify(s.opts));
+        await fill(page, ''); await click(page, '[data-picker] .pk-chip[data-country=""]'); s = await state(page);
+        ok('picker: All countries clears it', s.chips[0] === '*All countries' && s.opts.length > 10 && JSON.stringify(s.prefs.pickCountries) === '[]');
+        // Iconic: the curated journeys the network can plan, as cards
+        await click(page, '[data-picker] [data-tab="saved"]'); await page.keyboard.press('ArrowRight'); s = await state(page);
+        ok('picker: the arrows move through the tabs', s.tab === 'iconic' && s.focus === 'iconic', JSON.stringify({ tab: s.tab, focus: s.focus }));
+        ok('picker: Iconic shows the journeys the network can plan, as cards', ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde'].every(j => s.iconic.includes(j)) && !s.iconic.some(j => j.startsWith('london')), JSON.stringify(s.iconic));
+        await fill(page, 'viaduct'); s = await state(page);
+        ok('picker: Iconic searches its names and tags', s.iconic.length === 2 && s.iconic.includes('thusis>st-moritz') && s.iconic.includes('stockport>piccadilly'), JSON.stringify(s.iconic));
+        await fill(page, ''); await click(page, '[data-picker] [data-tab="stations"]');
         await page.keyboard.press('Escape'); await page.waitForTimeout(250); s = await state(page);
         ok('picker: Escape closes it, nothing changed, focus back on From', !s.open && s.focus === 'from' && s.from === 'Stockport' && matches(s), JSON.stringify(s));
         // a From that can't reach To: on to choosing To from it; closing that changes nothing
@@ -60,8 +87,26 @@ export default async function ({ open, ok, side }) {
         await ready(page); s = await state(page);
         ok('picker: choosing To loads that journey, its change in its words', s.from === 'Stockport' && s.to === 'Manchester Oxford Road' && matches(s) && /1 change at Manchester Piccadilly/.test(s.line ?? ''), JSON.stringify(s));
         ok('picker: no swap where there\'s no train back', !s.swap);
+        // the journey left is a recent one, to save; saved ones are kept, renamed, removed and put back
+        await click(page, '.start [data-pick="from"]'); await click(page, '[data-picker] [data-tab="saved"]'); s = await state(page);
+        ok('picker: the journey left is a recent one on Saved', s.heads.includes('Recent journeys') && s.rows.some(r => r.startsWith('stockport>piccadilly')), JSON.stringify({ heads: s.heads, rows: s.rows }));
+        await click(page, '[data-picker] .pk-row[data-journey="stockport>piccadilly"] [data-act="save"]'); s = await state(page);
+        ok('picker: a recent journey saved, on the device', s.rows[0] === 'stockport>piccadilly:Stockport to Manchester Piccadilly' && s.prefs.saved?.length === 1, JSON.stringify({ rows: s.rows, saved: s.prefs.saved }));
+        await click(page, '[data-picker] .pk-row[data-journey="stockport>piccadilly"] [data-act="rename"]');
+        await page.evaluate(() => { const i = document.querySelector('[data-picker] .pk-rename'); i.value = 'Into town'; });
+        await page.keyboard.press('Enter'); s = await state(page);
+        ok('picker: a saved journey renamed', s.rows[0] === 'stockport>piccadilly:Into town' && s.prefs.saved?.[0]?.name === 'Into town' && s.open, JSON.stringify({ rows: s.rows, saved: s.prefs.saved }));
+        await click(page, '[data-picker] [aria-label="Close"]'); await click(page, '.start .trip .save'); s = await state(page);
+        ok('picker: the trip panel saves the journey loaded', s.save === 'true' && s.prefs.saved?.length === 2 && s.prefs.saved[0].to === 'oxford-road', JSON.stringify({ save: s.save, saved: s.prefs.saved }));
         await click(page, '.start [data-pick="from"]'); s = await state(page);
-        ok('picker: the journey left is a recent one', s.heads[0] === 'Recent journeys' && s.opts[0]?.id === 'stockport>piccadilly', JSON.stringify(s.opts.slice(0, 2)));
+        ok('picker: with journeys saved, From opens on them', s.tab === 'saved' && s.focus === 'saved' && s.rows.length === 2, JSON.stringify({ tab: s.tab, focus: s.focus, rows: s.rows }));
+        await click(page, '[data-picker] .pk-row[data-journey="stockport>oxford-road"] [data-act="remove"]'); s = await state(page);
+        const removed = s.rows.length === 1 && s.prefs.saved?.length === 1 && s.save === 'false';
+        await click(page, '[data-picker] .pk-undo'); s = await state(page);
+        ok('picker: a saved journey removed, and put back', removed && s.rows.length === 2 && s.prefs.saved?.length === 2 && s.save === 'true', JSON.stringify({ removed, rows: s.rows }));
+        await Promise.all([page.waitForNavigation({ timeout: 60000 }), click(page, '[data-picker] .pk-row[data-journey="stockport>piccadilly"] [data-act="go"]')]);
+        await ready(page); s = await state(page);
+        ok('picker: a saved journey loads when chosen, still saved', s.from === 'Stockport' && s.to === 'Manchester Piccadilly' && matches(s) && s.save === 'true', JSON.stringify(s));
         ok('picker: no errors', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     },
@@ -91,6 +136,13 @@ export default async function ({ open, ok, side }) {
         });
         ok(`picker: ${name}: the fields are big enough targets`, field.length === 3 && field.every(([fw, fh]) => fw >= 44 && fh >= 44), JSON.stringify(field));
         ok(`picker: ${name}: the sheet is full height (and full width up to a column), big targets, nothing off its side, no zoom on typing`, m.fills && !m.small && !m.wide && parseFloat(m.input) >= 16, JSON.stringify(m));
+        await click(page, '[data-picker] [data-tab="iconic"]'); await page.waitForTimeout(200);
+        const ic = await page.evaluate(() => {
+          const scroll = document.querySelector('[data-picker] .pk-scroll'), cards = [...document.querySelectorAll('[data-picker] .pk-card')].map(e => e.getBoundingClientRect());
+          const small = [...document.querySelectorAll('[data-picker] button')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height < 44 || r.width < 44).length;
+          return { cards: cards.length, small, wide: scroll.scrollWidth > scroll.clientWidth + 1, inside: cards.every(r => r.left >= 0 && r.right <= innerWidth + 0.5) };
+        });
+        ok(`picker: ${name}: Iconic's cards fit, big enough`, ic.cards >= 5 && !ic.small && !ic.wide && ic.inside, JSON.stringify(ic));
         ok(`picker: ${name}: no errors`, !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     }),

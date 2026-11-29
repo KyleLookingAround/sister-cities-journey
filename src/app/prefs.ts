@@ -25,6 +25,10 @@ export interface Prefs {
   from?: string; to?: string;
   /** The journeys chosen lately, the latest first (the picker's recent journeys and stations). */
   recent?: { from: string; to: string }[];
+  /** The journeys saved on the start screen, each with the name it was given (the picker's Saved). */
+  saved?: { from: string; to: string; name: string }[];
+  /** The picker's filters: the countries shown (none: every country), and built in detail or outline only. */
+  pickCountries?: string[]; pickTier?: 'all' | 'detail' | 'outline';
   /** Full screen (asked for again at each Start, since a page can only go full screen when tapped), hiding the buttons after a few idle seconds, and the add-to-home-screen hint seen. */
   fullscreen: boolean; autoHide: boolean; hintSeen: boolean;
   /** The player's own look in the outside view and to other players (coat, hat, scarf, glasses, bag). */
@@ -54,6 +58,9 @@ export function loadPrefs(): Prefs {
     gyro: typeof p.gyro === 'boolean' ? p.gyro : d.gyro,
     ...(typeof p.from === 'string' ? { from: p.from } : {}),
     ...(typeof p.to === 'string' ? { to: p.to } : {}),
+    ...(Array.isArray(p.saved) ? { saved: p.saved.filter(r => r && typeof r.from === 'string' && typeof r.to === 'string' && typeof r.name === 'string').slice(0, 50).map(r => ({ from: r.from, to: r.to, name: r.name.slice(0, 60) })) } : {}),
+    ...(Array.isArray(p.pickCountries) ? { pickCountries: p.pickCountries.filter(c => typeof c === 'string' && /^[A-Z]{2}$/.test(c)) } : {}),
+    ...(p.pickTier === 'detail' || p.pickTier === 'outline' ? { pickTier: p.pickTier } : {}),
     ...(Array.isArray(p.recent) ? { recent: p.recent.filter(r => r && typeof r.from === 'string' && typeof r.to === 'string').slice(0, 8).map(r => ({ from: r.from, to: r.to })) } : {}),
     fullscreen: typeof p.fullscreen === 'boolean' ? p.fullscreen : d.fullscreen,
     autoHide: typeof p.autoHide === 'boolean' ? p.autoHide : d.autoHide,

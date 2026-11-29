@@ -36,7 +36,7 @@ import { buildBoard, calling } from './ui/board.ts';
 import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt, journeyLine, stations, suggestions, startPlaces, destinationsFrom } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt, journeyLine, stations, iconic, startPlaces, destinationsFrom } from './app/network.ts';
 import { fareFor } from './sim/network.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
@@ -319,7 +319,10 @@ const start = buildStart({ ...(together ? {} : { ways }),
   title: 'Window Seat', route: route.name,
   when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`,
   place: fromName, trip: { from: journey.from, to: journey.to, stations: stations(), starts: startPlaces(), destinations: destinationsFrom, line: journeyLine,
-    suggestions: suggestions(NET.places[journey.from]!.region), recent: prefs.recent ?? [], change: goTo },
+    iconic: iconic(NET.places[journey.from]!.region), saved: prefs.saved ?? [], recent: prefs.recent ?? [],
+    countries: prefs.pickCountries ?? [], tier: prefs.pickTier ?? 'all', change: goTo,
+    keep: saved => { prefs.saved = saved.map(x => ({ ...x })); keepPrefs(); },
+    filter: (countries, tier) => { prefs.pickCountries = countries; prefs.pickTier = tier; keepPrefs(); } },
   plans, seat: prefs.seat,
   pick: id => { choose(id); refreshStart(); },
   seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },
