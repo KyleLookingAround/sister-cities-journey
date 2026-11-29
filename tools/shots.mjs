@@ -126,6 +126,11 @@ Object.assign(MOMENTS, {
     () => window.__shot.guard(1.5), () => window.__journey.aboard.show(), () => window.__journey.jumpToEvent('call:levenshulme', 8), () => window.__journey.aboard.shoot(), () => window.__journey.aboard.journal()] },
 });
 Object.assign(MOMENTS, {
+  'look-window': { only: ['phone', 'phone-320', 'desktop'], wait: 2500, go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.eyes.preset('window'), 400); } },
+  'look-forward': { only: ['phone', 'phone-320', 'desktop'], wait: 2500, go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.eyes.preset('forward'), 400); } },
+  'look-free': { only: ['phone', 'phone-320', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('call:heaton-chapel', -70); j.outside(true, 'alongside', 55); } },
+});
+Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
   'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },
   'picc-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -50); j.outside(true, 'high', 170); } },

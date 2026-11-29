@@ -9,7 +9,7 @@ import { h, text, ICON } from './dom.ts';
 
 export interface HudInfo { snap: Snapshot; line1: string; line2: string; status: { text: string; late: boolean } | null; skip: string | null; notice: string; toast: string; rate: Rate; board: boolean; boardOpen: boolean }
 
-export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void }): { el: HTMLElement; setView(outside: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
+export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
   const time = h('span', { class: 'time' }), chip = h('span', { class: 'chip ok', hidden: true });
   const line1 = h('div', { class: 'line1' }), line2 = h('div', { class: 'line2' });
   const where = h('div', { class: 'panel where', 'aria-live': 'polite' }, h('div', { class: 'clock' }, time, chip), line1, line2);
@@ -23,6 +23,10 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
   const viewBtn = h('button', { class: 'btn icon', type: 'button', 'aria-label': 'View: first person', 'aria-pressed': 'false', title: 'First person / Outside', html: EYE, onclick: () => on.view?.() });
   const views = h('div', { class: 'panel views', hidden: true }, h('div', { class: 'seg', role: 'group', 'aria-label': 'Outside views' },
     ...[['alongside', 'Alongside'], ['high', 'High'], ['chase', 'Behind']].map(([id, name]) => h('button', { type: 'button', onclick: () => on.preset?.(id!) }, name!))));
+  const lookBtn = (k: 'window' | 'forward', name: string, label: string) => h('button', { type: 'button', 'data-look': k, 'aria-label': label, onclick: () => on.look?.(k) }, name);
+  const looks = h('div', { class: 'panel views looks' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'Where to look' }, lookBtn('window', 'Window', 'Look out of the window'), lookBtn('forward', 'Ahead', 'Look ahead')));
+  const freeBtn = h('button', { type: 'button', 'data-free': '', 'aria-pressed': 'false', 'aria-label': 'Free look: stop following the train', onclick: () => on.free?.() }, 'Free');
+  views.querySelector('.seg')!.append(freeBtn);
   const tools = h('div', { class: 'tools' }, viewBtn,
     h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Ticket', html: ICON.ticket, onclick: () => on.ticket() }),
     h('button', { class: 'btn icon', type: 'button', 'aria-label': 'Settings', html: ICON.settings, onclick: () => on.settings() }), boardBtn);
@@ -30,10 +34,12 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
   const toast = h('div', { class: 'panel toast', hidden: true });
   const mini = h('div', { class: 'mini-slot' });
   const fadeCap = h('p', {}), fade = h('div', { class: 'fade' }, fadeCap);
-  const el = h('div', { class: 'hud gone' }, where, tools, mini, views, notice, toast, controls);
+  const el = h('div', { class: 'hud gone' }, where, tools, mini, views, looks, notice, toast, controls);
   return {
     el, mini,
-    setView(outside: boolean) { views.hidden = !outside; viewBtn.setAttribute('aria-pressed', String(outside)); viewBtn.setAttribute('aria-label', outside ? 'View: outside' : 'View: first person'); },
+    setLook(k: string) { looks.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === k))); },
+    setFree(on: boolean) { freeBtn.setAttribute('aria-pressed', String(on)); },
+    setView(outside: boolean) { views.hidden = !outside; looks.hidden = outside; viewBtn.setAttribute('aria-pressed', String(outside)); viewBtn.setAttribute('aria-label', outside ? 'View: outside' : 'View: first person'); },
     update(i: HudInfo) {
       text(time, hhmm(i.snap.clock));
       chip.hidden = !i.status; if (i.status) { text(chip, i.status.text); chip.className = 'chip ' + (i.status.late ? 'late' : 'ok'); }

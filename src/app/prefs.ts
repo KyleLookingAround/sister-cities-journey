@@ -15,6 +15,8 @@ export interface Prefs {
   seat: SeatPref;
   /** When to travel, and the weather: seeded, or fixed (the start screen). */
   when: When; weather: WeatherChoice;
+  /** Looking round: how far a swipe turns (0.4 to 2.5, 1 the usual), drag up to look up, and the phone's tilt (off). */
+  lookSens: number; lookInvert: boolean; gyro: boolean;
   /** Overrides for the checks: no shadows, one pixel per CSS pixel. */
   shadows?: boolean;
   sharp?: boolean;
@@ -22,7 +24,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded' };
+  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false };
 }
 
 export function loadPrefs(): Prefs {
@@ -34,6 +36,9 @@ export function loadPrefs(): Prefs {
     seat: seatOf(p.seat),
     when: WHENS.some(w => w.id === p.when) ? p.when! : d.when,
     weather: WEATHER_CHOICES.some(([w]) => w === p.weather) ? p.weather! : d.weather,
+    lookSens: typeof p.lookSens === 'number' && isFinite(p.lookSens) ? Math.max(0.4, Math.min(2.5, p.lookSens)) : d.lookSens,
+    lookInvert: typeof p.lookInvert === 'boolean' ? p.lookInvert : d.lookInvert,
+    gyro: typeof p.gyro === 'boolean' ? p.gyro : d.gyro,
     ...(typeof p.shadows === 'boolean' ? { shadows: p.shadows } : {}),
     ...(typeof p.sharp === 'boolean' ? { sharp: p.sharp } : {}),
   };
