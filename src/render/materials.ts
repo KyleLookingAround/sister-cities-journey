@@ -93,8 +93,8 @@ function haloTexture(): THREE.Texture {
   haloTex = new THREE.CanvasTexture(cv); return haloTex;
 }
 
-/** The halos' material: camera-facing quads (in the vertex shader), additive, warm, up only after dark, a little
- *  smaller in metres when near so a lamp beside you isn't a disc, and dimmed past `far` m. One material for all. */
+/** The halos' material: camera-facing quads (in the vertex shader), additive, warm, up only after dark, faded out
+ *  within a few metres (a lamp beside you is its lantern, not a disc of glow) and far off. One material for all. */
 let haloMat: THREE.ShaderMaterial | null = null;
 export function haloMaterial(): THREE.ShaderMaterial {
   if (haloMat) return haloMat;
@@ -110,7 +110,8 @@ export function haloMaterial(): THREE.ShaderMaterial {
         // a halo grows less than its distance (so far lamps still twinkle) and fades out far off
         float s = size * mix(0.55, 1.0, smoothstep(4.0, 40.0, d));
         c.xy += position.xy * s;
-        vA = uNight * (1.0 - smoothstep(900.0, 2200.0, d));
+        // gone close up, where you see the lantern itself rather than its glow in the air, and far off
+        vA = uNight * smoothstep(8.0, 30.0, d) * (1.0 - smoothstep(900.0, 2200.0, d));
         gl_Position = projectionMatrix * c;
       }`,
     fragmentShader: /* glsl */ `
