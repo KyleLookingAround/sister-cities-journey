@@ -142,7 +142,7 @@ export class EyeRig {
     const owns = (t: EventTarget | null) => t instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || t.isContentEditable);
     addEventListener('keydown', e => {
       if (owns(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (document.querySelector('.sheet:not(.gone), .start:not(.gone)')) return;
+      if (document.querySelector('.sheet:not(.gone), section.start:not(.gone)')) return;
       if (/^Arrow|^Key[WASD]$|^(Equal|Minus|NumpadAdd|NumpadSubtract)$/.test(e.code)) { this.keys.add(e.code); this.seen.keys++; if (e.code.startsWith('Arrow')) e.preventDefault(); }
       else if (e.code === 'KeyV' && !e.repeat) this.onView?.();
       else if (e.code === 'KeyF' && !e.repeat) { if (this.outside?.on) { this.outside.toggleFree(); this.onPreset?.('window'); } }

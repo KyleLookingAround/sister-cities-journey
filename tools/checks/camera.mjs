@@ -12,7 +12,7 @@ export default async function ({ open, ok, side }) {
   const until = page => (expr, timeout = 90000) => page.waitForFunction(`(() => { const e = window.__journey.eyes; return ${expr}; })()`, null, { timeout }).catch(() => {});
   await side(
     async () => {
-      const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1, steady: 40 });
+      const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1, steady: 120 });
       const fr = frames(page), till = until(page);
       try {
         await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:heaton-chapel', -70); });
@@ -101,7 +101,7 @@ export default async function ({ open, ok, side }) {
       } finally { await ctx.close(); }
     },
     async () => {
-      const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, steady: 40 });
+      const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, steady: 120 });
       const fr = frames(page), till = until(page);
       try {
         await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:heaton-chapel', -70); });
