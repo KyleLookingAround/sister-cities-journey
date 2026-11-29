@@ -43,6 +43,10 @@
 //   hazel-seat, hazel-outside, hazel-arrive  Stockport to Hazel Grove (a line the route builder built): from the seat
 //             before Woodsmoor, Outside alongside there, running in;  agde-seat, agde-outside, agde-high, agde-arrive  the same
 //             on Béziers to Agde (tier 1: Copernicus and OSM only), and high over the line near Béziers
+//   culture-* the culture packs' decals (src/render/decals.ts), fixed cameras (phone and desktop): cutting (Heaton Chapel
+//             cutting's walls beyond the station), bridge (Heaton Moor Road bridge's fascia), hoardings (Stockport's
+//             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
+//             opposite), heilbronn and heilbronn-bridge (Heilbronn Hbf's hoardings, the Karl-Wüst-Straße bridge)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
@@ -176,6 +180,13 @@ Object.assign(MOMENTS, {
   // Stockport station: from above (south-east, high), alongside the stopper running in from the south, from the seat at
   // platform 4 looking out, on the west island under its canopy looking north, in the subway, and along platform 0
   // (fixed cameras through window.__view.pose, released after each)
+  'culture-cutting': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.outside(false); j.jumpToEvent('call:heaton-chapel', -30); window.__view.pose([53.427288, -2.180469, 2.6], [53.42769, -2.180806, 1.6]); } },
+  'culture-bridge': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.outside(false); j.jumpToEvent('call:heaton-chapel', -30); window.__view.pose([53.424794, -2.178393, 2.6], [53.425351, -2.178848, 6.5]); } },
+  'culture-hoardings': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405120, -2.163400, 1.9], [53.405460, -2.163300, 1.9]); } },
+  'culture-subway': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405531, -2.163255, -2.0], [53.405675, -2.162833, -2.1]); } },
+  'culture-paper': { only: ['phone', 'desktop'], go: j => { window.__view.pose(null); j.outside(false); j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => { const p = j.snapshot().pax, fwd = Math.abs(p.yaw) < 1.6; j.look(fwd ? 0 : 180, -38); }, 400); } },
+  'culture-heilbronn': { only: ['phone', 'desktop'], init: { from: 'neckarsulm', to: 'heilbronn-hbf' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -40); window.__view.pose([49.143369, 9.208657, 2.4], [49.1432, 9.208752, 2.2]); } },
+  'culture-heilbronn-bridge': { only: ['phone', 'desktop'], init: { from: 'neckarsulm', to: 'heilbronn-hbf' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -200); window.__view.pose([49.168462, 9.224832, 2.6], [49.168059, 9.224865, 6.5]); } },
   'stk-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('arrive', -40); window.__view.pose([53.404462, -2.165606, 85], [53.405719, -2.162893, 0]); } },
   'stk-approach': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -38); window.__view.pose([53.404103, -2.162411, 7], [53.403204, -2.162923, 1.5]); } },
   'stk-seat4': { only: ['phone', 'desktop'], go: j => { window.__view.pose(null); j.outside(false); j.jumpToEvent('board', 30); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 72, -4); }, 400); } },

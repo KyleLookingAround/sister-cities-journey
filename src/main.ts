@@ -36,7 +36,7 @@ import { buildBoard, calling } from './ui/board.ts';
 import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, routeAt, startPlaces, destinationsFrom } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt, startPlaces, destinationsFrom } from './app/network.ts';
 import { fareFor } from './sim/network.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
@@ -50,6 +50,12 @@ import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi, loadMode } from './together.ts';
 import { perfReport } from './render/perf.ts';
 import { Culler } from './render/cull.ts';
+import { PACKS, contextFor, withMatch } from './app/packs.ts';
+import { DecalAtlas, WorldDecals, paperTexture, type Decor } from './render/decals.ts';
+import { newspaperFor, snippetsFor, unit } from './sim/packs.ts';
+import { seatsOf } from './sim/units.ts';
+import type { CrowdEntry } from './sim/crowd.ts';
+import { buildOverheard } from './ui/overheard.ts';
 
 declare global {
   interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice; __blocked?: boolean; __miss?: boolean; __way?: string }
@@ -76,6 +82,9 @@ const keepPrefs = () => savePrefs(sharedMode ? { ...prefs, ...soloSky } : prefs)
 const SHARED_WAY = 'shared-train';
 let route = routeAt(hoursOf(prefs.when));
 if (sharedMode) { const rail = route.legs.find(l => l.kind === 'rail'); if (rail) route = { ...route, ways: [{ id: SHARED_WAY, name: 'Train', legs: [rail.id] }] }; }
+// the day's football from the culture packs round the journey's end: fans in their club's colours (src/app/packs.ts)
+let kit: string[] | null = null;
+({ route, kit } = withMatch(route, choice().to));
 const saved = load<JourneySave>(SAVE_KEY);
 const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans) : null;
 if (together) together.look = packAvatar(prefs.avatar);
@@ -120,9 +129,15 @@ const ground: Ground = {
   heightAt: (x, z) => (world ? world.heightAt(x, z) : flat),
   railLevel: (x, z) => { const y = world ? world.railLevel(x, z) : flat; return Number.isFinite(y) ? y : flat; },
 };
+// local culture on the walls (src/render/decals.ts): the packs' posters, graffiti and murals along the line and on the
+// buildings by it, each from its place's context (its packs, the map round it, the date and the day's weather)
+const decor: Decor = { packs: PACKS, quality: prefs.quality, at: (p, o) => contextFor(route, p, { ...o, weather }) };
+const atlas = new DecalAtlas(prefs.quality);
+const worldDecals = new WorldDecals(route, decor, atlas, ground);
+scene.add(worldDecals.group); world?.dress(worldDecals);
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground)); scene.add(line); culler.scan(line); } catch (e) { console.warn('the line could not be built', e); } legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
 // the loading screen goes once the line is built and the first frame is drawn: the start screen is then over the live view
 let firstFrame!: () => void;
 const framed = new Promise<void>(r => { firstFrame = r; });
@@ -159,14 +174,16 @@ function choose(id: string | undefined, pattern?: string | null): void {
   train?.dispose();
   train = new TrainView(j.unit, env, wantsShadows(prefs)); scene.add(train.group);
   weatherView.hookTrain(train.glass, train.paint);
+  placePapers();
   people?.dispose();
-  people = new CrowdView(scene, j.passengers, j.unit, ground, { quality: prefs.quality, pointAt: j.events.find(e => e.id === 'feature:stockport-viaduct')?.t });
+  people = new CrowdView(scene, j.passengers, j.unit, ground, { quality: prefs.quality, pointAt: j.events.find(e => e.id === 'feature:stockport-viaduct')?.t, ...(kit ? { kit } : {}) });
   setMovers();
   T = 0; nextSay = 0; nextDay = 0; arrivedShown = false;
   arrived.close();
   makeTrip();
   j.at(T, snap);
   aboard.journey(j, pick.state.id, seed);
+  overheard.journey(heardOn(j), seed, j.tSeated, j.tStand);
 }
 /** The trip for the way chosen, from the train chosen: its legs, and the view's buses and streets. */
 function makeTrip(): void {
@@ -180,7 +197,33 @@ function makeTrip(): void {
 function useTrain(): void {
   train?.dispose(); train = new TrainView(j.unit, env, wantsShadows(prefs)); scene.add(train.group);
   weatherView.hookTrain(train.glass, train.paint);
+  placePapers();
 }
+/** The context of where a journey starts, from the packs (for what's left on its seats and said in its carriage). */
+const startCtx = (jj: Journey) => { const id = jj.leg.from, p = route.places[id]; return contextFor(route, p ? { lat: p.lat, lon: p.lon } : route.origin, { place: id, weather }); };
+/** Newspapers left on seats in the passenger's car and the next: on seats nobody takes on the whole run, from the
+ *  packs where the train starts, by the seed. */
+function placePapers(): void {
+  if (!train) return;
+  const used = new Set<string>([`${j.car}:${j.seat}`]), list: CrowdEntry[] = [];
+  for (let t = 0; t <= j.tArrived; t += 15) for (const e of j.passengers.at(t, list)) if (e.seat >= 0) used.add(`${e.car}:${e.seat}`);
+  const ctx = startCtx(j), out: { car: number; seat: number; yaw: number; tex: THREE.Texture; table?: boolean }[] = [];
+  // at a table, someone's left the paper on it
+  const mine = newspaperFor(PACKS, ctx, `paper:${seed}:table`);
+  if (j.seats[j.seat]?.table && mine) out.push({ car: j.car, seat: j.seat, yaw: 0.25 + (unit(`paper-yaw:${seed}`) - 0.5) * 0.6, table: true, tex: paperTexture(mine.masthead, mine.headline, mine.palette) });
+  for (const car of [j.car, j.car > 0 ? j.car - 1 : j.car + 1]) {
+    // in the passenger's own car the free seat nearest theirs first (a paper left in the bay), then any by the seed
+    const seats = seatsOf(j.unit, car), me = j.seats[j.seat]!, far = (i: number) => (car === j.car ? Math.hypot(seats[i]!.u - me.u, seats[i]!.v - me.v) : 0) + unit(`paper:${seed}:${car}:${i}`) * 4;
+    const free = seats.map((_, i) => i).filter(i => !used.has(`${car}:${i}`)).sort((x, y) => far(x) - far(y));
+    for (const i of free.slice(0, car === j.car ? 2 : 1)) {
+      const paper = newspaperFor(PACKS, ctx, `paper:${seed}:${car}:${i}`); if (!paper) continue;
+      out.push({ car, seat: i, yaw: (unit(`paper-yaw:${seed}:${i}`) - 0.5) * 1.2, tex: paperTexture(paper.masthead, paper.headline, paper.palette) });
+    }
+  }
+  train.addPapers(out);
+}
+/** What's overheard in the carriage on a journey: a few lines in the local phrasing, by the seed. */
+const heardOn = (jj: Journey) => snippetsFor(PACKS, startCtx(jj), `heard:${seed}:${jj.run.pattern}`, 6);
 /** On to step i of the trip, t from 0: a train gets its own view; a walk or a bus is the legs view's. */
 function enterStep(i: number): void {
   stepI = Math.max(0, Math.min(i, trip.steps.length - 1)); const st = trip.steps[stepI]!;
@@ -233,7 +276,7 @@ function setSky(when: string, choice: string): void {
   const w = WHENS.find(x => x.id === when)?.id ?? prefs.when, c = WEATHER_CHOICES.find(x => x[0] === choice)?.[0] ?? prefs.weather;
   const moved = w !== prefs.when;
   prefs.when = w; prefs.weather = c; keepPrefs();
-  if (moved) { route = routeAt(hoursOf(w)); replan(); }
+  if (moved) { ({ route, kit } = withMatch(routeAt(hoursOf(w)), chosenJourney().to)); replan(); }
   weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather);
   sky.setCloud(cloudOf()); sky.setClock(j.start + T);
   const old = env; env = makeEnv();
@@ -315,6 +358,8 @@ const aboard = buildAboard({
   // the fare is the illustrative single for the way (src/sim/network.ts), printed as texture as on a real ticket
   ticket: { from: NET.places[journey.from]!.ticket ?? fromName, to: NET.places[journey.to]!.ticket ?? toName, date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: fareFor(NET, route, wayId) },
 });
+// overheard in the carriage: a quiet line now and then, in the local phrasing (src/ui/overheard.ts)
+const overheard = buildOverheard(ui);
 // full screen and Hide buttons: two more buttons on the HUD's rail
 const chrome = buildChrome({ ui, canvas, tools: hud.el.querySelector('.tools') as HTMLElement, prefs, keep: keepPrefs, synced: () => settings.sync(prefs) });
 const settings = settingsSheet(prefs, {
@@ -359,7 +404,7 @@ function begin(withSound: boolean): void {
 function restart(): void {
   if (together) { location.reload(); return; }   // with others: the next shared departure
   seed = freshSeed(); drop(SAVE_KEY);
-  arrived.close(); sound.stopSpeech(); aboard.stopped(); aboard.closeAll();
+  arrived.close(); sound.stopSpeech(); aboard.stopped(); aboard.closeAll(); overheard.stop();
   started = false; replan(false); weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather); sky.setCloud(cloudOf()); start.setSky(skyWords());
   start.setResume(false); refreshStart();
   hud.show(false); start.show(); chrome.reset();
@@ -481,6 +526,7 @@ function frame(now: number): void {
   }
   if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
   aboard.frame(T, snap, real, car.group);
+  overheard.frame(T, started && p.where === 'train' && snap.phase === 'seated', clock.rate);
   // the sky, the sun, the fog, the world round the camera
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(snap.clock); }
   sky.update(camera, real);
@@ -494,6 +540,7 @@ function frame(now: number): void {
   if (people) people.group.visible = true;
   people?.update({ t: T, real, cam: camera.position, frames: j.frames, cars: tv.cars, train: tv.group, rain: weatherView.rain });
   traffic.update(snap.clock, camera.position, ground, real);
+  worldDecals.update(camera.position);
   if (world) {
     const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
     const along = p.where === 'train' || snap.phase === 'waiting' || snap.phase === 'arriving';

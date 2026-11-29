@@ -114,9 +114,10 @@ export class BuildingsLayer {
   has(key: string): boolean { return this.squares.has(key); }
   get loaded(): number { return this.squares.size; }
 
-  /** A square's text, placed and drawn (its far meshes; the near chunks come with near()). */
-  add(key: string, text: string): void {
-    if (this.squares.has(key)) return;
+  /** A square's text, placed and drawn (its far meshes; the near chunks come with near()); its decoded square, for
+   *  whatever else dresses it (src/render/decals.ts), or null if it was in already. */
+  add(key: string, text: string): WorldSquare | null {
+    if (this.squares.has(key)) return null;
     const sq = decodeWorld(key, text);
     if (!this.skyline.has(key)) this.addSkyline(key, sq);
     const by = new Map<string, Chunk>(), chunk = (x: number, z: number) => {
@@ -154,6 +155,7 @@ export class BuildingsLayer {
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.hedgeLines.set(key, sq.hedges);
     this.paint(key, sq.cover);
+    return sq;
   }
   /** Take a square away (its skyline stays). */
   drop(key: string): void {

@@ -22,6 +22,7 @@ import { buildStations } from './stations.ts';
 import { buildLandmarks } from './landmarks.ts';
 import { buildLineside } from './lineside.ts';
 import { farByName, farLimit } from './cull.ts';
+import { buildDecals, type DecalAtlas, type Decor } from './decals.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 
@@ -32,14 +33,15 @@ const OLE_FAR = 900, INSULATOR_FAR = 300, WIRES_FAR = 1100;
 const BED_FAR = 2500;
 const BED_BLOCK = 1500;     // m: the bed and shoulders of every track in a block of this size are one pair of meshes
 
-/** The track(s), OLE, stations and landmarks for every rail leg. */
-export function buildLine(route: RouteDef, ground: Ground): THREE.Group {
+/** The track(s), OLE, stations and landmarks for every rail leg; with `dress`, the culture packs' decals along it
+ *  (src/render/decals.ts; the page seals the atlas after). */
+export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';
-  for (const leg of route.legs) if (leg.kind === 'rail') root.add(buildLeg(route, leg, ground));
+  for (const leg of route.legs) if (leg.kind === 'rail') root.add(buildLeg(route, leg, ground, dress));
   return root;
 }
 
-function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground): THREE.Group {
+function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }): THREE.Group {
   const g = new THREE.Group(); g.name = `line:${leg.id}`;
   const xz = (lat: number, lon: number) => toXZ(lat, lon, route.origin);
   const main = new Track(leg.track, route.origin);
@@ -101,6 +103,7 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground): THREE.Group
   g.add(buildStations(ctx));
   g.add(buildLandmarks(ctx));
   g.add(buildLineside(ctx));
+  if (dress) { try { g.add(buildDecals(ctx, dress.decor, dress.atlas)); } catch (e) { console.warn('the decals could not be built', e); } }
   return g;
 }
 

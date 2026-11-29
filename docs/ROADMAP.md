@@ -148,7 +148,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 
 ## Next, in order (the owner, 29 November 2026)
 
-1. **Local culture packs** (docs/decisions/ADR-2026-11-29-packs-and-tags.md): country, regional and local packs with tagged items, placed by rule.
+1. **Local culture packs** (docs/decisions/ADR-2026-11-29-packs-and-tags.md): country, regional and local packs with tagged items, placed by rule. First slice done (docs/DESIGN.md, Local culture): the system, the map's spots, decals on walls, bridges, buildings, platforms and subways, newspapers, overheard snippets, match-day colours, rich packs round Stockport and Manchester and broad ones for Germany, Heilbronn and France. Still to do: the sound hooks played (chimes, sirens, bells), the building generator's styles as pack items, the dress shares from packs, local packs for Béziers and Occitanie, Ardwick and Oxford Road's own, and a language setting reading the glosses.
 2. **Cities**: more cities in the network, built by the route builder.
 3. **A connection across countries from the UK**: a real cross-border journey, e.g. Manchester to London and on through the Channel Tunnel to Paris or Brussels (or a ferry crossing), proving the network, regions and condensed long stretches end to end.
 
@@ -186,7 +186,7 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 - **Journeys across regions**: the seams between frames (docs/DESIGN.md, The frame).
 - **The automatic route builder** (`tools/build-line.mjs`, docs/DATA.md; done 29 November 2026 for a line at a time: Stockport to Hazel Grove and Béziers to Agde built with it, tiles hosted in Supabase Storage). Still to do on it: batches by region, corridors that join part-way so a train runs on beyond its first corridor, liveries and station signs for other countries, trams and ferries, the hand-built routes moved over to it.
 - **Walks between places in the planner** (a street walk from one station to another, a tram), and ferries.
-- **Liveries and voices as data**: they still live with the view (`src/render/traffic.ts`, `src/render/sound.ts`); the operators registry names a livery for each. The chimes, siren styles and birds have moved to sound packs (`src/data/packs/sound.json`).
+- **Liveries and voices as data**: they still live with the view (`src/render/traffic.ts`, `src/render/sound.ts`); the operators registry names a livery for each. The chimes, siren styles and birds have moved to sound packs (`src/data/soundscape.json`).
 - **The traffic as patterns too**: the other trains (`src/data/traffic.json`) are still the Stockport corridor's own file and timetable, not drawn from the network's patterns.
 - **Region tiles loaded lazily**: a region's terrain base is still in the main script (`src/render/world.ts`).
 

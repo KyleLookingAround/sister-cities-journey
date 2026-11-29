@@ -29,6 +29,9 @@ export interface RouteDef {
   /** The ways to make it (by train and a connection, by bus...), from a connections file (src/sim/connections.ts);
    *  a route without them is its first rail leg. */
   ways?: WayDef[];
+  /** Football on the day (src/sim/packs.ts, matchFor): fans in their colours ride to it in the hours before kick-off
+   *  (src/sim/crowd.ts), with the matches of src/data/crowd.json. */
+  matches?: { date: string; kickoff: string; ground?: string; fans?: number; colours?: string[] }[];
   note?: string;
 }
 

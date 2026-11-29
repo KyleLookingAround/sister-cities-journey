@@ -564,6 +564,23 @@ export class TrainView {
     }
   }
 
+  /** Newspapers left on seats: on each (car, seat index of seatsOf), a folded paper lying on the cushion at a slant,
+   *  its front page `tex` (src/render/decals.ts, paperTexture), or on the table in front of it; drawn with the car's
+   *  inside, so only near. */
+  addPapers(papers: { car: number; seat: number; yaw: number; tex: THREE.Texture; table?: boolean }[]): void {
+    const geo = new THREE.PlaneGeometry(0.29, 0.4); geo.rotateX(-Math.PI / 2); this.geos.push(geo);
+    for (const p of papers) {
+      const car = this.cars[p.car], st = seatsOf(this.spec, p.car)[p.seat]; if (!car || !st) continue;
+      const mat = new THREE.MeshBasicMaterial({ map: p.tex }); this.mats.push(mat);
+      const m = new THREE.Mesh(geo, selfLit(mat)); m.name = 'newspaper';
+      // on the cushion; or on the table in front of the seat (0.7 m ahead of it, its top 0.75 m up)
+      if (p.table && st.table) m.position.set(st.u + st.facing * 0.7, this.spec.floor + 0.755, st.v);
+      else m.position.set(st.u + st.facing * 0.04, this.spec.floor + CUSHION + 0.012, st.v);
+      m.rotation.y = p.yaw;
+      car.group.add(m); car.inside.push(m);
+    }
+  }
+
   dispose(): void {
     for (const g of this.geos) g.dispose();
     for (const m of this.mats) { const mm = m as THREE.MeshBasicMaterial; mm.map?.dispose(); m.dispose(); }

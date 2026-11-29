@@ -188,8 +188,11 @@ function extentAcross(poly: XZ[], p: XZ, W: XZ): [number, number] | null {
 }
 
 // ---- bridges over the line ----
-function overLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
-  const { mainPath, main, ground } = ctx;
+/** Where an overbridge stands across the line: its middle C, the road's direction R (skewed, to the right of travel)
+ *  and the track's T, its width across (along R) and the clear span over the tracks, the rail, its top and soffit,
+ *  its deck's width along T, and whether it's an arch. The decals (src/render/decals.ts) paint its faces from this. */
+export function bridgeFrame(ctx: LineCtx, f: FeatureDef): { C: XZ; R: XZ; T: XZ; across: number; inner: number; rail: number; top: number; soffit: number; deckW: number; isArch: boolean; l: number; r: number; sin: number } {
+  const { mainPath, ground } = ctx;
   const sm = (f.from + f.to) / 2, p = mainPath.at(sm), T = { x: p.dx, z: p.dz };
   // the road's direction: its OSM line across, else square to the track
   let R = { x: -p.dz, z: p.dx };
@@ -204,12 +207,15 @@ function overLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
   const ends = [-1, 1].map(e => ground.heightAt(C.x + R.x * (across / 2 + 8) * e, C.z + R.z * (across / 2 + 8) * e));
   const top = Math.max(rail + 6.2, Math.min(rail + 9.5, Math.max(...ends))), soffit = top - 1.1;
   const deckW = Math.max(6, typeof f.detail?.deck === 'number' ? f.detail.deck : 8);
-  void main;
+  const isArch = f.detail?.structure === 'arch' || (f.detail?.structure === undefined && /brick/.test(String(f.detail?.material ?? '')));
+  return { C, R, T, across, inner: (r - l + 3.4) / sin, rail, top, soffit, deckW, isArch, l, r, sin };
+}
+function overLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
+  const { C, R, T, across, rail, top, soffit, deckW, isArch, l, r, sin } = bridgeFrame(ctx, f);
   // a face across the line (along R) with its openings, extruded along the track by the deck's width
   const O = { x: C.x, y: 0, z: C.z }, base = rail - 1.2, half = across / 2;
   const contour: V2[] = [[-half, base], [half, base], [half, top], [-half, top]];
   const holes: V2[][] = [];
-  const isArch = f.detail?.structure === 'arch' || (f.detail?.structure === undefined && /brick/.test(String(f.detail?.material ?? '')));
   const inner = (r - l + 3.4) / sin;   // the clear span over the tracks
   if (isArch) {
     // one arch over each pair of tracks, piers between (The Commute's Heaton Chapel kit, from photos)
