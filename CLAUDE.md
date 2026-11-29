@@ -1,6 +1,6 @@
 # Twin Towns Express (working title)
 
-A first-person passenger journey simulator: you travel as a passenger, from Stockport to its twin towns, Béziers (twinned 1972) and Heilbronn (1982), by train, coach and ferry, on the real lines through scenery built from map data. It is a simulator: no money, score or random story cards. It's a static site: TypeScript built by Vite, a Three.js world built from OpenStreetMap and Environment Agency LIDAR, HTML panels, and a pure seeded simulation of the journey that runs the same in a test and on the page. GitHub Actions publishes `dist/` to GitHub Pages on every push to `main` that can change it.
+A first-person passenger journey simulator: you travel as a passenger on any journey you choose, by train, ferry and tram, on the real lines through scenery built from map data, across as much of the UK, Europe and the world as open data covers (docs/decisions/ADR-2026-11-29-any-journey-anywhere.md). Stockport to Manchester Piccadilly is the first slice; the twin towns, Béziers and Heilbronn, are suggested journeys. It is a simulator: no money, score or random story cards. It's a static site: TypeScript built by Vite, a Three.js world built from OpenStreetMap and Environment Agency LIDAR, HTML panels, and a pure seeded simulation of the journey that runs the same in a test and on the page. GitHub Actions publishes `dist/` to GitHub Pages on every push to `main` that can change it.
 
 These notes are the short core every session needs. The details live with their topic:
 
