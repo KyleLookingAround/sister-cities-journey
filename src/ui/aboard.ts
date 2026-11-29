@@ -5,8 +5,7 @@
 // buttons join the HUD's tools. Finding a secret is quiet: a small chime, a word by the journal button, and a line in
 // the journal. Nothing here changes the journey.
 import * as THREE from 'three';
-import { h, text } from './dom.ts';
-import { SEAT_ICON } from './overlay.ts';
+import { h, text, SEAT_ICON } from './dom.ts';
 import { buildViewfinder, grab, type Zoom } from './camera.ts';
 import { buildAlbum } from './album.ts';
 import { buildJournal } from './journal.ts';
@@ -37,7 +36,7 @@ export function buildAboard(d: AboardDeps) {
   const sfx = new Sfx(d.sound, d.volume);
   const album = buildAlbum(), journal = buildJournal(d.route), ticket = buildTicket(d.ticket);
   const vf = buildViewfinder({ shoot: () => shoot(), close: () => vf.close(), album: () => { vf.close(); void album.show(id); }, zoom: (z: Zoom) => { zoom = z; } });
-  const btn = (label: string, icon: string, on: () => void) => h('button', { class: 'btn icon seat-btn', type: 'button', 'aria-label': label, html: icon, onclick: on });
+  const btn = (label: string, icon: string, on: () => void) => h('button', { class: 'btn icon seat-btn', type: 'button', 'aria-label': label, title: label, html: icon, onclick: on });
   const camBtn = btn('Camera', SEAT_ICON.camera, () => { vf.open(); });
   const jBtn = btn('Journal', SEAT_ICON.journal, () => { jBtn.classList.remove('news'); ticket.close(); void journal.show(id); });
   d.tools.append(camBtn, jBtn);

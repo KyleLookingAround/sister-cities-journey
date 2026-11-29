@@ -5,7 +5,7 @@
 // Hide buttons clears the chrome but a small Show; tapping the view (not dragging it) or Show brings it back; hiding after
 // idle seconds is a setting; full screen is a button and a setting kept on the device; where the browser has no Fullscreen
 // API (iPhone Safari) the button and a one-off hint point to Add to Home Screen; the web app manifest and its icons are there.
-// Covers: @page src/ui/hud.ts src/ui/chrome.ts src/ui/account.ts src/ui/sheets.ts src/app/screen.ts src/app/prefs.ts src/ui/styles/** public/**
+// Covers: @page src/ui/hud.ts src/ui/chrome.ts src/ui/account.ts src/ui/sheets.ts src/ui/sheet.ts src/app/screen.ts src/app/prefs.ts src/ui/styles/** public/**
 const MODE = 'twin-towns-mode-v1', PREFS = 'twin-towns-prefs-v1';
 
 /** Runs in the page: the rectangles of everything the HUD is showing, and what's wrong with them. */

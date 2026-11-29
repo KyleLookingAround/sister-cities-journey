@@ -4,9 +4,10 @@
 // a Wave and a few set phrases (no chat). A lead can put their party on its own clock. Solo is the default; switching reloads into the other mode. Signing in never switches mode.
 import './styles/account.css';
 import { h, text, ICON } from './dom.ts';
+import { sheet, type Sheet } from './sheet.ts';
+import { row } from './rows.ts';
 import type { Mode } from '../app/online.ts';
 import { PHRASES } from '../sim/shared.ts';
-import type { Sheet } from './sheets.ts';
 
 export interface AccountUi {
   /** For the start screen: the switch, and a line about the account when riding with others. */
@@ -48,14 +49,13 @@ export function buildAccount(o: {
   };
 
   // the account sheet
-  let s!: Sheet, signingUp = false;
+  let signingUp = false;
   const user = h('input', { type: 'text', name: 'username', autocomplete: 'username', autocapitalize: 'off', spellcheck: 'false', maxlength: 20, placeholder: 'Username', 'aria-label': 'Username' }) as HTMLInputElement;
   const pass = h('input', { type: 'password', name: 'password', autocomplete: 'current-password', maxlength: 72, placeholder: 'Password', 'aria-label': 'Password' }) as HTMLInputElement;
   const err = h('p', { class: 'acct-err', role: 'alert', hidden: true });
   const note = h('p', { class: 'muted acct-note' }, 'Just a name and a password: no email, so a forgotten password can\'t be recovered. Others see your name; your saves stay on this device.');
   const go = h('button', { class: 'btn primary', type: 'submit' }, 'Sign in');
   const swap = h('button', { class: 'btn link', type: 'button' }, 'New here? Make an account');
-  const title = h('h3', {}, 'Ride with others');
   const form = h('form', { class: 'acct-form' }, user, pass, err, go, swap) as HTMLFormElement;
   const outName = h('b', {}), outBtn = h('button', { class: 'btn', type: 'button' }, 'Sign out');
   // signed in, riding with others: join a player by their exact name, and whether others may join you
@@ -78,18 +78,7 @@ export function buildAccount(o: {
   const partyRow = h('div', { class: 'row', hidden: true }, partyLine, leaveBtn);
   const signedIn = h('div', { class: 'acct-in', hidden: true }, h('div', { class: 'row' }, h('span', {}, 'Signed in as ', outName), outBtn),
     ...(shared ? [partyRow, clockRow, openRow, joinForm] : []));
-  const panel = h('div', { class: 'panel acct' },
-    h('button', { class: 'btn icon close', type: 'button', 'aria-label': 'Close', html: ICON.close, onclick: () => s.close() }),
-    title, form, signedIn, note);
-  const el = h('div', { class: 'sheet gone', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Ride with others', inert: true }, panel);
-  s = {
-    el,
-    open() { el.classList.remove('gone'); el.removeAttribute('inert'); if (!form.hidden) user.focus({ preventScroll: true }); },
-    close() { el.classList.add('gone'); el.setAttribute('inert', ''); },
-    isOpen: () => !el.classList.contains('gone'),
-  };
-  el.addEventListener('click', e => { if (e.target === el) s.close(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && s.isOpen()) s.close(); });
+  const s: Sheet = sheet({ label: 'Ride with others', cls: 'for-account', panel: 'acct', focus: () => (form.hidden ? null : user) }, form, signedIn, note);
   const mark = () => {
     text(go, signingUp ? 'Make account' : 'Sign in'); text(swap, signingUp ? 'Have an account? Sign in' : 'New here? Make an account');
     pass.autocomplete = signingUp ? 'new-password' : 'current-password'; pass.placeholder = signingUp ? 'Password (8 or more characters)' : 'Password';
@@ -114,8 +103,8 @@ export function buildAccount(o: {
     ...(shared ? [h('div', { class: 'row' }, h('div', { class: 'acct-who' }, who, slotLine), acctBtn)] : []));
   const settingsWho = h('span', { class: 'muted' }), settingsBtn = h('button', { class: 'btn', type: 'button', onclick: () => s.open() }, 'Sign in');
   const settings = h('div', { class: 'acct-settings' },
-    h('div', { class: 'row' }, h('span', {}, 'Riding'), modeSwitch()),
-    ...(shared ? [h('div', { class: 'row' }, settingsWho, settingsBtn)] : []));
+    row('Riding', modeSwitch(), { row: 'riding' }),
+    ...(shared ? [h('div', { class: 'row', 'data-row': 'account' }, h('span', { class: 'row-text' }, settingsWho), settingsBtn)] : []));
 
   // the pill over the ride
   const count = h('span', {}), with_ = h('span', { class: 'muted', hidden: true });
@@ -135,7 +124,7 @@ export function buildAccount(o: {
   const ui: AccountUi = {
     start, settings, sheet: s, pill,
     setName(name) {
-      form.hidden = !!name; signedIn.hidden = !name; text(outName, name ?? ''); text(title, name ? 'Your account' : 'Ride with others');
+      form.hidden = !!name; signedIn.hidden = !name; text(outName, name ?? ''); s.setTitle(name ? 'Your account' : 'Ride with others');
       note.hidden = !!name;
       text(who, name ? `Signed in as ${name}` : 'Sign in to see others'); text(acctBtn, name ? 'Account' : 'Sign in');
       text(settingsWho, name ? `Signed in as ${name}` : 'Not signed in'); text(settingsBtn, name ? 'Account' : 'Sign in');

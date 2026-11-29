@@ -1,5 +1,5 @@
 /* The ride's page: the canvas full screen, and over it the start screen with the departure board, the HUD (clock,
-   next stop, time controls), the ticket, the settings and the arrival card. Phone first: one type scale and spacing
+   next stop, time controls); the menus' sheets are in sheets.css. Phone first: one type scale and spacing
    from tokens.css, 44 px touch targets, nothing under 12 px, safe-area insets, and nothing overlapping from 320 px
    wide or in a phone held sideways. Panels are translucent with a soft blur; changes ease over --motion. */
 *,*::before,*::after{box-sizing:border-box}
@@ -80,8 +80,6 @@ button{font:inherit;color:inherit}
 .seat{display:flex;gap:var(--s-3);align-items:center;justify-content:space-between;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-3)}
 .seat .what{min-width:0;font-size:var(--text-sm)}
 .seat .what b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.seats .row .seg{flex:none}
-.seats .done{width:100%;margin-top:var(--s-3)}
 
 /* the HUD */
 .hud{position:fixed;inset:0;pointer-events:none;transition:opacity 260ms}
@@ -105,32 +103,6 @@ button{font:inherit;color:inherit}
 .notice b{color:var(--board-note)}
 .mini{position:absolute;right:calc(var(--s-3) + var(--sa-r));top:calc(var(--s-3) + var(--sa-t) + 3*var(--touch) + 3*var(--s-2));width:min(330px,calc(100% - 2*var(--s-3)));font-size:var(--text-xs)}
 .mini .dep{font-size:var(--text-xs);cursor:default;padding:var(--s-1) var(--s-2)}
-
-/* sheets: the ticket, the settings, the arrival */
-.sheet{position:fixed;inset:0;display:grid;place-items:center;padding:calc(var(--s-4) + var(--sa-t)) calc(var(--s-4) + var(--sa-r)) calc(var(--s-4) + var(--sa-b)) calc(var(--s-4) + var(--sa-l));background:var(--shade);transition:opacity var(--motion),visibility var(--motion);z-index:5}
-.sheet.gone{opacity:0;visibility:hidden;pointer-events:none}
-.sheet>.panel{width:min(420px,100%);max-height:100%;overflow-y:auto;padding:var(--s-4);background:var(--panel-strong);transition:transform var(--motion)}
-.sheet.gone>.panel{transform:translateY(12px)}
-.sheet h3{margin:0 0 var(--s-3);font-size:var(--text-lg)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--touch);padding:var(--s-1) 0}
-.row+.row{border-top:1px solid var(--panel-line)}
-.row input[type=range]{width:min(180px,50vw);accent-color:var(--accent);min-height:var(--touch)}
-.sheet .close{position:sticky;float:right;top:0;margin:-6px -6px 0 0}
-.credits{margin-top:var(--s-4);font-size:var(--text-xs);color:var(--soft);line-height:1.5}
-.credits p{margin:0 0 var(--s-2)}
-.arrived{text-align:center}
-.arrived .big{font-size:var(--text-xl);font-weight:700;margin:var(--s-1) 0 var(--s-2);text-wrap:balance}
-.arrived .btn{margin-top:var(--s-4);width:100%}
-
-/* the ticket: a card */
-.ticket{position:relative;width:min(360px,100%);aspect-ratio:1.6;max-height:100%;padding:var(--s-4) var(--s-4) var(--s-3);border-radius:12px;background:var(--ticket);color:var(--ticket-ink);font-family:var(--mono);font-size:var(--text-sm);box-shadow:var(--deep-shadow);display:grid;grid-template-rows:auto auto 1fr auto;gap:var(--s-2);overflow:hidden}
-.ticket::before{content:"";position:absolute;inset:0 0 auto 0;height:10px;background:repeating-linear-gradient(90deg,var(--ticket-accent) 0 14px,transparent 14px 20px);opacity:.85}
-.ticket .k{font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--ticket-mute)}
-.ticket .type{font-size:var(--text-lg);font-weight:700;letter-spacing:.04em;margin-top:var(--s-1)}
-.ticket .grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2) var(--s-3)}
-.ticket .grid div{min-width:0}
-.ticket .v{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ticket .num{display:flex;justify-content:space-between;font-size:var(--text-xs);color:var(--ticket-mute);border-top:1px dashed var(--ticket-rule);padding-top:var(--s-2)}
 
 /* a phone held sideways: the start screen in two columns, the HUD tighter */
 @media (orientation:landscape) and (max-height:520px){
@@ -166,31 +138,6 @@ button{font:inherit;color:inherit}
 
 /* the outside view's presets, above the time controls */
 .views,.looks{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--s-3) + var(--sa-b) + 64px);padding:var(--s-1)}
+.views{display:flex;align-items:center;gap:var(--s-1)}
 .views[hidden],.looks[hidden]{display:none}
 .tools .btn[aria-pressed="true"]{border-color:var(--accent)}
-
-/* what's new: a compact card; the newest entry's lines, older ones under More */
-.wn{max-height:min(100%,560px)}
-.wn h3{display:flex;align-items:center;gap:var(--s-2)}
-.wn h3::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--accent)}
-.wn-date{font-size:var(--text-xs);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:var(--s-2)}
-.wn ul{margin:0 0 var(--s-3);padding:0;list-style:none;display:grid;gap:var(--s-2)}
-.wn li{position:relative;padding-left:var(--s-4);font-size:var(--text-sm);line-height:1.45}
-.wn li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:2px;background:var(--accent);opacity:.75}
-.wn-older{border-top:1px solid var(--panel-line);padding-top:var(--s-3)}
-.wn-older .wn-entry+.wn-entry{margin-top:var(--s-3)}
-.wn-older .wn-date{color:var(--soft)}
-.wn-actions{display:flex;gap:var(--s-2);justify-content:flex-end;position:sticky;bottom:calc(-1*var(--s-4));padding:var(--s-2) 0 var(--s-1);background:var(--surface);box-shadow:0 -10px 10px -4px var(--surface)}
-.sheet.whatsnew{background:var(--shade)}
-.sheet.whatsnew:not(.gone)>.panel{animation:wn-in 260ms ease-out}
-@keyframes wn-in{from{opacity:0;transform:translateY(14px)}}
-@media (prefers-reduced-motion:reduce){.sheet.whatsnew:not(.gone)>.panel{animation:none}}
-/* the look picker in the settings (src/ui/look.ts) */
-.look{padding:var(--s-2) 0;border-top:1px solid var(--panel-line)}
-.look .label{margin-bottom:var(--s-2)}
-.look-view{display:flex;justify-content:center;padding:var(--s-2) 0;background:var(--well);border-radius:var(--r)}
-.look-view svg{height:132px;width:auto}
-.look-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:var(--touch)}
-.look-row .seg{flex-wrap:wrap;justify-content:flex-end;border-radius:var(--r)}
-.look-row .seg button.sw{min-width:28px;min-height:28px;padding:0;border-radius:50%;background:var(--sw);border:2px solid transparent}
-.look-row .seg button.sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg)}
