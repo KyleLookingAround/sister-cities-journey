@@ -1,0 +1,24 @@
+# Packs and tags: culture and style everywhere, more specific over time
+
+29 November 2026. Accepted (the owner's design).
+
+## Context
+
+Every place along every route should feel local (posters, graffiti, phrases, football, food, pubs, newspapers, festivals, accents, building styles), and the game will grow across Europe. Hand-making each place doesn't scale; one generic pack makes everywhere the same.
+
+## Decision
+
+Content comes in **packs** at three levels, joined by **tags**:
+
+- **Packs**: a **country** pack (United Kingdom, France, Germany…), **regional** packs (North West England, Greater Manchester, Occitanie, Baden-Württemberg…) and **local** packs (Stockport, Levenshulme, Manchester city centre, Béziers, Heilbronn…). Each is data (`src/data/packs/<country>/<region>/<local>.json`).
+- **Items carry tags**: every item (a poster, a graffiti style, a phrase, a newspaper masthead, a scarf colour, a shop-sign style, a building style part, an announcement accent, a festival by date) has tags such as `football`, `rain`, `brewery`, `terrace`, `student`, `market`, `canal`, `coast`, `christmas`.
+- **Locations link to tags**: a place's tags come from its packs (inherited down the levels) and from the map (OSM land use and amenities near it: a stadium gives `football`, a university `student`, a canal `canal`, terraced streets `terrace`), plus the date and weather (`christmas`, `bonfire`, `rain`).
+- **Most specific wins**: when the world needs an item for a place (a wall wants a poster, a passenger wants a scarf, a shop wants a sign), it draws from the items whose tags match, preferring local over regional over country, weighted and seeded so the same journey shows the same things.
+
+So a new country gets a broad pack and is instantly lived-in everywhere; over time regional and local packs add the specific (Stockport's hats, Manchester's bee, the Béziers feria), and they take over where they exist.
+
+The same mechanism serves the building generator's style packs (docs/decisions/ADR-2026-11-28-world-by-rules.md): wall, roof and window styles are items with tags, chosen by country, region and place.
+
+## Consequences
+
+Adding culture is writing data, not code. Packs must be checked for tone and for real names, logos and artwork that belong to others (made-up bands; real places and heritage as text). Tags from the map make some places feel right without anyone writing a word about them; places that matter get local packs.
