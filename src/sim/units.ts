@@ -13,8 +13,11 @@ export interface Seat { car: number; u: number; v: number; facing: 1 | -1; table
 
 export interface UnitSpec {
   id: string; name: string; cars: number;
-  /** A car over its body; the body's half-width outside and the lining's inside, m. */
+  /** A car's pitch along the train (its length over the couplers, middle to middle of the next car); the body's
+   *  half-width outside and the lining's inside, m. */
   car: number; halfW: number; inW: number;
+  /** The gap between two cars' bodies over the coupler, bridged by the gangway's bellows, m (bodyLength: car - gap). */
+  gap: number;
   /** The floor above rail, the ceiling above the floor, the windows' sill and head above the floor, m. */
   floor: number; ceiling: number; sill: number; head: number;
   /** Door centres along each car from its middle, a doorway's width and height, and leaves a doorway. */
@@ -43,6 +46,8 @@ export const CUSHION = 0.45;
 export const WINDOW_TALLER = 0.3;
 export const WINDOW_PILLAR = 0.5;
 const BAY = 1.95, ROW = 0.7, AIR = 0.85;
+/** The gap between gangwayed cars' bodies over the coupler, m: about 0.8 m on a modern multiple unit (from memory). */
+export const CAR_GAP = 0.8;
 
 /** Fill a saloon from u0 to u1 with facing bays (tables at every other one when asked), centred. */
 function bays(u0: number, u1: number, tables: 'alternate' | 'all' | 'none', rows: Row[], windows?: { c: number; w: number }[], ww = 1.6): void {
@@ -73,15 +78,15 @@ const XC = { body: 'xc-body', lower: 'xc-lower', band: 'xc-band', door: 'xc-door
 
 function thirds(id: string, name: string, cars: number, car: number, seatV: number[], aisleV: number, nose: Nose, note: string, tables: 'alternate' | 'all'): UnitSpec {
   const d = car / 4 + 0.05, rows: Row[] = [], windows: { c: number; w: number }[] = [];
-  const h = car / 2 - 0.3, gap = 0.95;
+  const h = car / 2 - CAR_GAP / 2 - 0.3, gap = 0.95;
   bays(-h, -d - gap, tables, rows, windows); bays(-d + gap, d - gap, tables, rows, windows); bays(d + gap, h, tables, rows, windows);
-  return { id, name, cars, car, halfW: 1.4, inW: 1.32, floor: 1.1, ceiling: 2.25, sill: 0.78, head: 1.78, doors: [-d, d], doorW: 1.3, doorH: 1.95, leaves: 2,
+  return { id, name, cars, car, gap: CAR_GAP, halfW: 1.4, inW: 1.32, floor: 1.1, ceiling: 2.25, sill: 0.78, head: 1.78, doors: [-d, d], doorW: 1.3, doorH: 1.95, leaves: 2,
     cab: 2.6, rows, seatV, aisleV, seatW: 0.45, windows, nose, livery: NORTHERN, note };
 }
 function ends(id: string, name: string, cars: number, car: number, halfW: number, inW: number, seatV: number[], nose: Nose, livery: UnitSpec['livery'], windows: (u0: number, u1: number) => { c: number; w: number }[], note: string): UnitSpec {
   const dz = car / 2 - 1.25, rows: Row[] = [], s0 = -car / 2 + 2.6, s1 = car / 2 - 2.6;
   airline(s0, s1, rows);
-  return { id, name, cars, car, halfW, inW, floor: 1.2, ceiling: 2.15, sill: 0.82, head: 1.62, doors: [-dz, dz], doorW: 0.95, doorH: 1.9, leaves: 1,
+  return { id, name, cars, car, gap: CAR_GAP, halfW, inW, floor: 1.2, ceiling: 2.15, sill: 0.82, head: 1.62, doors: [-dz, dz], doorW: 0.95, doorH: 1.9, leaves: 1,
     cab: 3.2, rows, seatV, aisleV: 0, seatW: 0.47, windows: windows(s0, s1), nose, livery, note };
 }
 
@@ -120,6 +125,8 @@ export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'>)
 /** The middle of car k (0 the rear, cars - 1 the front) from the train's middle. */
 export const carMiddle = (spec: UnitSpec, k: number): number => (k - (spec.cars - 1) / 2) * spec.car;
 export const trainLength = (spec: UnitSpec): number => spec.cars * spec.car;
+/** A car's body, end to end: its pitch less the gap over the coupler. */
+export const bodyLength = (spec: UnitSpec): number => spec.car - spec.gap;
 
 /** The seats of car k, in a fixed order: rows as the spec lists them, then across. A driving car loses those in its cab. */
 export function seatsOf(spec: UnitSpec, k: number): Seat[] {
