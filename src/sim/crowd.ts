@@ -169,7 +169,10 @@ export class Crowd {
   setPlayer(p: PlayerPlace): void { this.player = p; this.plan(); }
 
   /** A real player joins (or leaves): their seat leaves the NPCs' choice, and everyone's timeline is planned again. */
-  addExternal(p: ExternalPassenger): void { this.externals = this.externals.filter(e => e.id !== p.id); this.externals.push(p); this.plan(); }
+  addExternal(p: ExternalPassenger | ExternalPassenger[]): void {
+    const add = Array.isArray(p) ? p : [p];
+    this.externals = this.externals.filter(e => !add.some(a => a.id === e.id)); this.externals.push(...add); this.plan();
+  }
   removeExternal(id: number): void { this.externals = this.externals.filter(e => e.id !== id); this.plan(); }
 
   /** When the last one off at a stop's door has stepped down (t), so boarding there can start; -Infinity if nobody. */

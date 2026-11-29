@@ -28,6 +28,7 @@
 //   checked   the ticket clipped and stamped (phone and desktop)
 //   album     photographs from the viaduct as postcards (phone and desktop)
 //   outside-viaduct  the Outside view alongside the train on the viaduct;  outside-high  high over the Mersey
+//   picc-high, picc-throat, picc-into, picc-along, picc-shed  Outside over, alongside and behind the train into Piccadilly
 //   outside-platform  Outside at Stockport platform, behind the passenger (phone and desktop)
 //   crowd-*   the other passengers: arrive (Stockport), board (from the seat), heaton (getting off), full (near Piccadilly)
 //   outside-xc-approach, outside-xc-throat, outside-xc-arrived  the CrossCountry at midday running in to Piccadilly from
@@ -48,6 +49,7 @@ for (let k = argv.indexOf('--size'); k >= 0; k = argv.indexOf('--size')) { sizes
 const SIZES = [['phone', 390, 844, true], ['phone-landscape', 844, 390, true], ['phone-320', 320, 640, true], ['tablet', 820, 1180, true], ['desktop', 1440, 900, false]]
   .filter(s => !sizesAsked.length || sizesAsked.includes(s[0]));
 // each moment: how to get there (in the page), and whether it needs the platform alteration forced
+const SHARED = process.env.SHOTS_SHARED === '1';
 const MOMENTS = {
   start: { go: 'start' },
   platform: { go: j => j.jumpToEvent('arrive', -16) },
@@ -120,6 +122,11 @@ Object.assign(MOMENTS, {
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
   'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },
+  'picc-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -50); j.outside(true, 'high', 170); } },
+  'picc-throat': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -75); j.outside(true, 'high', 110); } },
+  'picc-along': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -35); j.outside(true, 'alongside', 45); } },
+  'picc-into': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -22); j.outside(true, 'high', 150); } },
+  'picc-shed': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -3); j.outside(true, 'chase', 30); } },
   'outside-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase'); } },
   // the CrossCountry at midday into Piccadilly from outside: running in, over the throat from high, and its passengers
   // stepping off at the platform; and the gaps between cars, close alongside at Stockport
@@ -164,12 +171,14 @@ for (const [name, w, h, touch] of SIZES) {
     const list = moments.filter(m => setup(m) === key && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
     if (!list.length) continue;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
+    // SHOTS_SHARED=1: the page in With others mode, signed out (it makes no request then), shots named shared-*
     await ctx.addInitScript(a => {
       window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
       try { localStorage.clear(); const pr = {}; if (a.seat) pr.seat = { side: a.seat, aisle: false, facing: 'forward', table: true }; if (a.quality) pr.quality = a.quality;
-        if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr)); } catch {}
-    }, { ...cfg, quality: process.env.QUALITY ?? null });
+        if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));
+        if (a.shared) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {}
+    }, { ...cfg, quality: process.env.QUALITY ?? null, shared: SHARED });
     const page = await ctx.newPage();
     page.on('pageerror', e => console.log(`  page error (${name}): ${e.message}`));
     await page.goto(url);
@@ -188,9 +197,10 @@ for (const [name, w, h, touch] of SIZES) {
         await page.evaluate(go => { const j = window.__journey; j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);
       }
-      await page.screenshot({ path: join(out, `${name}-${m}.png`), timeout: 180000 });
+      const file = `${SHARED ? 'shared-' : ''}${name}-${m}.png`;
+      await page.screenshot({ path: join(out, file), timeout: 180000 });
       const st = await page.evaluate(() => window.__view?.stats?.()).catch(() => null);
-      console.log(`${name}-${m}.png`, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
+      console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
     }
     await ctx.close();
   }

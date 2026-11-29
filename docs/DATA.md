@@ -12,6 +12,10 @@ These must stay with the data and on the page's credits:
 
 Each world tile's header line names both sources, and the terrain's `base.json` carries the Environment Agency attribution in its `note`.
 
+## Privacy: what leaves the device
+
+Nothing, in Solo (the default). With others: the username and password at sign-up and sign-in, the player's presence on a shared departure (username, train, seat, a spot on the platform or in the train, a wave or set phrase) while they ride, and which departure, copy, train and seat they're on (and their party's own-clock token) (for "join a player", unless they choose No one), all to the game's Supabase backend. Saves and settings stay on the device. Sign-up keeps only a salted hash of the address, for a day, for its rate limit. Details: `docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`.
+
 ## The world and the terrain
 
 ### Terrain: `src/data/terrain/`
@@ -64,6 +68,14 @@ Regenerate or extend with `node tools/osm-to-world.mjs --corridor 900 [--route s
 - **Secrets.** Each secret's position is an OpenStreetMap element, checked on 28 November 2026: platform 0 (way 155562377; its outline sits on the far side beyond platform 1, so an older note's "south end, for Buxton" was dropped), Edgeley Park (way 41405722; OSM maps no floodlight masts, and whether it shows from the platform isn't checked), the Unicorn Brewery (way 979542099; OSM maps no chimney there, the nearest, way 995944389, being 350 m away and not the brewery's), the Plaza, Hat Works, Merseyway and the Pyramid (the line's landmarks), Ardwick station, Piccadilly's platform 13 (way 187804328), and the Piccadilly station building for the worker bee, which isn't drawn yet. The stories are from memory, and each note says so. The ticket's fare is illustrative.
 
 Rerun the tool when OSM or the services change. © OpenStreetMap contributors, ODbL.
+
+## Tracks and walkable areas
+
+`src/data/routes/stockport-piccadilly.tracks.json` is written by `node tools/osm-to-tracks.mjs --write`: every OSM `railway=rail` way within 60 m of any run's track, and every one within 520 m of Piccadilly (Ardwick Junction's crossovers to the buffers, the through platforms 13 and 14, the Mayfield side), at OSM's geometry (to 7 decimal places), cut where ways meet, with their `service`, `railway:track_ref`, `electrified`, `bridge`, `tunnel`, `layer` and `maxspeed`; and the nodes among them tagged `railway=switch` (with `railway:switch`), `railway=crossing` or `railway=buffer_stop`, plus untagged meetings of three or more pieces (noted as such). It reads the route's boxes (`data/raw/osm-route/`) and five 420 m boxes round Piccadilly (`data/raw/osm-stations/`).
+
+`src/data/routes/stockport-piccadilly.walkable.json` is written by `node tools/osm-to-walkable.mjs --write` from the route and its connections (platform outlines, the concourse, the paths with their heights) and OSM's nodes in each station (`data/raw/osm-stations/`): toilets, `shop=ticket`, `entrance=*` at street level, lifts and the tram stop. By rule, not mapped: the platform ends between Piccadilly's buffers and its gateline, and the gates across each way off the concourse floor that doesn't pass the gateline (that Piccadilly gates the way to 13 and 14 is from memory); each says so in its note.
+
+Rerun both when OSM changes. © OpenStreetMap contributors, ODbL.
 
 ## Connections
 

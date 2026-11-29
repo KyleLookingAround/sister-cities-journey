@@ -178,12 +178,16 @@ export class CrowdView {
   private L = new THREE.Matrix4(); private M = new THREE.Matrix4();
   private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'XYZ'); private v = new THREE.Vector3(); private s = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
-  private colours: { coat: C[]; legs: C[]; hair: C[]; skin: C[]; scarf: C[]; bag: C[]; umbrella: C[]; team: C; teamScarf: C; phone: C; bike: C; pushchair: C };
+  private colours: { coat: C[]; legs: C[]; hair: C[]; skin: C[]; scarf: C[]; bag: C[]; umbrella: C[]; team: C; player: C; teamScarf: C; phone: C; bike: C; pushchair: C };
   private cap: number; private nearD: number; private farD: number;
   private pointT: number;
   private now = 0;
   /** How many were drawn last frame. */
   drawn = 0;
+  /** Real players riding with this one (src/render/others.ts), where they are this frame: drawn first, in their own
+   *  coat; on foot their frame is -1 and u, v are the route's x, z (yaw from the world's +x). The crowd's own 'player'
+   *  trips only hold their seats, so they aren't drawn. */
+  live: CrowdEntry[] = [];
 
   constructor(scene: THREE.Scene, readonly crowd: Crowd, readonly unit: UnitSpec, readonly ground: Ground, opts: { quality: 'high' | 'low'; pointAt?: number }) {
     const low = opts.quality === 'low';
@@ -203,7 +207,7 @@ export class CrowdView {
     this.colours = {
       coat: list('coat', 10, '#3b4a63'), legs: list('legs', 4, '#262a33'), hair: list('hair', 6, '#3a2b22'), skin: list('skin', 4, '#c68e63'),
       scarf: list('scarf', 4, '#a8323a'), bag: list('bag', 4, '#2b2a2a'), umbrella: list('umbrella', 3, '#1b1d22'),
-      team: mapColor('coat-team', '#6cabdd'), teamScarf: mapColor('scarf-team', '#f2f4f7'), phone: mapColor('phone', '#0d0e10'), bike: mapColor('bike', '#2d6f5a'), pushchair: mapColor('pushchair', '#2a2c31'),
+      team: mapColor('coat-team', '#6cabdd'), player: mapColor('player-coat', '#c8553d'), teamScarf: mapColor('scarf-team', '#f2f4f7'), phone: mapColor('phone', '#0d0e10'), bike: mapColor('bike', '#2d6f5a'), pushchair: mapColor('pushchair', '#2a2c31'),
     };
     this.group.name = 'crowd';
     scene.add(this.group);
@@ -217,8 +221,10 @@ export class CrowdView {
     o.train.updateMatrixWorld();
     const ease = Math.min(1, o.real * 7);
     let drawn = 0;
-    for (let i = 0; i < list.length && drawn < this.cap; i++) {
-      const e = list[i]!;
+    const live = this.live, nLive = live.length;
+    for (let i = 0; i < nLive + list.length && drawn < this.cap; i++) {
+      const e = i < nLive ? live[i]! : list[i - nLive]!;
+      if (i >= nLive && e.role === 'player') continue;
       // where they stand, as a world matrix W facing the way they face
       if (e.where === 'train') {
         const car = o.cars[e.car]; if (!car) continue;
@@ -234,6 +240,10 @@ export class CrowdView {
         // far cars draw no insides, and nor do we
         this.v.setFromMatrixPosition(this.W);
         if (this.v.distanceToSquared(o.cam) > 75 * 75) continue;
+      } else if (e.frame < 0) {
+        const dx = e.u - o.cam.x, dz = e.v - o.cam.z;
+        if (dx * dx + dz * dz > this.farD * this.farD) continue;
+        this.W.compose(this.v.set(e.u, this.ground.railLevel(e.u, e.v) + PLATFORM, e.v), this.q.setFromAxisAngle(UP, e.yaw), this.one);
       } else {
         const f = o.frames[e.frame]; if (!f) continue;
         const p = f.track.at(f.at + e.u, this.tp);
@@ -272,7 +282,7 @@ export class CrowdView {
     return out.multiplyMatrices(parent, this.L);
   }
 
-  private coatOf(e: CrowdEntry): C { return e.look.colours ? this.colours.team : this.colours.coat[e.look.coat % 10]!; }
+  private coatOf(e: CrowdEntry): C { return e.role === 'player' ? this.colours.player : e.look.colours ? this.colours.team : this.colours.coat[e.look.coat % 10]!; }
 
   private drawFar(e: CrowdEntry): void {
     const lk = e.look, sc = lk.height / TALL;

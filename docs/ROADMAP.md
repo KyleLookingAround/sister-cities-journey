@@ -10,6 +10,8 @@ Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: boar
 
 Five streams at once: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. The journey starts on the platform.
 
+Riding with others, the foundation: Solo by default, With others on shared departures every two minutes at true pace (Skip hops to an earlier departure), accounts by username and password, others drawn in the right car and seat, a wave and set phrases, full trains opening a second copy, join a player by name as a travelling party with an optional own clock (`docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`). Later: station channels so players on different departures meet on a platform, verified names in presence, and riding with others across the walks, connections, the 192 and the time of day (With others is the first train alone, in the morning, for now).
+
 ## 2. Make the slice feel real
 
 - Photographs from your seat, kept in an album with the place and time (done: the camera, the album and the journal; next, the worker bee and other secrets drawn in the world, and a line of sight test for noticing).
@@ -27,8 +29,13 @@ Built (28 November 2026; docs/DESIGN.md, Connections):
 - Walk legs in first person: across Piccadilly's concourse (OSM's footways, travelators and escalators, the bridge to 13 and 14), and in the street from Stockport station to Mersey Square.
 - A second rail leg, platform 13 or 14 over the Castlefield corridor viaducts to Manchester Oxford Road, with departures every few minutes and a connection planned on Piccadilly's minimum connection time; a late first train can mean the next one, said on the HUD and shown on the boards.
 - Piccadilly's concourse as a place: the station building's floor and glazed walls, the shops and cafes OSM names, the ticket barriers, the travelators, the departure boards, signs for 13 and 14.
+- Every track drawn from OSM's own ways (29 November 2026; docs/DESIGN.md, Routes as data): Piccadilly's throat from Ardwick to the buffers with its switches, long timbers under the turnouts, buffer stops, and portals that span the real spread of the tracks. The train shed's four spans as segmental glass arches on lattice ribs and iron columns, the concourse front as a curtain wall, platform numbers under the shed.
+- Where a passenger can walk in Piccadilly and Stockport, as data (`stockport-piccadilly.walkable.json`): areas with heights, the gatelines with their gates, and named places to walk to (every platform, the shops and cafes, toilets, tickets, exits, the Metrolink). Choosing one and walking there is still to build.
 
 Still to do:
+
+- Choosing a place in a station and walking there (the walkable data is ready); Stockport's subway and the 13 and 14 stairs drawn as real stairs.
+- Piccadilly from photographs: the shed's real span widths and rib spacing (OSM's roofs and memory now), the undercroft's arches under the station, Mayfield's old station drawn as itself, check rails at the crossing noses.
 
 - Platform alterations, late-running and cancellations of the connecting trains, shown on the boards and announced.
 - Deansgate as a destination (the track runs on past Oxford Road; its station isn't drawn yet), and the train running on from Oxford Road rather than standing.
