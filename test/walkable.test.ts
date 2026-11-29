@@ -48,7 +48,39 @@ test('every platform 1 to 14 is a place to walk to, and every place stands on a 
   }
 });
 
-test("Stockport's platforms join through the subway", () => {
-  const st = route.places.stockport!.walkable!, gs = walkGraph(st, route.origin);
-  for (const a of ['platform-1', 'platform-3', 'platform-4']) for (const b of ['platform-1', 'platform-3', 'platform-4']) if (a !== b && gs.has(a) && gs.has(b)) assert.ok(routeBetween(gs, a, b), `${a} doesn't reach ${b}`);
+const st = route.places.stockport!.walkable!, gs = walkGraph(st, route.origin);
+const gsShut = walkGraph({ ...st, barriers: st.barriers.map(b => ({ ...b, gates: [] })) }, route.origin);
+const placeArea = (id: string) => st.places.find(p => p.id === id)?.area ?? null;
+
+test("Stockport's platforms 0 to 4 are each a place, and all join through the subway inside the gates", () => {
+  const plats = ['0', '1', '2', '3', '4'].map(n => placeArea(`platform-${n}`));
+  plats.forEach((a, i) => assert.ok(a && gs.has(a), `platform ${i} isn't a place on an area`));
+  for (const a of plats) for (const b of plats) if (a !== b) {
+    assert.ok(routeBetween(gs, a!, b!), `${a} doesn't reach ${b}`);
+    assert.ok(routeBetween(gsShut, a!, b!), `${a} reaches ${b} only through the gates`);
+  }
+  // the subway and its stairs are walked
+  assert.ok(st.areas.some(a => a.kind === 'subway') && st.areas.some(a => a.kind === 'stairs'));
+});
+
+test("Stockport's exits and ticket office are reached from every platform, and only through the gates", () => {
+  const exits = st.places.filter(p => p.kind === 'exit');
+  assert.ok(exits.length >= 3, `${exits.length} exits`);
+  for (const want of [/Station Road/, /Edgeley/, /Grand Central/]) assert.ok(exits.some(e => want.test(e.name)), `no exit ${want}`);
+  const tickets = st.places.find(p => p.kind === 'tickets');
+  assert.ok(tickets?.area && tickets.level === -4.5, 'no ticket office at street level');
+  for (const n of ['0', '1', '2', '3', '4']) {
+    const from = placeArea(`platform-${n}`)!;
+    const targets: string[] = [String(tickets?.area), ...exits.map(e => String(e.area))];
+    for (const to of targets) {
+      assert.ok(routeBetween(gs, from, to), `platform ${n} doesn't reach ${to}`);
+      assert.equal(routeBetween(gsShut, from, to), null, `platform ${n} reaches ${to} without a gate`);
+    }
+  }
+});
+
+test("Stockport's places to walk to: the cafes and shop from OSM, the toilets, the ticket office, the lifts", () => {
+  for (const kind of ['cafe', 'shop', 'toilets', 'tickets', 'lift']) assert.ok(st.places.some(p => p.kind === kind), `no ${kind}`);
+  assert.ok(st.places.some(p => p.name === 'Starbucks') && st.places.some(p => p.name === 'WHSmith'));
+  for (const p of st.places) if (p.area) { assert.ok(gs.has(p.area), `${p.name}: no area ${p.area}`); assert.ok(routeBetween(gs, placeArea('platform-4')!, p.area), `${p.name} can't be reached from platform 4`); }
 });

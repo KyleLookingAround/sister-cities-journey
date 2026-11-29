@@ -5,6 +5,134 @@
   "stockport": {
    "areas": [
     {
+     "id": "platform-1-2",
+     "kind": "platform",
+     "outline": [
+      [
+       53.40428,
+       -2.162698
+      ],
+      [
+       53.404576,
+       -2.162732
+      ],
+      [
+       53.404747,
+       -2.162753
+      ],
+      [
+       53.404895,
+       -2.162778
+      ],
+      [
+       53.404969,
+       -2.162796
+      ],
+      [
+       53.405541,
+       -2.162941
+      ],
+      [
+       53.405767,
+       -2.163002
+      ],
+      [
+       53.405988,
+       -2.163081
+      ],
+      [
+       53.406177,
+       -2.163171
+      ],
+      [
+       53.40638,
+       -2.163272
+      ],
+      [
+       53.40673,
+       -2.163473
+      ],
+      [
+       53.406753,
+       -2.163388
+      ],
+      [
+       53.406534,
+       -2.163185
+      ],
+      [
+       53.406395,
+       -2.163066
+      ],
+      [
+       53.406243,
+       -2.162945
+      ],
+      [
+       53.40623,
+       -2.162936
+      ],
+      [
+       53.406163,
+       -2.162891
+      ],
+      [
+       53.406049,
+       -2.162822
+      ],
+      [
+       53.405928,
+       -2.162758
+      ],
+      [
+       53.405796,
+       -2.162703
+      ],
+      [
+       53.405671,
+       -2.162657
+      ],
+      [
+       53.405566,
+       -2.162627
+      ],
+      [
+       53.405306,
+       -2.162555
+      ],
+      [
+       53.405122,
+       -2.162515
+      ],
+      [
+       53.40499,
+       -2.162503
+      ],
+      [
+       53.40486,
+       -2.162498
+      ],
+      [
+       53.404754,
+       -2.162509
+      ],
+      [
+       53.404719,
+       -2.162513
+      ],
+      [
+       53.404592,
+       -2.162535
+      ],
+      [
+       53.404307,
+       -2.162606
+      ]
+     ],
+     "level": 0,
+     "osm": "way/136354475"
+    },
+    {
      "id": "platform-0",
      "kind": "platform",
      "outline": [
@@ -887,10 +1015,461 @@
        -2.1633
       ]
      ]
+    },
+    {
+     "id": "walk-15",
+     "kind": "walkway",
+     "outline": [
+      [
+       53.405643,
+       -2.1622554
+      ],
+      [
+       53.4056908,
+       -2.1622694
+      ],
+      [
+       53.4056843,
+       -2.1623317
+      ],
+      [
+       53.4056365,
+       -2.1623178
+      ]
+     ],
+     "level": [
+      0,
+      0
+     ],
+     "along": [
+      [
+       53.4056504,
+       -2.1622897
+      ],
+      [
+       53.405677,
+       -2.1622975
+      ]
+     ]
+    },
+    {
+     "id": "walk-16",
+     "kind": "walkway",
+     "outline": [
+      [
+       53.4056696,
+       -2.1622632
+      ],
+      [
+       53.4057561,
+       -2.1622884
+      ],
+      [
+       53.4057496,
+       -2.1623508
+      ],
+      [
+       53.4056631,
+       -2.1623255
+      ]
+     ],
+     "level": [
+      0,
+      0
+     ],
+     "along": [
+      [
+       53.405677,
+       -2.1622975
+      ],
+      [
+       53.4057422,
+       -2.1623165
+      ]
+     ]
+    },
+    {
+     "id": "walk-17",
+     "kind": "subway",
+     "outline": [
+      [
+       53.4053711,
+       -2.1636803
+      ],
+      [
+       53.4053944,
+       -2.1636089
+      ],
+      [
+       53.4054275,
+       -2.1636393
+      ],
+      [
+       53.4054042,
+       -2.1637107
+      ]
+     ],
+     "level": [
+      -4.5,
+      -4.5
+     ],
+     "along": [
+      [
+       53.4053928,
+       -2.1636796
+      ],
+      [
+       53.4054057,
+       -2.1636399
+      ]
+     ]
+    },
+    {
+     "id": "walk-18",
+     "kind": "subway",
+     "outline": [
+      [
+       53.405384,
+       -2.1636406
+      ],
+      [
+       53.4054964,
+       -2.163296
+      ],
+      [
+       53.4055295,
+       -2.1633264
+      ],
+      [
+       53.4054171,
+       -2.163671
+      ]
+     ],
+     "level": [
+      -4.5,
+      -4.5
+     ],
+     "along": [
+      [
+       53.4054057,
+       -2.1636399
+      ],
+      [
+       53.4055078,
+       -2.1633271
+      ]
+     ]
+    },
+    {
+     "id": "walk-19",
+     "kind": "subway",
+     "outline": [
+      [
+       53.4058617,
+       -2.1624818
+      ],
+      [
+       53.4059122,
+       -2.1624888
+      ],
+      [
+       53.405909,
+       -2.1625519
+      ],
+      [
+       53.4058586,
+       -2.1625448
+      ]
+     ],
+     "level": [
+      -4.5,
+      -4.5
+     ],
+     "along": [
+      [
+       53.4058709,
+       -2.1625148
+      ],
+      [
+       53.4058998,
+       -2.1625188
+      ]
+     ]
+    },
+    {
+     "id": "walk-20",
+     "kind": "subway",
+     "outline": [
+      [
+       53.4058907,
+       -2.1624858
+      ],
+      [
+       53.4059383,
+       -2.1624925
+      ],
+      [
+       53.4059352,
+       -2.1625555
+      ],
+      [
+       53.4058875,
+       -2.1625489
+      ]
+     ],
+     "level": [
+      -4.5,
+      -4.5
+     ],
+     "along": [
+      [
+       53.4058998,
+       -2.1625188
+      ],
+      [
+       53.405926,
+       -2.1625225
+      ]
+     ]
+    },
+    {
+     "id": "walk-21",
+     "kind": "subway",
+     "outline": [
+      [
+       53.4057216,
+       -2.1628649
+      ],
+      [
+       53.4056624,
+       -2.1628444
+      ],
+      [
+       53.4056701,
+       -2.1627825
+      ],
+      [
+       53.4057293,
+       -2.162803
+      ]
+     ],
+     "level": [
+      -4.5,
+      -4.5
+     ],
+     "along": [
+      [
+       53.4057149,
+       -2.1628303
+      ],
+      [
+       53.4056768,
+       -2.1628171
+      ]
+     ]
+    },
+    {
+     "id": "walk-22",
+     "kind": "subway",
+     "outline": [
+      [
+       53.4055504,
+       -2.1633724
+      ],
+      [
+       53.4054938,
+       -2.163355
+      ],
+      [
+       53.4055006,
+       -2.1632927
+      ],
+      [
+       53.4055572,
+       -2.1633101
+      ]
+     ],
+     "level": [
+      -4.5,
+      -4.5
+     ],
+     "along": [
+      [
+       53.4055432,
+       -2.163338
+      ],
+      [
+       53.4055078,
+       -2.1633271
+      ]
+     ]
+    },
+    {
+     "id": "walk-23",
+     "kind": "walkway",
+     "outline": [
+      [
+       53.4055953,
+       -2.1622329
+      ],
+      [
+       53.4056656,
+       -2.1622636
+      ],
+      [
+       53.4056561,
+       -2.1623249
+      ],
+      [
+       53.4055858,
+       -2.1622942
+      ]
+     ],
+     "level": [
+      0,
+      0
+     ],
+     "along": [
+      [
+       53.405601,
+       -2.1622681
+      ],
+      [
+       53.4056504,
+       -2.1622897
+      ]
+     ]
     }
    ],
-   "barriers": [],
+   "barriers": [
+    {
+     "id": "entrance-gates-1",
+     "line": [
+      [
+       53.405681,
+       -2.1622589
+      ],
+      [
+       53.4056729,
+       -2.162336
+      ]
+     ],
+     "level": 0,
+     "gates": [
+      [
+       0.9,
+       1.6
+      ],
+      [
+       2.1,
+       2.8
+      ],
+      [
+       3.3,
+       4.4
+      ]
+     ],
+     "between": [
+      "street",
+      "station"
+     ],
+     "note": "By rule: a short gateline 3 m in from each entrance, along the station's way in (the main entrance on Station Road, the Edgeley side at the subway's west end, the upper entrance by platform 0). That Stockport is gated is from memory; where and how wide the gates are is a stand-in, not mapped in OSM."
+    },
+    {
+     "id": "entrance-gates-2",
+     "line": [
+      [
+       53.4053852,
+       -2.1636211
+      ],
+      [
+       53.4054262,
+       -2.1636588
+      ]
+     ],
+     "level": -4.5,
+     "gates": [
+      [
+       0.9,
+       1.6
+      ],
+      [
+       2.1,
+       2.8
+      ],
+      [
+       3.3,
+       4.4
+      ]
+     ],
+     "between": [
+      "street",
+      "station"
+     ],
+     "note": "By rule: a short gateline 3 m in from each entrance, along the station's way in (the main entrance on Station Road, the Edgeley side at the subway's west end, the upper entrance by platform 0). That Stockport is gated is from memory; where and how wide the gates are is a stand-in, not mapped in OSM."
+    },
+    {
+     "id": "entrance-gates-3",
+     "line": [
+      [
+       53.4058979,
+       -2.1625579
+      ],
+      [
+       53.4059018,
+       -2.1624798
+      ]
+     ],
+     "level": -4.5,
+     "gates": [
+      [
+       0.9,
+       1.6
+      ],
+      [
+       2.1,
+       2.8
+      ],
+      [
+       3.3,
+       4.4
+      ]
+     ],
+     "between": [
+      "street",
+      "station"
+     ],
+     "note": "By rule: a short gateline 3 m in from each entrance, along the station's way in (the main entrance on Station Road, the Edgeley side at the subway's west end, the upper entrance by platform 0). That Stockport is gated is from memory; where and how wide the gates are is a stand-in, not mapped in OSM."
+    }
+   ],
    "places": [
+    {
+     "id": "platform-2",
+     "name": "Platform 2",
+     "kind": "platform",
+     "area": "platform-1-2",
+     "at": [
+      53.4053361,
+      -2.1629191
+     ],
+     "level": 0,
+     "facing": 79.52,
+     "osm": "way/136354475"
+    },
+    {
+     "id": "platform-1",
+     "name": "Platform 1",
+     "kind": "platform",
+     "area": "platform-1-2",
+     "at": [
+      53.4053366,
+      -2.1629147
+     ],
+     "level": 0,
+     "facing": 259.52,
+     "osm": "way/136354475",
+     "note": "The far face of the island OSM maps as one platform: the spot 3 m back from the face away from the mapped edge."
+    },
     {
      "id": "platform-0",
      "name": "Platform 0",
@@ -931,16 +1510,41 @@
      "osm": "way/273340890"
     },
     {
+     "id": "cafe-539070895",
+     "name": "Starbucks",
+     "kind": "cafe",
+     "area": "platform-1-2",
+     "at": [
+      53.4053838,
+      -2.1627642
+     ],
+     "level": 0,
+     "osm": "node/539070895"
+    },
+    {
+     "id": "shop-539070987",
+     "name": "WHSmith",
+     "kind": "shop",
+     "area": "platform-1-2",
+     "at": [
+      53.4055917,
+      -2.1628903
+     ],
+     "level": 0,
+     "osm": "node/539070987"
+    },
+    {
      "id": "exit-1495839281",
-     "name": "Exit",
+     "name": "Exit: Station Road, for the town centre and the Interchange",
      "kind": "exit",
-     "area": "platform-0",
+     "area": "walk-20",
      "at": [
       53.4059267,
       -2.1625226
      ],
-     "level": 0,
-     "osm": "node/1495839281"
+     "level": -4.5,
+     "osm": "node/1495839281",
+     "note": "The main entrance (OSM node 1495839281) on the town side; that it leads to the town centre and the bus Interchange, about ten minutes on foot, is from memory."
     },
     {
      "id": "toilets-1995685573",
@@ -956,69 +1560,71 @@
     },
     {
      "id": "exit-2360700611",
-     "name": "Exit",
+     "name": "Exit: Edgeley",
      "kind": "exit",
-     "area": "platform-4",
+     "area": "walk-17",
      "at": [
       53.4053928,
       -2.1636796
      ],
-     "level": 0,
-     "osm": "node/2360700611"
+     "level": -4.5,
+     "osm": "node/2360700611",
+     "note": "The secondary entrance (OSM node 2360700611) at the subway's west end, on the Edgeley side (from memory and OSM's layout)."
     },
     {
      "id": "exit-2522366786",
-     "name": "Exit",
+     "name": "Exit: Grand Central",
      "kind": "exit",
-     "area": "walk-2",
+     "area": "walk-15",
      "at": [
       53.4056504,
       -2.1622897
      ],
      "level": 0,
-     "osm": "node/2522366786"
+     "osm": "node/2522366786",
+     "note": "The upper entrance by platform 0 (OSM node 2522366786), towards Grand Central and Stockport Exchange on the east side."
+    },
+    {
+     "id": "cafe-2675698113",
+     "name": "Gourmet",
+     "kind": "cafe",
+     "area": "walk-4",
+     "at": [
+      53.405758,
+      -2.1623807
+     ],
+     "level": -4.5,
+     "osm": "node/2675698113"
     },
     {
      "id": "lift-7740976907",
      "name": "Lift",
      "kind": "lift",
-     "area": "walk-11",
+     "area": "walk-21",
      "at": [
       53.4057149,
       -2.1628303
      ],
-     "level": 0,
+     "level": -4.5,
      "osm": "node/7740976907"
     },
     {
      "id": "lift-7740976908",
      "name": "Lift",
      "kind": "lift",
-     "area": "platform-3",
+     "area": "walk-22",
      "at": [
       53.4055432,
       -2.163338
      ],
-     "level": 0,
+     "level": -4.5,
      "osm": "node/7740976908"
-    },
-    {
-     "id": "exit-9042646189",
-     "name": "Exit",
-     "kind": "exit",
-     "area": null,
-     "at": [
-      53.4066261,
-      -2.1619872
-     ],
-     "level": 0,
-     "osm": "node/9042646189"
     },
     {
      "id": "lift-12723096297",
      "name": "Lift",
      "kind": "lift",
-     "area": "walk-3",
+     "area": "walk-16",
      "at": [
       53.4057439,
       -2.1622623
@@ -1030,13 +1636,25 @@
      "id": "toilets-14072501301",
      "name": "Toilets",
      "kind": "toilets",
-     "area": "platform-3",
+     "area": "platform-1-2",
      "at": [
       53.4049455,
       -2.1626636
      ],
      "level": 0,
      "osm": "node/14072501301"
+    },
+    {
+     "id": "tickets-hall",
+     "name": "Ticket office",
+     "kind": "tickets",
+     "area": "walk-20",
+     "at": [
+      53.4059133,
+      -2.1625207
+     ],
+     "level": -4.5,
+     "note": "Not mapped in OSM: the booking office is in the main building by the Station Road entrance (from memory); the spot is by rule, between the entrance and its gates."
     }
    ]
   },
@@ -4436,7 +5054,7 @@
     },
     {
      "id": "exit-1900601113",
-     "name": "Exit",
+     "name": "Exit: Store Street",
      "kind": "exit",
      "area": "concourse",
      "at": [
@@ -4448,7 +5066,7 @@
     },
     {
      "id": "exit-2723720418",
-     "name": "Exit",
+     "name": "Exit: Cobourg Street",
      "kind": "exit",
      "area": null,
      "at": [
@@ -4460,7 +5078,7 @@
     },
     {
      "id": "exit-3836345012",
-     "name": "Exit",
+     "name": "Exit: Berry Street",
      "kind": "exit",
      "area": null,
      "at": [
@@ -4472,7 +5090,7 @@
     },
     {
      "id": "exit-3836345016",
-     "name": "Exit",
+     "name": "Exit: Buxton Street",
      "kind": "exit",
      "area": null,
      "at": [
@@ -4484,7 +5102,7 @@
     },
     {
      "id": "exit-3836345019",
-     "name": "Exit",
+     "name": "Exit: Buxton Street",
      "kind": "exit",
      "area": null,
      "at": [
@@ -4508,7 +5126,7 @@
     },
     {
      "id": "exit-4592637969",
-     "name": "Exit",
+     "name": "Exit: London Road",
      "kind": "exit",
      "area": "platform-ends-1",
      "at": [
@@ -4568,7 +5186,7 @@
     },
     {
      "id": "exit-6002465739",
-     "name": "Exit",
+     "name": "Exit: Store Street",
      "kind": "exit",
      "area": "concourse",
      "at": [
@@ -4664,7 +5282,7 @@
     },
     {
      "id": "exit-6503901731",
-     "name": "Exit",
+     "name": "Exit: Whitworth Street",
      "kind": "exit",
      "area": null,
      "at": [
@@ -4676,7 +5294,7 @@
     },
     {
      "id": "exit-6503901732",
-     "name": "Exit",
+     "name": "Exit: London Road",
      "kind": "exit",
      "area": null,
      "at": [
