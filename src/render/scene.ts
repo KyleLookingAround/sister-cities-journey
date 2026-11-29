@@ -40,7 +40,7 @@ export const FILL = { value: new THREE.Color(1, 1, 1) };
  *  is scaled by so the exposure opening up under cloud and at night doesn't blow it out: it keeps its own light. */
 export const SELF_LIT = { value: 1 };
 /** The exposure in clear daylight; it opens up under cloud and after dark (setSun). */
-const EXPOSURE = 1.0;
+const EXPOSURE = 1.45;
 /** How much of the sun a shadow keeps: the light bounced in from round it. */
 const SHADOW_KEEP = 0.3;
 
@@ -78,18 +78,18 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
     const el = Math.max(0, dir.y), cloud = look.cloud, night = Math.max(0, Math.min(1, 1 - daylight * 1.35));
     // the key: the sun, warm and weaker the lower it is, mostly lost under cloud; once it's down, a faint cool moon
     // from high in the opposite sky (so nothing is lit from under the ground)
-    const sunI = 2.8 * Math.min(1, el * 5) * daylight * (1 - 0.85 * cloud), moonI = 0.45 * night * (1 - 0.6 * cloud);
+    const sunI = 2.8 * Math.min(1, el * 5) * daylight * (1 - 0.85 * cloud), moonI = 0.3 * night * (1 - 0.6 * cloud);
     if (dir.y > 0.01) { key.copy(dir); sun.color.copy(low).lerp(high, Math.min(1, el * 4.5)); sun.intensity = sunI; }
     else { key.set(-dir.x, 0.75, -dir.z).normalize(); sun.color.copy(moon); sun.intensity = moonI; }
     // the fill: the sky's light, greyer and a touch stronger under cloud, blue and dim (but there) after dark
-    hemi.intensity = (0.3 + 1.3 * Math.pow(daylight, 0.9)) * (1 + 0.25 * cloud) * (1 - night) + 0.55 * night;
+    hemi.intensity = (0.3 + 1.3 * Math.pow(daylight, 0.9)) * (1 + 0.25 * cloud) * (1 - night) + 0.3 * night;
     hemi.color.copy(skyDay).lerp(skyCloud, cloud * 0.6).lerp(skyNight, night);
     hemi.groundColor.copy(groundDay).lerp(groundNight, night);
     FILL.value.copy(hemi.color).multiplyScalar(hemi.intensity);
     // shadows keep more of the light under a hazy sky, where they're soft anyway
     sun.shadow.intensity = (1 - SHADOW_KEEP) * (1 - 0.5 * cloud);
     // the exposure: open up under cloud and after dark, as the eye does
-    const open = (1 + 0.22 * cloud) * (1 + 0.95 * night);
+    const open = (1 + 0.22 * cloud) * (1 + 0.15 * night);
     renderer.toneMappingExposure = EXPOSURE * open;
     SELF_LIT.value = (1 + 0.08 * night) / open;
     // the shadow box follows the camera, in whole texels so its edges don't crawl
