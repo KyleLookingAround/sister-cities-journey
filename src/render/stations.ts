@@ -8,17 +8,13 @@
 import * as THREE from 'three';
 import type { PlaceDef, PlatformDef, StructureDef } from '../sim/types.ts';
 import { mapColor } from './palette.ts';
+import { signStyle, type SignStyle } from './signs.ts';
 import { EDGE } from '../sim/units.ts';
 import { buildUnderpass, stairHoles } from './underpass.ts';
 import { Builder, PAVE, brickTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
 import { farByName } from './cull.ts';
 
 type XZ = { x: number; z: number };
-
-/** Who manages each station, for its signs' colours (from memory: Stockport is Avanti West Coast's, Piccadilly
- *  Network Rail's, the rest Northern's). */
-const MANAGER: Record<string, 'avanti' | 'nr' | 'northern'> = { stockport: 'avanti', piccadilly: 'nr' };
-
 /** The places already drawn for each route: a station is drawn once, by the first rail leg whose tracks reach it (a
  *  leg's own tracks snap its platforms' edges and decide its fences, so a leg that only passes far off can't). */
 const drawnFor = new WeakMap<object, Set<string>>();
@@ -51,7 +47,7 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   const structs = (pl.structures ?? []).filter(s => s.kind !== 'canopy' || overPlatform(s));
   const roofs = structs.filter(s => s.kind === 'canopy' || s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
   const sheds = structs.filter(s => s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
-  const who = MANAGER[id] ?? 'northern';
+  const who = signStyle(id, pl.lang);
   const outlines = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)));
   const holes = pl.walkable ? stairHoles(ctx, pl) : [];
   (pl.platforms ?? []).forEach((p, i) => platform(ctx, p, k, roofs, outlines.filter((o, j) => j !== i && o.length > 2), holes, sheds));
@@ -276,22 +272,22 @@ function boardAt(k: Kit, x: number, y: number, z: number, dx: number, dz: number
 /** The platform number signs' figures: 0 to SIGN_MAX in an atlas of 256 by 128 px cells, four across. */
 const SIGN_MAX = 19;
 const signTex = new Map<string, THREE.CanvasTexture>();
-function signAtlas(who: 'avanti' | 'nr' | 'northern' = 'nr'): THREE.CanvasTexture {
-  const hit = signTex.get(who); if (hit) return hit;
+function signAtlas(who: SignStyle & { id: string }): THREE.CanvasTexture {
+  const hit = signTex.get(who.id); if (hit) return hit;
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128 * Math.ceil((SIGN_MAX + 1) / 4);
-  // Avanti's: dark grey with a teal rule under the word (from memory, no logo); the rest Network Rail's dark blue
-  const g = cv.getContext('2d')!, bg = '#' + (who === 'avanti' ? mapColor('sign-avanti', '#25282d') : mapColor('sign-nr', '#1d2b4a')).getHexString(), ink = '#' + mapColor('sign-ink', '#ffffff').getHexString();
-  const accent = '#' + mapColor('sign-avanti-accent', '#3fb3a5').getHexString();
+  // the style's colour, a rule under the word or a frame (src/data/countries/signs.json)
+  const g = cv.getContext('2d')!, bg = '#' + mapColor(who.sign, '#1d2b4a').getHexString(), ink = '#' + mapColor('sign-ink', '#ffffff').getHexString();
+  const accent = who.accent ? '#' + mapColor(who.accent, '#3fb3a5').getHexString() : null;
   for (let i = 0; i <= SIGN_MAX; i++) {
     const x = (i % 4) * 256, y = Math.floor(i / 4) * 128;
     g.fillStyle = bg; g.fillRect(x, y, 256, 128);
-    if (who === 'avanti') { g.fillStyle = accent; g.fillRect(x + 70, y + 48, 116, 4); }
-    else { g.strokeStyle = ink; g.lineWidth = 4; g.strokeRect(x + 8, y + 8, 240, 112); }
+    if (accent) { g.fillStyle = accent; g.fillRect(x + 70, y + 48, 116, 4); }
+    if (who.frame) { g.strokeStyle = ink; g.lineWidth = 4; g.strokeRect(x + 8, y + 8, 240, 112); }
     g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '600 26px system-ui, sans-serif'; g.fillText('Platform', x + 128, y + 32);
+    g.font = '600 26px system-ui, sans-serif'; g.fillText(who.platform, x + 128, y + 32);
     g.font = '700 64px system-ui, sans-serif'; g.fillText(String(i), x + 128, y + 82);
   }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; signTex.set(who, t);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; signTex.set(who.id, t);
   return t;
 }
 /** A platform number sign 1.2 by 0.6 m hung from rods (or on a post), its two faces along the platform (each reads
@@ -552,15 +548,16 @@ function gratingTex(): THREE.CanvasTexture {
 const fascias = new Map<string, THREE.CanvasTexture>();
 /** The station's name over its entrance: white on the manager's colour (Avanti's dark grey with a teal rule, from
  *  memory, no logo), the double arrow at the left. */
-function fasciaTex(name: string, who: 'avanti' | 'nr' | 'northern'): THREE.CanvasTexture {
-  const key = `${who}:${name}`, hit = fascias.get(key); if (hit) return hit;
+function fasciaTex(name: string, who: SignStyle & { id: string }): THREE.CanvasTexture {
+  const key = `${who.id}:${name}`, hit = fascias.get(key); if (hit) return hit;
   const W = 1024, H = 86, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
-  g.fillStyle = '#' + (who === 'avanti' ? mapColor('station-fascia', '#25282d') : mapColor(who === 'nr' ? 'board-nr' : 'board-northern', '#1d2b4a')).getHexString(); g.fillRect(0, 0, W, H);
-  if (who === 'avanti') { g.fillStyle = '#' + mapColor('sign-avanti-accent', '#3fb3a5').getHexString(); g.fillRect(0, H - 8, W, 8); }
+  g.fillStyle = '#' + mapColor(who.fascia, '#1d2b4a').getHexString(); g.fillRect(0, 0, W, H);
+  if (who.accent) { g.fillStyle = '#' + mapColor(who.accent, '#3fb3a5').getHexString(); g.fillRect(0, H - 8, W, 8); }
   g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.textAlign = 'center';
   let size = 54; const font = (z: number) => `600 ${z}px "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif`;
-  const text = `${name} station`; g.font = font(size); while (g.measureText(text).width > W - 160 && size > 24) { size -= 2; g.font = font(size); }
-  g.fillText(text, W / 2 + 30, H / 2);
+  const text = `${name}${who.suffix}`; g.font = font(size); while (g.measureText(text).width > W - 160 && size > 24) { size -= 2; g.font = font(size); }
+  g.fillText(text, W / 2 + (who.arrow ? 30 : 0), H / 2);
+  if (!who.arrow) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; fascias.set(key, t); return t; }
   // the double arrow
   const s = 58, ax = W / 2 - g.measureText(text).width / 2 - 50, ay = (H - s) / 2 - 2; g.save(); g.translate(ax, ay);
   g.fillRect(s * 0.05, s * 0.3, s * 0.9, s * 0.12); g.fillRect(s * 0.05, s * 0.58, s * 0.9, s * 0.12);
@@ -574,14 +571,15 @@ function fasciaTex(name: string, who: 'avanti' | 'nr' | 'northern'): THREE.Canva
 // ---- the running-in board's face ----
 const boards = new Map<string, THREE.CanvasTexture>();
 /** The station's name in white bold sans (Rail Alphabet's style) on the manager's colour, the double arrow at the left. */
-function boardTex(name: string, who: 'avanti' | 'nr' | 'northern'): THREE.CanvasTexture {
-  const key = `${who}:${name}`, hit = boards.get(key); if (hit) return hit;
+function boardTex(name: string, who: SignStyle & { id: string }): THREE.CanvasTexture {
+  const key = `${who.id}:${name}`, hit = boards.get(key); if (hit) return hit;
   const W = 1024, H = 176, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
-  const bg = mapColor(who === 'avanti' ? 'board-avanti' : who === 'nr' ? 'board-nr' : 'board-northern', who === 'avanti' ? '#26292e' : who === 'nr' ? '#1d2b4a' : '#262a6e');
+  const bg = mapColor(who.board, '#262a6e');
   g.fillStyle = `#${bg.getHexString()}`; g.fillRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 4; g.strokeRect(10, 10, W - 20, H - 20);
-  // the double arrow, white, in a square at the left
-  const ax = 34, ay = 34, s = 108; g.save(); g.translate(ax, ay); g.fillStyle = '#ffffff';
+  if (who.frame || who.arrow) { g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 4; g.strokeRect(10, 10, W - 20, H - 20); }
+  if (who.accent) { g.fillStyle = '#' + mapColor(who.accent, '#3fb3a5').getHexString(); g.fillRect(0, H - 12, W, 12); }
+  // the double arrow, white, in a square at the left (Britain's)
+  const ax = 34, ay = 34, s = 108; g.save(); g.translate(ax, ay); g.fillStyle = '#ffffff'; if (!who.arrow) g.globalAlpha = 0;
   const bar = s * 0.12;
   g.fillRect(s * 0.05, s * 0.3, s * 0.9, bar); g.fillRect(s * 0.05, s * 0.58, s * 0.9, bar);
   g.beginPath(); g.moveTo(s * 0.62, s * 0.06); g.lineTo(s * 0.98, s * 0.36); g.lineTo(s * 0.78, s * 0.36); g.lineTo(s * 0.44, s * 0.06); g.fill();
@@ -591,7 +589,7 @@ function boardTex(name: string, who: 'avanti' | 'nr' | 'northern'): THREE.Canvas
   // the name, as large as fits
   g.fillStyle = '#ffffff'; g.textBaseline = 'middle';
   let size = 104; const font = (z: number) => `700 ${z}px "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif`;
-  g.font = font(size); while (g.measureText(name).width > W - 210 && size > 40) { size -= 4; g.font = font(size); }
-  g.fillText(name, 172, H / 2 + 4);
+  g.font = font(size); while (g.measureText(name).width > W - (who.arrow ? 210 : 80) && size > 40) { size -= 4; g.font = font(size); }
+  if (!who.arrow) { g.textAlign = 'center'; g.fillText(name, W / 2, H / 2 + 4); } else g.fillText(name, 172, H / 2 + 4);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; boards.set(key, t); return t;
 }

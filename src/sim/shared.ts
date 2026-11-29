@@ -16,6 +16,7 @@
 import { secs } from './journey.ts';
 import type { Plan } from './day.ts';
 import type { RouteDef } from './types.ts';
+import { PACKED_MAX, unpackAvatar } from './avatar.ts';
 
 export const SLOT_MIN = 2;               // minutes of real time between shared departures
 export const GATHER = 180;               // clock seconds before the route's start at which a slot begins
@@ -51,12 +52,20 @@ export function catchable(p: Plan, clock: number): boolean {
   return !!p.journey && clock < p.journey.start + p.journey.stops[0]!.arr - CATCH;
 }
 
+/** The Daily journey's departures (src/sim/daily.ts): every DAILY_EVERY slots (ten minutes), so the players who
+ *  choose it gather on fewer departures and meet; each is an ordinary slot, with its seed and channel. */
+export const DAILY_EVERY = 5;
+/** The Daily journey's lobby for a UTC date: everyone on it (signed in, With others) is present there, so the start
+ *  screen can count them without joining every departure. */
+export const dailyChannel = (date: string): string => `tt:daily:${date}`;
+
 /** The slot to join at a real time: the one under way if a train in it can still be caught, else the next; and its
- *  plans (planned by the caller, who knows the seat asked for). */
-export function joinSlot(route: RouteDef, nowMs: number, plan: (seed: number) => Plan[]): { slot: Slot; plans: Plan[] } {
-  const now = slotAt(route.id, nowMs), plans = plan(now.seed), clock = sharedClock(route, now, nowMs);
+ *  plans (planned by the caller, who knows the seat asked for). With `every` (the Daily journey's DAILY_EVERY), only
+ *  every so many slots are departures. */
+export function joinSlot(route: RouteDef, nowMs: number, plan: (seed: number) => Plan[], every = 1): { slot: Slot; plans: Plan[] } {
+  const at = slotAt(route.id, nowMs).index, now = slot(route.id, at - (((at % every) + every) % every)), plans = plan(now.seed), clock = sharedClock(route, now, nowMs);
   if (plans.some(p => catchable(p, clock))) return { slot: now, plans };
-  const next = slot(route.id, now.index + 1);
+  const next = slot(route.id, now.index + every);
   return { slot: next, plans: plan(next.seed) };
 }
 
@@ -71,10 +80,13 @@ export function hopSlots(t: number, target: number, last: number): number {
   return n;
 }
 
-/** The departure a skip hops to from slot s: hopSlots back, but not into another UTC day (whose morning differs). */
-export function hopBack(routeId: string, s: Slot, t: number, target: number, last: number): Slot {
+/** The departure a skip hops to from slot s: hopSlots back (in whole departures of `every` slots), but not into
+ *  another UTC day (whose morning differs). */
+export function hopBack(routeId: string, s: Slot, t: number, target: number, last: number, every = 1): Slot {
   let n = hopSlots(t, target, last);
-  while (n > 0 && slot(routeId, s.index - n).seed !== s.seed) n--;
+  // the Daily journey's departures are every `every` slots: hop a whole number of them, never past the last stop
+  if (every > 1 && n > 0) { n = Math.ceil(n / every) * every; while (n > 0 && t + n * SLOT_MIN * 60 > last) n -= every; }
+  while (n > 0 && slot(routeId, s.index - n).seed !== s.seed) n -= every;
   return n > 0 ? slot(routeId, s.index - n) : s;
 }
 
@@ -117,7 +129,8 @@ export const TOKEN = /^[a-z0-9]{8,24}$/;
 // ---- presence ----
 
 export const NAME = /^[A-Za-z0-9_-]{3,20}$/;
-export const PRESENCE_V = 2;
+/** Version 3 adds the player's packed look (src/sim/avatar.ts) as the last field; version 2 (no look) is still read. */
+export const PRESENCE_V = 3;
 
 /** Where a player is. */
 export type Spot =
@@ -129,7 +142,9 @@ export type Spot =
 /** Who: their name; their train; the seat they hold or head for (-1 none); a wave counter (a change is a gesture) and
  *  which gesture (PHRASES: 0 a wave, else a set phrase); the
  *  player whose journey they've joined ('' when travelling on their own); and where they are. */
-export interface Presence { name: string; run: string; seat: number; wave: number; say: number; lead: string; spot: Spot }
+export interface Presence { name: string; run: string; seat: number; wave: number; say: number; lead: string; spot: Spot;
+  /** Their chosen look, packed (packAvatar), or -1 when they didn't say (an older version). */
+  look: number }
 
 /** What a player can say: a wave (0) or one of a few set phrases. No chat. */
 export const PHRASES = ['waves', 'Morning', 'Thank you', 'Is this seat free?', 'Sorry', 'This is us'] as const;
@@ -138,22 +153,30 @@ const K = { away: 0, seat: 1, aboard: 2, foot: 3 } as const;
 const dm = (m: number) => Math.round(m * 10);                  // metres to tenths
 const deg = (r: number) => Math.round((((r * 180) / Math.PI) % 360 + 360) % 360);
 
-/** A presence as a small array for the wire: [v, name, run, seat, wave, say, lead, kind, ...spot]. */
+/** A presence as a small array for the wire: [v, name, run, seat, wave, say, lead, kind, ...spot, look]. */
 export function encodePresence(p: Presence): (string | number)[] {
   const head = [PRESENCE_V, p.name, p.run, p.seat, p.wave & 0xffff, p.say, p.lead, K[p.spot.kind]];
-  const s = p.spot;
-  if (s.kind === 'seat') return [...head, s.car, s.seat];
-  if (s.kind === 'aboard') return [...head, dm(s.u), dm(s.v), deg(s.yaw)];
-  if (s.kind === 'foot') return [...head, dm(s.x), dm(s.z), deg(s.yaw)];
-  return head;
+  const s = p.spot, look = p.look >= 0 && p.look <= PACKED_MAX ? p.look : 0;
+  if (s.kind === 'seat') return [...head, s.car, s.seat, look];
+  if (s.kind === 'aboard') return [...head, dm(s.u), dm(s.v), deg(s.yaw), look];
+  if (s.kind === 'foot') return [...head, dm(s.x), dm(s.z), deg(s.yaw), look];
+  return [...head, look];
 }
 
 const int = (x: unknown, lo: number, hi: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= lo && x <= hi;
 
 /** The array back to a presence, or null when anything about it is wrong (a different version, a bad name, out of
  *  range): what comes over the wire is never trusted. */
-export function decodePresence(a: unknown): Presence | null {
-  if (!Array.isArray(a) || a[0] !== PRESENCE_V) return null;
+export function decodePresence(raw: unknown): Presence | null {
+  if (!Array.isArray(raw) || (raw[0] !== PRESENCE_V && raw[0] !== 2)) return null;
+  let a: unknown[] = raw;
+  // version 3 ends with the look; version 2 hasn't one: read it as the older shape
+  let look = -1;
+  if (a[0] === PRESENCE_V) {
+    const l = a[a.length - 1];
+    if (a.length < 9 || !int(l, 0, PACKED_MAX) || !unpackAvatar(l, { coat: 0, hat: 0, scarf: false, accent: 0, glasses: false, bag: 0 })) return null;
+    look = l; a = raw.slice(0, -1);
+  }
   const [, name, run, seat, wave, say, lead, kind] = a;
   if (typeof name !== 'string' || !NAME.test(name) || typeof run !== 'string' || run.length > 64 || !int(seat, -1, 999) || !int(wave, 0, 0xffff) || !int(say, 0, PHRASES.length - 1)) return null;
   if (typeof lead !== 'string' || (lead !== '' && !NAME.test(lead))) return null;
@@ -163,7 +186,7 @@ export function decodePresence(a: unknown): Presence | null {
   else if (kind === K.aboard && a.length === 11 && int(a[8], -5000, 5000) && int(a[9], -50, 50) && int(a[10], 0, 359)) spot = { kind: 'aboard', u: a[8] / 10, v: a[9] / 10, yaw: (a[10] * Math.PI) / 180 };
   else if (kind === K.foot && a.length === 11 && int(a[8], -1e6, 1e6) && int(a[9], -1e6, 1e6) && int(a[10], 0, 359)) spot = { kind: 'foot', x: a[8] / 10, z: a[9] / 10, yaw: (a[10] * Math.PI) / 180 };
   else return null;
-  return { name, run, seat, wave, say, lead, spot };
+  return { name, run, seat, wave, say, lead, spot, look };
 }
 
 /** Between two spots, k of the way (0 to 1): positions eased linearly, facing the short way round; a change of kind

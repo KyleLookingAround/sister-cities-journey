@@ -30,7 +30,7 @@ export class GuardView {
   private phase = 0;
 
   constructor(operator: string, floor: number) {
-    const key = /avanti/i.test(operator) ? 'avanti' : /crosscountry/i.test(operator) ? 'xc' : 'northern';
+    const key = /avanti/i.test(operator) ? 'avanti' : /crosscountry/i.test(operator) ? 'xc' : /^db\b|bahn|go-ahead|bwegt/i.test(operator) ? 'db' : 'northern';
     const jacket = mapColor(`guard-${key}`, '#1d2440'), trim = mapColor(`guard-${key}-trim`, '#7d3f98');
     const shirt = mapColor('guard-shirt', '#f1f1ee'), skin = mapColor('skin-2', '#c68e63'), hair = mapColor('hair', '#3a2b22');
     const shoe = mapColor('guard-shoe', '#111214'), machine = mapColor('guard-machine', '#2a2d33'), screen = mapColor('guard-screen', '#9fd0e8');

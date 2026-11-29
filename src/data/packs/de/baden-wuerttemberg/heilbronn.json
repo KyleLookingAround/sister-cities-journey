@@ -1,0 +1,37 @@
+{
+  "name": "Heilbronn",
+  "note": "Heilbronn and Neckarsulm: the Neckar and its harbour, the vineyards on the hills round the town (the Wartberg), the Weindorf wine village every September, the Käthchen, the Kilianskirche, the Experimenta, the Bildungscampus. Stockport's twin since 1982. From memory, as text and plain motifs; bands, papers and shops made up.",
+  "where": { "places": ["heilbronn-hbf", "neckarsulm", "neckarsulm-sued"], "around": [[49.165, 9.215, 7]] },
+  "tags": ["heilbronn", "river", "wine"],
+  "items": [
+    { "kind": "mural", "style": "mural", "text": "", "motif": "grapes", "palette": ["#5a2a6b", "#2e7d32", "#f2ece0"], "weight": 3 },
+    { "kind": "mural", "style": "mural", "text": "HN", "motif": "wave", "palette": ["#3a64e2", "#c7d4e0", "#141414"], "weight": 2, "note": "The Neckar." },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "boat", "palette": ["#3a64e2", "#f2ece0", "#c0392b"], "weight": 1.2 },
+    { "kind": "phrase", "style": "painted", "text": "HEILBRONN", "palette": ["#f2f2f2"], "weight": 1.2 },
+    { "kind": "phrase", "style": "painted", "text": "NECKARLIEBE", "palette": ["#9fe0c8"], "gloss": "Neckar love" },
+    { "kind": "phrase", "style": "painted", "text": "HN ♥ SK", "palette": ["#ff9ec7"], "gloss": "Heilbronn loves Stockport (twinned since 1982)", "weight": 0.8 },
+    { "kind": "graffiti", "style": "throwup", "text": "HN", "palette": ["#c0392b", "#ffffff"], "weight": 1.4 },
+    { "kind": "graffiti", "style": "tag", "text": "NSU", "palette": ["#141414"], "weight": 0.6, "note": "Neckarsulm's car plate letters as a tag." },
+
+    { "kind": "band", "name": "Käthchen & die Kellerkinder" },
+    { "kind": "band", "name": "Wartberg Wave" },
+    { "kind": "band", "name": "Neckarwellen" },
+    { "kind": "venue", "name": "Harmonie", "note": "Heilbronn's concert and congress hall, as text." },
+    { "kind": "venue", "name": "Theater Heilbronn" },
+
+    { "kind": "poster", "style": "event", "title": "Heilbronner Weindorf", "lines": ["rund um das Rathaus", "im September"], "palette": ["#5a2a6b", "#e8c547", "#f2ece0"], "weight": 2, "note": "The town's wine village round the town hall each September (from memory)." },
+    { "kind": "poster", "style": "event", "title": "Weihnachtsmarkt", "lines": ["Kiliansplatz", "ab {date}"], "palette": ["#7a1730", "#e8c547", "#f2ece0"], "tags": ["christmas"], "weight": 4 },
+    { "kind": "poster", "style": "event", "title": "Experimenta", "lines": ["das Science Center", "auf der Hafeninsel"], "palette": ["#141414", "#2fb5a8", "#ffffff"], "weight": 2 },
+    { "kind": "poster", "style": "event", "title": "Wochenmarkt", "lines": ["Marktplatz", "Di · Do · Sa"], "palette": ["#2e7d32", "#f2ece0", "#e8c547"], "weight": 1.5 },
+    { "kind": "poster", "style": "event", "title": "Neckar-Rundfahrt", "lines": ["Schiff ahoi!", "ab Anlegestelle Heilbronn"], "palette": ["#3a64e2", "#ffffff", "#c0392b"], "months": [4, 10], "weight": 1.5 },
+
+    { "kind": "newspaper", "id": "paper:local", "name": "Neckar-Kurier", "palette": ["#3a64e2", "#ffffff"], "weight": 3, "headlines": ["Weihnachtsmarkt öffnet auf dem Kiliansplatz", "Neckar: Pegel steigt nach Regen", "Bildungscampus wächst weiter", "Partnerstadt Stockport: Besuch im Frühjahr", "Stadtbahn nach Neckarsulm im Takt"] },
+
+    { "kind": "snippet", "text": "Gehscht nachher no auf de Weihnachtsmarkt?", "tags": ["christmas"], "gloss": "Are you going to the Christmas market later?", "weight": 2 },
+    { "kind": "snippet", "text": "Isch des dr Zug noch Heilbronn?", "gloss": "Is this the train to Heilbronn?", "weight": 2 },
+    { "kind": "snippet", "text": "Am Wartberg sin d'Reba scho kahl.", "gloss": "The vines on the Wartberg are bare already.", "months": [11, 2] },
+
+    { "kind": "shop", "style": "wine", "name": "Wartberg Weinhandel", "palette": ["#5a2a6b", "#f2ece0"], "font": "serif", "weight": 2 },
+    { "kind": "shop", "style": "cafe", "name": "Café am Neckar", "palette": ["#3a64e2", "#ffffff"], "font": "serif" }
+  ]
+}

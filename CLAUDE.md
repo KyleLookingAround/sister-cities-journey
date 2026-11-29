@@ -41,6 +41,10 @@ Until the owner calls the first shareable release, speed wins and things may bre
 - `npm run dev` for a live page. `npm run shots` after a build writes phone (portrait, landscape, 320 px), tablet and desktop screenshots to `build/shots/`.
 - Chromium is at `/opt/pw-browsers/chromium` in web sessions; the session-start hook points the checks at it.
 
+## What's new
+
+A change a player can see or hear adds a line to `src/data/whats-new.json` (newest entry first: `date`, `id`, `items`, short UK English for players, no jargon) when it reaches `main`. The card shows once per device when the newest `id` is one it hasn't seen (never on a first visit), and from Settings any time.
+
 ## Rules every change keeps
 
 - **Scale first** (`docs/STREAM-BRIEF.md`): the goal is anywhere to anywhere, as much of the world as quickly as possible, so every change should work for every place from data and rules, with place-specific work only as named exceptions on top.

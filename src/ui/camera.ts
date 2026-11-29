@@ -3,8 +3,7 @@
 // taken, and the last photograph's thumbnail to open the album. Dragging still looks round through it. The picture
 // itself is the renderer's frame cropped to the viewfinder and saved as a JPEG (grab), taken straight after a frame is
 // drawn so the canvas still holds it.
-import { h, text, ICON } from './dom.ts';
-import { SEAT_ICON } from './overlay.ts';
+import { h, text, ICON, SEAT_ICON } from './dom.ts';
 
 export const ZOOMS = [1, 2, 3] as const;
 export type Zoom = (typeof ZOOMS)[number];

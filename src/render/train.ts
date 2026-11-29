@@ -38,6 +38,8 @@ const SHAPE: Record<UnitSpec['nose'], BodyShape> = {
   civity: { tumble: 0.09, shoulder: 2.9, len: 2.4, blunt: 3.6, rake: 0.38, drop: 0.1, screen: 0.58, yellow: 0.4 },
   pointed: { tumble: 0.15, shoulder: 2.3, len: 5.2, blunt: 1.8, rake: 0.55, drop: 0.3, screen: 0.4, yellow: 0.62 },
   voyager: { tumble: 0.12, shoulder: 2.5, len: 4.2, blunt: 2.1, rake: 0.5, drop: 0.24, screen: 0.44, yellow: 0.55 },
+  // the generic high-speed train's long sloping nose (src/sim/units.ts)
+  bullet: { tumble: 0.1, shoulder: 2.4, len: 8.0, blunt: 1.6, rake: 0.62, drop: 0.45, screen: 0.36, yellow: 0.72 },
 };
 
 /** A unit's body in section: the side's half-width at a height (tucked in at the skirt, widest at the waist, leaning in
@@ -48,7 +50,7 @@ export interface Section { side(y: number): number; slope(y: number): number; kn
 const sections = new Map<UnitSpec, Section>();
 export function sectionOf(spec: UnitSpec): Section {
   let sec = sections.get(spec); if (sec) return sec;
-  const sh = SHAPE[spec.nose], hw = spec.halfW, bottom = spec.floor - 0.22, waist = spec.floor + 0.7, cant = spec.floor + 2.3, skirt = 0.34;
+  const sh = SHAPE[spec.nose], hw = spec.halfW, bottom = spec.bottom, waist = spec.bottom + 0.92, cant = spec.cant, skirt = 0.34;
   const side = (y: number): number => {
     if (y < bottom + skirt) { const t = Math.max(0, (y - bottom) / skirt); return hw - 0.1 * (1 - t) * (1 - t); }
     if (y <= waist) return hw;
@@ -203,6 +205,7 @@ function rounded(w: number, h: number, d: number, r: number, lo = false): THREE.
   g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.001, d - 2 * e), bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 1, curveSegments: 3 });
   g.translate(0, 0, -(d - 2 * e) / 2); roundCache.set(key, g); return g;
 }
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V4 = new THREE.Vector3(), S4 = new THREE.Vector3(1, 1, 1), ZAX = new THREE.Vector3(0, 0, 1);
 /** A matrix placing something at (x, y, z), turned by rot about the z axis round (px, py). */
 function placed(x: number, y: number, z: number, rot = 0, px = x, py = y): THREE.Matrix4 {
@@ -266,7 +269,11 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   // the straight body runs from xa to xb; a cab end loses its nose's length to the loft
   // (a gangway end stops half the gap over the coupler short of the car's pitch, so cars stand apart: src/sim/units.ts)
   const g = spec.gap / 2, xa = cab === -1 ? -L / 2 + nose : -L / 2 + g, xb = cab === 1 ? L / 2 - nose : L / 2 - g;
-  const lowerTop = fl + 0.42, bandTop = fl + 0.56, sill = fl + spec.sill, head_ = fl + spec.head, cant = fl + 2.3;
+  // outside: the livery's bands, each row of windows (a deck each on a double-deck unit), the cantrail; inside: this deck's
+  // windows and its own cantrail; the doors at the vestibule's floor (the deck's own on a single-deck unit)
+  const dd = spec.decks === 2, ent = spec.entry, r0 = spec.windowRows[0]!;
+  const lowerTop = dd ? r0.floor + r0.sill - 0.4 : fl + 0.42, bandTop = lowerTop + 0.14, sill = fl + spec.sill, head_ = fl + spec.head, cant = sec.cant, cIn = fl + spec.cantIn;
+  const rowsOut = spec.windowRows.map(r => [r.floor + r.sill, r.floor + r.head] as [number, number]);
   const livAt = (y: number) => (y < lowerTop ? lower : y < bandTop ? band : body);
   const doors = spec.doors.map(d => [d - spec.doorW / 2, d + spec.doorW / 2] as [number, number]);
   const wins = spec.windows.filter(w => w.c - w.w / 2 > xa + 0.3 && w.c + w.w / 2 < xb - 0.3).map(w => [w.c - w.w / 2, w.c + w.w / 2] as [number, number]);
@@ -278,27 +285,39 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     if (x < to) out.push([x, to]); return out;
   };
   const cabWall = cab === 1 ? L / 2 - spec.cab : cab === -1 ? -L / 2 + spec.cab : NaN;
-  const ia = cab === -1 ? cabWall : -L / 2 + g + 0.12, ib = cab === 1 ? cabWall : L / 2 - g - 0.12;
+  // the saloon: the car between its end walls (or cab), or on a double-deck unit the deck between its stairs
+  const stairEnd = dd ? Math.min(...spec.stairs.map(x => Math.abs(x.to))) : 0;
+  const ia = dd ? -stairEnd : cab === -1 ? cabWall : -L / 2 + g + 0.12, ib = dd ? stairEnd : cab === 1 ? cabWall : L / 2 - g - 0.12;
 
   for (const s of [-1, 1]) {
     // the shell's skin follows the section (src: sectionOf): tucked in at the skirt, leaning in above the waist
     const skin = (a: number, b: number, y0: number, y1: number, c: C) => shell.skin(sec, a, b, y0, y1, s, c);
     const line = (a: number, b: number, y0: number, y1: number, c: C) => inside.skin(sec, a, b, y0, y1, s, c, lin, true);
     // outside: below the windows (lower, band, body), the pillars, above the windows; doorways left open
-    for (const [a, b] of spans(doors, xa, xb)) { skin(a, b, sec.bottom, lowerTop, lower); skin(a, b, lowerTop, bandTop, band); skin(a, b, bandTop, sill, body); }
-    for (const [a, b] of spans([...doors, ...wins], xa, xb)) skin(a, b, sill, head_, body);
-    for (const [a, b] of spans(doors, xa, xb)) skin(a, b, head_, cant, body);
-    // over each doorway, the body above the door
-    for (const [a, b] of doors) if (a > xa && b < xb) skin(a, b, fl + spec.doorH, cant, body);
+    {
+      // in bands of height: the livery's, then solid or cut by the windows by turns, a row of windows a deck
+      const cuts = [sec.bottom, lowerTop, bandTop, ...rowsOut.flat(), cant];
+      for (let k = 0; k + 1 < cuts.length; k++) {
+        const y0 = cuts[k]!, y1 = cuts[k + 1]!, glazed = k >= 2 && k % 2 === 1 && k < cuts.length - 2, c = k === 0 ? lower : k === 1 ? band : body;
+        for (const [a, b] of spans(glazed ? [...doors, ...wins] : doors, xa, xb)) skin(a, b, y0, y1, c);
+      }
+    }
+    // over each doorway, the body above the door; under it, down to the skirt, where the vestibule is above the bottom
+    for (const [a, b] of doors) if (a > xa && b < xb) { skin(a, b, ent + spec.doorH, cant, body); if (dd) skin(a, b, sec.bottom, ent, livAt(ent - 0.01)); }
     // inside: the lining, the same openings, a heater duct along the floor, the reveals and frames round each window
     const zd = lin(fl + spec.doorH), zi0 = s > 0 ? zd : -zd - 0.03, zi1 = s > 0 ? zd + 0.03 : -zd;
     for (const [a, b] of spans(doors, ia, ib)) { line(a, b, fl, sill, wall); inside.box(a, b, fl, fl + 0.22, s > 0 ? iw - 0.1 : -iw, s > 0 ? iw : -iw + 0.1, trim); }
     for (const [a, b] of spans([...doors, ...wins], ia, ib)) line(a, b, sill, head_, wall);
-    for (const [a, b] of spans(doors, ia, ib)) line(a, b, head_, cant - 0.25, wall);
-    for (const [a, b] of doors) if (a > ia && b < ib) { line(a, b, fl + spec.doorH, cant - 0.25, wall); inside.box(a - 0.06, a, fl, fl + spec.doorH, zi0, zi1, rubber); inside.box(b, b + 0.06, fl, fl + spec.doorH, zi0, zi1, rubber); }
+    for (const [a, b] of spans(doors, ia, ib)) line(a, b, head_, cIn - 0.25, wall);
+    for (const [a, b] of doors) if (a > ia && b < ib) { line(a, b, fl + spec.doorH, cIn - 0.25, wall); inside.box(a - 0.06, a, fl, fl + spec.doorH, zi0, zi1, rubber); inside.box(b, b + 0.06, fl, fl + spec.doorH, zi0, zi1, rubber); }
     // the reveal between lining and skin, at its narrowest (the head), and the pane set in the skin's lean
     const zl = lin(head_), zo = side(head_) - 0.04, rz0 = s > 0 ? zl : -zo, rz1 = s > 0 ? zo : -zl;
     const zp = side((sill + head_) / 2) - 0.06, pz = s * zp;
+    // the other deck's panes, outside only
+    for (const [y0, y1] of rowsOut) if (Math.abs(y0 - sill) > 0.05) for (const [a, b] of wins) {
+      glass.skin(sec, a + 0.03, b - 0.03, y0, y1, s, body, y => side(y) - 0.05);
+      glass.skin(sec, a + 0.03, b - 0.03, y0, y1, s, body, y => side(y) - 0.058, true);
+    }
     for (const [a, b] of wins) {
       inside.box(a, b, sill - 0.03, sill, rz0 - (s > 0 ? 0.05 : 0), rz1 + (s > 0 ? 0 : 0.05), trim);   // the sill ledge
       inside.box(a, b, head_, head_ + 0.03, rz0, rz1, trim);
@@ -311,13 +330,14 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
       glass.skin(sec, a + 0.03, b - 0.03, sill, head_, s, body, y => side(y) - 0.058, true);
     }
     // the cantrail's inside, curving into the ceiling
-    const zc = lin(cant - 0.15);
-    inside.box(ia, ib, cant - 0.25, cant - 0.05, s > 0 ? zc - 0.18 : -zc, s > 0 ? zc : -zc + 0.18, ceil);
+    const zc = lin(cIn - 0.15);
+    inside.box(ia, ib, cIn - 0.25, cIn - 0.05, s > 0 ? zc - 0.18 : -zc, s > 0 ? zc : -zc + 0.18, ceil);
     // luggage racks over the windows, on brackets
+    // (none on a double-deck unit's decks, too low for them)
     const rkY = Math.max(fl + 1.9, head_ + 0.06), zr = lin(rkY), rk0 = s > 0 ? zr - 0.34 : -zr, rk1 = s > 0 ? zr : -zr + 0.34;
-    inside.box(ia + 0.4, ib - 0.4, rkY, rkY + 0.03, rk0, rk1, rack);
-    inside.box(ia + 0.4, ib - 0.4, rkY - 0.04, rkY + 0.03, s > 0 ? rk0 : rk1 - 0.02, s > 0 ? rk0 + 0.02 : rk1, trim);
-    for (let x = ia + 1; x < ib - 0.5; x += 2.2) if (!inDoor(x)) inside.box(x - 0.02, x + 0.02, rkY - 0.1, rkY + 0.03, rk0, rk1, trim);
+    if (!dd) inside.box(ia + 0.4, ib - 0.4, rkY, rkY + 0.03, rk0, rk1, rack);
+    if (!dd) inside.box(ia + 0.4, ib - 0.4, rkY - 0.04, rkY + 0.03, s > 0 ? rk0 : rk1 - 0.02, s > 0 ? rk0 + 0.02 : rk1, trim);
+    if (!dd) for (let x = ia + 1; x < ib - 0.5; x += 2.2) if (!inDoor(x)) inside.box(x - 0.02, x + 0.02, rkY - 0.1, rkY + 0.03, rk0, rk1, trim);
   }
   // the roof, outside; the ends; the underframe and bogies
   const roofRing = roofProfile(spec, side(cant), cant, ROOF_RISE);
@@ -325,7 +345,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   // roof equipment, seen from above and from the hills: air-conditioning and vent boxes in a row, and a pantograph on
   // the cars that carry one (the diesel Voyager has exhaust vents instead)
   {
-    const gear = col('roof-gear', '#8e949c'), panC = col('pantograph', '#2c3036'), top = fl + 2.3 + ROOF_RISE * 0.96, electric = !/^22[01]$/.test(spec.id);
+    const gear = col('roof-gear', '#8e949c'), panC = col('pantograph', '#2c3036'), top = cant + ROOF_RISE * 0.96, electric = !spec.diesel;
     const x0 = Math.max(xa, -L / 2) + 1.6, x1 = Math.min(xb, L / 2) - 1.6;
     for (let x = x0; x < x1 - 1.2; x += 3.4) {
       if (pan && Math.abs(x - 0) < 2.4) continue;
@@ -342,7 +362,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
       shell.box(0.4, 0.62, top + 1.4, top + 1.45, -0.7, 0.7, panC);                                                                      // the collector head
     }
   }
-  shell.box(xa + 0.3, xb - 0.3, fl - 0.62, fl - 0.22, -hw + 0.25, hw - 0.25, under);
+  shell.box(xa + 0.3, xb - 0.3, Math.max(0.12, sec.bottom - 0.4), sec.bottom, -hw + 0.25, hw - 0.25, under);
   const outline = bodyProfile(spec);
   for (const e of [-1, 1]) {
     const bx = e * (L / 2 - BOGIE_IN);
@@ -354,23 +374,27 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
       const ex = e * (L / 2 - g), w0 = e < 0 ? ex : ex - 0.05, w1 = e < 0 ? ex + 0.05 : ex, ox = e * (L / 2 + 0.02);
       const g0 = Math.min(ex, ox), g1 = Math.max(ex, ox);
       shell.cap(outline, e < 0 ? w0 : w1, e, body);
-      shell.box(g0, g1, fl - 0.08, fl + 2.12, -0.6, 0.6, gang);
-      for (let k = 1; k <= 2; k++) { const x = ex + e * g * k / 3; shell.box(x - 0.03, x + 0.03, fl - 0.1, fl + 2.15, -0.64, 0.64, col('gangway-fold', '#2e3036')); }
-      shell.box(g0, g1, fl - 0.62, fl - 0.42, -0.14, 0.14, under);
+      shell.box(g0, g1, ent - 0.08, ent + 2.12, -0.6, 0.6, gang);
+      for (let k = 1; k <= 2; k++) { const x = ex + e * g * k / 3; shell.box(x - 0.03, x + 0.03, ent - 0.1, ent + 2.15, -0.64, 0.64, col('gangway-fold', '#2e3036')); }
+      shell.box(g0, g1, ent - 0.62, ent - 0.42, -0.14, 0.14, under);
     }
   }
   // inside: the floor (an aisle down it, yellow edges at the doorways), the ceiling with its light strips, the ends
-  inside.box(ia, ib, fl - 0.05, fl, -iw, iw, floorC);
+  inside.box(ia, ib, fl - (dd ? 0.18 : 0.05), fl, -iw, iw, floorC);
   inside.box(ia, ib, fl, fl + 0.004, spec.aisleV - 0.22, spec.aisleV + 0.22, aisleC);
   for (const [a, b] of doors) { inside.box(a, b, fl, fl + 0.006, -iw, iw, aisleC); for (const s of [-1, 1]) inside.box(a, b, fl, fl + 0.008, s > 0 ? iw - 0.08 : -iw, s > 0 ? iw : -iw + 0.08, yellow); }
-  const ceilRing = roofProfile(spec, lin(cant - 0.32) - 0.15, cant - 0.32, ROOF_RISE * (iw - 0.15) / hw);
+  const ceilRing = roofProfile(spec, lin(cIn - 0.32) - 0.15, cIn - 0.32, spec.ceilRise * (iw - 0.15) / hw);
   inside.add(loft([{ x: ia, pts: ceilRing }, { x: ib, pts: ceilRing }], () => ceil, false));
-  for (const z of [-0.5, 0.5]) lamps.box(ia + 0.5, ib - 0.5, cant + 0.02, cant + 0.05, z - 0.09, z + 0.09, col('cabin-light', '#fff3d9'));
+  const lampY = dd ? cIn - 0.32 + spec.ceilRise * 0.9 : cant + 0.035;
+  for (const z of [-0.5, 0.5]) lamps.box(ia + 0.5, ib - 0.5, lampY - 0.015, lampY + 0.015, z - 0.09, z + 0.09, col('cabin-light', '#fff3d9'));
   for (const e of [-1, 1]) {
     const ex = e < 0 ? ia : ib, w0 = e < 0 ? ex - 0.06 : ex, w1 = e < 0 ? ex : ex + 0.06;
-    const ze = lin(cant);
-    inside.box(w0, w1, fl, cant + 0.2, -ze, -0.5, wall); inside.box(w0, w1, fl, cant + 0.2, 0.5, ze, wall); inside.box(w0, w1, fl + 2.0, cant + 0.2, -0.5, 0.5, wall);
-    if (Number.isNaN(cabWall) || (e < 0 ? cab !== -1 : cab !== 1)) {
+    const ze = lin(cIn), wTop = dd ? cIn + spec.ceilRise * 0.6 : cIn + 0.2;
+    inside.box(w0, w1, fl, wTop, -ze, -0.5, wall); inside.box(w0, w1, fl, wTop, 0.5, ze, wall); inside.box(w0, w1, fl + Math.min(2.0, spec.ceiling - 0.05), wTop, -0.5, 0.5, wall);
+    if (dd) {
+      // the opening to the stair: a frame, no door
+      inside.box(w0, w1, fl, fl + spec.ceiling - 0.05, -0.5, -0.44, rubber); inside.box(w0, w1, fl, fl + spec.ceiling - 0.05, 0.44, 0.5, rubber);
+    } else if (Number.isNaN(cabWall) || (e < 0 ? cab !== -1 : cab !== 1)) {
       // the end door: a frame with a window
       inside.box(w0, w1, fl, fl + 2.0, -0.5, -0.44, rubber); inside.box(w0, w1, fl, fl + 2.0, 0.44, 0.5, rubber);
       inside.box(w0, w1, fl, fl + 1.1, -0.44, 0.44, trim); inside.box(w0, w1, fl + 1.75, fl + 2.0, -0.44, 0.44, trim);
@@ -378,7 +402,42 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     } else inside.box(w0, w1, fl, fl + 2.0, -0.5, 0.5, trim);
   }
   // poles at the vestibules
-  for (const [a, b] of doors) for (const x of [a - 0.18, b + 0.18]) for (const z of [-iw + 0.32, iw - 0.32]) inside.box(x - 0.02, x + 0.02, fl, cant - 0.05, z - 0.02, z + 0.02, pole);
+  for (const [a, b] of doors) for (const x of [a - 0.18, b + 0.18]) for (const z of [-iw + 0.32, iw - 0.32]) inside.box(x - 0.02, x + 0.02, ent, dd ? ent + 2.2 : cant - 0.05, z - 0.02, z + 0.02, pole);
+  if (dd) {
+    // a double-deck car's vestibules: the floor at the doors' level, plain walls with the doorways, a ceiling, and the
+    // stair from each up or down to this deck between low walls
+    const iEnd = L / 2 - g - 0.12, step = col('cabin-step', '#6b707c'), lo = Math.min(ent, fl);
+    for (const st of spec.stairs) {
+      const e = Math.sign(st.from), a = st.from, b = st.to;
+      if ((e < 0 && cab === -1) || (e > 0 && cab === 1)) continue;
+      // the vestibule, from the stair's foot to the car's end
+      const v0 = e > 0 ? a : -iEnd, v1 = e > 0 ? iEnd : a;
+      inside.box(v0, v1, ent - 0.05, ent, -iw, iw, floorC);
+      const zv = lin(ent + 2.3);
+      for (const sd of [-1, 1]) for (const [p, q] of spans(doors, v0, v1)) inside.box(p, q, ent, ent + 2.25, sd > 0 ? zv - 0.04 : -zv, sd > 0 ? zv : -zv + 0.04, wall);
+      inside.box(v0, v1, ent + 2.25, ent + 2.3, -zv, zv, ceil);
+      // the stair: steps of about 0.2 m from the vestibule (from) to the deck (to), and its walls
+      const n = Math.max(2, Math.ceil(Math.abs(fl - ent) / 0.2));
+      for (let k = 0; k < n; k++) {
+        const x0 = a + (b - a) * k / n, x1 = a + (b - a) * (k + 1) / n, y = ent + (fl - ent) * (k + 1) / n;
+        inside.box(Math.min(x0, x1), Math.max(x0, x1), lo - 0.05, y, -0.48, 0.48, k % 2 ? floorC : step);
+      }
+      for (const sd of [-1, 1]) inside.box(Math.min(a, b), Math.max(a, b), lo, Math.max(ent, fl) + 1.2, sd * 0.5 - 0.02, sd * 0.5 + 0.02, wall);
+    }
+    // the other deck, seen through its windows from outside: its floor and ceiling, and a plain block for each row of
+    // seats (it has no seats of its own: only the passenger's deck is seated)
+    const other = spec.windowRows.find(r => Math.abs(r.floor - fl) > 0.05);
+    if (other) {
+      const of = other.floor, top = of + (of < fl ? fl - of - 0.18 : spec.cantIn), zo = lin(of + 1.0);
+      inside.box(ia, ib, of - 0.05, of, -zo, zo, floorC);
+      if (of < fl) { /* the lower deck's ceiling is this deck's floor */ } else inside.box(ia, ib, top, top + 0.05, -lin(top), lin(top), ceil);
+      for (const r of spec.rows) for (const sd of [-1, 1]) {
+        const bx = r.u - r.facing * 0.27, z0 = sd > 0 ? spec.aisleV + 0.24 : -zo + 0.04, z1 = sd > 0 ? zo - 0.04 : spec.aisleV - 0.24;
+        inside.box(bx - 0.06, bx + 0.06, of + 0.2, of + CUSHION + 0.75, z0, z1, seatC);
+        inside.box(r.u - 0.22, r.u + 0.22, of + 0.2, of + CUSHION, z0, z1, seatC);
+      }
+    }
+  }
   // the seats, the tables, the grab handles
   const seatList = seatsOf(spec, cab === -1 ? 0 : cab === 1 ? spec.cars - 1 : Math.min(1, spec.cars - 1)).filter(s => s.u > ia + 0.3 && s.u < ib - 0.3);
   const halfSeat = spec.seatW / 2 - 0.015;
@@ -437,11 +496,11 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     // lamps: headlights at the front, tail lights at the back
     const lc = front ? col('headlight', '#fff6dd') : col('tail', '#ff3b2f');
     for (const s of [-1, 1]) {
-      const [lx, ly, lz] = at(s * spec.halfW * 0.6, fl + 0.32, 0.9), x = cab === 1 ? xb + lx + 0.02 : xa - lx - 0.02;
+      const [lx, ly, lz] = at(s * spec.halfW * 0.6, ent + 0.32, 0.9), x = cab === 1 ? xb + lx + 0.02 : xa - lx - 0.02;
       lamps.box(x - 0.07, x + 0.07, ly - 0.07, ly + 0.07, lz - 0.12, lz + 0.12, lc);
     }
     // the cab's back wall, inside
-    inside.box(cabWall - 0.03, cabWall + 0.03, fl, cant + 0.2, -iw, iw, wall);
+    if (!dd) inside.box(cabWall - 0.03, cabWall + 0.03, fl, cIn + 0.2, -iw, iw, wall);
   }
   return { shell: shell.build(), inside: inside.build(), seats: seats.build(), glass: glass.build(), lamps: lamps.build() };
 }
@@ -449,7 +508,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
 /** A door leaf on side s (+1 right) at x along the car and z out from its middle: the right side's as built, the left's
  *  turned half round (so it still faces out). */
 export function leafMatrix(spec: UnitSpec, s: number, x: number, z: number, out = new THREE.Matrix4()): THREE.Matrix4 {
-  return out.makeRotationY(s < 0 ? Math.PI : 0).setPosition(x, spec.floor, z);
+  return out.makeRotationY(s < 0 ? Math.PI : 0).setPosition(x, spec.entry, z);
 }
 /** A door leaf, centred: a panel with a window, in the doors' colour; and its pane. */
 export function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE.BufferGeometry } {
@@ -464,7 +523,7 @@ export function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane
   const sec = sectionOf(spec), bend = (geo: THREE.BufferGeometry) => {
     const pos = geo.getAttribute('position') as THREE.BufferAttribute, nrm = geo.getAttribute('normal') as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
-      const y = spec.floor + pos.getY(i), d = sec.slope(y);
+      const y = spec.entry + pos.getY(i), d = sec.slope(y);
       pos.setZ(i, pos.getZ(i) + sec.side(y) - spec.halfW);
       if (Math.abs(nrm.getZ(i)) > 0.5) { const L = Math.hypot(d, 1); nrm.setXYZ(i, nrm.getX(i), -d * Math.sign(nrm.getZ(i)) / L, nrm.getZ(i) / L); }
     }
@@ -511,7 +570,7 @@ export class TrainView {
     for (let k = 0; k < spec.cars; k++) {
       const cab: -1 | 0 | 1 = spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
       // a pantograph on the second car of a short unit, and on two cars of a long one (not the diesel Voyager)
-      const pan = cab === 0 && !/^22[01]$/.test(spec.id) && (spec.cars <= 4 ? k === 1 : k === 2 || k === spec.cars - 3);
+      const pan = cab === 0 && !spec.diesel && (spec.cars <= 4 ? k === 1 : k === 2 || k === spec.cars - 3);
       const g = geoFor(cab, cab === 1, pan);
       const group = new THREE.Group(); group.name = `car${k}`; group.rotation.order = 'YZX';
       const shell = new THREE.Mesh(g.shell, shellMat); shell.castShadow = shadows; shell.receiveShadow = shadows;
@@ -533,9 +592,14 @@ export class TrainView {
     if (Math.abs(open - this.doorState) < 0.004 && side === this.doorSide) return;
     this.doorState = open; this.doorSide = side;
     const sp = this.spec, w = sp.doorW / sp.leaves, ease = open * open * (3 - 2 * open);
-    for (const car of this.cars) {
+    const nose = SHAPE[sp.nose].len;
+    for (const [k, car] of this.cars.entries()) {
       let i = 0;
+      // a door that falls in a cab's nose (a long-nosed double-deck end car) isn't drawn
+      const cab = sp.cars === 1 ? 1 : k === 0 ? -1 : k === sp.cars - 1 ? 1 : 0;
+      const hidden = (d: number) => sp.decks === 2 && ((cab === 1 && d + sp.doorW / 2 > sp.car / 2 - nose) || (cab === -1 && d - sp.doorW / 2 < -sp.car / 2 + nose));
       for (const d of sp.doors) for (const s of [-1, 1]) for (let l = 0; l < sp.leaves; l++) {
+        if (hidden(d)) { car.leaves.setMatrixAt(i, ZERO); car.panes.setMatrixAt(i, ZERO); i++; continue; }
         const mine = side !== null && (side === 'right') === (s > 0), k = mine ? ease : 0;
         const dir = sp.leaves === 2 ? (l === 0 ? -1 : 1) : 1;
         // sliding doors part along the body; plug doors step out, then slide
@@ -562,6 +626,29 @@ export class TrainView {
       // the seats in full only in the car the camera's in or right by; plainer from further off
       const full = d < SEATS_NEAR; car.seats.visible = near && full; car.seatsLo.visible = near && !full;
     }
+  }
+
+  /** Newspapers left in one car, on seats (seat index of seatsOf) or on the table in front of one: folded papers lying
+   *  at a slant, their front pages the sheet's cells left to right (src/render/decals.ts, paperSheet); merged into one
+   *  mesh drawn with the car's inside, so one draw, and only near. */
+  addPapers(car: number, sheet: THREE.Texture, papers: { seat: number; yaw: number; table?: boolean }[]): void {
+    const cv = this.cars[car], seats = seatsOf(this.spec, car), n = papers.length; if (!cv || !n) return;
+    const pos: number[] = [], uv: number[] = [], idx: number[] = [], hw = 0.145, hd = 0.2;
+    papers.forEach((p, i) => {
+      const st = seats[p.seat]; if (!st) return;
+      // on the cushion; or on the table in front of the seat (0.7 m ahead of it, its top 0.75 m up)
+      const onTable = p.table && st.table, cx = st.u + st.facing * (onTable ? 0.7 : 0.04), cy = this.spec.floor + (onTable ? 0.755 : CUSHION + 0.012), cz = st.v;
+      const c = Math.cos(p.yaw), s = Math.sin(p.yaw), k = pos.length / 3;
+      for (const [a, b, u, v] of [[-hw, hd, i / n, 0], [hw, hd, (i + 1) / n, 0], [hw, -hd, (i + 1) / n, 1], [-hw, -hd, i / n, 1]] as const) {
+        pos.push(cx + a * c + b * s, cy, cz - a * s + b * c); uv.push(u, v);
+      }
+      idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
+    });
+    if (!idx.length) return;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ map: sheet, side: THREE.DoubleSide }); this.geos.push(geo); this.mats.push(mat);
+    const m = new THREE.Mesh(geo, selfLit(mat)); m.name = 'newspaper';
+    cv.group.add(m); cv.inside.push(m);
   }
 
   dispose(): void {

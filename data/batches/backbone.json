@@ -1,6 +1,6 @@
 {
  "id": "backbone",
- "note": "The backbone from Manchester (docs/ROADMAP.md, All the cities): the West Coast Main Line to London Euston by Crewe, Stafford and Birmingham, Manchester to Liverpool, Leeds and York, and the Hope Valley to Sheffield. Built in order by tools/build-lines.mjs, each line reusing the stations the lines before it made.",
+ "note": "The backbone from Manchester (docs/ROADMAP.md, All the cities): the West Coast Main Line to London Euston by Crewe, Stafford and Birmingham, Manchester to Liverpool, Leeds and York, and the Hope Valley to Sheffield. Built in order by tools/build-lines.mjs, each line reusing the stations the lines before it made. St Pancras is the Channel line's (data/lines/london-paris.json), joined to Euston by a walk.",
  "region": "manchester",
  "lines": [
   {
@@ -175,15 +175,6 @@
     "Sheffield"
    ],
    "both": true
-  },
-  {
-   "id": "st-pancras-stratford",
-   "stations": [
-    "St Pancras International",
-    "Stratford International"
-   ],
-   "both": true,
-   "note": "HS1's first stretch, so St Pancras is a place (the walk from Euston, and the Channel Tunnel later)."
   }
  ]
 }

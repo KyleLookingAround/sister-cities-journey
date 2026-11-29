@@ -72,7 +72,7 @@ body.viewfinding .vignette{opacity:0}
 .rail-ticket .k{font-family:var(--display);font-size:clamp(8px,2.2vw,10px);color:var(--rail-ticket-faint);letter-spacing:.02em}
 .rail-ticket .v{font-weight:700;font-size:clamp(12px,3.6vw,16px);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rail-ticket .cls{grid-area:cls}.rail-ticket .type{grid-area:type}.rail-ticket .adult{grid-area:adult}.rail-ticket .child{grid-area:child}
-.rail-ticket .start{grid-area:start}.rail-ticket .num{grid-area:num}.rail-ticket .from{grid-area:from}.rail-ticket .until{grid-area:until}
+.rail-ticket .sdate{grid-area:start}.rail-ticket .num{grid-area:num}.rail-ticket .from{grid-area:from}.rail-ticket .until{grid-area:until}
 .rail-ticket .to{grid-area:to}.rail-ticket .price{grid-area:price}.rail-ticket .route{grid-area:route}.rail-ticket .small{grid-area:small}
 .rail-ticket .type .v{font-size:clamp(9px,2.6vw,13px)}
 .rail-ticket .num .v{font-size:clamp(10px,3vw,14px)}
@@ -136,3 +136,6 @@ body.viewfinding .vignette{opacity:0}
   .page .stub{width:100px;right:var(--s-2)}
   :root{--thumb:66px}
 }
+/* the Daily journey's stamp: a round ink stamp under the ticket */
+.page .daily-stamp{position:absolute;top:calc(var(--s-4) + 92px);right:var(--s-5);width:72px;height:72px;border:3px double var(--stamp-ink);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--stamp-ink);font:700 var(--text-sm)/1.1 var(--ticket-font);text-transform:uppercase;transform:rotate(-12deg);opacity:.82}
+.page .daily-stamp span{font-size:var(--text-xs);font-weight:400}

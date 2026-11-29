@@ -21,15 +21,18 @@ import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, mat
 import { buildStations, stationsDrawn } from './stations.ts';
 import { buildLandmarks } from './landmarks.ts';
 import { buildLineside } from './lineside.ts';
+import { buildTunnels } from './tunnels.ts';
 import { farByName, farLimit } from './cull.ts';
+import { buildDecals, type DecalAtlas, type Decor } from './decals.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
 
-const CELL = 100, CHUNK = 500;
+const CELL = 100, CHUNK = 1250;
 /** m from the camera beyond which a chunk's masts and booms, its insulators, and its faint far wires aren't drawn. */
 const OLE_FAR = 900, INSULATOR_FAR = 300, WIRES_FAR = 1100;
 /** m beyond which a chunk's track bed isn't drawn: a strip a few pixels across at most, deep in the haze. */
 const BED_FAR = 2500;
+const BED_BLOCK = 1500;     // m: the bed and shoulders of every track in a block of this size are one pair of meshes
 
 /** Each track drawn once, whichever legs map it: a leg's pieces of track (and any stretch of one) within ONCE m of a track
  *  a leg or section before it drew are left out (the other direction's corridor, a line sharing the same rails into a
@@ -80,23 +83,24 @@ function onceOnly(route: RouteDef, net: TrackNetDef): TrackNetDef {
 /** A leg longer than LONG m is drawn in SECTION m sections of its chainage, each built when the camera comes within SHOW
  *  m of it and dropped beyond DROP (a long line's sleepers, masts and wires would be millions of things built at once). */
 const LONG = 15000, SECTION = 2500, SHOW = 3200, DROP = 5500;
-interface Section { route: RouteDef; leg: RailLegDef; ground: Ground; parent: THREE.Group; a: number; b: number; box: [number, number, number, number]; group: THREE.Group | null; places: string[] }
+interface Section { route: RouteDef; leg: RailLegDef; ground: Ground; dress?: { decor: Decor; atlas: DecalAtlas }; parent: THREE.Group; a: number; b: number; box: [number, number, number, number]; group: THREE.Group | null; places: string[] }
 
 /** The track(s), OLE, stations and landmarks for every rail leg: a short one built now, a long one in sections as the
- *  camera nears them (updateLine). */
-export function buildLine(route: RouteDef, ground: Ground): THREE.Group {
+ *  camera nears them (updateLine); with `dress`, the culture packs' decals along it (src/render/decals.ts; the page
+ *  seals the atlas after). */
+export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';
   const sections: Section[] = [];
   for (const leg of route.legs) if (leg.kind === 'rail') {
     const main = new Track(leg.track, route.origin);
-    if (main.length <= LONG) { root.add(buildLeg(route, leg, ground)); continue; }
+    if (main.length <= LONG) { root.add(buildLeg(route, leg, ground, dress)); continue; }
     const g = new THREE.Group(); g.name = `line:${leg.id}`; root.add(g);
     const n = Math.ceil(main.length / SECTION);
     for (let k = 0; k < n; k++) {
       const a = k * main.length / n, b = (k + 1) * main.length / n;
       let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
       for (let s = a; s <= b + 1; s += 50) { const p = main.at(Math.min(s, b)); x0 = Math.min(x0, p.x); z0 = Math.min(z0, p.z); x1 = Math.max(x1, p.x); z1 = Math.max(z1, p.z); }
-      sections.push({ route, leg, ground, parent: g, a, b, box: [x0, z0, x1, z1], group: null, places: [] });
+      sections.push({ route, leg, ground, ...(dress ? { dress } : {}), parent: g, a, b, box: [x0, z0, x1, z1], group: null, places: [] });
     }
   }
   root.userData.sections = sections;
@@ -122,7 +126,7 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
     const { leg, places } = clipLeg(sc.route, sc.leg, sc.a, sc.b);
     const drawn = stationsDrawn(sc.route), mine = places.filter(p => !drawn.has(p));
     const r: RouteDef = { ...sc.route, places: Object.fromEntries(mine.map(p => [p, sc.route.places[p]!])) };
-    const g = buildLeg(r, leg, sc.ground); g.name = `section:${Math.round(sc.a)}`;
+    const g = buildLeg(r, leg, sc.ground, sc.dress); g.name = `section:${Math.round(sc.a)}`;
     sc.places = [...stationsDrawn(r)]; for (const p of sc.places) drawn.add(p);
     sc.parent.add(g); sc.group = g; added(g); built++;
   }
@@ -175,7 +179,7 @@ function clipLeg(route: RouteDef, leg: RailLegDef, a: number, b: number): { leg:
   return { leg: out, places };
 }
 
-function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground): THREE.Group {
+function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }): THREE.Group {
   const g = new THREE.Group(); g.name = `line:${leg.id}`;
   const xz = (lat: number, lon: number) => toXZ(lat, lon, route.origin);
   const main = new Track(leg.track, route.origin);
@@ -240,6 +244,8 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground): THREE.Group
   g.add(buildStations(ctx));
   g.add(buildLandmarks(ctx));
   g.add(buildLineside(ctx));
+  g.add(buildTunnels(ctx));
+  if (dress) { try { g.add(buildDecals(ctx, dress.decor, dress.atlas)); } catch (e) { console.warn('the decals could not be built', e); } }
   return g;
 }
 
@@ -251,13 +257,13 @@ const BODY: [number, number][] = [[0.036, 0], [0.037, -0.04], [0.009, -0.05], [0
 interface CellParts { bed: Builder; shoulder: Builder; head: Builder; body: Builder; headMid: Builder; sleepers: THREE.Matrix4[]; centre: THREE.Vector3; n: number }
 
 function buildTracks(ctx: LineCtx): void {
-  // the bed and its shoulders merged per 500 m chunk (always drawn, few draw calls); the rails and sleepers per 100 m
+  // the bed and its shoulders merged per BED_BLOCK square (drawn out to BED_FAR, few draw calls: two a block, not two a chunk); the rails and sleepers per 100 m
   // cell, under a level of detail
-  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<THREE.Group, { bed: Builder; shoulder: Builder }>();
+  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<string, { bed: Builder; shoulder: Builder; home: THREE.Group }>();
   const partsAt = (x: number, z: number) => {
     const c = ctx.cell(x, z); let p = parts.get(c);
     if (!p) {
-      const k = ctx.chunk(x, z); let b = beds.get(k); if (!b) { b = { bed: new Builder(), shoulder: new Builder() }; beds.set(k, b); }
+      const bk = `${Math.floor(x / BED_BLOCK)},${Math.floor(z / BED_BLOCK)}`; let b = beds.get(bk); if (!b) { b = { bed: new Builder(), shoulder: new Builder(), home: ctx.chunk(x, z) }; beds.set(bk, b); }
       p = { bed: b.bed, shoulder: b.shoulder, head: new Builder(), body: new Builder(), headMid: new Builder(), sleepers: [], centre: new THREE.Vector3(), n: 0 }; parts.set(c, p);
     }
     return p;
@@ -305,7 +311,7 @@ function buildTracks(ctx: LineCtx): void {
   const sleeperGeo = new THREE.BoxGeometry(M.sleeperLen, M.sleeperH, M.sleeperW);
   // a corridor drawn round the journey but not ridden (the lines beyond its stations) keeps its bed nearer in
   const ridden = !ctx.route.ways?.length || ctx.route.ways.some(w => w.legs.includes(ctx.leg.id)), bedFar = ridden ? BED_FAR : BED_FAR / 2;
-  for (const [k, b] of beds) { const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'); if (bed) k.add(farLimit(bed, bedFar)); if (sh) k.add(farLimit(sh, bedFar)); }
+  for (const b of beds.values()) { const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'); if (bed) b.home.add(farLimit(bed, bedFar)); if (sh) b.home.add(farLimit(sh, bedFar)); }
   for (const [c, p] of parts) {
     p.centre.divideScalar(Math.max(1, p.n));
     const lod = new THREE.LOD(); lod.name = 'track-lod'; lod.position.copy(p.centre); lod.updateMatrix();
@@ -508,7 +514,7 @@ function buildOle(ctx: LineCtx): void {
   const farMat = thinWire(new LineMaterial({ color: wireColour.getHex(), linewidth: 1.5, worldUnits: false, transparent: true, opacity: 0.5, depthWrite: false }), WIRE_D, 0.3);
   const size = new THREE.Vector2();
   const resize = (r: THREE.WebGLRenderer, m: LineMaterial) => { r.getSize(size); m.resolution.copy(size); };
-  // near: per 100 m cell, drawn within 170 m; far (faint): per 500 m chunk, always (frustum culled)
+  // near: per 100 m cell, drawn within 170 m; far (faint): per CHUNK square, always (frustum culled)
   const mk = (arr: number[], mat: LineMaterial) => { const g = new LineSegmentsGeometry(); g.setPositions(arr); const l = new LineSegments2(g, mat); l.onBeforeRender = (r) => resize(r, mat); l.computeLineDistances(); return l; };
   for (const [c, segs] of near) {
     const lod = new THREE.LOD(); lod.name = 'wires';

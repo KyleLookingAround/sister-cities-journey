@@ -10,6 +10,7 @@ import { CUSHION, PLATFORM, carMiddle } from '../sim/units.ts';
 import type { Journey } from '../sim/journey.ts';
 import type { CrowdEntry, Look } from '../sim/crowd.ts';
 import type { Spot } from '../sim/shared.ts';
+import { unpackAvatar, type AvatarLook } from '../sim/avatar.ts';
 import type { CrowdView } from './crowd.ts';
 import type { TrainView, Ground } from './train.ts';
 
@@ -17,7 +18,7 @@ const MAX = 32, LABEL_NEAR = 30, ID0 = 4064;   // ids for the crowd view's per-f
 
 /** One other player for the frame: their name, which train, where (eased), and what they're saying (a wave or a set
  *  phrase, for a few seconds), or null. */
-export interface OtherView { name: string; run: string; spot: Spot; saying: string | null }
+export interface OtherView { name: string; run: string; spot: Spot; saying: string | null; /** Their chosen look, packed (src/sim/avatar.ts), or -1. */ look: number }
 
 /** A stable look for a name (cosmetic): an adult of average height, hair and skin from the name. */
 function lookOf(name: string, out: Look): Look {
@@ -30,6 +31,8 @@ function lookOf(name: string, out: Look): Look {
 
 export class OtherPlayers {
   private entries: CrowdEntry[] = [];
+  /** Each drawn slot's chosen look, unpacked (reused). */
+  private owns: AvatarLook[] = [];
   private names: HTMLElement;
   private labels: HTMLSpanElement[] = [];
   private m = new THREE.Matrix4(); private l = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private p = new THREE.Vector3();
@@ -43,6 +46,7 @@ export class OtherPlayers {
       const look: Look = { k: 0, age: 'adult', height: 1.74, build: 1, coat: 0, legs: k % 4, hair: 0, skin: 0, hat: 0, scarf: -1, colours: false, umbrella: false };
       this.entries.push({ id: ID0 + k, role: 'player', phase: 'standing', where: 'platform', frame: -1, car: 0, seat: -1, u: 0, v: 0, yaw: 0, sit: 0, reach: 0, walking: false, carry: false, stride: 0, covered: false, look, luggage: 'none' });
       this.was.push({ name: '', x: 0, z: 0 });
+      this.owns.push({ coat: 0, hat: 0, scarf: false, accent: 0, glasses: false, bag: 0 });
     }
   }
 
@@ -80,6 +84,12 @@ export class OtherPlayers {
       // the stride, from how far they've moved since the last frame
       const w = this.was[n]!, dx = e.u - w.x, dz = e.v - w.z, d = w.name === o.name ? Math.hypot(dx, dz) : 0;
       if (w.name !== o.name) { lookOf(o.name, e.look); e.stride = 0; }
+      // the look they chose: coat, hat, scarf, glasses, bag (the red coat of the unknown until it's heard)
+      const own = this.owns[n]!, l = e.look;
+      if (o.look >= 0 && unpackAvatar(o.look, own)) {
+        l.own = own; l.hat = own.hat === 1 ? 1 : own.hat === 2 ? 2 : 0; l.scarf = own.scarf ? own.accent : -1;
+        e.luggage = own.bag === 1 ? 'bag' : own.bag === 2 ? 'rucksack' : 'none'; e.carry = !(e.where === 'train' && e.sit === 1);
+      } else { l.own = undefined; l.hat = 0; l.scarf = -1; e.luggage = 'none'; e.carry = false; }
       e.stride += d < 2 ? d : 0; e.walking = e.sit === 0 && d > 0.004;
       w.name = o.name; w.x = e.u; w.z = e.v;
       out?.push(e);

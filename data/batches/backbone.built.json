@@ -25,10 +25,6 @@
    "seconds": 8412,
    "at": "2026-11-29T19:27"
   },
-  "st-pancras-stratford": {
-   "seconds": 610,
-   "at": "2026-11-29T19:37"
-  },
   "birmingham-rugby": {
    "seconds": 1794,
    "at": "2026-11-29T17:49"
@@ -50,14 +46,14 @@
   }
  },
  "summary": {
-  "km": 553,
-  "places": 94,
+  "km": 543.3,
+  "places": 92,
   "through": 16,
-  "hostedMb": 60.3,
-  "gzipMb": 27.5,
-  "mbPerKm": 0.109,
-  "baseMb": 5.3,
-  "minutes": 356,
+  "hostedMb": 58.2,
+  "gzipMb": 26.5,
+  "mbPerKm": 0.107,
+  "baseMb": 5.2,
+  "minutes": 346,
   "lines": [
    {
     "id": "piccadilly-stockport",
@@ -222,21 +218,6 @@
     "baseKb": 603,
     "mbPerKm": 0.093,
     "uploaded": true
-   },
-   {
-    "id": "st-pancras-stratford",
-    "km": 9.8,
-    "corridors": 2,
-    "places": 2,
-    "patterns": 2,
-    "fine": 101,
-    "world": 25,
-    "mb": 2.11,
-    "gzipMb": 1.03,
-    "baseKb": 97,
-    "mbPerKm": 0.216,
-    "uploaded": true,
-    "seconds": 610
    }
   ]
  }

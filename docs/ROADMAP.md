@@ -6,9 +6,9 @@ Where this is going, in the order it's likely to come. The owner decides what mo
 
 Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: board at Stockport platform 4, ride over the viaduct through Heaton Chapel and Levenshulme, past Ardwick, arrive at Piccadilly. A 3D world from the real data seen from a window seat, drag to look around, time control (true pace, faster, skip to the next thing worth seeing), synthesised sound and spoken announcements. Screenshots at phone and desktop sizes for the owner before going further.
 
-## In progress (28 November 2026)
+## Built in the first two days (28–29 November 2026)
 
-Five streams at once: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. The journey starts on the platform.
+Five streams, all merged: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. The journey started on the platform; since 29 November it starts with a walk in through the station (docs/DESIGN.md, The walk in). Since then (29 November): the look and performance passes, the network and planner, the phone held sideways, the Heilbronn spike and the route builder (`docs/reviews/`).
 
 Riding with others, the foundation: Solo by default, With others on shared departures every two minutes at true pace (Skip hops to an earlier departure), accounts by username and password, others drawn in the right car and seat, a wave and set phrases, full trains opening a second copy, join a player by name as a travelling party with an optional own clock (`docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`). Later: station channels so players on different departures meet on a platform, verified names in presence, and riding with others across the walks, connections, the 192 and the time of day (With others is the first train alone, in the morning, for now).
 
@@ -35,6 +35,7 @@ Built (28 November 2026; docs/DESIGN.md, Connections):
 
 Still to do:
 
+- The walk in through the station at the start (done 29 November 2026, branch `stream/walk-in`; docs/DESIGN.md, The walk in). Still to do on it: a short walk from OSM's entrances and footways for the stations with no walkable data yet (the route builder's lines start at the platform's end: tools/osm-to-walkable.mjs run for them), Heilbronn Hbf as a start (it has no departures yet), the way across a big floor following its shape rather than straight from join to join, people standing about on the concourse as well as walking, and the alteration announced while still on the way in.
 - Choosing a place in a station and walking there (the walkable data is ready); Piccadilly's 13 and 14 stairs drawn as real stairs (Stockport's subway and stairs are drawn).
 - Stockport's station building inside (the booking office, the gates, Gourmet) and the street-level hall; its gates are by rule and from memory until someone checks them.
 - Piccadilly from photographs: the shed's real span widths and rib spacing (OSM's roofs and memory now), the undercroft's arches under the station, Mayfield's old station drawn as itself, check rails at the crossing noses.
@@ -83,6 +84,8 @@ The routes, as data, each leg built from map data for its own region:
 Newcastle to Amsterdam by ferry, Dover to Calais, and others as data: corridors, places and service patterns in the network, and their tiles, nothing in code.
 
 ## 6. More starts, across Europe
+
+*Superseded in part (29 November 2026): any station is the aim, and the twin towns below are no longer offered as goals; the table stays as a spread of first cities to build.*
 
 The owner, 28 November 2026: allow other starts, in any European country, each with its twin towns as the first goals and onward choices from there (docs/DESIGN.md, Destinations). Grown in steps:
 
@@ -146,9 +149,20 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 
 ## Next, in order (the owner, 29 November 2026)
 
-1. **Local culture packs** (docs/decisions/ADR-2026-11-29-packs-and-tags.md): country, regional and local packs with tagged items, placed by rule.
-2. **Cities**: more cities in the network, built by the route builder. Started 29 November 2026 with the backbone from Manchester (docs/reviews/cities-2026-11-29.md): the West Coast Main Line by Crewe, Stafford and Birmingham to London Euston, Manchester to Liverpool Lime Street, Leeds and York, the Hope Valley to Sheffield, and St Pancras by HS1's first stretch, all in Greater Manchester's frame until the seams between regions are built.
-3. **A connection across countries from the UK**: a real cross-border journey, e.g. Manchester to London and on through the Channel Tunnel to Paris or Brussels (or a ferry crossing), proving the network, regions and condensed long stretches end to end.
+1. **Local culture packs** (docs/decisions/ADR-2026-11-29-packs-and-tags.md): country, regional and local packs with tagged items, placed by rule. First slice done (docs/DESIGN.md, Local culture): the system, the map's spots, decals on walls, bridges, buildings, platforms and subways, newspapers, overheard snippets, match-day colours, rich packs round Stockport and Manchester and broad ones for Germany, Heilbronn and France. Still to do: the sound hooks played (chimes, sirens, bells), the building generator's styles as pack items, the dress shares from packs, local packs for Béziers and Occitanie, Ardwick and Oxford Road's own, and a language setting reading the glosses.
+2. **Cities**: more cities in the network, built by the route builder. Started 29 November 2026 with the backbone from Manchester (docs/reviews/cities-2026-11-29.md): the West Coast Main Line by Crewe, Stafford and Birmingham to London Euston, Manchester to Liverpool Lime Street, Leeds and York, the Hope Valley to Sheffield, and St Pancras (the Channel line's, joined to Euston by a walk), all in Greater Manchester's frame until the seams between regions are built.
+3. **A connection across countries from the UK**: a real cross-border journey, e.g. Manchester to London and on through the Channel Tunnel to Paris or Brussels (or a ferry crossing), proving the network, regions and condensed long stretches end to end. **Begun (29 November 2026):** London St Pancras to Paris Gare du Nord both ways, built by the route builder from OpenStreetMap's Eurostar relations (HS1, the Channel Tunnel, LGV Nord, through Lille-Europe), condensed by rule (`src/sim/condense.ts`: seams in the dark of long tunnels, dull stretches hurried; about 50 minutes at true pace), the border by rule (the welcome from the country packs, signs by country), a generic high-speed train, tunnels drawn by rule. Still to do: Brussels-Midi off the same corridor at Lille (a branch of a corridor, or through trains across two), joining it to the West Coast line at Euston (the walk to St Pancras), time zones (the clock and the boards in local time), the frame across hundreds of kilometres (one region's origin in Picardy, halfway between, for now, `docs/DESIGN.md`, The frame), and the world along the open line (built round the eight stations and near Ashford only: OpenStreetMap's main API, fetched a quarter-square at a time, throttles a 1,360-square corridor to days, so the rest wants a bulk extract such as Geofabrik's, or Overpass, read once for the whole line).
+
+Done from this list: **Fürth and Nuremberg** (the owner, 29 November 2026; done the same day, branch `stream/fuerth`): the Rangaubahn from Cadolzburg through Egersdorf, Weiherhof, Zirndorf Kneippallee, Zirndorf, Fürth Alte Veste, Fürth-Dambach and Fürth Westvorstadt to Fürth Hbf and on to Nürnberg Hbf, as one corridor each way (OSM's RB 11 relations run both to Fürth Hbf and through to Nürnberg Hbf, and the owner remembers changing at Fürth, so most trains end at Fürth Hbf and only a few (11:00 and 12:00) run through; the trunk from Fürth to Nuremberg is a second line beside it, the S-Bahn and regional trains, and the planner offers the change), built by the route builder (docs/DATA.md). Every station is a place you can start from or go to. From the data: the Rangaubahn is `electrified=no` for most of its length (the first stretch out of Fürth is wired) and Fürth to Nuremberg is wired, so by the builder's rule (a line under 90 per cent wired gets a diesel unit that runs the whole way) the train is a diesel railcar, as RB 11 is in OSM (DB Regio). Terrain from Bavaria's open DGM1 and buildings' heights and roofs from its LoD2 (CC BY 4.0, checked at source; credits on the page and in docs/DATA.md), tier 3; tiles in the Supabase bucket. A German regional diesel unit, electric unit and ICE as data in `src/sim/units.ts` (DB Regio colours), and a Franconian regional pack with local packs for Nuremberg and for Fürth, Zirndorf and Cadolzburg. Still to do from there: Nuremberg to the rest of the German network (Munich, Frankfurt, Würzburg) as the cities work reaches Germany, the S-Bahn lines and the U-Bahn as a tram-like city link (Fürth Hbf's U1 stop is in OSM), real German station signs and boards (the view draws the British ones), the Franconian packs' sound hooks, and a check of the Rangaubahn's real timetable (the times are made up).
+
+Suggested from the ideas (the owner decides; `docs/IDEAS.md`), each a rule that helps every line the builder makes:
+
+- *Suggested:* **trees for tier 1 from the global canopy height map**, the biggest gap in the route builder review.
+- *Suggested:* **the train by rule** (a generic unit and livery per country and kind of service from electrification and line speed), so new lines abroad stop showing British trains. *(In: the diesel rule, German units, double-deck units, and the generic high-speed train for any fast service on a high-speed line.)*
+- *Suggested:* **boards and liveries by country** from the country pack: station signs now come by country (`src/data/countries/signs.json`: Britain's, SNCF's, SNCB's, DB's, Switzerland's), departure boards and liveries not yet.
+- *Suggested:* **metros as cheap city links** (an underground line needs almost no world tiles), starting with Fürth's U1 into Nuremberg, which item 2 (cities) could use everywhere.
+- *Suggested:* **build order by value**: rank unbuilt lines by places gained per MB, so the cities work and the route builder's batches add the most journeys first.
+- *Suggested:* **scenery scored by rule**, which item 3's condensed long stretches need anyway, and which also feeds Skip and "Most scenic".
 
 Twin-town suggestions are dropped (the owner, 29 November 2026); the twin towns stay only as places the network can reach.
 
@@ -158,7 +172,7 @@ Every city and town with a railway station as a place you can start from or trav
 
 ## Double-deck trains and great routes (the owner, 29 November 2026)
 
-- **Sit upstairs**: double-deck units (TGV Duplex and Ouigo, SNCF's TER 2N, DB's Dosto regional coaches, the Swiss IC2000 and KISS, the Dutch VIRM and DDZ) as unit kinds with two decks, stairs at the vestibules and an upper-deck view; the seat choice offers "upstairs" when the train has one. The unit registry says which trains are double-deck.
+- **Sit upstairs**: double-deck units (TGV Duplex and Ouigo, SNCF's TER 2N, DB's Dosto regional coaches, the Swiss IC2000 and KISS, the Dutch VIRM and DDZ) as unit kinds with two decks, stairs at the vestibules and an upper-deck view; the seat choice offers "upstairs" when the train has one. The unit registry says which trains are double-deck. First slice done (29 November 2026; docs/DESIGN.md, Double-deck trains): `decks` in the units registry and by name, the spec built for the deck ridden, the stair walk, the taller body outside, Upstairs and Downstairs in the seat's choices, the TGVs over Béziers and Agde as Duplexes. Still to do: each family drawn as itself (a Duplex's power cars, a KISS's low entrance), the other passengers on both decks and climbing the stairs, and the route builder giving double-deck units by country and service (`decks` written into the registry).
 - **Spectacular real routes**, each a suggested journey built by the route builder and then given local packs and hand-checked landmarks:
   - **Switzerland**: the Glacier Express (Zermatt to St Moritz, the Oberalp Pass, the Landwasser Viaduct), the Bernina Express (Chur to Tirano, the Brusio spiral viaduct, glaciers), the Gotthard (the old line's spiral tunnels round Wassen, beside the base tunnel), the GoldenPass (Montreux to Interlaken), the Centovalli.
   - **Austria and Italy**: the Semmering Railway (UNESCO, viaducts and galleries), the Brenner, the Arlberg, the Mittenwaldbahn.
@@ -166,7 +180,12 @@ Every city and town with a railway station as a place you can start from or trav
   - **Scotland and England**: the West Highland Line (Glenfinnan Viaduct, Rannoch Moor, to Mallaig), the Settle–Carlisle (Ribblehead Viaduct), the Kyle of Lochalsh line, the Far North Line, the Cambrian Coast, the Dawlish sea wall, the Conwy Valley.
   - **France and Spain**: the Ligne de Cerdagne (the Yellow Train, high Pyrenees), the Train des Pignes, the Cévennes line (Clermont to Nîmes, the Chamborigaud viaduct), the Mont-Blanc Express; Spain's Transcantábrico.
   - **Further**: Japan's Shinkansen with Mount Fuji, India's Darjeeling Himalayan, the Rocky Mountaineer, Peru's Machu Picchu line, the Trans-Siberian in stages.
+- **The first showcase, done (29 November 2026)**: Thusis to St. Moritz over the Albula line (docs/DESIGN.md, The mountain showcase), built by the route builder as a tier-1 line with Swiss and Graubünden culture packs (and Austria's, broad, for the Semmering to come). Still to do for it: the view drawing metre-gauge track and the RhB's red trains (it draws standard gauge and a stand-in unit), swissALTI3D terrain (tier 2), the far mountains beyond the terrain's 3.5 km horizon, snow by altitude and the Alps' own climate (the weather is still Manchester's odds), and on to Chur and over the Bernina.
 - **What mountains need**: steep gradients, rack sections, spirals, tunnels and galleries, snow by altitude and season, long views across valleys (far terrain and skylines matter more), and the global elevation model where better national data isn't open (Switzerland's swisstopo is open; Norway's Kartverket and Austria's Länder have open elevation).
+
+## Coverage page (the owner, 29 November 2026)
+
+Built: `coverage.html`, a map and cards of how much each country and region has for map, culture, network and trains, from the data at each build (docs/DESIGN.md, Coverage). Left: read the hosted tiles' notes for real building numbers outside Britain and Germany; local outlines or a basemap when zoomed to a region; score the sound and secrets more finely; cross-region links (a journey that spans regions) once they exist; targets in the rubric to be tuned by the owner.
 
 ## The big change (29 November 2026)
 
@@ -178,7 +197,7 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 - **Journeys across regions**: the seams between frames (docs/DESIGN.md, The frame).
 - **The automatic route builder** (`tools/build-line.mjs`, docs/DATA.md; done 29 November 2026 for a line at a time: Stockport to Hazel Grove and Béziers to Agde built with it, tiles hosted in Supabase Storage). Batches by region and trains that run on beyond their first corridor are done (29 November 2026: the backbone from Manchester, docs/reviews/cities-2026-11-29.md). Still to do on it: liveries and station signs for other countries, trams and ferries, the hand-built routes moved over to it.
 - **Walks between places in the planner** (a street walk from one station to another, a tram), and ferries.
-- **Liveries and voices as data**: they still live with the view (`src/render/traffic.ts`, `src/render/sound.ts`); the operators registry names a livery for each.
+- **Liveries and voices as data**: they still live with the view (`src/render/traffic.ts`, `src/render/sound.ts`); the operators registry names a livery for each. The chimes, siren styles and birds have moved to sound packs (`src/data/soundscape.json`).
 - **The traffic as patterns too**: the other trains (`src/data/traffic.json`) are still the Stockport corridor's own file and timetable, not drawn from the network's patterns.
 - **Region tiles loaded lazily**: a region's terrain base is still in the main script (`src/render/world.ts`).
 
@@ -195,14 +214,20 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 - **Buses parked, trams for cities:** trains and ferries are the core; buses are parked (street-level worlds cost too much); rail replacement as a short faded transfer; trams to explore cities (the owner, 29 November 2026).
 - **Shorter journeys:** time can seem faster than it is and journeys shorter, rendering only what matters, so long as it's seamless between stations (the owner, 28 November 2026; docs/DESIGN.md, Shorter journeys).
 - **Destinations:** first the twin towns as goals (28 November), then any journey anywhere with no twin-town suggestions (29 November).
-- **The start:** on the platform, not at a front door (the owner, 28 November 2026).
+- **Data tools and services (the owner, 29 November 2026):** osmium (the osmium-tool CLI) with bulk OSM extracts such as Geofabrik's, used only by the data tools, never at runtime; and OpenFreeMap's vector tiles at runtime for real buildings on tier-0 lines, with the rule-made towns as the fallback.
+- **The start:** a walk in through the station, from its entrance to the train's platform, then the wait there (the owner, 29 November 2026: "would be cool if you walked through the station when starting"; it was on the platform, not at a front door, from 28 November). A setting starts on the platform instead (docs/DESIGN.md, The walk in).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
+- **Daily journey streak:** the owner, 29 November 2026: "a daily streak would be cool for riding the daily train". The one exception to no scores: the days in a row the Daily journey's been ridden, kept on the device, with the longest; friendly, never pressing (no reminders, no loss messages, a single missed day forgiven once a week, the number simply resetting). The Daily journey itself ("have a daily route too, which is where you'll catch most people on the multiplayer mode", the same day): one iconic journey a day for everyone, its shared departures every ten minutes so players meet (docs/DESIGN.md, The Daily journey).
 
 ## Open questions for the owner
 
-Until answered, the slice takes the default given.
+Until answered, the work takes the default given.
 
-1. **Which twin town first** after the slice, and by which way: Heilbronn via the Channel Tunnel and ICE, or Béziers via Paris and the TGV? And are ferries wanted on those routes (Dover to Calais) as an alternative?
-3. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
-4. **Recorded announcements.** Would you record or commission a voice for the announcements later (your own recordings could go straight in), or stay with synthesised speech?
-5. **The weather's default.** The start screen offers As it comes (drawn from the seed and November's climate), Clear, Rain and Fog. Should As it comes stay the default, so most journeys are grey and often wet, as Manchester in November is? The slice keeps it.
+1. **The first crossing** (Next, item 3): through the Channel Tunnel to Paris or Brussels, or by ferry (Hull or Harwich to the Netherlands)? Default: the Tunnel. *(Built: St Pancras to Paris.)*
+2. **Dev tools.** The scaffold uses The Commute's dev tools (TypeScript, Vite, tsx, Playwright), with Three.js the only runtime dependency. Within your "ask before adding a dependency"? Default: yes.
+3. **Recorded announcements.** Would you record or commission a voice later, or stay with synthesised speech? Default: synthesised.
+4. **The weather's default.** Keep As it comes (so Manchester in November is mostly grey and wet)? Default: keep.
+5. **Share-alike data.** May the game use ODbL data beyond OpenStreetMap (the Trainline list of European stations), publishing any changes back? Default: yes, with credits.
+6. **Offline journeys.** May a journey save its tiles on the device (tens of MB) so it plays without signal? Default: only when asked.
+7. **Condensed times.** A condensed train keeps its own shorter timetable (St Pancras 10:01, Paris about an hour later), so the clock never jumps. Or keep the real times and let the clock leap forward in the dark at each seam? Default: the shorter timetable.
+8. **How short.** Long runs hurry up to 3× away from stations and viaducts, and long tunnels keep about ten seconds of dark at each end. More, less, or seams in the open too (a cutting, a station passed at speed)? Default: as built.

@@ -7,8 +7,8 @@
 //    node tools/build-line.mjs --bbox w,s,e,n [--write]              (the stations in a box, in order along the line)
 //    node tools/build-line.mjs data/lines/<id>.json [--write]        (again, from a line's record)
 //  options: --id <line id>  --region <id> (default: the region of a station already in the network, else a new one
-//           at the first station)  --country GB|FR|DE (default: from Nominatim)  --both (both directions)
-//           --tiles bundled|remote  --no-terrain  --no-world  --upload (the tiles to Supabase Storage)  --fresh
+//           at the first station)  --country GB|FR|DE|CH|AT (default: from Nominatim)  --both (both directions)
+//           --tiles bundled|remote  (a record may carry `split`: { at, throughHours, note }, see below)  --no-terrain  --no-world  --upload (the tiles to Supabase Storage)  --fresh
 //
 // 1. The stations: those already in the network by name, the rest found by name through Nominatim (cached, a second
 //    apart; a station near the one before it), or a relation's stops, or a box's stations.
@@ -28,12 +28,13 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fetchBox, boxesAlong, boxAt, merge, root } from './osm-fetch.mjs';
-import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RUNNABLE } from './line/core.mjs';
+import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RAILS, RUNNABLE } from './line/core.mjs';
 import { writeLine } from './line/network.mjs';
 
 register();
 const { Track } = await import('../src/sim/route.ts');
 const { toXZ, toLatLon } = await import('../src/sim/geo.ts');
+const { Condensed } = await import('../src/sim/condense.ts');
 
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; }, has = n => args.includes(n);
 const UA = 'window-seat route builder (a passenger journey simulator; polite, cached)';
@@ -46,6 +47,7 @@ const recFile = args.find(a => a.endsWith('.json'));
 const rec = recFile ? JSON.parse(readFileSync(join(root, recFile.replace(/^\.?\//, '')), 'utf8')) : {
   id: opt('--id'), stations: opt('--stations')?.split(',').map(s => s.trim()).filter(Boolean), relation: opt('--relation') ? +opt('--relation') : undefined,
   bbox: opt('--bbox')?.split(',').map(Number), region: opt('--region'), country: opt('--country'), both: has('--both'), tiles: opt('--tiles', 'remote'),
+  ...(opt('--back') ? { back: +opt('--back') } : {}), ...(opt('--origin') ? { origin: (([lat, lon]) => ({ lat, lon }))(opt('--origin').split(',').map(Number)) } : {}),
 };
 if (!rec.stations && !rec.relation && !rec.bbox) { console.error('usage: node tools/build-line.mjs (--stations "A, B, C" | --relation <id> | --bbox w,s,e,n | data/lines/<id>.json) [--both] [--write] [--upload]'); process.exit(1); }
 
@@ -75,14 +77,49 @@ async function fetchRelation(id) {
 const ownRec = (() => { const id = recFile ? JSON.parse(readFileSync(join(root, recFile.replace(/^\.?\//, '')), 'utf8')).id : opt('--id'); const f = id && join(root, 'data/lines', id + '.json'); return f && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; })();
 const owned = new Set(ownRec?.owns?.places ?? []);
 const placeByName = name => Object.entries(net.places).find(([id, p]) => slug(p.name) === slug(name) && p.kind === 'station' && !owned.has(id));
-const COUNTRY_OF = { gb: 'GB', fr: 'FR', de: 'DE' };
+const COUNTRY_OF = { gb: 'GB', fr: 'FR', de: 'DE', be: 'BE', ch: 'CH', at: 'AT' };
+const LANG_COUNTRY = { 'en-GB': 'GB', 'fr-FR': 'FR', 'de-DE': 'DE', 'fr-BE': 'BE', 'nl-BE': 'BE', 'de-CH': 'CH', 'de-AT': 'AT' };
 /** A station's name without "station", "railway station" or "Bahnhof" round it. */
 const cleanName = n => (n ?? '').replace(/\s+(railway\s+)?station$/i, '').replace(/^(gare de |bahnhof )/i, '').trim();
 
+// ---- a route relation's own track: its ways in order, joined end to end, with chainage and its tunnels ----
+function relationTrack(els, id) {
+  const rel = els.find(e => e.type === 'relation' && e.id === id), nodes = new Map(), ways = new Map();
+  for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); }
+  const list = rel.members.filter(m => m.type === 'way' && !/platform/.test(m.role ?? '') && ways.get(m.ref)?.tags?.railway).map(m => ways.get(m.ref));
+  const pts = [], ss = [], dark = [], kLatR = 111320;
+  const step = (a, b) => Math.hypot((b.lat - a.lat) * kLatR, (b.lon - a.lon) * kLatR * Math.cos(a.lat * Math.PI / 180));
+  for (const w of list) {
+    let ids = w.nodes.filter(n => nodes.has(n)); if (ids.length < 2) continue;
+    const end = pts[pts.length - 1];
+    if (end) { const a = nodes.get(ids[0]), b = nodes.get(ids[ids.length - 1]); if (step(end, b) < step(end, a)) ids = [...ids].reverse(); }
+    const s0 = ss.length ? ss[ss.length - 1] : 0;
+    for (const n of ids) { const p = nodes.get(n), q = pts[pts.length - 1]; if (q && q.id === n) continue; ss.push(q ? ss[ss.length - 1] + step(q, p) : 0); pts.push({ id: n, lat: p.lat, lon: p.lon }); }
+    if (w.tags.tunnel && w.tags.tunnel !== 'no') dark.push({ kind: 'tunnel', from: s0, to: ss[ss.length - 1] });
+  }
+  const length = ss[ss.length - 1] ?? 0;
+  const at = s => { let i = 1; while (i < ss.length - 1 && ss[i] < s) i++; const t = (s - ss[i - 1]) / ((ss[i] - ss[i - 1]) || 1); return [pts[i - 1].lat + (pts[i].lat - pts[i - 1].lat) * t, pts[i - 1].lon + (pts[i].lon - pts[i - 1].lon) * t]; };
+  const sOf = (lat, lon) => { let best = Infinity, bs = 0; for (let i = 0; i < pts.length; i++) { const d = step(pts[i], { lat, lon }); if (d < best) { best = d; bs = ss[i]; } } return bs; };
+  return { pts, ss, length, dark, at, sOf };
+}
+/** The stretches of a relation's track a train is seen on: all of it less what its seams leave out (its stops as the
+ *  calls, src/sim/condense.ts), each a guide to fetch along, a little into the dark either side. */
+function keptAlong(rt, specs) {
+  const calls = [specs[0], specs[specs.length - 1]].map(sp => rt.sOf(sp.at.lat, sp.at.lon)).sort((a, b) => a - b);
+  const seams = new Condensed(rt.dark, calls, [], rt.length).seams, INTO = 600, out = [];
+  let a = 0;
+  for (const m of [...seams, { from: rt.length + INTO, to: Infinity }]) {
+    const b = Math.min(rt.length, m.from + INTO);
+    if (b > a) { const g = []; for (let s = a; s < b; s += 200) g.push(rt.at(s)); g.push(rt.at(b)); g.km = (b - a) / 1000; out.push(g); }
+    a = Math.max(0, m.to - INTO);
+  }
+  return out;
+}
+
 // ---- 1. the stations ----
 let specs = [], countryCode = rec.country, relEls = null;
-if (rec.relation) {
-  relEls = await fetchRelation(rec.relation);
+if (rec.relation) relEls = await fetchRelation(rec.relation);
+if (rec.relation && !rec.stations) {
   const rel = relEls.find(e => e.type === 'relation' && e.id === rec.relation), nodes = new Map(relEls.filter(e => e.type === 'node').map(e => [e.id, e]));
   for (const m of rel.members) {
     if (!/stop/.test(m.role ?? '') || m.type !== 'node') continue;
@@ -103,20 +140,37 @@ if (rec.relation) {
   let prev = null;
   for (const name of rec.stations) {
     const have = placeByName(name);
-    if (have) { const [id, p] = have; specs.push({ id, name: p.name, at: { lat: p.lat, lon: p.lon }, existing: true }); prev = { lat: p.lat, lon: p.lon }; continue; }
+    if (have) { const [id, p] = have; specs.push({ id, name: p.name, at: { lat: p.lat, lon: p.lon }, existing: true, country: p.country ?? LANG_COUNTRY[p.lang] }); prev = { lat: p.lat, lon: p.lon }; continue; }
     // a station node first, else a public transport station, else the station's building (OSM sometimes has only that
     // in Nominatim's index); the station node itself is found again in the OSM fetched (stationsOf)
     // failing those, anything Nominatim finds by the name (a tram stop, the station's bus stops, a cafe on the
     // concourse) as a hint of where it is: the station node itself is found by name in the OSM fetched round it
     const rank = h => h.category === 'railway' && ['station', 'halt'].includes(h.type) ? 0 : h.category === 'public_transport' && h.type === 'station' ? 1 : h.category === 'building' && h.type === 'train_station' ? 2
       : slug(h.name ?? '').includes(slug(name)) || slug(h.display_name ?? '').includes(slug(name)) ? 5 : 9;
+    const isStation = h => rank(h) === 0;
     // "<name> railway station" is Nominatim's phrase for railway=station; "<name> station" finds shops and bus stops as often
     let hits = (await nominatim(`${name} railway station`, prev, rec.country)).filter(h => rank(h) < 9).sort((a, b) => rank(a) - rank(b));
     if (!hits.length) hits = (await nominatim(`${name} station`, prev, rec.country)).filter(h => rank(h) < 9).sort((a, b) => rank(a) - rank(b));
+    // a small station Nominatim doesn't find with "station" after it (a halt in the hills): its bare name
+    if (!hits.length) {
+      const any = await nominatim(name, prev); hits = any.filter(isStation);
+      // still none (Nominatim folds a station into its village): the map round the place of that name, its station
+      // node by name (or the nearest station to the place)
+      const at = !hits.length && (any.find(h => slug(h.name) === slug(name)) ?? any[0]);
+      if (at) {
+        const els = await fetchBox(boxAt(+at.lat, +at.lon, 2500), 'osm-line');
+        const st = els.filter(e => e.type === 'node' && ['station', 'halt'].includes(e.tags?.railway) && e.tags?.name && !e.tags.subway);
+        const d = e => Math.hypot(e.lat - +at.lat, (e.lon - +at.lon) * 0.7);
+        const n = st.filter(e => slug(e.tags.name) === slug(name))[0] ?? st.sort((a, b) => d(a) - d(b))[0];
+        if (n) hits = [{ category: 'railway', type: 'station', name: n.tags.name, lat: n.lat, lon: n.lon, osm_type: 'node', osm_id: n.id, address: at.address }];
+      }
+    }
+    // a long line's next station can be far off: anywhere, with and without "station"
+    for (const q of [`${name} station`, name]) if (!hits.length) hits = (await nominatim(q)).filter(isStation);
     const hit = hits.find(h => slug(cleanName(h.name)) === slug(name)) ?? hits[0];
     if (!hit) throw new Error(`Nominatim found no station called ${name}${prev ? ' near the one before' : ''}`);
     countryCode ??= COUNTRY_OF[hit.address?.country_code];
-    specs.push({ name: rank(hit) < 5 ? cleanName(hit.name) || name : name, at: { lat: +hit.lat, lon: +hit.lon }, osm: hit.osm_type === 'node' ? +hit.osm_id : undefined });
+    specs.push({ name: rank(hit) < 5 ? cleanName(hit.name) || name : name, at: { lat: +hit.lat, lon: +hit.lon }, osm: hit.osm_type === 'node' ? +hit.osm_id : undefined, country: COUNTRY_OF[hit.address?.country_code] });
     prev = { lat: +hit.lat, lon: +hit.lon };
   }
 }
@@ -125,9 +179,12 @@ for (const s of specs) if (!s.id) { const have = placeByName(s.name); if (have &
 for (const s of specs) s.id ??= slug(s.name);
 if (!countryCode) {
   const first = specs[0], h = await nominatim(`${first.name}`, first.at);
-  countryCode = COUNTRY_OF[h.find(x => x.address?.country_code)?.address?.country_code] ?? (net.places[first.id] ? (net.places[first.id].lang === 'de-DE' ? 'DE' : 'GB') : 'GB');
+  countryCode = COUNTRY_OF[h.find(x => x.address?.country_code)?.address?.country_code] ?? (LANG_COUNTRY[net.places[first.id]?.lang] ?? 'GB');
 }
 const country = COUNTRIES[countryCode]; if (!country) throw new Error(`no rules yet for the country ${countryCode} (tools/line/core.mjs, COUNTRIES)`);
+// each station's own country (a line can cross a border): Nominatim's, else the line's
+for (const s of specs) { s.country ??= countryCode; if (!COUNTRIES[s.country]) throw new Error(`no rules yet for the country ${s.country} (tools/line/core.mjs, COUNTRIES)`); }
+const crosses = new Set(specs.map(s => s.country)).size > 1;
 const lineId = rec.id ?? `${specs[0].id}-${specs[specs.length - 1].id}`;
 console.log(`line ${lineId} (${countryCode}): ${specs.map(s => `${s.name}${s.existing ? ' (in the network)' : ''}`).join(', ')}`);
 
@@ -138,20 +195,48 @@ const today = rec.date ?? new Date().toISOString().slice(0, 10);
 // the line's own region (made by it before, or new now) is written again; another's gets the line as a tile set
 const ownsRegion = !net.regions[regionId] || ownRec?.owns?.region === regionId;
 let regionDef = !ownsRegion ? null : {
-  name: specs[0].name.replace(/\s+(station|gare|hbf|hauptbahnhof)$/i, ''), origin: { lat: +specs[0].at.lat.toFixed(6), lon: +specs[0].at.lon.toFixed(6) },
+  name: rec.regionName ?? specs[0].name.replace(/\s+(station|gare|hbf|hauptbahnhof)$/i, ''), origin: rec.origin ?? { lat: +specs[0].at.lat.toFixed(6), lon: +specs[0].at.lon.toFixed(6) },
   tiles: lineId, date: '2026-11-28', start: '10:00', fare: { currency: country.currency, ...country.fare },
-  credits: countryCode === 'GB' ? [] : ['Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.'],
-  note: `Built by tools/build-line.mjs for ${lineId}: its origin is the first station's node, its tiles the line's set (src/data/regions/${lineId}/). The morning: the passenger at the first station at 10:00.`,
+  credits: specs.every(sp => sp.country === 'GB') ? [] : [...(rec.credits ?? []).filter(c => !/Copernicus/.test(c)), 'Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.'],
+  note: `Built by tools/build-line.mjs for ${lineId}: its origin ${rec.origin ? 'the one asked for' : 'is the first station\'s node'}, its tiles the line's set (src/data/regions/${lineId}/). The morning: the passenger at the first station at 10:00.`,
   fareNote: 'The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).',
 };
 const origin = (regionDef ?? net.regions[regionId]).origin;
 
-// ---- 2. OpenStreetMap along the stations ----
-const guide = specs.map(s => [s.at.lat, s.at.lon]);
+// ---- 2. OpenStreetMap along the line ----
+// along the stations; or, given a route relation, along its own track, and there only where a train will be seen: the
+// stretches a seam leaves out (src/sim/condense.ts, the relation's stops as its calls) need no more than the relation's
+// own ways, which carry the rails, speeds, wires and tunnels (the line's record keeps what was kept, for the tiles)
+const relTrack = relEls ? relationTrack(relEls, rec.relation) : null;
+const guides = relTrack ? keptAlong(relTrack, specs) : [specs.map(s => [s.at.lat, s.at.lon])];
 const lists = [];
-const boxes = [...boxesAlong(guide, 700, 450), ...specs.map(s => boxAt(s.at.lat, s.at.lon, 900))];
-let nb = 0; for (const b of boxes) { lists.push(await fetchBox(b, 'osm-line')); if (++nb % 10 === 0) process.stdout.write(`${nb}/${boxes.length} `); }
+const boxes = [...guides.flatMap(g => boxesAlong(g, 700, 450)), ...specs.map(s => boxAt(s.at.lat, s.at.lon, 900))];
+if (relTrack) console.log(`the relation's track: ${(relTrack.length / 1000).toFixed(1)} km, ${relTrack.dark.length} stretches of dark; fetching along ${(guides.reduce((a, g) => a + g.km, 0)).toFixed(1)} km of it`);
+// only what the line's corridor reads (a long line's boxes hold millions of elements, mostly houses and streets far
+// from any station): the railway, every way within reach of a station, bridges, tunnels, main roads and rivers, and
+// what could be a landmark; and the nodes those need. The world tool reads its own copy of the map.
+const NEAR_STATION = 1500, kLatS = 111320;
+const nearStation = (lat, lon) => specs.some(sp => Math.abs(sp.at.lat - lat) * kLatS < NEAR_STATION && Math.abs(sp.at.lon - lon) * kLatS * Math.cos(lat * Math.PI / 180) < NEAR_STATION);
+const MAJOR = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$/;
+function slim(els) {
+  const nodes = new Map(); for (const e of els) if (e.type === 'node') nodes.set(e.id, e);
+  const keep = new Set(), out = [];
+  for (const e of els) {
+    if (e.type !== 'way') continue;
+    const t = e.tags ?? {}, n0 = nodes.get(e.nodes[0]);
+    const want = t.railway || t.public_transport || t.waterway || t.wikidata || t.bridge || t.tunnel || t['man_made'] === 'bridge' || MAJOR.test(t.highway ?? '') || (n0 && nearStation(n0.lat, n0.lon));
+    if (!want) continue; out.push(e); for (const id of e.nodes) keep.add(id);
+  }
+  for (const e of els) {
+    if (e.type === 'relation') out.push(e);
+    else if (e.type === 'node' && (keep.has(e.id) || (e.tags && !e.tags.natural && (e.tags.railway || e.tags.public_transport || e.tags.wikidata || e.tags.name || nearStation(e.lat, e.lon))))) out.push(e);
+  }
+  return out;
+}
+let nb = 0; for (const b of boxes) { lists.push(slim(await fetchBox(b, 'osm-line'))); if (++nb % 10 === 0) process.stdout.write(`${nb}/${boxes.length} `); }
 if (relEls) lists.push(relEls);
+const backEls = rec.back ? await fetchRelation(rec.back) : null;
+if (backEls) lists.push(backEls);
 let els = merge(lists), O = indexOsm(els, origin, toXZ);
 // where two stations aren't joined by the rails fetched (the line curves away from the straight line between them),
 // fetch on either side of it, further each round
@@ -170,7 +255,7 @@ for (let round = 1; round <= 6; round++) {
     const dx = (b.at.lon - a.at.lon) * kLon, dz = (b.at.lat - a.at.lat) * kLat, L = Math.hypot(dx, dz) || 1, off = 550 * round;
     for (const sgn of [-1, 1]) {
       const nx = -dz / L * off * sgn, nz = dx / L * off * sgn, g = [[a.at.lat + nz / kLat, a.at.lon + nx / kLon], [b.at.lat + nz / kLat, b.at.lon + nx / kLon]];
-      for (const bx of boxesAlong(g, 700, 450)) lists.push(await fetchBox(bx, 'osm-line'));
+      for (const bx of boxesAlong(g, 700, 450)) lists.push(slim(await fetchBox(bx, 'osm-line')));
     }
     console.log(`\n${a.name} and ${b.name} aren't joined by the rails fetched: fetching ${550 * round} m either side`);
   }
@@ -191,19 +276,105 @@ for (const [cid, c] of Object.entries(net.corridors)) {
 }
 const stations = stationsOf(O, specs);
 const nameOf = id => specs.find(s => s.id === id)?.name ?? net.places[id]?.name ?? id;
+// rec.prefer: an OSM route relation whose ways the track follows where there's a choice (the S-Bahn's own tracks beside the main ones)
+const preferEls = rec.prefer ? await fetchRelation(rec.prefer) : null;
 const placeName = n => Object.values(net.places).find(p => p.kind === 'station' && slug(p.name) === slug(n))?.name ?? specs.find(s => slug(s.name) === slug(n))?.name;
-const ctx = { placeName, O, Track, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : null };
+const ctx = { placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
 const dirs = [stations, ...(rec.both ? [[...stations].reverse()] : [])];
+// each direction on its own relation's ways where there's one (a double-track line's other track for the way back);
 // the new stations' files are made once, by the first direction (platforms OSM doesn't number are numbered across the
 // line, which would come out the other way round from the other side), and the second stops at their faces
 const built = [];
 ctx.madeHere = new Set();
-for (const st of dirs) { const b = buildDirection(ctx, st, { matches: t => slug(t.to ?? '') !== slug(st[0].name) }); built.push(b); Object.assign(ctx.existing, b.files); for (const id of Object.keys(b.files)) ctx.madeHere.add(id); }
+for (const [k, st] of dirs.entries()) {
+  const members = k && backEls ? new Set(backEls.filter(e => e.type === 'way').map(e => e.id)) : ctx.members;
+  const c = { ...ctx, members }; const b = buildDirection(c, st, { matches: t => slug(t.to ?? '') !== slug(st[0].name) }); built.push(b); ctx.graph ??= c.graph;
+  Object.assign(ctx.existing, b.files); for (const id of Object.keys(b.files)) ctx.madeHere.add(id);
+}
+// ---- borders: where the track crosses from one station's country into the next's, by OpenStreetMap's boundaries
+// (Nominatim's reverse lookup, cached, halving the track between them till the crossing is within 40 m) ----
+async function countryAt(lat, lon) {
+  const params = new URLSearchParams({ lat: lat.toFixed(5), lon: lon.toFixed(5), format: 'jsonv2', zoom: '3' });
+  const file = join(rawDir, 'nominatim', 'reverse-' + slug(params.toString()).slice(0, 160) + '.json');
+  if (!existsSync(file)) {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, { headers: { 'user-agent': UA } });
+    if (!r.ok) throw new Error(`Nominatim ${r.status} reversing ${lat},${lon}`);
+    writeFileSync(file, await r.text()); await sleep(1100);
+  }
+  return COUNTRY_OF[JSON.parse(readFileSync(file, 'utf8')).address?.country_code] ?? null;
+}
+const countryOfPlace = id => specs.find(sp => sp.id === id)?.country;
+for (const b of built) {
+  const P = b.corridor.paths.main, st = P.stations, borders = [];
+  for (let k = 1; k < st.length; k++) {
+    const A = countryOfPlace(st[k - 1].place), B = countryOfPlace(st[k].place); if (!A || !B || A === B) continue;
+    const idx = s => Math.max(0, Math.min(P.track.length - 1, Math.round(s / 20)));
+    let lo = idx(st[k - 1].at), hi = idx(st[k].at);
+    while (hi - lo > 2) { const mid = (lo + hi) >> 1, [la, lo2] = P.track[mid]; if ((await countryAt(la, lo2)) === A) lo = mid; else hi = mid; }
+    borders.push({ at: Math.round(((lo + hi) / 2) * 20), to: B });
+  }
+  if (borders.length) {
+    P.borders = borders;
+    b.corridor.notes.borders = 'Where the track crosses into another country: halving the track between two stations in different countries by OpenStreetMap\'s boundaries (Nominatim\'s reverse lookup), to within 40 m.';
+    console.log(`${b.corridor.id}: borders ${borders.map(x => `${x.to} at ${(x.at / 1000).toFixed(1)} km`).join(', ')}`);
+  }
+}
+// ---- what a train is seen on: every corridor's track less what every train over it leaves out (the tiles need only
+// that, src/sim/condense.ts) ----
+const keptOf = b => {
+  const P = b.corridor.paths.main, L = b.L, step = 100, seams = b.patterns.map(p => {
+    const at = p.calls.map(c => P.stations.find(s => s.place === c.place)?.at ?? 0), called = new Set(p.calls.map(c => c.place));
+    return p.condense ? new Condensed(b.corridor.features, at, P.stations.filter(s => !called.has(s.place) && s.at > at[0] && s.at < at[at.length - 1]).map(s => s.at), L).seams : [];
+  });
+  const out = []; let open = null;
+  for (let s = 0; s <= L + step; s += step) {
+    const seen = s <= L && !seams.every(list => list.some(m => s > m.from + 600 && s < m.to - 600));
+    if (seen && open === null) open = s; else if (!seen && open !== null) { out.push([open, Math.min(L, s)]); open = null; }
+  }
+  return out;
+};
 for (const b of built) {
   console.log(`${b.corridor.id}: ${(b.L / 1000).toFixed(2)} km, ${b.corridor.paths.main.track.length} points, ${b.wired ? 'electrified' : 'not electrified'} ${b.lineType}; stops ${b.stops.map(s => `${s.place} ${s.at}${s.platform ? ' p' + s.platform : ''}`).join(', ')}`);
   console.log(`  features: ${b.corridor.features.map(f => `${f.kind} ${f.name}`).join('; ').slice(0, 600)}`);
   console.log(`  ${b.corridor.signals.length} signals, ${b.corridor.lines.length} neighbouring lines, ${b.tracks.pieces.length} track pieces`);
-  for (const p of b.patterns) console.log(`  pattern ${p.id}: ${p.service.operator} ${p.service.unit} to ${p.service.headsign} at :${p.minutes.join(', :')}; ${p.calls.map(c => `${c.place}${c.platform ? ' p' + c.platform : ''} ${c.arr ?? ''}/${c.dep ?? ''}`).join(', ')}`);
+  console.log(`  seen on: ${keptOf(b).map(([x, y]) => `${(x / 1000).toFixed(1)}–${(y / 1000).toFixed(1)}`).join(', ')} km`);
+  for (const p of b.patterns) console.log(`  pattern ${p.id}${p.condense ? ' (condensed)' : ''}: ${p.service.operator} ${p.service.unit} to ${p.service.headsign} at :${p.minutes.join(', :')}; ${p.calls.map(c => `${c.place}${c.platform ? ' p' + c.platform : ''} ${c.arr ?? ''}/${c.dep ?? ''}`).join(', ')}`);
+}
+
+// ---- a line that splits where another begins (rec.split: { at, throughHours, note }) ----
+// A through train over the whole line is the odd one out: most trains end where the other line takes over (a passenger changes
+// there, on a second line built beside), so the through train runs only in `throughHours` and the short service over the branch
+// (the side with more stations) is added where OSM's relations gave none. The note carries the uncertainty into the data.
+if (rec.split) {
+  const sp = rec.split;
+  for (const b of built) {
+    const n = b.corridor.paths.main.stations.length;
+    const T = b.patterns.find(p => p.calls.length === n && p.calls[0].place !== sp.at && p.calls[p.calls.length - 1].place !== sp.at && p.calls.some(c => c.place === sp.at));
+    if (!T) continue;
+    const idx = T.calls.findIndex(c => c.place === sp.at), headFirst = idx > T.calls.length / 2;
+    const short = headFirst ? T.calls.slice(0, idx + 1) : T.calls.slice(idx);
+    const hasShort = b.patterns.some(p => p !== T && (headFirst ? p.calls[p.calls.length - 1].place === sp.at : p.calls[0].place === sp.at));
+    if (!hasShort) {
+      const t0 = short[0].dep ?? short[0].arr ?? 0, calls = short.map((c, i) => { const o = { place: c.place, ...(c.platform ? { platform: c.platform } : {}) }; if (i) o.arr = Math.round(((c.arr ?? c.dep) - t0) * 10) / 10; if (i < short.length - 1) o.dep = i ? Math.round((c.dep - t0) * 10) / 10 : 0; return o; });
+      const name = id => nameOf(id);
+      const minute = ((T.minutes?.[0] ?? 0) + 21 + (headFirst ? 0 : Math.round(t0))) % 60;
+      b.patterns.push({ ...T, id: `${T.id}-short`, service: { ...T.service, headsign: headFirst ? name(sp.at) : T.service.headsign, origin: headFirst ? T.service.origin : name(sp.at), note: `${T.service.note ?? ''} The short service over the branch, made by rule: ${sp.note}` }, calls, minutes: [minute], timesNote: `Made up but realistic, by rule: hourly over the branch to ${name(sp.at)}. ${sp.note}` });
+    }
+    // a sensible connection at the junction: the short service's arrival lands CONNECT minutes before a departure of the busiest
+    // other line's train from there (or, running the other way, it leaves CONNECT minutes after that line's arrival)
+    const mineIds = new Set(built.map(x => x.corridor.id)), CONNECT = sp.connect ?? 7;
+    const S = b.patterns.find(p => p !== T && (headFirst ? p.calls[p.calls.length - 1].place === sp.at : p.calls[0].place === sp.at));
+    const trunks = net.patterns.filter(p => !mineIds.has(p.corridor) && !(ownRec?.owns?.corridors ?? []).includes(p.corridor) && (headFirst ? p.calls[0].place === sp.at : p.calls[p.calls.length - 1].place === sp.at) && p.minutes?.length).sort((a, c) => c.minutes.length - a.minutes.length || (a.id < c.id ? -1 : 1));
+    const trunk = trunks[0];
+    if (S && trunk) {
+      // coming off the trunk, the passenger's first train from the start of the hour (the morning starts on the hour) is the earliest to arrive
+      const arrMin = p => p.minutes.map(m => m + Math.round(p.calls[p.calls.length - 1].arr ?? 0)), early = trunks.flatMap(arrMin).reduce((a, c) => Math.min(a, c), 60);
+      const D = headFirst ? trunk.minutes[0] : early;
+      S.minutes = headFirst ? [(((D - CONNECT - Math.ceil(S.calls[S.calls.length - 1].arr ?? 0)) % 60) + 60) % 60] : [(D + CONNECT) % 60];
+      S.timesNote = `${S.timesNote ?? ''} Timed by rule to connect at ${nameOf(sp.at)}: ${headFirst ? `it arrives ${CONNECT} minutes before the ${trunk.service.headsign} train leaves` : `it leaves ${CONNECT} minutes after the ${trunk.service.origin ?? 'trunk'} train arrives`} (${trunk.id}). Not a published timetable.`;
+    }
+    T.hours = sp.throughHours; T.timesNote = `${T.timesNote ?? ''} A through train only in the hours ${sp.throughHours[0]} to ${sp.throughHours[1]}, by rule. ${sp.note}`;
+  }
 }
 
 // ---- 4. into the network ----
@@ -216,12 +387,14 @@ const out = {
 };
 const record = {
   id: lineId, note: 'The route builder\'s record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.',
-  stations: rec.stations, ...(rec.relation ? { relation: rec.relation } : {}), ...(rec.bbox ? { bbox: rec.bbox } : {}), region: regionId, country: countryCode, both: !!rec.both, tiles: rec.tiles ?? 'remote', fetched: fetchedOn,
+  stations: rec.stations, ...(rec.skipRefs ? { skipRefs: rec.skipRefs } : {}), ...(rec.prefer ? { prefer: rec.prefer } : {}), ...(rec.credits ? { credits: rec.credits } : {}), ...(rec.split ? { split: rec.split } : {}), ...(rec.relation ? { relation: rec.relation } : {}), ...(rec.bbox ? { bbox: rec.bbox } : {}), region: regionId, country: countryCode, both: !!rec.both, tiles: rec.tiles ?? 'remote', fetched: fetchedOn,
   owns: { ...(regionDef ? { region: regionId } : { tileSets: { [regionId]: lineId } }), places: Object.keys(placeFiles), corridors: out.corridors.map(c => c.id), operators: Object.keys(out.operators), units: Object.keys(out.units) },
   // (the tiles' sizes and where they're hosted carry over from the line's record when this run doesn't make them again)
   ...(() => { const was = existsSync(join(root, 'data/lines', lineId + '.json')) ? JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8')) : {}; const tb = rec.tileBase ?? was.tileBase, sz = rec.sizes ?? was.sizes; return { ...(tb ? { tileBase: tb } : {}), ...(sz ? { sizes: sz } : {}) }; })(),
   // the OSM route relations over the line and their stops, for the trains that run on beyond it (tools/line/through.mjs)
   relations: Object.values(Object.fromEntries(built.flatMap(b => b.relations).map(r => [r.id, r]))).sort((a, b) => a.id - b.id),
+  ...(rec.back ? { back: rec.back } : {}), ...(rec.origin ? { origin: rec.origin } : {}),
+  kept: Object.fromEntries(built.map(b => [b.corridor.id, keptOf(b)])),
 };
 if (!has('--write')) { console.log('(not written: add --write)'); process.exit(0); }
 writeLine(root, out);

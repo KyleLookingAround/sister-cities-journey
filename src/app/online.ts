@@ -139,8 +139,9 @@ export class Online {
   }
 
   /** Join a live channel (private: only signed-in game players). The main one (a departure, or a party's own channel)
-   *  gives `status`; a car's channel rides alongside it. */
-  async join(topic: string, main = false): Promise<void> {
+   *  gives `status`; a car's channel rides alongside it. `track: false` listens without being counted there;
+   *  `onCount` hears who's present (their keys) whenever it changes (the Daily journey's lobby). */
+  async join(topic: string, main = false, opts: { track?: boolean; onCount?: (keys: string[]) => void } = {}): Promise<void> {
     if (!this.name || this.channels.has(topic)) return;
     if (main) { this.main = topic; this.status = 'joining'; }
     try {
@@ -153,10 +154,11 @@ export class Online {
       ch.on('broadcast', { event: 'p' }, ({ payload }) => this.heard(payload as { a?: unknown }));
       ch.on('broadcast', { event: 'c' }, ({ payload }) => this.onClock(payload as Record<string, unknown>));
       ch.on('presence', { event: 'leave' }, ({ key }) => { if (main) this.others.delete(String(key)); });
+      if (opts.onCount) { const hear = opts.onCount; ch.on('presence', { event: 'sync' }, () => hear(Object.keys(ch.presenceState()))); }
       this.channels.set(topic, ch);
       ch.subscribe((s: string, err?: Error) => {
         if (err) this.lastError = `${topic.split(':')[1]} ${s}: ${err.message}`.slice(0, 200);
-        if (s === 'SUBSCRIBED') { if (main && this.main === topic) this.status = 'live'; void ch.track({ n: this.name }); }
+        if (s === 'SUBSCRIBED') { if (main && this.main === topic) this.status = 'live'; if (opts.track !== false) void ch.track({ n: this.name }); }
         else if (main && this.main === topic && (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT')) this.status = 'error';
       });
     } catch { if (main && this.main === topic) this.status = 'error'; }

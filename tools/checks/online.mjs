@@ -1,11 +1,11 @@
 // Riding with others. Always: a solo page (the default) makes no request to the backend and doesn't load its client,
-// and the start screen offers Solo / With others with Solo chosen. With ONLINE_CHECK=1 (it makes real accounts on the
+// the start screen offers Solo / With others with Solo chosen, and the Daily journey's card shows no count of others. With ONLINE_CHECK=1 (it makes real accounts on the
 // live backend, so not in every run): two pages make accounts through the sheet, A rides with others, B joins A by
 // name and lands on A's departure and train in another seat as near as the car allows, each sees the other, A sees B
 // travelling with them, a wave and a set phrase cross, the lead takes the party onto its own clock and back, and moving
 // the shared clock on carries both to arrival together; then a solo switch leaves
 // the channel. The test accounts and their rows are deleted at the end (and any left from an earlier run at the start).
-// Covers: src/together.ts src/app/online.ts src/render/others.ts src/ui/account.ts src/sim/shared.ts supabase/**
+// Covers: src/sim/daily.ts src/together.ts src/app/online.ts src/render/others.ts src/ui/account.ts src/sim/shared.ts supabase/**
 import { query } from '../supabase.mjs';
 
 const MODE = 'twin-towns-mode-v1';
@@ -17,13 +17,16 @@ export default async function ({ open, ok }) {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     try {
       const hits = [];
-      page.on('request', r => { if (/supabase\.co/.test(r.url())) hits.push(r.url()); });
+      // public tile files come from the storage bucket (docs/DATA.md); anything else on the backend (auth, presence, functions) must wait for With others
+      page.on('request', r => { const u = r.url(); if (/supabase\.co/.test(u) && !/\/storage\/v1\/object\/public\//.test(u)) hits.push(u); });
       await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
-      await page.waitForTimeout(1500);
+      await page.waitForFunction(() => document.querySelector('.start .together .seg button[aria-pressed]'), null, { timeout: 30000, polling: 200 }).catch(() => {});
       const pressed = await page.locator('.start .together .seg button[aria-pressed="true"]').textContent();
       const loaded = await page.evaluate(() => performance.getEntriesByType('resource').some(e => /module-.*\.js/.test(e.name)));
       ok('online: solo is the default, and the start screen offers Solo / With others', pressed === 'Solo');
-      ok('online: solo makes no request to the backend and loads no client', hits.length === 0 && !loaded, hits.join(' '));
+      ok('online: solo makes no request to the backend beyond public tiles, and loads no client', hits.length === 0 && !loaded, hits.join(' '));
+      const daily = await page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c ? { name: c.querySelector('b')?.textContent, count: !c.querySelector('.daily-count')?.hidden } : null; });
+      ok('online: solo shows the Daily journey\'s card, with no count of others (and no request for one)', !!daily?.name && !daily.count && hits.length === 0, JSON.stringify(daily));
       ok('online: no errors on the solo page', errs.length === 0, errs.join(' | '));
     } finally { await ctx.close(); }
   }
@@ -56,7 +59,7 @@ export default async function ({ open, ok }) {
     ok('online: two players make accounts and go live', true);
     // A starts riding; its whereabouts reach the server; B joins A by name (the page reloads onto A's departure)
     await tap(a, '.start .go .primary');
-    await a.page.waitForTimeout(4000);
+    await a.page.waitForFunction(() => window.__together?.status === 'live' && window.__journey.phase, null, { timeout: 60000, polling: 250 }).catch(() => {});
     await type(b, '.acct-join input', 'TT_CHECK_A');
     const loaded = b.page.waitForEvent('load', { timeout: 60000 });
     await submit(b, '.acct-join');

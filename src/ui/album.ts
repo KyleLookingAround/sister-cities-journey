@@ -2,12 +2,12 @@
 // where, which way, the time and the weather, and what's in the frame), then the earlier journeys'. Each can be
 // shared (the device's share sheet, where it has one) or saved as a file, or thrown away. Everything stays on the
 // device until the player shares it.
-import { h, text } from './dom.ts';
-import { overlay, closeButton, SEAT_ICON, type Overlay } from './overlay.ts';
+import { h, text, SEAT_ICON } from './dom.ts';
+import { sheet, type Sheet } from './sheet.ts';
 import { listPhotos, dropPhoto, fileName, type Photo } from '../app/album.ts';
 import { hhmm } from '../sim/journey.ts';
 
-export interface Album extends Overlay { show(journey: string): Promise<void> }
+export interface Album extends Sheet { show(journey: string): Promise<void> }
 
 /** "09:16 · Saturday 28 November 2026" */
 export function photoWhen(p: Photo): string {
@@ -31,9 +31,7 @@ export function savePhoto(p: Photo): void {
 
 export function buildAlbum(): Album {
   const list = h('div', { class: 'postcards' }), empty = h('p', { class: 'muted empty' }, 'No photographs yet. Tap the camera to take one.');
-  let o!: Album;
-  const body = h('div', { class: 'panel album' }, closeButton(() => o), h('h3', {}, 'Album'), empty, list);
-  o = overlay('Album', body, 'for-album') as Album;
+  const o = sheet({ label: 'Album', cls: 'for-album', panel: 'album' }, empty, list) as Album;
   let urls: string[] = [];
   const free = () => { for (const u of urls) URL.revokeObjectURL(u); urls = []; };
   o.onClose = free;

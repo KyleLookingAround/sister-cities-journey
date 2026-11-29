@@ -1,0 +1,311 @@
+{
+  "name": "Zirndorf",
+  "note": "Zirndorf and the Rangau towns round it: the Bibert, the Kneippallee, the Alte Veste (the hill where the armies camped in 1632), Playmobil's home town (the FunPark, as text only, no logo and no figure drawn), the town's brewery and its beer, the Kirchweih. Real places as text only; bands, papers and shops made up. From memory.",
+  "where": {
+    "places": [
+      "zirndorf",
+      "zirndorf-kneippallee",
+      "weiherhof",
+      "egersdorf"
+    ],
+    "around": [
+      [
+        49.444,
+        10.959,
+        2.6
+      ]
+    ]
+  },
+  "tags": [
+    "zirndorf",
+    "toys",
+    "brewery",
+    "kirchweih"
+  ],
+  "items": [
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "ZIRNDORF",
+      "palette": [
+        "#f2f2f2"
+      ],
+      "weight": 1.2
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "SPIELZEUGSTADT",
+      "palette": [
+        "#f2d23c",
+        "#2a3b8f"
+      ],
+      "gloss": "toy town",
+      "weight": 1.2
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "ALTE VESTE",
+      "palette": [
+        "#9a5a2a",
+        "#f2ece0"
+      ],
+      "gloss": "the hill with the old fort site",
+      "weight": 0.9
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "BIBERT",
+      "palette": [
+        "#1f6f8b",
+        "#f2ece0"
+      ],
+      "gloss": "the little river",
+      "weight": 0.8
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "KIRCHWEIH",
+      "palette": [
+        "#c0392b",
+        "#f2ece0"
+      ],
+      "gloss": "the church fair",
+      "months": [
+        8,
+        10
+      ],
+      "weight": 1.2
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "star",
+      "palette": [
+        "#f2d23c",
+        "#2a3b8f",
+        "#e2553a"
+      ],
+      "weight": 1.3,
+      "note": "Bright toy colours; deliberately no figure or logo of the toymaker."
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "wave",
+      "palette": [
+        "#1f6f8b",
+        "#f2ece0",
+        "#2e7d32"
+      ],
+      "weight": 0.9,
+      "note": "The Bibert."
+    },
+    {
+      "kind": "graffiti",
+      "style": "throwup",
+      "text": "ZI",
+      "palette": [
+        "#f2d23c",
+        "#141414"
+      ],
+      "weight": 1.4,
+      "note": "Zirndorf's plate letters (FÜ for the district)."
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "BIBERT",
+      "palette": [
+        "#141414"
+      ],
+      "weight": 0.6
+    },
+    {
+      "kind": "band",
+      "name": "Bibert Boys"
+    },
+    {
+      "kind": "band",
+      "name": "Veste Vibes"
+    },
+    {
+      "kind": "band",
+      "name": "Spielzeug-Symphonie"
+    },
+    {
+      "kind": "venue",
+      "name": "Zirndorfer Brauhaus",
+      "note": "Made up as a venue name; the town's real brewery history is only text in the pack's note."
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Playmobil-FunPark",
+      "lines": [
+        "Spielen und Staunen",
+        "geöffnet ab 9 Uhr"
+      ],
+      "palette": [
+        "#f2d23c",
+        "#2a3b8f",
+        "#e2553a"
+      ],
+      "weight": 2,
+      "note": "The park as text only (a real place near Zirndorf, from memory); no logo, no figure."
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Zirndorfer Kirchweih",
+      "lines": [
+        "Bierzelt · Fahrgeschäfte",
+        "{date}"
+      ],
+      "palette": [
+        "#c0392b",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "months": [
+        8,
+        10
+      ],
+      "weight": 3
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Biergarten",
+      "lines": [
+        "Zirndorfer Bier vom Fass",
+        "ab {date}"
+      ],
+      "palette": [
+        "#6b3f1f",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "months": [
+        4,
+        9
+      ],
+      "weight": 1.8,
+      "tags": [
+        "brewery"
+      ]
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Kneippallee",
+      "lines": [
+        "Spaziergang an der Bibert",
+        "sonntags"
+      ],
+      "palette": [
+        "#2e7d32",
+        "#f2ece0",
+        "#141414"
+      ],
+      "weight": 0.9
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Weihnachtsmarkt",
+      "lines": [
+        "Zirndorfer Marktplatz",
+        "ab {date}"
+      ],
+      "palette": [
+        "#7a1730",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "tags": [
+        "christmas"
+      ],
+      "weight": 3.5
+    },
+    {
+      "kind": "newspaper",
+      "id": "paper:local",
+      "name": "Bibert-Bote",
+      "palette": [
+        "#2a3b8f",
+        "#f2d23c"
+      ],
+      "weight": 3,
+      "headlines": [
+        "Kirchweih: Bierzelt steht",
+        "Bibert: Wasserstand normal",
+        "Rangaubahn: Fahrgäste zählen",
+        "Spielzeugstadt feiert Geburtstag",
+        "Alte Veste: Wanderweg gesperrt"
+      ]
+    },
+    {
+      "kind": "snippet",
+      "text": "Mir steign an der Kneippallee aus.",
+      "gloss": "We're getting off at the Kneippallee.",
+      "weight": 2
+    },
+    {
+      "kind": "snippet",
+      "text": "Die Kinder wolln heit in den FunPark.",
+      "gloss": "The kids want the FunPark today.",
+      "weight": 1.6
+    },
+    {
+      "kind": "snippet",
+      "text": "Des Zirndorfer Bier is fei guad.",
+      "gloss": "Zirndorf beer is really good, you know.",
+      "tags": [
+        "brewery"
+      ],
+      "weight": 1.6
+    },
+    {
+      "kind": "snippet",
+      "text": "Auf die Alte Veste gehn mir spazieren.",
+      "gloss": "We're going for a walk up the Alte Veste.",
+      "weight": 1.2
+    },
+    {
+      "kind": "shop",
+      "style": "bakery",
+      "name": "Bäckerei Biberttal",
+      "palette": [
+        "#9a5a2a",
+        "#f2ece0"
+      ],
+      "font": "serif"
+    },
+    {
+      "kind": "shop",
+      "style": "convenience",
+      "name": "Spielwaren Bunt",
+      "palette": [
+        "#f2d23c",
+        "#2a3b8f"
+      ],
+      "font": "sans-serif"
+    },
+    {
+      "kind": "shop",
+      "style": "cafe",
+      "name": "Café Kneippallee",
+      "palette": [
+        "#2e7d32",
+        "#f2ece0"
+      ],
+      "font": "serif"
+    }
+  ]
+}

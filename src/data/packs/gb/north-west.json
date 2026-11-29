@@ -1,0 +1,40 @@
+{
+  "name": "North West England",
+  "note": "The regional pack: the North West's phrasing, humour and habits, over the country's. Phrases from common usage (from memory); bands and papers made up.",
+  "where": { "box": [52.9, -3.7, 55.2, -1.9] },
+  "tags": ["north"],
+  "density": { "cutting": 0.26, "bridge": 0.75 },
+  "items": [
+    { "kind": "phrase", "style": "painted", "text": "TA-RA", "palette": ["#f2f2f2"] },
+    { "kind": "phrase", "style": "painted", "text": "EY UP", "palette": ["#f2d23c"], "weight": 0.5 },
+    { "kind": "phrase", "style": "painted", "text": "FANCY A BREW?", "palette": ["#f2ece0"], "weight": 1.4 },
+    { "kind": "phrase", "style": "painted", "text": "PROPER NORTHERN", "palette": ["#9fe0c8"] },
+    { "kind": "phrase", "style": "painted", "text": "GRAVY NOT CURRY", "palette": ["#e8c547"], "weight": 0.5 },
+    { "kind": "phrase", "style": "painted", "text": "IT'S NOT GRIM UP NORTH", "palette": ["#f2f2f2"], "size": [3.2, 0.6] },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "rose", "palette": ["#c0392b", "#2e7d32", "#f2ece0"], "note": "The red rose of Lancashire, as a plain motif." },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "chimney", "palette": ["#7a4a1d", "#c7d4e0", "#3a3a3a"], "note": "A mill chimney: the region's cotton heritage." },
+    { "kind": "graffiti", "style": "throwup", "text": "BREW", "palette": ["#f2ece0", "#5a3a1d"] },
+    { "kind": "graffiti", "style": "tag", "text": "NW", "palette": ["#1d2a6b"], "size": [0.8, 0.5] },
+
+    { "kind": "band", "name": "Mill Chimney" },
+    { "kind": "band", "name": "Flat Cap Disco" },
+    { "kind": "band", "name": "Gravy Boat" },
+    { "kind": "band", "name": "The Wet Saturdays" },
+    { "kind": "band", "name": "Pennine Static" },
+
+    { "kind": "poster", "style": "event", "title": "Northern soul all-nighter", "lines": ["{venue}", "{date} · till late", "keep the faith"], "palette": ["#141414", "#e8c547", "#f2f2f2"], "weight": 1.5 },
+    { "kind": "poster", "style": "event", "title": "Brass band concert", "lines": ["{church}", "{date} · 7pm"], "palette": ["#7a1730", "#e8c547", "#f2ece0"], "tags": ["church"] },
+
+    { "kind": "newspaper", "name": "The Pennine Packet", "palette": ["#2a3b8f", "#f2ece0"], "headlines": ["Rain: wettest week since, well, last week", "Hotpot recipe row splits the village", "Moorland walkers rescued in fog", "Rushbearing to return next summer", "Canal towpath gets a long-awaited tidy"] },
+
+    { "kind": "snippet", "text": "Ta-ra, love, see you Thursday." },
+    { "kind": "snippet", "text": "It's absolutely chucking it down.", "tags": ["rain"], "weight": 2 },
+    { "kind": "snippet", "text": "Proper nippy out, innit.", "tags": ["cold"], "weight": 2 },
+    { "kind": "snippet", "text": "Fancy a brew when we get in?" },
+    { "kind": "snippet", "text": "He's dead nice, to be fair." },
+    { "kind": "snippet", "text": "I'll have chips and gravy, ta." },
+
+    { "kind": "shop", "style": "chippy", "name": "The Chippy", "palette": ["#2a3b8f", "#f2d23c"], "font": "serif" },
+    { "kind": "shop", "style": "bakery", "name": "Pie & Peas", "palette": ["#7a4a1d", "#f2ece0"], "font": "serif" }
+  ]
+}

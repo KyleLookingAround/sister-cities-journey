@@ -1,12 +1,18 @@
 // The frame's cost at the journey's heaviest moments stays within budget: draw calls and triangles (the renderer's own
 // count, shadow pass included) on a phone on Low (390x844, touch; one pixel per CSS pixel, which changes neither) and a
 // desktop on High with its shadows (1440x900), at Stockport's platform as the train runs in, under its canopy, over the
-// viaduct, at Levenshulme, looking ahead along the car from the seat (desktop), the CrossCountry running in, and on
-// the 192's top deck. The moments are tools/perf.mjs's
+// viaduct, at Levenshulme, looking ahead along the car from the seat (desktop), the CrossCountry running in, on
+// the 192's top deck, where the culture packs' decals are densest (Heaton Chapel cutting and bridge, Stockport's subway),
+// and among the spirals above Bergün on the Albula line (the mountains all round: 174 calls and 0.91M
+// triangles on a phone, 200 and 1.03M on desktop when added). The moments are tools/perf.mjs's
 // (node tools/perf.mjs prints each part's share); each budget is about 15% over the most seen at that moment over the
 // runs in docs/reviews/perf-2026-11-29.md (how much of the world has streamed in moves the figures by about that).
 // Stockport's platform (crowd-arrive) allows more since the Hazel Grove line (tools/build-line.mjs) joined there: its
 // track, bridges and the squares round Davenport are in view, 290 calls on desktop and 248 on a phone at most seen.
+// The walk in at the start (down Stockport's subway, across Piccadilly's concourse) was 186 and 181 calls on a phone,
+// 224 and 226 on desktop, when added.
+// A skeleton line drawn by rule (tier0: Stockport to Hazel Grove as the skeleton import gives it, flat, nearing
+// Davenport): 188 calls and 0.82M triangles on a phone, 216 and 0.89M on desktop when added.
 // Since the backbone (tools/build-lines.mjs) the Crewe line and the line out of Piccadilly run through Stockport too,
 // each track drawn once (src/render/line.ts, onceOnly) and the lines not ridden keeping their beds nearer in: looking
 // south as the Voyager runs in, their junctions are in view, 287 calls on a phone and 327 on desktop at most seen, and
@@ -18,8 +24,8 @@ import { MOMENTS, measure } from '../perf.mjs';
 const PREFS_KEY = 'twin-towns-prefs-v1';
 /** [calls, triangles] per moment for each size. */
 const BUDGET = {
-  'phone-low': { 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [300, 1.1e6], bus: [180, 0.92e6] },
-  'desktop-high': { 'crowd-arrive': [305, 1.38e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [345, 1.55e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6] },
+  'phone-low': { 'walk-in-subway': [215, 0.85e6], 'walk-in-concourse': [210, 0.87e6], 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [300, 1.1e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6], albula: [200, 1.05e6], tier0: [215, 0.95e6] },
+  'desktop-high': { 'walk-in-subway': [260, 1.05e6], 'walk-in-concourse': [260, 1.07e6], 'crowd-arrive': [305, 1.38e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [345, 1.55e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6], albula: [230, 1.19e6], tier0: [250, 1.03e6] },
 };
 const SIZES = [
   ['phone-low', { width: 390, height: 844 }, true, 'low'],
@@ -29,14 +35,15 @@ const SIZES = [
 export default async function ({ open, ok, side }) {
   await side(...SIZES.map(([name, vp, touch, quality]) => async () => {
     const budget = BUDGET[name], list = Object.keys(budget);
-    // the moments that need page flags (the 192) on a page of their own
-    for (const way of [null, 'bus']) {
-      const here = list.filter(m => (MOMENTS[m].init?.way ?? null) === way);
-      if (!here.length) continue;
+    // the moments that need page flags (the 192, another journey) on a page of their own
+    const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
+    for (const key of [...new Set(list.map(setup))]) {
+      const init = JSON.parse(key), way = init.way ?? (init.tier === 0 ? 'tier 0' : init.from) ?? (init.walkIn ? 'walk-in' : null);
+      const here = list.filter(m => setup(m) === key);
       const { ctx, page, errs } = await open(vp, { touch, dsf: 1, seed: 1, real: true });
       try {
         await page.evaluate(([k, q]) => localStorage.setItem(k, JSON.stringify({ quality: q })), [PREFS_KEY, quality]);
-        if (way) await ctx.addInitScript(w => { window.__way = w; }, way);
+        if (way || init.walkIn) await ctx.addInitScript(a => { if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.walkIn) window.__walkIn = true; if (a.tier !== undefined) window.__tier = a.tier; if (a.dem !== undefined) window.__dem = a.dem; }, init);
         await page.reload();
         await page.waitForSelector('html[data-sim="ready"]', { timeout: 90000 });
         await page.evaluate(() => window.__view.ready);

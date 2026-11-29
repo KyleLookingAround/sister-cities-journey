@@ -5,6 +5,9 @@
 // files are loaded, and the page builds its route at the time of day chosen from them (routeAt).
 import netJson from '../data/network/network.json';
 import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
+import { stationIndex, type Station } from '../sim/stations.ts';
+import { dailyPick } from '../sim/daily.ts';
+import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, TrackNetDef } from '../sim/types.ts';
 
@@ -18,7 +21,7 @@ const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'defaul
 export interface Choice { from: string; to: string }
 export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
-declare global { interface Window { __from?: string; __to?: string } }
+declare global { interface Window { __from?: string; __to?: string; __tier?: number; __today?: string } }
 
 /** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
  *  with trains, a destination reachable from it), falling back to the default. */
@@ -38,10 +41,14 @@ const parts: Parts = { places: {}, corridors: {}, tracks: {}, links: {} };
 const waysAt = (c: Choice, hours: number): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1);
 
 /** Load the files for a journey, at every time of day the start screen offers, so changing it needs nothing more. */
-export async function prepare(c: Choice): Promise<void> {
+export async function prepare(c: Choice, onProgress?: (done: number, total: number) => void): Promise<void> {
   chosen = c;
   const ways = WHENS.flatMap(w => waysAt(c, w.hours)), n = needs(NET, ways);
-  const get = async <T>(g: Loaders<T>, dir: string, id: string): Promise<T | undefined> => { const f = g[`../data/network/${dir}/${id}.json`]; return f ? f() : undefined; };
+  const total = n.places.length + n.corridors.length * 2 + n.links.length; let done = 0;
+  const get = async <T>(g: Loaders<T>, dir: string, id: string): Promise<T | undefined> => {
+    const f = g[`../data/network/${dir}/${id}.json`], r = f ? await f() : undefined;
+    onProgress?.(++done, total); return r;
+  };
   await Promise.all([
     ...n.places.map(async id => { const p = await get(PLACES, 'places', id); if (p) parts.places[id] = p; }),
     ...n.corridors.map(async id => {
@@ -51,6 +58,20 @@ export async function prepare(c: Choice): Promise<void> {
     ...n.links.map(async id => { const l = await get(LINKS, 'links', id); if (l) parts.links[id] = l; }),
   ]);
 }
+
+/** Whether the journey is drawn by rule (tier 0, docs/DESIGN.md): its region or a corridor it loaded is a skeleton
+ *  line's, or the address asks (?tier=0, to see a built line by the rules beside its tiles; ?tier=1 keeps the tiles). */
+export function tier0Wanted(): boolean {
+  const q = new URLSearchParams(location.search).get('tier') ?? (typeof window.__tier === 'number' ? String(window.__tier) : null);
+  if (q !== null) return q === '0';
+  const r = NET.regions[NET.places[chosen.from]?.region ?? ''];
+  return r?.tier === 0 || !!r?.bare || Object.values(parts.corridors).some(c => c.tier === 0);
+}
+/** The tracks of the corridors loaded for the journey (for the coarse heights round them, src/render/tier0/dem.ts). */
+export const loadedTracks = (): [number, number][][] => Object.values(parts.corridors).flatMap(c => Object.values(c.paths).map(p => p.track));
+
+/** What's known of the places on the journey, for the loading screen: each secret's name and text, from the files loaded. */
+export const lore = (): { name: string; text: string }[] => Object.values(parts.places).flatMap(p => (p.secrets ?? []).map(x => ({ name: x.name, text: x.text })));
 
 /** The journey chosen. */
 export const choice = (): Choice => ({ ...chosen });
@@ -63,6 +84,33 @@ export function routeAt(hours: number): RouteDef {
   return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours) });
 }
 
-/** The places a journey can start from, and the places reachable from one, as [id, name], for the start screen. */
-export const startPlaces = (): [string, string][] => starts(NET).map(id => [id, NET.places[id]!.name]);
-export const destinationsFrom = (from: string): [string, string][] => destinations(NET, from).map(id => [id, NET.places[id]!.name]);
+/** The places a journey can start from, and the places reachable from one, for the start screen. */
+export const startPlaces = (): string[] => starts(NET);
+export const destinationsFrom = (from: string): string[] => destinations(NET, from);
+
+/** Every station the trains call at, for the start screen's picker (src/sim/stations.ts). */
+let STATIONS: Station[] | undefined;
+export const stations = (): Station[] => (STATIONS ??= stationIndex(NET));
+
+/** The journey in a few words, from the planner at its region's morning: "About 12 min · direct", or with its changes. */
+export function journeyLine(from: string, to: string): string {
+  const ways = plan(NET, from, to, morning(NET, from), 1), w = ways[0];
+  if (!w) return '';
+  const mins = Math.max(1, Math.round((w.arr - w.dep) / 60)), at = w.rides.slice(1).map(r => NET.places[r.from]?.name ?? r.from);
+  return `About ${mins} min · ${!at.length ? 'direct' : `${at.length === 1 ? '1 change' : `${at.length} changes`} at ${at.join(', ')}`}`;
+}
+
+/** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags. */
+export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[] }
+const plannable = (): Iconic[] => (iconicJson as { journeys: Iconic[] }).journeys.filter(s => NET.places[s.from] && NET.places[s.to] && starts(NET).includes(s.from) && destinations(NET, s.from).includes(s.to));
+/** The iconic journeys the network can plan (the others wait for their lines), those starting in `region` first. */
+export function iconic(region = ''): Iconic[] {
+  const all = plannable();
+  return all.sort((a, b) => Number(NET.places[b.from]?.region === region) - Number(NET.places[a.from]?.region === region));
+}
+
+/** Today's UTC date (YYYY-MM-DD; window.__today for the checks): the Daily journey's day, the same everywhere. */
+export const today = (): string => window.__today ?? new Date().toISOString().slice(0, 10);
+/** The Daily journey (src/sim/daily.ts): one of the iconic journeys the network can plan, in their data's order, by
+ *  a hash of today's UTC date; null when there are none. */
+export const dailyJourney = (date = today()): Iconic | null => dailyPick(plannable(), date);

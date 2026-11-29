@@ -1,10 +1,11 @@
-// The player's settings: sound on or off and its volume, the drawing quality, the seat they ask for, and the journey
+// The player's settings: sound on or off, its volume and detail, the drawing quality, the seat they ask for, and the journey
 // last chosen (from and to, place ids in the network; made good against it by src/app/network.ts). Kept on
 // the device (localStorage 'twin-towns-prefs-v1'). Quality starts Low on a phone-sized or touch-only screen and High
 // otherwise. The checks set `shadows` and `sharp` off to draw the cheap way (tools/check.mjs); a player never sees those.
 import { load, save } from './storage.ts';
 import { DEFAULT_SEAT, type SeatPref } from '../sim/units.ts';
 import { WHENS, type When } from '../sim/timeofday.ts';
+import { avatarOf, DEFAULT_AVATAR, type AvatarLook } from '../sim/avatar.ts';
 import { WEATHER_CHOICES, type WeatherChoice } from '../sim/weather.ts';
 
 export const PREFS_KEY = 'twin-towns-prefs-v1';
@@ -12,6 +13,8 @@ export const PREFS_KEY = 'twin-towns-prefs-v1';
 export interface Prefs {
   sound: boolean;
   volume: number;            // 0 to 1
+  /** Sound detail: Full, or Light for low-end phones (fewer layers, no echoes). */
+  soundDetail: 'full' | 'light';
   quality: 'high' | 'low';
   seat: SeatPref;
   /** When to travel, and the weather: seeded, or fixed (the start screen). */
@@ -20,8 +23,20 @@ export interface Prefs {
   lookSens: number; lookInvert: boolean; gyro: boolean;
   /** The journey last chosen on the start screen: where from and to (place ids). */
   from?: string; to?: string;
+  /** The journeys chosen lately, the latest first (the picker's recent journeys and stations). */
+  recent?: { from: string; to: string }[];
+  /** The journeys saved on the start screen, each with the name it was given (the picker's Saved). */
+  saved?: { from: string; to: string; name: string }[];
+  /** The picker's filters: the countries shown (none: every country), and built in detail or outline only. */
+  pickCountries?: string[]; pickTier?: 'all' | 'detail' | 'outline';
+  /** The local dates (YYYY-MM-DD) the Daily journey was ridden, for its streak (src/sim/daily.ts). */
+  dailyDays?: string[];
   /** Full screen (asked for again at each Start, since a page can only go full screen when tapped), hiding the buttons after a few idle seconds, and the add-to-home-screen hint seen. */
   fullscreen: boolean; autoHide: boolean; hintSeen: boolean;
+  /** The player's own look in the outside view and to other players (coat, hat, scarf, glasses, bag). */
+  avatar: AvatarLook;
+  /** Start at the station's entrance and walk in to the platform (on), or start on the platform. */
+  walkIn: boolean;
   /** Overrides for the checks: no shadows, one pixel per CSS pixel. */
   shadows?: boolean;
   sharp?: boolean;
@@ -29,7 +44,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.7, quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false, fullscreen: false, autoHide: false, hintSeen: false };
+  return { sound: true, volume: 0.7, soundDetail: small ? 'light' : 'full', quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false, walkIn: true, fullscreen: false, autoHide: false, hintSeen: false, avatar: { ...DEFAULT_AVATAR } };
 }
 
 export function loadPrefs(): Prefs {
@@ -37,6 +52,7 @@ export function loadPrefs(): Prefs {
   return {
     sound: typeof p.sound === 'boolean' ? p.sound : d.sound,
     volume: typeof p.volume === 'number' ? Math.max(0, Math.min(1, p.volume)) : d.volume,
+    soundDetail: p.soundDetail === 'full' || p.soundDetail === 'light' ? p.soundDetail : d.soundDetail,
     quality: p.quality === 'high' || p.quality === 'low' ? p.quality : d.quality,
     seat: seatOf(p.seat),
     when: WHENS.some(w => w.id === p.when) ? p.when! : d.when,
@@ -46,9 +62,16 @@ export function loadPrefs(): Prefs {
     gyro: typeof p.gyro === 'boolean' ? p.gyro : d.gyro,
     ...(typeof p.from === 'string' ? { from: p.from } : {}),
     ...(typeof p.to === 'string' ? { to: p.to } : {}),
+    ...(Array.isArray(p.saved) ? { saved: p.saved.filter(r => r && typeof r.from === 'string' && typeof r.to === 'string' && typeof r.name === 'string').slice(0, 50).map(r => ({ from: r.from, to: r.to, name: r.name.slice(0, 60) })) } : {}),
+    ...(Array.isArray(p.pickCountries) ? { pickCountries: p.pickCountries.filter(c => typeof c === 'string' && /^[A-Z]{2}$/.test(c)) } : {}),
+    ...(Array.isArray(p.dailyDays) ? { dailyDays: [...new Set(p.dailyDays.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().slice(-800) } : {}),
+    ...(p.pickTier === 'detail' || p.pickTier === 'outline' ? { pickTier: p.pickTier } : {}),
+    ...(Array.isArray(p.recent) ? { recent: p.recent.filter(r => r && typeof r.from === 'string' && typeof r.to === 'string').slice(0, 8).map(r => ({ from: r.from, to: r.to })) } : {}),
     fullscreen: typeof p.fullscreen === 'boolean' ? p.fullscreen : d.fullscreen,
     autoHide: typeof p.autoHide === 'boolean' ? p.autoHide : d.autoHide,
     hintSeen: typeof p.hintSeen === 'boolean' ? p.hintSeen : d.hintSeen,
+    avatar: avatarOf(p.avatar),
+    walkIn: typeof p.walkIn === 'boolean' ? p.walkIn : d.walkIn,
     ...(typeof p.shadows === 'boolean' ? { shadows: p.shadows } : {}),
     ...(typeof p.sharp === 'boolean' ? { sharp: p.sharp } : {}),
   };
@@ -58,7 +81,8 @@ export function loadPrefs(): Prefs {
 function seatOf(x: unknown): SeatPref {
   const o = (x && typeof x === 'object' ? x : {}) as Partial<SeatPref>, d = DEFAULT_SEAT;
   return { side: o.side === 'left' || o.side === 'right' || o.side === 'auto' ? o.side : d.side, aisle: typeof o.aisle === 'boolean' ? o.aisle : d.aisle,
-    facing: o.facing === 'backward' || o.facing === 'forward' ? o.facing : d.facing, table: typeof o.table === 'boolean' ? o.table : d.table };
+    facing: o.facing === 'backward' || o.facing === 'forward' ? o.facing : d.facing, table: typeof o.table === 'boolean' ? o.table : d.table,
+    deck: o.deck === 'upper' || o.deck === 'lower' ? o.deck : d.deck };
 }
 
 export function savePrefs(p: Prefs): void { save(PREFS_KEY, p); }

@@ -7,9 +7,11 @@
 // the right looking forwards), heights above the floor.
 import type { ServiceDef } from './types.ts';
 
-export type Nose = 'round' | 'civity' | 'pointed' | 'voyager';
+export type Nose = 'round' | 'civity' | 'pointed' | 'voyager' | 'bullet';
 export interface Row { u: number; /** +1 facing forwards, -1 backwards */ facing: 1 | -1; table: boolean }
-export interface Seat { car: number; u: number; v: number; facing: 1 | -1; table: boolean; byWindow: boolean; aisle: boolean }
+export interface Seat { car: number; u: number; v: number; facing: 1 | -1; table: boolean; byWindow: boolean; aisle: boolean; /** 0 the lower deck (or the only one), 1 the upper */ deck: 0 | 1 }
+/** A row of windows along the body, outside: the floor it's on above rail, its sill and head above that floor. */
+export interface WindowRow { floor: number; sill: number; head: number }
 
 export interface UnitSpec {
   id: string; name: string; cars: number;
@@ -29,6 +31,22 @@ export interface UnitSpec {
   /** Windows along a car: centre and width. */
   windows: { c: number; w: number }[];
   nose: Nose;
+  /** Its traction's limit (m²/s³: power over mass), so it pulls harder slow than fast; the sim's usual if not given. */
+  power?: number;
+  /** No wire needed: no pantograph on the roof, exhaust vents instead (a Voyager, a regional diesel unit). */
+  diesel?: boolean;
+  /** How many decks the unit has, and which this spec's inside (floor, ceiling, windows, seats) is: a double-deck unit is
+   *  built for the deck the passenger rides, so the seats, the crowd and the eye all stand on that deck's floor. */
+  decks: 1 | 2; deck: 0 | 1;
+  /** The vestibule's floor above rail, where the doors are (the floor itself on a single-deck unit), m. */
+  entry: number;
+  /** The stairs from each vestibule to the deck: along the car, where they meet the vestibule and the deck (none on a
+   *  single-deck unit). */
+  stairs: { from: number; to: number }[];
+  /** The rows of windows outside (one a deck), and the body's bottom and cantrail above rail. */
+  windowRows: WindowRow[]; bottom: number; cant: number;
+  /** The inside's cantrail above the floor, and how far its ceiling rises above that (a lower deck's is flat), m. */
+  cantIn: number; ceilRise: number;
   /** The livery's tokens (--map-<name> colours, src/ui/styles/tokens.css): body, lower, band, doors, roof, seats. */
   livery: { body: string; lower: string; band: string; door: string; roof: string; seat: string; seatHead: string };
   note: string;
@@ -48,6 +66,11 @@ export const WINDOW_PILLAR = 0.5;
 const BAY = 1.95, ROW = 0.7, AIR = 0.85;
 /** The gap between gangwayed cars' bodies over the coupler, m: about 0.8 m on a modern multiple unit (from memory). */
 export const CAR_GAP = 0.8;
+
+/** The fields a single-deck unit takes from its floor: one deck, the doors at the floor, one row of windows. */
+function single(floor: number, sill: number, head: number): Pick<UnitSpec, 'decks' | 'deck' | 'entry' | 'stairs' | 'windowRows' | 'bottom' | 'cant' | 'cantIn' | 'ceilRise'> {
+  return { decks: 1, deck: 0, entry: floor, stairs: [], windowRows: [{ floor, sill, head }], bottom: floor - 0.22, cant: floor + 2.3, cantIn: 2.3, ceilRise: 0.48 };
+}
 
 /** Fill a saloon from u0 to u1 with facing bays (tables at every other one when asked), centred. */
 function bays(u0: number, u1: number, tables: 'alternate' | 'all' | 'none', rows: Row[], windows?: { c: number; w: number }[], ww = 1.6): void {
@@ -74,6 +97,8 @@ function evenWindows(u0: number, u1: number, pitch: number, w: number): { c: num
 
 const NORTHERN = { body: 'northern-body', lower: 'northern-lower', band: 'northern-band', door: 'northern-door', roof: 'train-roof', seat: 'northern-seat', seatHead: 'seat-head' };
 const AVANTI = { body: 'avanti-body', lower: 'avanti-lower', band: 'avanti-band', door: 'avanti-door', roof: 'train-roof', seat: 'avanti-seat', seatHead: 'seat-head' };
+const HST = { body: 'hst-body', lower: 'hst-lower', band: 'hst-band', door: 'hst-door', roof: 'train-roof', seat: 'hst-seat', seatHead: 'seat-head' };
+const DB = { body: 'db-body', lower: 'db-lower', band: 'db-band', door: 'db-door', roof: 'train-roof', seat: 'db-seat', seatHead: 'seat-head' };
 const XC = { body: 'xc-body', lower: 'xc-lower', band: 'xc-band', door: 'xc-door', roof: 'train-roof', seat: 'xc-seat', seatHead: 'seat-head' };
 
 function thirds(id: string, name: string, cars: number, car: number, seatV: number[], aisleV: number, nose: Nose, note: string, tables: 'alternate' | 'all'): UnitSpec {
@@ -81,21 +106,63 @@ function thirds(id: string, name: string, cars: number, car: number, seatV: numb
   const h = car / 2 - CAR_GAP / 2 - 0.3, gap = 0.95;
   bays(-h, -d - gap, tables, rows, windows); bays(-d + gap, d - gap, tables, rows, windows); bays(d + gap, h, tables, rows, windows);
   return { id, name, cars, car, gap: CAR_GAP, halfW: 1.4, inW: 1.32, floor: 1.1, ceiling: 2.25, sill: 0.78, head: 1.78, doors: [-d, d], doorW: 1.3, doorH: 1.95, leaves: 2,
-    cab: 2.6, rows, seatV, aisleV, seatW: 0.45, windows, nose, livery: NORTHERN, note };
+    cab: 2.6, rows, seatV, aisleV, seatW: 0.45, windows, nose, livery: NORTHERN, note, ...single(1.1, 0.78, 1.78) };
 }
 function ends(id: string, name: string, cars: number, car: number, halfW: number, inW: number, seatV: number[], nose: Nose, livery: UnitSpec['livery'], windows: (u0: number, u1: number) => { c: number; w: number }[], note: string): UnitSpec {
   const dz = car / 2 - 1.25, rows: Row[] = [], s0 = -car / 2 + 2.6, s1 = car / 2 - 2.6;
   airline(s0, s1, rows);
   return { id, name, cars, car, gap: CAR_GAP, halfW, inW, floor: 1.2, ceiling: 2.15, sill: 0.82, head: 1.62, doors: [-dz, dz], doorW: 0.95, doorH: 1.9, leaves: 1,
-    cab: 3.2, rows, seatV, aisleV: 0, seatW: 0.47, windows: windows(s0, s1), nose, livery, note };
+    cab: 3.2, rows, seatV, aisleV: 0, seatW: 0.47, windows: windows(s0, s1), nose, livery, note, ...single(1.2, 0.82, 1.62) };
 }
+
+const INOUI = { body: 'inoui-body', lower: 'inoui-lower', band: 'inoui-band', door: 'inoui-door', roof: 'train-roof', seat: 'inoui-seat', seatHead: 'seat-head' };
+const SBB = { body: 'sbb-body', lower: 'sbb-lower', band: 'sbb-band', door: 'sbb-door', roof: 'train-roof', seat: 'sbb-seat', seatHead: 'seat-head' };
+const DD = { body: 'dd-body', lower: 'dd-lower', band: 'dd-band', door: 'dd-door', roof: 'train-roof', seat: 'dd-seat', seatHead: 'seat-head' };
+
+/** A window's sill and head made taller by WINDOW_TALLER, as enlarge does, kept under the ceiling. */
+function taller(sill: number, head: number, ceiling: number): { sill: number; head: number } {
+  const add = (head - sill) * WINDOW_TALLER;
+  return { sill: Math.max(0.45, sill - add * 0.6), head: Math.min(ceiling - 0.25, head + add * 0.4) };
+}
+
+/** The decks of a double-deck car, above rail (a stand-in from memory of the TGV Duplex, the Swiss KISS and the like, not
+ *  drawings): the lower deck slung low between the bogies, the upper over it under a roof about 4.3 m up, and the
+ *  vestibules over the bogies at about platform height, with a short steep stair down and a longer one up. */
+export const DECK = {
+  entry: 1.0,
+  floors: [0.42, 2.38] as const,
+  /** Each deck's ceiling, its windows' sill and head above its floor, its inside cantrail and how far its ceiling rises. */
+  dims: [{ ceiling: 1.8, sill: 0.72, head: 1.5, cantIn: 1.9, ceilRise: 0.04 }, { ceiling: 1.9, sill: 0.5, head: 1.25, cantIn: 1.75, ceilRise: 0.3 }] as const,
+  /** The body's bottom and cantrail outside, above rail. */
+  bottom: 0.3, cant: 3.95,
+};
+
+/** A double-deck unit, built for the deck the passenger rides (0 lower, 1 upper): doors near each end over the bogies,
+ *  a stair from each vestibule to the deck, the saloon between them in airline rows round table bays in the middle. */
+function doubleDeck(id: string, name: string, cars: number, car: number, deck: 0 | 1, nose: Nose, livery: UnitSpec['livery'], leaves: 1 | 2, note: string): UnitSpec {
+  const dz = car / 2 - 2.1, s1 = car / 2 - 4.3, st = car / 2 - 3.0, rows: Row[] = [];
+  airline(-s1, s1, rows);
+  const floor = DECK.floors[deck], d = DECK.dims[deck], mine = taller(d.sill, d.head, d.ceiling);
+  const windowRows: WindowRow[] = DECK.floors.map((f, k) => ({ floor: f, ...taller(DECK.dims[k]!.sill, DECK.dims[k]!.head, DECK.dims[k]!.ceiling) }));
+  return { id, name, cars, car, gap: CAR_GAP, halfW: 1.45, inW: 1.37, floor, ceiling: d.ceiling, sill: mine.sill, head: mine.head,
+    doors: [-dz, dz], doorW: leaves === 2 ? 1.3 : 0.95, doorH: 1.95, leaves, cab: 4.4, rows, seatV: [-1.03, -0.57, 0.57, 1.03], aisleV: 0, seatW: 0.46,
+    windows: evenWindows(-s1, s1, 1.95, 1.25), nose, livery, note,
+    decks: 2, deck, entry: DECK.entry, stairs: [{ from: -st, to: -s1 }, { from: st, to: s1 }], windowRows, bottom: DECK.bottom, cant: DECK.cant, cantIn: d.cantIn, ceilRise: d.ceilRise };
+}
+
+/** Units known to have two decks, by name (the network's units registry can also say so: `decks` on a unit or service). */
+export const DOUBLE_DECK = /duplex|ouigo|regio ?2n|kiss|ic ?2000|dosto|twindexx|virm|ddz|double.?deck/i;
 
 /** Enlarge a unit's windows by the factors above, in place: taller (sill no lower than just above the livery band, the
  *  head no higher than the cantrail allows) and wider with slimmer pillars. */
 function enlarge(spec: UnitSpec): UnitSpec {
-  const h = spec.head - spec.sill, add = h * WINDOW_TALLER;
-  spec.sill = Math.max(0.6, spec.sill - add * 0.6);
-  spec.head = Math.min(spec.ceiling - 0.3, spec.head + add * 0.4);
+  if (spec.decks === 1) {
+    // (a double-deck unit's rows are made taller where it's built)
+    const h = spec.head - spec.sill, add = h * WINDOW_TALLER;
+    spec.sill = Math.max(0.6, spec.sill - add * 0.6);
+    spec.head = Math.min(spec.ceiling - 0.3, spec.head + add * 0.4);
+    spec.windowRows = [{ floor: spec.floor, sill: spec.sill, head: spec.head }];
+  }
   const cs = spec.windows.map(w => w.c);
   spec.windows = spec.windows.map((w, i) => {
     let pitch = Infinity;
@@ -107,9 +174,48 @@ function enlarge(spec: UnitSpec): UnitSpec {
   return spec;
 }
 
-/** The unit a service runs, from its "Class nnn" and car count; an unknown class gets the 323's shape. */
-export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'>): UnitSpec {
+/** Names of high-speed units with no model of their own: they get the generic high-speed train. */
+const HIGH_SPEED = /high-speed train|\bTGV\b|inOui|\bICE\b|Eurostar|\be3[02]0\b|Thalys|Velaro/i;
+
+const withPower = (spec: UnitSpec, power: number): UnitSpec => ({ ...spec, power });
+
+/** The unit a service runs, from its "Class nnn" and car count; an unknown class gets the 323's shape. A double-deck
+ *  unit (the service's or registry's `decks`, else known by name) is built for the deck asked for, upstairs by default. */
+export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'> & { decks?: 1 | 2 }, deck: 'upper' | 'lower' = 'upper'): UnitSpec {
+  const name = service.unit ?? '';
+  if ((service.decks ?? (DOUBLE_DECK.test(name) ? 2 : 1)) === 2) {
+    const k: 0 | 1 = deck === 'lower' ? 0 : 1, n = Math.max(1, service.cars || 0);
+    const spec = /tgv|duplex|ouigo|inoui/i.test(name)
+      ? doubleDeck('duplex', name || 'TGV Duplex', n || 8, 20.0, k, 'pointed', INOUI, 1, 'A stand-in for an Alstom TGV Duplex trailer: two decks, 2+2 in airline rows round table bays, a plug door at each end over the bogies, from memory.')
+      : /kiss|ic ?2000/i.test(name)
+        ? doubleDeck('kiss', name, n || 4, 25.5, k, 'civity', SBB, 2, 'A stand-in for a Stadler KISS: two decks, 2+2, sliding doors at each end over the bogies, from memory.')
+        : doubleDeck('dd', name || 'Double-deck', n || 4, 26.0, k, 'round', DD, 2, 'A stand-in for a double-deck regional unit (Regio 2N, Dosto, Twindexx, VIRM): two decks, 2+2, sliding doors at each end, from memory.');
+    return enlarge(spec);
+  }
   const cls = Number((/(\d{3})/.exec(service.unit ?? '') ?? [])[1] ?? 0), cars = Math.max(1, service.cars || 0);
+  // Germany's regional units by rule (the route builder names them by the line's wire, tools/line/core.mjs COUNTRIES):
+  // the diesel railcar (a Desiro Classic or a Coradia LINT) where there's no wire, the electric multiple unit (a FLIRT
+  // or an S-Bahn set) where there is, and an ICE for the fast service
+  const de = /desiro|lint|coradia|vt ?6|diesel/i.test(service.unit ?? '') ? 'diesel' : /flirt|s-bahn|et ?4|talent|electric/i.test(service.unit ?? '') ? 'electric' : /\bice\b/i.test(service.unit ?? '') ? 'ice' : '';
+  if (de) {
+    const spec = de === 'diesel'
+      ? thirds('de-diesel', 'Regional diesel unit', cars || 2, 20.9, [-1.0, -0.55, 0.55, 1.0], 0, 'round', 'A stand-in for a German regional diesel railcar (a Siemens Desiro Classic or an Alstom Coradia LINT): two cars, 2+2, doors a third of the way along, in DB Regio colours, from memory.', 'alternate')
+      : de === 'electric'
+        ? thirds('de-electric', 'Regional electric unit', cars || 5, 16.8, [-1.0, -0.55, 0.55, 1.0], 0, 'civity', 'A stand-in for a German regional electric multiple unit (a Stadler FLIRT or an S-Bahn set): 2+2, doors a third of the way along, in DB Regio colours, from memory.', 'alternate')
+        : ends('de-ice', 'ICE', cars || 12, 24.8, 1.44, 1.34, [-1.0, -0.54, 0.54, 1.0], 'pointed', DB, (a, b) => evenWindows(a, b, 1.6, 1.0), 'A stand-in for an ICE 4: 2+2, plug doors at the car ends, in DB colours, from memory.');
+    spec.livery = DB; if (de === 'diesel') spec.diesel = true;
+    return enlarge(spec);
+  }
+  // the generic high-speed train, for any fast service on a high-speed line with no particular model drawn yet (the
+  // route builder names it so by rule, tools/line/core.mjs): long cars, plug doors at their ends, a long sloping nose,
+  // white and grey with a band (from memory of such trains, no one model)
+  if (HIGH_SPEED.test(service.unit ?? '')) {
+    const hst = ends('hst', service.unit || 'High-speed train', cars || 8, 25.0, 1.45, 1.36, [-1.05, -0.58, 0.58, 1.05], 'bullet', HST, (a, b) => evenWindows(a, b, 1.95, 1.2),
+      'The generic high-speed train: a stand-in for any high-speed unit with no model of its own yet (Eurostar\'s e320, a TGV, an ICE), from memory of such trains, no one model: 2+2 in facing bays round tables, each bay by its own pane.');
+    // facing bays with tables the length of the saloon, a window to each, so every seat has the view
+    hst.rows = []; hst.windows = []; bays(-hst.car / 2 + 2.6, hst.car / 2 - 2.6, 'all', hst.rows, hst.windows, 1.3);
+    return withPower(enlarge(hst), 20);
+  }
   const spec = cls === 331
     ? thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate')
     : cls === 390
@@ -117,6 +223,7 @@ export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'>)
       : cls === 220 || cls === 221
         ? ends(String(cls), `Class ${cls}`, cars || 4, 23.85, 1.37, 1.28, [-1.02, -0.56, 0.56, 1.02], 'voyager', XC, (a, b) => evenWindows(a, b, 1.95, 1.35), 'A stand-in for a Bombardier Voyager: 2+2, plug doors at the car ends, from memory.')
         : thirds('323', 'Class 323', cars || 3, 23.4, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, 'round', 'A stand-in for a Hunslet Class 323: 2+3 in bays, doors a third of the way along, from memory.', 'alternate');
+  if (cls === 220 || cls === 221) spec.diesel = true;
   if (/avanti/i.test(service.operator) && cls !== 390) spec.livery = AVANTI;
   if (/crosscountry|cross country/i.test(service.operator) && cls !== 220 && cls !== 221) spec.livery = XC;
   return enlarge(spec);
@@ -137,7 +244,7 @@ export function seatsOf(spec: UnitSpec, k: number): Seat[] {
     for (const v of spec.seatV) {
       const side = v < spec.aisleV ? left : right;
       const byWindow = v === (v < spec.aisleV ? side[0] : side[side.length - 1]), aisle = v === (v < spec.aisleV ? side[side.length - 1] : side[0]);
-      out.push({ car: k, u: r.u, v, facing: r.facing, table: r.table, byWindow, aisle });
+      out.push({ car: k, u: r.u, v, facing: r.facing, table: r.table, byWindow, aisle, deck: spec.deck });
     }
   }
   return out;
@@ -147,8 +254,9 @@ export function seatsOf(spec: UnitSpec, k: number): Seat[] {
 export const rideCar = (spec: UnitSpec): number => Math.floor(spec.cars / 2);
 
 /** What the player asks of their seat. */
-export interface SeatPref { side: 'auto' | 'left' | 'right'; /** the aisle seat rather than the one by the glass */ aisle: boolean; facing: 'forward' | 'backward'; table: boolean }
-export const DEFAULT_SEAT: SeatPref = { side: 'auto', aisle: false, facing: 'forward', table: true };
+export interface SeatPref { side: 'auto' | 'left' | 'right'; /** the aisle seat rather than the one by the glass */ aisle: boolean; facing: 'forward' | 'backward'; table: boolean;
+  /** on a double-deck train, upstairs or down (a single-deck train ignores it) */ deck: 'upper' | 'lower' }
+export const DEFAULT_SEAT: SeatPref = { side: 'auto', aisle: false, facing: 'forward', table: true, deck: 'upper' };
 
 /** The seat in the ride car that best fits what's asked (side as resolved), framed by a window where it can be. */
 export function pickSeat(spec: UnitSpec, seats: Seat[], want: SeatPref, side: 'left' | 'right', taken: (i: number) => boolean = () => false): number {

@@ -5,9 +5,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planDay } from '../src/sim/day.ts';
 import { Journey, secs } from '../src/sim/journey.ts';
-import { GATHER, KEEPALIVE, PHRASES, SLOT_MIN, carChannel, catchable, channelName, copyFull, hopBack, matchSlot, partyChannel, partyTime, presenceDue, decodePresence, encodePresence, hopSlots, joinSlot, lerpSpot, party, seatsTaken, sharedClock, slotAt, type Presence } from '../src/sim/shared.ts';
+import { GATHER, KEEPALIVE, PHRASES, SLOT_MIN, carChannel, catchable, channelName, copyFull, hopBack, matchSlot, DAILY_EVERY, dailyChannel, partyChannel, partyTime, presenceDue, decodePresence, encodePresence, hopSlots, joinSlot, lerpSpot, party, seatsTaken, sharedClock, slotAt, type Presence } from '../src/sim/shared.ts';
 import type { RouteDef } from '../src/sim/types.ts';
 import { stockport } from './net.ts';
+import { DEFAULT_AVATAR, avatarOf, packAvatar, unpackAvatar } from '../src/sim/avatar.ts';
 
 const route = stockport();
 const at = (iso: string) => Date.parse(iso);
@@ -44,15 +45,15 @@ test('shared: a slot whose trains have all gone hands on to the next', () => {
 
 test('shared: presence survives the wire, compactly', () => {
   const cases: Presence[] = [
-    { name: 'Kyle_99', run: 'northern-stopper', seat: 12, wave: 3, say: 0, lead: '', spot: { kind: 'seat', car: 1, seat: 12 } },
-    { name: 'abc', run: 'avanti-euston', seat: -1, wave: 0, say: 2, lead: 'Kyle_99', spot: { kind: 'foot', x: -123.4, z: 56.7, yaw: Math.PI / 2 } },
-    { name: 'a-b-c', run: 'x', seat: 4, wave: 65535, say: 5, lead: '', spot: { kind: 'aboard', u: 10.3, v: -0.6, yaw: Math.PI } },
-    { name: 'zzz', run: '', seat: -1, wave: 1, say: 0, lead: '', spot: { kind: 'away' } },
+    { name: 'Kyle_99', run: 'northern-stopper', seat: 12, wave: 3, say: 0, lead: '', spot: { kind: 'seat', car: 1, seat: 12 }, look: packAvatar(DEFAULT_AVATAR) },
+    { name: 'abc', run: 'avanti-euston', seat: -1, wave: 0, say: 2, lead: 'Kyle_99', spot: { kind: 'foot', x: -123.4, z: 56.7, yaw: Math.PI / 2 }, look: 0 },
+    { name: 'a-b-c', run: 'x', seat: 4, wave: 65535, say: 5, lead: '', spot: { kind: 'aboard', u: 10.3, v: -0.6, yaw: Math.PI }, look: 2047 & ~(3 << 9) | (2 << 9) },
+    { name: 'zzz', run: '', seat: -1, wave: 1, say: 0, lead: '', spot: { kind: 'away' }, look: 9 },
   ];
   for (const p of cases) {
     const wire = encodePresence(p), back = decodePresence(JSON.parse(JSON.stringify(wire)));
     assert.ok(back, JSON.stringify(wire));
-    assert.equal(back.name, p.name); assert.equal(back.run, p.run); assert.equal(back.seat, p.seat); assert.equal(back.spot.kind, p.spot.kind);
+    assert.equal(back.name, p.name); assert.equal(back.run, p.run); assert.equal(back.seat, p.seat); assert.equal(back.spot.kind, p.spot.kind); assert.equal(back.look, p.look);
     if (p.spot.kind === 'foot' && back.spot.kind === 'foot') { assert.ok(Math.abs(back.spot.x - p.spot.x) < 0.06); assert.ok(Math.abs(back.spot.yaw - p.spot.yaw) < 0.01); }
     if (p.spot.kind === 'seat' && back.spot.kind === 'seat') assert.deepEqual(back.spot, p.spot);
     assert.ok(JSON.stringify(wire).length < 64, JSON.stringify(wire));
@@ -60,10 +61,23 @@ test('shared: presence survives the wire, compactly', () => {
 });
 
 test('shared: what comes over the wire is never trusted', () => {
-  const good = encodePresence({ name: 'abc', run: 'r', seat: 1, wave: 0, say: 0, lead: '', spot: { kind: 'seat', car: 1, seat: 1 } });
+  const good = encodePresence({ name: 'abc', run: 'r', seat: 1, wave: 0, say: 0, lead: '', spot: { kind: 'seat', car: 1, seat: 1 }, look: 0 });
   for (const bad of [null, 'x', [], [1, ...good.slice(1)], [2, '<b>hi</b>', 'r', 1, 0, 0, '', 1, 1, 1], [2, 'ab', 'r', 1, 0, 0, '', 1, 1, 1], [2, 'abc', 'r', 1.5, 0, 0, '', 1, 1, 1], [2, 'abc', 'r', 1, 0, 0, '<x>', 1, 1, 1],
     [2, 'abc', 'r', 1, 0, 0, '', 1, 1], [2, 'abc', 'r', 1, 0, 0, '', 9], [2, 'abc', 'r', 1, 0, 0, '', 3, 1e9, 0, 0], [2, 'abc', 'x'.repeat(65), 1, 0, 0, '', 0], [2, 'abc', 'r', 1, 0, 99, '', 1, 1, 1]])
     assert.equal(decodePresence(bad), null, JSON.stringify(bad));
+});
+
+test('shared: a version 2 presence (no look) is still read, and a bad look is refused', () => {
+  const v2 = decodePresence([2, 'abc', 'r', 1, 0, 0, '', 1, 1, 1]);
+  assert.ok(v2); assert.equal(v2.look, -1);
+  const v3 = encodePresence({ name: 'abc', run: 'r', seat: 1, wave: 0, say: 0, lead: '', spot: { kind: 'seat', car: 1, seat: 1 }, look: 5 });
+  assert.equal(v3[0], 3); assert.equal(v3[v3.length - 1], 5);
+  for (const bad of [[3, 'abc', 'r', 1, 0, 0, '', 1, 1, 1], [3, 'abc', 'r', 1, 0, 0, '', 1, 1, 1, 99999], [3, 'abc', 'r', 1, 0, 0, '', 1, 1, 1, 7 << 9], [3, 'abc', 'r', 1, 0, 0, '', 1, 1, 1, 1.5], [3, 'abc', 'r', 1, 0, 0, '', 1, 1, 1, 'x']])
+    assert.equal(decodePresence(bad), null, JSON.stringify(bad));
+  // a look survives its own packing
+  const l = { coat: 7, hat: 3, scarf: true, accent: 2, glasses: true, bag: 1 }, out = { coat: 0, hat: 0, scarf: false, accent: 0, glasses: false, bag: 0 };
+  assert.ok(unpackAvatar(packAvatar(l), out)); assert.deepEqual(out, l);
+  assert.deepEqual(avatarOf({ coat: 99, hat: 'x', glasses: 1 }), DEFAULT_AVATAR);
 });
 
 test('shared: between two updates, positions ease and facing turns the short way', () => {
@@ -76,8 +90,8 @@ test('shared: between two updates, positions ease and facing turns the short way
 
 test('shared: seats other players hold are left free, and solo is unchanged', () => {
   const others: Presence[] = [
-    { name: 'aaa', run: 'northern-stopper', seat: 50, wave: 0, say: 0, lead: '', spot: { kind: 'seat', car: 1, seat: 50 } },
-    { name: 'bbb', run: 'avanti-euston', seat: 7, wave: 0, say: 0, lead: 'Ccc', spot: { kind: 'away' } },
+    { name: 'aaa', run: 'northern-stopper', seat: 50, wave: 0, say: 0, lead: '', spot: { kind: 'seat', car: 1, seat: 50 }, look: -1 },
+    { name: 'bbb', run: 'avanti-euston', seat: 7, wave: 0, say: 0, lead: 'Ccc', spot: { kind: 'away' }, look: -1 },
   ];
   const avoid = seatsTaken(others, 'northern-stopper');
   assert.deepEqual(avoid, [50]);
@@ -117,6 +131,23 @@ test('shared: skip hops back whole departures, never past the last stop', () => 
   const s0 = slotAt(route.id, at('2026-11-28T10:00:00Z')), now = s0.startsMs + 30000;
   const back = slotAt(route.id, s0.startsMs - 3 * p * 1000);
   assert.equal(sharedClock(route, back, now) - sharedClock(route, s0, now), 3 * p);
+});
+
+test('shared: the Daily journey leaves every DAILY_EVERY slots, so its players gather, and skips by whole departures', () => {
+  const p = SLOT_MIN * 60, base = slotAt(route.id, at('2026-11-28T10:00:00Z'));
+  assert.equal(base.index % DAILY_EVERY, 0, '10:00 is a daily departure');
+  // anyone joining between two daily departures is put on one of them, the same for all
+  for (const m of [1000, 3 * 60000, 7 * 60000, 9.9 * 60000]) {
+    const j = joinSlot(route, base.startsMs + m, plan, DAILY_EVERY);
+    assert.equal(j.slot.index % DAILY_EVERY, 0, `+${m} ms`);
+    assert.ok(j.slot.index === base.index || j.slot.index === base.index + DAILY_EVERY);
+  }
+  assert.equal(joinSlot(route, base.startsMs + 1000, plan, DAILY_EVERY).slot.index, base.index);
+  // a skip hops back a whole number of daily departures, never past the last stop
+  const hop = hopBack(route.id, base, 100, 100 + 3 * p, 1e9, DAILY_EVERY);
+  assert.equal(base.index - hop.index, DAILY_EVERY);
+  assert.equal(hopBack(route.id, base, 100, 100 + 3 * p, 100 + 4 * p, DAILY_EVERY), base, 'no whole departure fits');
+  assert.equal(dailyChannel('2026-11-29'), 'tt:daily:2026-11-29');
 });
 
 test('shared: a skip never hops into another day, whose morning differs', () => {
