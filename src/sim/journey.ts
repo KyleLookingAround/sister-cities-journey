@@ -510,6 +510,7 @@ export class Journey {
     }
     for (const f of this.leg.features ?? []) {
       if (!(f.worth || f.kind === 'viaduct' || f.kind === 'tunnel' || f.kind === 'landmark')) continue;
+      if (!skippableName(f.name)) continue;
       const point = f.from === f.to || f.kind === 'landmark';
       const t = this.timeAt(point ? f.from : f.from - this.length / 2);
       if (Number.isFinite(t) && f.from > first.at && t < last.arr) this.events.push({ id: 'feature:' + f.id, kind: 'feature', name: f.name, t, land: t - (point ? 8 : 6) });
@@ -664,6 +665,17 @@ export class Journey {
     if (t < this.tArrived) return { t: this.tArrived, name: 'Arrived' };
     return null;
   }
+}
+
+/** Whether a map feature's name is worth a Skip button: a name a passenger would know, not a ref, a numeral, a bare saint's
+ *  name or a bridge's description ("Bridge over a road", "Bridge 12", "VII", "A 4", "St. Paul"). Stations and calls always are. */
+export function skippableName(name: string): boolean {
+  const n = name.trim();
+  if (n.replace(/[^\p{L}]/gu, '').length < 4) return false;                              // "D", "VII", "A6"
+  if (/^[IVXLCDM]+$/.test(n) || /\d/.test(n)) return false;                              // numerals and refs ("N 4", "Bridge 12", "B6184")
+  if (/^(road |foot|rail|under|over)?bridge\b/i.test(n) || /\b(bridge|under|tunnel) (over|under)\b/i.test(n) || /^(a |the )?(road|footpath|footbridge|bridge|underbridge|subway)$/i.test(n)) return false;
+  if (/^St\.? \p{L}+$/u.test(n) || /^(Saint|Sankt) \p{L}+$/u.test(n)) return false;      // a bare saint's name is a church nobody can place
+  return true;
 }
 
 /** The free seat nearest another (falling back to the first seat if none is free). */

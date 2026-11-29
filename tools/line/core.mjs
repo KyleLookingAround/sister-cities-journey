@@ -63,9 +63,27 @@ class Heap {
 export function indexOsm(els, origin, toXZ) {
   const nodes = new Map(), ways = new Map(), rels = new Map();
   for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); else if (e.type === 'relation') rels.set(e.id, e); }
-  // a platform mapped as a multipolygon (Germany's often are: the relation carries the tags, its outer ways none) is its outer ways
-  for (const r of rels.values()) if (r.tags?.type === 'multipolygon' && (r.tags.railway === 'platform' || r.tags.public_transport === 'platform'))
-    for (const m of r.members ?? []) { const w = m.type === 'way' && (m.role === 'outer' || !m.role) ? ways.get(m.ref) : null; if (w && !w.tags?.railway && !w.tags?.public_transport) ways.set(w.id, { ...w, tags: { ...r.tags, ...(w.tags ?? {}) }, fromRelation: r.id }); }
+  // a platform mapped as a multipolygon (Germany's often are: the relation carries the tags, its outer ways none) is its outer
+  // ways joined end to end into a ring, as a way of its own
+  for (const r of rels.values()) if (r.tags?.type === 'multipolygon' && (r.tags.railway === 'platform' || r.tags.public_transport === 'platform')) {
+    const parts = (r.members ?? []).filter(m => m.type === 'way' && (m.role === 'outer' || !m.role) && ways.get(m.ref)?.nodes?.length > 1).map(m => [...ways.get(m.ref).nodes]);
+    let k = 0;
+    while (parts.length) {
+      let ring = parts.shift(), grew = true;
+      while (grew && ring[0] !== ring[ring.length - 1]) {
+        grew = false;
+        for (let q = 0; q < parts.length; q++) {
+          const a = parts[q], h = ring[0], t = ring[ring.length - 1];
+          if (a[0] === t) ring = [...ring, ...a.slice(1)]; else if (a[a.length - 1] === t) ring = [...ring, ...[...a].reverse().slice(1)];
+          else if (a[a.length - 1] === h) ring = [...a, ...ring.slice(1)]; else if (a[0] === h) ring = [...[...a].reverse(), ...ring.slice(1)];
+          else continue;
+          parts.splice(q, 1); grew = true; break;
+        }
+      }
+      const id = `r${r.id}${k ? '_' + k : ''}`; k++;
+      ways.set(id, { type: 'way', id, nodes: ring, tags: { ...r.tags }, fromRelation: r.id });
+    }
+  }
   const xy = new Map(); for (const [id, n] of nodes) xy.set(id, toXZ(n.lat, n.lon, origin));
   return { nodes, ways, rels, P: id => xy.get(id), origin, toXZ: (lat, lon) => toXZ(lat, lon, origin) };
 }
