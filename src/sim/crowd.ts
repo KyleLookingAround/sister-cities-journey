@@ -137,7 +137,7 @@ class Path {
 }
 
 /** A platform as people use it: where it runs (u from the stop), where it's covered, and the way in. */
-interface PlatformUse { u0: number; u1: number; cover: [number, number][]; way: number }
+interface PlatformUse { u0: number; u1: number; cover: [number, number][]; way: number; side: number; width: number }
 
 export class Crowd {
   readonly trips: Trip[] = [];
@@ -158,7 +158,7 @@ export class Crowd {
     this.host = host; this.demand = opts.demand ?? DEMAND;
     this.seed = ((opts.seed ?? host.seed) ^ 0x5ca1ab1e) >>> 0 || 1;
     for (let k = 0; k < host.unit.cars; k++) this.seats.push(seatsOf(host.unit, k));
-    this.uses = host.frames.map(f => this.platformUse(f));
+    this.uses = host.frames.map((f, i) => this.platformUse(f, host.stops[i]?.side ?? f.side));
     this.plan();
   }
 
@@ -185,7 +185,7 @@ export class Crowd {
 
   // ---- the platforms ----
 
-  private platformUse(f: CrowdHost['frames'][number]): PlatformUse {
+  private platformUse(f: CrowdHost['frames'][number], callSide: 'left' | 'right'): PlatformUse {
     const half = Math.min(this.host.length / 2 + 6, 110), place = this.host.route.places[f.place];
     const pf = place?.platforms?.find(p => p.id === f.platform) ?? place?.platforms?.[0];
     const along = (pts: [number, number][]): [number, number] | null => {
@@ -197,8 +197,15 @@ export class Crowd {
       }
       return lo < hi ? [lo, hi] : null;
     };
-    // where it runs, from the map, within the stretch the train stands along
-    const run = pf?.outline ? along(pf.outline) : null;
+    // where it runs, from the map, within the stretch the train stands along; how far back from the track it goes on the
+    // call's side (the sim's platform side, never assumed here)
+    const run = pf?.outline ? along(pf.outline) : null, side = callSide === 'right' ? 1 : -1;
+    let far = 0;
+    for (const [lat, lon] of pf?.outline ?? []) {
+      const p = toXZ(lat, lon, this.host.route.origin), n = f.track.nearest(p.x, p.z);
+      if (Math.abs(n.offset) < 30 && n.offset * side > far) far = n.offset * side;
+    }
+    const width = far > EDGE + 1.6 ? far : EDGE + 3.6;
     const u0 = Math.max(-half, run ? run[0] + 3 : -half), u1 = Math.min(half, run ? run[1] - 3 : half);
     const cover: [number, number][] = [];
     for (const s of place?.structures ?? []) {
@@ -210,7 +217,7 @@ export class Crowd {
     // the way in: under the biggest roof (where the stairs usually come up), else the middle; a stand-in, not mapped
     const big = cover.slice().sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
     const way = big ? (big[0] + big[1]) / 2 : (u0 + u1) / 2;
-    return { u0: Math.min(u0, u1 - 1), u1, cover, way };
+    return { u0: Math.min(u0, u1 - 1), u1, cover, way, side, width };
   }
   private covered(frame: number, u: number): boolean { for (const [a, b] of this.uses[frame]?.cover ?? []) if (u >= a && u <= b) return true; return false; }
 
@@ -432,6 +439,9 @@ export class Crowd {
         else if (r < 0.75 || fan) { const d = Math.floor(rand(g) * un.cars * nDoors); u = this.doorU(d) + (rand(g) - 0.5) * 3; v = sd * (EDGE + 1.1 + rand(g) * 1.2); }
         else { u = use.u0 + rand(g) * (use.u1 - use.u0); v = sd * (EDGE + 1.4 + rand(g) * 2.8); }
         u = Math.max(use.u0, Math.min(use.u1, u));
+        // not on top of the passenger, who waits a few metres along from their door
+        const me = si === 0 && this.player ? this.player.door + 3.2 : NaN;
+        if (Math.abs(u - me) < 1.4) u = me + (u < me ? -1.4 : 1.4);
         const face = yawTo(rand(g) * 0.6 - 0.3, -sd);
         let p: Path;
         if (show < 0 && alterGo === null) { p = new Path(-1, 0, si, u, v, face, this.pace(tr)).phase('waiting'); p.mark(); tr.show = -Infinity; }
@@ -455,10 +465,12 @@ export class Crowd {
         const du = this.doorU(door);
         q.sort((a, b) => Math.abs(paths.get(a)!.u - du) - Math.abs(paths.get(b)!.u - du));
         let next = Math.max(st.doorsOpen + 0.8, this.clear[si]![door]! + 0.6);
-        if (this.player && si === 0 && door === this.doorIn(this.player.car, this.player.door)) next += 6;
+        // at the passenger's door they queue on the far side, leaving the passenger's side clear
+        const mine = !!this.player && si === 0 && door === this.doorIn(this.player.car, this.player.door);
+        if (mine) next += 6;
         const gap = Math.max(0.65, Math.min(ENTER_GAP, (st.doorsWarn - 2 - next) / Math.max(1, q.length)));
         q.forEach((tr, r) => {
-          const p = paths.get(tr)!, side = r % 2 ? 1 : -1, back = Math.floor(r / 2);
+          const p = paths.get(tr)!, side = mine ? -1 : r % 2 ? 1 : -1, back = mine ? r : Math.floor(r / 2);
           const qu = du + side * (0.85 + 0.42 * back), qv = sd * (EDGE + 0.6 + 0.3 * (back % 2));
           p.until(Math.max(p.t, st.arr + 0.6 + rand(g) * 2.2));
           p.phase('to-door').walk(qu, qv);
@@ -530,8 +542,13 @@ export class Crowd {
         riding.add(tr);
       }
     }
-    // the timelines, closed: anyone never off stays where they are
+    // the timelines, closed: anyone never off stays where they are; on a platform, kept between its edge and its back
     for (const [tr, p] of paths) { if (Number.isFinite(tr.hide)) p.until(tr.hide + 0.01); else p.until(1e6); tr.keys = p.keys; }
+    for (const tr of this.trips) for (const k of tr.keys) {
+      if (k.w) continue;
+      const use = this.uses[k.f]!, a = Math.abs(k.v);
+      k.v = Math.sign(k.v || use.side) * Math.max(EDGE, Math.min(use.width - 0.35, a));
+    }
     this.trips.forEach(t => { if (!t.keys.length) { t.hide = -Infinity; } });
   }
 

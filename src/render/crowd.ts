@@ -55,8 +55,8 @@ function partGeometries() {
     paint(new THREE.CylinderGeometry(0.048, 0.055, 0.11, 8), WHITE, at(0, 0.045, 0)),
     paint(new THREE.SphereGeometry(1, 14, 10), WHITE, at(0.008, 0.17, 0, 0, 0, 0, 0.096, 0.118, 0.086)),
     paint(new THREE.SphereGeometry(1, 6, 4), face, at(0.098, 0.16, 0, 0, 0, 0, 0.022, 0.03, 0.018)),
-    paint(new THREE.SphereGeometry(1, 6, 4), face, at(0.0, 0.165, 0.085, 0, 0, 0, 0.018, 0.03, 0.012)),
-    paint(new THREE.SphereGeometry(1, 6, 4), face, at(0.0, 0.165, -0.085, 0, 0, 0, 0.018, 0.03, 0.012)),
+    paint(new THREE.SphereGeometry(1, 6, 4), face, at(0.0, 0.165, 0.083, 0, 0, 0, 0.013, 0.022, 0.009)),
+    paint(new THREE.SphereGeometry(1, 6, 4), face, at(0.0, 0.165, -0.083, 0, 0, 0, 0.013, 0.022, 0.009)),
   ]);
   const cap = (k: number) => new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * k);
   const hairShort = merge([paint(cap(0.6), WHITE, at(-0.01, 0.182, 0, 0, 0, 0.45, 0.105, 0.126, 0.095))]);
@@ -84,7 +84,7 @@ function partGeometries() {
   ]);
   const upper = merge([paint(new THREE.CapsuleGeometry(0.052, UPPER - 0.07, 2, 7), WHITE, at(0, -UPPER / 2, 0))]);
   const fore = merge([paint(new THREE.CapsuleGeometry(0.045, FORE - 0.07, 2, 7), WHITE, at(0, -FORE / 2, 0))]);
-  const hand = merge([paint(new THREE.SphereGeometry(1, 8, 6), WHITE, at(0, -0.035, 0, 0, 0, 0, 0.042, 0.05, 0.036))]);
+  const hand = merge([paint(new THREE.SphereGeometry(1, 8, 6), WHITE, at(0, -0.03, 0, 0, 0, 0, 0.034, 0.042, 0.028))]);
   const phone = merge([
     paint(new THREE.BoxGeometry(0.075, 0.012, 0.14), WHITE, at(0, 0, 0)),
     paint(new THREE.BoxGeometry(0.066, 0.002, 0.125), grey(3.2), at(0, 0.007, 0)),
@@ -300,18 +300,18 @@ export class CrowdView {
     const winZ = Math.sign(windowSide * Math.cos(e.yaw));
     arm(R, 0.05 - sw * 0.38, -0.08, 0.15 + 0.25 * wk); arm(Lf, 0.05 + sw * 0.38, -0.08, 0.15 + 0.25 * wk);
     if (seatedNow) {
-      arm(this.tmpArm, 0.55, 0.28, 0.85); mixArm(R, this.tmpArm, sit); mixArm(Lf, this.tmpArm, sit);
+      arm(this.tmpArm, 0.5, 0.42, 0.8); mixArm(R, this.tmpArm, sit); mixArm(Lf, this.tmpArm, sit);
       const asleep = winSeat && habit > 0.8 && !child;
       if (child && viaduct) { const pt = winZ > 0 ? R : Lf; arm(pt, 1.35, 0, 0.1, 0.75); headYaw = -winZ * 1.1; }
       else if (asleep) { headRoll = winZ * 0.38; headPitch = -0.22; }
       else if (winSeat && (habit > 0.45 || viaduct)) headYaw = -winZ * (0.7 + 0.25 * Math.sin(now * 0.13 + ph));
-      else if (habit < 0.45) { usePhone = true; arm(R, 0.3, 0.38, 1.55); arm(Lf, 0.3, 0.38, 1.5); headPitch = -0.5; }
+      else if (habit < 0.45) { usePhone = true; arm(R, 0.12, 0.5, 1.2); arm(Lf, 0.12, 0.5, 1.15); headPitch = -0.5; }
       else headYaw = Math.sin(now * 0.2 + ph) * 0.4;
     } else if (wk < 0.5) {
       // standing still
       if (inTrain && e.phase === 'standing' && habit > 0.45 && lug !== 'bike' && lug !== 'pushchair') arm(R, 2.75, 0.12, 0.25);
       else if (brolly) arm(R, 0.55, 0.3, 1.45);
-      else if (habit < 0.3 && lug !== 'pushchair') { usePhone = true; arm(R, 0.32, 0.38, 1.4); arm(Lf, 0.3, 0.38, 1.35); headPitch = -0.45; }
+      else if (habit < 0.3 && lug !== 'pushchair') { usePhone = true; arm(R, 0.15, 0.5, 1.3); arm(Lf, 0.12, 0.5, 1.25); headPitch = -0.45; }
       else if (habit < 0.55 && !child) { arm(R, -0.12, -0.28, 0.55); arm(Lf, -0.12, -0.28, 0.55); }
       if (!usePhone && e.phase !== 'queueing' && e.phase !== 'boarding') headYaw = Math.sin(now * 0.31 + ph * 2) * 0.4 * still;
     } else if (brolly) arm(R, 0.55, 0.3, 1.45);
@@ -366,9 +366,10 @@ export class CrowdView {
         // up on the rack over their seat
         const car = o.cars[e.car];
         if (car) {
-          const side = Math.sign(e.v - this.unit.aisleV) || 1, ry = lug === 'rucksack' ? Math.PI / 2 : 0;
-          this.L.compose(this.v.set(e.u - car.mid, this.unit.floor + this.unit.head + (lug === 'bag' ? 0.2 : 0.27), side * (this.unit.inW - 0.24)), this.q.setFromEuler(this.e.set(lug === 'bag' ? Math.PI / 2 : 0, ry, 0)), this.one);
-          this.M.multiplyMatrices(car.group.matrixWorld, this.L); this.put(lug, this.M, bagC);
+          // lying on the rack (drawn as the rucksack's shape either way: a bag's strap would stand up)
+          const side = Math.sign(e.v - this.unit.aisleV) || 1, flat = lug === 'bag' ? 0.75 : 1;
+          this.L.compose(this.v.set(e.u - car.mid, this.unit.floor + this.unit.head + 0.2, side * (this.unit.inW - 0.26)), this.q.setFromEuler(this.e.set(0, 0, Math.PI / 2)), this.s.set(flat, flat, flat));
+          this.M.multiplyMatrices(car.group.matrixWorld, this.L); this.put('rucksack', this.M, bagC);
         }
       }
     } else if (lug === 'suitcase' && carrying) {

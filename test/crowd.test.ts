@@ -77,3 +77,20 @@ test('crowd: a real player\'s seat leaves the others\' choice, and comes back wh
   assert.ok(!c.trips.some(t => t.role === 'player'));
   assert.ok(c.trips.some(t => t.role === 'npc' && t.car === car && t.seat === seat));
 });
+
+for (const seed of [1, 2, 3, 11, 42]) test(`crowd ${seed}: nobody steps off, waits or walks on the track side at any call`, () => {
+  for (const r of [route, routeAt(route, 'dusk')]) {
+    const j = new Journey(r, seed);
+    for (const t of j.passengers.trips) for (const k of t.keys) {
+      if (k.w) continue;
+      const side = j.stops[k.f]!.side === 'right' ? 1 : -1;
+      assert.ok(k.v * side >= 1.44, `trip ${t.id} on the track side at ${j.stops[k.f]!.id} (v ${k.v.toFixed(2)}, platform ${j.stops[k.f]!.side})`);
+    }
+    // and they step off through the doors on the platform's side
+    for (const t of j.passengers.trips) {
+      if (Number.isNaN(t.exit)) continue;
+      const i = t.keys.findIndex(k => k.w === 0 && k.t >= t.exit), before = t.keys[i - 1];
+      if (before && before.w === 1) assert.ok(before.v * (j.stops[t.to]!.side === 'right' ? 1 : -1) > 0, `trip ${t.id} left by the wrong doors`);
+    }
+  }
+});
