@@ -63,6 +63,9 @@ class Heap {
 export function indexOsm(els, origin, toXZ) {
   const nodes = new Map(), ways = new Map(), rels = new Map();
   for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); else if (e.type === 'relation') rels.set(e.id, e); }
+  // a platform mapped as a multipolygon (Germany's often are: the relation carries the tags, its outer ways none) is its outer ways
+  for (const r of rels.values()) if (r.tags?.type === 'multipolygon' && (r.tags.railway === 'platform' || r.tags.public_transport === 'platform'))
+    for (const m of r.members ?? []) { const w = m.type === 'way' && (m.role === 'outer' || !m.role) ? ways.get(m.ref) : null; if (w && !w.tags?.railway && !w.tags?.public_transport) ways.set(w.id, { ...w, tags: { ...r.tags, ...(w.tags ?? {}) }, fromRelation: r.id }); }
   const xy = new Map(); for (const [id, n] of nodes) xy.set(id, toXZ(n.lat, n.lon, origin));
   return { nodes, ways, rels, P: id => xy.get(id), origin, toXZ: (lat, lon) => toXZ(lat, lon, origin) };
 }
@@ -284,7 +287,7 @@ export function buildDirection(ctx, stations, dir) {
   const lineType = (() => { const u = segs.map(g => g.w.tags.usage).filter(Boolean); return u.includes('main') ? 'main' : u.includes('branch') ? 'branch' : 'main'; })();
   if (!speeds.length) speeds.push([0, lineType === 'main' ? 75 : 50]);
   const electrified = []; for (const g of segs) { const v = !!g.w.tags.electrified && g.w.tags.electrified !== 'no'; if (!electrified.length) electrified.push([0, v]); else if (electrified[electrified.length - 1][1] !== v) electrified.push([Math.round(g.s0), v]); }
-  const wired = segs.reduce((a, g) => a + (g.w.tags.electrified && g.w.tags.electrified !== 'no' ? g.s1 - g.s0 : 0), 0) > L * 0.7;
+  const wired = segs.reduce((a, g) => a + (g.w.tags.electrified && g.w.tags.electrified !== 'no' ? g.s1 - g.s0 : 0), 0) > L * 0.9; // a line with a stretch of no wire gets a diesel unit by rule
 
   // ---- places: platforms beside their tracks, structures; existing places keep their own file ----
   const placeIds = stations.map(s => s.id), files = {};
@@ -294,7 +297,9 @@ export function buildDirection(ctx, stations, dir) {
     const def = { id: st.id, name: st.name, lat: r6(st.lat), lon: r6(st.lon), lang: country.lang, ...(st.node ? { osm: `node/${st.node.id}` } : {}), platforms: [], structures: [] };
     // numbers: OSM's ref, else its track's railway:track_ref, else in order across the line (by rule, said in the note)
     const plats = st.platforms.filter(w => outlineOf(w).length >= 2);
-    const across = plats.map(w => ({ w, off: offOf(centroid(outlineOf(w))) })).sort((a, b) => a.off - b.off);
+    // numbered the same whichever way the line is built (the other direction counts from the other side), so a station's one
+    // file serves both directions' corridors
+    const across = plats.map(w => ({ w, off: offOf(centroid(outlineOf(w))) })).sort((a, b) => (stations[0].id > stations[stations.length - 1].id ? -1 : 1) * (a.off - b.off));
     const used = new Set();
     for (const { w } of across) {
       const t = w.tags, pts = outlineOf(w), closed = w.nodes[0] === w.nodes[w.nodes.length - 1] && pts.length > 3;
