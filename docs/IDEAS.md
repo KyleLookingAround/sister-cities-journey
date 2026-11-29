@@ -2,12 +2,22 @@
 
 A list to pick from. Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
 
-## Newest (29 November 2026, the ideas round)
+## Newest (29 November 2026, evening round)
+
+- **Metros are cheap to build**: an underground line needs almost no world tiles (a tunnel, stations by rule from OSM's `railway=subway` and platforms), so U-Bahn, Métro and Underground lines can join big cities to their main stations at a fraction of a surface line's cost (Fürth Hbf's U1 stop is the first).
+- **Build order by value**: a tool ranks unbuilt lines by places gained, scenery score and tile size per km, so the builder's next batch adds the most journeys per MB (branch lines like the Rangaubahn score well).
+- **Pack drafts from Wikidata**: a tool drafts a region's pack (clubs and their official colours, recurring festivals with their dates, venues, local words with glosses) from Wikidata and OSM for a person to trim, so a new region starts from more than the country pack.
+- **Where packs run thin**: a report over every built line of the stretches that only the country pack covers, so pack writing goes where journeys are.
+- **Bells from the map**: church bells from OSM's churches near the line on Sunday mornings and on the hour where that's the custom, through the culture packs' bell hooks.
+- **Your own reflection**: the look you chose for your figure shows faintly in the dark window at night and in a passing train's glass.
+- **Lore for every place**: the loading screen's local lore and "What's that?" fall back to a place's Wikidata description where no pack has a line, so nowhere is blank.
+
+## Earlier ideas round (29 November 2026)
 
 - **Trees everywhere from a global canopy map**: Meta and WRI's 1 m canopy height map (CC BY 4.0 on the AWS registry, to confirm at source) gives tier 1 a crown for every tree the satellite saw, closing the gap the route builder review called the biggest (gardens and street trees missing).
 - **Ground cover where OSM is thin**: ESA WorldCover's 10 m land cover (CC BY 4.0, to confirm) fills unmapped fields, scrub, wetland and bare rock by rule, so far ground isn't one green outside well-mapped places.
 - **Every station in Europe as a place**: the Trainline stations list (about 30,000 stops, UIC codes, names in several languages; ODbL, so changes are published back) seeds the places registry before each line is built.
-- **The train by rule**: a generic unit for each country and kind of service, chosen from the corridor's `electrified` and line speed and the service pattern (diesel where there's no wire, double-deck where the country's regional trains are), until a real unit is drawn; no more Class 323s in France.
+- **The train by rule** (**built** in part 29 November: the builder's diesel rule for lines under 90 per cent wired, German regional units and an ICE in DB colours): a generic unit for each country and kind of service, chosen from the corridor's `electrified` and line speed and the service pattern (diesel where there's no wire, double-deck where the country's regional trains are), until a real unit is drawn; no more Class 323s in France.
 - **Scenery scored by rule**: the builder scores each stretch (water in view, height above the land around from the terrain, viaducts, landmarks, open views) so Skip, condensed stretches, "Most scenic" and "sit on the left" all come from one score, never hand marking.
 - **"Sit on the left for the viaduct"**: the seat choice says which side has more to see, from the landmarks' computed sides and the scenery score.
 - **Signals that respond**: OSM's signals (drawn) show aspects from the seeded block occupancy: red behind the train ahead, double yellow, then green as you pass; same seed, same aspects.
@@ -21,7 +31,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 ## Being there
 
 - **The window is alive**: rain beading and streaking sideways with speed (**built** 28 November: rain on the window), condensation you wipe with a drag, your reflection at dusk (**built**: night windows mirror the carriage), sun sweeping across the table on curves, steam off a coffee.
-- **The carriage as a place**: a coffee cup that trembles, a newspaper left on a seat, a phone charging, a bike in the vestibule, a dog under a table.
+- **The carriage as a place**: a newspaper left on a seat (**built** 29 November, from the packs); a coffee cup that trembles, a phone charging, a bike in the vestibule, a dog under a table.
 - **Tunnel moments**: the ears pop, the window turns to a mirror, the lights flicker, the sound closes in.
 - **Head out of the window** on heritage stock, or **stand in the vestibule** by the door window.
 - **Walk the train**: to the café car, the quiet coach, first class you can't sit in, the cab door's window.
@@ -47,7 +57,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **The map of the line** (**built** 28 November: the strip map in the journal); a live one with the train's dot, tap a station for a line about it.
 - **"What's that?"**: tap anything out of the window for a one-line label from the map, Wikidata or a local pack; everywhere at once.
 - **Spotter's notebook**: unit numbers seen, signal boxes, stations passed; a page per route like an Ian Allan book.
-- **Listen in**: overheard snatches in the local accent, written not spoken *(roadmap: local culture packs)*.
+- **Listen in** (**built** 29 November: overheard snippets in the local phrasing, from the packs).
 - **Read**: public-domain travel writing and Bradshaw's guides about the places you're passing.
 - **Headphones mode**: the train dims and a calm soundtrack built from the wheels' rhythm plays.
 
@@ -64,7 +74,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 
 - **Platform alterations and missable connections** (**built** 28 November); running for it (a quicker walk, heavier breathing) or relaxing.
 - **Station interiors** (**built** 28 November: Piccadilly's concourse); St Pancras's Betjeman statue, Gare de Lyon's Le Train Bleu clock.
-- **Departure boards in each country's style**: UK dot matrix, French split-flap, DB white on blue, from the country pack.
+- **Departure boards and station signs in each country's style**: UK dot matrix, French split-flap, DB white on blue, from the country pack (Germany's lines still show British ones).
 - **Buy a drink**: a coffee from the trolley or kiosk, the ritual with no money shown.
 - **Station pianos, dogs and buskers**: Piccadilly's and St Pancras's pianos.
 
@@ -78,6 +88,12 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **Long-distance coach legs** on motorways where a route needs one (motorways behave like rail corridors).
 - **Arriving**: a short walk out of the station to a place that marks the end, and a stamp in the journal.
 - **Language as texture**: announcements in the local language with subtitles, signs in it, a phrasebook that fills as you hear words.
+
+## Local culture
+
+- **Local culture packs** (**built** 29 November, first slice: graffiti, murals, posters, phrases, newspapers, overheard lines and match-day colours, by tags; `docs/DESIGN.md`, Local culture).
+- **A loading screen with local lore** (**built** 29 November).
+- **Market days and festivals by date** from calendars as data *(roadmap)*.
 
 ## Local secrets
 
@@ -99,7 +115,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 ## Sound and language
 
 - **Per unit sound** (**built** 29 November: the 323's whine, a Voyager's diesel, the Pendolino's tilt hum; `docs/DESIGN.md`, Sound); next, recorded or modelled sounds per class.
-- **Per country chimes**: the National Rail chime, SNCF's four notes, DB's gong.
+- **Per country chimes** (**built** 29 November: chimes, sirens and birds in country sound packs); next, the culture packs' chain choosing them.
 - **Space-aware acoustics**: the viaduct's openness, a cutting's closeness, the tunnel's roar, the train shed's echo (**built** 29 November: the soundscape engine's echoes per space).
 - **Wheel rhythm from data**: jointed track where the data says so, welded rail elsewhere (**built** 29 November: soft rare thuds on welded track).
 - **Licensed or recorded announcements**: a clip slot for each line (`docs/DESIGN.md`, Sound).
