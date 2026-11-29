@@ -65,7 +65,10 @@ async function fetchRelation(id) {
   if (!existsSync(file)) { const r = await fetch(`https://api.openstreetmap.org/api/0.6/relation/${id}/full.json`, { headers: { 'user-agent': UA } }); if (!r.ok) throw new Error(`OSM ${r.status} for relation ${id}`); writeFileSync(file, await r.text()); await sleep(1000); }
   return JSON.parse(readFileSync(file, 'utf8')).elements;
 }
-const placeByName = name => Object.entries(net.places).find(([, p]) => slug(p.name) === slug(name) && p.kind === 'station');
+// the line's own record, if it was built before: the places it owns are built again, not taken as already there
+const ownRec = (() => { const id = recFile ? JSON.parse(readFileSync(join(root, recFile.replace(/^\.?\//, '')), 'utf8')).id : opt('--id'); const f = id && join(root, 'data/lines', id + '.json'); return f && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; })();
+const owned = new Set(ownRec?.owns?.places ?? []);
+const placeByName = name => Object.entries(net.places).find(([id, p]) => slug(p.name) === slug(name) && p.kind === 'station' && !owned.has(id));
 const COUNTRY_OF = { gb: 'GB', fr: 'FR', de: 'DE' };
 
 // ---- 1. the stations ----

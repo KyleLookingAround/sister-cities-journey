@@ -137,7 +137,7 @@ export function shortest(O, graph, start, goal, running, members) {
   let end = null;
   while (heap.size) {
     const [d, [a, b]] = heap.pop(), k = sk(a, b); if (d > (D.get(k) ?? Infinity)) continue;
-    if (goal.has(b) && a !== -1) { end = k; break; }
+    if (a !== -1 && (goal.edges ? goal.edges.has(k) : goal.has(b))) { end = k; break; }
     for (const e of adj.get(b) ?? []) {
       if (e.to === a) continue;
       if (a !== -1 && !gentle(P(a), P(b), P(e.to))) continue;
@@ -224,17 +224,39 @@ export function buildDirection(ctx, stations, dir) {
   };
 
   // ---- the path: station to station, then on beyond each end ----
+  // a station's goal: the stretches of track beside its platforms (so a train calling there runs past one), else the
+  // track within reach of it
   const near = st => {
     const pts = st.platforms.length ? centroid(st.platforms.flatMap(outlineOf)) : st.p, m = new Map();
     for (const w of rail) if (!w.tags.service || w.tags.service === 'siding') for (const id of w.nodes) { const d = dist(P(id), pts); if (d < (st.reach ?? 160)) m.set(id, Math.min(m.get(id) ?? Infinity, d)); }
     return m;
   };
+  const beside = st => {
+    const edges = new Set(), nodesOf = new Map();
+    // a place already in the network: the edges its file has (the faces a train is known to stop at)
+    const have = ctx.existing[st.id]?.platforms?.filter(q => q.edge && !q.abandoned);
+    const rings = have?.length ? have.map(q => q.edge.map(([la, lo]) => xz(la, lo))) : st.platforms.map(outlineOf).filter(r => r.length >= 2);
+    const dRing = (p, r) => { let m = Infinity; for (let i = 1; i < r.length; i++) m = Math.min(m, dist(p, toSeg(p, r[i - 1], r[i]))); return m; };
+    for (const w of rail) for (let i = 1; i < w.nodes.length; i++) {
+      const a = P(w.nodes[i - 1]), b = P(w.nodes[i]), L = dist(a, b), n = Math.max(1, Math.ceil(L / 5));
+      let hit = 0; for (let k = 0; k <= n && hit < 2; k++) { const q = { x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n }; if (rings.some(r => dRing(q, r) < 4.5)) hit++; }
+      if (hit < 2) continue;
+      edges.add(`${w.nodes[i - 1]}>${w.nodes[i]}`); edges.add(`${w.nodes[i]}>${w.nodes[i - 1]}`);
+      nodesOf.set(w.nodes[i - 1], 0); nodesOf.set(w.nodes[i], 0);
+    }
+    return edges.size ? { edges, nodes: nodesOf } : null;
+  };
   let pathNodes = [], pathWays = [];
   for (let k = 0; k + 1 < stations.length; k++) {
-    const goal = near(stations[k + 1]); if (!goal.size) throw new Error(`no track near ${stations[k + 1].name}`);
-    const start = k === 0 ? near(stations[0]) : [pathNodes[pathNodes.length - 2], pathNodes[pathNodes.length - 1]];
-    if (k === 0 && !start.size) throw new Error(`no track near ${stations[0].name}`);
-    const leg = shortest(O, graph, start, new Set(goal.keys()), running, members);
+    const bg = beside(stations[k + 1]), goalNodes = near(stations[k + 1]);
+    const goal = bg ? Object.assign(new Set(), { edges: bg.edges }) : new Set(goalNodes.keys());
+    if (!bg && !goalNodes.size) throw new Error(`no track near ${stations[k + 1].name}`);
+    let start;
+    if (k === 0) { const b0 = beside(stations[0]); start = b0 ? b0.nodes : near(stations[0]); if (!start.size) throw new Error(`no track near ${stations[0].name}`); }
+    else start = [pathNodes[pathNodes.length - 2], pathNodes[pathNodes.length - 1]];
+    let leg = shortest(O, graph, start, goal, running, members);
+    // a platform no train can reach from here (a bay facing the other way): the track near the station instead
+    if (!leg && bg) leg = shortest(O, graph, start, new Set(goalNodes.keys()), running, members);
     if (!leg) throw new Error(`no way along the rails from ${stations[k].name} to ${stations[k + 1].name}`);
     if (!pathNodes.length) { pathNodes = leg.nodes; pathWays = leg.ways; }
     else { pathNodes.push(...leg.nodes.slice(2)); pathWays.push(...leg.ways.slice(1)); }
@@ -276,38 +298,59 @@ export function buildDirection(ctx, stations, dir) {
     const used = new Set();
     for (const { w } of across) {
       const t = w.tags, pts = outlineOf(w), closed = w.nodes[0] === w.nodes[w.nodes.length - 1] && pts.length > 3;
-      let ring = closed ? pts.slice(0, -1) : null;
-      if (!ring) {
+      // the platform's long axis, sampled every 10 m, and the running tracks either side of it within 9 m
+      const c0 = centroid(pts); let sxx = 0, sxz = 0, szz = 0; for (const p of pts) { const dx = p.x - c0.x, dz = p.z - c0.z; sxx += dx * dx; sxz += dx * dz; szz += dz * dz; }
+      const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz), ax = { x: Math.cos(ang), z: Math.sin(ang) };
+      const along = pts.map(p => (p.x - c0.x) * ax.x + (p.z - c0.z) * ax.z), a0 = Math.min(...along), a1 = Math.max(...along), n = Math.max(2, Math.ceil((a1 - a0) / 10));
+      const axis = Array.from({ length: n + 1 }, (_, k) => ({ x: c0.x + ax.x * (a0 + (a1 - a0) * k / n), z: c0.z + ax.z * (a0 + (a1 - a0) * k / n) }));
+      const sideOf = q => (ax.x * (q.z - c0.z) - ax.z * (q.x - c0.x)) > 0 ? 1 : -1;
+      const nearWays = []; for (const x of rail) { const q = nearestRail(c0, y => y === x); if (q && q.d < 9) nearWays.push(q); }
+      const tracksBy = sg => nearWays.filter(q => sideOf(q.q) === sg).sort((a, b) => a.d - b.d)[0] ?? null;
+      const L = tracksBy(1), R = tracksBy(-1);
+      const offAt = (p, tr) => { const q = nearestRail(p, x => x === tr.w).q, d = dist(p, q) || 1; return { q, nx: (p.x - q.x) / d, nz: (p.z - q.z) / d, d }; };
+      const refs = (t.ref ?? t.local_ref ?? '').split(';').map(x => x.trim()).filter(Boolean);
+      const island = L && R && (refs.length === 2 || (!closed && !refs.length && L.d < 5.5 && R.d < 5.5));
+      const pieces = [];
+      if (island) {
+        // an island: a face beside each track, split down the middle (each its own platform, its own number)
+        const eL = axis.map(p => { const o = offAt(p, L); return { x: o.q.x + o.nx * 1.68, z: o.q.z + o.nz * 1.68 }; });
+        const eR = axis.map(p => { const o = offAt(p, R); return { x: o.q.x + o.nx * 1.68, z: o.q.z + o.nz * 1.68 }; });
+        const mid = eL.map((p, k) => ({ x: (p.x + eR[k].x) / 2, z: (p.z + eR[k].z) / 2 }));
+        pieces.push({ ref: refs[0], ring: [...eL, ...[...mid].reverse()], edge: eL, own: L }, { ref: refs[1], ring: [...eR, ...[...mid].reverse()], edge: eR, own: R });
+      } else if (closed) pieces.push({ ref: refs.join(';') || undefined, ring: pts.slice(0, -1) });
+      else {
         // a platform OSM draws as a line: its edge 1.68 m from its track's centre and 4.8 m deep beyond (as
         // tools/de-heilbronn-route.mjs does, from The Commute's Heaton Chapel kit)
-        const r = nearestRail(centroid(pts), x => !x.tags.service), inner = [], outer = [];
-        for (const p of pts) { const q = nearestRail(p, x => x === r.w).q, d = dist(p, q) || 1, nx = (p.x - q.x) / d, nz = (p.z - q.z) / d;
-          inner.push({ x: q.x + nx * 1.68, z: q.z + nz * 1.68 }); outer.push({ x: q.x + nx * 6.48, z: q.z + nz * 6.48 }); }
-        ring = [...inner, ...outer.reverse()];
+        const r = L && R ? (L.d < R.d ? L : R) : L ?? R ?? nearestRail(c0, x => !x.tags.service), inner = [], outer = [];
+        for (const p of pts) { const o = offAt(p, r); inner.push({ x: o.q.x + o.nx * 1.68, z: o.q.z + o.nz * 1.68 }); outer.push({ x: o.q.x + o.nx * 6.48, z: o.q.z + o.nz * 6.48 }); }
+        pieces.push({ ref: refs.join(';') || undefined, ring: [...inner, ...outer.reverse()], edge: inner, own: r });
       }
-      const own = nearestRail(centroid(ring));
-      let id = t.ref ?? t.local_ref ?? t['railway:platform:ref'] ?? (own && own.d < 12 ? own.w.tags['railway:track_ref'] : undefined), byRule = false;
-      if (!id || used.has(id)) { let k = 1; while (used.has(String(k))) k++; id = String(k); byRule = true; }
-      used.add(id);
-      const pd = { id, outline: ring.map(p => ll(p.x, p.z)), osm: `way/${w.id}` };
-      if (t['abandoned:railway'] || t.disused === 'yes') pd.abandoned = true;
-      for (const k of ['shelter', 'bench', 'lit', 'covered']) if (t[k] === 'yes') pd[k] = true;
-      if (t.tactile_paving === 'yes') pd.tactile = true;
-      // the edge: the outline's points within 1.2 m of the nearest to its own track
-      const r = own;
-      if (r) {
-        const dRail = p => { let bd = Infinity; for (let i = 1; i < r.w.nodes.length; i++) { const a = P(r.w.nodes[i - 1]), b = P(r.w.nodes[i]); bd = Math.min(bd, dist(p, toSeg(p, a, b))); } return bd; };
-        const dd = ring.map(dRail), m = Math.min(...dd);
-        if (m < 3.5) {
-          const nearPts = ring.filter((p, i) => dd[i] < m + 1.2).sort((a, b) => sOf(a) - sOf(b));
-          pd.edge = nearPts.map(p => ll(p.x, p.z));
-          const c = centroid(nearPts), q = track.nearest(c.x, c.z), rq = nearestRail(c, x => x === r.w).q, tp = track.at(q.s);
-          pd.side = (tp.dx * (c.z - rq.z) - tp.dz * (c.x - rq.x)) > 0 ? 'right' : 'left';
-          if (r.w.tags['railway:track_ref']) pd.track = r.w.tags['railway:track_ref'];
+      for (const pc of pieces) {
+        const ring = pc.ring, own = pc.own ?? nearestRail(centroid(ring));
+        let id = pc.ref ?? t['railway:platform:ref'] ?? (own && own.d < 12 ? own.w.tags['railway:track_ref'] : undefined), byRule = false;
+        if (!id || used.has(id)) { let k = 1; while (used.has(String(k))) k++; id = String(k); byRule = true; }
+        used.add(id);
+        const pd = { id, outline: ring.map(p => ll(p.x, p.z)), osm: `way/${w.id}` };
+        if (t['abandoned:railway'] || t.disused === 'yes') pd.abandoned = true;
+        for (const k of ['shelter', 'bench', 'lit', 'covered']) if (t[k] === 'yes') pd[k] = true;
+        if (t.tactile_paving === 'yes') pd.tactile = true;
+        // the edge: given (an island's face, a line's inner edge), else the outline's points within 1.2 m of the nearest to
+        // its own track
+        let edge = pc.edge ?? null;
+        if (!edge && own) {
+          const dRail = p => { let bd = Infinity; for (let i = 1; i < own.w.nodes.length; i++) { const a = P(own.w.nodes[i - 1]), b = P(own.w.nodes[i]); bd = Math.min(bd, dist(p, toSeg(p, a, b))); } return bd; };
+          const dd = ring.map(dRail), m = Math.min(...dd); if (m < 3.5) edge = ring.filter((p, i) => dd[i] < m + 1.2);
         }
+        if (edge && own) {
+          const e = [...edge].sort((a, b) => sOf(a) - sOf(b));
+          pd.edge = e.map(p => ll(p.x, p.z));
+          const c = centroid(e), q = track.nearest(c.x, c.z), rq = nearestRail(c, x => x === own.w).q, tp = track.at(q.s);
+          pd.side = (tp.dx * (c.z - rq.z) - tp.dz * (c.x - rq.x)) > 0 ? 'right' : 'left';
+          if (own.w.tags['railway:track_ref']) pd.track = own.w.tags['railway:track_ref'];
+        }
+        pd.note = `${src}: way ${w.id}${island ? ' (an island: a face beside each track, split down the middle, by rule)' : closed ? '' : ' (a line in OSM: its edge put 1.68 m from its track\'s centre and 4.8 m deep)'}${byRule ? '; OSM gives it no number, so it is numbered in order across the line, by rule' : ''}${pd.edge ? `; its edge beside its own track (way ${own.w.id}), the side worked out from the track` : ''}.`;
+        def.platforms.push(pd);
       }
-      pd.note = `${src}: way ${w.id}${closed ? '' : ' (a line in OSM: its edge put 1.68 m from its track\'s centre and 4.8 m deep)'}${byRule ? '; OSM gives it no number, so it is numbered in order across the line, by rule' : ''}${pd.edge ? `; the edge is its outline's points within 1.2 m of the nearest to its own track (way ${r.w.id}), the side worked out from the track` : ''}.`;
-      def.platforms.push(pd);
     }
     for (const w of ways.values()) {
       const t = w.tags; if (!t) continue; const pts = outlineOf(w); if (pts.length < 2 || dist(centroid(pts), st.p) > (st.radius ?? 260)) continue;
@@ -653,12 +696,22 @@ function servicesOf(c) {
   }
   const spd = Math.max(...speeds.map(x => x[1]));
   const kindOf = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti/i.test(`${t.name} ${t.brand}`) ? 'fast' : /long_distance|night/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry/i.test(`${t.name} ${t.brand}`) ? 'long' : 'regional';
-  const opOf = t => { const o = t.operator?.split(';')[0].trim(); return o ? OPERATOR_NOW[o] ?? o : country.operator; };
+  // who runs it: OSM's operator as it is now; a fast or long-distance train in France is SNCF Voyageurs's, a regional one
+  // its TER network's
+  const opOf = t => {
+    const o = t.operator?.split(';')[0].trim(), k = kindOf(t);
+    if (ctx.countryCode === 'FR') return k === 'regional' ? (/^TER\b/.test(t.network ?? '') ? t.network : 'TER') : /ouigo/i.test(`${t.brand} ${t.name}`) ? 'OUIGO' : 'SNCF Voyageurs';
+    return o ? OPERATOR_NOW[o] ?? o : country.operator;
+  };
   const chosen = []; const seen = new Set();
   for (const x of routes.sort((a, b) => b.cover - a.cover || a.r.id - b.r.id)) {
     const op = opOf(x.t), key = `${op}|${kindOf(x.t)}|${(x.calls ?? []).join(',')}`;
-    if (seen.has(key)) continue; seen.add(key); chosen.push(x); if (chosen.length >= 3) break;
+    if (seen.has(key)) continue;
+    // at most two stopping or semi-fast trains and one fast one
+    const k = kindOf(x.t) === 'regional' ? 'r' : 'f'; if (chosen.filter(c => (kindOf(c.t) === 'regional' ? 'r' : 'f') === k).length >= (k === 'r' ? 2 : 1)) continue;
+    seen.add(key); chosen.push(x);
   }
+  const regionals = chosen.filter(c => kindOf(c.t) === 'regional').length;
   const patterns = [], operators = {}, units = {};
   const AN = ANNOUNCE[country.lang] ?? ANNOUNCE['en-GB'];
   const make = (x, idx) => {
@@ -684,9 +737,14 @@ function servicesOf(c) {
       mins.push({ arr, ...(dep !== undefined ? { dep } : {}) }); tdep = dep ?? arr;
     });
     const last = stations[calls[calls.length - 1]], firstSt = stations[calls[0]];
-    const headsign = (x && t.to && dir.matches(t) ? t.to : null) ?? nameOf(last.id);
+    // where it's going: the relation's last stop (its stops come in this direction's order), else its `to`
+    const lastStop = x ? [...x.r.members].reverse().find(m => /stop/.test(m.role ?? '') && m.type === 'node') : null;
+    // (a relation whose first stop is its own `to` has them the wrong way round: its `from` then)
+    const firstStop = x ? x.r.members.find(m => /stop/.test(m.role ?? '') && m.type === 'node') : null, firstName = firstStop && nodes.get(firstStop.ref)?.tags?.name;
+    const to = x && t.to && firstName && slug(firstName) === slug(t.to) ? t.from : t.to;
+    const headsign = (lastStop && nodes.get(lastStop.ref)?.tags?.name) || (x && to && dir.matches({ ...t, to }) ? to : null) || nameOf(last.id);
     const id = slug(`${op}-${kind === 'regional' && calls.length === stations.length ? 'stopper' : kind === 'regional' ? 'semi-fast' : kind}-${nameOf(firstSt.id)}-${nameOf(last.id)}`) + (idx ? `-${idx + 1}` : '');
-    const every = kind === 'regional' ? (wired && lineType === 'main' ? 30 : 60) : 60;
+    const every = kind === 'regional' ? (wired && lineType === 'main' && regionals < 2 ? 30 : 60) : 60;
     const offset = hash(id) % every;
     const minutes = []; for (let m = offset; m < 60; m += every) minutes.push(m);
     const callNames = calls.slice(1).map(i => nameOf(stations[i].id));

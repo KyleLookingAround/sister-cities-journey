@@ -302,7 +302,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   }
   const route: RouteDef = {
     id: `${opts.from}-${opts.to}`, name: `${nameOf(net, opts.from)} to ${nameOf(net, opts.to)}`,
-    origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), date, start: clockOf(opts.clock).slice(0, 5),
+    origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), ...(region.more?.length ? { tileSets: region.more } : {}), date, start: clockOf(opts.clock).slice(0, 5),
     places, legs, ...(secrets.length ? { secrets } : {}), ways: wayDefs,
   };
   if (blockedFor[0]) (route as RouteDef & { blocked?: { chance: number; causes: string[] } }).blocked = blockedFor[0];

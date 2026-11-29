@@ -39,6 +39,29 @@
    "date": "2026-11-28",
    "start": "10:20",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative (£5.30 for Stockport to Manchester, as on an off-peak day single in 2026, from memory)."
+  },
+  "beziers": {
+   "name": "Béziers",
+   "origin": {
+    "lat": 43.336099,
+    "lon": 3.218776
+   },
+   "tiles": "beziers-agde",
+   "date": "2026-11-28",
+   "start": "10:00",
+   "fare": {
+    "currency": "€",
+    "base": 1.6,
+    "perKm": 0.11
+   },
+   "credits": [
+    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
+   ],
+   "note": "Built by tools/build-line.mjs for beziers-agde: its origin is the first station's node, its tiles the line's set (src/data/regions/beziers-agde/). The morning: the passenger at the first station at 10:00.",
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
+   "more": [
+    "beziers-agde"
+   ]
   }
  },
  "places": {
@@ -155,6 +178,30 @@
    "lon": -2.122151,
    "lang": "en-GB",
    "region": "manchester",
+   "kind": "station"
+  },
+  "beziers": {
+   "name": "Béziers",
+   "lat": 43.336099,
+   "lon": 3.218776,
+   "lang": "fr-FR",
+   "region": "beziers",
+   "kind": "station"
+  },
+  "vias": {
+   "name": "Vias",
+   "lat": 43.315758,
+   "lon": 3.425362,
+   "lang": "fr-FR",
+   "region": "beziers",
+   "kind": "station"
+  },
+  "agde": {
+   "name": "Agde",
+   "lat": 43.317453,
+   "lon": 3.466103,
+   "lang": "fr-FR",
+   "region": "beziers",
    "kind": "station"
   }
  },
@@ -302,6 +349,34 @@
      ]
     }
    }
+  },
+  "beziers-agde": {
+   "name": "Béziers to Agde",
+   "region": "beziers",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "beziers",
+      "vias",
+      "agde"
+     ]
+    }
+   }
+  },
+  "agde-beziers": {
+   "name": "Agde to Béziers",
+   "region": "beziers",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "agde",
+      "vias",
+      "beziers"
+     ]
+    }
+   }
   }
  },
  "junctions": [
@@ -350,6 +425,33 @@
     "hazel-grove-stockport"
    ],
    "note": "Hazel Grove: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "beziers",
+   "place": "beziers",
+   "corridors": [
+    "beziers-agde",
+    "agde-beziers"
+   ],
+   "note": "Béziers: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "vias",
+   "place": "vias",
+   "corridors": [
+    "beziers-agde",
+    "agde-beziers"
+   ],
+   "note": "Vias: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "agde",
+   "place": "agde",
+   "corridors": [
+    "beziers-agde",
+    "agde-beziers"
+   ],
+   "note": "Agde: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -403,6 +505,24 @@
   "Rail replacement": {
    "country": "GB",
    "lang": "en-GB"
+  },
+  "TER Provence-Alpes-Côte d'Azur": {
+   "country": "FR",
+   "lang": "fr-FR",
+   "staff": "contrôleur",
+   "note": "From OpenStreetMap's route relation 11792137."
+  },
+  "SNCF Voyageurs": {
+   "country": "FR",
+   "lang": "fr-FR",
+   "staff": "contrôleur",
+   "note": "From OpenStreetMap's route relation 5946426."
+  },
+  "TER Occitanie": {
+   "country": "FR",
+   "lang": "fr-FR",
+   "staff": "contrôleur",
+   "note": "From OpenStreetMap's route relation 4720514."
   }
  },
  "units": {
@@ -432,6 +552,14 @@
   },
   "Stadler FLIRT 3": {
    "cars": 5
+  },
+  "Régiolis": {
+   "cars": 4,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "TGV inOui": {
+   "cars": 8,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
   }
  },
  "patterns": [
@@ -1404,6 +1532,319 @@
    "timesNote": "Roughly every hour, as the service's note says; first and last from memory."
   },
   {
+   "id": "ter-provence-alpes-cote-dazur-stopper-beziers-agde",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "service": {
+    "operator": "TER Provence-Alpes-Côte d'Azur",
+    "headsign": "Avignon-Centre",
+    "unit": "Régiolis",
+    "cars": 4,
+    "lang": "fr-FR",
+    "origin": "Narbonne",
+    "note": "From OpenStreetMap's route relation 4684541 (TER 86966 : Narbonne → Avignon-Centre, ref 86966, operator SNCF Voyageurs): who runs it (TER Provence-Alpes-Côte d'Azur now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "vias",
+     "platform": "2",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 11
+    }
+   ],
+   "minutes": [
+    33
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 86966 à destination de Avignon-Centre. Il desservira Vias et Agde."
+    },
+    {
+     "when": {
+      "approach": "vias"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Vias. Descente côté gauche."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "ter-provence-alpes-cote-dazur-semi-fast-beziers-agde-2",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "service": {
+    "operator": "TER Provence-Alpes-Côte d'Azur",
+    "headsign": "Avignon-Centre",
+    "unit": "Régiolis",
+    "cars": 4,
+    "lang": "fr-FR",
+    "origin": "Portbou",
+    "note": "From OpenStreetMap's route relation 4684542 (TER 86966 : Portbou → Avignon-Centre, ref 86966, operator SNCF Voyageurs): who runs it (TER Provence-Alpes-Côte d'Azur now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    10
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 86966 à destination de Avignon-Centre. Il desservira Agde."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "sncf-voyageurs-fast-beziers-agde-3",
+   "corridor": "beziers-agde",
+   "path": "main",
+   "service": {
+    "operator": "SNCF Voyageurs",
+    "headsign": "Paris-Gare de Lyon",
+    "unit": "TGV inOui",
+    "cars": 8,
+    "lang": "fr-FR",
+    "origin": "Perpignan",
+    "note": "From OpenStreetMap's route relation 5932019 (TGV InOui 6202 : Perpignan → Paris-Gare de Lyon, ref 6202, operator SNCF Voyageurs): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "beziers",
+     "platform": "A",
+     "dep": 0
+    },
+    {
+     "place": "agde",
+     "platform": "C",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    31
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 6202 à destination de Paris-Gare de Lyon. Il desservira Agde."
+    },
+    {
+     "when": {
+      "approach": "agde"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Agde. Descente côté gauche."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "ter-occitanie-semi-fast-agde-beziers",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "service": {
+    "operator": "TER Occitanie",
+    "headsign": "Montpellier",
+    "unit": "Régiolis",
+    "cars": 4,
+    "lang": "fr-FR",
+    "origin": "Mende",
+    "note": "From OpenStreetMap's route relation 4720514 (TER 30 : Mende - Montpellier via Béziers, ref TER 30, operator SNCF Voyageurs): who runs it (TER Occitanie now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    41
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train TER 30 à destination de Montpellier. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté droit."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "sncf-voyageurs-fast-agde-beziers-2",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "service": {
+    "operator": "SNCF Voyageurs",
+    "headsign": "Perpignan",
+    "unit": "TGV inOui",
+    "cars": 8,
+    "lang": "fr-FR",
+    "origin": "Bruxelles-Midi",
+    "note": "From OpenStreetMap's route relation 5946426 (TGV 9836 : Bruxelles-Midi → Perpignan, ref 9836, operator SNCF Voyageurs): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    18
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 9836 à destination de Perpignan. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté droit."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "ter-provence-alpes-cote-dazur-semi-fast-agde-beziers-3",
+   "corridor": "agde-beziers",
+   "path": "main",
+   "service": {
+    "operator": "TER Provence-Alpes-Côte d'Azur",
+    "headsign": "Narbonne",
+    "unit": "Régiolis",
+    "cars": 4,
+    "lang": "fr-FR",
+    "origin": "Avignon-Centre",
+    "note": "From OpenStreetMap's route relation 11792137 (TER 876433 : Avignon-Centre → Narbonne, ref 876433, operator SNCF Voyageurs): who runs it (TER Provence-Alpes-Côte d'Azur now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "agde",
+     "platform": "B",
+     "dep": 0
+    },
+    {
+     "place": "beziers",
+     "platform": "B",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    15
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Bienvenue à bord de ce train 876433 à destination de Narbonne. Il desservira Béziers."
+    },
+    {
+     "when": {
+      "approach": "beziers"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Béziers. Descente côté droit."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
    "id": "northern-stopper-stockport-hazel-grove",
    "corridor": "stockport-hazel-grove",
    "path": "main",
@@ -1419,7 +1860,7 @@
    "calls": [
     {
      "place": "stockport",
-     "platform": "0",
+     "platform": "1;2",
      "dep": 0
     },
     {

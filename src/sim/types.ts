@@ -16,6 +16,9 @@ export interface RouteDef {
   origin: LatLon;
   /** The region whose terrain and world tiles it runs on (src/data/regions/<region>/); absent for the Stockport tiles. */
   region?: string;
+  /** More tile sets in the region's frame (src/data/regions/<set>/: the lines tools/build-line.mjs added), drawn where
+   *  the region's own tiles have none. */
+  tileSets?: string[];
   /** The day the journey is set on (ISO date) and the time the passenger arrives at the first stop ("HH:MM"). */
   date: string;
   start: string;
@@ -420,6 +423,9 @@ export interface RegionDef {
   origin: LatLon;
   /** Its tile folder under src/data/regions/; absent for the Stockport tiles (src/data/world/, src/data/terrain/). */
   tiles?: string;
+  /** More tile sets in its frame (src/data/regions/<set>/), each a line tools/build-line.mjs added; their tiles.json
+   *  says where their hosted tiles are. */
+  more?: string[];
   /** The day journeys in it are set on, and the time the passenger reaches the station in the morning. */
   date: string; start: string;
   /** The data's licences to credit on the page, beyond OpenStreetMap's. */
