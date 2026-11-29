@@ -44,6 +44,7 @@ import { routeAt, WHENS, type When } from './sim/timeofday.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, trafficAt, meetings, boardOthers, PLAN_STAND, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, liveryOf, type Mover } from './render/traffic.ts';
+import { toXZ } from './sim/geo.ts';
 import { WeatherView } from './render/weather.ts';
 
 declare global {
@@ -353,6 +354,8 @@ function tickLegs(): void {
 
 // ---- the loop ----
 const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
+/** A fixed camera for screenshots (window.__view.pose): x, y, z, then the point looked at; null in normal play. */
+let pose: number[] | null = null;
 let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, skyAcc = 1, drawn = false, idle = 0;
 
 function frame(now: number): void {
@@ -382,6 +385,7 @@ function frame(now: number): void {
     if (p.where === 'train') { outsideAt.copy(car.group.position); outside.apply(camera, outsideAt, heading0.dx, heading0.dz, true, ground, real); }
     else { outsideAt.copy(camera.position); outsideAt.y -= 0.5; outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, ground, real); }
   }
+  if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
   aboard.frame(T, snap, real, car.group);
   // the sky, the sun, the fog, the world round the camera
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(snap.clock); }
@@ -498,5 +502,11 @@ window.__view = {
   trains: () => trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - j.start, t1: t.t1 - j.start })),
   heard: () => ({ ...sound.heard }),
   crowd: () => ({ visible: j.passengers.at(T).length, aboard: j.passengers.aboardAt(T), drawn: people?.drawn ?? 0 }),
+  /** Hold the camera at a point in the route's frame looking at another (lat, lon and height above the rail there), or let it go. */
+  pose: (at: [number, number, number] | null, look?: [number, number, number]) => {
+    if (!at || !look) { pose = null; return; }
+    const a = toXZ(at[0], at[1], route.origin), b = toXZ(look[0], look[1], route.origin);
+    pose = [a.x, ground.railLevel(a.x, a.z) + at[2], a.z, b.x, ground.railLevel(b.x, b.z) + look[2], b.z];
+  },
   where: () => { const c = train!.cars[j.car]!; return { cam: camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: train!.group.visible, pax: { ...snap.pax }, fov: camera.fov }; },
 };
