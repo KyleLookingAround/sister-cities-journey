@@ -103,7 +103,7 @@ Object.assign(MOMENTS, {
   // the CrossCountry at midday into Piccadilly from outside: running in, over the throat from high, and its passengers
   // stepping off at the platform; and the gaps between cars, close alongside at Stockport
   'outside-xc-approach': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('end', -150); j.outside(true, 'alongside', 60); } },
-  'outside-xc-throat': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('end', -70); j.outside(true, 'high', 260); } },
+  'outside-xc-throat': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('end', -28); j.outside(true, 'high', 200); } },
   'outside-xc-arrived': { only: ['phone', 'desktop'], when: 'midday', wait: 3000, go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); const s = j.stops(), e = s[s.length - 1]; j.jumpTo(e.arr + 9); j.outside(true, 'high', 40); } },
   'outside-gaps': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', 2); j.outside(true, 'alongside', 18); } },
 });
