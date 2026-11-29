@@ -156,7 +156,10 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
       vec3 far = mix(wall, glass, area * 0.55);
       diffuseColor.rgb = mix(far, mix(wall, framed, win), near);
       gGlass = win * near * 0.3;
-      gLit = litC * mix(area * 0.9 * share, isLit * paneIn * pane, near);
+      // a lit room isn't a flat panel: brightest up under its ceiling light and in its middle, dimmer to the frame
+      vec2 rq = (f - 0.5 * (lo + hi)) / max(hi - lo, vec2(0.05));
+      float room = (1.0 - 0.6 * smoothstep(0.1, 0.62, length(rq * vec2(1.0, 0.85)))) * (0.8 + 0.4 * clamp(rq.y + 0.5, 0.0, 1.0));
+      gLit = litC * mix(area * 0.9 * share, isLit * paneIn * pane * room, near);
     }
   }
 }`)
@@ -167,8 +170,8 @@ if (gGlass > 0.01) {
   float fres = 0.15 + 0.85 * pow(1.0 - clamp(abs(dot(normal, toEye)), 0.0, 1.0), 2.0);
   totalEmissiveRadiance += uGlassSky * gGlass * fres * 0.55 * (0.8 + 0.2 * clamp(dot(normal, up) + 0.5, 0.0, 1.0)) * (1.0 - 0.9 * uNight);
 }
-totalEmissiveRadiance += gLit * uNight * 2.6;`);
+totalEmissiveRadiance += gLit * uNight * 1.5;`);
   };
-  mat.customProgramCacheKey = () => 'facade3';
+  mat.customProgramCacheKey = () => 'facade4';
   return mat;
 }

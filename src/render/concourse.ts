@@ -11,6 +11,7 @@ import type { ConcourseDef, PlaceDef, RouteDef } from '../sim/types.ts';
 import { toXZ } from '../sim/geo.ts';
 import { PLATFORM } from '../sim/units.ts';
 import { mapColor } from './palette.ts';
+import { selfLit } from './materials.ts';
 import type { Ground } from './train.ts';
 
 type C = THREE.Color;
@@ -225,7 +226,7 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
   const add = (m: Mesh, mat: THREE.Material, order = 0) => { const geo = m.build(); geos.push(geo); mats.push(mat); const me = new THREE.Mesh(geo, mat); me.renderOrder = order; me.receiveShadow = true; g.add(me); return me; };
   add(floor, new THREE.MeshLambertMaterial({ map: floorTex, vertexColors: true }));
   add(solid, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  add(lit, new THREE.MeshBasicMaterial({ vertexColors: true }));
+  add(lit, selfLit(new THREE.MeshBasicMaterial({ vertexColors: true })));
   add(shops, new THREE.MeshBasicMaterial({ map: atlasTex, toneMapped: false }));
   add(signs, new THREE.MeshBasicMaterial({ map: signTex, toneMapped: false, side: THREE.DoubleSide }));
   add(boardM, new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false }));

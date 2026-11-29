@@ -1,0 +1,134 @@
+// The look's shared materials and shader pieces, so a rule tuned once applies to everything drawn with it
+// (docs/decisions/ADR-2026-11-28-world-by-rules.md, docs/reviews/look-2026-11-29.md):
+// - LOOK: the scene's light as uniforms (the sky's fill colour and the night), set by src/render/scene.ts each frame.
+// - soften(mat): the sky's soft rim round a shape's edge and a little wrap of the fill into its shaded side, so people,
+//   trees and trains read as round under a low sun instead of as flat-lit facets with black undersides.
+// - clumps(mat): leafy masses broken into clumps by a fixed 3D noise of where they are, so a crown reads as foliage.
+// - Halos: soft round glows round lamps after dark, one instanced draw of camera-facing quads for many lamps, faded
+//   by distance and night; no bloom pass, so nothing extra per frame. Low draws them too: they are cheap.
+// Drawn only: nothing here changes the journey.
+import * as THREE from 'three';
+import { mapColor } from './palette.ts';
+import { FILL, NIGHT, SELF_LIT } from './scene.ts';
+
+/** The scene's light, shared by every material that adopts the look (src/render/scene.ts sets it each frame). */
+export const LOOK = {
+  /** The sky's fill (the hemisphere light's sky colour times its intensity), for rims and wraps. */
+  uFill: FILL,
+  uNight: NIGHT,
+};
+
+/** Add the sky's soft rim (strength `rim`) and a wrap of the fill into the shaded side (`wrap`) to a lit material. */
+export function soften<T extends THREE.MeshLambertMaterial | THREE.MeshStandardMaterial>(mat: T, rim = 0.35, wrap = 0.3): T {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    s.uniforms.uFill = LOOK.uFill;
+    s.fragmentShader = 'uniform vec3 uFill;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{
+  vec3 vE = normalize(vViewPosition);
+  float ndv = clamp(abs(dot(normal, vE)), 0.0, 1.0);
+  // the rim: the sky seen past the edge, lighting it softly; the wrap: some of the fill reaching round into the shade
+  totalEmissiveRadiance += uFill * diffuseColor.rgb * (${rim.toFixed(3)} * pow(1.0 - ndv, 2.5) + ${wrap.toFixed(3)} * 0.25);
+}`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + `|soft${rim}/${wrap}`;
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/** An interior lit by its own lamps (an unlit material): kept at its own brightness whatever the exposure outside. */
+export function selfLit<T extends THREE.MeshBasicMaterial>(mat: T): T {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    s.uniforms.uSelfLit = SELF_LIT;
+    s.fragmentShader = 'uniform float uSelfLit;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= uSelfLit;');
+  };
+  mat.customProgramCacheKey = () => prevKey() + '|selflit';
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/** Break a leafy mass into clumps: a fixed noise of world position (two sizes) lightens and shades it. */
+export function clumps<T extends THREE.MeshLambertMaterial>(mat: T, scale = 0.9, depth = 0.32): T {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    s.vertexShader = 'varying vec3 vClumpW;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+#ifdef USE_INSTANCING
+vClumpW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+#else
+vClumpW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+#endif`);
+    s.fragmentShader = `varying vec3 vClumpW;
+float kHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float kNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(kHash(i), kHash(i + vec3(1,0,0)), f.x), mix(kHash(i + vec3(0,1,0)), kHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(kHash(i + vec3(0,0,1)), kHash(i + vec3(1,0,1)), f.x), mix(kHash(i + vec3(0,1,1)), kHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{
+  float fwK = length(fwidth(vClumpW));
+  float k = kNoise(vClumpW * ${scale.toFixed(3)}) * 0.65 + kNoise(vClumpW * ${(scale * 2.7).toFixed(3)}) * 0.35;
+  // clumps lit at their tops and shaded in their gaps, faded where they'd be under a pixel (no shimmer far off)
+  diffuseColor.rgb *= 1.0 + (smoothstep(0.25, 0.75, k) - 0.5) * ${(depth * 2).toFixed(3)} * (1.0 - smoothstep(0.4, 2.5, fwK));
+}`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + `|clumps${scale}/${depth}`;
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/** A soft round glow, drawn once on a canvas. */
+let haloTex: THREE.Texture | null = null;
+function haloTexture(): THREE.Texture {
+  if (haloTex) return haloTex;
+  const s = 64, cv = document.createElement('canvas'); cv.width = cv.height = s;
+  const g = cv.getContext('2d');
+  if (g) {
+    const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.12, 'rgba(255,255,255,0.75)'); r.addColorStop(0.35, 'rgba(255,255,255,0.22)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, s, s);
+  }
+  haloTex = new THREE.CanvasTexture(cv); return haloTex;
+}
+
+/** The halos' material: camera-facing quads (in the vertex shader), additive, warm, up only after dark, a little
+ *  smaller in metres when near so a lamp beside you isn't a disc, and dimmed past `far` m. One material for all. */
+let haloMat: THREE.ShaderMaterial | null = null;
+export function haloMaterial(): THREE.ShaderMaterial {
+  if (haloMat) return haloMat;
+  haloMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uMap: { value: haloTexture() }, uColor: { value: mapColor('halo', '#ffc47e') }, uNight: NIGHT },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv; varying float vA; uniform float uNight;
+      void main(){
+        vUv = uv;
+        vec4 c = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        float d = -c.z, size = instanceMatrix[0][0];
+        // a halo grows less than its distance (so far lamps still twinkle) and fades out far off
+        float s = size * mix(0.55, 1.0, smoothstep(4.0, 40.0, d));
+        c.xy += position.xy * s;
+        vA = uNight * (1.0 - smoothstep(900.0, 2200.0, d));
+        gl_Position = projectionMatrix * c;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap; uniform vec3 uColor; varying vec2 vUv; varying float vA;
+      void main(){ float a = texture2D(uMap, vUv).r * vA; if (a < 0.003) discard; gl_FragColor = vec4(uColor * a * 0.32, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  return haloMat;
+}
+
+/** A halo for each point (x, y, z triples), `size` m across: one instanced mesh, hidden by day (call `haloNight`). */
+export function halos(points: ArrayLike<number>, size: number): THREE.InstancedMesh | null {
+  const n = Math.floor(points.length / 3); if (!n) return null;
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), haloMaterial(), n);
+  const m = new THREE.Matrix4();
+  for (let k = 0; k < n; k++) { m.makeScale(size, size, size); m.setPosition(points[k * 3]!, points[k * 3 + 1]!, points[k * 3 + 2]!); mesh.setMatrixAt(k, m); }
+  mesh.name = 'halos'; mesh.matrixAutoUpdate = false; mesh.renderOrder = 4; mesh.computeBoundingSphere(); mesh.visible = false;
+  return mesh;
+}

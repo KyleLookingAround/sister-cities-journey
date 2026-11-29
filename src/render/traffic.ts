@@ -141,7 +141,7 @@ export class TrafficView {
 
   /** The night: 0 by day to 1 in the dark, lighting the windows. Cheap; call when it changes. */
   setNight(night: number, envScale = 1): void {
-    this.glassMat.emissiveIntensity = night * 1.1;
+    this.glassMat.emissiveIntensity = night * 0.55;   // warm, not white, under the night's exposure (src/render/scene.ts)
     this.glassMat.envMapIntensity = 0.9 * envScale; this.shellMat.envMapIntensity = 0.6 * envScale;
   }
 

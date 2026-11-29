@@ -66,13 +66,11 @@ export class WeatherView {
   private paint: { mat: THREE.MeshStandardMaterial; env: number }[] = [];
   private lit = new Map<string, { mat: THREE.MeshLambertMaterial; color: THREE.Color; emissive: number; kind: string }>();
   private scanAcc = SCAN; private applied = { night: -1, wet: -1, frost: false };
-  private hemiSky: THREE.Color; private hemiGround: THREE.Color; private exposure: number;
   private carInv = new THREE.Matrix4(); private tmpV = new THREE.Vector3();
   private fogNear: number; private fogFar: number;
 
   constructor(private scene: THREE.Scene, private parts: SceneParts, route: RouteDef, ground: Ground, weather: Weather, env: THREE.Texture | null, quality: 'high' | 'low') {
     this.w = weather;
-    this.hemiSky = parts.hemi.color.clone(); this.hemiGround = parts.hemi.groundColor.clone(); this.exposure = parts.renderer.toneMappingExposure;
     this.fogNear = parts.fog.near; this.fogFar = parts.fog.far;
     // the rain: segments wrapped round the camera in the shader, each a streak along the fall seen from the train
     this.nRain = quality === 'high' ? 3200 : 1600;
@@ -164,12 +162,8 @@ export class WeatherView {
     // the night: eased from the sun's height, all of it once the sun's well down
     const night = Math.max(0, Math.min(1, 1 - dl * 1.35)); this.night = night; NIGHT.value = night;
     const cloud = w.kind === 'fog' ? 1 : w.cloud;
-    // the light: the sun dimmed by cloud, the sky's light flatter and greyer under it, little of either at night
-    p.sun.intensity *= 1 - 0.88 * cloud;
-    p.hemi.intensity = (0.1 + 1.45 * Math.pow(dl, 0.9)) * (1 + 0.12 * cloud);
-    p.hemi.color.copy(this.hemiSky).lerp(mapColor('cloud-grey', '#a9b0b8'), cloud * 0.5).lerp(mapColor('sky-zenith-night', '#0a1022'), night * 0.7);
-    p.hemi.groundColor.copy(this.hemiGround).multiplyScalar(1 - 0.6 * night);
-    p.renderer.toneMappingExposure = this.exposure * (1 - 0.1 * cloud) * (1 + 0.15 * night);
+    // the light: the grade (src/render/scene.ts) dims the sun, greys the fill and opens the exposure by the cloud
+    p.look.cloud = cloud;
     // the fog: as far as you can see today
     const vis = w.fog;
     p.fog.far = Math.min(this.fogFar, vis * 1.1); p.fog.near = Math.min(this.fogNear, vis * (vis < 1000 ? 0.04 : 0.3));
@@ -190,15 +184,17 @@ export class WeatherView {
     this.glassU.uRain.value = Math.max(rain, w.wet >= 0.5 ? w.wet * 0.15 : 0); this.glassU.uRainT.value = o.t; this.glassU.uRainV.value = o.speed; this.glassU.uNight.value = night;
     if (this.glass) {
       const gm = this.glass;
-      gm.mat.opacity = gm.opacity + 0.3 * night; gm.mat.envMapIntensity = gm.env * (1 - 0.9 * night);
-      gm.mat.color.copy(gm.color).lerp(mapColor('cabin-warm', '#fff1dc'), night * 0.35).multiplyScalar(1 - 0.55 * night);
+      // after dark the glass gives back a faint warm sheen of the lit carriage, but the lamps and platforms outside
+      // still show through it (a dark, murky pane hid the whole view at dusk)
+      gm.mat.opacity = gm.opacity + 0.1 * night; gm.mat.envMapIntensity = gm.env * (1 - 0.9 * night);
+      gm.mat.color.copy(gm.color).lerp(mapColor('cabin-warm', '#fff1dc'), night * 0.5).multiplyScalar(1 - 0.3 * night);
     }
     for (const pm of this.paint) pm.mat.envMapIntensity = pm.env * (0.15 + 0.85 * Math.min(1, dl * 1.3)) * (1 - 0.4 * cloud);
     // the puddles and the wet
     const wet = w.wet;
     this.puddles.visible = wet > 0.3; this.puddleMat.opacity = Math.min(0.85, (wet - 0.3) * 1.3); this.puddleMat.envMapIntensity = 1.2 * (0.1 + 0.9 * dl);
     // the light near you after dark
-    this.lamp.intensity = night * (o.inside ? 3.2 : o.onPlatform ? 5 : 0);
+    this.lamp.intensity = night * (o.inside ? 1.8 : o.onPlatform ? 2.8 : 0);
     this.tmpV.copy(o.cam); this.tmpV.y += o.inside ? 0.7 : 3.5; this.lamp.position.copy(this.tmpV);
     // lamps and the platforms they light, found in the scene now and then
     this.scanAcc += o.real;
@@ -224,10 +220,11 @@ export class WeatherView {
     this.applied = { night, wet, frost };
     const glow = mapColor('lamp-glow', '#ffcf8a'), rime = mapColor('frost', '#e6edf2');
     for (const l of this.lit.values()) {
-      if (l.kind === 'lamp') { l.mat.emissiveIntensity = l.emissive + 2.6 * night; continue; }
+      // a lamp's head glows warm, not white: the night's exposure does the rest
+      if (l.kind === 'lamp') { l.mat.emissive.copy(l.color).lerp(glow, night); l.mat.emissiveIntensity = l.emissive + 1.1 * night; continue; }
       l.mat.color.copy(l.color).multiplyScalar(1 - 0.3 * wet * (l.kind === 'canopy' || l.kind === 'canopy-soffit' ? 0 : 1));
       if (frost && l.kind === 'platform-top') l.mat.color.lerp(rime, 0.22);
-      l.mat.emissive.copy(glow); l.mat.emissiveIntensity = night * (l.kind === 'canopy-soffit' ? 0.45 : l.kind === 'canopy' ? 0.15 : 0.32);
+      l.mat.emissive.copy(glow); l.mat.emissiveIntensity = night * (l.kind === 'canopy-soffit' ? 0.28 : l.kind === 'canopy' ? 0.08 : 0.17);
     }
   }
 }

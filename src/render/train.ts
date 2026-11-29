@@ -11,6 +11,7 @@
 // Each car is a few merged meshes sharing geometry by type (rear cab, middle, front cab); far cars drop their insides.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
+import { selfLit, soften } from './materials.ts';
 import type { Track, TrackPoint } from '../sim/route.ts';
 import { CUSHION, carMiddle, seatsOf, type UnitSpec } from '../sim/units.ts';
 import type { Journey } from '../sim/journey.ts';
@@ -378,10 +379,10 @@ export class TrainView {
 
   constructor(spec: UnitSpec, env: THREE.Texture | null, shadows: boolean) {
     this.spec = spec; this.group.name = 'train';
-    const shellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, envMap: env, envMapIntensity: 0.7, side: THREE.DoubleSide });
-    const insideMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    const seatMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: moquette() });
-    const glassMat = new THREE.MeshStandardMaterial({ color: mapColor('glass', '#8fa7b6'), transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.3, envMap: env, envMapIntensity: 1.1, depthWrite: false, side: THREE.DoubleSide });
+    const shellMat = soften(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, envMap: env, envMapIntensity: 0.7, side: THREE.DoubleSide }), 0.2, 0.35);
+    const insideMat = selfLit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    const seatMat = selfLit(new THREE.MeshBasicMaterial({ vertexColors: true, map: moquette() }));
+    const glassMat = new THREE.MeshStandardMaterial({ color: mapColor('glass', '#8fa7b6'), transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.3, envMap: env, envMapIntensity: 0.5, depthWrite: false, side: THREE.DoubleSide });
     const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1, envMap: env, envMapIntensity: 0.6 });
     this.mats.push(shellMat, insideMat, seatMat, glassMat, lampMat, leafMat);

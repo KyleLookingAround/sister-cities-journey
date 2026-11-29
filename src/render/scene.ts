@@ -1,7 +1,11 @@
-// The renderer, the scene, the camera and the lights: ACES tone mapping into sRGB, antialiasing on High, the pixel
+// The renderer, the scene, the camera and the lights: neutral tone mapping into sRGB, antialiasing, the pixel
 // ratio capped (lower on Low, for phones), a hemisphere light from the sky and the ground, the sun where it really is
 // for the route's date, time and place (src/render/sky.ts), its shadows only on High and only round the camera, and
 // distance fog the colour of the horizon, starting well out, so only the far edge of the world melts into the sky.
+// The grade, one rule for every place and hour (docs/reviews/look-2026-11-29.md): a warm low sun as the key and the
+// sky's cool fill, the fill greyer and stronger under cloud; shadows that keep some of the sun's light (the bounce off
+// everything round them), never black; after dark a faint moon and a blue sky-glow, so the ground still reads; and an
+// exposure that opens up under cloud and at night, as an eye or a phone's camera does.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 
@@ -12,26 +16,42 @@ export interface SceneParts {
   /** How dark it is, 0 by day to 1 at night (the same object as the exported NIGHT): anything lit after dark (a
    *  building's windows, lamps, a train's glass) reads it as a shader uniform. src/render/weather.ts sets it. */
   night: { value: number };
+  /** The weather's cloud cover, 0 to 1, which the grade reads (src/render/weather.ts sets it). */
+  look: { cloud: number };
   /** Place the sun (unit vector towards it) and its shadow box round a point; daylight 0 to 1 from its height. */
   setSun(dir: THREE.Vector3, at: THREE.Vector3, daylight: number): void;
   resize(): void;
   setQuality(o: SceneOpts): void;
 }
 
-/** The fog: clear to FOG_NEAR (past the world's ~2 km streaming reach it starts to soften), the far edge melted by FOG_FAR;
+/** The fog: clear to FOG_NEAR, then a slow aerial perspective that sets the distance back (a kilometre off is a little
+ *  hazed towards the sky), the far edge of the ~2 km world melted by FOG_FAR;
  *  a late-November morning that's clear-ish, so only the far distance has a little aerial perspective. */
-const FOG_NEAR = 1500, FOG_FAR = 6800, FOG_FAR_LOW = 5200;
+const FOG_NEAR = 700, FOG_FAR = 6800, FOG_FAR_LOW = 5200;
 const SHADOW_BOX = 70;     // m each way round the camera that the sun's shadows cover
 
 /** The one night uniform for the whole world: 0 by day, 1 in the dark, easing through dusk. Put it in a material's
  *  uniforms (or read .value) to light windows and lamps after dark; src/render/weather.ts sets it each frame. */
 export const NIGHT = { value: 0 };
+/** The sky's fill as a colour (the hemisphere light's sky colour times its intensity), for the shared materials'
+ *  rims and wraps (src/render/materials.ts); set with the light each frame. */
+export const FILL = { value: new THREE.Color(1, 1, 1) };
+/** What a self-lit interior (a carriage, a bus, the concourse: unlit materials, src/render/materials.ts selfLit)
+ *  is scaled by so the exposure opening up under cloud and at night doesn't blow it out: it keeps its own light. */
+export const SELF_LIT = { value: 1 };
+/** The exposure in clear daylight; it opens up under cloud and after dark (setSun). */
+const EXPOSURE = 1.0;
+/** How much of the sun a shadow keeps: the light bounced in from round it. */
+const SHADOW_KEEP = 0.3;
 
 export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): SceneParts {
-  // antialias can't change after the context is made: High asks for it from the start, Low draws without
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: opts.quality === 'high', powerPreference: 'high-performance', stencil: false });
+  // antialias (MSAA) on both: a phone's tiled GPU resolves it on the chip for little cost, far less than the extra
+  // pixels a sharper ratio would need, and without it every wire, fence and roof edge crawls as the train moves
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
+  // the Khronos neutral tone map: keeps the paint's own hue and saturation (ACES greyed and darkened every colour,
+  // the reason the days read blue-grey), rolling off only the highlights
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = EXPOSURE;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const horizon = mapColor('sky-horizon', '#d9e3ea').clone();
@@ -40,9 +60,12 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 9000);
   const hemi = new THREE.HemisphereLight(mapColor('hemi-sky', '#bcd2f0'), mapColor('hemi-ground', '#6b6550'), 1.25); scene.add(hemi);
   const sun = new THREE.DirectionalLight(mapColor('sun-light', '#ffe7c4'), 2.6); scene.add(sun, sun.target);
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04; sun.shadow.intensity = 1 - SHADOW_KEEP;
   Object.assign(sun.shadow.camera, { left: -SHADOW_BOX, right: SHADOW_BOX, top: SHADOW_BOX, bottom: -SHADOW_BOX, near: 1, far: 800 });
-  const low = new THREE.Color('#ffb36b'), high = mapColor('sun-light', '#ffe7c4').clone();
+  const low = mapColor('sun-light-low', '#ffb36b').clone(), high = mapColor('sun-light', '#ffe7c4').clone(), moon = mapColor('moon', '#b9c8e6').clone();
+  const skyDay = mapColor('hemi-sky', '#cad8ec').clone(), groundDay = mapColor('hemi-ground', '#7a6f58').clone(), skyCloud = mapColor('hemi-cloud', '#c4cad1');
+  const skyNight = mapColor('hemi-night-sky', '#5d6884'), groundNight = mapColor('hemi-night-ground', '#2c2e3a');
+  const look = { cloud: 0 }, key = new THREE.Vector3();
 
   function setQuality(o: SceneOpts): void {
     renderer.setPixelRatio(Math.min(o.pixelCap, window.devicePixelRatio || 1));
@@ -52,16 +75,28 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
   }
 
   function setSun(dir: THREE.Vector3, at: THREE.Vector3, daylight: number): void {
-    // a low November sun: warm, and weaker the lower it is
-    const el = Math.max(0, dir.y);
-    sun.intensity = 0.3 + 2.7 * Math.min(1, el * 5) * daylight;
-    sun.color.copy(low).lerp(high, Math.min(1, el * 4.5));
-    hemi.intensity = 0.55 + 1.0 * daylight;
+    const el = Math.max(0, dir.y), cloud = look.cloud, night = Math.max(0, Math.min(1, 1 - daylight * 1.35));
+    // the key: the sun, warm and weaker the lower it is, mostly lost under cloud; once it's down, a faint cool moon
+    // from high in the opposite sky (so nothing is lit from under the ground)
+    const sunI = 2.8 * Math.min(1, el * 5) * daylight * (1 - 0.85 * cloud), moonI = 0.45 * night * (1 - 0.6 * cloud);
+    if (dir.y > 0.01) { key.copy(dir); sun.color.copy(low).lerp(high, Math.min(1, el * 4.5)); sun.intensity = sunI; }
+    else { key.set(-dir.x, 0.75, -dir.z).normalize(); sun.color.copy(moon); sun.intensity = moonI; }
+    // the fill: the sky's light, greyer and a touch stronger under cloud, blue and dim (but there) after dark
+    hemi.intensity = (0.3 + 1.3 * Math.pow(daylight, 0.9)) * (1 + 0.25 * cloud) * (1 - night) + 0.55 * night;
+    hemi.color.copy(skyDay).lerp(skyCloud, cloud * 0.6).lerp(skyNight, night);
+    hemi.groundColor.copy(groundDay).lerp(groundNight, night);
+    FILL.value.copy(hemi.color).multiplyScalar(hemi.intensity);
+    // shadows keep more of the light under a hazy sky, where they're soft anyway
+    sun.shadow.intensity = (1 - SHADOW_KEEP) * (1 - 0.5 * cloud);
+    // the exposure: open up under cloud and after dark, as the eye does
+    const open = (1 + 0.22 * cloud) * (1 + 0.95 * night);
+    renderer.toneMappingExposure = EXPOSURE * open;
+    SELF_LIT.value = (1 + 0.08 * night) / open;
     // the shadow box follows the camera, in whole texels so its edges don't crawl
     const texel = (2 * SHADOW_BOX) / sun.shadow.mapSize.x;
     const tx = Math.round(at.x / texel) * texel, tz = Math.round(at.z / texel) * texel;
     sun.target.position.set(tx, at.y, tz);
-    sun.position.set(tx, at.y, tz).addScaledVector(dir, 400);
+    sun.position.set(tx, at.y, tz).addScaledVector(key, 400);
   }
 
   function resize(): void {
@@ -69,5 +104,5 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
     if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   }
   setQuality(opts);
-  return { renderer, scene, camera, sun, hemi, fog, night: NIGHT, setSun, resize, setQuality };
+  return { renderer, scene, camera, sun, hemi, fog, night: NIGHT, look, setSun, resize, setQuality };
 }

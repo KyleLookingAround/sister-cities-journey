@@ -1,11 +1,14 @@
 // Street lamps along OSM's streets near the line (the world squares' street lines, src/render/world/tiles.ts): a column
 // with its arm reaching over the road every LAMP_STEP m, staggered side to side on a wide road, one side of a narrow one;
 // none on a footpath or right by the track. One instanced mesh a square for the columns (their heads glow warm through
-// the scene's NIGHT) and one for the pools of light they throw on the road, shown only after dark. Where each stands is
+// the scene's NIGHT, warm rather than white, with a soft halo round each from src/render/materials.ts) and one for the
+// pools of light they throw on the road, shown only after dark: a smooth falloff worked out per pixel, so a pool is a
+// soft wash of light that fades to nothing, never a flat disc or a polygon. Where each stands is
 // a guess along the real street (OSM maps few lamps here): a stand-in, as docs/DATA.md says.
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
 import { NIGHT } from '../scene.ts';
+import { halos } from '../materials.ts';
 import type { Cover } from './tiles.ts';
 
 const LAMP_STEP = 34;      // m between lamps along a street
@@ -36,25 +39,31 @@ function columnGeometry(): THREE.BufferGeometry {
 /** The lamps' shared geometry and materials; `build` makes a square's meshes. */
 export class Lamps {
   private column = columnGeometry();
-  /** The pool: brightest under the lantern, fading to nothing at its edge (vertex colours, added to what's there). */
-  private pool = (() => {
-    const g = new THREE.CircleGeometry(POOL, 16); g.rotateX(-Math.PI / 2);
-    const p = g.attributes.position!, c: number[] = [];
-    for (let k = 0; k < p.count; k++) { const r = Math.hypot(p.getX(k), p.getZ(k)) / POOL, v = Math.max(0, 1 - r) ** 1.6; c.push(v, v, v); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
-  })();
+  /** The pool: a square over the road under the lantern; its light falls off smoothly from the middle (in the shader). */
+  private pool = (() => { const g = new THREE.PlaneGeometry(POOL * 2, POOL * 2); g.rotateX(-Math.PI / 2); return g; })();
   readonly columnMat: THREE.MeshLambertMaterial;
-  readonly poolMat: THREE.MeshBasicMaterial;
+  readonly poolMat: THREE.ShaderMaterial;
   constructor(private reach: number) {
     this.columnMat = new THREE.MeshLambertMaterial({ color: mapColor('street-lamp', '#5a5f63') });
     const uGlow = { value: mapColor('street-lamp-glow', '#ffb85c') };
     this.columnMat.onBeforeCompile = s => {
       s.uniforms.uGlow = uGlow; s.uniforms.uNight = NIGHT;
       s.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
-      s.fragmentShader = 'varying float vGlow;\nuniform vec3 uGlow;\nuniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlow * vGlow * (0.05 + uNight * 4.0);');
+      s.fragmentShader = 'varying float vGlow;\nuniform vec3 uGlow;\nuniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlow * vGlow * (0.05 + uNight * 1.6);');
     };
     this.columnMat.customProgramCacheKey = () => 'street-lamp';
-    this.poolMat = new THREE.MeshBasicMaterial({ color: mapColor('street-lamp-glow', '#ffb85c'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    // the pool: an inverse-square-ish falloff (bright under the lamp, a long soft tail), fading to nothing by POOL
+    this.poolMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+      uniforms: { uGlow: uGlow, uNight: NIGHT },
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xz / ${POOL.toFixed(1)}; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uGlow; uniform float uNight; varying vec2 vP;
+        void main(){ float r2 = dot(vP, vP); float a = (1.0 / (1.0 + 9.0 * r2) - 0.1) / 0.9 * (1.0 - smoothstep(0.55, 1.0, r2));
+          if (a <= 0.002) discard; gl_FragColor = vec4(uGlow * a * 0.32 * uNight, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
   }
 
   /** A square's lamps (and their pools), or null where it has no lit street near the line. */
@@ -87,13 +96,16 @@ export class Lamps {
     }
     for (const m of [cols, pools]) { m.matrixAutoUpdate = false; m.computeBoundingSphere(); }
     pools.visible = false; pools.renderOrder = 2;
-    return [cols, pools];
+    // a halo round each lantern, under the end of its arm
+    const heads = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++) { const x = at[k * 4]!, y = at[k * 4 + 1]!, z = at[k * 4 + 2]!, yaw = at[k * 4 + 3]!; heads.set([x + Math.cos(yaw) * 1.3, y + HEIGHT - 0.45, z - Math.sin(yaw) * 1.3], k * 3); }
+    const glow = halos(heads, 2.6);
+    return glow ? [cols, pools, glow] : [cols, pools];
   }
   /** After dark, the pools on: call now and then (cheap). */
   night(meshes: Iterable<THREE.Object3D>): void {
-    const n = NIGHT.value, on = n > 0.05;
-    this.poolMat.opacity = 0.6 * n;
-    for (const m of meshes) if (m.name === 'lamp-pools') m.visible = on;
+    const on = NIGHT.value > 0.05;
+    for (const m of meshes) if (m.name === 'lamp-pools' || m.name === 'halos') m.visible = on;
   }
 }
 const Q = new THREE.Quaternion(), V = new THREE.Vector3(), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);

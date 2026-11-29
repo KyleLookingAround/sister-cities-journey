@@ -69,7 +69,7 @@ export class Sky {
           vec3 col = mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.55));
           col = mix(col, horizon * 0.82, clamp(-h * 6.0, 0.0, 1.0));
           float s = max(dot(d, sunDir), 0.0);
-          col += glow * (pow(s, 6.0) * 0.28 + pow(s, 48.0) * 0.45) * (1.0 - 0.5 * clamp(h, 0.0, 1.0));
+          col += glow * (pow(s, 8.0) * 0.2 + pow(s, 64.0) * 0.32) * (1.0 - 0.5 * clamp(h, 0.0, 1.0));
           col = mix(col, sun * 3.0, smoothstep(0.99965, 0.99985, s) * disc);
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>
