@@ -42,7 +42,32 @@ export interface PlaceDef {
   mct?: number;
   /** A big station's concourse, for the page to draw (src/render/concourse.ts). */
   concourse?: ConcourseDef;
+  /** Where a passenger can walk in the station, and the places to walk to (src/data/routes/<route>.walkable.json,
+   *  merged by src/sim/walkable.ts). */
+  walkable?: WalkableDef;
   note?: string;
+}
+
+/** A station's walkable area: areas with their heights (m above platform level), the ticket barriers and their gates,
+ *  and the places a passenger can choose to walk to. */
+export interface WalkableDef { areas: WalkAreaDef[]; barriers: BarrierDef[]; places: WalkPlaceDef[] }
+export interface WalkAreaDef {
+  id: string;
+  kind: 'platform' | 'concourse' | 'walkway' | 'bridge' | 'subway' | 'ramp' | 'stairs' | 'travelator';
+  outline: [number, number][];
+  /** Its height, or a corridor's at its first and last end (along). */
+  level: number | [number, number];
+  along?: [[number, number], [number, number]];
+  osm?: string; note?: string;
+}
+/** A line of ticket barriers: its line, height, and the gates along it (metres from its first point). */
+export interface BarrierDef { id: string; line: [number, number][]; level: number; gates: [number, number][]; between?: string[]; note?: string }
+/** Somewhere to walk to: where to stand, which way to face (compass degrees), on which area. */
+export interface WalkPlaceDef {
+  id: string; name: string;
+  kind: 'platform' | 'shop' | 'cafe' | 'food' | 'toilets' | 'tickets' | 'exit' | 'lift' | 'tram';
+  area: string | null; at: [number, number]; level: number; facing?: number;
+  osm?: string; note?: string;
 }
 
 /** A concourse: the building's outline, its shops and cafes, the travelators and escalators, rooms upstairs. */
@@ -135,6 +160,9 @@ export interface RailLegDef {
   /** The other tracks seen from the train: the neighbouring lines, junctions, sidings and depots, less what any run
    *  runs on (draw those from the runs' tracks). */
   lines?: LineDef[];
+  /** Every track along the leg as OpenStreetMap maps it (src/data/routes/<route>.tracks.json, merged by
+   *  src/sim/tracks.ts): what the renderer draws, runs and neighbours alike. */
+  network?: TrackNetDef;
   /** The lineside signals, from OpenStreetMap. */
   signals?: SignalDef[];
   /** Where each of its numbers came from, by field. */
@@ -178,6 +206,18 @@ export interface LineDef {
   electrified?: boolean; bridge?: boolean; tunnel?: boolean; covered?: boolean;
   osm?: string;
 }
+
+/** The tracks of a leg as OSM maps them: pieces from one junction node to the next, and the nodes. */
+export interface TrackNetDef { pieces: TrackPieceDef[]; nodes: TrackNodeDef[] }
+export interface TrackPieceDef {
+  points: [number, number][];
+  ref?: string; service?: string; usage?: string; maxspeed?: string;
+  electrified?: boolean; bridge?: boolean; tunnel?: boolean; covered?: boolean; layer?: number;
+  osm?: string;
+}
+/** Where track divides or ends: a switch (railway:switch's type: default, double_slip...), a diamond crossing, a
+ *  buffer stop. */
+export interface TrackNodeDef { at: [number, number]; kind: 'switch' | 'crossing' | 'buffer'; type?: string; ref?: string; osm?: string; note?: string }
 
 export interface WalkLegDef {
   kind: 'walk';

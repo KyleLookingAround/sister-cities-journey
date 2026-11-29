@@ -27,8 +27,13 @@ Built (28 November 2026; docs/DESIGN.md, Connections):
 - Walk legs in first person: across Piccadilly's concourse (OSM's footways, travelators and escalators, the bridge to 13 and 14), and in the street from Stockport station to Mersey Square.
 - A second rail leg, platform 13 or 14 over the Castlefield corridor viaducts to Manchester Oxford Road, with departures every few minutes and a connection planned on Piccadilly's minimum connection time; a late first train can mean the next one, said on the HUD and shown on the boards.
 - Piccadilly's concourse as a place: the station building's floor and glazed walls, the shops and cafes OSM names, the ticket barriers, the travelators, the departure boards, signs for 13 and 14.
+- Every track drawn from OSM's own ways (29 November 2026; docs/DESIGN.md, Routes as data): Piccadilly's throat from Ardwick to the buffers with its switches, long timbers under the turnouts, buffer stops, and portals that span the real spread of the tracks. The train shed's four spans as segmental glass arches on lattice ribs and iron columns, the concourse front as a curtain wall, platform numbers under the shed.
+- Where a passenger can walk in Piccadilly and Stockport, as data (`stockport-piccadilly.walkable.json`): areas with heights, the gatelines with their gates, and named places to walk to (every platform, the shops and cafes, toilets, tickets, exits, the Metrolink). Choosing one and walking there is still to build.
 
 Still to do:
+
+- Choosing a place in a station and walking there (the walkable data is ready); Stockport's subway and the 13 and 14 stairs drawn as real stairs.
+- Piccadilly from photographs: the shed's real span widths and rib spacing (OSM's roofs and memory now), the undercroft's arches under the station, Mayfield's old station drawn as itself, check rails at the crossing noses.
 
 - Platform alterations, late-running and cancellations of the connecting trains, shown on the boards and announced.
 - Deansgate as a destination (the track runs on past Oxford Road; its station isn't drawn yet), and the train running on from Oxford Road rather than standing.
