@@ -48,7 +48,7 @@ export function ticketSheet(t: { from: string; to: string; date: string; number:
 }
 
 /** The settings: sound, volume, quality; and the credits. */
-export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v: number): void; quality(q: 'high' | 'low'): void; restart(): void; voice?(): string | null; sens?(v: number): void; invert?(v: boolean): void; gyro?(v: boolean): Promise<boolean> | boolean; fullscreen?(v: boolean): void; autoHide?(v: boolean): void }): Sheet & { sync(p: Prefs): void } {
+export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v: number): void; quality(q: 'high' | 'low'): void; restart(): void; voice?(): string | null; sens?(v: number): void; invert?(v: boolean): void; gyro?(v: boolean): Promise<boolean> | boolean; fullscreen?(v: boolean): void; autoHide?(v: boolean): void; whatsNew?(): void }): Sheet & { sync(p: Prefs): void } {
   let s!: Sheet;
   const sound = h('input', { type: 'checkbox', 'aria-label': 'Sound', onchange: (e: Event) => on.sound((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
   const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.05, 'aria-label': 'Volume', oninput: (e: Event) => on.volume(Number((e.target as HTMLInputElement).value)) }) as HTMLInputElement;
@@ -79,6 +79,7 @@ export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v:
     gyroRow,
     fullRow, autoRow,
     voiceRow,
+    ...(on.whatsNew ? [h('div', { class: 'row' }, h('span', {}, "What's new"), h('button', { class: 'btn', type: 'button', 'data-row': 'whatsnew', onclick: () => { s.close(); on.whatsNew!(); } }, 'Open'))] : []),
     h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Choose another train'), h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); on.restart(); } }, 'Start again')),
     h('div', { class: 'credits' }, h('div', { class: 'label' }, 'Credits'), ...CREDITS.map(c => h('p', {}, c))));
   s = sheet('Settings', body);
