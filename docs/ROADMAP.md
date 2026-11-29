@@ -8,7 +8,7 @@ Stockport to Manchester Piccadilly as a passenger, on the Northern stopper: boar
 
 ## Built in the first two days (28–29 November 2026)
 
-Five streams, all merged: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. The journey starts on the platform. Since then (29 November): the look and performance passes, the network and planner, the phone held sideways, the Heilbronn spike and the route builder (`docs/reviews/`).
+Five streams, all merged: the world's buildings by type and detail on phones; browser checks, performance budgets and a Check main workflow; other trains, visible weather and the time of day; the camera, album, guard, secrets and journal; and connections (walk legs, Piccadilly's concourse, on to Oxford Road, a missable connection), the 192 and rail replacement. The journey started on the platform; since 29 November it starts with a walk in through the station (docs/DESIGN.md, The walk in). Since then (29 November): the look and performance passes, the network and planner, the phone held sideways, the Heilbronn spike and the route builder (`docs/reviews/`).
 
 Riding with others, the foundation: Solo by default, With others on shared departures every two minutes at true pace (Skip hops to an earlier departure), accounts by username and password, others drawn in the right car and seat, a wave and set phrases, full trains opening a second copy, join a player by name as a travelling party with an optional own clock (`docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`). Later: station channels so players on different departures meet on a platform, verified names in presence, and riding with others across the walks, connections, the 192 and the time of day (With others is the first train alone, in the morning, for now).
 
@@ -35,6 +35,7 @@ Built (28 November 2026; docs/DESIGN.md, Connections):
 
 Still to do:
 
+- The walk in through the station at the start (done 29 November 2026, branch `stream/walk-in`; docs/DESIGN.md, The walk in). Still to do on it: a short walk from OSM's entrances and footways for the stations with no walkable data yet (the route builder's lines start at the platform's end: tools/osm-to-walkable.mjs run for them), Heilbronn Hbf as a start (it has no departures yet), the way across a big floor following its shape rather than straight from join to join, people standing about on the concourse as well as walking, and the alteration announced while still on the way in.
 - Choosing a place in a station and walking there (the walkable data is ready); Piccadilly's 13 and 14 stairs drawn as real stairs (Stockport's subway and stairs are drawn).
 - Stockport's station building inside (the booking office, the gates, Gourmet) and the street-level hall; its gates are by rule and from memory until someone checks them.
 - Piccadilly from photographs: the shed's real span widths and rib spacing (OSM's roofs and memory now), the undercroft's arches under the station, Mayfield's old station drawn as itself, check rails at the crossing noses.
@@ -212,7 +213,7 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 - **Buses parked, trams for cities:** trains and ferries are the core; buses are parked (street-level worlds cost too much); rail replacement as a short faded transfer; trams to explore cities (the owner, 29 November 2026).
 - **Shorter journeys:** time can seem faster than it is and journeys shorter, rendering only what matters, so long as it's seamless between stations (the owner, 28 November 2026; docs/DESIGN.md, Shorter journeys).
 - **Destinations:** first the twin towns as goals (28 November), then any journey anywhere with no twin-town suggestions (29 November).
-- **The start:** on the platform, not at a front door (the owner, 28 November 2026).
+- **The start:** a walk in through the station, from its entrance to the train's platform, then the wait there (the owner, 29 November 2026: "would be cool if you walked through the station when starting"; it was on the platform, not at a front door, from 28 November). A setting starts on the platform instead (docs/DESIGN.md, The walk in).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Open questions for the owner

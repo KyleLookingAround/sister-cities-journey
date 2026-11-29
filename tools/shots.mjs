@@ -97,6 +97,12 @@ const MOMENTS = {
   inside: { only: ['phone', 'desktop'], go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 80, -14); }, 400); } },
   pendolino: { only: ['phone', 'desktop'], go: j => { j.choose('avanti-euston'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
   voyager: { only: ['phone', 'desktop'], go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
+  // the walk in through the station at the start (src/sim/walkin.ts): Stockport's subway, Piccadilly's concourse and its
+  // boards, Fürth Hbf's platform end, and Neckarsulm's on the way to Heilbronn Hbf (which has no departures yet)
+  'walk-in-stockport': { only: ['phone', 'phone-landscape', 'phone-320', 'desktop'], init: { walkIn: true }, go: j => j.jumpTo(j.walkIn().tPlatform * 0.45) },
+  'walk-in-piccadilly': { only: ['phone', 'desktop'], init: { walkIn: true, from: 'piccadilly', to: 'oxford-road' }, go: j => j.jumpTo(j.walkIn().tPlatform * 0.15) },
+  'walk-in-furth': { only: ['phone', 'desktop'], init: { walkIn: true, from: 'furth-bayern-hauptbahnhof', to: 'cadolzburg' }, go: j => j.jumpTo(0.5) },
+  'walk-in-neckarsulm': { only: ['phone', 'desktop'], init: { walkIn: true, from: 'neckarsulm', to: 'heilbronn-hbf' }, go: j => j.jumpTo(3) },
   concourse: { only: ['phone', 'desktop'], init: { to: 'oxford-road' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.16); } },
   connection: { only: ['phone', 'desktop'], init: { to: 'oxford-road', miss: true }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.2); setTimeout(() => j.look(-25, 10), 300); } },
   oxford: { only: ['phone', 'desktop'], init: { to: 'oxford-road' }, go: j => { const i = j.steps().length - 1; j.jumpToStep(i, 0); j.jumpToEvent('end', -35); } },
@@ -293,7 +299,7 @@ for (const [name, w, h, touch] of SIZES) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
     // SHOTS_SHARED=1: the page in With others mode, signed out (it makes no request then), shots named shared-*
     await ctx.addInitScript(a => {
-      window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
+      window.__seed = 1; window.__walkIn = !!a.walkIn; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.to) window.__to = a.to; if (a.from) window.__from = a.from; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
       try { localStorage.clear(); const pr = {}; if (a.seat || a.deck) pr.seat = { side: a.seat ?? 'auto', aisle: false, facing: 'forward', table: true, deck: a.deck ?? 'upper' }; if (a.quality) pr.quality = a.quality;
         if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));

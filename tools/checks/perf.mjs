@@ -9,15 +9,16 @@
 // runs in docs/reviews/perf-2026-11-29.md (how much of the world has streamed in moves the figures by about that).
 // Stockport's platform (crowd-arrive) allows more since the Hazel Grove line (tools/build-line.mjs) joined there: its
 // track, bridges and the squares round Davenport are in view, 290 calls on desktop and 248 on a phone at most seen.
-// A miss names the three costliest parts.
+// The walk in at the start (down Stockport's subway, across Piccadilly's concourse) was 186 and 181 calls on a phone,
+// 224 and 226 on desktop, when added. A miss names the three costliest parts.
 // Covers: src/render/** src/main.ts src/data/world/** src/data/terrain/** src/data/regions/** src/data/network/** src/data/routes/** tools/perf.mjs
 import { MOMENTS, measure } from '../perf.mjs';
 
 const PREFS_KEY = 'twin-towns-prefs-v1';
 /** [calls, triangles] per moment for each size. */
 const BUDGET = {
-  'phone-low': { 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [275, 1.05e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6], albula: [200, 1.05e6] },
-  'desktop-high': { 'crowd-arrive': [305, 1.28e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [300, 1.3e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6], albula: [230, 1.19e6] },
+  'phone-low': { 'walk-in-subway': [215, 0.85e6], 'walk-in-concourse': [210, 0.87e6], 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [275, 1.05e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6], albula: [200, 1.05e6] },
+  'desktop-high': { 'walk-in-subway': [260, 1.05e6], 'walk-in-concourse': [260, 1.07e6], 'crowd-arrive': [305, 1.28e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [300, 1.3e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6], albula: [230, 1.19e6] },
 };
 const SIZES = [
   ['phone-low', { width: 390, height: 844 }, true, 'low'],
@@ -30,12 +31,12 @@ export default async function ({ open, ok, side }) {
     // the moments that need page flags (the 192, another journey) on a page of their own
     const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
     for (const key of [...new Set(list.map(setup))]) {
-      const init = JSON.parse(key), way = init.way ?? init.from ?? null;
+      const init = JSON.parse(key), way = init.way ?? init.from ?? (init.walkIn ? 'walk-in' : null);
       const here = list.filter(m => setup(m) === key);
       const { ctx, page, errs } = await open(vp, { touch, dsf: 1, seed: 1, real: true });
       try {
         await page.evaluate(([k, q]) => localStorage.setItem(k, JSON.stringify({ quality: q })), [PREFS_KEY, quality]);
-        if (way) await ctx.addInitScript(a => { if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; }, init);
+        if (way || init.walkIn) await ctx.addInitScript(a => { if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.walkIn) window.__walkIn = true; }, init);
         await page.reload();
         await page.waitForSelector('html[data-sim="ready"]', { timeout: 90000 });
         await page.evaluate(() => window.__view.ready);

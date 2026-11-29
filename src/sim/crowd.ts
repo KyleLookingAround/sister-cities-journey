@@ -19,6 +19,7 @@ import { toXZ } from './geo.ts';
 import { EDGE, carMiddle, seatsOf, type Seat, type UnitSpec } from './units.ts';
 import type { Track } from './route.ts';
 import type { PlaceDef, RouteDef } from './types.ts';
+import type { Walk } from './walk.ts';
 import crowdJson from '../data/crowd.json';
 
 export type Luggage = 'none' | 'bag' | 'rucksack' | 'suitcase' | 'bike' | 'pushchair';
@@ -61,7 +62,9 @@ export const DEMAND = crowdJson as unknown as CrowdDemand;
 
 /** One key of a timeline: where (0 platform, 1 train), the frame, position, facing, how far sat down (0 standing to 1
  *  seated), reaching up (0 to 1), walking towards the next key, the phase, the bag in hand, the distance walked so far. */
-export interface CrowdKey { t: number; w: 0 | 1; f: number; u: number; v: number; yaw: number; sit: number; reach: number; walk: boolean; ph: number; carry: boolean; d: number }
+export interface CrowdKey { t: number; w: 0 | 1; f: number; u: number; v: number; yaw: number; sit: number; reach: number; walk: boolean; ph: number; carry: boolean; d: number;
+  /** On foot in the world (f -1): the height above platform level there (down in a subway, up on a footbridge). */
+  dy?: number }
 
 /** Someone's journey: on at stop `from` (-1 already aboard), off at `to` (-1 never boards: waiting for another
  *  train); car and seat (-1 standing, in vestibule slot `slot`); the doors used; when they're in sight, sit and leave
@@ -84,6 +87,8 @@ export interface CrowdEntry {
   u: number; v: number; yaw: number; sit: number; reach: number; walking: boolean; carry: boolean;
   /** On foot (frame -1): the height of their feet in the scene, where it isn't the platform's (a street, a concourse). */
   y?: number;
+  /** On foot (frame -1): their feet's height above platform level there (the station's subway, its footbridge). */
+  dy?: number;
   /** Distance walked so far (m): the renderer's stride. */
   stride: number;
   /** Under a roof: in the train, or on a platform under its canopy. */
@@ -161,6 +166,8 @@ export class Crowd {
   private player: PlayerPlace | null = null;
   private seed: number;
   private uses: PlatformUse[] = [];
+  /** People about the station on the passenger's walk in (frame -1, in the world): going the same way, or coming out. */
+  readonly passers: Trip[] = [];
   /** Per stop, per door (car * doors + k): when the last one off has stepped down (t), or -Infinity. */
   private clear: number[][] = [];
 
@@ -174,6 +181,56 @@ export class Crowd {
 
   /** Is seat i of car k taken by someone staying aboard as the train comes in to the first call (for the passenger's choice)? */
   takenOnArrival(car: number, i: number): boolean { return !!this.onArrival[car]?.[i]; }
+
+  /** People about the station along the passenger's walk in (src/sim/walkin.ts), until they're on the platform (t):
+   *  some going the same way a little ahead, some coming the other way, at their own pace and a step to one side;
+   *  how many from the hour's demand and the train's crowding. Seeded on their own, so the train's crowd is as it was. */
+  setWalkIn(walk: Walk, until: number): void {
+    this.passers.length = 0;
+    const g: G = { rngState: (this.seed ^ 0x3c6ef372) >>> 0 || 1 }, pts = walk.points, ss = walk.ss, L = walk.length;
+    if (L < 10 || pts.length < 2) return;
+    const blank = { where: 'world' as const, frame: 0, u: 0, v: 0, h: 0, yaw: 0, walking: false, seated: false, fade: 0 };
+    const sAt = (t: number) => { const p = walk.at(t, blank); let best = 0, bd = Infinity; for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i]!, b = pts[i + 1]!, ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, f = Math.max(0, Math.min(1, ((p.u - a.x) * ex + (p.v - a.z) * ez) / L2)), d = Math.hypot(a.x + ex * f - p.u, a.z + ez * f - p.v); if (d < bd) { bd = d; best = ss[i]! + f * (ss[i + 1]! - ss[i]!); } } return best; };
+    /** The point at chainage s, a step `off` to the right of the way the path runs, and the heading. */
+    const point = (s: number, off: number) => {
+      let i = 0; while (i < pts.length - 2 && ss[i + 1]! < s) i++;
+      const a = pts[i]!, b = pts[i + 1]!, len = Math.max(1e-6, ss[i + 1]! - ss[i]!), f = Math.max(0, Math.min(1, (s - ss[i]!) / len));
+      const dx = (b.x - a.x) / len, dz = (b.z - a.z) / len;
+      return { x: a.x + (b.x - a.x) * f - dz * off, z: a.z + (b.z - a.z) * f + dx * off, dy: a.dy + (b.dy - a.dy) * f, dx, dz };
+    };
+    const n = Math.max(3, Math.min(12, Math.round((3 + 8 * this.profile(0)) * (0.7 + this.host.crowd))));
+    const luggageOdds = this.demand.luggage[this.dayKind()] ?? this.demand.luggage.weekday!;
+    let id = 900_000;
+    for (let k = 0; k < n; k++) {
+      const back = rand(g) < 0.45, pace = 1.05 + rand(g) * 0.4, off = (rand(g) < 0.5 ? -1 : 1) * (0.7 + rand(g) * 0.9), dist = 25 + rand(g) * 70;
+      const tMeet = rand(g) * until, sMeet = sAt(tMeet);
+      // coming the other way: met at tMeet; going the same way: a little ahead then
+      const s0 = back ? Math.min(L, sMeet + 8 + rand(g) * 30) : Math.min(L, sMeet + 3 + rand(g) * 18);
+      const s1 = back ? Math.max(0, s0 - dist) : Math.min(L, s0 + dist);
+      if (Math.abs(s1 - s0) < 3) continue;
+      const t0 = back ? tMeet - (s0 - sMeet) / pace : tMeet;
+      const tr: Trip = { id: id++, role: 'npc', from: -1, to: -1, car: -1, seat: -1, slot: -1, doorOn: -1, doorOff: -1, group: 0, luggage: weighted(g, luggageOdds),
+        look: this.drawLook(g, false, false), show: t0, hide: Infinity, enter: NaN, exit: NaN, holdFrom: -Infinity, holdTo: Infinity, keys: [] };
+      // keys at the start, each corner passed, and the end
+      const marks = [s0]; for (const c of ss) if ((c - s0) * (s1 - c) > 0) marks.push(c); marks.push(s1);
+      if (back) marks.sort((a, b) => b - a); else marks.sort((a, b) => a - b);
+      let t = t0, d = 0, prev = marks[0]!;
+      const ph = PHASES.indexOf(back ? 'leaving' : 'arriving');
+      const dir = back ? -1 : 1, side = back ? -off : off;
+      const key = (m: number, ahead: boolean, walk: boolean) => {
+        // the heading of the stretch ahead of m (leaving it) or behind it (arriving)
+        const p = point(Math.max(0, Math.min(L, m + (ahead ? dir : -dir) * 1e-3)), side);
+        tr.keys.push({ t, w: 0, f: -1, u: p.x, v: p.z, yaw: Math.atan2(-p.dz * dir, p.dx * dir), sit: 0, reach: 0, walk, ph, carry: true, d, dy: p.dy });
+      };
+      marks.forEach((m, i) => {
+        t += Math.abs(m - prev) / pace; d += Math.abs(m - prev); prev = m;
+        if (i > 0) key(m, false, i < marks.length - 1);
+        if (i < marks.length - 1) { if (i > 0) t += 0.3; key(m, true, true); }
+      });
+      tr.hide = t + 0.5;
+      this.passers.push(tr);
+    }
+  }
 
   /** Keep the passenger's seat (and the one facing it, while there are others) clear, and plan round them. */
   setPlayer(p: PlayerPlace): void { this.player = p; this.plan(); }
@@ -610,15 +667,18 @@ export class Crowd {
 
   /** Everyone in sight at t, into the reused list (its length is how many): no allocation once the pool is full. */
   at(t: number, out: CrowdEntry[] = this.pool): CrowdEntry[] {
-    let n = 0;
-    for (const tr of this.trips) {
-      if (t < tr.show || t >= tr.hide || !tr.keys.length) continue;
-      let e = out[n];
-      if (!e) { e = { id: 0, role: 'npc', phase: 'waiting', where: 'platform', frame: 0, car: 0, seat: -1, u: 0, v: 0, yaw: 0, sit: 0, reach: 0, walking: false, carry: true, stride: 0, covered: false, look: tr.look, luggage: 'none' }; out[n] = e; }
-      this.sample(tr, t, e); n++;
-    }
+    const n = this.fill(this.passers, t, out, this.fill(this.trips, t, out, 0));
     out.length = n;
     return out;
+  }
+  private fill(trips: Trip[], t: number, out: CrowdEntry[], n: number): number {
+    for (const tr of trips) {
+      if (t < tr.show || t >= tr.hide || !tr.keys.length) continue;
+      let e = out[n];
+      if (!e) { e = { id: 0, role: 'npc', phase: 'waiting', where: 'platform', frame: 0, car: 0, seat: -1, u: 0, v: 0, yaw: 0, sit: 0, reach: 0, walking: false, carry: true, stride: 0, covered: false, look: tr.look, luggage: 'none', dy: 0 }; out[n] = e; }
+      this.sample(tr, t, e); n++;
+    }
+    return n;
   }
 
   private sample(tr: Trip, t: number, e: CrowdEntry): void {
@@ -628,13 +688,13 @@ export class Crowd {
     const a = ks[lo]!, b = ks[lo + 1];
     e.id = tr.id; e.role = tr.role; e.look = tr.look; e.luggage = tr.luggage; e.car = tr.car; e.seat = tr.seat;
     e.phase = PHASES[a.ph] ?? 'waiting'; e.where = a.w ? 'train' : 'platform'; e.frame = a.f; e.walking = a.walk; e.carry = a.carry;
-    if (!b || b.w !== a.w || b.f !== a.f || t <= a.t) { e.u = a.u; e.v = a.v; e.yaw = a.yaw; e.sit = a.sit; e.reach = a.reach; e.stride = a.d; }
+    if (!b || b.w !== a.w || b.f !== a.f || t <= a.t) { e.u = a.u; e.v = a.v; e.yaw = a.yaw; e.sit = a.sit; e.reach = a.reach; e.stride = a.d; e.dy = a.dy ?? 0; }
     else {
       const f = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t || 1))), s = f * f * (3 - 2 * f);
-      e.u = a.u + (b.u - a.u) * f; e.v = a.v + (b.v - a.v) * f; e.stride = a.d + (b.d - a.d) * f;
+      e.u = a.u + (b.u - a.u) * f; e.v = a.v + (b.v - a.v) * f; e.stride = a.d + (b.d - a.d) * f; e.dy = (a.dy ?? 0) + ((b.dy ?? 0) - (a.dy ?? 0)) * f;
       e.yaw = a.yaw + wrap(b.yaw - a.yaw) * s; e.sit = a.sit + (b.sit - a.sit) * s; e.reach = a.reach + (b.reach - a.reach) * s;
     }
-    e.covered = a.w === 1 || this.covered(a.f, e.u);
+    e.covered = a.w === 1 || a.f < 0 || this.covered(a.f, e.u);
   }
 
   /** How many are aboard the train at t (in it, standing or sat). */

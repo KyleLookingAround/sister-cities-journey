@@ -83,6 +83,11 @@ export class LegsView {
     if (st?.kind === 'bus') { const k = st.ride.announcements.findIndex(a => a.t > t); this.nextSay = k < 0 ? st.ride.announcements.length : k; this.rang = t > st.ride.bell; }
   }
 
+  /** The concourse's departure boards from rows given (the walk in at the start of a journey, src/main.ts). */
+  departures(rows: { time: string; dest: string; plat: string; exp: string; late: boolean }[]): void { this.concourse?.board.set('Departures', rows, ''); }
+  /** Whether the route has a concourse to walk through. */
+  get hasConcourse(): boolean { return !!this.concourse; }
+
   /** Where Skip lands in step i from t, and what it's to; null at the step's end. */
   skip(i: number, t: number): { t: number; name: string } | null {
     const st = this.trip?.steps[i]; if (!st) return null;
