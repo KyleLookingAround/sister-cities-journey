@@ -159,6 +159,13 @@ Object.assign(MOMENTS, {
   'picc-along': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -35); j.outside(true, 'alongside', 45); } },
   'picc-into': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -22); j.outside(true, 'high', 150); } },
   'picc-shed': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('end', -3); j.outside(true, 'chase', 30); } },
+  // the player's own figure (src/render/avatar.ts): seated beside the window from outside, waiting on the platform,
+  // stepping off at Piccadilly, walking the concourse, and the look picker in the settings
+  'avatar-seat': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('call:heaton-chapel', -70); j.outside(true, 'alongside', 9); } },
+  'avatar-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase', 6); } },
+  'avatar-alight': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('end', 14); j.outside(true, 'chase', 6); } },
+  'avatar-concourse': { only: ['phone', 'desktop'], wait: 3000, init: { to: 'oxford-road' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.16); j.outside(true, 'chase', 3); } },
+  'avatar-look': { only: ['phone', 'desktop'], steps: [() => { window.__journey.begin(false); document.querySelector('[aria-label="Settings"]')?.click(); const p = document.querySelector('.sheet:not(.gone) .panel'); p?.querySelector('.look')?.scrollIntoView(); }] },
   'outside-platform': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.jumpToEvent('arrive', -10); j.outside(true, 'chase'); } },
   // the CrossCountry at midday into Piccadilly from outside: running in, over the throat from high, and its passengers
   // stepping off at the platform; and the gaps between cars, close alongside at Stockport
@@ -264,6 +271,7 @@ for (const [name, w, h, touch] of SIZES) {
       }
       const file = `${SHARED ? 'shared-' : ''}${name}-${m}.png`;
       await page.screenshot({ path: join(out, file), timeout: 180000 });
+      if (process.env.AVATAR_DEBUG) console.log(JSON.stringify(await page.evaluate(() => window.__view.avatar())));
       const st = await page.evaluate(() => window.__view?.stats?.()).catch(() => null);
       console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
     }
