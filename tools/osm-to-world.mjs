@@ -1048,7 +1048,7 @@ function encode(key, pieces) {
 }
 
 // from bulk extracts: every square cut from them first (its box, as the API's map call is asked for it)
-if (extracts.length) prepareSquares({ pbfs: extracts, squares, dir: extractDir, bbox: k => { const [i, j] = k.split('_').map(Number), [n, w] = toLatLon(i * SQ, j * SQ), [s, e] = toLatLon((i + 1) * SQ, (j + 1) * SQ); return [w, s, e, n]; } });
+if (extracts.length) await prepareSquares({ pbfs: extracts, squares, dir: extractDir, squareOf: (lat, lon) => { const [x, z] = toGame(lat, lon); return `${Math.floor(x / SQ)}_${Math.floor(z / SQ)}`; }, bbox: k => { const [i, j] = k.split('_').map(Number), [n, w] = toLatLon(i * SQ, j * SQ), [s, e] = toLatLon((i + 1) * SQ, (j + 1) * SQ); return [w, s, e, n]; } });
 
 // every roof garden in every square first, so a deck whose park runs over a square's edge has all of it
 const allGardens = new Map();
