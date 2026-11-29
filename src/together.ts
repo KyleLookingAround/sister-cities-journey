@@ -95,14 +95,21 @@ export class Together {
   private skew = 0;
   private now = () => Date.now() + this.skew;
 
-  constructor(private route: RouteDef, plan: (seed: number) => Plan[], nowMs = Date.now()) {
+  /** The Daily journey: departures every `every` slots, and its lobby (src/sim/shared.ts, dailyChannel): this player
+   *  present there while on it (`riding`), and the count of everyone there heard by `onCount` (others only; -1 once
+   *  signed out, when there's no count). */
+  private daily: { topic: string; riding: boolean; onCount: (others: number) => void } | null = null;
+  private every = 1;
+
+  constructor(private route: RouteDef, plan: (seed: number) => Plan[], nowMs = Date.now(), opts: { every?: number } = {}) {
+    this.every = Math.max(1, opts.every ?? 1);
     const t = this;
     const jump = load<Jump>(JUMP_KEY); drop(JUMP_KEY);
     const cur = slotAt(route.id, nowMs);
     if (jump && jump.route === route.id && jump.slot <= cur.index + 1 && jump.slot >= cur.index - 30) {
       this.slot = slotOf(route.id, jump.slot); this.want = jump.run; this.near = jump.seat >= 0 ? jump.seat : undefined;
       this.copy = jump.copy ?? 0; this.token = jump.party && TOKEN.test(jump.party) ? jump.party : null;
-    } else this.slot = joinSlot(route, nowMs, plan).slot;
+    } else this.slot = joinSlot(route, nowMs, plan, this.every).slot;
     this.online.onClock = c => this.heardClock(c);
     document.body.classList.add('shared');
     (window as unknown as { __together: unknown }).__together = {
@@ -125,7 +132,7 @@ export class Together {
     this.lastWhere = ''; this.acc.where = WHERE_EVERY;
     if (this.lead) this.acc.follow = FOLLOW_EVERY - 5;
   }
-  signedOut(): void { this.acct?.setName(null); this.leaveParty(); }
+  signedOut(): void { this.acct?.setName(null); this.leaveParty(); this.daily?.onCount(-1); }
 
   private depTopic(): string { return channelName(this.route.id, this.slot, this.copy); }
   /** The main channel: the party's own while on its clock, else the departure's (the car's comes and goes aboard). */
@@ -134,10 +141,22 @@ export class Together {
     this.moving = this.moving.then(async () => {
       await this.online.leave(); this.carTopic = null; this.acc.live = 0; this.lastKey = '';
       await this.online.join(this.token ? partyChannel(this.token) : this.depTopic(), true);
+      await this.joinDaily();
     }).catch(() => {});
     return this.moving;
   }
   private moving: Promise<void> = Promise.resolve();
+
+  /** Follow the Daily journey's lobby: present there while riding it, and hearing how many others are. */
+  watchDaily(topic: string, riding: boolean, onCount: (others: number) => void): void {
+    this.daily = { topic, riding, onCount };
+    if (this.online.name) void this.moving.then(() => this.joinDaily());
+  }
+  private async joinDaily(): Promise<void> {
+    const d = this.daily; if (!d || !this.online.name) return;
+    const me = this.online.name.toLowerCase();
+    await this.online.join(d.topic, false, { track: d.riding, onCount: keys => d.onCount(keys.filter(k => k !== me).length) });
+  }
 
   /** The day's options this mode adds: the seats to leave free, and the seat to sit near. */
   dayOpts(): { avoid: number[]; near?: number } { return { avoid: this.avoid, ...(this.near !== undefined ? { near: this.near } : {}) }; }
@@ -180,7 +199,7 @@ export class Together {
    *  the stop the passenger gets off at; true if it hopped. The party's members hop with their lead. */
   hop(j: Journey, t: number, target: number): boolean {
     if (this.token || this.lead) return false;
-    const last = j.stops[j.stops.length - 1]!.arr - 10, to = hopBack(this.route.id, this.slot, t, target, last);
+    const last = j.stops[j.stops.length - 1]!.arr - 10, to = hopBack(this.route.id, this.slot, t, target, last, this.every);
     if (to.index === this.slot.index) return false;
     this.tellParty({ hop: to.index });
     this.moveTo(to, 0, j.seat);

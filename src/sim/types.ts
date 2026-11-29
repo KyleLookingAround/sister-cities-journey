@@ -154,6 +154,8 @@ export type LegDef = RailLegDef | WalkLegDef | BusLegDef;
 export interface RailLegDef {
   kind: 'rail';
   id: string;
+  /** 0 over a skeleton line (CorridorDef.tier): drawn by rule (src/render/tier0/), the legs beside it by their tiles. */
+  tier?: number;
   from: string;
   to: string;
   service: ServiceDef;
@@ -176,9 +178,6 @@ export interface RailLegDef {
   /** The trains the passenger can take: the first is the leg's own fields (only its id and service are given), the
    *  rest each have their own track and everything measured along it. */
   services?: ServiceRunDef[];
-  /** The corridor's tier (docs/decisions/ADR-2026-11-29-tiers.md): 0 for a skeleton line (the real track, stations,
-   *  speeds and wires, no terrain, world or station detail); absent for a built one. */
-  tier?: number;
   /** The corridor it runs on (src/data/network/corridors/), and that corridor's paths by id (the other running lines
    *  and platform roads, for what's measured across the line, src/sim/traffic.ts); its own track is the reference's. */
   corridor?: string;

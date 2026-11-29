@@ -13,6 +13,9 @@
 // 224 and 226 on desktop, when added.
 // A skeleton line drawn by rule (tier0: Stockport to Hazel Grove as the skeleton import gives it, flat, nearing
 // Davenport): 188 calls and 0.82M triangles on a phone, 216 and 0.89M on desktop when added.
+// With the map's buildings from OpenFreeMap (tier0-osm; the rule-made towns if the network won't give them): 185 and
+// 0.76M on a phone, 212 and 0.92M on desktop. A journey from the tiled line onto it as a skeleton one (tier0-mixed):
+// 195 and 1.04M on a phone, 227 and 1.21M on desktop.
 // A miss names the three costliest parts.
 // Covers: src/render/** src/main.ts src/data/world/** src/data/terrain/** src/data/regions/** src/data/network/** src/data/routes/** tools/perf.mjs
 import { MOMENTS, measure } from '../perf.mjs';
@@ -20,8 +23,8 @@ import { MOMENTS, measure } from '../perf.mjs';
 const PREFS_KEY = 'twin-towns-prefs-v1';
 /** [calls, triangles] per moment for each size. */
 const BUDGET = {
-  'phone-low': { 'walk-in-subway': [215, 0.85e6], 'walk-in-concourse': [210, 0.87e6], 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [275, 1.05e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6], albula: [200, 1.05e6], tier0: [215, 0.95e6] },
-  'desktop-high': { 'walk-in-subway': [260, 1.05e6], 'walk-in-concourse': [260, 1.07e6], 'crowd-arrive': [305, 1.28e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [300, 1.3e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6], albula: [230, 1.19e6], tier0: [250, 1.03e6] },
+  'phone-low': { 'walk-in-subway': [215, 0.85e6], 'walk-in-concourse': [210, 0.87e6], 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [275, 1.05e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6], albula: [200, 1.05e6], tier0: [215, 0.95e6], 'tier0-osm': [215, 0.95e6], 'tier0-mixed': [225, 1.2e6] },
+  'desktop-high': { 'walk-in-subway': [260, 1.05e6], 'walk-in-concourse': [260, 1.07e6], 'crowd-arrive': [305, 1.28e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [300, 1.3e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6], albula: [230, 1.19e6], tier0: [250, 1.03e6], 'tier0-osm': [250, 1.08e6], 'tier0-mixed': [260, 1.39e6] },
 };
 const SIZES = [
   ['phone-low', { width: 390, height: 844 }, true, 'low'],
@@ -34,12 +37,12 @@ export default async function ({ open, ok, side }) {
     // the moments that need page flags (the 192, another journey) on a page of their own
     const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
     for (const key of [...new Set(list.map(setup))]) {
-      const init = JSON.parse(key), way = init.way ?? (init.tier === 0 ? 'tier 0' : init.from) ?? (init.walkIn ? 'walk-in' : null);
+      const init = JSON.parse(key), way = init.way ?? (init.tier0 ? 'tier 0 mixed' : init.tier === 0 ? (init.osm === 0 ? 'tier 0' : 'tier 0 osm') : init.from) ?? (init.walkIn ? 'walk-in' : null);
       const here = list.filter(m => setup(m) === key);
       const { ctx, page, errs } = await open(vp, { touch, dsf: 1, seed: 1, real: true });
       try {
         await page.evaluate(([k, q]) => localStorage.setItem(k, JSON.stringify({ quality: q })), [PREFS_KEY, quality]);
-        if (way || init.walkIn) await ctx.addInitScript(a => { if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.walkIn) window.__walkIn = true; if (a.tier !== undefined) window.__tier = a.tier; if (a.dem !== undefined) window.__dem = a.dem; }, init);
+        if (way || init.walkIn) await ctx.addInitScript(a => { if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.walkIn) window.__walkIn = true; if (a.tier !== undefined) window.__tier = a.tier; if (a.dem !== undefined) window.__dem = a.dem; if (a.osm !== undefined) window.__osm = a.osm; if (a.tier0) window.__tier0 = a.tier0; }, init);
         await page.reload();
         await page.waitForSelector('html[data-sim="ready"]', { timeout: 90000 });
         await page.evaluate(() => window.__view.ready);

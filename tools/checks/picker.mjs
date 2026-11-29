@@ -9,8 +9,11 @@
 // which then shows its change and the journey left as a recent one, to save; saved journeys are kept on the device,
 // renamed, removed and put back, open first on Saved, and load when chosen; the trip panel's Save saves the journey
 // loaded; the swap goes where there's a train back (not to Heilbronn, where none starts); and on a phone (portrait, landscape, 320 px) the sheet fills
-// the screen with big enough targets and nothing off its side, on All stations and on Iconic.
-// Covers: src/ui/picker.ts src/ui/styles/picker.css src/ui/start.ts src/sim/stations.ts src/data/iconic.json src/app/network.ts src/app/prefs.ts
+// the screen with big enough targets and nothing off its side, on All stations and on Iconic. The Daily journey: a
+// card on the start screen and at the top of From, the same journey for a date; tapping it loads it, which it then
+// says; riding it three quarters of the way keeps the streak (on the device, by local date) and stamps the journal
+// page with the day; the card shows the streak and that it was ridden today; and Solo shows no count of others.
+// Covers: src/sim/daily.ts src/ui/journal.ts src/ui/picker.ts src/ui/styles/picker.css src/ui/start.ts src/sim/stations.ts src/data/iconic.json src/app/network.ts src/app/prefs.ts
 export default async function ({ open, ok, side }) {
   const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)'), null, { timeout: 120000, polling: 100 }).catch(() => {});
   const state = page => page.evaluate(() => ({
@@ -66,7 +69,7 @@ export default async function ({ open, ok, side }) {
         // Iconic: the curated journeys the network can plan, as cards
         await click(page, '[data-picker] [data-tab="saved"]'); await page.keyboard.press('ArrowRight'); s = await state(page);
         ok('picker: the arrows move through the tabs', s.tab === 'iconic' && s.focus === 'iconic', JSON.stringify({ tab: s.tab, focus: s.focus }));
-        ok('picker: Iconic shows the journeys the network can plan, as cards', ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde'].every(j => s.iconic.includes(j)) && !s.iconic.some(j => j.startsWith('london')), JSON.stringify(s.iconic));
+        ok('picker: Iconic shows the journeys the network can plan, as cards', ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde', 'london-st-pancras-international>paris-gare-du-nord'].every(j => s.iconic.includes(j)) && !s.iconic.some(j => j.startsWith('levanto')), JSON.stringify(s.iconic));
         await fill(page, 'viaduct'); s = await state(page);
         ok('picker: Iconic searches its names and tags', s.iconic.length >= 2 && s.iconic.includes('thusis>st-moritz') && s.iconic.includes('stockport>piccadilly'), JSON.stringify(s.iconic));
         await fill(page, ''); await click(page, '[data-picker] [data-tab="stations"]');
@@ -124,6 +127,39 @@ export default async function ({ open, ok, side }) {
         await page.goto(page.url().replace(/\?.*$/, '') + '?from=neckarsulm&to=heilbronn-hbf'); await ready(page); s = await state(page);
         ok('picker: no swap where there\'s no train back', s.to === 'Heilbronn Hauptbahnhof' && !s.swap, JSON.stringify(s));
         ok('picker: abroad, no errors', !errs.length, errs.slice(0, 2).join(' | '));
+      } finally { await ctx.close(); }
+    },
+    async () => {
+      // the Daily journey, on a fixed day: its card, loading it, and riding it far enough for the streak
+      const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
+      try {
+        await ctx.addInitScript(() => { window.__today = '2026-12-01'; });
+        await page.goto(page.url().replace(/\?.*$/, '')); await ready(page);
+        const card = () => page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c && { tag: c.tagName, here: c.classList.contains('here'), label: c.querySelector('.label')?.textContent, name: c.querySelector('b')?.textContent, streak: c.querySelector('[data-streak]')?.textContent ?? '', today: /Ridden today/.test(c.textContent), count: !c.querySelector('.daily-count')?.hidden }; });
+        let c = await card(); const name = c?.name;
+        // (the day's pick moves as lines are built: a day whose pick is the default journey would already be on it)
+        ok('picker: the Daily journey has a card on the start screen, with no count in Solo', c && (c.tag === 'BUTTON' || c.here) && (c.here ? /^Today's journey · you're on it$/.test(c.label) : c.label === 'Today\'s journey') && !!name && !c.count, JSON.stringify(c));
+        await click(page, '.start [data-pick="from"]');
+        ok('picker: and at the top of From', await page.evaluate(n => document.querySelector('[data-picker] [data-daily] b')?.textContent === n, name));
+        await click(page, '[data-picker] [aria-label="Close"]');
+        if (c.tag === 'BUTTON') await Promise.all([page.waitForNavigation({ timeout: 60000 }), click(page, '.start [data-daily]')]);
+        await ready(page); c = await card(); let s = await state(page);
+        ok('picker: tapping it loads today\'s journey, which the card then says', c?.here && /you're on it/.test(c.label ?? '') && c.name === name && matches(s), JSON.stringify({ c, from: s.from, to: s.to }));
+        // two days ridden already, then today's, three quarters of the way and more
+        const days = await page.evaluate(() => {
+          const day = n => { const d = new Date(Date.now() - n * 86400000); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+          const k = 'twin-towns-prefs-v1', p = JSON.parse(localStorage.getItem(k) || '{}'); p.dailyDays = [day(2), day(1)]; localStorage.setItem(k, JSON.stringify(p)); return [day(2), day(1), day(0)];
+        });
+        await page.reload(); await ready(page);
+        c = await card();
+        ok('picker: the card shows the streak so far', c?.streak === '2-day streak' && !c.today, JSON.stringify(c));
+        await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToStep(j.steps().length - 1, -5); });
+        await page.waitForTimeout(1500);
+        const kept = await page.evaluate(() => ({ days: JSON.parse(localStorage.getItem('twin-towns-prefs-v1') || '{}').dailyDays, pages: (JSON.parse(localStorage.getItem('twin-towns-journal-v1') || '{}').pages ?? []).map(p => p.daily ?? 0) }));
+        ok('picker: riding it far enough keeps the streak by local date, and stamps the journal with the day', JSON.stringify(kept.days) === JSON.stringify(days) && kept.pages.includes(3), JSON.stringify({ kept, days }));
+        await page.reload(); await ready(page); c = await card();
+        ok('picker: the card then says it was ridden today, the streak one more', c?.streak === '3-day streak' && c.today, JSON.stringify(c));
+        ok('picker: Daily, no errors', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     },
     ...[['portrait', 390, 844], ['landscape', 844, 390], ['320', 320, 640]].map(([name, w, hgt]) => async () => {

@@ -12,7 +12,7 @@
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px;
   --r-sm:6px; --r:10px; --r-pill:999px; --touch:44px; --motion:160ms;
   /* the journey picker (src/ui/picker.ts): a field's height, the search's text (16 px or more, so a phone doesn't zoom), an iconic card's narrowest, the sheet at its biggest */
-  --field:48px; --text-input:16px; --card:150px; --sheet-w:520px; --sheet-h:760px; --picker-w:520px;
+  --field:48px; --text-input:16px; --card:150px; --picker-w:520px; --picker-h:760px;
 
   /* the world: terrain, buildings, trees, streets */
   --map-ground:#66804a; --map-ground-bank:#6f6648; --map-ground-dry:#838255; --map-ground-lush:#52703e;
@@ -121,7 +121,6 @@
   --map-moon:#b9c8e6; --map-rim:#e3ebf4; --map-rim-night:#41507a; --map-halo:#ffc47e;
   /* the Coverage page (coverage.html, src/coverage.ts): the sea and land, a colour a region, and the bars */
   --cov-sea:#10172c; --cov-land:#1a2140; --cov-land-built:#2a3566; --cov-border:#3a4478; --cov-planned:#9aa2bf;
-  --cov-skeleton:#6e7aa8;
   --cov-1:#f2b63a; --cov-2:#6fd0c4; --cov-3:#ff9f6b; --cov-4:#b9a4ff; --cov-5:#9fe0a8; --cov-6:#7fb2ff;
   --cov-bar:#222b52; --cov-gap:var(--s-4); --cov-max:1180px;
 }

@@ -39,7 +39,9 @@ import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today } from './app/network.ts';
+import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
+import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
@@ -57,6 +59,7 @@ import { PACKS, contextFor, withMatch } from './app/packs.ts';
 import { buildStyleAt } from './sim/packs.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
+import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
 import { newspaperFor, snippetsFor, unit } from './sim/packs.ts';
 import type { CrowdEntry } from './sim/crowd.ts';
@@ -76,10 +79,11 @@ const prefs: Prefs = loadPrefs();
 const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]!;
 // a skeleton line (tier 0, docs/DESIGN.md): drawn by rule, its stations' missing parts made by rule (src/sim/tier0.ts);
 // ?tier=0 draws a built line so too, as the skeleton import would give it, to compare the look
-const tier0 = tier0Wanted();
-const routeAt = (hours: number) => { const r = plannedAt(hours); return tier0 ? dressStations(r.tier === 0 || r.bare ? r : asSkeleton(r)) : r; };
-if (tier0) CREDITS.splice(1, 2, ...(demLoaded() ? [TERRAIN_CREDIT] : []));
-else if (region.credits) CREDITS.splice(1, 2, ...region.credits);
+// a journey from tiled lines onto skeleton ones has its skeleton legs so, the rest from their tiles
+const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
+const routeAt = (hours: number) => { const r = plannedAt(hours); return forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r; };
+const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
+CREDITS.splice(1, 2, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 3)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;
@@ -96,7 +100,12 @@ if (sharedMode) { const rail = route.legs.find(l => l.kind === 'rail'); if (rail
 let kit: string[] | null = null;
 ({ route, kit } = withMatch(route, choice().to));
 const saved = load<JourneySave>(SAVE_KEY);
-const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans) : null;
+// the Daily journey (src/sim/daily.ts): one for everyone today; on it, With others gathers on its departures every ten
+// minutes, and riding it far enough keeps the streak (by local date, on the device)
+const daily = dailyJourney(), onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
+const localDay = () => dayOf(Date.now(), new Date().getTimezoneOffset());
+let dailyNoted = false;
+const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans, Date.now(), { every: onDaily ? DAILY_EVERY : 1 }) : null;
 if (together) together.look = packAvatar(prefs.avatar);
 const resumable = !together && saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
 const params = new URLSearchParams(location.search);
@@ -131,7 +140,7 @@ function makeEnv(): THREE.Texture | null {
 let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
-try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }) }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
+try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
 screen.progress('terrain', 1);
 if (world) { const w = world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
 const flat = 40;
@@ -334,6 +343,7 @@ const start = buildStart({ ...(together ? {} : { ways }),
   place: fromName, trip: { from: journey.from, to: journey.to, stations: stations(), starts: startPlaces(), destinations: destinationsFrom, line: journeyLine,
     iconic: iconic(NET.places[journey.from]!.region), saved: prefs.saved ?? [], recent: prefs.recent ?? [],
     countries: prefs.pickCountries ?? [], tier: prefs.pickTier ?? 'all', change: goTo,
+    daily: daily ? { ...daily, streak: streakOf(prefs.dailyDays ?? [], localDay()) } : null,
     keep: saved => { prefs.saved = saved.map(x => ({ ...x })); keepPrefs(); },
     filter: (countries, tier) => { prefs.pickCountries = countries; prefs.pickTier = tier; keepPrefs(); } },
   plans, seat: prefs.seat,
@@ -343,6 +353,8 @@ const start = buildStart({ ...(together ? {} : { ways }),
   ...(together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, words: skyWords(), change: (w: string, c: string) => setSky(w, c) } }),
   extra: h('div', { class: 'together-slot' }),
 });
+// With others, signed in: how many others are on today's journey (its lobby), on the Daily card
+if (together && daily) together.watchDaily(dailyChannel(today()), onDaily, n => start.setDailyCount(n));
 function refreshStart(): void {
   start.setDecks(j.unit.decks === 2);
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
@@ -562,6 +574,12 @@ function frame(now: number): void {
   }
   if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
   aboard.frame(T, snap, real, car.group);
+  // the Daily journey ridden far enough (on its last train, three quarters of the way, src/sim/daily.ts): a day of the streak
+  if (onDaily && started && !dailyNoted && lastStep() && riddenEnough(T, j.tSeated, j.tArrived)) {
+    dailyNoted = true;
+    const day = localDay(); prefs.dailyDays = [...new Set([...(prefs.dailyDays ?? []), day])].sort().slice(-800); keepPrefs();
+    aboard.daily(streakOf(prefs.dailyDays, day).current);
+  }
   overheard.frame(T, started && p.where === 'train' && snap.phase === 'seated', clock.rate);
   // the sky, the sun, the fog, the world round the camera
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(snap.clock); }
