@@ -61,6 +61,14 @@ Regenerate or extend with `node tools/osm-to-world.mjs --corridor 900 [--route s
 
 Rerun the tool when OSM or the services change. © OpenStreetMap contributors, ODbL.
 
+## Tracks and walkable areas
+
+`src/data/routes/stockport-piccadilly.tracks.json` is written by `node tools/osm-to-tracks.mjs --write`: every OSM `railway=rail` way within 60 m of any run's track, and every one within 520 m of Piccadilly (Ardwick Junction's crossovers to the buffers, the through platforms 13 and 14, the Mayfield side), at OSM's geometry (to 7 decimal places), cut where ways meet, with their `service`, `railway:track_ref`, `electrified`, `bridge`, `tunnel`, `layer` and `maxspeed`; and the nodes among them tagged `railway=switch` (with `railway:switch`), `railway=crossing` or `railway=buffer_stop`, plus untagged meetings of three or more pieces (noted as such). It reads the route's boxes (`data/raw/osm-route/`) and five 420 m boxes round Piccadilly (`data/raw/osm-stations/`).
+
+`src/data/routes/stockport-piccadilly.walkable.json` is written by `node tools/osm-to-walkable.mjs --write` from the route and its connections (platform outlines, the concourse, the paths with their heights) and OSM's nodes in each station (`data/raw/osm-stations/`): toilets, `shop=ticket`, `entrance=*` at street level, lifts and the tram stop. By rule, not mapped: the platform ends between Piccadilly's buffers and its gateline, and the gates across each way off the concourse floor that doesn't pass the gateline (that Piccadilly gates the way to 13 and 14 is from memory); each says so in its note.
+
+Rerun both when OSM changes. © OpenStreetMap contributors, ODbL.
+
 ## Connections
 
 `src/data/routes/stockport-piccadilly.connections.json` is written by `node tools/osm-to-connections.mjs --write` and merged into the route by `src/sim/connections.ts`. It fetches OpenStreetMap from the main API in boxes along the Castlefield corridor, round Piccadilly and from Stockport station to Mersey Square (`tools/osm-fetch.mjs`, into `data/raw/osm-conn/`), the streets along the A6 (`tools/osm-to-roads.mjs`, into `data/raw/osm-roads/`, the roads and their nodes only), and NaPTAN's Greater Manchester stops (area 180) from the DfT's NaPTAN API into `data/raw/naptan/180.csv`; all git-ignored. From that it builds:
