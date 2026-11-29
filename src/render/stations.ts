@@ -333,9 +333,9 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
       }
       for (let j = 0; j <= nc; j++) {
         const s = s0 + j * len / nc, p = arc(t, s);
-        k.rib.box(p.x, (base + 0.9 + spring - 1.4) / 2, p.z, ax.dx, ax.dz, 0.36, spring - 1.4 - base - 0.9, 0.36);
-        k.rib.box(p.x, base + 0.915 + 0.5, p.z, ax.dx, ax.dz, 0.7, 1.0, 0.7);                 // its base
-        k.rib.box(p.x, spring - 1.6, p.z, ax.dx, ax.dz, 0.9, 0.4, 0.9);                       // its capital
+        k.rib.box(p.x, (base + 0.9 + spring - 1.4) / 2, p.z, ax.dx, ax.dz, 0.26, spring - 1.4 - base - 0.9, 0.26);
+        k.rib.box(p.x, base + 0.915 + 0.5, p.z, ax.dx, ax.dz, 0.46, 0.9, 0.46);                 // its base
+        k.rib.box(p.x, spring - 1.6, p.z, ax.dx, ax.dz, 0.6, 0.35, 0.6);                       // its capital
         k.rib.beam({ x: p.x, y: spring - 3.2, z: p.z }, arc(t > 0 ? 0.94 : 0.06, s, 0.9), 0.12, ax.dx, ax.dz);   // a spandrel brace into the rib
       }
     }
@@ -379,7 +379,7 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit): void {
       const dx = (b.x - a.x) / L, dz = (b.z - a.z) / L, mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
       k.steel.box(mx, deck - 0.4, mz, dx, dz, L + 0.2, 0.8, w + 0.4);
       for (const sd of [-1, 1]) { k.glass.box(mx - dz * sd * w / 2, deck + 1.1, mz + dx * sd * w / 2, dx, dz, L, 2.2, 0.04); k.steel.box(mx - dz * sd * w / 2, deck + 2.3, mz + dx * sd * w / 2, dx, dz, L, 0.2, 0.25); }
-      k.dark.box(mx, deck + 2.45, mz, dx, dz, L + 0.2, 0.15, w + 0.6);
+      k.frame.box(mx, deck + 2.45, mz, dx, dz, L + 0.2, 0.15, w + 0.6);
     }
   }
 }
