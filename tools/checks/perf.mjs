@@ -1,8 +1,8 @@
 // The frame's cost at the journey's heaviest moments stays within budget: draw calls and triangles (the renderer's own
 // count, shadow pass included) on a phone on Low (390x844, touch; one pixel per CSS pixel, which changes neither) and a
 // desktop on High with its shadows (1440x900), at Stockport's platform as the train runs in, under its canopy, over the
-// viaduct, at Levenshulme, looking ahead along the car from the seat (desktop), the CrossCountry running in, and on
-// the 192's top deck. The moments are tools/perf.mjs's
+// viaduct, at Levenshulme, looking ahead along the car from the seat (desktop), the CrossCountry running in, on
+// the 192's top deck, and where the culture packs' decals are densest (Heaton Chapel cutting and bridge, Stockport's subway). The moments are tools/perf.mjs's
 // (node tools/perf.mjs prints each part's share); each budget is about 15% over the most seen at that moment over the
 // runs in docs/reviews/perf-2026-11-29.md (how much of the world has streamed in moves the figures by about that).
 // Stockport's platform (crowd-arrive) allows more since the Hazel Grove line (tools/build-line.mjs) joined there: its
@@ -14,8 +14,8 @@ import { MOMENTS, measure } from '../perf.mjs';
 const PREFS_KEY = 'twin-towns-prefs-v1';
 /** [calls, triangles] per moment for each size. */
 const BUDGET = {
-  'phone-low': { 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [275, 1.05e6], bus: [180, 0.92e6] },
-  'desktop-high': { 'crowd-arrive': [305, 1.28e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [300, 1.3e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6] },
+  'phone-low': { 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [275, 1.05e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6] },
+  'desktop-high': { 'crowd-arrive': [305, 1.28e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [300, 1.3e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6] },
 };
 const SIZES = [
   ['phone-low', { width: 390, height: 844 }, true, 'low'],

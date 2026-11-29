@@ -8,7 +8,7 @@
 //   subway    a station's subway walls (src/render/underpass.ts's plain stretches)
 //   terrace / wall / shop   the world's buildings within reach of the line as their squares load (WorldDecals): the
 //             backs of terraces and the sides of mills and sheds facing the line, and a fascia over unnamed shops
-// Each is merged per 500 m chunk (or per square), one material, hidden beyond FAR. The atlas draws each decal once,
+// Each is merged per 500 m chunk (or per square), one material, hidden beyond FAR_BY (Low keeps about half the slots). The atlas draws each decal once,
 // when first wanted, and is uploaded once, when the line is built (then sealed): the buildings' decals are painted
 // ahead from samples along the line, and a square loaded later reuses what's painted, so a phone never re-uploads
 // it mid-journey. Nothing here allocates per frame or changes the journey.
@@ -33,7 +33,11 @@ export interface Decor {
   quality: 'high' | 'low';
 }
 
-const FAR = 420;            // m beyond which a chunk's decals aren't drawn
+/** m beyond which a chunk's decals aren't drawn, and the share of the packs' slots kept, by quality: Low is thinner
+ *  and nearer (the owner: the extras must never cost a phone its frame rate). */
+const FAR_BY = { high: 420, low: 300 }, KEEP_BY = { high: 1, low: 0.55 };
+/** Whether Low keeps this slot (a stable draw by its key). */
+const kept = (decor: Decor, key: string) => KEEP_BY[decor.quality] >= 1 || unit(key + ':low') < KEEP_BY[decor.quality];
 const PLATFORM_TOP = 0.915; // m over the rail (stations.ts)
 /** The atlas's pixels per metre of each kind of decal (legible posters, broad paint). */
 const PX: Record<string, number> = { poster: 150, notice: 150, graffiti: 84, phrase: 84, mural: 64, shop: 110 };
@@ -137,7 +141,8 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
         let off: number = o0; while (onPlatform(p.x + W.x * off, p.z + W.z * off) && Math.abs(off) < 40) off += dir * 0.5;
         if (off !== o0) return;   // behind a platform: the hoardings' job
         const x = p.x + W.x * (off - dir * 0.24), z = p.z + W.z * (off - dir * 0.24);
-        const d = decalFor(decor.packs, ctxAt(x, z, 'cutting'), 'cutting', `wall:${slot(x, z)}`); if (!d) return;
+        const key = `wall:${slot(x, z)}`; if (!kept(decor, key)) return;
+        const d = decalFor(decor.packs, ctxAt(x, z, 'cutting'), 'cutting', key); if (!d) return;
         const [w, h] = fit(d, 7.2, 2.4), rect = atlas.rect(d, variantOf(d, x, z)); if (!rect) return;
         const y = rail - 0.1 + Math.max(0, 2.5 - h) * unit(`y:${slot(x, z)}`) * 0.6;
         wallQuad(at(x, z), { x, y, z }, { x: p.dx, z: p.dz }, w, h, { x: -W.x * dir, z: -W.z * dir }, rect);
@@ -154,13 +159,14 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
       const face = { x: B.C.x + B.T.x * e * (B.deckW / 2 + 0.03), z: B.C.z + B.T.z * e * (B.deckW / 2 + 0.03) }, n = { x: B.T.x * e, z: B.T.z * e };
       const band = B.top - crown - 0.25;
       if (band > 0.5) {
-        const d = decalFor(decor.packs, ctxAt(face.x, face.z, 'bridge'), 'bridge', `bridge:${slot(face.x, face.z)}`);
+        const d = kept(decor, `bridge:${slot(face.x, face.z)}`) ? decalFor(decor.packs, ctxAt(face.x, face.z, 'bridge'), 'bridge', `bridge:${slot(face.x, face.z)}`) : null;
         if (d) { const [w, h] = fit(d, B.inner * 0.8, band), rect = atlas.rect(d); if (rect) wallQuad(at(face.x, face.z), { x: face.x, y: crown + 0.1 + (band - h) / 2, z: face.z }, B.R, w, h, n, rect); }
       }
       // beside the opening: what's left of the face either side, if there's room for a tag
       const side = (B.across - B.inner) / 2;
       if (side > 1.2) for (const k of [-1, 1]) {
         const c = { x: face.x + B.R.x * k * (B.inner / 2 + side / 2), z: face.z + B.R.z * k * (B.inner / 2 + side / 2) };
+        if (!kept(decor, `abut:${slot(c.x, c.z)}`)) continue;
         const d = decalFor(decor.packs, ctxAt(c.x, c.z, 'bridge'), 'bridge', `abut:${slot(c.x, c.z)}`); if (!d || d.kind === 'mural') continue;
         const [w, h] = fit(d, side - 0.4, 1.6), rect = atlas.rect(d, variantOf(d, c.x, c.z)); if (rect) wallQuad(at(c.x, c.z), { x: c.x, y: B.rail + 0.6, z: c.z }, B.R, w, h, n, rect);
       }
@@ -175,13 +181,14 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
     markDecorated(ctx, id);
     hoardings(ctx, id, pl, decor, atlas, at, ctxAt, week);
     for (const wl of subwayWalls(ctx, pl, 1.4)) {
+      if (!kept(decor, `subway:${slot(wl.x, wl.z)}`)) continue;
       const d = decalFor(decor.packs, ctxAt(wl.x, wl.z, 'subway', id), 'subway', `subway:${slot(wl.x, wl.z)}:${d0(wl.x)}:${week}`); if (!d) continue;
       const [w, h] = fit(d, 1.6, 1.5), rect = atlas.rect(d, variantOf(d, wl.x, wl.z)); if (!rect) continue;
       wallQuad(at(wl.x, wl.z), { x: wl.x + wl.nx * 0.02, y: wl.y + 0.45 + (1.5 - h) / 2, z: wl.z + wl.nz * 0.02 }, { x: wl.ux, z: wl.uz }, w, h, { x: wl.nx, z: wl.nz }, rect);
     }
   }
 
-  for (const [chunk, b] of chunks) { const m = b.mesh(atlas.material, 'decals'); if (m) { farLimit(m, FAR); m.renderOrder = 1; chunk.add(m); } }
+  for (const [chunk, b] of chunks) { const m = b.mesh(atlas.material, 'decals'); if (m) { farLimit(m, FAR_BY[decor.quality]); m.renderOrder = 1; chunk.add(m); } }
   return g;
 }
 const d0 = (x: number) => Math.round(x);
@@ -254,6 +261,7 @@ function hoardings(ctx: LineCtx, id: string, pl: PlaceDef, decor: Decor, atlas: 
     // the platform's top over the nearest track's rail (the rail level is the line's, not the ground's off it)
     const near = ctx.index.nearest(x, z, 40); if (!near) return;
     const tp = ctx.tracks[near.t]!.path.at(near.s), top = ctx.railY(tp.x, tp.z) + PLATFORM_TOP;
+    if (!kept(decor, `hoard:${id}:${Math.round(x)}:${Math.round(z)}`)) return;
     const d = decalFor(decor.packs, ctxAt(x, z, 'station', id), 'hoarding', `hoard:${id}:${Math.round(x)}:${Math.round(z)}:${week}`); if (!d) return;
     const [w, h] = fit(d, 1.2, 1.7), rect = atlas.rect(d); if (!rect) return;
     const n = { x: nx, z: nz }, y = top + (onWall ? 0.9 : 0.75);
@@ -263,7 +271,7 @@ function hoardings(ctx: LineCtx, id: string, pl: PlaceDef, decor: Decor, atlas: 
     wallQuad(at(x, z), { x: x + n.x * 0.005, y, z: z + n.z * 0.005 }, { x: ux, z: uz }, w, h, n, rect);
   }
   const m = frame.mesh(new THREE.MeshLambertMaterial({ color: mapColor('hoarding-frame', '#2a2e33') }), 'hoarding-frames');
-  if (m) { farLimit(m, FAR); const c = polys[0]![0]!; ctx.chunk(c.x, c.z).add(m); }
+  if (m) { farLimit(m, FAR_BY[decor.quality]); const c = polys[0]![0]!; ctx.chunk(c.x, c.z).add(m); }
 }
 
 // ---- the world's buildings by the line ----
@@ -337,7 +345,7 @@ export class WorldDecals {
       const near = this.nearLine(pc.x, pc.z); if (!near) continue;
       const face = facing(pc, near.px - pc.x, near.pz - pc.z, use === 'shop'); if (!face) continue;
       const ctx = this.decor.at(toLatLon(face.x, face.z, o), { extra: [use] });
-      const k = `bld:${Math.round(face.x)},${Math.round(face.z)}`;
+      const k = `bld:${Math.round(face.x)},${Math.round(face.z)}`; if (!kept(this.decor, k)) continue;
       let d = this.decalOf(use, ctx, k, face.w);
       if (!d) continue;
       let variant = variantOf(d, face.x, face.z);
@@ -356,17 +364,17 @@ export class WorldDecals {
       wallQuad(b, { x: face.x + face.ax * slide + face.nx * 0.03, y, z: face.z + face.az * slide + face.nz * 0.03 }, { x: face.ax, z: face.az }, w, h, { x: face.nx, z: face.nz }, rect);
     }
     const m = b.mesh(this.atlas.material, 'world-decals'); if (!m) return;
-    farLimit(m, FAR); m.renderOrder = 1; this.group.add(m); this.squares.set(key, m);
+    farLimit(m, FAR_BY[this.decor.quality]); m.renderOrder = 1; this.group.add(m); this.squares.set(key, m);
   }
   drop(key: string): void { const m = this.squares.get(key); if (!m) return; m.geometry.dispose(); m.removeFromParent(); this.squares.delete(key); }
   private lastLook = 0;
-  /** Hide each square's decals beyond FAR (looked at every 250 ms). */
+  /** Hide each square's decals beyond FAR_BY (looked at every 250 ms). */
   update(cam: THREE.Vector3): void {
     const now = performance.now(); if (now - this.lastLook < 250) return;   // cosmetic: when to look
     this.lastLook = now;
     for (const m of this.squares.values()) {
       const b = m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!);
-      m.visible = cam.distanceTo(b.center) - b.radius < FAR;
+      m.visible = cam.distanceTo(b.center) - b.radius < FAR_BY[this.decor.quality];
     }
   }
 }
@@ -568,19 +576,24 @@ function shop(g: G, d: Decal, w: number, h: number): void {
   g.fillStyle = ink; g.fillText(t, w / 2, h / 2 + px * 0.04);
 }
 
-/** A newspaper's front page, folded: the masthead, a headline, columns of grey type and a photo. For the seats. */
-export function paperTexture(masthead: string, headline: string, palette: string[]): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 352; const g = c.getContext('2d')!;
-  g.fillStyle = '#f1eee6'; g.fillRect(0, 0, 256, 352);
-  g.fillStyle = palette[0] ?? '#141414'; g.fillRect(0, 0, 256, 54);
-  g.fillStyle = palette[1] ?? '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  let px = fitFont(g, masthead, 236, 34, 'bold'); g.font = `bold ${px}px ${SERIF}`; g.fillText(masthead, 128, 28);
-  g.fillStyle = '#141414'; px = fitFont(g, headline, 236, 30, 'bold'); g.font = `bold ${Math.max(px, 15)}px ${SANS}`; wrap(g, headline, 128, 78, 236, Math.max(px, 15), 3);
-  g.fillStyle = '#9a9890'; g.fillRect(12, 130, 112, 84);
-  g.fillStyle = '#b5b2a9';
-  for (let r = 0; r < 12; r++) g.fillRect(134, 132 + r * 7, 110, 3);
-  for (let colN = 0; colN < 3; colN++) for (let r = 0; r < 16; r++) g.fillRect(12 + colN * 80, 226 + r * 7, 70 - (r === 15 ? 30 : 0), 3);
-  g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, 175, 256, 2);   // the fold
+/** Newspapers' front pages, folded, side by side on one sheet (one texture, one draw for every paper in a car): each
+ *  its masthead, a headline, columns of grey type and a photo. Each page is 256 by 352 px, 1/n of the sheet's width. */
+export function paperSheet(papers: { masthead: string; headline: string; palette: string[] }[]): THREE.CanvasTexture {
+  const n = Math.max(1, papers.length), c = document.createElement('canvas'); c.width = 256 * n; c.height = 352; const g = c.getContext('2d')!;
+  papers.forEach(({ masthead, headline, palette }, i) => {
+    g.save(); g.translate(256 * i, 0);
+    g.fillStyle = '#f1eee6'; g.fillRect(0, 0, 256, 352);
+    g.fillStyle = palette[0] ?? '#141414'; g.fillRect(0, 0, 256, 54);
+    g.fillStyle = palette[1] ?? '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let px = fitFont(g, masthead, 236, 34, 'bold'); g.font = `bold ${px}px ${SERIF}`; g.fillText(masthead, 128, 28);
+    g.fillStyle = '#141414'; px = fitFont(g, headline, 236, 30, 'bold'); g.font = `bold ${Math.max(px, 15)}px ${SANS}`; wrap(g, headline, 128, 78, 236, Math.max(px, 15), 3);
+    g.fillStyle = '#9a9890'; g.fillRect(12, 130, 112, 84);
+    g.fillStyle = '#b5b2a9';
+    for (let r = 0; r < 12; r++) g.fillRect(134, 132 + r * 7, 110, 3);
+    for (let colN = 0; colN < 3; colN++) for (let r = 0; r < 16; r++) g.fillRect(12 + colN * 80, 226 + r * 7, 70 - (r === 15 ? 30 : 0), 3);
+    g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, 175, 256, 2);   // the fold
+    g.restore();
+  });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
