@@ -10,7 +10,8 @@
 //     It is a surface model (the radar's tops of woods and roofs), and 30 m is coarser than a railway's earthworks, so
 //     by rule the rail level is the model's lower envelope along the track, kept to a railway's gradients, and the
 //     ground within 12 m of every track is the formation at the rail level less 0.6 m (cut or filled), eased back to
-//     the model by 30 m: the embankments and cuttings the model can't see.
+//     the model by 30 m: the embankments and cuttings the model can't see; none in a tunnel (the hill stays over it) and
+//     on a viaduct only cut, never filled (the gorge stays under it).
 // The rail level along each corridor: the ground under it with spikes and dips taken out, straight through its tunnels
 // and across its viaducts, smoothed; where the line runs on a track another corridor of the region already levelled
 // (within 20 m of it, the same railway), that level, so a shared station has one.
@@ -169,6 +170,10 @@ const rail = legs.map(({ id, line, structures }) => {
     console.log(`${id}: ${f.name} (${f.kind}) from ${f.from} to ${f.to} m straight across`);
   }
   r = filter(r, coarseModel ? 30 : 10, w => w.reduce((s, q) => s + q, 0) / w.length);
+  // what the rail is in at each sample, for the formation: 1 in a tunnel of 80 m or more (the hill stays over it, as
+  // src/render/tunnels.ts's BORE_MIN), 2 on a viaduct (the ground under it is never raised)
+  const inside = new Uint8Array(n);
+  for (const f of structures) { if (f.kind === 'tunnel' && f.to - f.from < 80) continue; const k0 = Math.max(0, Math.ceil((f.from + (f.kind === 'tunnel' ? 6 : 0)) / RAIL_STEP)), k1 = Math.min(n - 1, Math.floor((f.to - (f.kind === 'tunnel' ? 6 : 0)) / RAIL_STEP)); for (let k = k0; k <= k1; k++) inside[k] = f.kind === 'tunnel' ? 1 : 2; }
   // where it runs beside a track already levelled (another corridor's, within 20 m: the same railway), that level, eased
   // in over 50 m
   let took = 0;
@@ -195,17 +200,19 @@ const rail = legs.map(({ id, line, structures }) => {
     const l = cells.get(Math.floor(x / C) * 1e6 + Math.floor(z / C)); if (!l) return { d: Infinity, y: 0 };
     let best = Infinity, bs = 0;
     for (const k of l) { const [ax, az] = P[k], ex = P[k + 1][0] - ax, ez = P[k + 1][1] - az, L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < best) { best = d; bs = line.cum[k] + t * Math.sqrt(L2); } }
-    return { d: best, y: r[Math.max(0, Math.min(n - 1, Math.round(bs / RAIL_STEP)))] };
+    const k = Math.max(0, Math.min(n - 1, Math.round(bs / RAIL_STEP)));
+    return { d: best, y: r[k], in: inside[k] };
   };
   return { leg: id, step: RAIL_OUT, xyz, level };
 });
 
-// the formation by rule, for a coarse model: within 12 m of a track the rail level less 0.6 m, eased to the model by 30 m
+// the formation by rule, for a coarse model: within 12 m of a track the rail level less 0.6 m, eased to the model by 30 m;
+// none in a tunnel (the hill over it stays), and on a viaduct only cut, never filled (the gorge stays under it)
 const formed = coarseModel ? (x, z, y) => {
-  let best = { d: Infinity, y: 0 }; for (const l of rail) { const q = l.level(x, z); if (q.d < best.d) best = q; }
-  if (best.d > 30) return y;
-  const f = best.y - 0.6, t = Math.max(0, Math.min(1, (best.d - 12) / 18)), e = t * t * (3 - 2 * t);
-  return f + (y - f) * e;
+  let best = { d: Infinity, y: 0, in: 0 }; for (const l of rail) { const q = l.level(x, z); if (q.d < best.d) best = q; }
+  if (best.d > 30 || best.in === 1) return y;
+  const f = best.y - 0.6, t = Math.max(0, Math.min(1, (best.d - 12) / 18)), e = t * t * (3 - 2 * t), g = f + (y - f) * e;
+  return best.in === 2 ? Math.min(y, g) : g;
 } : (x, z, y) => y;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -242,7 +249,7 @@ for (const [bi, bj] of nearBlocks) near[`${bi},${bj}`] = grid(bi * BS, bj * BS, 
 let fineBytes = 0;
 for (const [i, j] of fineTiles) { const text = grid(i * FT, j * FT, FINE_CELL, TILE + 1, source === 'ea', true); writeFileSync(join(fineDir, `${i}_${j}.txt`), text); fineBytes += text.length; }
 const credit = source === 'ea' ? 'From the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence). Contains Environment Agency information © Environment Agency and/or database right.'
-  : 'From Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: the rail level its lower envelope along the track, and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.';
+  : 'From Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: the rail level its lower envelope along the track, and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m (none in tunnels, only cut on viaducts), by rule.';
 const out = {
   note: `${credit} By tools/line/terrain.mjs for the line ${lineId}, in the region ${regionId}'s frame: heights in decimetres above the datum (Ordnance Datum, or the EGM2008 geoid for Copernicus), in metres from the origin (x east, z south); the rail level in centimetres.`,
   route: lineId, source, cell: BASE_CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND,
