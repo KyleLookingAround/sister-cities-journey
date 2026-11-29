@@ -124,7 +124,7 @@ const ownsRegion = !net.regions[regionId] || ownRec?.owns?.region === regionId;
 let regionDef = !ownsRegion ? null : {
   name: specs[0].name.replace(/\s+(station|gare|hbf|hauptbahnhof)$/i, ''), origin: { lat: +specs[0].at.lat.toFixed(6), lon: +specs[0].at.lon.toFixed(6) },
   tiles: lineId, date: '2026-11-28', start: '10:00', fare: { currency: country.currency, ...country.fare },
-  credits: countryCode === 'GB' ? [] : ['Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.'],
+  credits: countryCode === 'GB' ? [] : [...(rec.credits ?? []).filter(c => !/Copernicus/.test(c)), 'Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.'],
   note: `Built by tools/build-line.mjs for ${lineId}: its origin is the first station's node, its tiles the line's set (src/data/regions/${lineId}/). The morning: the passenger at the first station at 10:00.`,
   fareNote: 'The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).',
 };
@@ -175,7 +175,9 @@ for (const [cid, c] of Object.entries(net.corridors)) {
 }
 const stations = stationsOf(O, specs);
 const nameOf = id => specs.find(s => s.id === id)?.name ?? net.places[id]?.name ?? id;
-const ctx = { O, Track, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : null };
+// rec.prefer: an OSM route relation whose ways the track follows where there's a choice (the S-Bahn's own tracks beside the main ones)
+const preferEls = rec.prefer ? await fetchRelation(rec.prefer) : null;
+const ctx = { O, Track, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
 const dirs = [stations, ...(rec.both ? [[...stations].reverse()] : [])];
 const built = dirs.map(st => buildDirection(ctx, st, { matches: t => slug(t.to ?? '') !== slug(st[0].name) }));
 for (const b of built) {
@@ -204,6 +206,19 @@ if (rec.split) {
       const minute = ((T.minutes?.[0] ?? 0) + 21 + (headFirst ? 0 : Math.round(t0))) % 60;
       b.patterns.push({ ...T, id: `${T.id}-short`, service: { ...T.service, headsign: headFirst ? name(sp.at) : T.service.headsign, origin: headFirst ? T.service.origin : name(sp.at), note: `${T.service.note ?? ''} The short service over the branch, made by rule: ${sp.note}` }, calls, minutes: [minute], timesNote: `Made up but realistic, by rule: hourly over the branch to ${name(sp.at)}. ${sp.note}` });
     }
+    // a sensible connection at the junction: the short service's arrival lands CONNECT minutes before a departure of the busiest
+    // other line's train from there (or, running the other way, it leaves CONNECT minutes after that line's arrival)
+    const mineIds = new Set(built.map(x => x.corridor.id)), CONNECT = sp.connect ?? 7;
+    const S = b.patterns.find(p => p !== T && (headFirst ? p.calls[p.calls.length - 1].place === sp.at : p.calls[0].place === sp.at));
+    const trunks = net.patterns.filter(p => !mineIds.has(p.corridor) && !(ownRec?.owns?.corridors ?? []).includes(p.corridor) && (headFirst ? p.calls[0].place === sp.at : p.calls[p.calls.length - 1].place === sp.at) && p.minutes?.length).sort((a, c) => c.minutes.length - a.minutes.length || (a.id < c.id ? -1 : 1));
+    const trunk = trunks[0];
+    if (S && trunk) {
+      // coming off the trunk, the passenger's first train from the start of the hour (the morning starts on the hour) is the earliest to arrive
+      const arrMin = p => p.minutes.map(m => m + Math.round(p.calls[p.calls.length - 1].arr ?? 0)), early = trunks.flatMap(arrMin).reduce((a, c) => Math.min(a, c), 60);
+      const D = headFirst ? trunk.minutes[0] : early;
+      S.minutes = headFirst ? [(((D - CONNECT - Math.ceil(S.calls[S.calls.length - 1].arr ?? 0)) % 60) + 60) % 60] : [(D + CONNECT) % 60];
+      S.timesNote = `${S.timesNote ?? ''} Timed by rule to connect at ${nameOf(sp.at)}: ${headFirst ? `it arrives ${CONNECT} minutes before the ${trunk.service.headsign} train leaves` : `it leaves ${CONNECT} minutes after the ${trunk.service.origin ?? 'trunk'} train arrives`} (${trunk.id}). Not a published timetable.`;
+    }
     T.hours = sp.throughHours; T.timesNote = `${T.timesNote ?? ''} A through train only in the hours ${sp.throughHours[0]} to ${sp.throughHours[1]}, by rule. ${sp.note}`;
   }
 }
@@ -218,7 +233,7 @@ const out = {
 };
 const record = {
   id: lineId, note: 'The route builder\'s record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.',
-  stations: rec.stations, ...(rec.split ? { split: rec.split } : {}), ...(rec.relation ? { relation: rec.relation } : {}), ...(rec.bbox ? { bbox: rec.bbox } : {}), region: regionId, country: countryCode, both: !!rec.both, tiles: rec.tiles ?? 'remote', fetched: fetchedOn,
+  stations: rec.stations, ...(rec.skipRefs ? { skipRefs: rec.skipRefs } : {}), ...(rec.prefer ? { prefer: rec.prefer } : {}), ...(rec.credits ? { credits: rec.credits } : {}), ...(rec.split ? { split: rec.split } : {}), ...(rec.relation ? { relation: rec.relation } : {}), ...(rec.bbox ? { bbox: rec.bbox } : {}), region: regionId, country: countryCode, both: !!rec.both, tiles: rec.tiles ?? 'remote', fetched: fetchedOn,
   owns: { ...(regionDef ? { region: regionId } : { tileSets: { [regionId]: lineId } }), places: Object.keys(placeFiles), corridors: out.corridors.map(c => c.id), operators: Object.keys(out.operators), units: Object.keys(out.units) },
   ...(rec.tileBase ? { tileBase: rec.tileBase } : {}), ...(rec.sizes ? { sizes: rec.sizes } : {}),
 };

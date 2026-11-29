@@ -5,6 +5,9 @@
   "Fürth (Bayern) Hauptbahnhof",
   "Nürnberg Hauptbahnhof"
  ],
+ "skipRefs": [
+  "RB 11"
+ ],
  "region": "fuerth",
  "country": "DE",
  "both": true,
@@ -27,11 +30,11 @@
    "Stadler FLIRT 3"
   ]
  },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/furth-nuernberg",
  "sizes": {
   "fine": 98,
   "world": 0,
   "bytes": 1631280,
   "gzip": 479425
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/furth-nuernberg"
+ }
 }
