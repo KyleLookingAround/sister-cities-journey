@@ -50,6 +50,7 @@
 //             cutting's walls beyond the station), bridge (Heaton Moor Road bridge's fascia), hoardings (Stockport's
 //             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
 //             opposite), heilbronn and heilbronn-bridge (Heilbronn Hbf's hoardings, the Karl-Wüst-Straße bridge)
+//   culture-cadolzburg, culture-zirndorf, culture-fuerth, culture-nuernberg  the Franconian packs' decals at the route's stations
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
@@ -196,6 +197,10 @@ Object.assign(MOMENTS, {
   'culture-paper': { only: ['phone', 'desktop'], go: j => { window.__view.pose(null); j.outside(false); j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => { const p = j.snapshot().pax, fwd = Math.abs(p.yaw) < 1.6; j.look(fwd ? 0 : 180, -38); }, 400); } },
   'culture-heilbronn': { only: ['phone', 'desktop'], init: { from: 'neckarsulm', to: 'heilbronn-hbf' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -40); window.__view.pose([49.143369, 9.208657, 2.4], [49.1432, 9.208752, 2.2]); } },
   'culture-heilbronn-bridge': { only: ['phone', 'desktop'], init: { from: 'neckarsulm', to: 'heilbronn-hbf' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -200); window.__view.pose([49.168462, 9.224832, 2.6], [49.168059, 9.224865, 6.5]); } },
+  'culture-cadolzburg': { only: ['phone', 'desktop'], init: { from: 'nurnberg-hauptbahnhof', to: 'cadolzburg' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -40); window.__view.pose([49.460624, 10.863273, 2.4], [49.460900, 10.863500, 2.2]); } },
+  'culture-zirndorf': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('call:zirndorf', 5); window.__view.pose([49.443838, 10.95866, 2.4], [49.443700, 10.958900, 2.2]); } },
+  'culture-fuerth': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('call:furth-bayern-hauptbahnhof', 5); window.__view.pose([49.4697, 10.9899, 2.4], [49.4699, 10.9903, 2.2]); } },
+  'culture-nuernberg': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -40); window.__view.pose([49.4448, 11.0827, 2.4], [49.4452, 11.0830, 2.2]); } },
   'stk-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('arrive', -40); window.__view.pose([53.404462, -2.165606, 85], [53.405719, -2.162893, 0]); } },
   'stk-approach': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -38); window.__view.pose([53.404103, -2.162411, 7], [53.403204, -2.162923, 1.5]); } },
   'stk-seat4': { only: ['phone', 'desktop'], go: j => { window.__view.pose(null); j.outside(false); j.jumpToEvent('board', 30); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 72, -4); }, 400); } },
