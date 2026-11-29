@@ -229,7 +229,7 @@ let started = false, showBoard = innerWidth >= 700, arrivedShown = false, nextSa
 const credits = creditsSheet();
 const ways = buildWays(waysOf(route), wayId, id => { if (id === wayId) return; wayId = id; makeTrip(); refreshStart(); });
 const start = buildStart({ ...(together ? {} : { ways }),
-  title: 'Twin Towns Express', route: 'Stockport to Manchester Piccadilly',
+  title: 'Window Seat', route: 'Stockport to Manchester Piccadilly',
   when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ' · Stockport station',
   plans, seat: prefs.seat,
   pick: id => { choose(id); refreshStart(); },

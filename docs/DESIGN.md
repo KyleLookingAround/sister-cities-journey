@@ -1,6 +1,6 @@
 # Design
 
-Twin Towns Express (working title) is a first-person passenger journey simulator. You travel as a passenger, between Stockport and its twin towns: Béziers (twinned 1972) and Heilbronn (twinned 1982), by train, coach and ferry. The pleasure is that it feels like the real journey: the platform, the train pulling in, finding a seat, the line unrolling past the window, the announcement in the local language, the connection at the far end.
+Window Seat (working name, 29 November 2026; first called Twin Towns Express) is a first-person passenger journey simulator. You travel as a passenger, between Stockport and its twin towns: Béziers (twinned 1972) and Heilbronn (twinned 1982), by train, coach and ferry. The pleasure is that it feels like the real journey: the platform, the train pulling in, finding a seat, the line unrolling past the window, the announcement in the local language, the connection at the far end.
 
 It is a simulator, not a tycoon or a roguelite: no money, no score pressure, no random story cards. Things go wrong only as real journeys go wrong (a late train, a missed connection, rain), drawn from the journey's seed.
 

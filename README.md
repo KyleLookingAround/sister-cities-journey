@@ -1,6 +1,6 @@
-# Twin Towns Express
+# Window Seat
 
-Travel door to door, as a passenger, from Stockport to its twin towns, Béziers and Heilbronn, by train, coach and ferry, on the real lines through a world built from open map data. First person throughout.
+Ride any journey as a passenger, by train, ferry and tram, on the real lines through a world built from open map data. First person, from a window seat.
 
 The first slice: Stockport to Manchester Piccadilly on the Northern stopper.
 

@@ -132,6 +132,9 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 
 ## The owner's answers (28 November 2026)
 
+- **Name:** Window Seat, for now (the owner, 29 November 2026: pick a better name, it can change later). The repository stays sister-cities-journey; save keys keep their old prefix.
+- **Tile hosting:** Supabase Storage, which the game already uses (a public bucket for map tiles in the same project); move to a larger plan or a CDN if coverage outgrows its limits.
+
 - **Trains, units and seats: all of them.** The player chooses which train to take (the Northern stopper calling at Heaton Chapel and Levenshulme, or an Avanti West Coast Pendolino or CrossCountry Voyager non-stop to Piccadilly), each unit drawn as itself inside and out, and which seat (window or aisle, side, facing or backing, a table bay). A rail leg offers several services.
 - **Timetable:** made up but realistic is fine, everywhere; no real timetables (the owner, 28 November 2026: don't worry about them), so no timetable feeds or registrations are needed. Don't make the player wait long: the first train is due within a few minutes, and the wait can be skipped.
 - **Announcements:** real recordings if they can be found under a licence we can use; otherwise synthesised speech with the best-fitting voice. The real on-board and station voices (Northern's recorded announcer, the "Anne" station voice) are the operators' and their suppliers' recordings, with no open licence found (28 November 2026), so the slice uses the device's own voice: a British female voice where the device has one, a little slower, with the chime before. A route's announcement can name an audio clip, so licensed or commissioned recordings can replace a line without code.
@@ -148,7 +151,6 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 Until answered, the slice takes the default given.
 
 1. **Which twin town first** after the slice, and by which way: Heilbronn via the Channel Tunnel and ICE, or Béziers via Paris and the TGV? And are ferries wanted on those routes (Dover to Calais) as an alternative?
-2. **The name.** Twin Towns Express is the working title; with the twin towns now only the first goals, does it still fit, or would a broader name suit (the repository is sister-cities-journey)?
 3. **Dev tools.** The scaffold uses the same dev tools as The Commute (TypeScript, Vite, tsx for the tests, Playwright for checks and screenshots), with Three.js the only runtime dependency. Is that within your "ask before adding a dependency"?
 4. **Recorded announcements.** Would you record or commission a voice for the announcements later (your own recordings could go straight in), or stay with synthesised speech?
 5. **The weather's default.** The start screen offers As it comes (drawn from the seed and November's climate), Clear, Rain and Fog. Should As it comes stay the default, so most journeys are grey and often wet, as Manchester in November is? The slice keeps it.
