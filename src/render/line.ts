@@ -37,7 +37,7 @@ const BED_FAR = 2500;
 export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';
   for (const leg of route.legs) if (leg.kind === 'rail') root.add(buildLeg(route, leg, ground, dress));
-  dress?.atlas.flush(0, true);
+  dress?.atlas.seal();
   return root;
 }
 

@@ -132,7 +132,7 @@ Eventually any place to any place. The network grows until every station, port a
 
 ## Next, in order (the owner, 29 November 2026)
 
-1. **Local culture packs** (docs/decisions/ADR-2026-11-29-packs-and-tags.md): country, regional and local packs with tagged items, placed by rule.
+1. **Local culture packs** (docs/decisions/ADR-2026-11-29-packs-and-tags.md): country, regional and local packs with tagged items, placed by rule. First slice done (docs/DESIGN.md, Local culture): the system, the map's spots, decals on walls, bridges, buildings, platforms and subways, newspapers, overheard snippets, match-day colours, rich packs round Stockport and Manchester and broad ones for Germany, Heilbronn and France. Still to do: the sound hooks played (chimes, sirens, bells), the building generator's styles as pack items, the dress shares from packs, local packs for Béziers and Occitanie, Ardwick and Oxford Road's own, and a language setting reading the glosses.
 2. **Cities**: more cities in the network, built by the route builder.
 3. **A connection across countries from the UK**: a real cross-border journey, e.g. Manchester to London and on through the Channel Tunnel to Paris or Brussels (or a ferry crossing), proving the network, regions and condensed long stretches end to end.
 

@@ -9,8 +9,9 @@
 //   terrace / wall / shop   the world's buildings within reach of the line as their squares load (WorldDecals): the
 //             backs of terraces and the sides of mills and sheds facing the line, and a fascia over unnamed shops
 // Each is merged per 500 m chunk (or per square), one material, hidden beyond FAR. The atlas draws each decal once,
-// when first wanted; a stream of new squares re-uploads it at most every UPLOAD ms. Nothing here allocates per frame
-// or changes the journey.
+// when first wanted, and is uploaded once, when the line is built (then sealed): the buildings' decals are painted
+// ahead from samples along the line, and a square loaded later reuses what's painted, so a phone never re-uploads
+// it mid-journey. Nothing here allocates per frame or changes the journey.
 import * as THREE from 'three';
 import type { PlaceDef } from '../sim/types.ts';
 import { toLatLon } from '../sim/geo.ts';
@@ -33,7 +34,6 @@ export interface Decor {
 }
 
 const FAR = 420;            // m beyond which a chunk's decals aren't drawn
-const UPLOAD = 1500;        // ms: the atlas re-uploaded at most this often as squares stream in
 const PLATFORM_TOP = 0.915; // m over the rail (stations.ts)
 /** The atlas's pixels per metre of each kind of decal (legible posters, broad paint). */
 const PX: Record<string, number> = { poster: 150, notice: 150, graffiti: 84, phrase: 84, mural: 64, shop: 110 };
@@ -49,7 +49,7 @@ export class DecalAtlas {
   private size: number; private scale: number;
   private shelves: { y: number; h: number; x: number }[] = [];
   private cells = new Map<string, Rect | null>();
-  private dirty = false; private lastUpload = 0;
+  private dirty = false; private sealed = false;
   constructor(quality: 'high' | 'low') {
     this.size = quality === 'high' ? 2048 : 1024; this.scale = quality === 'high' ? 1 : 0.55;
     this.canvas = document.createElement('canvas'); this.canvas.width = this.canvas.height = this.size;
@@ -59,10 +59,12 @@ export class DecalAtlas {
     this.material = new THREE.MeshLambertMaterial({ map: this.tex, alphaTest: 0.35, emissive: new THREE.Color(0xffffff), emissiveMap: this.tex, emissiveIntensity: 0.12, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     this.material.name = 'decals';
   }
-  /** The decal's uv rectangle (u0, v0 bottom-left, u1, v1), painting it the first time; null when the atlas is full. */
+  /** The decal's uv rectangle (u0, v0 bottom-left, u1, v1), painting it the first time; null when the atlas is full,
+   *  or sealed and it isn't painted. */
   rect(d: Decal, variant = 0): Rect | null {
     const key = `${d.kind}|${d.style}|${d.lines.join('/')}|${d.palette.join(',')}|${d.motif}|${d.size.join('x')}|${variant}`;
     const hit = this.cells.get(key); if (hit !== undefined) return hit;
+    if (this.sealed) return null;
     const ppm = (PX[d.kind] ?? 80) * this.scale;
     let w = Math.round(d.size[0] * ppm), h = Math.round(d.size[1] * ppm);
     const k = Math.min(1, 512 * this.scale / w, 384 * this.scale / h); w = Math.max(8, Math.round(w * k)); h = Math.max(8, Math.round(h * k));
@@ -76,17 +78,19 @@ export class DecalAtlas {
     this.cells.set(key, r); this.dirty = true;
     return r;
   }
+  /** Whether the decal is painted (or can be, before the seal). */
+  has(d: Decal, variant = 0): boolean {
+    if (!this.sealed) return true;
+    return !!this.cells.get(`${d.kind}|${d.style}|${d.lines.join('/')}|${d.palette.join(',')}|${d.motif}|${d.size.join('x')}|${variant}`);
+  }
   private place(w: number, h: number): [number, number] | null {
     for (const s of this.shelves) if (h <= s.h && s.x + w <= this.size) { const x = s.x; s.x += w; return [x, s.y]; }
     const last = this.shelves[this.shelves.length - 1], y = last ? last.y + last.h : 0;
     if (y + h > this.size || w > this.size) return null;
     this.shelves.push({ y, h, x: w }); return [0, y];
   }
-  /** Upload what's been painted since (now: ms; force for the line's first build). */
-  flush(now: number, force = false): void {
-    if (!this.dirty || (!force && now - this.lastUpload < UPLOAD)) return;
-    this.tex.needsUpdate = true; this.dirty = false; this.lastUpload = now;
-  }
+  /** Upload what's painted and paint no more: the line's built (a re-upload mid-journey stalls a phone). */
+  seal(): void { if (this.dirty) this.tex.needsUpdate = true; this.dirty = false; this.sealed = true; }
 }
 
 /** A quad on a wall: its bottom middle at c, along the wall (unit), w by h, facing n, the atlas rect. */
@@ -269,9 +273,39 @@ export class WorldDecals {
   private squares = new Map<string, THREE.Mesh>();
   private tracks: Track[];
   private static REACH = 55;
+  /** What's painted ahead for the buildings, by use, at samples along the line: what a square loaded after the atlas
+   *  is sealed draws from (the nearest sample's). */
+  private painted: { x: number; z: number; use: string; d: Decal }[] = [];
   constructor(private route: import('../sim/types.ts').RouteDef, private decor: Decor, private atlas: DecalAtlas, private ground: { heightAt(x: number, z: number): number }) {
     this.group.name = 'world-decals';
     this.tracks = route.legs.filter(l => l.kind === 'rail').map(l => new Track((l as { track: [number, number][] }).track, route.origin));
+    // paint ahead: every 300 m along the line, a few of each use's decals and shop signs
+    for (const t of this.tracks) for (let s = 0; s < t.length; s += 300) {
+      const p = t.at(s);
+      for (const use of ['terrace', 'wall', 'shop']) {
+        const ctx = decor.at(toLatLon(p.x, p.z, route.origin), { extra: [use] });
+        for (let k = 0, n = 0; k < 24 && n < (use === 'shop' ? 2 : 4); k++) {
+          const d = this.decalOf(use, ctx, `pre:${Math.round(p.x)},${Math.round(p.z)}:${k}`, 5, true); if (!d) continue;
+          if (atlas.rect(d, d.kind === 'graffiti' ? k % 3 : 0)) { this.painted.push({ x: p.x, z: p.z, use, d }); n++; }
+        }
+      }
+    }
+  }
+  /** A building's decal for a use: a shop's sign from the packs (on `always`, whatever the density), else the packs'. */
+  private decalOf(use: string, ctx: Context, k: string, faceW: number, always = false): Decal | null {
+    if (use === 'shop') {
+      if (!always && unit(k + ':on') > 0.8) return null;
+      const s = shopFor(this.decor.packs, ctx, k); if (!s) return null;
+      return { kind: 'shop', style: s.style, lines: [s.name], palette: s.palette, motif: s.font, size: [Math.max(2.5, Math.min(faceW - 0.4, 5.5)), 0.75], id: 'shop:' + s.name, lang: ctx.lang };
+    }
+    if (always) { for (let i = 0; i < 8; i++) { const d = decalFor(this.decor.packs, ctx, use, `${k}:${i}`); if (d) return d; } return null; }
+    return decalFor(this.decor.packs, ctx, use, k);
+  }
+  /** A painted decal for a use near (x, z), by the key (when the packs' own choice isn't painted). */
+  private paintedNear(use: string, x: number, z: number, k: string): Decal | null {
+    let best = Infinity; for (const p of this.painted) if (p.use === use) best = Math.min(best, Math.hypot(p.x - x, p.z - z));
+    const near = this.painted.filter(p => p.use === use && Math.hypot(p.x - x, p.z - z) < best + 1);
+    return near.length ? near[Math.floor(unit(k + ':pick') * near.length)]!.d : null;
   }
   /** The nearest point of the line: its offset (m, negative left), chainage and direction there; null beyond reach. */
   private nearLine(x: number, z: number): { dx: number; dz: number; d: number; px: number; pz: number } | null {
@@ -297,31 +331,32 @@ export class WorldDecals {
       const face = facing(pc, near.px - pc.x, near.pz - pc.z, use === 'shop'); if (!face) continue;
       const ctx = this.decor.at(toLatLon(face.x, face.z, o), { extra: [use] });
       const k = `bld:${Math.round(face.x)},${Math.round(face.z)}`;
-      let d: Decal | null;
-      if (use === 'shop') {
-        if (unit(k + ':on') > 0.8) continue;
-        const s = shopFor(this.decor.packs, ctx, k); if (!s) continue;
-        d = { kind: 'shop', style: s.style, lines: [s.name], palette: s.palette, motif: s.font, size: [Math.min(face.w - 0.4, 5.5), 0.75], id: 'shop:' + s.name, lang: ctx.lang };
-      } else d = decalFor(this.decor.packs, ctx, use, k);
+      let d = this.decalOf(use, ctx, k, face.w);
       if (!d) continue;
+      let variant = variantOf(d, face.x, face.z);
+      // once the atlas is sealed, what's painted: the packs' choice if it is, else one painted for this use near
+      if (!this.atlas.has(d, variant)) {
+        const alt = this.paintedNear(use, face.x, face.z, k); if (!alt) continue;
+        const v = [0, 1, 2].find(i => this.atlas.has(alt, i)); if (v === undefined) continue;
+        d = alt; variant = v;
+      }
       const ground = this.ground.heightAt(face.x, face.z);
       const maxH = use === 'shop' ? 0.75 : Math.min(3, pc.h - 0.8);
-      const [w, h] = use === 'shop' ? [d.size[0], d.size[1]] : fit(d, face.w - 0.8, maxH); if (w < 0.6 || h < 0.3) continue;
-      const rect = this.atlas.rect(d, variantOf(d, face.x, face.z)); if (!rect) continue;
+      const [w, h] = use === 'shop' ? [Math.min(d.size[0], face.w - 0.4), d.size[1]] : fit(d, face.w - 0.8, maxH); if (w < 0.6 || h < 0.3) continue;
+      const rect = this.atlas.rect(d, variant); if (!rect) continue;
       const slide = use === 'shop' ? 0 : (unit(k + ':x') - 0.5) * Math.max(0, face.w - w - 0.8);
       const y = use === 'shop' ? ground + Math.min(pc.h - 0.9, 3.1) : ground + 0.35 + Math.max(0, Math.min(maxH, 2.6) - h) * unit(k + ':y') * 0.5;
       wallQuad(b, { x: face.x + face.ax * slide + face.nx * 0.03, y, z: face.z + face.az * slide + face.nz * 0.03 }, { x: face.ax, z: face.az }, w, h, { x: face.nx, z: face.nz }, rect);
     }
     const m = b.mesh(this.atlas.material, 'world-decals'); if (!m) return;
     farLimit(m, FAR); m.renderOrder = 1; this.group.add(m); this.squares.set(key, m);
-    this.atlas.flush(performance.now());   // cosmetic: when to upload
   }
   drop(key: string): void { const m = this.squares.get(key); if (!m) return; m.geometry.dispose(); m.removeFromParent(); this.squares.delete(key); }
   private lastLook = 0;
-  /** Upload anything painted and not yet sent, and hide each square's decals beyond FAR (looked at every 250 ms). */
+  /** Hide each square's decals beyond FAR (looked at every 250 ms). */
   update(cam: THREE.Vector3): void {
     const now = performance.now(); if (now - this.lastLook < 250) return;   // cosmetic: when to look
-    this.lastLook = now; this.atlas.flush(now);
+    this.lastLook = now;
     for (const m of this.squares.values()) {
       const b = m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!);
       m.visible = cam.distanceTo(b.center) - b.radius < FAR;
