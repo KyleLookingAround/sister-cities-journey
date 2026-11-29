@@ -119,9 +119,9 @@ export class BuildingsLayer {
 
   /** A square's text, placed and drawn (its far meshes; the near chunks come with near()); its decoded square, for
    *  whatever else dresses it (src/render/decals.ts), or null if it was in already. */
-  add(key: string, text: string): WorldSquare | null {
+  add(key: string, text: string | WorldSquare): WorldSquare | null {
     if (this.squares.has(key)) return null;
-    const sq = decodeWorld(key, text);
+    const sq = typeof text === 'string' ? decodeWorld(key, text) : text;
     if (!this.skyline.has(key)) this.addSkyline(key, sq);
     const by = new Map<string, Chunk>(), chunk = (x: number, z: number) => {
       const a = Math.floor(x / CHUNK), b = Math.floor(z / CHUNK), k = `${a},${b}`;

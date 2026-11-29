@@ -1,7 +1,7 @@
 // Things to do from your seat: the camera opens a viewfinder and the shutter keeps a captioned photograph that shows
 // in the album; looking at a secret for a moment finds it and it's written in the journal; the guard comes to the
 // row and asks, the ticket shown is clipped and the journal says so; Skip stops for the guard; nothing errors.
-// Covers: @page src/ui/aboard.ts src/ui/camera.ts src/ui/album.ts src/ui/journal.ts src/ui/ticket.ts src/ui/overlay.ts src/app/album.ts src/app/journal.ts src/sim/secrets.ts src/sim/guard.ts src/render/guard.ts src/render/sfx.ts src/ui/styles/aboard.css
+// Covers: @page src/ui/aboard.ts src/ui/camera.ts src/ui/album.ts src/ui/journal.ts src/ui/ticket.ts src/ui/sheet.ts src/app/album.ts src/app/journal.ts src/sim/secrets.ts src/sim/guard.ts src/render/guard.ts src/render/sfx.ts src/ui/styles/aboard.css
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {

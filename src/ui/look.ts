@@ -1,7 +1,8 @@
-// The look picker in the settings: a small drawing of the player's figure that follows each choice (coat, hat, scarf,
-// glasses, bag), and a row of buttons for each. Colours are the design tokens, as the figure in the scene uses them
+// Your look: a small drawing of the player's figure that follows each choice (coat, hat, scarf, glasses, bag), and the
+// buttons for each, in a sheet of its own. Colours are the design tokens, as the figure in the scene uses them
 // (--map-avatar-coat-N, --map-scarf-N). What's chosen is kept on the device (src/app/prefs.ts) and sent to the others.
 import { h } from './dom.ts';
+import { sheet, type Sheet } from './sheet.ts';
 import { ACCENTS, BAGS, COATS, HATS, type AvatarLook } from '../sim/avatar.ts';
 
 const v = (name: string) => `var(--map-${name})`;
@@ -33,24 +34,33 @@ export function figureSvg(a: AvatarLook): string {
   return `<svg viewBox="0 0 120 160" role="img" aria-label="Your look" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
 }
 
-/** The picker: edits `a` in place and calls `on` with it each time something changes; `sync` shows a look. */
-export function lookPicker(a: AvatarLook, on: (a: AvatarLook) => void): { el: HTMLElement; sync(a: AvatarLook): void } {
+/** Your look, a sheet of its own: the figure at the top, following each choice, and the choices grouped beneath (coat,
+ *  hat, scarf and its colour, glasses, bag). Edits `a` in place and calls `on` with it on each change; `sync` shows a
+ *  look. Opened from the settings (Back returns there) and from the outside view's buttons. */
+export function lookSheet(a: AvatarLook, on: (a: AvatarLook) => void): Sheet & { sync(a: AvatarLook): void } {
   const view = h('div', { class: 'look-view', 'data-look': '' });
-  const rows: { name: string; set(): void }[] = [];
-  const row = (label: string, key: keyof AvatarLook, names: readonly string[], swatch?: (i: number) => string): HTMLElement => {
-    const btns = names.map((n, i) => h('button', { type: 'button', 'data-i': String(i), 'aria-label': n, title: n, class: swatch ? 'sw' : '', style: swatch ? `--sw:${swatch(i)}` : '', onclick: () => { (a[key] as number) = i; on(a); paint(); } }, swatch ? '' : n));
-    rows.push({ name: label, set: () => btns.forEach((b, i) => b.setAttribute('aria-pressed', String(a[key] === i))) });
-    return h('div', { class: 'look-row' }, h('span', {}, label), h('div', { class: 'seg', role: 'group', 'aria-label': label }, ...btns));
+  const marks: (() => void)[] = [];
+  const pick = (label: string, key: 'coat' | 'hat' | 'accent' | 'bag', names: readonly string[], swatch?: (i: number) => string): HTMLElement => {
+    const btns = names.map((n, i) => h('button', { type: 'button', 'data-i': String(i), 'aria-label': n, title: n, class: swatch ? 'sw' : '', style: swatch ? `--sw:${swatch(i)}` : '', onclick: () => { a[key] = i; on(a); paint(); } }, swatch ? '' : n));
+    marks.push(() => btns.forEach((b, i) => b.setAttribute('aria-pressed', String(a[key] === i))));
+    return h('div', { class: swatch ? 'seg swatches' : 'seg', role: 'group', 'aria-label': label }, ...btns);
   };
   const flag = (label: string, key: 'scarf' | 'glasses'): HTMLElement => {
-    const on1 = h('button', { type: 'button', onclick: () => { a[key] = true; on(a); paint(); } }, 'Yes'), off = h('button', { type: 'button', onclick: () => { a[key] = false; on(a); paint(); } }, 'No');
-    rows.push({ name: label, set: () => { on1.setAttribute('aria-pressed', String(a[key])); off.setAttribute('aria-pressed', String(!a[key])); } });
-    return h('div', { class: 'look-row' }, h('span', {}, label), h('div', { class: 'seg', role: 'group', 'aria-label': label }, off, on1));
+    const yes = h('button', { type: 'button', onclick: () => { a[key] = true; on(a); paint(); } }, 'Yes'), no = h('button', { type: 'button', onclick: () => { a[key] = false; on(a); paint(); } }, 'No');
+    marks.push(() => { yes.setAttribute('aria-pressed', String(a[key])); no.setAttribute('aria-pressed', String(!a[key])); });
+    return h('div', { class: 'seg', role: 'group', 'aria-label': label }, no, yes);
   };
-  const paint = () => { view.innerHTML = figureSvg(a); for (const r of rows) r.set(); };
-  const el = h('div', { class: 'look', 'data-row': 'look' }, h('div', { class: 'label' }, 'Your look'), view,
-    row('Coat', 'coat', COATS, i => v(`avatar-coat-${i + 1}`)), row('Hat', 'hat', HATS), flag('Scarf', 'scarf'),
-    row('Colour', 'accent', ACCENTS, i => v(`scarf-${i + 1}`)), flag('Glasses', 'glasses'), row('Bag', 'bag', BAGS));
+  const group = (label: string, ...kids: HTMLElement[]) => h('section', { class: 'look-group' }, h('h4', { class: 'set-label' }, label), ...kids);
+  const paint = () => { view.innerHTML = figureSvg(a); for (const m of marks) m(); };
+  const done = h('button', { class: 'btn primary', type: 'button', onclick: () => s.back() }, 'Done');
+  const s = sheet({ label: 'Your look', cls: 'for-look', panel: 'look', foot: [done] }, view,
+    h('div', { class: 'look-groups' },
+      group('Coat', pick('Coat', 'coat', COATS, i => v(`avatar-coat-${i + 1}`))),
+      group('Hat', pick('Hat', 'hat', HATS)),
+      group('Scarf', flag('Scarf', 'scarf'), h('div', { class: 'look-sub' }, h('span', { class: 'row-note' }, 'Colour (scarf and beanie)'), pick('Colour', 'accent', ACCENTS, i => v(`scarf-${i + 1}`)))),
+      group('Glasses', flag('Glasses', 'glasses')),
+      group('Bag', pick('Bag', 'bag', BAGS)))) as Sheet & { sync(a: AvatarLook): void };
+  s.sync = x => { Object.assign(a, x); paint(); };
   paint();
-  return { el, sync: x => { Object.assign(a, x); paint(); } };
+  return s;
 }

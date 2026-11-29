@@ -34,16 +34,51 @@ export class Track {
     out.dx = (x1 - x0) / L; out.dz = (z1 - z0) / L;
     return out;
   }
-  /** The chainage nearest a point, and how far off the track it is (positive to the right of travel). */
+  /** The chainage nearest a point, and how far off the track it is (positive to the right of travel). A long track
+   *  looks only at the segments in the cells round the point (a grid made the first time it's asked), ring by ring
+   *  until nothing nearer can be further out; the same answer as looking at every segment. */
   nearest(x: number, z: number): { s: number; offset: number } {
-    let best = Infinity, bs = 0, bo = 0;
-    for (let i = 0; i < this.ss.length - 1; i++) {
-      const x0 = this.xs[i]!, z0 = this.zs[i]!, ex = this.xs[i + 1]! - x0, ez = this.zs[i + 1]! - z0;
-      const L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / L2));
-      const px = x0 + ex * t, pz = z0 + ez * t, d = Math.hypot(x - px, z - pz);
-      if (d < best) { best = d; bs = this.ss[i]! + t * Math.sqrt(L2); bo = (ex * (z - z0) - ez * (x - x0)) > 0 ? d : -d; }
+    const n = this.ss.length - 1;
+    if (n < Track.GRID_FROM) return this.nearestOf(x, z, 0, n);
+    const grid = this.grid ?? this.makeGrid(), C = Track.CELL, ci = Math.floor(x / C), cj = Math.floor(z / C);
+    this.best = Infinity; this.bi = -1;
+    for (let r = 0; r <= Track.RINGS; r++) {
+      for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) {
+        if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
+        const l = grid.get(i * 1_000_003 + j); if (l) for (const k of l) this.consider(k, x, z);
+      }
+      if (this.bi >= 0 && this.best <= r * C) break;
     }
-    return { s: bs, offset: bo };
+    if (this.bi < 0 || this.best > Track.RINGS * C) return this.nearestOf(x, z, 0, n);
+    return this.answer(x, z);
+  }
+  private static readonly GRID_FROM = 512; private static readonly CELL = 200; private static readonly RINGS = 12;
+  private grid: Map<number, number[]> | null = null;
+  private best = Infinity; private bi = -1;
+  private makeGrid(): Map<number, number[]> {
+    const g = new Map<number, number[]>(), C = Track.CELL;
+    for (let k = 0; k < this.ss.length - 1; k++) {
+      const x0 = Math.min(this.xs[k]!, this.xs[k + 1]!), x1 = Math.max(this.xs[k]!, this.xs[k + 1]!), z0 = Math.min(this.zs[k]!, this.zs[k + 1]!), z1 = Math.max(this.zs[k]!, this.zs[k + 1]!);
+      for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C); j++) { const key = i * 1_000_003 + j; const l = g.get(key); if (l) l.push(k); else g.set(key, [k]); }
+    }
+    this.grid = g; return g;
+  }
+  /** Segment k against the best so far (the lower index on a tie, as a scan in order would keep). */
+  private consider(k: number, x: number, z: number): void {
+    const x0 = this.xs[k]!, z0 = this.zs[k]!, ex = this.xs[k + 1]! - x0, ez = this.zs[k + 1]! - z0;
+    const L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / L2));
+    const d = Math.hypot(x - (x0 + ex * t), z - (z0 + ez * t));
+    if (d < this.best || (d === this.best && k < this.bi)) { this.best = d; this.bi = k; }
+  }
+  private answer(x: number, z: number): { s: number; offset: number } {
+    const k = this.bi, x0 = this.xs[k]!, z0 = this.zs[k]!, ex = this.xs[k + 1]! - x0, ez = this.zs[k + 1]! - z0;
+    const L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / L2)), d = this.best;
+    return { s: this.ss[k]! + t * Math.sqrt(L2), offset: (ex * (z - z0) - ez * (x - x0)) > 0 ? d : -d };
+  }
+  private nearestOf(x: number, z: number, a: number, b: number): { s: number; offset: number } {
+    this.best = Infinity; this.bi = 0;
+    for (let k = a; k < b; k++) this.consider(k, x, z);
+    return this.answer(x, z);
   }
 }
 
@@ -71,7 +106,12 @@ export function runIds(leg: RailLegDef): string[] {
  *  gives the leg itself. Track, sideOf and lineSpeed take the result as they take any leg. */
 export function runOf(leg: RailLegDef, id: string): RailLegDef {
   const r = leg.services?.find(x => x.id === id) ?? leg.services?.find(x => x.pattern === id && !x.alt);
-  if (!r || r === leg.services?.[0] && !r.track) return r?.service ? { ...leg, service: r.service } : leg;
+  if (!r || r === leg.services?.[0] && !r.track) {
+    if (!r?.service) return leg;
+    const out: RailLegDef = { ...leg, service: r.service };
+    if (r.condense) out.condense = true; else delete out.condense;
+    return out;
+  }
   const at = r.featureAt;
   const out: RailLegDef = {
     ...leg, service: r.service ?? leg.service, track: r.track ?? leg.track,
@@ -84,5 +124,7 @@ export function runOf(leg: RailLegDef, id: string): RailLegDef {
   if (r.electrified ?? leg.electrified) out.electrified = r.electrified ?? leg.electrified;
   if (r.announcements ?? leg.announcements) out.announcements = r.announcements ?? leg.announcements;
   if (r.notes) out.notes = { ...leg.notes, ...r.notes };
+  if (r.condense) out.condense = true; else delete out.condense;
+  if (r.track) { if (r.borders) out.borders = r.borders; else delete out.borders; }
   return out;
 }

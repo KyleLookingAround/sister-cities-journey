@@ -54,12 +54,12 @@ test('stations: grouped by country then region, the one asked for first, each by
   assert.deepEqual(gb, [...gb].sort((a, b) => a.localeCompare(b)));
 });
 
-test('stations: built in detail or outline, from the lines\' tiers where they give one', () => {
-  assert.ok(list.every(s => s.detail === null) || list.some(s => s.detail !== null));
-  const corridors = Object.fromEntries(Object.entries(net.corridors).map(([k, c]) => [k, { ...c, tier: /hazel-grove/.test(k) ? 0 : 2 }]));
-  const t = new Map(stationIndex({ ...net, corridors } as typeof net).map(s => [s.id, s.detail]));
-  assert.equal(t.get('woodsmoor'), false, 'only on an outline line');
-  assert.equal(t.get('stockport'), true, 'on a detailed line too');
+test('stations: built in detail or outline, from their region\'s tier', () => {
+  assert.ok(list.every(s => (net.regions[s.region]!.tier === 0 || !!net.regions[s.region]!.bare) === !s.detail));
+  const regions = { ...net.regions, manchester: { ...net.regions.manchester!, tier: 0 } };
+  const t = new Map(stationIndex({ ...net, regions }).map(s => [s.id, s.detail]));
+  assert.equal(t.get('woodsmoor'), false, 'in a skeleton region');
+  assert.equal(t.get('beziers'), true, 'in a built one');
 });
 
 test('stations: the iconic journeys are well formed, and those whose line is built can be planned', () => {

@@ -32,6 +32,11 @@ export interface RouteDef {
   /** Football on the day (src/sim/packs.ts, matchFor): fans in their colours ride to it in the hours before kick-off
    *  (src/sim/crowd.ts), with the matches of src/data/crowd.json. */
   matches?: { date: string; kickoff: string; ground?: string; fans?: number; colours?: string[] }[];
+  /** 0 when the journey runs on skeleton lines (docs/DESIGN.md, Tier 0): no terrain or world tiles, the page draws the
+   *  ground, towns, fields and stations by rule round the track (src/render/tier0/, src/sim/tier0.ts). */
+  tier?: number;
+  /** The start's region has no tiles (a skeleton region): drawn by rule as tier 0. */
+  bare?: boolean;
   note?: string;
 }
 
@@ -49,6 +54,9 @@ export interface PlaceDef {
   paths?: PathDef[];
   /** Its OpenStreetMap element, e.g. "node/5356293946". */
   osm?: string;
+  /** The settlement round it, from the nearest OSM place node (a skeleton import's size hint for the town drawn by
+   *  rule, src/sim/tier0.ts). */
+  settlement?: { kind: 'city' | 'town' | 'suburb' | 'village' | 'hamlet'; population?: number };
   /** Its minimum connection time, minutes (the national timetable's interchange time). */
   mct?: number;
   /** A big station's concourse, for the page to draw (src/render/concourse.ts). */
@@ -184,8 +192,15 @@ export interface RailLegDef {
   signals?: SignalDef[];
   /** Where each of its numbers came from, by field. */
   notes?: Record<string, string>;
+  /** Whether its trains' dull stretches play shorter (src/sim/condense.ts), as the timetable that made their times did. */
+  condense?: boolean;
+  /** Where the track crosses into another country: chainage, and the country entered (ISO 3166 alpha-2). */
+  borders?: BorderDef[];
   note?: string;
 }
+
+/** A border on a track: the chainage it's crossed at, and the country entered (GB, FR, BE...). */
+export interface BorderDef { at: number; to: string }
 
 /** A lineside signal: where it stands (on its own track), its chainage along the default run, which way it faces
  *  ('with' a train running the leg's way, or 'against'), where it's mounted (OSM's left, right, or bridge for a
@@ -215,6 +230,9 @@ export interface ServiceRunDef {
   /** Where each of the leg's features falls on this run's track: id -> [from, to]. */
   featureAt?: Record<string, [number, number]>;
   notes?: Record<string, string>;
+  /** Its pattern's condensing (RailLegDef.condense), and its own track's borders. */
+  condense?: boolean;
+  borders?: BorderDef[];
 }
 
 /** A track beside the train's, from OpenStreetMap's railway=rail: [lat, lon] points, and what OSM says of it. */
@@ -437,6 +455,10 @@ export interface RegionDef {
   credits?: string[];
   /** The illustrative fare printed on a ticket: so much plus so much a kilometre, in its currency. */
   fare?: { currency: string; base: number; perKm: number };
+  /** 0 for a region of skeleton lines with no tiles: its journeys are drawn by rule (RouteDef.tier). */
+  tier?: number;
+  /** A skeleton region: no tiles (RouteDef.bare). */
+  bare?: boolean;
   note?: string;
 }
 
@@ -472,6 +494,9 @@ export interface CorridorDef {
   id: string; name: string; region: string; ref: string;
   /** The track gauge, mm, where it isn't standard (1435): 1000 for a metre-gauge line. */
   gauge?: number;
+  /** 0 for a skeleton line (track, stations, speeds, wires, tunnels and viaducts, nothing built round it): a journey
+   *  on it is drawn by rule (RouteDef.tier). */
+  tier?: number;
   paths: Record<string, CorridorPathDef>;
   /** Measured along the reference path; each path says where they fall on its own track (featureAt). */
   features: FeatureDef[];
@@ -492,6 +517,8 @@ export interface CorridorPathDef {
   electrified?: [number, boolean][];
   featureAt?: Record<string, [number, number]>;
   stations: { place: string; at: number; platform?: string }[];
+  /** Where it crosses into another country (from OpenStreetMap's boundaries, by tools/build-line.mjs). */
+  borders?: BorderDef[];
   notes?: Record<string, string>;
 }
 
@@ -522,5 +549,7 @@ export interface PatternDef {
   /** The same train after a platform alteration at a place: its platform, path, and anything said differently. */
   alts?: { run: string; place: string; platform: string; path: string; at?: Record<string, number>; announcements?: AnnouncementDef[]; note?: string }[];
   announcements?: AnnouncementDef[];
+  /** Its times were worked out with its dull stretches condensed (src/sim/condense.ts), so the sim condenses them too. */
+  condense?: boolean;
   timesNote?: string;
 }

@@ -1,0 +1,10 @@
+{
+  "note": "Each country's pack of words for crossing into it (docs/decisions/ADR-2026-11-29-packs-and-tags.md): the language its announcements are in and the welcome said on a train crossing its border, in that language, and in the languages a train from elsewhere says it in. Plain words from memory, not any operator's recorded script. A country is known by its ISO 3166 code; a place's comes from its language tag (en-GB is GB).",
+  "countries": {
+    "GB": { "name": "the United Kingdom", "lang": "en-GB", "welcome": { "en": "We have now arrived in the United Kingdom. Welcome to Britain.", "fr": "Nous sommes maintenant au Royaume-Uni. Bienvenue en Grande-Bretagne.", "nl": "We zijn nu in het Verenigd Koninkrijk. Welkom in Groot-Brittannië.", "de": "Wir sind jetzt im Vereinigten Königreich. Willkommen in Großbritannien." } },
+    "FR": { "name": "France", "lang": "fr-FR", "welcome": { "fr": "Nous sommes maintenant en France. Bienvenue en France.", "en": "We are now in France. Welcome to France.", "nl": "We zijn nu in Frankrijk. Welkom in Frankrijk.", "de": "Wir sind jetzt in Frankreich. Willkommen in Frankreich." } },
+    "BE": { "name": "Belgium", "lang": "fr-BE", "langs": ["fr-BE", "nl-BE"], "welcome": { "fr": "Nous sommes maintenant en Belgique. Bienvenue en Belgique.", "nl": "We zijn nu in België. Welkom in België.", "en": "We are now in Belgium. Welcome to Belgium.", "de": "Wir sind jetzt in Belgien. Willkommen in Belgien." } },
+    "NL": { "name": "the Netherlands", "lang": "nl-NL", "welcome": { "nl": "We zijn nu in Nederland. Welkom in Nederland.", "en": "We are now in the Netherlands. Welcome to the Netherlands.", "fr": "Nous sommes maintenant aux Pays-Bas. Bienvenue aux Pays-Bas.", "de": "Wir sind jetzt in den Niederlanden. Willkommen in den Niederlanden." } },
+    "DE": { "name": "Germany", "lang": "de-DE", "welcome": { "de": "Wir sind jetzt in Deutschland. Willkommen in Deutschland.", "en": "We are now in Germany. Welcome to Germany.", "fr": "Nous sommes maintenant en Allemagne. Bienvenue en Allemagne.", "nl": "We zijn nu in Duitsland. Welkom in Duitsland." } }
+  }
+}

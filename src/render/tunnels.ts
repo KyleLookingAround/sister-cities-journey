@@ -4,8 +4,12 @@
 // src/render/terrain.ts, Formation) meets it. Wide enough for the tracks beside the run within it (a double-track
 // tunnel is one bore). Merged per chunk with the line's other always-drawn steel: one draw call for each chunk with a
 // tunnel in it, nothing per frame. A tunnel under BORE_MIN long stays open, as before. The shape is a stand-in from memory (a horseshoe 5.2 m wide and 6 m high over one
-// track, as on a metre-gauge or an old single-track main line), not surveyed.
+// track, as on a metre-gauge or an old single-track main line), not surveyed. And how dark it is inside (TunnelDark):
+// the scene's light, the fog and the world drop away in a tunnel, the carriage's lamps and the night windows take over;
+// a seam's jump (src/sim/condense.ts) lands in the same bore further on.
 import * as THREE from 'three';
+import { darkSpans } from '../sim/condense.ts';
+import type { FeatureDef } from '../sim/types.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
 
 /** Tunnels shorter than this (m) stay open: a covered way or a road over the line, whose ground the elevation models
@@ -22,6 +26,22 @@ function profile(lo: number, hi: number): [number, number][] {
   for (let k = 1; k < 8; k++) { const a = Math.PI * (1 - k / 8); out.push([c + Math.cos(a) * half, SPRING + Math.sin(a) * rise]); }
   out.push([hi + HALF, SPRING], [hi + HALF, FOOT]);
   return out;
+}
+
+/** m into a tunnel before it's fully dark. */
+const DARK_IN = 70;
+
+/** How dark it is along a train's track: 0 outside, rising to 1 within DARK_IN of a bore's mouth (bores nearly
+ *  touching are one stretch of dark, as the condensing has it). The tunnels drawn are the ones that darken. */
+export class TunnelDark {
+  private spans: [number, number][];
+  constructor(features: FeatureDef[]) { this.spans = darkSpans(features.filter(f => f.kind !== 'tunnel' || f.to - f.from >= BORE_MIN)); }
+  dark(s: number): number {
+    for (const [a, b] of this.spans) if (s > a && s < b) return Math.min(1, Math.min(s - a, b - s) / DARK_IN);
+    return 0;
+  }
+  /** Whether chainage s is inside a bore. */
+  inside(s: number): boolean { return this.spans.some(([a, b]) => s > a && s < b); }
 }
 
 export function buildTunnels(ctx: LineCtx): THREE.Group {

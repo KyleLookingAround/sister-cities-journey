@@ -8,7 +8,7 @@
     { "from": "furth-bayern-hauptbahnhof", "to": "nurnberg-hauptbahnhof", "name": "Fürth to Nuremberg", "why": "Germany's first railway ran between these two towns in 1835", "country": "DE", "tags": ["history", "city"] },
     { "from": "neckarsulm", "to": "heilbronn-hbf", "name": "Along the Neckar", "why": "Down the river valley to Heilbronn on the RE 8", "country": "DE", "tags": ["river"] },
     { "from": "stockport", "to": "hazel-grove", "name": "Out to Hazel Grove", "why": "The branch south through Davenport and Woodsmoor", "country": "GB", "tags": ["suburban"] },
-    { "from": "london-st-pancras-international", "to": "paris-nord", "name": "London to Paris", "why": "Under the Channel through the tunnel, into the Gare du Nord", "country": "GB", "tags": ["international", "tunnel", "high speed"] },
+    { "from": "london-st-pancras-international", "to": "paris-gare-du-nord", "name": "London to Paris", "why": "Under the Channel through the tunnel, into the Gare du Nord", "country": "GB", "tags": ["international", "tunnel", "high speed"] },
     { "from": "settle", "to": "carlisle", "name": "Settle to Carlisle", "why": "Over Ribblehead Viaduct and across the roof of the Pennines", "country": "GB", "tags": ["viaduct", "mountains"] },
     { "from": "glasgow-queen-street", "to": "mallaig", "name": "The West Highland line", "why": "Over Rannoch Moor and the Glenfinnan Viaduct to the sea at Mallaig", "country": "GB", "tags": ["viaduct", "mountains", "coast"] },
     { "from": "levanto", "to": "la-spezia-centrale", "name": "The Cinque Terre", "why": "In and out of tunnels along the cliffs past the five villages", "country": "IT", "tags": ["coast", "tunnel"] }

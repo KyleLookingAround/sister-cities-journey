@@ -35,6 +35,8 @@ export interface Prefs {
   fullscreen: boolean; autoHide: boolean; hintSeen: boolean;
   /** The player's own look in the outside view and to other players (coat, hat, scarf, glasses, bag). */
   avatar: AvatarLook;
+  /** Start at the station's entrance and walk in to the platform (on), or start on the platform. */
+  walkIn: boolean;
   /** Overrides for the checks: no shadows, one pixel per CSS pixel. */
   shadows?: boolean;
   sharp?: boolean;
@@ -42,7 +44,7 @@ export interface Prefs {
 
 function defaults(): Prefs {
   const small = typeof window !== 'undefined' && (Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia?.('(pointer: coarse)').matches);
-  return { sound: true, volume: 0.7, soundDetail: small ? 'light' : 'full', quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false, fullscreen: false, autoHide: false, hintSeen: false, avatar: { ...DEFAULT_AVATAR } };
+  return { sound: true, volume: 0.7, soundDetail: small ? 'light' : 'full', quality: small ? 'low' : 'high', seat: { ...DEFAULT_SEAT }, when: 'morning', weather: 'seeded', lookSens: 1, lookInvert: false, gyro: false, walkIn: true, fullscreen: false, autoHide: false, hintSeen: false, avatar: { ...DEFAULT_AVATAR } };
 }
 
 export function loadPrefs(): Prefs {
@@ -69,6 +71,7 @@ export function loadPrefs(): Prefs {
     autoHide: typeof p.autoHide === 'boolean' ? p.autoHide : d.autoHide,
     hintSeen: typeof p.hintSeen === 'boolean' ? p.hintSeen : d.hintSeen,
     avatar: avatarOf(p.avatar),
+    walkIn: typeof p.walkIn === 'boolean' ? p.walkIn : d.walkIn,
     ...(typeof p.shadows === 'boolean' ? { shadows: p.shadows } : {}),
     ...(typeof p.sharp === 'boolean' ? { sharp: p.sharp } : {}),
   };

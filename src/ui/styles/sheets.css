@@ -1,0 +1,124 @@
+/* The menus: the one sheet (src/ui/sheet.ts) and its rows (src/ui/rows.ts), for the settings, your look, the seat, when
+   and weather, the credits, what's new, the account, the journal, the album, the ticket and the arrival. A header (Back,
+   the title, Close), a body that scrolls, a footer for the main buttons; rows of one height in short labelled sections.
+   Phone first: on a phone held upright a sheet rises from the bottom edge; held sideways (a short screen) the settings
+   and your look spread into two columns. Colours and sizes from tokens.css. */
+
+/* the sheet */
+.sheet{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;z-index:5;background:var(--shade);
+  padding:calc(var(--s-4) + var(--sa-t)) calc(var(--s-4) + var(--sa-r)) calc(var(--s-4) + var(--sa-b)) calc(var(--s-4) + var(--sa-l));
+  transition:opacity var(--motion),visibility var(--motion)}
+.sheet.gone{opacity:0;visibility:hidden;pointer-events:none}
+.sheet-panel{display:flex;flex-direction:column;width:min(var(--sheet-w),100%);max-height:100%;overflow:hidden;background:var(--panel-strong);transition:transform var(--motion)}
+.sheet.gone .sheet-panel{transform:translateY(12px)}
+.sheet-head{flex:none;display:flex;align-items:center;gap:var(--s-1);min-height:calc(var(--touch) + 2*var(--s-2));padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);border-bottom:1px solid var(--panel-line)}
+.sheet-head:has(.sheet-back:not([hidden])){padding-left:var(--s-2)}
+.sheet-title{flex:1;min-width:0;margin:0;font-size:var(--text-lg);font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet-head .btn.icon{flex:none;border-color:transparent;background:transparent}
+.sheet-head .btn.icon:hover{background:var(--wash-2)}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--s-3) var(--s-4) var(--s-4)}
+.sheet-panel>.sheet-body:first-child{padding-top:var(--s-4)}
+.sheet-foot{flex:none;display:flex;gap:var(--s-2);justify-content:flex-end;padding:var(--s-3) var(--s-4);border-top:1px solid var(--panel-line)}
+.sheet-foot>.btn.primary:only-child{flex:1}
+
+/* a phone held upright: the sheet rises from the bottom edge, full width */
+@media (orientation:portrait) and (max-width:600px){
+  .sheet.docked{place-items:end stretch;padding:calc(var(--sheet-top) + var(--sa-t)) 0 0}
+  .sheet.docked .sheet-panel{width:100%;border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:0}
+  .sheet.docked.gone .sheet-panel{transform:translateY(32px)}
+  .sheet.docked .sheet-foot,.sheet.docked .sheet-panel>.sheet-body:last-child{padding-bottom:calc(var(--s-3) + var(--sa-b))}
+}
+
+/* a short screen held sideways: a slimmer header and footer, the main button not full width */
+@media (orientation:landscape) and (max-height:520px){
+  .sheet{padding:calc(var(--s-2) + var(--sa-t)) calc(var(--s-3) + var(--sa-r)) calc(var(--s-2) + var(--sa-b)) calc(var(--s-3) + var(--sa-l))}
+  .sheet-head{min-height:0;padding:var(--s-1) var(--s-1) var(--s-1) var(--s-4)}
+  .sheet-foot{padding:var(--s-2) var(--s-4)}
+  .sheet-foot>.btn.primary:only-child{flex:0 1 240px}
+}
+
+/* sections and rows */
+.set+.set{margin-top:var(--s-4)}
+.set-label{margin:0 0 var(--s-1);padding:0 var(--s-1);font-size:var(--text-xs);font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.set-rows{padding:0 var(--s-3);background:var(--wash);border:1px solid var(--panel-line);border-radius:var(--r)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:var(--row-h);padding:var(--s-1) 0}
+.row+.row,.set-rows .row{border-top:1px solid var(--panel-line)}
+.set-rows>.row:first-child,.set-rows>:first-child>.row:first-child{border-top:0}
+.row-text{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
+.row-note{font-size:var(--text-xs);line-height:1.35;color:var(--soft)}
+.row .seg{flex:none}
+/* segmented choices in a sheet: every button a full 44 px target */
+.sheet .seg{padding:2px}
+.sheet .seg button{min-height:var(--touch);min-width:var(--touch)}
+.row.off{opacity:.5}
+.row input[type=range]{flex:none;width:min(170px,42vw);min-height:var(--touch);margin:0;accent-color:var(--accent)}
+.row-link{width:100%;margin:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.row-link:hover .row-chev{color:var(--ink)}
+.row-link:focus-visible,.row:focus-within:has(.switch:focus-visible){outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-sm)}
+.row-value{display:inline-flex;align-items:center;color:var(--soft);font-size:var(--text-sm)}
+.row-chev{display:inline-flex;flex:none;color:var(--soft);transition:color var(--motion)}
+.row-chev svg{width:var(--chev);height:var(--chev)}
+.row-figure svg{display:block;width:auto;height:var(--look-figure-sm)}
+/* a row whose control is wide (many choices) puts it under the label */
+.stacked .row{flex-direction:column;align-items:stretch;gap:var(--s-2);padding:var(--s-2) 0 var(--s-3)}
+.stacked .seg,.look-group .seg{flex-wrap:wrap;border-radius:var(--r)}
+.stacked .seg button{flex:1 1 auto}
+
+/* the switch: a checkbox drawn as one */
+.switch{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:var(--switch-w);height:var(--switch-h);margin:0;border:1px solid var(--panel-line);border-radius:var(--r-pill);background:var(--switch-off);cursor:pointer;transition:background var(--motion)}
+.switch::before{content:"";position:absolute;top:2px;left:2px;width:var(--switch-knob);height:var(--switch-knob);border-radius:50%;background:var(--ink);transition:transform var(--motion),background var(--motion)}
+.switch:checked{background:var(--accent);border-color:transparent}
+.switch:checked::before{transform:translateX(calc(var(--switch-w) - var(--switch-knob) - 6px));background:var(--accent-ink)}
+.switch:focus-visible{outline:none}
+
+/* the settings: two columns on a wide or short screen held sideways */
+@media (orientation:landscape) and (min-width:700px){
+  .sheet-panel.settings{width:min(var(--sheet-w-cols),100%)}
+  .settings .sheet-body{columns:2 300px;column-gap:var(--s-4)}
+  .settings .set{break-inside:avoid}
+}
+
+/* the credits */
+.credits-text{font-size:var(--text-sm);line-height:1.5;color:var(--soft)}
+.credits-text p{margin:0 0 var(--s-2)}
+
+/* your look: the figure at the top, the choices grouped under it */
+.look-view{position:sticky;top:0;z-index:1;display:flex;justify-content:center;padding:var(--s-2) 0;margin-bottom:var(--s-3);background:var(--sheet-solid);border:1px solid var(--panel-line);border-radius:var(--r)}
+.look-view svg{display:block;width:auto;height:var(--look-figure)}
+.look-groups{display:grid;gap:var(--s-3)}
+@media (orientation:portrait) and (max-height:700px){.look-view svg{height:var(--look-figure-short)}}
+.look-group{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-2);min-width:0}
+.look-group .set-label{margin:0;padding:0}
+.look-sub{display:flex;flex-direction:column;gap:var(--s-1)}
+.seg.swatches{gap:0;padding:2px}
+.seg button.sw{width:var(--swatch);height:var(--swatch);min-width:var(--swatch);min-height:var(--swatch);padding:var(--swatch-gap);border:2px solid transparent;border-radius:50%;background:var(--sw);background-clip:content-box}
+.seg button.sw[aria-pressed="true"]{border-color:var(--ink);background:var(--sw);background-clip:content-box;color:inherit}
+@media (orientation:landscape) and (max-height:560px){
+  .sheet-panel.look{width:min(var(--sheet-w-wide),100%)}
+  .look .sheet-body{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-4);align-items:start}
+  .look-view{margin:0;padding:var(--s-2) var(--s-3)}
+  .look-groups{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+}
+
+/* what's new: the newest entry's lines, older ones under More */
+.wn .sheet-title{display:flex;align-items:center;gap:var(--s-2)}
+.wn .sheet-title::before{content:"";flex:none;width:8px;height:8px;border-radius:var(--r-pill);background:var(--accent)}
+.wn-date{margin-bottom:var(--s-2);font-size:var(--text-xs);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.wn ul{display:grid;gap:var(--s-2);margin:0 0 var(--s-3);padding:0;list-style:none}
+.wn li{position:relative;padding-left:var(--s-4);font-size:var(--text-sm);line-height:1.45}
+.wn li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:2px;background:var(--accent);opacity:.75}
+.wn-older{padding-top:var(--s-3);border-top:1px solid var(--panel-line)}
+.wn-older .wn-entry+.wn-entry{margin-top:var(--s-3)}
+.wn-older .wn-date{color:var(--soft)}
+.wn-actions{display:flex;flex:1;gap:var(--s-2);justify-content:flex-end}
+.sheet.whatsnew:not(.gone) .sheet-panel{animation:wn-in 260ms ease-out}
+@keyframes wn-in{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.sheet.whatsnew:not(.gone) .sheet-panel{animation:none}}
+
+/* the arrival card */
+.arrived{text-align:center}
+.arrived .big{margin:var(--s-1) 0 var(--s-2);font-size:var(--text-xl);font-weight:700;text-wrap:balance}
+.arrived .btn{width:100%;margin-top:var(--s-4)}
+
+/* the seat, and when and weather (from the start screen) */
+.seats .sheet-body>.set-rows{margin:0}
