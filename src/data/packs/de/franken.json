@@ -305,6 +305,191 @@
         "#f2ece0"
       ],
       "font": "serif"
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "SERVUS",
+      "palette": [
+        "#f2f2f2"
+      ],
+      "gloss": "hello / bye",
+      "weight": 1.2
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "A WENG",
+      "palette": [
+        "#f2d23c"
+      ],
+      "gloss": "a little (Franconian 'a weng')",
+      "weight": 0.9
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "GELL?",
+      "palette": [
+        "#9fe0c8"
+      ],
+      "gloss": "isn't it? / right?",
+      "weight": 0.9
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "A SEIDLA BIER",
+      "palette": [
+        "#e8c547",
+        "#141414"
+      ],
+      "gloss": "a half-litre glass of beer",
+      "weight": 1.3
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "SCHÄUFELE",
+      "palette": [
+        "#9a5a2a",
+        "#f2ece0"
+      ],
+      "gloss": "roast pork shoulder, a Franconian Sunday dish",
+      "weight": 0.9
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "BRADWURSCHT",
+      "palette": [
+        "#f2d23c",
+        "#7a1730"
+      ],
+      "gloss": "bratwurst, Franconian spelling",
+      "weight": 1
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "star",
+      "palette": [
+        "#c0392b",
+        "#ffffff",
+        "#141414"
+      ],
+      "weight": 1.2,
+      "note": "The red-and-white Franconian rake (a flag) as plain colours: three points of a rake are too fussy for a mural, so a star stands in."
+    },
+    {
+      "kind": "graffiti",
+      "style": "piece",
+      "text": "SEIDLA",
+      "palette": [
+        "#e8c547",
+        "#6b3f1f",
+        "#141414",
+        "#ffffff"
+      ],
+      "size": [
+        3.2,
+        1.3
+      ],
+      "weight": 0.8
+    },
+    {
+      "kind": "band",
+      "name": "Rechenzirkus"
+    },
+    {
+      "kind": "band",
+      "name": "Schäufele Soul"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Bockbierfest",
+      "lines": [
+        "Anstich im Festzelt",
+        "ab {date}"
+      ],
+      "palette": [
+        "#6b3f1f",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "months": [
+        3,
+        5
+      ],
+      "weight": 1.5,
+      "gloss": "strong-beer festival"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Weihnachtsmarkt",
+      "lines": [
+        "Glühwein · Lebkuchen",
+        "ab {date}"
+      ],
+      "palette": [
+        "#7a1730",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "tags": [
+        "christmas"
+      ],
+      "weight": 3
+    },
+    {
+      "kind": "snippet",
+      "text": "Grüß Gott, a Seidla bitte.",
+      "gloss": "Hello, a beer please.",
+      "tags": [
+        "brewery"
+      ],
+      "weight": 1.6
+    },
+    {
+      "kind": "snippet",
+      "text": "Des gibt's fei nur bei uns in Franken.",
+      "gloss": "You only get that here in Franconia, you know.",
+      "weight": 1.4
+    },
+    {
+      "kind": "snippet",
+      "text": "Mir fahrn a weng spaeter.",
+      "gloss": "We'll go a little later.",
+      "weight": 1.2
+    },
+    {
+      "kind": "snippet",
+      "text": "Schäufele mit Kloß am Sonntag, gell?",
+      "gloss": "Roast pork with dumpling on Sunday, right?",
+      "weight": 1.2
+    },
+    {
+      "kind": "shop",
+      "style": "bakery",
+      "name": "Bäckerei Brezenkönig",
+      "palette": [
+        "#9a5a2a",
+        "#f2ece0"
+      ],
+      "font": "serif"
+    },
+    {
+      "kind": "shop",
+      "style": "cafe",
+      "name": "Gasthaus zum Seidla",
+      "palette": [
+        "#6b3f1f",
+        "#f2ece0"
+      ],
+      "font": "serif"
     }
   ]
 }
