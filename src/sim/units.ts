@@ -119,10 +119,15 @@ const withPower = (spec: UnitSpec, power: number): UnitSpec => ({ ...spec, power
 export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'>): UnitSpec {
   const cls = Number((/(\d{3})/.exec(service.unit ?? '') ?? [])[1] ?? 0), cars = Math.max(1, service.cars || 0);
   // the generic high-speed train, for any fast service on a high-speed line with no particular model drawn yet (the
-  // route builder names it so by rule, tools/line/core.mjs): long cars, plug doors at their ends, 2+2 airline seats
-  // with tables in the middle, a pointed nose, white and grey with a band (from memory of such trains, no one model)
-  if (HIGH_SPEED.test(service.unit ?? '')) return withPower(enlarge(ends('hst', service.unit || 'High-speed train', cars || 8, 25.0, 1.45, 1.36, [-1.05, -0.58, 0.58, 1.05], 'bullet', HST, (a, b) => evenWindows(a, b, 1.95, 1.2),
-    'The generic high-speed train: a stand-in for any high-speed unit with no model of its own yet (Eurostar\'s e320, a TGV, an ICE), from memory of such trains, no one model.')), 20);
+  // route builder names it so by rule, tools/line/core.mjs): long cars, plug doors at their ends, a long sloping nose,
+  // white and grey with a band (from memory of such trains, no one model)
+  if (HIGH_SPEED.test(service.unit ?? '')) {
+    const hst = ends('hst', service.unit || 'High-speed train', cars || 8, 25.0, 1.45, 1.36, [-1.05, -0.58, 0.58, 1.05], 'bullet', HST, (a, b) => evenWindows(a, b, 1.95, 1.2),
+      'The generic high-speed train: a stand-in for any high-speed unit with no model of its own yet (Eurostar\'s e320, a TGV, an ICE), from memory of such trains, no one model: 2+2 in facing bays round tables, each bay by its own pane.');
+    // facing bays with tables the length of the saloon, a window to each, so every seat has the view
+    hst.rows = []; hst.windows = []; bays(-hst.car / 2 + 2.6, hst.car / 2 - 2.6, 'all', hst.rows, hst.windows, 1.3);
+    return withPower(enlarge(hst), 20);
+  }
   const spec = cls === 331
     ? thirds('331', 'Class 331', cars || 3, 23.6, [-1.07, -0.6, 0.6, 1.07], 0, 'civity', 'A stand-in for a CAF Class 331 Civity: 2+2, doors a third of the way along, from memory.', 'alternate')
     : cls === 390
