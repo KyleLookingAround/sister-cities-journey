@@ -70,11 +70,7 @@ button{font:inherit;color:inherit}
 .dep .more b{color:var(--board-amber);font-weight:600}
 .dep .alter{grid-column:2/4;color:var(--board-note);font-size:var(--text-xs)}
 
-/* the journey: From and To */
-.trip{display:flex;gap:var(--s-2);align-items:flex-end;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-3)}
-.trip label{display:flex;flex-direction:column;gap:2px;flex:1 1 0;min-width:0}
-.trip select{width:100%;min-height:var(--touch);padding:0 var(--s-2);border:1px solid var(--hairline);border-radius:var(--r-sm);background:var(--panel-strong);color:var(--ink);font:inherit;font-size:var(--text-sm);text-overflow:ellipsis}
-.trip .btn{flex:none}
+/* the journey: From and To (src/ui/styles/picker.css) */
 
 /* the seat choice */
 .seat{display:flex;gap:var(--s-3);align-items:center;justify-content:space-between;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-3)}
@@ -180,7 +176,7 @@ button{font:inherit;color:inherit}
 .wn-older{border-top:1px solid var(--panel-line);padding-top:var(--s-3)}
 .wn-older .wn-entry+.wn-entry{margin-top:var(--s-3)}
 .wn-older .wn-date{color:var(--soft)}
-.wn-actions{display:flex;gap:var(--s-2);justify-content:flex-end;position:sticky;bottom:calc(-1*var(--s-4));padding:var(--s-2) 0;background:var(--panel-strong)}
+.wn-actions{display:flex;gap:var(--s-2);justify-content:flex-end;position:sticky;bottom:calc(-1*var(--s-4));padding:var(--s-2) 0 var(--s-1);background:var(--surface);box-shadow:0 -10px 10px -4px var(--surface)}
 .sheet.whatsnew{background:var(--shade)}
 .sheet.whatsnew:not(.gone)>.panel{animation:wn-in 260ms ease-out}
 @keyframes wn-in{from{opacity:0;transform:translateY(14px)}}

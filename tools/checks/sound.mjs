@@ -2,7 +2,7 @@
 // with no errors, nothing clipping and a bounded number of nodes, Light about half of Full; and on the page, started
 // with the journey, it follows the ride (seated in the carriage, then on the platform), the place and space it reports
 // change with it, the Sound detail setting rebuilds it as Light, and nothing errs.
-// Covers: src/render/sound.ts src/render/soundscape/engine.ts src/render/soundscape/mix.ts src/render/soundscape/noise.ts src/render/soundscape/reverb.ts src/render/soundscape/acoustics.ts src/render/soundscape/packs.ts src/data/packs/sound.json src/ui/sheets.ts src/app/prefs.ts
+// Covers: src/render/sound.ts src/render/soundscape/engine.ts src/render/soundscape/mix.ts src/render/soundscape/noise.ts src/render/soundscape/reverb.ts src/render/soundscape/acoustics.ts src/render/soundscape/packs.ts src/data/soundscape.json src/ui/sheets.ts src/app/prefs.ts
 import { bundle, SCENES } from '../sound-bench.mjs';
 
 const BASE = { place: 'carriage', unit: 'emu', line: 'open', habitat: 'urban', detail: 'full', speed: 0, accel: 0, near: 1, doors: 0, curve: 0, rain: 0, wind: 3, night: 0 };
@@ -52,7 +52,7 @@ export default async function ({ open, ok, side, browser }) {
         // Sound detail: Light, from the settings
         await page.evaluate(() => document.querySelector('button[aria-label="Settings"]')?.click());
         const clicked = await page.evaluate(() => { const b = document.querySelector('[aria-label="Sound detail"] [data-d="light"]'); b?.click(); return !!b; });
-        await page.waitForTimeout(300);
+        await page.waitForFunction(() => window.__view.heard().detail === 'light', null, { timeout: 20000, polling: 100 }).catch(() => {});
         const light = await page.evaluate(() => window.__view.heard());
         ok('sound: Sound detail Light rebuilds the engine smaller', clicked && light.detail === 'light' && light.nodes < plat.nodes, `${clicked} ${light.detail} ${light.nodes} < ${plat.nodes}`);
         ok('sound: no errors on the page', !errs.length, errs.slice(0, 2).join(' | '));

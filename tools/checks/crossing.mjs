@@ -4,7 +4,7 @@
 // and a quarter); in a tunnel the bore is drawn round the train, it's dark and the world is put away, and out of it the
 // world is back; crossing into France the welcome is said in French then English, after the train is out of the tunnel;
 // and no errors. Screenshots of a failure go to build/check/.
-// Covers: src/sim/condense.ts src/sim/borders.ts src/render/tunnel.ts src/render/signs.ts src/data/packs/countries.json src/data/packs/signs.json src/data/network/corridors/london-st-pancras-international-paris-gare-du-nord.json src/data/network/corridors/paris-gare-du-nord-london-st-pancras-international.json src/data/regions/london-paris/** tools/build-line.mjs tools/line/core.mjs
+// Covers: src/sim/condense.ts src/sim/borders.ts src/render/tunnels.ts src/render/signs.ts src/data/countries/borders.json src/data/countries/signs.json src/data/network/corridors/london-st-pancras-international-paris-gare-du-nord.json src/data/network/corridors/paris-gare-du-nord-london-st-pancras-international.json src/data/regions/london-paris/** tools/build-line.mjs tools/line/core.mjs
 const FROM = 'london-st-pancras-international', TO = 'paris-gare-du-nord';
 
 export default async function ({ open, ok, side }) {

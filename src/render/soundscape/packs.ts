@@ -1,7 +1,7 @@
-// The sound's packs (src/data/packs/sound.json): chimes, siren styles and birds by country, matched by tags with the
+// The sound's packs (src/data/soundscape.json): chimes, siren styles and birds by country, matched by tags with the
 // most specific item winning (docs/decisions/ADR-2026-11-29-packs-and-tags.md). Regional and local packs slot in under a
 // country as `gb/north-west`, `gb/north-west/stockport`, and are tried first. Pure.
-import PACKS from '../../data/packs/sound.json';
+import PACKS from '../../data/soundscape.json';
 import type { Habitat } from './mix.ts';
 
 export interface SoundItem { kind: 'chime' | 'siren' | 'bird'; tags: string[]; notes?: number[]; style?: string; bird?: string }

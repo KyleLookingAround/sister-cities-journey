@@ -15,10 +15,6 @@ import { Builder, PAVE, brickTex, copingTex, matte, deckingTex, palesTex, paving
 import { farByName } from './cull.ts';
 
 type XZ = { x: number; z: number };
-
-/** Who manages each station, for its signs' colours (from memory: Stockport is Avanti West Coast's, Piccadilly
- *  Network Rail's, the rest Northern's). */
-
 /** The places already drawn for each route: a station is drawn once, by the first rail leg whose tracks reach it (a
  *  leg's own tracks snap its platforms' edges and decide its fences, so a leg that only passes far off can't). */
 const drawnFor = new WeakMap<object, Set<string>>();
@@ -277,7 +273,7 @@ const signTex = new Map<string, THREE.CanvasTexture>();
 function signAtlas(who: SignStyle & { id: string }): THREE.CanvasTexture {
   const hit = signTex.get(who.id); if (hit) return hit;
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128 * Math.ceil((SIGN_MAX + 1) / 4);
-  // the style's colour, a rule under the word or a frame (src/data/packs/signs.json)
+  // the style's colour, a rule under the word or a frame (src/data/countries/signs.json)
   const g = cv.getContext('2d')!, bg = '#' + mapColor(who.sign, '#1d2b4a').getHexString(), ink = '#' + mapColor('sign-ink', '#ffffff').getHexString();
   const accent = who.accent ? '#' + mapColor(who.accent, '#3fb3a5').getHexString() : null;
   for (let i = 0; i <= SIGN_MAX; i++) {

@@ -1,0 +1,277 @@
+{
+  "name": "Cadolzburg",
+  "note": "Cadolzburg, the end of the Rangaubahn: the Burg Cadolzburg (a Hohenzollern castle above the town, a museum now, as text), the market town in the Rangau, Egersdorf and Greimersdorf round it, the Kirchweih, the beer and the carp ponds. Real places as text only; bands, papers and shops made up. From memory.",
+  "where": {
+    "places": [
+      "cadolzburg"
+    ],
+    "around": [
+      [
+        49.4606,
+        10.8632,
+        2.2
+      ]
+    ]
+  },
+  "tags": [
+    "cadolzburg",
+    "castle",
+    "rangau",
+    "kirchweih"
+  ],
+  "items": [
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "CADOLZBURG",
+      "palette": [
+        "#f2f2f2"
+      ],
+      "weight": 1.2
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "BURG",
+      "palette": [
+        "#9a5a2a",
+        "#f2ece0"
+      ],
+      "gloss": "castle",
+      "weight": 1.2
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "HOHENZOLLERN",
+      "palette": [
+        "#141414",
+        "#f2ece0"
+      ],
+      "gloss": "the dynasty that held the castle",
+      "weight": 0.7
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "ENDSTATION",
+      "palette": [
+        "#c0392b",
+        "#f2ece0"
+      ],
+      "gloss": "the end of the line",
+      "weight": 0.9
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "arches",
+      "palette": [
+        "#9a5a2a",
+        "#f2ece0",
+        "#141414"
+      ],
+      "weight": 1.4,
+      "note": "The castle's gate, as a plain arch."
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "chimney",
+      "palette": [
+        "#9a5a2a",
+        "#f2ece0",
+        "#2e7d32"
+      ],
+      "weight": 0.6,
+      "note": "Rooftops, plainly."
+    },
+    {
+      "kind": "graffiti",
+      "style": "throwup",
+      "text": "CAD",
+      "palette": [
+        "#c0392b",
+        "#ffffff"
+      ],
+      "weight": 1.2
+    },
+    {
+      "kind": "band",
+      "name": "Burgbuam"
+    },
+    {
+      "kind": "band",
+      "name": "Endstation Cadolzburg"
+    },
+    {
+      "kind": "venue",
+      "name": "Burghof"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Burg Cadolzburg",
+      "lines": [
+        "Museum und Führungen",
+        "Hohenzollern-Burg im Rangau"
+      ],
+      "palette": [
+        "#6b3f1f",
+        "#f2ece0",
+        "#141414"
+      ],
+      "weight": 2,
+      "note": "The castle as text, from memory."
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Burgfest",
+      "lines": [
+        "Musik im Burghof",
+        "{date}"
+      ],
+      "palette": [
+        "#7a1730",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "months": [
+        6,
+        8
+      ],
+      "weight": 2
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Cadolzburger Kirchweih",
+      "lines": [
+        "Festzelt · Kärwa",
+        "{date}"
+      ],
+      "palette": [
+        "#c0392b",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "months": [
+        8,
+        10
+      ],
+      "weight": 3
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Weihnachtsmarkt",
+      "lines": [
+        "im Burghof",
+        "ab {date}"
+      ],
+      "palette": [
+        "#7a1730",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "tags": [
+        "christmas"
+      ],
+      "weight": 4
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Karpfen",
+      "lines": [
+        "frisch aus dem Teich",
+        "ab September"
+      ],
+      "palette": [
+        "#1f6f8b",
+        "#f2ece0",
+        "#141414"
+      ],
+      "months": [
+        9,
+        12
+      ],
+      "weight": 1.2
+    },
+    {
+      "kind": "newspaper",
+      "id": "paper:local",
+      "name": "Rangau-Anzeiger",
+      "palette": [
+        "#141414",
+        "#e8c547"
+      ],
+      "weight": 3,
+      "headlines": [
+        "Burgfest: Programm steht",
+        "Endstation Cadolzburg: Bahnhof bekommt neuen Anstrich",
+        "Egersdorf: Bürgerfest am Samstag",
+        "Greimersdorf: Straße gesperrt",
+        "Kirchweih: Burschen stellen den Baum"
+      ]
+    },
+    {
+      "kind": "snippet",
+      "text": "Endstation, alle aussteign!",
+      "gloss": "Last stop, everyone off!",
+      "weight": 2
+    },
+    {
+      "kind": "snippet",
+      "text": "Zur Burg sin's zehn Minuten zu Fuß.",
+      "gloss": "It's ten minutes on foot to the castle.",
+      "weight": 2
+    },
+    {
+      "kind": "snippet",
+      "text": "Der Zug nach Fürth fährt gleich.",
+      "gloss": "The train to Fürth leaves soon.",
+      "weight": 1.8
+    },
+    {
+      "kind": "snippet",
+      "text": "Auf der Burg war's fei schee.",
+      "gloss": "It was really lovely up at the castle.",
+      "weight": 1.2
+    },
+    {
+      "kind": "shop",
+      "style": "bakery",
+      "name": "Burg-Bäck",
+      "palette": [
+        "#9a5a2a",
+        "#f2ece0"
+      ],
+      "font": "serif",
+      "weight": 1.5
+    },
+    {
+      "kind": "shop",
+      "style": "cafe",
+      "name": "Café Burgblick",
+      "palette": [
+        "#3a2a1d",
+        "#f2ece0"
+      ],
+      "font": "serif"
+    },
+    {
+      "kind": "shop",
+      "style": "newsagent",
+      "name": "Zeitschriften am Markt",
+      "palette": [
+        "#2a3b8f",
+        "#ffffff"
+      ],
+      "font": "sans-serif"
+    }
+  ]
+}

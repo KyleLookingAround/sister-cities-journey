@@ -14,7 +14,8 @@ export function whatsNewDue(): boolean {
   const newest = ENTRIES[0]; if (!newest) return false;
   const seen = load<string>(KEY);
   if (seen === newest.id) return false;
-  if (seen === null && load(PREFS_KEY) === null) { markSeen(); return false; }
+  const prefs = load<Record<string, unknown>>(PREFS_KEY);   // the checks write only shadows and sharp: still a first visit
+  if (seen === null && (prefs === null || !('sound' in prefs))) { markSeen(); return false; }
   return true;
 }
 export function markSeen(): void { const n = ENTRIES[0]; if (n) save(KEY, n.id); }

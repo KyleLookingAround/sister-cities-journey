@@ -10,7 +10,13 @@
 //     It is a surface model (the radar's tops of woods and roofs), and 30 m is coarser than a railway's earthworks, so
 //     by rule the rail level is the model's lower envelope along the track, kept to a railway's gradients, and the
 //     ground within 12 m of every track is the formation at the rail level less 0.6 m (cut or filled), eased back to
-//     the model by 30 m: the embankments and cuttings the model can't see.
+//     the model by 30 m: the embankments and cuttings the model can't see; none in a tunnel (the hill stays over it) and
+//     on a viaduct only cut, never filled (the gorge stays under it).
+//   - Bavaria (a line in Germany): the Bayerische Vermessungsverwaltung's DGM1 (1 m bare-earth terrain from laser
+//     scanning, Creative Commons Attribution 4.0, "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de"), its
+//     1 km GeoTIFFs (UTM 32N, named by the south-west corner in km) from download1.bayernwolke.de, cached in
+//     data/raw/bayern-dgm1/, for every block within the near ring; where a tile isn't there (another Land, or beyond
+//     the ring) Copernicus fills in. The DGM1 is the ground, so the rail level is read as from England's LIDAR.
 // The rail level along each corridor: the ground under it with spikes and dips taken out, straight through its tunnels
 // and across its viaducts, smoothed; where the line runs on a track another corridor of the region already levelled
 // (within 20 m of it, the same railway), that level, so a shared station has one.
@@ -37,12 +43,13 @@ const O = region.origin, kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI
 const toLatLon = (x, z) => [O.lat - z / kLat, O.lon + x / kLon];
 const toGame = (lat, lon) => [(lon - O.lon) * kLon, (O.lat - lat) * kLat];
 const ENGLAND = ([lat, lon]) => lat > 49.9 && lat < 55.8 && lon > -5.8 && lon < 1.8 && !(lat > 51.35 && lon < -2.65 && lat < 53.45 && lon < -3.0);   // England, less Wales (roughly)
-// the source: the EA LIDAR in England, Copernicus elsewhere; a line that's in both (crossing the border) takes each
-// where it covers, point by point: the LIDAR for the fine ground and the rail level in England, Copernicus for the rest
+// the source: the EA LIDAR in England, Bavaria's DGM1 in Germany, Copernicus elsewhere; a line that's in England and
+// beyond (crossing the border) takes each where it covers, point by point: the LIDAR for the fine ground and the rail
+// level in England, Copernicus for the rest
 const allPts = corridors.flatMap(c => c.paths.main.track), inEngland = allPts.filter(ENGLAND).length;
-const source = opt('--source', inEngland === allPts.length && rec.country === 'GB' ? 'ea' : inEngland > 0 ? 'mixed' : 'copernicus');
+const source = opt('--source', inEngland === allPts.length && rec.country === 'GB' ? 'ea' : inEngland > 0 ? 'mixed' : rec.country === 'DE' ? 'bayern' : 'copernicus');
 const isEA = (lat, lon) => source === 'ea' || (source === 'mixed' && ENGLAND([lat, lon]));
-console.log(`terrain for ${lineId} in ${regionId}'s frame from ${source === 'ea' ? 'the EA LIDAR DTM 1 m' : source === 'mixed' ? 'the EA LIDAR DTM 1 m in England and Copernicus GLO-30 elsewhere' : 'Copernicus GLO-30'}`);
+console.log(`terrain for ${lineId} in ${regionId}'s frame from ${source === 'ea' ? 'the EA LIDAR DTM 1 m' : source === 'mixed' ? 'the EA LIDAR DTM 1 m in England and Copernicus GLO-30 elsewhere' : source === 'bayern' ? "Bavaria's DGM1 where it covers, else Copernicus GLO-30" : 'Copernicus GLO-30'}`);
 
 // ---------------------------------------------------------------------------------------------------------------
 function polyline(pts) {
@@ -154,6 +161,39 @@ if (source !== 'ea') {
   };
   if (source === 'copernicus') fineElev = elev;
 }
+if (source === 'bayern') {
+  // Bavaria's DGM1 over the near ring and the fine band; Copernicus (loaded above) elsewhere
+  const { toUTM } = await import('../de-bw.mjs');
+  const dgmDir = join(root, 'data/raw/bayern-dgm1'); mkdirSync(dgmDir, { recursive: true });
+  const base = elev, tiles1 = new Map(), want = new Set();
+  const addBox = (x0, z0, x1, z1) => { for (let x = x0; x <= x1 + 250; x += 250) for (let z = z0; z <= z1 + 250; z += 250) { const [E, N] = toUTM(...toLatLon(Math.min(x, x1), Math.min(z, z1))); want.add(`${Math.floor(E / 1000)}_${Math.floor(N / 1000)}`); } };
+  for (const [bi, bj] of nearBlocks) addBox(bi * BS - 20, bj * BS - 20, (bi + 1) * BS + 20, (bj + 1) * BS + 20);
+  for (const [i, j] of fineTiles) addBox(i * FT - 10, j * FT - 10, (i + 1) * FT + 10, (j + 1) * FT + 10);
+  console.log(`DGM1: ${want.size} tiles of 1 km wanted`);
+  let got = 0, missing = 0;
+  for (const key of [...want].sort()) {
+    const file = join(dgmDir, key + '.tif');
+    if (fresh || !existsSync(file)) {
+      const r = await fetch(`https://download1.bayernwolke.de/a/dgm/dgm1/${key}.tif`);
+      if (!r.ok) { missing++; await sleep(300); continue; }
+      writeFileSync(file, Buffer.from(await r.arrayBuffer())); await sleep(300);
+    }
+    const t = readTiff(readFileSync(file)); tiles1.set(key, t); got++;
+  }
+  console.log(`DGM1: ${got} tiles read, ${missing} not there (Copernicus fills in)`);
+  if (got) {   // the credit CC BY asks for, on the region (kept when the line is built again: the region file keeps credits it has)
+    const nf = join(root, 'src/data/network/network.json'), nn = JSON.parse(readFileSync(nf, 'utf8')), rg = nn.regions[regionId], c = 'Terrain: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; resampled, changes made).';
+    if (rg && !(rg.credits ?? []).includes(c)) { rg.credits = [...(rg.credits ?? []), c]; writeFileSync(nf, JSON.stringify(nn, null, 1) + '\n'); }
+  }
+  const dgm = (lat, lon) => {
+    const [E, N] = toUTM(lat, lon), t = tiles1.get(`${Math.floor(E / 1000)}_${Math.floor(N / 1000)}`); if (!t) return NaN;
+    const fx = E - t.x0 - 0.5, fy = t.y0 - N - 0.5, i = Math.max(0, Math.min(t.w - 2, Math.floor(fx))), j = Math.max(0, Math.min(t.h - 2, Math.floor(fy))), tx = Math.max(0, Math.min(1, fx - i)), ty = Math.max(0, Math.min(1, fy - j)), v = t.v;
+    const a = v[j * t.w + i], b = v[j * t.w + i + 1], c = v[(j + 1) * t.w + i], d = v[(j + 1) * t.w + i + 1], s = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+    return Number.isFinite(s) ? s : [a, b, c, d].find(q => Number.isFinite(q) && q > -100) ?? NaN;
+  };
+  elev = (lat, lon) => { const v = dgm(lat, lon); return Number.isFinite(v) ? v : base(lat, lon); };
+  fineElev = elev;
+}
 const ground = (x, z, size, fineOnly = false) => {
   const f = fineOnly ? fineElev : elev, k = size <= 2 ? 1 : Math.min(4, Math.round(size / 4)), out = [];
   for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { const px = x + (k === 1 ? 0 : ((a + 0.5) / k - 0.5) * size), pz = z + (k === 1 ? 0 : ((b + 0.5) / k - 0.5) * size); const v = f(...toLatLon(px, pz)); if (Number.isFinite(v)) out.push(v); }
@@ -179,16 +219,18 @@ const levelled = (x, z) => {
   return { d: best, y };
 };
 const filter = (src, half, f) => Float64Array.from(src, (_, k) => f(Array.from(src.subarray(Math.max(0, k - half), Math.min(src.length, k + half + 1)))));
-const coarseModel = source !== 'ea';
+// a surface model (Copernicus) is coarse: the formation is cut into it by rule (formed, below)
+const coarseModel = source === 'copernicus' || source === 'mixed';
 const rail = legs.map(({ id, line, structures, kept }) => {
+  // per sample: under, the ground; fine, 1 where a ground model covers it (the LIDAR, the DGM1), else a surface model's
   const n = Math.floor(line.length / RAIL_STEP) + 1, under = new Float64Array(n), ea = new Uint8Array(n);
   // only where a train is seen (and a kilometre beyond): the rest is never ridden
   const wanted = s => !kept || kept.some(([a, b]) => s > a - 1000 && s < b + 1000);
-  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), ll = toLatLon(x, z); ea[k] = isEA(...ll) ? 1 : 0; under[k] = wanted(k * RAIL_STEP) ? ground(x, z, 2, source === 'mixed') : NaN; }
+  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), ll = toLatLon(x, z); ea[k] = source === 'bayern' || isEA(...ll) ? 1 : 0; under[k] = wanted(k * RAIL_STEP) ? ground(x, z, 2, source === 'mixed') : NaN; }
   for (let k = 0; k < n; k++) if (!Number.isFinite(under[k])) under[k] = k ? under[k - 1] : under.find(Number.isFinite) ?? 0;
   // a surface model (Copernicus): its lower envelope (the 20th percentile over 300 m), so a wood or a roof beside the
   // line doesn't lift it; the LIDAR's ground model: its median, spikes and dips taken out
-  const env = source === 'ea' ? null : filter(under, 30, w => w.sort((a, b) => a - b)[Math.floor(w.length * 0.2)]);
+  const env = source === 'ea' || source === 'bayern' ? null : filter(under, 30, w => w.sort((a, b) => a - b)[Math.floor(w.length * 0.2)]);
   const med = source === 'copernicus' ? null : (() => { const m = filter(under, 3, w => w.sort((a, b) => a - b)[w.length >> 1]); return filter(filter(m, 8, w => Math.max(...w)), 8, w => Math.min(...w)); })();
   let r = Float64Array.from(under, (_, k) => (ea[k] ? med : env)?.[k] ?? (env ?? med)[k]);
   for (const f of structures) {
@@ -197,7 +239,11 @@ const rail = legs.map(({ id, line, structures, kept }) => {
     else for (let k = k0; k <= k1; k++) r[k] = ya + (yb - ya) * (k - k0) / (k1 - k0 || 1);
     console.log(`${id}: ${f.name} (${f.kind}) from ${f.from} to ${f.to} m straight across`);
   }
-  r = filter(r, source === 'ea' ? 10 : 30, w => w.reduce((s, q) => s + q, 0) / w.length);
+  r = filter(r, coarseModel ? 30 : 10, w => w.reduce((s, q) => s + q, 0) / w.length);
+  // what the rail is in at each sample, for the formation: 1 in a tunnel of 80 m or more (the hill stays over it, as
+  // src/render/tunnels.ts's BORE_MIN), 2 on a viaduct (the ground under it is never raised)
+  const inside = new Uint8Array(n);
+  for (const f of structures) { if (f.kind === 'tunnel' && f.to - f.from < 80) continue; const k0 = Math.max(0, Math.ceil((f.from + (f.kind === 'tunnel' ? 6 : 0)) / RAIL_STEP)), k1 = Math.min(n - 1, Math.floor((f.to - (f.kind === 'tunnel' ? 6 : 0)) / RAIL_STEP)); for (let k = k0; k <= k1; k++) inside[k] = f.kind === 'tunnel' ? 1 : 2; }
   // where it runs beside a track already levelled (another corridor's, within 20 m: the same railway), that level, eased
   // in over 50 m
   let took = 0;
@@ -224,18 +270,20 @@ const rail = legs.map(({ id, line, structures, kept }) => {
     const l = cells.get(Math.floor(x / C) * 1e6 + Math.floor(z / C)); if (!l) return { d: Infinity, y: 0 };
     let best = Infinity, bs = 0;
     for (const k of l) { const [ax, az] = P[k], ex = P[k + 1][0] - ax, ez = P[k + 1][1] - az, L2 = ex * ex + ez * ez || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < best) { best = d; bs = line.cum[k] + t * Math.sqrt(L2); } }
-    return { d: best, y: r[Math.max(0, Math.min(n - 1, Math.round(bs / RAIL_STEP)))] };
+    const k = Math.max(0, Math.min(n - 1, Math.round(bs / RAIL_STEP)));
+    return { d: best, y: r[k], in: inside[k] };
   };
   return { leg: id, step: RAIL_OUT, xyz, level };
 });
 
-// the formation by rule, for a coarse model: within 12 m of a track the rail level less 0.6 m, eased to the model by 30 m
+// the formation by rule, for a coarse model: within 12 m of a track the rail level less 0.6 m, eased to the model by 30 m;
+// none in a tunnel (the hill over it stays), and on a viaduct only cut, never filled (the gorge stays under it)
 const formed = coarseModel ? (x, z, y) => {
   if (source === 'mixed' && isEA(...toLatLon(x, z))) return y;
-  let best = { d: Infinity, y: 0 }; for (const l of rail) { const q = l.level(x, z); if (q.d < best.d) best = q; }
-  if (best.d > 30) return y;
-  const f = best.y - 0.6, t = Math.max(0, Math.min(1, (best.d - 12) / 18)), e = t * t * (3 - 2 * t);
-  return f + (y - f) * e;
+  let best = { d: Infinity, y: 0, in: 0 }; for (const l of rail) { const q = l.level(x, z); if (q.d < best.d) best = q; }
+  if (best.d > 30 || best.in === 1) return y;
+  const f = best.y - 0.6, t = Math.max(0, Math.min(1, (best.d - 12) / 18)), e = t * t * (3 - 2 * t), g = f + (y - f) * e;
+  return best.in === 2 ? Math.min(y, g) : g;
 } : (x, z, y) => y;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -271,7 +319,8 @@ for (const [ti, tj] of farTiles) tiles[`${ti},${tj}`] = grid(ti * BT, tj * BT, F
 for (const [bi, bj] of nearBlocks) near[`${bi},${bj}`] = grid(bi * BS, bj * BS, BASE_CELL, BLOCK + 1, false, true);
 let fineBytes = 0;
 for (const [i, j] of fineTiles) { const text = grid(i * FT, j * FT, FINE_CELL, TILE + 1, source !== 'copernicus', true); writeFileSync(join(fineDir, `${i}_${j}.txt`), text); fineBytes += text.length; }
-const credit = source === 'mixed' ? 'In England from the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence; contains Environment Agency information © Environment Agency and/or database right) near the line, elsewhere from Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: there the rail level its lower envelope along the track and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.'
+const credit = source === 'bayern' ? 'From the Bayerische Vermessungsverwaltung\'s DGM1 (1 m terrain from laser scanning, CC BY 4.0, "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de"; resampled, and the ground under the track lowered by the page), with Copernicus DEM GLO-30 beyond it.'
+  : source === 'mixed' ? 'In England from the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence; contains Environment Agency information © Environment Agency and/or database right) near the line, elsewhere from Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: there the rail level its lower envelope along the track and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.'
   : source === 'ea' ? 'From the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence). Contains Environment Agency information © Environment Agency and/or database right.'
   : 'From Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: the rail level its lower envelope along the track, and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.';
 const out = {

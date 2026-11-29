@@ -1,0 +1,35 @@
+{
+  "name": "Baden-Württemberg",
+  "note": "The regional pack: Swabian phrasing (Grüß Gott, ade, ha noi, schaffe schaffe Häusle baue, a Viertele: common usage, from memory), the region's wine and Brezeln. Glosses in English; bands and papers made up.",
+  "where": { "box": [47.5, 7.5, 49.8, 10.5] },
+  "tags": ["swabia", "wine"],
+  "items": [
+    { "kind": "phrase", "style": "painted", "text": "ADE", "palette": ["#f2f2f2"], "gloss": "bye", "weight": 1.4 },
+    { "kind": "phrase", "style": "painted", "text": "GRÜSS GOTT", "palette": ["#f2ece0"], "gloss": "hello" },
+    { "kind": "phrase", "style": "painted", "text": "HA NOI!", "palette": ["#f2d23c"], "gloss": "oh no! / no way!", "weight": 1.2 },
+    { "kind": "phrase", "style": "painted", "text": "SCHAFFE SCHAFFE", "palette": ["#c7d4e0"], "gloss": "work, work (and build a little house)" },
+    { "kind": "phrase", "style": "painted", "text": "MIR KÖNNET ALLES", "palette": ["#9fe0c8"], "gloss": "we can do everything (the region's old slogan, in dialect)", "weight": 0.8 },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "grapes", "palette": ["#5a2a6b", "#2e7d32", "#f2ece0"], "weight": 2 },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "pretzel", "palette": ["#9a5a2a", "#f2ece0", "#3a3a3a"], "weight": 1.2 },
+    { "kind": "graffiti", "style": "throwup", "text": "BW", "palette": ["#f2d23c", "#141414"] },
+    { "kind": "graffiti", "style": "tag", "text": "SCHWOB", "palette": ["#141414"] },
+
+    { "kind": "band", "name": "Viertele Blues" },
+    { "kind": "band", "name": "Spätzle Express" },
+    { "kind": "band", "name": "Die Häuslebauer" },
+
+    { "kind": "poster", "style": "event", "title": "Weinfest", "lines": ["Wein · Musik · Flammkuchen", "{date}"], "palette": ["#5a2a6b", "#e8c547", "#f2ece0"], "months": [5, 10], "weight": 3 },
+    { "kind": "poster", "style": "event", "title": "Besenwirtschaft", "lines": ["geöffnet ab {date}", "Viertele & Vesper"], "palette": ["#2e7d32", "#f2ece0", "#5a2a6b"], "weight": 1.5, "gloss": "a winemaker's seasonal tavern" },
+
+    { "kind": "newspaper", "name": "Schwäbischer Morgen", "palette": ["#141414", "#f2d23c"], "headlines": ["Weinlese: guter Jahrgang erwartet", "Stadtbahn bekommt neue Wagen", "Brezelpreis steigt um zehn Cent"] },
+
+    { "kind": "snippet", "text": "Grüß Gott! Isch do no frei?", "gloss": "Hello! Is this seat free?", "weight": 2 },
+    { "kind": "snippet", "text": "Ha noi, des goht doch net!", "gloss": "Oh no, that won't do!", "weight": 2 },
+    { "kind": "snippet", "text": "Mir trinket nachher no a Viertele.", "gloss": "We'll have a glass of wine later.", "weight": 2 },
+    { "kind": "snippet", "text": "Heut' isch's aber frisch.", "tags": ["cold"], "gloss": "It's chilly today.", "weight": 2 },
+    { "kind": "snippet", "text": "Ade, bis morge!", "gloss": "Bye, see you tomorrow!" },
+
+    { "kind": "shop", "style": "bakery", "name": "Brezelbäck", "palette": ["#9a5a2a", "#f2ece0"], "font": "serif" },
+    { "kind": "shop", "style": "wine", "name": "Weinstube zum Viertele", "palette": ["#5a2a6b", "#f2ece0"], "font": "serif" }
+  ]
+}

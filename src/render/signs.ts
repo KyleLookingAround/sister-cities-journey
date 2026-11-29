@@ -1,7 +1,7 @@
-// Station signs by country and place (src/data/packs/signs.json, docs/decisions/ADR-2026-11-29-packs-and-tags.md):
+// Station signs by country and place (src/data/countries/signs.json, docs/decisions/ADR-2026-11-29-packs-and-tags.md):
 // every station takes its country's style (from its language tag: en-GB is gb), and a place with a style of its own
 // (its manager's) takes that; so a line crossing a border changes its signs at the first station over it, by rule.
-import PACK from '../data/packs/signs.json';
+import PACK from '../data/countries/signs.json';
 
 export interface SignStyle {
   /** Tokens (--map-<name>) for the running-in board, the platform number signs and the fascia; an accent rule. */

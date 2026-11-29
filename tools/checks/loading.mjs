@@ -17,9 +17,8 @@ export default async function ({ open, ok, side }) {
         ok('loading: the bar only moves forward', st.log.every((l, i) => !i || l.overall >= st.log[i - 1].overall));
         ok('loading: it hides, over the start screen', done && await page.locator('section.start:not(.gone)').count() === 1);
         // another journey from the start screen: the screen comes back, naming it
-        await page.selectOption('.start select[aria-label="To"]', 'oxford-road');
-        await page.click('.start .trip .btn');
-        const back = await page.waitForFunction(() => /Oxford Road/.test(document.querySelector('#loading .ld-journey')?.textContent ?? '') && !document.getElementById('loading').classList.contains('gone'), null, { timeout: 5000 }).then(() => true, () => false);
+        await page.evaluate(() => { document.querySelector('.start [data-pick="to"]').click(); document.querySelector('[data-picker] [role="option"][data-id="oxford-road"]').click(); });
+        const back = await page.waitForFunction(() => /Oxford Road/.test(document.querySelector('#loading .ld-journey')?.textContent ?? '') && !document.getElementById('loading').classList.contains('gone'), null, { timeout: 30000, polling: 50 }).then(() => true, () => false);
         ok('loading: a different journey brings it back, naming it', back);
         ok('loading: no errors', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
@@ -28,7 +27,7 @@ export default async function ({ open, ok, side }) {
       const { ctx, page } = await open({ width: w, height: h }, { seed: 1, touch: true });
       try {
         await page.evaluate(() => window.__loading.hold('tiles', 0.6));
-        await page.waitForTimeout(500);
+        await page.waitForFunction(() => document.querySelector('.ld-bar')?.getAttribute('aria-valuenow') === '62' && document.querySelector('.ld-lore'), null, { timeout: 30000, polling: 100 }).catch(() => {});
         const m = await page.evaluate(() => {
           const r = e => document.querySelector(e)?.getBoundingClientRect();
           const parts = ['.ld-name', '.ld-journey', '.ld-bar', '.ld-stage', '.ld-lore'].map(s => [s, r(s)]);

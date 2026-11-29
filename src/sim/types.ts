@@ -29,6 +29,9 @@ export interface RouteDef {
   /** The ways to make it (by train and a connection, by bus...), from a connections file (src/sim/connections.ts);
    *  a route without them is its first rail leg. */
   ways?: WayDef[];
+  /** Football on the day (src/sim/packs.ts, matchFor): fans in their colours ride to it in the hours before kick-off
+   *  (src/sim/crowd.ts), with the matches of src/data/crowd.json. */
+  matches?: { date: string; kickoff: string; ground?: string; fans?: number; colours?: string[] }[];
   note?: string;
 }
 
@@ -338,6 +341,8 @@ export interface ServiceDef {
   /** The unit, e.g. "Class 323", and how many cars. */
   unit: string;
   cars: number;
+  /** Two decks (from the units registry when the pattern doesn't say; src/sim/network.ts). */
+  decks?: 1 | 2;
   lang: string;
   /** Where the train started its journey, if not here (e.g. "London Euston"). */
   origin?: string;
@@ -447,6 +452,8 @@ export interface RegionDef {
 
 export interface PlaceIndexDef {
   name: string; lat: number; lon: number; lang: string; region: string;
+  /** Its other names a passenger might search for (in English, or a short form), beside its own. */
+  alt?: string[];
   kind: 'station' | 'stop' | 'port';
   mct?: number;
   /** What a ticket calls it, where that isn't its name (a station group: "Manchester Stns"). */
@@ -473,6 +480,8 @@ export interface CorridorIndexDef {
  *  running lines and platform roads, each with its own track), what's along it, the neighbouring lines and signals. */
 export interface CorridorDef {
   id: string; name: string; region: string; ref: string;
+  /** The track gauge, mm, where it isn't standard (1435): 1000 for a metre-gauge line. */
+  gauge?: number;
   paths: Record<string, CorridorPathDef>;
   /** Measured along the reference path; each path says where they fall on its own track (featureAt). */
   features: FeatureDef[];
@@ -503,7 +512,8 @@ export interface JunctionDef { id: string; place: string; corridors: string[]; n
 
 /** A train operator: its country, the language it announces in, its livery and who checks the tickets. */
 export interface OperatorDef { country: string; lang: string; livery?: string; staff?: string; note?: string }
-export interface UnitDef { cars: number; note?: string }
+/** A unit in the registry: its usual cars, and two decks where it has them (src/sim/units.ts builds it so). */
+export interface UnitDef { cars: number; decks?: 1 | 2; note?: string }
 
 /** A service pattern: a line's stopping pattern, the times it leaves at through the day, and its announcements; the
  *  timetable is generated from these (src/sim/network.ts, timetable). Made up but realistic. */

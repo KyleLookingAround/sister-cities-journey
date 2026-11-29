@@ -19,11 +19,16 @@ export const MOMENTS = {
   viaduct: { go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); } },
   'crowd-heaton': { go: j => { j.jumpToEvent('call:heaton-chapel', 5.5); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 48, -8); }, 400); } },
   levenshulme: { go: j => j.jumpToEvent('call:levenshulme', 8) },
+  // the culture packs' decals at their densest: Heaton Chapel cutting's walls and its bridge ahead, and Stockport's subway
+  'decals-cutting': { go: j => { j.jumpToEvent('call:heaton-chapel', -30); window.__view.pose([53.424794, -2.178393, 2.6], [53.425351, -2.178848, 4]); } },
+  'decals-subway': { go: j => { j.jumpToEvent('arrive', -60); window.__view.pose([53.405531, -2.163255, -2.0], [53.405675, -2.162833, -2.1]); } },
   'look-forward': { go: j => { j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => j.eyes.preset('forward'), 400); } },
   'crowd-full': { go: j => { j.jumpToEvent('end', -60); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 22, -9); }, 400); } },
   approach: { go: j => j.jumpToEvent('end', -45) },
   voyager: { go: j => { j.choose('crosscountry-bristol'); j.begin(false); j.pause(true); j.jumpToEvent('arrive', -6); } },
   concourse: { go: j => { const i = j.steps().findIndex(s => s.kind === 'walk'); j.jumpToStep(i, j.steps()[i].end * 0.16); } },
+  // the Albula line: the spirals above Bergün looking ahead, mountains all round (the far terrain and far trees)
+  albula: { init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /rugnux-viadukt/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t - 10 : j.duration * 0.6); setTimeout(() => j.eyes.preset('forward'), 400); } },
   bus: { init: { way: 'bus' }, go: j => { const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.jumpToStep(i, e.t - 50); } },
 };
 /** The two ways the page is measured: a phone on Low, a desktop on High with its shadows. */
@@ -81,7 +86,7 @@ if (main) {
     for (const key of [...new Set(moments.map(setup))]) {
       const init = JSON.parse(key);
       const ctx = await browser.newContext({ viewport: size.viewport, deviceScaleFactor: size.touch ? 2 : 1, hasTouch: size.touch, isMobile: size.touch });
-      await ctx.addInitScript(a => { window.__seed = 1; if (a.way) window.__way = a.way; try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: a.quality })); } catch {} }, { ...init, quality: size.quality });
+      await ctx.addInitScript(a => { window.__seed = 1; if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: a.quality })); } catch {} }, { ...init, quality: size.quality });
       const page = await ctx.newPage();
       page.on('pageerror', e => console.log(`  page error: ${e.message}`));
       await page.goto(url);

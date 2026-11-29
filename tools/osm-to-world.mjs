@@ -107,6 +107,40 @@ const kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI / 180);
 const toLatLon = (x, z) => [O.lat - z / kLat, O.lon + x / kLon];
 const toGame = (lat, lon) => [(lon - O.lon) * kLon, (O.lat - lat) * kLat];
 const placeAt = id => { const p = route.places[id]; if (!p) throw new Error(`no place "${id}" in ${routeId}`); return toGame(p.lat, p.lon); };
+
+// Bavaria's LoD2 buildings (tools/line/lod2.mjs: CC BY 4.0, Bayerische Vermessungsverwaltung): where the line has them, each
+// OSM building that holds one's middle takes its real height to the eaves and its roof's rise and shape, unless OSM's own
+// tags say (`height`, `building:levels`, `roof:shape`, `roof:height`). The largest LoD2 building inside the outline wins.
+const lod2Grid = new Map(); let lod2Used = 0;
+if (lineId) {
+  const dir = join(root, 'data/raw/bayern-lod2'), recDE = JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8')).country === 'DE';
+  if (recDE && existsSync(dir) && !args.includes('--no-lod2')) {
+    const { fromUTM } = await import('./de-bw.mjs'), { ROOF_OF } = await import('./line/lod2.mjs');
+    let n = 0;
+    for (const f of readdirSync(dir)) if (f.endsWith('.json')) for (const [E, N, A, wall, rise, roofType] of JSON.parse(readFileSync(join(dir, f), 'utf8'))) {
+      const [x, z] = toGame(...fromUTM(E, N)), k = `${Math.floor(x / 50)},${Math.floor(z / 50)}`;
+      (lod2Grid.get(k) ?? lod2Grid.set(k, []).get(k)).push({ x, z, A, wall, rise, shape: ROOF_OF[roofType] ?? (rise > 1 ? 'gabled' : 'flat') }); n++;
+    }
+    console.log(`LoD2: ${n} buildings loaded`);
+  }
+}
+const inRing = (x, z, ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+function lod2For(ring) {
+  if (!lod2Grid.size) return null;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  let best = null;
+  for (let i = Math.floor(x0 / 50); i <= Math.floor(x1 / 50); i++) for (let j = Math.floor(z0 / 50); j <= Math.floor(z1 / 50); j++) for (const q of lod2Grid.get(`${i},${j}`) ?? []) if (inRing(q.x, q.z, ring) && (!best || q.A > best.A)) best = q;
+  return best;
+}
+function withLod2(b) {
+  const q = lod2For(b.ring), t = b.tags; if (!q) return b;
+  const own = t.height || t['building:levels'], tags = { ...t }; let used = false;
+  if (!own) { tags.height = String(Math.round((q.wall + q.rise) * 10) / 10); used = true; }
+  if (!t['roof:shape']) { tags['roof:shape'] = q.shape; used = true; }
+  if (!t['roof:height'] && !own && q.rise > 0.4 && q.shape !== 'flat') tags['roof:height'] = String(Math.round(q.rise * 10) / 10);
+  if (used) lod2Used++;
+  return used ? { ...b, tags } : b;
+}
 const railLegs = route.legs.filter(l => l.kind === 'rail');
 const rad = Math.PI / 180;
 function toBNG(lat, lon) {
@@ -1012,7 +1046,7 @@ for (const key of [...squares].sort()) for (const g of roofGardens(await osmSqua
 for (const key of [...squares].sort()) {
   setSquare(key);
   const els = await osmSquare(key); if (lidarOn) await loadRasters(key);
-  const osm = buildings(key, els), extra = lidarBuildings(key, osm, els), raw = [...osm, ...extra], trees = lidarOn ? lidarTrees(key, extra.rasters, extra) : osmTrees(key, els, osm);
+  const osm = buildings(key, els).map(withLod2), extra = lidarBuildings(key, osm, els), raw = [...osm, ...extra], trees = lidarOn ? lidarTrees(key, extra.rasters, extra) : osmTrees(key, els, osm);
   const described = raw.map(b => { const d = describe(b, paletteFor(key)); if (b.lidar) d.flags |= 8; return d; });
   if (process.env.NEWER) for (const d of described) if ((d.flags & 3) === 3 || d.canopy || d.on || d.top === 'g') console.log(`\n  ${key} ${d.id} ${d.tags.building} ${d.tags.name ?? ''} ${Math.round(area(d.ring))}m2 h${d.h} flags${d.flags} ${d.canopy ? 'canopy' : ''}`);
   const stood = standOn(described), green = greenRoofs(described, [...allGardens.values()]);
@@ -1025,7 +1059,7 @@ for (const key of [...squares].sort()) {
   const n = { buildings: raw.length, fromLidar: extra.length, trees: trees.length, pieces: pieces.length, rects: pieces.filter(p => p.fill >= 0.8).length, joined: pieces.filter(p => p.joined).reduce((s, p) => s + p.joined, 0),
     parts: pieces.filter(p => p.part).length, wings: pieces.filter(p => p.wing).length, fronts: pieces.filter(p => p.flags & 48).length, chimneys: chimneys.length, kinds,
     levels: described.filter(b => !(b.flags & 3) && !b.canopy).length, newer: described.filter(b => (b.flags & 3) === 3).length, canopies: described.filter(b => b.canopy).length, stood, green, lidar: described.filter(b => (b.flags & 3) === 2).length, guessed: described.filter(b => (b.flags & 3) === 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
-  const head = { v: 2, square: key, src: lidarOn ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from OSM, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarOn ? 'the LIDAR' : "OSM's trees and woods, by rule"}`, n };
+  const head = { v: 2, square: key, src: lidarOn ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM${lod2Grid.size ? " or the Bayerische Vermessungsverwaltung's LoD2 (CC BY 4.0, www.geodaten.bayern.de)" : ''} or by what each building is, trees from OSM, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarOn ? 'the LIDAR' : "OSM's trees and woods, by rule"}`, n };
   const [si, sj] = key.split('_').map(Number), TX = si * SQ - 500, TZ = sj * SQ - 500;
   // a line's points: the first every 0.25 m from the square's corner less 500 m, then each the step from the last in
   // whole metres, one character each way while it's within 44 m ('~' and the point in full otherwise)
@@ -1050,4 +1084,10 @@ for (const key of [...squares].sort()) {
   const text = JSON.stringify(head) + '\n' + encode(key, pieces) + '\n' + treeLine + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + hedgeLines.map(l => l + '\n').join('');
   writeFileSync(join(outDir, `${key}.txt`), text);
   console.log(`\n${key}: ${head.note}; ${(text.length / 1024).toFixed(1)} KB`);
+}
+if (lod2Used && lineId) {
+  // the credit CC BY asks for, on the region
+  const nf = join(root, 'src/data/network/network.json'), nn = JSON.parse(readFileSync(nf, 'utf8')), rg = nn.regions[JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8')).region], c = 'Building heights and roofs: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/; combined with OpenStreetMap outlines, changes made).';
+  if (rg && !(rg.credits ?? []).includes(c)) { rg.credits = [...(rg.credits ?? []), c]; writeFileSync(nf, JSON.stringify(nn, null, 1) + '\n'); }
+  console.log(`LoD2 used for ${lod2Used} buildings`);
 }

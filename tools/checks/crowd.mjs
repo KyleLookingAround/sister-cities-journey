@@ -14,7 +14,7 @@ export default async function ({ open, ok }) {
     await page.evaluate(() => window.__journey.jumpToEvent('end', -60));
     const inside = await page.waitForFunction(() => { const c = window.__view.crowd(); return c.drawn > 5 ? c : null; }, null, { timeout: 20000, polling: 300 }).then(h => h.jsonValue(), () => null);
     ok('crowd: people drawn in the carriage near Piccadilly', !!inside, JSON.stringify(await page.evaluate(() => window.__view.crowd())));
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => window.__view.stats().calls > 0, null, { timeout: 20000, polling: 200 }).catch(() => {});
     const st = await page.evaluate(() => window.__view.stats());
     ok('crowd: the frame stays within the draw budget', st.calls < 320, JSON.stringify({ calls: st.calls, triangles: st.triangles }));
     ok('crowd: no page errors', errs.length === 0, errs.join(' | '));

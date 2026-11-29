@@ -43,9 +43,14 @@ const TALL = 18;          // m: a building this tall (walls) or more stands in t
 const LINE_NEAR = 420;    // m: buildings this near the line keep their real roofs far off (on Low too)
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
 const BIG_TREE = 4;       // m spread: only clumps this wide or wider are drawn far off (on Low beyond the near chunks)
-const FAR_TREES_ALL = 500; // m from the camera to a chunk's edge: on High every far tree within it, only the big ones beyond
+const FAR_TREES_MID = 650;  // m from the camera to a chunk's edge: beyond FAR_TREES_ALL only clumps BIG_TREE wide, beyond this only those three times as wide
+const FAR_TREES_END = 2000; // m from the camera to a chunk's edge: beyond it a tree is a pixel or two across and isn't drawn
+const FAR_TREES_ALL = 350; // m from the camera to a chunk's edge: on High every far tree within it, only the big ones beyond
 const BARE = 0.42;        // the share of broadleaves already bare (late November)
-const CONIFER = 0.14;     // the share of trees that are conifers (a guess: the LIDAR doesn't tell them apart)
+const CONIFER = 0.14;     // the share of trees that are conifers in the lowlands (a guess: the LIDAR doesn't tell them apart)
+/** The share of conifers by the ground's height above the datum, by rule everywhere: the lowland share to 600 m, rising
+ *  to 0.85 by 1,400 m (the spruce and larch of the montane and subalpine belts, in the Alps or anywhere as high). */
+const coniferShare = (y: number): number => CONIFER + (0.85 - CONIFER) * Math.min(1, Math.max(0, (y - 600) / 800));
 const WALL_STEP = 8;      // metres between the ground's heights read along a wall
 
 /** A chunk of a square: its pieces, chimneys (x, ground, z, height, half width each), trees (TREE numbers each) and
@@ -77,10 +82,10 @@ export class BuildingsLayer {
   private twigs = twigMaterial();
   private branch = new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') });
   private branches = branchGeometry();
-  private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.IcosahedronGeometry(1, 0), 0.04);
+  private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
   private crown = smooth(new THREE.IcosahedronGeometry(1, 1), 0.14); private crownFine = this.crown; private plain = smooth(new THREE.IcosahedronGeometry(1, 0), 0.08);
-  private cone = smooth(new THREE.ConeGeometry(1, 2, 8, 2), 0.08); private coneFar = smooth(new THREE.ConeGeometry(1, 2, 5, 1), 0);
+  private cone = smooth(new THREE.ConeGeometry(1, 2, 8, 2), 0.08); private coneFar = smooth(new THREE.ConeGeometry(1, 2, 5, 1, true), 0);
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
   private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
@@ -112,9 +117,10 @@ export class BuildingsLayer {
   has(key: string): boolean { return this.squares.has(key); }
   get loaded(): number { return this.squares.size; }
 
-  /** A square's text, placed and drawn (its far meshes; the near chunks come with near()). */
-  add(key: string, text: string): void {
-    if (this.squares.has(key)) return;
+  /** A square's text, placed and drawn (its far meshes; the near chunks come with near()); its decoded square, for
+   *  whatever else dresses it (src/render/decals.ts), or null if it was in already. */
+  add(key: string, text: string): WorldSquare | null {
+    if (this.squares.has(key)) return null;
     const sq = decodeWorld(key, text);
     if (!this.skyline.has(key)) this.addSkyline(key, sq);
     const by = new Map<string, Chunk>(), chunk = (x: number, z: number) => {
@@ -152,6 +158,7 @@ export class BuildingsLayer {
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.hedgeLines.set(key, sq.hedges);
     this.paint(key, sq.cover);
+    return sq;
   }
   /** Take a square away (its skyline stays). */
   drop(key: string): void {
@@ -241,18 +248,19 @@ export class BuildingsLayer {
    *  within the far trees' reach of (x, z) (on Low only in a chunk drawn in full), only the big ones beyond. */
   private farTrees(sq: Square, x: number, z: number): void {
     const allIn = (c: Chunk) => (this.low ? !!c.full : Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7 < FAR_TREES_ALL);
+    const bigOf = (c: Chunk) => { const d = Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7; return d < FAR_TREES_MID ? BIG_TREE : d < FAR_TREES_END ? BIG_TREE * 3 : Infinity; };
     let key = '';
-    for (const c of sq.chunks) key += c.nearKey.replace(/f/g, 'n') + (allIn(c) ? 'a' : 'b');
+    for (const c of sq.chunks) key += c.nearKey.replace(/f/g, 'n') + (allIn(c) ? 'a' : bigOf(c) === BIG_TREE ? 'b' : bigOf(c) === Infinity ? 'd' : 'c');
     if (key === sq.farKey) return;
     sq.farKey = key;
     for (const m of sq.farTrees) this.dispose(m);
     // one list for the square: every tree of the chunks within reach, the big ones of the rest
     const list: number[] = [];
     for (const c of sq.chunks) {
-      const every = allIn(c);
+      const every = allIn(c), big = bigOf(c);
       c.cells.forEach((t, q) => {
         if ((c.nearKey[q] ?? '-') !== '-') return;
-        for (let k = 0; k < t.trees.length; k += TREE) if (every || t.trees[k + 4]! >= BIG_TREE) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
+        for (let k = 0; k < t.trees.length; k += TREE) if (every || t.trees[k + 4]! >= big) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
       });
     }
     sq.farTrees = this.treeMeshes(list, true);
@@ -332,7 +340,7 @@ export class BuildingsLayer {
     const broad: number[] = [], bare: number[] = [], conif: number[] = [];
     for (let k = 0; k < n; k++) {
       const x = list[k * TREE]!, z = list[k * TREE + 2]!;
-      (hash(x * 1.3, z) < CONIFER ? conif : hash(x * 0.37, z * 0.53) < BARE ? bare : broad).push(k);
+      (hash(x * 1.3, z) < coniferShare(list[k * TREE + 1]!) ? conif : hash(x * 0.37, z * 0.53) < BARE ? bare : broad).push(k);
     }
     const crowns = (pick: number[], geo: THREE.BufferGeometry, conifer: boolean, mat: THREE.Material = this.leaves, colour = true) => {
       if (!pick.length) return;
@@ -355,7 +363,7 @@ export class BuildingsLayer {
     if (!far && n) {
       const tr = new THREE.InstancedMesh(this.trunk, this.bark, n); tr.name = 'trunks';
       for (let k = 0; k < n; k++) {
-        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, conifer = hash(list[b]! * 1.3, list[b + 2]!) < CONIFER, ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3);
+        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, conifer = hash(list[b]! * 1.3, list[b + 2]!) < coniferShare(list[b + 1]!), ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3);
         // a bare tree shows its trunk up into the crown
         V.set(list[b]!, list[b + 1]! - 0.3, list[b + 2]!); S.set(0.7 + r * 0.08, Math.max(1.5, ht - ch * (conifer ? 0.9 : 0.55)), 0.7 + r * 0.08); M4.compose(V, Q, S); tr.setMatrixAt(k, M4);
       }

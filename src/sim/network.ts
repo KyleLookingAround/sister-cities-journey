@@ -10,7 +10,7 @@
 //                         walk at each change, the rail replacement and the parked ways
 import type {
   AnnouncementDef, CallDef, CorridorDef, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
-  SecretDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
+  SecretDef, ServiceDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
 } from './types.ts';
 
 /** "HH:MM" (or "HH:MM:SS") to seconds after midnight. */
@@ -186,13 +186,15 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
     const P = c.paths[pathId]!;
     return { track: P.track, speeds: P.speeds, ...(P.electrified ? { electrified: P.electrified } : {}), ...(P.profile ? { profile: P.profile } : {}), ...(P.featureAt ? { featureAt: P.featureAt } : {}), ...(P.notes ? { notes: P.notes } : {}), ...(P.borders ? { borders: P.borders } : {}) };
   };
+  // a service's decks, from the units registry where its pattern doesn't say
+  const withDecks = (sv: ServiceDef): ServiceDef => { const dk = sv.decks ?? net.units[sv.unit]?.decks; return dk && dk !== sv.decks ? { ...sv, decks: dk } : sv; };
   for (const d of trips) {
-    const p = d.pattern, { calls, passes } = callsOf(d, p.path);
-    runs.push({ id: d.id, pattern: p.id, path: p.path, service: p.service, ...ownTrack(p.path), calls, passes, ...(p.announcements ? { announcements: p.announcements } : {}), ...(p.condense ? { condense: true } : {}) });
+    const p = d.pattern, { calls, passes } = callsOf(d, p.path), service = withDecks(p.service);
+    runs.push({ id: d.id, pattern: p.id, path: p.path, service, ...ownTrack(p.path), calls, passes, ...(p.announcements ? { announcements: p.announcements } : {}), ...(p.condense ? { condense: true } : {}) });
     for (const a of p.alts ?? []) if (a.place === from) {
       const alt = callsOf(d, a.path, a.at, [a.place, a.platform]);
       const ann: AnnouncementDef[] | undefined = a.announcements ?? p.announcements;
-      runs.push({ id: `${a.run}-${stamp(d.dep)}`, pattern: p.id, path: a.path, service: a.note ? { ...p.service, note: a.note } : p.service, alt: { of: d.id, place: a.place, platform: a.platform },
+      runs.push({ id: `${a.run}-${stamp(d.dep)}`, pattern: p.id, path: a.path, service: a.note ? { ...service, note: a.note } : service, alt: { of: d.id, place: a.place, platform: a.platform },
         ...ownTrack(a.path), calls: alt.calls, passes: alt.passes, ...(ann ? { announcements: ann } : {}), ...(p.condense ? { condense: true } : {}) });
     }
   }

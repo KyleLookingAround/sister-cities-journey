@@ -10,8 +10,28 @@
   },
   {
     "date": "2026-11-29",
+    "id": "2026-11-29c",
+    "items": [
+      "Ride the Rangaubahn: Cadolzburg to Fürth, through Egersdorf, Weiherhof and Zirndorf, in a red-and-white diesel railcar, then change at Fürth for the S-Bahn on to Nürnberg Hauptbahnhof (a few trains run straight through). Every station is a place to start from or go to.",
+      "Real buildings in Franconia: Bavaria's open maps give each building its true height and roof, and the ground follows the real lie of the land.",
+      "Franconian colour: Kärwa posters, Lebkuchen and Christkindlesmarkt, the local papers, and Franconian turns of phrase overheard on the train.",
+      "German stations wear German signs: white on blue, with Gleis for the platforms.",
+      "A new way to pick your journey: tap From or To and search any station, with or without accents, see your recent journeys and a few suggestions, and swap ends with one tap."
+    ]
+  },
+  {
+    "date": "2026-11-29",
+    "id": "albula",
+    "items": [
+      "Over the Alps: ride the Albula line from Thusis to St. Moritz, across the Landwasser Viaduct and round the spiral tunnels above Bergün, with Swiss and Romansh voices on the walls and in the carriage.",
+      "Double-deck trains: sit upstairs or downstairs (Your seat, Change) on the TGVs between Béziers and Agde, climbing the stairs from the doors."
+    ]
+  },
+  {
+    "date": "2026-11-29",
     "id": "2026-11-29b",
     "items": [
+      "Local colour along the line: gig posters, graffiti and murals, club colours near the grounds, a local paper on your table and the odd overheard line in the local way of talking, from Stockport to Heilbronn.",
       "Step outside and you can see yourself: choose your coat, hat, scarf, glasses and bag in Settings. Others riding with you see your look too.",
       "A loading screen while your journey gets ready, with a local secret to read.",
       "New sound: no more hiss repeating every two seconds; echoes under station roofs, squeal on tight curves and a clatter over points. Phones get a lighter mix (Settings, Sound detail)."
@@ -25,8 +45,7 @@
       "A new look: rounder trains, softer people and trees, steadier wires, a brighter day and a night you can see by, with soft lamps.",
       "Hold your phone sideways: the buttons fit landscape, and you can go full screen and hide the buttons.",
       "Quieter rail sounds: the joints are now soft, rare thuds on smooth track.",
-      "Stockport has its own subway, stairs and platform 0, with your walk to the platform through it.",
-      "A What's new card, here, whenever the game has changed."
+      "Stockport has its own subway, stairs and platform 0, with your walk to the platform through it."
     ]
   },
   {

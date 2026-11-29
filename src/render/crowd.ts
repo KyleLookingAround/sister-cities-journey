@@ -273,7 +273,7 @@ export class CrowdView {
   /** The player's own figure (src/render/avatar.ts), drawn first in their own look when set: one more instance of each part, no more draws. */
   me: CrowdEntry | null = null;
 
-  constructor(scene: THREE.Scene, readonly crowd: Crowd, readonly unit: UnitSpec, readonly ground: Ground, opts: { quality: 'high' | 'low'; pointAt?: number }) {
+  constructor(scene: THREE.Scene, readonly crowd: Crowd, readonly unit: UnitSpec, readonly ground: Ground, opts: { quality: 'high' | 'low'; pointAt?: number; kit?: string[] }) {
     const low = opts.quality === 'low';
     this.cap = low ? 120 : 280; this.nearD = low ? 22 : 45; this.farD = low ? 140 : 240;
     this.pointT = opts.pointAt ?? NaN;
@@ -296,6 +296,9 @@ export class CrowdView {
       glasses: mapColor('glasses', '#18191b'), headphones: mapColor('headphones', '#202124'),
       team: mapColor('coat-team', '#6cabdd'), player: mapColor('player-coat', '#c8553d'), teamScarf: mapColor('scarf-team', '#f2f4f7'), phone: mapColor('phone', '#0d0e10'), bike: mapColor('bike', '#2d6f5a'), pushchair: mapColor('pushchair', '#2a2c31'),
     };
+    // the club's colours from the culture packs on a match day (src/sim/packs.ts, matchFor): its coat and its scarf
+    if (opts.kit?.[0]) this.colours.team = new THREE.Color(opts.kit[0]);
+    if (opts.kit?.[1]) this.colours.teamScarf = new THREE.Color(opts.kit[1]);
     this.dress = crowd.dress;
     this.group.name = 'crowd';
     scene.add(this.group);

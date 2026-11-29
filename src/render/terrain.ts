@@ -15,9 +15,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import baseJson from '../data/terrain/base.json';
 import { mapColor } from './palette.ts';
+import { BORE_MIN } from './tunnels.ts';
 import { toXZ } from '../sim/geo.ts';
 import { runIds, runOf } from '../sim/route.ts';
-import { darkSpans } from '../sim/condense.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 
 declare global { interface ImportMeta { glob: <T = string>(pattern: string, opts: { query?: string; import: string; eager?: boolean }) => Record<string, T> } }
@@ -108,10 +108,10 @@ export class RailLine {
 }
 let T_OUT = 0;
 
-/** m into a tunnel the formation is still cut, so its mouth stands in a cutting (src/render/tunnel.ts). */
-const PORTAL = 25;
+/** m into a tunnel the formation is still cut, so its mouth stands in a cutting (src/render/tunnels.ts). */
+const BORE_IN = 6;
 const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 25, FCELL = 16;
-/** The railway's formation: every track of every run of the route's rail legs, the other tracks beside them (the leg's
+/** The railway's formation: every track of every run of the route's rail legs (out of its tunnels), the other tracks beside them (the leg's
  * `lines`, within LINE_REACH of a run), every track of the leg's network off bridges and out of tunnels (so a station's
  * junctions and sidings beyond the runs sit in the ground too), and every platform's outline. cut() lowers a ground height there. */
 export class Formation {
@@ -121,7 +121,7 @@ export class Formation {
   constructor(route: RouteDef, private rail: RailLine) {
     const o = route.origin, xz = (p: [number, number]) => toXZ(p[0], p[1], o);
     // a track's points, less those deep in a tunnel (chainage stretches): the hill stays whole over a bore, its mouth in
-    // a cutting (src/render/tunnel.ts)
+    // a cutting (src/render/tunnels.ts)
     const addLine = (pts: [number, number][], near: boolean, uncut: [number, number][] = []) => {
       let s = 0;
       for (let k = 1; k < pts.length; k++) {
@@ -134,7 +134,12 @@ export class Formation {
     for (const leg of route.legs) {
       if (leg.kind !== 'rail') continue;
       const seen = new Set<RailLegDef['track']>();
-      for (const id of runIds(leg)) { const r = runOf(leg, id), t = r.track; if (!seen.has(t)) { seen.add(t); addLine(t, false, darkSpans(r.features ?? []).filter(([a, b]) => b - a > 2 * PORTAL).map(([a, b]) => [a + PORTAL, b - PORTAL])); } }
+      // not through each run's tunnels (its own chainages): the hill stays over a bore, its mouth in a cutting
+      // (src/render/tunnels.ts draws the bore, for tunnels BORE_MIN or longer)
+      for (const id of runIds(leg)) {
+        const r = runOf(leg, id), t = r.track; if (seen.has(t)) continue; seen.add(t);
+        addLine(t, false, (r.features ?? []).filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN).map(f => [f.from + BORE_IN, f.to - BORE_IN] as [number, number]));
+      }
       for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
       for (const p of leg.network?.pieces ?? []) if (!p.tunnel && !p.bridge) addLine(p.points, false);

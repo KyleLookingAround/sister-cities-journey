@@ -43,6 +43,20 @@
 //   hazel-seat, hazel-outside, hazel-arrive  Stockport to Hazel Grove (a line the route builder built): from the seat
 //             before Woodsmoor, Outside alongside there, running in;  agde-seat, agde-outside, agde-high, agde-arrive  the same
 //             on Béziers to Agde (tier 1: Copernicus and OSM only), and high over the line near Béziers
+//   fuerth-seat, fuerth-outside, fuerth-high, fuerth-hbf, fuerth-arrive, nuernberg-arrive  Cadolzburg to Nuremberg (the Rangaubahn
+//             and on through Fürth, tier 3: Bavaria's DGM1 terrain and LoD2 buildings): from the seat before Zirndorf Kneippallee,
+//             Outside alongside there, high over the line, in Fürth Hbf, and running into Nuremberg
+//   albula-viaduct-seat, albula-viaduct-outside, albula-spirals-high, albula-tunnel, albula-arrive  Thusis to St. Moritz
+//             over the Albula line: the Landwasser Viaduct from the seat and alongside, high over the spirals above Bergün,
+//             in the Greifenstein tunnel looking ahead, running in
+//   upstairs, downstairs, duplex-outside  a double-deck TGV from Agde to Béziers: seated upstairs and downstairs looking
+//             out, and Outside alongside it (phone and desktop)
+//   culture-* the culture packs' decals (src/render/decals.ts), fixed cameras (phone and desktop): cutting (Heaton Chapel
+//             cutting's walls beyond the station), bridge (Heaton Moor Road bridge's fascia), hoardings (Stockport's
+//             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
+//             opposite), heilbronn and heilbronn-bridge (Heilbronn Hbf's hoardings, the Karl-Wüst-Straße bridge)
+//   culture-cadolzburg, culture-zirndorf, culture-fuerth, culture-nuernberg  the Franconian packs' decals at the route's stations
+//   picker-from, picker-search, picker-to  the journey picker on the start screen: the From sheet, "man" searched, the To sheet
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
@@ -63,6 +77,10 @@ const SIZES = [['phone', 390, 844, true], ['phone-landscape', 844, 390, true], [
 const SHARED = process.env.SHOTS_SHARED === '1';
 const MOMENTS = {
   start: { go: 'start' },
+  // the journey picker (src/ui/picker.ts): the From sheet, a search in it, and the To sheet
+  'picker-from': { go: 'start', ui: () => document.querySelector('.start [data-pick="from"]').click() },
+  'picker-search': { go: 'start', ui: () => { document.querySelector('.start [data-pick="from"]').click(); const i = document.querySelector('[data-picker] input'); i.value = 'man'; i.dispatchEvent(new Event('input')); } },
+  'picker-to': { go: 'start', ui: () => document.querySelector('.start [data-pick="to"]').click() },
   platform: { go: j => j.jumpToEvent('arrive', -16) },
   alter: { alter: true, go: j => { j.jumpTo((j.alteration?.t ?? 10) + 4); } },
   viaduct: { go: j => {
@@ -150,6 +168,24 @@ Object.assign(MOMENTS, {
   'agde-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); j.outside(true, 'alongside', 55); } },
   'agde-high': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpTo(j.duration * 0.1); j.outside(true, 'high', 170); } },
   'agde-arrive': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde' }, go: j => j.jumpToEvent('end', -30) },
+  'fuerth-seat': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, go: j => { j.jumpToEvent('call:zirndorf-kneippallee', -45); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'fuerth-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, go: j => { j.jumpToEvent('call:zirndorf-kneippallee', -45); j.outside(true, 'alongside', 55); } },
+  'fuerth-high': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, go: j => { j.jumpToEvent('call:zirndorf', -20); j.outside(true, 'high', 170); } },
+  'fuerth-hbf': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3000, go: j => j.jumpToEvent('call:furth-bayern-hauptbahnhof', 10) },
+  'fuerth-arrive': { only: ['phone', 'desktop'], init: { from: 'nurnberg-hauptbahnhof', to: 'cadolzburg' }, go: j => j.jumpToEvent('end', -30) },
+  'nuernberg-arrive': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3000, go: j => j.jumpToEvent('end', -30) },
+  upstairs: { only: ['phone', 'desktop'], init: { from: 'agde', to: 'beziers' }, go: j => { const r = j.runs().find(x => /sncf|tgv/i.test(x.id)); if (r) j.choose(r.id); j.begin(false); j.pause(true); j.jumpToEvent('end', -240); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -10); }, 400); } },
+  downstairs: { only: ['phone', 'desktop'], deck: 'lower', init: { from: 'agde', to: 'beziers' }, go: j => { const r = j.runs().find(x => /sncf|tgv/i.test(x.id)); if (r) j.choose(r.id); j.begin(false); j.pause(true); j.jumpToEvent('end', -240); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -4); }, 400); } },
+  'duplex-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'agde', to: 'beziers' }, go: j => { const r = j.runs().find(x => /sncf|tgv/i.test(x.id)); if (r) j.choose(r.id); j.begin(false); j.pause(true); j.jumpToEvent('end', -240); j.outside(true, 'alongside', 45); } },
+});
+// the Albula line (tools/build-line.mjs, tier 1 in the Alps): the Landwasser Viaduct from the seat and from Outside,
+// the spirals above Bergün from high, and the arrival at St. Moritz
+Object.assign(MOMENTS, {
+  'albula-viaduct-seat': { only: ['phone', 'desktop'], wait: 3500, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /landwasserviadukt/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 2 : j.duration * 0.35); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 70, -14); }, 400); } },
+  'albula-viaduct-outside': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /landwasserviadukt/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 5 : j.duration * 0.35); j.outside(true, 'alongside', 55); } },
+  'albula-spirals-high': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /rugnux-viadukt/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t : j.duration * 0.6); j.outside(true, 'high', 170); } },
+  'albula-tunnel': { only: ['phone', 'desktop'], wait: 3500, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /greifenstein-tunnel/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 4 : j.duration * 0.4); setTimeout(() => j.eyes.preset('forward'), 400); } },
+  'albula-arrive': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'thusis', to: 'st-moritz' }, go: j => j.jumpToEvent('end', -30) },
 });
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
@@ -176,6 +212,17 @@ Object.assign(MOMENTS, {
   // Stockport station: from above (south-east, high), alongside the stopper running in from the south, from the seat at
   // platform 4 looking out, on the west island under its canopy looking north, in the subway, and along platform 0
   // (fixed cameras through window.__view.pose, released after each)
+  'culture-cutting': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.outside(false); j.jumpToEvent('call:heaton-chapel', -30); window.__view.pose([53.427288, -2.180469, 2.6], [53.42769, -2.180806, 1.6]); } },
+  'culture-bridge': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.outside(false); j.jumpToEvent('call:heaton-chapel', -30); window.__view.pose([53.424794, -2.178393, 2.6], [53.425351, -2.178848, 6.5]); } },
+  'culture-hoardings': { only: ['phone', 'desktop'], wait: 3000, go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405120, -2.163400, 1.9], [53.405460, -2.163300, 1.9]); } },
+  'culture-subway': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405531, -2.163255, -2.0], [53.405675, -2.162833, -2.1]); } },
+  'culture-paper': { only: ['phone', 'desktop'], go: j => { window.__view.pose(null); j.outside(false); j.jumpToEvent('call:heaton-chapel', -70); setTimeout(() => { const p = j.snapshot().pax, fwd = Math.abs(p.yaw) < 1.6; j.look(fwd ? 0 : 180, -38); }, 400); } },
+  'culture-heilbronn': { only: ['phone', 'desktop'], init: { from: 'neckarsulm', to: 'heilbronn-hbf' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -40); window.__view.pose([49.143369, 9.208657, 2.4], [49.1432, 9.208752, 2.2]); } },
+  'culture-heilbronn-bridge': { only: ['phone', 'desktop'], init: { from: 'neckarsulm', to: 'heilbronn-hbf' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -200); window.__view.pose([49.168462, 9.224832, 2.6], [49.168059, 9.224865, 6.5]); } },
+  'culture-cadolzburg': { only: ['phone', 'desktop'], init: { from: 'nurnberg-hauptbahnhof', to: 'cadolzburg' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -40); window.__view.pose([49.460624, 10.863273, 2.4], [49.460900, 10.863500, 2.2]); } },
+  'culture-zirndorf': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('call:zirndorf', 5); window.__view.pose([49.443838, 10.95866, 2.4], [49.443700, 10.958900, 2.2]); } },
+  'culture-fuerth': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('call:furth-bayern-hauptbahnhof', 5); window.__view.pose([49.4697, 10.9899, 2.4], [49.4699, 10.9903, 2.2]); } },
+  'culture-nuernberg': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -40); window.__view.pose([49.4448, 11.0827, 2.4], [49.4452, 11.0830, 2.2]); } },
   'stk-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('arrive', -40); window.__view.pose([53.404462, -2.165606, 85], [53.405719, -2.162893, 0]); } },
   'stk-approach': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -38); window.__view.pose([53.404103, -2.162411, 7], [53.403204, -2.162923, 1.5]); } },
   'stk-seat4': { only: ['phone', 'desktop'], go: j => { window.__view.pose(null); j.outside(false); j.jumpToEvent('board', 30); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 72, -4); }, 400); } },
@@ -236,7 +283,7 @@ async function settle(page, max = 20000) {
 
 for (const [name, w, h, touch] of SIZES) {
   // each set of moments that needs the same start (a forced alteration, a time of day, a weather, a seat, page flags) shares a page
-  const setup = m => JSON.stringify({ alter: !!MOMENTS[m].alter, when: MOMENTS[m].when ?? null, weather: MOMENTS[m].weather ?? null, seat: MOMENTS[m].seat ?? null, shared: !!MOMENTS[m].shared, ...(MOMENTS[m].init ?? {}) });
+  const setup = m => JSON.stringify({ alter: !!MOMENTS[m].alter, when: MOMENTS[m].when ?? null, weather: MOMENTS[m].weather ?? null, seat: MOMENTS[m].seat ?? null, deck: MOMENTS[m].deck ?? null, shared: !!MOMENTS[m].shared, ...(MOMENTS[m].init ?? {}) });
   for (const key of [...new Set(moments.map(setup))]) {
     const cfg = JSON.parse(key);
     const list = moments.filter(m => setup(m) === key && (!MOMENTS[m].only || MOMENTS[m].only.includes(name)));
@@ -246,7 +293,7 @@ for (const [name, w, h, touch] of SIZES) {
     await ctx.addInitScript(a => {
       window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.to) window.__to = a.to; if (a.from) window.__from = a.from; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
-      try { localStorage.clear(); const pr = {}; if (a.seat) pr.seat = { side: a.seat, aisle: false, facing: 'forward', table: true }; if (a.quality) pr.quality = a.quality;
+      try { localStorage.clear(); const pr = {}; if (a.seat || a.deck) pr.seat = { side: a.seat ?? 'auto', aisle: false, facing: 'forward', table: true, deck: a.deck ?? 'upper' }; if (a.quality) pr.quality = a.quality;
         if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));
         if (a.shared) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {}
     }, { ...cfg, quality: process.env.QUALITY ?? null, shared: SHARED || cfg.shared });
@@ -257,7 +304,13 @@ for (const [name, w, h, touch] of SIZES) {
     await page.evaluate(() => window.__view?.ready).catch(() => {});
     for (const m of list) {
       const mo = MOMENTS[m];
-      if (mo.go === 'start') { await settle(page); await page.waitForTimeout(1200); }
+      // moments share a page: put back what the last one left open or fixed (journal, album, viewfinder, ticket, sheets, a fixed camera)
+      await page.evaluate(() => {
+        const j = window.__journey; j?.aboard?.closeAll?.(); window.__view?.pose?.(null); j?.outside?.(false);
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        for (const b of document.querySelectorAll('.sheet:not(.gone) .close, .sheet:not(.gone) [aria-label="Close"]')) b.click();
+      }).catch(() => {});
+      if (mo.go === 'start') { await settle(page); await page.waitForTimeout(1200); if (mo.ui) { await page.evaluate(mo.ui); await page.waitForTimeout(500); } }
       else if (mo.steps) {
         await page.evaluate(SHOT_HELPERS);
         await page.evaluate(() => { const j = window.__journey; window.__view?.pose?.(null); j.outside?.(false); j.begin(false); j.pause(true); });

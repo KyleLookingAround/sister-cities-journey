@@ -31,6 +31,9 @@ export const CREDITS = [
   'The trains are stand-in models, and the timetable is made up.',
 ];
 
+/** A link to the Coverage page (coverage.html, its own page: how much is built). */
+const coverageLink = (): HTMLAnchorElement => h('a', { class: 'btn', href: './coverage.html', 'data-row': 'coverage' }, 'Coverage');
+
 /** The ticket: an Off-Peak Day Single from the first station to the city's stations. */
 export function ticketSheet(t: { from: string; to: string; date: string; number: string }): Sheet {
   const d = new Date(t.date + 'T12:00:00Z'), day = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', timeZone: 'UTC' }).toUpperCase();
@@ -87,6 +90,7 @@ export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v:
     fullRow, autoRow,
     voiceRow, picker.el,
     ...(on.whatsNew ? [h('div', { class: 'row' }, h('span', {}, "What's new"), h('button', { class: 'btn', type: 'button', 'data-row': 'whatsnew', onclick: () => { s.close(); on.whatsNew!(); } }, 'Open'))] : []),
+    h('div', { class: 'row' }, h('span', {}, 'How much is built'), coverageLink()),
     h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Choose another train'), h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); on.restart(); } }, 'Start again')),
     h('div', { class: 'credits' }, h('div', { class: 'label' }, 'Credits'), ...CREDITS.map(c => h('p', {}, c))));
   s = sheet('Settings', body);
@@ -99,7 +103,7 @@ export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v:
 /** The credits alone (from the start screen). */
 export function creditsSheet(): Sheet {
   let s!: Sheet;
-  s = sheet('Credits', h('div', { class: 'panel' }, closeBtn(() => s), h('h3', {}, 'Credits'), h('div', { class: 'credits' }, ...CREDITS.map(c => h('p', {}, c)))));
+  s = sheet('Credits', h('div', { class: 'panel' }, closeBtn(() => s), h('h3', {}, 'Credits'), h('div', { class: 'credits' }, ...CREDITS.map(c => h('p', {}, c)), h('p', {}, coverageLink()))));
   return s;
 }
 

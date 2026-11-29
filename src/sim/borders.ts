@@ -1,9 +1,9 @@
 // Crossing a border, by rule for every border (docs/decisions/ADR-2026-11-29-packs-and-tags.md): which country a place
 // is in (from its language tag), and what a train crossing into a country says, from the country packs
-// (src/data/packs/countries.json): the welcome in each of the country's languages, then in the train's own if that's
+// (src/data/countries/borders.json): the welcome in each of the country's languages, then in the train's own if that's
 // another. Where a line crosses is data (a path's `borders`, found from OpenStreetMap's boundaries by
 // tools/build-line.mjs), never written by hand. Pure.
-import PACKS from '../data/packs/countries.json';
+import PACKS from '../data/countries/borders.json';
 
 interface CountryPack { name: string; lang: string; langs?: string[]; welcome: Record<string, string> }
 const COUNTRIES = (PACKS as { countries: Record<string, CountryPack> }).countries;

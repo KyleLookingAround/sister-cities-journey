@@ -17,13 +17,14 @@ export default async function ({ open, ok }) {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     try {
       const hits = [];
-      page.on('request', r => { if (/supabase\.co/.test(r.url())) hits.push(r.url()); });
+      // public tile files come from the storage bucket (docs/DATA.md); anything else on the backend (auth, presence, functions) must wait for With others
+      page.on('request', r => { const u = r.url(); if (/supabase\.co/.test(u) && !/\/storage\/v1\/object\/public\//.test(u)) hits.push(u); });
       await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
-      await page.waitForTimeout(1500);
+      await page.waitForFunction(() => document.querySelector('.start .together .seg button[aria-pressed]'), null, { timeout: 30000, polling: 200 }).catch(() => {});
       const pressed = await page.locator('.start .together .seg button[aria-pressed="true"]').textContent();
       const loaded = await page.evaluate(() => performance.getEntriesByType('resource').some(e => /module-.*\.js/.test(e.name)));
       ok('online: solo is the default, and the start screen offers Solo / With others', pressed === 'Solo');
-      ok('online: solo makes no request to the backend and loads no client', hits.length === 0 && !loaded, hits.join(' '));
+      ok('online: solo makes no request to the backend beyond public tiles, and loads no client', hits.length === 0 && !loaded, hits.join(' '));
       ok('online: no errors on the solo page', errs.length === 0, errs.join(' | '));
     } finally { await ctx.close(); }
   }
@@ -56,7 +57,7 @@ export default async function ({ open, ok }) {
     ok('online: two players make accounts and go live', true);
     // A starts riding; its whereabouts reach the server; B joins A by name (the page reloads onto A's departure)
     await tap(a, '.start .go .primary');
-    await a.page.waitForTimeout(4000);
+    await a.page.waitForFunction(() => window.__together?.status === 'live' && window.__journey.phase, null, { timeout: 60000, polling: 250 }).catch(() => {});
     await type(b, '.acct-join input', 'TT_CHECK_A');
     const loaded = b.page.waitForEvent('load', { timeout: 60000 });
     await submit(b, '.acct-join');
