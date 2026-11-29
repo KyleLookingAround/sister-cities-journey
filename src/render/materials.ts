@@ -116,7 +116,7 @@ export function haloMaterial(): THREE.ShaderMaterial {
       }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D uMap; uniform vec3 uColor; varying vec2 vUv; varying float vA;
-      void main(){ float a = texture2D(uMap, vUv).r * vA; if (a < 0.003) discard; gl_FragColor = vec4(uColor * a * 0.32, 1.0);
+      void main(){ float a = texture2D(uMap, vUv).a * vA;  /* the glow is in the alpha: the canvas keeps its colour white everywhere */ if (a < 0.003) discard; gl_FragColor = vec4(uColor * a * 0.32, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
