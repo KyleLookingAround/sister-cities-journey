@@ -18,6 +18,21 @@ export const LOOK = {
   uNight: NIGHT,
 };
 
+/** Glass that doesn't flare: the sun's direct highlight on a pane is a faint glint, as clear glass reflects only a few
+ *  per cent (the shiny metalness the panes carry for the sky's reflection made a low sun behind you a big white disc
+ *  mirrored in the windscreen ahead), and none at all where the light shines through the pane towards the eye. */
+export function glassy<T extends THREE.MeshStandardMaterial>(mat: T): T {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  const line = 'reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );';
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(line,
+      line.replace(';', ' * 0.03 * (1.0 - smoothstep(0.55, 0.9, -dot(directLight.direction, geometryViewDir)));')));
+  };
+  mat.customProgramCacheKey = () => prevKey() + '|glassy';
+  return mat;
+}
+
 /** Add the sky's soft rim (strength `rim`) and a wrap of the fill into the shaded side (`wrap`) to a lit material. */
 export function soften<T extends THREE.MeshLambertMaterial | THREE.MeshStandardMaterial>(mat: T, rim = 0.35, wrap = 0.3): T {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);

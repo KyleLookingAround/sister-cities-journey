@@ -26,6 +26,9 @@
   --map-cover-park:#5b7e44; --map-cover-pitch:#628b48; --map-cover-field:#76884b; --map-cover-wood:#36553a; --map-cover-scrub:#5c7142;
   --map-cover-water:#3c5464; --map-cover-yard:#827f77; --map-cover-car:#6c6b67; --map-cover-bare:#6b6c56; --map-cover-allot:#557940;
   --map-cover-street:#555552; --map-cover-pave:#8a877f; --map-cover-bank:#3c4a33; --map-cover-marking:#d8d6cc;
+  /* fields one from the next by a rule (src/render/buildings.ts): late-November leys, pale grazing, stubble and
+     ploughland; the hedgerows along their edges seen from afar */
+  --map-field-lush:#5f8240; --map-field-pale:#8a9459; --map-field-stubble:#a39a63; --map-field-plough:#6b5a44; --map-hedgerow:#34482c;
   --map-water-sky:#7d93a8;
 
   /* the line: track, stations, landmarks */
@@ -68,6 +71,8 @@
   --map-scarf-1:#a8323a; --map-scarf-2:#d9b44a; --map-scarf-3:#2e5e8c; --map-scarf-4:#5d6b4a; --map-scarf-team:#f2f4f7;
   --map-bag-1:#2b2a2a; --map-bag-2:#6b4a32; --map-bag-3:#3d4e6b; --map-bag-4:#7a2f3a;
   --map-umbrella-1:#1b1d22; --map-umbrella-2:#2c4f8a; --map-umbrella-3:#9b2c34; --map-phone:#0d0e10; --map-bike:#2d6f5a; --map-pushchair:#2a2c31;
+  --map-shoe:#1b1a19; --map-glasses:#18191b; --map-headphones:#202124; --map-cap-1:#1f2a44; --map-cap-2:#7a2e35; --map-cap-3:#c9c4b8;
+  --map-cup:#efe9df; --map-cup-sleeve:#7b5a3c; --map-shirt:#e6e3dc;
   /* buses, coaches and stops (src/render/bus.ts), and Piccadilly's concourse (src/render/concourse.ts) */
   --map-bus-bee:#f6c200; --map-bus-skirt:#1d1e21; --map-bus-roof:#e9e6dc; --map-bus-glass:#22303b; --map-bus-seat:#3a4a6e; --map-bus-seat-2:#f6c200;
   --map-bus-floor:#5a5e66; --map-bus-wall:#d9d6cf; --map-bus-ceiling:#f1efe9; --map-bus-pole:#f2c400; --map-bus-bell:#d23a2e; --map-bus-sign:#ff5a2a; --map-bus-dest:#ffb000;

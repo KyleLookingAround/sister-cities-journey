@@ -1,8 +1,10 @@
 // The train: a unit drawn from its spec (src/sim/units.ts), the same numbers the sim seats people by. Each is a
 // stand-in model, from memory of the real trains rather than drawings: a Class 323 or 331 in Northern's white, blue and
 // purple, a Pendolino in Avanti's dark grey and teal, a Voyager in CrossCountry's silver and maroon.
-// Outside: the body in its livery with real window openings, a curved roof, the underframe and bogies, a lofted cab
-// nose with its windscreen, yellow warning panel and lamps, and sliding or plug doors that open on the platform side.
+// Outside: the body in its livery with real window openings, rounded in section by one rule for every unit (sectionOf:
+// tucked in at the skirt, leaning in above the waist, a roof with rounded shoulders), the underframe and bogies, a cab
+// nose drawn in to its tip as round as the unit's kind (SHAPE) with its raked windscreen, cab side windows, yellow
+// warning panel and lamps, and sliding or plug doors, bent to the body's lean, that open on the platform side.
 // Inside, for every car: the floor, lined walls with deep window reveals and rubber frames, a curved ceiling with warm
 // light strips, luggage racks, seats with backs, headrests and moquette (a small canvas texture), tables at some bays,
 // grab handles, yellow poles at the vestibules and end walls; lit by baked vertex shading (soft corners, darker low
@@ -11,7 +13,7 @@
 // Each car is a few merged meshes sharing geometry by type (rear cab, middle, front cab); far cars drop their insides.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { selfLit, soften } from './materials.ts';
+import { glassy, selfLit, soften } from './materials.ts';
 import type { Track, TrackPoint } from '../sim/route.ts';
 import { CUSHION, carMiddle, seatsOf, type UnitSpec } from '../sim/units.ts';
 import type { Journey } from '../sim/journey.ts';
@@ -23,7 +25,40 @@ export const BOGIE_IN = 3.2;            // m from a car's end to its bogie centr
 const INSIDE_NEAR = 70;          // m: cars nearer the camera than this draw their insides
 const SEATS_NEAR = 16;           // m: cars nearer than this (the camera's own, or beside it) draw their seats in full
 const ROOF_RISE = 0.48;          // m from the cantrail to the roof's crown
-const NOSE_LEN: Record<UnitSpec['nose'], number> = { round: 2.2, civity: 2.4, pointed: 5.2, voyager: 4.2 };
+
+/** How each kind of unit is shaped (from memory of the real trains, not drawings): in section, how far the sides lean
+ *  in from the waist to the cantrail (tumblehome, m; the tilting Pendolino's the most) and how square the roof's
+ *  shoulders are (a superellipse's exponent: 2 a half-ellipse, higher squarer); the cab nose's length, how blunt it is in
+ *  plan (the same exponent: a 323's broad front rounded at its corners, a Pendolino's point), how far the windscreen is
+ *  raked back (the share of the nose's length its top loses), how far the roof drops towards the front, and where along
+ *  the nose the windscreen and the yellow warning panel start. */
+interface BodyShape { tumble: number; shoulder: number; len: number; blunt: number; rake: number; drop: number; screen: number; yellow: number }
+const SHAPE: Record<UnitSpec['nose'], BodyShape> = {
+  round: { tumble: 0.09, shoulder: 2.7, len: 2.2, blunt: 3.2, rake: 0.32, drop: 0.12, screen: 0.6, yellow: 0.3 },
+  civity: { tumble: 0.09, shoulder: 2.9, len: 2.4, blunt: 3.6, rake: 0.38, drop: 0.1, screen: 0.58, yellow: 0.4 },
+  pointed: { tumble: 0.15, shoulder: 2.3, len: 5.2, blunt: 1.8, rake: 0.55, drop: 0.3, screen: 0.4, yellow: 0.62 },
+  voyager: { tumble: 0.12, shoulder: 2.5, len: 4.2, blunt: 2.1, rake: 0.5, drop: 0.24, screen: 0.44, yellow: 0.55 },
+};
+
+/** A unit's body in section: the side's half-width at a height (tucked in at the skirt, widest at the waist, leaning in
+ *  to the cantrail), its slope, the heights to break a side's strips at so they follow it, the roof above the cantrail,
+ *  and the whole outline for the nose. The shell, the glass, the doors and the lining all read it, so every unit (and
+ *  the other trains, built from the same models) gets the same rounded body. */
+export interface Section { side(y: number): number; slope(y: number): number; knots: number[]; bottom: number; waist: number; cant: number; crown: number }
+const sections = new Map<UnitSpec, Section>();
+export function sectionOf(spec: UnitSpec): Section {
+  let sec = sections.get(spec); if (sec) return sec;
+  const sh = SHAPE[spec.nose], hw = spec.halfW, bottom = spec.floor - 0.22, waist = spec.floor + 0.7, cant = spec.floor + 2.3, skirt = 0.34;
+  const side = (y: number): number => {
+    if (y < bottom + skirt) { const t = Math.max(0, (y - bottom) / skirt); return hw - 0.1 * (1 - t) * (1 - t); }
+    if (y <= waist) return hw;
+    return hw - sh.tumble * Math.pow(Math.min(1, (y - waist) / (cant - waist)), 1.6);
+  };
+  const knots = [bottom, bottom + 0.06, bottom + 0.13, bottom + 0.22, bottom + skirt, waist];
+  for (let k = 1; k <= 5; k++) knots.push(waist + (cant - waist) * k / 5);
+  sec = { side, slope: y => (side(y + 0.004) - side(y - 0.004)) / 0.008, knots, bottom, waist, cant, crown: cant + ROOF_RISE };
+  sections.set(spec, sec); return sec;
+}
 
 // ---- geometry, built as boxes and lofts into one buffer ----
 
@@ -65,6 +100,30 @@ class Geo {
       const uv = (p: number[]) => (Math.abs(n[0]!) > 0.5 ? [p[2]! / 0.22, p[1]! / 0.22] : Math.abs(n[1]!) > 0.5 ? [p[0]! / 0.22, p[2]! / 0.22] : [p[0]! / 0.22, p[1]! / 0.22]);
       for (const k of [0, 1, 2, 0, 2, 3]) { const p = vs[k]!, o = q[k]!, [u, v] = uv(o); this.push(p[0]!, p[1]!, p[2]!, nx, ny, nz, c, u!, v!); }
     }
+  }
+  /** A triangle with a normal at each corner, wound to face along the first normal. */
+  tri(a: number[], b: number[], c: number[], na: number[], nb: number[], nc: number[], col: C): void {
+    const ux = b[0]! - a[0]!, uy = b[1]! - a[1]!, uz = b[2]! - a[2]!, vx = c[0]! - a[0]!, vy = c[1]! - a[1]!, vz = c[2]! - a[2]!;
+    const flip = (uy * vz - uz * vy) * na[0]! + (uz * vx - ux * vz) * na[1]! + (ux * vy - uy * vx) * na[2]! < 0;
+    const vs = flip ? [[a, na], [c, nc], [b, nb]] : [[a, na], [b, nb], [c, nc]];
+    for (const [p, n] of vs) this.push(p![0]!, p![1]!, p![2]!, n![0]!, n![1]!, n![2]!, col, (Math.abs(n![0]!) > 0.6 ? p![2]! : p![0]!) / 0.22, p![1]! / 0.22);
+  }
+  /** A strip of a car's side from x0 to x1 and y0 to y1 on side s (+1 right), following the section's lean at z(y),
+   *  broken at the section's knots so it bends smoothly; facing out (or in, for the lining). */
+  skin(sec: Section, x0: number, x1: number, y0: number, y1: number, s: number, c: C, z: (y: number) => number = sec.side, inward = false): void {
+    if (x1 <= x0 || y1 <= y0) return;
+    const ys = [y0, ...sec.knots.filter(k => k > y0 + 0.005 && k < y1 - 0.005), y1], f = inward ? -1 : 1;
+    const nAt = (y: number) => { const d = -sec.slope(y), L = Math.hypot(d, 1); return [0, f * d / L, f * s / L]; };
+    for (let i = 0; i + 1 < ys.length; i++) {
+      const ya = ys[i]!, yb = ys[i + 1]!, za = s * z(ya), zb = s * z(yb), na = nAt(ya), nb = nAt(yb);
+      this.tri([x0, ya, za], [x1, ya, za], [x1, yb, zb], na, na, nb, c);
+      this.tri([x0, ya, za], [x1, yb, zb], [x0, yb, zb], na, nb, nb, c);
+    }
+  }
+  /** A flat end across the body's whole section at x, facing along dir (±1 in x). */
+  cap(outline: [number, number][], x: number, dir: number, c: C): void {
+    const n = [dir, 0, 0], cy = outline.reduce((a, p) => a + p[1], 0) / outline.length;
+    for (let k = 0; k + 1 < outline.length; k++) { const p = outline[k]!, q = outline[k + 1]!; this.tri([x, cy, 0], [x, p[1], p[0]], [x, q[1], q[0]], n, n, n, c); }
   }
   /** Another geometry's triangles, moved by m, in one colour (baked like the boxes when this one is). */
   addGeom(src: THREE.BufferGeometry, c: C, m: THREE.Matrix4): void {
@@ -113,6 +172,18 @@ function loft(rings: { x: number; pts: [number, number][] }[], colour: (x: numbe
   return g.toNonIndexed();
 }
 
+/** A loft of rings of (x, y, z) points, each ring the same count, joined into smooth triangles coloured per vertex by
+ *  ring and point. */
+function loft3(rings: [number, number, number][][], colour: (ring: number, point: number) => C): THREE.BufferGeometry {
+  const P: number[] = [], Cl: number[] = [], idx: number[] = [], m = rings[0]!.length;
+  rings.forEach((r, i) => r.forEach((p, k) => { P.push(p[0], p[1], p[2]); const c = colour(i, k); Cl.push(c.r, c.g, c.b); }));
+  for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < m - 1; k++) { const a = i * m + k, b = a + 1, c = a + m, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g.toNonIndexed();
+}
+
 /** A rounded block: a rounded rectangle w along x by h along y (corners r) made d deep along z, with softened edges;
  *  centred on the origin. Made once for each size and shared. */
 const roundCache = new Map<string, THREE.BufferGeometry>();
@@ -140,16 +211,21 @@ function placed(x: number, y: number, z: number, rot = 0, px = x, py = y): THREE
   return M4.compose(V4, Q4, S4);
 }
 
-/** The body's cross-section above the cantrail (the roof), from the right side over to the left. */
-function roofProfile(spec: UnitSpec, k = 1, drop = 0): [number, number][] {
-  const out: [number, number][] = [], cant = spec.floor + 2.3 - drop, n = 12;
-  for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI; out.push([spec.halfW * k * Math.cos(a), cant + ROOF_RISE * k * Math.pow(Math.sin(a), 0.7)]); }
+/** The roof above a cantrail at height y0 and half-width w, rising `rise`: a superellipse from the right side over to the
+ *  left, its shoulders rounded and its top flatter, as squared as the unit's shape says. */
+function roofProfile(spec: UnitSpec, w: number, y0: number, rise: number): [number, number][] {
+  const out: [number, number][] = [], n = 16, e = 2 / SHAPE[spec.nose].shoulder;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI, c = Math.cos(a), sn = Math.sin(a);
+    out.push([w * Math.sign(c) * Math.pow(Math.abs(c), e), y0 + rise * Math.pow(sn, e)]);
+  }
   return out;
 }
-/** The whole outer cross-section, round from the bottom right, for the nose. */
+/** The whole outer section, round from the bottom right up the side, over the roof and down the other side, closed. */
 function bodyProfile(spec: UnitSpec): [number, number][] {
-  const b = spec.floor - 0.22, hw = spec.halfW;
-  return [[hw * 0.9, b], [hw, b + 0.25], [hw, spec.floor + 1.2], ...roofProfile(spec).slice(0, -1), [-hw, spec.floor + 2.3], [-hw, spec.floor + 1.2], [-hw, b + 0.25], [-hw * 0.9, b], [hw * 0.9, b]];
+  const sec = sectionOf(spec), right: [number, number][] = sec.knots.map(y => [sec.side(y), y]);
+  const roof = roofProfile(spec, sec.side(sec.cant), sec.cant, ROOF_RISE).slice(1, -1);
+  return [...right, ...roof, ...right.slice().reverse().map(([z, y]) => [-z, y] as [number, number]), right[0]!];
 }
 
 /** A small tileable moquette: flecks and a diamond weave in greys, coloured by each seat's vertex colour. */
@@ -184,7 +260,9 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   const rack = col('cabin-rack', '#a9b0b8'), seatC = col(liv.seat, '#3a3f8f'), head = col(liv.seatHead, '#d8d9de'), gang = col('gangway', '#1c1d20');
   const warm = col('cabin-warm', '#fff1dc');
   const shell = new Geo(null), inside = new Geo({ floor: fl, top: spec.ceiling }, warm), seats = new Geo({ floor: fl, top: spec.ceiling }, warm), glass = new Geo(null), lamps = new Geo(null);
-  const nose = cab ? NOSE_LEN[spec.nose] : 0;
+  const nose = cab ? SHAPE[spec.nose].len : 0, sec = sectionOf(spec), side = sec.side;
+  // the lining's half-width at a height: the spec's, or in from the leaning skin where that's nearer
+  const lin = (y: number) => Math.min(iw, side(y) - 0.07);
   // the straight body runs from xa to xb; a cab end loses its nose's length to the loft
   // (a gangway end stops half the gap over the coupler short of the car's pitch, so cars stand apart: src/sim/units.ts)
   const g = spec.gap / 2, xa = cab === -1 ? -L / 2 + nose : -L / 2 + g, xb = cab === 1 ? L / 2 - nose : L / 2 - g;
@@ -203,43 +281,47 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   const ia = cab === -1 ? cabWall : -L / 2 + g + 0.12, ib = cab === 1 ? cabWall : L / 2 - g - 0.12;
 
   for (const s of [-1, 1]) {
-    const zo0 = s > 0 ? hw - 0.04 : -hw, zo1 = s > 0 ? hw : -hw + 0.04;     // the shell's skin
-    const zi0 = s > 0 ? iw : -iw - 0.03, zi1 = s > 0 ? iw + 0.03 : -iw;     // the lining
+    // the shell's skin follows the section (src: sectionOf): tucked in at the skirt, leaning in above the waist
+    const skin = (a: number, b: number, y0: number, y1: number, c: C) => shell.skin(sec, a, b, y0, y1, s, c);
+    const line = (a: number, b: number, y0: number, y1: number, c: C) => inside.skin(sec, a, b, y0, y1, s, c, lin, true);
     // outside: below the windows (lower, band, body), the pillars, above the windows; doorways left open
-    for (const [a, b] of spans(doors, xa, xb)) {
-      shell.box(a, b, fl - 0.22, lowerTop, zo0, zo1, lower); shell.box(a, b, lowerTop, bandTop, zo0, zo1, band); shell.box(a, b, bandTop, sill, zo0, zo1, body);
-    }
-    for (const [a, b] of spans([...doors, ...wins], xa, xb)) shell.box(a, b, sill, head_, zo0, zo1, body);
-    for (const [a, b] of spans(doors, xa, xb)) shell.box(a, b, head_, cant, zo0, zo1, body);
+    for (const [a, b] of spans(doors, xa, xb)) { skin(a, b, sec.bottom, lowerTop, lower); skin(a, b, lowerTop, bandTop, band); skin(a, b, bandTop, sill, body); }
+    for (const [a, b] of spans([...doors, ...wins], xa, xb)) skin(a, b, sill, head_, body);
+    for (const [a, b] of spans(doors, xa, xb)) skin(a, b, head_, cant, body);
     // over each doorway, the body above the door
-    for (const [a, b] of doors) if (a > xa && b < xb) shell.box(a, b, fl + spec.doorH, cant, zo0, zo1, body);
+    for (const [a, b] of doors) if (a > xa && b < xb) skin(a, b, fl + spec.doorH, cant, body);
     // inside: the lining, the same openings, a heater duct along the floor, the reveals and frames round each window
-    for (const [a, b] of spans(doors, ia, ib)) { inside.box(a, b, fl, sill, zi0, zi1, wall); inside.box(a, b, fl, fl + 0.22, s > 0 ? iw - 0.1 : -iw, s > 0 ? iw : -iw + 0.1, trim); }
-    for (const [a, b] of spans([...doors, ...wins], ia, ib)) inside.box(a, b, sill, head_, zi0, zi1, wall);
-    for (const [a, b] of spans(doors, ia, ib)) inside.box(a, b, head_, cant - 0.25, zi0, zi1, wall);
-    for (const [a, b] of doors) if (a > ia && b < ib) { inside.box(a, b, fl + spec.doorH, cant - 0.25, zi0, zi1, wall); inside.box(a - 0.06, a, fl, fl + spec.doorH, zi0, zi1, rubber); inside.box(b, b + 0.06, fl, fl + spec.doorH, zi0, zi1, rubber); }
-    const rz0 = s > 0 ? iw : -hw + 0.04, rz1 = s > 0 ? hw - 0.04 : -iw;    // the reveal between lining and skin
+    const zd = lin(fl + spec.doorH), zi0 = s > 0 ? zd : -zd - 0.03, zi1 = s > 0 ? zd + 0.03 : -zd;
+    for (const [a, b] of spans(doors, ia, ib)) { line(a, b, fl, sill, wall); inside.box(a, b, fl, fl + 0.22, s > 0 ? iw - 0.1 : -iw, s > 0 ? iw : -iw + 0.1, trim); }
+    for (const [a, b] of spans([...doors, ...wins], ia, ib)) line(a, b, sill, head_, wall);
+    for (const [a, b] of spans(doors, ia, ib)) line(a, b, head_, cant - 0.25, wall);
+    for (const [a, b] of doors) if (a > ia && b < ib) { line(a, b, fl + spec.doorH, cant - 0.25, wall); inside.box(a - 0.06, a, fl, fl + spec.doorH, zi0, zi1, rubber); inside.box(b, b + 0.06, fl, fl + spec.doorH, zi0, zi1, rubber); }
+    // the reveal between lining and skin, at its narrowest (the head), and the pane set in the skin's lean
+    const zl = lin(head_), zo = side(head_) - 0.04, rz0 = s > 0 ? zl : -zo, rz1 = s > 0 ? zo : -zl;
+    const zp = side((sill + head_) / 2) - 0.06, pz = s * zp;
     for (const [a, b] of wins) {
       inside.box(a, b, sill - 0.03, sill, rz0 - (s > 0 ? 0.05 : 0), rz1 + (s > 0 ? 0 : 0.05), trim);   // the sill ledge
       inside.box(a, b, head_, head_ + 0.03, rz0, rz1, trim);
       inside.box(a, a + 0.03, sill, head_, rz0, rz1, trim); inside.box(b - 0.03, b, sill, head_, rz0, rz1, trim);
       // the rubber round the pane, and the pane, with a slight tint
-      const pz = s > 0 ? hw - 0.06 : -hw + 0.06;
       inside.box(a + 0.03, b - 0.03, sill, sill + 0.035, pz - 0.012, pz + 0.012, rubber); inside.box(a + 0.03, b - 0.03, head_ - 0.035, head_, pz - 0.012, pz + 0.012, rubber);
       inside.box(a + 0.03, a + 0.065, sill, head_, pz - 0.012, pz + 0.012, rubber); inside.box(b - 0.065, b - 0.03, sill, head_, pz - 0.012, pz + 0.012, rubber);
-      glass.box(a + 0.03, b - 0.03, sill, head_, pz - 0.004, pz + 0.004, body);
+      // the pane: its outer face, and its inner one (the rain on the glass is drawn on the face towards the eye)
+      glass.skin(sec, a + 0.03, b - 0.03, sill, head_, s, body, y => side(y) - 0.05);
+      glass.skin(sec, a + 0.03, b - 0.03, sill, head_, s, body, y => side(y) - 0.058, true);
     }
     // the cantrail's inside, curving into the ceiling
-    inside.box(ia, ib, cant - 0.25, cant - 0.05, s > 0 ? iw - 0.18 : -iw, s > 0 ? iw : -iw + 0.18, ceil);
+    const zc = lin(cant - 0.15);
+    inside.box(ia, ib, cant - 0.25, cant - 0.05, s > 0 ? zc - 0.18 : -zc, s > 0 ? zc : -zc + 0.18, ceil);
     // luggage racks over the windows, on brackets
-    const rkY = Math.max(fl + 1.9, head_ + 0.06), rk0 = s > 0 ? iw - 0.34 : -iw, rk1 = s > 0 ? iw : -iw + 0.34;
+    const rkY = Math.max(fl + 1.9, head_ + 0.06), zr = lin(rkY), rk0 = s > 0 ? zr - 0.34 : -zr, rk1 = s > 0 ? zr : -zr + 0.34;
     inside.box(ia + 0.4, ib - 0.4, rkY, rkY + 0.03, rk0, rk1, rack);
     inside.box(ia + 0.4, ib - 0.4, rkY - 0.04, rkY + 0.03, s > 0 ? rk0 : rk1 - 0.02, s > 0 ? rk0 + 0.02 : rk1, trim);
     for (let x = ia + 1; x < ib - 0.5; x += 2.2) if (!inDoor(x)) inside.box(x - 0.02, x + 0.02, rkY - 0.1, rkY + 0.03, rk0, rk1, trim);
   }
   // the roof, outside; the ends; the underframe and bogies
-  const roofRings = (k: number, drop: number) => roofProfile(spec, k, drop);
-  shell.add(loft([{ x: xa, pts: roofRings(1, 0) }, { x: xb, pts: roofRings(1, 0) }], () => roofC, false));
+  const roofRing = roofProfile(spec, side(cant), cant, ROOF_RISE);
+  shell.add(loft([{ x: xa, pts: roofRing }, { x: xb, pts: roofRing }], () => roofC, false));
   // roof equipment, seen from above and from the hills: air-conditioning and vent boxes in a row, and a pantograph on
   // the cars that carry one (the diesel Voyager has exhaust vents instead)
   {
@@ -261,6 +343,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     }
   }
   shell.box(xa + 0.3, xb - 0.3, fl - 0.62, fl - 0.22, -hw + 0.25, hw - 0.25, under);
+  const outline = bodyProfile(spec);
   for (const e of [-1, 1]) {
     const bx = e * (L / 2 - BOGIE_IN);
     shell.box(bx - 1.3, bx + 1.3, 0.25, 0.85, -1.05, 1.05, bogieC);
@@ -270,7 +353,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
       // little proud), and the coupler under it, meeting the next car's half at the pitch's end
       const ex = e * (L / 2 - g), w0 = e < 0 ? ex : ex - 0.05, w1 = e < 0 ? ex + 0.05 : ex, ox = e * (L / 2 + 0.02);
       const g0 = Math.min(ex, ox), g1 = Math.max(ex, ox);
-      shell.box(w0, w1, fl - 0.22, cant + 0.25, -hw, hw, body);
+      shell.cap(outline, e < 0 ? w0 : w1, e, body);
       shell.box(g0, g1, fl - 0.08, fl + 2.12, -0.6, 0.6, gang);
       for (let k = 1; k <= 2; k++) { const x = ex + e * g * k / 3; shell.box(x - 0.03, x + 0.03, fl - 0.1, fl + 2.15, -0.64, 0.64, col('gangway-fold', '#2e3036')); }
       shell.box(g0, g1, fl - 0.62, fl - 0.42, -0.14, 0.14, under);
@@ -280,11 +363,13 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   inside.box(ia, ib, fl - 0.05, fl, -iw, iw, floorC);
   inside.box(ia, ib, fl, fl + 0.004, spec.aisleV - 0.22, spec.aisleV + 0.22, aisleC);
   for (const [a, b] of doors) { inside.box(a, b, fl, fl + 0.006, -iw, iw, aisleC); for (const s of [-1, 1]) inside.box(a, b, fl, fl + 0.008, s > 0 ? iw - 0.08 : -iw, s > 0 ? iw : -iw + 0.08, yellow); }
-  inside.add(loft([{ x: ia, pts: roofRings((iw - 0.15) / hw, 0.32) }, { x: ib, pts: roofRings((iw - 0.15) / hw, 0.32) }], () => ceil, false));
+  const ceilRing = roofProfile(spec, lin(cant - 0.32) - 0.15, cant - 0.32, ROOF_RISE * (iw - 0.15) / hw);
+  inside.add(loft([{ x: ia, pts: ceilRing }, { x: ib, pts: ceilRing }], () => ceil, false));
   for (const z of [-0.5, 0.5]) lamps.box(ia + 0.5, ib - 0.5, cant + 0.02, cant + 0.05, z - 0.09, z + 0.09, col('cabin-light', '#fff3d9'));
   for (const e of [-1, 1]) {
     const ex = e < 0 ? ia : ib, w0 = e < 0 ? ex - 0.06 : ex, w1 = e < 0 ? ex : ex + 0.06;
-    inside.box(w0, w1, fl, cant + 0.2, -iw, -0.5, wall); inside.box(w0, w1, fl, cant + 0.2, 0.5, iw, wall); inside.box(w0, w1, fl + 2.0, cant + 0.2, -0.5, 0.5, wall);
+    const ze = lin(cant);
+    inside.box(w0, w1, fl, cant + 0.2, -ze, -0.5, wall); inside.box(w0, w1, fl, cant + 0.2, 0.5, ze, wall); inside.box(w0, w1, fl + 2.0, cant + 0.2, -0.5, 0.5, wall);
     if (Number.isNaN(cabWall) || (e < 0 ? cab !== -1 : cab !== 1)) {
       // the end door: a frame with a window
       inside.box(w0, w1, fl, fl + 2.0, -0.5, -0.44, rubber); inside.box(w0, w1, fl, fl + 2.0, 0.44, 0.5, rubber);
@@ -325,40 +410,47 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     inside.box(c - 0.27, c + 0.27, fl + 0.705, fl + 0.72, za, zb, trim);
     inside.box(c - 0.04, c + 0.04, fl, fl + 0.705, (za + zb) / 2 - 0.04, (za + zb) / 2 + 0.04, rubber);
   }
-  // the cab nose: the body's section lofted narrower and lower towards the front, the windscreen, the yellow panel, lamps
+  // the cab nose: the body's section carried forward and drawn in to the front, as round in plan as the unit's shape
+  // says (a superellipse from the full width to nothing at the tip), its top stopping short so the windscreen rakes
+  // back, the roof dropping to it; then the windscreen, the cab's side windows, the yellow front, the lamps
   if (cab) {
-    const prof = bodyProfile(spec), N = 12, len = NOSE_LEN[spec.nose], bottom = fl - 0.22;
-    const shape = (t: number): [number, number] => {
-      switch (spec.nose) {
-        case 'pointed': return [1 - 0.62 * Math.pow(t, 1.5), 1 - 0.72 * Math.pow(t, 1.25)];
-        case 'voyager': return [1 - 0.5 * Math.pow(t, 1.5), 1 - 0.62 * Math.pow(t, 1.35)];
-        case 'civity': return [1 - 0.22 * t * t, 1 - 0.32 * Math.pow(t, 1.8)];
-        default: return [1 - 0.24 * t * t, 1 - 0.26 * Math.pow(t, 1.6)];
-      }
+    const sh = SHAPE[spec.nose], prof = bodyProfile(spec), N = 16, bottom = sec.bottom, tall = sec.crown - bottom;
+    const at = (z: number, y: number, p: number): [number, number, number] => {
+      const hf = Math.min(1, Math.max(0, (y - bottom) / tall)), plan = Math.pow(Math.max(0, 1 - Math.pow(p, sh.blunt)), 1 / sh.blunt);
+      return [sh.len * (1 - sh.rake * Math.pow(hf, 1.5)) * p, bottom + (y - bottom) * (1 - sh.drop * Math.pow(p, 1.5)), z * plan];
     };
-    const rings: { x: number; pts: [number, number][] }[] = [];
+    const rings: [number, number, number][][] = [], ps: number[] = [];
     for (let i = 0; i <= N; i++) {
-      const t = i / N, [sz, sy] = shape(t), x = cab === 1 ? xb + len * t : xa - len * t;
-      rings.push({ x, pts: prof.map(([z, y]) => [z * sz, bottom + (y - bottom) * sy] as [number, number]) });
+      const p = 1 - Math.pow(1 - i / N, 1.7); ps.push(p);
+      const ring = prof.map(([z, y]) => { const q = at(z, y, p); q[0] = cab === 1 ? xb + q[0] : xa - q[0]; return q; });
+      rings.push(cab === -1 ? ring.reverse() : ring);
     }
-    if (cab === -1) for (const r of rings) r.pts.reverse();
-    const colour = (_x: number, y: number, z: number, t: number): C => {
-      const yr = (y - bottom) / (cant + ROOF_RISE - bottom);
-      if (t > 0.18 && t < 0.92 && yr > 0.52 && yr < 0.86 && Math.abs(z) < spec.halfW * 0.86) return screen;
-      if (t > 0.55 && yr <= 0.52) return yellow;
-      if (yr > 0.86) return t > 0.6 ? yellow : roofC;
+    const colour = (i: number, k: number): C => {
+      const p = ps[i]!, [, y] = prof[cab === -1 ? prof.length - 1 - k : k]!, hf = (y - bottom) / tall;
+      if (hf > 0.47 && hf < 0.87 && p > sh.screen) return screen;                  // the windscreen
+      if (hf > 0.56 && hf < 0.82 && p > 0.12 && p < sh.screen - 0.1) return screen; // the cab's side window
+      if (p > sh.yellow && hf < 0.87) return yellow;                              // the warning panel round the front
+      if (hf >= 0.87) return roofC;
       return livAt(y);
     };
-    shell.add(loft(rings, colour, true));
+    shell.add(loft3(rings, colour));
     // lamps: headlights at the front, tail lights at the back
-    const tip = cab === 1 ? xb + len * 0.93 : xa - len * 0.93, [sz] = shape(0.93), lc = front ? col('headlight', '#fff6dd') : col('tail', '#ff3b2f');
-    for (const s of [-1, 1]) lamps.box(tip - 0.06, tip + 0.06, fl + 0.25, fl + 0.4, s * spec.halfW * sz * 0.62 - 0.12, s * spec.halfW * sz * 0.62 + 0.12, lc);
+    const lc = front ? col('headlight', '#fff6dd') : col('tail', '#ff3b2f');
+    for (const s of [-1, 1]) {
+      const [lx, ly, lz] = at(s * spec.halfW * 0.6, fl + 0.32, 0.9), x = cab === 1 ? xb + lx + 0.02 : xa - lx - 0.02;
+      lamps.box(x - 0.07, x + 0.07, ly - 0.07, ly + 0.07, lz - 0.12, lz + 0.12, lc);
+    }
     // the cab's back wall, inside
     inside.box(cabWall - 0.03, cabWall + 0.03, fl, cant + 0.2, -iw, iw, wall);
   }
   return { shell: shell.build(), inside: inside.build(), seats: seats.build(), glass: glass.build(), lamps: lamps.build() };
 }
 
+/** A door leaf on side s (+1 right) at x along the car and z out from its middle: the right side's as built, the left's
+ *  turned half round (so it still faces out). */
+export function leafMatrix(spec: UnitSpec, s: number, x: number, z: number, out = new THREE.Matrix4()): THREE.Matrix4 {
+  return out.makeRotationY(s < 0 ? Math.PI : 0).setPosition(x, spec.floor, z);
+}
 /** A door leaf, centred: a panel with a window, in the doors' colour; and its pane. */
 export function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane: THREE.BufferGeometry } {
   const w = spec.doorW / spec.leaves, h = spec.doorH, c = mapColor(spec.livery.door, '#2f3a8c'), r = mapColor('cabin-rubber', '#2a2c30');
@@ -368,7 +460,17 @@ export function leafGeometry(spec: UnitSpec): { leaf: THREE.BufferGeometry; pane
   g.box(x0, x1, 0.02, 0.06, d, d + 0.01, mapColor('warning', '#f2c230'));
   g.box(x0 + 0.1, x1 - 0.1, wy0, wy0 + 0.03, -d - 0.005, d + 0.005, r);
   p.box(x0 + 0.1, x1 - 0.1, wy0, wy1, -0.004, 0.004, c);
-  return { leaf: g.build(), pane: p.build() };
+  // bent in to follow the body's lean (it's drawn for the right side; the left's is turned round, not mirrored)
+  const sec = sectionOf(spec), bend = (geo: THREE.BufferGeometry) => {
+    const pos = geo.getAttribute('position') as THREE.BufferAttribute, nrm = geo.getAttribute('normal') as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const y = spec.floor + pos.getY(i), d = sec.slope(y);
+      pos.setZ(i, pos.getZ(i) + sec.side(y) - spec.halfW);
+      if (Math.abs(nrm.getZ(i)) > 0.5) { const L = Math.hypot(d, 1); nrm.setXYZ(i, nrm.getX(i), -d * Math.sign(nrm.getZ(i)) / L, nrm.getZ(i) / L); }
+    }
+    return geo;
+  };
+  return { leaf: bend(g.build()), pane: bend(p.build()) };
 }
 
 // ---- the train ----
@@ -393,7 +495,7 @@ export class TrainView {
     const shellMat = soften(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, envMap: env, envMapIntensity: 0.7, side: THREE.DoubleSide }), 0.2, 0.35);
     const insideMat = selfLit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     const seatMat = selfLit(new THREE.MeshBasicMaterial({ vertexColors: true, map: moquette() }));
-    const glassMat = new THREE.MeshStandardMaterial({ color: mapColor('glass', '#8fa7b6'), transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.3, envMap: env, envMapIntensity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+    const glassMat = glassy(new THREE.MeshStandardMaterial({ color: mapColor('glass', '#8fa7b6'), transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.3, envMap: env, envMapIntensity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
     const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1, envMap: env, envMapIntensity: 0.6 });
     this.mats.push(shellMat, insideMat, seatMat, glassMat, lampMat, leafMat);
@@ -440,7 +542,7 @@ export class TrainView {
         const plugOut = sp.leaves === 1 ? Math.min(1, k * 4) * 0.08 : 0;
         const x = d + (sp.leaves === 2 ? dir * w / 2 : 0) + dir * k * w * 0.96;
         const z = s * (sp.halfW - 0.035 + plugOut + (sp.leaves === 2 ? 0.02 * Math.min(1, k * 6) : 0));
-        this.m.makeTranslation(x, sp.floor, z); car.leaves.setMatrixAt(i, this.m); car.panes.setMatrixAt(i, this.m); i++;
+        leafMatrix(sp, s, x, z, this.m); car.leaves.setMatrixAt(i, this.m); car.panes.setMatrixAt(i, this.m); i++;
       }
       car.leaves.instanceMatrix.needsUpdate = car.panes.instanceMatrix.needsUpdate = true;
     }

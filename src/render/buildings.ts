@@ -89,6 +89,7 @@ export class BuildingsLayer {
   private skyline = new Map<string, THREE.Mesh | null>();
   private cover: Cover2 | null;
   private covers = new Map<string, Cover[]>();
+  private hedgeLines = new Map<string, Hedge[]>();
   /** What was read and what was left out, for the checks. */
   readonly counts = { pieces: 0, left: 0, trees: 0, treesLeft: 0 };
   /** The street lamps (one mesh a square for the columns, one for their pools of light at night). */
@@ -149,6 +150,7 @@ export class BuildingsLayer {
     this.squares.set(key, square);
     this.farTrees(square, Infinity, Infinity); this.farBuildings(square);
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
+    this.hedgeLines.set(key, sq.hedges);
     this.paint(key, sq.cover);
   }
   /** Take a square away (its skyline stays). */
@@ -404,7 +406,7 @@ export class BuildingsLayer {
     this.covers.set(key, list);
     const big = this.drawCover(key, list); if (!big) return;
     const g = C.small.getContext('2d', { willReadFrequently: true }); if (!g) return;
-    g.clearRect(0, 0, FAR_PX, FAR_PX); g.drawImage(C.canvas, 0, 0, FAR_PX, FAR_PX);
+    g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, FAR_PX, FAR_PX); g.drawImage(C.canvas, 0, 0, FAR_PX, FAR_PX);
     (C.farTex.image.data as Uint8Array).set(g.getImageData(0, 0, FAR_PX, FAR_PX).data, far * FAR_PX * FAR_PX * 4);
     // only this layer sent again (not the whole array)
     C.farTex.addLayerUpdate(far); C.farTex.needsUpdate = true; C.mark(key, 'far', far);
@@ -444,14 +446,40 @@ export class BuildingsLayer {
     g.lineCap = 'round'; g.lineJoin = 'round';
     const trace = (pts: Float32Array) => { g.beginPath(); for (let q = 0; q < pts.length; q += 2) { const x = pts[q]!, z = pts[q + 1]!; if (q) g.lineTo(x, z); else g.moveTo(x, z); } };
     const k2 = k;
-    // the areas, the big first; water with a bank of reeds and scrub round it, every area with a darker edge
+    // the areas, the big first; water with a bank of reeds and scrub round it, every area with a darker edge. Fields
+    // differ one from the next by a rule (a hash of where each is): a green ley, pale grazing, stubble or ploughland,
+    // with the drills or the mower's stripes across them at the field's own angle; parks and pitches get stripes too
     for (const c of list) {
       if (c.cls === 'r') continue;
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts); g.closePath();
       if (c.cls === 'a') { g.strokeStyle = C.colours.k!; g.lineWidth = 7; g.stroke(); }
-      g.fillStyle = colour; g.fill();
+      const field = c.cls === 'f' || c.cls === 'e', h1 = hash(Math.round(c.pts[0]! * 3), Math.round(c.pts[1]! * 3)), h2 = hash(Math.round(c.pts[1]! * 7), Math.round(c.pts[0]! * 5));
+      g.fillStyle = field ? FIELD_KINDS[Math.floor(h1 * FIELD_KINDS.length)]!(C.colours) : colour; g.fill();
+      // grass, scrub and woods a shade lighter or darker one from the next (wetter, drier, shadier)
+      if (c.cls === 'p' || c.cls === 's' || c.cls === 'w' || c.cls === 'g') { g.fillStyle = h1 < 0.5 ? `rgba(0,0,0,${((0.5 - h1) * 0.2).toFixed(3)})` : `rgba(255,250,210,${((h1 - 0.5) * 0.14).toFixed(3)})`; g.fill(); }
+      if (field || c.cls === 'p' || c.cls === 'h') {
+        g.save(); g.clip();
+        let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+        for (let q = 0; q < c.pts.length; q += 2) { x0 = Math.min(x0, c.pts[q]!); x1 = Math.max(x1, c.pts[q]!); z0 = Math.min(z0, c.pts[q + 1]!); z1 = Math.max(z1, c.pts[q + 1]!); }
+        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.hypot(x1 - x0, z1 - z0) / 2 + 2, a = h2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+        const pitch = field ? 5 + h2 * 7 : 9, plough = field && g.fillStyle === C.colours.fieldPlough;
+        g.lineWidth = pitch * (plough ? 0.35 : 0.5); g.strokeStyle = plough ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,230,0.07)';
+        g.beginPath();
+        for (let o = -r; o <= r; o += pitch) { g.moveTo(cx + ca * -r - sa * o, cz + sa * -r + ca * o); g.lineTo(cx + ca * r - sa * o, cz + sa * r + ca * o); }
+        g.stroke();
+        // a darker, rougher headland round a field's edge where the tractor turns
+        if (field) { trace(c.pts); g.closePath(); g.strokeStyle = 'rgba(30,40,20,0.14)'; g.lineWidth = 9; g.stroke(); }
+        g.restore();
+      }
       g.strokeStyle = c.cls === 'a' ? 'rgba(20,30,20,0.45)' : 'rgba(0,0,0,0.2)'; g.lineWidth = c.cls === 'a' ? 1.2 : 2; g.stroke();
+    }
+    // the hedgerows along field edges (OSM's barrier=hedge and the LIDAR's growth by fields, src/render/world/tiles.ts),
+    // painted so they read as lines across the far fields where no hedge is modelled: a soft shadow, then the hedge
+    const hedges = this.hedgeLines.get(key) ?? [];
+    for (const [style, extra] of [['rgba(0,0,0,0.18)', 2.2], [C.colours.hedgerow!, 0]] as const) {
+      g.strokeStyle = style;
+      for (const hd of hedges) { trace(hd.pts); g.lineWidth = 2.4 + Math.min(1.5, hd.h * 0.3) + extra; g.stroke(); }
     }
     // the streets, in layers so junctions join: a dark edge, the pavements, the carriageways, then the markings
     const streets = list.filter(c => c.cls === 'r');
@@ -499,9 +527,14 @@ function inRing(cs: number[], x: number, z: number): boolean {
 }
 
 // ---- the ground's cover, in the terrain's material ----
+/** What a field is sown with, picked by a hash of where it is (weights by repeats): in late November most are green
+ * leys and grazing, some pale, a few stubble or ploughed. A season pack could weight these by month. */
+const FIELD_KINDS: ((c: Record<string, string>) => string)[] = [
+  c => c.f!, c => c.f!, c => c.fieldLush!, c => c.fieldLush!, c => c.fieldLush!, c => c.fieldPale!, c => c.fieldPale!, c => c.fieldStubble!, c => c.fieldPlough!,
+];
 /** A near square's cover is painted this many pixels across (1 m each: sharp looking down off the viaduct), a far one's
- * FAR_PX (8 m each). */
-const COVER_PX = 1024, FAR_PX = 128;
+ * FAR_PX (4 m each, mipmapped and filtered at a slant, so far fields and hedgerows stay crisp without shimmering). */
+const COVER_PX = 1024, FAR_PX = 256;
 /** How many squares have their cover at COVER_PX at once (the nearest, within COVER_REACH of the train). */
 const COVER_NEAR = 6, COVER_REACH = 1600;
 interface Cover2 {
@@ -518,6 +551,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
   };
   const nearTex = layers(COVER_PX, COVER_NEAR), farTex = layers(FAR_PX, n);
+  farTex.generateMipmaps = true; farTex.minFilter = THREE.LinearMipmapLinearFilter; farTex.anisotropy = 4;
   const ij = keys.map(k => k.split('_').map(Number) as [number, number]);
   const i0 = Math.min(...ij.map(p => p[0])), j0 = Math.min(...ij.map(p => p[1])), w = Math.max(...ij.map(p => p[0])) - i0 + 1, h = Math.max(...ij.map(p => p[1])) - j0 + 1;
   const idx = new Uint8Array(w * h * 4), far = new Map<string, number>(), cell = new Map<string, number>();
@@ -592,7 +626,9 @@ if (gWater > 0.01) {
   const colours: Record<string, string> = {
     p: hex(mapColor('cover-park', '#5b7e44')), h: hex(mapColor('cover-pitch', '#628b48')), f: hex(mapColor('cover-field', '#76884b')), w: hex(mapColor('cover-wood', '#36553a')),
     s: hex(mapColor('cover-scrub', '#5c7142')), a: hex(mapColor('cover-water', '#3c5464')), y: hex(mapColor('cover-yard', '#827f77')), c: hex(mapColor('cover-car', '#6c6b67')),
-    b: hex(mapColor('cover-bare', '#6b6c56')), e: hex(mapColor('cover-field', '#76884b')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
+    b: hex(mapColor('cover-bare', '#6b6c56')), e: hex(mapColor('cover-field', '#76884b')),
+    fieldLush: hex(mapColor('field-lush', '#5f8240')), fieldPale: hex(mapColor('field-pale', '#8a9459')), fieldStubble: hex(mapColor('field-stubble', '#a39a63')),
+    fieldPlough: hex(mapColor('field-plough', '#6b5a44')), hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
   };
   return { nearTex, farTex, far, nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }

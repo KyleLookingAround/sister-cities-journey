@@ -9,7 +9,7 @@
 // material; nothing allocates per frame.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { selfLit } from './materials.ts';
+import { glassy, selfLit } from './materials.ts';
 import { LANE, type BusSpec } from '../sim/bus.ts';
 import type { BusLegDef } from '../sim/types.ts';
 import type { Track } from '../sim/route.ts';
@@ -199,7 +199,7 @@ export class BusView {
 
     const shellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.1, envMap: env, envMapIntensity: 0.6, side: THREE.DoubleSide });
     const insideMat = selfLit(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    const glassMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.3, envMap: env, envMapIntensity: 1, depthWrite: false, side: THREE.DoubleSide });
+    const glassMat = glassy(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.3, envMap: env, envMapIntensity: 1, depthWrite: false, side: THREE.DoubleSide }));
     const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     this.mats.push(shellMat, insideMat, glassMat, lampMat);
     const add = (b: Boxes, mat: THREE.Material, inner = false, cast = false) => { const g = b.build(); this.geos.push(g); const me = new THREE.Mesh(g, mat); me.castShadow = cast && shadows; this.body.add(me); if (inner) this.inside.push(me); return me; };
