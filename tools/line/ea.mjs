@@ -38,8 +38,10 @@ export async function eaGrid(e0, n0, e1, n1, w, h) {
       if (vals.length !== w * h) throw new Error(`${vals.length} values for ${w}x${h}`);
       return Float32Array.from(vals, v => Number.isFinite(v) && v > -100 && v < 2000 ? v : NaN);
     } catch (err) {
-      if (tries >= 4) throw err;
-      console.log(`  retrying ${e0},${n0}: ${err.message}`); await new Promise(r => setTimeout(r, 2000 * 2 ** tries));
+      // the service asks for a slower rate (429) now and then: wait it out, longer each time
+      const slow = /429/.test(err.message);
+      if (tries >= (slow ? 10 : 4)) throw err;
+      console.log(`  retrying ${e0},${n0}: ${err.message}`); await new Promise(r => setTimeout(r, slow ? 15000 * (tries + 1) : 2000 * 2 ** tries));
     }
   }
 }

@@ -35,7 +35,7 @@ const PAD = 3000, EXTEND = 1200, BASE_CELL = 32, FINE_CELL = 2, TILE = 128, FAR_
 // levels of importance (a long line's size and fetching time): the fine ground every 2 m only round its towns (within
 // TOWN m of a station with four platforms or more, SMALL m of the others), every 4 m between them (RURAL samples a
 // side, header "65"); the far ground only within FAR_BAND m of the line
-const TOWN = 1500, SMALL = 500, RURAL = 65, FAR_BAND = 6000, AT_ONCE = 3;
+const TOWN = 1500, SMALL = 500, RURAL = 65, FAR_BAND = 6000, AT_ONCE = 2;
 const RAIL_STEP = 5, RAIL_OUT = 10, EDGE = 60;
 const O = region.origin, kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI / 180);
 const toLatLon = (x, z) => [O.lat - z / kLat, O.lon + x / kLon];

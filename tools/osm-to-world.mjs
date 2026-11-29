@@ -170,8 +170,9 @@ async function get(url, kind) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return kind === 'json' ? await res.json() : await res.text();
     } catch (err) {
-      if (tries >= 4) throw err;
-      console.log(`  retrying: ${err.message}`); await sleep(2000 * 2 ** tries);
+      const slow = /429/.test(err.message);
+      if (tries >= (slow ? 10 : 4)) throw err;
+      console.log(`  retrying: ${err.message}`); await sleep(slow ? 15000 * (tries + 1) : 2000 * 2 ** tries);
     }
   }
 }
@@ -224,8 +225,8 @@ async function loadRasters(key) {
     const [E, N] = gameToBNG(x, z); e0 = Math.min(e0, E); e1 = Math.max(e1, E); n0 = Math.min(n0, N); n1 = Math.max(n1, N);
   }
   const jobs = []; for (let e = Math.floor(e0 / CHUNK) * CHUNK; e < e1; e += CHUNK) for (let n = Math.floor(n0 / CHUNK) * CHUNK; n < n1; n += CHUNK) for (const k of ['dsm', 'dtm', 'lst']) jobs.push([k, e, n]);
-  // three at a time: the WCS takes about two seconds a chunk whatever its size
-  for (let q = 0; q < jobs.length; q += 3) await Promise.all(jobs.slice(q, q + 3).map(([k, e, n]) => chunk(k, e, n)));
+  // two at a time: the WCS takes about two seconds a chunk whatever its size, and asks for a slower rate beyond that
+  for (let q = 0; q < jobs.length; q += 2) await Promise.all(jobs.slice(q, q + 2).map(([k, e, n]) => chunk(k, e, n)));
 }
 /** The DSM or DTM at a game point (nearest sample): NaN where there's none. */
 function lidar(kind, x, z) {
@@ -1006,7 +1007,7 @@ let made = 0;
 for (const key of [...squares].sort()) {
   lidarSq = lidarOn && lidarSquare(key);
   const els = await osmSquare(key); if (lidarSq) await loadRasters(key);
-  const osm = buildings(key, els), extra = lidarSq ? lidarBuildings(key, osm, els) : Object.assign([], { rasters: null }), raw = [...osm, ...extra], trees = lidarSq ? lidarTrees(key, extra.rasters, extra) : osmTrees(key, els, osm);
+  const osm = buildings(key, els), extra = lidarBuildings(key, osm, els), raw = [...osm, ...extra], trees = lidarSq ? lidarTrees(key, extra.rasters, extra) : osmTrees(key, els, osm);
   if (++made % 10 === 0) process.stdout.write(` ${made}/${squares.size} `);
   const described = raw.map(b => { const d = describe(b, paletteFor(key)); if (b.lidar) d.flags |= 8; return d; });
   if (process.env.NEWER) for (const d of described) if ((d.flags & 3) === 3 || d.canopy || d.on || d.top === 'g') console.log(`\n  ${key} ${d.id} ${d.tags.building} ${d.tags.name ?? ''} ${Math.round(area(d.ring))}m2 h${d.h} flags${d.flags} ${d.canopy ? 'canopy' : ''}`);

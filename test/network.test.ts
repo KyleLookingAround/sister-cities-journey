@@ -58,7 +58,13 @@ test('network: corridors join at junctions at a station each serves, in one regi
 });
 
 test('network: every pattern calls at its path\'s stations in order, and each platform it stops at is beside its track', () => {
-  for (const p of net.patterns) {
+  for (const p0 of net.patterns) {
+    // a train that runs on from one corridor to the next: each corridor with the calls on it (the junction's on both)
+    const ends = (p0.then ?? []).map(t => t.call), segs = [{ corridor: p0.corridor, path: p0.path, from: 0 }, ...(p0.then ?? []).map(t => ({ corridor: t.corridor, path: t.path, from: t.call }))];
+    for (const [k, sg] of segs.entries()) {
+    const nx = p0.then?.[k], to = nx ? (p0.calls[nx.call]?.place === nx.from ? nx.call : nx.call - 1) : p0.calls.length - 1;
+    const p = { ...p0, corridor: sg.corridor, path: sg.path, calls: p0.calls.slice(sg.from, to + 1), alts: k ? undefined : p0.alts };
+    if (k) assert.ok(ends.includes(sg.from), `${p0.id}: joins at a call`);
     const c = file<CorridorDef>(`corridors/${p.corridor}.json`), origin = net.regions[c.region]!.origin;
     const paths = [p.path, ...(p.alts ?? []).map(a => a.path)];
     for (const pid of paths) {
@@ -79,7 +85,8 @@ test('network: every pattern calls at its path\'s stations in order, and each pl
         assert.ok(d < 200 && off < 6, `${p.id}/${pid}: ${call.place} ${platform}: ${d.toFixed(0)} m from the stop, ${off.toFixed(1)} m from the track`);
       }
     }
-    for (const x of p.calls.slice(1)) assert.ok((x.arr ?? x.dep ?? 0) > 0, `${p.id}: later calls are later`);
+    }
+    for (const x of p0.calls.slice(1)) assert.ok((x.arr ?? x.dep ?? 0) > 0, `${p0.id}: later calls are later`);
   }
 });
 
@@ -119,7 +126,7 @@ test('planner: Stockport to Piccadilly is the train straight there; on to Oxford
 test('planner: the places to start from and go to', () => {
   const s = starts(net);
   for (const p of ['stockport', 'heaton-chapel', 'levenshulme', 'piccadilly', 'neckarsulm']) assert.ok(s.includes(p), p);
-  assert.ok(!s.includes('oxford-road') && !s.includes('ardwick') && !s.includes('mersey-square'));
+  assert.ok(!s.includes('ardwick') && !s.includes('mersey-square'));
   for (const p of ['heaton-chapel', 'levenshulme', 'piccadilly', 'oxford-road']) assert.ok(destinations(net, 'stockport').includes(p), p);
   assert.ok(!destinations(net, 'stockport').includes('neckarsulm'), 'nothing in another region');
   assert.deepEqual(destinations(net, 'neckarsulm'), ['heilbronn-hbf']);

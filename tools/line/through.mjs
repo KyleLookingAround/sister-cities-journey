@@ -9,10 +9,10 @@
 // minutes past the hour picked from its id. What it writes is listed in data/lines/_through.json, so the fold
 // (tools/routes-to-network.mjs) and the lines built again keep it.
 //    node tools/line/through.mjs [--region manchester] [--dry]
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COUNTRIES, ANNOUNCE, listOf, runTimes, unitOf, headsignOf, slug, hash } from './core.mjs';
+import { COUNTRIES, ANNOUNCE, listOf, runTimes, unitOf, headsignOf, slug, hash, operatorNow } from './core.mjs';
 import { lineRecords, junctionsOf } from './network.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -22,7 +22,8 @@ const netFile = join(root, 'src/data/network/network.json'), net = JSON.parse(re
 const recFile = join(root, 'data/lines/_through.json');
 const before = existsSync(recFile) ? JSON.parse(readFileSync(recFile, 'utf8')) : { owns: { patterns: [] } };
 // the patterns made last time go; they're made again from the relations
-net.patterns = net.patterns.filter(p => !(before.owns?.patterns ?? []).includes(p.id));
+// and the patterns they replaced come back (set aside in the record), so each run starts from the lines' own
+net.patterns = [...net.patterns.filter(p => !(before.owns?.patterns ?? []).includes(p.id)), ...(before.aside ?? []).filter(a => net.corridors[a.corridor] && !net.patterns.some(p => p.id === a.id))];
 
 const corridorFile = id => JSON.parse(readFileSync(join(root, 'src/data/network/corridors', id + '.json'), 'utf8'));
 const files = new Map(); const fileOf = id => files.get(id) ?? files.set(id, corridorFile(id)).get(id);
@@ -35,49 +36,102 @@ const kLat = 111320, near = (lat, lon) => {
 };
 
 /** The corridors a list of places runs along: at each place the corridor that carries the train furthest through the
- *  list in order, the next one from where it leaves off (a station both serve). */
+ *  list in order, the next one from where it leaves off: a station both serve, where the train stops (a call) or runs
+ *  through (`pass`, a station on the corridor beyond its last call where another corridor carries it on). */
 function chain(stops) {
   const out = []; let p = 0;
+  const reach = (c, at, p0) => { let q = p0, k = at; while (q + 1 < stops.length) { const n = c.stations.indexOf(stops[q + 1], k + 1); if (n < 0) break; q++; k = n; } return q; };
   while (p < stops.length - 1) {
     let best = null;
     for (const c of corridors) {
       const at = c.stations.indexOf(stops[p]); if (at < 0) continue;
-      let q = p, k = at;
-      while (q + 1 < stops.length) { const n = c.stations.indexOf(stops[q + 1], k + 1); if (n < 0) break; q++; k = n; }
+      const q = reach(c, at, p);
       // the longest reach; on a tie, the corridor that starts here (a line built from this station) before one passing it
       if (q > p && (!best || q > best.q || (q === best.q && at === 0 && best.at !== 0))) best = { c, q, at };
     }
-    if (!best) break;
-    out.push({ corridor: best.c.id, from: p, to: best.q }); p = best.q;
+    if (best) { out.push({ corridor: best.c.id, from: p, to: best.q, join: p ? stops[p] : null, pass: false }); p = best.q; continue; }
+    // no corridor from here to the next stop: run on through a station further along this one's
+    const last = out[out.length - 1]; if (!last) break;
+    const c0 = corridors.find(c => c.id === last.corridor), from = c0.stations.indexOf(stops[p]);
+    let on = null;
+    for (const J of c0.stations.slice(from + 1)) for (const c of corridors) {
+      if (c.id === c0.id) continue; const at = c.stations.indexOf(J), n = at < 0 ? -1 : c.stations.indexOf(stops[p + 1], at + 1); if (n < 0) continue;
+      const q = reach(c, n, p + 1); if (!on || q > on.q) on = { c, J, q };
+    }
+    if (!on) break;
+    out.push({ corridor: on.c.id, from: p + 1, to: on.q, join: on.J, pass: true }); p = on.q;
   }
   return out;
 }
 
 /** The path of corridor c that runs on from a track (the train's, its junction stop `at`) at the place: the one that
  *  comes nearest it within 700 m of the stop, the reference path on a tie. */
-function runsOn(prev, c, place) {
+function runsOn(prev, c, place, calls = false) {
   const O = net.regions[regionId].origin, kLon = kLat * Math.cos(O.lat * Math.PI / 180), xz = ([la, lo]) => [(lo - O.lon) * kLon, (O.lat - la) * kLat];
   const pts = prev.track.map(xz), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  const near = pts.filter((_, i) => Math.abs(cum[i] - prev.at) < 700);
-  let best = c.ref, bd = Infinity;
+  // where the train calls at the junction, the next path must pass its stop; where it runs through, anywhere near
+  const near = pts.filter((_, i) => Math.abs(cum[i] - prev.at) < (calls ? 15 : 700));
+  let best = c.ref, bd = Infinity; const ds = [];
   for (const [id, P] of Object.entries(c.paths)) {
     if (!P.stations.some(s => s.place === place)) continue;
     const q = P.track.map(xz); let d = Infinity;
     for (const [x, z] of near) for (let i = 1; i < q.length; i++) { const [ax, az] = q[i - 1], ex = q[i][0] - ax, ez = q[i][1] - az, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); d = Math.min(d, Math.hypot(ax + ex * t - x, az + ez * t - z)); }
+    ds.push([id, d]);
     if (d < bd - 0.5 || (Math.abs(d - bd) <= 0.5 && id === c.ref)) { bd = d; best = id; }
   }
-  return best;
+  // and the others that run on as well (another platform road from the same track)
+  runsOn.alike = ds.filter(([id, d]) => id !== best && d <= bd + 1).map(([id]) => id);
+  // no path of it runs on from the train's track (they never come within 3 m there): no join
+  return bd <= 3 ? best : null;
 }
+// ---- platforms: no two trains at one platform at once ----
+// Each platform's occupied minutes of the hour (mod 60): a call from when it arrives to a minute after it leaves, a terminus for STAND minutes after (the game keeps a train there a quarter of an hour), an origin from three
+// minutes before it leaves. A through train leaves at the first minute from the one its id picks at which none of its
+// calls meets another train's at the same platform: the timetable made up, but never two trains on one platform.
+const STAND = 16, held = new Map();
+// (a train that runs on beyond the network, its headsign a place further on, doesn't stand at its last call here)
+const spans = (calls, m0, ends = true) => calls.flatMap((c, n) => {
+  if (!c.platform) return [];
+  const a = n === 0 ? (c.dep ?? 0) - 3 : (c.arr ?? c.dep), b = n === calls.length - 1 ? (c.arr ?? 0) + (ends ? STAND : 1) : (c.dep ?? c.arr) + 1;
+  return [{ key: `${c.place}|${c.platform}`, a: m0 + a, b: m0 + b }];
+});
+const clash = (key, a, b) => (held.get(key) ?? []).some(([x, y]) => { for (const k of [-60, 0, 60]) if (a < y + k && x + k < b) return true; return false; });
+const hold = (calls, m0, ends = true) => { for (const sp of spans(calls, m0, ends)) { const l = held.get(sp.key) ?? []; l.push([((sp.a % 60) + 60) % 60, ((sp.a % 60) + 60) % 60 + (sp.b - sp.a)]); held.set(sp.key, l); } };
+function freeMinute(m0, options, ends) {
+  for (let d = 0; d < 60; d++) for (let o = 0; o < options.length; o++) {
+    const m = (m0 + d) % 60, calls = options[o];
+    if (spans(calls, m, ends).every(sp => { const a = ((sp.a % 60) + 60) % 60; return !clash(sp.key, a, a + sp.b - sp.a); })) { hold(calls, m, ends); return [m, o]; }
+  }
+  return null;
+}
+// the other patterns hold their platforms first, at each minute they leave
+const endsAt = (headsign, place) => slug(headsign ?? '') === slug(net.places[place]?.name ?? place);
+for (const p of net.patterns) for (const m of p.minutes ?? []) hold(p.calls, m, endsAt(p.service.headsign, p.calls[p.calls.length - 1].place));
 const country = COUNTRIES.GB, AN = ANNOUNCE[country.lang];
 const relations = new Map();
 for (const r of lineRecords(root)) for (const rel of r.relations ?? []) relations.set(rel.id, rel);
+// each relation's stops in full (a line's record has only those in the OSM it fetched): the relation from the main API,
+// cached in data/raw/osm-line/, a second apart
+const UA = 'window-seat route builder (a passenger journey simulator; polite, cached)';
+mkdirSync(join(root, 'data/raw/osm-line'), { recursive: true });
+for (const rel of relations.values()) {
+  const f = join(root, 'data/raw/osm-line', `relation-${rel.id}.json`);
+  if (!existsSync(f)) {
+    const r = await fetch(`https://api.openstreetmap.org/api/0.6/relation/${rel.id}/full.json`, { headers: { 'user-agent': UA } });
+    if (!r.ok) { console.log(`relation ${rel.id}: ${r.status}, its stops as the line saw them`); continue; }
+    writeFileSync(f, await r.text()); await new Promise(res => setTimeout(res, 1000));
+  }
+  const els = JSON.parse(readFileSync(f, 'utf8')).elements, R = els.find(e => e.type === 'relation' && e.id === rel.id), nodes = new Map(els.filter(e => e.type === 'node').map(e => [e.id, e]));
+  const stops = (R?.members ?? []).filter(m => /stop/.test(m.role ?? '') && m.type === 'node' && nodes.get(m.ref)).map(m => { const n = nodes.get(m.ref); return [+n.lat.toFixed(6), +n.lon.toFixed(6), n.tags?.name ?? '']; });
+  if (stops.length >= 2) rel.stops = stops;
+}
 const made = [], replaced = new Set(), keys = new Set();
 for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
   const stops = []; for (const [lat, lon] of rel.stops) { const id = near(lat, lon); if (id && stops[stops.length - 1] !== id && !stops.includes(id)) stops.push(id); }
   if (stops.length < 2) continue;
   const segs = chain(stops); if (segs.length < 2) continue;
   const calls = stops.slice(0, segs[segs.length - 1].to + 1);
-  const op = rel.operator, kind = rel.kind;
+  const op = operatorNow(rel.operator), kind = rel.kind;
   const key = `${op}|${kind}|${calls.join(',')}`; if (keys.has(key)) { replaced.add(rel.id); continue; }
   // run times: each corridor's stretch on its own reference path, the train stopping at each call
   const wired = segs.every(g => (fileOf(g.corridor).paths[fileOf(g.corridor).ref].electrified ?? []).some(([, v]) => v));
@@ -87,31 +141,45 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
   segs.forEach((g, k) => {
     // the path through the next corridor that runs on from the track the train is on (a platform road of its own at the
     // junction, as Stockport's platform 3 to Piccadilly), else its reference path
-    const c = fileOf(g.corridor), pathId = k ? runsOn(prevTrack, c, calls[g.from]) : c.ref, P = c.paths[pathId], here = calls.slice(g.from, g.to + 1).map(pl => P.stations.find(s => s.place === pl));
+    const c = fileOf(g.corridor), pathId = k ? runsOn(prevTrack, c, g.join, !g.pass) : c.ref;
+    if (!pathId) { ok = false; return; }
+    const P = c.paths[pathId], next = segs[k + 1];
+    // its points: a junction it runs through first and last (no call there), its calls between
+    const pts = [...(g.pass ? [{ place: g.join, n: -1 }] : []), ...calls.slice(g.from, g.to + 1).map((pl, i) => ({ place: pl, n: g.from + i })), ...(next?.pass ? [{ place: next.join, n: -1 }] : [])];
+    const here = pts.map(x => P.stations.find(s => s.place === x.place));
     if (here.some(s => !s) || here.some((s, i) => i && s.at <= here[i - 1].at)) { ok = false; return; }
-    const st = here.map((s, i) => ({ at: s.at, dwell: i === here.length - 1 ? 0 : (s.platform ? 45 : 30) }));
+    const st = here.map((s, i) => ({ at: s.at, dwell: i === here.length - 1 || pts[i].n < 0 ? 0 : (s.platform ? 45 : 30) }));
     const times = runTimes(st, P.speeds, u);
-    here.forEach((s, i) => {
-      const n = g.from + i;
-      if (k && i === 0) { platforms[n] ??= s.platform; return; }
-      platforms[n] = s.platform;
-      if (i === 0) return;
-      const arr = Math.max(Math.ceil((t0 + times[i] - 10) / 60), (mins[n - 1].dep ?? mins[n - 1].arr ?? 0) + 1);
-      mins[n] = { arr, ...(n < calls.length - 1 ? { dep: arr + (st[i].dwell >= 45 ? 1 : 0) } : {}) };
+    pts.forEach((x, i) => {
+      if (x.n < 0) return;
+      if (i === 0) { platforms[x.n] ??= here[i].platform; return; }
+      platforms[x.n] = here[i].platform;
+      const arr = Math.max(Math.ceil((t0 + times[i] - 10) / 60), (mins[x.n - 1].dep ?? mins[x.n - 1].arr ?? 0) + 1);
+      mins[x.n] = { arr, ...(x.n < calls.length - 1 ? { dep: arr + (st[i].dwell >= 45 ? 1 : 0) } : {}) };
     });
-    t0 = (mins[g.to].dep ?? mins[g.to].arr) * 60;
-    if (k) then.push({ corridor: g.corridor, path: pathId, from: calls[g.from], call: g.from });
-    prevTrack = { track: P.track, at: P.stations.find(s => s.place === calls[g.to])?.at ?? 0 };
+    // on from the junction: the time it runs through it, or leaves its call there
+    t0 = next?.pass ? t0 + times[times.length - 1] : (mins[g.to].dep ?? mins[g.to].arr) * 60;
+    if (k) then.push({ corridor: g.corridor, path: pathId, from: g.join, call: g.from, alike: runsOn.alike ?? [] });
+    prevTrack = { track: P.track, at: P.stations.find(s => s.place === (next?.pass ? next.join : calls[g.to]))?.at ?? 0 };
   });
   if (!ok) continue;
-  keys.add(key); replaced.add(rel.id);
   const nameOf = id => net.places[id]?.name ?? id;
   const lastName = rel.stops[rel.stops.length - 1][2];
   let headsign = headsignOf(lastName) || nameOf(calls[calls.length - 1]);
   const mapped = near(rel.stops[rel.stops.length - 1][0], rel.stops[rel.stops.length - 1][1]); if (mapped) headsign = nameOf(mapped);
   if (slug(headsign) === slug(nameOf(calls[0]))) headsign = nameOf(calls[calls.length - 1]);
   const id = slug(`${op}-${kind === 'regional' ? 'through' : kind}-${nameOf(calls[0])}-${headsign}`) + (made.some(m => m.id.startsWith(slug(`${op}-${kind === 'regional' ? 'through' : kind}-${nameOf(calls[0])}-${headsign}`))) ? `-${rel.id}` : '');
-  const every = 60, offset = hash(id) % every;
+  // the minute it leaves, and on the last corridor the platform road, so that no platform holds two trains at once
+  const last = then[then.length - 1], lastSeg = segs[segs.length - 1], c1 = fileOf(lastSeg.corridor);
+  const options = [last.path, ...last.alike].map(pid => calls.map((pl, n) => ({ place: pl, platform: n >= lastSeg.from ? c1.paths[pid].stations.find(x => x.place === pl)?.platform : platforms[n], ...mins[n] })));
+  const fit = freeMinute(hash(id) % 60, options, endsAt(headsign, calls[calls.length - 1]));
+  if (!fit) {
+    const busy = [...new Set(options.flatMap(o => spans(o, 0, endsAt(headsign, calls[calls.length - 1])).filter(sp => [...Array(60).keys()].every(m => clash(sp.key, ((sp.a + m) % 60 + 60) % 60, ((sp.a + m) % 60 + 60) % 60 + sp.b - sp.a))).map(sp => sp.key)))];
+    console.log(`${id}: no minute with its platforms free (always taken: ${busy.join(', ') || 'none alone, only together'}); left out`); continue;
+  }
+  const [offset, choice] = fit; last.path = [last.path, ...last.alike][choice]; options[choice].forEach((c, n) => { platforms[n] = c.platform; });
+  for (const t of then) delete t.alike;
+  keys.add(key); replaced.add(rel.id);
   const callNames = calls.slice(1).map(nameOf), lname = rel.ref ?? op, endsHere = headsign === nameOf(calls[calls.length - 1]);
   const announcements = [{ when: { board: true }, lang: country.lang, text: AN.board(lname, headsign, listOf(callNames, AN.and)) },
     ...calls.slice(1).map((pl, k) => ({ when: { approach: pl }, lang: country.lang, text: k === calls.length - 2 && endsHere ? AN.last(nameOf(pl), op) : AN.next(nameOf(pl), null) }))];
@@ -132,4 +200,4 @@ net.junctions = junctionsOf(net);
 console.log(`${made.length} through trains from ${relations.size} relations; ${dropped.length} patterns on single corridors replaced`);
 if (args.includes('--dry')) process.exit(0);
 writeFileSync(netFile, JSON.stringify(net, null, 1) + '\n');
-writeFileSync(recFile, JSON.stringify({ id: '_through', note: 'The trains tools/line/through.mjs lays over the network from the lines\' OSM route relations, running on from one corridor to the next; listed so the fold and the lines built again keep them, and made again each run.', owns: { patterns: made.map(p => p.id) } }, null, 1) + '\n');
+writeFileSync(recFile, JSON.stringify({ id: '_through', note: 'The trains tools/line/through.mjs lays over the network from the lines\' OSM route relations, running on from one corridor to the next; listed so the fold and the lines built again keep them, and made again each run. `aside`: the patterns on single corridors they replaced, put back at the start of the next run.', owns: { patterns: made.map(p => p.id) }, aside: dropped }, null, 1) + '\n');

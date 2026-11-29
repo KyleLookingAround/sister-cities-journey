@@ -58,7 +58,9 @@ export const unitOf = (country, op, kind, wired) => OPERATOR_UNITS[op] ?? (kind 
 /** A station's name as a train's front says it: without "railway station" and the like round it. */
 export const headsignOf = n => (n ?? '').replace(/\s*\((platform|bay|stand)[^)]*\)$/i, '').replace(/\s+(railway\s+|train\s+)?station$/i, '').replace(/^(gare de |gare d'|bahnhof )/i, '').trim();
 /** Operators OSM still names by an old franchise, as they are now (from memory). */
-const OPERATOR_NOW = { 'TransPennine Trains': 'TransPennine Express', 'First TransPennine Express': 'TransPennine Express', 'London North Eastern Railway': 'LNER', 'Arriva CrossCountry': 'CrossCountry', 'Cross Country': 'CrossCountry', 'Arriva Trains Wales': 'Transport for Wales', 'London Midland': 'London Northwestern Railway', 'East Midlands Trains': 'East Midlands Railway', 'Northern Rail': 'Northern', 'Arriva Trains North': 'Northern', 'Northern Trains': 'Northern', 'First North Western': 'Northern', 'Arriva Rail North': 'Northern', 'Virgin Trains': 'Avanti West Coast', 'SNCF': 'TER', 'SNCF Voyageurs': 'TER', 'TER Occitanie': 'TER', 'liO': 'TER', 'DB': 'DB Regio', 'Deutsche Bahn': 'DB Regio' };
+const OPERATOR_NOW = { 'Trafnidiaeth Cymru': 'Transport for Wales', 'Transport for Wales Rail': 'Transport for Wales', 'TransPennine Trains': 'TransPennine Express', 'First TransPennine Express': 'TransPennine Express', 'London North Eastern Railway': 'LNER', 'Arriva CrossCountry': 'CrossCountry', 'Cross Country': 'CrossCountry', 'Arriva Trains Wales': 'Transport for Wales', 'London Midland': 'London Northwestern Railway', 'East Midlands Trains': 'East Midlands Railway', 'Northern Rail': 'Northern', 'Arriva Trains North': 'Northern', 'Northern Trains': 'Northern', 'First North Western': 'Northern', 'Arriva Rail North': 'Northern', 'Virgin Trains': 'Avanti West Coast', 'SNCF': 'TER', 'SNCF Voyageurs': 'TER', 'TER Occitanie': 'TER', 'liO': 'TER', 'DB': 'DB Regio', 'Deutsche Bahn': 'DB Regio' };
+/** An operator as it is now (OSM's old franchise or other-language names mapped). */
+export const operatorNow = o => OPERATOR_NOW[o] ?? o;
 const UNITS_NOTE = 'The unit is by the line\'s type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line.';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -148,11 +150,11 @@ function wrongSide(e, running) {
   return running === 'left' ? left : right;
 }
 /** The turn from the way in (a to b) to the way out (b to c) is gentle enough for a train. */
-const gentle = (pa, pb, pc) => { const ux = pb.x - pa.x, uz = pb.z - pa.z, vx = pc.x - pb.x, vz = pc.z - pb.z, d = Math.hypot(ux, uz) * Math.hypot(vx, vz); return d < 1e-9 || (ux * vx + uz * vz) / d > 0.5; };
+const gentle = (pa, pb, pc, min = 0.5) => { const ux = pb.x - pa.x, uz = pb.z - pa.z, vx = pc.x - pb.x, vz = pc.z - pb.z, d = Math.hypot(ux, uz) * Math.hypot(vx, vz); return d < 1e-9 || (ux * vx + uz * vz) / d > min; };
 
 /** The cheapest way from a start (a set of nodes with their costs, or a [prev, node] state) to any node of a goal set:
  *  Dijkstra over (from, node) states, so a train never turns back through a switch. Returns the nodes and the ways. */
-export function shortest(O, graph, start, goal, running, members) {
+export function shortest(O, graph, start, goal, running, members, turn = 0.5) {
   const { P } = O, { adj } = graph, D = new Map(), prev = new Map(), heap = new Heap();
   const sk = (a, b) => `${a}>${b}`;
   if (Array.isArray(start)) { D.set(sk(start[0], start[1]), 0); heap.push(0, [start[0], start[1]]); }
@@ -163,7 +165,7 @@ export function shortest(O, graph, start, goal, running, members) {
     if (a !== -1 && (goal.edges ? goal.edges.has(k) : goal.has(b))) { end = k; break; }
     for (const e of adj.get(b) ?? []) {
       if (e.to === a) continue;
-      if (a !== -1 && !gentle(P(a), P(b), P(e.to))) continue;
+      if (a !== -1 && !gentle(P(a), P(b), P(e.to), turn)) continue;
       const c = d + e.L * wayCost(e.w, members) * (wrongSide(e, running) ? 3 : 1), k2 = sk(b, e.to);
       if (c < (D.get(k2) ?? Infinity)) { D.set(k2, c); prev.set(k2, [k, e.w.id]); heap.push(c, [b, e.to]); }
     }
@@ -290,6 +292,7 @@ export function buildDirection(ctx, stations, dir) {
     let leg = legTo(k);
     // the station before was reached by a platform on another line (a junction station, as Cheadle Hulme): back to it
     // by each of its platforms in turn, until one goes on
+    const keep = [[...pathNodes], [...pathWays]];
     if (!leg && k > 0) {
       const rings = ringsOf(stations[k]);
       for (let r = 0; r < rings && !leg; r++) {
@@ -297,6 +300,13 @@ export function buildDirection(ctx, stations, dir) {
         const back = legTo(k - 1, r); if (!back) continue;
         add(back); leg = legTo(k);
       }
+    }
+    // a crossover OSM draws too sharply for the 60 degree rule: up to 90 degrees for this stretch alone, from where the
+    // first try left off
+    if (!leg) {
+      pathNodes = [...keep[0]]; pathWays = [...keep[1]];
+      const bg = beside(stations[k + 1]), goal = bg ? Object.assign(new Set(), { edges: bg.edges }) : new Set(near(stations[k + 1]).keys());
+      if (k > 0 && pathNodes.length >= 2) leg = shortest(O, graph, [pathNodes[pathNodes.length - 2], pathNodes[pathNodes.length - 1]], goal, running, members, 0);
     }
     if (!leg) throw new Error(`no way along the rails from ${stations[k].name} to ${stations[k + 1].name}`);
     add(leg);

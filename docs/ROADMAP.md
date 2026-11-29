@@ -147,7 +147,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 ## Next, in order (the owner, 29 November 2026)
 
 1. **Local culture packs** (docs/decisions/ADR-2026-11-29-packs-and-tags.md): country, regional and local packs with tagged items, placed by rule.
-2. **Cities**: more cities in the network, built by the route builder.
+2. **Cities**: more cities in the network, built by the route builder. Started 29 November 2026 with the backbone from Manchester (docs/reviews/cities-2026-11-29.md): the West Coast Main Line by Crewe, Stafford and Birmingham to London Euston, Manchester to Liverpool Lime Street, Leeds and York, the Hope Valley to Sheffield, and St Pancras by HS1's first stretch, all in Greater Manchester's frame until the seams between regions are built.
 3. **A connection across countries from the UK**: a real cross-border journey, e.g. Manchester to London and on through the Channel Tunnel to Paris or Brussels (or a ferry crossing), proving the network, regions and condensed long stretches end to end.
 
 Twin-town suggestions are dropped (the owner, 29 November 2026); the twin towns stay only as places the network can reach.
@@ -174,9 +174,9 @@ Every city and town with a railway station as a place you can start from or trav
 
 Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the network (regions, places, corridors with their paths, junctions, operators, units, service patterns, links in `src/data/network/`), the timetable generated from patterns, a first planner (Dijkstra on time over the departures, the fastest way and the fewest changes), and From and To on the start screen, each journey's data loaded only when it's chosen. Still to do on it:
 
-- **Corridors that join part-way**, with chainage carried through a junction (The Commute's model), so one train can run over two corridors; today a train runs on one corridor and corridors meet only at a station both serve.
+- **Corridors that join part-way** (done 29 November 2026): a train runs on from one corridor to the next, one leg with chainage carried through the junction (The Commute's model); the through trains come from OSM's route relations (`tools/line/through.mjs`).
 - **Journeys across regions**: the seams between frames (docs/DESIGN.md, The frame).
-- **The automatic route builder** (`tools/build-line.mjs`, docs/DATA.md; done 29 November 2026 for a line at a time: Stockport to Hazel Grove and Béziers to Agde built with it, tiles hosted in Supabase Storage). Still to do on it: batches by region, corridors that join part-way so a train runs on beyond its first corridor, liveries and station signs for other countries, trams and ferries, the hand-built routes moved over to it.
+- **The automatic route builder** (`tools/build-line.mjs`, docs/DATA.md; done 29 November 2026 for a line at a time: Stockport to Hazel Grove and Béziers to Agde built with it, tiles hosted in Supabase Storage). Batches by region and trains that run on beyond their first corridor are done (29 November 2026: the backbone from Manchester, docs/reviews/cities-2026-11-29.md). Still to do on it: liveries and station signs for other countries, trams and ferries, the hand-built routes moved over to it.
 - **Walks between places in the planner** (a street walk from one station to another, a tram), and ferries.
 - **Liveries and voices as data**: they still live with the view (`src/render/traffic.ts`, `src/render/sound.ts`); the operators registry names a livery for each.
 - **The traffic as patterns too**: the other trains (`src/data/traffic.json`) are still the Stockport corridor's own file and timetable, not drawn from the network's patterns.

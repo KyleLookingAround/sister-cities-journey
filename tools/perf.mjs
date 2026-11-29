@@ -37,7 +37,8 @@ export const SIZES = [
 export async function settle(page, max = 90000) {
   const t0 = Date.now(); let last = -1, steady = 0;
   while (Date.now() - t0 < max) {
-    const w = await page.evaluate(() => window.__view?.stats()?.world ?? null).catch(() => null);
+    // the world's tiles, and a long leg's sections of track (src/render/line.ts) still to build
+    const w = await page.evaluate(() => { const s = window.__view?.stats()?.world; return s ? { ...s, pending: (s.pending ?? 0) + (window.__lineWaiting ?? 0) } : null; }).catch(() => null);
     const n = w?.tiles ?? 0;
     steady = n === last && !w?.pending ? steady + 1 : 0; last = n;
     if (steady >= 3) break;

@@ -29,9 +29,12 @@ for (const [name, make] of [['stockport', stockport], ['heilbronn', heilbronn]] 
     for (const seed of [1, 2, 3, 42]) {
       const { day, plans } = planDay(route, seed, {});
       const was = old[`${name}:${when}:${seed}:day`] as { line: unknown; runs: unknown[][]; plans: unknown[] };
+      // the trains the route file had are offered as they were; the network has more since (the through trains from Crewe
+      // and Hazel Grove, tools/line/through.mjs), offered beside them
+      const had = new Set(was.runs.map(r => bare(r[0] as string))), keep = day.runs.map(r => had.has(bare(r.id)));
       assert.deepEqual(day.line, was.line, `seed ${seed}: the line`);
-      assert.deepEqual(day.runs.map(r => [bare(r.id), r.dep, r.status, r.delay, r.cars, r.alter]), was.runs.map(r => [bare(r[0] as string), ...r.slice(1)]), `seed ${seed}: the runs`);
-      assert.deepEqual(plans.map(p => p.journey ? jj(p.journey) : null), oldRun(was.plans), `seed ${seed}: the journeys`);
+      assert.deepEqual(day.runs.filter((_, i) => keep[i]).map(r => [bare(r.id), r.dep, r.status, r.delay, r.cars, r.alter]), was.runs.map(r => [bare(r[0] as string), ...r.slice(1)]), `seed ${seed}: the runs`);
+      assert.deepEqual(plans.filter((_, i) => keep[i]).map(p => p.journey ? jj(p.journey) : null), oldRun(was.plans), `seed ${seed}: the journeys`);
     }
   });
 }

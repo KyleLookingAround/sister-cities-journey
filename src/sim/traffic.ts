@@ -436,7 +436,8 @@ function clear(trains: TrafficTrain[], obstacles: Obstacle[], def: TrafficDef, l
 /** The trains the passenger can choose, as obstacles for the traffic: their runs' tracks from the traffic file, and
  *  where each is (its own track's chainage stands in for the default's, near enough to keep a margin by). */
 export function obstaclesOf(runs: { id: string; pattern?: string | null; alt: { of: string } | null; length: number; at(clock: number): number | null; path?: Obstacle['path'] }[], def: TrafficDef = TRAFFIC): Obstacle[] {
-  return runs.flatMap(r => { const tk = (r.pattern ? def.runs[r.pattern] : undefined) ?? def.runs[r.alt?.of ?? r.id] ?? def.runs[r.id]; return tk ? [{ track: tk, length: r.length, at: r.at, ...(r.path ? { path: r.path } : {}) }] : []; });
+  // a train the traffic file doesn't name (a through train the route builder added) is kept clear of by where it is alone
+  return runs.flatMap(r => { const tk = (r.pattern ? def.runs[r.pattern] : undefined) ?? def.runs[r.alt?.of ?? r.id] ?? def.runs[r.id]; return tk || r.path ? [{ track: tk ?? '', length: r.length, at: r.at, ...(r.path ? { path: r.path } : {}) }] : []; });
 }
 
 /** Where a train is at a clock time: its middle's s and speed, and whether it's on the line at all. */

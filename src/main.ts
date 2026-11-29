@@ -117,7 +117,9 @@ const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Pro
 let lineRoot: THREE.Group | null = null, lineAcc = 1;
 function lineTick(x: number, z: number, dt: number, all = false): void {
   lineAcc += dt; if (!lineRoot || (lineAcc < 0.2 && !all)) return; lineAcc = 0;
-  (window as unknown as { __lineWaiting?: number }).__lineWaiting = updateLine(lineRoot, x, z, g => culler.scan(g), g => culler.forget(g), all);
+  const w = window as unknown as { __lineWaiting?: number; __lineBuilt?: number };
+  w.__lineWaiting = updateLine(lineRoot, x, z, g => culler.scan(g), g => culler.forget(g), all);
+  w.__lineBuilt = ((lineRoot.userData.sections ?? []) as { group: unknown }[]).filter(s => s.group).length;
 }
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
