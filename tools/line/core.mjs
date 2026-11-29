@@ -1,0 +1,708 @@
+// The route builder's core (tools/build-line.mjs): from OpenStreetMap's elements round a line and the stations it
+// runs through, everything the network needs for one direction of it, by rules that apply everywhere
+// (docs/decisions/ADR-2026-11-29-network-as-data.md; the rules are tools/de-heilbronn-route.mjs's and
+// tools/osm-to-tracks.mjs's, generalised):
+//   - the track: the cheapest way through OSM's rail graph from station to station, never turning more than 60 degrees
+//     at a node (so not out of one leg of a switch and back down the other), dearer on sidings and crossovers, and dearer
+//     on the track whose neighbour is on the wrong side for the country's running side (left in Britain and France,
+//     right in Germany), carried on straight beyond each end so the approach and the line ahead are seen; every 20 m;
+//   - line speeds (maxspeed, km/h unless it says mph, stored in mph), wires (electrified), bridges under and over the
+//     line, tunnels, junctions, depots, rivers and main roads crossed, signals, the neighbouring tracks, and landmarks
+//     by rule (a building or place OSM links to Wikidata that stands out: a church, a tower, a castle, a stadium);
+//   - each station's platforms (railway=platform; numbered by ref, else its track's railway:track_ref, else in order
+//     across the line), canopies, buildings and footbridges, and its walkable areas (its platforms, the footbridges);
+//   - the tracks near the line and through each station (TrackNetDef);
+//   - the trains: from the route=train relations OSM has over the line (operator, name, ref, where they run from and to,
+//     the stations they stop at), else by the line's type; run times from the line speeds and the unit's acceleration.
+// Pure: the same elements and spec give the same output (test/builder.test.ts).
+
+const r6 = v => +v.toFixed(6), r7 = v => +v.toFixed(7);
+export const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** FNV-1a, for picking by rule (minutes past the hour). */
+export const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+/** What differs by country: the side trains run on, the language, the money, and what a line's trains are called when OSM
+ *  doesn't say (operators, units, from memory: each says so in its note). */
+export const COUNTRIES = {
+  GB: { running: 'left', lang: 'en-GB', currency: '£', fare: { base: 2.4, perKm: 0.31 },
+    operator: 'Northern', staff: 'conductor',
+    units: { electric: { unit: 'Class 323', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'Class 195', cars: 2, vmax: 100, accel: 0.75 }, fast: { unit: 'Class 390 Pendolino', cars: 9, vmax: 125, accel: 0.5 } } },
+  FR: { running: 'left', lang: 'fr-FR', currency: '€', fare: { base: 1.6, perKm: 0.11 },
+    operator: 'TER', staff: 'contrôleur',
+    units: { electric: { unit: 'Régiolis', cars: 4, vmax: 100, accel: 0.8 }, diesel: { unit: 'X 73500', cars: 1, vmax: 87, accel: 0.6 }, fast: { unit: 'TGV inOui', cars: 8, vmax: 186, accel: 0.4 } } },
+  DE: { running: 'right', lang: 'de-DE', currency: '€', fare: { base: 1.9, perKm: 0.23 },
+    operator: 'DB Regio', staff: 'Zugbegleiter',
+    units: { electric: { unit: 'Stadler FLIRT 3', cars: 5, vmax: 100, accel: 0.9 }, diesel: { unit: 'Alstom Coradia LINT', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'ICE 4', cars: 12, vmax: 155, accel: 0.4 } } },
+};
+/** Operators OSM still names by an old franchise, as they are now (from memory). */
+const OPERATOR_NOW = { 'Northern Rail': 'Northern', 'Arriva Trains North': 'Northern', 'Northern Trains': 'Northern', 'First North Western': 'Northern', 'Arriva Rail North': 'Northern', 'Virgin Trains': 'Avanti West Coast', 'SNCF': 'TER', 'SNCF Voyageurs': 'TER', 'TER Occitanie': 'TER', 'liO': 'TER', 'DB': 'DB Regio', 'Deutsche Bahn': 'DB Regio' };
+const UNITS_NOTE = 'The unit is by the line\'s type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line.';
+
+// ---------------------------------------------------------------------------------------------------------------
+// Geometry in game metres
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+function toSeg(p, a, b) { const ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.z - a.z) * ez) / L2)); return { x: a.x + ex * u, z: a.z + ez * u, u }; }
+function cross(a, b, c, d) {
+  const r = { x: b.x - a.x, z: b.z - a.z }, q = { x: d.x - c.x, z: d.z - c.z }, den = r.x * q.z - r.z * q.x; if (Math.abs(den) < 1e-9) return null;
+  const t = ((c.x - a.x) * q.z - (c.z - a.z) * q.x) / den, u = ((c.x - a.x) * r.z - (c.z - a.z) * r.x) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? { x: a.x + r.x * t, z: a.z + r.z * t } : null;
+}
+function inPoly(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; }
+const centroid = pts => ({ x: pts.reduce((a, p) => a + p.x, 0) / pts.length, z: pts.reduce((a, p) => a + p.z, 0) / pts.length });
+
+/** A binary heap of [cost, value]. */
+class Heap {
+  constructor() { this.a = []; }
+  get size() { return this.a.length; }
+  push(c, v) { const a = this.a; a.push([c, v]); let i = a.length - 1; while (i) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } }
+  pop() { const a = this.a, top = a[0], last = a.pop(); if (a.length) { a[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < a.length && a[l][0] < a[m][0]) m = l; if (r < a.length && a[r][0] < a[m][0]) m = r; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } } return top; }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+/** OSM's elements indexed in a frame: nodes, ways and relations by id, each node's place in game metres. */
+export function indexOsm(els, origin, toXZ) {
+  const nodes = new Map(), ways = new Map(), rels = new Map();
+  for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); else if (e.type === 'relation') rels.set(e.id, e); }
+  const xy = new Map(); for (const [id, n] of nodes) xy.set(id, toXZ(n.lat, n.lon, origin));
+  return { nodes, ways, rels, P: id => xy.get(id), origin, toXZ: (lat, lon) => toXZ(lat, lon, origin) };
+}
+
+const RUNNABLE = t => t?.railway === 'rail' && !['abandoned', 'disused', 'razed', 'construction', 'proposed'].includes(t.usage ?? '') && t.service !== 'disused';
+const wayCost = (w, members) => (members?.has(w.id) ? 0.7 : 1) * (!w.tags.service ? 1 : w.tags.service === 'crossover' ? 2.5 : w.tags.service === 'spur' ? 4 : 8);
+
+/** The rail graph: each node's neighbours along runnable rail ways, and which side of each segment (as it's drawn,
+ *  a to b) another running line lies 2.5 to 7 m off, near parallel: the track a train on the country's side keeps to. */
+export function railGraph(O) {
+  const { ways, P } = O;
+  const rail = [...ways.values()].filter(w => RUNNABLE(w.tags) && w.nodes.every(id => P(id)));
+  const segs = [];
+  for (const w of rail) for (let i = 1; i < w.nodes.length; i++) segs.push({ w, a: w.nodes[i - 1], b: w.nodes[i], pa: P(w.nodes[i - 1]), pb: P(w.nodes[i]) });
+  // a 50 m grid of segments, for the neighbours
+  const G = 50, grid = new Map(), key = (i, j) => i * 100003 + j;
+  segs.forEach((s, k) => {
+    const i0 = Math.floor(Math.min(s.pa.x, s.pb.x) / G), i1 = Math.floor(Math.max(s.pa.x, s.pb.x) / G), j0 = Math.floor(Math.min(s.pa.z, s.pb.z) / G), j1 = Math.floor(Math.max(s.pa.z, s.pb.z) / G);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const l = grid.get(key(i, j)); if (l) l.push(k); else grid.set(key(i, j), [k]); }
+  });
+  // Britain names its running lines by direction (UF, US, UM up; DF, DS, DM down): where both sides are named, a line
+  // of the other direction beside a train says which side it's on more surely than any neighbour does
+  const dirOf = w => { const r = w.tags['railway:track_ref'] ?? ''; return /^U[A-Z]*$/.test(r) && r.length <= 3 ? 'U' : /^D[A-Z]*$/.test(r) && r.length <= 3 ? 'D' : null; };
+  const sideKey = (a, b) => `${a}>${b}`, side = new Map();
+  for (const s of segs) {
+    const pref = s.w.tags['railway:preferred_direction'];
+    if (s.w.tags.service && !pref) continue;
+    const m = { x: (s.pa.x + s.pb.x) / 2, z: (s.pa.z + s.pb.z) / 2 }, ex = s.pb.x - s.pa.x, ez = s.pb.z - s.pa.z, L = Math.hypot(ex, ez) || 1, mine = dirOf(s.w);
+    let left = false, right = false, oppLeft = false, oppRight = false;
+    for (let i = Math.floor(m.x / G) - 1; i <= Math.floor(m.x / G) + 1; i++) for (let j = Math.floor(m.z / G) - 1; j <= Math.floor(m.z / G) + 1; j++) for (const k of grid.get(key(i, j)) ?? []) {
+      const o = segs[k]; if (o.w === s.w || o.w.tags.service) continue;
+      const q = toSeg(m, o.pa, o.pb), d = dist(m, q); if (d < 2.5 || d > 16) continue;
+      const ox = o.pb.x - o.pa.x, oz = o.pb.z - o.pa.z, cos = Math.abs(ex * ox + ez * oz) / (L * (Math.hypot(ox, oz) || 1)); if (cos < 0.94) continue;
+      const onRight = ex * (q.z - m.z) - ez * (q.x - m.x) > 0, other = dirOf(o.w);
+      if (d <= 7) { if (onRight) right = true; else left = true; }
+      if (mine && other && other !== mine) { if (onRight) oppRight = true; else oppLeft = true; }
+    }
+    side.set(sideKey(s.a, s.b), { left, right, oppLeft, oppRight, pref });
+  }
+  const adj = new Map();
+  for (const s of segs) {
+    const L = dist(s.pa, s.pb);
+    (adj.get(s.a) ?? adj.set(s.a, []).get(s.a)).push({ to: s.b, w: s.w, L, fwd: true, side: side.get(sideKey(s.a, s.b)) });
+    (adj.get(s.b) ?? adj.set(s.b, []).get(s.b)).push({ to: s.a, w: s.w, L, fwd: false, side: side.get(sideKey(s.a, s.b)) });
+  }
+  return { adj, rail };
+}
+
+/** Whether running along an edge keeps to the wrong side: the neighbouring line is on the running side of the train. */
+function wrongSide(e, running) {
+  const sd = e.side; if (!sd) return false;
+  if (sd.pref === 'forward' || sd.pref === 'backward') return (sd.pref === 'forward') !== e.fwd;
+  // as drawn, a to b; travelling backwards swaps left and right
+  const sw = (l, r) => e.fwd ? [l, r] : [r, l];
+  const [oppL, oppR] = sw(sd.oppLeft, sd.oppRight);
+  // the other direction's lines belong on the side away from the running side
+  if (oppL !== oppR) return running === 'left' ? oppL : oppR;
+  const [left, right] = sw(sd.left, sd.right);
+  if (left && right) return false;
+  return running === 'left' ? left : right;
+}
+/** The turn from the way in (a to b) to the way out (b to c) is gentle enough for a train. */
+const gentle = (pa, pb, pc) => { const ux = pb.x - pa.x, uz = pb.z - pa.z, vx = pc.x - pb.x, vz = pc.z - pb.z, d = Math.hypot(ux, uz) * Math.hypot(vx, vz); return d < 1e-9 || (ux * vx + uz * vz) / d > 0.5; };
+
+/** The cheapest way from a start (a set of nodes with their costs, or a [prev, node] state) to any node of a goal set:
+ *  Dijkstra over (from, node) states, so a train never turns back through a switch. Returns the nodes and the ways. */
+export function shortest(O, graph, start, goal, running, members) {
+  const { P } = O, { adj } = graph, D = new Map(), prev = new Map(), heap = new Heap();
+  const sk = (a, b) => `${a}>${b}`;
+  if (Array.isArray(start)) { D.set(sk(start[0], start[1]), 0); heap.push(0, [start[0], start[1]]); }
+  else for (const [n, c] of start) { D.set(sk(-1, n), c); heap.push(c, [-1, n]); }
+  let end = null;
+  while (heap.size) {
+    const [d, [a, b]] = heap.pop(), k = sk(a, b); if (d > (D.get(k) ?? Infinity)) continue;
+    if (goal.has(b) && a !== -1) { end = k; break; }
+    for (const e of adj.get(b) ?? []) {
+      if (e.to === a) continue;
+      if (a !== -1 && !gentle(P(a), P(b), P(e.to))) continue;
+      const c = d + e.L * wayCost(e.w, members) * (wrongSide(e, running) ? 3 : 1), k2 = sk(b, e.to);
+      if (c < (D.get(k2) ?? Infinity)) { D.set(k2, c); prev.set(k2, [k, e.w.id]); heap.push(c, [b, e.to]); }
+    }
+  }
+  if (!end) return null;
+  const nodes = [], wayIds = [];
+  for (let k = end; k; ) { const [a, b] = k.split('>').map(Number); nodes.push(b); const p = prev.get(k); if (!p) { if (a !== -1) nodes.push(a); break; } wayIds.push(p[1]); k = p[0]; }
+  nodes.reverse(); wayIds.reverse();
+  // the first step from a set start has no way of its own
+  while (wayIds.length < nodes.length - 1) wayIds.unshift(wayIds[0]);
+  return { nodes, ways: wayIds };
+}
+
+/** Carry a path on from its end (or back from its start) for `len` metres: at each node the straightest way on, a
+ *  running line before a siding, the country's side before the other. */
+function extend(O, graph, path, len, running, back) {
+  const { P } = O, nodes = back ? [...path.nodes].reverse() : [...path.nodes], wayIds = back ? [...path.ways].reverse() : [...path.ways];
+  let run = 0; const seen = new Set(nodes);
+  while (run < len && nodes.length >= 2) {
+    const b = nodes[nodes.length - 1], a = nodes[nodes.length - 2];
+    let best = null, bc = Infinity;
+    for (const e of graph.adj.get(b) ?? []) {
+      if (seen.has(e.to) || !gentle(P(a), P(b), P(e.to))) continue;
+      const ux = P(b).x - P(a).x, uz = P(b).z - P(a).z, vx = P(e.to).x - P(b).x, vz = P(e.to).z - P(b).z;
+      const cos = (ux * vx + uz * vz) / ((Math.hypot(ux, uz) * Math.hypot(vx, vz)) || 1);
+      // travelling backwards along the path the train runs the other way: its side is the mirror of ours
+      const wrong = e.side ? (back ? wrongSide({ ...e, fwd: !e.fwd }, running === 'left' ? 'right' : 'left') : wrongSide(e, running)) : false;
+      const c = (1 - cos) * 4 + (e.w.tags.service ? 3 : 0) + (wrong ? 2 : 0);
+      if (c < bc) { bc = c; best = e; }
+    }
+    if (!best) break;
+    nodes.push(best.to); wayIds.push(best.w.id); seen.add(best.to); run += best.L;
+  }
+  return back ? { nodes: nodes.reverse(), ways: wayIds.reverse() } : { nodes, ways: wayIds };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+/** Platforms for passengers (not a tram's, a bus's or a street's). */
+const isPlatform = w => (w.tags?.railway === 'platform' || (w.tags?.public_transport === 'platform' && w.tags.train === 'yes')) && !w.tags.tram && !w.tags.bus && !w.tags.light_rail && !w.tags.highway && !w.tags.subway;
+
+/** Where each station is: its OSM station node (by name near where it was asked for, or the node given) and its
+ *  platforms within reach. */
+export function stationsOf(O, specs) {
+  const { nodes, ways, P } = O;
+  const cands = [...nodes.values()].filter(n => ['station', 'halt'].includes(n.tags?.railway) || (n.tags?.public_transport === 'station' && n.tags.train === 'yes'));
+  const norm = s => slug(s ?? '');
+  return specs.map(s => {
+    const want = s.at ? { lat: s.at.lat, lon: s.at.lon } : null;
+    let node = s.osm ? nodes.get(s.osm) : null;
+    if (!node) {
+      const named = cands.filter(n => norm(n.tags.name) === norm(s.name) || norm(n.tags['name:en']) === norm(s.name) || (s.osmName && n.tags.name === s.osmName));
+      const near = (n) => want ? Math.hypot((n.lat - want.lat) * 111320, (n.lon - want.lon) * 111320 * Math.cos(want.lat * Math.PI / 180)) : 0;
+      node = named.sort((a, b) => near(a) - near(b))[0] ?? (want ? cands.filter(n => near(n) < 400).sort((a, b) => near(a) - near(b))[0] : null) ?? null;
+    }
+    if (!node && !want) throw new Error(`no station ${s.name} in OpenStreetMap's data`);
+    const at = node ? P(node.id) : O.toXZ(want.lat, want.lon);
+    const platforms = [...ways.values()].filter(w => isPlatform(w) && w.nodes.length >= 2 && w.nodes.every(id => P(id)) && dist(centroid(w.nodes.map(P)), at) < (s.radius ?? 260));
+    return { ...s, node, p: at, platforms, lat: node ? node.lat : want.lat, lon: node ? node.lon : want.lon };
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+/** One direction of a line: its track, corridor, the new places' files, its tracks and its patterns.
+ *  ctx: { O (indexOsm), Track, toXZ, toLatLon, spec, country, region, existing (places already in the network, by id,
+ *  their files), date, src, otherTracks (point keys already drawn by the region's other corridors' tracks) } */
+export function buildDirection(ctx, stations, dir) {
+  const { O, Track, toLatLon, spec, country, src } = ctx, { P, ways, nodes, rels, origin } = O;
+  const running = country.running;
+  const graph = ctx.graph ?? (ctx.graph = railGraph(O));
+  const members = ctx.members ?? null;
+  const xz = (lat, lon) => ctx.toXZ(lat, lon, origin);
+  const ll = (x, z) => { const p = toLatLon(x, z, origin); return [r6(p.lat), r6(p.lon)]; };
+  const atLL = p => (([lat, lon]) => ({ lat, lon }))(ll(p.x, p.z));
+  const outlineOf = w => w.nodes.map(P).filter(Boolean);
+  const ringOf = w => { const pts = outlineOf(w); return pts.length > 3 && w.nodes[0] === w.nodes[w.nodes.length - 1] ? pts.slice(0, -1) : pts; };
+  const rail = graph.rail;
+  const nearestRail = (p, filter = () => true) => {
+    let bd = Infinity, best = null;
+    for (const r of rail) { if (!filter(r)) continue; for (let i = 1; i < r.nodes.length; i++) { const a = P(r.nodes[i - 1]), b = P(r.nodes[i]); const q = toSeg(p, a, b), d = dist(p, q); if (d < bd) { bd = d; best = { q, d, w: r }; } } }
+    return best;
+  };
+
+  // ---- the path: station to station, then on beyond each end ----
+  const near = st => {
+    const pts = st.platforms.length ? centroid(st.platforms.flatMap(outlineOf)) : st.p, m = new Map();
+    for (const w of rail) if (!w.tags.service || w.tags.service === 'siding') for (const id of w.nodes) { const d = dist(P(id), pts); if (d < (st.reach ?? 160)) m.set(id, Math.min(m.get(id) ?? Infinity, d)); }
+    return m;
+  };
+  let pathNodes = [], pathWays = [];
+  for (let k = 0; k + 1 < stations.length; k++) {
+    const goal = near(stations[k + 1]); if (!goal.size) throw new Error(`no track near ${stations[k + 1].name}`);
+    const start = k === 0 ? near(stations[0]) : [pathNodes[pathNodes.length - 2], pathNodes[pathNodes.length - 1]];
+    if (k === 0 && !start.size) throw new Error(`no track near ${stations[0].name}`);
+    const leg = shortest(O, graph, start, new Set(goal.keys()), running, members);
+    if (!leg) throw new Error(`no way along the rails from ${stations[k].name} to ${stations[k + 1].name}`);
+    if (!pathNodes.length) { pathNodes = leg.nodes; pathWays = leg.ways; }
+    else { pathNodes.push(...leg.nodes.slice(2)); pathWays.push(...leg.ways.slice(1)); }
+  }
+  const BEFORE = spec.before ?? 420, AFTER = spec.after ?? 350;
+  let path = extend(O, graph, { nodes: pathNodes, ways: pathWays }, BEFORE + 400, running, true);
+  path = extend(O, graph, path, AFTER + 400, running, false);
+  pathNodes = path.nodes; pathWays = path.ways;
+  const dense = pathNodes.map(P), ds = [0]; for (let i = 1; i < dense.length; i++) ds.push(ds[i - 1] + dist(dense[i - 1], dense[i]));
+  const sOnDense = p => { let best = Infinity, bs = 0; for (let i = 1; i < dense.length; i++) { const q = toSeg(p, dense[i - 1], dense[i]), d = dist(p, q); if (d < best) { best = d; bs = ds[i - 1] + dist(dense[i - 1], q); } } return { s: bs, d: best }; };
+  // the first and last stations' platforms beside the path: where the train stands
+  const besidePath = st => st.platforms.filter(w => Math.min(...outlineOf(w).map(p => sOnDense(p).d)) < 4.5);
+  const spanOf = st => { const pl = besidePath(st); const pts = pl.length ? pl.flatMap(outlineOf) : [st.p]; const ss = pts.map(p => sOnDense(p).s); return [Math.min(...ss), Math.max(...ss)]; };
+  const first = spanOf(stations[0]), last = spanOf(stations[stations.length - 1]);
+  const sStart = Math.max(0, first[0] - BEFORE), sEnd = Math.min(ds[ds.length - 1], last[1] + AFTER);
+  const denseAt = s => { let i = 1; while (i < ds.length - 1 && ds[i] < s) i++; const t = (s - ds[i - 1]) / ((ds[i] - ds[i - 1]) || 1); return { x: dense[i - 1].x + (dense[i].x - dense[i - 1].x) * t, z: dense[i - 1].z + (dense[i].z - dense[i - 1].z) * t }; };
+  const samples = []; for (let s = sStart; s < sEnd - 5; s += 20) samples.push(denseAt(s)); samples.push(denseAt(sEnd));
+  const trackLL = samples.map(p => ll(p.x, p.z)), track = new Track(trackLL, origin), L = track.length;
+  const segs = [];
+  for (let i = 1; i < pathNodes.length; i++) { const s0 = ds[i - 1] - sStart, s1 = ds[i] - sStart; if (s1 <= 0 || s0 >= L) continue;
+    segs.push({ s0: Math.max(0, s0), s1: Math.min(L, s1), w: ways.get(pathWays[i - 1]), a: dense[i - 1], b: dense[i] }); }
+  const sOf = p => track.nearest(p.x, p.z).s, offOf = p => track.nearest(p.x, p.z).offset;
+  const mphOf = v => { if (!v) return null; const m = /^(\d+(?:\.\d+)?)\s*(mph)?/.exec(String(v).trim()); return m ? (m[2] ? +m[1] : Math.round(+m[1] / 1.609)) : null; };
+  const speeds = []; for (const g of segs) { const v = mphOf(g.w.tags.maxspeed); if (v === null) continue; if (!speeds.length) speeds.push([0, v]); else if (speeds[speeds.length - 1][1] !== v) speeds.push([Math.round(g.s0), v]); }
+  const lineType = (() => { const u = segs.map(g => g.w.tags.usage).filter(Boolean); return u.includes('main') ? 'main' : u.includes('branch') ? 'branch' : 'main'; })();
+  if (!speeds.length) speeds.push([0, lineType === 'main' ? 75 : 50]);
+  const electrified = []; for (const g of segs) { const v = !!g.w.tags.electrified && g.w.tags.electrified !== 'no'; if (!electrified.length) electrified.push([0, v]); else if (electrified[electrified.length - 1][1] !== v) electrified.push([Math.round(g.s0), v]); }
+  const wired = segs.reduce((a, g) => a + (g.w.tags.electrified && g.w.tags.electrified !== 'no' ? g.s1 - g.s0 : 0), 0) > L * 0.7;
+
+  // ---- places: platforms beside their tracks, structures; existing places keep their own file ----
+  const placeIds = stations.map(s => s.id), files = {};
+  const pathWaySet = new Set(pathWays);
+  for (const st of stations) {
+    if (ctx.existing[st.id]) continue;
+    const def = { id: st.id, name: st.name, lat: r6(st.lat), lon: r6(st.lon), lang: country.lang, ...(st.node ? { osm: `node/${st.node.id}` } : {}), platforms: [], structures: [] };
+    // numbers: OSM's ref, else its track's railway:track_ref, else in order across the line (by rule, said in the note)
+    const plats = st.platforms.filter(w => outlineOf(w).length >= 2);
+    const across = plats.map(w => ({ w, off: offOf(centroid(outlineOf(w))) })).sort((a, b) => a.off - b.off);
+    const used = new Set();
+    for (const { w } of across) {
+      const t = w.tags, pts = outlineOf(w), closed = w.nodes[0] === w.nodes[w.nodes.length - 1] && pts.length > 3;
+      let ring = closed ? pts.slice(0, -1) : null;
+      if (!ring) {
+        // a platform OSM draws as a line: its edge 1.68 m from its track's centre and 4.8 m deep beyond (as
+        // tools/de-heilbronn-route.mjs does, from The Commute's Heaton Chapel kit)
+        const r = nearestRail(centroid(pts), x => !x.tags.service), inner = [], outer = [];
+        for (const p of pts) { const q = nearestRail(p, x => x === r.w).q, d = dist(p, q) || 1, nx = (p.x - q.x) / d, nz = (p.z - q.z) / d;
+          inner.push({ x: q.x + nx * 1.68, z: q.z + nz * 1.68 }); outer.push({ x: q.x + nx * 6.48, z: q.z + nz * 6.48 }); }
+        ring = [...inner, ...outer.reverse()];
+      }
+      const own = nearestRail(centroid(ring));
+      let id = t.ref ?? t.local_ref ?? t['railway:platform:ref'] ?? (own && own.d < 12 ? own.w.tags['railway:track_ref'] : undefined), byRule = false;
+      if (!id || used.has(id)) { let k = 1; while (used.has(String(k))) k++; id = String(k); byRule = true; }
+      used.add(id);
+      const pd = { id, outline: ring.map(p => ll(p.x, p.z)), osm: `way/${w.id}` };
+      if (t['abandoned:railway'] || t.disused === 'yes') pd.abandoned = true;
+      for (const k of ['shelter', 'bench', 'lit', 'covered']) if (t[k] === 'yes') pd[k] = true;
+      if (t.tactile_paving === 'yes') pd.tactile = true;
+      // the edge: the outline's points within 1.2 m of the nearest to its own track
+      const r = own;
+      if (r) {
+        const dRail = p => { let bd = Infinity; for (let i = 1; i < r.w.nodes.length; i++) { const a = P(r.w.nodes[i - 1]), b = P(r.w.nodes[i]); bd = Math.min(bd, dist(p, toSeg(p, a, b))); } return bd; };
+        const dd = ring.map(dRail), m = Math.min(...dd);
+        if (m < 3.5) {
+          const nearPts = ring.filter((p, i) => dd[i] < m + 1.2).sort((a, b) => sOf(a) - sOf(b));
+          pd.edge = nearPts.map(p => ll(p.x, p.z));
+          const c = centroid(nearPts), q = track.nearest(c.x, c.z), rq = nearestRail(c, x => x === r.w).q, tp = track.at(q.s);
+          pd.side = (tp.dx * (c.z - rq.z) - tp.dz * (c.x - rq.x)) > 0 ? 'right' : 'left';
+          if (r.w.tags['railway:track_ref']) pd.track = r.w.tags['railway:track_ref'];
+        }
+      }
+      pd.note = `${src}: way ${w.id}${closed ? '' : ' (a line in OSM: its edge put 1.68 m from its track\'s centre and 4.8 m deep)'}${byRule ? '; OSM gives it no number, so it is numbered in order across the line, by rule' : ''}${pd.edge ? `; the edge is its outline's points within 1.2 m of the nearest to its own track (way ${r.w.id}), the side worked out from the track` : ''}.`;
+      def.platforms.push(pd);
+    }
+    for (const w of ways.values()) {
+      const t = w.tags; if (!t) continue; const pts = outlineOf(w); if (pts.length < 2 || dist(centroid(pts), st.p) > (st.radius ?? 260)) continue;
+      let kind = null;
+      if (t.building === 'roof') kind = t['roof:shape'] === 'round' || +(t.height ?? 0) > 15 ? 'shed' : 'canopy';
+      else if (t.building === 'train_station' || (t.building && /station|gare|bahnhof|ticket/i.test(t.name ?? ''))) kind = 'building';
+      else if (t.railway === 'signal_box') kind = 'signalbox';
+      else if ((t.highway === 'footway' || t.highway === 'steps') && t.bridge === 'yes' && !t.footway) {
+        if (!rail.some(r => { const rp = r.nodes.map(P); for (let i = 1; i < rp.length; i++) for (let k = 1; k < pts.length; k++) if (cross(rp[i - 1], rp[i], pts[k - 1], pts[k])) return true; return false; })) continue;
+        kind = 'footbridge';
+      }
+      if (!kind) continue;
+      const sd = { kind, osm: `way/${w.id}`, outline: (kind === 'footbridge' ? pts : ringOf(w)).map(p => ll(p.x, p.z)) };
+      if (t.name) sd.name = t.name; if (t.height) sd.height = parseFloat(t.height); if (t.min_height) sd.minHeight = parseFloat(t.min_height);
+      if (t['building:levels']) sd.levels = +t['building:levels']; if (t['roof:shape']) sd.roof = t['roof:shape']; if (t['roof:height']) sd.roofHeight = parseFloat(t['roof:height']);
+      if (t.layer) sd.layer = +t.layer; if (t.width) sd.width = parseFloat(t.width); if (t['roof:material'] || t['building:material']) sd.material = t['roof:material'] ?? t['building:material'];
+      sd.note = `${src}: way ${w.id} (${Object.entries(t).filter(([k]) => /^(building|roof:shape|height|railway|highway|bridge|layer)$/.test(k)).map(([k, v]) => `${k}=${v}`).join(', ')}).`;
+      def.structures.push(sd);
+    }
+    if (!def.structures.length) delete def.structures;
+    def.walkable = walkableOf(def, O, st, ll, src);
+    def.note = `Built by tools/build-line.mjs from OpenStreetMap (${src}). Platforms, structures and walkable areas by rule; nothing from memory.`;
+    files[st.id] = def;
+  }
+  const platformsOf = id => (files[id] ?? ctx.existing[id])?.platforms ?? [];
+
+  // ---- each station's stop along this track: the middle of the platform edge beside it ----
+  const stops = stations.map(st => {
+    const cand = platformsOf(st.id).filter(p => (p.edge ?? p.outline) && !p.abandoned).map(p => {
+      const q = (p.edge ?? p.outline).map(([la, lo]) => xz(la, lo)).map(x => track.nearest(x.x, x.z)); return { p, q, off: Math.min(...q.map(x => Math.abs(x.offset))) };
+    }).filter(c => c.off < 3.5).sort((a, b) => a.off - b.off);
+    if (cand.length) { const ss = cand[0].q.map(q => q.s); return { place: st.id, at: Math.round(Math.max(1, Math.min(L - 1, (Math.min(...ss) + Math.max(...ss)) / 2))), platform: cand[0].p.id, side: cand[0].p.side }; }
+    return { place: st.id, at: Math.round(Math.max(1, Math.min(L - 1, sOf(st.p)))), platform: undefined };
+  });
+  for (let k = 1; k < stops.length; k++) if (stops[k].at <= stops[k - 1].at) throw new Error(`${stations[k].name} isn't after ${stations[k - 1].name} along the track`);
+
+  // ---- features along the track (as tools/de-heilbronn-route.mjs) ----
+  const features = featuresOf({ O, segs, track, L, sOf, offOf, pathWays: pathWaySet, ll, atLL, ringOf, outlineOf, rail, src, stations, files });
+
+  // ---- signals within 40 m, and the neighbouring tracks within 60 m ----
+  const signals = [];
+  {
+    const wayOf = new Map(); for (const w of rail) w.nodes.forEach((id, i) => { if (!wayOf.has(id)) wayOf.set(id, { w, i }); });
+    for (const n of nodes.values()) {
+      const t = n.tags; if (t?.railway !== 'signal' || !wayOf.has(n.id)) continue;
+      const p = P(n.id), q = track.nearest(p.x, p.z); if (Math.abs(q.offset) > 40 || q.s < 0 || q.s > L) continue;
+      const { w, i } = wayOf.get(n.id), a = P(w.nodes[Math.max(0, i - 1)]), b = P(w.nodes[Math.min(w.nodes.length - 1, i + 1)]);
+      const tp = track.at(q.s), along = (b.x - a.x) * tp.dx + (b.z - a.z) * tp.dz;
+      const fwd = (t['railway:signal:direction'] ?? 'forward') !== 'backward', faces = (along >= 0) === fwd ? 'with' : 'against';
+      const states = (t['railway:signal:main:states'] ?? '').split(';').filter(Boolean).length;
+      const sg = { at: { lat: r6(n.lat), lon: r6(n.lon) }, s: Math.round(q.s), faces, position: t['railway:signal:position'] ?? (running === 'left' ? 'left' : 'right'), aspects: states || 4, osm: `node/${n.id}` };
+      if (t.ref) sg.ref = t.ref; if (t['railway:signal:main:form'] && t['railway:signal:main:form'] !== 'light') sg.form = t['railway:signal:main:form'];
+      signals.push(sg);
+    }
+    signals.sort((a, b) => a.s - b.s || a.osm.localeCompare(b.osm));
+  }
+  const lines = [];
+  {
+    const onRun = new Set(); for (let i = 1; i < pathNodes.length; i++) { onRun.add(`${pathNodes[i - 1]},${pathNodes[i]}`); onRun.add(`${pathNodes[i]},${pathNodes[i - 1]}`); }
+    for (const w of rail) {
+      let run = [];
+      const flush = () => { if (run.length > 1) { const o = { points: run.map(p => ll(p.x, p.z)), osm: `way/${w.id}` }; const t = w.tags;
+        if (t['railway:track_ref']) o.ref = t['railway:track_ref']; if (t.name) o.name = t.name; if (t.service) o.service = t.service;
+        o.electrified = !!t.electrified && t.electrified !== 'no'; if (t.bridge && t.bridge !== 'no') o.bridge = true; if (t.tunnel === 'yes') o.tunnel = true; if (t.covered === 'yes') o.covered = true; lines.push(o); } run = []; };
+      for (let i = 0; i < w.nodes.length; i++) {
+        const p = P(w.nodes[i]);
+        if (i > 0 && onRun.has(`${w.nodes[i - 1]},${w.nodes[i]}`)) { flush(); continue; }
+        const q = track.nearest(p.x, p.z); if (Math.abs(q.offset) < 60 && q.s > -1 && q.s < L + 1) run.push(p); else { if (run.length) run.push(p); flush(); }
+      }
+      flush();
+    }
+  }
+
+  // ---- the tracks near the line and through each station (as tools/osm-to-tracks.mjs) ----
+  const tracks = tracksOf({ O, track, L, stations, rail, otherTracks: ctx.otherTracks, src });
+
+  // ---- the trains ----
+  const services = servicesOf({ O, ctx, stations, stops, pathWays: pathWaySet, wired, lineType, speeds, track, L, dir });
+  const id = `${slug(stations[0].id)}-${slug(stations[stations.length - 1].id)}`;
+  const name = `${ctx.nameOf(stations[0].id)} to ${ctx.nameOf(stations[stations.length - 1].id)}`;
+  const trackNote = `${src}: the cheapest way through OSM's rail ways from ${stations.map(s => ctx.nameOf(s.id)).join(' to ')}, never turning more than 60 degrees at a node, dearer on sidings and crossovers and on the track with its neighbour on the ${running === 'left' ? 'left' : 'right'} (trains run on the ${running} here), carried on ${BEFORE} m before the first platform and ${AFTER} m past the last, resampled every 20 m. Chainage 0 is its first point.`;
+  const corridor = {
+    id, name, region: ctx.region, ref: 'main',
+    paths: { main: { track: trackLL, speeds, electrified, stations: stops.map(s => ({ place: s.place, at: s.at, ...(s.platform ? { platform: s.platform } : {}) })) } },
+    features, lines, signals, secrets: [],
+    notes: {
+      track: trackNote,
+      speeds: `${src}: maxspeed of the OSM ways the track runs on, in mph (km/h converted), each from where it starts (a way without one holds the speed before it${speeds.length === 1 && !segs.some(g => g.w.tags.maxspeed) ? '; OSM has none here, so the line\'s type sets it, by rule' : ''}).`,
+      electrified: `${src}: electrified on the ways the track runs on.`,
+      calls: 'Stopping points: the middle of the platform edge beside the track at each station.',
+      times: services.timesNote,
+      announcements: services.announceNote,
+      signals: `${src}: railway=signal nodes on the rail ways within 40 m of the track, which way each faces from railway:signal:direction against the way's direction.`,
+      lines: `${src}: every railway=rail way within 60 m of the track, clipped there, less the segments the train runs on.`,
+    },
+    note: `Built by tools/build-line.mjs from OpenStreetMap (${src}), end to end by rule: the track, features, signals, stations and trains. Which side each landmark is on is worked out from its position and the track (src/sim/route.ts, sideOf).`,
+  };
+  for (const p of services.patterns) p.corridor = id;
+  return { corridor, files, tracks: { corridor: id, ...tracks }, patterns: services.patterns, operators: services.operators, units: services.units, stops, L, wired, lineType };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+/** The features along the track: bridges carrying it and what they cross, bridges over it, tunnels, junctions, depots,
+ *  the rivers and main roads it crosses, and landmarks by rule. */
+function featuresOf(c) {
+  const { O, segs, track, L, sOf, offOf, pathWays, ll, atLL, ringOf, outlineOf, rail, src } = c, { ways, nodes, P } = O;
+  const crossings = w => { const out = [], pts = w.nodes.map(P);
+    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; if (!a || !b) continue;
+      for (const g of segs) { if (Math.max(a.x, b.x) < Math.min(g.a.x, g.b.x) - 1 || Math.min(a.x, b.x) > Math.max(g.a.x, g.b.x) + 1) continue; const p = cross(g.a, g.b, a, b); if (p) out.push({ p, s: sOf(p), seg: g }); } }
+    return out; };
+  const layer = w => +(w.tags?.layer ?? (w.tags?.bridge ? 1 : w.tags?.tunnel ? -1 : 0));
+  const bridgeOutlines = [...ways.values()].filter(w => w.tags?.man_made === 'bridge' && w.nodes.every(id => P(id))).map(w => ({ w, poly: ringOf(w) }));
+  const bridgeAt = p => bridgeOutlines.find(b => b.poly.length > 2 && inPoly(p, b.poly))?.w;
+  const RANK = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service', 'pedestrian', 'cycleway', 'footway', 'path', 'steps'];
+  const rank = w => { const h = (w.tags.highway ?? '').replace('_link', ''); const i = RANK.indexOf(h); return i < 0 ? (w.tags.railway ? 3 : 20) : i; };
+  const label = w => w.tags.ref && w.tags.name ? `${w.tags.name} (${w.tags.ref})` : w.tags.name ?? w.tags.ref ?? (w.tags.railway ? 'a railway' : w.tags.waterway ? 'a stream' : /footway|path|steps|cycleway/.test(w.tags.highway ?? '') ? 'a footpath' : 'a road');
+  const clipLL = (w, r = 60) => w.nodes.map(P).filter(p => p && Math.abs(offOf(p)) < r).map(p => ll(p.x, p.z));
+  const features = [], ids = new Set();
+  const add = f => { let id = f.id, k = 2; while (ids.has(id)) id = `${f.id}-${k++}`; ids.add(id); features.push({ ...f, id }); };
+  // bridges carrying the train
+  {
+    const runsB = []; let cur = null;
+    for (const g of segs) { const b = g.w.tags.bridge; if (b && b !== 'no') { const key = g.w.tags['bridge:name'] ?? b; if (cur && cur.key === key && g.s0 - cur.s1 < 2) { cur.s1 = g.s1; cur.segs.push(g); } else runsB.push(cur = { key, s0: g.s0, s1: g.s1, segs: [g], w: g.w }); } else cur = null; }
+    const under = [...ways.values()].filter(w => (w.tags?.highway || w.tags?.waterway || (w.tags?.railway && w.tags.railway !== 'platform')) && !pathWays.has(w.id) && w.tags.highway !== 'construction' && !w.tags.indoor && w.nodes.some(id => P(id)));
+    for (const r of runsB) {
+      const beneath = [];
+      for (const w of under) { if (w.tags.bridge && layer(w) >= layer(r.w)) continue; if (w.tags.railway && layer(w) >= layer(r.w)) continue; for (const x of crossings(w)) if (x.s >= r.s0 - 3 && x.s <= r.s1 + 3) beneath.push({ w, s: x.s, p: x.p }); }
+      const names = [...new Set(beneath.sort((a, b) => a.s - b.s || a.w.id - b.w.id).filter(b => b.w.tags.footway !== 'sidewalk').map(b => label(b.w)))];
+      const named = r.w.tags['bridge:name'], mb = r.segs.map(g => bridgeAt({ x: (g.a.x + g.b.x) / 2, z: (g.a.z + g.b.z) / 2 })).find(Boolean);
+      const len = r.s1 - r.s0, isVia = r.w.tags.bridge === 'viaduct' || len > 120;
+      const nm = named ?? mb?.tags?.['bridge:name'] ?? mb?.tags?.name ?? (names.length ? (isVia ? `Viaduct over ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and more' : ''}` : `Bridge over ${names.slice(0, 2).join(' and ')}`) : isVia ? 'Viaduct' : 'Underbridge');
+      const detail = { crosses: names.join('; ') || 'nothing OSM marks', length: Math.round(len), osmBridge: r.w.tags.bridge };
+      if (mb?.tags?.ref) detail.ref = mb.tags.ref; if (mb?.tags?.['bridge:structure']) detail.structure = mb.tags['bridge:structure'];
+      const f = { id: named ? slug(named) : `under-${Math.round(r.s0)}`, kind: isVia ? 'viaduct' : 'bridge', name: nm, from: Math.round(r.s0), to: Math.round(r.s1), detail, osm: `way/${r.w.id}`,
+        note: `${src}: the run of the train's track tagged bridge=${r.w.tags.bridge}${named ? ` (bridge:name ${named})` : ''}; what it crosses from the ways beneath it${mb ? `; its outline is way ${mb.id}` : ''}.` };
+      if (mb) f.path = ringOf(mb).map(p => ll(p.x, p.z));
+      add(f);
+      for (const b of beneath) {
+        const t = b.w.tags;
+        if (!(t.waterway === 'river' || t.waterway === 'canal' || /^(motorway|trunk|primary)$/.test(t.highway ?? ''))) continue;
+        const fid = slug(t.ref ?? t.name ?? 'crossing'); if (ids.has(fid)) continue;
+        add({ id: fid, kind: t.waterway ? 'river' : 'road', name: t.ref && t.name ? `${t.name} (${t.ref})` : t.name ?? t.ref ?? (t.waterway ? 'A river' : 'A main road'), from: Math.round(b.s), to: Math.round(b.s), at: atLL(b.p),
+          ...(t.waterway === 'river' || t.highway === 'motorway' ? { worth: true } : {}), detail: { under: nm, ...(t.highway ? { highway: t.highway } : { waterway: t.waterway }) }, path: clipLL(b.w, 300), osm: `way/${b.w.id}`,
+          note: `${src}: way ${b.w.id} (${t.waterway ?? t.highway}) where it passes under ${nm}.` });
+      }
+    }
+  }
+  // bridges over the train, grouped where they cross within 20 m of each other
+  {
+    const cs = [];
+    for (const w of ways.values()) {
+      const t = w.tags; if (!t || !(t.highway || t.railway || t.waterway) || pathWays.has(w.id) || t.railway === 'platform' || t.indoor) continue;
+      if (!(t.bridge && t.bridge !== 'no')) continue;
+      for (const x of crossings(w)) { if (x.s < 1 || x.s > L - 1) continue; if (x.seg.w.tags.bridge && layer(x.seg.w) >= layer(w)) continue; cs.push({ ...x, w }); }
+    }
+    cs.sort((a, b) => a.s - b.s || a.w.id - b.w.id);
+    const groups = []; for (const x of cs) { const g = groups[groups.length - 1]; if (g && x.s - g.s1 < 20) { g.s1 = x.s; g.cs.push(x); } else groups.push({ s0: x.s, s1: x.s, cs: [x] }); }
+    for (const g of groups) {
+      const byRank = g.cs.slice().sort((a, b) => rank(a.w) - rank(b.w) || a.w.id - b.w.id), top = byRank[0].w, mb = g.cs.map(x => bridgeAt(x.p)).find(Boolean);
+      const roads = [...new Set(byRank.map(x => label(x.w)))];
+      const name = mb?.tags?.['bridge:name'] ?? (top.tags.name ? `${top.tags.name} bridge` : top.tags.railway ? 'Railway bridge' : rank(top) >= 9 ? 'Footbridge' : 'Road bridge');
+      const widths = g.cs.map(x => +(x.w.tags.width ?? (rank(x.w) >= 9 ? 3 : 8))), half = Math.max(...widths.map(v => Number.isFinite(v) ? v : 8)) / 2, mid = (g.s0 + g.s1) / 2;
+      const f = { id: `over-${Math.round(mid)}`, kind: 'overbridge', name, from: Math.max(0, Math.round(g.s0 - half)), to: Math.min(Math.round(L), Math.round(g.s1 + half)),
+        detail: { carries: roads.join('; '), deck: Math.round(g.s1 - g.s0 + 2 * half), highway: top.tags.highway ?? top.tags.railway ?? '', ...(mb?.tags?.['bridge:structure'] ? { structure: mb.tags['bridge:structure'] } : {}) },
+        path: clipLL(top, 40), osm: `way/${top.id}`,
+        note: `${src}: ${g.cs.length} bridged way${g.cs.length > 1 ? 's' : ''} over the train's track (${[...new Set(g.cs.map(x => x.w.id))].join(', ')})${mb ? `, in the bridge outline way ${mb.id}` : ''}; its depth along the line from their widths (OSM's width, or 8 m a road and 3 m a path).` };
+      if (mb) f.outline = ringOf(mb).map(p => ll(p.x, p.z));
+      add(f);
+    }
+  }
+  // tunnels on the train's track
+  {
+    let cur = null; const rs = [];
+    for (const g of segs) { if (g.w.tags.tunnel && g.w.tags.tunnel !== 'no') { if (cur && g.s0 - cur.s1 < 2) cur.s1 = g.s1; else rs.push(cur = { s0: g.s0, s1: g.s1, w: g.w }); } else cur = null; }
+    for (const r of rs) {
+      const named = r.w.tags['tunnel:name'] ?? (r.w.tags.tunnel === 'yes' ? null : null);
+      add({ id: named ? slug(named) : `tunnel-${Math.round(r.s0)}`, kind: 'tunnel', name: named ?? (r.s1 - r.s0 > 100 ? 'Tunnel' : 'Covered way'), from: Math.round(r.s0), to: Math.round(r.s1), detail: { length: Math.round(r.s1 - r.s0) }, osm: `way/${r.w.id}`,
+        note: `${src}: the train's track is tagged tunnel=${r.w.tags.tunnel} here (way ${r.w.id}).` });
+    }
+  }
+  // junctions near the track
+  {
+    const seen = new Map();
+    for (const n of nodes.values()) { const t = n.tags; if (!t || t.highway || !/Junction|Abzweig|Bif\b|Bifurcation/.test(t.name ?? '')) continue;
+      const p = P(n.id), q = track.nearest(p.x, p.z); if (Math.abs(q.offset) > 60 || q.s <= 0 || q.s >= L) continue;
+      const prev = seen.get(t.name); if (!prev || Math.abs(q.offset) < Math.abs(prev.off)) seen.set(t.name, { n, s: q.s, off: q.offset }); }
+    for (const [name, j] of [...seen].sort((a, b) => a[1].s - b[1].s)) add({ id: slug(name), kind: 'junction', name, from: Math.round(j.s), to: Math.round(j.s), at: { lat: r6(j.n.lat), lon: r6(j.n.lon) }, osm: `node/${j.n.id}`, note: `${src}: node ${j.n.id} (railway=${j.n.tags.railway ?? '-'}).` });
+  }
+  // depots within reach of the window
+  for (const w of ways.values()) {
+    const t = w.tags; if (!t?.name || !(t.landuse === 'railway' || t.railway === 'yard' || t.railway === 'depot') || !w.nodes.every(id => P(id))) continue;
+    const pts = ringOf(w); if (pts.length < 3) continue; const cc = centroid(pts), q = track.nearest(cc.x, cc.z); if (Math.abs(q.offset) > 300 || q.s <= 0 || q.s >= L) continue;
+    const ss = pts.map(sOf); add({ id: slug(t.name), kind: 'depot', name: t.name, from: Math.round(Math.max(0, Math.min(...ss))), to: Math.round(Math.min(L, Math.max(...ss))), at: atLL(cc), path: pts.map(p => ll(p.x, p.z)), osm: `way/${w.id}`, note: `${src}: way ${w.id} (${t.landuse ? 'landuse=' + t.landuse : 'railway=' + t.railway}).` });
+  }
+  // landmarks by rule: what OSM links to Wikidata and stands out, within 700 m of the line
+  {
+    const STANDS = t => t.amenity === 'place_of_worship' || ['castle', 'tower', 'monument', 'fort', 'city_gate', 'aqueduct'].includes(t.historic) || ['tower', 'lighthouse', 'windmill', 'water_tower'].includes(t.man_made) || t.leisure === 'stadium' || ['cathedral', 'church'].includes(t.building) || t.tourism === 'attraction' || t.power === 'plant';
+    const cands = [];
+    for (const e of [...ways.values(), ...nodes.values()]) {
+      const t = e.tags; if (!t?.wikidata || !t.name || !STANDS(t)) continue;
+      const pts = e.type === 'way' ? ringOf(e).filter(Boolean) : [P(e.id)]; if (!pts.length || pts.some(p => !p)) continue;
+      const cc = centroid(pts), q = track.nearest(cc.x, cc.z); if (Math.abs(q.offset) > 700 || q.s <= 0 || q.s >= L) continue;
+      cands.push({ e, t, pts, cc, q });
+    }
+    cands.sort((a, b) => Math.abs(a.q.offset) - Math.abs(b.q.offset) || (a.e.type + a.e.id).localeCompare(b.e.type + b.e.id));
+    const seen = new Set();
+    for (const { e, t, pts, cc, q } of cands.slice(0, 12)) {
+      if (seen.has(t.wikidata)) continue; seen.add(t.wikidata);
+      const s = Math.round(q.s), f = { id: slug(t.name), kind: 'landmark', name: t.name, from: s, to: s, at: atLL(cc), worth: Math.abs(q.offset) < 450 || undefined,
+        detail: { ...(t.height ? { height: parseFloat(t.height) } : {}), ...(t.amenity === 'place_of_worship' || /church|cathedral/.test(t.building ?? '') ? { shape: 'church' } : {}) },
+        osm: `${e.type}/${e.id}`, note: `${src}: ${e.type} ${e.id} (wikidata ${t.wikidata}), picked by rule: it has a Wikidata link and is a ${t.amenity ?? t.historic ?? t.man_made ?? t.leisure ?? t.building ?? t.tourism ?? t.power} within 700 m of the line.` };
+      if (!f.worth) delete f.worth;
+      if (pts.length > 2) f.path = pts.map(p => ll(p.x, p.z));
+      if (f.detail.shape === 'church') delete f.detail.shape;   // the world draws its building; the shape is for hand-made landmarks
+      add(f);
+    }
+  }
+  features.sort((a, b) => a.from - b.from || a.to - b.to || a.id.localeCompare(b.id));
+  return features;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+/** A station's walkable areas by rule: each platform's outline at platform level, each footbridge as a bridge 6 m up
+ *  (from memory of a typical one), and a place to walk to on each platform and at each mapped entrance. */
+function walkableOf(def, O, st, ll, src) {
+  const areas = [], places = [];
+  for (const p of def.platforms ?? []) {
+    if (!p.outline || p.outline.length < 3 || p.abandoned) continue;
+    const a = `platform-${slug(p.id)}`;
+    areas.push({ id: a, kind: 'platform', outline: p.outline, level: 0, osm: p.osm, note: `${src}: the platform's outline (by rule: walkable at platform level).` });
+    const mid = p.outline.reduce((s, q) => [s[0] + q[0] / p.outline.length, s[1] + q[1] / p.outline.length], [0, 0]);
+    places.push({ id: `platform-${slug(p.id)}`, name: `Platform ${p.id}`, kind: 'platform', area: a, at: [r6(mid[0]), r6(mid[1])], level: 0, osm: p.osm });
+  }
+  for (const s of def.structures ?? []) if (s.kind === 'footbridge' && s.outline.length >= 2) {
+    // the footbridge's line widened to its width (OSM's, or 3 m)
+    const w = (s.width ?? 3) / 2, pts = s.outline.map(([la, lo]) => ({ la, lo }));
+    const kLon = 111320 * Math.cos(def.lat * Math.PI / 180), left = [], right = [];
+    for (let k = 0; k < pts.length; k++) {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], dx = (b.lo - a.lo) * kLon, dz = (b.la - a.la) * 111320, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+      left.push([r6(pts[k].la + nz * w / 111320), r6(pts[k].lo + nx * w / kLon)]); right.push([r6(pts[k].la - nz * w / 111320), r6(pts[k].lo - nx * w / kLon)]);
+    }
+    areas.push({ id: `bridge-${s.osm.split('/')[1]}`, kind: 'bridge', outline: [...left, ...right.reverse()], level: 6, osm: s.osm, note: `${src}: the footbridge's line, ${2 * w} m wide; its 6 m over the platforms is by rule, not surveyed.` });
+  }
+  for (const n of O.nodes.values()) {
+    if (!n.tags?.entrance && n.tags?.railway !== 'subway_entrance' && n.tags?.railway !== 'train_station_entrance') continue;
+    const p = O.P(n.id); if (Math.hypot(p.x - st.p.x, p.z - st.p.z) > (st.radius ?? 260)) continue;
+    places.push({ id: `exit-${n.id}`, name: n.tags.name ?? 'Exit', kind: 'exit', area: null, at: [r6(n.lat), r6(n.lon)], level: 0, osm: `node/${n.id}`, note: `${src}: node ${n.id} (entrance=${n.tags.entrance ?? n.tags.railway}).` });
+  }
+  return { areas, barriers: [], places };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+/** The tracks: every rail way within 60 m of the line and within each station's reach, cut where ways meet, less the
+ *  pieces another corridor of the region already draws; and the switches, crossings and buffers among them. */
+function tracksOf(c) {
+  const { O, track, L, stations, rail, otherTracks, src } = c, { nodes, P } = O, REACH = 60;
+  const keep = p => stations.some(s => Math.hypot(p.x - s.p.x, p.z - s.p.z) < Math.max(200, s.radius ?? 260)) || (() => { const q = track.nearest(p.x, p.z); return Math.abs(q.offset) < REACH && q.s > -REACH && q.s < L + REACH; })();
+  const uses = new Map(); for (const w of rail) for (const id of new Set(w.nodes)) uses.set(id, (uses.get(id) ?? 0) + 1);
+  const kept = new Map(); for (const w of rail) for (const id of w.nodes) if (!kept.has(id)) kept.set(id, keep(P(id)));
+  const isJunction = id => (uses.get(id) ?? 0) > 1 || ['switch', 'crossing', 'railway_crossing', 'buffer_stop'].includes(nodes.get(id)?.tags?.railway);
+  const ptKey = id => { const n = nodes.get(id); return `${r7(n.lat)},${r7(n.lon)}`; };
+  const out = [];
+  for (const w of [...rail].sort((a, b) => a.id - b.id)) {
+    let run = [];
+    const flush = () => {
+      if (run.length > 1 && !(otherTracks && run.every(id => otherTracks.has(ptKey(id))))) {
+        const t = w.tags, o = { points: run.map(id => { const n = nodes.get(id); return [r7(n.lat), r7(n.lon)]; }), osm: `way/${w.id}` };
+        if (t['railway:track_ref']) o.ref = t['railway:track_ref']; if (t.service) o.service = t.service; if (t.usage) o.usage = t.usage;
+        o.electrified = !!t.electrified && t.electrified !== 'no'; if (t.bridge && t.bridge !== 'no') o.bridge = true; if (t.tunnel && t.tunnel !== 'no') o.tunnel = true;
+        if (t.covered === 'yes') o.covered = true; if (t.layer) o.layer = +t.layer; if (t.maxspeed) o.maxspeed = t.maxspeed;
+        out.push(o);
+      }
+      run = [];
+    };
+    for (let i = 0; i < w.nodes.length; i++) {
+      const id = w.nodes[i];
+      if (!kept.get(id)) { if (run.length) { run.push(id); flush(); } continue; }
+      if (!run.length && i > 0 && !kept.get(w.nodes[i - 1])) run.push(w.nodes[i - 1]);
+      run.push(id);
+      if (run.length > 1 && isJunction(id) && i < w.nodes.length - 1) { flush(); run = [id]; }
+    }
+    flush();
+  }
+  const meet = new Map(); for (const o of out) for (const p of [o.points[0], o.points[o.points.length - 1]]) { const k = p.join(','); meet.set(k, (meet.get(k) ?? 0) + 1); }
+  const inOut = new Set(out.flatMap(o => o.points.map(p => p.join(','))));
+  const outNodes = [];
+  for (const [id, n] of [...nodes].sort((a, b) => a[0] - b[0])) {
+    if (!kept.get(id) || !uses.has(id)) continue;
+    const t = n.tags ?? {}, k = ptKey(id), m = meet.get(k) ?? 0; if (!inOut.has(k)) continue;
+    let kind = null;
+    if (t.railway === 'switch') kind = 'switch'; else if (t.railway === 'crossing' || t.railway === 'railway_crossing') kind = 'crossing'; else if (t.railway === 'buffer_stop') kind = 'buffer'; else if (m >= 3) kind = m >= 4 ? 'crossing' : 'switch';
+    if (!kind) continue;
+    const o = { at: [r7(n.lat), r7(n.lon)], kind, osm: `node/${id}` };
+    if (t['railway:switch']) o.type = t['railway:switch']; if (t.ref) o.ref = t.ref; if (!t.railway) o.note = `untagged in OSM: ${m} pieces of track meet here`;
+    outNodes.push(o);
+  }
+  return { pieces: out, nodes: outNodes, note: `${src}: every railway=rail way within ${REACH} m of the track and within each station's reach, at OSM's geometry, cut where ways meet, less the pieces the region's other corridors already draw; and the switches, crossings and buffer stops among them.` };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+/** Minutes from leaving the first stop to each stop: the line speeds (capped at the unit's), accelerating and braking at
+ *  the unit's rates between stops, dwelling at each. */
+export function runTimes(stops, speeds, unit) {
+  const MPH = 0.44704, vmaxUnit = unit.vmax * MPH, acc = unit.accel, dec = 0.7;
+  const limit = s => { let v = speeds[0]?.[1] ?? 50; for (const [f, x] of speeds) { if (f <= s) v = x; else break; } return Math.min(v * MPH, vmaxUnit); };
+  const out = [0]; let t = 0;
+  for (let k = 1; k < stops.length; k++) {
+    const a = stops[k - 1].at, b = stops[k].at, step = 10, n = Math.max(2, Math.ceil((b - a) / step)), h = (b - a) / n;
+    const v = new Float64Array(n + 1);
+    for (let i = 1; i <= n; i++) v[i] = Math.min(limit(a + i * h), Math.sqrt(v[i - 1] ** 2 + 2 * acc * h));
+    v[n] = 0; for (let i = n - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * dec * h));
+    v[0] = 0; for (let i = 1; i <= n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * acc * h));
+    let run = 0; for (let i = 1; i <= n; i++) run += h / Math.max(0.5, (v[i - 1] + v[i]) / 2);
+    t += run; out.push(t);
+    t += stops[k].dwell ?? 0;
+  }
+  return out;
+}
+
+const ANNOUNCE = {
+  'en-GB': { board: (op, to, calls) => `Welcome aboard this ${op} service to ${to}. This train will call at ${calls}.`, next: (x, side) => `The next station is ${x}.${side ? ` Doors will open on the ${side} side.` : ''}`, last: (x, op) => `We will shortly be arriving at ${x}, where this train terminates. Please take all your belongings with you. Thank you for travelling with ${op}.`, and: ' and ', left: 'left', right: 'right' },
+  'fr-FR': { board: (op, to, calls) => `Bienvenue à bord de ce train ${op} à destination de ${to}. Il desservira ${calls}.`, next: (x, side) => `Prochain arrêt : ${x}.${side ? ` Descente côté ${side}.` : ''}`, last: (x) => `Nous arrivons à ${x}, terminus de ce train. Veillez à ne rien oublier à bord. Merci d'avoir voyagé avec nous.`, and: ' et ', left: 'gauche', right: 'droit' },
+  'de-DE': { board: (op, to) => `Willkommen im ${op} nach ${to}.`, next: (x, side) => `Nächster Halt: ${x}.${side ? ` Ausstieg in Fahrtrichtung ${side}.` : ''}`, last: (x) => `Nächster Halt: ${x}. Endstation. Bitte alle aussteigen.`, and: ' und ', left: 'links', right: 'rechts' },
+};
+const listOf = (xs, and) => xs.length > 1 ? xs.slice(0, -1).join(', ') + and + xs[xs.length - 1] : xs[0] ?? '';
+
+/** The trains over this direction: one pattern per route=train relation OSM has over the line (its operator, name or
+ *  ref, where it runs to, and which of the stations it stops at), else one all-stations train by the line's type. */
+function servicesOf(c) {
+  const { O, ctx, stations, stops, pathWays, wired, lineType, speeds, dir } = c, { rels, nodes, ways } = O, country = ctx.country;
+  const nameOf = id => ctx.nameOf(id);
+  // the relations over the line: route=train, most of whose member ways the path runs on
+  const routes = [];
+  for (const r of [...rels.values()].sort((a, b) => a.id - b.id)) {
+    const t = r.tags ?? {}; if (t.type !== 'route' || !['train'].includes(t.route) || t.disused || t.state === 'proposed') continue;
+    const mw = r.members.filter(m => m.type === 'way' && pathWays.has(m.ref)); if (mw.length < 2) continue;
+    // its stops: the member nodes or platforms with a stop or platform role, as places along this line
+    const stopPts = r.members.filter(m => /stop|platform/.test(m.role ?? '')).map(m => m.type === 'node' ? O.P(m.ref) : m.type === 'way' && ways.get(m.ref) ? centroid(ways.get(m.ref).nodes.map(O.P).filter(Boolean)) : null).filter(Boolean);
+    const calls = stations.map((s, i) => ({ i, k: stopPts.findIndex(p => Math.hypot(p.x - s.p.x, p.z - s.p.z) < (s.radius ?? 260)) })).filter(x => x.k >= 0);
+    // this direction's relation: its stops come in this direction's order
+    if (calls.length < 2 || calls[calls.length - 1].k < calls[0].k) continue;
+    routes.push({ r, t, calls: calls.map(x => x.i), cover: mw.length });
+  }
+  const spd = Math.max(...speeds.map(x => x[1]));
+  const kindOf = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti/i.test(`${t.name} ${t.brand}`) ? 'fast' : /long_distance|night/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry/i.test(`${t.name} ${t.brand}`) ? 'long' : 'regional';
+  const opOf = t => { const o = t.operator?.split(';')[0].trim(); return o ? OPERATOR_NOW[o] ?? o : country.operator; };
+  const chosen = []; const seen = new Set();
+  for (const x of routes.sort((a, b) => b.cover - a.cover || a.r.id - b.r.id)) {
+    const op = opOf(x.t), key = `${op}|${kindOf(x.t)}|${(x.calls ?? []).join(',')}`;
+    if (seen.has(key)) continue; seen.add(key); chosen.push(x); if (chosen.length >= 3) break;
+  }
+  const patterns = [], operators = {}, units = {};
+  const AN = ANNOUNCE[country.lang] ?? ANNOUNCE['en-GB'];
+  const make = (x, idx) => {
+    const t = x?.t ?? {}, kind = x ? kindOf(t) : spd >= 110 && lineType === 'main' ? 'long' : 'regional';
+    const op = x ? opOf(t) : country.operator;
+    const u = kind === 'fast' ? country.units.fast : wired ? country.units.electric : country.units.diesel;
+    // which stations: the relation's own stops where it lists them; a fast train the bigger stations (most platforms) and
+    // both ends; otherwise all of them
+    let calls = x?.calls ?? null;
+    if (!calls) {
+      if (kind === 'regional') calls = stations.map((_, i) => i);
+      else { const size = stations.map(s => s.platforms.length + (s.node?.tags?.railway === 'station' ? 1 : 0)); const cut = [...size].sort((a, b) => b - a)[Math.min(2, size.length - 1)]; calls = stations.map((_, i) => i).filter(i => i === 0 || i === stations.length - 1 || size[i] >= cut); }
+    }
+    if (!calls.includes(0) || calls.length < 2) return;
+    const callStops = calls.map(i => ({ ...stops[i], dwell: i === calls[calls.length - 1] ? 0 : (stations[i].platforms.length > 2 ? 60 : 30) }));
+    const times = runTimes(callStops, speeds, u);
+    const mins = [];
+    let tdep = 0;
+    callStops.forEach((s, k) => {
+      if (k === 0) { mins.push({ dep: 0 }); return; }
+      const arr = Math.max(Math.ceil((times[k] - 10) / 60), (mins[k - 1].dep ?? 0) + 1);
+      const dep = k < callStops.length - 1 ? arr + (s.dwell >= 60 ? 1 : 0) : undefined;
+      mins.push({ arr, ...(dep !== undefined ? { dep } : {}) }); tdep = dep ?? arr;
+    });
+    const last = stations[calls[calls.length - 1]], firstSt = stations[calls[0]];
+    const headsign = (x && t.to && dir.matches(t) ? t.to : null) ?? nameOf(last.id);
+    const id = slug(`${op}-${kind === 'regional' && calls.length === stations.length ? 'stopper' : kind === 'regional' ? 'semi-fast' : kind}-${nameOf(firstSt.id)}-${nameOf(last.id)}`) + (idx ? `-${idx + 1}` : '');
+    const every = kind === 'regional' ? (wired && lineType === 'main' ? 30 : 60) : 60;
+    const offset = hash(id) % every;
+    const minutes = []; for (let m = offset; m < 60; m += every) minutes.push(m);
+    const callNames = calls.slice(1).map(i => nameOf(stations[i].id));
+    const lname = t.ref ? `${t.ref}` : op;
+    const announcements = [{ when: { board: true }, lang: country.lang, text: AN.board(lname, headsign, listOf(callNames, AN.and)) }];
+    calls.slice(1).forEach((i, k) => { const s = stops[i], sideWord = s.side ? AN[s.side] : null; announcements.push({ when: { approach: s.place }, lang: country.lang, text: k === calls.length - 2 && headsign === nameOf(last.id) ? AN.last(nameOf(s.place), op) : AN.next(nameOf(s.place), sideWord) }); });
+    const service = { operator: op, headsign, unit: u.unit, cars: u.cars, lang: country.lang, ...(t.from ? { origin: t.from } : {}),
+      note: x ? `From OpenStreetMap's route relation ${x.r.id} (${[t.name, t.ref && `ref ${t.ref}`, t.operator && `operator ${t.operator}`].filter(Boolean).join(', ')}): who runs it${t.operator && op !== t.operator ? ` (${op} now, from memory)` : ''}, where it goes and which stations it stops at. ${UNITS_NOTE}` : `No route relation over this line in OpenStreetMap: an all-stations train by the line's type (${wired ? 'electrified' : 'not electrified'}, ${lineType}), its operator the country's usual, by rule. ${UNITS_NOTE}` };
+    patterns.push({ id, corridor: null, path: 'main', service, calls: callStops.map((s, k) => ({ place: s.place, ...(s.platform ? { platform: s.platform } : {}), ...mins[k] })), minutes, hours: kind === 'regional' ? [6, 23] : [7, 21], announcements,
+      timesNote: `Made up but realistic, by rule: ${minutes.length === 1 ? 'hourly' : `every ${every} minutes`} (${kind === 'regional' ? (wired ? 'an electrified' : 'a') + ` ${lineType} line's stopping train` : 'a faster train'}), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with ${callStops.some(s => s.dwell >= 60) ? 'a minute at the bigger stations and ' : ''}half a minute at the others. Not a published timetable.` });
+    operators[op] ??= { country: ctx.countryCode, lang: country.lang, staff: country.staff, note: x ? `From OpenStreetMap's route relation ${x.r.id}.` : 'The country\'s usual operator for such a line, by rule.' };
+    units[u.unit] ??= { cars: u.cars, note: UNITS_NOTE };
+  };
+  if (chosen.length) chosen.forEach((x, i) => make(x, i));
+  if (!patterns.length) make(null, 0);
+  return { patterns, operators, units,
+    timesNote: patterns[0]?.timesNote ?? '',
+    announceNote: `In the ${country.lang} style, by rule (tools/line/core.mjs, ANNOUNCE): the next station and, where the platform's side is known, the side the doors open; worked out from the data, never written by hand. Not a recording.` };
+}

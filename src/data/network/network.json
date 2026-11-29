@@ -15,7 +15,10 @@
    },
    "date": "2026-11-28",
    "start": "09:10",
-   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative (£5.30 for Stockport to Manchester, as on an off-peak day single in 2026, from memory)."
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative (£5.30 for Stockport to Manchester, as on an off-peak day single in 2026, from memory).",
+   "more": [
+    "stockport-hazel-grove"
+   ]
   },
   "heilbronn": {
    "name": "Heilbronn",
@@ -128,6 +131,30 @@
    "lon": 9.207664,
    "lang": "de-DE",
    "region": "heilbronn",
+   "kind": "station"
+  },
+  "davenport": {
+   "name": "Davenport",
+   "lat": 53.390734,
+   "lon": -2.152159,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "woodsmoor": {
+   "name": "Woodsmoor",
+   "lat": 53.386141,
+   "lon": -2.141243,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "hazel-grove": {
+   "name": "Hazel Grove",
+   "lat": 53.377467,
+   "lon": -2.122151,
+   "lang": "en-GB",
+   "region": "manchester",
    "kind": "station"
   }
  },
@@ -245,9 +272,49 @@
      ]
     }
    }
+  },
+  "stockport-hazel-grove": {
+   "name": "Stockport to Hazel Grove",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "stockport",
+      "davenport",
+      "woodsmoor",
+      "hazel-grove"
+     ]
+    }
+   }
+  },
+  "hazel-grove-stockport": {
+   "name": "Hazel Grove to Stockport",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "hazel-grove",
+      "woodsmoor",
+      "davenport",
+      "stockport"
+     ]
+    }
+   }
   }
  },
  "junctions": [
+  {
+   "id": "stockport",
+   "place": "stockport",
+   "corridors": [
+    "stockport-piccadilly",
+    "stockport-hazel-grove",
+    "hazel-grove-stockport"
+   ],
+   "note": "Stockport: these corridors' trains call here, so a passenger changes between them on foot."
+  },
   {
    "id": "piccadilly",
    "place": "piccadilly",
@@ -256,6 +323,33 @@
     "piccadilly-oxford-road"
    ],
    "note": "Manchester Piccadilly: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "davenport",
+   "place": "davenport",
+   "corridors": [
+    "stockport-hazel-grove",
+    "hazel-grove-stockport"
+   ],
+   "note": "Davenport: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "woodsmoor",
+   "place": "woodsmoor",
+   "corridors": [
+    "stockport-hazel-grove",
+    "hazel-grove-stockport"
+   ],
+   "note": "Woodsmoor: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "hazel-grove",
+   "place": "hazel-grove",
+   "corridors": [
+    "stockport-hazel-grove",
+    "hazel-grove-stockport"
+   ],
+   "note": "Hazel Grove: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -1308,6 +1402,160 @@
     }
    ],
    "timesNote": "Roughly every hour, as the service's note says; first and last from memory."
+  },
+  {
+   "id": "northern-stopper-stockport-hazel-grove",
+   "corridor": "stockport-hazel-grove",
+   "path": "main",
+   "service": {
+    "operator": "Northern",
+    "headsign": "Buxton",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 9530104 (Northern: Manchester Piccadilly => Buxton, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "platform": "0",
+     "dep": 0
+    },
+    {
+     "place": "davenport",
+     "platform": "1",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "woodsmoor",
+     "platform": "1",
+     "arr": 5,
+     "dep": 5
+    },
+    {
+     "place": "hazel-grove",
+     "platform": "1",
+     "arr": 7
+    }
+   ],
+   "minutes": [
+    6,
+    36
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Buxton. This train will call at Davenport, Woodsmoor and Hazel Grove."
+    },
+    {
+     "when": {
+      "approach": "davenport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Davenport. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "woodsmoor"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Woodsmoor. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "hazel-grove"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Hazel Grove. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-hazel-grove-stockport",
+   "corridor": "hazel-grove-stockport",
+   "path": "main",
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Buxton",
+    "note": "From OpenStreetMap's route relation 9530105 (Northern: Buxton => Manchester Piccadilly, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "hazel-grove",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "woodsmoor",
+     "platform": "1",
+     "arr": 2,
+     "dep": 2
+    },
+    {
+     "place": "davenport",
+     "platform": "2",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": 7
+    }
+   ],
+   "minutes": [
+    26,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Woodsmoor, Davenport and Stockport."
+    },
+    {
+     "when": {
+      "approach": "woodsmoor"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Woodsmoor. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "davenport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Davenport. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
   }
  ],
  "interchanges": {
