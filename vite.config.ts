@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
 // The data's notes (`note`, `sourceNote` and the like) say where a number came from, for whoever edits the data; the
@@ -18,7 +19,8 @@ export default defineConfig({
     target: 'es2020', sourcemap: false, chunkSizeWarningLimit: 800,
     // world and terrain tiles are fetched as the train comes near: never inline the small ones into the script
     assetsInlineLimit: file => (file.endsWith('.txt') ? false : undefined),
-    rollupOptions: { output: { manualChunks: id => (id.includes('/node_modules/three/') ? 'three' : undefined) } },
+    // two pages: the game and the Coverage page, which has its own script and styles and adds nothing to the game's
+    rollupOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), coverage: fileURLToPath(new URL('coverage.html', import.meta.url)) }, output: { manualChunks: id => (id.includes('/node_modules/three/') ? 'three' : undefined) } },
   },
   plugins: [dropNotes()],
 });

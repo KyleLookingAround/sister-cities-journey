@@ -61,7 +61,7 @@
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   },
   "fuerth": {
-   "name": "Cadolzburg",
+   "name": "Fürth and Nuremberg",
    "origin": {
     "lat": 49.460676,
     "lon": 10.863115
@@ -83,7 +83,7 @@
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   },
   "albula": {
-   "name": "Thusis",
+   "name": "The Albula line",
    "origin": {
     "lat": 46.698237,
     "lon": 9.440516

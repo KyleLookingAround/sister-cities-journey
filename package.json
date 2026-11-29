@@ -11,6 +11,7 @@
     "test": "node --import tsx --test test/*.test.ts",
     "types": "tsc",
     "rules": "node tools/rules.mjs",
+    "coverage": "node tools/coverage.mjs",
     "check": "node tools/rules.mjs && npm test && node tools/build.mjs && node tools/check.mjs",
     "shots": "node tools/shots.mjs"
   },

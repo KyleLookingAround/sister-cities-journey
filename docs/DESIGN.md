@@ -189,6 +189,10 @@ Synthesised in the page by a soundscape engine (`src/render/soundscape/`, no rec
 
 All randomness in it is cosmetic. `tools/audio-tap.mjs` records the page's real output in headless Chromium in five scenes and measures level, crest, spectral balance, what a phone's speaker plays and how like static it is, and periodicity; `tools/sound-bench.mjs` renders the engine alone offline, scene by scene and layer by layer, for tuning. Announcements are spoken by the device's own voice in the announcement's language (`speechSynthesis`), so the quality varies by device; see the open questions.
 
+## Coverage
+
+`coverage.html` is a second Vite page (its own script, `src/coverage.ts`; the game's bundle doesn't load it), linked from Settings and the credits. It shows an SVG map (Natural Earth outlines, the corridors' own coordinates, a dot per place, tap a region to zoom) and a card per region and country with rough percentages for Map, Culture, Network and trains, and Other, the sub-scores opening under each bar. `tools/coverage.mjs` works the numbers out from the repo's data at the start of every build and writes `src/data/coverage.json`; the only hand-kept file is `src/data/coverage-rubric.json` (what each score counts, its weight and target, the hand-checked stations, the planned regions). A planned region drops off when the network has it, and reads "in progress" once `src/data/regions/<its dataDir>` exists. Hosted tiles (Béziers) aren't read, so their buildings score is a stand-in from the rubric.
+
 ## The four layers
 
 `src/sim/` (the journey, pure), `src/data/` (routes and tiles, plain data), `src/app/` (the clock, storage, prefs), and the view (`src/render/` Three.js, `src/ui/` the panels). The sim never names the DOM or imports the view, so it runs the same in a test and on the page (`docs/decisions/ADR-2026-11-28-layers-and-seeded-sim.md`).
