@@ -469,14 +469,25 @@ export function meetings(lanes: Map<string, Lane>, trains: TrafficTrain[], track
 
 /** The day's plans (src/sim/day.ts) as obstacles: each train from when it's in sight till a while after it's in. */
 export function planObstacles(plans: Plan[], def: TrafficDef = TRAFFIC): Obstacle[] {
+  const stand = planStand(plans);
   return obstaclesOf(plans.flatMap(p => {
     const j = p.journey; if (!j) return [];
-    const tmp = { s: 0, v: 0, a: 0 };
-    return [{ id: j.run.id, pattern: j.run.pattern, alt: j.run.alt, length: j.length, path: { track: j.track, chain: (s: number) => s }, at: (c: number) => { const t = c - j.start; return t < j.tSeen || t > j.tArrived + PLAN_STAND ? null : j.train(t, tmp).s; } }];
+    const tmp = { s: 0, v: 0, a: 0 }, st = stand(p);
+    return [{ id: j.run.id, pattern: j.run.pattern, alt: j.run.alt, length: j.length, path: { track: j.track, chain: (s: number) => s }, at: (c: number) => { const t = c - j.start; return t < j.tSeen || t > j.tArrived + st ? null : j.train(t, tmp).s; } }];
   }), def);
 }
-/** How long a train the passenger didn't choose stands at Piccadilly after it's in, before it's taken away (s). */
+/** How long a train the passenger didn't choose stands where it's in, before it's taken away (s), at most. */
 export const PLAN_STAND = 900;
+/** How long each of the day's trains stands where it's in: PLAN_STAND, or till two minutes before the next of them is
+ *  due in at the same platform (a busy terminus turns its platforms round faster than a quarter of an hour). */
+export function planStand(plans: Plan[]): (p: Plan) => number {
+  const ends = plans.flatMap(p => { const j = p.journey; if (!j) return []; const c = j.leg.calls[j.leg.calls.length - 1]; return [{ p, key: `${c?.place ?? ''}|${c?.platform ?? ''}`, at: j.start + j.tArrived }]; });
+  return p => {
+    const me = ends.find(e => e.p === p); if (!me) return PLAN_STAND;
+    let st = PLAN_STAND; for (const o of ends) if (o !== me && o.key === me.key && o.at > me.at) st = Math.min(st, o.at - me.at - 120);
+    return Math.max(30, st);
+  };
+}
 
 /** The other trains leaving a station, for its departure board: timetabled and expected times (clock s), where to,
  *  the platform and the calling points (the places after it on the line, Piccadilly for anything running on through

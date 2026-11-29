@@ -34,7 +34,10 @@ for (const [name, make] of [['stockport', stockport], ['heilbronn', heilbronn]] 
       const had = new Set(was.runs.map(r => bare(r[0] as string))), keep = day.runs.map(r => had.has(bare(r.id)));
       assert.deepEqual(day.line, was.line, `seed ${seed}: the line`);
       assert.deepEqual(day.runs.filter((_, i) => keep[i]).map(r => [bare(r.id), r.dep, r.status, r.delay, r.cars, r.alter]), was.runs.map(r => [bare(r[0] as string), ...r.slice(1)]), `seed ${seed}: the runs`);
-      assert.deepEqual(plans.filter((_, i) => keep[i]).map(p => p.journey ? jj(p.journey) : null), oldRun(was.plans), `seed ${seed}: the journeys`);
+      // boarded as before: the train, when it's seen and the passenger seated, the seat, its stops and platforms (its
+      // arrival can move: a train due at the same platform since may hold it outside)
+      const board = (x: unknown) => { const o = x as Record<string, unknown> | null; return o && { run: o.run, leg: o.leg, start: o.start, tSeen: o.tSeen, tSeated: o.tSeated, seat: o.seat, car: o.car, altered: o.altered, stops: (o.stops as unknown[][]).map(st => st.slice(0, 2)) }; };
+      assert.deepEqual(plans.filter((_, i) => keep[i]).map(p => board(p.journey ? jj(p.journey) : null)), (oldRun(was.plans) as unknown[]).map(board), `seed ${seed}: the journeys`);
     }
   });
 }

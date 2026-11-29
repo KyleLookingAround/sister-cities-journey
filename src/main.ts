@@ -38,7 +38,7 @@ import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
-import { buildLanes, drawTraffic, planObstacles, trafficAt, meetings, boardOthers, PLAN_STAND, type TrafficTrain } from './sim/traffic.ts';
+import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, liveryOf, type Mover } from './render/traffic.ts';
 import { toXZ } from './sim/geo.ts';
 import { WeatherView } from './render/weather.ts';
@@ -213,11 +213,12 @@ drawTrains();
 /** Everything to draw but the passenger's own train: the traffic on its lanes, and the trains not chosen on their runs. */
 function setMovers(): void {
   const ms: Mover[] = trains.map(tr => ({ id: tr.id, model: modelKey(tr.unit, tr.livery), cars: tr.cars, path: lanes.get(tr.lane)!, dir: tr.dir, at: (c: number, o: { s: number; v: number; on: boolean }) => { trafficAt(tr, c, o); } }));
+  const stand = planStand(plans);
   for (const p of plans) {
     const pj = p.journey; if (!pj || p === plan) continue;
-    const tmp = { s: 0, v: 0, a: 0 };
+    const tmp = { s: 0, v: 0, a: 0 }, st = stand(p);
     ms.push({ id: 'plan:' + p.state.id, model: modelKey(pj.leg.service.unit, liveryOf(pj.leg.service.operator)), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
-      at: (c, o) => { const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + PLAN_STAND; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v; } });
+      at: (c, o) => { const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + st; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v; } });
   }
   traffic.setMovers(ms);
 }
@@ -604,7 +605,7 @@ window.__view = {
   trains: () => trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - j.start, t1: t.t1 - j.start })),
   heard: () => ({ ...sound.heard }),
   /** The trains on the board the passenger didn't choose, and when each is in sight at the platform (journey t, from seen to taken away). */
-  others: () => plans.filter(p => p !== plan && p.journey).map(p => ({ id: p.state.id, from: p.journey!.start + p.journey!.tSeen - j.start, to: p.journey!.start + p.journey!.tArrived + PLAN_STAND - j.start })),
+  others: () => { const stand = planStand(plans); return plans.filter(p => p !== plan && p.journey).map(p => ({ id: p.state.id, from: p.journey!.start + p.journey!.tSeen - j.start, to: p.journey!.start + p.journey!.tArrived + stand(p) - j.start })); },
   crowd: () => ({ visible: j.passengers.at(T).length, aboard: j.passengers.aboardAt(T), drawn: people?.drawn ?? 0 }),
   /** Hold the camera at a point in the route's frame looking at another (lat, lon and height above the rail there), or let it go. */
   pose: (at: [number, number, number] | null, look?: [number, number, number]) => {

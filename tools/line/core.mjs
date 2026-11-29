@@ -417,7 +417,9 @@ export function buildDirection(ctx, stations, dir) {
       }
       for (const pc of pieces) {
         const ring = pc.ring, own = pc.own ?? nearestRail(centroid(ring));
-        let id = pc.ref ?? t['railway:platform:ref'] ?? (own && own.d < 12 ? own.w.tags['railway:track_ref'] : undefined), byRule = false;
+        // a track's railway:track_ref only where it reads as a platform's number (a track called "Up Slow" isn't one)
+        const tref = own && own.d < 12 ? own.w.tags['railway:track_ref'] : undefined;
+        let id = pc.ref ?? t['railway:platform:ref'] ?? (/^\d{1,2}[A-Za-z]?$/.test(tref ?? '') ? tref : undefined), byRule = false;
         if (!id || used.has(id)) { let k = 1; while (used.has(String(k))) k++; id = String(k); byRule = true; }
         used.add(id);
         const pd = { id, outline: ring.map(p => ll(p.x, p.z)), osm: `way/${w.id}` };

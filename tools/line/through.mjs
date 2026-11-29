@@ -85,10 +85,10 @@ function runsOn(prev, c, place, calls = false) {
   return bd <= 3 ? best : null;
 }
 // ---- platforms: no two trains at one platform at once ----
-// Each platform's occupied minutes of the hour (mod 60): a call from when it arrives to a minute after it leaves, a terminus for STAND minutes after (the game keeps a train there a quarter of an hour), an origin from three
+// Each platform's occupied minutes of the hour (mod 60): a call from when it arrives to a minute after it leaves, a terminus for STAND minutes after (the game takes a train it stood there away two minutes before the next is due in, src/sim/traffic.ts planStand), an origin from three
 // minutes before it leaves. A through train leaves at the first minute from the one its id picks at which none of its
 // calls meets another train's at the same platform: the timetable made up, but never two trains on one platform.
-const STAND = 16, held = new Map();
+const STAND = 4, held = new Map();
 // (a train that runs on beyond the network, its headsign a place further on, doesn't stand at its last call here)
 const spans = (calls, m0, ends = true) => calls.flatMap((c, n) => {
   if (!c.platform) return [];
