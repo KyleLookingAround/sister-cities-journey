@@ -63,6 +63,9 @@ export interface BuildStyle {
   hip?: number; flats?: number; flatShops?: number;
   /** The share of field edges hedged, of fields wooded, and hedgerow trees every so many metres along a hedge. */
   fields?: { hedges?: number; wood?: number; treeEvery?: number; size?: number };
+  /** House details (src/render/world/dress.ts): Britain's chimney stacks with rows of pots at the party walls and bay
+   *  windows ('stacks', bays true), else a plain chimney and flat fronts, as most of the world builds. */
+  chimneys?: 'stacks' | 'plain'; bays?: boolean;
   note?: string;
 }
 

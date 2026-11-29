@@ -1,6 +1,7 @@
 // How each kind of building is drawn (the kinds are the tool's, src/render/world/tiles.ts), at three levels of detail:
 // - 2 near: walls with their façades, real roofs, and the small things that make a street read from a train window:
-//   chimney stacks with pots at a terrace's party walls, bay windows and front doors, a semi's rendered upper floor, the
+//   chimney stacks with pots at a terrace's party walls and bay windows where the region's style pack says so (Britain's;
+//   elsewhere a plain chimney and a flat front), front doors, a semi's rendered upper floor, the
 //   plant on a block's flat roof, a tower's taller parapet;
 // - 1 by the line: walls and real roofs, no small things;
 // - 0 far: a block with a flat top halfway up its roof.
@@ -51,7 +52,11 @@ export function facadeOf(p: Piece): number {
 }
 
 /** Draw a piece at a level of detail (above), its colours already picked. */
-export function drawPiece(b: Builder, q: Placed, wall: THREE.Color, top: THREE.Color, detail: 0 | 1 | 2, P: Palette): void {
+/** A house's local details, from the region's style pack (BuildStyle's chimneys and bays): Britain's stacks of pots and
+ *  bay windows, or a plain chimney and flat fronts. */
+export interface HouseStyle { stacks: boolean; bays: boolean }
+export const BRITISH: HouseStyle = { stacks: true, bays: true };
+export function drawPiece(b: Builder, q: Placed, wall: THREE.Color, top: THREE.Color, detail: 0 | 1 | 2, P: Palette, local: HouseStyle = BRITISH): void {
   const p = q.p, kind = facadeOf(p), rise = riseOf(p);
   b.seed = Math.floor(hash(p.x, p.z) * 997);
   const y0 = p.lift > 0 ? q.base + p.lift : q.y0, under = p.lift > 2 ? P.under : null, fBase = p.lift > 0 ? y0 : q.base;
@@ -96,12 +101,22 @@ export function drawPiece(b: Builder, q: Placed, wall: THREE.Color, top: THREE.C
   const ux = Math.cos(p.yaw), uz = Math.sin(p.yaw), nx = -uz, nz = ux, at = (s: number, t: number): [number, number] => [p.x + ux * s + nx * t, p.z + uz * s + nz * t];
   const hw = p.w / n, ridgeY = q.y1 + rise, ridgeHalf = p.roof === 'h' ? Math.max(0, p.w / 2 - p.d / 2) : p.w / 2;
   const stackC = STACK.copy(wall).multiplyScalar(0.92);
-  // chimney stacks: on the ridge at each party wall (a terrace's ends at their gables), each with its pots
+  // chimney stacks: on the ridge at each party wall (a terrace's ends at their gables), each with its pots; where the
+  // region builds otherwise, one slim plain chimney a house off the ridge's middle, no pots
+  if (!local.stacks) {
+    for (let h = 0; h < n; h++) {
+      if (hash(p.x + h, p.z * 3) < 0.25) continue;
+      const s = -p.w / 2 + (h + 0.5) * hw + (hash(p.z, p.x + h) - 0.5) * hw * 0.4, [cx, cz] = at(Math.max(-ridgeHalf, Math.min(ridgeHalf, s)), (hash(p.x, h) < 0.5 ? -1 : 1) * p.d * 0.12);
+      b.box(cx, cz, ridgeY - 1.4, ridgeY + 0.6, 0.45, 0.45, p.yaw, stackC, P.lead);
+    }
+  }
   const stacks: number[] = [];
-  if (p.kind === 't') for (let k = 0; k <= n; k++) stacks.push(Math.max(-ridgeHalf + 0.5, Math.min(ridgeHalf - 0.5, -p.w / 2 + k * hw)));
-  else if (n === 2) stacks.push(0);
-  else stacks.push((hash(p.x, p.z * 7) < 0.5 ? -1 : 1) * Math.max(0, ridgeHalf - 0.6));
-  if (p.kind === 's' && ridgeHalf > 1.5) { stacks.push(-ridgeHalf + 0.4, ridgeHalf - 0.4); }
+  if (local.stacks) {
+    if (p.kind === 't') for (let k = 0; k <= n; k++) stacks.push(Math.max(-ridgeHalf + 0.5, Math.min(ridgeHalf - 0.5, -p.w / 2 + k * hw)));
+    else if (n === 2) stacks.push(0);
+    else stacks.push((hash(p.x, p.z * 7) < 0.5 ? -1 : 1) * Math.max(0, ridgeHalf - 0.6));
+    if (p.kind === 's' && ridgeHalf > 1.5) stacks.push(-ridgeHalf + 0.4, ridgeHalf - 0.4);
+  }
   const potsEach = p.kind === 't' ? 2 : 3;
   for (const s of stacks) {
     const [cx, cz] = at(s, 0), sw = p.kind === 't' ? 0.62 : 0.55, sd = p.kind === 't' ? 1.25 : 0.9, top = ridgeY + 0.9 + hash(cx, cz) * 0.3;
@@ -112,7 +127,7 @@ export function drawPiece(b: Builder, q: Placed, wall: THREE.Color, top: THREE.C
     }
   }
   // bay windows on the front, in front of each house's window: one storey on a terrace, two on a semi or a villa
-  if (frontWall < 0 || hw < 4 || p.h > 9) return;
+  if (!local.bays || frontWall < 0 || hw < 4 || p.h > 9) return;
   const sgn = p.front, cw = p.w / (n * 2), twoStorey = p.kind !== 't' && p.h > 4.5;
   for (let h = 0; h < n; h++) {
     if (p.kind === 'h' && hash(p.x, p.z * 5) < 0.4) break;

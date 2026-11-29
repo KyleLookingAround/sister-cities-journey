@@ -124,7 +124,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   }
   const R = REACH[opts.quality], heights = new Heights(base, route), terrain = new TerrainLayer(heights, opts.quality);
   const squareKeys = [...worldUrls.keys()];
-  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o);
+  const houseStyleAt = opts.styleAt ? (x: number, z: number): BuildStyle => { const p = toLatLon(x, z, o); return opts.styleAt!(p.lat, p.lon); } : undefined;
+  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt);
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);
   const F = heights.fineSize;
 

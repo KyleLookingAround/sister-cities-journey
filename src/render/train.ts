@@ -276,7 +276,9 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   const rowsOut = spec.windowRows.map(r => [r.floor + r.sill, r.floor + r.head] as [number, number]);
   const livAt = (y: number) => (y < lowerTop ? lower : y < bandTop ? band : body);
   const doors = spec.doors.map(d => [d - spec.doorW / 2, d + spec.doorW / 2] as [number, number]);
-  const wins = spec.windows.filter(w => w.c - w.w / 2 > xa + 0.3 && w.c + w.w / 2 < xb - 0.3).map(w => [w.c - w.w / 2, w.c + w.w / 2] as [number, number]);
+  // a window running past the straight body's end (an end bay's wide pane on a short car) is trimmed to it, not left
+  // out, or the seats in that bay face a blank wall; a sliver too narrow to read as a window is dropped
+  const wins = spec.windows.map(w => [Math.max(xa + 0.3, w.c - w.w / 2), Math.min(xb - 0.3, w.c + w.w / 2)] as [number, number]).filter(([a, b]) => b - a > 0.8);
   const inDoor = (x: number) => doors.some(([a, b]) => x > a && x < b);
   // the stretches of side wall between openings, at a band of height
   const spans = (cuts: [number, number][], from: number, to: number): [number, number][] => {

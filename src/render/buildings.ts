@@ -23,11 +23,12 @@ import type { Heights } from './terrain.ts';
 import skipJson from '../data/world/skip.json';
 import { toXZ } from '../sim/geo.ts';
 import type { LatLon } from '../sim/types.ts';
+import type { BuildStyle } from '../sim/packs.ts';
 import { clumps, soften } from './materials.ts';
 import { corners, decodeWorld, riseOf, SQUARE, type Cover, type Hedge, type Piece, type WorldSquare } from './world/tiles.ts';
 import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
-import { drawChimney, drawPiece, hash, palette, type Placed } from './world/dress.ts';
+import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type Placed } from './world/dress.ts';
 import { Lamps } from './world/lamps.ts';
 
 export { corners, decodeWorld, riseOf, SQUARE };
@@ -37,7 +38,8 @@ const CHUNK = 500, CELL = CHUNK / 2;
 const TREE_REACH = { high: 220, low: 220 };   // m from the camera: trees drawn in full, by cell
 const TREE_FINE = 100;    // m: on High the near crowns are rounder within this
 const RAIL_CLEAR = 8;     // m: nothing stands within this of the line (one track's middle; the others lie within it)
-const TREE_CLEAR = 5;     // m, and a crown's half spread besides
+const TREE_CLEAR = 5;     // m: no trunk stands within this of the line
+const CROWN_CLEAR = 3.4;  // m: no crown reaches within this of the line (the train's half width and a little); a wider crown is trimmed to fit
 const SMALL = 150;        // m²: on Low, a building smaller than this (a house, a garage) beyond LINE_NEAR is left out far off
 const TALL = 18;          // m: a building this tall (walls) or more stands in the skyline
 const LINE_NEAR = 420;    // m: buildings this near the line keep their real roofs far off (on Low too)
@@ -104,7 +106,16 @@ export class BuildingsLayer {
 
   /** Points inside buildings the line draws itself (src/data/world/skip.json): a piece holding one isn't drawn. */
   private skip: [number, number][];
-  constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }) {
+  /** The region's house details at a point (from its style pack, src/sim/packs.ts BuildStyle), by 5 km square; Britain's
+   *  where no packs are given. */
+  private houseStyles = new Map<string, HouseStyle>();
+  private houseAt(x: number, z: number): HouseStyle {
+    if (!this.styleAt) return BRITISH;
+    const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let st = this.houseStyles.get(k);
+    if (!st) { const b = this.styleAt(x, z); st = { stacks: b.chimneys === 'stacks', bays: !!b.bays }; this.houseStyles.set(k, st); }
+    return st;
+  }
+  constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }, private styleAt?: (x: number, z: number) => BuildStyle) {
     this.group.name = 'buildings';
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
     // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
@@ -313,8 +324,11 @@ export class BuildingsLayer {
     const h = this.h, all: number[] = [];
     for (let k = 0; k < trees.length; k += 4) {
       const x = trees[k]!, z = trees[k + 1]!, ht = trees[k + 2]!, r = trees[k + 3]!;
-      if (h.rail.distance(x, z) < TREE_CLEAR + r * 0.5) { this.counts.treesLeft++; continue; }
-      all.push(x, h.heightAt(x, z), z, ht, r, 0.82 + hash(z, x) * 0.3);
+      // the spread is the crown's radius (tools/osm-to-world.mjs), drawn up to 1.15 times as wide: trim a lineside crown
+      // so it stops short of the train rather than hanging through the window, and leave out one too near to keep
+      const d = h.rail.distance(x, z), fit = Math.min(r, (d - CROWN_CLEAR) / 1.15);
+      if (d < TREE_CLEAR || fit < 1.5) { this.counts.treesLeft++; continue; }
+      all.push(x, h.heightAt(x, z), z, ht, fit, 0.82 + hash(z, x) * 0.3);
     }
     this.counts.trees += all.length / TREE;
     return all;
@@ -400,7 +414,7 @@ export class BuildingsLayer {
     const b = new Builder();
     for (const q of list) {
       const [wall, top] = this.colours(q.p);
-      drawPiece(b, q, wall, top, lod === 'full' ? 2 : q.near ? 1 : 0, this.col);
+      drawPiece(b, q, wall, top, lod === 'full' ? 2 : q.near ? 1 : 0, this.col, this.houseAt(q.p.x, q.p.z));
     }
     for (let k = 0; k < chimneys.length; k += 5) drawChimney(b, chimneys[k]!, chimneys[k + 2]!, chimneys[k + 1]!, chimneys[k + 3]!, chimneys[k + 4]!, WALL.copy(this.col.wall.d!).offsetHSL(0, 0, hash(chimneys[k]!, 3) * 0.08 - 0.04));
     const m = new THREE.Mesh(b.geometry(), this.material); m.name = name; m.receiveShadow = true; m.castShadow = lod === 'full' && !this.low; m.matrixAutoUpdate = false;
