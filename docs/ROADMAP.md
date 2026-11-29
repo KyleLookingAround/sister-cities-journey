@@ -141,6 +141,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Things happening**: football on pitches at weekends, floodlights on at night matches, washing on lines, smoke from chimneys in winter, gardeners on allotments, boats on canals and rivers, ducks and swans, birds lifting off as the train passes, building sites with cranes swinging.
 - **Lights and windows**: windows lit and curtains drawn by time of day, shop fronts open and shutters down, Christmas lights in December, street lamps coming on at dusk.
 - **Station life**: cleaners, staff in hi-vis, announcements, a coffee kiosk with a queue, pigeons, a busker at the big stations.
+- **Within the budgets** (the owner: they mustn't hurt performance): everything here is instanced (one draw per kind of thing, not per thing), appears only within a few hundred metres of the camera and is dropped beyond, uses simple shapes and cheap vertex-shader motion rather than per-object updates, is updated at a low rate or by time maths with no per-frame allocations, and thins out on Low quality and when the frame rate drops (an adaptive density that backs off on slow phones). The perf check (`node tools/check.mjs perf`) gains moments for busy streets and stations so the budgets hold.
 - **Driven by packs and calendars**: what happens where comes from the place's tags (packs and tags) and the date (calendars: match days, markets, festivals), so it scales everywhere without hand placing.
 
 ## Next, in order (the owner, 29 November 2026)
