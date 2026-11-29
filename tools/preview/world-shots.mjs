@@ -33,7 +33,7 @@ page.on('pageerror', e => console.log('  page error:', e.message));
 for (const [name, query] of views.filter(([n]) => !process.argv[3] || n.includes(process.argv[3]))) {
   await page.goto(`http://localhost:5199/tools/preview/world.html?${query}`);
   await page.waitForFunction(() => window.__settled, null, { timeout: 120000 }).catch(() => console.log('  not settled'));
-  await page.screenshot({ path: join(out, name + '.png') });
-  console.log(name, JSON.stringify(await page.evaluate(() => window.__stats)));
+  await page.screenshot({ path: join(out, name + '.png'), timeout: 120000 });
+  console.log(name, JSON.stringify(await page.evaluate(() => window.__stats)), JSON.stringify(await page.evaluate(() => window.__breakdown)));
 }
 await browser.close(); await server.close();

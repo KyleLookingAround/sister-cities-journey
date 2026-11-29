@@ -20,7 +20,8 @@
 // A moment's `init` sets page flags before it loads (window.__way, __blocked, __miss).
 //   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
 //   rain      rain on the window at speed (weather fixed to Rain)
-//   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night
+//   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night;  levenshulme-night  at Levenshulme at night;  outside-night  Outside alongside, running in to Levenshulme at night
+//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name)
 //   camera    the viewfinder over the view from Stockport Viaduct (phone and desktop)
 //   guard     the guard at the row asking for tickets (phone and desktop)
 //   ticket    the ticket offered to them (phone and desktop)
@@ -75,6 +76,8 @@ const MOMENTS = {
   rain: { only: ['phone', 'desktop'], weather: 'rain', go: j => { j.jumpToEvent('call:heaton-chapel', -75); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 60, -4); }, 400); } },
   dusk: { only: ['phone', 'desktop'], when: 'dusk', go: j => j.jumpToEvent('call:levenshulme', 8) },
   night: { only: ['phone', 'desktop'], when: 'night', go: j => j.jumpToEvent('end', -25) },
+  'levenshulme-night': { only: ['phone', 'desktop'], when: 'night', go: j => j.jumpToEvent('call:levenshulme', 8) },
+  'outside-night': { only: ['phone', 'desktop'], when: 'night', wait: 3000, go: j => { j.jumpToEvent('call:levenshulme', -30); j.outside(true, 'alongside', 60); } },
 };
 // things to do from the seat, as steps (each runs in the page; window.__shot's helpers are added at start-up)
 const SHOT_HELPERS = () => {
@@ -156,8 +159,9 @@ for (const [name, w, h, touch] of SIZES) {
     await ctx.addInitScript(a => {
       window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
-      try { localStorage.clear(); if (a.seat) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ seat: { side: a.seat, aisle: false, facing: 'forward', table: true } })); } catch {}
-    }, cfg);
+      try { localStorage.clear(); const pr = {}; if (a.seat) pr.seat = { side: a.seat, aisle: false, facing: 'forward', table: true }; if (a.quality) pr.quality = a.quality;
+        if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr)); } catch {}
+    }, { ...cfg, quality: process.env.QUALITY ?? null });
     const page = await ctx.newPage();
     page.on('pageerror', e => console.log(`  page error (${name}): ${e.message}`));
     await page.goto(url);
@@ -177,7 +181,8 @@ for (const [name, w, h, touch] of SIZES) {
         await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(mo.wait ?? 1500);
       }
       await page.screenshot({ path: join(out, `${name}-${m}.png`), timeout: 180000 });
-      console.log(`${name}-${m}.png`);
+      const st = await page.evaluate(() => window.__view?.stats?.()).catch(() => null);
+      console.log(`${name}-${m}.png`, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
     }
     await ctx.close();
   }

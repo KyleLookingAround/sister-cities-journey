@@ -16,7 +16,7 @@ Five streams at once: the world's buildings by type and detail on phones; browse
 - Check your ticket (done: the guard checks it on most journeys); a departure board on the platform with the real calling pattern.
 - Other passengers on the platform and in the carriage, getting on and off (done: seeded trips by the hour, luggage, waiting, queueing, alighters first, seat choice, the rack, standing in the vestibule; next, the real football fixtures for match crowds, luggage stacks drawn by the doors, people moving through the station beyond the platform).
 - Walking: down the platform, through the doors, to your seat, rather than a cut.
-- Weather (rain on the window, low cloud) and the light through the day; a late train. Done in a first form: the weather from the seed and the climate (or chosen), rain on the window and round the camera, fog, wet platforms and puddles, the time of day chosen at the start, dusk and night with lamps and lit trains; the other trains on the line, passing, overtaking, standing at platforms and on the board. Still to come: street lamps and lit windows in buildings after dark (the world reads `NIGHT` from `src/render/scene.ts`), rain kept out from under canopies and the train shed, leaves on the line, the real timetable for the other trains.
+- Weather (rain on the window, low cloud) and the light through the day; a late train. Done in a first form: the weather from the seed and the climate (or chosen), rain on the window and round the camera, fog, wet platforms and puddles, the time of day chosen at the start, dusk and night with lamps and lit trains; the other trains on the line, passing, overtaking, standing at platforms and on the board. Street lamps and lit windows in buildings after dark are in. Still to come: rain kept out from under canopies and the train shed, leaves on the line, the real timetable for the other trains.
 - Better unit models: the real Northern stock on this line, inside and out.
 - Recorded or better-voiced announcements (see the open questions).
 
@@ -40,25 +40,14 @@ Still to do:
 - The weather on walks and buses: rain and the night's lighting follow the train's frames only.
 - The streets round the stops: the replacement coach's stop on Station Road stands on the terrain's grass (no pavement or kerb drawn yet), and the A6 is a plain road surface.
 
-## 3b. Buses and rail replacement
+## 3b. Trams, not buses
 
-The owner, 28 November 2026: buses and rail replacement services too.
+The owner, 29 November 2026: trains and ferries are the core. Buses are parked: from a bus the world is close-up street level (shop fronts, kerbs, junctions, traffic), far costlier per kilometre than a railway corridor, and a believable road needs its own traffic simulation. The 192 built on 28 November stays in the code, not offered. Rail replacement stays in the seeded disruption as a short faded transfer (the walk to the stop, a moment on the coach, on to the next train), not a ride along the whole road. Long-distance coaches on motorways stay possible later if a route needs one (motorways are like rail corridors).
 
-Built (28 November 2026):
+**Trams are the way to explore cities**: rail on fixed routes (OSM railway=tram, stops, overhead wires), so they fit the railway pipeline, and the street detail they need is only along a few city-centre corridors, built to a higher standard there:
 
-- **Bus legs** in the route format: the road from OpenStreetMap (`tools/osm-to-roads.mjs`, adapted from The Commute's: the A6, keeping to one-way streets), its speed limits, signals and bridges, stops from NaPTAN, a double-decker with the passenger on the top deck's front seat, stop announcements, the bell and "Bus stopping".
-- **The 192 as an alternative** on the start screen, from Mersey Square along the A6 to Piccadilly Gardens, with the walk from the station.
-- **Rail replacement**: a rare, seeded line blockage (or forced) sends the passenger out to the coach on Station Road, along the roads beside the line, calling at each station's road side, then in to Piccadilly for the train on.
-
-The owner, 29 November 2026: trains and ferries are the core (trams later for cities); buses are out for now. The 192 is parked (kept, not offered), and the replacement coach is a short faded transfer rather than the whole road. The start screen offers the train to Piccadilly (the default) and on to Oxford Road.
-
-Still to do:
-
-- A bus's own sound (it borrows the train's, slower and lower), people at the stops and getting on, other traffic on the roads.
-- The 192's real stopping pattern and terminus (from memory now), and a real timetable.
-- Engineering works on a chosen date as well as a blockage on the day; replacement for the connection's leg too.
-- Walking through each station to the replacement stop (out of sight now).
-- **Coaches** for the long legs later (section 4).
+- **Manchester Metrolink** from Piccadilly's undercroft stop through Piccadilly Gardens, Market Street and St Peter's Square: the first, joining the slice.
+- **Twin towns and starts with trams**: Heilbronn's Stadtbahn (tram-trains running from the railway into the streets), Montpellier near Béziers, Cologne, Strasbourg, Lyon, Nantes, Kraków, Nottingham, Edinburgh, Sheffield.
 
 ## 4. Towards the twin towns, then onwards
 
@@ -135,6 +124,7 @@ Each source's licence and attribution goes in `docs/DATA.md` and the page's cred
 - **Announcements:** real recordings if they can be found under a licence we can use; otherwise synthesised speech with the best-fitting voice. The real on-board and station voices (Northern's recorded announcer, the "Anne" station voice) are the operators' and their suppliers' recordings, with no open licence found (28 November 2026), so the slice uses the device's own voice: a British female voice where the device has one, a little slower, with the chime before. A route's announcement can name an audio clip, so licensed or commissioned recordings can replace a line without code.
 - **Stations, transfers and platform changes** are wanted. The slice tries an occasional platform alteration at Stockport (announced, shown on the board, a walk through the subway to the new platform); changing trains with a connection that can be missed comes with section 3.
 - **Multiplayer:** a shared world on Supabase (in the house-reno project), accounts of a username and password with no email or recovery; the game starts in single player with no account, and riding with others is an opt-in choice (the owner, 28 November 2026). Once its foundation is in, the work focuses on single player.
+- **Buses parked, trams for cities:** trains and ferries are the core; buses are parked (street-level worlds cost too much); rail replacement as a short faded transfer; trams to explore cities (the owner, 29 November 2026).
 - **Shorter journeys:** time can seem faster than it is and journeys shorter, rendering only what matters, so long as it's seamless between stations (the owner, 28 November 2026; docs/DESIGN.md, Shorter journeys).
 - **Destinations:** the twin towns are initial goals; on arrival players set new ones, the other twin town or a couple of options in other countries (the owner, 28 November 2026).
 - **The start:** on the platform, not at a front door (the owner, 28 November 2026).
