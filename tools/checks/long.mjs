@@ -57,7 +57,10 @@ export default async function ({ open, ok, side }) {
       const seen = [];
       for (let k = 0; k < 10; k++) { await page.waitForTimeout(1500); seen.push(await page.evaluate(() => window.__view.stats().world.pending)); }
       await page.evaluate(() => window.__journey.pause(true));
-      ok(`long: ${name} at speed the tiles keep up (pending stays bounded)`, Math.max(...seen) <= 40, `${JSON.stringify(before)} then pending ${seen.join(' ')}`);
+      // (desktop High asks for more at once; the map's tiles for squares with none of the line's own count among them, the
+      // tier-0 path, docs/decisions/ADR-2026-11-29-tiers.md; what counts is that it falls)
+      const most = name === 'desktop-high' ? 50 : 40;
+      ok(`long: ${name} at speed the tiles keep up (pending stays bounded)`, Math.max(...seen) <= most && seen[seen.length - 1] < seen[0] + 1, `${JSON.stringify(before)} then pending ${seen.join(' ')}`);
       ok(`long: ${name} no page errors`, errs.length === 0, errs.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }
   }));
