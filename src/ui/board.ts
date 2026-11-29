@@ -50,7 +50,7 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
   // the start screen's: All departures (the other traffic, off by default), and More beyond the first few trains
   const allBtn = opts.setAll ? h('button', { class: 'all', type: 'button', 'aria-pressed': String(!!opts.all), onclick: () => opts.setAll!(!opts.all) }, 'All departures') : null;
   let open = false;
-  const moreBtn = opts.cap ? h('button', { class: 'dep more-deps', type: 'button', hidden: true, 'aria-expanded': 'false', onclick: () => { open = !open; el.classList.toggle('open', open); moreBtn!.setAttribute('aria-expanded', String(open)); last?.(); } }) : null;
+  const moreBtn = opts.cap ? h('button', { class: 'more-deps', type: 'button', hidden: true, 'aria-expanded': 'false', onclick: () => { open = !open; el.classList.toggle('open', open); moreBtn!.setAttribute('aria-expanded', String(open)); last?.(); } }) : null;
   let last: (() => void) | null = null;
   const el = h('div', { class: 'board' + (compact ? ' mini' : '') }, h('div', { class: 'cap' }, h('span', {}, 'Departures'), h('span', { class: 'cap-end' }, ...(allBtn ? [allBtn] : []), h('span', {}, place))), list, ...(moreBtn ? [moreBtn] : []));
   function update(clock: number, chosen: string): void {

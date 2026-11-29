@@ -78,7 +78,9 @@ button{font:inherit;color:inherit}
 .board .all[aria-pressed="true"]{background:var(--board-pick);color:var(--board-amber)}
 .board .all:focus-visible,.board .more-deps:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .board:not(.open) .dep.extra{display:none}
-.board .more-deps{display:block;min-height:var(--touch);color:var(--board-dim);text-align:center}
+.board .more-deps{display:block;width:100%;min-height:var(--touch);margin-top:2px;padding:var(--s-2);border:0;border-radius:var(--r-sm);background:none;color:var(--board-dim);font:inherit;font-size:var(--text-sm);text-align:center;cursor:pointer}
+.board .more-deps[hidden]{display:none}
+.board .more-deps:hover{background:var(--board-pick)}
 /* a short screen held upright: tighter, so the journey and Start journey fit with less scrolling */
 @media (orientation:portrait) and (max-height:720px){
   .start{gap:var(--s-2)}
