@@ -148,3 +148,16 @@ Solo is the default: no account, no network (supabase-js isn't even downloaded),
 ## Saves
 
 A journey in progress saves on the device (`localStorage`), versioned JSON: the way, the train, the seed, the seat, which step of the trip and how far into it. Before the first release the save carries no compatibility promise.
+
+## Structures that scale
+
+Alongside packs and tags (docs/decisions/ADR-2026-11-29-packs-and-tags.md), the shapes that let the game grow without each place costing the same again:
+
+- **A network, not separate routes.** Corridors (one stretch of line, built once with its track, world tiles and features) and stations are shared records; a route is a path through the network with its services. Stockport to London and Liverpool to London share the West Coast corridor; a new start reuses everything already built and adds only what's new. (The Commute's network graph is the model.)
+- **Registries built once, referenced everywhere**: places (stations, ports, stops), operators, units and liveries, voices, regions with their origins and tiles.
+- **Timetables by pattern**: services generated from a line's pattern (stoppers twice an hour, an express hourly, first and last trains), made up but realistic, rather than written time by time.
+- **Calendars as data**: festivals, match days, market days, bank holidays and seasons by place and date, read by culture, crowds, weather and timetables.
+- **Levels of importance**: landmarks, then stations, then the corridor beside the line, then the far view, each with its own detail budget, so effort goes where people look.
+- **Sweeps, not spot checks**: every route, pack and tile checked by the same tools (data sanity, budgets, contact sheets every 500 m), so adding a hundred places adds no hand checking.
+- **Provenance everywhere**: each value says where it came from (data, rule, memory), gathered into a data health report, so the most guessed-at places are easy to find and improve.
+- **Localisation tables**: every phrase the game says or shows by language, so a country pack brings its words with it.
