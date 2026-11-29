@@ -214,6 +214,7 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 - **Buses parked, trams for cities:** trains and ferries are the core; buses are parked (street-level worlds cost too much); rail replacement as a short faded transfer; trams to explore cities (the owner, 29 November 2026).
 - **Shorter journeys:** time can seem faster than it is and journeys shorter, rendering only what matters, so long as it's seamless between stations (the owner, 28 November 2026; docs/DESIGN.md, Shorter journeys).
 - **Destinations:** first the twin towns as goals (28 November), then any journey anywhere with no twin-town suggestions (29 November).
+- **Data tools and services (the owner, 29 November 2026):** osmium (the osmium-tool CLI) with bulk OSM extracts such as Geofabrik's, used only by the data tools, never at runtime; and OpenFreeMap's vector tiles at runtime for real buildings on tier-0 lines, with the rule-made towns as the fallback.
 - **The start:** a walk in through the station, from its entrance to the train's platform, then the wait there (the owner, 29 November 2026: "would be cool if you walked through the station when starting"; it was on the platform, not at a front door, from 28 November). A setting starts on the platform instead (docs/DESIGN.md, The walk in).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
