@@ -567,6 +567,11 @@ const PACKS = {
 PACKS.NORTH = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind), r = hash(b.id, 4); if (!b.tags['building:material'] && (p.wall === 'r' || p.wall === 'u' || p.wall === 's')) p.wall = r < 0.72 ? 'b' : r < 0.9 ? 'r' : 'u'; if (p.top === 't' && hash(b.id, 5) < 0.45) p.top = 'l'; return p; };
 PACKS.BASIN = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind), r = hash(b.id, 6); if (p.top === 't' && !b.tags['roof:material']) p.top = r < 0.6 ? 'l' : r < 0.75 ? 'm' : 't'; return p; };
 PACKS.DE = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind); if (p.top === 't' && hash(b.id, 3) < 0.25) p.top = 'l'; return p; };
+// Switzerland and Austria, from memory: rendered walls in white and pale colours, a little stone and timber-brown (buff),
+// almost no brick; tiled roofs, and in the Alps many grey slate and stone-slab ones. Until these were here, Swiss and
+// Austrian squares fell through to Britain's suburbs (red brick and slate)
+PACKS.CH = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.FR(inCity)(b, house, roof, h, rect, kind), r = hash(b.id, 4); if (!b.tags['building:material'] && p.wall === 'b') p.wall = r < 0.7 ? 'r' : 'u'; if (p.top === 't' && hash(b.id, 3) < 0.4) p.top = 'l'; return p; };
+PACKS.AT = inCity => (b, house, roof, h, rect, kind) => { const p = PACKS.DE(inCity)(b, house, roof, h, rect, kind); if (!b.tags['building:material'] && p.wall === 'b' && hash(b.id, 4) < 0.7) p.wall = 'r'; return p; };
 /** Storeys for a building OSM gives no height or levels, by what it is and how big (no LIDAR to read it from). */
 function levelsByRule(t, ar, house) {
   const type = t.building;
