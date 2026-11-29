@@ -213,7 +213,10 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
     for (const f of [0.35, 0.65]) {
       const px = a.x + (b.x - a.x) * f + nx * 4, pz = a.z + (b.z - a.z) * f + nz * 4, w = 2.6, hh = 1.3, y = Math.min(ceilY - 2, y0 + 4.2);
       boardM.quad([px - ux * w, y - hh, pz - uz * w], [px + ux * w, y - hh, pz + uz * w], [px + ux * w, y + hh, pz + uz * w], [px - ux * w, y + hh, pz - uz * w], [nx, 0, nz], white);
-      solid.beam({ x: px - ux * w - nx * 0.15, z: pz - uz * w - nz * 0.15 }, { x: px + ux * w - nx * 0.15, z: pz + uz * w - nz * 0.15 }, y - hh - 0.1, y + hh + 0.1, 0.25, col('board-case', '#16181b'));
+      // and the same board on the back, for the walk back the other way
+      const qx = px - nx * 0.3, qz = pz - nz * 0.3;
+      boardM.quad([qx + ux * w, y - hh, qz + uz * w], [qx - ux * w, y - hh, qz - uz * w], [qx - ux * w, y + hh, qz - uz * w], [qx + ux * w, y + hh, qz + uz * w], [-nx, 0, -nz], white);
+      solid.beam({ x: px - ux * w - nx * 0.15, z: pz - uz * w - nz * 0.15 }, { x: px + ux * w - nx * 0.15, z: pz + uz * w - nz * 0.15 }, y - hh - 0.1, y + hh + 0.1, 0.25, col('concourse-shop', '#2d3138'));
       for (const s of [-0.8, 0.8]) solid.beam({ x: px + ux * w * s, z: pz + uz * w * s }, { x: px + ux * w * s + nx * 0.03, z: pz + uz * w * s + nz * 0.03 }, y + hh, ceilY, 0.05, steel);
     }
   }
