@@ -1,28 +1,18 @@
-// The sheets over the journey: the ticket (a card), the settings (sound, volume, quality, and the credits for the map
-// data), and the arrival ("Arrived at Manchester Piccadilly · 09:31", Ride again). Each closes with its button, a tap
-// outside it, or Escape.
-import { h, ICON } from './dom.ts';
+// The sheets over the journey: the settings, the credits and the arrival ("Arrived at Manchester Piccadilly · 09:31",
+// Ride again). All are the one sheet (src/ui/sheet.ts) with the one set of rows (src/ui/rows.ts).
+//
+// The settings, in short labelled sections, the most used first: at the top Your look (its own sheet), riding solo or
+// with others, and Start again; then Sound (sound, volume, detail, the voice); View and controls (how fast dragging
+// turns, inverting it, looking by moving the phone); Display (quality, full screen, hiding the buttons); About (what's
+// new, how much is built, the credits, each behind a row). Your look, What's new and the credits open over the
+// settings, and Back returns to them.
+import { h } from './dom.ts';
 import type { Prefs } from '../app/prefs.ts';
-import type { AvatarLook } from '../sim/avatar.ts';
-import { lookPicker } from './look.ts';
+import { figureSvg } from './look.ts';
+import { sheet, type Sheet } from './sheet.ts';
+import { section, row, toggle, slider, seg, link } from './rows.ts';
 
-export interface Sheet { el: HTMLElement; open(): void; close(): void; isOpen(): boolean }
-
-function sheet(label: string, body: HTMLElement, closable = true): Sheet {
-  const el = h('div', { class: 'sheet gone', role: 'dialog', 'aria-modal': 'true', 'aria-label': label, inert: true }, body);
-  const s: Sheet = {
-    el,
-    open() { el.classList.remove('gone'); el.removeAttribute('inert'); (el.querySelector('button') as HTMLButtonElement | null)?.focus({ preventScroll: true }); },
-    close() { el.classList.add('gone'); el.setAttribute('inert', ''); },
-    isOpen: () => !el.classList.contains('gone'),
-  };
-  if (closable) {
-    el.addEventListener('click', e => { if (e.target === el) s.close(); });
-    addEventListener('keydown', e => { if (e.key === 'Escape' && s.isOpen()) s.close(); });
-  }
-  return s;
-}
-const closeBtn = (s: () => Sheet) => h('button', { class: 'btn icon close', type: 'button', 'aria-label': 'Close', html: ICON.close, onclick: () => s().close() });
+export type { Sheet } from './sheet.ts';
 
 export const CREDITS = [
   'Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL).',
@@ -31,89 +21,86 @@ export const CREDITS = [
   'The trains are stand-in models, and the timetable is made up.',
 ];
 
-/** A link to the Coverage page (coverage.html, its own page: how much is built). */
-const coverageLink = (): HTMLAnchorElement => h('a', { class: 'btn', href: './coverage.html', 'data-row': 'coverage' }, 'Coverage');
+/** The Coverage page (coverage.html, its own page: how much is built). */
+const COVERAGE = './coverage.html';
 
-/** The ticket: an Off-Peak Day Single from the first station to the city's stations. */
-export function ticketSheet(t: { from: string; to: string; date: string; number: string }): Sheet {
-  const d = new Date(t.date + 'T12:00:00Z'), day = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit', timeZone: 'UTC' }).toUpperCase();
-  let s!: Sheet;
-  const card = h('div', { class: 'ticket', role: 'img', 'aria-label': `Ticket: Off-Peak Day Single, ${t.from} to ${t.to}, ${day}` },
-    h('div', {}, h('div', { class: 'k' }, 'Standard class · Adult'), h('div', { class: 'type' }, 'OFF-PEAK DAY SINGLE')),
-    h('div', { class: 'grid' },
-      h('div', {}, h('div', { class: 'k' }, 'From'), h('div', { class: 'v' }, t.from.toUpperCase())),
-      h('div', {}, h('div', { class: 'k' }, 'To'), h('div', { class: 'v' }, t.to.toUpperCase())),
-      h('div', {}, h('div', { class: 'k' }, 'Valid'), h('div', { class: 'v' }, day)),
-      h('div', {}, h('div', { class: 'k' }, 'Route'), h('div', { class: 'v' }, 'ANY PERMITTED'))),
-    h('div', {}),
-    h('div', { class: 'num' }, h('span', {}, t.number), h('span', {}, 'Tap to close')));
-  s = sheet('Ticket', card);
-  card.addEventListener('click', () => s.close());
-  return s;
+export interface SettingsOn {
+  sound(v: boolean): void; volume(v: number): void; detail?(d: 'full' | 'light'): void; quality(q: 'high' | 'low'): void; restart(): void;
+  voice?(): string | null; sens?(v: number): void; invert?(v: boolean): void; gyro?(v: boolean): Promise<boolean> | boolean;
+  fullscreen?(v: boolean): void; autoHide?(v: boolean): void;
+  /** Start a journey with the walk in through the station (absent when riding with others, who start on the platform). */
+  walkIn?(v: boolean): void;
+  /** The sheets opened from the settings (Back returns to them). */
+  look?: Sheet; whatsNew?: Sheet; credits?: Sheet;
 }
 
-/** The settings: sound, volume, sound detail, quality, what's new, your look; and the credits. */
-export function settingsSheet(p: Prefs, on: { sound(v: boolean): void; volume(v: number): void; detail?(d: 'full' | 'light'): void; quality(q: 'high' | 'low'): void; restart(): void; voice?(): string | null; sens?(v: number): void; invert?(v: boolean): void; gyro?(v: boolean): Promise<boolean> | boolean; walkIn?(v: boolean): void; fullscreen?(v: boolean): void; autoHide?(v: boolean): void; whatsNew?(): void; avatar?(a: AvatarLook): void }): Sheet & { sync(p: Prefs): void } {
+export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs): void; slot: HTMLElement } {
   let s!: Sheet;
-  const sound = h('input', { type: 'checkbox', 'aria-label': 'Sound', onchange: (e: Event) => on.sound((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
-  const vol = h('input', { type: 'range', min: 0, max: 1, step: 0.05, 'aria-label': 'Volume', oninput: (e: Event) => on.volume(Number((e.target as HTMLInputElement).value)) }) as HTMLInputElement;
-  const sd = (v: 'full' | 'light', name: string) => h('button', { type: 'button', 'data-d': v, onclick: () => { on.detail?.(v); det.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.d === v))); } }, name);
-  const det = h('div', { class: 'seg', role: 'group', 'aria-label': 'Sound detail' }, sd('full', 'Full'), sd('light', 'Light'));
-  const q = (v: 'high' | 'low', name: string) => h('button', { type: 'button', 'data-q': v, onclick: () => on.quality(v) }, name);
-  const qual = h('div', { class: 'seg', role: 'group', 'aria-label': 'Quality' }, q('high', 'High'), q('low', 'Low'));
-  const sens = h('input', { type: 'range', min: 0.4, max: 2.5, step: 0.1, 'aria-label': 'Look sensitivity', oninput: (e: Event) => on.sens?.(Number((e.target as HTMLInputElement).value)) }) as HTMLInputElement;
-  const invert = h('input', { type: 'checkbox', 'aria-label': 'Invert vertical look', onchange: (e: Event) => on.invert?.((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
-  const gyroNote = h('span', { class: 'muted' }, '');
-  const gyro = h('input', { type: 'checkbox', 'aria-label': 'Look by moving the phone', onchange: async (e: Event) => {
-    const box = e.target as HTMLInputElement; gyroNote.textContent = '';
-    const got = await on.gyro?.(box.checked); if (box.checked && !got) { box.checked = false; gyroNote.textContent = 'Not available'; }
-  } }) as HTMLInputElement;
-  const gyroRow = h('label', { class: 'row', 'data-row': 'gyro' }, h('span', {}, 'Look by moving the phone ', gyroNote), gyro);
-  gyroRow.hidden = typeof DeviceOrientationEvent === 'undefined' || !on.gyro;
-  const full = h('input', { type: 'checkbox', 'aria-label': 'Full screen', onchange: (e: Event) => on.fullscreen?.((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
-  const fullRow = h('label', { class: 'row', 'data-row': 'fullscreen' }, h('span', {}, 'Full screen'), full);
-  fullRow.hidden = !on.fullscreen;
-  const walkIn = h('input', { type: 'checkbox', 'aria-label': 'Walk in through the station', onchange: (e: Event) => on.walkIn?.((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
-  const walkRow = h('label', { class: 'row', 'data-row': 'walk-in' }, h('span', {}, 'Walk in through the station'), walkIn);
-  walkRow.hidden = !on.walkIn;
-  const auto = h('input', { type: 'checkbox', 'aria-label': 'Hide buttons when idle', onchange: (e: Event) => on.autoHide?.((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
-  const autoRow = h('label', { class: 'row', 'data-row': 'autohide' }, h('span', {}, 'Hide buttons when idle'), auto);
-  const voiceNote = h('span', { class: 'muted' }, '');
-  const voiceRow = h('div', { class: 'row' }, h('span', {}, 'Voice'), voiceNote);
-  const picker = lookPicker({ ...p.avatar }, a => on.avatar?.({ ...a }));
-  picker.el.hidden = !on.avatar;
-  const body = h('div', { class: 'panel' }, closeBtn(() => s), h('h3', {}, 'Settings'),
-    h('label', { class: 'row' }, h('span', {}, 'Sound'), sound),
-    h('label', { class: 'row' }, h('span', {}, 'Volume'), vol),
-    h('div', { class: 'row', 'data-row': 'sound-detail' }, h('span', {}, 'Sound detail'), det),
-    h('div', { class: 'row' }, h('span', {}, 'Quality'), qual),
-    h('label', { class: 'row' }, h('span', {}, 'Look sensitivity'), sens),
-    h('label', { class: 'row' }, h('span', {}, 'Invert vertical look'), invert),
-    gyroRow, walkRow,
-    fullRow, autoRow,
-    voiceRow, picker.el,
-    ...(on.whatsNew ? [h('div', { class: 'row' }, h('span', {}, "What's new"), h('button', { class: 'btn', type: 'button', 'data-row': 'whatsnew', onclick: () => { s.close(); on.whatsNew!(); } }, 'Open'))] : []),
-    h('div', { class: 'row' }, h('span', {}, 'How much is built'), coverageLink()),
-    h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Choose another train'), h('button', { class: 'btn', type: 'button', onclick: () => { s.close(); on.restart(); } }, 'Start again')),
-    h('div', { class: 'credits' }, h('div', { class: 'label' }, 'Credits'), ...CREDITS.map(c => h('p', {}, c))));
-  s = sheet('Settings', body);
-  const sync = (pp: Prefs) => { picker.sync(pp.avatar); const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings'; sound.checked = pp.sound; sens.value = String(pp.lookSens); invert.checked = pp.lookInvert; gyro.checked = pp.gyro; walkIn.checked = pp.walkIn; full.checked = pp.fullscreen; auto.checked = pp.autoHide; vol.value = String(pp.volume); qual.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === pp.quality))); det.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.d === pp.soundDetail))); };
+  // the top: your look, riding (the account's rows go in the slot), start again
+  const figure = h('span', { class: 'row-figure', 'aria-hidden': 'true' });
+  const lookRow = link('Your look', () => on.look?.open(s), { row: 'look', value: figure });
+  lookRow.hidden = !on.look;
+  const slot = h('div', { class: 'set-slot' });
+  const again = link('Start again', () => { s.close(); on.restart(); }, { row: 'restart', note: 'Choose another train' });
+  // sound
+  const sound = toggle('Sound', v => { on.sound(v); dim(v); });
+  const vol = slider('Volume', { min: 0, max: 1, step: 0.05 }, v => on.volume(v));
+  const det = seg('Sound detail', [['full', 'Full'], ['light', 'Light']] as const, p.soundDetail, v => on.detail?.(v), 'd');
+  const detRow = row('Detail', det.el, { row: 'sound-detail', note: 'Light for older phones' });
+  const voiceNote = h('span', {});
+  const voiceRow = row('Voice', null, { row: 'voice', note: voiceNote });
+  // with the sound off, its volume and detail are dimmed (still there to set for when it's on)
+  const dim = (v: boolean) => { vol.el.classList.toggle('off', !v); detRow.classList.toggle('off', !v); };
+  // view and controls
+  const sens = slider('Look sensitivity', { min: 0.4, max: 2.5, step: 0.1 }, v => on.sens?.(v), { row: 'sens' });
+  const invert = toggle('Invert vertical look', v => on.invert?.(v), { row: 'invert' });
+  const gyroNote = h('span', {}, '');
+  const gyro = toggle('Look by moving the phone', async (v, box) => {
+    gyroNote.textContent = '';
+    const got = await on.gyro?.(v); if (v && !got) { box.checked = false; gyroNote.textContent = 'Not available on this device'; }
+  }, { row: 'gyro', note: gyroNote });
+  gyro.el.hidden = typeof DeviceOrientationEvent === 'undefined' || !on.gyro;
+  const walk = toggle('Walk in through the station', v => on.walkIn?.(v), { row: 'walk-in', note: 'Off: start on the platform' });
+  walk.el.hidden = !on.walkIn;
+  // display
+  const qual = seg('Quality', [['high', 'High'], ['low', 'Low']] as const, p.quality, v => on.quality(v), 'q');
+  const full = toggle('Full screen', v => on.fullscreen?.(v), { row: 'fullscreen' });
+  full.el.hidden = !on.fullscreen;
+  const auto = toggle('Hide buttons when idle', v => on.autoHide?.(v), { row: 'autohide', note: 'Tap the view to bring them back' });
+  // about
+  const news = link("What's new", () => on.whatsNew?.open(s), { row: 'whatsnew' });
+  news.hidden = !on.whatsNew;
+  const credits = link('Credits', () => on.credits?.open(s), { row: 'credits', note: 'Map data and licences' });
+  credits.hidden = !on.credits;
+  s = sheet({ label: 'Settings', cls: 'for-settings', panel: 'settings' },
+    section(null, lookRow, slot, again),
+    section('Sound', sound.el, vol.el, detRow, voiceRow),
+    section('View and controls', sens.el, invert.el, gyro.el, walk.el),
+    section('Display', row('Quality', qual.el, { row: 'quality', note: 'Changing it reloads the page' }), full.el, auto.el),
+    section('About', news, link('How much is built', COVERAGE, { row: 'coverage' }), credits));
+  const sync = (pp: Prefs) => {
+    figure.innerHTML = figureSvg(pp.avatar);
+    const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings';
+    sound.input.checked = pp.sound; dim(pp.sound); vol.input.value = String(pp.volume); det.set(pp.soundDetail);
+    sens.input.value = String(pp.lookSens); invert.input.checked = pp.lookInvert; gyro.input.checked = pp.gyro; walk.input.checked = pp.walkIn;
+    qual.set(pp.quality); full.input.checked = pp.fullscreen; auto.input.checked = pp.autoHide;
+  };
   sync(p);
-  const open = s.open.bind(s);
-  return { ...s, open: () => { sync(p); open(); }, sync };
+  s.onEnter = () => sync(p);
+  return Object.assign(s, { sync, slot });
 }
 
-/** The credits alone (from the start screen). */
+/** The credits: the map data's licences, and how much is built. From the start screen, and from the settings. */
 export function creditsSheet(): Sheet {
-  let s!: Sheet;
-  s = sheet('Credits', h('div', { class: 'panel' }, closeBtn(() => s), h('h3', {}, 'Credits'), h('div', { class: 'credits' }, ...CREDITS.map(c => h('p', {}, c)), h('p', {}, coverageLink()))));
-  return s;
+  return sheet({ label: 'Credits', cls: 'for-credits', panel: 'credits' },
+    h('div', { class: 'credits-text' }, ...CREDITS.map(c => h('p', {}, c))),
+    section(null, link('How much is built', COVERAGE, { row: 'coverage' })));
 }
 
-/** The arrival card. */
+/** The arrival card: where and when, and Ride again (it can't be put away). */
 export function arrivedSheet(again: () => void): Sheet & { set(place: string, time: string, line: string): void } {
   const where = h('div', { class: 'big' }), sub = h('div', { class: 'muted' });
-  const body = h('div', { class: 'panel arrived' }, h('div', { class: 'label' }, 'Arrived'), where, sub, h('button', { class: 'btn primary', type: 'button', onclick: () => again() }, 'Ride again'));
-  const s = sheet('Arrived', body, false);
-  return { ...s, set(place, time, line) { where.textContent = `${place} · ${time}`; sub.textContent = line; } };
+  const s = sheet({ label: 'Arrived', title: false, closable: false, panel: 'arrived' },
+    h('div', { class: 'label' }, 'Arrived'), where, sub, h('button', { class: 'btn primary', type: 'button', onclick: () => again() }, 'Ride again'));
+  return Object.assign(s, { set(place: string, time: string, line: string) { where.textContent = `${place} · ${time}`; sub.textContent = line; } });
 }

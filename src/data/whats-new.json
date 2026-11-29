@@ -1,6 +1,15 @@
 [
   {
     "date": "2026-11-29",
+    "id": "2026-11-29-menus",
+    "items": [
+      "Tidier menus: Settings is now in short sections (Sound, View and controls, Display, About), with the credits behind a row.",
+      "Your look has its own page, with your figure at the top and the choices grouped. Open it from Settings, or from the button beside the outside views.",
+      "Every menu works the same way: Back, Close and Escape, bigger buttons, and on a phone they rise from the bottom of the screen."
+    ]
+  },
+  {
+    "date": "2026-11-29",
     "id": "2026-11-29-channel",
     "items": [
       "Cross the Channel: London St Pancras to Paris Gare du Nord on a high-speed train, under the sea through the Channel Tunnel.",

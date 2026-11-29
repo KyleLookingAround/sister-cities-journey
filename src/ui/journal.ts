@@ -4,7 +4,7 @@
 // were taken, a star for each secret where it was found, the ticket tucked in the corner (clipped if it was checked),
 // and the secrets' stories written underneath. No totals, no score: just what happened.
 import { h } from './dom.ts';
-import { overlay, closeButton, type Overlay } from './overlay.ts';
+import { sheet, type Sheet } from './sheet.ts';
 import { pages, hasNews, type JournalPage } from '../app/journal.ts';
 import { listPhotos, type Photo } from '../app/album.ts';
 import { Track, runOf } from '../sim/route.ts';
@@ -12,7 +12,7 @@ import { railLeg, hhmm } from '../sim/journey.ts';
 import type { RouteDef } from '../sim/types.ts';
 import { ticketDate } from './ticket.ts';
 
-export interface Journal extends Overlay { show(current: string): Promise<void> }
+export interface Journal extends Sheet { show(current: string): Promise<void> }
 
 const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag: string, attrs: Record<string, string | number>) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v)); return e; };
@@ -82,9 +82,7 @@ function pageEl(route: RouteDef, page: JournalPage, photos: Photo[], urls: strin
 
 export function buildJournal(route: RouteDef): Journal {
   const book = h('div', { class: 'book' });
-  let o!: Journal;
-  const body = h('div', { class: 'panel journal' }, closeButton(() => o), h('h3', {}, 'Journal'), book);
-  o = overlay('Journal', body, 'for-journal') as Journal;
+  const o = sheet({ label: 'Journal', cls: 'for-journal', panel: 'journal' }, book) as Journal;
   let urls: string[] = [];
   o.onClose = () => { for (const u of urls) URL.revokeObjectURL(u); urls = []; };
   o.show = async (current: string) => {

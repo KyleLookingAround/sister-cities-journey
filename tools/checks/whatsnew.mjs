@@ -1,7 +1,7 @@
 // What's new: a device's very first visit shows no card but marks the newest entry seen; a device that last saw an older
 // entry gets the card once, after the start screen is up (its lines, More for the older entries, Close); the next load
 // shows nothing; the settings' What's new row opens it any time.
-// Covers: src/ui/whatsnew.ts src/app/whatsnew.ts src/data/whats-new.json src/ui/sheets.ts
+// Covers: src/ui/whatsnew.ts src/app/whatsnew.ts src/data/whats-new.json src/ui/sheets.ts src/ui/sheet.ts
 const KEY = 'window-seat-whatsnew-v1';
 
 export default async function ({ open, ok, side }) {

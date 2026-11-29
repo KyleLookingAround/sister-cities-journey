@@ -4,10 +4,10 @@
 // (or Show ticket) and it's clipped, a notch in the edge and the guard's stamp in ink. The price is texture, as on a
 // real ticket: the illustrative off-peak fare, not a score.
 import { h, text } from './dom.ts';
-import { overlay, type Overlay } from './overlay.ts';
+import { sheet, type Sheet } from './sheet.ts';
 
 export interface TicketInfo { from: string; to: string; date: string; number: string; price: string }
-export interface Ticket extends Overlay {
+export interface Ticket extends Sheet {
   /** The guard is at the row asking (true) or has gone (false). */
   asking(on: boolean, words: string): void;
   /** Clipped: by whom (their operator's short code), at what clock; animate the stamp landing. */
@@ -34,15 +34,14 @@ export function buildTicket(info: TicketInfo): Ticket {
     h('div', { class: 'band top' }),
     h('div', { class: 'cells' },
       f('Class', 'STD', 'cls'), f('Ticket type', 'OFF-PEAK DAY SINGLE', 'type'), f('Adult', 'ONE', 'adult'), f('Child', 'NIL', 'child'),
-      f('Start date', date, 'start'), f('Number', num, 'num'),
+      f('Start date', date, 'sdate'), f('Number', num, 'num'),
       f('From', from, 'from'), f('Valid until', until, 'until'),
       f('To', to, 'to'), f('Price', price, 'price'),
       f('Route', 'ANY PERMITTED', 'route'), h('div', { class: 'f small' }, h('span', { class: 'v' }, 'OFF-PEAK · NOT TRANSFERABLE'))),
     h('div', { class: 'band bottom' }), notch, stampEl);
   const words = h('p', { class: 'words', hidden: true }), hint = h('p', { class: 'hint' });
   const show = h('button', { class: 'btn primary', type: 'button', hidden: true }, 'Show ticket');
-  const body = h('div', { class: 'ticket-sheet' }, words, card, hint, show);
-  const o = overlay('Ticket', body, 'for-ticket') as Ticket;
+  const o = sheet({ label: 'Ticket', cls: 'for-ticket', panel: 'ticket-sheet', bare: true }, words, card, hint, show) as Ticket;
   let asking = false, checked = false;
   const setHint = () => text(hint, asking ? 'Tap your ticket to show it' : checked ? '' : 'Tap to put it away');
   const fill = (t: TicketInfo) => { text(from, t.from.toUpperCase()); text(to, t.to.toUpperCase()); text(date, ticketDate(t.date)); text(until, ticketDate(t.date)); text(num, t.number); text(price, t.price); };

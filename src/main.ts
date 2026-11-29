@@ -36,6 +36,7 @@ import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildChrome } from './ui/chrome.ts';
 import { buildBoard, calling } from './ui/board.ts';
 import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
+import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
 import { NET, choice, choice as chosenJourney, routeAt, journeyLine, stations, suggestions, startPlaces, destinationsFrom } from './app/network.ts';
@@ -354,6 +355,7 @@ const hud = buildHud({
   ticket: () => aboard.openTicket(), settings: () => settings.open(), board: () => { showBoard = !showBoard; tick(); },
   view: () => setOutside(!outside.on), preset: p => { outside.preset(p as Preset); hud.setFree(false); },
   look: k => rig.to(k), free: () => { hud.setFree(outside.toggleFree()); },
+  you: () => look.open(),
 });
 let mini = buildBoard(plans, null, true, [], fromName);
 // things to do from the seat: the camera, the album, the ticket and the guard, the secrets and the journal
@@ -368,6 +370,9 @@ const aboard = buildAboard({
 // overheard in the carriage: a quiet line now and then, in the local phrasing (src/ui/overheard.ts)
 const overheard = buildOverheard(ui);
 // full screen and Hide buttons: two more buttons on the HUD's rail
+// Your look, a sheet of its own (from the settings, and from the outside view); what's new (from the settings too)
+const look = lookSheet({ ...prefs.avatar }, a => { prefs.avatar = { ...a }; keepPrefs(); avatar.dress(prefs.avatar); if (together) together.look = packAvatar(prefs.avatar); });
+const news = buildWhatsNew();
 const chrome = buildChrome({ ui, canvas, tools: hud.el.querySelector('.tools') as HTMLElement, prefs, keep: keepPrefs, synced: () => settings.sync(prefs) });
 const settings = settingsSheet(prefs, {
   fullscreen: chrome.canFullscreen ? v => chrome.setFullscreen(v) : undefined,
@@ -381,18 +386,16 @@ const settings = settingsSheet(prefs, {
   gyro: async v => { const on = await rig.setGyro(v); prefs.gyro = on; keepPrefs(); return on; },
   // the walk in: kept for next time, and the journey on the start screen planned again with it
   ...(together ? {} : { walkIn: (v: boolean) => { prefs.walkIn = v; keepPrefs(); if (!started && window.__walkIn === undefined) { walkIn = v; replan(); refreshStart(); } } }),
-  avatar: a => { prefs.avatar = a; keepPrefs(); avatar.dress(a); if (together) together.look = packAvatar(a); },
   restart: () => restart(),
   voice: () => sound.voiceFor('en-GB')?.name ?? null,
-  whatsNew: () => news.open(),
+  look, whatsNew: news, credits,
 });
 const arrived = arrivedSheet(() => restart());
-const news = buildWhatsNew();
-ui.append(start.el, hud.el, settings.el, credits.el, arrived.el, news.el);
+ui.append(start.el, hud.el, settings.el, look.el, credits.el, arrived.el, news.el);
 ui.append(...ui.querySelectorAll('.chrome-show, .chrome-hint'));   // after the HUD, so each comes over it
 const account = buildTogetherUi(together, ui);
 start.el.querySelector('.together-slot')?.replaceWith(account.start);
-settings.el.querySelector('.credits')?.before(account.settings);
+settings.slot.append(account.settings);
 if (together) { together.onReplan = () => { replan(); refreshStart(); }; }
 function railLeg() { return route.legs.find(l => l.kind === 'rail')!; }
 
