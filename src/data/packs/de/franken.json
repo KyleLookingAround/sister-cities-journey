@@ -373,14 +373,13 @@
       "kind": "mural",
       "style": "mural",
       "text": "",
-      "motif": "star",
+      "motif": "rake",
       "palette": [
         "#c0392b",
-        "#ffffff",
-        "#141414"
+        "#ffffff"
       ],
       "weight": 1.2,
-      "note": "The red-and-white Franconian rake (a flag) as plain colours: three points of a rake are too fussy for a mural, so a star stands in."
+      "note": "The red-and-white Franconian rake (Frankenrechen) as flag colours and plain shapes: from memory, no coat of arms."
     },
     {
       "kind": "graffiti",
@@ -490,6 +489,43 @@
         "#f2ece0"
       ],
       "font": "serif"
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "MOGST A BIER?",
+      "palette": [
+        "#e8c547",
+        "#141414"
+      ],
+      "gloss": "fancy a beer?",
+      "weight": 1.3
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "FRANKENRECHEN",
+      "palette": [
+        "#c0392b",
+        "#ffffff"
+      ],
+      "gloss": "the Franconian rake, the region's emblem",
+      "weight": 0.9
+    },
+    {
+      "kind": "snippet",
+      "text": "Mogst a Bier?",
+      "gloss": "Fancy a beer?",
+      "tags": [
+        "brewery"
+      ],
+      "weight": 1.8
+    },
+    {
+      "kind": "snippet",
+      "text": "Servus, wie geht's, gell?",
+      "gloss": "Hi, how are you, right?",
+      "weight": 1.4
     }
   ]
 }

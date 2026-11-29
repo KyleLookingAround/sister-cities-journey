@@ -660,6 +660,15 @@ function drawMotif(g: G, name: string, x: number, y: number, w: number, h: numbe
       g.strokeStyle = b; g.lineWidth = s * 0.03; g.stroke();
       break;
     }
+    case 'rake': {
+      // the Franconian rake (Frankenrechen): a white three-tined rake on red, as plain shapes (the flag's colours, no arms)
+      g.fillStyle = a; g.fillRect(x, y, w, h);
+      g.fillStyle = b; const hw = s * 0.34, th = s * 0.3;
+      g.fillRect(cx - hw, cy - s * 0.1, hw * 2, s * 0.09);
+      for (let k = 0; k < 3; k++) { const tx = cx - hw + s * 0.02 + k * (hw - s * 0.02); g.fillRect(tx, cy - s * 0.1, s * 0.06, th); }
+      g.fillRect(cx - s * 0.025, cy - s * 0.4, s * 0.05, s * 0.3);
+      break;
+    }
     case 'star': g.fillStyle = a; star(g, cx, cy, s * 0.42); g.strokeStyle = b; g.lineWidth = s * 0.03; g.stroke(); break;
     case 'flowers': {
       for (let k = 0; k < 3; k++) {
