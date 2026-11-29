@@ -29,7 +29,7 @@ import { h } from './ui/dom.ts';
 import { buildStart } from './ui/start.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildBoard, calling } from './ui/board.ts';
-import { arrivedSheet, creditsSheet, settingsSheet } from './ui/sheets.ts';
+import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
 import { buildAboard } from './ui/aboard.ts';
 import connectionsJson from './data/routes/stockport-piccadilly.connections.json';
 import { withConnections, waysOf, type ConnectionsDef } from './sim/connections.ts';
@@ -58,6 +58,7 @@ const prefs: Prefs = loadPrefs();
 // ?route=heilbronn-approach runs the route abroad (its own region's tiles, loaded only then); the default stays Stockport's
 const abroad = new URLSearchParams(location.search).get('route') === 'heilbronn-approach'
   ? { route: (await import('./data/routes/heilbronn-approach.json')).default, tracks: (await import('./data/routes/heilbronn-approach.tracks.json')).default } : null;
+if (abroad) CREDITS.splice(1, 2, 'Terrain, buildings and trees: Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (geändert).');
 const baseRoute = abroad ? withTracks(abroad.route as unknown as RouteDef, abroad.tracks as unknown as TracksDef)
   : withWalkable(withTracks(withConnections(routeJson as unknown as RouteDef, connectionsJson as unknown as ConnectionsDef), tracksJson as unknown as TracksDef), walkableJson as unknown as WalkableFileDef);
 if (window.__when) prefs.when = window.__when;

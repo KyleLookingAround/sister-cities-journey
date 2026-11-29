@@ -12,11 +12,23 @@ These must stay with the data and on the page's credits:
 
 - **LGL Baden-Württemberg** (the Landesamt für Geoinformation und Landentwicklung's Open GeoData portal, <https://opengeodata.lgl-bw.de>), for the Heilbronn region: the DGM1 (terrain, 1 m), the nDOM1 (what stands on the ground, 1 m) and the LoD2 3D building models. Datenlizenz Deutschland – Namensnennung – Version 2.0 (<https://www.govdata.de/dl-de/by-2-0>, the licence text comes in every download). Credit: "Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0", and the licence asks that changed data say so: our tiles are resampled and joined to OSM, so the credit adds "(geändert)".
 
-Each world tile's header line names its sources, and the terrain's `base.json` carries its attribution in its `note`. The LGL credit must go on the page's credits when the Heilbronn region first appears there (today it shows only in the dev preview).
+Each world tile's header line names its sources, and the terrain's `base.json` carries its attribution in its `note`.
 
 ## Privacy: what leaves the device
 
 Nothing, in Solo (the default). With others: the username and password at sign-up and sign-in, the player's presence on a shared departure (username, train, seat, a spot on the platform or in the train, a wave or set phrase) while they ride, and which departure, copy, train and seat they're on (and their party's own-clock token) (for "join a player", unless they choose No one), all to the game's Supabase backend. Saves and settings stay on the device. Sign-up keeps only a salted hash of the address, for a day, for its rate limit. Details: `docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`.
+
+## Germany: the Heilbronn region
+
+A route abroad names its `region` (`route.region`, here `heilbronn`); `createWorld` (`src/render/world.ts`) then streams that region's tiles from `src/data/regions/<region>/` (`terrain/base.json`, `terrain/fine/`, `world/`) instead of Stockport's, in the same formats, with the route's origin as the frame. A route with no `region` is unchanged. Only fetching and converting differ per country; the tools are adapters over the same pipeline:
+
+- `tools/de-bw.mjs`: the LGL's portal (tile names, polite downloads into the git-ignored `data/raw/de-bw/`, ZIP, GeoTIFF and CityGML readers, UTM 32N).
+- `tools/de-bw-terrain.mjs`: DGM1 (1 m laser terrain, heights above NHN) to the terrain tiles, as `tools/lidar-to-terrain.mjs` does for England. Long bridges are taken straight across.
+- `tools/de-bw-world.mjs`: every OSM building, its walls and roof from LoD2 where one stands on it, buildings LoD2 has and OSM lacks, trees from the nDOM1 (surface model less terrain), OSM's ground cover, streets and hedges, into the world squares' format.
+- `tools/de-heilbronn-route.mjs`: the route from OSM, as `tools/osm-to-route.mjs`. `node tools/osm-to-tracks.mjs --route heilbronn-approach --write` lays the Hauptbahnhof's and Neckarsulm's tracks by the same rules (`STATIONS_BY_ROUTE` has the station areas).
+- Dev only: `tools/preview/heilbronn-shots.mjs` shoots Stockport and Heilbronn at matching moments. The page runs the route at `?route=heilbronn-approach` (the default is unchanged).
+
+The verdict, with numbers, is in `docs/reviews/heilbronn-spike.md`. The page's credits carry the LGL credit when the route is run.
 
 ## The world and the terrain
 
