@@ -1,0 +1,46 @@
+{
+  "name": "Nürnberg",
+  "note": "Nuremberg's Hauptbahnhof and the old town behind it: the Kaiserburg on its sandstone, the Pegnitz, the Hauptmarkt and its Christkindlesmarkt, Lebkuchen, the Rostbratwürste (six or twelve, or three in a Weggla), the toy fair, the open-air festivals and the football at the Max-Morlock-Stadion. Real places as text only; the clubs as colours, no badge. Bands, papers and shops made up. From memory.",
+  "where": { "places": ["nurnberg-hauptbahnhof"], "around": [[49.4521, 11.0767, 5]] },
+  "tags": ["nuremberg", "football", "christmas-market", "toys"],
+  "items": [
+    { "kind": "club", "id": "club:nuernberg", "name": "Club", "colours": ["#a8132b", "#141414", "#ffffff"], "ground": "Max-Morlock-Stadion", "kickoff": "13:30", "weight": 1.2, "note": "Nuremberg's club in its red and black, as paint and scarves (no badge). Kick-off times vary; 13:30 is a placeholder." },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "star", "palette": ["#a8132b", "#141414", "#f2ece0"], "weight": 1.4, "note": "The club's red and black." },
+    { "kind": "mural", "style": "mural", "text": "NÜRNBERG", "motif": "wave", "palette": ["#1f6f8b", "#f2ece0", "#141414"], "weight": 1.4, "note": "The Pegnitz." },
+    { "kind": "phrase", "style": "painted", "text": "NÜRNBERG", "palette": ["#f2f2f2"], "weight": 1.2 },
+    { "kind": "phrase", "style": "painted", "text": "DER CLUB", "palette": ["#a8132b"], "gloss": "what Nuremberg calls its football club", "weight": 1.4 },
+    { "kind": "phrase", "style": "painted", "text": "NÜRNBERGER LEBKUCHEN", "palette": ["#9a5a2a", "#f2ece0"], "gloss": "Nuremberg gingerbread", "weight": 0.8 },
+    { "kind": "phrase", "style": "painted", "text": "DREI IM WEGGLA", "palette": ["#f2d23c", "#141414"], "gloss": "three (sausages) in a roll", "weight": 1.2 },
+    { "kind": "graffiti", "style": "throwup", "text": "NBG", "palette": ["#a8132b", "#ffffff"], "weight": 1.6, "note": "The city's airport code and car-sticker shorthand." },
+    { "kind": "graffiti", "style": "tag", "text": "NÜ", "palette": ["#141414"], "weight": 0.8, "note": "Nuremberg's car plate letters." },
+
+    { "kind": "band", "name": "Pegnitz Pioniere" },
+    { "kind": "band", "name": "Lebkuchen Lärm" },
+    { "kind": "band", "name": "Burgblick" },
+    { "kind": "band", "name": "Rostbratwurst Rebellen" },
+    { "kind": "venue", "name": "Staatstheater Nürnberg", "note": "The opera and theatre by the station, as text." },
+    { "kind": "venue", "name": "Meistersingerhalle", "note": "The concert hall, as text." },
+    { "kind": "venue", "name": "Löwensaal" },
+
+    { "kind": "poster", "style": "event", "title": "Christkindlesmarkt", "lines": ["Hauptmarkt", "Glühwein · Lebkuchen · Zwetschgenmännle", "ab {date}"], "palette": ["#7a1730", "#e8c547", "#f2ece0"], "tags": ["christmas"], "weight": 5, "gloss": "the Christmas market (its 'Christkind' opens it from the Frauenkirche's balcony)" },
+    { "kind": "poster", "style": "event", "title": "Altstadtfest", "lines": ["Musik und Stände", "in der Altstadt"], "palette": ["#2a3b8f", "#f2d23c", "#f2ece0"], "months": [9, 9], "weight": 2, "note": "The old-town festival in late September (from memory)." },
+    { "kind": "poster", "style": "event", "title": "Bardentreffen", "lines": ["Weltmusik", "umsonst und draußen"], "palette": ["#2fb5a8", "#141414", "#f2ece0"], "months": [7, 8], "weight": 1.5, "gloss": "a free world-music festival in the old town (summer)" },
+    { "kind": "poster", "style": "event", "title": "Spielwarenmesse", "lines": ["Messe Nürnberg", "Fachbesucher"], "palette": ["#e2553a", "#2a3b8f", "#f2d23c"], "months": [1, 2], "weight": 1.5, "gloss": "the international toy fair" },
+    { "kind": "poster", "style": "event", "title": "Rock im Park", "lines": ["Zeppelinfeld", "drei Tage"], "palette": ["#141414", "#e2553a", "#f2ece0"], "months": [6, 6], "weight": 1.2 },
+    { "kind": "poster", "style": "event", "title": "Der Club", "lines": ["Heimspiel", "Max-Morlock-Stadion", "{date}"], "palette": ["#a8132b", "#141414", "#ffffff"], "weight": 1.5 },
+    { "kind": "poster", "style": "event", "title": "Kaiserburg", "lines": ["Führungen täglich", "Tickets am Eingang"], "palette": ["#6b3f1f", "#f2ece0", "#141414"], "weight": 1.2 },
+
+    { "kind": "newspaper", "id": "paper:local", "name": "Pegnitz-Bote", "palette": ["#a8132b", "#ffffff"], "weight": 3, "headlines": ["Christkindlesmarkt: Eröffnung am Freitag", "Pegnitz: Hochwasserwarnung aufgehoben", "U-Bahn fährt auch nachts am Wochenende", "Der Club: Heimsieg im Frankenderby", "Lebkuchen: die Backstuben laufen auf Hochtouren"] },
+
+    { "kind": "snippet", "text": "Is des der Zug nach Fürth?", "gloss": "Is this the train to Fürth?", "weight": 2.4 },
+    { "kind": "snippet", "text": "Gehst heit auf den Christkindlesmarkt?", "tags": ["christmas"], "gloss": "Are you going to the Christmas market today?", "weight": 2.4 },
+    { "kind": "snippet", "text": "Der Club hat fei guad gspielt.", "gloss": "The club played really well.", "tags": ["football"], "weight": 1.6 },
+    { "kind": "snippet", "text": "Sechs Bradwerschd mit Kraut, bidde.", "gloss": "Six bratwursts with sauerkraut, please.", "weight": 1.6 },
+    { "kind": "snippet", "text": "Mir müssn am Hauptbahnhof umsteign.", "gloss": "We have to change at the main station.", "weight": 1.6 },
+
+    { "kind": "shop", "style": "bakery", "name": "Lebkuchen-Haus am Markt", "palette": ["#9a5a2a", "#f2ece0"], "font": "serif", "weight": 2 },
+    { "kind": "shop", "style": "takeaway", "name": "Bratwurst-Imbiss", "palette": ["#7a1730", "#f2d23c"], "font": "sans-serif", "weight": 2 },
+    { "kind": "shop", "style": "newsagent", "name": "Zeitschriften am Bahnhof", "palette": ["#2a3b8f", "#ffffff"], "font": "sans-serif" },
+    { "kind": "shop", "style": "cafe", "name": "Café Burgblick", "palette": ["#3a2a1d", "#f2ece0"], "font": "serif" }
+  ]
+}
