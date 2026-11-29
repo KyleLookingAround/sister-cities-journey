@@ -71,7 +71,12 @@ export function runIds(leg: RailLegDef): string[] {
  *  gives the leg itself. Track, sideOf and lineSpeed take the result as they take any leg. */
 export function runOf(leg: RailLegDef, id: string): RailLegDef {
   const r = leg.services?.find(x => x.id === id) ?? leg.services?.find(x => x.pattern === id && !x.alt);
-  if (!r || r === leg.services?.[0] && !r.track) return r?.service ? { ...leg, service: r.service } : leg;
+  if (!r || r === leg.services?.[0] && !r.track) {
+    if (!r?.service) return leg;
+    const out: RailLegDef = { ...leg, service: r.service };
+    if (r.condense) out.condense = true; else delete out.condense;
+    return out;
+  }
   const at = r.featureAt;
   const out: RailLegDef = {
     ...leg, service: r.service ?? leg.service, track: r.track ?? leg.track,
@@ -84,5 +89,7 @@ export function runOf(leg: RailLegDef, id: string): RailLegDef {
   if (r.electrified ?? leg.electrified) out.electrified = r.electrified ?? leg.electrified;
   if (r.announcements ?? leg.announcements) out.announcements = r.announcements ?? leg.announcements;
   if (r.notes) out.notes = { ...leg.notes, ...r.notes };
+  if (r.condense) out.condense = true; else delete out.condense;
+  if (r.track) { if (r.borders) out.borders = r.borders; else delete out.borders; }
   return out;
 }

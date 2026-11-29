@@ -11,6 +11,8 @@
 // board), and a connection is missed when the next leg's train leaves before the walk ends. This slice rides one leg.
 import { rand } from './random.ts';
 import { Track, lineSpeed, sideOf } from './route.ts';
+import { Condensed, darkSpans } from './condense.ts';
+import { borderWords } from './borders.ts';
 import { toXZ } from './geo.ts';
 import { platformFit } from './platform.ts';
 import { choosable, runsOf, type Run } from './services.ts';
@@ -38,6 +40,8 @@ const ALTER_SAY = 10, ALTER_GO = 18;
 const NEIGHBOUR = 6;                // m: a track this near alongside is a neighbour, not the view
 const CLUSTER = 20;                 // s: things worth seeing closer than this to the one before share its skip   // s: the alteration's announced, and the passenger sets off
 const MPH = 0.44704;
+const LOOK = 8000;                   // m: farther ahead than this no drop in the limit matters yet (braking from 300 km/h takes 5.3 km)
+const SEAM_GAP = 60;                 // m: a step along the timeline longer than this is a seam's jump (condense.ts)
 const PLAYER_IDS = 1_000_000;        // the ids of the seats other real players hold (src/sim/crowd.ts addExternal)
 
 export type Phase = 'waiting' | 'arriving' | 'boarding' | 'seated' | 'alighting' | 'arrived';
@@ -197,6 +201,8 @@ export class Journey {
   readonly crowd: number;
   /** A stand at a signal outside the last stop: where, and from and to when (t); or null. */
   readonly hold: { s: number; from: number; to: number } | null = null;
+  /** The run's shorter journey (src/sim/condense.ts): its seams in the dark and its hurried stretches; or null. */
+  readonly condensed: Condensed | null = null;
 
   constructor(route: RouteDef, seed: number, opts: JourneyOptions = {}) {
     this.route = route; this.seed = seed >>> 0;
@@ -220,6 +226,10 @@ export class Journey {
     this.unit = unitFor(state ? { ...this.leg.service, cars: state.cars } : this.leg.service);
     this.length = trainLength(this.unit);
     this.track = new Track(this.leg.track, route.origin);
+    if (this.leg.condense) {
+      const c = new Condensed(this.leg.features ?? [], this.leg.calls.map(x => x.at), (this.leg.passes ?? []).map(x => x.at), this.track.length);
+      if (c.active) this.condensed = c;
+    }
 
     // the clock: the passenger is there a minute or two before the train's due in, and no earlier than the route says
     const calls = this.leg.calls, c0 = calls[0]!, routeStart = secs(route.start);
@@ -343,18 +353,21 @@ export class Journey {
   private runTo(s0: number, v0: number, s1: number, ease = 1): { s: number[]; v: number[] } {
     const S: number[] = [], V: number[] = [];
     let s = s0, v = v0;
-    for (let n = 0; n < 200000; n++) {
+    // distances ahead as the train feels them: less what a seam leaves out, each stretch over its hurry (condense.ts)
+    const C = this.condensed, P = (x: number) => (C ? C.played(x) : x), go = (x: number, d: number) => (C ? C.advance(x, d) : x + d);
+    const P1 = P(s1), limits = this.leg.speeds.filter(([from]) => from <= s1 + this.length).map(([from, mph]) => [P(from), mph * MPH] as const);
+    for (let n = 0; n < 400000; n++) {
       // look ahead from where the front will be: every drop in the limit before the stop, and the stop itself
-      const sNext = s + v * DT, front = sNext + this.length / 2;
+      const sNext = go(s, v * DT), front = P(sNext) + this.length / 2;
       let allowed = this.limitOver(sNext) * ease;
-      for (const [from, mph] of this.leg.speeds) {
-        if (from <= front || from > s1 + this.length) continue;
-        allowed = Math.min(allowed, Math.sqrt((mph * MPH) ** 2 + 2 * BRAKE * (from - front)));
+      for (const [pf, lim] of limits) {
+        if (pf <= front || pf - front > LOOK) continue;
+        allowed = Math.min(allowed, Math.sqrt(lim ** 2 + 2 * BRAKE * (pf - front)));
       }
-      allowed = Math.min(allowed, Math.sqrt(2 * BRAKE * Math.max(0, s1 - sNext)));
+      allowed = Math.min(allowed, Math.sqrt(2 * BRAKE * Math.max(0, P1 - P(sNext))));
       const acc = Math.min(ACCEL, POWER / Math.max(v, 0.1));
       v = v < allowed ? Math.min(allowed, v + acc * DT) : Math.max(allowed, v - BRAKE_MAX * DT, 0);
-      s += v * DT;
+      s = go(s, v * DT);
       if (s >= s1 - 0.03 || (s1 - s < 0.4 && v < 0.15)) { S.push(s1); V.push(0); break; }
       S.push(s); V.push(v);
     }
@@ -365,8 +378,9 @@ export class Journey {
   train(t: number, out: { s: number; v: number; a: number } = { s: 0, v: 0, a: 0 }): { s: number; v: number; a: number } {
     const x = (t - this.tSeen) / DT, n = this.ss.length;
     if (x <= 0) { out.s = this.ss[0]!; out.v = this.vs[0]!; out.a = 0; return out; }
-    const i = Math.min(n - 2, Math.floor(x)), f = Math.min(1, x - i);
-    out.s = this.ss[i]! + (this.ss[i + 1]! - this.ss[i]!) * f; out.v = this.vs[i]! + (this.vs[i + 1]! - this.vs[i]!) * f;
+    const i = Math.min(n - 2, Math.floor(x)), f = Math.min(1, x - i), ds = this.ss[i + 1]! - this.ss[i]!;
+    // across a seam the train is either side of it, never between (condense.ts)
+    out.s = ds > SEAM_GAP ? (f < 1 ? this.ss[i]! : this.ss[i + 1]!) : this.ss[i]! + ds * f; out.v = this.vs[i]! + (this.vs[i + 1]! - this.vs[i]!) * f;
     out.a = (this.vs[i + 1]! - this.vs[i]!) / DT;
     return out;
   }
@@ -504,12 +518,14 @@ export class Journey {
     this.events.push({ id: 'arrive', kind: 'arrive', name: 'Train arrives', t: first.arr, land: arriveLand });
     this.events.push({ id: 'board', kind: 'board', name: 'Your seat', t: this.tSeated + 0.2, land: this.tSeated + 0.2 });
     for (let i = 1; i < this.stops.length - 1; i++) { const st = this.stops[i]!; this.events.push({ id: 'call:' + st.id, kind: 'call', name: st.name, t: st.arr, land: st.arr - 25 }); }
+    const gone = (a: number, b = a) => !!this.condensed && this.condensed.skipped(a) && this.condensed.skipped(b);
     for (const p of this.leg.passes ?? []) {
+      if (gone(p.at)) continue;
       const t = this.timeAt(p.at), name = this.route.places[p.place]?.name ?? p.place;
       if (Number.isFinite(t) && p.at > first.at && p.at < last.at) this.events.push({ id: 'pass:' + p.place, kind: 'pass', name, t, land: t - 8 });
     }
     for (const f of this.leg.features ?? []) {
-      if (!(f.worth || f.kind === 'viaduct' || f.kind === 'tunnel' || f.kind === 'landmark')) continue;
+      if (!(f.worth || f.kind === 'viaduct' || f.kind === 'tunnel' || f.kind === 'landmark') || gone(f.from, f.to)) continue;
       const point = f.from === f.to || f.kind === 'landmark';
       const t = this.timeAt(point ? f.from : f.from - this.length / 2);
       if (Number.isFinite(t) && f.from > first.at && t < last.arr) this.events.push({ id: 'feature:' + f.id, kind: 'feature', name: f.name, t, land: t - (point ? 8 : 6) });
@@ -551,6 +567,14 @@ export class Journey {
       else if ('at' in a.when) t = this.timeAt(a.when.at);
       const audio = (a as { audio?: unknown }).audio;
       if (Number.isFinite(t)) this.announcements.push({ t, lang: a.lang, text: a.text, where: 'train', operator: op, ...(typeof audio === 'string' ? { audio } : {}) });
+    }
+    // crossing a border: the welcome in the country's language (and the train's own, if another), said once the train
+    // is out in the open in the new country (borders.ts, the country packs)
+    const dark = darkSpans(this.leg.features ?? []);
+    for (const b of this.leg.borders ?? []) {
+      if (!(b.at > first.at && b.at < last.at)) continue;
+      const under = dark.find(([x, y]) => b.at >= x && b.at <= y), t = this.timeAt(under ? under[1] : b.at) + (under ? 12 : 4);
+      for (const w of borderWords(b.to, svc.lang)) if (Number.isFinite(t) && t < last.arr - 60) this.announcements.push({ t, lang: w.lang, text: w.text, where: 'train', operator: op });
     }
     // where the data says nothing, the usual words, from the data
     if (!given.some(a => 'board' in a.when)) this.announcements.push({ t: first.dep + 15, lang: svc.lang, where: 'train', operator: op,

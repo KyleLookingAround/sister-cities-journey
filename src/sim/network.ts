@@ -184,25 +184,25 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
   const ownTrack = (pathId: string): Partial<ServiceRunDef> => {
     if (pathId === c.ref) return {};
     const P = c.paths[pathId]!;
-    return { track: P.track, speeds: P.speeds, ...(P.electrified ? { electrified: P.electrified } : {}), ...(P.profile ? { profile: P.profile } : {}), ...(P.featureAt ? { featureAt: P.featureAt } : {}), ...(P.notes ? { notes: P.notes } : {}) };
+    return { track: P.track, speeds: P.speeds, ...(P.electrified ? { electrified: P.electrified } : {}), ...(P.profile ? { profile: P.profile } : {}), ...(P.featureAt ? { featureAt: P.featureAt } : {}), ...(P.notes ? { notes: P.notes } : {}), ...(P.borders ? { borders: P.borders } : {}) };
   };
   for (const d of trips) {
     const p = d.pattern, { calls, passes } = callsOf(d, p.path);
-    runs.push({ id: d.id, pattern: p.id, path: p.path, service: p.service, ...ownTrack(p.path), calls, passes, ...(p.announcements ? { announcements: p.announcements } : {}) });
+    runs.push({ id: d.id, pattern: p.id, path: p.path, service: p.service, ...ownTrack(p.path), calls, passes, ...(p.announcements ? { announcements: p.announcements } : {}), ...(p.condense ? { condense: true } : {}) });
     for (const a of p.alts ?? []) if (a.place === from) {
       const alt = callsOf(d, a.path, a.at, [a.place, a.platform]);
       const ann: AnnouncementDef[] | undefined = a.announcements ?? p.announcements;
       runs.push({ id: `${a.run}-${stamp(d.dep)}`, pattern: p.id, path: a.path, service: a.note ? { ...p.service, note: a.note } : p.service, alt: { of: d.id, place: a.place, platform: a.platform },
-        ...ownTrack(a.path), calls: alt.calls, passes: alt.passes, ...(ann ? { announcements: ann } : {}) });
+        ...ownTrack(a.path), calls: alt.calls, passes: alt.passes, ...(ann ? { announcements: ann } : {}), ...(p.condense ? { condense: true } : {}) });
     }
   }
   // the leg's own fields: the reference path, and the first train's calls measured along it
   const first = runs[0]!, onRef = first.path === c.ref ? first : { ...first, ...callsOf(trips[0]!, c.ref) };
-  if (first.path === c.ref) { const keep: ServiceRunDef = { id: first.id, pattern: first.pattern!, path: first.path!, service: first.service! }; runs[0] = keep; }
+  if (first.path === c.ref) { const keep: ServiceRunDef = { id: first.id, pattern: first.pattern!, path: first.path!, service: first.service!, ...(first.condense ? { condense: true } : {}) }; runs[0] = keep; }
   const leg: RailLegDef = {
     kind: 'rail', id, from, to, corridor: c.id, service: first.service!,
     track: ref.track, ...(ref.profile ? { profile: ref.profile } : {}), speeds: ref.speeds, ...(ref.electrified ? { electrified: ref.electrified } : {}),
-    calls: onRef.calls!, passes: onRef.passes!, features: c.features,
+    calls: onRef.calls!, passes: onRef.passes!, features: c.features, ...(ref.borders ? { borders: ref.borders } : {}), ...(first.condense ? { condense: true } : {}),
     ...(first.path === c.ref && first.announcements ? { announcements: first.announcements } : trips[0]!.pattern.announcements ? { announcements: trips[0]!.pattern.announcements } : {}),
     services: runs,
     ...(c.lines ? { lines: c.lines } : {}), ...(tracks ? { network: tracks } : {}), ...(c.signals ? { signals: c.signals } : {}),
