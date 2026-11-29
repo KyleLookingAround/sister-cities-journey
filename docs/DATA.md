@@ -83,7 +83,7 @@ What's real and what's filled in:
 - Chimneys: OSM's `man_made=chimney`, at OSM's height or the LIDAR's highest return over it.
 - Street lamps are placed by the page along OSM's streets near the line, every 34 m (OSM maps few lamps here): a stand-in for where they really are. Which windows are lit at night is a hash per window.
 - Wall and roof colours are chosen per building from an area palette (red and dark brick, buff, render, stone, slate and tile in the suburbs; brick warehouses, concrete and glass in the city within 1.6 km of Piccadilly), not surveyed. Windows are drawn by the page from each building's kind, not surveyed.
-- Trees are the LIDAR's crowns; which are conifers and how far each has turned for the season are the page's guess.
+- Trees are the LIDAR's crowns; which are conifers and how far each has turned for the season are the page's guess, the conifers by rule from the ground's height (the lowland share up to 600 m, rising to most trees by 1,400 m, as in the Alps).
 
 All 46 squares (the line from south of Stockport to Piccadilly, and the city squares `-7_-8`, `-7_-9`, `-6_-10` and `-5_-10` for the skyline: Three60, The Blade, the CIS Tower, One Angel Square) were generated here with `--all` on 28 November 2026, from OpenStreetMap as it stood that day. The tool started as The Commute's; here it keeps buildings tagged `building:part=no` (the CIS Tower's own outline, which The Commute's dropped) and draws buildings mapped in parts at their parts' heights.
 
