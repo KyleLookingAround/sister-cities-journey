@@ -1,0 +1,30 @@
+/* The loading screen (src/ui/loading.ts): over everything until the start screen is ready, then it fades out. */
+.loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-3);
+  padding:calc(var(--s-5) + env(safe-area-inset-top,0px)) calc(var(--s-5) + env(safe-area-inset-right,0px)) calc(var(--s-5) + env(safe-area-inset-bottom,0px)) calc(var(--s-5) + env(safe-area-inset-left,0px));
+  background:radial-gradient(120% 90% at 50% 38%,var(--surface) 0%,var(--bg) 70%);color:var(--ink);font-family:var(--display);text-align:center;
+  transition:opacity .45s ease,visibility .45s}
+.loading.gone{opacity:0;visibility:hidden;pointer-events:none}
+.loading[hidden]{display:none}
+.ld-name{font-size:clamp(30px,9vw,52px);font-weight:700;letter-spacing:.04em}
+.ld-journey{font-size:var(--text-lg);color:var(--accent);font-weight:600}
+.ld-sub{font-size:var(--text-sm);color:var(--soft)}
+.ld-bar{width:min(360px,100%);height:6px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden;margin-top:var(--s-3)}
+.ld-fill{height:100%;width:100%;background:var(--accent);transform-origin:left center;transform:scaleX(0);transition:transform .3s ease}
+.ld-stage{font-size:var(--text-sm);color:var(--soft);min-height:1.4em}
+.ld-lore{width:min(440px,100%);margin-top:var(--s-4);min-height:7.5em;transition:opacity .22s ease}
+.ld-lore.swap{opacity:0}
+.ld-lore-name{font-size:var(--text-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:var(--s-1)}
+.ld-lore-text{font-size:var(--text-sm);line-height:1.45;color:var(--ink);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+/* a phone on its side: the name and journey beside the bar, the lore under */
+@media (orientation:landscape) and (max-height:520px){
+  .loading{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;align-content:center;align-items:center;column-gap:var(--s-5);row-gap:var(--s-1);text-align:left;padding-top:calc(var(--s-3) + env(safe-area-inset-top,0px));padding-bottom:calc(var(--s-3) + env(safe-area-inset-bottom,0px))}
+  .ld-name{grid-column:1;grid-row:1;font-size:32px}
+  .ld-journey{grid-column:1;grid-row:2}
+  .ld-sub{grid-column:1;grid-row:3}
+  .ld-bar{grid-column:2;grid-row:1;margin:0;width:100%}
+  .ld-stage{grid-column:2;grid-row:2}
+  .ld-lore{grid-column:2;grid-row:3 / span 2;margin-top:var(--s-2);min-height:0;width:100%}
+  .ld-lore-text{-webkit-line-clamp:4}
+}
+@media (max-width:340px){.ld-lore-text{-webkit-line-clamp:6;font-size:var(--text-xs)}}
+@media (prefers-reduced-motion:reduce){.loading,.ld-lore{transition-duration:1ms}.ld-fill{transition:none}}
