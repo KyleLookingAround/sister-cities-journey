@@ -261,6 +261,8 @@ export interface WayDef {
   blurb?: string;
   legs: string[];
   replace?: { legs: string[]; with: string[] };
+  /** Kept but not offered on the start screen (the 192, while buses wait: the owner, 29 November 2026). */
+  parked?: boolean;
 }
 
 export interface ServiceDef {

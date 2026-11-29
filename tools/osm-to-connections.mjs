@@ -542,9 +542,12 @@ const out = {
   blocked: { chance: 0.03, causes: BLOCKED_CAUSES },
   legs: [concourseWalk, leg, busWalk, busLeg, replaceWalks[0], replacementLeg, replaceWalks[1]],
   ways: [
-    { id: 'train', name: 'Train', blurb: 'To Piccadilly, then across the concourse for a train on to Oxford Road', legs: ['northern-to-piccadilly', 'piccadilly-concourse', 'castlefield-to-oxford-road'],
+    { id: 'train', name: 'Train to Piccadilly', blurb: 'The stopping train to Manchester Piccadilly', legs: ['northern-to-piccadilly'],
+      replace: { legs: ['northern-to-piccadilly'], with: ['walk-to-replacement', 'rail-replacement'] } },
+    { id: 'oxford-road', name: 'On to Oxford Road', blurb: 'Change at Piccadilly: across the concourse for a train on to Oxford Road', legs: ['northern-to-piccadilly', 'piccadilly-concourse', 'castlefield-to-oxford-road'],
       replace: { legs: ['northern-to-piccadilly', 'piccadilly-concourse'], with: ['walk-to-replacement', 'rail-replacement', 'walk-from-replacement'] } },
-    { id: 'bus', name: 'The 192', blurb: 'Slower, but every few minutes', legs: ['walk-to-mersey-square', 'bus-192'] },
+    // parked (the owner, 29 November 2026): trains and ferries first, buses later; the 192's legs stay but aren't offered
+    { id: 'bus', name: 'The 192', blurb: 'Slower, but every few minutes', legs: ['walk-to-mersey-square', 'bus-192'], parked: true },
   ],
 };
 

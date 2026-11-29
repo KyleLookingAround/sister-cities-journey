@@ -50,6 +50,8 @@ Built (28 November 2026):
 - **The 192 as an alternative** on the start screen, from Mersey Square along the A6 to Piccadilly Gardens, with the walk from the station.
 - **Rail replacement**: a rare, seeded line blockage (or forced) sends the passenger out to the coach on Station Road, along the roads beside the line, calling at each station's road side, then in to Piccadilly for the train on.
 
+The owner, 29 November 2026: trains and ferries are the core (trams later for cities); buses are out for now. The 192 is parked (kept, not offered), and the replacement coach is a short faded transfer rather than the whole road. The start screen offers the train to Piccadilly (the default) and on to Oxford Road.
+
 Still to do:
 
 - A bus's own sound (it borrows the train's, slower and lower), people at the stops and getting on, other traffic on the roads.

@@ -67,8 +67,8 @@ export class Trip {
   /** first: the first rail leg's Journey as the morning planned it (src/sim/day.ts), for a way that starts by train. */
   constructor(route: RouteDef, wayId: string | undefined, seed: number, first: Journey | null, opts: TripOptions = {}) {
     this.route = route; this.seed = seed >>> 0;
-    const ways = waysOf(route);
-    this.way = ways.find(w => w.id === wayId) ?? ways[0]!;
+    // a parked way is still found by its id (the checks and tests), but never the default
+    this.way = waysOf(route, true).find(w => w.id === wayId) ?? waysOf(route)[0]!;
     this.blocked = lineBlocked(route, seed, opts.blocked);
     let ids = this.way.legs;
     const rep = this.way.replace;

@@ -1,9 +1,11 @@
 // The ride: the page loads with no errors and draws its first frame; the start screen offers the morning's trains and
 // Start dismisses it; the journey runs on the clock (4x moves it four times as fast); Skip moves on to each thing worth
 // seeing in turn and the HUD names what's next; seated, the passenger is in the train, and at the end the arrival card
-// shows. A phone at 320 px (touch) checks nothing in the HUD overlaps or falls off the screen. Screenshots of a failure
-// go to build/check/.
-// Covers: @page @sim src/render/train.ts src/render/camera.ts src/render/sky.ts src/render/sound.ts src/data/disruption.json
+// shows. A phone at 320 px (touch) checks nothing in the HUD overlaps or falls off the screen. The ways: the start screen
+// offers the train to Piccadilly (the default) and on to Oxford Road; that way crosses Piccadilly's concourse with the
+// connection's departures on the HUD's board and ends at Oxford Road; a blocked line takes the rail replacement coach as a
+// short faded transfer that still counts its time. Screenshots of a failure go to build/check/.
+// Covers: @page @sim src/render/train.ts src/render/camera.ts src/render/sky.ts src/render/sound.ts src/data/disruption.json src/sim/legs.ts src/sim/bus.ts src/sim/walk.ts src/sim/connections.ts src/render/legs.ts src/render/bus.ts src/render/concourse.ts src/render/walk.ts src/ui/legs.ts src/data/routes/stockport-piccadilly.connections.json
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
@@ -72,6 +74,50 @@ export default async function ({ open, ok, side, out }) {
         ok('ride: touch targets are big enough', targets === 0, `${targets} small`);
         ok('ride: no errors on the phone', !errs.length, errs.slice(0, 2).join(' | '));
         if (!inside || clash) await page.screenshot({ path: join(out, 'ride-320.png') });
+      } finally { await ctx.close(); }
+    },
+    async () => {
+      // the ways, and on to Oxford Road
+      const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true });
+      try {
+        const ways = await page.evaluate(() => [...document.querySelectorAll('.start .way-pick .seg button')].map(b => [b.textContent.trim(), b.getAttribute('aria-pressed')]));
+        ok('ride: the start screen offers the train to Piccadilly (picked) and on to Oxford Road, and no bus', ways.length === 2 && ways[0][0] === 'Train to Piccadilly' && ways[0][1] === 'true' && /Oxford Road/.test(ways[1][0]), JSON.stringify(ways));
+        await page.click('.start .way-pick .seg button:nth-child(2)');
+        const steps = await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); return j.steps().map(s => s.kind); });
+        ok('ride: on to Oxford Road is the train, the concourse and the connection', JSON.stringify(steps) === '["rail","walk","rail"]', JSON.stringify(steps));
+        await page.evaluate(() => window.__journey.jumpToStep(1, 5));
+        const board = await page.waitForFunction(() => { const b = document.querySelector('.hud .board.mini'); return b && b.offsetParent && /Piccadilly/.test(b.querySelector('.cap')?.textContent ?? '') && b.querySelectorAll('.dep').length > 0; }, null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
+        const mine = await page.locator('.hud .board.mini .dep[aria-current="true"] .dest').first().textContent().catch(() => '');
+        ok('ride: crossing the concourse, the HUD\'s board shows the connection\'s departures', board && !!mine, mine);
+        await page.evaluate(() => { const j = window.__journey; j.jumpToStep(2, 0); j.jumpTo(j.duration + 2); });
+        const card = await page.waitForSelector('.sheet:not(.gone) .arrived', { timeout: 20000 }).then(() => true, () => false);
+        const cardText = card ? await page.locator('.arrived .big').textContent() : '';
+        ok('ride: on to Oxford Road ends at Oxford Road', card && /Manchester Oxford Road · \d\d:\d\d/.test(cardText ?? ''), cardText);
+        ok('ride: no errors on the Oxford Road way', !errs.length, errs.slice(0, 2).join(' | '));
+      } finally { await ctx.close(); }
+    },
+    async () => {
+      // a blocked line: the rail replacement coach, a short faded transfer
+      const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true });
+      try {
+        await ctx.addInitScript(() => { window.__blocked = true; });
+        await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 60000 }).catch(() => {});
+        const notice = (await page.locator('.start .way-notice').textContent().catch(() => ''))?.trim();
+        ok('ride: a blocked line says so on the start screen', /No trains between Stockport and Manchester Piccadilly/.test(notice ?? '') && await page.locator('.start .way-notice:not([hidden])').count() === 1, notice);
+        const st = await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); return j.steps(); });
+        const coach = st[1];
+        ok('ride: the way is the walk to the coach and the coach, cut short', JSON.stringify(st.map(s => s.kind)) === '["walk","bus"]' && !!coach?.cut && coach.cut.to - coach.cut.from > 120, JSON.stringify(st.map(s => [s.kind, s.cut ?? null])));
+        if (coach?.cut) {
+          const r = await page.evaluate(async c => { const j = window.__journey; j.jumpToStep(1, c.from - 1); j.pause(false); j.setRate(4); await new Promise(res => setTimeout(res, 1500)); j.pause(true); return { t: j.t, step: j.step, hud: j.hud().line1 }; }, coach.cut);
+          const fade = await page.waitForFunction(() => window.__journey.legs().fade > 0.3, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
+          const lg = await page.evaluate(() => window.__journey.legs());
+          ok('ride: the coach fades across the road, and the clock still counts the time', r.step === 1 && r.t >= coach.cut.to && fade && /minutes later/.test(lg.caption), JSON.stringify({ ...r, fade: lg.fade, caption: lg.caption }));
+        }
+        await page.evaluate(() => { const j = window.__journey; j.jumpToStep(1, -0.5); j.pause(false); });
+        const card = await page.waitForSelector('.sheet:not(.gone) .arrived', { timeout: 20000 }).then(() => true, () => false);
+        const cardText = card ? await page.locator('.arrived .big').textContent() : '';
+        ok('ride: the coach arrives at Piccadilly', card && /Manchester Piccadilly/.test(cardText ?? ''), cardText);
+        ok('ride: no errors on the replacement coach', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     },
   );

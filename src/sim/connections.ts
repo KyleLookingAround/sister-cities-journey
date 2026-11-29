@@ -39,9 +39,10 @@ export function withConnections(route: RouteDef, more: ConnectionsDef | null | u
   return out;
 }
 
-/** The ways a route can be made: its own, else its first rail leg alone. */
-export function waysOf(route: RouteDef): WayDef[] {
-  if (route.ways?.length) return route.ways;
+/** The ways a route can be made: its own (those offered, or with parked, every one), else its first rail leg alone. */
+export function waysOf(route: RouteDef, parked = false): WayDef[] {
+  const own = (route.ways ?? []).filter(w => parked || !w.parked);
+  if (own.length) return own;
   const rail = route.legs.find(l => l.kind === 'rail');
   return rail ? [{ id: 'train', name: 'Train', legs: [rail.id] }] : [];
 }
