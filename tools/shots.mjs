@@ -57,6 +57,7 @@
 //             opposite), heilbronn and heilbronn-bridge (Heilbronn Hbf's hoardings, the Karl-Wüst-Straße bridge)
 //   culture-cadolzburg, culture-zirndorf, culture-fuerth, culture-nuernberg  the Franconian packs' decals at the route's stations
 //   picker-from, picker-search, picker-to  the journey picker on the start screen: the From sheet, "man" searched, the To sheet
+//   sign-fuerth  Fürth Hbf's platform looking along it at the "Gleis 8" sign and the name board (German stations' DB blue)
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
@@ -223,6 +224,7 @@ Object.assign(MOMENTS, {
   'culture-zirndorf': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('call:zirndorf', 5); window.__view.pose([49.443838, 10.95866, 2.4], [49.443700, 10.958900, 2.2]); } },
   'culture-fuerth': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('call:furth-bayern-hauptbahnhof', 5); window.__view.pose([49.4697, 10.9899, 2.4], [49.4699, 10.9903, 2.2]); } },
   'culture-nuernberg': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('end', -40); window.__view.pose([49.4448, 11.0827, 2.4], [49.4452, 11.0830, 2.2]); } },
+  'sign-fuerth': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, wait: 3500, go: j => { j.outside(false); j.jumpToEvent('call:furth-bayern-hauptbahnhof', 10); window.__view.pose([49.469842, 10.988566, 2.2], [49.469929, 10.988322, 3.0]); } },
   'stk-high': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('arrive', -40); window.__view.pose([53.404462, -2.165606, 85], [53.405719, -2.162893, 0]); } },
   'stk-approach': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.outside(false); j.jumpToEvent('arrive', -38); window.__view.pose([53.404103, -2.162411, 7], [53.403204, -2.162923, 1.5]); } },
   'stk-seat4': { only: ['phone', 'desktop'], go: j => { window.__view.pose(null); j.outside(false); j.jumpToEvent('board', 30); setTimeout(() => { const s = j.snapshot(), p = s.pax, fwd = Math.abs(p.yaw) < 1.6, want = (s.doorSide ?? 'left') === 'left'; j.look((want === fwd ? 1 : -1) * 72, -4); }, 400); } },
