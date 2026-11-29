@@ -6,6 +6,7 @@
 import netJson from '../data/network/network.json';
 import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
+import { dailyPick } from '../sim/daily.ts';
 import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, TrackNetDef } from '../sim/types.ts';
@@ -20,7 +21,7 @@ const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'defaul
 export interface Choice { from: string; to: string }
 export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
-declare global { interface Window { __from?: string; __to?: string; __tier?: number } }
+declare global { interface Window { __from?: string; __to?: string; __tier?: number; __today?: string } }
 
 /** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
  *  with trains, a destination reachable from it), falling back to the default. */
@@ -101,8 +102,15 @@ export function journeyLine(from: string, to: string): string {
 
 /** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags. */
 export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[] }
+const plannable = (): Iconic[] => (iconicJson as { journeys: Iconic[] }).journeys.filter(s => NET.places[s.from] && NET.places[s.to] && starts(NET).includes(s.from) && destinations(NET, s.from).includes(s.to));
 /** The iconic journeys the network can plan (the others wait for their lines), those starting in `region` first. */
 export function iconic(region = ''): Iconic[] {
-  const all = (iconicJson as { journeys: Iconic[] }).journeys.filter(s => NET.places[s.from] && NET.places[s.to] && starts(NET).includes(s.from) && destinations(NET, s.from).includes(s.to));
+  const all = plannable();
   return all.sort((a, b) => Number(NET.places[b.from]?.region === region) - Number(NET.places[a.from]?.region === region));
 }
+
+/** Today's UTC date (YYYY-MM-DD; window.__today for the checks): the Daily journey's day, the same everywhere. */
+export const today = (): string => window.__today ?? new Date().toISOString().slice(0, 10);
+/** The Daily journey (src/sim/daily.ts): one of the iconic journeys the network can plan, in their data's order, by
+ *  a hash of today's UTC date; null when there are none. */
+export const dailyJourney = (date = today()): Iconic | null => dailyPick(plannable(), date);

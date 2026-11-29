@@ -74,8 +74,10 @@ function pageEl(route: RouteDef, page: JournalPage, photos: Photo[], urls: strin
   const lore = page.found.length ? h('ul', { class: 'lore' }, ...page.found.map(f => h('li', {}, h('b', {}, `★ ${f.name}`), h('span', {}, ` · ${hhmm(f.clock)}. ${f.text}`)))) : null;
   const end = page.arrived !== null ? `Arrived ${hhmm(page.arrived)}.` : current ? 'On the way.' : '';
   const checked = page.ticket.checked ? ` Ticket checked by the ${page.ticket.by === 'NT' ? 'conductor' : 'train manager'} at ${hhmm(page.ticket.clock)}.` : '';
+  // the Daily journey's stamp, inked on the page, with the day of the streak it made
+  const stamp = page.daily ? h('div', { class: 'daily-stamp', role: 'img', 'aria-label': `Daily journey${page.daily > 1 ? `, day ${page.daily} in a row` : ''}` }, h('b', {}, 'Daily'), h('span', {}, page.daily > 1 ? `day ${page.daily}` : 'journey')) : null;
   return h('article', { class: 'page' + (current ? ' now' : '') },
-    stub,
+    stub, stamp,
     h('header', {}, h('h4', {}, date), h('p', {}, page.train), h('p', { class: 'aside' }, `${end}${checked}`)),
     mapBox, lore);
 }

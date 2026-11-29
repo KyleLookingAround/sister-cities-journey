@@ -106,7 +106,7 @@ button{font:inherit;color:inherit}
   .start .body{display:contents}
   .start .head{grid-area:head;margin:0}
   .start .board{grid-area:board;align-self:end;max-height:100%;overflow-y:auto}
-  .start .trip{grid-area:trip}.start .seat{grid-area:seat}.start .go{grid-area:go}.start .foot{grid-area:foot}
+  .start .journey{grid-area:trip}.start .seat{grid-area:seat}.start .go{grid-area:go}.start .foot{grid-area:foot}
   .start h2{font-size:26px}
   .where .time{font-size:20px}
   .where .line2{-webkit-line-clamp:1}

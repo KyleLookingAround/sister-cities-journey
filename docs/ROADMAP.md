@@ -217,6 +217,7 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 - **Data tools and services (the owner, 29 November 2026):** osmium (the osmium-tool CLI) with bulk OSM extracts such as Geofabrik's, used only by the data tools, never at runtime; and OpenFreeMap's vector tiles at runtime for real buildings on tier-0 lines, with the rule-made towns as the fallback.
 - **The start:** a walk in through the station, from its entrance to the train's platform, then the wait there (the owner, 29 November 2026: "would be cool if you walked through the station when starting"; it was on the platform, not at a front door, from 28 November). A setting starts on the platform instead (docs/DESIGN.md, The walk in).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
+- **Daily journey streak:** the owner, 29 November 2026: "a daily streak would be cool for riding the daily train". The one exception to no scores: the days in a row the Daily journey's been ridden, kept on the device, with the longest; friendly, never pressing (no reminders, no loss messages, a single missed day forgiven once a week, the number simply resetting). The Daily journey itself ("have a daily route too, which is where you'll catch most people on the multiplayer mode", the same day): one iconic journey a day for everyone, its shared departures every ten minutes so players meet (docs/DESIGN.md, The Daily journey).
 
 ## Open questions for the owner
 

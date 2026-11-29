@@ -1,11 +1,11 @@
 // Riding with others. Always: a solo page (the default) makes no request to the backend and doesn't load its client,
-// and the start screen offers Solo / With others with Solo chosen. With ONLINE_CHECK=1 (it makes real accounts on the
+// the start screen offers Solo / With others with Solo chosen, and the Daily journey's card shows no count of others. With ONLINE_CHECK=1 (it makes real accounts on the
 // live backend, so not in every run): two pages make accounts through the sheet, A rides with others, B joins A by
 // name and lands on A's departure and train in another seat as near as the car allows, each sees the other, A sees B
 // travelling with them, a wave and a set phrase cross, the lead takes the party onto its own clock and back, and moving
 // the shared clock on carries both to arrival together; then a solo switch leaves
 // the channel. The test accounts and their rows are deleted at the end (and any left from an earlier run at the start).
-// Covers: src/together.ts src/app/online.ts src/render/others.ts src/ui/account.ts src/sim/shared.ts supabase/**
+// Covers: src/sim/daily.ts src/together.ts src/app/online.ts src/render/others.ts src/ui/account.ts src/sim/shared.ts supabase/**
 import { query } from '../supabase.mjs';
 
 const MODE = 'twin-towns-mode-v1';
@@ -25,6 +25,8 @@ export default async function ({ open, ok }) {
       const loaded = await page.evaluate(() => performance.getEntriesByType('resource').some(e => /module-.*\.js/.test(e.name)));
       ok('online: solo is the default, and the start screen offers Solo / With others', pressed === 'Solo');
       ok('online: solo makes no request to the backend beyond public tiles, and loads no client', hits.length === 0 && !loaded, hits.join(' '));
+      const daily = await page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c ? { name: c.querySelector('b')?.textContent, count: !c.querySelector('.daily-count')?.hidden } : null; });
+      ok('online: solo shows the Daily journey\'s card, with no count of others (and no request for one)', !!daily?.name && !daily.count && hits.length === 0, JSON.stringify(daily));
       ok('online: no errors on the solo page', errs.length === 0, errs.join(' | '));
     } finally { await ctx.close(); }
   }
