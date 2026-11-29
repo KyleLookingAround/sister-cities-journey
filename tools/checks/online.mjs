@@ -17,13 +17,14 @@ export default async function ({ open, ok }) {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     try {
       const hits = [];
-      page.on('request', r => { if (/supabase\.co/.test(r.url())) hits.push(r.url()); });
+      // public tile files come from the storage bucket (docs/DATA.md); anything else on the backend (auth, presence, functions) must wait for With others
+      page.on('request', r => { const u = r.url(); if (/supabase\.co/.test(u) && !/\/storage\/v1\/object\/public\//.test(u)) hits.push(u); });
       await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
       await page.waitForTimeout(1500);
       const pressed = await page.locator('.start .together .seg button[aria-pressed="true"]').textContent();
       const loaded = await page.evaluate(() => performance.getEntriesByType('resource').some(e => /module-.*\.js/.test(e.name)));
       ok('online: solo is the default, and the start screen offers Solo / With others', pressed === 'Solo');
-      ok('online: solo makes no request to the backend and loads no client', hits.length === 0 && !loaded, hits.join(' '));
+      ok('online: solo makes no request to the backend beyond public tiles, and loads no client', hits.length === 0 && !loaded, hits.join(' '));
       ok('online: no errors on the solo page', errs.length === 0, errs.join(' | '));
     } finally { await ctx.close(); }
   }
