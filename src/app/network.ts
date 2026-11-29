@@ -20,7 +20,7 @@ const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'defaul
 export interface Choice { from: string; to: string }
 export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
-declare global { interface Window { __from?: string; __to?: string } }
+declare global { interface Window { __from?: string; __to?: string; __tier?: number } }
 
 /** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
  *  with trains, a destination reachable from it), falling back to the default. */
@@ -57,6 +57,16 @@ export async function prepare(c: Choice, onProgress?: (done: number, total: numb
     ...n.links.map(async id => { const l = await get(LINKS, 'links', id); if (l) parts.links[id] = l; }),
   ]);
 }
+
+/** Whether the journey is drawn by rule (tier 0, docs/DESIGN.md): its region or a corridor it loaded is a skeleton
+ *  line's, or the address asks (?tier=0, to see a built line by the rules beside its tiles; ?tier=1 keeps the tiles). */
+export function tier0Wanted(): boolean {
+  const q = new URLSearchParams(location.search).get('tier') ?? (typeof window.__tier === 'number' ? String(window.__tier) : null);
+  if (q !== null) return q === '0';
+  return NET.regions[NET.places[chosen.from]?.region ?? '']?.tier === 0 || Object.values(parts.corridors).some(c => c.tier === 0);
+}
+/** The tracks of the corridors loaded for the journey (for the coarse heights round them, src/render/tier0/dem.ts). */
+export const loadedTracks = (): [number, number][][] => Object.values(parts.corridors).flatMap(c => Object.values(c.paths).map(p => p.track));
 
 /** What's known of the places on the journey, for the loading screen: each secret's name and text, from the files loaded. */
 export const lore = (): { name: string; text: string }[] => Object.values(parts.places).flatMap(p => (p.secrets ?? []).map(x => ({ name: x.name, text: x.text })));

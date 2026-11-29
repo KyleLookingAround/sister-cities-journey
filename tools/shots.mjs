@@ -43,6 +43,8 @@
 //   hazel-seat, hazel-outside, hazel-arrive  Stockport to Hazel Grove (a line the route builder built): from the seat
 //             before Woodsmoor, Outside alongside there, running in;  agde-seat, agde-outside, agde-high, agde-arrive  the same
 //             on Béziers to Agde (tier 1: Copernicus and OSM only), and high over the line near Béziers
+//   tier0-hazel-seat, tier0-hazel-outside, tier0-hazel-arrive, tier0-agde-seat, tier0-agde-high  the same moments with the
+//             lines drawn by rule as skeleton lines (tier 0, docs/DESIGN.md), to set beside the built ones
 //   fuerth-seat, fuerth-outside, fuerth-high, fuerth-hbf, fuerth-arrive, nuernberg-arrive  Cadolzburg to Nuremberg (the Rangaubahn
 //             and on through Fürth, tier 3: Bavaria's DGM1 terrain and LoD2 buildings): from the seat before Zirndorf Kneippallee,
 //             Outside alongside there, high over the line, in Fürth Hbf, and running into Nuremberg
@@ -164,6 +166,12 @@ Object.assign(MOMENTS, {
   'hazel-seat': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove' }, go: j => { j.jumpToEvent('call:woodsmoor', -45); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
   'hazel-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'stockport', to: 'hazel-grove' }, go: j => { j.jumpToEvent('call:woodsmoor', -45); j.outside(true, 'alongside', 55); } },
   'hazel-arrive': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove' }, go: j => j.jumpToEvent('end', -30) },
+  // the same lines drawn by rule as skeleton lines (tier 0, with the heights fetched where the network allows), to set beside the built look
+  'tier0-hazel-seat': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove', tier: 0 }, go: j => { j.jumpToEvent('call:woodsmoor', -45); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'tier0-hazel-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'stockport', to: 'hazel-grove', tier: 0 }, go: j => { j.jumpToEvent('call:woodsmoor', -45); j.outside(true, 'alongside', 55); } },
+  'tier0-hazel-arrive': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'hazel-grove', tier: 0 }, go: j => j.jumpToEvent('end', -30) },
+  'tier0-agde-seat': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde', tier: 0 }, go: j => { j.jumpToEvent('end', -240); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
+  'tier0-agde-high': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde', tier: 0 }, go: j => { j.jumpTo(j.duration * 0.1); j.outside(true, 'high', 170); } },
   'agde-seat': { only: ['phone', 'desktop'], init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
   'agde-outside': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpToEvent('end', -240); j.outside(true, 'alongside', 55); } },
   'agde-high': { only: ['phone', 'desktop'], wait: 3000, init: { from: 'beziers', to: 'agde' }, go: j => { j.jumpTo(j.duration * 0.1); j.outside(true, 'high', 170); } },
@@ -292,7 +300,7 @@ for (const [name, w, h, touch] of SIZES) {
     // SHOTS_SHARED=1: the page in With others mode, signed out (it makes no request then), shots named shared-*
     await ctx.addInitScript(a => {
       window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
-      if (a.way) window.__way = a.way; if (a.to) window.__to = a.to; if (a.from) window.__from = a.from; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
+      if (a.way) window.__way = a.way; if (a.to) window.__to = a.to; if (a.from) window.__from = a.from; if (a.tier !== undefined) window.__tier = a.tier; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
       try { localStorage.clear(); const pr = {}; if (a.seat || a.deck) pr.seat = { side: a.seat ?? 'auto', aisle: false, facing: 'forward', table: true, deck: a.deck ?? 'upper' }; if (a.quality) pr.quality = a.quality;
         if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));
         if (a.shared) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {}

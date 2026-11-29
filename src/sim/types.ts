@@ -32,6 +32,9 @@ export interface RouteDef {
   /** Football on the day (src/sim/packs.ts, matchFor): fans in their colours ride to it in the hours before kick-off
    *  (src/sim/crowd.ts), with the matches of src/data/crowd.json. */
   matches?: { date: string; kickoff: string; ground?: string; fans?: number; colours?: string[] }[];
+  /** 0 when the journey runs on skeleton lines (docs/DESIGN.md, Tier 0): no terrain or world tiles, the page draws the
+   *  ground, towns, fields and stations by rule round the track (src/render/tier0/, src/sim/tier0.ts). */
+  tier?: number;
   note?: string;
 }
 
@@ -437,6 +440,8 @@ export interface RegionDef {
   credits?: string[];
   /** The illustrative fare printed on a ticket: so much plus so much a kilometre, in its currency. */
   fare?: { currency: string; base: number; perKm: number };
+  /** 0 for a region of skeleton lines with no tiles: its journeys are drawn by rule (RouteDef.tier). */
+  tier?: number;
   note?: string;
 }
 
@@ -472,6 +477,9 @@ export interface CorridorDef {
   id: string; name: string; region: string; ref: string;
   /** The track gauge, mm, where it isn't standard (1435): 1000 for a metre-gauge line. */
   gauge?: number;
+  /** 0 for a skeleton line (track, stations, speeds, wires, tunnels and viaducts, nothing built round it): a journey
+   *  on it is drawn by rule (RouteDef.tier). */
+  tier?: number;
   paths: Record<string, CorridorPathDef>;
   /** Measured along the reference path; each path says where they fall on its own track (featureAt). */
   features: FeatureDef[];

@@ -1,0 +1,124 @@
+// Skeleton lines, tier 0 (src/sim/tier0.ts, src/render/tier0/): the stations' missing parts by rule, the towns round
+// them, the ground made from coarse heights or flat by rule (its rail level, formation and tiles read back by the same
+// code as a built line's), and the world squares by rule (clear of the line, the same every time, in the style pack).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { asSkeleton, dressStations, townsOf } from '../src/sim/tier0.ts';
+import { platformFit } from '../src/sim/platform.ts';
+import { Track } from '../src/sim/route.ts';
+import { toXZ } from '../src/sim/geo.ts';
+import { decodeGrid, Heights } from '../src/render/terrain.ts';
+import { tier0Ground } from '../src/render/tier0/ground.ts';
+import { sceneryFor } from '../src/render/tier0/scenery.ts';
+import { buildStyleAt, type Packs } from '../src/sim/packs.ts';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { RailLegDef } from '../src/sim/types.ts';
+import { routeOf } from './net.ts';
+
+const built = routeOf('stockport', 'hazel-grove');
+const skel = dressStations(asSkeleton(built));
+const rail = skel.legs.find((l): l is RailLegDef => l.kind === 'rail')!;
+
+test('a skeleton route is marked tier 0 and loses what the import lacks', () => {
+  const s = asSkeleton(built);
+  assert.equal(s.tier, 0);
+  for (const pl of Object.values(s.places)) { assert.equal(pl.structures, undefined); assert.ok((pl.platforms ?? []).every(p => !p.outline)); }
+});
+
+test('every station on the line gets platforms beside the track, a canopy, a building and a footbridge by rule', () => {
+  const track = new Track(rail.track, skel.origin);
+  for (const id of ['davenport', 'woodsmoor', 'hazel-grove']) {
+    const pl = skel.places[id]!, at = rail.stations!.find(s => s.place === id)!.at;
+    assert.ok(pl.platforms!.length >= 2, id);
+    for (const p of pl.platforms!.slice(0, 2)) {
+      assert.ok(p.outline && p.outline.length >= 4, `${id} ${p.id} has an outline`);
+      const n = p.outline.map(([la, lo]) => { const q = toXZ(la, lo, skel.origin); return track.nearest(q.x, q.z); });
+      const off = n.map(q => Math.abs(q.offset)), s = n.map(q => q.s);
+      // beside the leg's own track, or the other line's beside it
+      const lo = Math.min(...off), hi = Math.max(...off);
+      assert.ok(lo > 1.2 && lo < 7 && Math.abs(hi - lo - 3.6) < 0.3, `${id} ${p.id} stands beside the track: ${lo.toFixed(2)}..${hi.toFixed(2)} m`);
+      assert.ok(Math.min(...s) < at && Math.max(...s) > at, `${id} ${p.id} spans the stop`);
+      assert.ok(p.note && /tier 0/.test(p.note));
+    }
+    const kinds = pl.structures!.map(s => s.kind);
+    for (const k of ['canopy', 'building', 'footbridge'] as const) assert.ok(kinds.includes(k), `${id} has a ${k}`);
+  }
+});
+
+test('the doors open on the platform made by rule', () => {
+  const pl = skel.places['woodsmoor']!, call = rail.calls.find(c => c.place === 'woodsmoor')!;
+  const p = pl.platforms!.find(x => x.id === call.platform) ?? pl.platforms![0]!, at = rail.stations!.find(s => s.place === 'woodsmoor')!.at;
+  const fit = platformFit(skel, 'woodsmoor', p.id, new Track(rail.track, skel.origin), at - 30, 60);
+  assert.ok(fit.measured, 'measured from the outline');
+  assert.equal(fit.side, p.side);
+  assert.ok(fit.depth > 3 && fit.depth < 4.5, `its depth ${fit.depth}`);
+});
+
+test('a station that has its own parts keeps them', () => {
+  const d = dressStations(built);
+  for (const [id, pl] of Object.entries(built.places)) assert.deepEqual(d.places[id], pl);
+});
+
+test('the towns: one a station, the bigger station the bigger town, the line\'s heading through it', () => {
+  const towns = townsOf(skel), stk = towns.find(t => t.id === 'stockport')!, dav = towns.find(t => t.id === 'davenport')!;
+  const onLine = new Set(skel.legs.flatMap(l => (l.kind === 'rail' ? (l.stations ?? []).map(s => s.place) : [])));
+  assert.equal(towns.length, Object.keys(skel.places).filter(id => onLine.has(id)).length);
+  assert.ok(stk.reach > dav.reach);
+  assert.ok(Number.isFinite(dav.heading));
+});
+
+test('flat by rule: the rail level, the formation under it, the tiles read back as a built line\'s', () => {
+  const g = tier0Ground(skel, null), h = new Heights(g.data, skel);
+  assert.equal(g.source, 'flat');
+  assert.ok(Object.keys(g.data.tiles).length > 0 && Object.keys(g.data.near).length > 0 && g.fineKeys.length > 0);
+  const p = toXZ(rail.track[40]![0], rail.track[40]![1], skel.origin), level = h.rail.level(p.x, p.z);
+  assert.ok(Math.abs(level - 40) < 0.01, `the rail is level: ${level}`);
+  assert.ok(Math.abs(g.groundAt(p.x, p.z) - (level - 0.6)) < 0.05, 'the formation is 0.6 m under the rail');
+  const key = g.fineKeys[0]!, v = decodeGrid(g.fineTile(key), 129, 129);
+  assert.ok(v.every(x => Number.isFinite(x)), 'a fine tile reads back whole');
+  // well away from the line the ground lies a few metres either way
+  const far = Array.from({ length: 50 }, (_, k) => g.groundAt(p.x + 400 + k * 37, p.z + 600)), spread = Math.max(...far) - Math.min(...far);
+  assert.ok(spread > 1 && spread < 14, `the flat ground rises and falls a little: ${spread.toFixed(1)} m`);
+});
+
+test('from coarse heights: the rail is the lower envelope, straight across a viaduct, and the ground meets it', () => {
+  // a valley 20 m deep across the line, a viaduct over it
+  const track = new Track(rail.track, skel.origin), mid = track.length / 2;
+  const leg = { ...rail, features: [{ id: 'v', kind: 'viaduct' as const, name: 'V', from: mid - 120, to: mid + 120 }] };
+  const route = { ...skel, legs: skel.legs.map(l => (l === rail ? leg : l)) };
+  const valley = (lat: number, lon: number) => { const q = toXZ(lat, lon, skel.origin), n = track.nearest(q.x, q.z); return 80 - 20 * Math.max(0, 1 - Math.abs(n.s - mid) / 150) + Math.sin(q.x / 50) * 0.5; };
+  const g = tier0Ground(route, { at: valley, tiles: 1, failed: 0 }), h = new Heights(g.data, route);
+  const at = (s: number) => { const p = track.at(s); return { x: p.x, z: p.z }; };
+  const a = at(mid), y = h.rail.level(a.x, a.z), y0 = h.rail.level(at(mid - 400).x, at(mid - 400).z);
+  assert.ok(Math.abs(y - y0) < 3, `straight across the viaduct: ${y.toFixed(1)} against ${y0.toFixed(1)}`);
+  assert.ok(g.groundAt(a.x + 40, a.z) < y - 10, 'the valley stays under the viaduct');
+});
+
+const PACKS: Packs = {};
+const pdir = join(import.meta.dirname, '../src/data/packs');
+for (const f of readdirSync(pdir)) if (f.endsWith('.json')) PACKS[f.slice(0, -5)] = JSON.parse(readFileSync(join(pdir, f), 'utf8'));
+
+test('the style pack by country: brick and slate in England, render and tile in France', () => {
+  const gb = buildStyleAt(PACKS, { lat: 53.4, lon: -2.16 }), fr = buildStyleAt(PACKS, { lat: 43.34, lon: 3.22 });
+  assert.ok((gb.walls?.home?.b ?? 0) > (gb.walls?.home?.r ?? 0));
+  assert.ok((fr.walls?.home?.r ?? 0) > (fr.walls?.home?.b ?? 0));
+  assert.ok((gb.homes?.terrace ?? 0) > (fr.homes?.terrace ?? 0));
+});
+
+test('a square by rule: a town round the station, fields beyond, nothing on the line, the same every time', () => {
+  const g = tier0Ground(skel, null), towns = townsOf(skel), style = buildStyleAt(PACKS, skel.origin);
+  const ctx = { towns, track: g.trackDistance, styleAt: () => style };
+  const dav = towns.find(t => t.id === 'davenport')!, key = `${Math.floor(dav.x / 1000)}_${Math.floor(dav.z / 1000)}`;
+  const sq = sceneryFor(key, ctx), again = sceneryFor(key, ctx);
+  assert.deepEqual(again.pieces.map(p => [p.x, p.z, p.kind]), sq.pieces.map(p => [p.x, p.z, p.kind]));
+  assert.ok(sq.pieces.length > 150 && sq.pieces.length < 2500, `${sq.pieces.length} buildings round Davenport`);
+  assert.ok(sq.pieces.every(p => g.trackDistance(p.x, p.z) > 14), 'none on the line');
+  assert.ok(sq.cover.some(c => c.cls === 'r'), 'streets');
+  for (let k = 0; k < sq.trees.length; k += 4) assert.ok(g.trackDistance(sq.trees[k]!, sq.trees[k + 1]!) > 9);
+  const walls = sq.pieces.filter(p => p.kind === 't' || p.kind === 's' || p.kind === 'h').map(p => p.wall);
+  assert.ok(walls.filter(w => w === 'b' || w === 'd').length > walls.length * 0.5, 'the homes mostly brick');
+  // a square well out of town: fields and hedges, few buildings
+  const out = sceneryFor(`${Math.floor(dav.x / 1000) + 6}_${Math.floor(dav.z / 1000) + 6}`, ctx);
+  assert.ok(out.cover.filter(c => c.cls === 'f' || c.cls === 'e' || c.cls === 'w').length > 5 && out.hedges.length > 5 && out.pieces.length < 40);
+});
