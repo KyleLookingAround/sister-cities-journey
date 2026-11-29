@@ -1,0 +1,54 @@
+{
+ "id": "cadolzburg-nuernberg",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Cadolzburg",
+  "Egersdorf",
+  "Weiherhof",
+  "Zirndorf Kneippallee",
+  "Zirndorf",
+  "Fürth Alte Veste",
+  "Fürth-Dambach",
+  "Fürth Westvorstadt",
+  "Fürth (Bayern) Hauptbahnhof",
+  "Nürnberg Hauptbahnhof"
+ ],
+ "relation": 10579222,
+ "region": "fuerth",
+ "country": "DE",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "region": "fuerth",
+  "places": [
+   "cadolzburg",
+   "egersdorf",
+   "weiherhof",
+   "zirndorf-kneippallee",
+   "zirndorf",
+   "furth-alte-veste",
+   "furth-dambach",
+   "furth-westvorstadt",
+   "furth-bayern-hauptbahnhof",
+   "nurnberg-hauptbahnhof"
+  ],
+  "corridors": [
+   "cadolzburg-nurnberg-hauptbahnhof",
+   "nurnberg-hauptbahnhof-cadolzburg"
+  ],
+  "operators": [
+   "DB Regio AG - Regio Bayern"
+  ],
+  "units": [
+   "Alstom Coradia LINT"
+  ]
+ },
+ "sizes": {
+  "fine": 191,
+  "world": 72,
+  "bytes": 5167807,
+  "gzip": 2242034
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/cadolzburg-nuernberg"
+}
