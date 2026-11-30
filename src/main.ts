@@ -40,7 +40,7 @@ import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
 import { notice } from './ui/notice.ts';
 import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
@@ -157,7 +157,7 @@ function makeEnv(): THREE.Texture | null {
 let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
-try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
+try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks }); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
 screen.progress('terrain', 1);
 if (world) { const w = world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
 const flat = 40;
@@ -176,7 +176,11 @@ scene.add(worldDecals.group); world?.dress(worldDecals);
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 /** When each step of the start came (ms since the page began), for the checks and tools/loadtime.mjs. */
 const marks: Record<string, number> = ((window as unknown as { __marks?: Record<string, number> }).__marks = { world: Math.round(performance.now()) });
-const mark = (k: string) => { marks[k] ??= Math.round(performance.now()); };
+const mark = (k: string) => {
+  if (marks[k] !== undefined) return; marks[k] = Math.round(performance.now());
+  // (tools/loadtime.mjs: a request marking the moment, so what was asked for before it can be counted exactly)
+  if ((window as { __markRequests?: boolean }).__markRequests) void fetch(`mark-${k}`).catch(() => null);
+};
 void world?.ready.then(() => mark('ready'));
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
   .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true); mark('line'); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
