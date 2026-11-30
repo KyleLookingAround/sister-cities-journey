@@ -381,7 +381,9 @@ const placeName = n => Object.values(net.places).find(p => p.kind === 'station' 
 // the places a corridor already built (not this line's own) serves in this order, on one of its paths
 const ownCorridors = new Set(ownRec?.owns?.corridors ?? []);
 const servedTogether = ids => Object.entries(net.corridors).some(([cid, c]) => !ownCorridors.has(cid) && Object.values(c.paths ?? {}).some(P => { let k = -1; return ids.every(id => (k = (P.stations ?? []).indexOf(id, k + 1)) >= 0); }));
-const ctx = { servedTogether, placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
+// whether two places a relation names (its from and to) are more than 150 km apart, by the skeleton's stations
+const farApart = (a, b) => { const p = a && skeletonByName(a), q = b && skeletonByName(b); return !!(p && q) && Math.hypot((p[2] - q[2]) * 111.32, (p[3] - q[3]) * 111.32 * Math.cos(p[2] * Math.PI / 180)) > 150; };
+const ctx = { servedTogether, farApart, placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
 const dirs = [stations, ...(rec.both ? [[...stations].reverse()] : [])];
 // each direction on its own relation's ways where there's one (a double-track line's other track for the way back);
 // the new stations' files are made once, by the first direction (platforms OSM doesn't number are numbered across the
