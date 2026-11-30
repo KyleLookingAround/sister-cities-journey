@@ -6,21 +6,24 @@
 // for a skeleton one). With every terrain chunk and elevation tile failing after the start, the ride carries on to
 // the next call: no error, no loading screen, the ground flat by rule where its heights didn't come.
 // Covers: src/boot.ts src/app/network.ts src/app/retry.ts src/render/world.ts src/render/ahead.ts src/render/terrain.ts src/render/tier0/** src/main.ts vite.config.ts public/sw.js tools/loadtime.mjs
-import { FAST3G, measure } from '../loadtime.mjs';
+import { FAST3G, measure, serve } from '../loadtime.mjs';
 
 const BUDGET_S = Number(process.env.STREAM_BUDGET_S) || 90;   // s to the start screen on Fast 3G (software WebGL here: most of it is the CPU)
 const BUDGET_KB = 8000;                                       // kB on the wire before the start screen (all of the journey's lines still, for the sim; their geometry streamed next)
 
-export default async function ({ open, ok, side, url, browser }) {
+export default async function ({ open, ok, side, browser }) {
   const b = await browser;
-  // the times first, one page at a time with nothing else running (most of a time here is the CPU's)
+  // the times first, one page at a time with nothing else running (most of a time here is the CPU's), from a server
+  // that gzips as GitHub Pages does
   {
+    const { server, url } = await serve();
     const r = await measure(b, url, ['plymouth', 'inverness'], { throttle: FAST3G });
     ok(`stream: Plymouth to Inverness on Fast 3G reaches the start screen within ${BUDGET_S} s`, r.up && r.ms < BUDGET_S * 1000, `${(r.ms / 1000).toFixed(1)} s`);
     ok(`stream: and downloads under ${BUDGET_KB} kB before it`, r.bytes < BUDGET_KB * 1024, `${Math.round(r.bytes / 1024)} kB in ${r.reqs} requests`);
     ok('stream: Plymouth to Inverness loads with no errors', !r.errs.length, r.errs.join(' | '));
     const d = await measure(b, url, ['stockport', 'piccadilly'], { throttle: FAST3G });
     ok(`stream: Stockport to Piccadilly on Fast 3G reaches the start screen within ${BUDGET_S} s`, d.up && d.ms < BUDGET_S * 1000, `${(d.ms / 1000).toFixed(1)} s, ${Math.round(d.bytes / 1024)} kB`);
+    server.close();
   }
   await side(
     // riding fast on a long line: never the loading screen after the start; the stretches made ahead
@@ -36,6 +39,8 @@ export default async function ({ open, ok, side, url, browser }) {
         }, [from, to]);
         await page.reload();
         await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 });
+        // (started from the start screen, as a player would: after the loading screen has gone)
+        await page.waitForFunction(() => document.getElementById('loading')?.classList.contains('gone'), null, { timeout: 120000 });
         await page.evaluate(() => { const j = window.__journey; j.begin(false); const c = j.events().find(e => e.kind === 'call'); if (c) j.jumpToEvent(c.id, 30); j.setRate(16); });
         const s0 = await page.evaluate(k => window.__view.stats().world?.[k] ?? null, kind);
         let t0 = await page.evaluate(() => window.__journey.t), moved = 0, held = 0;
