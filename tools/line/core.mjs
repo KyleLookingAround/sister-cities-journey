@@ -16,6 +16,9 @@
 //     the stations they stop at), else by the line's type; run times from the line speeds and the unit's acceleration.
 // Pure: the same elements and spec give the same output (test/builder.test.ts).
 import { crossingFeature } from './junctions.mjs';
+import { churchDetail, isChurch } from './church.mjs';
+/** Whether (x, z) is inside a ring of {x, z} points. */
+const inRingXZ = (ring, x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
 
 const r6 = v => +v.toFixed(6), r7 = v => +v.toFixed(7);
 export const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -62,6 +65,21 @@ export const COUNTRIES = {
   DK: { running: 'left', lang: 'da-DK', currency: 'kr ', fare: { base: 14, perKm: 1.5 },
     operator: 'DSB', staff: 'togfører',
     units: { electric: { unit: 'DSB IC3', cars: 3, vmax: 100, accel: 0.8 }, diesel: { unit: 'Alstom Coradia LINT', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'DSB IC3', cars: 3, vmax: 112, accel: 0.7 } } },
+  PT: { running: 'left', lang: 'pt-PT', currency: '€', fare: { base: 1.5, perKm: 0.08 },
+    operator: 'CP', staff: 'revisor',
+    units: { electric: { unit: 'CP 3400 UTE', cars: 3, vmax: 75, accel: 0.9 }, diesel: { unit: 'CP 0450 UDD', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'CP Alfa Pendular', cars: 6, vmax: 137, accel: 0.5 }, long: { unit: 'CP Intercidades', cars: 6, vmax: 100, accel: 0.4 } } },
+  CZ: { running: 'right', lang: 'cs-CZ', currency: 'Kč ', fare: { base: 20, perKm: 1.4 },
+    operator: 'České dráhy', staff: 'průvodčí',
+    units: { electric: { unit: 'ČD RegioPanter', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'ČD RegioShark', cars: 1, vmax: 75, accel: 0.7 }, fast: { unit: 'ČD Railjet', cars: 7, vmax: 143, accel: 0.45 }, long: { unit: 'ČD InterJet', cars: 3, vmax: 100, accel: 0.8 } } },
+  PL: { running: 'right', lang: 'pl-PL', currency: 'zł ', fare: { base: 3, perKm: 0.2 },
+    operator: 'Polregio', staff: 'konduktor',
+    units: { electric: { unit: 'PESA Elf', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'PESA Link', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'PKP Pendolino ED250', cars: 7, vmax: 155, accel: 0.45 }, long: { unit: 'PKP Intercity carriages', cars: 8, vmax: 100, accel: 0.4 } } },
+  SE: { running: 'left', lang: 'sv-SE', currency: 'kr ', fare: { base: 30, perKm: 1.2 },
+    operator: 'SJ', staff: 'tågvärd',
+    units: { electric: { unit: 'Alstom Coradia Nordic', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'Itino', cars: 2, vmax: 87, accel: 0.7 }, fast: { unit: 'SJ X2000', cars: 6, vmax: 124, accel: 0.4 }, long: { unit: 'SJ Regina', cars: 3, vmax: 112, accel: 0.6 } } },
+  NO: { running: 'left', lang: 'nb-NO', currency: 'kr ', fare: { base: 40, perKm: 1.4 },
+    operator: 'Vy', staff: 'konduktør',
+    units: { electric: { unit: 'Stadler FLIRT (Type 75)', cars: 5, vmax: 100, accel: 0.9 }, diesel: { unit: 'Type 93', cars: 2, vmax: 87, accel: 0.7 }, fast: { unit: 'Type 73', cars: 4, vmax: 130, accel: 0.6 }, long: { unit: 'Type 73', cars: 4, vmax: 130, accel: 0.6 } } },
   // Austria: ÖBB's lines are signalled for the left on most double track (from memory; railway:preferred_direction
   // overrides where tagged)
   AT: { running: 'left', lang: 'de-AT', currency: '€', fare: { base: 1.8, perKm: 0.16 },
@@ -85,6 +103,8 @@ export const OPERATOR_UNITS = {
   'Merseyrail': { unit: 'Class 777', cars: 4, vmax: 75, accel: 1.1 },
   'Southern': { unit: 'Class 377 Electrostar', cars: 8, vmax: 100, accel: 0.7 },
   'Thameslink': { unit: 'Class 700 Desiro City', cars: 12, vmax: 100, accel: 0.75 },
+  'ScotRail': { unit: 'Class 385', cars: 7, vmax: 100, accel: 0.8 },
+  'Lumo': { unit: 'Class 803', cars: 5, vmax: 125, accel: 0.55 },
 };
 /** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
 export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'fast'
@@ -759,7 +779,13 @@ function featuresOf(c) {
         osm: `${e.type}/${e.id}`, note: `${src}: ${e.type} ${e.id} (wikidata ${t.wikidata}), picked by rule: it has a Wikidata link and is a ${t.amenity ?? t.historic ?? t.man_made ?? t.leisure ?? t.building ?? t.tourism ?? t.power} within 700 m of the line.` };
       if (!f.worth) delete f.worth;
       if (pts.length > 2) f.path = pts.map(p => ll(p.x, p.z));
-      if (f.detail.shape === 'church') delete f.detail.shape;   // the world draws its building; the shape is for hand-made landmarks
+      // a church drawn by the church kit (src/render/landmark-shapes.ts): its tower only where the map shows one
+      if (f.detail.shape === 'church') delete f.detail.shape;
+      if (e.type === 'way' && pts.length > 2 && isChurch(t)) {
+        const inside = [...ways.values(), ...nodes.values()].filter(x => x !== e && x.tags && (x.type === 'node' ? P(x.id) : null)).filter(x => { const p = P(x.id); return p && inRingXZ(pts, p.x, p.z); }).map(x => x.tags);
+        for (const w of ways.values()) if (w !== e && w.tags && (w.tags['building:part'] || w.tags.man_made === 'tower')) { const r = ringOf(w).filter(Boolean); if (r.length > 2) { const c = centroid(r); if (inRingXZ(pts, c.x, c.z)) inside.push(w.tags); } }
+        const ch = churchDetail(t, inside); Object.assign(f.detail, ch.detail); f.note += ` Drawn by the church kit: ${ch.why}.`;
+      }
       add(f);
     }
   }

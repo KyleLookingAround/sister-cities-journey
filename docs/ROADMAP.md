@@ -9,7 +9,7 @@ Eventually any place to any place (docs/decisions/ADR-2026-11-29-any-journey-any
 ## Where it stands (30 November 2026)
 
 - **The first slice**, Stockport to Manchester Piccadilly, is complete and polished: the walk in through the station, the platform, the crowd, the guard, the camera, album and journal, secrets, weather and time of day, other trains, connections on to Oxford Road, disruption and rail replacement, the soundscape, the look and performance passes, phone portrait and landscape.
-- **The network**: places, corridors, operators, units and service patterns as data; a planner over them; trains that run on from one corridor to the next; every station and passenger line of Great Britain and mainland Europe (France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Spain and Denmark: 20,000 stations) online as the tier-0 skeleton, each country's lines loaded only for a journey through it (30 November 2026, branch `stream/skeleton-europe`: Manchester to Fürth, London to Zürich, Paris to Béziers, Brussels to Amsterdam, Zürich to Milan and Madrid to Barcelona ride end to end, long runs condensed, a walk between nearby stations no train joins, journeys too long for a day carried on overnight); a searchable picker with saved and iconic journeys; the Daily journey with its friendly streak.
+- **The network**: places, corridors, operators, units and service patterns as data; a planner over them; trains that run on from one corridor to the next; every station and passenger line of Great Britain and mainland Europe (France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Spain, Denmark, Portugal, Czechia, Poland, Sweden and Norway: 26,000 stations) online as the tier-0 skeleton, each country's lines loaded only for a journey through it (30 November 2026, branch `stream/skeleton-europe`: Manchester to Fürth, London to Zürich, Paris to Béziers, Brussels to Amsterdam, Zürich to Milan and Madrid to Barcelona ride end to end, long runs condensed, a walk between nearby stations no train joins, journeys too long for a day carried on overnight); a searchable picker with saved and iconic journeys; the Daily journey with its friendly streak.
 - **Built lines (tier 1 and up)**: the backbone from Manchester (to Euston by Crewe and Birmingham, and by Stoke and the Trent Valley; to Liverpool, Leeds and York, Sheffield; the airport, Preston and Blackpool), Stockport to Hazel Grove, London St Pancras to Paris through the Channel Tunnel, Béziers to Agde, Neckarsulm to Heilbronn, Cadolzburg to Fürth and Nuremberg, and the Albula line from Thusis to St. Moritz.
 - **Local culture packs** for Britain (with the North West, Greater Manchester, Scotland and Wales), France (Occitanie, Hauts-de-France), Germany (Baden-Württemberg, Franconia), Switzerland and Austria; trains in every operator's livery; station signs and platforms by country.
 - **Where things meet** (30 November 2026; docs/DESIGN.md): roads on bridges drawn as decks with parapets, abutments and piers in each region's style; level crossings with the road across the rails and barriers and lamps by country that come down as the train nears; overbridges' roads ramped to the ground on wing walls; water mapped as a line painted; on built lines from OSM (tools/line/junctions.mjs) and on skeleton lines from the map's tiles.
@@ -26,12 +26,10 @@ Eventually any place to any place (docs/decisions/ADR-2026-11-29-any-journey-any
 
 Done from this list: **Fürth and Nuremberg** (the owner's ask, done 29 November 2026; docs/DESIGN.md and docs/DATA.md): the Rangaubahn from Cadolzburg to Fürth Hbf, most trains ending there as the owner remembers, and the trunk on to Nürnberg Hbf as its own line, tier 3 from Bavaria's open terrain and LoD2. Still to do there: Nuremberg to the rest of Germany as the cities work reaches it, the S-Bahn and the U1 as a city link, German departure boards, the Franconian sound hooks.
 
-### Suggested from the slice's review (30 November 2026, `docs/reviews/slice-2026-11-30.md`, Lessons for everywhere)
+### From the slice's review (30 November 2026, `docs/reviews/slice-2026-11-30.md`, Lessons for everywhere)
 
-- *Suggested:* **churches with their towers on every line**: the route builder keeps `shape: church` where OSM shows a tower within the footprint, so the church kit draws the 389 places of worship it finds (today it drops the shape).
-- *Suggested:* **depots' sheds back**: the world keeps buildings 8 m clear of every railway, so sheds over sidings vanish (Longsight); the rule wants the running lines only, which needs the tiles to mark them.
-- *Suggested:* **road traffic** by rule on motorways and trunk roads in view (the M60 under Stockport Viaduct), instanced.
-- *Suggested:* **fields by the month** from the climate, beside the trees' foliage.
+- Done (the owner approved, 30 November 2026): **churches with their towers on every line** (the route builder keeps the church kit's shape, a tower only where OSM maps one), **depots' sheds back** (kept inside a mapped depot when clear of the running lines; no tile rebuild needed), **fields by the month**.
+- *Suggested, a stream of its own:* **road traffic** by rule on motorways and trunk roads in view (the M60 under Stockport Viaduct), instanced.
 
 ### Suggested from the ideas (`docs/IDEAS.md`)
 
@@ -175,7 +173,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 
 **The network**
 - **The seams between frames** (docs/DESIGN.md, The frame), so long journeys and far regions are each in their own frame: needed by items 2 and 3 above.
-- The skeleton's platforms and the side the doors open; more countries' skeletons (Portugal, Czechia, Poland, Sweden, Norway: an extract name, region levels, languages, units and announcements each in `tools/build-network.mjs`). Sleepers as their own trains (today a journey too long for a day waits overnight at a change, and a night train's relation runs as a day train).
+- The skeleton's platforms and the side the doors open; more countries' skeletons (Finland, Ireland, Hungary, Slovakia, Slovenia, Croatia, the Balkans: an extract name, region levels, languages, units and announcements each in `tools/build-network.mjs`). Sleepers as their own trains (today a journey too long for a day waits overnight at a change, and a night train's relation runs as a day train).
 - Walks between places in the planner (a street walk, a tram) and ferries.
 - Voices as data (liveries are, 30 November); the other trains from the network's patterns rather than the slice's own file; region terrain bases loaded lazily.
 - Trams and ferries in the route builder; the hand-built routes moved over to it.
@@ -184,6 +182,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 
 ## The owner's answers
 
+- **Real direct trains to Oxford Road** (30 November): Stockport to Oxford Road has its real direct trains through Piccadilly's platforms 13 and 14 (East Midlands Railway's Liverpool to Norwich, Northern to Hazel Grove; `data/batches/manchester-links.json`), and Stockport to Preston is about 53 minutes by Piccadilly; the change at Piccadilly is now the journey to Manchester Airport (the Styal line leaves from the terminal), which the connection checks use.
 - **Name:** Window Seat, for now (29 November 2026: a better name can come later). The repository stays sister-cities-journey; save keys keep their old prefix.
 - **Destinations:** any journey anywhere, with no twin-town suggestions (29 November); the twin towns stay only as places the network can reach.
 - **Trains, units and seats: all of them** (28 November). The player chooses the train and the seat (window or aisle, side, facing or backing, a table bay, upstairs or down); each unit drawn as itself.

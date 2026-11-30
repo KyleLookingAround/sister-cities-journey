@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Packs } from '../src/sim/packs.ts';
-import { foliage, journeyDate } from '../src/sim/season.ts';
+import { fields, foliage, journeyDate } from '../src/sim/season.ts';
 
 const root = fileURLToPath(new URL('../src/data/packs/', import.meta.url));
 const packs: Packs = {};
@@ -63,4 +63,13 @@ test('season: the leaves by the date and the place, by rule (foliage)', () => {
   assert.ok(foliage('2026-05-01', 53.4, 400).bare > foliage('2026-05-01', 53.4).bare);
   assert.ok(foliage('2026-01-15', -37.8).green > 0.95 && foliage('2026-07-15', -37.8).bare > 0.85);
   assert.equal(foliage('2026-01-15', 5).green, 1);
+});
+
+test('season: the fields by the month, by rule (fields)', () => {
+  for (const m of ['01', '04', '05', '07', '08', '09', '11']) { const f = fields(`2026-${m}-15`, 53.4); assert.ok(Math.abs(Object.values(f).reduce((a, b) => a + b, 0) - 1) < 1e-9, m); }
+  assert.ok(fields('2026-05-15', 53.4).rape > 0 && fields('2026-11-15', 53.4).rape === 0, 'rape flowers in May');
+  assert.ok(fields('2026-07-15', 53.4).corn > 0.1 && fields('2026-07-15', 53.4).hay > 0.1, 'corn and hay in July');
+  assert.ok(fields('2026-09-15', 53.4).stubble > 0.2, 'stubble after the harvest');
+  assert.ok(fields('2026-01-15', 53.4).plough > fields('2026-07-15', 53.4).plough, 'ploughland in winter');
+  assert.deepEqual(fields('2026-01-15', -37.8), fields('2026-07-15', 53.4), 'the south half a year on');
 });

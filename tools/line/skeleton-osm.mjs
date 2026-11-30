@@ -87,7 +87,7 @@ export const readPoints = dir => readSeq(join(dir, 'points.geojsonseq'));
 export const readAdmin = dir => readSeq(join(dir, 'admin.geojsonseq'));
 
 /** The merged routes: relations (tags, members), ways (tags, node ids, positions) and tagged nodes, by id. A way's
- *  geometry is [{lat, lon}] like Overpass's, so the line rules read either alike. */
+ *  nodes are a Float64Array of ids and its geometry one of [lat, lon, lat, lon, ...]. */
 export async function readRoutes(file) {
   const rels = [], ways = new Map(), nodes = new Map();
   const rl = createInterface({ input: createReadStream(file), crlfDelay: Infinity });
@@ -99,8 +99,10 @@ export async function readRoutes(file) {
       const tags = field('T'); if (!tags) continue;
       nodes.set(id, { type: 'node', id, lat: Number(field('y')), lon: Number(field('x')), tags: optTags(tags) });
     } else if (kind === 'w') {
-      const refs = field('N').split(','), ids = [], geometry = [];
-      for (const r of refs) { const m = r.match(/^n(\d+)(?:x(-?[\d.]+)y(-?[\d.]+))?$/); if (!m || m[2] === undefined) continue; ids.push(Number(m[1])); geometry.push({ lat: Number(m[3]), lon: Number(m[2]) }); }
+      // (the nodes and their positions as typed arrays: a dozen countries' railways in memory at once)
+      const refs = field('N').split(','), ids0 = [], ll = [];
+      for (const r of refs) { const m = r.match(/^n(\d+)(?:x(-?[\d.]+)y(-?[\d.]+))?$/); if (!m || m[2] === undefined) continue; ids0.push(Number(m[1])); ll.push(Number(m[3]), Number(m[2])); }
+      const ids = Float64Array.from(ids0), geometry = Float64Array.from(ll);
       const t = optTags(field('T')), keep = {};
       for (const k of ['maxspeed', 'electrified', 'gauge', 'tunnel', 'bridge', 'tunnel:name', 'bridge:name', 'name', 'railway', 'usage', 'service']) if (t[k] !== undefined) keep[k] = t[k];
       ways.set(id, { type: 'way', id, nodes: ids, geometry, tags: keep });

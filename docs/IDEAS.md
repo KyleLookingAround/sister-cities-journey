@@ -54,6 +54,13 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Channel route, low: Kent has only the country pack.** Rule: a `gb/south-east` pack (Kent: oast houses as a build note, hop festivals, the Garden of England), like the new `fr/hauts-de-france`.
 - **Every region, low: tall trees right beside the line in Germany.** A conifer can still stand 5 m from the track in Franconia, its trunk close to the window. Rule: grow the clearance with the tree's height (no trunk within its own height of a main line, as lineside vegetation rules do).
 
+## Area review (round 5, 30 November 2026; docs/reviews/areas.md, the line strips)
+
+- **Greater Manchester, high: garden fences across the lineside.** From the seat between Heaton Lane and Crossley Road, long close-board slabs run across the grass between the line and the houses, and some panels stand askew on slopes. Rule: a back fence stops at the railway's own boundary (the line's fence or the formation's edge), and a panel follows the ground's slope rather than standing level on a corner.
+- **Albula, medium: green crowns in the snow.** Above Bergün the broadleaf crowns and bushes stay summer-green while snow lies. Rule: where snow lies (the climate's cover), the share of green broadleaves goes to bare or bronze, as late November already does lower down.
+- **Albula, medium: green bands along the line through the snow.** From high, the ground either side of the track shows olive-green streaks: the formation's carved slopes on 30 m terrain are steeper than snow holds. Rule: ease the formation back to the survey over a distance that grows with the ground's slope, so no cut or fill is steeper than about 40 degrees, as built cuttings are.
+- **Peak District, medium: no moor above Edale.** The Hope Valley from high is lawn green to the skyline; Kinder's moor is heather and peat. The Highlands' moor rule (round 2) by height for England's uplands too.
+
 ## Area review (round 4, 30 November 2026; docs/reviews/areas.md)
 
 - **London's 11, high: the top-deck seat looks at a red wall.** From the seat beside County Hall the view out of the window is the bus's own red side panel (the glazing doesn't line up with the seat, or the seat sits behind a pillar), though the bus from outside shows its windows. Rule: the bus's seats from the same window list as its glazing, as the trains' are (`src/sim/units.ts` seatsOf), so every window seat has glass beside it.

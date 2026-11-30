@@ -155,7 +155,7 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
   // or above them): a deck, glazed sides, a roof
   const inside = (p: XZ, poly: XZ[]) => { let k = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i]!, b = poly[j]!; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) k = !k; } return k; };
   const floored = (p: XZ, dy: number) => dy < 1 && (inside(p, ring) || plats.some(pl => inside(p, pl)));
-  const seen = new Set<string>();
+  const seen = new Set<string>(), roofC = col('concourse-roof', '#5d6268');
   for (const p of place.paths ?? []) for (let i = 1; i < p.points.length; i++) {
     const [la0, lo0, d0 = 0] = p.points[i - 1]!, [la1, lo1, d1 = 0] = p.points[i]!;
     const key = [la0, lo0, la1, lo1].map(v => v.toFixed(5)).sort().join(); if (seen.has(key)) continue; seen.add(key);
@@ -170,7 +170,12 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
       glass.quad([A.x + ox, ya, A.z + oz], [B.x + ox, yb, B.z + oz], [B.x + ox, yb + 2.8, B.z + oz], [A.x + ox, ya + 2.8, A.z + oz], [nx * s, 0, nz * s], glassC);
       solid.quad([A.x + ox, ya - 0.4, A.z + oz], [B.x + ox, yb - 0.4, B.z + oz], [B.x + ox, yb + 0.1, B.z + oz], [A.x + ox, ya + 0.1, A.z + oz], [nx * s, 0, nz * s], steel);
     }
-    if (Math.abs(d1 - d0) < 0.5) lit.quad([A.x + nx * w, ya + 2.9, A.z + nz * w], [B.x + nx * w, yb + 2.9, B.z + nz * w], [B.x - nx * w, yb + 2.9, B.z - nz * w], [A.x - nx * w, ya + 2.9, A.z - nz * w], [0, -1, 0], ceilC);
+    if (Math.abs(d1 - d0) < 0.5) {
+      lit.quad([A.x + nx * w, ya + 2.9, A.z + nz * w], [B.x + nx * w, yb + 2.9, B.z + nz * w], [B.x - nx * w, yb + 2.9, B.z - nz * w], [A.x - nx * w, ya + 2.9, A.z - nz * w], [0, -1, 0], ceilC);
+      // and its roof over the ceiling, lit by the sky like the rest of the world (the ceiling's own light is for the walk
+      // inside: seen from Outside high at night it glowed white over the station)
+      solid.quad([A.x + nx * (w + 0.15), ya + 3.05, A.z + nz * (w + 0.15)], [A.x - nx * (w + 0.15), ya + 3.05, A.z - nz * (w + 0.15)], [B.x - nx * (w + 0.15), yb + 3.05, B.z - nz * (w + 0.15)], [B.x + nx * (w + 0.15), yb + 3.05, B.z + nz * (w + 0.15)], [0, 1, 0], roofC);
+    }
   }
   // hanging signs for platforms 13 and 14 along the way there (from the first path that goes to 13), and the boards
   const signCv = document.createElement('canvas'); signCv.width = 512; signCv.height = 128;

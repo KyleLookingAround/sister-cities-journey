@@ -636,5 +636,18 @@
    ],
    "note": "Church bells at noon: a hook."
   }
+ ],
+ "icons": [
+  {
+   "id": "wuppertal-schwebebahn",
+   "name": "Die Wuppertaler Schwebebahn",
+   "kind": "suspended",
+   "where": "Wuppertal",
+   "ride": [
+    "wuppertal-schwebebahn"
+   ],
+   "seen": "its cars hanging under the beam over the River Wupper",
+   "note": "Built from Vohwinkel to Oberbarmen, both ways (docs/DESIGN.md, Trams and metros): the suspension railway by rule, its cars by reference."
+  }
  ]
 }

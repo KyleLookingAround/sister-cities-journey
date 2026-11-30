@@ -215,9 +215,18 @@ function draw(): boolean {
   return false;
 }
 // (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
-// the materials made ready in one pass behind the loading screen (compile, not compileAsync: the async one polls each
-// material's program on a timer, which throws if the scenery by rule swaps a material while it waits)
-void Promise.all([lineReady, framed]).then(() => { try { renderer.compile(scene, camera); } catch { /* drawn as they come */ } }).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
+/** The scene's shaders compiled, waiting for each to be ready (three's compileAsync, but a material disposed while it
+ *  waits, as the world streams on a long journey, is let go rather than read: three's own throws in its timer). */
+const compiled = (): Promise<void> => new Promise<void>(done => {
+  let left: Set<THREE.Material>;
+  try { left = renderer.compile(scene, camera) as unknown as Set<THREE.Material>; } catch { done(); return; }
+  const check = (): void => {
+    for (const m of left) { const p = (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; if (!p || p.isReady()) left.delete(m); }
+    if (!left.size) done(); else setTimeout(check, 10);   // cosmetic: how often to look
+  };
+  check();
+});
+void Promise.all([lineReady, framed]).then(() => compiled()).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -672,8 +681,11 @@ function frame(now: number): void {
   const placeName = p.where === 'world' || (stepI === 0 && T < j.tReady - 0.8) || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
   const side = j.frames[p.frame]?.side === 'right' ? 1 : -1;
   const seated = placeName === 'seated', wSign = -Math.sign(seat.v || 1) * seat.facing;
-  const restYaw = placeName === 'platform' ? side * 70 * DEG : seated ? wSign * (seat.byWindow ? 30 : 50) * DEG : 0;
-  const restPitch = placeName === 'platform' ? -2 * DEG : seated ? -6 * DEG : -4 * DEG;
+  // (in the best seat, the front row of the leading car, UnitSpec.best: straight ahead, through the windscreen)
+  let frontU = -Infinity; if (j.frontKept >= 0) for (const q of j.seats) frontU = Math.max(frontU, q.u);
+  const best = seated && j.frontKept === j.car && seat.facing > 0 && seat.u > frontU - 0.5;
+  const restYaw = placeName === 'platform' ? side * 70 * DEG : best ? 0 : seated ? wSign * (seat.byWindow ? 30 : 50) * DEG : 0;
+  const restPitch = placeName === 'platform' ? -2 * DEG : best ? -3 * DEG : seated ? -6 * DEG : -4 * DEG;
   // window and ahead, for double-tap and the HUD: the window is the track from the platform, the glass when seated
   rig.context(placeName, restYaw, restPitch, seated ? wSign * 78 * DEG : side * 70 * DEG, seated ? -3 * DEG : -2 * DEG, seated ? wSign : side, seat.byWindow);
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(restYaw + Math.sin(idle * 0.12) * 0.12, restPitch); }
@@ -906,6 +918,21 @@ window.__view = {
     const ex = p.x + p.dx * along - p.dz * across, ez = p.z + p.dz * along + p.dx * across;
     const lx = p.x - p.dz * lookAcross, lz = p.z + p.dx * lookAcross;
     pose = [ex, ground.railLevel(ex, ez) + up, ez, lx, ground.railLevel(p.x, p.z) + lookUp, lz];
+  },
+  /** For tools/linestrip.mjs, the whole line read in one go: the rail leg's chainages from the first call to the last,
+   *  its stations and named features by chainage, the time the train's middle reaches a chainage, and a fixed camera
+   *  beside the track at a chainage, `across` m to one side ('left' or 'right' of the way of travel), `up` m over the
+   *  rail, looking square out from the line. */
+  strip: {
+    range: () => { const first = j.stops[0], last = j.stops[j.stops.length - 1]; return [first?.at ?? 0, last?.at ?? j.track.length]; },
+    marks: () => [...j.stops.map(st => ({ s: st.at, name: st.name, kind: 'station' })), ...(j.leg.features ?? []).filter(f => f.name).map(f => ({ s: (f.from + f.to) / 2, name: f.name!, kind: f.kind, from: f.from, to: f.to }))].sort((a, b) => a.s - b.s),
+    timeAt: (s: number) => j.timeAt(s),
+    pose: (s: number, side: 'left' | 'right', across = 4, up = 2.6, out = 60) => {
+      const p = j.track.at(Math.max(0, Math.min(j.track.length, s))), k = side === 'right' ? 1 : -1;
+      const ex = p.x - p.dz * across * k, ez = p.z + p.dx * across * k, lx = p.x - p.dz * out * k, lz = p.z + p.dx * out * k;
+      const ry = ground.railLevel(p.x, p.z);
+      pose = [ex, ry + up, ez, lx, ry + up - 3, lz];
+    },
   },
   /** The level crossings in the scene (src/render/junctions.ts), nearest the train first, in lat/lon. */
   /** The scene, for the checks that look at what's drawn (read only). */
