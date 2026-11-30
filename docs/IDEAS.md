@@ -22,13 +22,14 @@ Data and tools that make every place better at once (`docs/STREAM-BRIEF.md`).
 
 - ~~**Trees everywhere from a global canopy map**~~ Done for tier 1, 30 November 2026 (docs/DATA.md, Trees from the canopy height map). Still open: tier 0, if the map is ever served with CORS in tiles the page can read (a rehost of the squares along a line as the world tiles already are would do it).
 - **Ground cover where OSM is thin**: ESA WorldCover's 10 m land cover (CC BY 4.0, to confirm) fills unmapped fields, scrub, wetland and bare rock by rule, so far ground isn't one green outside well-mapped places.
-- **Every station in Europe as a place** (Great Britain's **built** 29 November as the skeleton, from OSM): the Trainline stations list (about 30,000 stops, UIC codes, names in several languages; ODbL, so changes are published back) seeds the places registry before each line is built.
+- **Every station in Europe as a place** (mainland Europe's 26,000 stations **built** 30 November from OSM in the skeleton; the Trainline list stays useful for names and codes; Great Britain's **built** 29 November as the skeleton, from OSM): the Trainline stations list (about 30,000 stops, UIC codes, names in several languages; ODbL, so changes are published back) seeds the places registry before each line is built.
 - **The train by rule** (**built** in part 29 November, with every operator's livery 30 November: the builder's diesel rule for lines under 90 per cent wired, German regional units and an ICE in DB colours): a generic unit for each country and kind of service, chosen from the corridor's `electrified` and line speed and the service pattern (diesel where there's no wire, double-deck where the country's regional trains are), until a real unit is drawn; no more Class 323s in France (France's TER units and the Alps' metre-gauge units by rule too, 29 November: a grey TER with a blue band, the RhB's red).
 - **Scenery scored by rule**: the builder scores each stretch (water in view, height above the land around from the terrain, viaducts, landmarks, open views) so Skip, condensed stretches, "Most scenic" and "sit on the left" all come from one score, never hand marking.
+- **Metros in daylight** (new): the stretches where a metro comes out onto a viaduct by a landmark (Paris 6 by the Eiffel Tower, built; Paris 2, Berlin's U1 over the Oberbaum Bridge, Hamburg's U3 by the harbour) scored as highlights by rule, from the tunnel's end and the landmarks in view.
 - **Metros are cheap to build** (**built** 30 November: any metro or tram relation builds with one command; Nuremberg's U1, Paris Métro 4, Metrolink, Supertram): an underground line needs almost no world tiles (a tunnel, stations by rule from OSM's `railway=subway` and platforms), so U-Bahn, Métro and Underground lines can join big cities to their main stations at a fraction of a surface line's cost (Fürth Hbf's U1 stop is the first).
 - **Build order by value** (**built** 30 November: skeleton lines ranked by value per megabyte, `docs/ROADMAP.md`): a tool ranks unbuilt lines by places gained, scenery score and tile size per km, so the builder's next batch adds the most journeys per MB (branch lines like the Rangaubahn score well).
 - **Skeleton countries in order of the map's quality**: measure per country how many stations sit on an OSM `route=train` relation, and run the skeleton builder for the best-mapped first (Germany, Switzerland, the Netherlands likely).
-- **The area review as a sweep**: every newly built line gets the review's six moments shot by the tools at low resolution, with a contact sheet and the obvious faults flagged (British trains abroad, blank windows, wrong palette), before anyone looks.
+- **The area review as a sweep** (in part 30 November: `tools/linestrip.mjs` shows a whole line as contact sheets and slit-scan strips; the flagging is still to do): every newly built line gets the review's six moments shot by the tools at low resolution, with a contact sheet and the obvious faults flagged (British trains abroad, blank windows, wrong palette), before anyone looks.
 - **Pack drafts from Wikidata**: a tool drafts a region's pack (clubs and their official colours, recurring festivals with their dates, venues, local words with glosses) from Wikidata and OSM for a person to trim, so a new region starts from more than the country pack.
 - **Where packs run thin**: a report over every built line of the stretches that only the country pack covers, so pack writing goes where journeys are.
 - **Lore for every place**: the loading screen's local lore and "What's that?" fall back to a place's Wikidata description where no pack has a line, so nowhere is blank.
@@ -93,7 +94,7 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **The carriage as a place**: a newspaper left on a seat (**built** 29 November, from the packs); a coffee cup that trembles, a phone charging, a bike in the vestibule, a dog under a table.
 - **Tunnel moments** (tunnels drawn and dark **built** 29 November): the ears pop, the window turns to a mirror, the lights flicker, the sound closes in.
 - **Head out of the window** on heritage stock, or **stand in the vestibule** by the door window.
-- **The best seat, by rule** (new): the seat choice offers the seat people race for: the top deck's front on a double-decker bus or train, the front window of a driverless metro (the DLR, Paris 1 and 14), the back window of a tram, the panoramic car.
+- **The best seat, by rule** (**built** 30 November, offered on the start screen): the seat choice offers the seat people race for: the top deck's front on a double-decker bus or train, the front window of a driverless metro (the DLR, Paris 1 and 14), the back window of a tram, the panoramic car.
 - **The tunnel draught** (new): on a metro platform, a rush of warm air and a rising roar before the train's lights appear, the posters fluttering.
 - **Walk the train**: to the café car, the quiet coach, first class you can't sit in, the cab door's window.
 - **Ride in the cab view**: a front seat where the train has one (some Swiss and German units, the DLR), or behind the driver on a tram.
@@ -181,9 +182,9 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 
 The owner: "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Each place's icons go in its pack as `icons` (seen where they'd be, and at least one line to ride), with Wikidata and OSM to help find them (`route=bus` relations, `railway=funicular`, `aerialway`, notable bridges) and a person to choose. A list to start from, to check before each is built:
 
-Built so far (30 November): London's red bus (the 11, Waterloo to Victoria, top deck front seat), the Metrolink, the Blackpool tram and the Mersey Ferry, with each place's icons listed in its pack.
+Built so far (30 November): Wuppertal's Schwebebahn, London's red bus (the 11, Waterloo to Victoria, top deck front seat), the Metrolink, the Blackpool tram and the Mersey Ferry, with each place's icons listed in its pack.
 
-- **Great Britain**: London's red double-decker (and black cabs, the Tube roundel at every entrance), the Blackpool tram and Tower, the Mersey Ferry, the Glasgow Subway, the Tyne bridges, the Forth Bridge (on the line itself), the Great Orme Tramway at Llandudno, the Isle of Man's steam and electric railways, the Snowdon Mountain Railway, Brighton's Volk's Electric Railway.
+- **Great Britain**: London's red double-decker (and black cabs, the Tube roundel at every entrance), the Blackpool tram and Tower, the Mersey Ferry, the Glasgow Subway, the Tyne bridges, the Forth Bridge (on the line itself), the Great Orme Tramway at Llandudno, the Isle of Man's steam and electric railways, the Snowdon Mountain Railway, Brighton's Volk's Electric Railway, the Solent hovercraft (the world's last passenger hovercraft service), the transporter bridges at Newport and Middlesbrough, the chain ferries at Torpoint and Sandbanks (new).
 - **Europe**: the Wuppertal Schwebebahn, Lisbon's tram 28 and the Santa Justa lift, Venice's vaporetti and gondolas, Amsterdam's canal boats and its bikes, Istanbul's Bosphorus ferries and the Tünel, Budapest's yellow trams and Chain Bridge, Prague's trams, the Paris Métro's Art Nouveau entrances, Swiss PostBus over the passes, Bergen's Fløibanen, Barcelona's Montjuïc cable car.
 - **Further**: San Francisco's cable cars, New York's yellow cabs and subway, Hong Kong's Star Ferry, Peak Tram and "ding ding" trams, Tokyo's Yamanote line, Sydney's ferries and Harbour Bridge, Wellington's cable car, Valparaíso's ascensores, Kolkata's trams.
 
@@ -191,6 +192,8 @@ How it scales: an icon is a named exception in data on top of the rules (`docs/S
 
 ## Long journeys and borders
 
+- **Surprise me** (new): with 26,000 stations on the network, a button that picks a journey with a direct train, a good scenery score and a place you've never been, and sets the season to its best.
+- **See the line before you go** (new): the picker shows a line's slit-scan strip (from `tools/linestrip.mjs`) so you can see the sea, the moors or the viaduct before choosing.
 - **Plan it like a real traveller** (**built** 29 November: "Fastest", "Fewest changes", a searchable picker, saved and iconic journeys); next, a departure time and "Most scenic".
 - **Sleeper trains**: the Caledonian Sleeper, the Nightjet; the night condenses and you wake to a new country.
 - **Eurostar through the Channel Tunnel** (**built** 29 November: St Pancras to Paris, condensed, dark in the tunnel, welcomed in French): twenty minutes of dark, then France and the announcements in French.
@@ -370,6 +373,8 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **On the way**: Crewe's clock, the Thames from the Eurostar, Euralille, Sacré-Cœur glimpsed on the Gare du Nord approach.
 
 ## Journal, not score
+
+- **Your journey as a strip** (new): the journal keeps a slit-scan strip of the ride you made, the whole line in one picture with the weather and light you had; a keepsake for every journey.
 
 - **A travel journal** (**built** 28 November: a page a journey with map, photos, secrets, ticket).
 - **Your journeys on a map** of Europe like a well-worn rail map; a record, not a target.
