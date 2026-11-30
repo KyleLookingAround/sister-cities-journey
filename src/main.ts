@@ -63,9 +63,9 @@ import { Together, buildTogetherUi, loadMode } from './together.ts';
 import { perfReport } from './render/perf.ts';
 import { Culler } from './render/cull.ts';
 import { PACKS, contextFor, withMatch } from './app/packs.ts';
-import { buildStyleAt } from './sim/packs.ts';
+import { buildStyleAt, metroStyleAt } from './sim/packs.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
-import { dressStops } from './sim/stops.ts';
+import { dressHalls, dressStops } from './sim/stops.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
@@ -89,7 +89,7 @@ const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]
 // ?tier=0 draws a built line so too, as the skeleton import would give it, to compare the look
 // a journey from tiled lines onto skeleton ones has its skeleton legs so, the rest from their tiles
 const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
-const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice(), prefs.season).date); return dressStops(forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r); };
+const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice(), prefs.season).date); return dressHalls(dressStops(forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r), (lat, lon) => metroStyleAt(PACKS, { lat, lon })); };
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
 CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;

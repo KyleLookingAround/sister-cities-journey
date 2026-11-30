@@ -14,6 +14,8 @@
 //   decalFor / newspaperFor / snippetsFor / shopFor / kitFor / soundFor   what each consumer asks for
 // No Math.random(): every choice is a hash of its key, so the same journey shows the same things.
 
+import type { MetroStyle } from './types.ts';
+
 export interface LatLon { lat: number; lon: number }
 /** Where a pack applies: network place ids (an exact match), circles [lat, lon, km], a box [south, west, north, east],
  *  or a coarse outline [lat, lon][] (a country's). */
@@ -46,6 +48,8 @@ export interface PackDef {
   /** How the country or region builds, for the world drawn by rule round skeleton lines (src/render/tier0/scenery.ts):
    *  deeper packs override it field by field. */
   build?: BuildStyle;
+  /** How its metro's underground stations look (src/render/tunnels.ts): deeper packs override it field by field. */
+  metro?: MetroStyle;
   /** The best time to travel there, where it isn't what the climate says (src/sim/season.ts): a month and why. */
   best?: { month: number; why: string };
   items: PackItem[];
@@ -85,6 +89,12 @@ export function buildStyleAt(packs: Packs, at: LatLon): BuildStyle {
       (out as Record<string, unknown>)[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...(out[k] as object | undefined), ...v } : v;
     }
   }
+  return out;
+}
+/** The metro style at a point: every pack in its chain with one, merged broadest first (the deepest wins field by field). */
+export function metroStyleAt(packs: Packs, at: LatLon): MetroStyle {
+  const out: MetroStyle = {};
+  for (const p of chainAt(packs, at)) { const m = packs[p]?.metro; if (m) Object.assign(out, m); }
   return out;
 }
 /** Every pack, by its path under src/data/packs/ without `.json` ('gb', 'gb/north-west', ...). */

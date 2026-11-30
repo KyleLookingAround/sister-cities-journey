@@ -9,9 +9,10 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   chainAt, contextAt, dateTags, decalFor, kitFor, mapTags, matchFor, newspaperFor, poolOf, pickFrom, shopFor, snippetsFor,
-  soundFor, weatherTags, type Packs, type Spot,
+  soundFor, weatherTags, metroStyleAt, type Packs, type Spot,
 } from '../src/sim/packs.ts';
-import { net } from './net.ts';
+import { dressHalls } from '../src/sim/stops.ts';
+import { net, routeOf } from './net.ts';
 
 const root = fileURLToPath(new URL('../src/data/packs/', import.meta.url));
 function load(): { packs: Packs; spots: Record<string, Spot[]> } {
@@ -165,4 +166,13 @@ test('packs: rain comes from the weather, not the region: a dry day draws nothin
   const dry = contextAt(packs, spots.manchester ?? [], at('stockport'), { place: 'stockport', date: DATE, weather: { kind: 'clear', temp: 9 } });
   assert.ok(!dry.tags.has('rain'));
   for (const kind of ['snippet', 'phrase', 'poster']) assert.ok(poolOf(packs, dry, kind).every(p => !p.item.tags?.includes('rain')), kind);
+});
+
+test('packs: a metro\'s stations take the network\'s style, the deepest pack winning field by field', () => {
+  const paris = metroStyleAt(packs, at('chatelet')), nbg = metroStyleAt(packs, at('plarrer')), mcr = metroStyleAt(packs, at('piccadilly'));
+  assert.equal(paris.tiles, 'bevel'); assert.equal(paris.frame, true);
+  assert.equal(nbg.tiles, 'panel'); assert.equal(mcr.tiles, 'flat');
+  const r = dressHalls(routeOf('paris-gare-du-nord', 'chatelet'), (lat, lon) => metroStyleAt(packs, { lat, lon }));
+  const leg = r.legs.find(l => l.kind === 'rail' && l.mode === 'metro');
+  assert.ok(leg && leg.kind === 'rail' && leg.hall?.tiles === 'bevel', 'the Métro\'s leg is dressed in Paris\'s tiles');
 });

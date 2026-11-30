@@ -229,6 +229,7 @@
       "size": 190
     }
   },
+  "metro": {"tiles": "flat", "wall": "hall-tube-tile", "ceiling": "hall-tube-ceiling", "band": "hall-tube-band", "plate": "hall-tube-plate", "plateText": "hall-tube-plate-text", "note": "A British metro's stations by reference to the Tube's tiled walls: cream square tiles, a coloured frieze and the name on a blue plate, no roundel; from memory."},
   "items": [
     {
       "kind": "graffiti",

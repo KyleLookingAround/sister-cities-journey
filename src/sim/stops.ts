@@ -9,7 +9,7 @@
 import { Track } from './route.ts';
 import { toLatLon, toXZ } from './geo.ts';
 import { EDGE, LOW_FLOOR, PLATFORM, lowFloor } from './units.ts';
-import type { PlaceDef, PlatformDef, RailLegDef, RouteDef } from './types.ts';
+import type { MetroStyle, PlaceDef, PlatformDef, RailLegDef, RouteDef } from './types.ts';
 
 /** A stop's platform by rule: its length and width (m) by mode. */
 export const STOP = { tram: { length: 40, width: 3.0 }, metro: { length: 100, width: 4.0 }, bus: { length: 16, width: 2.6 }, ferry: { length: 40, width: 6 } } as const;
@@ -50,4 +50,17 @@ export function dressStops(route: RouteDef): RouteDef {
     }
   }
   return { ...route, places };
+}
+
+/** The route with each metro leg's stations' look (MetroStyle) from the packs at its middle stop: `styleAt` is
+ *  metroStyleAt over the page's packs (src/sim/packs.ts). A leg with no pack's style keeps the plain hall. */
+export function dressHalls(route: RouteDef, styleAt: (lat: number, lon: number) => MetroStyle): RouteDef {
+  if (!route.legs.some(l => l.kind === 'rail' && l.mode === 'metro')) return route;
+  return { ...route, legs: route.legs.map(l => {
+    if (l.kind !== 'rail' || l.mode !== 'metro' || !l.track.length) return l;
+    const st = l.stations?.[Math.floor((l.stations.length - 1) / 2)], pl = st ? route.places[st.place] : undefined;
+    const [lat, lon] = pl ? [pl.lat, pl.lon] : l.track[Math.floor(l.track.length / 2)]!;
+    const hall = styleAt(lat, lon);
+    return Object.keys(hall).length ? { ...l, hall } : l;
+  }) };
 }

@@ -76,6 +76,12 @@
   /* the generic tram and metro (src/sim/units.ts, city), and the city operators' colours (from memory): Metrolink's yellow
      and silver, Nuremberg's VAG blue and white */
   --map-tram-paving:#77746f; --map-street-asphalt:#55575a; --map-street-pavement:#9b968c; --map-metro-wall:#d6d2c6; --map-metro-ceiling:#8f9396; --map-metro-light:#fff6dc;
+  /* metro halls by network (src/data/packs, metro): Paris's white bevelled tiles and navy enamel plates; the Tube's cream
+     tiles and a frieze, by reference, no roundel; the U-Bahn's enamel panels, from memory */
+  --map-metro-plate:#24356b; --map-metro-plate-text:#ffffff;
+  --map-hall-paris-tile:#f6f5f0; --map-hall-paris-ceiling:#e9e7df; --map-hall-paris-plate:#1d2b5e; --map-hall-paris-plate-text:#ffffff;
+  --map-hall-tube-tile:#e8dfc6; --map-hall-tube-ceiling:#5c6166; --map-hall-tube-band:#2b6e4f; --map-hall-tube-plate:#1b3a8c; --map-hall-tube-plate-text:#ffffff;
+  --map-hall-ubahn-panel:#d9dcdc; --map-hall-ubahn-ceiling:#6f7579; --map-hall-ubahn-band:#e0701e; --map-hall-ubahn-plate:#1a4f9c; --map-hall-ubahn-plate-text:#ffffff;
   --map-tram-body:#e4e6e8; --map-tram-lower:#3a3d42; --map-tram-band:#2f6db5; --map-tram-door:#2f6db5; --map-tram-seat:#3f4a5c;
   --map-metro-body:#d9dcdf; --map-metro-lower:#44484e; --map-metro-band:#1f5fa8; --map-metro-door:#1f5fa8; --map-metro-seat:#35425a;
   --map-metrolink-body:#c9cbce; --map-metrolink-lower:#3b3d41; --map-metrolink-band:#f6c400; --map-metrolink-door:#f2b800;
