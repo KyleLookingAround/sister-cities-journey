@@ -161,6 +161,12 @@ Every field and garden boundary near the line, by data first and rule after (`to
 - **Open UK data checked and not used** (30 November 2026): UKCEH's Woody Linear Features Framework (bespoke licence, negotiated per user), the Countryside Survey's linear features (all rights reserved), the Rural Payments Agency's land parcels and their hedge and wall layers (not published under an open licence), and Ordnance Survey's NGD Field Boundary (a premium product). None is OGL or CC BY.
 - **Cost**: the B lines added about 9 per cent to the Hope Valley's squares (10,133 fences and walls on 150 squares); the page draws them in one merged mesh a 500 m chunk with the buildings' material (no new shader), only within the reach above, and on Low only the solid kinds (walls, close-board, laths, railings: no posts and wires).
 
+### Twins: the same line both ways
+
+`node tools/line/twins.mjs [corridor ...]` (every pair when none is named) makes each corridor equal to its twin the other way: described landmarks (a shape, a height, or marked worth looking out for), cuttings and depots drawn as buildings are copied across with a note naming the corridor they came from, placed on the other track by where they stand; detail fields one lacks are filled from the other (matched by OSM way and kind, or by an id that isn't made from the chainage); secrets are placed by what they look at. Trams and metros are left to their own builder. First run 30 November 2026: Piccadilly to Stockport gained the first slice's hand-described landmarks, the viaduct's 27 arches and the seven secrets; 16 other corridors what their twins had.
+
+The landmarks drawn by shape take their footprints from OSM like the rest: Manchester Mayfield is way 152076258 (building=train_station, disused, red brick, two levels; the main API, 30 November 2026); the Town Hall's tower front, St Mary's tower, Hat Works' chimney and Beetham Tower's step and blade are sizes from memory, each noted in the corridor's data.
+
 ### Looking at it
 
 `tools/preview/world.html` is a dev-only page showing the world from a window seat at a point (`?s=<chainage>&side=left|right|ahead` or `?lat=&lon=&look=<degrees>`); `node tools/preview/world-shots.mjs [dir]` takes screenshots of a set of views through Vite's dev server.

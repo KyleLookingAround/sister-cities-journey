@@ -893,6 +893,10 @@ window.__view = {
     pose = [ex, ground.railLevel(ex, ez) + up, ez, p.x, ground.railLevel(p.x, p.z) + lookUp, p.z];
   },
   /** The level crossings in the scene (src/render/junctions.ts), nearest the train first, in lat/lon. */
+  /** The scene, for the checks that look at what's drawn (read only). */
+  scene: () => scene,
+  /** The named landmarks drawn on the journey's legs (src/render/landmarks.ts), by feature id. */
+  landmarks: () => { const out: string[] = []; scene.traverse(o => { if (o.name === 'landmarks' && Array.isArray(o.userData.drawn)) out.push(...(o.userData.drawn as string[])); }); return [...new Set(out)]; },
   crossings: () => crossingsInScene().map(c => ({ ...toLatLon(c.x, c.z, route.origin), down: c.down, barrier: c.barrier, d: Math.hypot(c.x - trainAt.x, c.z - trainAt.z) })).sort((a, b) => a.d - b.d),
   /** Stand the camera a few metres in front of the nearest platform departure board, looking at it (for the shots). */
   boardPose: (dist = 4.5) => {

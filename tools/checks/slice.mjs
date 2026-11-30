@@ -1,0 +1,75 @@
+// The first slice, Stockport to Manchester Piccadilly and back (docs/reviews/slice-2026-11-30.md), at every time of day
+// with the weather choices between them: the walk in from the entrance (Stockport's subway, Piccadilly's concourse)
+// to the train's platform; the wait there; the ride end to end with the train's stops in order; every named landmark
+// of the line drawn both ways (Stockport Viaduct, the Pyramid, the Town Hall, St Mary's, Hat Works, Mayfield, Beetham
+// Tower); the weather and the hour as chosen; arriving, stepping off and walking clear on the far platform; the trees
+// in leaf in July and turned in November; and no errors anywhere.
+// Covers: src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts
+const LANDMARKS = ['stockport-viaduct', 'pyramid', 'town-hall', 'st-marys', 'hat-works', 'mayfield', 'beetham'];
+const WAYS = [
+  { from: 'stockport', to: 'piccadilly', first: 'Stockport', last: 'Manchester Piccadilly', calls: ['Heaton Chapel', 'Levenshulme'] },
+  { from: 'piccadilly', to: 'stockport', first: 'Manchester Piccadilly', last: 'Stockport', calls: ['Levenshulme', 'Heaton Chapel'] },
+];
+// each way at every hour, the weathers spread over them (both ways see each weather)
+const RIDES = WAYS.flatMap((w, i) => [['morning', 'clear'], ['midday', 'rain'], ['dusk', 'fog'], ['night', i ? 'rain' : 'clear']].map(([when, weather]) => ({ ...w, when, weather })));
+
+export default async function ({ open, ok, side }) {
+  await side(...RIDES.map(r => async () => {
+    const tag = `${r.from} to ${r.to} at ${r.when} in ${r.weather}`;
+    const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, walkIn: true, date: '2026-07-15' });
+    try {
+      await ctx.addInitScript(a => { window.__from = a.from; window.__to = a.to; window.__when = a.when; window.__weather = a.weather; window.__walkIn = true; window.__date = '2026-07-15'; }, r);
+      await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 60000 });
+      await page.evaluate(() => window.__view?.ready).catch(() => {});
+      const s = await page.evaluate(async () => {
+        const j = window.__journey, wait = ms => new Promise(res => setTimeout(res, ms));
+        j.begin(false); j.pause(true);
+        const w = j.walkIn(), at0 = j.snapshot().pax;
+        j.jumpTo(w.tPlatform * 0.5); await wait(200); const mid = j.snapshot().pax;
+        j.jumpTo(w.tReady + 1); await wait(200); const ready = j.snapshot();
+        const stops = j.stops(), arrive = j.events().find(e => e.kind === 'arrive');
+        // the ride: a dozen moments from boarding to the far end, every one in the train's phases in order
+        const phases = [], order = ['waiting', 'arriving', 'boarding', 'seated', 'alighting', 'arrived'];
+        for (let k = 0; k <= 12; k++) { j.jumpTo(arrive.t + (j.duration - arrive.t) * k / 12); await wait(120); phases.push(j.phase); }
+        const inOrder = phases.every((p, k) => k === 0 || order.indexOf(p) >= order.indexOf(phases[k - 1]));
+        // stepping off: where they stood up, and where they are once arrived (walked clear along the platform)
+        const end = j.events().find(e => e.kind === 'end'), stand = j.duration - 12;
+        j.jumpTo(Math.max(end ? end.t + 2 : stand, stand)); await wait(150); const off0 = j.snapshot().pax;
+        j.jumpTo(j.duration + 2); await wait(300); const off1 = j.snapshot();
+        const walked = off1.pax.frame === off0.pax.frame ? Math.hypot(off1.pax.u - off0.pax.u, off1.pax.v - off0.pax.v) : 99;
+        return { w, at0: at0.where, mid: { where: mid.where, walking: !!mid.walking }, ready: { where: ready.pax.where, phase: ready.phase }, stops: stops.map(s => s.name), platform: stops[0]?.platform, phases, inOrder,
+          arrived: off1.phase, offWhere: off1.pax.where, walked, landmarks: window.__view.landmarks(), weather: window.__view.weather(), hud: j.hud() };
+      });
+      ok(`slice: ${tag} walks in from the entrance by the station's way through`, s.w && s.w.by === 'walkable' && s.at0 === 'world' && s.mid.where === 'world', JSON.stringify({ by: s.w?.by, kinds: s.w?.kinds, at0: s.at0 }));
+      ok(`slice: ${tag} waits on the train's platform before it comes in`, s.ready.where === 'platform' && s.ready.phase === 'waiting' && s.w.platform === `Platform ${String(s.platform).split(';')[0]}`, `${JSON.stringify(s.ready)} ${s.w?.platform} / ${s.platform}`);
+      ok(`slice: ${tag} calls at its stops in order`, s.stops[0] === r.first && s.stops[s.stops.length - 1] === r.last && (s.stops.length === 2 || r.calls.every((c, k) => s.stops.indexOf(c) === k + 1)), s.stops.join(' > '));
+      ok(`slice: ${tag} rides through to arrival`, s.inOrder && s.arrived === 'arrived', s.phases.join(' '));
+      ok(`slice: ${tag} steps off and walks clear on the platform`, s.walked > 3 && s.offWhere === 'platform', `${s.walked.toFixed(1)} m`);
+      ok(`slice: ${tag} every named landmark drawn`, LANDMARKS.every(l => s.landmarks.includes(l)), `missing ${LANDMARKS.filter(l => !s.landmarks.includes(l)).join(', ') || 'none'}`);
+      const kind = s.weather?.kind ?? '';
+      ok(`slice: ${tag} the weather as chosen`, r.weather === 'clear' ? !/rain|fog|snow/.test(kind) : new RegExp(r.weather === 'rain' ? 'rain|drizzle|shower|snow' : 'fog|mist').test(kind), kind);
+      ok(`slice: ${tag} no errors`, !errs.length, errs.slice(0, 2).join(' | '));
+    } finally { await ctx.close(); }
+  }),
+  // the trees by the season: in leaf in July, turned or bare in late November (src/sim/season.ts foliage)
+  async () => {
+    const leaves = async date => {
+      const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, date });
+      try {
+        await page.evaluate(() => window.__view?.ready).catch(() => {});
+        const r = await page.evaluate(async () => {
+          const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:heaton-chapel', -60);
+          await new Promise(res => setTimeout(res, 2500));
+          // the broadleaves' crowns near the line: their mean colour's green over red
+          let g = 0, rr = 0, n = 0; const scene = window.__view.scene?.();
+          (scene ?? { traverse() {} }).traverse(o => { if (o.isInstancedMesh && (o.name === 'trees' || o.name === 'trees-far') && o.instanceColor) { const a = o.instanceColor.array; for (let k = 0; k < a.length; k += 3) { rr += a[k]; g += a[k + 1]; n++; } } });
+          return { n, ratio: n ? g / rr : 0 };
+        });
+        return { ...r, errs };
+      } finally { await ctx.close(); }
+    };
+    const jul = await leaves('2026-07-15'), nov = await leaves('2026-11-28');
+    ok('slice: the trees are in leaf in July and turned in late November', jul.n > 50 && nov.n > 50 && jul.ratio > nov.ratio + 0.08 && jul.ratio > 1.1, `July green/red ${jul.ratio.toFixed(2)} (${jul.n}), November ${nov.ratio.toFixed(2)} (${nov.n})`);
+    ok('slice: the seasons\' pages have no errors', !jul.errs.length && !nov.errs.length, [...jul.errs, ...nov.errs].slice(0, 2).join(' | '));
+  });
+}
