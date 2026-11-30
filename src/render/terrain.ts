@@ -71,13 +71,31 @@ export class RailLine {
   /** a segment's index k joins point k to k + 1; a leg's last point starts no segment (`last`) */
   private last: Uint8Array;
   private cells = new Map<number, Int32Array>();
+  /** each filled cell's nearest distance from its centre (to know which a stretch added can change) */
+  private near = new Map<number, number>();
   private static CELL = 200;
   constructor(rail: TerrainData['rail']) {
-    const n = rail.reduce((s, r) => s + r.xyz.length / 3, 0);
-    this.xs = new Float64Array(n); this.zs = new Float64Array(n); this.ys = new Float64Array(n); this.last = new Uint8Array(n);
-    let k = 0;
-    for (const r of rail) { for (let q = 0; q < r.xyz.length; q += 3, k++) { this.xs[k] = r.xyz[q]! / 10; this.zs[k] = r.xyz[q + 1]! / 10; this.ys[k] = r.xyz[q + 2]! / 100; } this.last[k - 1] = 1; }
+    this.xs = new Float64Array(0); this.zs = new Float64Array(0); this.ys = new Float64Array(0); this.last = new Uint8Array(0);
+    this.add(rail);
   }
+  /** More of the rail (a stretch streamed in, docs/DESIGN.md, Loading): its legs joined to those in. */
+  add(rail: TerrainData['rail']): void {
+    const was = this.xs.length, n = was + rail.reduce((s, r) => s + r.xyz.length / 3, 0); if (n === was) return;
+    const grow = <T extends Float64Array | Uint8Array>(a: T, b: T): T => { b.set(a); return b; };
+    this.xs = grow(this.xs, new Float64Array(n)); this.zs = grow(this.zs, new Float64Array(n)); this.ys = grow(this.ys, new Float64Array(n)); this.last = grow(this.last, new Uint8Array(n));
+    let k = was;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const r of rail) { if (!r.xyz.length) continue; for (let q = 0; q < r.xyz.length; q += 3, k++) { this.xs[k] = r.xyz[q]! / 10; this.zs[k] = r.xyz[q + 1]! / 10; this.ys[k] = r.xyz[q + 2]! / 100; x0 = Math.min(x0, this.xs[k]!); x1 = Math.max(x1, this.xs[k]!); z0 = Math.min(z0, this.zs[k]!); z1 = Math.max(z1, this.zs[k]!); } this.last[k - 1] = 1; }
+    // only the cells the new stretch can be nearer to than what they hold
+    const C = RailLine.CELL, half = C * Math.SQRT1_2;
+    for (const [key, m] of this.near) {
+      const i = Math.floor(key / 10000) - 5000, j = key % 10000 - 5000, cx = (i + 0.5) * C, cz = (j + 0.5) * C;
+      if (Math.hypot(Math.max(x0 - cx, 0, cx - x1), Math.max(z0 - cz, 0, cz - z1)) <= m + 2 * half) { this.cells.delete(key); this.near.delete(key); }
+    }
+    this.box = [x0, z0, x1, z1];
+  }
+  /** The box (x0, z0, x1, z1) of the stretch added last. */
+  box: [number, number, number, number] = [0, 0, 0, 0];
   private d2(k: number, x: number, z: number): number {
     const ax = this.xs[k]!, az = this.zs[k]!, ex = this.xs[k + 1]! - ax, ez = this.zs[k + 1]! - az;
     const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)));
@@ -89,7 +107,7 @@ export class RailLine {
     let m = Infinity; const d = new Float64Array(n);
     for (let k = 0; k < n - 1; k++) { if (this.last[k]) { d[k] = Infinity; continue; } d[k] = Math.sqrt(this.d2(k, cx, cz)); if (d[k]! < m) m = d[k]!; }
     const out: number[] = []; for (let k = 0; k < n - 1; k++) if (d[k]! <= m + 2 * half) out.push(k);
-    l = Int32Array.from(out); this.cells.set(key, l); return l;
+    l = Int32Array.from(out); this.cells.set(key, l); this.near.set(key, m); return l;
   }
   /** The rail level (m above Ordnance Datum) nearest (x, z). */
   level(x: number, z: number): number {
@@ -118,6 +136,18 @@ export class Formation {
   private segs: number[] = [];                    // ax, az, bx, bz
   private polys: Float64Array[] = [];             // x, z pairs
   private cells = new Map<number, number[]>();    // per FCELL cell: segment indices, then -1 - polygon index
+  /** the neighbouring tracks' segments not (yet) within LINE_REACH of the rail: ax, az, bx, bz */
+  private pending: number[] = [];
+  /** More rail came in (a stretch streamed, within the box x0, z0, x1, z1): the neighbouring tracks now beside it carved too. */
+  refresh(x0: number, z0: number, x1: number, z1: number): void {
+    const p = this.pending, keep: number[] = [], R = LINE_REACH + 50;
+    for (let q = 0; q < p.length; q += 4) {
+      const mx = (p[q]! + p[q + 2]!) / 2, mz = (p[q + 1]! + p[q + 3]!) / 2;
+      if (mx > x0 - R && mx < x1 + R && mz > z0 - R && mz < z1 + R && this.rail.distance(mx, mz) <= LINE_REACH) this.addSeg(p[q]!, p[q + 1]!, p[q + 2]!, p[q + 3]!);
+      else keep.push(p[q]!, p[q + 1]!, p[q + 2]!, p[q + 3]!);
+    }
+    this.pending = keep;
+  }
   constructor(route: RouteDef, private rail: RailLine) {
     const o = route.origin, xz = (p: [number, number]) => toXZ(p[0], p[1], o);
     // a track's points, less those deep in a tunnel (chainage stretches): the hill stays whole over a bore, its mouth in
@@ -127,7 +157,8 @@ export class Formation {
       for (let k = 1; k < pts.length; k++) {
         const a = xz(pts[k - 1]!), b = xz(pts[k]!), s0 = s; s += Math.hypot(b.x - a.x, b.z - a.z);
         if (uncut.some(([x, y]) => s0 > x && s < y)) continue;
-        if (near && rail.distance((a.x + b.x) / 2, (a.z + b.z) / 2) > LINE_REACH) continue;
+        // (a neighbouring track whose rail isn't in yet waits for it: refresh)
+        if (near && rail.distance((a.x + b.x) / 2, (a.z + b.z) / 2) > LINE_REACH) { this.pending.push(a.x, a.z, b.x, b.z); continue; }
         this.addSeg(a.x, a.z, b.x, b.z);
       }
     };
@@ -204,23 +235,40 @@ export class Heights {
   readonly farSize: number; readonly nearSize: number; readonly fineSize: number; readonly fineN: number;
   readonly bounds: { x0: number; z0: number; x1: number; z1: number };
   readonly rail: RailLine;
+  /** Called with the far tiles' and blocks' keys each time more of the base comes in (addBase; the ground's layer draws them). */
+  onAdd: ((far: string[], near: string[]) => void) | null = null;
+  /** Each tile's and block's rank: where two sets have one, the lower rank's stays (the region's own first). */
+  private ranks = new Map<string, number>();
+  /** The rail in, as it came (each leg's stretches). */
+  readonly railData: TerrainData['rail'] = [];
   /** The railway's formation, carved out of the fine tiles as they come in and out of heightAt's coarser answers. */
   formation: Formation | null = null;
   constructor(readonly data: TerrainData = BASE, route?: RouteDef) {
     this.farSize = data.cell * data.tile; this.nearSize = data.cell * data.block; this.fineSize = data.fineCell * data.tile; this.fineN = data.tile + 1;
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-    const n = this.farSize / data.farCell + 1;
-    for (const [key, text] of Object.entries(data.tiles)) {
-      const [i, j] = key.split(',').map(Number) as [number, number], g = { x0: i * this.farSize, z0: j * this.farSize, cell: data.farCell, n, v: decodeGrid(text, n, n) };
-      this.far.set(key, g); x0 = Math.min(x0, g.x0); z0 = Math.min(z0, g.z0); x1 = Math.max(x1, g.x0 + this.farSize); z1 = Math.max(z1, g.z0 + this.farSize);
-    }
-    this.bounds = { x0, z0, x1, z1 };
-    for (const [key, text] of Object.entries(data.near)) {
-      const [i, j] = key.split(',').map(Number) as [number, number], m = data.block + 1;
-      this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m) });
-    }
-    this.rail = new RailLine(data.rail);
+    this.bounds = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
+    this.rail = new RailLine([]);
+    this.addBase(data);
     if (route) this.formation = new Formation(route, this.rail);
+  }
+  /** More of the base: far tiles, blocks and rail (a stretch streamed in as the train nears it, docs/DESIGN.md,
+   *  Loading); a tile or block already in from a set of the same or a lower rank stays as it is. Returns the blocks added. */
+  addBase(part: Partial<Pick<TerrainData, 'tiles' | 'near' | 'rail'>>, rank = 0): string[] {
+    const data = this.data, n = this.farSize / data.farCell + 1, b = this.bounds, added: string[] = [], far: string[] = [];
+    const take = (key: string): boolean => { const r = this.ranks.get(key); if (r !== undefined && r <= rank) return false; this.ranks.set(key, rank); return true; };
+    for (const [key, text] of Object.entries(part.tiles ?? {})) {
+      if (!take('f' + key)) continue;
+      far.push(key);
+      const [i, j] = key.split(',').map(Number) as [number, number], g = { x0: i * this.farSize, z0: j * this.farSize, cell: data.farCell, n, v: decodeGrid(text, n, n) };
+      this.far.set(key, g); b.x0 = Math.min(b.x0, g.x0); b.z0 = Math.min(b.z0, g.z0); b.x1 = Math.max(b.x1, g.x0 + this.farSize); b.z1 = Math.max(b.z1, g.z0 + this.farSize);
+    }
+    for (const [key, text] of Object.entries(part.near ?? {})) {
+      if (!take('n' + key)) continue;
+      const [i, j] = key.split(',').map(Number) as [number, number], m = data.block + 1;
+      this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m) }); added.push(key);
+    }
+    if (part.rail?.length) { this.rail.add(part.rail); this.railData.push(...part.rail); this.formation?.refresh(...this.rail.box); }
+    if (added.length || far.length) this.onAdd?.(far, added);
+    return added;
   }
   /** A fine tile's samples, in. Between a long line's towns a tile is coarser (tools/line/terrain.mjs): its text starts
    *  with its samples a side in double quotes ("65": every 4 m), the same 256 m square. */
@@ -346,9 +394,15 @@ export class TerrainLayer {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
     groundDetail(this.material);
-    for (const key of h.near.keys()) {
+    this.addBlocks([...h.near.keys()]);
+    h.onAdd = (far, near) => { for (const k of far) if (this.farMeshes.has(k)) this.farDirty.add(k); this.addBlocks(near); };
+  }
+  /** Blocks come in (at first, or streamed in later): into their groups, a group already drawn drawn again. */
+  private addBlocks(keys: string[]): void {
+    for (const key of keys) {
       const [i, j] = key.split(',').map(Number) as [number, number], gk = `${Math.floor(i / BLOCKS_MERGED)},${Math.floor(j / BLOCKS_MERGED)}`;
-      const list = this.groupKeys.get(gk); if (list) list.push(key); else this.groupKeys.set(gk, [key]);
+      const list = this.groupKeys.get(gk); if (list) { if (!list.includes(key)) list.push(key); } else this.groupKeys.set(gk, [key]);
+      if (this.groupMeshes.has(gk)) this.dropGroup(gk, this.groupKeys.get(gk)!);
     }
   }
   /** Build the ground round a point and drop what's far off (a long line's base has thousands of blocks and far tiles):

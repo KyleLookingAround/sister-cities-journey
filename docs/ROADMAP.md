@@ -222,6 +222,10 @@ Done (29 November 2026; docs/decisions/ADR-2026-11-29-network-as-data.md): the n
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 - **Daily journey streak:** the owner, 29 November 2026: "a daily streak would be cool for riding the daily train". The one exception to no scores: the days in a row the Daily journey's been ridden, kept on the device, with the longest; friendly, never pressing (no reminders, no loss messages, a single missed day forgiven once a week, the number simply resetting). The Daily journey itself ("have a daily route too, which is where you'll catch most people on the multiplayer mode", the same day): one iconic journey a day for everyone, its shared departures every ten minutes so players meet (docs/DESIGN.md, The Daily journey).
 
+## Streaming the journey (the owner, 30 November 2026)
+
+"Can we download in the game instead of everything upfront?" Built 30 November 2026 (docs/DESIGN.md, Loading): before the start screen only what the first view needs (the skeleton's index only for journeys that need it, the time of day chosen, the route's own tile sets, the terrain within 12 km and the heights within 9 km of the start); the rest streams during the ride, ahead by time at the current rate, the fast-forward easing to real time with a word on the HUD if the train outruns it; every fetch retried; the build's files and the tiles kept on the device (`public/sw.js`). Manchester to Euston on Fast 3G went from three minutes and 7.8 MB to under half a minute and 1 MB. Still to do: the corridors' and tracks' own files streamed by distance, the skeleton's index split by region, and the corridors drawn round a busy station after the start screen. Found on the way: Penzance to Thurso is offered by the picker but has no train that gets there the same day, so it never loads (the planner's reach and its day disagree).
+
 ## Open questions for the owner
 
 Until answered, the work takes the default given.
@@ -231,6 +235,6 @@ Until answered, the work takes the default given.
 3. **Recorded announcements.** Would you record or commission a voice later, or stay with synthesised speech? Default: synthesised.
 4. **The weather's default.** Keep As it comes (so Manchester in November is mostly grey and wet)? Default: keep.
 5. **Share-alike data.** May the game use ODbL data beyond OpenStreetMap (the Trainline list of European stations), publishing any changes back? Default: yes, with credits.
-6. **Offline journeys.** May a journey save its tiles on the device (tens of MB) so it plays without signal? Default: only when asked.
+6. **Offline journeys.** May a journey save its tiles on the device (tens of MB) so it plays without signal? Default: only when asked. *(Since 30 November the tiles a journey fetches anyway are kept in the browser's cache, at most 4,000 of them, as its own cache would; nothing is fetched ahead for offline use unless asked.)*
 7. **Condensed times.** A condensed train keeps its own shorter timetable (St Pancras 10:01, Paris about an hour later), so the clock never jumps. Or keep the real times and let the clock leap forward in the dark at each seam? Default: the shorter timetable.
 8. **How short.** Long runs hurry up to 3× away from stations and viaducts, and long tunnels keep about ten seconds of dark at each end. More, less, or seams in the open too (a cutting, a station passed at speed)? Default: as built.

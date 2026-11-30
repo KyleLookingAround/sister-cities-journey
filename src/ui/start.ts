@@ -11,7 +11,9 @@ import { row, seg } from './rows.ts';
 
 export interface StartScreen { el: HTMLElement; board: ReturnType<typeof buildBoard>; show(): void; hide(): void; setResume(on: boolean): void; setSeat(s: SeatPref): void; setSky(words: string): void; setDailyCount(n: number): void;
   /** Whether the train chosen has two decks: the seat's choices offer upstairs or down only then. */
-  setDecks(two: boolean): void }
+  setDecks(two: boolean): void;
+  /** The journey's picker again, from fuller data (the whole network, once it's in): open where it was. */
+  setTrip(d: PickerData): void }
 
 /** When to travel and the weather (src/sim/timeofday.ts, src/sim/weather.ts): the choices, and what's chosen. */
 export interface SkyChoice { whens: [string, string][]; when: string; weathers: [string, string][]; weather: string; words: string; change(when: string, weather: string): void }
@@ -22,7 +24,7 @@ export function seatWords(s: SeatPref, decks: 1 | 2 = 1): string {
 }
 
 export function buildStart(opts: { title: string; route: string; when: string; place?: string; trip?: PickerData; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void; sky?: SkyChoice; ways?: { el: HTMLElement; slot: HTMLElement }; extra?: HTMLElement }): StartScreen {
-  const picker = opts.trip ? buildPicker(opts.trip) : null;
+  let picker = opts.trip ? buildPicker(opts.trip) : null;
   const board = buildBoard(opts.plans, opts.pick, false, [], opts.place ?? '', { cap: 3 });
   // the choice of way (src/ui/legs.ts), with the board in its slot
   opts.ways?.slot.append(board.el);
@@ -53,10 +55,11 @@ export function buildStart(opts: { title: string; route: string; when: string; p
   const skyPanel = sky ? h('div', { class: 'panel seat sky' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'When and weather'), skyWords), h('button', { class: 'btn', type: 'button', onclick: openSky }, 'Change')) : null;
   const go = h('button', { class: 'btn primary', type: 'button', onclick: () => opts.start() }, 'Start journey');
   const again = h('button', { class: 'btn', type: 'button', hidden: true, onclick: () => opts.fresh() }, 'New journey');
+  const journey = h('div', { class: 'journey' }, ...(picker?.daily ? [picker.daily] : []), ...(picker ? [picker.el] : []));
   const el = h('section', { class: 'start', 'aria-label': 'Start' },
     h('div', { class: 'head' }, h('h1', {}, opts.title), h('h2', {}, opts.route), h('p', { class: 'when' }, opts.when)),
     h('div', { class: 'body' },
-      ...(picker ? [h('div', { class: 'journey' }, ...(picker.daily ? [picker.daily] : []), picker.el)] : []),
+      ...(picker ? [journey] : []),
       opts.ways ? opts.ways.el : board.el,
       h('div', { class: 'panel seat' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'Your seat'), words), h('button', { class: 'btn', type: 'button', onclick: openSeats }, 'Change')),
       ...(skyPanel ? [skyPanel] : []),
@@ -72,6 +75,19 @@ export function buildStart(opts: { title: string; route: string; when: string; p
     setDailyCount(n: number) { picker?.setDailyCount(n); },
     setResume(on: boolean) { go.textContent = on ? 'Continue journey' : 'Start journey'; again.hidden = !on; },
     setSeat(s: SeatPref) { seat = { ...s }; words.textContent = seatWords(seat, decks); place.set(s.aisle ? 'aisle' : 'window'); facing.set(s.facing); side.set(s.side); table.set(s.table ? 'yes' : 'no'); deck.set(s.deck); },
+    setTrip(d: PickerData) {
+      if (!picker) return;
+      const was = picker, open = !was.sheet.classList.contains('gone'), which = was.sheet.querySelector('.pk-title h3')?.textContent === 'To' ? 'to' : 'from';
+      picker = buildPicker(d);
+      journey.replaceChildren(...(picker.daily ? [picker.daily] : []), picker.el);
+      was.sheet.replaceWith(picker.sheet);
+      if (!open) return;
+      // the search typed so far carries over
+      const q = (was.sheet.querySelector('input[type="search"]') as HTMLInputElement | null)?.value ?? '';
+      picker.open(which);
+      const input = picker.sheet.querySelector('input[type="search"]') as HTMLInputElement | null;
+      if (input && q) { input.value = q; input.dispatchEvent(new Event('input')); }
+    },
     setDecks(two: boolean) { decks = two ? 2 : 1; deckRow.hidden = !two; words.textContent = seatWords(seat, decks); },
   };
 }

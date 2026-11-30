@@ -87,7 +87,11 @@ export interface Tier0Ground {
 }
 
 /** Make the ground for a route (Tier0Ground above), from the heights fetched or flat by rule. */
-export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: RailLegDef[]; prior?: TerrainData['rail'] } = {}): Tier0Ground {
+/** opts: the legs (else the route's), the built or already-made rails beside (their level wins within 20 m), whether
+ *  to make the base's grids (grids: false for the keys and the track's distance only), the grids already made
+ *  elsewhere (has: skipped), and the stretch of each leg's own chainage whose rail is kept (core, m from `from`, the
+ *  leg's first point's chainage on its whole line). */
+export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: RailLegDef[]; prior?: TerrainData['rail']; grids?: boolean; has?: (far: boolean, key: string) => boolean; core?: { from: number; a: number; b: number } } = {}): Tier0Ground {
   const o = route.origin, legs = (opts.legs ?? route.legs).filter((l): l is RailLegDef => l.kind === 'rail' && l.track.length > 1);
   // the built rails beside (a journey from tiled lines onto skeleton ones): where a skeleton leg runs on or beside one,
   // it takes its level, so the two meet
@@ -143,9 +147,13 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     rails.push({ xs, zs, ys, inside });
   }
   const index = new RailIndex(rails);
+  const core = opts.core;
   const railData: TerrainData['rail'] = rails.map((r, i) => {
     const xyz: number[] = [], every = OUT / STEP;
-    for (let k = 0; k < r.xs.length; k += every) xyz.push(Math.round(r.xs[k]! * 10), Math.round(r.zs[k]! * 10), Math.round(r.ys[k]! * 100));
+    for (let k = 0; k < r.xs.length; k += every) {
+      if (core) { const s = core.from + k * STEP; if (s < core.a - OUT || s > core.b + OUT) continue; }
+      xyz.push(Math.round(r.xs[k]! * 10), Math.round(r.zs[k]! * 10), Math.round(r.ys[k]! * 100));
+    }
     return { leg: legs[i]!.id, step: OUT, xyz };
   });
   // the level anywhere, for the flat ground: the nearest rail's, however far (a coarse lookup beyond 40 m)
@@ -184,8 +192,10 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     return [...out.values()];
   };
   const tiles: Record<string, string> = {}, nearT: Record<string, string> = {};
-  for (const [i, j] of within(FAR, FAR_REACH)) tiles[`${i},${j}`] = grid(i * FAR, j * FAR, FAR_CELL, FAR / FAR_CELL + 1);
-  for (const [i, j] of within(NEAR, NEAR_REACH)) nearT[`${i},${j}`] = grid(i * NEAR, j * NEAR, CELL, BLOCK + 1);
+  if (opts.grids !== false) {
+    for (const [i, j] of within(FAR, FAR_REACH)) if (!opts.has?.(true, `${i},${j}`)) tiles[`${i},${j}`] = grid(i * FAR, j * FAR, FAR_CELL, FAR / FAR_CELL + 1);
+    for (const [i, j] of within(NEAR, NEAR_REACH)) if (!opts.has?.(false, `${i},${j}`)) nearT[`${i},${j}`] = grid(i * NEAR, j * NEAR, CELL, BLOCK + 1);
+  }
   const fineKeys = within(FINE, FINE_BAND).map(([i, j]) => `${i}_${j}`);
   const data: TerrainData = { route: route.id, cell: CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND, fine: fineKeys, tiles, near: nearT, rail: railData };
   return {

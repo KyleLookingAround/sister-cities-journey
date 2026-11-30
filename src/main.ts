@@ -30,6 +30,7 @@ import { buildLine, updateLine } from './render/line.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
+import type { PickerData } from './ui/picker.ts';
 import { buildWhatsNew } from './ui/whatsnew.ts';
 import { whatsNewDue } from './app/whatsnew.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
@@ -39,7 +40,7 @@ import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt } from './app/network.ts';
 import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
@@ -102,7 +103,9 @@ let kit: string[] | null = null;
 const saved = load<JourneySave>(SAVE_KEY);
 // the Daily journey (src/sim/daily.ts): one for everyone today; on it, With others gathers on its departures every ten
 // minutes, and riding it far enough keeps the streak (by local date, on the device)
-const daily = dailyJourney(), onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
+// (from the iconic journeys the whole network can plan: known once the skeleton is in, which may be just after the
+// start screen; till then no card, so it's never one journey and then another)
+let daily = hasSkeleton() ? dailyJourney() : null, onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
 const localDay = () => dayOf(Date.now(), new Date().getTimezoneOffset());
 let dailyNoted = false;
 const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans, Date.now(), { every: onDaily ? DAILY_EVERY : 1 }) : null;
@@ -173,7 +176,7 @@ function lineTick(x: number, z: number, dt: number, all = false): void {
 // the loading screen goes once the line is built and the first frame is drawn: the start screen is then over the live view
 let firstFrame!: () => void;
 const framed = new Promise<void>(r => { firstFrame = r; });
-void Promise.all([lineReady, framed]).then(() => { screen.progress('frame', 1); screen.hide(); });
+void Promise.all([lineReady, framed]).then(() => { screen.progress('frame', 1); screen.hide(); afterStart(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -182,6 +185,15 @@ function oneSetOfStations(line: THREE.Group): THREE.Group {
   return line;
 }
 const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
+/** Once the start screen is up (docs/DESIGN.md, Loading): the rest of the planner (the skeleton's stations and lines,
+ *  for the picker and the Daily journey), then the files for the other times of day, in the background. */
+function afterStart(): void {
+  const more = hasSkeleton() ? Promise.resolve() : loadSkeleton().then(() => {
+    daily = dailyJourney(); onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
+    start.setTrip(tripData());
+  });
+  void more.then(() => prepareAll()).catch(e => console.warn('the other times of day could not be loaded', e));
+}
 
 // ---- the morning, the journey and the train ----
 let plans: Plan[] = [], plan!: Plan, j!: Journey, train: TrainView | null = null;
@@ -304,6 +316,8 @@ function setMovers(): void {
 function setSky(when: string, choice: string): void {
   const w = WHENS.find(x => x.id === when)?.id ?? prefs.when, c = WEATHER_CHOICES.find(x => x[0] === choice)?.[0] ?? prefs.weather;
   const moved = w !== prefs.when;
+  // another time of day whose files aren't in yet (they load after the start screen): those first
+  if (moved && !preparedAt(hoursOf(w))) { void prepare(chosenJourney(), [hoursOf(w)]).then(() => setSky(w, c)); return; }
   prefs.when = w; prefs.weather = c; keepPrefs();
   if (moved) { ({ route, kit } = withMatch(routeAt(hoursOf(w)), chosenJourney().to)); replan(); }
   weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather);
@@ -349,15 +363,19 @@ function goTo(from: string, to: string): void {
   screen.show(`${NET.places[from]?.name ?? from} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[from]?.region ?? '']?.name); screen.progress('files', 0);
   setTimeout(() => { location.search = q.toString(); }, 350);   // cosmetic: lets it fade in first
 }
-const start = buildStart({ ...(together ? {} : { ways }),
-  title: 'Window Seat', route: route.name,
-  when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`,
-  place: fromName, trip: { from: journey.from, to: journey.to, stations: stations(), starts: startPlaces(), destinations: destinationsFrom, line: journeyLine,
+/** The journey's picker's data, from the network as loaded (all of it once the skeleton is in). */
+function tripData(): PickerData {
+  return { from: journey.from, to: journey.to, stations: stations(), starts: startPlaces(), destinations: destinationsFrom, line: journeyLine,
     iconic: iconic(NET.places[journey.from]!.region), saved: prefs.saved ?? [], recent: prefs.recent ?? [],
     countries: prefs.pickCountries ?? [], tier: prefs.pickTier ?? 'all', change: goTo,
     daily: daily ? { ...daily, streak: streakOf(prefs.dailyDays ?? [], localDay()) } : null,
     keep: saved => { prefs.saved = saved.map(x => ({ ...x })); keepPrefs(); },
-    filter: (countries, tier) => { prefs.pickCountries = countries; prefs.pickTier = tier; keepPrefs(); } },
+    filter: (countries, tier) => { prefs.pickCountries = countries; prefs.pickTier = tier; keepPrefs(); } };
+}
+const start = buildStart({ ...(together ? {} : { ways }),
+  title: 'Window Seat', route: route.name,
+  when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`,
+  place: fromName, trip: tripData(),
   plans, seat: prefs.seat,
   pick: id => { choose(id); refreshStart(); },
   seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },
@@ -499,6 +517,7 @@ function tick(): void {
   if (stepI > 0) { const w = connectionWords(trip, snap, onPlatform); if (w.line1) { info.line1 = w.line1; info.line2 = w.line2 ?? ''; info.status = w.status ?? null; } if (w.notice) info.notice = w.notice; }
   info.skip = aboard.skipStop(T, stepSkip(T))?.name ?? null;
   info.toast = started && rig.moves === 0 && T < 25 && !snap.caption ? 'Drag to look round' : '';
+  if (heldRate && !info.notice) info.notice = 'Loading the scenery ahead · back to ' + heldRate + '× soon';
   info.rate = clock.rate; info.board = onPlatform; info.boardOpen = showBoard;
   hud.update(info);
   if (onPlatform && stepI === 0) mini.update(clockNow, plan.state.id);
@@ -519,6 +538,7 @@ function tickLegs(): void {
   info.line1 = w.line1; info.line2 = w.line2; info.status = w.status; info.notice = w.notice;
   info.skip = stepSkip(T)?.name ?? null;
   info.toast = started && rig.moves === 0 && stepI === 0 && T < 25 && !legs.caption ? 'Drag to look round' : '';
+  if (heldRate && !info.notice) info.notice = 'Loading the scenery ahead · back to ' + heldRate + '× soon';
   info.rate = clock.rate; info.board = w.board; info.boardOpen = showBoard;
   hud.update(info);
   if (w.board) { if (hud.mini.firstChild !== connBoard.el) hud.mini.replaceChildren(connBoard.el); connBoard.update(trip, clockNow); }
@@ -545,11 +565,24 @@ const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new 
 let pose: number[] | null = null;
 let lastDoors = 0, lastBeep = false, braked = false, hudAcc = 0, saveAcc = 0, skyAcc = 1, drawn = false, idle = 0;
 
+/** Streaming ahead of the train (docs/DESIGN.md, Loading): the world fetches what lies a minute and a half ahead at
+ *  the current speed and rate; when the train outruns it (what the ground round the camera needs isn't in yet) the
+ *  fast-forward drops to real time, with a word on the HUD, until it is, and goes back to the rate chosen. Never a
+ *  loading screen once the journey has started. */
+let heldRate: Rate | null = null, holdAcc = 0;
+function holdForWorld(): void {
+  if (!world || ++holdAcc % 15) return;   // a few times a second is enough
+  world.setAhead(Math.max(4000, (snap.v || 30) * clock.rate * 90));
+  const behind = started && world.behind();
+  if (behind && clock.rate > 1 && !heldRate) { heldRate = clock.rate; clock.rate = 1; tick(); }
+  else if (!behind && heldRate) { if (clock.rate === 1) clock.rate = heldRate; heldRate = null; tick(); }
+}
 function frame(now: number): void {
   requestAnimationFrame(frame);
   const real = clock.real(window.__frameT ?? now);
   const dt = started ? clock.sim(real) : 0;
   if (together && !together.canSpeed() && clock.rate !== 1) clock.rate = 1;   // the public world runs at true pace
+  holdForWorld();
   T = together ? together.t(j, advance(T + dt)) : advance(T + dt);
   if (together?.takeJump()) { sound.stopSpeech(); skipSays(); }
   if (!onRail()) { legsFrame(real, dt); return; }
@@ -705,6 +738,7 @@ addEventListener('resize', () => parts.resize());
 
 // ---- for the checks and shots ----
 window.__journey = {
+  get started() { return started; },
   get t() { return T; }, get phase() { return snap.phase; }, get seed() { return seed; }, get run() { return plan.state.id; }, get rate() { return clock.rate; },
   get duration() { return j.tArrived; }, get alteration() { return j.alteration; }, get unit() { return j.unit.name; },
   /** The walk in through the station (src/sim/walkin.ts): where from and how, when it reaches the platform and when they stand there. */
@@ -751,6 +785,8 @@ window.__view = {
   avatar: () => ({ drawn: !!people?.me && people.group.visible, where: avatar.entry.where, u: avatar.entry.u, v: avatar.entry.v, y: avatar.entry.y ?? null, sit: avatar.entry.sit, seat: avatar.entry.seat, cam: camera.position.toArray(), h: onRail() ? snap.pax.h : legs.pax.h, count: people?.drawn ?? 0 }),
   /** The tunnel round the train (src/render/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
   tunnel: () => ({ drawn: !!tunnels && onRail() && tunnels.inside(snap.s) && scene.getObjectByName('tunnel') !== undefined, dark: tunnels && onRail() ? tunnels.dark(snap.s + (train?.cars[j.car]?.mid ?? 0)) * (1 - outside.blend) : 0, world: world?.group.visible ?? null }),
+  /** Streaming (docs/DESIGN.md, Loading): whether the world is behind the train, and the rate it's held from. */
+  streaming: () => ({ behind: world?.behind() ?? false, held: heldRate }),
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
   /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
   perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),
