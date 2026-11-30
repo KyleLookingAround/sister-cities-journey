@@ -26,4 +26,6 @@ export function routeOf(from: string, to: string, hours = 0): RouteDef {
 }
 export const stockport = (hours = 0) => routeOf('stockport', 'piccadilly', hours);
 export const oxfordRoad = (hours = 0) => routeOf('stockport', 'oxford-road', hours);
+/** A journey that changes at Piccadilly: the Styal line to the airport leaves from the terminal. */
+export const toAirport = (hours = 0) => routeOf('stockport', 'manchester-airport', hours);
 export const heilbronn = (hours = 0) => routeOf('neckarsulm', 'heilbronn-hbf', hours);

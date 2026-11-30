@@ -91,10 +91,10 @@ export default async function ({ open, ok, side }) {
         ok('picker: To offers only what\'s reachable from From', s.sheet === 'To' && s.opts.some(o => o.id === 'oxford-road') && !s.opts.some(o => o.id === 'shanklin' || o.id === 'stockport'), JSON.stringify(s.opts.map(o => o.id)));
         await fill(page, 'shanklin'); s = await state(page);
         ok('picker: a place out of reach says so', s.opts.length === 1 && s.opts[0].off && /No train from Stockport/.test(s.opts[0].line) && s.heads.some(x => /Not reachable from Stockport/.test(x)), JSON.stringify(s));
-        await fill(page, 'oxford road');
+        await fill(page, 'manchester airport');
         await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.keyboard.press('Enter')]);
         await ready(page); s = await state(page);
-        ok('picker: choosing To loads that journey, its change in its words', s.from === 'Stockport' && s.to === 'Manchester Oxford Road' && matches(s) && /1 change at Manchester Piccadilly/.test(s.line ?? ''), JSON.stringify(s));
+        ok('picker: choosing To loads that journey, its change in its words', s.from === 'Stockport' && s.to === 'Manchester Airport' && matches(s) && /1 change at Manchester Piccadilly/.test(s.line ?? ''), JSON.stringify(s));
         ok('picker: the swap where there\'s a train back', s.swap);
         // the journey left is a recent one, to save; saved ones are kept, renamed, removed and put back
         await click(page, '.start [data-pick="from"]'); await click(page, '[data-picker] [data-tab="saved"]'); s = await state(page);
@@ -106,10 +106,10 @@ export default async function ({ open, ok, side }) {
         await page.keyboard.press('Enter'); s = await state(page);
         ok('picker: a saved journey renamed', s.rows[0] === 'stockport>piccadilly:Into town' && s.prefs.saved?.[0]?.name === 'Into town' && s.open, JSON.stringify({ rows: s.rows, saved: s.prefs.saved }));
         await click(page, '[data-picker] [aria-label="Close"]'); await click(page, '.start .trip .save'); s = await state(page);
-        ok('picker: the trip panel saves the journey loaded', s.save === 'true' && s.prefs.saved?.length === 2 && s.prefs.saved[0].to === 'oxford-road', JSON.stringify({ save: s.save, saved: s.prefs.saved }));
+        ok('picker: the trip panel saves the journey loaded', s.save === 'true' && s.prefs.saved?.length === 2 && s.prefs.saved[0].to === 'manchester-airport', JSON.stringify({ save: s.save, saved: s.prefs.saved }));
         await click(page, '.start [data-pick="from"]'); s = await state(page);
         ok('picker: with journeys saved, From opens on them', s.tab === 'saved' && s.focus === 'saved' && s.rows.length === 2, JSON.stringify({ tab: s.tab, focus: s.focus, rows: s.rows }));
-        await click(page, '[data-picker] .pk-row[data-journey="stockport>oxford-road"] [data-act="remove"]'); s = await state(page);
+        await click(page, '[data-picker] .pk-row[data-journey="stockport>manchester-airport"] [data-act="remove"]'); s = await state(page);
         const removed = s.rows.length === 1 && s.prefs.saved?.length === 1 && s.save === 'false';
         await click(page, '[data-picker] .pk-undo'); s = await state(page);
         ok('picker: a saved journey removed, and put back', removed && s.rows.length === 2 && s.prefs.saved?.length === 2 && s.save === 'true', JSON.stringify({ removed, rows: s.rows }));

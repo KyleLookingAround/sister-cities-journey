@@ -1,0 +1,36 @@
+{
+ "id": "central-scotland",
+ "lines": {
+  "edinburgh-glasgow": {
+   "seconds": 343,
+   "at": "2026-11-30T14:56"
+  }
+ },
+ "summary": {
+  "km": 75.9,
+  "places": 10,
+  "through": 42,
+  "hostedMb": 0,
+  "gzipMb": 0,
+  "mbPerKm": 0,
+  "baseMb": 0,
+  "minutes": 6,
+  "lines": [
+   {
+    "id": "edinburgh-glasgow",
+    "km": 75.9,
+    "corridors": 2,
+    "places": 10,
+    "patterns": 17,
+    "fine": 0,
+    "world": 0,
+    "mb": 0,
+    "gzipMb": 0,
+    "baseKb": 0,
+    "mbPerKm": 0,
+    "uploaded": false,
+    "seconds": 343
+   }
+  ]
+ }
+}

@@ -490,6 +490,11 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   const p0 = net.places[opts.from]; if (!p0) throw new Error(`no place ${opts.from}`);
   const region = net.regions[p0.region]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date), zone = zoneFrom(net, opts.from, date);
   const [t0, t1] = spanOf(net, opts.clock, SPAN + ON_WINDOW), deps = timetable(net, t0, t1, seed, new Set(corridorsFor(net, ways)), zone);
+  // and the trains the ways ride that start on a corridor outside the route (a Sheffield train through Stockport on to
+  // Oxford Road, for a journey from Stockport): the planner rode them, so the legs must offer them
+  const ridden = new Set(ways.flatMap(w => w.rides.map(r => r.trip.replace(/-\d{4}$/, ''))));
+  for (const d of timetable(net, t0, t1, seed, undefined, zone)) if (ridden.has(d.pattern.id) && !deps.some(x => x.id === d.id)) deps.push(d);
+  deps.sort((a, b) => a.dep - b.dep || (a.id < b.id ? -1 : 1));
   const legs: LegDef[] = [], seen = new Map<string, RailLegDef>();
   const span = (d: Departure, a: string, b: string): [number, number] => { const i = d.calls.findIndex(c => c.place === a); return [i, i >= 0 ? d.calls.findIndex((c, k) => k > i && c.place === b) : -1]; };
   const serves = (d: Departure, a: string, b: string) => { const [i, j] = span(d, a, b); return i >= 0 && j > i; };
