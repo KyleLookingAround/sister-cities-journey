@@ -143,6 +143,8 @@ export class BuildingsLayer {
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
     // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
     if (!low) this.crownFine = smooth(new THREE.IcosahedronGeometry(1, 2), 0.1);
+    // on Low a bare tree's limbs are three-sided: a winter of bare trees costs little more than one in leaf
+    else this.branches = branchGeometry(3);
     this.lamps = new Lamps(low ? LAMP_REACH.low : LAMP_REACH.high);
     this.skip = skipJson.skip.map(k => { const p = toXZ(k.lat, k.lon, origin); return [p.x, p.z] as [number, number]; });
 
@@ -829,11 +831,11 @@ function twigMaterial(): THREE.MeshLambertMaterial {
 }
 /** A bare tree's branches, in a crown's unit sphere: the trunk carried up, six limbs out and up, and a shorter one off
  * each; tapered, four-sided, open-ended. */
-function branchGeometry(): THREE.BufferGeometry {
+function branchGeometry(sides = 4): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [], up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), dir = new THREE.Vector3();
   const limb = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r0: number, r1: number) => {
     dir.set(x1 - x0, y1 - y0, z1 - z0); const L = dir.length(); dir.normalize();
-    const g = new THREE.CylinderGeometry(r1, r0, L, 4, 1, true); g.translate(0, L / 2, 0); q.setFromUnitVectors(up, dir); g.applyQuaternion(q); g.translate(x0, y0, z0);
+    const g = new THREE.CylinderGeometry(r1, r0, L, sides, 1, true); g.translate(0, L / 2, 0); q.setFromUnitVectors(up, dir); g.applyQuaternion(q); g.translate(x0, y0, z0);
     parts.push(g.toNonIndexed());
   };
   limb(0, -1.1, 0, 0, 0.55, 0, 0.09, 0.03);
