@@ -83,7 +83,7 @@ const CUT = [
   'albula-forward', 'albula-spirals-high',
   'rain-window', 'picc-dusk-along', 'blackpool-tram', 'mersey-ferry',
   ['card', ['After dark'], 1.6],
-  'night-stk-seat', 'night-outside', 'lime-street-night', 'night-picc-approach', 'paris-arrive-night', 'night-picc-high',
+  'night-stk-seat', 'night-outside', 'lime-street-night', 'night-picc-approach', 'night-picc-high', 'paris-arrive-night',
   ['card', ['Window Seat', 'Any journey. Anywhere.'], 3],
 ];
 
