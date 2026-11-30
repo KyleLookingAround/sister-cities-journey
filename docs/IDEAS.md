@@ -156,6 +156,16 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 - **A day out**: plan a day of train, walk, tram, funicular and back, all in first person, the journal showing the day as one page.
 - **Get off anywhere**: step off at any call, with the bubble loading during the dwell, and pick up a later train.
 
+## Icons (the owner, 30 November 2026)
+
+The owner: "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Each place's icons go in its pack as `icons` (seen where they'd be, and at least one line to ride), with Wikidata and OSM to help find them (`route=bus` relations, `railway=funicular`, `aerialway`, notable bridges) and a person to choose. A list to start from, to check before each is built:
+
+- **Great Britain**: London's red double-decker (and black cabs, the Tube roundel at every entrance), the Blackpool tram and Tower, the Mersey Ferry, the Glasgow Subway, the Tyne bridges, the Forth Bridge (on the line itself), the Great Orme Tramway at Llandudno, the Isle of Man's steam and electric railways, the Snowdon Mountain Railway, Brighton's Volk's Electric Railway.
+- **Europe**: the Wuppertal Schwebebahn, Lisbon's tram 28 and the Santa Justa lift, Venice's vaporetti and gondolas, Amsterdam's canal boats and its bikes, Istanbul's Bosphorus ferries and the Tünel, Budapest's yellow trams and Chain Bridge, Prague's trams, the Paris Métro's Art Nouveau entrances, Swiss PostBus over the passes, Bergen's Fløibanen, Barcelona's Montjuïc cable car.
+- **Further**: San Francisco's cable cars, New York's yellow cabs and subway, Hong Kong's Star Ferry, Peak Tram and "ding ding" trams, Tokyo's Yamanote line, Sydney's ferries and Harbour Bridge, Wellington's cable car, Valparaíso's ascensores, Kolkata's trams.
+
+How it scales: an icon is a named exception in data on top of the rules (`docs/STREAM-BRIEF.md`): the vehicle a unit in the registry, its livery a token, its line a corridor (rail-like icons through the rail pipeline; a bus line as a short street corridor built only along its route), its look by reference where it can't be the real thing.
+
 ## Long journeys and borders
 
 - **Plan it like a real traveller** (**built** 29 November: "Fastest", "Fewest changes", a searchable picker, saved and iconic journeys); next, a departure time and "Most scenic".
