@@ -82,7 +82,7 @@ export default async function ({ open, ok, side }) {
     async () => {
       // the other cities' lines: Supertram, the West Midlands Metro, the Paris Métro (from under Gare du Nord), and a
       // skeleton tram (tools/build-transit.mjs): the Bury line beyond Victoria, drawn by rule
-      for (const [from, to, kind] of [['sheffield', 'university-of-sheffield', 'tram'], ['birmingham-new-street', 'edgbaston-village', 'tram'], ['paris-gare-du-nord', 'chatelet', 'metro'], ['piccadilly', 'bury', 'tram'], ['blackpool-north', 'pleasure-beach', 'tram'], ['london-waterloo', 'westminster-abbey', 'bus'], ['liverpool-james-street', 'seacombe', 'ferry']]) {
+      for (const [from, to, kind] of [['sheffield', 'university-of-sheffield', 'tram'], ['birmingham-new-street', 'edgbaston-village', 'tram'], ['paris-gare-du-nord', 'chatelet', 'metro'], ['charles-de-gaulle-etoile', 'la-motte-picquet-grenelle', 'metro'], ['piccadilly', 'bury', 'tram'], ['blackpool-north', 'pleasure-beach', 'tram'], ['london-waterloo', 'westminster-abbey', 'bus'], ['liverpool-james-street', 'seacombe', 'ferry']]) {
         const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1 });
         try {
           await journey(from, to)(ctx); await page.reload(); await ready(page);

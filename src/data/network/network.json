@@ -105,7 +105,8 @@
    "note": "Built by tools/build-line.mjs for london-paris: its origin the one asked for, its tiles the line's set (src/data/regions/london-paris/). The morning: the passenger at the first station at 10:00.",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
    "more": [
-    "paris-metro-4"
+    "paris-metro-4",
+    "paris-metro-6"
    ]
   },
   "fuerth": {
@@ -2059,6 +2060,230 @@
    "lang": "en-GB",
    "region": "london",
    "kind": "station"
+  },
+  "charles-de-gaulle-etoile": {
+   "name": "Charles de Gaulle-Étoile",
+   "lat": 48.874416,
+   "lon": 2.294958,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
+  },
+  "kleber": {
+   "name": "Kléber",
+   "lat": 48.871555,
+   "lon": 2.293448,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "boissiere": {
+   "name": "Boissière",
+   "lat": 48.867022,
+   "lon": 2.290156,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "trocadero": {
+   "name": "Trocadéro",
+   "lat": 48.863828,
+   "lon": 2.287851,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "passy": {
+   "name": "Passy",
+   "lat": 48.857654,
+   "lon": 2.285649,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "bir-hakeim": {
+   "name": "Bir-Hakeim",
+   "lat": 48.854249,
+   "lon": 2.289046,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "dupleix": {
+   "name": "Dupleix",
+   "lat": 48.850569,
+   "lon": 2.2932,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "la-motte-picquet-grenelle": {
+   "name": "La Motte-Picquet - Grenelle",
+   "lat": 48.848751,
+   "lon": 2.298991,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "cambronne": {
+   "name": "Cambronne",
+   "lat": 48.847666,
+   "lon": 2.302502,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "sevres-lecourbe": {
+   "name": "Sèvres-Lecourbe",
+   "lat": 48.84577,
+   "lon": 2.309079,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "pasteur": {
+   "name": "Pasteur",
+   "lat": 48.842434,
+   "lon": 2.31302,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "montparnasse-bienvenue": {
+   "name": "Montparnasse-Bienvenüe",
+   "lat": 48.841956,
+   "lon": 2.31993,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "edgar-quinet": {
+   "name": "Edgar Quinet",
+   "lat": 48.841122,
+   "lon": 2.325087,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "raspail": {
+   "name": "Raspail",
+   "lat": 48.83891,
+   "lon": 2.330696,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "denfert-rochereau": {
+   "name": "Denfert-Rochereau",
+   "lat": 48.834361,
+   "lon": 2.33275,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
+  },
+  "saint-jacques": {
+   "name": "Saint-Jacques",
+   "lat": 48.83304,
+   "lon": 2.33665,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "glaciere": {
+   "name": "Glacière",
+   "lat": 48.831257,
+   "lon": 2.343132,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "corvisart": {
+   "name": "Corvisart",
+   "lat": 48.829814,
+   "lon": 2.350472,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "place-ditalie": {
+   "name": "Place d'Italie",
+   "lat": 48.831221,
+   "lon": 2.357058,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "nationale": {
+   "name": "Nationale",
+   "lat": 48.833097,
+   "lon": 2.362465,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "chevaleret": {
+   "name": "Chevaleret",
+   "lat": 48.834842,
+   "lon": 2.36772,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "quai-de-la-gare": {
+   "name": "Quai de la Gare",
+   "lat": 48.836866,
+   "lon": 2.372465,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "paris-bercy-bourgogne-pays-dauvergne": {
+   "name": "Paris-Bercy - Bourgogne-Pays d'Auvergne",
+   "lat": 48.840305,
+   "lon": 2.380601,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
+  },
+  "dugommier": {
+   "name": "Dugommier",
+   "lat": 48.839047,
+   "lon": 2.389697,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "daumesnil": {
+   "name": "Daumesnil",
+   "lat": 48.839551,
+   "lon": 2.396575,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "bel-air": {
+   "name": "Bel-Air",
+   "lat": 48.841058,
+   "lon": 2.400784,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "picpus": {
+   "name": "Picpus",
+   "lat": 48.845163,
+   "lon": 2.400522,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "nation": {
+   "name": "Nation",
+   "lat": 48.847642,
+   "lon": 2.395509,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
   }
  },
  "corridors": {
@@ -3513,6 +3738,90 @@
     }
    },
    "twin": "london-victoria-brighton"
+  },
+  "charles-de-gaulle-etoile-nation-metro-6": {
+   "name": "Charles de Gaulle-Étoile to Nation",
+   "region": "channel",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "charles-de-gaulle-etoile",
+      "kleber",
+      "boissiere",
+      "trocadero",
+      "passy",
+      "bir-hakeim",
+      "dupleix",
+      "la-motte-picquet-grenelle",
+      "cambronne",
+      "sevres-lecourbe",
+      "pasteur",
+      "montparnasse-bienvenue",
+      "edgar-quinet",
+      "raspail",
+      "denfert-rochereau",
+      "saint-jacques",
+      "glaciere",
+      "corvisart",
+      "place-ditalie",
+      "nationale",
+      "chevaleret",
+      "quai-de-la-gare",
+      "paris-bercy-bourgogne-pays-dauvergne",
+      "dugommier",
+      "daumesnil",
+      "bel-air",
+      "picpus",
+      "nation"
+     ]
+    }
+   },
+   "twin": "nation-charles-de-gaulle-etoile-metro-6",
+   "tiles": "paris-metro-6",
+   "mode": "metro"
+  },
+  "nation-charles-de-gaulle-etoile-metro-6": {
+   "name": "Nation to Charles de Gaulle-Étoile",
+   "region": "channel",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "nation",
+      "picpus",
+      "bel-air",
+      "daumesnil",
+      "dugommier",
+      "paris-bercy-bourgogne-pays-dauvergne",
+      "quai-de-la-gare",
+      "chevaleret",
+      "nationale",
+      "place-ditalie",
+      "corvisart",
+      "glaciere",
+      "saint-jacques",
+      "denfert-rochereau",
+      "raspail",
+      "edgar-quinet",
+      "montparnasse-bienvenue",
+      "pasteur",
+      "sevres-lecourbe",
+      "cambronne",
+      "la-motte-picquet-grenelle",
+      "dupleix",
+      "bir-hakeim",
+      "passy",
+      "trocadero",
+      "boissiere",
+      "kleber",
+      "charles-de-gaulle-etoile"
+     ]
+    }
+   },
+   "twin": "charles-de-gaulle-etoile-nation-metro-6",
+   "tiles": "paris-metro-6",
+   "mode": "metro"
   }
  },
  "junctions": [
@@ -5768,6 +6077,258 @@
     "brighton-london-victoria"
    ],
    "note": "Brighton: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "charles-de-gaulle-etoile",
+   "place": "charles-de-gaulle-etoile",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Charles de Gaulle-Étoile: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "kleber",
+   "place": "kleber",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Kléber: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "boissiere",
+   "place": "boissiere",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Boissière: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "trocadero",
+   "place": "trocadero",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Trocadéro: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "passy",
+   "place": "passy",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Passy: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "bir-hakeim",
+   "place": "bir-hakeim",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Bir-Hakeim: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "dupleix",
+   "place": "dupleix",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Dupleix: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "la-motte-picquet-grenelle",
+   "place": "la-motte-picquet-grenelle",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "La Motte-Picquet - Grenelle: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "cambronne",
+   "place": "cambronne",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Cambronne: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "sevres-lecourbe",
+   "place": "sevres-lecourbe",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Sèvres-Lecourbe: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "pasteur",
+   "place": "pasteur",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Pasteur: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "montparnasse-bienvenue",
+   "place": "montparnasse-bienvenue",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Montparnasse-Bienvenüe: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "edgar-quinet",
+   "place": "edgar-quinet",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Edgar Quinet: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "raspail",
+   "place": "raspail",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Raspail: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "denfert-rochereau",
+   "place": "denfert-rochereau",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Denfert-Rochereau: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "saint-jacques",
+   "place": "saint-jacques",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Saint-Jacques: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "glaciere",
+   "place": "glaciere",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Glacière: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "corvisart",
+   "place": "corvisart",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Corvisart: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "place-ditalie",
+   "place": "place-ditalie",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Place d'Italie: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "nationale",
+   "place": "nationale",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Nationale: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "chevaleret",
+   "place": "chevaleret",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Chevaleret: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "quai-de-la-gare",
+   "place": "quai-de-la-gare",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Quai de la Gare: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "paris-bercy-bourgogne-pays-dauvergne",
+   "place": "paris-bercy-bourgogne-pays-dauvergne",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Paris-Bercy - Bourgogne-Pays d'Auvergne: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "dugommier",
+   "place": "dugommier",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Dugommier: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "daumesnil",
+   "place": "daumesnil",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Daumesnil: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "bel-air",
+   "place": "bel-air",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Bel-Air: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "picpus",
+   "place": "picpus",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Picpus: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "nation",
+   "place": "nation",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Nation: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -14848,6 +15409,752 @@
      },
      "lang": "fr-FR",
      "text": "Prochain arrêt : Paris Gare du Nord."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 5 minutes (a metro's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a metro's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "ratp-6-charles-de-gaulle-etoile-nation",
+   "corridor": "charles-de-gaulle-etoile-nation-metro-6",
+   "path": "main",
+   "relation": 123912,
+   "service": {
+    "operator": "RATP",
+    "headsign": "Nation",
+    "unit": "Metro",
+    "cars": 4,
+    "line": "6",
+    "lang": "fr-FR",
+    "origin": "Charles de Gaulle-Étoile",
+    "note": "From OpenStreetMap's route relation 123912 (Ligne 6 : Charles de Gaulle-Étoile → Nation, ref 6, operator RATP): who runs it and its stops. The metro is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "charles-de-gaulle-etoile",
+     "dep": 0
+    },
+    {
+     "place": "kleber",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "boissiere",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "trocadero",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "passy",
+     "arr": 4.5,
+     "dep": 5
+    },
+    {
+     "place": "bir-hakeim",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "dupleix",
+     "arr": 6.5,
+     "dep": 7
+    },
+    {
+     "place": "la-motte-picquet-grenelle",
+     "arr": 7.5,
+     "dep": 8
+    },
+    {
+     "place": "cambronne",
+     "arr": 8.5,
+     "dep": 9
+    },
+    {
+     "place": "sevres-lecourbe",
+     "arr": 10,
+     "dep": 10.5
+    },
+    {
+     "place": "pasteur",
+     "arr": 11,
+     "dep": 11.5
+    },
+    {
+     "place": "montparnasse-bienvenue",
+     "arr": 12,
+     "dep": 12.5
+    },
+    {
+     "place": "edgar-quinet",
+     "arr": 13,
+     "dep": 13.5
+    },
+    {
+     "place": "raspail",
+     "arr": 14.5,
+     "dep": 15
+    },
+    {
+     "place": "denfert-rochereau",
+     "arr": 15.5,
+     "dep": 16
+    },
+    {
+     "place": "saint-jacques",
+     "arr": 16.5,
+     "dep": 17
+    },
+    {
+     "place": "glaciere",
+     "arr": 17.5,
+     "dep": 18
+    },
+    {
+     "place": "corvisart",
+     "arr": 19,
+     "dep": 19.5
+    },
+    {
+     "place": "place-ditalie",
+     "arr": 20,
+     "dep": 20.5
+    },
+    {
+     "place": "nationale",
+     "arr": 21,
+     "dep": 21.5
+    },
+    {
+     "place": "chevaleret",
+     "arr": 22,
+     "dep": 22.5
+    },
+    {
+     "place": "quai-de-la-gare",
+     "arr": 23,
+     "dep": 23.5
+    },
+    {
+     "place": "paris-bercy-bourgogne-pays-dauvergne",
+     "arr": 24.5,
+     "dep": 25
+    },
+    {
+     "place": "dugommier",
+     "arr": 25.5,
+     "dep": 26
+    },
+    {
+     "place": "daumesnil",
+     "arr": 27,
+     "dep": 27.5
+    },
+    {
+     "place": "bel-air",
+     "arr": 28,
+     "dep": 28.5
+    },
+    {
+     "place": "picpus",
+     "arr": 29,
+     "dep": 29.5
+    },
+    {
+     "place": "nation",
+     "arr": 30.5
+    }
+   ],
+   "minutes": [
+    3,
+    8,
+    13,
+    18,
+    23,
+    28,
+    33,
+    38,
+    43,
+    48,
+    53,
+    58
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "6, direction Nation."
+    },
+    {
+     "when": {
+      "approach": "kleber"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Kléber."
+    },
+    {
+     "when": {
+      "approach": "boissiere"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Boissière."
+    },
+    {
+     "when": {
+      "approach": "trocadero"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Trocadéro."
+    },
+    {
+     "when": {
+      "approach": "passy"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Passy."
+    },
+    {
+     "when": {
+      "approach": "bir-hakeim"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Bir-Hakeim."
+    },
+    {
+     "when": {
+      "approach": "dupleix"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Dupleix."
+    },
+    {
+     "when": {
+      "approach": "la-motte-picquet-grenelle"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : La Motte-Picquet - Grenelle."
+    },
+    {
+     "when": {
+      "approach": "cambronne"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Cambronne."
+    },
+    {
+     "when": {
+      "approach": "sevres-lecourbe"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Sèvres-Lecourbe."
+    },
+    {
+     "when": {
+      "approach": "pasteur"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Pasteur."
+    },
+    {
+     "when": {
+      "approach": "montparnasse-bienvenue"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Montparnasse-Bienvenüe."
+    },
+    {
+     "when": {
+      "approach": "edgar-quinet"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Edgar Quinet."
+    },
+    {
+     "when": {
+      "approach": "raspail"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Raspail."
+    },
+    {
+     "when": {
+      "approach": "denfert-rochereau"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Denfert-Rochereau."
+    },
+    {
+     "when": {
+      "approach": "saint-jacques"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Saint-Jacques."
+    },
+    {
+     "when": {
+      "approach": "glaciere"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Glacière."
+    },
+    {
+     "when": {
+      "approach": "corvisart"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Corvisart."
+    },
+    {
+     "when": {
+      "approach": "place-ditalie"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Place d'Italie."
+    },
+    {
+     "when": {
+      "approach": "nationale"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Nationale."
+    },
+    {
+     "when": {
+      "approach": "chevaleret"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Chevaleret."
+    },
+    {
+     "when": {
+      "approach": "quai-de-la-gare"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Quai de la Gare."
+    },
+    {
+     "when": {
+      "approach": "paris-bercy-bourgogne-pays-dauvergne"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Paris-Bercy - Bourgogne-Pays d'Auvergne."
+    },
+    {
+     "when": {
+      "approach": "dugommier"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Dugommier."
+    },
+    {
+     "when": {
+      "approach": "daumesnil"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Daumesnil."
+    },
+    {
+     "when": {
+      "approach": "bel-air"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Bel-Air."
+    },
+    {
+     "when": {
+      "approach": "picpus"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Picpus."
+    },
+    {
+     "when": {
+      "approach": "nation"
+     },
+     "lang": "fr-FR",
+     "text": "Nation, terminus. Tout le monde descend."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 5 minutes (a metro's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a metro's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "ratp-6-nation-charles-de-gaulle-etoile",
+   "corridor": "nation-charles-de-gaulle-etoile-metro-6",
+   "path": "main",
+   "relation": 3328764,
+   "service": {
+    "operator": "RATP",
+    "headsign": "Charles de Gaulle-Étoile",
+    "unit": "Metro",
+    "cars": 4,
+    "line": "6",
+    "lang": "fr-FR",
+    "origin": "Nation",
+    "note": "From OpenStreetMap's route relation 3328764 (Ligne 6 : Nation → Charles de Gaulle-Étoile, ref 6, operator RATP): who runs it and its stops. The metro is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "nation",
+     "dep": 0
+    },
+    {
+     "place": "picpus",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "bel-air",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "daumesnil",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "dugommier",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "paris-bercy-bourgogne-pays-dauvergne",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "quai-de-la-gare",
+     "arr": 6.5,
+     "dep": 7
+    },
+    {
+     "place": "chevaleret",
+     "arr": 8,
+     "dep": 8.5
+    },
+    {
+     "place": "nationale",
+     "arr": 9,
+     "dep": 9.5
+    },
+    {
+     "place": "place-ditalie",
+     "arr": 10,
+     "dep": 10.5
+    },
+    {
+     "place": "corvisart",
+     "arr": 11,
+     "dep": 11.5
+    },
+    {
+     "place": "glaciere",
+     "arr": 12.5,
+     "dep": 13
+    },
+    {
+     "place": "saint-jacques",
+     "arr": 13.5,
+     "dep": 14
+    },
+    {
+     "place": "denfert-rochereau",
+     "arr": 14.5,
+     "dep": 15
+    },
+    {
+     "place": "raspail",
+     "arr": 15.5,
+     "dep": 16
+    },
+    {
+     "place": "edgar-quinet",
+     "arr": 16.5,
+     "dep": 17
+    },
+    {
+     "place": "montparnasse-bienvenue",
+     "arr": 18,
+     "dep": 18.5
+    },
+    {
+     "place": "pasteur",
+     "arr": 19,
+     "dep": 19.5
+    },
+    {
+     "place": "sevres-lecourbe",
+     "arr": 20,
+     "dep": 20.5
+    },
+    {
+     "place": "cambronne",
+     "arr": 21.5,
+     "dep": 22
+    },
+    {
+     "place": "la-motte-picquet-grenelle",
+     "arr": 22.5,
+     "dep": 23
+    },
+    {
+     "place": "dupleix",
+     "arr": 23.5,
+     "dep": 24
+    },
+    {
+     "place": "bir-hakeim",
+     "arr": 24.5,
+     "dep": 25
+    },
+    {
+     "place": "passy",
+     "arr": 25.5,
+     "dep": 26
+    },
+    {
+     "place": "trocadero",
+     "arr": 27,
+     "dep": 27.5
+    },
+    {
+     "place": "boissiere",
+     "arr": 28,
+     "dep": 28.5
+    },
+    {
+     "place": "kleber",
+     "arr": 29,
+     "dep": 29.5
+    },
+    {
+     "place": "charles-de-gaulle-etoile",
+     "arr": 30
+    }
+   ],
+   "minutes": [
+    1,
+    6,
+    11,
+    16,
+    21,
+    26,
+    31,
+    36,
+    41,
+    46,
+    51,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "6, direction Charles de Gaulle-Étoile."
+    },
+    {
+     "when": {
+      "approach": "picpus"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Picpus."
+    },
+    {
+     "when": {
+      "approach": "bel-air"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Bel-Air."
+    },
+    {
+     "when": {
+      "approach": "daumesnil"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Daumesnil."
+    },
+    {
+     "when": {
+      "approach": "dugommier"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Dugommier."
+    },
+    {
+     "when": {
+      "approach": "paris-bercy-bourgogne-pays-dauvergne"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Paris-Bercy - Bourgogne-Pays d'Auvergne."
+    },
+    {
+     "when": {
+      "approach": "quai-de-la-gare"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Quai de la Gare."
+    },
+    {
+     "when": {
+      "approach": "chevaleret"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Chevaleret."
+    },
+    {
+     "when": {
+      "approach": "nationale"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Nationale."
+    },
+    {
+     "when": {
+      "approach": "place-ditalie"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Place d'Italie."
+    },
+    {
+     "when": {
+      "approach": "corvisart"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Corvisart."
+    },
+    {
+     "when": {
+      "approach": "glaciere"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Glacière."
+    },
+    {
+     "when": {
+      "approach": "saint-jacques"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Saint-Jacques."
+    },
+    {
+     "when": {
+      "approach": "denfert-rochereau"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Denfert-Rochereau."
+    },
+    {
+     "when": {
+      "approach": "raspail"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Raspail."
+    },
+    {
+     "when": {
+      "approach": "edgar-quinet"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Edgar Quinet."
+    },
+    {
+     "when": {
+      "approach": "montparnasse-bienvenue"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Montparnasse-Bienvenüe."
+    },
+    {
+     "when": {
+      "approach": "pasteur"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Pasteur."
+    },
+    {
+     "when": {
+      "approach": "sevres-lecourbe"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Sèvres-Lecourbe."
+    },
+    {
+     "when": {
+      "approach": "cambronne"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Cambronne."
+    },
+    {
+     "when": {
+      "approach": "la-motte-picquet-grenelle"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : La Motte-Picquet - Grenelle."
+    },
+    {
+     "when": {
+      "approach": "dupleix"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Dupleix."
+    },
+    {
+     "when": {
+      "approach": "bir-hakeim"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Bir-Hakeim."
+    },
+    {
+     "when": {
+      "approach": "passy"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Passy."
+    },
+    {
+     "when": {
+      "approach": "trocadero"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Trocadéro."
+    },
+    {
+     "when": {
+      "approach": "boissiere"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Boissière."
+    },
+    {
+     "when": {
+      "approach": "kleber"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Kléber."
+    },
+    {
+     "when": {
+      "approach": "charles-de-gaulle-etoile"
+     },
+     "lang": "fr-FR",
+     "text": "Charles de Gaulle-Étoile, terminus. Tout le monde descend."
     }
    ],
    "timesNote": "Made up but realistic, by rule: every 5 minutes (a metro's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a metro's acceleration, with 20 seconds at each stop. Not a published timetable."
