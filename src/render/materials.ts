@@ -56,9 +56,11 @@ export function soften<T extends THREE.MeshLambertMaterial | THREE.MeshStandardM
  *  settles on what faces the sky (the ground, roofs, banks to about 60 degrees, treetops), in patches as it starts, whole
  *  once it lies deep; rain darkens the ground and the roofs; a frost greys them pale. A few instructions in the
  *  fragment shader and two varyings: no draw calls, no textures. */
-export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStandardMaterial>(mat: T): T {
+export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStandardMaterial>(mat: T, o: { steep?: boolean } = {}): T {
+  if (mat.userData.weathered) return mat;
+  mat.userData.weathered = true;
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
-  const uniforms = { uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') } };
+  const uniforms = { uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') }, uRock: { value: mapColor('winter-rock', '#6f6a5f') } };
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     Object.assign(s.uniforms, uniforms);
@@ -71,7 +73,7 @@ export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStanda
 #endif
 }`);
     s.fragmentShader = `varying vec3 vWxN; varying vec3 vWxP;
-uniform float uSnow; uniform float uWet; uniform float uFrost; uniform vec3 uSnowCol; uniform vec3 uRime;
+uniform float uSnow; uniform float uWet; uniform float uFrost; uniform vec3 uSnowCol; uniform vec3 uRime; uniform vec3 uRock;
 float wxHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float wxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(wxHash(i), wxHash(i + vec2(1.0, 0.0)), f.x), mix(wxHash(i + vec2(0.0, 1.0)), wxHash(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -85,10 +87,12 @@ if (uSnow + uWet + uFrost > 0.0) {
   // steepest crags
   float upS = smoothstep(0.22, 0.55, normalize(vWxN).y);
   float lie = clamp((uSnow * 1.5 - (1.0 - upS) * 1.2) * 1.4 - (1.0 - n) * (1.0 - uSnow) * 1.2, 0.0, 1.0) * upS;
-  diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, lie * 0.92);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, lie * 0.92);${o.steep ? `
+  // the ground too steep to hold the snow (crags, the railway's steepest cut faces): winter rock and dead grass, not green
+  diffuseColor.rgb = mix(diffuseColor.rgb, uRock * (0.85 + 0.3 * n), uSnow * (1.0 - upS) * 0.75);` : ''}
 }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + '|weathered';
+  mat.customProgramCacheKey = () => prevKey() + (o.steep ? '|weathered-steep' : '|weathered');
   mat.needsUpdate = true;
   return mat;
 }

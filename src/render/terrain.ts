@@ -471,7 +471,7 @@ export class TerrainLayer {
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
-    groundDetail(this.material); moorland(this.material); weathered(this.material);
+    groundDetail(this.material); moorland(this.material); weathered(this.material, { steep: true });
     this.addBlocks([...h.near.keys()]);
     h.onAdd = (far, near) => { for (const k of far) if (this.farMeshes.has(k)) this.farDirty.add(k); this.addBlocks(near); };
   }
