@@ -67,6 +67,7 @@ import { buildStyleAt, metroStyleAt } from './sim/packs.ts';
 import { updateCrossings, crossingsInScene } from './render/junctions.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
 import { dressHalls, dressStops } from './sim/stops.ts';
+import { bestWords } from './sim/units.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
@@ -434,6 +435,7 @@ if (together && daily) together.watchDaily(dailyChannel(today()), onDaily, n => 
 const START_ROWS = 3;   // trains on the start screen's board before More
 function refreshStart(): void {
   start.setDecks(j.unit.decks === 2);
+  start.setBest(j.unit.best ? bestWords(j.unit) : null);
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
   // only the trains for this journey; the station's other traffic behind All departures (off unless chosen)
   const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, prefs.allDeps ? others(3) : [], fromName,

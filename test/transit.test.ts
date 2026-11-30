@@ -4,9 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { net, routeOf } from './net.ts';
 import { plan, morning } from '../src/sim/network.ts';
+import { Journey } from '../src/sim/journey.ts';
 import { dressStops } from '../src/sim/stops.ts';
 import { hallsOf } from '../src/render/tunnels.ts';
-import { lowFloor, unitFor } from '../src/sim/units.ts';
+import { DEFAULT_SEAT, lowFloor, pickSeat, rideCar, seatsOf, unitFor } from '../src/sim/units.ts';
 import { stationIndex } from '../src/sim/stations.ts';
 import type { RailLegDef, WalkLegDef } from '../src/sim/types.ts';
 
@@ -131,4 +132,20 @@ test('transit: trams are low-floor by rule, their stops low kerbs with a white l
   const sheffield = stopOf('sheffield', 'university-of-sheffield'), manchester = stopOf('piccadilly', 'st-peters-square');
   assert.ok(sheffield.length && sheffield.every(p => p.low), 'Supertram\'s stops are low');
   assert.ok(manchester.length && manchester.every(p => !p.low), 'Metrolink\'s are not');
+});
+
+test('transit: the best seat by rule is the front row of the leading car, a metro\'s only without a driver', () => {
+  const tram = unitFor({ unit: 'Tram', operator: 'Metrolink', cars: 2, lang: 'en-GB' });
+  assert.equal(tram.best, 'front'); assert.equal(tram.cabView, true);
+  assert.equal(unitFor({ unit: 'Metro', operator: 'RATP', cars: 4, lang: 'fr-FR', line: '4' }).best, undefined);
+  assert.equal(unitFor({ unit: 'Metro', operator: 'RATP', cars: 4, lang: 'fr-FR', line: '1' }).best, 'front');
+  assert.equal(unitFor({ unit: 'Class 323', operator: 'Northern', cars: 3, lang: 'en-GB' }).best, undefined);
+  // on the tram: the leading car, its front row
+  const car = rideCar(tram, true), seats = seatsOf(tram, car), i = pickSeat(tram, seats, DEFAULT_SEAT, 'left');
+  assert.equal(car, tram.cars - 1);
+  assert.ok(seats[i]!.u >= Math.max(...seats.map(s => s.u)) - 2, `the front row (${seats[i]!.u.toFixed(2)})`);
+  assert.equal(rideCar(tram, false), Math.floor(tram.cars / 2));
+  // a route: Piccadilly to St Peter's Square sits the passenger at the front of the tram
+  const j = new Journey(routeOf('piccadilly', 'st-peters-square'), 1);
+  assert.equal(j.car, j.unit.cars - 1); assert.equal(j.frontKept, j.car);
 });
