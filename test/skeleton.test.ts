@@ -75,6 +75,17 @@ test('skeleton: a station it has under another id near a built one is the built 
   assert.deepEqual(net.patterns.find(p => p.id === 'test-rail-stockport')!.calls.map(c => c.place), ['south', 'stockport']);
 });
 
+test('skeleton: one station, one place within the skeleton (same code, name or other name within 400 m); overlapping names stay two', () => {
+  const x = idx(), [, , lat, lon] = x.places.find(p => p[0] === 'north')!;
+  x.places.push(['north-nth', 'North', lat + 0.001, lon, 'test-shire', 'NTH']);
+  x.places.push(['big-junction', 'Big Junction', lat + 0.03, lon, 'test-shire', 'BJN', ['Junction']], ['junction', 'Junction', lat + 0.0305, lon, 'test-shire', 'JNX']);
+  x.places.push(['junction-bridge', 'Junction Bridge', lat + 0.031, lon, 'test-shire', 'JNB']);
+  const net = addSkeleton(fresh(), x);
+  assert.equal(net.places['north-nth'], undefined, 'the same code: one station');
+  assert.equal(net.places.junction, undefined, 'another name of a station: that station');
+  assert.ok(net.places['big-junction'] && net.places['junction-bridge'], 'names that only overlap: two stations');
+});
+
 test('skeleton: a built station is listed under the region the skeleton has it in, its frame kept', () => {
   const x = idx(), st = builtNet.places.stockport!;
   x.places.push(['stockport-and-edgeley', 'Stockport & Edgeley', st.lat + 0.0005, st.lon, 'test-shire', '']);
