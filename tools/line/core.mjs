@@ -864,6 +864,9 @@ function servicesOf(c) {
     const calls = stations.map((s, i) => ({ i, k: stopPts.findIndex(p => Math.hypot(p.x - s.p.x, p.z - s.p.z) < (s.radius ?? 260)) })).filter(x => x.k >= 0);
     // this direction's relation: its stops come in this direction's order
     if (calls.length < 2 || calls[calls.length - 1].k < calls[0].k) continue;
+    // a train whose stops here a line already built serves, in order, stays that line's (a link through Piccadilly's
+    // platforms 13 and 14 doesn't take the Stockport to Piccadilly trains, only those calling on to Oxford Road)
+    if (ctx.servedTogether?.(calls.map(x => stations[x.i].id))) continue;
     routes.push({ r, t, calls: calls.map(x => x.i), cover: mw.length });
   }
   const spd = Math.max(...speeds.map(x => x[1]));
