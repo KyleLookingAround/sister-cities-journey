@@ -12,6 +12,7 @@ import type {
   AnnouncementDef, CallDef, CorridorDef, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
   SecretDef, ServiceDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
 } from './types.ts';
+import { clipSkeleton } from './skeleton.ts';
 
 /** "HH:MM" (or "HH:MM:SS") to seconds after midnight. */
 const secs = (hm: string): number => { const [h = 0, m = 0, s = 0] = hm.split(':').map(Number); return h * 3600 + m * 60 + s; };
@@ -35,26 +36,63 @@ export interface Departure {
   calls: { place: string; platform: string | null; arr: number; dep: number }[];
 }
 
-/** Every departure whose first call leaves in [from, to) (s after midnight), in order of leaving. A pattern with
- *  minutes leaves at them past each hour in its hours; one with only `every` leaves that often from a minute drawn
- *  from the seed (the day's, unless given), so the same seed gives the same timetable. */
-export function timetable(net: NetworkDef, from: number, to: number, seed: number): Departure[] {
+/** When a pattern leaves its first call through the day (s after midnight, in order): at its minutes past each hour in
+ *  its hours, or with only `every` that often from a minute drawn from the seed. */
+function timesOf(p: PatternDef, seed: number): number[] {
+  const times: number[] = [], [h0, h1] = p.hours;
+  if (p.minutes?.length) { for (let h = h0; h <= h1; h++) for (const m of p.minutes) times.push(h * 3600 + m * 60); }
+  else if (p.every) { const every = p.every * 60, off = (hash(`${seed}:${p.id}`) % p.every) * 60; for (let t = h0 * 3600 + off; t < (h1 + 1) * 3600; t += every) times.push(t); }
+  return times.sort((x, y) => x - y);
+}
+const departureOf = (p: PatternDef, t0: number): Departure => ({ id: `${p.run ?? p.id}-${stamp(t0)}`, pattern: p, dep: t0, calls: p.calls.map(c => ({
+  place: c.place, platform: c.platform ?? null, arr: t0 + (c.arr ?? c.dep ?? 0) * 60, dep: c.dep !== undefined ? t0 + c.dep * 60 : NaN,
+})) });
+
+/** Every departure whose first call leaves in [from, to) (s after midnight), in order of leaving; only those over the
+ *  corridors given, if any. A pattern with minutes leaves at them past each hour in its hours; one with only `every`
+ *  leaves that often from a minute drawn from the seed (the day's, unless given), so the same seed gives the same
+ *  timetable. */
+export function timetable(net: NetworkDef, from: number, to: number, seed: number, only?: Set<string>): Departure[] {
   const out: Departure[] = [];
   for (const p of net.patterns) {
-    const times: number[] = [];
-    const [h0, h1] = p.hours;
-    if (p.minutes?.length) { for (let h = h0; h <= h1; h++) for (const m of p.minutes) times.push(h * 3600 + m * 60); }
-    else if (p.every) { const every = p.every * 60, off = (hash(`${seed}:${p.id}`) % p.every) * 60; for (let t = h0 * 3600 + off; t < (h1 + 1) * 3600; t += every) times.push(t); }
-    for (const t0 of times) {
-      if (t0 < from || t0 >= to) continue;
-      out.push({ id: `${p.run ?? p.id}-${stamp(t0)}`, pattern: p, dep: t0, calls: p.calls.map(c => ({
-        place: c.place, platform: c.platform ?? null,
-        arr: t0 + (c.arr ?? c.dep ?? 0) * 60, dep: c.dep !== undefined ? t0 + c.dep * 60 : NaN,
-      })) });
-    }
+    if (only && !only.has(p.corridor)) continue;
+    for (const t0 of timesOf(p, seed)) if (t0 >= from && t0 < to) out.push(departureOf(p, t0));
   }
   return out.sort((a, b) => a.dep - b.dep || (a.id < b.id ? -1 : 1));
 }
+
+/** What the planner precomputes once for a network (and again if its patterns change, as when the skeleton is added):
+ *  each place's patterns and where in them it's called at, each pattern's longest run, and the built corridors'
+ *  stations in order (a skeleton train isn't offered between two places a built corridor serves in that order). */
+interface Index { reach: Map<string, Set<string>>; n: number; at: Map<string, { p: PatternDef; k: number; i: number }[]>; built: Map<string, { path: string[]; i: number }[]>; longest: number; times: Map<number, number[][]> }
+const INDEX = new WeakMap<NetworkDef, Index>();
+function indexOf(net: NetworkDef): Index {
+  const have = INDEX.get(net); if (have && have.n === net.patterns.length) return have;
+  const at = new Map<string, { p: PatternDef; k: number; i: number }[]>(), built = new Map<string, { path: string[]; i: number }[]>();
+  let longest = 0;
+  net.patterns.forEach((p, k) => {
+    p.calls.forEach((c, i) => { if (i < p.calls.length - 1) { const l = at.get(c.place) ?? []; l.push({ p, k, i }); at.set(c.place, l); } });
+    const last = p.calls[p.calls.length - 1]; longest = Math.max(longest, (last?.arr ?? 0) * 60);
+  });
+  for (const c of Object.values(net.corridors)) if (c.tier === undefined) for (const P of Object.values(c.paths)) P.stations.forEach((s, i) => { const l = built.get(s) ?? []; l.push({ path: P.stations, i }); built.set(s, l); });
+  const ix: Index = { reach: new Map(), n: net.patterns.length, at, built, longest, times: new Map() };
+  INDEX.set(net, ix); return ix;
+}
+/** Whether the built lines go from a to b (one serving both in that order, or built trains with changes): then a
+ *  skeleton train isn't offered between them. */
+function builtServes(net: NetworkDef, ix: Index, a: string, b: string): boolean {
+  if (!ix.built.has(a) || !ix.built.has(b)) return false;
+  let r = ix.reach.get(a);
+  if (!r) {
+    r = new Set([a]); const todo = [a];
+    while (todo.length) { const p = todo.pop()!; for (const { p: pat, i } of ix.at.get(p) ?? []) { if (net.corridors[pat.corridor]?.tier === 0) continue; for (const c of pat.calls.slice(i + 1)) if (!r.has(c.place)) { r.add(c.place); todo.push(c.place); } } }
+    ix.reach.set(a, r);
+  }
+  return r.has(b);
+}
+/** The departures the planner and the route read: those that leave their first call in the span, and those that left
+ *  earlier still running in it (a long train boarded part-way). */
+const spanOf = (net: NetworkDef, clock: number, span: number): [number, number] => [clock - Math.max(3600, indexOf(net).longest), clock + span];
 
 /** One ride in a way: a corridor from one place to another, on the train the planner found. */
 export interface Ride { corridor: string; from: string; to: string; trip: string; dep: number; arr: number }
@@ -62,41 +100,73 @@ export interface Ride { corridor: string; from: string; to: string; trip: string
 export interface Way { id: string; from: string; to: string; rides: Ride[]; dep: number; arr: number; changes: number; best: ('fastest' | 'fewest changes')[] }
 
 const MCT = 5;            // minutes to change trains where a station gives no time of its own
-const SPAN = 4 * 3600;    // s of departures the planner looks through
+const SPAN = 6 * 3600;    // s of departures the planner looks through, after the passenger gets there
 /** The penalties a change costs (s): none, the fastest way; a great deal, the fewest changes. */
 const PENALTIES: [number, Way['best'][number]][] = [[0, 'fastest'], [1e6, 'fewest changes']];
 
-interface Label { place: string; arr: number; cost: number; rides: number; prev: Label | null; trip: Departure | null; i: number; j: number }
+interface Label { place: string; arr: number; cost: number; rides: number; prev: Label | null; trip: PatternDef | null; t0: number; i: number }
+
+/** A binary heap of labels, cheapest first. */
+class Heap {
+  private a: Label[] = [];
+  get size(): number { return this.a.length; }
+  push(x: Label): void {
+    const a = this.a; a.push(x); let i = a.length - 1;
+    while (i) { const p = (i - 1) >> 1; if (a[p]!.cost <= x.cost) break; a[i] = a[p]!; i = p; }
+    a[i] = x;
+  }
+  pop(): Label {
+    const a = this.a, top = a[0]!, last = a.pop()!;
+    if (a.length) {
+      let i = 0; const n = a.length;
+      for (;;) { const l = 2 * i + 1, r = l + 1; let m = i, mc = last.cost; if (l < n && a[l]!.cost < mc) { m = l; mc = a[l]!.cost; } if (r < n && a[r]!.cost < mc) m = r; if (m === i) break; a[i] = a[m]!; i = m; }
+      a[i] = last;
+    }
+    return top;
+  }
+}
 
 /** The ways from one place to another leaving from `clock` (s after midnight): the fastest and the one with fewest
- *  changes (the same way when one is both), each the train found for it. Dijkstra on time over the day's departures:
- *  boarding needs the station's minimum connection time after the last train in, a change costs a penalty. */
+ *  changes (the same way when one is both), each the train found for it. Dijkstra on time over the patterns: from a
+ *  place, each pattern calling there offers its next train (its trains never overtake each other), boarding needs the
+ *  station's minimum connection time after the last train in, a change costs a penalty, and each train is ridden from
+ *  the earliest place it was boarded only once. Quick for thousands of places and patterns. */
 export function plan(net: NetworkDef, from: string, to: string, clock: number, seed: number): Way[] {
   if (from === to || !net.places[from] || !net.places[to]) return [];
-  const deps = timetable(net, clock - 3600, clock + SPAN, seed);
-  const at = new Map<string, { d: Departure; i: number }[]>();
-  for (const d of deps) d.calls.forEach((c, i) => { if (i < d.calls.length - 1) { const l = at.get(c.place) ?? []; l.push({ d, i }); at.set(c.place, l); } });
+  const ix = indexOf(net), [, end0] = spanOf(net, clock, SPAN);
+  let times = ix.times.get(seed); if (!times) { times = net.patterns.map(p => timesOf(p, seed)); ix.times.set(seed, times); if (ix.times.size > 4) ix.times.delete(ix.times.keys().next().value!); }
   const found: Way[] = [];
   for (const [penalty, best] of PENALTIES) {
-    const done = new Map<string, number>(), open: Label[] = [{ place: from, arr: clock, cost: clock, rides: 0, prev: null, trip: null, i: 0, j: 0 }];
+    const done = new Map<string, number>(), boarded = new Map<string, number>(), open = new Heap();
+    open.push({ place: from, arr: clock, cost: clock, rides: 0, prev: null, trip: null, t0: 0, i: 0 });
     let end: Label | null = null;
-    while (open.length) {
-      let k = 0; for (let n = 1; n < open.length; n++) if (open[n]!.cost < open[k]!.cost) k = n;
-      const L = open.splice(k, 1)[0]!;
+    while (open.size) {
+      const L = open.pop();
       if ((done.get(L.place) ?? Infinity) < L.cost) continue;
       if (L.place === to) { end = L; break; }
       const ready = L.arr + (L.rides ? (net.places[L.place]?.mct ?? MCT) * 60 : 0);
-      for (const { d, i } of at.get(L.place) ?? []) {
-        const c = d.calls[i]!; if (!(c.dep >= ready) || d === L.trip) continue;
-        for (let j = i + 1; j < d.calls.length; j++) {
-          const q = d.calls[j]!, cost = q.arr + penalty * L.rides;
-          if (cost < (done.get(q.place) ?? Infinity)) { done.set(q.place, cost); open.push({ place: q.place, arr: q.arr, cost, rides: L.rides + 1, prev: L, trip: d, i, j }); }
+      for (const { p, k, i } of ix.at.get(L.place) ?? []) {
+        const c = p.calls[i]!; if (c.dep === undefined) continue;
+        // the pattern's next train from here: the first leaving its first call at or after ready less its time to here
+        const ts = times[k]!, off = c.dep * 60; let lo = 0, hi = ts.length;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (ts[mid]! + off < ready) lo = mid + 1; else hi = mid; }
+        const t0 = ts[lo]; if (t0 === undefined || t0 > end0 || (p === L.trip && t0 === L.t0)) continue;
+        const key = `${k}@${t0}`, was = boarded.get(key) ?? Infinity; if (i >= was) continue;
+        boarded.set(key, i);
+        const tier0 = net.corridors[p.corridor]?.tier === 0;
+        for (let j = i + 1; j < Math.min(p.calls.length, was + 1); j++) {
+          const q = p.calls[j]!; if (tier0 && builtServes(net, ix, L.place, q.place)) continue;
+          const arr = t0 + (q.arr ?? q.dep ?? 0) * 60, cost = arr + penalty * L.rides;
+          if (cost < (done.get(q.place) ?? Infinity)) { done.set(q.place, cost); open.push({ place: q.place, arr, cost, rides: L.rides + 1, prev: L, trip: p, t0, i }); }
         }
       }
     }
     if (!end) continue;
     const rides: Ride[] = [];
-    for (let L: Label | null = end; L?.trip; L = L.prev) rides.unshift({ corridor: L.trip.pattern.corridor, from: L.trip.calls[L.i]!.place, to: L.place, trip: L.trip.id, dep: L.trip.calls[L.i]!.dep, arr: L.arr });
+    for (let L: Label | null = end; L?.trip; L = L.prev) {
+      const d = departureOf(L.trip, L.t0);
+      rides.unshift({ corridor: L.trip.corridor, from: d.calls[L.i]!.place, to: L.place, trip: d.id, dep: d.calls[L.i]!.dep, arr: L.arr });
+    }
     const id = rides.length === 1 ? 'direct' : 'via-' + rides.slice(1).map(r => r.from).join('-');
     const same = found.find(w => w.id === id);
     if (same) { same.best.push(best); continue; }
@@ -112,11 +182,11 @@ export function starts(net: NetworkDef): string[] {
 }
 /** The places reachable by train from a place (through any number of changes), in the network's order. */
 export function destinations(net: NetworkDef, from: string): string[] {
-  const seen = new Set([from]), todo = [from];
+  const ix = indexOf(net), seen = new Set([from]), todo = [from], rode = new Set<number>();
   while (todo.length) {
     const p = todo.pop()!;
-    for (const pat of net.patterns) {
-      const i = pat.calls.findIndex(c => c.place === p); if (i < 0) continue;
+    for (const { p: pat, k, i } of ix.at.get(p) ?? []) {
+      if (rode.has(k * 1000 + i)) continue; rode.add(k * 1000 + i);
       for (const c of pat.calls.slice(i + 1)) if (!seen.has(c.place)) { seen.add(c.place); todo.push(c.place); }
     }
   }
@@ -128,15 +198,16 @@ export function destinations(net: NetworkDef, from: string): string[] {
 export interface Needs { places: string[]; corridors: string[]; links: string[] }
 export interface Parts { places: Record<string, PlaceFileDef>; corridors: Record<string, CorridorDef>; tracks: Record<string, TrackNetDef>; links: Record<string, LegDef> }
 
-/** The corridors drawn round a journey: those it rides, and every other in the region that serves a place they do
- *  (so a station's other platforms and the lines beyond it are there too), one of a line's two directions where it
- *  rides neither. */
+/** The corridors drawn round a journey: those it rides, and every other built one that serves a place they do (so a
+ *  station's other platforms and the lines beyond it are there too), one of a line's two directions where it rides
+ *  neither. */
 function corridorsFor(net: NetworkDef, ways: Way[]): string[] {
   const ridden = [...new Set(ways.flatMap(w => w.rides.map(r => r.corridor)))];
   const served = new Set(ridden.flatMap(c => Object.values(net.corridors[c]?.paths ?? {}).flatMap(p => p.stations)));
   const more: string[] = [];
   for (const [id, c] of Object.entries(net.corridors)) {
-    if (ridden.includes(id) || !Object.values(c.paths).some(p => p.stations.some(s => served.has(s)))) continue;
+    // (a skeleton line is drawn only when it's ridden: there are thousands, and nothing round them to see yet)
+    if (ridden.includes(id) || c.tier === 0 || !Object.values(c.paths).some(p => p.stations.some(s => served.has(s)))) continue;
     // a line's other direction, when one of the two is already drawn: its neighbouring tracks have this one's
     if (c.twin && (ridden.includes(c.twin) || more.includes(c.twin))) continue;
     more.push(id);
@@ -202,7 +273,7 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
   const first = runs[0]!, onRef = first.path === c.ref ? first : { ...first, ...callsOf(trips[0]!, c.ref) };
   if (first.path === c.ref) { const keep: ServiceRunDef = { id: first.id, pattern: first.pattern!, path: first.path!, service: first.service!, ...(first.condense ? { condense: true } : {}) }; runs[0] = keep; }
   const leg: RailLegDef = {
-    kind: 'rail', id, from, to, corridor: c.id, service: first.service!,
+    kind: 'rail', id, from, to, corridor: c.id, ...(c.tier !== undefined ? { tier: c.tier } : {}), service: first.service!,
     track: ref.track, ...(ref.profile ? { profile: ref.profile } : {}), speeds: ref.speeds, ...(ref.electrified ? { electrified: ref.electrified } : {}),
     calls: onRef.calls!, passes: onRef.passes!, features: c.features, ...(ref.borders ? { borders: ref.borders } : {}), ...(first.condense ? { condense: true } : {}),
     ...(first.path === c.ref && first.announcements ? { announcements: first.announcements } : trips[0]!.pattern.announcements ? { announcements: trips[0]!.pattern.announcements } : {}),
@@ -235,19 +306,21 @@ export interface RouteOptions { from: string; to: string; clock: number; seed?: 
 export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: RouteOptions): RouteDef {
   const p0 = net.places[opts.from]; if (!p0) throw new Error(`no place ${opts.from}`);
   const region = net.regions[p0.region]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date);
-  const deps = timetable(net, opts.clock - 3600, opts.clock + SPAN + ON_WINDOW, seed);
+  const [t0, t1] = spanOf(net, opts.clock, SPAN + ON_WINDOW), deps = timetable(net, t0, t1, seed, new Set(corridorsFor(net, ways)));
   const legs: LegDef[] = [], seen = new Map<string, RailLegDef>();
   const serves = (d: Departure, a: string, b: string) => { const i = d.calls.findIndex(c => c.place === a); return i >= 0 && d.calls.findIndex((c, k) => k > i && c.place === b) > i; };
   const leaving = (d: Departure, a: string) => d.calls.find(c => c.place === a)!.dep;
   const legFor = (corridor: string, a: string, b: string, t0: number, span: number, fallback: boolean): RailLegDef | null => {
     const key = `${corridor}:${a}:${b}`, have = seen.get(key); if (have) return have;
-    const c = parts.corridors[corridor]; if (!c) return null;
+    const c0 = parts.corridors[corridor]; if (!c0) return null;
+    // a skeleton line can run the length of the country: the leg is the stretch ridden, measured in the route's frame
+    const c = c0.tier === 0 ? clipSkeleton(c0, a, b, region.origin) : c0;
     const over = deps.filter(d => d.pattern.corridor === corridor && serves(d, a, b) && Number.isFinite(leaving(d, a))).sort((x, y) => leaving(x, a) - leaving(y, a));
     let offer = over.filter(d => leaving(d, a) >= t0 && leaving(d, a) < t0 + span);
     if (!offer.length && fallback) { const next = over.find(d => leaving(d, a) >= t0); if (next) { const t1 = leaving(next, a); offer = over.filter(d => leaving(d, a) >= t1 && leaving(d, a) < t1 + span); } }
     const used = [...seen.values()].filter(l => l.corridor === corridor).length;
     const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor]);
-    if (leg) { seen.set(key, leg); legs.push(leg); }
+    if (leg) { if (c.tier === 0) leg.tier = 0; seen.set(key, leg); legs.push(leg); }
     return leg;
   };
   const wayDefs: WayDef[] = [];
@@ -311,11 +384,13 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   }
   const route: RouteDef = {
     id: `${opts.from}-${opts.to}`, name: `${nameOf(net, opts.from)} to ${nameOf(net, opts.to)}`,
-    origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), ...(region.more?.length ? { tileSets: region.more } : {}), date, start: clockOf(opts.clock).slice(0, 5),
+    origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), ...(region.bare ? { bare: true } : {}), ...(region.more?.length ? { tileSets: region.more } : {}), date, start: clockOf(opts.clock).slice(0, 5),
     places, legs, ...(secrets.length ? { secrets } : {}), ways: wayDefs,
   };
-  // skeleton lines (a tier-0 region, or any corridor ridden or drawn marked tier 0): the page draws the world by rule
-  if (region.tier === 0 || region.bare || legs.some(l => l.kind === 'rail' && parts.corridors[l.corridor ?? '']?.tier === 0)) route.tier = 0;
+  // skeleton lines (a tier-0 region, or every rail leg over a skeleton line): the page draws the world by rule; a
+  // journey from tiled lines onto skeleton ones keeps its region's tiles, its skeleton legs marked (RailLegDef.tier)
+  const rails = legs.filter(l => l.kind === 'rail');
+  if (region.tier === 0 || region.bare || (rails.length && rails.every(l => l.kind === 'rail' && l.tier === 0))) route.tier = 0;
   if (blockedFor[0]) (route as RouteDef & { blocked?: { chance: number; causes: string[] } }).blocked = blockedFor[0];
   return route;
 }

@@ -13,6 +13,9 @@ export interface Station {
   country: string;
   /** Where its trains go, the most frequent first (each pattern's headsign, where it isn't the last call). */
   to: string[];
+  /** Built in detail, or only in outline: in a skeleton region (tier 0, or bare), drawn by rule round its lines
+   *  (docs/decisions/ADR-2026-11-29-tiers.md). */
+  detail: boolean;
   /** The folded words of its names, and of its region, for the search. */
   words: string[]; near: string[];
 }
@@ -36,12 +39,15 @@ export function stationIndex(net: NetworkDef): Station[] {
       if (i < p.calls.length - 1 && head && head !== net.places[c.place]?.name) bump(heads, c.place, head);
     });
   }
+  // built in detail or outline: a skeleton region (tier 0, or bare: no tiles) is drawn by rule round its lines
+  // (docs/decisions/ADR-2026-11-29-tiers.md)
+  const outline = (region: string) => { const r = net.regions[region]; return !!r && (r.tier === 0 || !!r.bare); };
   const top = (m?: Map<string, number>) => [...(m ?? new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => k);
   const out: Station[] = [];
   for (const [id, p] of Object.entries(net.places)) {
     if (!called.has(id)) continue;
     const regionName = net.regions[p.region]?.name ?? p.region, alt = p.alt ?? [];
-    out.push({ id, name: p.name, alt, region: p.region, regionName, country: top(country.get(id))[0] ?? '', to: top(heads.get(id)),
+    out.push({ id, name: p.name, alt, region: p.region, regionName, country: top(country.get(id))[0] ?? '', to: top(heads.get(id)), detail: !outline(p.region),
       words: [p.name, ...alt].flatMap(n => fold(n).split(' ')).filter(Boolean), near: fold(regionName).split(' ').filter(Boolean) });
   }
   return out;

@@ -8,6 +8,11 @@ export interface SignStyle {
   board: string; sign: string; fascia: string; accent?: string;
   /** A white frame inside the edge; Britain's double arrow; the word over a platform's number; after the name on the fascia. */
   frame: boolean; arrow: boolean; platform: string; suffix: string;
+  /** The platform's edge: its faces ('brick', Britain's, unless 'concrete'), the token for the line behind the tactile
+   *  strip (yellow-line unless given) and for the tactile strip (tactile unless given). */
+  wall?: 'brick' | 'concrete'; line?: string; tactile?: string;
+  /** The token for a station building's walls where they aren't brick (a pale stone, a render). */
+  building?: string;
 }
 interface Pack { style: string; places?: Record<string, string> }
 const FILE = PACK as { styles: Record<string, SignStyle>; packs: Record<string, Pack> };

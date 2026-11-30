@@ -55,8 +55,9 @@ test('packs: each place finds its chain, country to local', () => {
   // Ardwick has no local pack: the city region's
   assert.deepEqual(chainAt(packs, at('ardwick'), 'ardwick').at(-1), 'gb/north-west/greater-manchester');
   assert.deepEqual(chainAt(packs, at('heilbronn-hbf'), 'heilbronn-hbf'), ['de', 'de/baden-wuerttemberg', 'de/baden-wuerttemberg/heilbronn']);
-  assert.deepEqual(chainAt(packs, { lat: 43.344, lon: 3.216 }), ['fr']);              // Béziers: France's broad pack
-  assert.deepEqual(chainAt(packs, { lat: 50.72, lon: 1.61 }), ['fr']);                // Boulogne, inside Britain's old box
+  assert.deepEqual(chainAt(packs, { lat: 43.344, lon: 3.216 }), ['fr', 'fr/occitanie']);  // Béziers: Occitanie's pack
+  assert.deepEqual(chainAt(packs, { lat: 50.72, lon: 1.61 }), ['fr', 'fr/hauts-de-france']);  // Boulogne, inside Britain's old box
+  assert.deepEqual(chainAt(packs, { lat: 48.88, lon: 2.355 }), ['fr']);               // Paris Gare du Nord: France's broad pack
   assert.deepEqual(chainAt(packs, { lat: 51.5, lon: -0.12 }), ['gb']);                // London: the country's only
   assert.deepEqual(chainAt(packs, { lat: 40.4, lon: -3.7 }), []);                     // Madrid: no pack yet
 });

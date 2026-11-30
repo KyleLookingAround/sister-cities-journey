@@ -1,0 +1,16 @@
+{
+  "note": "Iconic journeys (docs/DESIGN.md, Choosing a journey): the picker's curated set, each a journey through the network (from and to as place ids, as tools/build-line.mjs names them), a short name, a line saying why, its country (ISO 3166-1 alpha-2) and tags. The picker shows only those the network can plan, so one waiting for its line appears by itself once the line is built. test/stations.test.ts checks their shape and that the built ones plan.",
+  "journeys": [
+    { "from": "stockport", "to": "piccadilly", "name": "Over Stockport Viaduct", "why": "Across the Mersey on 27 brick arches, into Piccadilly", "country": "GB", "tags": ["viaduct", "city"] },
+    { "from": "thusis", "to": "st-moritz", "name": "The Albula line", "why": "Over the Landwasser Viaduct and up through the spiral tunnels to St. Moritz", "country": "CH", "tags": ["viaduct", "mountains", "metre gauge"] },
+    { "from": "beziers", "to": "agde", "name": "Béziers to the sea", "why": "Across the vineyards of the Languedoc plain to the coast at Agde", "country": "FR", "tags": ["coast"] },
+    { "from": "cadolzburg", "to": "nurnberg-hauptbahnhof", "name": "The Rangaubahn", "why": "A single-track branch through the Franconian countryside into Nuremberg", "country": "DE", "tags": ["branch line", "countryside"] },
+    { "from": "furth-bayern-hauptbahnhof", "to": "nurnberg-hauptbahnhof", "name": "Fürth to Nuremberg", "why": "Germany's first railway ran between these two towns in 1835", "country": "DE", "tags": ["history", "city"] },
+    { "from": "neckarsulm", "to": "heilbronn-hbf", "name": "Along the Neckar", "why": "Down the river valley to Heilbronn on the RE 8", "country": "DE", "tags": ["river"] },
+    { "from": "stockport", "to": "hazel-grove", "name": "Out to Hazel Grove", "why": "The branch south through Davenport and Woodsmoor", "country": "GB", "tags": ["suburban"] },
+    { "from": "london-st-pancras-international", "to": "paris-gare-du-nord", "name": "London to Paris", "why": "Under the Channel through the tunnel, into the Gare du Nord", "country": "GB", "tags": ["international", "tunnel", "high speed"] },
+    { "from": "settle", "to": "carlisle", "name": "Settle to Carlisle", "why": "Over Ribblehead Viaduct and across the roof of the Pennines", "country": "GB", "tags": ["viaduct", "mountains"] },
+    { "from": "glasgow-queen-street", "to": "mallaig", "name": "The West Highland line", "why": "Over Rannoch Moor and the Glenfinnan Viaduct to the sea at Mallaig", "country": "GB", "tags": ["viaduct", "mountains", "coast"] },
+    { "from": "levanto", "to": "la-spezia-centrale", "name": "The Cinque Terre", "why": "In and out of tunnels along the cliffs past the five villages", "country": "IT", "tags": ["coast", "tunnel"] }
+  ]
+}

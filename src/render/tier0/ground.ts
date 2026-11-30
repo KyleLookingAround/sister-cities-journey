@@ -3,7 +3,7 @@
 // none, flat by rule. The same rules as tools/line/terrain.mjs for a coarse model:
 // - The rail level along each rail leg: the ground's lower envelope (the 20th percentile over 300 m), straight through
 //   its tunnels and across its viaducts, smoothed over 300 m; a leg on a track another leg already levelled (within
-//   20 m, the line the other way) takes that level. With no heights, the leg's own profile if it has one, else level.
+//   20 m, the line the other way, or a built line's rail on a journey from tiled lines onto skeleton ones) takes that level. With no heights, the leg's own profile if it has one, else level.
 // - The formation: within 12 m of a track the rail level less 0.6 m, eased back to the ground by 30 m: the cuttings
 //   and embankments a coarse model can't see; none in a tunnel (the hill stays over it), only cut on a viaduct.
 // - Flat by rule: the rail level less 0.6 m, rising and falling a few metres by a smooth noise beyond 40 m of the line.
@@ -87,8 +87,15 @@ export interface Tier0Ground {
 }
 
 /** Make the ground for a route (Tier0Ground above), from the heights fetched or flat by rule. */
-export function tier0Ground(route: RouteDef, dem: Dem | null): Tier0Ground {
-  const o = route.origin, legs = route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && l.track.length > 1);
+export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: RailLegDef[]; prior?: TerrainData['rail'] } = {}): Tier0Ground {
+  const o = route.origin, legs = (opts.legs ?? route.legs).filter((l): l is RailLegDef => l.kind === 'rail' && l.track.length > 1);
+  // the built rails beside (a journey from tiled lines onto skeleton ones): where a skeleton leg runs on or beside one,
+  // it takes its level, so the two meet
+  const prior: Rail[] = (opts.prior ?? []).map(r => {
+    const n = r.xyz.length / 3, xs = new Float64Array(n), zs = new Float64Array(n), ys = new Float64Array(n);
+    for (let k = 0; k < n; k++) { xs[k] = r.xyz[k * 3]! / 10; zs[k] = r.xyz[k * 3 + 1]! / 10; ys[k] = r.xyz[k * 3 + 2]! / 100; }
+    return { xs, zs, ys, inside: new Uint8Array(n) };
+  });
   const raw = (x: number, z: number): number => { if (!dem) return NaN; const p = toLatLon(x, z, o), h = dem.at(p.lat, p.lon); return h === h ? Math.max(-10, h) : NaN; };
   // ---- the rails ----
   const rails: Rail[] = [], probe = { d: 0, y: 0, inside: 0 };
@@ -129,9 +136,9 @@ export function tier0Ground(route: RouteDef, dem: Dem | null): Tier0Ground {
     }
     ys = filter(ys, 30, w => w.reduce((s, q) => s + q, 0) / w.length);
     // on a track another leg already levelled (the line the other way): that level, so the two lie together
-    if (rails.length) {
-      const prior = new RailIndex(rails);
-      for (let k = 0; k < n; k++) { prior.near(xs[k]!, zs[k]!, probe); if (probe.d < 20) ys[k] = probe.y; }
+    if (rails.length || prior.length) {
+      const before = new RailIndex([...prior, ...rails]);
+      for (let k = 0; k < n; k++) { before.near(xs[k]!, zs[k]!, probe); if (probe.d < 20) ys[k] = probe.y; }
     }
     rails.push({ xs, zs, ys, inside });
   }

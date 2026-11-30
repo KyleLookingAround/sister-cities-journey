@@ -1,0 +1,40 @@
+{
+  "name": "Occitanie",
+  "note": "The regional pack for Occitanie (Languedoc and the Midi-Pyrénées), the region of Béziers and Agde: Occitan on the walls beside the French (bonjorn, adissiatz, mercés, and the old slogan Volèm viure al país: common usage, from memory), wine and the grape harvest, the férias of summer, rugby, the Canal du Midi and the sea. Building by rule: rendered walls in cream and ochre, Roman tiles on low hipped roofs, vines and open fields with few hedges (from memory of Languedoc towns). Glosses in English; bands, papers and shops made up (any likeness is chance).",
+  "where": { "box": [42.3, -0.35, 45.05, 4.85] },
+  "tags": ["occitanie", "occitan", "wine", "south"],
+  "density": { "cutting": 0.3, "wall": 0.18 },
+  "build": {
+    "note": "Languedoc from memory: old towns in rows of rendered houses, villas with hipped tile roofs beyond, few hedges, vines rather than woods.",
+    "homes": { "terrace": 0.4, "semi": 0.05, "detached": 0.55 },
+    "walls": { "home": { "r": 50, "u": 35, "s": 15 }, "shop": { "r": 55, "u": 30, "s": 15 }, "farm": { "s": 45, "u": 35, "r": 20 } },
+    "roofs": { "home": { "t": 97, "l": 3 }, "shop": { "t": 90, "l": 10 }, "church": { "t": 75, "l": 25 }, "farm": { "t": 100 } },
+    "hip": 0.6,
+    "fields": { "hedges": 0.05, "wood": 0.05, "treeEvery": 120, "size": 220 }
+  },
+  "items": [
+    { "kind": "phrase", "style": "painted", "text": "BONJORN", "palette": ["#f2ece0"], "gloss": "good day (Occitan)", "weight": 1.4 },
+    { "kind": "phrase", "style": "painted", "text": "ADISSIATZ", "palette": ["#f2d23c"], "gloss": "hello / goodbye (Occitan)", "weight": 1.2 },
+    { "kind": "phrase", "style": "painted", "text": "MERCÉS", "palette": ["#c7d4e0"], "gloss": "thank you (Occitan)" },
+    { "kind": "phrase", "style": "painted", "text": "VOLÈM VIURE AL PAÍS", "palette": ["#f2d23c", "#c0392b"], "gloss": "we want to live and work at home (the old Occitan slogan)", "weight": 1.6 },
+    { "kind": "graffiti", "style": "tag", "text": "TRAMONTANA", "palette": ["#1d2a6b"], "gloss": "the north-west wind (Occitan)" },
+    { "kind": "graffiti", "style": "throwup", "text": "CIGALA", "palette": ["#f2d23c", "#141414"], "gloss": "cicada (Occitan)" },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "grapes", "palette": ["#6b2b5e", "#2e7d32", "#f2ece0"], "weight": 2 },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "sun", "palette": ["#f2d23c", "#c0392b", "#f2ece0"], "weight": 1.6 },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "boat", "palette": ["#1d4e89", "#f2ece0", "#9cc3e4"] },
+    { "kind": "poster", "style": "event", "title": "Féria", "lines": ["Bodegas, peñas, bandas", "le 15 août"], "palette": ["#c0392b", "#f2d23c", "#f2ece0"], "months": [6, 8], "weight": 3, "gloss": "the summer féria: street bars, brass bands, on 15 August" },
+    { "kind": "poster", "style": "event", "title": "Fête des vendanges", "lines": ["Dégustation au domaine", "samedi et dimanche"], "palette": ["#6b2b5e", "#f2ece0", "#1b1b1b"], "months": [9, 10], "weight": 2, "gloss": "the grape harvest festival: tasting at the estate" },
+    { "kind": "poster", "style": "event", "title": "Vin nouveau", "lines": ["Primeur du Languedoc", "à la cave coopérative"], "palette": ["#7a1730", "#f2ece0", "#1b1b1b"], "months": [10, 12], "gloss": "the new wine, at the wine cooperative" },
+    { "kind": "poster", "style": "advert", "title": "Le Canal du Midi à vélo", "lines": ["Location à la journée"], "palette": ["#2e7d32", "#f2ece0", "#1b1b1b"], "months": [4, 10], "gloss": "the Canal du Midi by bike: hire by the day" },
+    { "kind": "poster", "style": "event", "title": "Rugby : derby ce dimanche", "lines": ["Coup d'envoi 15 h", "Allez les rouge et bleu !"], "palette": ["#1d2a6b", "#c0392b", "#f2ece0"], "months": [8, 5], "weight": 1.6, "gloss": "rugby derby this Sunday, kick-off 3 pm" },
+    { "kind": "poster", "style": "event", "title": "Huîtres de l'étang", "lines": ["Dégustation au port", "le dimanche matin"], "palette": ["#1d4e89", "#f2ece0", "#1b1b1b"], "gloss": "oysters from the lagoon, Sunday mornings at the harbour" },
+    { "kind": "newspaper", "name": "L'Écho du Midi", "palette": ["#c0392b", "#f2ece0"], "headlines": ["Vendanges : une belle année", "La tramontane souffle encore", "Le canal attend ses péniches", "Rugby : victoire au bout du suspense", "Sécheresse : les vignerons inquiets"], "note": "A made-up regional paper." },
+    { "kind": "snippet", "text": "Quel vent ! C'est la tramontane.", "gloss": "What a wind! It's the tramontane." },
+    { "kind": "snippet", "text": "On mange à la plage ce midi ?", "gloss": "Lunch on the beach today?" },
+    { "kind": "snippet", "text": "Pas de souci, on a le temps, hein.", "gloss": "No worries, we've got time." },
+    { "kind": "snippet", "text": "Regarde, les vignes à perte de vue.", "gloss": "Look, vines as far as you can see." },
+    { "kind": "shop", "style": "cafe", "name": "Bar Tabac Le Soleil", "palette": ["#f2d23c", "#7a1730"], "font": "sans-serif", "gloss": "the Sun bar and tobacconist" },
+    { "kind": "shop", "style": "deli", "name": "Cave du Languedoc", "palette": ["#7a1730", "#f2ece0"], "font": "serif", "gloss": "the Languedoc wine shop" },
+    { "kind": "shop", "style": "bakery", "name": "Boulangerie de l'Orb", "palette": ["#f2ece0", "#3a2a1d"], "font": "serif", "gloss": "the Orb bakery (the Orb is Béziers' river)" }
+  ]
+}

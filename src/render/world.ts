@@ -8,7 +8,7 @@
 // - Once the start is in, every square's skyline is fetched in the background, nearest first, for the horizon.
 // - update() is cheap: it looks again only every LOOK ms, and fetches a few tiles at a time.
 import * as THREE from 'three';
-import type { RouteDef } from '../sim/types.ts';
+import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import { toLatLon, toXZ } from '../sim/geo.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
 import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
@@ -17,6 +17,7 @@ import { townsOf } from '../sim/tier0.ts';
 import { demLoaded } from './tier0/dem.ts';
 import { tier0Ground } from './tier0/ground.ts';
 import { sceneryFor } from './tier0/scenery.ts';
+import { OsmSource } from './tier0/osm.ts';
 
 export interface World {
   group: THREE.Group;                       // add to the scene
@@ -25,7 +26,7 @@ export interface World {
   update(camX: number, camZ: number, dirX: number, dirZ: number): void;  // call each frame (cheap)
   ready: Promise<void>;                     // resolves when the tiles round the route's start are in
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
-  stats(): { tiles: number; drawCalls: number; pending: number; tier0?: string };
+  stats(): { tiles: number; drawCalls: number; pending: number; tier0?: string; osm?: { tiles: number; failed: number; squares: number } };
   /** Something else that dresses each square as it loads and drops (the decals by the line). */
   dress(d: { add(key: string, sq: WorldSquare): void; drop(key: string): void }): void;
 }
@@ -90,26 +91,22 @@ const soon = <T>(f: () => T): Promise<T> => new Promise(r => setTimeout(() => r(
 /** How far (x, z) is from a box. */
 const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => Math.hypot(Math.max(x0 - x, 0, x - x0 - size), Math.max(z0 - z, 0, z - z0 - size));
 
-/** The world's options: the quality, and for a skeleton line (route.tier 0) the region's style pack at a point. */
-export interface WorldOpts { quality: 'high' | 'low'; styleAt?: (lat: number, lon: number) => BuildStyle }
+/** The world's options: the quality; for skeleton lines (tier 0) the region's style pack at a point, and whether to
+ *  fetch the map's buildings round them (src/render/tier0/osm.ts). */
+export interface WorldOpts { quality: 'high' | 'low'; styleAt?: (lat: number, lon: number) => BuildStyle; osm?: boolean }
+
+/** The rail legs drawn by rule: every one on a skeleton route, else those over skeleton lines (tier 0). */
+export const ruleLegs = (route: RouteDef): RailLegDef[] => route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && (route.tier === 0 || !!route.bare || l.tier === 0));
 
 export function createWorld(route: RouteDef, opts: WorldOpts): World {
-  const tier0 = route.tier === 0 || !!route.bare;
-  const o = route.origin, region = tier0 ? undefined : route.region, sets = tier0 ? [] : (route.tileSets ?? []).filter(x => x !== region);
+  const ruleMade = new Set<string>();
+  // a skeleton route is drawn by rule throughout; a journey from tiled lines onto skeleton ones has each leg by its tier:
+  // the tiles where they are, the rule-made ground and world round the skeleton legs beyond them
+  const whole = route.tier === 0 || !!route.bare, legs0 = ruleLegs(route);
+  const o = route.origin, region = whole ? undefined : route.region, sets = whole ? [] : (route.tileSets ?? []).filter(x => x !== region);
   let fineUrls: Source<string>, worldUrls: Source<string | WorldSquare>, base: TerrainData | undefined, info = '';
-  if (tier0) {
-    // a skeleton line: the ground and the world made by rule round its track (src/render/tier0/), nothing fetched but
-    // the coarse heights (already in: src/boot.ts)
-    const g = tier0Ground(route, demLoaded()), towns = townsOf(route), styles = new Map<string, BuildStyle>();
-    const styleAt = (x: number, z: number): BuildStyle => {
-      const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let st = styles.get(k);
-      if (!st) { const p = toLatLon(x, z, o); st = opts.styleAt?.(p.lat, p.lon) ?? {}; styles.set(k, st); }
-      return st;
-    };
-    base = g.data; info = g.source;
-    fineUrls = new Map(g.fineKeys.map(k => [k, () => soon(() => g.fineTile(k))]));
-    worldUrls = new Map(g.squares.map(k => [k, () => soon(() => sceneryFor(k, { towns, track: g.trackDistance, styleAt }))]));
-  } else {
+  let osm: OsmSource | null = null;
+  if (!whole) {
     const fu = region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), wu = region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
     base = region ? BASES.get(region) : undefined;
     if (region && !base) throw new Error(`no terrain for the region ${region}`);
@@ -121,10 +118,33 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       for (const [k, u] of setTiles(set, 'world')) if (!wu.has(k)) wu.set(k, u);
     }
     fineUrls = fetched(fu); worldUrls = fetched(wu);
+  } else { fineUrls = new Map(); worldUrls = new Map(); }
+  if (legs0.length) {
+    // skeleton legs: the ground and the world made by rule round their track (src/render/tier0/), the coarse heights
+    // already in (src/boot.ts), the map's buildings fetched square by square as the train nears them; on a mixed
+    // journey the tiles win where both have one, and the rule-made rail meets the built rail's level
+    const built = whole ? undefined : base ?? BASE;
+    const g = tier0Ground(route, demLoaded(), { legs: legs0, prior: built?.rail }), towns = townsOf({ ...route, legs: legs0 }), styles = new Map<string, BuildStyle>();
+    const styleAt = (x: number, z: number): BuildStyle => {
+      const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let st = styles.get(k);
+      if (!st) { const p = toLatLon(x, z, o); st = opts.styleAt?.(p.lat, p.lon) ?? {}; styles.set(k, st); }
+      return st;
+    };
+    base = built ? mergeTerrain(built, g.data) : g.data; info = g.source;
+    if (opts.osm !== false && typeof fetch !== 'undefined') { osm = new OsmSource(o, styleAt); info += '+osm'; }
+    const ctx = { towns, track: g.trackDistance, styleAt }, src = osm;
+    for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => soon(() => g.fineTile(k)));
+    for (const k of g.squares) if (!worldUrls.has(k)) {
+      worldUrls.set(k, src ? () => src.square(k).catch(() => null).then(real => sceneryFor(k, ctx, real)) : () => soon(() => sceneryFor(k, ctx)));
+      ruleMade.add(k);
+    }
   }
   const R = REACH[opts.quality], heights = new Heights(base, route), terrain = new TerrainLayer(heights, opts.quality);
   const squareKeys = [...worldUrls.keys()];
-  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o);
+  // the skyline (tall buildings far off) only from built squares: a rule-made one has none, and the map's are fetched
+  // only as the train nears them
+  const houseStyleAt = opts.styleAt ? (x: number, z: number): BuildStyle => { const p = toLatLon(x, z, o); return opts.styleAt!(p.lat, p.lon); } : undefined;
+  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt);
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);
   const F = heights.fineSize;
 
@@ -223,7 +243,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const ready = Promise.all([...startFine.map(k => counted(loadFine(k))), ...startSquares.map(k => counted(loadSquare(k)))]).then(() => {
     for (const k of startFine) { const [i, j] = k.split('_').map(Number) as [number, number], dc = boxDist(cam.x, cam.z, i * F, j * F, F), s = dc < R.fine2m ? 1 : dc < R.fine4m ? 2 : 4; fineStep.set(k, s); terrain.showFine(k, s); }
     buildings.near(cam.x, cam.z, R.near, 64);
-    skyQueue = [...squareKeys].sort((a, b) => {
+    skyQueue = squareKeys.filter(k => !ruleMade.has(k)).sort((a, b) => {
       const d = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return Math.hypot((i + 0.5) * SQUARE - s0.x, (j + 0.5) * SQUARE - s0.z); };
       return d(a) - d(b);
     });
@@ -248,7 +268,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       let drawCalls = 0;
       const walk = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh && o.geometry.index?.count !== 0) drawCalls++; for (const c of o.children) walk(c); };
       walk(group);
-      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, ...(tier0 ? { tier0: info } : {}) };
+      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, ...(legs0.length ? { tier0: info, ...(osm ? { osm: { ...osm.counts } } : {}) } : {}) };
     },
   };
 }

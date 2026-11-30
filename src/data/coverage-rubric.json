@@ -1,5 +1,6 @@
 {
   "note": "The only hand-kept part of the Coverage page (tools/coverage.mjs reads it and the repo's data, and writes src/data/coverage.json). It says what each score counts and how much it weighs, and lists the regions still to build. Every number is rough: a part's score is what the data has divided by a target (the most a region could reasonably want), capped at 100. Change a target or a weight here and the page follows at the next build.",
+  "skeletonNote": "Tier 0, the skeleton: every national-network station and passenger line by rule from OpenStreetMap (tools/build-network.mjs): the real track, stations, line speeds and wires, made-up timetables, flat ground. Built: a line with its tiles, platforms and stations in full (tools/build-line.mjs or by hand), which wins where both cover it. The scores above are for built regions only.",
   "overall": {
     "map": 0.3,
     "culture": 0.3,

@@ -12,12 +12,26 @@ A list to pick from. Nothing here is promised; the owner moves things into `docs
 - **Your own reflection**: the look you chose for your figure shows faintly in the dark window at night and in a passing train's glass.
 - **Lore for every place**: the loading screen's local lore and "What's that?" fall back to a place's Wikidata description where no pack has a line, so nowhere is blank.
 
+## Area review (round 1, 29 November 2026; docs/reviews/areas.md)
+
+Findings from the region-by-region review too big for a small fix: region, finding, the rule proposed, priority.
+
+- **Albula line, high: Swiss towns in red brick and slate.** The hosted world tiles predate a Swiss palette (now in `tools/osm-to-world.mjs`). Rule: rebuild `thusis-st-moritz`'s world tiles and upload them.
+- **Béziers, medium: half the roofs slate-blue.** The hosted `beziers-agde` tiles have about half their roofs slate (a count of one square: 54 render and slate, 47 render and tile), but the FR palette gives Roman tile to 95 per cent. Rule: rebuild the line's world tiles with the current tool.
+- **Channel route, medium: Eurostar as an 8-car generic train with one language.** Eurostar's e320 sets are 16 cars and announce in English and French on every train. Rule: operator defaults in the builder's units table (Eurostar: 16 cars), and announcements in each language an operator's data lists (`lang` as a list), a cross-border operator speaking both.
+- **Fürth and Nuremberg, medium: the same train two ways.** RE services to Würzburg, Bamberg and Erfurt run as a FLIRT on the Fürth corridor and as a two-car LINT on the Cadolzburg one, because the unit is chosen by the corridor's wire, not the stretch the train runs (and "Würzburg Hbf" and "Würzburg Hauptbahnhof" are both headsigns). Rule: choose the unit by the electrification of the train's own calls, and normalise headsigns to the place's name.
+- **Albula line, low: the Glacier Express as a Capricorn.** St. Moritz to Zermatt is the Glacier Express (locomotive and panorama coaches), shown as an MGB Capricorn. Rule: a named-train exception in data (unit and livery) on the pattern, as for any named train.
+- **Béziers, low: TER Provence-Alpes-Côte d'Azur on Narbonne to Avignon.** OSM's operator tag says so, but the Languedoc trains are TER Occitanie (liO). Rule: France's TER operator by the region the train mostly runs in, OSM's tag a fallback.
+- **Béziers, low: green lawns where vines grow.** The Languedoc plain is vineyards (bare rows in November), drawn as grass. Rule: OSM's `landuse=vineyard` as its own ground cover (rows, brown in winter), and in the tier-0 build style.
+- **Channel route, low: Kent has only the country pack.** Rule: a `gb/south-east` pack (Kent: oast houses as a build note, hop festivals, the Garden of England), like the new `fr/hauts-de-france`.
+- **Every region, low: tall trees right beside the line in Germany.** A conifer can still stand 5 m from the track in Franconia, its trunk close to the window. Rule: grow the clearance with the tree's height (no trunk within its own height of a main line, as lineside vegetation rules do).
+
 ## Earlier ideas round (29 November 2026)
 
 - **Trees everywhere from a global canopy map**: Meta and WRI's 1 m canopy height map (CC BY 4.0 on the AWS registry, to confirm at source) gives tier 1 a crown for every tree the satellite saw, closing the gap the route builder review called the biggest (gardens and street trees missing).
 - **Ground cover where OSM is thin**: ESA WorldCover's 10 m land cover (CC BY 4.0, to confirm) fills unmapped fields, scrub, wetland and bare rock by rule, so far ground isn't one green outside well-mapped places.
 - **Every station in Europe as a place**: the Trainline stations list (about 30,000 stops, UIC codes, names in several languages; ODbL, so changes are published back) seeds the places registry before each line is built.
-- **The train by rule** (**built** in part 29 November: the builder's diesel rule for lines under 90 per cent wired, German regional units and an ICE in DB colours): a generic unit for each country and kind of service, chosen from the corridor's `electrified` and line speed and the service pattern (diesel where there's no wire, double-deck where the country's regional trains are), until a real unit is drawn; no more Class 323s in France.
+- **The train by rule** (**built** in part 29 November: the builder's diesel rule for lines under 90 per cent wired, German regional units and an ICE in DB colours): a generic unit for each country and kind of service, chosen from the corridor's `electrified` and line speed and the service pattern (diesel where there's no wire, double-deck where the country's regional trains are), until a real unit is drawn; no more Class 323s in France (France's TER units and the Alps' metre-gauge units by rule too, 29 November: a grey TER with a blue band, the RhB's red).
 - **Scenery scored by rule**: the builder scores each stretch (water in view, height above the land around from the terrain, viaducts, landmarks, open views) so Skip, condensed stretches, "Most scenic" and "sit on the left" all come from one score, never hand marking.
 - **"Sit on the left for the viaduct"**: the seat choice says which side has more to see, from the landmarks' computed sides and the scenery score.
 - **Signals that respond**: OSM's signals (drawn) show aspects from the seeded block occupancy: red behind the train ahead, double yellow, then green as you pass; same seed, same aspects.

@@ -1,6 +1,6 @@
 {
   "name": "Graubünden",
-  "note": "The regional pack for Graubünden (Grisons), the canton of the Albula line: Romansh greetings on the walls beside the German (Allegra, bun di, grazcha fitg: common usage, from memory), the Rhaetian Railway's red trains, Capuns and Nusstorte, the ski season. Glosses in English; bands, papers and shops made up.",
+  "note": "The regional pack for Graubünden (Grisons), the canton of the Albula line: Romansh greetings on the walls beside the German (Allegra, bun di, grazcha fitg: common usage, from memory), the Rhaetian Railway's red trains, Capuns and Nusstorte, the ski season. Glosses in English; bands and shops made up, the paper's masthead a real one's.",
   "where": { "box": [46.17, 8.65, 47.07, 10.5] },
   "tags": ["graubuenden", "romansh", "ski"],
   "items": [
@@ -12,7 +12,7 @@
     { "kind": "poster", "style": "event", "title": "Capuns-Abend", "lines": ["im Gasthaus", "jeden Freitag"], "palette": ["#2e7d32", "#f2ece0", "#1b1b1b"], "gloss": "Capuns night (chard parcels, the canton's dish)" },
     { "kind": "poster", "style": "advert", "title": "Engadiner Nusstorte", "lines": ["frisch vom Beck"], "palette": ["#7a4a1d", "#f2ece0", "#1b1b1b"], "gloss": "Engadine walnut tart, fresh from the baker" },
     { "kind": "poster", "style": "advert", "title": "Schlitteln Preda–Bergün", "lines": ["Schlittelbahn offen", "Abend bis 23 Uhr"], "palette": ["#1d4e89", "#ffffff", "#e8f1f8"], "months": [12, 3], "weight": 2, "note": "The real sledging run on the old pass road beside the line, as text.", "gloss": "sledging Preda to Bergün: run open, evenings until 11 pm" },
-    { "kind": "newspaper", "name": "La Posta Ladina", "palette": ["#1b1b1b", "#f2ece0"], "headlines": ["Bun di! Neue Loipe im Tal", "Viadukt wird saniert", "Lawinengefahr: mässig", "Steinbock-Zählung abgeschlossen"], "note": "A made-up local paper, Romansh masthead." },
+    { "kind": "newspaper", "name": "La Posta Ladina", "palette": ["#1b1b1b", "#f2ece0"], "headlines": ["Bun di! Neue Loipe im Tal", "Viadukt wird saniert", "Lawinengefahr: mässig", "Steinbock-Zählung abgeschlossen"], "note": "The Engadine's Romansh paper (real, its masthead as text, from memory); the headlines made up." },
     { "kind": "snippet", "text": "Allegra! Gahsch au uf St. Moritz?", "gloss": "Hello! Are you going to St. Moritz too?" },
     { "kind": "snippet", "text": "Lueg, de Landwasserviadukt!", "gloss": "Look, the Landwasser Viaduct!" },
     { "kind": "snippet", "text": "Jetzt chunnt de Kehrtunnel.", "gloss": "Here comes the spiral tunnel." },

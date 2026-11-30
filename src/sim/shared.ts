@@ -52,12 +52,20 @@ export function catchable(p: Plan, clock: number): boolean {
   return !!p.journey && clock < p.journey.start + p.journey.stops[0]!.arr - CATCH;
 }
 
+/** The Daily journey's departures (src/sim/daily.ts): every DAILY_EVERY slots (ten minutes), so the players who
+ *  choose it gather on fewer departures and meet; each is an ordinary slot, with its seed and channel. */
+export const DAILY_EVERY = 5;
+/** The Daily journey's lobby for a UTC date: everyone on it (signed in, With others) is present there, so the start
+ *  screen can count them without joining every departure. */
+export const dailyChannel = (date: string): string => `tt:daily:${date}`;
+
 /** The slot to join at a real time: the one under way if a train in it can still be caught, else the next; and its
- *  plans (planned by the caller, who knows the seat asked for). */
-export function joinSlot(route: RouteDef, nowMs: number, plan: (seed: number) => Plan[]): { slot: Slot; plans: Plan[] } {
-  const now = slotAt(route.id, nowMs), plans = plan(now.seed), clock = sharedClock(route, now, nowMs);
+ *  plans (planned by the caller, who knows the seat asked for). With `every` (the Daily journey's DAILY_EVERY), only
+ *  every so many slots are departures. */
+export function joinSlot(route: RouteDef, nowMs: number, plan: (seed: number) => Plan[], every = 1): { slot: Slot; plans: Plan[] } {
+  const at = slotAt(route.id, nowMs).index, now = slot(route.id, at - (((at % every) + every) % every)), plans = plan(now.seed), clock = sharedClock(route, now, nowMs);
   if (plans.some(p => catchable(p, clock))) return { slot: now, plans };
-  const next = slot(route.id, now.index + 1);
+  const next = slot(route.id, now.index + every);
   return { slot: next, plans: plan(next.seed) };
 }
 
@@ -72,10 +80,13 @@ export function hopSlots(t: number, target: number, last: number): number {
   return n;
 }
 
-/** The departure a skip hops to from slot s: hopSlots back, but not into another UTC day (whose morning differs). */
-export function hopBack(routeId: string, s: Slot, t: number, target: number, last: number): Slot {
+/** The departure a skip hops to from slot s: hopSlots back (in whole departures of `every` slots), but not into
+ *  another UTC day (whose morning differs). */
+export function hopBack(routeId: string, s: Slot, t: number, target: number, last: number, every = 1): Slot {
   let n = hopSlots(t, target, last);
-  while (n > 0 && slot(routeId, s.index - n).seed !== s.seed) n--;
+  // the Daily journey's departures are every `every` slots: hop a whole number of them, never past the last stop
+  if (every > 1 && n > 0) { n = Math.ceil(n / every) * every; while (n > 0 && t + n * SLOT_MIN * 60 > last) n -= every; }
+  while (n > 0 && slot(routeId, s.index - n).seed !== s.seed) n -= every;
   return n > 0 ? slot(routeId, s.index - n) : s;
 }
 

@@ -6,9 +6,11 @@
 import netJson from '../data/network/network.json';
 import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
-import suggestedJson from '../data/suggested.json';
+import { dailyPick } from '../sim/daily.ts';
+import { addSkeleton, corridorOf, placeOf } from '../sim/skeleton.ts';
+import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
-import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, TrackNetDef } from '../sim/types.ts';
+import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
 export const NET = netJson as unknown as NetworkDef;
 type Loaders<T> = Record<string, () => Promise<T>>;
@@ -16,11 +18,29 @@ const PLACES = import.meta.glob('../data/network/places/*.json', { import: 'defa
 const CORRIDORS = import.meta.glob('../data/network/corridors/*.json', { import: 'default' }) as unknown as Loaders<CorridorDef>;
 const TRACKS = import.meta.glob('../data/network/tracks/*.json', { import: 'default' }) as unknown as Loaders<TrackNetDef>;
 const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'default' }) as unknown as Loaders<LegDef>;
+// the skeleton (docs/decisions/ADR-2026-11-29-tiers.md): its compact index, a chunk of its own loaded before the journey
+// is picked (every station and line, folded into NET), and each region's line bodies, fetched when a journey rides them
+const SKELETON = import.meta.glob('../data/network/skeleton/index.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef>;
+const SKELETON_REGIONS = import.meta.glob('../data/network/skeleton/regions/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
+let skeletonLoaded: Promise<void> | null = null;
+/** Fold the skeleton into the network, once: await before picking the journey. */
+export function loadSkeleton(): Promise<void> {
+  return skeletonLoaded ??= (async () => {
+    const f = SKELETON['../data/network/skeleton/index.json'];
+    if (f) try { addSkeleton(NET, await f()); STATIONS = undefined; DESTS.clear(); } catch (e) { console.warn('the skeleton could not be loaded', e); }
+  })();
+}
+const regionFiles = new Map<string, Promise<SkeletonRegionDef | undefined>>();
+const regionFile = (r: string): Promise<SkeletonRegionDef | undefined> => {
+  let p = regionFiles.get(r);
+  if (!p) { const f = SKELETON_REGIONS[`../data/network/skeleton/regions/${r}.json`]; p = f ? f() : Promise.resolve(undefined); regionFiles.set(r, p); }
+  return p;
+};
 
 export interface Choice { from: string; to: string }
 export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
-declare global { interface Window { __from?: string; __to?: string; __tier?: number } }
+declare global { interface Window { __from?: string; __to?: string; __tier?: number; __today?: string; __tier0?: string } }
 
 /** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
  *  with trains, a destination reachable from it), falling back to the default. */
@@ -31,7 +51,7 @@ export function pickChoice(last: Partial<Choice> = {}): Choice {
   const from = window.__from ?? q.get('from') ?? legacy?.from ?? last.from ?? DEFAULT_CHOICE.from;
   const to = window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined);
   if (!starts(NET).includes(from)) return { ...DEFAULT_CHOICE };
-  const can = destinations(NET, from);
+  const can = destinationsFrom(from);
   return { from, to: to && can.includes(to) ? to : from === DEFAULT_CHOICE.from ? DEFAULT_CHOICE.to : can[0]! };
 }
 
@@ -49,25 +69,40 @@ export async function prepare(c: Choice, onProgress?: (done: number, total: numb
     onProgress?.(++done, total); return r;
   };
   await Promise.all([
-    ...n.places.map(async id => { const p = await get(PLACES, 'places', id); if (p) parts.places[id] = p; }),
+    // a skeleton station has no file: its name and position are enough
+    ...n.places.map(async id => { const p = await get(PLACES, 'places', id) ?? placeOf(NET, id); if (p) parts.places[id] = p; }),
     ...n.corridors.map(async id => {
+      const ix = NET.corridors[id];
+      if (ix?.tier === 0) {
+        const file = await regionFile(ix.region), c = file && corridorOf(NET, id, file); onProgress?.(done += 2, total);
+        if (c) parts.corridors[id] = c;
+        return;
+      }
       const [c2, t] = await Promise.all([get(CORRIDORS, 'corridors', id), get(TRACKS, 'tracks', id)]);
       if (c2) parts.corridors[id] = c2; if (t) parts.tracks[id] = t;
     }),
     ...n.links.map(async id => { const l = await get(LINKS, 'links', id); if (l) parts.links[id] = l; }),
   ]);
+  // ?tier0=<corridor>,...: those built lines treated as skeleton ones (a journey from tiled lines onto skeleton ones,
+  // to see and check without the skeleton import)
+  const as0 = new URLSearchParams(location.search).get('tier0') ?? window.__tier0 ?? '';
+  for (const id of as0.split(',').filter(Boolean)) { const c2 = parts.corridors[id]; if (c2) parts.corridors[id] = { ...c2, tier: 0 }; }
 }
 
-/** Whether the journey is drawn by rule (tier 0, docs/DESIGN.md): its region or a corridor it loaded is a skeleton
- *  line's, or the address asks (?tier=0, to see a built line by the rules beside its tiles; ?tier=1 keeps the tiles). */
+const tierAsked = (): string | null => new URLSearchParams(location.search).get('tier') ?? (typeof window.__tier === 'number' ? String(window.__tier) : null);
+/** Whether the address asks for a built line drawn by rule as a skeleton line (?tier=0; ?tier=1 keeps the tiles). */
+export const tier0Forced = (): boolean => tierAsked() === '0';
+/** Whether the journey's region is a skeleton one (no tiles): drawn by rule throughout. */
+export function tier0Region(): boolean { const r = NET.regions[NET.places[chosen.from]?.region ?? '']; return r?.tier === 0 || !!r?.bare; }
+/** Whether any of the journey is drawn by rule (tier 0, docs/DESIGN.md): the address asks, its region is a skeleton
+ *  one, or a corridor it loaded is a skeleton line's (a journey from tiled lines onto skeleton ones: those legs only). */
 export function tier0Wanted(): boolean {
-  const q = new URLSearchParams(location.search).get('tier') ?? (typeof window.__tier === 'number' ? String(window.__tier) : null);
-  if (q !== null) return q === '0';
-  const r = NET.regions[NET.places[chosen.from]?.region ?? ''];
-  return r?.tier === 0 || !!r?.bare || Object.values(parts.corridors).some(c => c.tier === 0);
+  const q = tierAsked(); if (q !== null) return q === '0';
+  return tier0Region() || Object.values(parts.corridors).some(c => c.tier === 0);
 }
-/** The tracks of the corridors loaded for the journey (for the coarse heights round them, src/render/tier0/dem.ts). */
-export const loadedTracks = (): [number, number][][] => Object.values(parts.corridors).flatMap(c => Object.values(c.paths).map(p => p.track));
+/** The tracks drawn by rule (for the coarse heights round them, src/render/tier0/dem.ts): every corridor loaded when
+ *  the whole journey is, else the skeleton lines'. */
+export const loadedTracks = (): [number, number][][] => Object.values(parts.corridors).filter(c => tier0Forced() || tier0Region() || c.tier === 0).flatMap(c => Object.values(c.paths).map(p => p.track));
 
 /** What's known of the places on the journey, for the loading screen: each secret's name and text, from the files loaded. */
 export const lore = (): { name: string; text: string }[] => Object.values(parts.places).flatMap(p => (p.secrets ?? []).map(x => ({ name: x.name, text: x.text })));
@@ -85,7 +120,8 @@ export function routeAt(hours: number): RouteDef {
 
 /** The places a journey can start from, and the places reachable from one, for the start screen. */
 export const startPlaces = (): string[] => starts(NET);
-export const destinationsFrom = (from: string): string[] => destinations(NET, from);
+const DESTS = new Map<string, string[]>();
+export const destinationsFrom = (from: string): string[] => { let d = DESTS.get(from); if (!d) { d = destinations(NET, from); DESTS.set(from, d); } return d; };
 
 /** Every station the trains call at, for the start screen's picker (src/sim/stations.ts). */
 let STATIONS: Station[] | undefined;
@@ -99,10 +135,17 @@ export function journeyLine(from: string, to: string): string {
   return `About ${mins} min · ${!at.length ? 'direct' : `${at.length === 1 ? '1 change' : `${at.length} changes`} at ${at.join(', ')}`}`;
 }
 
-/** A journey worth suggesting (src/data/suggested.json). */
-export interface Suggestion { from: string; to: string; name: string; blurb: string }
-/** The suggested journeys the network can plan, those starting in `region` first. */
-export function suggestions(region = ''): Suggestion[] {
-  const all = (suggestedJson as { journeys: Suggestion[] }).journeys.filter(s => starts(NET).includes(s.from) && destinations(NET, s.from).includes(s.to));
+/** An iconic journey (src/data/iconic.json): from and to, its name, why it's worth it, its country and tags. */
+export interface Iconic { from: string; to: string; name: string; why: string; country: string; tags: string[] }
+const plannable = (): Iconic[] => { const st = new Set(starts(NET)); return (iconicJson as { journeys: Iconic[] }).journeys.filter(s => NET.places[s.from] && NET.places[s.to] && st.has(s.from) && destinationsFrom(s.from).includes(s.to)); };
+/** The iconic journeys the network can plan (the others wait for their lines), those starting in `region` first. */
+export function iconic(region = ''): Iconic[] {
+  const all = plannable();
   return all.sort((a, b) => Number(NET.places[b.from]?.region === region) - Number(NET.places[a.from]?.region === region));
 }
+
+/** Today's UTC date (YYYY-MM-DD; window.__today for the checks): the Daily journey's day, the same everywhere. */
+export const today = (): string => window.__today ?? new Date().toISOString().slice(0, 10);
+/** The Daily journey (src/sim/daily.ts): one of the iconic journeys the network can plan, in their data's order, by
+ *  a hash of today's UTC date; null when there are none. */
+export const dailyJourney = (date = today()): Iconic | null => dailyPick(plannable(), date);
