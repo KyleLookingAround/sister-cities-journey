@@ -71,6 +71,10 @@ export interface BoundsCtx { styleAt(x: number, z: number): BoundStyle; heightAt
   rail(x: number, z: number): number }
 /** m from the nearest track: the railway's land (the formation, its ditches and lineside), which no garden crosses. */
 export const RAIL_EDGE = 10;
+/** m from the nearest track: a fence of no stated kind this near is the railway's own (RAIL_FENCE), not a garden's. */
+export const RAIL_NEAR = 25, RAIL_FENCE = 'c';
+/** Open land a garden doesn't run into (mapped grass, woods, scrub, water, pitches, cemeteries: the cover classes). */
+const OPEN = new Set(['p', 'w', 's', 'a', 'h', 'g']);
 
 const line = (...p: number[]) => Float32Array.from(p);
 
@@ -83,6 +87,17 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
   for (const h of sq.hedges as Hedge[]) addLine(have, h.pts);
   for (const b of sq.bounds ?? []) addLine(have, b.pts);
   for (const c of sq.cover) if (c.cls === 'r') addLine(streets, c.pts, c.w);
+  // the open land mapped round the houses (a railway's lineside is often mapped as grass or scrub)
+  const open = sq.cover.filter(c => OPEN.has(c.cls)).map(c => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < c.pts.length; k += 2) { x0 = Math.min(x0, c.pts[k]!); x1 = Math.max(x1, c.pts[k]!); z0 = Math.min(z0, c.pts[k + 1]!); z1 = Math.max(z1, c.pts[k + 1]!); } return { pts: c.pts, x0, x1, z0, z1 }; });
+  const inOpen = (x: number, z: number): boolean => {
+    for (const o of open) {
+      if (x < o.x0 || x > o.x1 || z < o.z0 || z > o.z1) continue;
+      let ins = false; const p = o.pts;
+      for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const zi = p[i + 1]!, zj = p[j + 1]!; if ((zi > z) !== (zj > z) && x < (p[j]! - p[i]!) * (z - zi) / (zj - zi) + p[i]!) ins = !ins; }
+      if (ins) return true;
+    }
+    return false;
+  };
   // ---- field edges ----
   const seen = new Set<string>(), q = (v: number) => Math.round(v * 2);
   for (const c of sq.cover) {
@@ -137,8 +152,9 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
     let D = 0;
     for (let s = 1; s <= dmax; s++) {
       let stop = false;
-      // a building, a street, the railway's edge, or a boundary already mapped or grown there (the railway's own fence)
-      for (const a of [-hw + 0.6, 0, hw - 0.6]) { const x = mx + bx * s + ux * a, z = mz + bz * s + uz * a; if (inBuilding(x, z, i) || streets.near(x, z, 10) < 1 || ctx.rail(x, z) < RAIL_EDGE || have.near(x, z, 3) < 0.8) { stop = true; break; } }
+      // a building, a street, the railway's edge, a boundary already mapped or grown there (the railway's own fence), or
+      // mapped open land (the lineside's grass and scrub, a park)
+      for (const a of [-hw + 0.6, 0, hw - 0.6]) { const x = mx + bx * s + ux * a, z = mz + bz * s + uz * a; if (inBuilding(x, z, i) || streets.near(x, z, 10) < 1 || ctx.rail(x, z) < RAIL_EDGE || have.near(x, z, 3) < 0.8 || inOpen(x, z)) { stop = true; break; } }
       if (stop) break; D = s;
     }
     D -= 1;

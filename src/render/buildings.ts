@@ -32,7 +32,7 @@ import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type P
 import { Lamps } from './world/lamps.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
-import { BOUNDS_GB, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
+import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 export { corners, decodeWorld, riseOf, SQUARE };
 export type { Cover, Hedge, Piece, WorldSquare };
@@ -167,7 +167,9 @@ export class BuildingsLayer {
     const rule = ruleBounds(sq, { styleAt: bstyle, heightAt: (x, z) => this.h.heightAt(x, z), near: (x, z) => this.h.rail.distance(x, z) < reach, rail: (x, z) => this.h.rail.distance(x, z) });
     const hedgeList: Hedge[] = [...sq.hedges], walls: { kind: string; h: number; pts: Float32Array }[] = [];
     for (const b of [...(sq.bounds ?? []), ...rule.bounds]) {
-      const kind = resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
+      // a fence of no stated kind beside the line is the railway's (mesh or palisade), not a garden's close-board
+      const kind = b.kind === 'g' && this.h.rail.distance((b.pts[0]! + b.pts[b.pts.length - 2]!) / 2, (b.pts[1]! + b.pts[b.pts.length - 1]!) / 2) < RAIL_NEAR ? RAIL_FENCE
+        : resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
       if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
     }
     for (const q of this.placeBuildings([...sq.pieces, ...rule.sheds])) chunk(q.p.x, q.p.z).list.push(q);
