@@ -125,6 +125,7 @@ const CAR_REACH = 15;
 interface Model { kinds: Map<string, Kind>; offsets(cars: number): number[]; kindOf(k: number, cars: number, id: string): string; length(cars: number): number }
 
 /** All the other trains, drawn. */
+const UNBUILT = 500;   // m: longer than any train, for one whose model isn't built yet
 export class TrafficView {
   readonly group = new THREE.Group();
   /** The glass's night glow: the scene's night uniform, read by the glass's emissive. */
@@ -205,21 +206,27 @@ export class TrafficView {
   setEnv(env: THREE.Texture | null): void { for (const m of [this.shellMat, this.glassMat]) { m.envMap = env; m.needsUpdate = true; } }
 
   /** The trains to draw from now on (a new journey, a new choice). */
-  setMovers(ms: Mover[]): void { this.movers = ms; for (const m of ms) this.model(m.model); this.near.clear(); }
+  /** The trains to draw. Each model is built the first time one of its trains comes near (at most one a frame), so a
+   *  busy station's many kinds of train don't hold up the start (docs/DESIGN.md, Loading). */
+  setMovers(ms: Mover[]): void { this.movers = ms; this.near.clear(); }
 
   /** Put every train near enough where it is at the clock; dt is real seconds since the last frame. */
   update(clock: number, cam: THREE.Vector3, ground: Ground, dt: number): void {
     for (const md of this.models.values()) for (const k of md.kinds.values()) { k.n = 0; k.box.fill(Infinity, 0, 3); k.box.fill(-Infinity, 3, 6); }
     if (this.camInit && dt > 0) this.camV.subVectors(cam, this.lastCam).divideScalar(dt); else this.camV.set(0, 0, 0);
     this.lastCam.copy(cam); this.camInit = true;
+    let built = false;
     for (const mv of this.movers) {
       mv.at(clock, this.pos);
       if (!this.pos.on) { this.near.delete(mv.id); continue; }
       // the train's middle on its path, and each car at its own distance from it measured along the path itself (not
       // the line's chainage, which runs at another rate where the path crosses over), each on its own two bogies
-      const md = this.models.get(mv.model)!, c0 = mv.path.chain(this.pos.s), tr = mv.path.track;
-      const mid = poseAt(tr, c0, this.tp);
-      if (Math.hypot(mid.x - cam.x, mid.z - cam.z) > FAR + md.length(mv.cars) / 2) { this.near.delete(mv.id); continue; }
+      const c0 = mv.path.chain(this.pos.s), tr = mv.path.track;
+      const mid = poseAt(tr, c0, this.tp), away = Math.hypot(mid.x - cam.x, mid.z - cam.z);
+      let md = this.models.get(mv.model);
+      // (a model not yet built: built now if its train is near enough, one a frame; a train is under UNBUILT m long)
+      if (!md) { if (away > FAR + UNBUILT / 2 || built) { this.near.delete(mv.id); continue; } md = this.model(mv.model); built = true; }
+      if (away > FAR + md.length(mv.cars) / 2) { this.near.delete(mv.id); continue; }
       const offs = md.offsets(mv.cars);
       let best = Infinity, bx = 0, bz = 0;
       for (let k = 0; k < offs.length; k++) {

@@ -216,6 +216,21 @@ export function build() {
 function worldOf({ net, rubric, packs, within, regions, countries, corridors, units }) {
   const SK = 'src/data/network/skeleton', rank = { built: 2, rail: 1, transit: 0 };
   const sk = has(`${SK}/index.json`) ? rd(`${SK}/index.json`) : null;
+  // the index keeps the stations, each country's lines file its lines and trains (src/sim/skeleton.ts reads them alike):
+  // ids left out are the name's own, a line's stations by their place in the index, or its twin's the other way round
+  if (sk) {
+    const slugId = x => x.replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const ids = sk.places.map(p => p[0] || slugId(p[1]));
+    sk.places = sk.places.map((p, i) => [ids[i], ...p.slice(1)]);
+    sk.corridors = { ...(sk.corridors ?? {}) }; sk.patterns = [...(sk.patterns ?? [])];
+    const seen = new Set(sk.patterns.map(p => p.id));
+    for (const cc of Object.keys(sk.countries)) {
+      const lf = `${SK}/lines/${cc}.json`; if (!has(lf)) continue;
+      const l = rd(lf);
+      for (const [id, c] of Object.entries(l.corridors)) sk.corridors[id] ??= { ...c, stations: (c.stations ?? [...(l.corridors[c.twin]?.stations ?? [])].reverse()).map(x => (typeof x === 'number' ? ids[x] : x)) };
+      for (const p of l.patterns) if (!seen.has(p.id)) { seen.add(p.id); sk.patterns.push(p); }
+    }
+  }
   const transit = list(SK + '/transit', f => f.endsWith('.json')).map(f => ({ f: f.slice(0, -5), t: rd(`${SK}/transit/${f}`) }));
   const countryOfLang = lang => String(lang || '').split('-')[1]?.toUpperCase() ?? '';
   const areaMap = new Map(), areaOf = (id, name, country) => { let a = areaMap.get(id); if (!a) areaMap.set(id, a = { id, name, country, built: false, stations: 0, builtStations: 0, tramStops: 0, lines: 0, km: 0, builtLines: 0, builtKm: 0, tramLines: 0, tramKm: 0, patterns: 0, n: 0, lat: 0, lon: 0 }); if (!a.country && country) a.country = country; return a; };
@@ -259,7 +274,8 @@ function worldOf({ net, rubric, packs, within, regions, countries, corridors, un
     for (const [id, c] of Object.entries(sk.corridors)) {
       const a = areaMap.get(c.region); if (!a) continue;
       if (!c.twin || id < c.twin) a.lines++;
-      let b = bodies.get(c.region); if (!b) bodies.set(c.region, b = has(`${SK}/regions/${c.region}.json`) ? rd(`${SK}/regions/${c.region}.json`) : { corridors: {} });
+      const bf = c.file ?? c.region;
+      let b = bodies.get(bf); if (!b) bodies.set(bf, b = has(`${SK}/regions/${bf}.json`) ? rd(`${SK}/regions/${bf}.json`) : { corridors: {} });
       const body = b.corridors[id]; if (body?.line) emit('s', c.region, a.country, decode(body.line), true);
     }
     for (const p of sk.patterns) { const c = sk.corridors[p.corridor]; if (c && areaMap.get(c.region)) areaMap.get(c.region).patterns++; }

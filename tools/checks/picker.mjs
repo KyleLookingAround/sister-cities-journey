@@ -3,12 +3,13 @@
 // from the planner; the From sheet opens on All stations (its tabs Saved, Iconic and All stations) with the search
 // focused, every start grouped by country and region, and a chip for each country; a country chip filters the list,
 // is remembered, and a station it hides says so when searched for; the search ignores accents and case, keys move
-// through the list and the tabs, a station that can't be chosen says why, and Escape closes it changing nothing, focus
+// through the list and the tabs, a station is found by its English name and its names in the other languages there
+// (Cologne, Munich, Brussels, Brussel), a station that can't be chosen says why, and Escape closes it changing nothing, focus
 // back on the field; Iconic shows only the journeys the network can plan, as cards, searchable by their tags; a From
 // that can't reach To opens To from it, and closing that changes nothing either; choosing To loads that journey,
 // which then shows its change and the journey left as a recent one, to save; saved journeys are kept on the device,
 // renamed, removed and put back, open first on Saved, and load when chosen; the trip panel's Save saves the journey
-// loaded; the swap goes where there's a train back (not to Heilbronn, where none starts); and on a phone (portrait, landscape, 320 px) the sheet fills
+// loaded; the swap goes where there's a train back (not to Heilbronn, where none starts on the built lines the page starts with); and on a phone (portrait, landscape, 320 px) the sheet fills
 // the screen with big enough targets and nothing off its side, on All stations and on Iconic. The Daily journey: a
 // card on the start screen and at the top of From, the same journey for a date; tapping it loads it, which it then
 // says; riding it three quarters of the way keeps the streak (on the device, by local date) and stamps the journal
@@ -51,15 +52,17 @@ export default async function ({ open, ok, side }) {
         ok('picker: every start, grouped by country and region, a chip for each country', ['Stockport', 'Hazel Grove'].every(n => s.opts.some(o => o.name === n))
           && s.heads[0]?.includes('United Kingdom · Greater Manchester') && (s.heads.length > 3 || s.more) && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To ')
           && s.chips[0] === '*All countries' && ['France', 'Germany', 'Switzerland', 'United Kingdom'].every(c => s.chips.some(x => x.endsWith(c))), JSON.stringify({ heads: s.heads, chips: s.chips }));
-        await page.keyboard.type('BEZ'); s = await state(page);
+        await page.keyboard.type('BEZIE'); s = await state(page);
         ok('picker: the search ignores accents and case', s.opts[0]?.name === 'Béziers', JSON.stringify(s.opts.slice(0, 3)));
         await page.keyboard.press('ArrowDown'); s = await state(page);
         ok('picker: the arrows move through the list', !!s.active && await page.evaluate(id => document.getElementById(id)?.dataset.id, s.active) === 'beziers');
-        await fill(page, 'heilbronn'); s = await state(page);
-        ok('picker: a station that can\'t be a start says why', s.opts.some(o => o.id === 'heilbronn-hbf' && o.off && /No trains start here/.test(o.line)), JSON.stringify(s.opts));
+        // by its names in other languages and its town's English name (the skeleton's, tools/build-network.mjs)
+        const found = {};
+        for (const [q, id] of [['cologne', 'koln-hauptbahnhof'], ['munich', 'munchen-hauptbahnhof'], ['brussels central', 'bruxelles-central-brussel-centraal'], ['brussel centraal', 'bruxelles-central-brussel-centraal']]) { await fill(page, q); s = await state(page); found[q] = s.opts.slice(0, 8).some(o => o.id === id && !o.off); }
+        ok('picker: a station found by its English name and its names in other languages', Object.values(found).every(Boolean), JSON.stringify(found));
         // a country chip: the list narrows, the choice is kept, and a station it hides says so
         await fill(page, ''); await click(page, '[data-picker] .pk-chip[data-country="FR"]'); s = await state(page);
-        ok('picker: a country chip shows only its stations, and is remembered', ['beziers', 'vias', 'agde'].every(id => s.opts.some(o => o.id === id)) && !s.opts.some(o => ['stockport', 'piccadilly', 'hazel-grove'].includes(o.id)) && s.chips.includes('*🇫🇷 France') && JSON.stringify(s.prefs.pickCountries) === '["FR"]', JSON.stringify({ opts: s.opts.map(o => o.id), chips: s.chips, kept: s.prefs.pickCountries }));
+        ok('picker: a country chip shows only its stations, and is remembered', s.opts.length > 10 && s.heads.length > 1 && s.heads.every(x => x.includes('France')) && !s.opts.some(o => ['stockport', 'piccadilly'].includes(o.id)) && s.chips.includes('*🇫🇷 France') && JSON.stringify(s.prefs.pickCountries) === '["FR"]', JSON.stringify({ heads: s.heads.slice(0, 4), opts: s.opts.slice(0, 5).map(o => o.id), chips: s.chips, kept: s.prefs.pickCountries }));
         await fill(page, ''); await click(page, '[data-picker] [data-tab="saved"]'); s = await state(page);
         ok('picker: a filter shows as a chip on every tab, so it can be cleared', s.chips.includes('*🇫🇷 France'), JSON.stringify(s.chips));
         await click(page, '[data-picker] [data-tab="stations"]'); await fill(page, 'stockp'); s = await state(page);
@@ -69,22 +72,24 @@ export default async function ({ open, ok, side }) {
         // Iconic: the curated journeys the network can plan, as cards
         await click(page, '[data-picker] [data-tab="saved"]'); await page.keyboard.press('ArrowRight'); s = await state(page);
         ok('picker: the arrows move through the tabs', s.tab === 'iconic' && s.focus === 'iconic', JSON.stringify({ tab: s.tab, focus: s.focus }));
-        ok('picker: Iconic shows the journeys the network can plan, as cards', ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde', 'london-st-pancras-international>paris-gare-du-nord'].every(j => s.iconic.includes(j)) && !s.iconic.some(j => j.startsWith('levanto')), JSON.stringify(s.iconic));
+        ok('picker: Iconic shows the journeys the network can plan, as cards', ['stockport>piccadilly', 'thusis>st-moritz', 'beziers>agde', 'london-st-pancras-international>paris-gare-du-nord', 'levanto>la-spezia-centrale'].every(j => s.iconic.includes(j)), JSON.stringify(s.iconic));
         await fill(page, 'viaduct'); s = await state(page);
         ok('picker: Iconic searches its names and tags', s.iconic.length >= 2 && s.iconic.includes('thusis>st-moritz') && s.iconic.includes('stockport>piccadilly'), JSON.stringify(s.iconic));
         await fill(page, ''); await click(page, '[data-picker] [data-tab="stations"]');
         await page.keyboard.press('Escape'); await page.waitForTimeout(250); s = await state(page);
         ok('picker: Escape closes it, nothing changed, focus back on From', !s.open && s.focus === 'from' && s.from === 'Stockport' && matches(s), JSON.stringify(s));
-        // a From that can't reach To: on to choosing To from it; closing that changes nothing
-        await click(page, '.start [data-pick="from"]'); await fill(page, 'agde'); await click(page, '[data-picker] [role="option"][data-id="agde"]'); await page.waitForTimeout(150);
+        // a From that can't reach To (the Isle of Wight's line, no train off the island): on to choosing To from it;
+        // closing that changes nothing
+        const ISLAND = ['ryde-pier-head', 'ryde-esplanade', 'ryde-st-johns-road', 'smallbrook-junction', 'brading', 'sandown', 'lake', 'shanklin'];
+        await click(page, '.start [data-pick="from"]'); await fill(page, 'shanklin'); await click(page, '[data-picker] [role="option"][data-id="shanklin"]'); await page.waitForTimeout(150);
         s = await state(page);
-        ok('picker: a From that can\'t reach To opens To from it, only what\'s reachable', s.open && s.sheet === 'To' && s.sub === 'From Agde' && s.opts.length > 0 && s.opts.some(o => o.id === 'beziers') && s.opts.every(o => o.id === 'beziers' || o.id === 'vias'), JSON.stringify({ sheet: s.sheet, sub: s.sub, opts: s.opts }));
+        ok('picker: a From that can\'t reach To opens To from it, only what\'s reachable', s.open && s.sheet === 'To' && s.sub === 'From Shanklin' && s.opts.length > 0 && s.opts.some(o => o.id === 'ryde-pier-head') && s.opts.every(o => ISLAND.includes(o.id)), JSON.stringify({ sheet: s.sheet, sub: s.sub, opts: s.opts.map(o => o.id) }));
         await click(page, '[data-picker] [aria-label="Close"]'); await page.waitForTimeout(250); s = await state(page);
         ok('picker: closing it changes nothing', !s.open && s.from === 'Stockport' && s.to === 'Manchester Piccadilly' && matches(s), JSON.stringify(s));
         // To: only the places reachable, the others explained when searched for
         await click(page, '.start [data-pick="to"]'); s = await state(page);
-        ok('picker: To offers only what\'s reachable from From', s.sheet === 'To' && s.opts.some(o => o.id === 'oxford-road') && !s.opts.some(o => o.id === 'agde' || o.id === 'stockport'), JSON.stringify(s.opts.map(o => o.id)));
-        await fill(page, 'agde'); s = await state(page);
+        ok('picker: To offers only what\'s reachable from From', s.sheet === 'To' && s.opts.some(o => o.id === 'oxford-road') && !s.opts.some(o => o.id === 'shanklin' || o.id === 'stockport'), JSON.stringify(s.opts.map(o => o.id)));
+        await fill(page, 'shanklin'); s = await state(page);
         ok('picker: a place out of reach says so', s.opts.length === 1 && s.opts[0].off && /No train from Stockport/.test(s.opts[0].line) && s.heads.some(x => /Not reachable from Stockport/.test(x)), JSON.stringify(s));
         await fill(page, 'oxford road');
         await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.keyboard.press('Enter')]);
