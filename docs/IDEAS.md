@@ -26,6 +26,15 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Channel route, low: Kent has only the country pack.** Rule: a `gb/south-east` pack (Kent: oast houses as a build note, hop festivals, the Garden of England), like the new `fr/hauts-de-france`.
 - **Every region, low: tall trees right beside the line in Germany.** A conifer can still stand 5 m from the track in Franconia, its trunk close to the window. Rule: grow the clearance with the tree's height (no trunk within its own height of a main line, as lineside vegetation rules do).
 
+## Area review (round 2, 30 November 2026; docs/reviews/areas.md)
+
+- **Wales and Scotland, high: names in one language only.** Running-in boards show "Cardiff Central" alone, not "Caerdydd Canolog", and "Fort William" without "An Gearasdan"; `tools/build-network.mjs` folds `name:cy`, `name:gd`, `official_name` and `alt_name` into one untagged `alt` list. Rule: keep each language's name tagged (`names: { cy, gd }`), and draw boards bilingual by region (Welsh and English in Wales, Gaelic under English in Scotland).
+- **Wales, high: Transport for Wales speaks only English.** TfW announces in Welsh and English. Rule: an operator's or region's languages as a list in the announce templates, a `cy-GB` template beside `en-GB`.
+- **Every skeleton line, high: no sea.** St Erth to Carbis Bay runs beside the Hayle estuary and St Ives Bay, drawn as woods and a road. Rule: OpenFreeMap's water layer (sea, estuaries, lakes) as ground cover for tier 0, as the built lines have.
+- **Scotland, medium: lowland fields in the Highlands.** Even with the Scotland pack's dykes and plantations, the West Highland is moor, bog and bare mountain. Rule: ground cover by height and latitude for tier 0 (moor above the tree line, heather brown in winter), from the DEM, with OSM's `natural=heath`/`moor`/`bare_rock` where it has them.
+- **Every skeleton station, low: the passenger waits behind a shelter.** At Llandudno the first view is the inside of a glass shelter. Rule: choose the waiting spot clear of platform furniture by a metre or two.
+- **London, low: Clapham Junction arrives among semis.** The biggest junctions are drawn as a two-platform halt with houses round it. Rule: a station's platform count and size from OSM's platforms (or its route count) for tier 0, so a big junction has its many faces.
+
 ## Earlier ideas round (29 November 2026)
 
 - **Trees everywhere from a global canopy map**: Meta and WRI's 1 m canopy height map (CC BY 4.0 on the AWS registry, to confirm at source) gives tier 1 a crown for every tree the satellite saw, closing the gap the route builder review called the biggest (gardens and street trees missing).

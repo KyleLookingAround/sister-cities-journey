@@ -55,3 +55,41 @@ the Languedoc; Kent's pack; tree clearance by height.
 
 `npm run rules`, `npm test` (207 pass), `npm run build`, and `node tools/check.mjs` perf, crossing, tier0, ride,
 layout and camera (results in the round's message).
+
+## Round 2 (30 November 2026)
+
+New since round 1: the skeleton network, every station and line in Great Britain at tier 0 (2,578 places, 1,340
+patterns), with map buildings from OpenFreeMap round skeleton lines. The built regions had no changes to how they look
+beyond round 1's own fixes, so this round went to the skeleton: four journeys, four moments each (platform, seat,
+outside, town) at phone size: the West Highland (`gb-highland`, Fort William to Mallaig), the Conwy Valley (`gb-wales`,
+Llandudno to Blaenau Ffestiniog), London's suburbs (`gb-london`, Waterloo to Clapham Junction) and the St Ives branch
+(`gb-cornwall`, St Erth to St Ives). Before shots in `build/shots/r2-before/`.
+
+### Fixed, by rule
+
+- **Every British operator in Northern's colours** (all four journeys): the skeleton's 1,340 patterns use three units
+  (Class 323, 195, 390), and only Avanti and CrossCountry had their own livery. Now every operator's livery is data
+  (`src/data/countries/liveries.json`, tokens in `tokens.css`): ScotRail, GWR, TfW, Southern, Southeastern, SWR,
+  Thameslink, Greater Anglia, LNER, c2c, Chiltern, WMR, Merseyrail, the Overground, Lumo, the Caledonian Sleeper, Grand
+  Central, TPE, EMR, Translink, Irish Rail, Eurostar and Go-Ahead's bwegt, over whatever stand-in unit the rule chose; the
+  passing trains too (`src/render/traffic.ts`, which also stops turning a Régiolis or Capricorn into a Class 323).
+- **Every British station signed as Northern's** (`phone-review-gb-highland-platform`): Britain's default sign style is
+  now National Rail's, with the manager by region (`signs.json`, `regions`): Northern across the north of England,
+  ScotRail in Scotland, TfW in Wales, Translink in Northern Ireland.
+- **Scotland and Wales built like southern England** (`phone-review-gb-highland-seat`: hedged farmland and a red barn
+  at Lochailort): new regional packs `gb/scotland` (harled walls, stone, slate, tenements, stone dykes and conifer woods;
+  Scots and Gaelic phrases, ceilidh, Burns Supper, Hogmanay, Highland Games) and `gb/wales` (valley terraces, stone and
+  slate, small hedged fields; Welsh phrases, Eisteddfod, Gŵyl Dewi, noson lawen, Wenglish chatter). The north-west
+  pack's box stops at 55° N so Dumfries is Scotland's. The packs' walls, roofs and fields apply where tier 0 builds by
+  rule; the seat view at Lochailort is mostly the map's woods and looks the same after (the moor proposal below is the
+  rest).
+
+### Proposed (docs/IDEAS.md, Area review)
+
+Bilingual names on boards in Wales and Scotland, and TfW's announcements in Welsh; the sea and estuaries for tier 0;
+the Highlands' moor and mountain cover; the waiting spot clear of shelters; big junctions in the skeleton.
+
+### Checks
+
+`npm run rules`, `npm test`, `npm run build`, and the check groups perf, crossing, tier0 and ride (results in the
+round's message).
