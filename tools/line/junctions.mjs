@@ -214,11 +214,12 @@ async function runLine(line, upload) {
   await pool(keys, async key => { await put(`${line}/${DIR}/${key}.txt`, after.get(key)); if (++n % 50 === 0) process.stdout.write(` ${n}/${keys.length}`); });
   const probe = await fetch(`${PUBLIC}/${line}/${DIR}/${keys[0]}.txt`); if (!probe.ok) throw new Error(`the public URL answered ${probe.status}`);
   const gz = keys.reduce((a, k) => a + gzipSync(after.get(k)).length, 0);
-  if (man.fineBytes == null) throw new Error(`${line}: no fineBytes in its manifest (run tools/line/canopy.mjs first)`);
-  man.url = `${PUBLIC}/${line}`; man.worldDir = DIR; man.bytes = man.fineBytes + bytes; man.gzip = man.fineGzip + gz;
+  man.url = `${PUBLIC}/${line}`; man.worldDir = DIR;
+  if (man.fineBytes != null) { man.bytes = man.fineBytes + bytes; man.gzip = man.fineGzip + gz; }
   man.note = `${man.note ?? ''}`.replace(/ Roads on bridges.*$/, '') + ` Roads on bridges and waterways from OSM (tools/line/junctions.mjs), served from ${DIR}/ (before: ${from}/).`;
   writeFileSync(manFile, JSON.stringify(man) + '\n');
-  rec.sizes = { ...(rec.sizes ?? {}), bytes: man.bytes, gzip: man.gzip }; writeFileSync(join(root, 'data/lines', line + '.json'), JSON.stringify(rec, null, 1) + '\n');
+  if (man.fineBytes != null) rec.sizes = { ...(rec.sizes ?? {}), bytes: man.bytes, gzip: man.gzip };
+  writeFileSync(join(root, 'data/lines', line + '.json'), JSON.stringify(rec, null, 1) + '\n');
   console.log(`\n${line}: uploaded ${keys.length} squares to ${BUCKET}/${line}/${DIR}/ (the folder before, ${from}/, left for the page's older builds)`);
 }
 
