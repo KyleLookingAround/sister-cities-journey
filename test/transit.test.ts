@@ -80,3 +80,17 @@ test('transit: the skeleton\'s transit run folds in after the national skeleton,
   assert.ok(pv.every(w => w.rides.every(r => n.corridors[r.corridor]?.tier !== 0)), pv.map(w => w.rides.map(r => r.corridor).join('+')).join(' '));
   assert.ok(Object.values(n.places).some((p: any) => p.kind === 'stop' && !net.places[p.name]), 'the run\'s stops are places of kind stop');
 });
+
+test('transit: London\'s red bus is an icon\'s line to ride: Stockport to Westminster Abbey by train, Tube and bus', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { addSkeleton } = await import('../src/sim/skeleton.ts');
+  const { unitFor } = await import('../src/sim/units.ts');
+  const d = new URL('../src/data/network/', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, d), 'utf8'));
+  const n = json('network.json');
+  addSkeleton(n, json('skeleton/index.json')); addSkeleton(n, json('skeleton/transit/gb.json')); addSkeleton(n, json('skeleton/transit/gb-london-bus.json'));
+  const ways = plan(n, 'stockport', 'westminster-abbey', morning(n, 'stockport'), 1);
+  assert.ok(ways.some(w => n.corridors[w.rides[w.rides.length - 1]!.corridor]?.mode === 'bus'), ways.map(w => w.rides.map(r => r.corridor).join('+')).join(' '));
+  // the bus: a double-decker, upstairs, the passenger's seat the front one
+  const bus = unitFor({ unit: 'Bus', cars: 1, operator: 'London Buses', lang: 'en-GB' });
+  assert.equal(bus.decks, 2); assert.equal(bus.deck, 1); assert.equal(bus.livery.body, 'londonbus-body');
+});

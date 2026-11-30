@@ -21,8 +21,9 @@ type Weights = Record<string, number>;
 export interface BoundStyle {
   /** Field edges with nothing mapped or grown along them, kind to weight ('-' for none). */
   field?: Weights;
-  /** Above `from` m the field edges take these instead (dry-stone walls on the Pennines). */
-  upland?: { from: number; field: Weights };
+  /** Above `from` m the field edges take these instead (dry-stone walls on the Pennines), and a mapped wall of no
+   *  stated kind is `wall` (dry-stone). */
+  upland?: { from: number; field: Weights; wall?: string };
   /** Gardens: the back fence, the dividers between plots (the back's if not given), the front at the pavement, and the
    *  share of back gardens with a shed. */
   garden?: { back?: Weights; divide?: Weights; front?: Weights; shed?: number };
@@ -30,7 +31,7 @@ export interface BoundStyle {
   fence?: string; wall?: string;
 }
 /** Lowland Britain's, where no pack says. */
-export const BOUNDS_GB: BoundStyle = { field: { f: 6, l: 1, '-': 3 }, upland: { from: 200, field: { d: 7, f: 2, '-': 1 } }, garden: { back: { p: 8, b: 1, h: 1 }, front: { b: 5, h: 3, i: 2, '-': 2 }, shed: 0.25 }, fence: 'p', wall: 'b' };
+export const BOUNDS_GB: BoundStyle = { field: { f: 6, l: 1, '-': 3 }, upland: { from: 200, field: { d: 7, f: 2, '-': 1 }, wall: 'd' }, garden: { back: { p: 8, b: 1, h: 1 }, front: { b: 5, h: 3, i: 2, '-': 2 }, shed: 0.25 }, fence: 'p', wall: 'b' };
 
 const hash = (a: number, b: number, k: number): number => { const s = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 const pick = (w: Weights | undefined, r: number): string => {
@@ -39,8 +40,9 @@ const pick = (w: Weights | undefined, r: number): string => {
   let t = r * sum; for (const [k, v] of Object.entries(w)) { t -= v; if (t <= 0) return k; }
   return '-';
 };
-/** The kind a mapped boundary of the region's usual kind takes (g and w resolved by the pack). */
-export const resolveKind = (k: string, st: BoundStyle): string => k === 'g' ? st.fence ?? 'p' : k === 'w' ? st.wall ?? 'b' : k;
+/** The kind a mapped boundary of the region's usual kind takes (g and w resolved by the pack; a wall on the uplands
+ *  by its upland kind, given the ground's height there). */
+export const resolveKind = (k: string, st: BoundStyle, y = -Infinity): string => k === 'g' ? st.fence ?? 'p' : k === 'w' ? (st.upland?.wall && y >= st.upland.from ? st.upland.wall : st.wall ?? 'b') : k;
 
 /** A grid of segments, to ask what's near a point. */
 class SegGrid {

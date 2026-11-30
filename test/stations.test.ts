@@ -30,7 +30,7 @@ test('stations: names fold without accents or case', () => {
 
 test('stations: the search finds them however typed, a name\'s start first', () => {
   for (const q of ['beziers', 'BÉZIERS', 'Béz', ' bez ']) assert.equal(search(list, q)[0]?.id, 'beziers', q);
-  assert.deepEqual(ids(search(list, 'manchester')).slice(0, 2).sort(), ['oxford-road', 'piccadilly']);
+  assert.deepEqual(ids(search(list, 'manchester')).slice(0, 3).sort(), ['manchester-airport', 'oxford-road', 'piccadilly']);
   assert.equal(search(list, 'oxford')[0]?.id, 'oxford-road', 'a later word');
   assert.equal(search(list, 'AGDÉ')[0]?.id, 'agde');
   assert.ok(search(list, 'heaton ch').length === 1);

@@ -167,7 +167,7 @@ export class BuildingsLayer {
     const rule = ruleBounds(sq, { styleAt: bstyle, heightAt: (x, z) => this.h.heightAt(x, z), near: (x, z) => this.h.rail.distance(x, z) < reach });
     const hedgeList: Hedge[] = [...sq.hedges], walls: { kind: string; h: number; pts: Float32Array }[] = [];
     for (const b of [...(sq.bounds ?? []), ...rule.bounds]) {
-      const kind = resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!));
+      const kind = resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
       if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
     }
     for (const q of this.placeBuildings([...sq.pieces, ...rule.sheds])) chunk(q.p.x, q.p.z).list.push(q);

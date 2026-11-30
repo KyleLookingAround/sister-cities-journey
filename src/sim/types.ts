@@ -359,7 +359,7 @@ export interface WayDef {
 }
 
 /** The kinds of service a train can be (src/data/countries/trains.json). */
-export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed' | 'tram' | 'metro';
+export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed' | 'tram' | 'metro' | 'bus';
 
 export interface ServiceDef {
   operator: string;
@@ -388,9 +388,10 @@ export interface CallDef {
   dep?: string;
 }
 
-/** A city line's kind: a tram (or light rail: street-running or on its own way, low floor, stops by the road) or a metro
- *  (on its own way, mostly underground). A corridor without one is a railway. */
-export type TransitMode = 'tram' | 'metro';
+/** A city line's kind: a tram (or light rail: street-running or on its own way, stops by the road), a metro (on its own
+ *  way, mostly underground) or an icon's bus (London's red double-decker: on the road, its stops at the kerb). A
+ *  corridor without one is a railway. */
+export type TransitMode = 'tram' | 'metro' | 'bus';
 
 export type FeatureKind = 'viaduct' | 'bridge' | 'overbridge' | 'tunnel' | 'cutting' | 'embankment' | 'river' | 'road' | 'landmark' | 'junction' | 'depot' | 'crossing';
 

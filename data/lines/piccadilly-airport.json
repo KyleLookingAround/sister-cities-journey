@@ -1,0 +1,607 @@
+{
+ "id": "piccadilly-airport",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Manchester Piccadilly",
+  "Mauldeth Road",
+  "Burnage",
+  "East Didsbury",
+  "Gatley",
+  "Heald Green",
+  "Manchester Airport"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "piccadilly-airport"
+  },
+  "places": [
+   "mauldeth-road",
+   "burnage",
+   "east-didsbury",
+   "gatley",
+   "heald-green",
+   "manchester-airport"
+  ],
+  "corridors": [
+   "piccadilly-manchester-airport",
+   "manchester-airport-piccadilly"
+  ],
+  "operators": [
+   "TransPennine Express",
+   "Northern",
+   "Transport for Wales"
+  ],
+  "units": [
+   "Class 802 Nova 1",
+   "Class 323",
+   "Class 197"
+  ]
+ },
+ "relations": [
+  {
+   "id": 237386,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine South: Manchester Airport => Cleethorpes",
+   "ref": "TP S",
+   "from": "Manchester Airport",
+   "to": "Cleethorpes",
+   "stops": [
+    [
+     53.364982,
+     -2.272496,
+     "Manchester Airport"
+    ],
+    [
+     53.476871,
+     -2.230921,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 4234434,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine South: Cleethorpes => Manchester Airport",
+   "ref": "TP S",
+   "from": "Cleethorpes",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.477081,
+     -2.230632,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.364982,
+     -2.272496,
+     "Manchester Airport"
+    ]
+   ]
+  },
+  {
+   "id": 6354618,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Edinburgh Waverley => Manchester Airport",
+   "ref": "TP NW",
+   "from": "Edinburgh Waverley",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.473792,
+     -2.241107,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.364982,
+     -2.272496,
+     "Manchester Airport"
+    ]
+   ]
+  },
+  {
+   "id": 6354619,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Glasgow Central => Manchester Airport",
+   "ref": "TP NW",
+   "from": "Glasgow Central",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.473792,
+     -2.241107,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.365291,
+     -2.270566,
+     "Manchester Airport"
+    ]
+   ]
+  },
+  {
+   "id": 6354620,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Manchester Airport => Edinburgh Waverley",
+   "ref": "TP NW",
+   "from": "Manchester Airport",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     53.364982,
+     -2.272496,
+     "Manchester Airport"
+    ],
+    [
+     53.476128,
+     -2.229677,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 6354621,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Manchester Airport => Glasgow Central",
+   "ref": "TP NW",
+   "from": "Manchester Airport",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     53.365291,
+     -2.270566,
+     "Manchester Airport"
+    ],
+    [
+     53.476128,
+     -2.229677,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 6357826,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "North Transpennine: Manchester Airport => Redcar Central",
+   "ref": "TP N",
+   "from": "Manchester Airport",
+   "to": "Middlesbrough",
+   "stops": [
+    [
+     53.364982,
+     -2.272496,
+     "Manchester Airport"
+    ],
+    [
+     53.476128,
+     -2.229677,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 6357827,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "North Transpennine: Manchester Airport => York",
+   "ref": "TP N",
+   "from": "Manchester Airport",
+   "to": "York",
+   "stops": [
+    [
+     53.364982,
+     -2.272496,
+     "Manchester Airport"
+    ],
+    [
+     53.476128,
+     -2.229677,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 6363084,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "North Transpennine: Redcar Central => Manchester Airport",
+   "ref": "TP N",
+   "from": "Redcar Central",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 6375712,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Manchester Airport",
+   "from": "Blackpool North",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.364982,
+     -2.272496,
+     "Manchester Airport"
+    ]
+   ]
+  },
+  {
+   "id": 14164228,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Manchester Airport => Blackpool North",
+   "from": "Manchester Airport",
+   "to": "Blackpool North",
+   "stops": [
+    [
+     53.364914,
+     -2.272465,
+     "Manchester Airport"
+    ],
+    [
+     53.476128,
+     -2.229677,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.474148,
+     -2.251581,
+     "Deansgate"
+    ]
+   ]
+  },
+  {
+   "id": 20624156,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Manchester Airport => Holyhead",
+   "from": "Manchester Airport",
+   "to": "Holyhead",
+   "stops": [
+    [
+     53.365237,
+     -2.272395,
+     "Manchester Airport"
+    ],
+    [
+     53.409701,
+     -2.221811,
+     "East Didsbury"
+    ],
+    [
+     53.476128,
+     -2.229677,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 20624157,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Holyhead => Manchester Airport",
+   "from": "Holyhead",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.473792,
+     -2.241107,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.40915,
+     -2.222064,
+     "East Didsbury"
+    ],
+    [
+     53.365237,
+     -2.272395,
+     "Manchester Airport"
+    ]
+   ]
+  },
+  {
+   "id": 20684477,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Manchester Airport → Liverpool Lime Street",
+   "from": "Manchester Airport",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.365262,
+     -2.272409,
+     "Manchester Airport"
+    ],
+    [
+     53.369531,
+     -2.236658,
+     "Heald Green"
+    ],
+    [
+     53.393279,
+     -2.230665,
+     "Gatley"
+    ],
+    [
+     53.409701,
+     -2.221811,
+     "East Didsbury"
+    ],
+    [
+     53.422042,
+     -2.215223,
+     "Burnage"
+    ],
+    [
+     53.433996,
+     -2.208788,
+     "Mauldeth Road"
+    ],
+    [
+     53.476128,
+     -2.229677,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.47372,
+     -2.242984,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.474148,
+     -2.251581,
+     "Deansgate"
+    ]
+   ]
+  },
+  {
+   "id": 20684478,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Liverpool Lime Street → Manchester Airport",
+   "from": "Liverpool Lime Street",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.433588,
+     -2.208964,
+     "Mauldeth Road"
+    ],
+    [
+     53.422027,
+     -2.215171,
+     "Burnage"
+    ],
+    [
+     53.40915,
+     -2.222064,
+     "East Didsbury"
+    ],
+    [
+     53.393246,
+     -2.230636,
+     "Gatley"
+    ],
+    [
+     53.369428,
+     -2.236652,
+     "Heald Green"
+    ],
+    [
+     53.365262,
+     -2.272409,
+     "Manchester Airport"
+    ]
+   ]
+  },
+  {
+   "id": 20726894,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Crewe → Manchester Piccadilly via Manchester Airport",
+   "from": "Crewe",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.365237,
+     -2.272395,
+     "Manchester Airport"
+    ],
+    [
+     53.369531,
+     -2.236658,
+     "Heald Green"
+    ],
+    [
+     53.393279,
+     -2.230665,
+     "Gatley"
+    ],
+    [
+     53.409701,
+     -2.221811,
+     "East Didsbury"
+    ],
+    [
+     53.422042,
+     -2.215223,
+     "Burnage"
+    ],
+    [
+     53.433996,
+     -2.208788,
+     "Mauldeth Road"
+    ],
+    [
+     53.476853,
+     -2.22945,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 20726895,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Manchester Piccadilly → Crewe via Manchester Airport",
+   "from": "Manchester Piccadilly",
+   "to": "Crewe",
+   "stops": [
+    [
+     53.476853,
+     -2.22945,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.433588,
+     -2.208964,
+     "Mauldeth Road"
+    ],
+    [
+     53.422027,
+     -2.215171,
+     "Burnage"
+    ],
+    [
+     53.40915,
+     -2.222064,
+     "East Didsbury"
+    ],
+    [
+     53.393246,
+     -2.230636,
+     "Gatley"
+    ],
+    [
+     53.369428,
+     -2.236652,
+     "Heald Green"
+    ],
+    [
+     53.365262,
+     -2.272409,
+     "Manchester Airport"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "piccadilly-manchester-airport": [
+   [
+    0,
+    16500.14600792739
+   ]
+  ],
+  "manchester-airport-piccadilly": [
+   [
+    0,
+    16806.782625922737
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 107,
+  "world": 33,
+  "bytes": 2016119,
+  "gzip": 789207
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/piccadilly-airport"
+}

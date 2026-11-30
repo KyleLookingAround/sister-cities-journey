@@ -3,7 +3,7 @@
 // go (their headsigns), searched by name whatever the accents or case, in its own language and any other names its
 // data gives. Pure: the network's index goes in, plain data comes out. Built once per page; a search walks the
 // folded names only, so thousands of stations stay quick on a phone.
-import type { NetworkDef } from './types.ts';
+import type { NetworkDef, TransitMode } from './types.ts';
 
 /** A station, as the picker lists it. */
 export interface Station {
@@ -18,7 +18,7 @@ export interface Station {
   detail: boolean;
   /** The city lines calling there (a tram's, a metro's: docs/DESIGN.md, Trams and metros), and whether it's only a
    *  stop of theirs (kind `stop`), not a railway station. */
-  modes: ('tram' | 'metro')[]; stop: boolean;
+  modes: TransitMode[]; stop: boolean;
   /** The folded words of its names, and of its region, for the search. */
   words: string[]; near: string[];
 }
@@ -31,7 +31,7 @@ export function fold(s: string): string {
 
 /** Every place a train calls at, in the network's order. */
 export function stationIndex(net: NetworkDef): Station[] {
-  const country = new Map<string, Map<string, number>>(), heads = new Map<string, Map<string, number>>(), called = new Set<string>(), modes = new Map<string, Set<'tram' | 'metro'>>();
+  const country = new Map<string, Map<string, number>>(), heads = new Map<string, Map<string, number>>(), called = new Set<string>(), modes = new Map<string, Set<TransitMode>>();
   const bump = (m: Map<string, Map<string, number>>, id: string, k: string) => { const c = m.get(id) ?? new Map<string, number>(); c.set(k, (c.get(k) ?? 0) + 1); m.set(id, c); };
   for (const p of net.patterns) {
     const cc = net.operators[p.service.operator]?.country ?? '', mode = net.corridors[p.corridor]?.mode;

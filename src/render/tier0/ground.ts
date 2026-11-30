@@ -9,6 +9,7 @@
 // - Flat by rule: the rail level less 0.6 m, rising and falling a few metres by a smooth noise beyond 40 m of the line.
 // The base (far tiles every 128 m within FAR_REACH, blocks every 32 m within NEAR_REACH) is made once; the fine tiles
 // (every 2 m within the fine band) as the train nears them (fineTile).
+import { ROAD } from '../../sim/stops.ts';
 import type { TerrainData } from '../terrain.ts';
 import { toLatLon, toXZ } from '../../sim/geo.ts';
 import type { RailLegDef, RouteDef } from '../../sim/types.ts';
@@ -144,6 +145,9 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       const before = new RailIndex([...prior, ...rails]);
       for (let k = 0; k < n; k++) { before.near(xs[k]!, zs[k]!, probe); if (probe.d < 20) ys[k] = probe.y; }
     }
+    // a bus's road (src/sim/stops.ts, ROAD): its line's rail level is the road's less ROAD, and the ground beside it the
+    // road's own (marked 3), not a railway's formation
+    if (leg.mode === 'bus') for (let k = 0; k < n; k++) { ys[k] = ys[k]! - ROAD; inside[k] = 3; }
     rails.push({ xs, zs, ys, inside });
   }
   const index = new RailIndex(rails);
@@ -171,7 +175,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       g = base - 0.6 + (noise(x / 420, z / 420) * 4 + noise(x / 130 + 9, z / 130) * 1.2) * away;
     }
     if (near.d > 30 || near.inside === 1) return g;
-    const f = near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t), h = f + (g - f) * e;
+    const f = near.inside === 3 ? near.y + ROAD : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t), h = f + (g - f) * e;
     return near.inside === 2 ? Math.min(g, h) : h;
   };
   const grid = (x0: number, z0: number, cell: number, n: number): string => {

@@ -101,7 +101,7 @@ Trains and ferries are the core. One exception, the owner's (30 November 2026): 
 
 "If somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Every place's icons are listed in its pack (`icons`: what it is, where it runs, how it's seen and which line to ride), seen wherever they'd be (red buses in London's streets, black cabs at the ranks) and with at least one line of each to ride, built to the walking bubble's street standard along that line only. A list to start from is in `docs/IDEAS.md`, Icons; the Coverage page counts the icons each region still lacks.
 
-First, as the slice's neighbours: London's red bus (one central route past the landmarks, from Euston or St Pancras), the Manchester Metrolink (already first among the trams), the Blackpool tram (Blackpool is built), the Mersey Ferry (Liverpool is built). *(In, 30 November 2026, branch `stream/trams`: the Metrolink and the Blackpool tram along the Promenade from Blackpool North to Pleasure Beach, to ride; their packs list them under `icons` with London's red bus and the Mersey Ferry as still to build. The low-floor trams' lower platforms are still to do: they stand at the network's usual height for now.)*
+First, as the slice's neighbours: London's red bus (one central route past the landmarks, from Euston or St Pancras), the Manchester Metrolink (already first among the trams), the Blackpool tram (Blackpool is built), the Mersey Ferry (Liverpool is built). *(In, 30 November 2026, branch `stream/trams`: the Metrolink and the Blackpool tram along the Promenade from Blackpool North to Pleasure Beach, to ride; London's red bus on route 11 from Waterloo to Victoria, top deck front seat; their packs list them under `icons`, with the Mersey Ferry still to build. The low-floor trams' lower platforms are still to do: they stand at the network's usual height for now.)*
 
 ### Beyond the station and the track (suggested)
 
@@ -160,7 +160,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - Voices as data (liveries are, 30 November); the other trains from the network's patterns rather than the slice's own file; region terrain bases loaded lazily.
 - Trams and ferries in the route builder; the hand-built routes moved over to it.
 
-**The Coverage page** (built 29 November; docs/DESIGN.md, Coverage): real building numbers outside Britain and Germany from the tiles' notes, local outlines when zoomed, finer scores for sound and secrets, cross-region links, targets tuned by the owner.
+**The Coverage page** (built 29 November; the map redesigned 30 November: real unit shapes by country, regions filled by score, pan and pinch, layers, a card per region, country and built line, the storage meter; docs/DESIGN.md, Coverage): real building numbers outside Britain and Germany from the hosted tiles' notes, finer scores for sound and secrets, units for countries the Europe skeleton adds (the shapes are ready for every country in Europe's box; regions appear as the skeleton does), a region's own outline where a unit is split across two regions, and cross-region links once journeys span them.
 
 ## The owner's answers
 

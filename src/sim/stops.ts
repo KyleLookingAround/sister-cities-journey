@@ -12,7 +12,10 @@ import { EDGE } from './units.ts';
 import type { PlaceDef, PlatformDef, RailLegDef, RouteDef } from './types.ts';
 
 /** A stop's platform by rule: its length and width (m) by mode. */
-export const STOP = { tram: { length: 40, width: 3.0 }, metro: { length: 100, width: 4.0 } } as const;
+export const STOP = { tram: { length: 40, width: 3.0 }, metro: { length: 100, width: 4.0 }, bus: { length: 16, width: 2.6 } } as const;
+/** Under a bus (an icon's line, docs/DESIGN.md, Trams and metros) the road is this far above its line's rail level, so
+ *  its stop, a platform by rule at the network's platform height (PLATFORM), is a kerb 0.15 m above the road. */
+export const ROAD = 0.765;
 const STEP = 5;
 
 /** The route with a platform by rule at every tram and metro stop that has none at the stop. */
@@ -38,7 +41,7 @@ export function dressStops(route: RouteDef): RouteDef {
       }
       const metro = leg.mode === 'metro';
       const platform: PlatformDef = { id: `${leg.mode}:${leg.corridor ?? leg.id}`, side, edge, outline: [...edge, ...back.reverse()], lit: true, bench: true,
-        ...(metro ? { covered: true } : { shelter: true, machine: true }),
+        ...(metro ? { covered: true } : { shelter: true, ...(leg.mode === 'tram' ? { machine: true } : {}) }),
         note: `By rule (src/sim/stops.ts): the ${leg.mode} stop's platform, ${size.length} m by ${size.width} m beside the track on the ${side}${st.side ? ' (the side OpenStreetMap\'s platform is on)' : ' (no side in the data)'}.` };
       places[st.place] = { ...pl, platforms: [...(pl.platforms ?? []), platform] };
     }
