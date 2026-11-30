@@ -180,6 +180,41 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 
 **Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
 
+## The world alive (30 November 2026)
+
+Beyond the roadmap's Places that feel alive (traffic, people, things happening, lights, station life): life that reacts, remembers and joins up. All by rule from the map's tags, the hour, the date, the weather and hashes of place and time; instanced, near the camera only, thinner on Low.
+
+**Things that react to the train**
+- **Waves from bridges and gardens**: a child waving from a footbridge or a back garden fence, a parent lifting a toddler at a level crossing; more on weekends and in the holidays.
+- **Spotters**: a few people with cameras at the ends of big platforms, more when a rare train (a sleeper, a charter, the measurement train) is due.
+- **Animals that startle**: sheep trotting off, a pheasant bursting from a field edge, a heron lifting off a river, deer at a wood's edge at dawn and dusk.
+- **The wind of a passing train**: coats and hair flutter on the platform, litter lifts, the trees by the track sway as an express goes through.
+
+**A world that remembers**
+- **Regulars**: the same people at the same station at the same hour every day (a hash of place and time, not the journey's seed): the cyclist at Heaton Chapel at 08:12, the woman with the red umbrella; ride the same train twice and you'll know them.
+- **Things that change week by week**: a building site's scaffolding up, then the walls, then done; a garden through the seasons; a crane moved along, all by the week number.
+
+**The railway's own life**
+- **Depots and sidings filled by the hour**: trains stabled in OSM's depots and sidings, more at night and fewer at the peak, wagons in yards, a tamper parked up.
+- **Engineering works**: on weekends and at night, orange-clad workers on the other line, a lookout's horn and the driver's answering toot.
+- **Signal boxes lit**: a lamp on in each box OSM maps, a figure at the levers on the heritage lines.
+- **Dispatch by country**: the guard's whistle, the dispatcher's paddle in Britain, the Kelle in Germany, the buzzer in Switzerland.
+
+**Sky, water and weather**
+- **Planes on approach**: aircraft lining up beside the line near airports (OSM's runways and their headings), lights blinking at night, contrails on clear days.
+- **Boats that move**: narrowboats on canals, barges on the Rhine, rowing crews on rivers by clubs OSM maps, a ferry crossing the bay; locks filling.
+- **One wind for everything**: one wind from the weather that turns the turbines OSM maps, bends the smoke, flies the flags, sways the trees and slants the rain, all the same way.
+- **Cold you can see**: breath on the platform in frost, white fields in the shade melting where the sun reaches, snow lasting longer on north-facing roofs.
+
+**Sounds of a place**
+- **Life heard through the window**: a school playground at break time near OSM's schools, an ice cream van in summer, dogs barking as the train passes, a fox's scream at night.
+
+**Night**
+- **Night life**: silhouettes in pub windows, takeaways glowing, a taxi rank's queue (OSM's ranks), a fox crossing an empty platform.
+
+**Aboard**
+- **Passengers who react**: heads turn at an announcement, someone looks out at the viaduct, faces lit by phones in a tunnel, a late passenger asleep against the window, a child pointing at another train.
+
 ## Local secrets
 
 - **Found, not shown** (**built** 28 November: secrets noticed by sight, kept in the journal).

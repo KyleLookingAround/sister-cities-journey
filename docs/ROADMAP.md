@@ -117,6 +117,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Station life**: cleaners, staff in hi-vis, a coffee kiosk with a queue, pigeons, a busker at big stations.
 - **Within the budgets** (the owner: they mustn't hurt performance): instanced, only within a few hundred metres, cheap vertex-shader motion, no per-frame allocations, thinner on Low and when the frame rate drops; the perf check gains busy street and station moments.
 - **Driven by packs and calendars**: what happens where comes from the place's tags and the date (match days, markets, festivals), never hand placing.
+- *Suggested next* (`docs/IDEAS.md`, The world alive): **one wind for everything** (turbines, smoke, flags, trees and rain agreeing), **depots and sidings filled by the hour**, **regulars** (the same people at the same station and hour every day), and **things that react to the train** (waves, startled animals, the wind of an express).
 
 ## Still to do, by area
 
