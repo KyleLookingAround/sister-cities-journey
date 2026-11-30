@@ -33,3 +33,15 @@ export function inUnit(u, lon, lat) {
   }
   return c;
 }
+/** The unit a point stands in, or else the one nearest it within `km` (a station at a fjord head or on a quay that the
+ *  simplified coast leaves in the water), or -1. */
+export function unitAt(us, lon, lat, km = 8) {
+  const i = us.findIndex(u => inUnit(u, lon, lat)); if (i >= 0) return i;
+  const cos = Math.cos(lat * Math.PI / 180), pad = km / 111;
+  let best = -1, bd = (km / 111) ** 2;
+  us.forEach((u, k) => {
+    const [x0, y0, x1, y1] = u.bbox; if (lon < x0 - pad / cos || lon > x1 + pad / cos || lat < y0 - pad || lat > y1 + pad) return;
+    for (const r of u.rings) for (const [x, y] of r) { const d = ((x - lon) * cos) ** 2 + (y - lat) ** 2; if (d < bd) { bd = d; best = k; } }
+  });
+  return best;
+}
