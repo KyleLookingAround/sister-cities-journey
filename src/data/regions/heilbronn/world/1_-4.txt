@@ -1,4 +1,4 @@
-{"v":2,"square":"1_-4","src":"OpenStreetMap (© OpenStreetMap contributors, ODbL) and the LGL's LoD2 3D building models, DGM1 and nDOM1 (Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0; changed: resampled and joined to OSM), by tools/de-bw-world.mjs","note":"97 buildings (76 from OSM, 52 of them with LoD2's walls and roof; 21 outlined from LoD2 where OSM has none) as 97 pieces (2 houses joined into rows); walls from LoD2 or the nDOM for 96 (flag 2), OSM's height or levels for 1, guessed at 2 storeys for 0; roofs assumed for 24; 1066 trees and clumps from the nDOM1","n":{"buildings":97,"osm":76,"osmWithLod2":52,"lod2":117,"fromLidar":21,"trees":1066,"pieces":97,"rects":85,"joined":2,"levels":1,"lidar":96,"guessed":0,"roofAssumed":24,"areas":84,"streets":116,"hedges":33},"bounds":"7 fences and walls from OSM (barrier=*, through Overpass) by tools/line/bounds.mjs; hedges as built"}
+{"v":3,"square":"1_-4","src":"OpenStreetMap (© OpenStreetMap contributors, ODbL) and the LGL's LoD2 3D building models, DGM1 and nDOM1 (Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0; changed: resampled and joined to OSM), by tools/de-bw-world.mjs","note":"97 buildings (76 from OSM, 52 of them with LoD2's walls and roof; 21 outlined from LoD2 where OSM has none) as 97 pieces (2 houses joined into rows); walls from LoD2 or the nDOM for 96 (flag 2), OSM's height or levels for 1, guessed at 2 storeys for 0; roofs assumed for 24; 1066 trees and clumps from the nDOM1","n":{"buildings":97,"osm":76,"osmWithLod2":52,"lod2":117,"fromLidar":21,"trees":1066,"pieces":97,"rects":85,"joined":2,"levels":1,"lidar":96,"guessed":0,"roofAssumed":24,"areas":84,"streets":116,"hedges":33},"bounds":"7 fences and walls from OSM (barrier=*, through Overpass) by tools/line/bounds.mjs; hedges as built","junctions":"7 roads on bridges, 0 railway bridges and aqueducts, and 6 waterways from OSM (through Overpass) by tools/line/junctions.mjs"}
 RHq:t'M$fU5#Lfrf%yNlEm<B.L]z$2fcf%mFcBA)/'sS3%.fuf%y:zO4'O';Le#Mfmm%i:eEW3i/lLj$?fmm%m;hM5$i$'Lk#Mfrf%h=GII'X#]z9#<frf%y9KJE%L$KL1#Kfrf%c<X9F&[#fxP#Cfuf%yGV?%(p'9'x$'fmm%yCMD;'N&fS($wfrf%yFpE8(_&,&>#]pmt%iGW9}&G%@U_$-fbf%yJn;e(]&&Tl#Spmt%i?pO9%C$SLM#cpmt)iG<;R&,%>U8$Ufrf%yHXBX&<$&SM#Yfrf)yDUB+#C#9$3#Afrf5hB>?p/z*3'N$sfuf%yKtKv-w(L00$#fmm%yJc=T$D$?T6#mfuf5h?-Ul-i(PzR$,fcf%y=JRa3?,mzG#yfrf%i?rY.-T-SzT$Bfmm%y<vf$,#&uLL$yfrf%yH)fQ#}#<}^#Bprt)hJUf8#N#J#X$@fsf)hLi_r#_#TUj#<put)hIqU+#D#;-V#Aprt'yGvec#P#G###Xprt)hG}ex#G#?|x#Nput)hG-eO#C#>P##=prtEhBrd9#C#<P##Zfrf)y[4E^%N%<^,#tfrf%yb`M8#e#_@y#<pst)hbfOH#C#=rD#^put)hcyM(#Q#@oR#<prt)ha+Lk#^#U@v#=hst%hc[J.#I#?BO#eprt)hd1J&#Z#IB{#<prt)hb)FD#L#F/C#Sprt)hVjHP-H(m]w$Ufcf%mT4CI8D(Y^3$tfrf%cRxC$$%#N0'$tfrf%hQnGC$P#_^5%#frf%hQ^Hf(i(20&%#frf%c^fFI,S(8/w$Dfcf%y^tC='r&L(P#pfcf%i^HAt%#$,TE#kfbf%y[v=}(w'&^2$Cfcf%y^p?-#>#='4#Afsf5h_J?Y'%$Q's$^fbf%y[bE/#M#J]o#<frf%h[$I6(X(+]:$#fmm%yY;Bn-}'W]w$Zfmm%me;Z5#c#Svd#@prt)hb+eI#R#8)D#<prl)ha2RQ#V#HDx#<put)hbCV8#K#GM6#<put)hXt_|#t#<2I#<prt)hV/Ui#H#AZn#<prt)hf3T^#J#:+-#nprt)hf4P1#G#@q}#<prt)heWRU#B#@-U#<prt)h:K[&(I%tLd#lfrf-i;iX$([$hzM#Jfrf-y:PXv(J$9LJ#Jfsf-y:5_D*Y#?LK#Jfsf-y<5Z.+|)LLN#Jfmm-i=B]Q&Y%7LN#Jfuf-y;]^p,=*/LK#Jfmm-iYCKO(M()^($Yfrf-yQTJ{$e$/^)#AfrfMhB0f9(a%&LN$Yfrf-yAPcb#K#IzN#Yfrf-h?`ei,x,ZzM$Bfmm-y=?:<$A$#y>$#frfMh<v:=#Z#Py>#zfrf-hDf?1$-#ZTm#VfrfMh[h;E#`#`^7#<frf-h_VBD%[#`'{#SfrfMh_^Ar%[#`'y#MfbfMh_LAR$>#`'|#VfsfMh]-C,$O$FT{#Rfrf-y]?B'&F#tTz#Oprt-y
 U
 P$:##frf%y9B-FpB`FtBaFeC>FjC?FXD*F_D,FME#FTD|FjEdFpEcG#F@G(F>G8FoG<FhH7E<H+E9HQDOH@CkH>CNHCCRGuB%Gi
@@ -254,3 +254,16 @@ Br/#%BkcmPW
 Bw2#%C:e|OQ
 Bi1#&C9dXNBKO
 Bw2#%C9eZOU
+QC.#%GAK9~FVNH
+QC.#%G0NY~GZLE
+QC.#%N$;@VB
+QC.#%Mk:SH]
+Q3.#%DTJg>O
+Q3.#%M?:=N`
+Q3.#%N2;CXC
+Wd&#%_D^e~[m]c
+Wd&#%TpXf~RQW{
+Wd&#%XQZm~UiYD
+Wd&#%[G]O~Y0[0
+Wd&#%WCPc4G
+Wd&#&Z/Q^FO%=

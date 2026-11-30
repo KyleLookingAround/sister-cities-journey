@@ -151,6 +151,7 @@
   }
  },
  "build": {
+  "bridges": {"road": "brick", "main": "concrete", "foot": "steel", "rail": "brick", "water": "stone"}, "crossing": {"barrier": "full", "lights": "twin", "cross": false},
   "bounds": {
    "field": {
     "f": 6,
@@ -188,7 +189,7 @@
   },
   "chimneys": "stacks",
   "bays": true,
-  "note": "From memory of British towns: Victorian terraces near the middle, interwar and postwar semis further out, detached houses at the edges; red and dark brick with slate, some render and buff, tiled hips; hedged fields with oaks and ashes along them. Boundaries from memory: post-and-wire on fields no hedge follows, dry-stone walls above 200 m (the Pennines, the Peak, the Dales), close-board fences behind houses and low brick walls, privet and railings in front.",
+  "note": "From memory of British towns: Victorian terraces near the middle, interwar and postwar semis further out, detached houses at the edges; red and dark brick with slate, some render and buff, tiled hips; hedged fields with oaks and ashes along them. Boundaries from memory: post-and-wire on fields no hedge follows, dry-stone walls above 200 m (the Pennines, the Peak, the Dales), close-board fences behind houses and low brick walls, privet and railings in front. Bridges and level crossings from memory: Victorian brick road and rail bridges, concrete on the motorways and trunk roads, steel footbridges, stone aqueducts; level crossings with full barriers across the road and twin red lamps flashing in turn, no St Andrew's cross.",
   "homes": {
    "terrace": 0.45,
    "semi": 0.35,

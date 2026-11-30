@@ -105,13 +105,13 @@ What it can't do yet: draw a line's own gauge (the Albula line's metre gauge is 
 
 The rail level along the line is the terrain model under the track with spikes (structures) and short dips (bridges over roads) taken out, straight through the leg's own tunnels and viaducts (its `features`), straight across the spans, and smoothed. `World.railLevel(x, z)` gives the level of the rail top at the nearest point of the line, however far off the point is.
 
-The LIDAR's ground under the track is the ballast's or the railhead's top, so the page carves the railway's formation out of it (`Formation` in `src/render/terrain.ts`): within 6 m of every track of every run (but not through a tunnel of 80 m or more, where the hill stays and `src/render/tunnels.ts` draws the bore) and of the other tracks beside them (the leg's `lines`), and inside every platform's outline, the ground is lowered to 0.6 m under the rail level, eased back to the survey by 11 m (3 m round a platform). It only ever lowers the ground.
+The LIDAR's ground under the track is the ballast's or the railhead's top, so the page carves the railway's formation out of it (`Formation` in `src/render/terrain.ts`): within 6 m of every track of every run (but not through a tunnel of 80 m or more, where the hill stays and `src/render/tunnels.ts` draws the bore) and of the other tracks beside them (the leg's `lines`), and inside every platform's outline, the ground is lowered to 0.6 m under the rail level, eased back to the survey by 11 m (3 m round a platform). It only lowers the ground, except across a level crossing (a corridor's `crossing` features), where the road is set to the rail's level within 7 m of the track and eased back to the ground by 22 m.
 
 Regenerate with `node tools/lidar-to-terrain.mjs [--route stockport-piccadilly]`. It fetches the terrain model from the Environment Agency's WCS into `data/raw/dtm/` (git-ignored; `--fresh` fetches again) at a polite rate, about 90 requests the first time, then works from the cache in under a minute. Run it again when a route's track changes.
 
 ### World: `src/data/world/`
 
-`<i>_<j>.txt`, one per kilometre square of the frame (x from 1000 i, z from 1000 j): a JSON header (sources, counts, what's filled in), then the buildings (rectangles and outlines, walls' height, roof shape, wall and roof colours, flags saying what was guessed, each building's kind and the side its front door is on; raised parts with the height they start at and their roof's), the trees and clumps the LIDAR shows, OSM's mill and works chimneys, OSM's ground cover and streets, and hedges (format v2). The encoding is described at the top of `tools/osm-to-world.mjs` and read by `decodeWorld` in `src/render/world/tiles.ts`.
+`<i>_<j>.txt`, one per kilometre square of the frame (x from 1000 i, z from 1000 j): a JSON header (sources, counts, what's filled in), then the buildings (rectangles and outlines, walls' height, roof shape, wall and roof colours, flags saying what was guessed, each building's kind and the side its front door is on; raised parts with the height they start at and their roof's), the trees and clumps the LIDAR shows, OSM's mill and works chimneys, OSM's ground cover and streets, and hedges (format v2; v3 adds the roads on bridges and the waterways mapped as lines, below). The encoding is described at the top of `tools/osm-to-world.mjs` and read by `decodeWorld` in `src/render/world/tiles.ts`.
 
 What's real and what's filled in:
 
@@ -130,6 +130,17 @@ All 46 squares (the line from south of Stockport to Piccadilly, and the city squ
 `skip.json` lists buildings the page leaves out because the line draws them itself (the Stockport Pyramid), each by a point inside its footprint, since the tiles don't keep OSM's ids.
 
 Regenerate or extend with `node tools/osm-to-world.mjs --corridor 900 [--route stockport-piccadilly]` (or `--square i_j`, `--place piccadilly --radius 1500`, `--all`). It fetches from OpenStreetMap's main API (quarter-square boxes, a second apart) and the Environment Agency's WCS into `data/raw/` (git-ignored). Overpass isn't needed.
+
+### Where things meet: bridges, waterways and level crossings
+
+Format v3 of the world squares adds three lines (tools/osm-to-world.mjs's header comment has the encoding), and the corridors a feature kind:
+
+- **Q**: a road on a bridge: OSM's `highway=*` with `bridge=*` (not `no`) or a `layer` of 1 or more, not in a tunnel; its width (OSM's `width`, else its class's), its layer, and its whole line, carried by the square its middle is in. The page draws its deck by rule (docs/DESIGN.md, Where things meet).
+- **J**: another bridge: a railway's (`railway=*` with `bridge=*`: any line but the one ridden, which the line draws itself) or an aqueduct (a waterway with `bridge=*`), its kind (`r` or `w`), width (OSM's, else 8 m a railway, 6 m a tramway, the waterway's width and 4 m), layer and whole line. Drawn as a road bridge is, with ballast or water on its deck.
+- **W**: a waterway mapped as a line: `waterway=river`, `canal`, `stream`, `drain` or `ditch`, not culverted or on a bridge; its kind, width (OSM's, else 14, 10, 3, 2 or 1.5 m) and line, clipped to the square and 20 m round it.
+- **`crossing` features**: OSM's `railway=level_crossing`, `crossing` (a footpath's) and `tram_level_crossing` nodes within 6 m of a corridor's track, each with its point, the road through it (its line 30 m each side, class and width) and its `crossing:barrier`, `crossing:light` and `crossing:bell` tags.
+
+New lines get all three as they're built (tools/osm-to-world.mjs, tools/line/core.mjs). Lines already built get them from `node tools/line/junctions.mjs` (`--line <id> --upload`, `--bundled`, `--crossings`, or `--all --upload`), which reads OSM through Overpass (the mirror at maps.mail.ru, one query a 4 km block, cached in the git-ignored `data/raw/junctions-<region>/`) and puts the squares in each line's `world-junctions/` folder, pointing its manifest there; the folder before stays until the page's older builds are gone. Rerunning it replaces what it added, so it's safe after tools/line/bounds.mjs or tools/line/canopy.mjs make the squares again (each reads the folder the manifest names, so each keeps the other's lines).
 
 ### Trees from the canopy height map
 

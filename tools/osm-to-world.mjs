@@ -42,6 +42,10 @@
 //    A  class n points                          an area of ground cover (cover() says the classes)
 //    L  width n points                          a street, its width every 0.5 m
 //    H  height n points                         a hedge (hedges()), its height every 0.1 m
+//    Q  width layer n points                    a road on a bridge (tools/line/junctions.mjs): its width every 0.5 m, OSM's layer
+//                                               plus 10, its whole line (in the square its middle is in)
+//    W  kind width n points                     a waterway mapped as a line: r river, c canal, s stream, d drain; its width every
+//                                               0.5 m, clipped to the square and 20 m round it
 //    B  kind height n points                    a mapped fence or wall (tools/line/bounds.mjs): its kind (a letter, BoundKind in
 //                                               src/render/world/bounds.ts), its height every 0.1 m
 //    An area's, street's or hedge's points: the first in full (x z, as a piece's), then each the step from the one before in
@@ -59,6 +63,7 @@ import { fileURLToPath } from 'node:url';
 import { prepareSquares, readSquare } from './osm-extract.mjs';
 import { canopyGrid, canopyTrees, blockedCells, crowns, treeLine, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
 import { squareBarriers, canopyHedges, boundLine } from './line/barriers.mjs';
+import { squareJunctions, bridgeLine, waterwayLine } from './line/junctions.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1091,7 +1096,7 @@ for (const key of [...squares].sort()) {
   const n = { buildings: raw.length, fromLidar: extra.length, trees: trees.length, pieces: pieces.length, rects: pieces.filter(p => p.fill >= 0.8).length, joined: pieces.filter(p => p.joined).reduce((s, p) => s + p.joined, 0),
     parts: pieces.filter(p => p.part).length, wings: pieces.filter(p => p.wing).length, fronts: pieces.filter(p => p.flags & 48).length, chimneys: chimneys.length, kinds,
     levels: described.filter(b => !(b.flags & 3) && !b.canopy).length, newer: described.filter(b => (b.flags & 3) === 3).length, canopies: described.filter(b => b.canopy).length, stood, green, lidar: described.filter(b => (b.flags & 3) === 2).length, guessed: described.filter(b => (b.flags & 3) === 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
-  const head = { v: 2, square: key, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from ${fromCanopy ? CHM_SRC : 'OSM'}, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : fromCanopy ? 'the canopy height map' : "OSM's trees and woods, by rule"}`, n };
+  const head = { v: 3, square: key, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from ${fromCanopy ? CHM_SRC : 'OSM'}, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : fromCanopy ? 'the canopy height map' : "OSM's trees and woods, by rule"}`, n };
   const [si, sj] = key.split('_').map(Number), TX = si * SQ - 500, TZ = sj * SQ - 500;
   // a line's points: the first every 0.25 m from the square's corner less 500 m, then each the step from the last in
   // whole metres, one character each way while it's within 44 m ('~' and the point in full otherwise)
@@ -1107,6 +1112,13 @@ for (const key of [...squares].sort()) {
   }); return out; };
   const coverLines = [...cov.areas.map(a => 'A' + a.cls + num(a.ring.length, 2) + pts(a.ring)), ...cov.streets.map(r => 'L' + num(r.w * 2, 1) + num(r.pts.length, 2) + pts(r.pts))];
   n.areas = cov.areas.length; n.streets = cov.streets.length;
+  // the roads on bridges (Q, each whole, where its middle is) and the waterways mapped as lines (W), by the rules
+  // tools/line/junctions.mjs applies to squares already built
+  { const [qi, qj] = key.split('_').map(Number), nodes = new Map(els.filter(e => e.type === 'node').map(e => [e.id, e]));
+    const ways = els.filter(e => e.type === 'way' && e.tags).map(e => ({ tags: e.tags, pts: e.nodes.map(id => nodes.get(id)).filter(Boolean).map(nd => toGame(nd.lat, nd.lon)) })).filter(w => w.pts.length >= 2);
+    const jx = squareJunctions(ways, qi, qj);
+    coverLines.push(...jx.bridges.map(b => bridgeLine(b, qi, qj)), ...jx.waters.map(w => waterwayLine(w, qi, qj)));
+    n.bridges = jx.bridges.length; n.waterways = jx.waters.length; }
   // OSM's fences and walls (tools/line/barriers.mjs: B lines), and where the canopy map stands in for the LIDAR the hedges
   // it shows along field edges with OSM's own, in place of Britain's by rule
   const bnodes = new Map(); for (const e of els) if (e.type === 'node') bnodes.set(e.id, e);
