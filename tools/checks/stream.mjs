@@ -4,7 +4,9 @@
 // much; the default journey too, without the skeleton's index. Once the journey starts the loading screen never comes
 // back: riding at 16x the world streams ahead (the base's chunks for a tiled line, the stretches of rule-made ground
 // for a skeleton one). With every terrain chunk and elevation tile failing after the start, the ride carries on to
-// the next call: no error, no loading screen, the ground flat by rule where its heights didn't come.
+// the next call: no error, no loading screen, the ground flat by rule where its heights didn't come. A slow load (here
+// one held past __slowLoad) or a failed one (the game's code failing to arrive) always offers a way back: Pick another
+// journey, which loads the usual one.
 // Covers: src/boot.ts src/app/network.ts src/app/retry.ts src/render/world.ts src/render/ahead.ts src/render/terrain.ts src/render/tier0/** src/main.ts vite.config.ts public/sw.js tools/loadtime.mjs
 import { FAST3G, measure, serve } from '../loadtime.mjs';
 
@@ -73,6 +75,29 @@ export default async function ({ open, ok, side, browser }) {
         const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world }));
         ok('stream: with the downloads failing the ride carries on past the next call', st.t > t0 + 150 && !st.loading, `t ${t0.toFixed(0)} → ${st.t.toFixed(0)}, ${JSON.stringify(st.w?.stretches)}`);
         ok('stream: and no errors', !errs.length, errs.slice(0, 2).join(' | '));
+      } finally { await ctx.close(); }
+    },
+    // a slow load offers a way back to the usual journey; so does a failed one
+    async () => {
+      const { ctx, page } = await open({ width: 390, height: 844 }, { seed: 1, touch: true });
+      try {
+        await ctx.addInitScript(() => { window.__slowLoad = 200; window.__sw = 0; });
+        await page.goto(page.url().replace(/\?.*$/, '') + '?from=plymouth&to=inverness');
+        const out = await page.waitForFunction(() => { const o = document.querySelector('#loading .ld-out'); return o && !o.hidden && document.querySelector('#loading .ld-out-btn')?.textContent; }, null, { timeout: 60000, polling: 50 }).then(h => h.jsonValue(), () => null);
+        ok('stream: a slow load offers a way back', out === 'Pick another journey', String(out));
+        if (out) await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.click('#loading .ld-out-btn')]);
+        const title = await page.waitForFunction(() => document.querySelector('#loading .ld-journey')?.textContent, null, { timeout: 60000 }).then(h => h.jsonValue(), () => '');
+        ok('stream: and it loads the usual journey', /Stockport → Manchester Piccadilly/.test(title) && !/from=/.test(page.url()), `${title} · ${page.url()}`);
+      } finally { await ctx.close(); }
+    },
+    async () => {
+      const { ctx, page } = await open({ width: 390, height: 844 }, { seed: 1, touch: true });
+      try {
+        await ctx.addInitScript(() => { window.__sw = 0; });
+        await ctx.route(u => /\/assets\/main-[^/]*\.js$/.test(u.pathname), r => r.abort('failed'));
+        await page.goto(page.url().replace(/\?.*$/, '') + '?from=thusis&to=st-moritz');
+        const out = await page.waitForFunction(() => { const o = document.querySelector('#loading .ld-out'); return o && !o.hidden && document.querySelector('#loading .ld-out-btn')?.textContent; }, null, { timeout: 60000, polling: 100 }).then(h => h.jsonValue(), () => null);
+        ok('stream: a failed load offers a way back too', out === 'Pick another journey', String(out));
       } finally { await ctx.close(); }
     },
   );

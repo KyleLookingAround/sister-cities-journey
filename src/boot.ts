@@ -12,6 +12,9 @@ import { loadPrefs, savePrefs } from './app/prefs.ts';
 const p = loadPrefs(), screen = loading();
 // the loading screen is up from the first frame (index.html) until the start screen is ready (src/main.ts hides it)
 screen.progress('files', 0);
+// the renderer and the world's code fetched and parsed while the journey's files come in (main.ts needs them, and
+// can't itself run before the journey's chosen and loaded)
+void import('./render/world.ts').catch(() => null);
 // a way out if the journey is slow or fails to load: forget the last chosen journey (and any in the address) and load
 // the usual one, so a journey that won't load never locks the player out of the start screen
 const back = (): void => {
