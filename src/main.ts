@@ -39,7 +39,8 @@ import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable } from './app/network.ts';
+import { notice } from './ui/notice.ts';
 import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
@@ -340,6 +341,8 @@ const fromName = NET.places[journey.from]!.name, toName = NET.places[journey.to]
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 function goTo(from: string, to: string): void {
   if (from === journey.from && to === journey.to) return;
+  // a journey with no train within a day at any time offered: say so and stay, rather than load nothing to ride
+  if (!rideable(from, to)) { notice(`No trains from ${NET.places[from]?.name ?? from} to ${NET.places[to]?.name ?? to} in a day yet. Try a stop on the way.`, 6000); return; }
   // the journeys chosen lately, for the picker: the one chosen, and the one left
   const recent = [{ from, to }, { from: journey.from, to: journey.to }, ...(prefs.recent ?? [])];
   prefs.recent = recent.filter((r, i) => recent.findIndex(x => x.from === r.from && x.to === r.to) === i).slice(0, 8);

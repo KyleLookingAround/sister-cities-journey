@@ -278,7 +278,8 @@ export class Journey {
     const runIn = this.runTo(first.at - APPROACH, Math.min(APPROACH_V, this.limitOver(first.at - APPROACH)), first.at);
     const lead = firstDep - RUN_IN - this.start;
     this.tSeen = lead + delay0 - runIn.s.length * DT;
-    sv.push(...runIn.s); vv.push(...runIn.v);
+    // appended a value at a time: a long run's timeline is too long to spread as arguments
+    for (const x of runIn.s) sv.push(x); for (const x of runIn.v) vv.push(x);
     const now = () => this.tSeen + sv.length * DT;
     for (let i = 0; i < this.stops.length; i++) {
       const st = this.stops[i]!;
@@ -303,7 +304,7 @@ export class Journey {
         leg = { s: [...a.s, ...new Array<number>(n).fill(holdS), ...b.s], v: [...a.v, ...new Array<number>(n).fill(0), ...b.v] };
         this.hold = { s: holdS, from, to: from + n * DT };
       }
-      sv.push(...leg.s); vv.push(...leg.v);
+      for (const x of leg.s) sv.push(x); for (const x of leg.v) vv.push(x);
     }
     const last = this.stops[this.stops.length - 1]!;
     for (let k = 0; k < 600; k++) { sv.push(last.at); vv.push(0); }
