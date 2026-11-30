@@ -64,6 +64,7 @@
 //             screen: the From sheet, "man" searched, the To sheet, the iconic journeys, Germany's stations, and Saved
 //             (the journey saved, and the recent ones)
 //   sign-fuerth  Fürth Hbf's platform looking along it at the "Gleis 8" sign and the name board (German stations' DB blue)
+//   walls-edale, walls-marsden  Outside high over the dry-stone walls running in to Edale and to Marsden (phone and desktop)
 //   terrace-backs  Outside high over the back gardens of the terraces running in to Levenshulme (phone and desktop)
 //   crewe-seat, wcml-speed, euston-arrive, lime-street-leave, hope-valley, leeds-arrive  the backbone from Manchester:
 //             from the seat near Goostrey, on the West Coast Main Line at speed south of Rugby, running into Euston,
@@ -201,6 +202,9 @@ Object.assign(MOMENTS, {
   'euston-arrive': { only: ['phone', 'desktop'], init: { from: 'watford-junction', to: 'london-euston' }, go: j => j.jumpToEvent('end', -40) },
   'lime-street-leave': { only: ['phone', 'desktop'], init: { from: 'liverpool-lime-street', to: 'oxford-road' }, go: j => { const r = j.steps().findIndex(s => s.kind === 'rail'); j.jumpToStep(r, j.steps()[r].end * 0.12); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 40, 4); }, 400); } },
   // the gardens of a terrace backing onto the line: Outside high, running in to Levenshulme
+  // the uplands' dry-stone walls from Outside high: running in to Edale (the Peak) and to Marsden (the Pennines)
+  'walls-edale': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'hazel-grove', to: 'sheffield' }, go: j => { const e = j.steps().flatMap(s => s.events ?? []).find(e => /edale/i.test(`${e.id} ${e.name ?? ''}`)) ?? j.events().find(e => /edale/i.test(`${e.id} ${e.name ?? ''}`)); j.jumpTo(e ? e.t - 30 : j.duration * 0.55); j.outside(true, 'high', 90); } },
+  'walls-marsden': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'piccadilly', to: 'leeds' }, go: j => { const e = j.events().find(e => /marsden/i.test(`${e.id} ${e.name ?? ''}`)); j.jumpTo(e ? e.t - 30 : j.duration * 0.45); j.outside(true, 'high', 90); } },
   'terrace-backs': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('call:levenshulme', -35); j.outside(true, 'high', 110); } },
   'hope-valley': { only: ['phone', 'desktop'], init: { from: 'hazel-grove', to: 'sheffield' }, go: j => { const r = j.steps().findIndex(s => s.kind === 'rail'); j.jumpToStep(r, j.steps()[r].end * 0.42); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, 2); }, 400); } },
   'leeds-arrive': { only: ['phone', 'desktop'], init: { from: 'huddersfield', to: 'leeds' }, go: j => j.jumpToEvent('end', -40) },
