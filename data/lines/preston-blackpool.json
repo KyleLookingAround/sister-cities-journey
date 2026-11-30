@@ -1,0 +1,280 @@
+{
+ "id": "preston-blackpool",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Preston",
+  "Kirkham and Wesham",
+  "Poulton-le-Fylde",
+  "Layton",
+  "Blackpool North"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "preston-blackpool"
+  },
+  "places": [
+   "kirkham-and-wesham",
+   "poulton-le-fylde",
+   "layton",
+   "blackpool-north"
+  ],
+  "corridors": [
+   "preston-blackpool-north",
+   "blackpool-north-preston"
+  ],
+  "operators": [
+   "Northern"
+  ],
+  "units": [
+   "Class 323"
+  ]
+ },
+ "relations": [
+  {
+   "id": 6375712,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Manchester Airport",
+   "from": "Blackpool North",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.822566,
+     -3.049024,
+     "Blackpool North"
+    ],
+    [
+     53.835523,
+     -3.029659,
+     "Layton"
+    ],
+    [
+     53.848405,
+     -2.98994,
+     "Poulton-le-Fylde"
+    ],
+    [
+     53.786958,
+     -2.881093,
+     "Kirkham and Wesham"
+    ],
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 6383954,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Hazel Grove",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "Hazel Grove",
+   "stops": [
+    [
+     53.822566,
+     -3.049024,
+     "Blackpool North"
+    ],
+    [
+     53.848405,
+     -2.98994,
+     "Poulton-le-Fylde"
+    ],
+    [
+     53.786958,
+     -2.881093,
+     "Kirkham and Wesham"
+    ],
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 6384191,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => York",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "York",
+   "stops": [
+    [
+     53.822566,
+     -3.049024,
+     "Blackpool North"
+    ],
+    [
+     53.848405,
+     -2.98994,
+     "Poulton-le-Fylde"
+    ],
+    [
+     53.754413,
+     -2.707278,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 14164228,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Manchester Airport => Blackpool North",
+   "from": "Manchester Airport",
+   "to": "Blackpool North",
+   "stops": [
+    [
+     53.755808,
+     -2.707806,
+     "Preston"
+    ],
+    [
+     53.786932,
+     -2.881196,
+     "Kirkham and Wesham"
+    ],
+    [
+     53.848382,
+     -2.990688,
+     "Poulton-le-Fylde"
+    ],
+    [
+     53.834516,
+     -3.031262,
+     "Layton"
+    ],
+    [
+     53.822522,
+     -3.048756,
+     "Blackpool North"
+    ]
+   ]
+  },
+  {
+   "id": 21206634,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern: Blackpool South → Preston",
+   "from": "Blackpool South",
+   "to": "Preston",
+   "stops": [
+    [
+     53.786958,
+     -2.881093,
+     "Kirkham and Wesham"
+    ],
+    [
+     53.781782,
+     -2.818053,
+     "Salwick"
+    ],
+    [
+     53.755808,
+     -2.707806,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 21206637,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern: Preston → Blackpool South",
+   "from": "Preston",
+   "to": "Blackpool South",
+   "stops": [
+    [
+     53.755808,
+     -2.707806,
+     "Preston"
+    ],
+    [
+     53.781725,
+     -2.818493,
+     "Salwick"
+    ],
+    [
+     53.786831,
+     -2.883293,
+     "Kirkham and Wesham"
+    ]
+   ]
+  },
+  {
+   "id": 22137516,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Liverpool Lime Street => Blackpool North",
+   "from": "Liverpool Lime Street",
+   "to": "Blackpool North",
+   "stops": [
+    [
+     53.755808,
+     -2.707806,
+     "Preston"
+    ],
+    [
+     53.848382,
+     -2.990688,
+     "Poulton-le-Fylde"
+    ],
+    [
+     53.822502,
+     -3.04884,
+     "Blackpool North"
+    ]
+   ]
+  },
+  {
+   "id": 22137517,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Liverpool Lime Street",
+   "from": "Blackpool North",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.822436,
+     -3.048605,
+     "Blackpool North"
+    ],
+    [
+     53.848405,
+     -2.98994,
+     "Poulton-le-Fylde"
+    ],
+    [
+     53.754413,
+     -2.707278,
+     "Preston"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "preston-blackpool-north": [
+   [
+    0,
+    28884.19873851711
+   ]
+  ],
+  "blackpool-north-preston": [
+   [
+    0,
+    28934.484309713407
+   ]
+  ]
+ }
+}

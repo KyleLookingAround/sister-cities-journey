@@ -1,0 +1,563 @@
+{
+ "id": "oxford-road-preston",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Manchester Oxford Road",
+  "Deansgate",
+  "Salford Crescent",
+  "Bolton",
+  "Lostock",
+  "Blackrod",
+  "Adlington",
+  "Chorley",
+  "Buckshaw Parkway",
+  "Leyland",
+  "Preston"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "oxford-road-preston"
+  },
+  "places": [
+   "salford-crescent",
+   "bolton",
+   "lostock",
+   "blackrod",
+   "adlington",
+   "chorley",
+   "buckshaw-parkway",
+   "leyland",
+   "preston"
+  ],
+  "corridors": [
+   "oxford-road-preston",
+   "preston-oxford-road"
+  ],
+  "operators": [
+   "TransPennine Express",
+   "Northern"
+  ],
+  "units": [
+   "Class 802 Nova 1",
+   "Class 323"
+  ]
+ },
+ "relations": [
+  {
+   "id": 6354618,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Edinburgh Waverley => Manchester Airport",
+   "ref": "TP NW",
+   "from": "Edinburgh Waverley",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.573534,
+     -2.425055,
+     "Bolton"
+    ],
+    [
+     53.473792,
+     -2.241107,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 6354619,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Glasgow Central => Manchester Airport",
+   "ref": "TP NW",
+   "from": "Glasgow Central",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.573534,
+     -2.425055,
+     "Bolton"
+    ],
+    [
+     53.473792,
+     -2.241107,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 6354620,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Manchester Airport => Edinburgh Waverley",
+   "ref": "TP NW",
+   "from": "Manchester Airport",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.573561,
+     -2.425253,
+     "Bolton"
+    ],
+    [
+     53.755815,
+     -2.707536,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 6354621,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Manchester Airport => Glasgow Central",
+   "ref": "TP NW",
+   "from": "Manchester Airport",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.573561,
+     -2.425253,
+     "Bolton"
+    ],
+    [
+     53.755815,
+     -2.707536,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 6375712,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Manchester Airport",
+   "from": "Blackpool North",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.698742,
+     -2.686605,
+     "Leyland"
+    ],
+    [
+     53.672988,
+     -2.659327,
+     "Buckshaw Parkway"
+    ],
+    [
+     53.652891,
+     -2.626866,
+     "Chorley"
+    ],
+    [
+     53.613139,
+     -2.602931,
+     "Adlington"
+    ],
+    [
+     53.590947,
+     -2.569392,
+     "Blackrod"
+    ],
+    [
+     53.577972,
+     -2.539633,
+     "Horwich Parkway"
+    ],
+    [
+     53.573146,
+     -2.493778,
+     "Lostock"
+    ],
+    [
+     53.573534,
+     -2.425055,
+     "Bolton"
+    ],
+    [
+     53.486106,
+     -2.275646,
+     "Salford Crescent"
+    ],
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 6383954,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Hazel Grove",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "Hazel Grove",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.698742,
+     -2.686605,
+     "Leyland"
+    ],
+    [
+     53.672988,
+     -2.659327,
+     "Buckshaw Parkway"
+    ],
+    [
+     53.652891,
+     -2.626866,
+     "Chorley"
+    ],
+    [
+     53.577972,
+     -2.539633,
+     "Horwich Parkway"
+    ],
+    [
+     53.573146,
+     -2.493778,
+     "Lostock"
+    ],
+    [
+     53.573534,
+     -2.425055,
+     "Bolton"
+    ],
+    [
+     53.486106,
+     -2.275646,
+     "Salford Crescent"
+    ],
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 12381940,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Southport => Stalybridge",
+   "ref": "NT",
+   "from": "Southport",
+   "to": "Stalybridge",
+   "stops": [
+    [
+     53.573534,
+     -2.425055,
+     "Bolton"
+    ],
+    [
+     53.556132,
+     -2.401207,
+     "Moses Gate"
+    ],
+    [
+     53.550128,
+     -2.387685,
+     "Farnworth"
+    ],
+    [
+     53.544324,
+     -2.37504,
+     "Kearsley"
+    ],
+    [
+     53.486106,
+     -2.275646,
+     "Salford Crescent"
+    ]
+   ]
+  },
+  {
+   "id": 12381941,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Stalybridge => Southport",
+   "ref": "NT",
+   "from": "Stalybridge",
+   "to": "Southport",
+   "stops": [
+    [
+     53.486423,
+     -2.27585,
+     "Salford Crescent"
+    ],
+    [
+     53.544714,
+     -2.375916,
+     "Kearsley"
+    ],
+    [
+     53.550625,
+     -2.388967,
+     "Farnworth"
+    ],
+    [
+     53.556551,
+     -2.402265,
+     "Moses Gate"
+    ],
+    [
+     53.573355,
+     -2.425472,
+     "Bolton"
+    ]
+   ]
+  },
+  {
+   "id": 14164228,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Manchester Airport => Blackpool North",
+   "from": "Manchester Airport",
+   "to": "Blackpool North",
+   "stops": [
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.474148,
+     -2.251581,
+     "Deansgate"
+    ],
+    [
+     53.486423,
+     -2.27585,
+     "Salford Crescent"
+    ],
+    [
+     53.573355,
+     -2.425472,
+     "Bolton"
+    ],
+    [
+     53.572441,
+     -2.495788,
+     "Lostock"
+    ],
+    [
+     53.577985,
+     -2.53979,
+     "Horwich Parkway"
+    ],
+    [
+     53.591629,
+     -2.570442,
+     "Blackrod"
+    ],
+    [
+     53.613124,
+     -2.602954,
+     "Adlington"
+    ],
+    [
+     53.653625,
+     -2.627195,
+     "Chorley"
+    ],
+    [
+     53.673088,
+     -2.660372,
+     "Buckshaw Parkway"
+    ],
+    [
+     53.698734,
+     -2.68666,
+     "Leyland"
+    ],
+    [
+     53.755808,
+     -2.707806,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 20684477,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Manchester Airport → Liverpool Lime Street",
+   "from": "Manchester Airport",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.47372,
+     -2.242984,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.474148,
+     -2.251581,
+     "Deansgate"
+    ]
+   ]
+  },
+  {
+   "id": 20684478,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Liverpool Lime Street → Manchester Airport",
+   "from": "Liverpool Lime Street",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 22091344,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Rochdale => Clitheroe",
+   "from": "Rochdale",
+   "to": "Clitheroe",
+   "stops": [
+    [
+     53.486423,
+     -2.27585,
+     "Salford Crescent"
+    ],
+    [
+     53.573715,
+     -2.424769,
+     "Bolton"
+    ]
+   ]
+  },
+  {
+   "id": 22091345,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Clitheroe => Rochdale",
+   "from": "Clitheroe",
+   "to": "Rochdale",
+   "stops": [
+    [
+     53.573715,
+     -2.424769,
+     "Bolton"
+    ],
+    [
+     53.486106,
+     -2.275646,
+     "Salford Crescent"
+    ]
+   ]
+  },
+  {
+   "id": 22137516,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Liverpool Lime Street => Blackpool North",
+   "from": "Liverpool Lime Street",
+   "to": "Blackpool North",
+   "stops": [
+    [
+     53.6987,
+     -2.686886,
+     "Leyland"
+    ],
+    [
+     53.755808,
+     -2.707806,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 22137517,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Liverpool Lime Street",
+   "from": "Blackpool North",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.754413,
+     -2.707278,
+     "Preston"
+    ],
+    [
+     53.698707,
+     -2.686834,
+     "Leyland"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "oxford-road-preston": [
+   [
+    0,
+    50869.92762823988
+   ]
+  ],
+  "preston-oxford-road": [
+   [
+    0,
+    50361.38443374833
+   ]
+  ]
+ }
+}

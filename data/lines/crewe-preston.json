@@ -1,0 +1,668 @@
+{
+ "id": "crewe-preston",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Crewe",
+  "Winsford",
+  "Hartford",
+  "Acton Bridge",
+  "Warrington Bank Quay",
+  "Wigan North Western",
+  "Euxton Balshaw Lane",
+  "Leyland",
+  "Preston"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "crewe-preston"
+  },
+  "places": [
+   "winsford",
+   "hartford",
+   "acton-bridge",
+   "warrington-bank-quay",
+   "wigan-north-western",
+   "euxton-balshaw-lane"
+  ],
+  "corridors": [
+   "crewe-preston",
+   "preston-crewe"
+  ],
+  "operators": [
+   "Avanti West Coast",
+   "West Midlands Railway",
+   "Caledonian Sleeper",
+   "Northern"
+  ],
+  "units": [
+   "Class 390 Pendolino",
+   "Class 730 Aventra",
+   "Class 323"
+  ]
+ },
+ "relations": [
+  {
+   "id": 289384,
+   "kind": "regional",
+   "operator": "West Midlands Railway",
+   "name": "City Line (Crewe)",
+   "ref": "City",
+   "stops": [
+    [
+     53.266314,
+     -2.602754,
+     "Acton Bridge"
+    ],
+    [
+     53.241783,
+     -2.553909,
+     "Hartford"
+    ],
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 3224913,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: London Euston => Fort William",
+   "ref": "CS H",
+   "from": "London Euston",
+   "to": "Fort William",
+   "stops": [
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ],
+    [
+     53.755815,
+     -2.707536,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 3224914,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: Fort William => London Euston",
+   "ref": "CS H",
+   "from": "Fort William",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 6345994,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Edinburgh Waverley => London Euston (via Birmingham)",
+   "ref": "VT A",
+   "from": "Edinburgh Waverley",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.542974,
+     -2.632054,
+     "Wigan North Western"
+    ],
+    [
+     53.384765,
+     -2.60284,
+     "Warrington Bank Quay"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 6345995,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Glasgow Central => London Euston (via Birmingham)",
+   "ref": "VT A",
+   "from": "Glasgow Central",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.542974,
+     -2.632054,
+     "Wigan North Western"
+    ],
+    [
+     53.384765,
+     -2.60284,
+     "Warrington Bank Quay"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 6346028,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Edinburgh Waverley (via Birmingham)",
+   "ref": "VT A",
+   "from": "London Euston",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     53.088848,
+     -2.43314,
+     "Crewe"
+    ],
+    [
+     53.385751,
+     -2.603158,
+     "Warrington Bank Quay"
+    ],
+    [
+     53.543306,
+     -2.633019,
+     "Wigan North Western"
+    ],
+    [
+     53.755815,
+     -2.707536,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 6346029,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Glasgow Central (via Birmingham)",
+   "ref": "VT A",
+   "from": "London Euston",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     53.088848,
+     -2.43314,
+     "Crewe"
+    ],
+    [
+     53.385751,
+     -2.603158,
+     "Warrington Bank Quay"
+    ],
+    [
+     53.543306,
+     -2.633019,
+     "Wigan North Western"
+    ],
+    [
+     53.755815,
+     -2.707536,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 6346230,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Glasgow Central => London Euston (via Trent Valley)",
+   "ref": "VT F",
+   "from": "Glasgow Central",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.542974,
+     -2.632054,
+     "Wigan North Western"
+    ],
+    [
+     53.384765,
+     -2.60284,
+     "Warrington Bank Quay"
+    ]
+   ]
+  },
+  {
+   "id": 6346231,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Glasgow Central (via Trent Valley)",
+   "ref": "VT F",
+   "from": "London Euston",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     53.385751,
+     -2.603158,
+     "Warrington Bank Quay"
+    ],
+    [
+     53.543306,
+     -2.633019,
+     "Wigan North Western"
+    ],
+    [
+     53.755815,
+     -2.707536,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 6375712,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Manchester Airport",
+   "from": "Blackpool North",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.698742,
+     -2.686605,
+     "Leyland"
+    ],
+    [
+     53.672988,
+     -2.659327,
+     "Buckshaw Parkway"
+    ]
+   ]
+  },
+  {
+   "id": 6383954,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Hazel Grove",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "Hazel Grove",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.698742,
+     -2.686605,
+     "Leyland"
+    ],
+    [
+     53.672988,
+     -2.659327,
+     "Buckshaw Parkway"
+    ]
+   ]
+  },
+  {
+   "id": 6393944,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: Aberdeen => London Euston",
+   "ref": "CS H",
+   "from": "Aberdeen",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 6393945,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: Inverness => London Euston",
+   "ref": "CS H",
+   "from": "Inverness",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 6393947,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: London Euston => Aberdeen",
+   "ref": "CS H",
+   "from": "London Euston",
+   "to": "Aberdeen",
+   "stops": [
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ],
+    [
+     53.755815,
+     -2.707536,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 6393948,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: London Euston => Inverness",
+   "ref": "CS H",
+   "from": "London Euston",
+   "to": "Inverness",
+   "stops": [
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ],
+    [
+     53.755815,
+     -2.707536,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 14164228,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Manchester Airport => Blackpool North",
+   "from": "Manchester Airport",
+   "to": "Blackpool North",
+   "stops": [
+    [
+     53.673088,
+     -2.660372,
+     "Buckshaw Parkway"
+    ],
+    [
+     53.698734,
+     -2.68666,
+     "Leyland"
+    ],
+    [
+     53.755808,
+     -2.707806,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 14965137,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Glasgow Central => Liverpool Lime St",
+   "ref": "TP NW",
+   "from": "Glasgow Central",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.542974,
+     -2.632054,
+     "Wigan North Western"
+    ]
+   ]
+  },
+  {
+   "id": 14965138,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Liverpool Lime St => Glasgow Central",
+   "ref": "TP NW",
+   "from": "Liverpool Lime Street",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     53.543306,
+     -2.633019,
+     "Wigan North Western"
+    ],
+    [
+     53.755815,
+     -2.707536,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 20686441,
+   "kind": "regional",
+   "operator": "West Midlands Railway",
+   "name": "LNWR: Liverpool Lime Street → Birmingham New Street (stopping)",
+   "from": "Liverpool Lime Street",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     53.265633,
+     -2.601439,
+     "Acton Bridge"
+    ],
+    [
+     53.240925,
+     -2.552195,
+     "Hartford"
+    ],
+    [
+     53.190156,
+     -2.494055,
+     "Winsford"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20686442,
+   "kind": "regional",
+   "operator": "West Midlands Railway",
+   "name": "LNWR: Birmingham New Street → Liverpool Lime Street (stopping)",
+   "from": "Birmingham New Street",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ],
+    [
+     53.190719,
+     -2.4946,
+     "Winsford"
+    ],
+    [
+     53.241946,
+     -2.554317,
+     "Hartford"
+    ],
+    [
+     53.266637,
+     -2.603543,
+     "Acton Bridge"
+    ]
+   ]
+  },
+  {
+   "id": 20818508,
+   "kind": "long",
+   "operator": "Lumo",
+   "name": "Lumo: Stirling → London Euston",
+   "from": "Stirling",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.754345,
+     -2.706738,
+     "Preston"
+    ],
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20818509,
+   "kind": "long",
+   "operator": "Lumo",
+   "name": "Lumo: London Euston → Stirling",
+   "from": "London Euston",
+   "to": "Stirling",
+   "stops": [
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ],
+    [
+     53.755815,
+     -2.707536,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 22137516,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Liverpool Lime Street => Blackpool North",
+   "from": "Liverpool Lime Street",
+   "to": "Blackpool North",
+   "stops": [
+    [
+     53.543306,
+     -2.633019,
+     "Wigan North Western"
+    ],
+    [
+     53.660016,
+     -2.671756,
+     "Euxton Balshaw Lane"
+    ],
+    [
+     53.6987,
+     -2.686886,
+     "Leyland"
+    ],
+    [
+     53.755808,
+     -2.707806,
+     "Preston"
+    ]
+   ]
+  },
+  {
+   "id": 22137517,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Liverpool Lime Street",
+   "from": "Blackpool North",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.754413,
+     -2.707278,
+     "Preston"
+    ],
+    [
+     53.698707,
+     -2.686834,
+     "Leyland"
+    ],
+    [
+     53.660021,
+     -2.671678,
+     "Euxton Balshaw Lane"
+    ],
+    [
+     53.542974,
+     -2.632054,
+     "Wigan North Western"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "crewe-preston": [
+   [
+    0,
+    82450.57758075239
+   ]
+  ],
+  "preston-crewe": [
+   [
+    0,
+    83049.34973461334
+   ]
+  ]
+ }
+}
