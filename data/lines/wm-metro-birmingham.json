@@ -1,0 +1,67 @@
+{
+ "id": "wm-metro-birmingham",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "relation": 18094029,
+ "back": 18094031,
+ "from": "Grand Central",
+ "to": "Edgbaston Village",
+ "mode": "tram",
+ "corridorWidth": 400,
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "wm-metro-birmingham"
+  },
+  "places": [
+   "town-hall",
+   "library",
+   "brindley-place",
+   "five-ways",
+   "edgbaston-village"
+  ],
+  "corridors": [
+   "birmingham-new-street-edgbaston-village-tram-1",
+   "edgbaston-village-birmingham-new-street-tram-1"
+  ],
+  "operators": [
+   "West Midlands Metro"
+  ],
+  "units": [
+   "Tram"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/wm-metro-birmingham",
+ "sizes": {
+  "fine": 7,
+  "world": 1,
+  "bytes": 101020,
+  "gzip": 38071
+ },
+ "relations": [],
+ "kept": {
+  "birmingham-new-street-edgbaston-village-tram-1": [
+   [
+    0,
+    1722
+   ],
+   [
+    1627,
+    2061
+   ]
+  ],
+  "edgbaston-village-birmingham-new-street-tram-1": [
+   [
+    0,
+    432
+   ],
+   [
+    336,
+    2063
+   ]
+  ]
+ }
+}

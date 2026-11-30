@@ -1,11 +1,12 @@
 [
   {
     "date": "2026-11-30",
-    "id": "2026-11-30-streaming",
+    "id": "2026-11-30-trams",
     "items": [
-      "Much shorter loading, however long the journey: the start screen comes up with only the first few kilometres in, and the rest of the scenery downloads as you ride.",
-      "Riding fast on a slow connection, the fast-forward eases back to real time for a moment while the scenery ahead comes in, instead of a loading screen.",
-      "A journey you've ridden before starts quicker, and keeps more of its scenery when the signal drops."
+      "Trams and the U-Bahn: ride Manchester's Metrolink from Piccadilly to Victoria or St Peter's Square, and Nuremberg's U1 from Fürth under the city to the Hauptbahnhof.",
+      "More trams: Blackpool's Promenade past the Tower, Sheffield's Supertram, the West Midlands Metro in Birmingham, and the Paris Métro from Gare du Nord. Every tram and Tube line in Britain is there in outline too.",
+      "Journeys can now end in the city: take the train to Piccadilly and the tram on to St Peter's Square, or the train to Fürth and the U-Bahn on to Plärrer.",
+      "Underground stations are lit, the tunnels between them dark, and trams run down the street among the buildings."
     ]
   },
   {
@@ -189,6 +190,15 @@
       "Snow lies on the ground and the roofs high in the mountains in winter; roads and roofs are dark after rain, and frost whitens a clear cold morning.",
       "The sun rises and sets for where the train is, not for Manchester.",
       "Cross into France and the clock goes on an hour: the train tells you once, and the times are shown in local time."
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "id": "2026-11-30-streaming",
+    "items": [
+      "Much shorter loading, however long the journey: the start screen comes up with only the first few kilometres in, and the rest of the scenery downloads as you ride.",
+      "Riding fast on a slow connection, the fast-forward eases back to real time for a moment while the scenery ahead comes in, instead of a loading screen.",
+      "A journey you've ridden before starts quicker, and keeps more of its scenery when the signal drops."
     ]
   }
 ]
