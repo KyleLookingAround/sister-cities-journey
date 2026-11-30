@@ -1,7 +1,7 @@
 // Europe on the skeleton (tier 0, docs/decisions/ADR-2026-11-29-tiers.md): journeys across the countries plan with
 // sensible changes and ride end to end on the page, long stretches condensed: Manchester Piccadilly to Fürth, Stockport
 // to Zirndorf (onto the built Fürth line), London to Zürich, Paris to Béziers (onto the built Béziers line) and Brussels
-// to Amsterdam. Each loads only the skeleton lines of the countries it goes through, and what it fetches of the
+// to Amsterdam, and on the third stage's lines Zürich to Milan and Madrid to Barcelona. Each loads only the skeleton lines of the countries it goes through, and what it fetches of the
 // skeleton (the index, those countries' lines, the regions' line bodies it rides) stays within budget, gzipped as
 // GitHub Pages serves it.
 // Covers: tools/build-network.mjs tools/line/skeleton-osm.mjs src/sim/skeleton.ts src/sim/network.ts src/sim/condense.ts src/app/network.ts src/boot.ts src/data/network/skeleton/**
@@ -15,6 +15,8 @@ const JOURNEYS = [
   ['london-st-pancras-international', 'zurich-hauptbahnhof', /St\.? Pancras/, /Z.rich/, ['BE', 'CH', 'FR', 'GB', 'NL']],
   ['gare-de-lyon', 'beziers', /Gare de Lyon/, /B.ziers/, ['FR']],
   ['bruxelles-midi-brussel-zuid', 'amsterdam-centraal', /Bruxelles-Midi/, /Amsterdam Centraal/, ['BE', 'NL']],
+  ['zurich-hauptbahnhof', 'milano-centrale', /Z.rich/, /Milano Centrale/, ['CH', 'IT']],
+  ['madrid-puerta-de-atocha-almudena-grandes', 'barcelona-sants', /Madrid/, /Barcelona/, ['ES']],
 ];
 // the most of the skeleton one journey fetches, gzipped (the index, its countries' lines, its regions' bodies)
 const BUDGET_KB = 1600;

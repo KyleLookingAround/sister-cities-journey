@@ -37,11 +37,13 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync 
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { root } from './osm-fetch.mjs';
-import { COUNTRIES, OPERATOR_NOW, runTimes, slug, hash } from './line/core.mjs';
+import { COUNTRIES, OPERATOR_NOW, runTimes, slug as coreSlug, hash } from './line/core.mjs';
 import { prepareCountry, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
 
 register();
-const { encodeLine } = await import('../src/sim/skeleton.ts');
+const { encodeLine, translit } = await import('../src/sim/skeleton.ts');
+/** An id from a name: the letters NFD leaves whole spelt out first (København, kobenhavn; Gießen, giessen). */
+const slug = s => coreSlug(translit(s));
 const { Condensed } = await import('../src/sim/condense.ts');
 /** A train's long run played shorter, by the sim's rule (src/sim/condense.ts): its line's tunnels and viaducts, its
  *  calls and the stations it passes between them; null where nothing's condensed. */

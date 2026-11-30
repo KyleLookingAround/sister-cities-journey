@@ -205,7 +205,7 @@ function skeletonOf(net, rubric) {
   const f = 'src/data/network/skeleton/index.json'; if (!has(f)) return null;
   const sk = rd(f), regs = new Map();
   // the index's station ids (one left out is its name's, as src/sim/skeleton.ts works it out), for the lines' stations
-  const slugId = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slugId = x => x.replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const ids = sk.places.map(p => p[0] || slugId(p[1]));
   // each country's lines (a line over a border is in both files: once here)
   sk.corridors = { ...(sk.corridors ?? {}) }; sk.patterns = [...(sk.patterns ?? [])];

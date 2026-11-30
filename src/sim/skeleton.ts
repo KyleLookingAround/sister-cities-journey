@@ -49,8 +49,11 @@ const ALIAS = new WeakMap<NetworkDef, Map<string, string>>();
 const SKEL_REGIONS = new WeakMap<NetworkDef, Set<string>>();
 const aliasOf = (net: NetworkDef, id: string): string => ALIAS.get(net)?.get(id) ?? id;
 const slugOf = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '');
-/** A name's id, as the skeleton builder makes it (tools/line/core.mjs, slug): Köln Hauptbahnhof, koln-hauptbahnhof. */
-export const slugId = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** The letters a name's accents can't be taken off, spelt out (København, Kobenhavn; Gießen, Giessen). */
+export const translit = (s: string): string => s.replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th');
+/** A name's id, as the skeleton builder makes it (tools/line/core.mjs, slug, after translit): Köln Hauptbahnhof,
+ *  koln-hauptbahnhof. */
+export const slugId = (s: string): string => translit(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 /** The index's station ids in its order (an id left out is the name's own). */
 const IDS = new WeakMap<SkeletonIndexDef, string[]>();
 export const idsOf = (idx: SkeletonIndexDef): string[] => { let a = IDS.get(idx); if (!a) { a = idx.places.map(p => p[0] || slugId(p[1])); IDS.set(idx, a); } return a; };
