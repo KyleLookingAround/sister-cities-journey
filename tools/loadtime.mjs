@@ -52,30 +52,33 @@ export async function serve() {
 /** One journey's load: ms to the start screen, bytes and requests before it (and after it, riding, with ride). */
 export async function measure(browser, url, [from, to], { throttle = null, rideFor = 0, query = '' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-  await ctx.addInitScript(() => { window.__seed = 1; window.__walkIn = false; localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ shadows: false, sharp: false })); });
+  await ctx.addInitScript(() => { window.__seed = 1; window.__walkIn = false; window.__markRequests = true; localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ shadows: false, sharp: false })); });
   const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   if (throttle) await cdp.send('Network.emulateNetworkConditions', throttle);
-  let bytes = 0, reqs = 0, failed = 0, phase = 'load'; const after = { bytes: 0, reqs: 0 }, big = new Map();
-  const sizes = [];
-  cdp.on('Network.loadingFinished', e => { if (phase === 'load') { bytes += e.encodedDataLength; reqs++; sizes.push([e.encodedDataLength, big.get(e.requestId) ?? '?']); } else { after.bytes += e.encodedDataLength; after.reqs++; } });
-  cdp.on('Network.responseReceived', e => { big.set(e.requestId, e.response.url.replace(/^.*\//, '')); });
+  // a request is the start's if it was asked for before the page's mark of the start screen (main.ts, mark)
+  let failed = 0, marked = false; const reqs = new Map(), big = new Map();
+  cdp.on('Network.requestWillBeSent', e => { if (/\/mark-start$/.test(e.request.url)) marked = true; else if (!reqs.has(e.requestId)) reqs.set(e.requestId, { before: !marked, bytes: 0 }); big.set(e.requestId, e.request.url.replace(/^.*\//, '')); });
+  cdp.on('Network.loadingFinished', e => { const r = reqs.get(e.requestId); if (r) r.bytes = e.encodedDataLength; });
   cdp.on('Network.loadingFailed', () => { failed++; });
+  const tally = before => { let b = 0, n = 0; const sizes = []; for (const [id, r] of reqs) if (r.before === before && r.bytes) { b += r.bytes; n++; sizes.push([r.bytes, big.get(id)]); } return { bytes: b, reqs: n, sizes }; };
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   const t0 = Date.now();
   // (the cache on the device off: a service worker's fetches are another target's, uncounted)
   await page.goto(`${url}?from=${from}&to=${to}&sw=0${query}`, { timeout: 0 });
   const up = await page.waitForFunction(() => document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)'), null, { timeout: 600000, polling: 100 }).then(() => true, () => false);
-  const ms = Date.now() - t0, journey = await page.evaluate(() => document.querySelector('section.start h2, section.start .route')?.textContent ?? '');
-  const out = { from, to, ms, up, bytes, reqs, failed, errs: errs.slice(0, 2), journey, biggest: sizes.sort((a, b) => b[0] - a[0]).slice(0, 12) };
+  // the time from the page's own mark (the polling above can lag behind a busy page)
+  const at = await page.evaluate(() => window.__marks?.start ?? null), ms = at ?? Date.now() - t0;
+  await page.waitForTimeout(1500);   // the start's last responses in
+  const pre = tally(true);
+  const out = { from, to, ms, up, bytes: pre.bytes, reqs: pre.reqs, failed, errs: errs.slice(0, 2), biggest: pre.sizes.sort((a, b) => b[0] - a[0]).slice(0, 12) };
   if (rideFor) {
-    phase = 'ride';
     await page.evaluate(() => { document.querySelector('.start [data-act="start"], .start button.go')?.click(); });
     await page.waitForTimeout(500);
     await page.evaluate(() => { const b = [...document.querySelectorAll('[data-rate]')].find(x => x.getAttribute('data-rate') === '16'); b?.click(); });
     let shown = false; const tEnd = Date.now() + rideFor;
     while (Date.now() < tEnd) { shown ||= await page.evaluate(() => !document.getElementById('loading')?.classList.contains('gone')); await page.waitForTimeout(500); }
-    out.ride = { ...after, loadingShown: shown };
+    const post = tally(false); out.ride = { bytes: post.bytes, reqs: post.reqs, loadingShown: shown };
   }
   await ctx.close();
   return out;

@@ -23,6 +23,10 @@
   --map-bld-pot:#a5573b; --map-bld-lead:#5d636b; --map-bld-fascia:#2f3337; --map-bld-mullion:#39414a; --map-bld-spandrel:#47525d;
   --map-bld-clad-a:#cfcbc1; --map-bld-clad-b:#8e908c; --map-bld-clad-c:#a7653f; --map-bld-glass-sky:#b4c6d6; --map-bld-plant:#9a9a96; --map-bld-green-roof:#7f9a5c;
   --map-bld-window-lit:#ffc978; --map-bld-window-lit-cool:#e9eef2; --map-street-lamp:#5a5f63; --map-street-lamp-glow:#ffb85c; --map-viaduct-bounce:#c9a98a;
+  /* fences and walls (src/render/buildings.ts boundsMesh): dry-stone, mortared stone and their coping, close-board,
+     laths, posts, wire, mesh and railings */
+  --map-bound-drystone:#8b877c; --map-bound-stone:#a99c84; --map-bound-coping:#c4bdae; --map-bound-wood:#75583c;
+  --map-bound-lath:#a2865f; --map-bound-post:#6a5640; --map-bound-wire:#5c5f63; --map-bound-mesh:#6c766f; --map-bound-railing:#26292c;
   --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40;
   --map-trunk:#56473b; --map-branch:#4e443d;
   --map-cover-park:#5b7e44; --map-cover-pitch:#628b48; --map-cover-field:#76884b; --map-cover-wood:#36553a; --map-cover-scrub:#5c7142;

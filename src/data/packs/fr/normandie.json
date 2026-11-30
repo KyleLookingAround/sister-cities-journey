@@ -1,0 +1,27 @@
+{
+  "name": "Normandie",
+  "note": "The regional pack for Normandie: only how the country is divided for now (no posters or phrases yet).",
+  "where": {
+    "box": [
+      48.2,
+      -1.95,
+      50.1,
+      1.8
+    ]
+  },
+  "tags": [
+    "normandie"
+  ],
+  "build": {
+    "note": "Normandy's bocage from memory: small fields behind high hedges on earth banks, orchards, timber-framed farms.",
+    "bounds": {
+      "field": {
+        "e": 7,
+        "-": 2,
+        "f": 1
+      },
+      "wall": "s"
+    }
+  },
+  "items": []
+}

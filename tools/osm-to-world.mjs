@@ -42,6 +42,8 @@
 //    A  class n points                          an area of ground cover (cover() says the classes)
 //    L  width n points                          a street, its width every 0.5 m
 //    H  height n points                         a hedge (hedges()), its height every 0.1 m
+//    B  kind height n points                    a mapped fence or wall (tools/line/bounds.mjs): its kind (a letter, BoundKind in
+//                                               src/render/world/bounds.ts), its height every 0.1 m
 //    An area's, street's or hedge's points: the first in full (x z, as a piece's), then each the step from the one before in
 //    whole metres, a character each way (-44 to 44), or '~' and the point in full for a longer step.
 //    Numbers are fixed-width base-90 digits (the terrain's alphabet): x, z every 0.25 m from 500 m before the square's
@@ -56,6 +58,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareSquares, readSquare } from './osm-extract.mjs';
 import { canopyGrid, canopyTrees, blockedCells, crowns, treeLine, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
+import { squareBarriers, canopyHedges, boundLine } from './line/barriers.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1104,7 +1107,16 @@ for (const key of [...squares].sort()) {
   }); return out; };
   const coverLines = [...cov.areas.map(a => 'A' + a.cls + num(a.ring.length, 2) + pts(a.ring)), ...cov.streets.map(r => 'L' + num(r.w * 2, 1) + num(r.pts.length, 2) + pts(r.pts))];
   n.areas = cov.areas.length; n.streets = cov.streets.length;
-  const hedgeList = hedges(key, els, extra.rasters);
+  // OSM's fences and walls (tools/line/barriers.mjs: B lines), and where the canopy map stands in for the LIDAR the hedges
+  // it shows along field edges with OSM's own, in place of Britain's by rule
+  const bnodes = new Map(); for (const e of els) if (e.type === 'node') bnodes.set(e.id, e);
+  const barrierWays = els.filter(e => e.type === 'way' && e.tags?.barrier).map(e => ({ tags: e.tags, pts: e.nodes.map(id => bnodes.get(id)).filter(Boolean).map(nd => toGame(nd.lat, nd.lon)) }));
+  const barriers = squareBarriers(barrierWays, ...key.split('_').map(Number), SQ);
+  let hedgeList = hedges(key, els, extra.rasters);
+  if (fromCanopy) {
+    const [ci, cj] = key.split('_').map(Number), fields = cov.areas.filter(a => a.cls === 'f').map(a => a.ring);
+    hedgeList = [...barriers.hedges, ...canopyHedges(grid, blockedCells(ci, cj, raw.map(b => b.ring.flat()), cov.streets.map(r => ({ w: r.w, pts: r.pts.flat() }))), fields, ci, cj, MARGIN)];
+  }
   // and by rule (no LIDAR in Britain), a hedgerow tree every 35 to 70 m along them, 9 to 15 m tall, clear of buildings
   if (!lidarSq && !fromCanopy && pack === 'GB') {
     const before = trees.length;
@@ -1123,7 +1135,8 @@ for (const key of [...squares].sort()) {
   const treeText = treeLine(trees, si, sj, SQ);
   // a chimney: its place as a piece's, its height every 0.1 m and its foot's half width every 0.1 m
   const chimneyLine = 'C' + chimneys.map(c => num((c.x - TX) * 4, 2) + num((c.z - TZ) * 4, 2) + num(c.h * 10, 2) + num(c.r * 10, 1)).join('');
-  const text = JSON.stringify(head) + '\n' + encode(key, pieces) + '\n' + treeText + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + hedgeLines.map(l => l + '\n').join('');
+  const boundLines = barriers.bounds.map(b => boundLine(b, si, sj)); n.bounds = boundLines.length;
+  const text = JSON.stringify(head) + '\n' + encode(key, pieces) + '\n' + treeText + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + [...hedgeLines, ...boundLines].map(l => l + '\n').join('');
   writeFileSync(join(outDir, `${key}.txt`), text);
   console.log(`\n${key}: ${head.note}; ${(text.length / 1024).toFixed(1)} KB`);
 }
