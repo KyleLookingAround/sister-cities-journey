@@ -91,8 +91,12 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
     FILL.value.copy(hemi.color).multiplyScalar(hemi.intensity);
     // shadows keep more of the light under a hazy sky, where they're soft anyway
     sun.shadow.intensity = (1 - SHADOW_KEEP) * (1 - 0.5 * cloud);
-    // the exposure: open up under cloud and after dark, as the eye does
-    const open = (1 + 0.22 * cloud) * (1 + 0.15 * night);
+    // the exposure: open up under cloud and after dark, as the eye does; and in the twilight, as the light on the scene
+    // (the sky's fill and what's left of the sun) falls towards night's, open up with it, so dusk still reads from
+    // high over a valley, easing back to night's own exposure once it's fully dark (the lamps then carry the scene)
+    const light = hemi.intensity + 0.35 * sun.intensity, adapt = Math.min(1.7, Math.max(1, Math.pow(1.1 / Math.max(0.05, light), 0.4)));
+    const deep = Math.max(0, (night - 0.9) / 0.1);
+    const open = (1 + 0.22 * cloud) * Math.max(1 + 0.15 * night, adapt * (1 - 0.45 * deep));
     renderer.toneMappingExposure = EXPOSURE * open;
     SELF_LIT.value = (1 + 0.08 * night) / open;
     // the shadow box follows the camera, in whole texels so its edges don't crawl
