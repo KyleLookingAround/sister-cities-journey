@@ -156,7 +156,8 @@ if (rec.relation && !rec.stations) {
     // OSM), the nearest to the one before (an Adlington in Cheshire, not Lancashire's): its id, so built and skeleton are
     // one station from the start
     const sk = skeletonByName(name, prev);
-    if (sk) { specs.push({ id: sk[0], name: sk[1], at: { lat: sk[2], lon: sk[3] }, country: SKELETON.regions[sk[4]]?.country }); prev = { lat: sk[2], lon: sk[3] }; continue; }
+    // (the index leaves out an id that is the name's own: src/sim/skeleton.ts, idsOf)
+    if (sk) { specs.push({ id: sk[0] || slug(sk[1]), name: sk[1], at: { lat: sk[2], lon: sk[3] }, country: SKELETON.regions[sk[4]]?.country }); prev = { lat: sk[2], lon: sk[3] }; continue; }
     // a station node first, else a public transport station, else the station's building (OSM sometimes has only that
     // in Nominatim's index); the station node itself is found again in the OSM fetched (stationsOf)
     // failing those, anything Nominatim finds by the name (a tram stop, the station's bus stops, a cafe on the
