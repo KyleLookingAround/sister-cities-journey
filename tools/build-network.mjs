@@ -431,7 +431,7 @@ const timesFor = (night, every, pid, run, kind) => {
   const off = hash(pid) % every, minutes = []; for (let m = off; m < 60; m += every) minutes.push(m);
   return { minutes, hours: night === 'night' ? [0, 5] : kind === 'regional' ? [6, 23] : [7, 21] };
 };
-/** The generic sleeper's coaches, until a particular one is drawn. */
+/** The generic sleeper's coaches, until a particular one is drawn (its running the country's intercity unit's). */
 const SLEEPER_UNIT = { unit: 'Sleeper coaches', cars: 12 };
 const intervalOf = t => { const v = t.interval; if (!v) return null; const m = String(v).match(/^(?:(\d+):)?(\d+)/); if (!m) return null; const n = m[1] !== undefined ? +m[1] * 60 + +m[2] : +m[2]; return n >= 10 && n <= 120 ? n : null; };
 
@@ -535,7 +535,9 @@ for (const rel of rels2) {
   }
   // the train: the country it starts in for its unit, the region it starts in for its language
   const cc = stops[0].cc, country = COUNTRIES[cc], op = opOf(t, kind, cc);
-  const u = night === 'sleeper' ? SLEEPER_UNIT : kind === 'fast' ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'long' && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
+  const u0 = kind === 'fast' ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'long' && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
+  // (a sleeper runs as the country's intercity would, in sleeper coaches)
+  const u = night === 'sleeper' ? { ...(country.units.long ?? (isWired ? country.units.electric : country.units.diesel)), ...SLEEPER_UNIT } : u0;
   const callIdx = stops.map(s => line.ids.indexOf(s.id));
   const callStops = callIdx.map((i, k) => ({ at: line.stations[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 }));
   // (a sleeper's times true and its calls longer, set down and picked up)
