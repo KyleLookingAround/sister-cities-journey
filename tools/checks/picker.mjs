@@ -15,7 +15,7 @@
 // page with the day; the card shows the streak and that it was ridden today; and Solo shows no count of others.
 // Covers: src/sim/daily.ts src/ui/journal.ts src/ui/picker.ts src/ui/styles/picker.css src/ui/start.ts src/sim/stations.ts src/data/iconic.json src/app/network.ts src/app/prefs.ts
 export default async function ({ open, ok, side }) {
-  const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)'), null, { timeout: 120000, polling: 100 }).catch(() => {});
+  const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)') && document.documentElement.dataset.network === 'in', null, { timeout: 120000, polling: 100 }).catch(() => {});
   const state = page => page.evaluate(() => ({
     title: document.querySelector('.start h2')?.textContent,
     from: document.querySelector('.start [data-pick="from"] b')?.textContent, to: document.querySelector('.start [data-pick="to"] b')?.textContent,

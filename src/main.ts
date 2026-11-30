@@ -203,10 +203,13 @@ const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
 /** Once the start screen is up (docs/DESIGN.md, Loading): the rest of the planner (the skeleton's stations and lines,
  *  for the picker and the Daily journey), then the files for the other times of day, in the background. */
 function afterStart(): void {
+  // (the picker and the Daily card made again once, when the skeleton and the transit runs are all in, the sheet left
+  // where it was; then the page says so, html[data-network="in"], for the checks)
   const more = hasSkeleton() ? Promise.resolve() : loadSkeleton().then(() => {
     daily = dailyJourney(); onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
     start.setTrip(tripData());
   });
+  void more.finally(() => { document.documentElement.dataset.network = 'in'; });
   void more.then(() => prepareAll()).catch(e => console.warn('the other times of day could not be loaded', e));
 }
 
