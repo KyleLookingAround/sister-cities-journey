@@ -136,6 +136,8 @@ function church(k: ShapeKit, pts: XZ[], ax: Axis, base: number, H: number, f: Fe
   const tower = num(f.detail?.tower, Math.max(H, 24)), eaves = tower > 0 ? Math.min(10, tower * 0.38) : Math.max(6, Math.min(10, H * 0.55));
   // the nave: the footprint's walls to the eaves, a steep roof along the axis
   walls(mat, pts, base, base + eaves, 6, 5);
+  // the footprint closed at the eaves (a wide church's aisles under lean-to roofs), the nave's steep roof over its middle
+  roofFlat(k.slate, pts, base + eaves - 0.05);
   gable(k.slate, mat, ax, base + eaves, Math.min(ax.wid, 18) * 0.55, tower > 0 ? tw * 0.5 + 0.2 : 0, west);
   if (tower <= 0) return;
   // the tower, with a string course, battlements and pinnacles
