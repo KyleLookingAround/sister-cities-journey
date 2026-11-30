@@ -480,19 +480,22 @@ function tick(): void {
   if (!onRail()) { tickLegs(); return; }
   const st = plan.state, clockNow = j.start + T, first = j.stops[0]!, svc = j.leg.service;
   const onPlatform = snap.phase === 'waiting' || snap.phase === 'arriving' || snap.phase === 'boarding';
+  // a tram's or metro's words (cars, not coaches), and where the passenger's stop isn't the end of the line, theirs
+  const vehicle = j.leg.mode === 'tram' ? 'tram' : j.leg.mode === 'metro' ? 'train' : 'train', cars = j.leg.mode ? 'cars' : 'coaches';
+  const ends = j.stops[j.stops.length - 1]!.name === svc.headsign, endWords = ends ? `This ${vehicle} terminates here` : 'Your stop';
   if (onPlatform) {
     info.line1 = `${st.dep.slice(0, 5)} ${svc.headsign}`;
-    info.line2 = `Plat ${first.platform ?? '–'} · ${j.unit.cars} coaches · ${calling(plan)}`;
+    info.line2 = `${j.leg.mode ? '' : `Plat ${first.platform ?? '–'} · `}${j.unit.cars} ${cars} · ${calling(plan)}`;
     info.status = boardStatus(st, clockNow);
   } else if (snap.phase === 'seated') {
     const nx = j.stops[snap.next] ?? j.stops[j.stops.length - 1]!, rest = j.stops.slice(snap.next + 1).map(s => s.name);
     info.line1 = snap.at >= 0 ? nx.name : `Next: ${nx.name}`;
-    info.line2 = rest.length ? `Then ${rest.length > 1 ? rest.slice(0, -1).join(', ') + ' and ' + rest[rest.length - 1] : rest[0]}` : 'This train terminates here';
+    info.line2 = rest.length ? `Then ${rest.length > 1 ? rest.slice(0, -1).join(', ') + ' and ' + rest[rest.length - 1] : rest[0]}` : endWords;
     const exp = j.start + nx.arr;
     info.status = snap.delay >= 60 ? { text: `Exp ${hhmm(exp)}`, late: true } : { text: 'On time', late: false };
   } else {
     const end = j.stops[j.stops.length - 1]!;
-    info.line1 = end.name; info.line2 = snap.phase === 'arrived' ? 'This train terminates here' : 'Please take all your belongings'; info.status = null;
+    info.line1 = end.name; info.line2 = snap.phase === 'arrived' ? endWords : 'Please take all your belongings'; info.status = null;
   }
   const alt = j.alteration;
   info.notice = alt && T >= alt.t && T < first.arr ? `<b>Platform alteration</b> · now platform ${alt.to}` : j.hold && T >= j.hold.from && T < j.hold.to + 5 ? `Held at a red signal outside ${j.stops[j.stops.length - 1]!.name}` : '';

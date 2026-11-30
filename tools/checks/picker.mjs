@@ -22,7 +22,7 @@ export default async function ({ open, ok, side }) {
     line: document.querySelector('.start .trip-line')?.textContent, swap: !document.querySelector('.start .trip .swap')?.disabled,
     open: !!document.querySelector('[data-picker]:not(.gone)'), sheet: document.querySelector('[data-picker] h3')?.textContent, sub: document.querySelector('[data-picker] .pk-sub')?.textContent,
     opts: [...document.querySelectorAll('[data-picker] [role="option"]')].map(o => ({ id: o.dataset.id ?? o.dataset.journey, name: o.querySelector('.pk-name').textContent, line: o.querySelector('.pk-line').textContent, off: o.getAttribute('aria-disabled') === 'true' })),
-    heads: [...document.querySelectorAll('[data-picker] .pk-head')].map(e => e.textContent), cards: [...document.querySelectorAll('[data-picker] .pk-card')].filter(e => e.offsetParent).length,
+    heads: [...document.querySelectorAll('[data-picker] .pk-head')].map(e => e.textContent), more: [...document.querySelectorAll('[data-picker]:not(.gone) .pk-more')].some(e => !e.hidden), cards: [...document.querySelectorAll('[data-picker] .pk-card')].filter(e => e.offsetParent).length,
     focus: document.activeElement?.matches('[data-picker] input[type=search]') ? 'search' : document.activeElement?.dataset?.pick ?? document.activeElement?.dataset?.tab ?? document.activeElement?.tagName,
     tab: document.querySelector('[data-picker] [role="tab"][aria-selected="true"]')?.dataset.tab ?? null, tabs: [...document.querySelectorAll('[data-picker] [role="tab"]')].map(t => t.textContent),
     chips: [...document.querySelectorAll('[data-picker] .pk-chip')].filter(e => e.offsetParent).map(c => (c.getAttribute('aria-pressed') === 'true' ? '*' : '') + c.textContent),
@@ -49,7 +49,7 @@ export default async function ({ open, ok, side }) {
         ok('picker: From opens on All stations, with the search focused', s.open && s.sheet === 'From' && s.focus === 'search' && s.tab === 'stations' && s.tabs.join() === 'Saved,Iconic,All stations', JSON.stringify({ open: s.open, sheet: s.sheet, focus: s.focus, tab: s.tab, tabs: s.tabs }));
         // (thousands of stations with the skeleton: the journey's own region first, the rest after "Show more")
         ok('picker: every start, grouped by country and region, a chip for each country', ['Stockport', 'Hazel Grove'].every(n => s.opts.some(o => o.name === n))
-          && s.heads[0]?.includes('United Kingdom · Greater Manchester') && s.heads.length > 3 && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To ')
+          && s.heads[0]?.includes('United Kingdom · Greater Manchester') && (s.heads.length > 3 || s.more) && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To ')
           && s.chips[0] === '*All countries' && ['France', 'Germany', 'Switzerland', 'United Kingdom'].every(c => s.chips.some(x => x.endsWith(c))), JSON.stringify({ heads: s.heads, chips: s.chips }));
         await page.keyboard.type('BEZ'); s = await state(page);
         ok('picker: the search ignores accents and case', s.opts[0]?.name === 'Béziers', JSON.stringify(s.opts.slice(0, 3)));

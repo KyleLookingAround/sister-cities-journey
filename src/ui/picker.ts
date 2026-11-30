@@ -206,10 +206,12 @@ export function buildPicker(d: PickerData): Picker {
       const rs = [...new Set(d.recent.flatMap(r => [r.from, r.to]))].filter(x => shown.some(s => s.id === x)).slice(0, 4);
       if (rs.length) kids.push(group('Recent stations', rs.map(x => option(byId.get(x)!))));
       const near = byId.get(which === 'to' ? from : d.from);
+      // each country's stations by region, then its tram and metro stops by region (a city's stops would otherwise
+      // fill the first screens: Greater Manchester's Metrolink alone has a hundred)
       for (const c of grouped(shown, countryName, near ? { country: near.country, region: near.region } : undefined)) {
-        for (const r of c.regions) {
-          const ss = take(r.stations); if (!ss.length) continue;
-          kids.push(group(`${flag(c.country)} ${countryName(c.country)} · ${r.name}`.trim(), ss.map(s => option(s))));
+        for (const stops of [false, true]) for (const r of c.regions) {
+          const ss = take(r.stations.filter(s => s.stop === stops)); if (!ss.length) continue;
+          kids.push(group(`${flag(c.country)} ${countryName(c.country)} · ${r.name}${stops ? ' · trams and metros' : ''}`.trim(), ss.map(s => option(s))));
         }
       }
       status.textContent = shown.length ? '' : 'No stations with these filters';
