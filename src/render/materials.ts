@@ -9,7 +9,7 @@
 // Drawn only: nothing here changes the journey.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { FILL, NIGHT, SELF_LIT } from './scene.ts';
+import { FILL, NIGHT, SELF_LIT, SURFACE } from './scene.ts';
 
 /** The scene's light, shared by every material that adopts the look (src/render/scene.ts sets it each frame). */
 export const LOOK = {
@@ -48,6 +48,44 @@ export function soften<T extends THREE.MeshLambertMaterial | THREE.MeshStandardM
 }`);
   };
   mat.customProgramCacheKey = () => prevKey() + `|soft${rim}/${wrap}`;
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/** The weather on a surface, by rule for every place (src/render/scene.ts SURFACE, set from src/sim/weather.ts): snow
+ *  settles on what faces the sky (the ground, roofs, flat tops), thinnest on slopes and in patches as it starts, whole
+ *  once it lies deep; rain darkens the ground and the roofs; a frost greys them pale. A few instructions in the
+ *  fragment shader and two varyings: no draw calls, no textures. */
+export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStandardMaterial>(mat: T): T {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  const uniforms = { uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') } };
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    Object.assign(s.uniforms, uniforms);
+    s.vertexShader = 'varying vec3 vWxN; varying vec3 vWxP;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+{
+#ifdef USE_INSTANCING
+  vWxN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal); vWxP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+#else
+  vWxN = normalize(mat3(modelMatrix) * objectNormal); vWxP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+#endif
+}`);
+    s.fragmentShader = `varying vec3 vWxN; varying vec3 vWxP;
+uniform float uSnow; uniform float uWet; uniform float uFrost; uniform vec3 uSnowCol; uniform vec3 uRime;
+float wxHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+float wxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wxHash(i), wxHash(i + vec2(1.0, 0.0)), f.x), mix(wxHash(i + vec2(0.0, 1.0)), wxHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+` + s.fragmentShader.replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
+if (uSnow + uWet + uFrost > 0.0) {
+  float up = smoothstep(0.45, 0.85, normalize(vWxN).y);
+  float n = wxNoise(vWxP.xz / 7.0) * 0.6 + wxNoise(vWxP.xz / 1.7) * 0.4;
+  diffuseColor.rgb *= 1.0 - 0.3 * uWet * up;
+  diffuseColor.rgb = mix(diffuseColor.rgb, uRime, uFrost * up * (0.25 + 0.2 * n));
+  float lie = clamp((uSnow * 1.5 - (1.0 - up) * 1.2) * 1.4 - (1.0 - n) * (1.0 - uSnow) * 1.2, 0.0, 1.0) * up;
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, lie * 0.92);
+}`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + '|weathered';
   mat.needsUpdate = true;
   return mat;
 }

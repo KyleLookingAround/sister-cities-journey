@@ -1,27 +1,89 @@
-// The weather (src/sim/weather.ts): the same seed gives the same weather, the player's choice fixes it, the seeded
-// days follow the climate's odds (late November in Manchester: mostly grey, often wet, rarely foggy), and the rain
-// comes and goes but stays within its bounds. node:test, no browser.
+// The weather (src/sim/weather.ts, src/sim/climate.ts): the same seed gives the same weather, the player's choice
+// fixes it; the seeded days follow each place's climate (Manchester grey and wet in November, the Languedoc sunny in
+// summer, snow lying high in the Alps in winter, Franconia foggier in autumn than the coast); neighbours share a day
+// while a long journey passes from one weather into another smoothly; and the rain comes and goes within its bounds.
+// node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drawWeather, rainAt } from '../src/sim/weather.ts';
+import { drawWeather, rainAt, MANCHESTER, type WeatherPlace } from '../src/sim/weather.ts';
+import { climateAt, LAPSE } from '../src/sim/climate.ts';
 
 const DATE = '2026-11-28', NINE = 9 * 3600;
+const BEZIERS: WeatherPlace = { lat: 43.34, lon: 3.22, height: 15 }, ST_MORITZ: WeatherPlace = { lat: 46.5, lon: 9.84, height: 1775 };
+const FUERTH: WeatherPlace = { lat: 49.46, lon: 10.86, height: 295 };
+const tally = (date: string, at: WeatherPlace, n = 1500) => {
+  const c: Record<string, number> = {};
+  for (let s = 1; s <= n; s++) { const k = drawWeather(s, date, NINE, 'seeded', at).kind; c[k] = (c[k] ?? 0) + 1; }
+  return (k: string) => (c[k] ?? 0) / n;
+};
 
 test('weather: the same seed gives the same weather, and the choice fixes it', () => {
   assert.deepEqual(drawWeather(9, DATE, NINE), drawWeather(9, DATE, NINE));
+  assert.deepEqual(drawWeather(9, DATE, NINE, 'seeded', BEZIERS, 'FR'), drawWeather(9, DATE, NINE, 'seeded', BEZIERS, 'FR'));
   assert.equal(drawWeather(9, DATE, NINE, 'rain').kind, 'rain');
   assert.equal(drawWeather(9, DATE, NINE, 'clear').kind, 'clear');
   const fog = drawWeather(9, DATE, NINE, 'fog');
   assert.equal(fog.kind, 'fog'); assert.ok(fog.fog < 600);
 });
 
-test('weather: seeded days follow the climate: grey and wet more often than clear, fog rare', () => {
-  const n: Record<string, number> = {};
-  for (let s = 1; s <= 2000; s++) { const k = drawWeather(s, DATE, NINE).kind; n[k] = (n[k] ?? 0) + 1; }
-  const wet = (n['drizzle'] ?? 0) + (n['rain'] ?? 0), grey = (n['overcast'] ?? 0) + wet;
-  assert.ok(grey > 1000, `grey days ${grey}`);
-  assert.ok((n['clear'] ?? 0) < 400 && (n['clear'] ?? 0) > 100, `clear ${n['clear']}`);
-  assert.ok((n['fog'] ?? 0) < 300 && (n['fog'] ?? 0) > 50, `fog ${n['fog']}`);
+test('weather: Manchester in November is grey and wet more often than clear, and rarely foggy', () => {
+  const p = tally(DATE, MANCHESTER), grey = p('overcast') + p('drizzle') + p('rain');
+  assert.ok(grey > 0.55, `grey ${grey}`); assert.ok(p('clear') < 0.25, `clear ${p('clear')}`); assert.ok(p('fog') < 0.2, `fog ${p('fog')}`);
+});
+
+test('weather: the Languedoc is sunny in summer, far sunnier than Manchester in November', () => {
+  const b = tally('2026-07-15', BEZIERS), m = tally(DATE, MANCHESTER), sun = (f: typeof b) => f('clear') + f('fair');
+  assert.ok(sun(b) > 0.7, `Béziers in July ${sun(b)}`); assert.ok(sun(b) > sun(m) + 0.3, `${sun(b)} against ${sun(m)}`);
+  assert.ok(b('rain') < 0.1, `rain ${b('rain')}`);
+});
+
+test('weather: snow lies high in the Alps in winter, and none in summer; what falls there in January is snow', () => {
+  const jan = drawWeather(4, '2027-01-20', 11 * 3600, 'rain', ST_MORITZ, 'CH');
+  assert.ok(jan.cover > 0.5, `cover ${jan.cover}`); assert.ok(jan.snow > 0.5, `snow ${jan.snow}`); assert.ok(jan.temp <= 1, `temp ${jan.temp}`);
+  const jul = drawWeather(4, '2026-07-20', 11 * 3600, 'rain', ST_MORITZ, 'CH');
+  assert.equal(jul.cover, 0); assert.equal(jul.snow, 0);
+  // and the valley below in November sees less of it than the pass
+  const valley = drawWeather(4, DATE, 11 * 3600, 'seeded', { ...ST_MORITZ, height: 700 }, 'CH'), pass = drawWeather(4, DATE, 11 * 3600, 'seeded', ST_MORITZ, 'CH');
+  assert.ok(pass.cover > valley.cover, `${pass.cover} against ${valley.cover}`);
+});
+
+test('weather: Franconia is foggier in autumn than the Languedoc in summer', () => {
+  const f = tally('2026-11-10', FUERTH), b = tally('2026-07-15', BEZIERS);
+  assert.ok(f('fog') > b('fog') + 0.04, `Fürth ${f('fog')} against Béziers ${b('fog')}`);
+});
+
+test('weather: neighbours share a day, and a long journey changes weather smoothly', () => {
+  // Stockport and Manchester Piccadilly, 9 km apart: the same kind of day nearly always
+  let same = 0;
+  for (let s = 1; s <= 300; s++) if (drawWeather(s, DATE, NINE, 'seeded', MANCHESTER).kind === drawWeather(s, DATE, NINE, 'seeded', { lat: 53.477, lon: -2.231, height: 40 }).kind) same++;
+  assert.ok(same > 270, `same ${same} of 300`);
+  // London to Paris over two and a half hours: no jump in the cloud from one kilometre to the next, but the weather
+  // at the end isn't simply the weather at the start
+  let changed = 0;
+  for (let s = 1; s <= 60; s++) {
+    let prev = drawWeather(s, DATE, 10 * 3600, 'seeded', { lat: 51.53, lon: -0.13 });
+    const n = 450;
+    for (let k = 1; k <= n; k++) {
+      const f = k / n, w = drawWeather(s, DATE, 10 * 3600 + f * 9000, 'seeded', { lat: 51.53 + (48.88 - 51.53) * f, lon: -0.13 + (2.35 + 0.13) * f });
+      assert.ok(Math.abs(w.cloud - prev.cloud) < 0.2, `seed ${s} at ${k}: ${prev.cloud} to ${w.cloud}`);
+      assert.ok(Math.abs(w.rain - prev.rain) < 0.3, `seed ${s} at ${k}: rain ${prev.rain} to ${w.rain}`);
+      if (k === n && w.kind !== drawWeather(s, DATE, 10 * 3600, 'seeded', { lat: 51.53, lon: -0.13 }).kind) changed++;
+      prev = w;
+    }
+  }
+  assert.ok(changed >= 10, `changed on ${changed} of 60`);
+});
+
+test('climate: the table read between its nodes, cooler higher up, its edge beyond the grid', () => {
+  const a = climateAt(53.4, -2.16, 11), b = climateAt(53.41, -2.15, 11);
+  assert.ok(Math.abs(a.high - b.high) < 0.2, 'smooth between nodes');
+  const sum = Object.values(a.kinds).reduce((x, y) => x + y, 0);
+  assert.ok(Math.abs(sum - 1) < 0.05, `odds add to ${sum}`);
+  const low = climateAt(46.5, 9.84, 1, 500), high = climateAt(46.5, 9.84, 1, 2000);
+  assert.ok(Math.abs((low.high - high.high) - 1500 * LAPSE) < 1e-6, 'the lapse rate');
+  assert.ok(high.frost >= low.frost && high.snow >= low.snow, 'more frost and snow up high');
+  assert.ok(climateAt(43.3, 3.2, 7).high > climateAt(53.4, -2.2, 7).high + 4, 'the south warmer');
+  assert.deepEqual(climateAt(70, 40, 6), climateAt(60, 28, 6), 'beyond the grid, its corner');
 });
 
 test('weather: the rain comes and goes within its bounds, and none falls on a dry day', () => {
@@ -30,5 +92,5 @@ test('weather: the rain comes and goes within its bounds, and none falls on a dr
   for (let c = NINE; c < NINE + 1800; c += 10) { const r = rainAt(w, c); lo = Math.min(lo, r); hi = Math.max(hi, r); assert.ok(r >= 0 && r <= 1); }
   assert.ok(hi - lo > 0.15, 'showers and lulls');
   assert.equal(rainAt(drawWeather(3, DATE, NINE, 'clear'), NINE), 0);
-  assert.ok(drawWeather(3, DATE, NINE, 'rain').wet === 1);
+  assert.ok(drawWeather(3, DATE, NINE, 'rain').wet >= 0.9);
 });

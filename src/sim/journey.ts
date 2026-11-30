@@ -12,7 +12,8 @@
 import { rand } from './random.ts';
 import { Track, lineSpeed, sideOf } from './route.ts';
 import { Condensed, darkSpans } from './condense.ts';
-import { borderWords } from './borders.ts';
+import { borderWords, countryOfLang, langOf } from './borders.ts';
+import { timeChangeWords } from './zones.ts';
 import { toXZ } from './geo.ts';
 import { platformFit } from './platform.ts';
 import { choosable, runsOf, type Run } from './services.ts';
@@ -634,10 +635,20 @@ export class Journey {
     // crossing a border: the welcome in the country's language (and the train's own, if another), said once the train
     // is out in the open in the new country (borders.ts, the country packs)
     const dark = darkSpans(this.leg.features ?? []);
+    // and, into a country on other clocks, the local time now, once, after the welcome (src/sim/zones.ts)
+    let was = this.countryAt(first.at);
     for (const b of this.leg.borders ?? []) {
-      if (!(b.at > first.at && b.at < last.at)) continue;
+      if (!(b.at > first.at && b.at < last.at)) { if (b.at <= first.at) was = b.to; continue; }
       const under = dark.find(([x, y]) => b.at >= x && b.at <= y), t = this.timeAt(under ? under[1] : b.at) + (under ? 12 : 4);
-      for (const w of borderWords(b.to, svc.lang)) if (Number.isFinite(t) && t < last.arr - 60) this.announcements.push({ t, lang: w.lang, text: w.text, where: 'train', operator: op });
+      const words = borderWords(b.to, svc.lang);
+      for (const w of words) if (Number.isFinite(t) && t < last.arr - 60) this.announcements.push({ t, lang: w.lang, text: w.text, where: 'train', operator: op });
+      // in the train's language, then the new country's if it's another
+      const tc = t + 6 + words.length * 9, langs = [svc.lang, langOf(b.to, svc.lang)].filter((l, i, a) => a.findIndex(x => x.split('-')[0] === l.split('-')[0]) === i);
+      langs.forEach((l, i) => {
+        const change = timeChangeWords(was, b.to, this.route.date, this.start + tc, this.route.base ?? 'GB', l);
+        if (change && Number.isFinite(tc) && tc < last.arr - 60) this.announcements.push({ t: tc + i * 8, lang: change.lang, text: change.text, where: 'train', operator: op });
+      });
+      was = b.to;
     }
     // where the data says nothing, the usual words, from the data
     if (!given.some(a => 'board' in a.when)) this.announcements.push({ t: first.dep + 15, lang: svc.lang, where: 'train', operator: op,
@@ -650,6 +661,13 @@ export class Journey {
         text: end ? `We will shortly be arriving at ${st.name}, where this train terminates. Please remember to take all your belongings with you.` : `The next station is ${st.name}.` });
     }
     this.announcements.sort((a, b) => a.t - b.t);
+  }
+
+  /** The country the train is in at chainage s: the first stop's (from its language), then each border passed. */
+  countryAt(s: number): string {
+    let c = countryOfLang(this.stops[0]?.place.lang || this.leg.service.lang || 'en-GB');
+    for (const b of this.leg.borders ?? []) if (b.at <= s) c = b.to;
+    return c;
   }
 
   private prevDep(st: Stop): number { const i = this.stops.indexOf(st); return i > 0 ? this.stops[i - 1]!.dep : 0; }

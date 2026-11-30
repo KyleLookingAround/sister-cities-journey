@@ -24,7 +24,7 @@ import skipJson from '../data/world/skip.json';
 import { toXZ } from '../sim/geo.ts';
 import type { LatLon } from '../sim/types.ts';
 import type { BuildStyle } from '../sim/packs.ts';
-import { clumps, soften } from './materials.ts';
+import { clumps, soften, weathered } from './materials.ts';
 import { corners, decodeWorld, riseOf, SQUARE, type Cover, type Hedge, type Piece, type WorldSquare } from './world/tiles.ts';
 import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
@@ -75,7 +75,7 @@ const HEDGE = 7, HEDGE_STEP = 10, HEDGE_WIDTH = 1.3;
 /** The real buildings, trees, hedges and cover, as the page draws them. */
 export class BuildingsLayer {
   readonly group = new THREE.Group();
-  readonly material = facadeMaterial();
+  readonly material = weathered(facadeMaterial());
   /** Leafy crowns, smooth and lit from above: a little darker underneath (crownMaterial). */
   private leaves = soften(clumps(crownMaterial()), 0.5, 0.25);
   private hedgeMat = soften(clumps(new THREE.MeshLambertMaterial({ vertexColors: true }), 1.6, 0.22), 0.3, 0.2);
