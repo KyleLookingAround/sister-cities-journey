@@ -14,6 +14,8 @@
 //   decalFor / newspaperFor / snippetsFor / shopFor / kitFor / soundFor   what each consumer asks for
 // No Math.random(): every choice is a hash of its key, so the same journey shows the same things.
 
+import type { MetroStyle } from './types.ts';
+
 export interface LatLon { lat: number; lon: number }
 /** Where a pack applies: network place ids (an exact match), circles [lat, lon, km], a box [south, west, north, east],
  *  or a coarse outline [lat, lon][] (a country's). */
@@ -46,6 +48,8 @@ export interface PackDef {
   /** How the country or region builds, for the world drawn by rule round skeleton lines (src/render/tier0/scenery.ts):
    *  deeper packs override it field by field. */
   build?: BuildStyle;
+  /** How its metro's underground stations look (src/render/tunnels.ts): deeper packs override it field by field. */
+  metro?: MetroStyle;
   /** The best time to travel there, where it isn't what the climate says (src/sim/season.ts): a month and why. */
   best?: { month: number; why: string };
   items: PackItem[];
@@ -54,6 +58,8 @@ export interface PackDef {
 /** A region's style pack for building by rule: the mix of homes (terraced rows, semis, detached), what walls and roofs
  *  each kind of building takes (the --map-bld-* colour letters of src/render/world/tiles.ts, weighted), how many
  *  storeys, how many roofs are hipped, and the countryside's hedges, woods and hedgerow trees. */
+/** What a bridge is built of. */
+export type BridgeMat = 'brick' | 'stone' | 'concrete' | 'steel';
 export interface BuildStyle {
   homes?: { terrace: number; semi: number; detached: number };
   /** Walls by kind (home, shop, flats, church, shed, farm): letter to weight. */
@@ -72,6 +78,17 @@ export interface BuildStyle {
    *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south). The canopy map and
    *  the LIDAR give where trees stand and how tall, not their kind. */
   trees?: { conifer?: number; evergreen?: number };
+  /** The boundaries by rule (src/render/world/bounds.ts BoundStyle): field edges by kind (and above a height), gardens'
+   *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
+   *  BoundKind's. */
+  bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number>; wall?: string }; garden?: { back?: Record<string, number>; divide?: Record<string, number>; front?: Record<string, number>; shed?: number }; fence?: string; wall?: string };
+  /** Bridges (src/render/world/bridges.ts): what a road bridge, a main road's, a footbridge, another railway's and an
+   *  aqueduct are built of. */
+  bridges?: { road?: BridgeMat; main?: BridgeMat; foot?: BridgeMat; rail?: BridgeMat; water?: BridgeMat };
+  /** Level crossings (src/render/junctions.ts): the barriers where OSM doesn't say (full across the road, half on the
+   *  approach side, or none), the road lights (two red lamps flashing in turn, or one), and whether a St Andrew's cross
+   *  stands by the road. */
+  crossing?: { barrier?: 'full' | 'half' | 'none'; lights?: 'twin' | 'single'; cross?: boolean };
   note?: string;
 }
 
@@ -85,6 +102,12 @@ export function buildStyleAt(packs: Packs, at: LatLon): BuildStyle {
       (out as Record<string, unknown>)[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...(out[k] as object | undefined), ...v } : v;
     }
   }
+  return out;
+}
+/** The metro style at a point: every pack in its chain with one, merged broadest first (the deepest wins field by field). */
+export function metroStyleAt(packs: Packs, at: LatLon): MetroStyle {
+  const out: MetroStyle = {};
+  for (const p of chainAt(packs, at)) { const m = packs[p]?.metro; if (m) Object.assign(out, m); }
   return out;
 }
 /** Every pack, by its path under src/data/packs/ without `.json` ('gb', 'gb/north-west', ...). */

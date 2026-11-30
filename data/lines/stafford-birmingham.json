@@ -741,8 +741,8 @@
  "sizes": {
   "fine": 353,
   "world": 126,
-  "bytes": 5849257,
-  "gzip": 2881044
+  "bytes": 6351450,
+  "gzip": 3156601
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/stafford-birmingham"
 }

@@ -126,3 +126,32 @@ landmark; winter fields in northern France.
 
 `npm run rules`, `npm test` (226 pass), `npm run build`, and the check groups camera and perf (results in the round's
 message).
+
+## Round 4 (30 November 2026)
+
+New since round 3: trams and metros in the cities (Sheffield, Birmingham, Manchester, the Paris Métro, the Blackpool
+tram), London's 11 bus from Waterloo, hedgerows, walls, fences and gardens along every line, trees from the canopy map,
+streaming, weather and climate. Shots at phone size, four moments each: the Blackpool tram (`blackpool-tram`, Blackpool
+North to Pleasure Beach), the Paris Métro (`paris-metro`, Gare du Nord to Châtelet), the 11 (`london-bus`, Waterloo to
+Westminster Abbey), Sheffield's Supertram (`sheffield-tram`, the station to the University); and `walls-edale` and the
+Albula seat and dusk again for the canopy's trees and the new walls.
+
+### Fixed
+
+Nothing this round. The new streams' packs already carry their own boundaries (an edit of mine that would have
+replaced the Scotland, Wales and Hauts-de-France packs' `bounds` was undone before it was committed).
+
+### Seen and fine
+
+The Blackpool tram in purple and white along the Promenade; the 11 a red double-decker by the river near Westminster;
+the dry-stone walls on the moor above Edale from high; the crown clearance holds for the canopy's trees (round 1's
+rule covers them, the same placement).
+
+### Proposed (docs/IDEAS.md, Area review round 4)
+
+The bus's top-deck seat facing a red panel; the Métro's stations as bare grey boxes; Supertram's livery; the low tram
+stops drawn as railway platforms.
+
+### Checks
+
+`npm run rules`, `npm test`, `npm run build` (only the shot tool changed).

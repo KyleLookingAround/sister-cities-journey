@@ -290,7 +290,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   // the saloon: the car between its end walls (or cab), or on a double-deck unit the deck between its stairs
   const stairEnd = dd ? Math.min(...spec.stairs.map(x => Math.abs(x.to))) : 0;
   // (a bus's top deck runs from its stair at the back to the windscreen: src/sim/units.ts, busUnit)
-  const bus = spec.id === 'bus';
+  const bus = spec.id === 'bus' || spec.id === 'ferry', boat = spec.id === 'ferry';
   const ia = dd ? -stairEnd : cab === -1 ? cabWall : -L / 2 + g + 0.12, ib = bus ? L / 2 - 0.08 : dd ? stairEnd : cab === 1 ? cabWall : L / 2 - g - 0.12;
 
   for (const s of [-1, 1]) {
@@ -366,9 +366,17 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
       shell.box(0.4, 0.62, top + 1.4, top + 1.45, -0.7, 0.7, panC);                                                                      // the collector head
     }
   }
-  shell.box(xa + 0.3, xb - 0.3, Math.max(0.12, sec.bottom - 0.4), sec.bottom, -hw + 0.25, hw - 0.25, under);
+  // a ferry's hull: dark, from below the water up to the saloon, pointed at the bow and rounded off at the stern
+  if (boat) {
+    shell.box(-L / 2, L / 2, -0.7, sec.bottom, -hw - 0.3, hw + 0.3, lower);
+    for (let k = 1; k <= 6; k++) { const w = (hw + 0.3) * (1 - k / 7); shell.box(L / 2 + (k - 1) * 0.9, L / 2 + k * 0.9, -0.7 + k * 0.08, sec.bottom, -w, w, lower); }
+    for (let k = 1; k <= 2; k++) { const w = (hw + 0.3) * (1 - k / 4); shell.box(-L / 2 - k * 0.8, -L / 2 - (k - 1) * 0.8, -0.5, sec.bottom, -w, w, lower); }
+    // the band down each side, and the bow's foredeck grey
+    for (const z of [-1, 1]) shell.box(-L / 2, L / 2, sec.bottom - 0.25, sec.bottom - 0.1, z > 0 ? hw + 0.3 : -hw - 0.32, z > 0 ? hw + 0.32 : -hw - 0.3, band);
+    shell.box(L / 2, L / 2 + 5.4, sec.bottom, sec.bottom + 0.02, -hw * 0.9, hw * 0.9, roofC);
+  } else shell.box(xa + 0.3, xb - 0.3, Math.max(0.12, sec.bottom - 0.4), sec.bottom, -hw + 0.25, hw - 0.25, under);
   const outline = bodyProfile(spec);
-  for (const e of [-1, 1]) {
+  for (const e of boat ? [] : [-1, 1]) {
     const bx = e * (L / 2 - BOGIE_IN);
     shell.box(bx - 1.3, bx + 1.3, 0.25, 0.85, -1.05, 1.05, bogieC);
     for (const w of [-0.9, 0.9]) for (const z of [-0.78, 0.72]) shell.box(bx + w - 0.42, bx + w + 0.42, 0.02, 0.86, z, z + 0.06, under);
@@ -586,7 +594,7 @@ export class TrainView {
     this.geos.push(leaf.leaf, leaf.pane);
     const nLeaves = spec.doors.length * 2 * spec.leaves;
     for (let k = 0; k < spec.cars; k++) {
-      const cab: -1 | 0 | 1 = spec.id === 'bus' ? 0 : spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
+      const cab: -1 | 0 | 1 = spec.id === 'bus' || spec.id === 'ferry' ? 0 : spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
       // a pantograph on the second car of a short unit, and on two cars of a long one (not the diesel Voyager)
       const pan = cab === 0 && !spec.diesel && (spec.cars <= 4 ? k === 1 : k === 2 || k === spec.cars - 3);
       const g = geoFor(cab, cab === 1, pan);

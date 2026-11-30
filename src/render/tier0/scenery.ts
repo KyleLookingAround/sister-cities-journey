@@ -26,7 +26,7 @@ const CLEAR_BUILD = 16, CLEAR_GREEN = 9, CLEAR_STREET = 14;
 const URBAN = 0.14;                   // built-up from here
 
 /** What the scenery reads: the towns, how far a point is from a track (Infinity beyond 40 m), and the style there. */
-export interface SceneryCtx { towns: Town[]; track(x: number, z: number): number; styleAt(x: number, z: number): BuildStyle }
+export interface SceneryCtx { towns: Town[]; track(x: number, z: number): number; styleAt(x: number, z: number): BuildStyle; /** beside a bus's road or a ferry's course, not a railway */ road?(x: number, z: number): boolean }
 
 /** A hash in [0, 1) of up to four integers. */
 function hash(a: number, b: number, c = 0, d = 0): number {
@@ -262,12 +262,32 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   // the railway's own trees: a ragged belt along the line's edge (thinner in the towns' middles), on a jittered 12 m grid
   for (let x = X0 + 6; x < X0 + SQ; x += 12) for (let z = Z0 + 6; z < Z0 + SQ; z += 12) {
     const qx = x + (hash(Math.round(x), Math.round(z), 51) - 0.5) * 9, qz = z + (hash(Math.round(x), Math.round(z), 52) - 0.5) * 9, d = ctx.track(qx, qz);
-    if (d < 11 || d > 21) continue;
+    if (d < 11 || d > 21 || ctx.road?.(qx, qz)) continue;
     const r = hash(Math.round(qx), Math.round(qz), 53), u = urbanAt(towns, qx, qz);
     if (r < 0.5 * (1 - u * 0.8) * (0.4 + noise(qx / 90, qz / 90, 54))) tree(qx, qz, 7 + hash(Math.round(qx), Math.round(qz), 55) * 9, 2.5 + hash(Math.round(qx), Math.round(qz), 56) * 3);
   }
+  // where the map's streets cross the line at its level: a level crossing by rule (src/render/junctions.ts; the world
+  // leaves out one where the rail stands well off the ground, a bridge the map didn't mark)
+  const crossings: NonNullable<WorldSquare['crossings']> = [];
+  if (real) for (const c of real.cover) {
+    if (c.cls !== 'r') continue;
+    // the street sampled every metre along it: a crossing is where it comes within 1.2 m of the track and is more than
+    // 4 m off it 12 m before and after (so not a street the line runs along, as a tram in the street does)
+    const xs: number[] = [], zs: number[] = [], ds: number[] = [], dir: number[] = [];
+    for (let k = 2; k < c.pts.length; k += 2) {
+      const ax = c.pts[k - 2]!, az = c.pts[k - 1]!, bx = c.pts[k]!, bz = c.pts[k + 1]!, L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
+      if (ctx.track(ax, az) > L + 20 && ctx.track(bx, bz) > L + 20) { xs.push(NaN); zs.push(NaN); ds.push(99); dir.push(0, 0); continue; }
+      for (let t = 0; t < L; t += 1) { xs.push(ax + (bx - ax) * t / L); zs.push(az + (bz - az) * t / L); ds.push(ctx.track(xs[xs.length - 1]!, zs[zs.length - 1]!)); dir.push((bx - ax) / L, (bz - az) / L); }
+    }
+    for (let q = 12; q < ds.length - 12; q++) {
+      if (ds[q]! > 1.2 || ds[q]! > ds[q - 1]! || ds[q]! > ds[q + 1]! || ds[q - 12]! < 4 || ds[q + 12]! < 4) continue;
+      const x = xs[q]!, z = zs[q]!;
+      if (!(x >= X0 && x < X0 + SQ && z >= Z0 && z < Z0 + SQ) || crossings.some(p => Math.hypot(p.x - x, p.z - z) < 15)) continue;
+      crossings.push({ x, z, rx: dir[q * 2]!, rz: dir[q * 2 + 1]!, w: c.w });
+    }
+  }
   // the big areas first, so a church's yard draws over a field
-  return { head: { v: 2, square: key, src: 'by rule round a skeleton line (tier 0, src/render/tier0/scenery.ts)' }, pieces, trees: Float32Array.from(trees), chimneys: new Float32Array(0), cover, hedges };
+  return { head: { v: 2, square: key, src: 'by rule round a skeleton line (tier 0, src/render/tier0/scenery.ts)' }, pieces, trees: Float32Array.from(trees), chimneys: new Float32Array(0), cover, hedges, ...(real?.bridges.length ? { bridges: real.bridges } : {}), ...(crossings.length ? { crossings } : {}) };
 }
 
 /** Whether (x, z) is inside a ring of x, z pairs. */

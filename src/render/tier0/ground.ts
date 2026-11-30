@@ -10,6 +10,7 @@
 // The base (far tiles every 128 m within FAR_REACH, blocks every 32 m within NEAR_REACH) is made once; the fine tiles
 // (every 2 m within the fine band) as the train nears them (fineTile).
 import { ROAD } from '../../sim/stops.ts';
+import { LOW_FLOOR, lowFloor } from '../../sim/units.ts';
 import type { TerrainData } from '../terrain.ts';
 import { toLatLon, toXZ } from '../../sim/geo.ts';
 import type { RailLegDef, RouteDef } from '../../sim/types.ts';
@@ -84,6 +85,8 @@ export interface Tier0Ground {
   groundAt(x: number, z: number): number;
   /** How far a point is from the nearest track, m (Infinity beyond 40 m). */
   trackDistance(x: number, z: number): number;
+  /** Whether the nearest track is a bus's road or a ferry's course (no railway's trees beside it). */
+  besideRoad(x: number, z: number): boolean;
   source: 'dem' | 'flat';
 }
 
@@ -148,6 +151,11 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     // a bus's road (src/sim/stops.ts, ROAD): its line's rail level is the road's less ROAD, and the ground beside it the
     // road's own (marked 3), not a railway's formation
     if (leg.mode === 'bus') for (let k = 0; k < n; k++) { ys[k] = ys[k]! - ROAD; inside[k] = 3; }
+    // a low-floor tram's line, drawn LOW_FLOOR over its rail level (src/sim/units.ts): as the bus's, its rail level the
+    // street's less LOW_FLOOR, so its rails lie in the street, and the ground beside it the street's (marked 5)
+    else if (leg.mode === 'tram' && lowFloor(leg.service)) for (let k = 0; k < n; k++) { ys[k] = ys[k]! - LOW_FLOOR; if (!inside[k]) inside[k] = 5; }
+    // a ferry's course: level at the water's lowest along it, the ground (the river's bed and banks) left as it is (4)
+    if (leg.mode === 'ferry') { let lo = Infinity; for (let k = 0; k < n; k++) lo = Math.min(lo, under[k] === under[k] ? under[k]! : Infinity); if (!Number.isFinite(lo)) lo = ys[0]!; for (let k = 0; k < n; k++) { ys[k] = lo; inside[k] = 4; } }
     rails.push({ xs, zs, ys, inside });
   }
   const index = new RailIndex(rails);
@@ -174,8 +182,8 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       const base = near.d < 40 ? near.y : levelFar(x, z), away = Math.max(0, Math.min(1, ((near.d < 40 ? near.d : 200) - 40) / 260));
       g = base - 0.6 + (noise(x / 420, z / 420) * 4 + noise(x / 130 + 9, z / 130) * 1.2) * away;
     }
-    if (near.d > 30 || near.inside === 1) return g;
-    const f = near.inside === 3 ? near.y + ROAD : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t), h = f + (g - f) * e;
+    if (near.d > 30 || near.inside === 1 || near.inside === 4) return g;
+    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t), h = f + (g - f) * e;
     return near.inside === 2 ? Math.min(g, h) : h;
   };
   const grid = (x0: number, z0: number, cell: number, n: number): string => {
@@ -206,6 +214,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     data, fineKeys, source: flat ? 'flat' : 'dem', groundAt, squares: within(1000, SQUARE_REACH).map(([i, j]) => `${i}_${j}`),
     fineTile: key => { const [i, j] = key.split('_').map(Number) as [number, number]; return grid(i * FINE, j * FINE, FINE_CELL, TILE + 1); },
     trackDistance: (x, z) => index.near(x, z, near).d,
+    besideRoad: (x, z) => { index.near(x, z, near); return near.inside >= 3; },
   };
 }
 

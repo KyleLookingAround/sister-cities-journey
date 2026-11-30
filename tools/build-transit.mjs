@@ -30,7 +30,7 @@ register();
 const { encodeLine } = await import('../src/sim/skeleton.ts');
 
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
-const CC = opt('--country', 'GB'), AREA_NAME = opt('--area'), country = COUNTRIES[CC], ONLY = opt('--relations')?.split(',').map(Number), FROM = opt('--from'), TO = opt('--to');
+const CC = opt('--country', 'GB'), AREA_NAME = opt('--area'), country = COUNTRIES[CC], ONLY = opt('--relations')?.split(',').map(Number), FROM = opt('--from'), TO = opt('--to'), BOTH = args.includes('--both');
 if (!country) { console.error(`no rules for ${CC} yet (tools/line/core.mjs, COUNTRIES)`); process.exit(1); }
 const KEY = slug([CC, opt('--key') ?? AREA_NAME].filter(Boolean).join('-'));
 const OVERPASS = process.env.OVERPASS_URL ?? 'https://maps.mail.ru/osm/tools/overpass/api/interpreter';
@@ -88,7 +88,8 @@ console.log(`${rels.size} relations, ${ways.size} ways, ${nodes.size} nodes`);
 const places = new Map(), regions = {}, usedIds = new Set(known.map(k => k.id));
 /** A stop's place: the network's there, a stop this run made, or a new one. */
 const placeFor = (s, mode) => {
-  const near = nearby(s.lat, s.lon, 400).find(([k, d]) => d < 150 || alike(s.name, k.name));
+  // (a ferry's pier: a station within 500 m is the place, the walk between them out of sight: Pier Head, James Street)
+  const near = nearby(s.lat, s.lon, mode === 'ferry' ? 500 : 400).find(([k, d]) => d < (mode === 'ferry' ? 500 : 150) || alike(s.name, k.name));
   if (near) return { id: near[0].id, name: near[0].name, existing: true };
   const mine = [...places.values()].find(p => dist(p, s) < 150 || (dist(p, s) < 400 && alike(s.name, p.name)));
   if (mine) return { id: mine.id, name: mine.name, existing: true };
@@ -102,17 +103,26 @@ const placeFor = (s, mode) => {
 };
 const nameOf = id => places.get(id)?.name ?? known.find(k => k.id === id)?.name ?? id;
 const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { state: 0, short: 0, error: 0 };
-for (const rel of [...rels.values()].sort((a, b) => a.id - b.id)) {
+// a ferry's terminals beside its course (amenity=ferry_terminal within 300 m), for a relation that lists no stops
+const terminals = [];
+if (ONLY) {
+  const pts = rEls.filter(e => e.type === 'node'), lat = pts.map(p => p.lat), lon = pts.map(p => p.lon), pad = 0.004;
+  const bb = [Math.min(...lat) - pad, Math.min(...lon) - pad * 1.6, Math.max(...lat) + pad, Math.max(...lon) + pad * 1.6].map(v => v.toFixed(4)).join(',');
+  for (const e of await overpass(`terminals-${ONLY.join('-')}`, `[out:json][timeout:60];nwr["amenity"="ferry_terminal"](${bb});out center tags;`)) { const c = e.center ?? e; if (e.tags?.name) terminals.push({ name: e.tags.name, lat: c.lat, lon: c.lon, osm: e.type === 'node' ? e.id : 0 }); }
+}
+// --both: each relation also the other way between the two stops (a loop turned to start at the other)
+const runs = [...rels.values()].sort((a, b) => a.id - b.id).flatMap(r => BOTH ? [[r, FROM, TO], [r, TO, FROM]] : [[r, FROM, TO]]);
+for (const [rel, from, to] of runs) {
   const t = rel.tags ?? {};
   if (!relIds.includes(rel.id)) continue;
   if (t.disused || /proposed|construction/.test(t.state ?? '') || t['disused:route']) { skipped.state++; continue; }
   const els = [rel, ...rel.members.filter(m => m.type === 'way' && ways.has(m.ref)).map(m => ways.get(m.ref)), ...rel.members.filter(m => m.type === 'node' && nodes.has(m.ref)).map(m => nodes.get(m.ref))];
   const wn = new Set(els.filter(e => e.type === 'way').flatMap(w => w.nodes)); for (const id of wn) if (nodes.has(id)) els.push(nodes.get(id));
   let b;
-  try { b = buildTransit({ els, relation: rel.id, from: FROM, to: TO, highways: [], country, countryCode: CC, region: 'skeleton', src: `OpenStreetMap contributors (ODbL), Overpass, tools/build-transit.mjs`, placeFor: (s, m) => placeFor({ ...s, net: t.network ?? t.operator }, m), nameOf, id: 'line' }); }
+  try { b = buildTransit({ els, relation: rel.id, from, to, terminals, highways: [], country, countryCode: CC, region: 'skeleton', src: `OpenStreetMap contributors (ODbL), Overpass, tools/build-transit.mjs`, placeFor: (s, m) => placeFor({ ...s, net: t.network ?? t.operator }, m), nameOf, id: 'line' }); }
   catch (e) { skipped[/fewer than two|no track/.test(e.message) ? 'short' : 'error']++; if (process.env.DEBUG) console.log('skip', rel.id, t.name, e.message); continue; }
   const P = b.corridor.paths.main, key = P.stations.map(s => s.place).join('>');
-  if (lines.has(key)) continue;
+  if (lines.has(key)) { if (process.env.DEBUG) console.log('same as before', rel.id, key); continue; }
   const first = P.stations[0].place, last = P.stations[P.stations.length - 1].place;
   let id = slug(`${first}-${last}-${/^\d+$/.test(b.ref) ? `${b.mode}-${b.ref}` : b.ref || b.mode}`); for (let n = 2; [...lines.values()].some(l => l.id === id) || net.corridors[id]; n++) id = `${slug(`${first}-${last}`)}-${b.mode}-${n}`;
   // the body: the track simplified to 2 m (Douglas-Peucker), the rest as it is

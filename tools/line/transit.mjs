@@ -21,12 +21,12 @@
 //     speeds with 20 s at each stop, announcements in the local language (ANNOUNCE_TRANSIT).
 import { slug, hash, runTimes, OPERATOR_NOW } from './core.mjs';
 
-export const MODE_OF = { tram: 'tram', light_rail: 'tram', subway: 'metro', bus: 'bus' };
+export const MODE_OF = { tram: 'tram', light_rail: 'tram', subway: 'metro', bus: 'bus', ferry: 'ferry' };
 /** A relation's mode, or null for a train. */
 export const modeOf = t => MODE_OF[t?.route] ?? null;
 const TRANSIT_RAILS = new Set(['tram', 'light_rail', 'subway', 'rail', 'narrow_gauge']);
 /** A way a city line's relation runs along: a railway's, or a road for a bus. */
-const runsOn = t => TRANSIT_RAILS.has(t?.railway) || !!t?.highway;
+const runsOn = t => TRANSIT_RAILS.has(t?.railway) || !!t?.highway || t?.route === 'ferry';
 
 /** The generic tram and metro by country (src/sim/units.ts draws them by name: a low-floor articulated tram, a metro
  *  unit), from memory of what runs in each, not checked line by line. */
@@ -34,17 +34,18 @@ export const TRANSIT_UNITS = {
   tram: { unit: 'Tram', cars: 2, vmax: 50, accel: 1.2 },
   metro: { unit: 'Metro', cars: 4, vmax: 50, accel: 1.1 },
   bus: { unit: 'Bus', cars: 1, vmax: 30, accel: 0.9 },
+  ferry: { unit: 'Ferry', cars: 1, vmax: 12, accel: 0.12 },
 };
 /** How often by rule where OSM gives no interval (minutes). */
-const EVERY = { tram: 12, metro: 5, bus: 8 };
+const EVERY = { tram: 12, metro: 5, bus: 8, ferry: 30 };
 /** Line speeds by rule where OSM gives none (mph). */
-const SPEED = { street: 20, tram: 35, metro: 50, bus: 14 };
+const SPEED = { street: 20, tram: 35, metro: 50, bus: 14, ferry: 12 };
 
 /** What's said on board a tram or metro, by language (from memory of each country's style, not recordings). */
 export const ANNOUNCE_TRANSIT = {
-  'en-GB': { board: (op, to, bus) => bus ? `This is the ${op} to ${to}.` : `This is a ${op} service to ${to}.`, next: x => `The next stop is ${x}.`, last: x => `The next stop is ${x}, where this ${'{v}'} terminates. Please take all your belongings with you.`, change: x => `Change here for ${x}.`, v: { tram: 'tram', metro: 'train', bus: 'bus' } },
-  'de-DE': { board: (op, to) => `${op} Richtung ${to}.`, next: x => `Nächster Halt: ${x}.`, last: x => `Nächster Halt: ${x}. Endstation. Bitte alle aussteigen.`, change: x => `Umsteigen zu ${x}.`, v: { tram: 'Straßenbahn', metro: 'U-Bahn', bus: 'Bus' } },
-  'fr-FR': { board: (op, to) => `${op}, direction ${to}.`, next: x => `Prochain arrêt : ${x}.`, last: x => `${x}, terminus. Tout le monde descend.`, change: x => `Correspondance : ${x}.`, v: { tram: 'tram', metro: 'métro', bus: 'bus' } },
+  'en-GB': { board: (op, to, bus) => bus ? `This is the ${op} to ${to}.` : `This is a ${op} service to ${to}.`, next: x => `The next stop is ${x}.`, last: x => `The next stop is ${x}, where this ${'{v}'} terminates. Please take all your belongings with you.`, change: x => `Change here for ${x}.`, v: { tram: 'tram', metro: 'train', bus: 'bus', ferry: 'ferry' } },
+  'de-DE': { board: (op, to) => `${op} Richtung ${to}.`, next: x => `Nächster Halt: ${x}.`, last: x => `Nächster Halt: ${x}. Endstation. Bitte alle aussteigen.`, change: x => `Umsteigen zu ${x}.`, v: { tram: 'Straßenbahn', metro: 'U-Bahn', bus: 'Bus', ferry: 'Fähre' } },
+  'fr-FR': { board: (op, to) => `${op}, direction ${to}.`, next: x => `Prochain arrêt : ${x}.`, last: x => `${x}, terminus. Tout le monde descend.`, change: x => `Correspondance : ${x}.`, v: { tram: 'tram', metro: 'métro', bus: 'bus', ferry: 'bac' } },
 };
 const announceOf = lang => ANNOUNCE_TRANSIT[lang] ?? ANNOUNCE_TRANSIT[lang.split('-')[0] + '-' + lang.split('-')[0].toUpperCase()] ?? ANNOUNCE_TRANSIT['en-GB'];
 
@@ -67,7 +68,7 @@ export const transitOperator = t => {
 export const LINE_REF = /^[A-Z]{0,2}\d{1,2}[A-Z]?$/;
 const lineName = (t, op) => t.ref && LINE_REF.test(t.ref) ? `${t.ref}` : op;
 /** A stop's name without its platform or direction round it. */
-export const stopName = n => (n ?? '').replace(/\s*\((platform|stop|bay|gleis|steig)[^)]*\)$/i, '').replace(/\s*[-–,]\s*(platform|gleis|steig|bahnsteig)\s*\S+$/i, '').replace(/\s+(tram|metrolink)\s+stop$/i, '').replace(/\s+U-Bahnhof$/i, '').trim();
+export const stopName = n => (n ?? '').replace(/\s*\((mersey )?ferry\)$/i, '').replace(/^liverpool .*ferry terminal$/i, 'Pier Head').replace(/\s+ferry terminal$/i, '').replace(/\s*\((platform|stop|bay|gleis|steig)[^)]*\)$/i, '').replace(/\s*[-–,]\s*(platform|gleis|steig|bahnsteig)\s*\S+$/i, '').replace(/\s+(tram|metrolink)\s+stop$/i, '').replace(/\s+U-Bahnhof$/i, '').trim();
 
 const M = 111320;
 const r6 = v => +v.toFixed(6), r7 = v => +v.toFixed(7);
@@ -199,15 +200,31 @@ export function buildTransit(ctx) {
   const rt = relationTrack(ctx.els, ctx.relation), t = rt.rel.tags ?? {}, mode = modeOf(t) ?? ctx.mode ?? 'tram';
   if (rt.pts.length < 2) throw new Error(`relation ${ctx.relation} has no track`);
   let stops = relationStops(rt);
+  // a relation listing no stops (a ferry's, often one way across the water): the terminals the builder found beside it
+  if (stops.length < 2 && ctx.terminals?.length) stops = ctx.terminals.map(s => ({ ...s, name: stopName(s.name), platform: null })).filter(s => s.name);
+  // a loop (a ferry round its piers, the Mersey Ferry's): turned to start where the stop asked for to start from is
+  if (ctx.from && rt.pts.length > 3 && llDist(rt.pts[0], rt.pts[rt.pts.length - 1]) < 40) {
+    const want = stops.find(s => slug(s.name).startsWith(slug(ctx.from.split('|')[0])));
+    if (want) {
+      const k = chainageOf(rt.pts, rt.ss, [want.lat, want.lon]).s, i0 = Math.max(0, rt.ss.findIndex(x => x >= k));
+      const body = rt.pts.slice(0, -1), w = rt.wayOf.slice(0, -1), ids = rt.ids.slice(0, -1);
+      rt.pts = [...body.slice(i0), ...body.slice(0, i0 + 1)]; rt.wayOf = [...w.slice(i0), ...w.slice(0, i0 + 1)]; rt.ids = [...ids.slice(i0), ...ids.slice(0, i0 + 1)];
+      rt.ss = [0]; for (let i = 1; i < rt.pts.length; i++) rt.ss.push(rt.ss[i - 1] + llDist(rt.pts[i - 1], rt.pts[i])); rt.length = rt.ss[rt.ss.length - 1];
+      // the start's stop also ends the loop
+      stops = [...stops.map(s => (s === want ? { ...s, loopStart: true } : s)), { ...want, loopEnd: true }];
+    }
+  }
   // the stops at their chainage, in order along the track (a relation may list a few out of order)
-  for (const s of stops) { const c = chainageOf(rt.pts, rt.ss, [s.lat, s.lon], 0); s.s = c.s; s.d = c.d; }
-  stops = stops.filter(s => s.d < 60).sort((a, b) => a.s - b.s);
+  for (const s of stops) { const c = chainageOf(rt.pts, rt.ss, [s.lat, s.lon], 0); s.s = s.loopStart ? 0 : s.loopEnd ? rt.length : c.s; s.d = c.d; }
+  // (a ferry's piers stand back from its course, out over the water)
+  stops = stops.filter(s => s.d < (mode === 'ferry' ? 200 : 60)).sort((a, b) => a.s - b.s);
   // (a cut may name alternatives, "Victoria Station|Eccleston Bridge": the way back's stops are often named apart)
   const cutAt = (names, dflt) => { if (!names) return dflt; for (const name of names.split('|')) { const e = stops.findIndex(s => slug(s.name) === slug(name)), i = e >= 0 ? e : stops.findIndex(s => slug(s.name).startsWith(slug(name))); if (i >= 0) return i; } const name = names;
     const e = -1, i = -1; if (i < 0) throw new Error(`no stop ${name} on relation ${ctx.relation} (${stops.map(s => s.name).join(', ')})`); return i; };
   const i0 = cutAt(ctx.from, 0), i1 = cutAt(ctx.to, stops.length - 1), allStops = stops;
   // where the real trains go: the relation's last stop (a line cut short runs on beyond the last stop built)
-  const runsOn = Math.max(i0, i1) < stops.length - 1, realEnd = stops[stops.length - 1].name;
+  // (a loop's front names where it's going: it runs round, not on)
+  const runsOn = Math.max(i0, i1) < stops.length - 1 && !stops.some(x => x.loopEnd), realEnd = stops[stops.length - 1].name;
   stops = stops.slice(Math.min(i0, i1), Math.max(i0, i1) + 1);
   if (stops.length < 2) throw new Error(`relation ${ctx.relation}: fewer than two stops between ${ctx.from} and ${ctx.to}`);
   // the track from a little before the first stop to a little beyond the last (the tram's length past its stop, and a
@@ -261,9 +278,9 @@ export function buildTransit(ctx) {
   const streetRuns = runsOf(street, ss, 40);
   // line speeds (mph): OSM's, else by rule
   // (a bus in a city's traffic: never more than 14 mph, as its average in central London is less)
-  const spd = T.map((_, i) => mode === 'bus' ? Math.min(SPEED.bus, mph(tagAt(i).maxspeed) ?? SPEED.bus) : mph(tagAt(i).maxspeed) ?? (mode === 'metro' ? SPEED.metro : street[i] ? SPEED.street : SPEED.tram));
+  const spd = T.map((_, i) => mode === 'ferry' ? SPEED.ferry : mode === 'bus' ? Math.min(SPEED.bus, mph(tagAt(i).maxspeed) ?? SPEED.bus) : mph(tagAt(i).maxspeed) ?? (mode === 'metro' ? SPEED.metro : street[i] ? SPEED.street : SPEED.tram));
   const speeds = runsOf(spd.map(v => Math.max(5, Math.round(v / 5) * 5)), ss, 60);
-  const wired = T.map((_, i) => { if (mode === 'bus') return false; const e = tagAt(i).electrified; return e === undefined ? mode === 'tram' : e === 'contact_line' || e === 'yes'; });
+  const wired = T.map((_, i) => { if (mode === 'bus' || mode === 'ferry') return false; const e = tagAt(i).electrified; return e === undefined ? mode === 'tram' : e === 'contact_line' || e === 'yes'; });
   const electrified = runsOf(wired, ss, 60);
   // tunnels and viaducts
   const features = []; let open = null;
@@ -320,7 +337,7 @@ export function buildTransit(ctx) {
   // the trains: every so often all day
   const iv = (() => { const v = t.interval; if (!v) return null; const m = String(v).match(/^(?:(\d+):)?(\d+)/); if (!m) return null; const n = m[1] !== undefined ? +m[1] * 60 + +m[2] : +m[2]; return n >= 2 && n <= 60 ? n : null; })();
   const every = iv ?? EVERY[mode];
-  const callStops = stations.map((s, k) => ({ at: s.at, dwell: k === stations.length - 1 ? 0 : mode === 'bus' ? 30 : 20 }));
+  const callStops = stations.map((s, k) => ({ at: s.at, dwell: k === stations.length - 1 ? 0 : mode === 'ferry' ? 120 : mode === 'bus' ? 30 : 20 }));
   const times = runTimes(callStops, speeds, unit);
   const calls = []; let prevDep = 0;
   stations.forEach((s, k) => {

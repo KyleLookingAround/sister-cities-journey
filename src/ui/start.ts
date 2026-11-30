@@ -80,14 +80,14 @@ export function buildStart(opts: { title: string; route: string; when: string; p
     setSeat(s: SeatPref) { seat = { ...s }; words.textContent = seatWords(seat, decks); place.set(s.aisle ? 'aisle' : 'window'); facing.set(s.facing); side.set(s.side); table.set(s.table ? 'yes' : 'no'); deck.set(s.deck); },
     setTrip(d: PickerData) {
       if (!picker) return;
-      const was = picker, open = !was.sheet.classList.contains('gone'), which = was.sheet.querySelector('.pk-title h3')?.textContent === 'To' ? 'to' : 'from';
+      // (where the sheet was, its tab, the From a To sheet is from, and the search typed so far, carry over)
+      const was = picker, at = was.at();
+      const q = (was.sheet.querySelector('input[type="search"]') as HTMLInputElement | null)?.value ?? '';
       picker = buildPicker(d);
       journey.replaceChildren(...(picker.daily ? [picker.daily] : []), picker.el);
       was.sheet.replaceWith(picker.sheet);
-      if (!open) return;
-      // the search typed so far carries over
-      const q = (was.sheet.querySelector('input[type="search"]') as HTMLInputElement | null)?.value ?? '';
-      picker.open(which);
+      if (!at) return;
+      picker.open(at.which, at);
       const input = picker.sheet.querySelector('input[type="search"]') as HTMLInputElement | null;
       if (input && q) { input.value = q; input.dispatchEvent(new Event('input')); }
     },

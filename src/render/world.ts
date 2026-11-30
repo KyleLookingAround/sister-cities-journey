@@ -31,6 +31,8 @@ export interface World {
   setAhead(m: number): void;
   /** Whether what the ground round the camera needs is still on its way (the page holds the fast-forward till it's in). */
   behind(): boolean;
+  /** More of the legs' tracks streamed in: carved into the ground as they are. */
+  addTracks(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void;
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
   stats(): { tiles: number; drawCalls: number; pending: number; tier0?: string; stretches?: { made: number; total: number; heights: number }; chunks?: { in: number; asked: number }; osm?: { tiles: number; failed: number; squares: number } };
   /** Something else that dresses each square as it loads and drops (the decals by the line). */
@@ -68,6 +70,7 @@ function basePart(set: string, key: string): Promise<BasePart | null> {
   return p;
 }
 const START_BASE = 12000;   // m round the start: the base's chunks loaded before the world is made
+const TRACK_REACH = 6000, TRACK_HOLD = 4000;   // m: the tracks asked for round each point ahead, and those the camera must have (the line's sections build within 3.2 km)
 const BASE_REACH = 12000, BASE_HOLD = 7000, BASE_AHEAD = 4500;   // m: chunks asked for round the camera, those it must have, and round each point ahead
 /** The chunks of a set within `reach` m of (x, z). */
 const chunksNear = (b: ChunkedBase, x: number, z: number, reach: number): string[] => Object.keys(b.chunks).filter(k => {
@@ -103,7 +106,7 @@ export function mergeTerrain(a: TerrainData, b: TerrainData): TerrainData {
 
 const LOOK = 200;          // ms between looks round the train
 const AHEAD = 300;         // m: the point the streaming is centred on, ahead of the camera in the direction of travel
-const START = 700;         // m round the route's start that `ready` waits for
+const START = 400;         // m round the route's start that `ready` waits for (the rest streams in behind the start screen)
 const FETCHES = 3;         // at once
 const SKY_REACH = 7000, SKY_DROP = 9500;   // m: the skylines fetched round the camera, and forgotten beyond
 /** The reaches, m from the point ahead: fine ground drawn, squares loaded; and from the camera: the fine ground at every
@@ -129,7 +132,10 @@ const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => 
 
 /** The world's options: the quality; for skeleton lines (tier 0) the region's style pack at a point, and whether to
  *  fetch the map's buildings round them (src/render/tier0/osm.ts). */
-export interface WorldOpts { quality: 'high' | 'low'; styleAt?: (lat: number, lon: number) => BuildStyle; osm?: boolean }
+export interface WorldOpts { quality: 'high' | 'low'; styleAt?: (lat: number, lon: number) => BuildStyle; osm?: boolean;
+  /** The legs' tracks along the way ahead (lat, lon points, the camera's first) asked for within `reach` m; whether all
+   *  within `hold` m of the camera are in (src/app/network.ts, streamTracks). */
+  tracks?: (pts: [number, number][], reach: number, hold: number) => boolean }
 
 /** The rail legs drawn by rule: every one on a skeleton route, else those over skeleton lines (tier 0). */
 export const ruleLegs = (route: RouteDef): RailLegDef[] => route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && (route.tier === 0 || !!route.bare || l.tier === 0));
@@ -173,7 +179,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     base = built ? mergeTerrain(built, shape) : shape;
     info = demLoaded() ? 'dem' : 'flat';
     if (opts.osm !== false && typeof fetch !== 'undefined') { osm = new OsmSource(o, styleAt); info += '+osm'; }
-    const ctx = { towns, track: g.trackDistance, styleAt }, src = osm;
+    const ctx = { towns, track: g.trackDistance, road: g.besideRoad, styleAt }, src = osm;
     const st = stream, F0 = base.fineCell * base.tile;
     for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => soon(() => {
       const [i, j] = k.split('_').map(Number) as [number, number];
@@ -273,6 +279,11 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     const n = way.along(cam.x, cam.z, cam.dx, cam.dz, aheadM);
     if (streamed.length) for (let k = 0; k < n; k++) ok = baseNear(way.pts[k * 2]!, way.pts[k * 2 + 1]!, BASE_AHEAD, 0) && ok;
     if (stream && stream.update(cam.x, cam.z, way.pts, n, performance.now(), 6000)) ok = false;
+    if (opts.tracks) {
+      const c = toLatLon(cam.x, cam.z, o), pts: [number, number][] = [[c.lat, c.lon]];
+      for (let k = 0; k < n; k += 4) { const q = toLatLon(way.pts[k * 2]!, way.pts[k * 2 + 1]!, o); pts.push([q.lat, q.lon]); }
+      if (!opts.tracks(pts, TRACK_REACH, TRACK_HOLD)) ok = false;
+    }
     held = !ok;
   };
 
@@ -352,6 +363,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     ready,
     setAhead(m) { aheadM = Math.max(4000, m); },
     behind: () => held,
+    addTracks(pieces) { heights.formation?.addPieces(pieces); },
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },
     dress(d) { dressers.push(d); },
     stats() {
