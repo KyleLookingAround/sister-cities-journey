@@ -212,9 +212,18 @@ function draw(): boolean {
   return false;
 }
 // (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
-// the materials made ready in one pass behind the loading screen (compile, not compileAsync: the async one polls each
-// material's program on a timer, which throws if the scenery by rule swaps a material while it waits)
-void Promise.all([lineReady, framed]).then(() => { try { renderer.compile(scene, camera); } catch { /* drawn as they come */ } }).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
+/** The scene's shaders compiled, waiting for each to be ready (three's compileAsync, but a material disposed while it
+ *  waits, as the world streams on a long journey, is let go rather than read: three's own throws in its timer). */
+const compiled = (): Promise<void> => new Promise<void>(done => {
+  let left: Set<THREE.Material>;
+  try { left = renderer.compile(scene, camera) as unknown as Set<THREE.Material>; } catch { done(); return; }
+  const check = (): void => {
+    for (const m of left) { const p = (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; if (!p || p.isReady()) left.delete(m); }
+    if (!left.size) done(); else setTimeout(check, 10);   // cosmetic: how often to look
+  };
+  check();
+});
+void Promise.all([lineReady, framed]).then(() => compiled()).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
