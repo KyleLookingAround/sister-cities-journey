@@ -3,8 +3,9 @@
 // to the train's platform; the wait there; the ride end to end with the train's stops in order; every named landmark
 // of the line drawn both ways (Stockport Viaduct, the Pyramid, the Town Hall, St Mary's, Hat Works, Mayfield, Beetham
 // Tower); the weather and the hour as chosen; arriving, stepping off and walking clear on the far platform; the trees
-// in leaf in July and turned in November; and no errors anywhere.
-// Covers: src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts
+// in leaf in July and turned in November; the M60, Heaton Lane and the Mersey under the viaduct drawn as road and
+// water; and no errors anywhere.
+// Covers: src/render/world/under.ts src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts
 const LANDMARKS = ['stockport-viaduct', 'pyramid', 'town-hall', 'st-marys', 'hat-works', 'mayfield', 'beetham'];
 const WAYS = [
   { from: 'stockport', to: 'piccadilly', first: 'Stockport', last: 'Manchester Piccadilly', calls: ['Heaton Chapel', 'Levenshulme'] },
@@ -51,6 +52,22 @@ export default async function ({ open, ok, side }) {
       ok(`slice: ${tag} no errors`, !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
   }),
+  // what passes under the viaduct drawn as itself (src/render/world/under.ts): the M60 and Heaton Lane as road
+  // surfaces with their paint, the Mersey as level water
+  async () => {
+    const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, date: '2026-07-15' });
+    try {
+      await page.evaluate(() => window.__view?.ready).catch(() => {});
+      const r = await page.evaluate(async () => {
+        const j = window.__journey; j.begin(false); j.pause(true); j.jumpTo(j.timeNear(53.410662, -2.166847, 0));
+        const count = () => { const n = {}; window.__view.scene().traverse(o => { if (/^under-/.test(o.name) && o.geometry) n[o.name] = (n[o.name] ?? 0) + o.geometry.attributes.position.count; }); return n; };
+        let n = {}; for (let k = 0; k < 24 && !(n['under-streets'] && n['under-water']); k++) { await new Promise(res => setTimeout(res, 1000)); n = count(); }
+        return n;
+      });
+      ok('slice: the roads and the river under Stockport Viaduct are drawn as road and water', r['under-streets'] > 100 && r['under-paint'] > 100 && r['under-water'] > 100, JSON.stringify(r));
+      ok('slice: under the viaduct, no errors', !errs.length, errs.slice(0, 2).join(' | '));
+    } finally { await ctx.close(); }
+  },
   // the trees by the season: in leaf in July, turned or bare in late November (src/sim/season.ts foliage)
   async () => {
     const leaves = async date => {
