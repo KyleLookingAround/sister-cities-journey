@@ -892,6 +892,21 @@ window.__view = {
     const ex = p.x + p.dx * along - p.dz * across, ez = p.z + p.dz * along + p.dx * across;
     pose = [ex, ground.railLevel(ex, ez) + up, ez, p.x, ground.railLevel(p.x, p.z) + lookUp, p.z];
   },
+  /** For tools/linestrip.mjs, the whole line read in one go: the rail leg's chainages from the first call to the last,
+   *  its stations and named features by chainage, the time the train's middle reaches a chainage, and a fixed camera
+   *  beside the track at a chainage, `across` m to one side ('left' or 'right' of the way of travel), `up` m over the
+   *  rail, looking square out from the line. */
+  strip: {
+    range: () => { const first = j.stops[0], last = j.stops[j.stops.length - 1]; return [first?.at ?? 0, last?.at ?? j.track.length]; },
+    marks: () => [...j.stops.map(st => ({ s: st.at, name: st.name, kind: 'station' })), ...(j.leg.features ?? []).filter(f => f.name).map(f => ({ s: (f.from + f.to) / 2, name: f.name!, kind: f.kind }))].sort((a, b) => a.s - b.s),
+    timeAt: (s: number) => j.timeAt(s),
+    pose: (s: number, side: 'left' | 'right', across = 4, up = 2.6, out = 60) => {
+      const p = j.track.at(Math.max(0, Math.min(j.track.length, s))), k = side === 'right' ? 1 : -1;
+      const ex = p.x - p.dz * across * k, ez = p.z + p.dx * across * k, lx = p.x - p.dz * out * k, lz = p.z + p.dx * out * k;
+      const ry = ground.railLevel(p.x, p.z);
+      pose = [ex, ry + up, ez, lx, ry + up - 3, lz];
+    },
+  },
   /** The level crossings in the scene (src/render/junctions.ts), nearest the train first, in lat/lon. */
   crossings: () => crossingsInScene().map(c => ({ ...toLatLon(c.x, c.z, route.origin), down: c.down, barrier: c.barrier, d: Math.hypot(c.x - trainAt.x, c.z - trainAt.z) })).sort((a, b) => a.d - b.d),
   /** Stand the camera a few metres in front of the nearest platform departure board, looking at it (for the shots). */
