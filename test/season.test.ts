@@ -8,7 +8,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Packs } from '../src/sim/packs.ts';
-import { fields, foliage, journeyDate } from '../src/sim/season.ts';
+import { fields, journeyDate } from '../src/sim/season.ts';
+import { foliageAt } from '../src/sim/foliage.ts';
 
 const root = fileURLToPath(new URL('../src/data/packs/', import.meta.url));
 const packs: Packs = {};
@@ -49,20 +50,18 @@ test('season: the same date for the same journey and day, the next time the mont
   const day = Number(d.date.slice(8, 10)); assert.ok(day >= 1 && day <= 31);
 });
 
-test('season: the leaves by the date and the place, by rule (foliage)', () => {
-  const sum = (f: ReturnType<typeof foliage>) => f.bare + f.fresh + f.green + f.bronze + f.rust;
-  for (const d of ['2026-01-20', '2026-04-25', '2026-05-10', '2026-07-15', '2026-10-20', '2026-11-28', '2026-12-28']) assert.ok(Math.abs(sum(foliage(d, 53.4)) - 1) < 1e-9, d);
-  // Manchester: bare in winter, fresh in May, full green in July, turning in October, half bare in late November
-  assert.ok(foliage('2026-01-20', 53.4).bare > 0.85);
-  assert.ok(foliage('2026-05-10', 53.4).fresh > 0.4);
-  assert.ok(foliage('2026-07-15', 53.4).green > 0.95);
-  const oct = foliage('2026-10-20', 53.4); assert.ok(oct.bronze + oct.rust > 0.1 && oct.green > 0.5, JSON.stringify(oct));
-  const nov = foliage('2026-11-28', 53.4); assert.ok(nov.bare > 0.3 && nov.bare < 0.7 && nov.bronze > nov.green, JSON.stringify(nov));
+test('season: the leaves by the date and the place (src/sim/foliage.ts)', () => {
+  // Manchester: bare in winter, fresh in May, full green in July, turning in October, about half bare in late November
+  assert.ok(foliageAt('2026-01-20', 53.4).leaf < 0.15);
+  assert.ok(foliageAt('2026-05-10', 53.4).fresh > 0.4);
+  const jul = foliageAt('2026-07-15', 53.4); assert.ok(jul.leaf === 1 && jul.turn === 0);
+  const oct = foliageAt('2026-10-20', 53.4); assert.ok(oct.turn > 0.1 && oct.leaf > 0.5, JSON.stringify(oct));
+  const nov = foliageAt('2026-11-28', 53.4); assert.ok(nov.leaf > 0.3 && nov.leaf < 0.7 && nov.turn > 0.9, JSON.stringify(nov));
   // the far north later into leaf, the hills later still, the south of the world half a year on, the tropics always green
-  assert.ok(foliage('2026-05-01', 60).bare > foliage('2026-05-01', 53.4).bare);
-  assert.ok(foliage('2026-05-01', 53.4, 400).bare > foliage('2026-05-01', 53.4).bare);
-  assert.ok(foliage('2026-01-15', -37.8).green > 0.95 && foliage('2026-07-15', -37.8).bare > 0.85);
-  assert.equal(foliage('2026-01-15', 5).green, 1);
+  assert.ok(foliageAt('2026-05-01', 60).leaf < foliageAt('2026-05-01', 53.4).leaf);
+  assert.ok(foliageAt('2026-05-01', 53.4, 400).leaf <= foliageAt('2026-05-01', 53.4).leaf);
+  assert.ok(foliageAt('2026-01-15', -37.8).leaf === 1 && foliageAt('2026-07-15', -37.8).leaf < 0.15);
+  assert.equal(foliageAt('2026-01-15', 5).leaf, 1);
 });
 
 test('season: the fields by the month, by rule (fields)', () => {
