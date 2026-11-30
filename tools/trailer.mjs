@@ -1,8 +1,8 @@
 // A trailer made from the game's own footage: node tools/trailer.mjs [--probe | --record | --edit] [shot ...].
 // Builds nothing; run npm run build first. Serves dist/ as tools/shots.mjs does, opens each shot's journey at 1280x720
 // (one pixel per CSS pixel) on High with shadows, the HUD hidden, jumps to its moment, lets the world round the camera
-// load with the journey held, then steps the page's clock (window.__frameT) by 1/30 s a frame and screenshots each one,
-// so a software-rendered page records smooth 30 fps footage however slowly it draws.
+// load with the journey held, then steps the page's clock (window.__frameT) by 1/15 s a frame and screenshots each one,
+// so a software-rendered page records smooth footage however slowly it draws (each frame shown twice in the 30 fps cut).
 //   --probe   two stills a shot (its first frame and its last, jumped to) in build/trailer/probe/, to choose from
 //   --record  every frame of each shot in build/trailer/frames/<shot>/ (a shot already recorded is kept unless named)
 //   --edit    the cut: title cards from the game's colours (src/ui/styles/tokens.css), the shots in CUT order with short
@@ -16,7 +16,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist'), work = join(root, 'build/trailer'), outDir = join(root, 'trailer');
-const W = 1280, H = 720, FPS = 30;
+const W = 1280, H = 720, FPS = 30, CAP = 15;   // drawn at 15 frames a second (software WebGL is slow), each shown twice
 const argv = process.argv.slice(2), mode = argv.find(a => a.startsWith('--'))?.slice(2) ?? 'probe', named = argv.filter(a => !a.startsWith('--'));
 
 // the look out of the window from the seat (as tools/shots.mjs does it), yaw and pitch in degrees off the window side
@@ -76,13 +76,12 @@ const CUT = [
   ['card', ['Window Seat'], 2.5],
   'open-viaduct-seat', 'stk-viaduct-high',
   ['card', ['Any journey.', 'Anywhere.'], 2],
-  'fuerth-outside', 'beziers-summer', 'london-bus', 'channel-outside',
+  'channel-outside', 'beziers-summer', 'crossing-ch',
   ['card', ['Built from real map data'], 2],
-  'albula-forward', 'albula-spirals-along', 'albula-spirals-high', 'albula-tunnel',
-  'rain-window', 'blackpool-tram',
+  'albula-forward', 'albula-spirals-high',
+  'rain-window', 'picc-dusk-along', 'blackpool-tram', 'mersey-ferry',
   ['card', ['After dark'], 1.6],
-  'night-stk-seat', 'night-outside', 'night-picc-approach', 'night-picc-high',
-  'dusk-viaduct-high',
+  'night-stk-seat', 'night-outside', 'lime-street-night', 'night-picc-approach', 'paris-arrive-night', 'night-picc-high',
   ['card', ['Window Seat', 'Any journey. Anywhere.'], 3],
 ];
 
@@ -141,7 +140,7 @@ async function openShot(name) {
 }
 
 /** Move the held clock on by ms and wait till a frame has been drawn with it. */
-const step = (page, ms) => page.evaluate(ms => new Promise(r => { window.__hold += ms; requestAnimationFrame(() => requestAnimationFrame(r)); }), ms);
+const step = (page, ms) => page.evaluate(ms => new Promise(r => { window.__hold += ms; requestAnimationFrame(() => r()); }), ms);
 const startClock = page => page.evaluate(() => new Promise(r => { window.__hold = window.__frameT; window.__journey.pause(false); requestAnimationFrame(() => requestAnimationFrame(r)); }));
 
 const list = named.length ? named.filter(n => SHOTS[n]) : Object.keys(SHOTS);
@@ -160,11 +159,11 @@ for (const name of list) {
     console.log(`${name}: t ${info.t} of ${info.d} (${info.phase}), ${Math.round((Date.now() - t0) / 1000)} s`);
   } else if (mode === 'record') {
     const dir = join(work, 'frames', name); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-    const n = Math.round(SHOTS[name].secs * FPS);
+    const n = Math.round(SHOTS[name].secs * CAP);
     for (let f = 0; f < n; f++) {
       await page.screenshot({ path: join(dir, `${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92, timeout: 180000 });
-      await step(page, 1000 / FPS);
-      if (f % 15 === 0) await settle(page, 4000);   // a moving train: let tiles coming into view land between frames
+      await step(page, 1000 / CAP);
+      if (f % 15 === 14) await settle(page, 4000);   // a moving train: let tiles coming into view land between frames
     }
     console.log(`${name}: ${n} frames, ${Math.round((Date.now() - t0) / 1000)} s`);
   }
@@ -196,8 +195,8 @@ function edit() {
       const dir = join(work, 'frames', c);
       if (!existsSync(dir)) { console.log(`  no frames for ${c}, left out`); return; }
       const n = readdirSync(dir).length;
-      ff('-framerate', String(FPS), '-i', join(dir, '%04d.jpg'), '-vf', `scale=${W}:${H},format=yuv420p`, '-c:v', 'libx264', '-crf', '18', out);
-      parts.push({ out, secs: n / FPS, shot: c, dir, n });
+      ff('-framerate', String(CAP), '-i', join(dir, '%04d.jpg'), '-vf', `scale=${W}:${H},fps=${FPS},format=yuv420p`, '-c:v', 'libx264', '-crf', '18', out);
+      parts.push({ out, secs: n / CAP, shot: c, dir, n });
     }
   });
   // chain the crossfades
