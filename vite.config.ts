@@ -16,8 +16,20 @@ function dropNotes(): Plugin {
 // A big file the page streams in pieces (docs/DESIGN.md, Loading): a region's terrain base (base.json, up to several MB
 // for a long line) imported with ?chunked becomes a small index (its grid's sizes and the fine tiles there are, every
 // field but the tiles, blocks and rail) and one chunk per CHUNK m square of the frame, each its own file the page
-// fetches as the train nears it. Done here, by rule, for every region, so the data tools write one file as before.
-const CHUNK = 8192;
+// fetches as the train nears it. A corridor's tracks (tracks/<corridor>.json, OSM's track pieces and switches, drawn
+// only) the same way: one chunk per TRACK_CELL degrees of latitude and longitude (about 9 km), each piece in every
+// chunk it crosses and each switch in the one it's in. Done here, by rule, for every region and line, so the data
+// tools write one file as before.
+const CHUNK = 8192, TRACK_CELL: [number, number] = [0.08, 0.12];
+type Tracks = { pieces: { points: [number, number][] }[]; nodes: { at: [number, number] }[]; [k: string]: unknown };
+const trackKey = (lat: number, lon: number) => `${Math.floor(lat / TRACK_CELL[0])}_${Math.floor(lon / TRACK_CELL[1])}`;
+function splitTracks(t: Tracks): Map<string, { pieces: Tracks['pieces']; nodes: Tracks['nodes'] }> {
+  const out = new Map<string, { pieces: Tracks['pieces']; nodes: Tracks['nodes'] }>();
+  const at = (k: string) => { let c = out.get(k); if (!c) { c = { pieces: [], nodes: [] }; out.set(k, c); } return c; };
+  for (const p of t.pieces) { const ks = new Set(p.points.map(([la, lo]) => trackKey(la, lo))); for (const k of ks) at(k).pieces.push(p); }
+  for (const n of t.nodes) at(trackKey(n.at[0], n.at[1])).nodes.push(n);
+  return out;
+}
 type Base = { tiles?: Record<string, string>; near?: Record<string, string>; rail?: { leg: string; step: number; xyz: number[] }[]; cell: number; tile: number; block: number; [k: string]: unknown };
 function chunkedBases(): Plugin {
   const PREFIX = '\0chunked:', parsed = new Map<string, Map<string, { tiles: Record<string, string>; near: Record<string, string>; rail: NonNullable<Base['rail']> }>>();
@@ -53,17 +65,19 @@ function chunkedBases(): Plugin {
       if (!id.startsWith(PREFIX)) return null;
       const [file, part] = id.slice(PREFIX.length).split('|') as [string, string];
       this.addWatchFile(file);
-      const b = JSON.parse(readFileSync(file, 'utf8')) as Base, chunks = parsed.get(file) ?? split(file, b);
-      if (part !== 'index') return `export default ${JSON.stringify(chunks.get(part) ?? { tiles: {}, near: {}, rail: [] })};`;
-      const meta = Object.fromEntries(Object.entries(b).filter(([k]) => !notes(k) && k !== 'tiles' && k !== 'near' && k !== 'rail'));
+      const b = JSON.parse(readFileSync(file, 'utf8')) as Base & Partial<Tracks>, tracks = Array.isArray(b.pieces);
+      const chunks: Map<string, unknown> = tracks ? splitTracks(b as unknown as Tracks) : parsed.get(file) ?? split(file, b);
+      const empty = tracks ? { pieces: [], nodes: [] } : { tiles: {}, near: {}, rail: [] };
+      if (part !== 'index') return `export default ${JSON.stringify(chunks.get(part) ?? empty)};`;
+      const meta = Object.fromEntries(Object.entries(b).filter(([k]) => !notes(k) && !(k in empty)));
       // built: each chunk a JSON file fetched (so a failed fetch can be tried again); served live: a module
       const strip = (o: unknown): unknown => Array.isArray(o) ? o.map(strip) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => !notes(k)).map(([k, v]) => [k, strip(v)])) : o;
       const list = [...chunks.entries()].map(([k, c]) => {
         if (serve) return `${JSON.stringify(k)}: () => import(${JSON.stringify(PREFIX + file + '|' + k)}).then(m => m.default)`;
-        const ref = this.emitFile({ type: 'asset', name: 'terrain-' + k + '.json', source: JSON.stringify(strip(c)) });
+        const ref = this.emitFile({ type: 'asset', name: (tracks ? 'tracks-' : 'terrain-') + k + '.json', source: JSON.stringify(strip(c)) });
         return `${JSON.stringify(k)}: import.meta.ROLLUP_FILE_URL_${ref}`;
       }).join(',\n');
-      return `export default { meta: { ...${JSON.stringify(meta)}, tiles: {}, near: {}, rail: [] }, size: ${CHUNK}, chunks: {\n${list}\n} };`;
+      return `export default { meta: { ...${JSON.stringify(meta)}, ...${JSON.stringify(empty)} }, size: ${JSON.stringify(tracks ? TRACK_CELL : CHUNK)}, chunks: {\n${list}\n} };`;
     },
   };
 }

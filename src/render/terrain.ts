@@ -139,6 +139,11 @@ export class Formation {
   private cells = new Map<number, number[]>();    // per FCELL cell: segment indices, then -1 - polygon index
   /** the neighbouring tracks' segments not (yet) within LINE_REACH of the rail: ax, az, bx, bz */
   private pending: number[] = [];
+  private addLine: ((pts: [number, number][], near: boolean) => void) | null = null;
+  /** More of the legs' tracks came in (streamed, docs/DESIGN.md, Loading): carved too. */
+  addPieces(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void {
+    for (const p of pieces) if (!p.tunnel && !p.bridge) this.addLine?.(p.points, false);
+  }
   /** More rail came in (a stretch streamed, within the box x0, z0, x1, z1): the neighbouring tracks now beside it carved too. */
   refresh(x0: number, z0: number, x1: number, z1: number): void {
     const p = this.pending, keep: number[] = [], R = LINE_REACH + 50;
@@ -175,6 +180,7 @@ export class Formation {
       for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
       for (const p of leg.network?.pieces ?? []) if (!p.tunnel && !p.bridge) addLine(p.points, false);
+      this.addLine = addLine;
     }
     for (const place of Object.values(route.places)) for (const pf of place.platforms ?? []) {
       if (!pf.outline || pf.outline.length < 3) continue;

@@ -135,9 +135,8 @@ export default async function ({ open, ok, side }) {
       try {
         await ctx.addInitScript(() => { window.__today = '2026-12-01'; });
         await page.goto(page.url().replace(/\?.*$/, '')); await ready(page);
-        // (the card comes once the whole network is in, just after the start screen: docs/DESIGN.md, Loading)
-        await page.waitForSelector('.start [data-daily]', { timeout: 60000 }).catch(() => {});
-        const card = () => page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c && { tag: c.tagName, here: c.classList.contains('here'), label: c.querySelector('.label')?.textContent, name: c.querySelector('b')?.textContent, streak: c.querySelector('[data-streak]')?.textContent ?? '', today: /Ridden today/.test(c.textContent), count: !c.querySelector('.daily-count')?.hidden }; });
+        // (the card comes once the whole network is in, just after the start screen: docs/DESIGN.md, Loading; card() waits for it)
+        const card = async () => { await page.waitForSelector('.start [data-daily]', { timeout: 60000 }).catch(() => {}); return page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c && { tag: c.tagName, here: c.classList.contains('here'), label: c.querySelector('.label')?.textContent, name: c.querySelector('b')?.textContent, streak: c.querySelector('[data-streak]')?.textContent ?? '', today: /Ridden today/.test(c.textContent), count: !c.querySelector('.daily-count')?.hidden }; }); };
         let c = await card(); const name = c?.name;
         // (the day's pick moves as lines are built: a day whose pick is the default journey would already be on it)
         ok('picker: the Daily journey has a card on the start screen, with no count in Solo', c && (c.tag === 'BUTTON' || c.here) && (c.here ? /^Today's journey · you're on it$/.test(c.label) : c.label === 'Today\'s journey') && !!name && !c.count, JSON.stringify(c));
