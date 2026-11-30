@@ -4,7 +4,7 @@
 // or window.__from and __to for the checks), else the last one chosen, else Stockport to Manchester Piccadilly; its
 // files are loaded, and the page builds its route at the time of day chosen from them (routeAt).
 import netJson from '../data/network/network.json';
-import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
+import { destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
 import { addSkeleton, corridorOf, placeOf } from '../sim/skeleton.ts';
@@ -59,12 +59,23 @@ export function pickChoice(last: Partial<Choice> = {}): Choice {
   const to = window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined);
   if (!starts(NET).includes(from)) return { ...DEFAULT_CHOICE };
   const can = destinationsFrom(from);
-  return { from, to: to && can.includes(to) ? to : from === DEFAULT_CHOICE.from ? DEFAULT_CHOICE.to : can[0]! };
+  const c = { from, to: to && can.includes(to) ? to : from === DEFAULT_CHOICE.from ? DEFAULT_CHOICE.to : can[0]! };
+  // a journey with no train at any time of day the start screen offers (one that can't be done within a day) would
+  // leave nothing to ride: the usual journey instead, so the start screen always comes up
+  return WHENS.some(w => waysAt(c, w.hours).length) ? c : { ...DEFAULT_CHOICE };
 }
+/** Whether a journey has a train at some time of day the start screen offers. */
+export const rideable = (from: string, to: string): boolean => WHENS.some(w => waysAt({ from, to }, w.hours).length);
 
 let chosen: Choice = { ...DEFAULT_CHOICE };
 const parts: Parts = { places: {}, corridors: {}, tracks: {}, links: {} };
-const waysAt = (c: Choice, hours: number): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1);
+/** The day asked for (?date=YYYY-MM-DD, or window.__date for the checks and the shots), else the region's own. */
+export function askedDate(): string | undefined {
+  const w = (globalThis as { __date?: string }).__date, q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('date') : null;
+  const d = w ?? q ?? undefined;
+  return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined;
+}
+const waysAt = (c: Choice, hours: number): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1, zoneFrom(NET, c.from, askedDate()));
 
 /** Load the files for a journey, at every time of day the start screen offers, so changing it needs nothing more. */
 export async function prepare(c: Choice, onProgress?: (done: number, total: number) => void): Promise<void> {
@@ -122,7 +133,8 @@ export const choice = (): Choice => ({ ...chosen });
 export function routeAt(hours: number): RouteDef {
   let ways = waysAt(chosen, hours);
   if (!ways.length) { hours = 0; ways = waysAt(chosen, 0); }
-  return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours) });
+  const date = askedDate();
+  return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours), ...(date ? { date } : {}) });
 }
 
 /** The places a journey can start from, and the places reachable from one, for the start screen. */

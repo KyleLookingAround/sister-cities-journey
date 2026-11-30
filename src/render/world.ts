@@ -51,15 +51,15 @@ export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>):
     if (set && f && !BASES.has(set)) BASES.set(set, await f());
   }
 }
-/** A tile set's manifest: where its hosted tiles are, and which there are. */
-export interface TileManifest { url?: string; fine: string[]; world: string[]; bytes?: number; note?: string }
+/** A hosted set's manifest (tools/line/tiles.mjs): where it is, which tiles, and the folder its world squares are in (`world` unless a pass made them again into another, as tools/line/canopy.mjs's `world-canopy`). */
+export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string }
 const REGION_TILES = import.meta.glob<TileManifest>('../data/regions/*/tiles.json', { import: 'default', eager: true });
 const keyOf = (path: string) => path.slice(path.lastIndexOf('/') + 1, -4);
 const tilesOf = (g: Record<string, string>, region?: string) => new Map(Object.entries(g).filter(([p]) => !region || p.includes(`/regions/${region}/`)).map(([p, u]) => [keyOf(p), u]));
 /** A set's tiles of one kind: bundled ones, else those its manifest says are hosted at its url. */
 function setTiles(set: string, kind: 'fine' | 'world'): Map<string, string> {
   const bundled = tilesOf(kind === 'fine' ? REGION_FINE : REGION_WORLD, set), man = REGION_TILES[`../data/regions/${set}/tiles.json`];
-  if (man?.url) for (const k of man[kind]) if (!bundled.has(k)) bundled.set(k, `${man.url.replace(/\/$/, '')}/${kind === 'fine' ? 'terrain/fine' : 'world'}/${k}.txt`);
+  if (man?.url) for (const k of man[kind]) if (!bundled.has(k)) bundled.set(k, `${man.url.replace(/\/$/, '')}/${kind === 'fine' ? 'terrain/fine' : man.worldDir ?? 'world'}/${k}.txt`);
   return bundled;
 }
 /** Two sets' terrain as one: the first's where both have a tile, the rail levels of both. */

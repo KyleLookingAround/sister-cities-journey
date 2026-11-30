@@ -393,6 +393,13 @@ export function buildDirection(ctx, stations, dir) {
       if (process.env.LINE_DEBUG) console.log(`debug: the line at once to ${stations[k + 1].name}: ${all ? all.nodes.length + ' nodes' : 'none'}`);
       if (all) { pathNodes = all.nodes; pathWays = all.ways; continue; }
     }
+    // from the first station's own tracks whichever platform: its platforms OSM draws (beside) may all face the other way
+    // (Stoke-on-Trent's for the line north, Stone being south)
+    if (!leg && k === 0) {
+      const bn = beside(stations[1]), goal = bn ? Object.assign(new Set(), { edges: bn.edges }) : new Set(near(stations[1]).keys());
+      leg = shortest(O, graph, near(stations[0]), goal, running, members) ?? shortest(O, graph, near(stations[0]), new Set(near(stations[1]).keys()), running, members);
+      if (leg) { pathNodes = []; pathWays = []; }
+    }
     if (!leg && process.env.LINE_DEBUG) {
       const bn = beside(stations[k + 1]), fresh = shortest(O, graph, near(stations[k]), new Set(near(stations[k + 1]).keys()), running, members);
       const freshB = bn ? shortest(O, graph, near(stations[k]), Object.assign(new Set(), { edges: bn.edges }), running, members) : null;
@@ -937,7 +944,9 @@ function servicesOf(c) {
       const s = stops[i], end = k === calls.length - 2 && headsign === nameOf(last.id);
       for (const lang of [...new Set([langAt(i), lang0])]) { const W = anOf(lang), sideWord = s.side ? W[s.side] : null; announcements.push({ when: { approach: s.place }, lang, text: end ? W.last(nameOf(s.place), op) : W.next(nameOf(s.place), sideWord) }); }
     });
-    const service = { operator: op, headsign, unit: u.unit, cars: u.cars, lang: lang0, ...(t.from ? { origin: t.from } : {}),
+    // its kind for the train by rule (src/sim/units.ts): metre gauge, high speed, intercity, or a stopping or regional train
+    const svcKind = gauge < 1435 ? 'metre' : kind === 'fast' ? (HIGH_SPEED ? 'high-speed' : 'intercity') : kind === 'long' ? 'intercity' : calls.length === stations.length ? 'stopping' : 'regional';
+    const service = { operator: op, headsign, unit: u.unit, cars: u.cars, kind: svcKind, lang: lang0, ...(t.from ? { origin: t.from } : {}),
       note: x ? `From OpenStreetMap's route relation ${x.r.id} (${[t.name, t.ref && `ref ${t.ref}`, t.operator && `operator ${t.operator}`].filter(Boolean).join(', ')}): who runs it${t.operator && op !== t.operator ? ` (${op} now, from memory)` : ''}, where it goes and which stations it stops at. ${UNITS_NOTE}` : `No route relation over this line in OpenStreetMap: an all-stations train by the line's type (${wired ? 'electrified' : 'not electrified'}, ${lineType}), its operator the country's usual, by rule. ${UNITS_NOTE}` };
     patterns.push({ id, corridor: null, path: 'main', ...(x ? { relation: x.r.id } : {}), service, calls: callStops.map((s, k) => ({ place: s.place, ...(s.platform ? { platform: s.platform } : {}), ...mins[k] })), minutes, hours: kind === 'regional' ? [6, 23] : [7, 21], announcements, ...(condense ? { condense: true } : {}),
       timesNote: `Made up but realistic, by rule: ${minutes.length === 1 ? 'hourly' : `every ${every} minutes`} (${sbahn ? 'an S-Bahn, every 20 minutes by rule' : kind === 'regional' ? (wired ? 'an electrified' : 'a') + ` ${lineType} line's stopping train` : 'a faster train'}), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with ${callStops.some(s => s.dwell >= 60) ? 'a minute at the bigger stations and ' : ''}half a minute at the others${condense ? '; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });

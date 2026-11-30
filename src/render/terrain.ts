@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import baseJson from '../data/terrain/base.json';
 import { mapColor } from './palette.ts';
+import { weathered } from './materials.ts';
 import { BORE_MIN } from './tunnels.ts';
 import { toXZ } from '../sim/geo.ts';
 import { runIds, runOf } from '../sim/route.ts';
@@ -345,7 +346,7 @@ export class TerrainLayer {
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
-    groundDetail(this.material);
+    groundDetail(this.material); weathered(this.material);
     for (const key of h.near.keys()) {
       const [i, j] = key.split(',').map(Number) as [number, number], gk = `${Math.floor(i / BLOCKS_MERGED)},${Math.floor(j / BLOCKS_MERGED)}`;
       const list = this.groupKeys.get(gk); if (list) list.push(key); else this.groupKeys.set(gk, [key]);

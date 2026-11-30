@@ -103,6 +103,16 @@ for (const s of stations.filter(x => NATIONS.has(x.regionName) && !x.built)) {
   const n = stations.filter(x => !NATIONS.has(x.regionName)).sort((a, b) => dist([s.lat, s.lon], [a.lat, a.lon]) - dist([s.lat, s.lon], [b.lat, b.lon]))[0];
   if (n) { s.region = n.region; s.regionName = n.regionName; }
 }
+// one station, one place: OSM maps some twice (a station node and its Elizabeth line node, a copy left behind), so two
+// within 400 m are one when they share a code, or a name, or one's other names hold the other's ("London Paddington",
+// also "Paddington"); the one that knows both names is kept. Two stations whose names only overlap stay two (Catford
+// and Catford Bridge, the St Budeaux pair: different lines' stations side by side).
+const sameStation = (a, b) => dist([a.lat, a.lon], [b.lat, b.lon]) < 400 && ((a.code && a.code === b.code) || a.name === b.name || a.alt.includes(b.name) || b.alt.includes(a.name));
+for (let i = 0; i < stations.length; i++) for (let j = i + 1; j < stations.length; j++) {
+  const a = stations[i], b = stations[j]; if (a.built || b.built || !sameStation(a, b)) continue;
+  const drop = b.alt.includes(a.name) && !a.alt.includes(b.name) ? a : b;
+  stations.splice(stations.indexOf(drop), 1); byId.delete(drop.id); if (drop === a) { i--; break; } j--;
+}
 console.log(`${stations.length} stations (${stations.filter(s => s.built).length} built already)`);
 // the settlement round each station, a size hint for the town the scenery draws: OSM's nearest place node (city or
 // town within 4 km, suburb, village or hamlet within 1.5 km, the biggest kind first) and its population where tagged
@@ -332,7 +342,7 @@ for (const rel of rels2) {
   let pid = pid0; for (let n = 2; patterns.some(p => p.id === pid); n++) pid = `${pid0}-${n}`;
   const off = hash(pid) % every, minutes = []; for (let m = off; m < 60; m += every) minutes.push(m);
   const head = stops[stops.length - 1].name;
-  patterns.push({ key: `${key}|${op}`, line, u, every, rel: rel.id, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, calls,
+  patterns.push({ key: `${key}|${op}`, line, u, every, rel: rel.id, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, kind: kind === 'regional' ? 'regional' : 'intercity', calls,
     minutes, hours: kind === 'regional' ? [6, 23] : [7, 21],
     note: `From OpenStreetMap's route relation ${rel.id}${t.name ? ` (${t.name})` : ''}: who runs it, its stops and where it goes. The unit is by rule from the country and the wires (${isWired ? 'electrified' : 'not electrified'}${kind === 'fast' ? ', a fast train' : ''}), not checked for this line.` });
   operators[op] ??= { country: CC, lang: country.lang, staff: country.staff, note: 'From OpenStreetMap\'s route relations (the skeleton, tools/build-network.mjs).' };

@@ -3,7 +3,7 @@
 // corridors, patterns (appended after the rest, in the order given), operators and units, and the junctions worked out
 // again, leaving every other entry where it was. For a branch built beside others' work, so the index's diff is only the
 // lines' own and merges cleanly.
-//    node tools/line/merge-index.mjs <built network.json> <line id>...
+//    node tools/line/merge-index.mjs <built network.json> <line id>...   (BASE_REF=<ref>: fold into that ref's index, not HEAD's)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ import { junctionsOf } from './network.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const [builtFile, ...lines] = process.argv.slice(2);
 const built = JSON.parse(readFileSync(builtFile, 'utf8'));
-const base = JSON.parse(execFileSync('git', ['show', 'HEAD:src/data/network/network.json'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }));
+const base = JSON.parse(execFileSync('git', ['show', `${process.env.BASE_REF ?? 'HEAD'}:src/data/network/network.json`], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }));
 for (const id of lines) {
   const rec = JSON.parse(readFileSync(join(root, 'data/lines', id + '.json'), 'utf8')), o = rec.owns;
   if (o.region) base.regions[o.region] = built.regions[o.region];

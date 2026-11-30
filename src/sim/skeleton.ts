@@ -61,12 +61,22 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
   // (a transit run's stops: any place already there, a station or another stop, the national skeleton's too)
   const stops = idx.placeKind === 'stop', builtSt = Object.entries(net.places).filter(([, p]) => stops || (p.kind === 'station' && !idx.regions[p.region]));
   const alias = new Map<string, string>(); ALIAS.set(net, alias);
-  for (const [id, name, lat, lon, region, , alt, st] of idx.places) {
+  // and one station, one place within the skeleton too (its builder's rule, tools/build-network.mjs, for skeletons made
+  // before it): within 400 m, the same code, or name, or one's other names holding the other's; the one knowing both kept
+  const mine = new Map<string, { id: string; name: string; lat: number; lon: number; crs: string; alt: string[] }[]>();
+  const cell = (lat: number, lon: number) => `${Math.round(lat * 100)},${Math.round(lon * 60)}`;
+  const nearMine = (lat: number, lon: number) => { const out = []; const [a, b] = [Math.round(lat * 100), Math.round(lon * 60)];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(mine.get(`${a + i},${b + j}`) ?? [])); return out; };
+  for (const [id, name, lat, lon, region, crs, alt, st] of idx.places) {
     // (a built station is listed under the region it stands in, its frame's aside: Euston in Greater London)
     const listed = (bid: string) => { const b = net.places[bid]!; if (b.region !== region && net.regions[region]) b.area = region; };
     if (net.places[id]) { listed(id); continue; }
     const twin = builtSt.find(([bid, b]) => { const d = metres([lat, lon], [b.lat, b.lon]), sn = slugOf(name), bn = slugOf(b.name); return d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn === slugOf(bid))); });
     if (twin) { alias.set(id, twin[0]); listed(twin[0]); continue; }
+    const as = alt ?? [], same = nearMine(lat, lon).find(m => metres([lat, lon], [m.lat, m.lon]) < 400 && ((!!crs && m.crs === crs) || m.name === name || m.alt.includes(name) || as.includes(m.name)));
+    if (same && !(as.includes(same.name) && !same.alt.includes(name))) { alias.set(id, same.id); continue; }
+    if (same) { delete net.places[same.id]; alias.set(same.id, id); for (const [k, v] of alias) if (v === same.id) alias.set(k, id); const c = mine.get(cell(same.lat, same.lon))!; c.splice(c.indexOf(same), 1); }
+    const k = cell(lat, lon); mine.set(k, [...(mine.get(k) ?? []), { id, name, lat, lon, crs: crs ?? '', alt: as }]);
     const r = idx.regions[region], lang = idx.countries[r?.country ?? '']?.lang ?? 'en-GB';
     net.places[id] = { name, lat, lon, lang, region, kind: idx.placeKind ?? 'station', ...(alt?.length ? { alt } : {}), ...(st ? { settlement: st[1] ? { kind: st[0], population: st[1] } : { kind: st[0] } } : {}) };
   }
@@ -94,7 +104,7 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
       { when: { board: true }, lang, text: fill(T.board, { op: p.operator, to: p.headsign, calls: listOf(names, T.and) }) },
       ...calls.slice(1).map(c => ({ when: { approach: c.place }, lang, text: fill(c.place === last ? T.last : T.next, { next: net.places[c.place]!.name, op: p.operator }) })),
     ] : [];
-    net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator: p.operator, headsign: p.headsign, unit: p.unit, cars: p.cars, lang, ...(p.note ? { note: p.note } : {}) },
+    net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator: p.operator, headsign: p.headsign, unit: p.unit, cars: p.cars, ...(p.kind ? { kind: p.kind } : {}), lang, ...(p.note ? { note: p.note } : {}) },
       calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements,
       timesNote: 'Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type. Not a published timetable.' });
     have.add(p.id);

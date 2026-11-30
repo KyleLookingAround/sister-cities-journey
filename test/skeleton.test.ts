@@ -75,6 +75,17 @@ test('skeleton: a station it has under another id near a built one is the built 
   assert.deepEqual(net.patterns.find(p => p.id === 'test-rail-stockport')!.calls.map(c => c.place), ['south', 'stockport']);
 });
 
+test('skeleton: one station, one place within the skeleton (same code, name or other name within 400 m); overlapping names stay two', () => {
+  const x = idx(), [, , lat, lon] = x.places.find(p => p[0] === 'north')!;
+  x.places.push(['north-nth', 'North', lat + 0.001, lon, 'test-shire', 'NTH']);
+  x.places.push(['big-junction', 'Big Junction', lat + 0.03, lon, 'test-shire', 'BJN', ['Junction']], ['junction', 'Junction', lat + 0.0305, lon, 'test-shire', 'JNX']);
+  x.places.push(['junction-bridge', 'Junction Bridge', lat + 0.031, lon, 'test-shire', 'JNB']);
+  const net = addSkeleton(fresh(), x);
+  assert.equal(net.places['north-nth'], undefined, 'the same code: one station');
+  assert.equal(net.places.junction, undefined, 'another name of a station: that station');
+  assert.ok(net.places['big-junction'] && net.places['junction-bridge'], 'names that only overlap: two stations');
+});
+
 test('skeleton: a built station is listed under the region the skeleton has it in, its frame kept', () => {
   const x = idx(), st = builtNet.places.stockport!;
   x.places.push(['stockport-and-edgeley', 'Stockport & Edgeley', st.lat + 0.0005, st.lon, 'test-shire', '']);
@@ -94,14 +105,14 @@ test('planner: across two skeleton lines with a change where they meet', () => {
 
 test('planner: a skeleton train is never offered between two places the built lines go between', () => {
   const net = fresh();
-  net.places.macclesfield = { name: 'Macclesfield', lat: 53.2577, lon: -2.1244, lang: 'en-GB', region: 'manchester', kind: 'station' };
-  net.corridors['macclesfield-piccadilly'] = { name: 'Macclesfield to Manchester Piccadilly', region: 'manchester', ref: 'main', paths: { main: { stations: ['macclesfield', 'stockport', 'piccadilly'] } }, tier: 0 };
-  net.patterns.push({ id: 'fast', corridor: 'macclesfield-piccadilly', path: 'main', service: { operator: 'Northern', headsign: 'Manchester Piccadilly', unit: 'Class 195', cars: 2, lang: 'en-GB' },
-    calls: [{ place: 'macclesfield', dep: 0 }, { place: 'stockport', arr: 20, dep: 21 }, { place: 'piccadilly', arr: 27 }], every: 5, hours: [6, 23] });
+  net.places.marple = { name: 'Marple', lat: 53.3941, lon: -2.0624, lang: 'en-GB', region: 'manchester', kind: 'station' };
+  net.corridors['marple-piccadilly'] = { name: 'Marple to Manchester Piccadilly', region: 'manchester', ref: 'main', paths: { main: { stations: ['marple', 'stockport', 'piccadilly'] } }, tier: 0 };
+  net.patterns.push({ id: 'fast', corridor: 'marple-piccadilly', path: 'main', service: { operator: 'Northern', headsign: 'Manchester Piccadilly', unit: 'Class 195', cars: 2, lang: 'en-GB' },
+    calls: [{ place: 'marple', dep: 0 }, { place: 'stockport', arr: 20, dep: 21 }, { place: 'piccadilly', arr: 27 }], every: 5, hours: [6, 23] });
   const w = plan(net, 'stockport', 'piccadilly', morning(net, 'stockport'), 1);
   assert.ok(w.length && w.every(x => x.rides.every(r => r.corridor === 'stockport-piccadilly')), 'Stockport to Piccadilly stays on the built corridor');
-  const c = plan(net, 'macclesfield', 'piccadilly', morning(net, 'stockport'), 1);
-  assert.ok(c.some(x => x.rides[0]!.corridor === 'macclesfield-piccadilly' && x.rides[0]!.from === 'macclesfield'), 'from Macclesfield the skeleton train goes through');
+  const c = plan(net, 'marple', 'piccadilly', morning(net, 'stockport'), 1);
+  assert.ok(c.some(x => x.rides[0]!.corridor === 'marple-piccadilly' && x.rides[0]!.from === 'marple'), 'from Marple the skeleton train goes through');
 });
 
 test('route: a skeleton journey builds from the region file, its legs tier 0 on flat ground', () => {

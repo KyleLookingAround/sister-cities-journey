@@ -13,6 +13,10 @@
 .ld-stage{font-size:var(--text-sm);color:var(--soft);min-height:1.4em}
 .ld-lore{width:min(440px,100%);margin-top:var(--s-4);min-height:7.5em;transition:opacity .22s ease}
 .ld-lore.swap{opacity:0}
+.ld-out{display:flex;flex-direction:column;align-items:center;gap:var(--s-2);margin-top:var(--s-3);text-align:center}
+.ld-out[hidden]{display:none}
+.ld-out-msg{font-size:var(--text-sm);color:var(--soft);max-width:min(360px,100%)}
+.ld-out-btn{min-height:44px;padding:0 var(--s-4);border:0;border-radius:var(--r-pill);background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:600;cursor:pointer}
 .ld-lore-name{font-size:var(--text-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:var(--s-1)}
 .ld-lore-text{font-size:var(--text-sm);line-height:1.45;color:var(--ink);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 /* a phone on its side: the name and journey beside the bar, the lore under */
@@ -24,6 +28,7 @@
   .ld-bar{grid-column:2;grid-row:1;margin:0;width:100%}
   .ld-stage{grid-column:2;grid-row:2}
   .ld-lore{grid-column:2;grid-row:3 / span 2;margin-top:var(--s-2);min-height:0;width:100%}
+  .ld-out{grid-column:1;grid-row:4;margin-top:var(--s-2)}
   .ld-lore-text{-webkit-line-clamp:4}
 }
 @media (max-width:340px){.ld-lore-text{-webkit-line-clamp:6;font-size:var(--text-xs)}}

@@ -13,6 +13,8 @@ import { EDGE } from '../sim/units.ts';
 import { buildUnderpass, stairHoles } from './underpass.ts';
 import { Builder, PAVE, brickTex, concreteTex, copingTex, matte, deckingTex, palesTex, pavingTex, shiny, tactileTex, valanceTex, type LineCtx } from './linekit.ts';
 import { farByName } from './cull.ts';
+import { clockTex, stationBoardTex } from './boards.ts';
+import { boardKit, departuresAt } from '../sim/boards.ts';
 
 type XZ = { x: number; z: number };
 /** The places already drawn for each route: a station is drawn once, by the first rail leg whose tracks reach it (a
@@ -37,10 +39,10 @@ export function buildStations(ctx: LineCtx): THREE.Group {
   return g;
 }
 
-interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder; soffit: Builder; base: Builder; grate: Builder; facade: Builder; mullion: Builder; sign: Builder; slate: Builder; fascia: Builder }
+interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder; soffit: Builder; base: Builder; grate: Builder; facade: Builder; mullion: Builder; sign: Builder; slate: Builder; fascia: Builder; depBoard: Builder; clock: Builder }
 
 function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): void {
-  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder(), soffit: new Builder(), base: new Builder(), grate: new Builder(), facade: new Builder(), mullion: new Builder(), sign: new Builder(), slate: new Builder(), fascia: new Builder() };
+  const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder(), soffit: new Builder(), base: new Builder(), grate: new Builder(), facade: new Builder(), mullion: new Builder(), sign: new Builder(), slate: new Builder(), fascia: new Builder(), depBoard: new Builder(), clock: new Builder() };
   // a canopy is a platform's only where it's over one (OSM's building=roof also maps porches and carports nearby)
   const plPolys = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon))).filter(o => o.length > 2);
   const overPlatform = (st: StructureDef) => { const o = st.outline.map(([lat, lon]) => ctx.xz(lat, lon)); return plPolys.some(q => o.some(v => inPoly(v, q)) || q.some(v => inPoly(v, o))); };
@@ -84,6 +86,12 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   add(k.mullion, matte('facade-frame', '#c9ced2'), 'facade-frames');
   add(k.slate, matte('shed-slate', '#737a80', undefined, { side: THREE.DoubleSide }), 'shed-slate');
   if (k.sign.count) add(k.sign, new THREE.MeshBasicMaterial({ map: signAtlas(who), toneMapped: false }), 'platform-signs');
+  // the departure board and the clock on each platform, in the country's look (src/render/boards.ts)
+  if (k.depBoard.count) {
+    const kit = boardKit(who.id), deps = departuresAt(ctx.route, id), [h = '0', m = '0'] = (ctx.route.start ?? '00:00').split(':');
+    add(k.depBoard, new THREE.MeshBasicMaterial({ map: stationBoardTex(`${who.id}:${id}`, who.id, kit.words.title, deps, +h * 3600 + +m * 60), toneMapped: false }), 'departure-board');
+    add(k.clock, new THREE.MeshLambertMaterial({ map: clockTex(kit.clockId, kit.clock), alphaTest: 0.5, emissive: 0xffffff, emissiveIntensity: 0.3, emissiveMap: clockTex(kit.clockId, kit.clock) }), 'station-clock');
+  }
   if (k.fascia.count) add(k.fascia, new THREE.MeshLambertMaterial({ map: fasciaTex(pl.name, who), emissiveMap: fasciaTex(pl.name, who), emissive: 0xffffff, emissiveIntensity: 0.3 }), 'station-fascia');
 }
 
@@ -239,6 +247,12 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
       }
     });
   }
+  // the departure board and its clock, about a third of the way along, between two lamp posts (every 18 m from 8 m): hung
+  // under the canopy, else on a post
+  {
+    const sb = Math.max(4, Math.min(L - 4, 16.5 + 18 * Math.max(0, Math.round((L * 0.36 - 17) / 18)))), f = along(sb), dd = depth(f, f.n[0], f.n[1]), d = Math.min(3.0, Math.max(dd * 0.5, dd - 1.4)), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);
+    depBoardAt(k, x, y, z, f.dx, f.dz, f.n, !(covered({ x, z }) && (p.covered ?? false)));
+  }
   // running-in boards: near each end and the middle of a long platform, facing the track, 2.9 m back
   const spots = L > 120 ? [0.15, 0.5, 0.85] : [0.2, 0.75];
   for (const t of spots) {
@@ -273,6 +287,28 @@ function boardAt(k: Kit, x: number, y: number, z: number, dx: number, dz: number
   k.board.faceN([c(u1, 0, -0.04), c(u0, 0, -0.04), c(u0, H, -0.04), c(u1, H, -0.04)], [-fx, 0, -fz], [[0, 0], [1, 0], [1, 1], [0, 1]]);
   k.boardBack.box(x, base + H / 2, z, dx, dz, W + 0.08, H + 0.08, 0.07);
   if (posts) for (const e of [-1.5, 1.5]) k.steel.box(x + dx * e, (y + base + H) / 2, z + dz * e, dx, dz, 0.09, base + H - y, 0.09);
+}
+
+/** A departure board 1.6 m by 0.5 m and a clock 0.44 m across beside it, both faces readable (from the track and from
+ *  behind), hung at 2.5 m or on a post. */
+function depBoardAt(k: Kit, x: number, y: number, z: number, dx: number, dz: number, n: readonly [number, number], posts: boolean): void {
+  const W = 1.6, H = 0.5, D = 0.44, base = y + (posts ? 2.0 : 2.5), fx = -n[0], fz = -n[1];
+  const c = (u: number, v: number, o: number) => ({ x: x + dx * u + fx * o, y: base + v, z: z + dz * u + fz * o });
+  const right = (dx * -fz + dz * fx) < 0 ? 1 : -1;
+  const quad = (b: Builder, a: number, w: number, v0: number, h: number) => {
+    const u0 = (a - w / 2) * right, u1 = (a + w / 2) * right;
+    b.faceN([c(u0, v0, 0.05), c(u1, v0, 0.05), c(u1, v0 + h, 0.05), c(u0, v0 + h, 0.05)], [fx, 0, fz], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    b.faceN([c(u1, v0, -0.05), c(u0, v0, -0.05), c(u0, v0 + h, -0.05), c(u1, v0 + h, -0.05)], [-fx, 0, -fz], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  };
+  quad(k.depBoard, 0, W, 0, H);
+  k.boardBack.box(x, base + H / 2, z, dx, dz, W + 0.06, H + 0.06, 0.09);
+  // the clock to the board's right as seen from the track, a face each way
+  const cu = W / 2 + 0.12 + D / 2;
+  quad(k.clock, cu, D, (H - D) / 2, D);
+  const bar = W / 2 + 0.07; k.boardBack.box(x + dx * bar * right, base + H / 2, z + dz * bar * right, dx, dz, 0.16, 0.06, 0.06);
+  k.boardBack.box(x + dx * cu * right, base + H / 2, z + dz * cu * right, dx, dz, D * 0.65, D * 0.65, 0.08);
+  if (posts) k.steel.box(x, (y + base) / 2, z, dx, dz, 0.1, base - y, 0.1);
+  else for (const e of [-0.6, 0.6]) k.steel.box(x + dx * e, base + H + 0.35, z + dz * e, dx, dz, 0.03, 0.7, 0.03);
 }
 
 /** The platform number signs' figures: 0 to SIGN_MAX in an atlas of 256 by 128 px cells, four across. */

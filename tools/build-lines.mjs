@@ -5,6 +5,7 @@
 // the region already has isn't made again); then the trains that run on from one line's corridors to another's are laid
 // over them (tools/line/through.mjs); then a summary of what was made: kilometres, places, trains, tiles, megabytes a
 // kilometre against the 1 GB of storage, and the time each took (data/batches/<id>.built.json).
+//    (a batch's "extracts": bulk OSM extracts in data/raw/extracts/ its world reads instead of the API)
 //    node tools/build-lines.mjs data/batches/<id>.json [--only a,b] [--from <line>] [--upload] [--no-terrain] [--no-world] [--fresh]
 //    node tools/build-lines.mjs data/batches/<id>.json --summary       (the summary again, building nothing)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -27,7 +28,9 @@ if (!has('--summary')) {
   for (const l of lines) {
     const t0 = Date.now();
     const a = [join(root, 'tools/build-line.mjs'), '--id', l.id, '--stations', l.stations.join(', '), '--region', l.region ?? batch.region, ...(l.country ?? batch.country ? ['--country', l.country ?? batch.country] : []),
-      ...(l.both ? ['--both'] : []), '--write', ...['--upload', '--no-terrain', '--no-world', '--fresh'].filter(has)];
+      ...(l.both ? ['--both'] : []), '--write', ...['--upload', '--no-terrain', '--no-world', '--fresh'].filter(has),
+      // the bulk extracts the batch's world reads instead of the API (data/raw/extracts/, tools/osm-extract.mjs)
+      ...(batch.extracts ?? []).flatMap(f => ['--extract', join(root, 'data/raw/extracts', f)])];
     console.log(`\n=== ${l.id} (${l.stations.length} stations${l.both ? ', both ways' : ''})`);
     const r = spawnSync(process.execPath, a, { stdio: 'inherit' });
     const secs = Math.round((Date.now() - t0) / 1000);

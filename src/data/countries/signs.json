@@ -1,5 +1,5 @@
 {
-  "note": "Station signs by country and place (docs/decisions/ADR-2026-11-29-packs-and-tags.md): a country's broad style for every station in it, and a place's own (the station's manager's) where it's known, the most specific winning. Colours are tokens (--map-<name>, src/ui/styles/tokens.css). Styles from memory, no logos: Britain's white on the manager's colour with the double arrow; France's white on SNCF's dark blue-grey, the platform a 'Voie'; Belgium's white on the SNCB's blue, 'Voie' and 'Spoor'; Germany's white on DB's blue, 'Gleis'; Switzerland's white on blue, 'Gleis' (German-speaking stations). The platform's edge comes with the style too: Britain's brick faces, buff blister paving and yellow line; the continent's concrete faces, pale tactile strips and a white line (from memory). And the station building's walls: brick unless the style names a wall token (SNCF's and SNCB's pale stone, Switzerland's render; from memory). In Britain the station's manager is guessed by its region where no place names one: Northern across the north of England, ScotRail in Scotland, Transport for Wales in Wales, Translink in Northern Ireland, National Rail's plain style elsewhere (colours from memory).",
+  "note": "Station signs by country and place (docs/decisions/ADR-2026-11-29-packs-and-tags.md): a country's broad style for every station in it, and a place's own (the station's manager's) where it's known, the most specific winning. Colours are tokens (--map-<name>, src/ui/styles/tokens.css). Styles from memory, no logos: Britain's white on the manager's colour with the double arrow; France's white on SNCF's dark blue-grey, the platform a 'Voie'; Belgium's white on the SNCB's blue, 'Voie' and 'Spoor'; Germany's white on DB's blue, 'Gleis'; Switzerland's white on blue, 'Gleis' (German-speaking stations). The platform's edge comes with the style too: Britain's brick faces, buff blister paving and yellow line; the continent's concrete faces, pale tactile strips and a white line (from memory). And the station building's walls: brick unless the style names a wall token (SNCF's and SNCB's pale stone, Switzerland's render; from memory). In Britain the station's manager is guessed by its region where no place names one: Northern across the north of England, ScotRail in Scotland, Transport for Wales in Wales, Translink in Northern Ireland, National Rail's plain style elsewhere (colours from memory). Each style also names its departure board's look (boards: Britain's amber dot matrix and its black LCD, DB's blue and white, SNCF's navy with yellow times, SBB's blue, NS's blue under a yellow head, the SNCB's black, ÖBB's dark with a red head), its station clock (clocks: the Swiss station clock with its red second hand that pauses at the top, DB's and the rest plain), the words on the board in the station's language, and how times are written (time: 09:21, or 09h21 in France). Boards and clocks from memory, no logos.",
   "styles": {
     "northern": {
       "board": "board-northern",
@@ -8,7 +8,10 @@
       "frame": true,
       "arrow": true,
       "platform": "Platform",
-      "suffix": " station"
+      "suffix": " station",
+      "departures": "dotmatrix",
+      "clock": "uk",
+      "time": "HH:MM"
     },
     "nr": {
       "board": "board-nr",
@@ -17,7 +20,10 @@
       "frame": true,
       "arrow": true,
       "platform": "Platform",
-      "suffix": " station"
+      "suffix": " station",
+      "departures": "lcd",
+      "clock": "uk",
+      "time": "HH:MM"
     },
     "avanti": {
       "board": "board-avanti",
@@ -27,7 +33,10 @@
       "frame": false,
       "arrow": true,
       "platform": "Platform",
-      "suffix": " station"
+      "suffix": " station",
+      "departures": "lcd",
+      "clock": "uk",
+      "time": "HH:MM"
     },
     "sncf": {
       "board": "board-sncf",
@@ -41,7 +50,10 @@
       "wall": "concrete",
       "line": "white-line",
       "tactile": "tactile-light",
-      "building": "bld-stone"
+      "building": "bld-stone",
+      "departures": "sncf",
+      "clock": "sncf",
+      "time": "HHhMM"
     },
     "sncb": {
       "board": "board-sncb",
@@ -54,7 +66,10 @@
       "wall": "concrete",
       "line": "white-line",
       "tactile": "tactile-light",
-      "building": "bld-stone"
+      "building": "bld-stone",
+      "departures": "sncb",
+      "clock": "sncf",
+      "time": "HH:MM"
     },
     "db": {
       "board": "board-db",
@@ -66,7 +81,10 @@
       "suffix": "",
       "wall": "concrete",
       "line": "white-line",
-      "tactile": "tactile-light"
+      "tactile": "tactile-light",
+      "departures": "db",
+      "clock": "db",
+      "time": "HH:MM"
     },
     "sbb": {
       "board": "board-sbb",
@@ -79,7 +97,10 @@
       "wall": "concrete",
       "line": "white-line",
       "tactile": "tactile-light",
-      "building": "bld-render"
+      "building": "bld-render",
+      "departures": "sbb",
+      "clock": "sbb",
+      "time": "HH:MM"
     },
     "scotrail": {
       "board": "board-scotrail",
@@ -88,7 +109,10 @@
       "frame": true,
       "arrow": true,
       "platform": "Platform",
-      "suffix": " station"
+      "suffix": " station",
+      "departures": "lcd",
+      "clock": "uk",
+      "time": "HH:MM"
     },
     "tfw": {
       "board": "board-tfw",
@@ -98,7 +122,10 @@
       "arrow": true,
       "platform": "Platform",
       "suffix": " station",
-      "accent": "sign-tfw-accent"
+      "accent": "sign-tfw-accent",
+      "departures": "lcd",
+      "clock": "uk",
+      "time": "HH:MM"
     },
     "nir": {
       "board": "board-nir",
@@ -107,7 +134,43 @@
       "frame": true,
       "arrow": true,
       "platform": "Platform",
-      "suffix": " station"
+      "suffix": " station",
+      "departures": "lcd",
+      "clock": "uk",
+      "time": "HH:MM"
+    },
+    "ns": {
+      "board": "board-ns",
+      "sign": "board-ns",
+      "fascia": "board-ns",
+      "accent": "sign-ns-accent",
+      "frame": false,
+      "arrow": false,
+      "platform": "Spoor",
+      "suffix": "",
+      "wall": "concrete",
+      "line": "white-line",
+      "tactile": "tactile-light",
+      "departures": "ns",
+      "clock": "ns",
+      "time": "HH:MM"
+    },
+    "obb": {
+      "board": "board-obb",
+      "sign": "board-obb",
+      "fascia": "board-obb",
+      "accent": "sign-obb-accent",
+      "frame": true,
+      "arrow": false,
+      "platform": "Bahnsteig",
+      "suffix": "",
+      "wall": "concrete",
+      "line": "white-line",
+      "tactile": "tactile-light",
+      "building": "bld-render",
+      "departures": "obb",
+      "clock": "db",
+      "time": "HH:MM"
     }
   },
   "packs": {
@@ -202,6 +265,219 @@
     },
     "ch": {
       "style": "sbb"
+    },
+    "nl": {
+      "style": "ns"
+    },
+    "at": {
+      "style": "obb"
+    }
+  },
+  "boards": {
+    "dotmatrix": {
+      "look": "led",
+      "bg": "board-case",
+      "panel": "board-led-bg",
+      "ink": "board-led",
+      "time": "board-led",
+      "dim": "board-led-dim",
+      "late": "board-led-late",
+      "words": "en",
+      "note": "Britain's amber dot-matrix platform display (from memory)."
+    },
+    "lcd": {
+      "look": "lcd",
+      "bg": "board-lcd-case",
+      "panel": "board-lcd-bg",
+      "ink": "board-lcd-ink",
+      "time": "board-lcd-time",
+      "dim": "board-lcd-dim",
+      "late": "board-lcd-late",
+      "words": "en",
+      "note": "Britain's black LCD boards, white with yellow times (from memory)."
+    },
+    "db": {
+      "look": "flat",
+      "bg": "board-db-case",
+      "panel": "board-db-bg",
+      "ink": "board-db-ink",
+      "time": "board-db-ink",
+      "dim": "board-db-dim",
+      "late": "board-db-late",
+      "head": "board-db-head",
+      "headInk": "board-db-headink",
+      "words": "de",
+      "note": "DB's blue display with white lettering under a white head (from memory)."
+    },
+    "sncf": {
+      "look": "flat",
+      "bg": "board-sncf-case",
+      "panel": "board-sncf-bg",
+      "ink": "board-sncf-ink",
+      "time": "board-sncf-time",
+      "dim": "board-sncf-dim",
+      "late": "board-sncf-late",
+      "head": "board-sncf-head",
+      "headInk": "board-sncf-headink",
+      "words": "fr",
+      "note": "SNCF's navy boards, yellow times and white destinations (from memory)."
+    },
+    "sbb": {
+      "look": "flat",
+      "bg": "board-sbb-case",
+      "panel": "board-sbb-bg",
+      "ink": "board-sbb-ink",
+      "time": "board-sbb-ink",
+      "dim": "board-sbb-dim",
+      "late": "board-sbb-late",
+      "words": "de-CH",
+      "note": "SBB's blue display, white lettering (from memory)."
+    },
+    "ns": {
+      "look": "flat",
+      "bg": "board-ns-case",
+      "panel": "board-ns-bg",
+      "ink": "board-ns-ink",
+      "time": "board-ns-ink",
+      "dim": "board-ns-dim",
+      "late": "board-ns-late",
+      "head": "board-ns-head",
+      "headInk": "board-ns-headink",
+      "words": "nl",
+      "note": "NS's blue display under a yellow head (from memory)."
+    },
+    "sncb": {
+      "look": "flat",
+      "bg": "board-sncb-case",
+      "panel": "board-sncb-bg",
+      "ink": "board-sncb-ink",
+      "time": "board-sncb-time",
+      "dim": "board-sncb-dim",
+      "late": "board-sncb-late",
+      "words": "fr-nl",
+      "note": "The SNCB's black boards, yellow times, French and Dutch (from memory)."
+    },
+    "obb": {
+      "look": "flat",
+      "bg": "board-obb-case",
+      "panel": "board-obb-bg",
+      "ink": "board-obb-ink",
+      "time": "board-obb-ink",
+      "dim": "board-obb-dim",
+      "late": "board-obb-late",
+      "head": "board-obb-head",
+      "headInk": "board-obb-headink",
+      "words": "de",
+      "note": "ÖBB's dark display under a red head (from memory)."
+    }
+  },
+  "words": {
+    "en": {
+      "title": "Departures",
+      "time": "Time",
+      "dest": "Destination",
+      "plat": "Plat",
+      "info": "Expected",
+      "onTime": "On time",
+      "late": "Exp {t}",
+      "cancelled": "Cancelled",
+      "now": "Now"
+    },
+    "de": {
+      "title": "Abfahrt",
+      "time": "Zeit",
+      "dest": "Nach",
+      "plat": "Gleis",
+      "info": "Hinweis",
+      "onTime": "",
+      "late": "ca. +{m}",
+      "cancelled": "fällt aus",
+      "now": "jetzt"
+    },
+    "de-CH": {
+      "title": "Abfahrt",
+      "time": "Zeit",
+      "dest": "Nach",
+      "plat": "Gleis",
+      "info": "Bemerkungen",
+      "onTime": "",
+      "late": "+{m}'",
+      "cancelled": "fällt aus",
+      "now": "jetzt"
+    },
+    "fr": {
+      "title": "Départs",
+      "time": "Heure",
+      "dest": "Destination",
+      "plat": "Voie",
+      "info": "Information",
+      "onTime": "à l'heure",
+      "late": "retard {m} min",
+      "cancelled": "supprimé",
+      "now": "à quai"
+    },
+    "nl": {
+      "title": "Vertrek",
+      "time": "Tijd",
+      "dest": "Naar",
+      "plat": "Spoor",
+      "info": "Opmerking",
+      "onTime": "",
+      "late": "+{m}",
+      "cancelled": "rijdt niet",
+      "now": "nu"
+    },
+    "fr-nl": {
+      "title": "Départs · Vertrek",
+      "time": "Heure",
+      "dest": "Destination",
+      "plat": "Voie",
+      "info": "Info",
+      "onTime": "",
+      "late": "+{m}'",
+      "cancelled": "supprimé",
+      "now": "à quai"
+    }
+  },
+  "clocks": {
+    "uk": {
+      "face": "clock-face",
+      "ink": "clock-ink",
+      "case": "clock-case",
+      "marks": "bars",
+      "note": "A plain British station clock: white face, black bars and hands (from memory)."
+    },
+    "db": {
+      "face": "clock-face",
+      "ink": "clock-ink",
+      "case": "clock-case-db",
+      "marks": "bars",
+      "note": "A German station clock: white face, black bars and hands, no seconds (from memory)."
+    },
+    "sbb": {
+      "face": "clock-face",
+      "ink": "clock-ink",
+      "case": "clock-case",
+      "marks": "bars",
+      "second": "clock-second",
+      "disc": true,
+      "stop": 1.5,
+      "note": "The Swiss station clock: bars for every minute, the red second hand with its disc, sweeping round in 58.5 seconds and pausing at the top until the minute (from memory of the design, drawn here, not copied)."
+    },
+    "sncf": {
+      "face": "clock-face",
+      "ink": "clock-ink",
+      "case": "clock-case-sncf",
+      "marks": "numerals",
+      "note": "A French station clock: numerals round a white face (from memory)."
+    },
+    "ns": {
+      "face": "clock-face",
+      "ink": "clock-ink",
+      "case": "clock-case-ns",
+      "marks": "bars",
+      "second": "clock-second-ns",
+      "note": "A Dutch station clock: bars, a second hand (from memory)."
     }
   }
 }
