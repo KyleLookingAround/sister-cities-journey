@@ -180,7 +180,8 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
   const groundAt = (x: number, z: number): number => {
     index.near(x, z, near);
     let g = raw(x, z);
-    // the map's water (src/render/tier0/dem.ts): level at its level under it, and the bank eased up from it over WATER_BANK m
+    // the map's water (src/render/tier0/dem.ts): level at its level under it, and the bank no steeper than 1 in 3 up from it
+    // (out to 120 m, where the coarse model's shore is a smear)
     // (a coarse model smears a shore into a slope, so the water's colour stood on a cliff)
     if (dem?.water && g === g) {
       const p = toLatLon(x, z, o); dem.water(p.lat, p.lon, wet);

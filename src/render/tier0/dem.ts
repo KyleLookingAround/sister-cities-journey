@@ -14,13 +14,13 @@ const START = 9000, START_WAIT = 6000;
 // the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), at zoom WZ (about
 // 10 m a pixel at 56 degrees north) within WATER_NEAR m of the line, each tile's polygons drawn into a mask of which
 // water each pixel is in: the ground under it is laid level at the water's level (src/render/tier0/ground.ts)
-const WZ = 13, WATER_NEAR = 1200, WATER_BANK = 24;
+const WZ = 13, WATER_NEAR = 1200, WATER_BANK = 120;
 const TILEJSON = 'https://tiles.openfreemap.org/planet';
 const waterWanted = (): boolean => typeof location === 'undefined' || (new URLSearchParams(location.search).get('osm') !== '0' && (globalThis as { __osm?: number }).__osm !== 0);
 let template: Promise<string | null> | null = null;
 const tileTemplate = (): Promise<string | null> => template ??= fetch(TILEJSON).then(r => (r.ok ? r.json() : null)).then((j: { tiles?: string[] } | null) => j?.tiles?.[0] ?? null).catch(() => null);
 /** One water tile: each pixel's water (0 none, else 1 + its index), and each water's class and a few of its outline's points. */
-interface WaterTile { mask: Uint16Array; waters: { cls: string; pts: [number, number][]; level?: number }[] }
+interface WaterTile { mask: Uint16Array; /** each pixel's distance to the nearest water (pixels) and which water that is */ dist: Float32Array; nid: Uint16Array; waters: { cls: string; pts: [number, number][]; level?: number }[] }
 async function fetchWater(x: number, y: number, signal: AbortSignal): Promise<WaterTile | null> {
   try {
     const t = await tileTemplate(); if (!t) return null;
@@ -45,7 +45,14 @@ async function fetchWater(x: number, y: number, signal: AbortSignal): Promise<Wa
         for (let q = 0; q + 1 < xs.length; q += 2) { const c0 = Math.max(0, Math.ceil(xs[q]! * k - 0.5)), c1 = Math.min(255, Math.floor(xs[q + 1]! * k - 0.5)); for (let c = c0; c <= c1; c++) mask[row * 256 + c] = id; }
       }
     }
-    return { mask, waters };
+    // each pixel's distance to the nearest water and which (two chamfer passes, 1 and 1.414 a step), so the bank's
+    // ease is one lookup however wide
+    const dist = new Float32Array(256 * 256).fill(1e9), nid = new Uint16Array(mask);
+    for (let k = 0; k < mask.length; k++) if (mask[k]) dist[k] = 0;
+    const relax = (k: number, j: number, c: number) => { const v = dist[j]! + c; if (v < dist[k]!) { dist[k] = v; nid[k] = nid[j]!; } };
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const k = y * 256 + x; if (x) relax(k, k - 1, 1); if (y) { relax(k, k - 256, 1); if (x) relax(k, k - 257, 1.414); if (x < 255) relax(k, k - 255, 1.414); } }
+    for (let y = 255; y >= 0; y--) for (let x = 255; x >= 0; x--) { const k = y * 256 + x; if (x < 255) relax(k, k + 1, 1); if (y < 255) { relax(k, k + 256, 1); if (x < 255) relax(k, k + 257, 1.414); if (x) relax(k, k + 255, 1.414); } }
+    return { mask, dist, nid, waters };
   } catch { return null; }
 }
 const lonOf = (x: number, z: number) => x / 2 ** z * 360 - 180;
@@ -153,18 +160,15 @@ export class DemStream implements Dem {
     out.level = NaN; out.d = 0;
     const fx = tileX(lon, WZ), fy = tileY(lat, WZ), tx = Math.floor(fx), ty = Math.floor(fy), t = this.wet.get(`w${WZ}/${tx}/${ty}`); if (!t) return out;
     const px = Math.min(255, Math.max(0, Math.floor((fx - tx) * 256))), py = Math.min(255, Math.max(0, Math.floor((fy - ty) * 256)));
-    const mpp = 40075016 * Math.cos(lat * Math.PI / 180) / 2 ** WZ / 256, R = Math.ceil(WATER_BANK / mpp);
-    let id = t.mask[py * 256 + px]!, d = 0;
-    if (!id) {
-      let best = Infinity;
-      for (let j = Math.max(0, py - R); j <= Math.min(255, py + R); j++) for (let i = Math.max(0, px - R); i <= Math.min(255, px + R); i++) { const m = t.mask[j * 256 + i]!; if (!m) continue; const e = (i - px) ** 2 + (j - py) ** 2; if (e < best) { best = e; id = m; } }
-      if (!id) return out; d = Math.sqrt(best) * mpp; if (d > WATER_BANK) return out;
-    }
+    const mpp = 40075016 * Math.cos(lat * Math.PI / 180) / 2 ** WZ / 256;
+    const k = py * 256 + px, id = t.nid[k]!, d = t.dist[k]! * mpp; if (!id || d > WATER_BANK) return out;
     const w = t.waters[id - 1]!;
     if (w.level === undefined || w.level !== w.level) {   // (NaN: not yet worked out, or the heights weren't in)
-      // (a river's outline falls along its course: it isn't level, so it's left to the heights; nor a pool)
-      let lo = Infinity, hi = -Infinity; for (const [la, lo2] of w.pts) { const h = this.at(la, lo2); if (h === h) { lo = Math.min(lo, h); hi = Math.max(hi, h); } }
-      w.level = w.cls === 'ocean' ? 0 : w.cls === 'river' || w.cls === 'swimming_pool' || hi - lo > 15 ? -Infinity : Number.isFinite(lo) ? Math.max(-5, lo) : NaN;
+      // the level: the lowest fifth of the heights along its outline (a coarse model smears a shore up its hillside); a
+      // river's outline falls along its course, so it isn't level and is left to the heights, as is a pool
+      const hs: number[] = []; for (const [la, lo2] of w.pts) { const h = this.at(la, lo2); if (h === h) hs.push(h); }
+      hs.sort((a, b) => a - b);
+      w.level = w.cls === 'ocean' ? 0 : w.cls === 'river' || w.cls === 'swimming_pool' ? -Infinity : hs.length ? Math.max(-5, hs[Math.floor(hs.length * 0.2)]!) : NaN;
     }
     out.level = Number.isFinite(w.level) ? w.level : NaN; out.d = d; return out;
   }
