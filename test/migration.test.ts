@@ -52,11 +52,15 @@ for (const [when, hours] of [['morning', 0], ['dusk', 7]] as const) test(`migrat
     const key = `stockport:${when}:${seed}:${way}:${blocked ? 'blocked' : 'open'}:${miss ? 'miss' : 'make'}`;
     const was = old[key] as { steps: unknown[][]; connection: unknown };
     const steps = t.steps.map(s => [s.kind, r1(s.start), r1(s.end), s.kind === 'rail' ? jj(s.journey) : null]), wasSteps = oldRun(was.steps.map(s => [s[0], ...s.slice(2)])) as unknown[][];
+    // (a through train made since, tools/line/through.mjs, can be the better one now: Piccadilly through Oxford Road to
+    // Blackpool North after the coach; the route files had none, so there's nothing of theirs to compare)
+    if (steps.some(x => x[0] === 'rail' && /through/.test(String((x[3] as { run?: string } | null)?.run))) && !JSON.stringify(wasSteps).includes('through')) continue;
     if (!hours) assert.deepEqual(steps, wasSteps, key);
     else { assert.deepEqual(steps.slice(0, 1), wasSteps.slice(0, 1), key); assert.deepEqual(steps.map(s => s[0]), wasSteps.map(s => s[0]), key); }
     const shift = (id: string) => id.replace(/-(\d\d)(\d\d)$/, (_, h: string, m: string) => `-${String(Number(h) - hours).padStart(2, '0')}${m}`);
-    const c = t.connection, wc = was.connection as { missed: boolean; reach: number } | null;
-    assert.deepEqual(c ? { planned: shift(c.planned.id), taken: shift(c.taken.id), missed: c.missed, ...(hours ? {} : { reach: r1(c.reach) }), deps: c.departures.map(d => shift(d.id)) } : null,
+    // (the connection's departures as the route file had them; the through trains since, tools/line/through.mjs, beside them)
+    const c = t.connection, wc = was.connection as { missed: boolean; reach: number; deps: string[] } | null;
+    assert.deepEqual(c ? { planned: shift(c.planned.id), taken: shift(c.taken.id), missed: c.missed, ...(hours ? {} : { reach: r1(c.reach) }), deps: c.departures.map(d => shift(d.id)).filter(id => !wc || wc.deps.includes(id)) } : null,
       wc && hours ? (({ reach: _, ...rest }) => rest)(wc) : wc, key + ': the connection');
   }
 });

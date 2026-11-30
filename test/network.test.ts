@@ -72,7 +72,9 @@ test('network: every pattern calls at its path\'s stations in order, and each pl
       const order = p.calls.map(x => P.stations.findIndex(s => s.place === x.place));
       assert.ok(order.every((k, i) => k >= 0 && (i === 0 || k > order[i - 1]!)), `${p.id}/${pid}: calls in the path's order`);
       const t = new Track(P.track, origin);
-      for (const call of p.calls) {
+      for (const [ci, call] of p.calls.entries()) {
+        // (a train that crosses over beyond the junction's platform stops beside the track it came in on, not this one's)
+        if (ci === 0 && k && p0.then?.[k - 1]?.cross) continue;
         const alt = p.alts?.find(a => a.path === pid && a.place === call.place), platform = alt ? alt.platform : call.platform;
         if (!platform) continue;
         const pf = file<PlaceFileDef>(`places/${call.place}.json`).platforms?.find(x => x.id === platform);

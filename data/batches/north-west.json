@@ -1,0 +1,12 @@
+{
+ "id": "north-west",
+ "note": "From Manchester to the airport and the North West (docs/ROADMAP.md, Skeleton lines upgraded): the Styal line from Piccadilly to Manchester Airport, Oxford Road by Bolton to Preston and on to Blackpool North, and the West Coast Main Line from Crewe by Warrington and Wigan to Preston. Built in order by tools/build-lines.mjs on the backbone's stations; the world from the North West extract.",
+ "region": "manchester",
+ "extracts": ["north_west-latest.osm.pbf"],
+ "lines": [
+  { "id": "piccadilly-airport", "stations": ["Manchester Piccadilly", "Mauldeth Road", "Burnage", "East Didsbury", "Gatley", "Heald Green", "Manchester Airport"], "both": true },
+  { "id": "oxford-road-preston", "stations": ["Manchester Oxford Road", "Deansgate", "Salford Crescent", "Bolton", "Lostock", "Blackrod", "Adlington", "Chorley", "Buckshaw Parkway", "Leyland", "Preston"], "both": true },
+  { "id": "preston-blackpool", "stations": ["Preston", "Kirkham and Wesham", "Poulton-le-Fylde", "Layton", "Blackpool North"], "both": true },
+  { "id": "crewe-preston", "stations": ["Crewe", "Winsford", "Hartford", "Acton Bridge", "Warrington Bank Quay", "Wigan North Western", "Euxton Balshaw Lane", "Leyland", "Preston"], "both": true }
+ ]
+}

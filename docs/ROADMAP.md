@@ -172,6 +172,34 @@ Twin-town suggestions are dropped (the owner, 29 November 2026); the twin towns 
 
 Every city and town with a railway station as a place you can start from or travel to, built by the route builder in tiers (docs/decisions/ADR-2026-11-29-any-journey-anywhere.md), country by country: the UK first, then Europe, then the world. Cities get their landmarks, local packs and hand-checked stations as people ask for them.
 
+## Skeleton lines upgraded, in order of value (30 November 2026)
+
+Skeleton lines (tier 0) are raised to built detail (tier 1) by the route builder in batches (`data/batches/`), the busiest and most valuable first, within the 1 GB of hosted storage (the backbone's detail is about 0.1 MB a kilometre, 0.06 to 0.07 in open country: about 6% of the plan for every 550 km). The world is cut from bulk OpenStreetMap extracts (`"extracts"` in a batch, `tools/osm-extract.mjs`).
+
+1. **The faster ways to London** (batch `london-lines`; network done 30 November 2026, Stockport to Euston 124 minutes direct on the Avanti via Stoke; tiles building): Cheadle Hulme by Macclesfield to Stoke-on-Trent, Stoke by Stone to Rugeley Trent Valley, and the Trent Valley from Rugby by Nuneaton, Tamworth and Lichfield to Stafford: the Avanti via Stoke runs on built lines from Stockport to Euston, and the built-wins rule stops hiding it.
+2. **Then by value per megabyte**, ranked from the skeleton's own data: the trains an hour that call at two or more of a line's stations, the people of the towns it serves (each capped at a million, so London's termini don't swamp it), a bonus for the great routes, over its estimated size (km × 0.1 MB, less across open country). Lines that join the built network come first within a near score, since each opens more journeys:
+
+| Rank | Line | New km | Est. MB | Trains an hour | Towns served (M people) | Great route | Score |
+| ---: | --- | ---: | ---: | ---: | ---: | :---: | ---: |
+| 1 | Manchester Airport (from Piccadilly) | 17 | 1.7 | 21 | – | | 6.4 |
+| 2 | Manchester to Preston (by Bolton), then Blackpool | 81 | 8.1 | 53 | 0.8 | | 4.3 |
+| 3 | WCML Crewe to Preston (by Warrington and Wigan) | 86 | 8.6 | 40 | 0.5 | | 2.9 |
+| 4 | Brighton Main Line (Victoria, Gatwick, Brighton) | 86 | 8.6 | 146 | 0.7 | | 9.3 |
+| 5 | Edinburgh to Glasgow (by Falkirk High) | 79 | 7.9 | 64 | 1.6 | | 6.1 |
+| 6 | Exeter to Plymouth by the Dawlish sea wall | 83 | 7.5 | 12 | 0.4 | yes | 6.7 |
+| 7 | Leeds to Bradford and Halifax | 27 | 2.7 | 4 | 1.1 | | 4.8 |
+| 8 | Settle to Carlisle (from Leeds, by Skipton) | 185 | 12.9 | 12 | 0.8 | yes | 4.2 |
+| 9 | The West Highland Line (Glasgow to Fort William and Mallaig) | 233 | 14 | 20 | 0.6 | yes | 4.0 |
+| 10 | GWML London Paddington to Bristol | 203 | 20 | 87 | 1.4 | | 2.8 |
+| 11 | WCML Preston to Carlisle and Glasgow | 303 | 24 | 51 | 0.9 | | 2.3 |
+| 12 | Birmingham to Bristol (by Cheltenham) | 143 | 13 | 21 | 1.6 | | 2.1 |
+| 13 | Swindon to Cardiff (by the Severn Tunnel) | 116 | 12 | 32 | 0.7 | | 2.0 |
+| 14 | ECML York to Newcastle and Edinburgh | 334 | 33 | 58 | 1.0 | | 1.8 |
+| 15 | ECML London King's Cross to York | 321 | 32 | 78 | 1.6 | | 1.7 |
+| 16 | Midland Main Line, St Pancras to Sheffield | 266 | 27 | 58 | 1.6 | | 1.7 |
+
+About 240 MB for all sixteen with the backbone's 58: well within the plan. The Brighton line, Edinburgh to Glasgow, Dawlish and the West Highland are far from Greater Manchester's frame, so each is its own region (its own origin) until the seams between frames join them (docs/DESIGN.md, The frame). The ranking is a guide: the owner's asks come first.
+
 ## Double-deck trains and great routes (the owner, 29 November 2026)
 
 - **Sit upstairs**: double-deck units (TGV Duplex and Ouigo, SNCF's TER 2N, DB's Dosto regional coaches, the Swiss IC2000 and KISS, the Dutch VIRM and DDZ) as unit kinds with two decks, stairs at the vestibules and an upper-deck view; the seat choice offers "upstairs" when the train has one. The unit registry says which trains are double-deck. First slice done (29 November 2026; docs/DESIGN.md, Double-deck trains): `decks` in the units registry and by name, the spec built for the deck ridden, the stair walk, the taller body outside, Upstairs and Downstairs in the seat's choices, the TGVs over Béziers and Agde as Duplexes. Still to do: each family drawn as itself (a Duplex's power cars, a KISS's low entrance), the other passengers on both decks and climbing the stairs, and the route builder giving double-deck units by country and service (`decks` written into the registry).
