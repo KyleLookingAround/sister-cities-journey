@@ -218,7 +218,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   // only as the train nears them
   const houseStyleAt = opts.styleAt ? (x: number, z: number): BuildStyle => { const p = toLatLon(x, z, o); return opts.styleAt!(p.lat, p.lon); } : undefined;
   // the trees in leaf, turned or bare by the journey's date and where it is (src/sim/season.ts foliage)
-  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt, foliage(route.date ?? '2026-11-28', o.lat));
+  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt, foliage(route.date ?? '2026-11-28', o.lat), route.date);
   buildings.skipAlso(route.legs.flatMap(l => (l.kind === 'rail' ? shapedPoints(l.features, (lat, lon) => toXZ(lat, lon, o)) : [])));
   // a depot's sheds over its sidings stay (Longsight's): the depots on the legs, and the tracks the trains run on (the
   // runs and the running lines beside them: OSM's lines with no `service`, so not a siding, yard or spur)

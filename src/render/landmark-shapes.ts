@@ -7,7 +7,8 @@
 //                front (Stockport Town Hall's "wedding cake"): a square shaft, the clock stage with a face each way, a
 //                colonnaded lantern stage and a small dome; the faces lit at night
 //   church       a nave from the footprint under a steep pitched roof along its long axis, a square tower at its west
-//                end (churches face east) with a battlemented top and four pinnacles, in the detail's stone
+//                end (churches face east) with a battlemented top and four pinnacles, in the detail's stone; `tower` its
+//                height (0 where OSM maps none: the nave alone)
 //   mill         a brick mill to its height under a low slate roof, its storeys of tall windows, and a round chimney
 //                where the detail gives one (`chimney`, m)
 //   tower        a glass tower: a slab from the footprint, a step out where the detail gives `cantilever` (the storey's
@@ -121,10 +122,12 @@ function church(k: ShapeKit, pts: XZ[], ax: Axis, base: number, H: number, f: Fe
   // the tower at the west end (the long axis's end with the smaller x): the footprint's end, set in by half its side
   const tw = Math.max(5.5, Math.min(9, ax.wid * 0.55));
   const west = ax.dx > 0 ? -1 : 1, end = { x: ax.c.x + ax.dx * west * (ax.len / 2 - tw / 2), z: ax.c.z + ax.dz * west * (ax.len / 2 - tw / 2) };
-  const tower = num(f.detail?.tower, Math.max(H, 24)), eaves = Math.min(10, tower * 0.38);
+  // a tower where the data says how tall (0: none mapped: the nave alone, its roof the footprint's whole length)
+  const tower = num(f.detail?.tower, Math.max(H, 24)), eaves = tower > 0 ? Math.min(10, tower * 0.38) : Math.max(6, Math.min(10, H * 0.55));
   // the nave: the footprint's walls to the eaves, a steep roof along the axis
   walls(mat, pts, base, base + eaves, 6, 5);
-  gable(k.slate, mat, ax, base + eaves, Math.min(ax.wid, 18) * 0.55, tw * 0.5 + 0.2, west);
+  gable(k.slate, mat, ax, base + eaves, Math.min(ax.wid, 18) * 0.55, tower > 0 ? tw * 0.5 + 0.2 : 0, west);
+  if (tower <= 0) return;
   // the tower, with a string course, battlements and pinnacles
   const U = { x: ax.dx, z: ax.dz }, top = base + tower;
   mat.box(end.x, (base + top) / 2, end.z, U.x, U.z, tw, top - base, tw, 1 / 3);
