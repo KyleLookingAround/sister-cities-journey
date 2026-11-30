@@ -212,7 +212,9 @@ function draw(): boolean {
   return false;
 }
 // (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
-void Promise.all([lineReady, framed]).then(() => renderer.compileAsync(scene, camera).catch(() => null)).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
+// the materials made ready in one pass behind the loading screen (compile, not compileAsync: the async one polls each
+// material's program on a timer, which throws if the scenery by rule swaps a material while it waits)
+void Promise.all([lineReady, framed]).then(() => { try { renderer.compile(scene, camera); } catch { /* drawn as they come */ } }).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
