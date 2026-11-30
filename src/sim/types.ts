@@ -178,6 +178,8 @@ export interface RailLegDef {
   announcements?: AnnouncementDef[];
   /** Whether the line is wired: [chainage m where it starts, wired], increasing chainage. */
   electrified?: [number, boolean][];
+  /** The track gauge, mm, where it isn't standard (the corridor's). */
+  gauge?: number;
   /** The trains the passenger can take: the first is the leg's own fields (only its id and service are given), the
    *  rest each have their own track and everything measured along it. */
   services?: ServiceRunDef[];
@@ -347,6 +349,9 @@ export interface WayDef {
   parked?: boolean;
 }
 
+/** The kinds of service a train can be (src/data/countries/trains.json). */
+export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed';
+
 export interface ServiceDef {
   operator: string;
   /** What the board shows, e.g. "Manchester Piccadilly". */
@@ -356,6 +361,8 @@ export interface ServiceDef {
   cars: number;
   /** Two decks (from the units registry when the pattern doesn't say; src/sim/network.ts). */
   decks?: 1 | 2;
+  /** Its kind of service where the route builder knows it (src/sim/units.ts, the train by rule); else by rule. */
+  kind?: ServiceKind;
   lang: string;
   /** Where the train started its journey, if not here (e.g. "London Euston"). */
   origin?: string;
@@ -560,7 +567,9 @@ export interface PatternDef {
   /** Where the train runs on beyond its first corridor (a corridor that joins part-way): from `from`, a station both
    *  corridors serve, onto `corridor`'s `path`; `call` is the index of the first of its calls on that corridor (the
    *  junction's own call where it stops there). Chainage is carried through the join (src/sim/network.ts, joinCorridors). */
-  then?: { corridor: string; path: string; from: string; call: number }[];
+  /** `cross`: the train calls at the junction at the platform it came in on and crosses to this path beyond it (Stoke-on-
+   *  Trent going north). */
+  then?: { corridor: string; path: string; from: string; call: number; cross?: boolean }[];
   /** The OpenStreetMap route relation it was made from (tools/line/), if any. */
   relation?: number;
   service: ServiceDef;
@@ -612,6 +621,8 @@ export type SkeletonSettlement = [NonNullable<PlaceDef['settlement']>['kind'], n
 export type SkeletonPlace = [string, string, number, number, string, string] | [string, string, number, number, string, string, string[]] | [string, string, number, number, string, string, string[], SkeletonSettlement];
 export interface SkeletonPatternDef {
   id: string; corridor: string; operator: string; headsign: string; unit: string; cars: number;
+  /** Its kind of service for the train by rule (src/sim/units.ts), where the skeleton import wrote it. */
+  kind?: ServiceKind;
   calls: [number, number, number][];
   minutes?: number[]; every?: number; hours: [number, number];
   note?: string;

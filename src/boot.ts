@@ -7,11 +7,28 @@ import { NET, choice, routeAt, loadSkeleton, loadedTracks, lore, needsSkeleton, 
 import { WHENS } from './sim/timeofday.ts';
 import { loadMode } from './app/online.ts';
 import { loading } from './ui/loading.ts';
-import { loadPrefs } from './app/prefs.ts';
+import { loadPrefs, savePrefs } from './app/prefs.ts';
 
 const p = loadPrefs(), screen = loading();
 // the loading screen is up from the first frame (index.html) until the start screen is ready (src/main.ts hides it)
 screen.progress('files', 0);
+// a way out if the journey is slow or fails to load: forget the last chosen journey (and any in the address) and load
+// the usual one, so a journey that won't load never locks the player out of the start screen
+const back = (): void => {
+  const q = loadPrefs(); delete q.from; delete q.to; savePrefs(q);
+  const u = new URL(location.href); u.searchParams.delete('from'); u.searchParams.delete('to');
+  location.replace(u.toString());
+};
+const usual = (): boolean => !p.from && !p.to && !new URLSearchParams(location.search).has('from');
+const offerOut = (failed: boolean): void => {
+  if (!window.__loading?.shown) return;
+  if (usual()) screen.offerOut(failed ? 'Something went wrong loading the journey.' : 'Still loading: a slow connection?', 'Try again', () => location.reload());
+  else screen.offerOut(failed ? 'This journey couldn\'t be loaded.' : 'This journey is taking a while to load.', 'Pick another journey', back);
+};
+const SLOW = 12000;   // ms before the way out is offered
+setTimeout(() => offerOut(false), (window as { __slowLoad?: number }).__slowLoad ?? SLOW);
+addEventListener('unhandledrejection', () => offerOut(true));
+addEventListener('error', () => offerOut(true));
 // the region's terrain bases (its own and its other tile sets', src/render/world.ts) are their own chunks, loaded here too
 /** Where the journey starts (lat, lon). */
 const start = (): [number, number] | undefined => { const q = NET.places[choice().from]; return q ? [q.lat, q.lon] : undefined; };
@@ -40,7 +57,7 @@ const hours = loadMode() === 'shared' ? 0 : WHENS.find(w => w.id === ((window as
   })
   .then(terrain)
   .then(() => { screen.lore(lore()); screen.progress('code', 0); return import('./main.ts'); })
-  .catch(e => { console.error('the journey could not be loaded', e); });
+  .catch(e => { console.error('the journey could not be loaded', e); offerOut(true); });
 
 // the cache on the device (public/sw.js): the build's files and the tiles fetched, so a journey ridden before starts at
 // once and works offline where it can; not in development, nor for the checks (?sw=0, or window.__sw = 0)

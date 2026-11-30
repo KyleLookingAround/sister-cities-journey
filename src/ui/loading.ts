@@ -32,6 +32,8 @@ export interface Loading {
   progress(stage: StageId, fraction: number): void;
   /** Lines of local lore to rotate through, as they become known. */
   lore(lines: { name: string; text: string }[]): void;
+  /** A way out when a journey is slow or fails to load: a line saying so and a button (e.g. back to the usual journey). */
+  offerOut(message: string, label: string, onPick: () => void): void;
   hide(): void;
 }
 
@@ -48,7 +50,8 @@ export function loading(): Loading {
   const fill = h('div', { class: 'ld-fill' }), bar = h('div', { class: 'ld-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 0 }, fill);
   const stageEl = h('div', { class: 'ld-stage' });
   const loreName = h('div', { class: 'ld-lore-name' }), loreText = h('div', { class: 'ld-lore-text' }), lore = h('div', { class: 'ld-lore', 'aria-live': 'off' }, loreName, loreText);
-  name.after(journey, sub, bar, stageEl, lore);
+  const outMsg = h('div', { class: 'ld-out-msg' }), outBtn = h('button', { class: 'ld-out-btn', type: 'button' }), out = h('div', { class: 'ld-out', hidden: true }, outMsg, outBtn);
+  name.after(journey, sub, bar, stageEl, lore, out);
   const log: NonNullable<Window['__loading']>['log'] = [];
   let lines: { name: string; text: string }[] = TIPS.map(t => ({ name: 'Tip', text: t })), at = 0, timer = 0, overall = 0, held = false;
   const t0 = performance.now();
@@ -79,8 +82,12 @@ export function loading(): Loading {
       log.push({ stage, at: Math.round(performance.now() - t0), overall });
     },
     lore(l) { if (!l.length) return; lines = [...l.slice(0, 6), ...TIPS.map(t => ({ name: 'Tip', text: t }))]; at = 0; say(); },
+    offerOut(message, label, onPick) {
+      text(outMsg, message); text(outBtn, label); outBtn.onclick = onPick; out.hidden = false;
+    },
     hide() {
       if (held) return;
+      out.hidden = true;
       stop(); el.classList.add('gone'); el.setAttribute('inert', '');
       if (window.__loading) window.__loading.shown = false;
       setTimeout(() => { if (el.classList.contains('gone')) el.hidden = true; }, 900);   // cosmetic: after the fade

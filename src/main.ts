@@ -40,7 +40,8 @@ import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt } from './app/network.ts';
+import { notice } from './ui/notice.ts';
 import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
@@ -50,7 +51,8 @@ import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoa
 import { WHENS, type When } from './sim/timeofday.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
-import { TrafficView, modelKey, liveryOf, type Mover } from './render/traffic.ts';
+import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
+import { tickBoards } from './render/boards.ts';
 import { toXZ } from './sim/geo.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi, loadMode } from './together.ts';
@@ -84,7 +86,7 @@ const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]
 const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
 const routeAt = (hours: number) => { const r = plannedAt(hours); return forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r; };
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
-CREDITS.splice(1, 2, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 3)), ...ruleCredits);
+CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;
@@ -307,7 +309,7 @@ function setMovers(): void {
   for (const p of plans) {
     const pj = p.journey; if (!pj || p === plan) continue;
     const tmp = { s: 0, v: 0, a: 0 }, st = stand(p);
-    ms.push({ id: 'plan:' + p.state.id, model: modelKey(pj.leg.service.unit, liveryOf(pj.leg.service.operator)), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
+    ms.push({ id: 'plan:' + p.state.id, model: ruleKey(pj.leg.service), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
       at: (c, o) => { const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + st; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v; } });
   }
   traffic.setMovers(ms);
@@ -354,6 +356,8 @@ const fromName = NET.places[journey.from]!.name, toName = NET.places[journey.to]
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 function goTo(from: string, to: string): void {
   if (from === journey.from && to === journey.to) return;
+  // a journey with no train within a day at any time offered: say so and stay, rather than load nothing to ride
+  if (!rideable(from, to)) { notice(`No trains from ${NET.places[from]?.name ?? from} to ${NET.places[to]?.name ?? to} in a day yet. Try a stop on the way.`, 6000); return; }
   // the journeys chosen lately, for the picker: the one chosen, and the one left
   const recent = [{ from, to }, { from: journey.from, to: journey.to }, ...(prefs.recent ?? [])];
   prefs.recent = recent.filter((r, i) => recent.findIndex(x => x.from === r.from && x.to === r.to) === i).slice(0, 8);
@@ -632,6 +636,7 @@ function frame(now: number): void {
   overheard.frame(T, started && p.where === 'train' && snap.phase === 'seated', clock.rate);
   // the sky, the sun, the fog, the world round the camera
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(snap.clock); }
+  tickBoards(snap.clock);
   sky.update(camera, real);
   parts.setSun(sky.dir, camera.position, sky.daylight * (1 - dark));
   parts.fog.color.copy(sky.horizon).lerp(TUNNEL_DARK, dark); (scene.background as THREE.Color).copy(parts.fog.color);
@@ -718,6 +723,7 @@ function legsFrame(real: number, dt: number): void {
   } else { avatar.hide(); if (people) people.me = null; }
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(clockNow); }
+  tickBoards(clockNow);
   sky.update(camera, real);
   parts.setSun(sky.dir, camera.position, sky.daylight);
   parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
@@ -819,6 +825,22 @@ window.__view = {
     if (!at || !look) { pose = null; return; }
     const a = toXZ(at[0], at[1], route.origin), b = toXZ(look[0], look[1], route.origin);
     pose = [a.x, ground.railLevel(a.x, a.z) + at[2], a.z, b.x, ground.railLevel(b.x, b.z) + look[2], b.z];
+  },
+  /** Stand the camera a few metres in front of the nearest platform departure board, looking at it (for the shots). */
+  boardPose: (dist = 4.5) => {
+    let best: number[] | null = null, bd = Infinity;
+    scene.traverse(o => {
+      const m = o as THREE.Mesh; if (o.name !== 'departure-board' || !m.geometry) return;
+      const P = m.geometry.getAttribute('position'), N = m.geometry.getAttribute('normal');
+      for (let k = 0; k + 3 < P.count; k += 4) {
+        const x = (P.getX(k) + P.getX(k + 2)) / 2, y = (P.getY(k) + P.getY(k + 2)) / 2, z = (P.getZ(k) + P.getZ(k + 2)) / 2, d = Math.hypot(x - camera.position.x, z - camera.position.z);
+        if (d < bd) { bd = d; best = [x, y, z, N.getX(k), N.getZ(k)]; }
+      }
+    });
+    if (!best) return false;
+    const [x, y, z, nx, nz] = best as [number, number, number, number, number];
+    pose = [x + nx * dist, y - 0.5, z + nz * dist, x, y, z];
+    return true;
   },
   where: () => { const c = train!.cars[j.car]!; return { cam: camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: train!.group.visible, pax: { ...snap.pax }, fov: camera.fov }; },
 };

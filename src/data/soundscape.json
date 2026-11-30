@@ -1,35 +1,407 @@
 {
-  "note": "Sound by country, region and place (docs/decisions/ADR-2026-11-29-packs-and-tags.md): each item has tags, and the most specific pack with a match wins. Chimes are made-up note sequences in the spirit of each country's, not copies of any real jingle; birds by habitat.",
+  "note": "Sound by country, region and place (docs/decisions/ADR-2026-11-29-packs-and-tags.md): each item has tags, and the most specific pack with a match wins. Chimes (Britain, France, Germany, Switzerland, Austria, the Netherlands, Belgium) are made-up note sequences in the spirit of each country's, not copies of any real jingle; birds by habitat.",
   "packs": {
     "gb": {
       "items": [
-        { "kind": "chime", "tags": ["platform"], "notes": [659.3, 523.3, 784] },
-        { "kind": "chime", "tags": ["onboard"], "notes": [659.3, 523.3] },
-        { "kind": "chime", "tags": ["onboard", "operator:avanti"], "notes": [587.3, 880, 740] },
-        { "kind": "chime", "tags": ["onboard", "operator:crosscountry"], "notes": [784, 659.3] },
-        { "kind": "siren", "tags": [], "style": "wail" },
-        { "kind": "bird", "tags": ["urban", "suburban", "station"], "bird": "pigeon" },
-        { "kind": "bird", "tags": ["urban", "suburban", "rural"], "bird": "crow" },
-        { "kind": "bird", "tags": ["coast"], "bird": "gull" }
+        {
+          "kind": "chime",
+          "tags": [
+            "platform"
+          ],
+          "notes": [
+            659.3,
+            523.3,
+            784
+          ]
+        },
+        {
+          "kind": "chime",
+          "tags": [
+            "onboard"
+          ],
+          "notes": [
+            659.3,
+            523.3
+          ]
+        },
+        {
+          "kind": "chime",
+          "tags": [
+            "onboard",
+            "operator:avanti"
+          ],
+          "notes": [
+            587.3,
+            880,
+            740
+          ]
+        },
+        {
+          "kind": "chime",
+          "tags": [
+            "onboard",
+            "operator:crosscountry"
+          ],
+          "notes": [
+            784,
+            659.3
+          ]
+        },
+        {
+          "kind": "siren",
+          "tags": [],
+          "style": "wail"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "station"
+          ],
+          "bird": "pigeon"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "rural"
+          ],
+          "bird": "crow"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "coast"
+          ],
+          "bird": "gull"
+        }
       ]
     },
     "fr": {
       "items": [
-        { "kind": "chime", "tags": ["platform"], "notes": [523.3, 659.3, 587.3, 784] },
-        { "kind": "chime", "tags": ["onboard"], "notes": [523.3, 659.3, 784] },
-        { "kind": "siren", "tags": [], "style": "two-tone" },
-        { "kind": "bird", "tags": ["urban", "suburban", "station"], "bird": "pigeon" },
-        { "kind": "bird", "tags": ["rural", "suburban"], "bird": "crow" },
-        { "kind": "bird", "tags": ["coast"], "bird": "gull" }
+        {
+          "kind": "chime",
+          "tags": [
+            "platform"
+          ],
+          "notes": [
+            523.3,
+            659.3,
+            587.3,
+            784
+          ]
+        },
+        {
+          "kind": "chime",
+          "tags": [
+            "onboard"
+          ],
+          "notes": [
+            523.3,
+            659.3,
+            784
+          ]
+        },
+        {
+          "kind": "siren",
+          "tags": [],
+          "style": "two-tone"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "station"
+          ],
+          "bird": "pigeon"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "rural",
+            "suburban"
+          ],
+          "bird": "crow"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "coast"
+          ],
+          "bird": "gull"
+        }
       ]
     },
     "de": {
       "items": [
-        { "kind": "chime", "tags": ["platform"], "notes": [392, 523.3, 659.3] },
-        { "kind": "chime", "tags": ["onboard"], "notes": [784, 587.3] },
-        { "kind": "siren", "tags": [], "style": "two-tone" },
-        { "kind": "bird", "tags": ["urban", "suburban", "station"], "bird": "pigeon" },
-        { "kind": "bird", "tags": ["urban", "suburban", "rural"], "bird": "crow" }
+        {
+          "kind": "chime",
+          "tags": [
+            "platform"
+          ],
+          "notes": [
+            392,
+            523.3,
+            659.3
+          ]
+        },
+        {
+          "kind": "chime",
+          "tags": [
+            "onboard"
+          ],
+          "notes": [
+            784,
+            587.3
+          ]
+        },
+        {
+          "kind": "siren",
+          "tags": [],
+          "style": "two-tone"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "station"
+          ],
+          "bird": "pigeon"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "rural"
+          ],
+          "bird": "crow"
+        }
+      ]
+    },
+    "ch": {
+      "items": [
+        {
+          "kind": "chime",
+          "tags": [
+            "platform"
+          ],
+          "notes": [
+            523.3,
+            784,
+            659.3
+          ]
+        },
+        {
+          "kind": "chime",
+          "tags": [
+            "onboard"
+          ],
+          "notes": [
+            659.3,
+            880
+          ]
+        },
+        {
+          "kind": "chime",
+          "tags": [
+            "onboard",
+            "operator:rhb"
+          ],
+          "notes": [
+            587.3,
+            784,
+            987.8
+          ]
+        },
+        {
+          "kind": "siren",
+          "tags": [],
+          "style": "two-tone"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "station"
+          ],
+          "bird": "pigeon"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "rural"
+          ],
+          "bird": "crow"
+        }
+      ]
+    },
+    "at": {
+      "items": [
+        {
+          "kind": "chime",
+          "tags": [
+            "platform"
+          ],
+          "notes": [
+            659.3,
+            554.4,
+            659.3,
+            880
+          ]
+        },
+        {
+          "kind": "chime",
+          "tags": [
+            "onboard"
+          ],
+          "notes": [
+            659.3,
+            554.4
+          ]
+        },
+        {
+          "kind": "siren",
+          "tags": [],
+          "style": "two-tone"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "station"
+          ],
+          "bird": "pigeon"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "rural"
+          ],
+          "bird": "crow"
+        }
+      ]
+    },
+    "nl": {
+      "items": [
+        {
+          "kind": "chime",
+          "tags": [
+            "platform"
+          ],
+          "notes": [
+            587.3,
+            740,
+            880,
+            740
+          ]
+        },
+        {
+          "kind": "chime",
+          "tags": [
+            "onboard"
+          ],
+          "notes": [
+            880,
+            740
+          ]
+        },
+        {
+          "kind": "siren",
+          "tags": [],
+          "style": "two-tone"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "station"
+          ],
+          "bird": "pigeon"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "rural"
+          ],
+          "bird": "crow"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "coast"
+          ],
+          "bird": "gull"
+        }
+      ]
+    },
+    "be": {
+      "items": [
+        {
+          "kind": "chime",
+          "tags": [
+            "platform"
+          ],
+          "notes": [
+            784,
+            659.3,
+            523.3,
+            659.3
+          ]
+        },
+        {
+          "kind": "chime",
+          "tags": [
+            "onboard"
+          ],
+          "notes": [
+            784,
+            523.3
+          ]
+        },
+        {
+          "kind": "siren",
+          "tags": [],
+          "style": "two-tone"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "station"
+          ],
+          "bird": "pigeon"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "urban",
+            "suburban",
+            "rural"
+          ],
+          "bird": "crow"
+        },
+        {
+          "kind": "bird",
+          "tags": [
+            "coast"
+          ],
+          "bird": "gull"
+        }
       ]
     }
   }

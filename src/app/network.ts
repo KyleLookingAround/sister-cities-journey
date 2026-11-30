@@ -72,8 +72,13 @@ export function pickChoice(last: Partial<Choice> = {}): Choice {
   const { from, to } = asked(last);
   if (!starts(NET).includes(from)) return { ...DEFAULT_CHOICE };
   const can = destinationsFrom(from);
-  return { from, to: to && can.includes(to) ? to : from === DEFAULT_CHOICE.from ? DEFAULT_CHOICE.to : can[0]! };
+  const c = { from, to: to && can.includes(to) ? to : from === DEFAULT_CHOICE.from ? DEFAULT_CHOICE.to : can[0]! };
+  // a journey with no train at any time of day the start screen offers (one that can't be done within a day) would
+  // leave nothing to ride: the usual journey instead, so the start screen always comes up
+  return WHENS.some(w => waysAt(c, w.hours).length) ? c : { ...DEFAULT_CHOICE };
 }
+/** Whether a journey has a train at some time of day the start screen offers. */
+export const rideable = (from: string, to: string): boolean => WHENS.some(w => waysAt({ from, to }, w.hours).length);
 
 let chosen: Choice = { ...DEFAULT_CHOICE };
 const parts: Parts = { places: {}, corridors: {}, tracks: {}, links: {} };

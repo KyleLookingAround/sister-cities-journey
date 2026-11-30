@@ -1,0 +1,155 @@
+{
+ "id": "rugby-stafford",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Rugby",
+  "Nuneaton",
+  "Atherstone",
+  "Polesworth",
+  "Tamworth",
+  "Lichfield Trent Valley",
+  "Rugeley Trent Valley",
+  "Stafford"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "rugby-stafford"
+  },
+  "places": [
+   "nuneaton",
+   "atherstone",
+   "polesworth",
+   "tamworth",
+   "lichfield-trent-valley",
+   "rugeley-trent-valley"
+  ],
+  "corridors": [
+   "rugby-stafford",
+   "stafford-rugby"
+  ],
+  "operators": [
+   "West Midlands Railway"
+  ],
+  "units": [
+   "Class 730 Aventra"
+  ]
+ },
+ "relations": [
+  {
+   "id": 6409013,
+   "kind": "regional",
+   "operator": "West Midlands Railway",
+   "name": "LNWR: London Euston → Crewe",
+   "from": "London Euston",
+   "to": "Crewe",
+   "stops": [
+    [
+     52.379411,
+     -1.25323,
+     "Rugby"
+    ],
+    [
+     52.526613,
+     -1.4645,
+     "Nuneaton"
+    ],
+    [
+     52.578384,
+     -1.552358,
+     "Atherstone"
+    ],
+    [
+     52.637466,
+     -1.687047,
+     "Tamworth (Low Level)"
+    ],
+    [
+     52.687477,
+     -1.801337,
+     "Lichfield Trent Valley (Low Level)"
+    ],
+    [
+     52.769829,
+     -1.930152,
+     "Rugeley Trent Valley"
+    ],
+    [
+     52.803887,
+     -2.122852,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 20686452,
+   "kind": "regional",
+   "operator": "West Midlands Railway",
+   "name": "LNWR: Crewe → London Euston",
+   "from": "Crewe",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.803727,
+     -2.12242,
+     "Stafford"
+    ],
+    [
+     52.769721,
+     -1.929809,
+     "Rugeley Trent Valley"
+    ],
+    [
+     52.686754,
+     -1.799457,
+     "Lichfield Trent Valley (Low Level)"
+    ],
+    [
+     52.637575,
+     -1.687043,
+     "Tamworth (Low Level)"
+    ],
+    [
+     52.578427,
+     -1.552212,
+     "Atherstone"
+    ],
+    [
+     52.526805,
+     -1.464116,
+     "Nuneaton"
+    ],
+    [
+     52.379012,
+     -1.24892,
+     "Rugby"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "rugby-stafford": [
+   [
+    0,
+    82236.17210083126
+   ]
+  ],
+  "stafford-rugby": [
+   [
+    0,
+    82305.21061885929
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 652,
+  "world": 206,
+  "bytes": 6557696,
+  "gzip": 2891556
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/rugby-stafford"
+}

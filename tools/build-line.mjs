@@ -51,6 +51,16 @@ const rec = recFile ? JSON.parse(readFileSync(join(root, recFile.replace(/^\.?\/
 };
 if (!rec.stations && !rec.relation && !rec.bbox) { console.error('usage: node tools/build-line.mjs (--stations "A, B, C" | --relation <id> | --bbox w,s,e,n | data/lines/<id>.json) [--both] [--write] [--upload]'); process.exit(1); }
 
+// ---- the skeleton's stations, by name ----
+const skFile = join(root, 'src/data/network/skeleton/index.json');
+const SKELETON = existsSync(skFile) ? JSON.parse(readFileSync(skFile, 'utf8')) : null;
+function skeletonByName(name, near) {
+  if (!SKELETON) return null;
+  const s = slug(name), hits = SKELETON.places.filter(p => slug(p[1]) === s || slug(p[1].replace(/\s*\(.*\)$/, '')) === s || (p[6] ?? []).some(a => slug(a) === s));
+  const d = p => near ? Math.hypot(p[2] - near.lat, (p[3] - near.lon) * 0.6) : 0;
+  return hits.sort((a, b) => d(a) - d(b))[0] ?? null;
+}
+
 // ---- Nominatim, politely, cached ----
 const rawDir = join(root, 'data/raw'); mkdirSync(join(rawDir, 'nominatim'), { recursive: true });
 async function nominatim(q, near, cc) {
@@ -141,6 +151,11 @@ if (rec.relation && !rec.stations) {
   for (const name of rec.stations) {
     const have = placeByName(name);
     if (have) { const [id, p] = have; specs.push({ id, name: p.name, at: { lat: p.lat, lon: p.lon }, existing: true, country: p.country ?? LANG_COUNTRY[p.lang] }); prev = { lat: p.lat, lon: p.lon }; continue; }
+    // the skeleton's station of that name (src/data/network/skeleton/index.json: every station of its countries, from
+    // OSM), the nearest to the one before (an Adlington in Cheshire, not Lancashire's): its id, so built and skeleton are
+    // one station from the start
+    const sk = skeletonByName(name, prev);
+    if (sk) { specs.push({ id: sk[0], name: sk[1], at: { lat: sk[2], lon: sk[3] }, country: SKELETON.regions[sk[4]]?.country }); prev = { lat: sk[2], lon: sk[3] }; continue; }
     // a station node first, else a public transport station, else the station's building (OSM sometimes has only that
     // in Nominatim's index); the station node itself is found again in the OSM fetched (stationsOf)
     // failing those, anything Nominatim finds by the name (a tram stop, the station's bus stops, a cafe on the
@@ -167,7 +182,9 @@ if (rec.relation && !rec.stations) {
     }
     // a long line's next station can be far off: anywhere, with and without "station"
     for (const q of [`${name} station`, name]) if (!hits.length) hits = (await nominatim(q)).filter(isStation);
-    const hit = hits.find(h => slug(cleanName(h.name)) === slug(name)) ?? hits[0];
+    // (the nearest to the one before among the best: a name can be several towns' within the search's box)
+    const far = h => prev ? Math.hypot(+h.lat - prev.lat, (+h.lon - prev.lon) * 0.6) : 0, byNear = (a, b) => far(a) - far(b);
+    const hit = hits.filter(h => slug(cleanName(h.name)) === slug(name)).sort(byNear)[0] ?? hits.filter(h => rank(h) === rank(hits[0])).sort(byNear)[0];
     if (!hit) throw new Error(`Nominatim found no station called ${name}${prev ? ' near the one before' : ''}`);
     countryCode ??= COUNTRY_OF[hit.address?.country_code];
     specs.push({ name: rank(hit) < 5 ? cleanName(hit.name) || name : name, at: { lat: +hit.lat, lon: +hit.lon }, osm: hit.osm_type === 'node' ? +hit.osm_id : undefined, country: COUNTRY_OF[hit.address?.country_code] });
@@ -177,6 +194,7 @@ if (rec.relation && !rec.stations) {
 // existing places by name for relation and box lines too
 for (const s of specs) if (!s.id) { const have = placeByName(s.name); if (have && Math.hypot((have[1].lat - s.at.lat) * 111, (have[1].lon - s.at.lon) * 70) < 1) { s.id = have[0]; s.existing = true; s.name = have[1].name; } }
 for (const s of specs) s.id ??= slug(s.name);
+countryCode ??= specs.find(x => !x.existing && x.country)?.country;
 if (!countryCode) {
   const first = specs[0], h = await nominatim(`${first.name}`, first.at);
   countryCode = COUNTRY_OF[h.find(x => x.address?.country_code)?.address?.country_code] ?? (LANG_COUNTRY[net.places[first.id]?.lang] ?? 'GB');
@@ -407,6 +425,6 @@ console.log(`wrote the network (${out.corridors.length} corridors, ${Object.keys
 const run = (tool, a) => execFileSync(process.execPath, [join(root, 'tools', tool), ...a], { stdio: 'inherit' });
 const setArgs = ['--line', lineId, '--region', regionId, ...(has('--fresh') ? ['--fresh'] : [])];
 if (!has('--no-terrain')) run('line/terrain.mjs', setArgs);
-if (!has('--no-world')) run('line/world.mjs', setArgs);
+if (!has('--no-world')) run('line/world.mjs', [...setArgs, ...args.flatMap((a, i) => a === '--extract' ? ['--extract', args[i + 1]] : [])]);
 if (has('--upload')) run('line/tiles.mjs', ['upload', lineId]);
 else if (!has('--no-world') || !has('--no-terrain')) run('line/tiles.mjs', ['manifest', lineId]);

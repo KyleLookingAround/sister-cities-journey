@@ -10,12 +10,32 @@
   },
   {
     "date": "2026-11-30",
+    "id": "2026-11-30-by-country",
+    "items": [
+      "Every train looks like the country's own: TER, Intercités, TGV and OUIGO in France, SNCB in Belgium, yellow NS trains in the Netherlands, SBB, RhB and MGB in Switzerland, ÖBB and Railjet in Austria, DB Regio red and the ICE in Germany, and Germany's private operators in colours of their own.",
+      "Diesel lines get diesel trains, and Britain's regional diesels have two-and-two seating.",
+      "Departure boards and clocks on every platform in each country's style: amber dot matrix and black screens in Britain, DB blue, SNCF navy, SBB blue, NS yellow and blue, and the Swiss station clock with its red second hand.",
+      "Announcements in the local way and language everywhere, with each country's own chime."
+    ]
+  },
+  {
+    "date": "2026-11-30",
     "id": "2026-11-30-areas",
     "items": [
       "Trains in their own colours across Britain: ScotRail, GWR, Transport for Wales, Southern, Thameslink and the rest, and Eurostar.",
       "Station signs by who runs them: ScotRail's in Scotland, Transport for Wales's in Wales, Northern's in the north, National Rail's elsewhere.",
       "Scotland and Wales feel like themselves: harled houses, slate and stone walls in Scotland, valley terraces in Wales, and posters, painted words and chatter in Scots, Gaelic and Welsh.",
-      "Watching from outside, a train going into a tunnel no longer turns the world black and white: you see the hillside it's gone into."
+      "Watching from outside, a train going into a tunnel no longer turns the world black and white: you see the hillside it's gone into.",
+      "If a journey is slow to load, or won't load, the loading screen now offers a way back to pick another one.",
+      "Very long journeys, like Stockport to Paris, load again."
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "id": "2026-11-30-trees",
+    "items": [
+      "Real trees along every line: woods, hedgerows, gardens and street trees where they really stand and as tall as they really are, from a satellite map of the world's trees.",
+      "Pine and spruce in Franconia and the Alps, holm oaks and olives staying green in the south of France, and mostly broadleaves in England."
     ]
   },
   {
