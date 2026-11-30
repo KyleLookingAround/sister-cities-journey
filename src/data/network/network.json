@@ -10072,6 +10072,57 @@
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
+   "id": "northern-stopper-manchester-oxford-road-manchester-piccadilly-3",
+   "corridor": "oxford-road-piccadilly",
+   "path": "main",
+   "relation": 6375712,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Airport",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "arr": 2
+    }
+   ],
+   "minutes": [
+    26
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
    "id": "northern-stopper-manchester-oxford-road-preston-3",
    "corridor": "oxford-road-preston",
    "path": "main",
@@ -11519,6 +11570,56 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-manchester-piccadilly-stockport-2",
+   "corridor": "piccadilly-stockport",
+   "path": "main",
+   "relation": 237386,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Cleethorpes",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 237386 (Transpennine South: Manchester Airport => Cleethorpes, ref TP S, operator TransPennine Express): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 8
+    }
+   ],
+   "minutes": [
+    19
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TP S service to Cleethorpes. This train will call at Stockport."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "northern-stopper-preston-blackpool-north",
@@ -13013,107 +13114,6 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified branch line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "northern-stopper-manchester-oxford-road-manchester-piccadilly-3",
-   "corridor": "oxford-road-piccadilly",
-   "path": "main",
-   "relation": 6375712,
-   "service": {
-    "operator": "Northern",
-    "headsign": "Manchester Airport",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "oxford-road",
-     "platform": "2;3",
-     "dep": 0
-    },
-    {
-     "place": "piccadilly",
-     "platform": "13",
-     "arr": 2
-    }
-   ],
-   "minutes": [
-    26
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Manchester Piccadilly."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "transpennine-express-long-manchester-piccadilly-stockport-2",
-   "corridor": "piccadilly-stockport",
-   "path": "main",
-   "relation": 237386,
-   "service": {
-    "operator": "TransPennine Express",
-    "headsign": "Cleethorpes",
-    "unit": "Class 802 Nova 1",
-    "cars": 5,
-    "lang": "en-GB",
-    "origin": "Manchester Airport",
-    "note": "From OpenStreetMap's route relation 237386 (Transpennine South: Manchester Airport => Cleethorpes, ref TP S, operator TransPennine Express): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "piccadilly",
-     "dep": 0
-    },
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "arr": 8
-    }
-   ],
-   "minutes": [
-    19
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this TP S service to Cleethorpes. This train will call at Stockport."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "avanti-west-coast-fast-london-euston-holyhead",

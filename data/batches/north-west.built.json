@@ -14,34 +14,34 @@
    "at": "2026-11-30T07:48"
   },
   "crewe-preston": {
-   "seconds": 1112,
-   "at": "2026-11-30T07:13"
+   "seconds": 859,
+   "at": "2026-11-30T08:02"
   }
  },
  "summary": {
   "km": 178.3,
   "places": 25,
-  "through": 34,
-  "hostedMb": 0,
-  "gzipMb": 0,
-  "mbPerKm": 0,
-  "baseMb": 0,
-  "minutes": 34,
+  "through": 41,
+  "hostedMb": 16.4,
+  "gzipMb": 7.4,
+  "mbPerKm": 0.092,
+  "baseMb": 1.5,
+  "minutes": 45,
   "lines": [
    {
     "id": "piccadilly-airport",
     "km": 16.5,
     "corridors": 2,
     "places": 6,
-    "patterns": 11,
-    "fine": 0,
-    "world": 0,
-    "mb": 0,
-    "gzipMb": 0,
-    "baseKb": 0,
-    "mbPerKm": 0,
-    "uploaded": false,
-    "seconds": 173
+    "patterns": 10,
+    "fine": 107,
+    "world": 33,
+    "mb": 1.92,
+    "gzipMb": 0.75,
+    "baseKb": 106,
+    "mbPerKm": 0.117,
+    "uploaded": true,
+    "seconds": 338
    },
    {
     "id": "oxford-road-preston",
@@ -49,14 +49,14 @@
     "corridors": 2,
     "places": 9,
     "patterns": 6,
-    "fine": 0,
-    "world": 0,
-    "mb": 0,
-    "gzipMb": 0,
-    "baseKb": 0,
-    "mbPerKm": 0,
-    "uploaded": false,
-    "seconds": 444
+    "fine": 408,
+    "world": 146,
+    "mb": 6.3,
+    "gzipMb": 3.03,
+    "baseKb": 521,
+    "mbPerKm": 0.124,
+    "uploaded": true,
+    "seconds": 1154
    },
    {
     "id": "preston-blackpool",
@@ -64,14 +64,14 @@
     "corridors": 2,
     "places": 4,
     "patterns": 7,
-    "fine": 0,
-    "world": 0,
-    "mb": 0,
-    "gzipMb": 0,
-    "baseKb": 0,
-    "mbPerKm": 0,
-    "uploaded": false,
-    "seconds": 288
+    "fine": 225,
+    "world": 75,
+    "mb": 2.41,
+    "gzipMb": 1.02,
+    "baseKb": 284,
+    "mbPerKm": 0.084,
+    "uploaded": true,
+    "seconds": 356
    },
    {
     "id": "crewe-preston",
@@ -79,14 +79,14 @@
     "corridors": 2,
     "places": 6,
     "patterns": 9,
-    "fine": 0,
-    "world": 0,
-    "mb": 0,
-    "gzipMb": 0,
-    "baseKb": 0,
-    "mbPerKm": 0,
-    "uploaded": false,
-    "seconds": 1112
+    "fine": 589,
+    "world": 168,
+    "mb": 5.81,
+    "gzipMb": 2.6,
+    "baseKb": 648,
+    "mbPerKm": 0.071,
+    "uploaded": true,
+    "seconds": 859
    }
   ]
  }

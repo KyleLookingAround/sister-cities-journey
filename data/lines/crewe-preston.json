@@ -664,5 +664,12 @@
     83049.34973461334
    ]
   ]
- }
+ },
+ "sizes": {
+  "fine": 589,
+  "world": 168,
+  "bytes": 6090149,
+  "gzip": 2730035
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/crewe-preston"
 }
