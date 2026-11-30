@@ -155,7 +155,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - Voices as data (liveries are, 30 November); the other trains from the network's patterns rather than the slice's own file; region terrain bases loaded lazily.
 - Trams and ferries in the route builder; the hand-built routes moved over to it.
 
-**The Coverage page** (built 29 November; docs/DESIGN.md, Coverage): real building numbers outside Britain and Germany from the tiles' notes, local outlines when zoomed, finer scores for sound and secrets, cross-region links, targets tuned by the owner.
+**The Coverage page** (built 29 November; the map redesigned 30 November: real unit shapes by country, regions filled by score, pan and pinch, layers, a card per region, country and built line, the storage meter; docs/DESIGN.md, Coverage): real building numbers outside Britain and Germany from the hosted tiles' notes, finer scores for sound and secrets, units for countries the Europe skeleton adds (the shapes are ready for every country in Europe's box; regions appear as the skeleton does), a region's own outline where a unit is split across two regions, and cross-region links once journeys span them.
 
 ## The owner's answers
 

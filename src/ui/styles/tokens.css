@@ -160,8 +160,24 @@
      sky's fill under cloud and by night, the moon, the soft rim of the sky round things, and the glow round lamps */
   --map-sun-light-low:#ffb36b; --map-hemi-cloud:#c4cad1; --map-hemi-night-sky:#5d6884; --map-hemi-night-ground:#2c2e3a;
   --map-moon:#b9c8e6; --map-rim:#e3ebf4; --map-rim-night:#41507a; --map-halo:#ffc47e;
-  /* the Coverage page (coverage.html, src/coverage.ts): the sea and land, a colour a region, and the bars */
-  --cov-sea:#10172c; --cov-land:#1a2140; --cov-land-built:#2a3566; --cov-border:#3a4478; --cov-planned:#9aa2bf;
-  --cov-1:#f2b63a; --cov-2:#6fd0c4; --cov-3:#ff9f6b; --cov-4:#b9a4ff; --cov-5:#9fe0a8; --cov-6:#7fb2ff;
+  /* the Coverage page (coverage.html, src/coverage.ts): the sea and land, a ramp for a region's score, its lines and
+     stations; the light set is below, under :root.cov-page */
+  --cov-sea:#0e1426; --cov-land:#182040; --cov-border:#2e3868; --cov-border-strong:#7080b8; --cov-nodata:#121930; --cov-skeleton:#34416f;
+  --cov-ramp-0:#7b3f58; --cov-ramp-1:#b0614a; --cov-ramp-2:#d29a3f; --cov-ramp-3:#8cb85a; --cov-ramp-4:#3fc79a;
+  --cov-skel-line:rgba(170,184,236,.4); --cov-skel-dot:#b4bfee; --cov-tram:#6fd0c4; --cov-built:#f2b63a; --cov-select:rgba(255,255,255,.16);
+  --cov-label:#f0ebdd; --cov-halo:rgba(12,16,32,.88); --cov-planned:#9aa2bf; --cov-district:rgba(255,255,255,.1);
   --cov-bar:#222b52; --cov-gap:var(--s-4); --cov-max:1180px;
+}
+@media (prefers-color-scheme: light){
+  :root.cov-page{
+    color-scheme:light;
+    --bg:#f4f1ea; --surface:#ebe7dc; --surface-2:#e0dbcd; --line:#8a93b5; --ink:#1d2236; --soft:#566087; --accent:#b86e00; --accent-ink:#ffffff;
+    --panel:#ffffff; --panel-strong:#ffffff; --panel-line:rgba(20,30,60,.16); --shadow:0 4px 18px rgba(20,30,60,.12);
+    --wash:rgba(20,30,60,.05); --wash-2:rgba(20,30,60,.1); --hairline:rgba(20,30,60,.1); --late:#a6431a; --late-wash:rgba(166,67,26,.12); --ontime:#2c7a42; --ok-wash:rgba(44,122,66,.14);
+    --cov-sea:#cfe0ee; --cov-land:#e8e6dc; --cov-border:#c4c9da; --cov-border-strong:#5d6a96; --cov-nodata:#ddd9cb; --cov-skeleton:#b9c4e2;
+    --cov-ramp-0:#d8847a; --cov-ramp-1:#e6a76a; --cov-ramp-2:#e9cd6b; --cov-ramp-3:#a8cf7a; --cov-ramp-4:#4fb990;
+    --cov-skel-line:rgba(60,75,130,.4); --cov-skel-dot:#4a5aa0; --cov-tram:#1f8f84; --cov-built:#b86e00; --cov-select:rgba(20,30,70,.14);
+    --cov-label:#1d2236; --cov-halo:rgba(255,255,255,.88); --cov-planned:#566087; --cov-district:rgba(30,40,80,.14);
+    --cov-bar:#dcd7c9;
+  }
 }

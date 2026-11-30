@@ -1,6 +1,14 @@
 [
   {
     "date": "2026-11-30",
+    "id": "2026-11-30-coverage-map",
+    "items": [
+      "A new Coverage map, from Settings: every region as its real shape, coloured by how much of it is built, with the lines and stations on top. Pinch and drag to zoom from the UK out to Europe, and tap a region for its card: what is built, which icons are in, and what is still outline.",
+      "Coverage also shows how much of the 1 GB of hosted map data the built lines use."
+    ]
+  },
+  {
+    "date": "2026-11-30",
     "id": "2026-11-30-trams",
     "items": [
       "Trams and the U-Bahn: ride Manchester's Metrolink from Piccadilly to Victoria or St Peter's Square, and Nuremberg's U1 from Fürth under the city to the Hauptbahnhof.",

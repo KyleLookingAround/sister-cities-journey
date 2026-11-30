@@ -112,6 +112,22 @@ function runsOn(prev, c, place, calls = false) {
   // calling: OSM's two lines' ways a few metres apart through Rugeley Trent Valley): no join
   return bd <= (calls ? 3 : 5) ? best : null;
 }
+/** The first of a chain's corridors that doesn't run on from the one before (no path of it from the train's track at the
+ *  junction, or its stations out of order), -1 if every one does: the joins as the timing below makes them. */
+function firstBad(segs, calls) {
+  let prevTrack = null;
+  for (const [k, g] of segs.entries()) {
+    const c = fileOf(g.corridor), next = segs[k + 1];
+    const pathId = k ? runsOn(prevTrack, c, g.join, !g.pass) ?? (!g.pass ? runsOn(prevTrack, c, g.join, false) : null) : c.ref;
+    if (!pathId) return k;
+    const P = c.paths[pathId];
+    const pts = [...(g.pass ? [g.join] : []), ...calls.slice(g.from, g.to + 1), ...(next?.pass ? [next.join] : [])];
+    const here = pts.map(pl => P.stations.find(x => x.place === pl));
+    if (here.some(x => !x) || here.some((x, i) => i && x.at <= here[i - 1].at)) return k;
+    prevTrack = { track: P.track, at: P.stations.find(x => x.place === (next?.pass ? next.join : calls[g.to]))?.at ?? 0 };
+  }
+  return -1;
+}
 // ---- platforms: no two trains at one platform at once ----
 // Each platform's occupied minutes of the hour (mod 60): a call from when it arrives to a minute after it leaves, a terminus for STAND minutes after (the game takes a train it stood there away two minutes before the next is due in, src/sim/traffic.ts planStand), an origin from three
 // minutes before it leaves. A through train leaves at the first minute from the one its id picks at which none of its
@@ -162,8 +178,13 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
   // Runcorn, Crewe to Stafford by Alsager), so it isn't laid over lines it doesn't take
   const i0 = onNet.findIndex(Boolean), i1 = onNet.length - 1 - [...onNet].reverse().findIndex(Boolean);
   if (onNet.slice(i0, i1 + 1).some(x => !x)) continue;
-  const segs = chain(stops);
+  let segs = chain(stops);
   if (process.env.THROUGH_DEBUG && String(rel.id) === process.env.THROUGH_DEBUG) console.log('debug:', stops.join(' '), JSON.stringify(segs));
+  // where a join doesn't run on (the airport line leaves Piccadilly's terminal, not platforms 13 and 14), the train is
+  // kept as far as the joins before it carry it, as it was before that line was built, its corridors with no call after
+  // the last one dropped
+  const bad = firstBad(segs, stops);
+  if (bad >= 0) { segs = segs.slice(0, bad); while (segs.length && segs[segs.length - 1].to < segs[segs.length - 1].from) segs.pop(); }
   if (segs.length < 2) continue;
   const calls = stops.slice(0, segs[segs.length - 1].to + 1);
   const op = operatorNow(rel.operator), kind = rel.kind;

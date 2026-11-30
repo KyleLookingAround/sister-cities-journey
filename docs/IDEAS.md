@@ -32,7 +32,7 @@ Data and tools that make every place better at once (`docs/STREAM-BRIEF.md`).
 - **Pack drafts from Wikidata**: a tool drafts a region's pack (clubs and their official colours, recurring festivals with their dates, venues, local words with glosses) from Wikidata and OSM for a person to trim, so a new region starts from more than the country pack.
 - **Where packs run thin**: a report over every built line of the stretches that only the country pack covers, so pack writing goes where journeys are.
 - **Lore for every place**: the loading screen's local lore and "What's that?" fall back to a place's Wikidata description where no pack has a line, so nowhere is blank.
-- **A storage meter on the Coverage page**: how much of the hosted 1 GB the built lines use, and what the next batch in the ranking would add.
+- **A storage meter on the Coverage page** (**built** 30 November): how much of the hosted 1 GB the built lines use, and what the next batch in the ranking would add.
 - **The route builder** (**built** 29 November; batches and trains running on across corridors **built** 29 November).
 - **Photo-checking**: shots from the same place as a geograph.org.uk photo, side by side.
 - **A data health page and tiers on a map** (the Coverage page **built** 29 November): guessed heights, features from memory, each region's tier *(roadmap: provenance)*.
