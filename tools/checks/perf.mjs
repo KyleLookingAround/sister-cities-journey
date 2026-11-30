@@ -20,6 +20,8 @@
 // With the map's buildings from OpenFreeMap (tier0-osm; the rule-made towns if the network won't give them): 185 and
 // 0.76M on a phone, 212 and 0.92M on desktop. A journey from the tiled line onto it as a skeleton one (tier0-mixed):
 // 195 and 1.04M on a phone, 227 and 1.21M on desktop.
+// The Albula's 62 km leg is streamed in sections with its fine ground round the camera (src/render/line.ts): 228 to
+// 232 calls on desktop.
 // A miss names the three costliest parts.
 // Covers: src/render/** src/main.ts src/data/world/** src/data/terrain/** src/data/regions/** src/data/network/** src/data/routes/** tools/perf.mjs
 import { MOMENTS, measure } from '../perf.mjs';
@@ -27,8 +29,8 @@ import { MOMENTS, measure } from '../perf.mjs';
 const PREFS_KEY = 'twin-towns-prefs-v1';
 /** [calls, triangles] per moment for each size. */
 const BUDGET = {
-  'phone-low': { 'walk-in-subway': [215, 0.85e6], 'walk-in-concourse': [210, 0.87e6], 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [300, 1.1e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6], albula: [200, 1.05e6], tier0: [215, 0.95e6] },
-  'desktop-high': { 'walk-in-subway': [260, 1.05e6], 'walk-in-concourse': [260, 1.07e6], 'crowd-arrive': [305, 1.38e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [345, 1.55e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6], albula: [230, 1.19e6], tier0: [250, 1.03e6] },
+  'phone-low': { 'walk-in-subway': [215, 0.85e6], 'walk-in-concourse': [210, 0.87e6], 'crowd-arrive': [255, 1.03e6], 'stk-canopy': [270, 1.1e6], viaduct: [185, 0.95e6], levenshulme: [245, 1.15e6], voyager: [300, 1.1e6], bus: [180, 0.92e6], 'decals-cutting': [235, 1.1e6], 'decals-subway': [170, 0.65e6], albula: [200, 1.05e6], tier0: [215, 0.95e6], 'tier0-osm': [215, 0.95e6], 'tier0-mixed': [225, 1.2e6] },
+  'desktop-high': { 'walk-in-subway': [260, 1.05e6], 'walk-in-concourse': [260, 1.07e6], 'crowd-arrive': [305, 1.38e6], 'stk-canopy': [320, 1.38e6], viaduct: [285, 1.28e6], levenshulme: [305, 1.5e6], voyager: [345, 1.55e6], bus: [200, 1.12e6], 'look-forward': [285, 1.5e6], 'decals-cutting': [272, 1.33e6], 'decals-subway': [212, 0.96e6], albula: [240, 1.19e6], tier0: [250, 1.03e6], 'tier0-osm': [250, 1.08e6], 'tier0-mixed': [260, 1.39e6] },
 };
 const SIZES = [
   ['phone-low', { width: 390, height: 844 }, true, 'low'],
