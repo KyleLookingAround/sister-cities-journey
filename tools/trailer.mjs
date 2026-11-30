@@ -109,7 +109,7 @@ async function openShot(name) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   await ctx.addInitScript(a => {
     window.__seed = 1; window.__walkIn = false; window.__date = a.date ?? '2026-11-28';
-    if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
+    if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.when) window.__when = a.when; window.__weather = a.weather ?? 'clear';
     try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'high', shadows: true, sound: false, hintSeen: true })); } catch {}
     // the clock: real time while the shot is set up, then held at window.__hold and moved on only by the recorder
     const raf = window.requestAnimationFrame.bind(window);
