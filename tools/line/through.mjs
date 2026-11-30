@@ -23,7 +23,12 @@ const recFile = join(root, 'data/lines/_through.json');
 const before = existsSync(recFile) ? JSON.parse(readFileSync(recFile, 'utf8')) : { owns: { patterns: [] } };
 // the patterns made last time go; they're made again from the relations
 // and the patterns they replaced come back (set aside in the record), so each run starts from the lines' own
-net.patterns = [...net.patterns.filter(p => !(before.owns?.patterns ?? []).includes(p.id)), ...(before.aside ?? []).filter(a => net.corridors[a.corridor] && !net.patterns.some(p => p.id === a.id))];
+// (this region's only: the record keeps every region's, and a run for one leaves the others' as they are)
+const regionOf = p => net.corridors[p.corridor]?.region;
+const ownsHere = new Set((before.owns?.patterns ?? []).filter(id => regionOf(net.patterns.find(p => p.id === id) ?? {}) === regionId));
+const ownsElsewhere = (before.owns?.patterns ?? []).filter(id => !ownsHere.has(id) && net.patterns.some(p => p.id === id));
+const asideHere = (before.aside ?? []).filter(a => regionOf(a) === regionId), asideElsewhere = (before.aside ?? []).filter(a => regionOf(a) !== regionId);
+net.patterns = [...net.patterns.filter(p => !ownsHere.has(p.id)), ...asideHere.filter(a => net.corridors[a.corridor] && !net.patterns.some(p => p.id === a.id))];
 
 const corridorFile = id => JSON.parse(readFileSync(join(root, 'src/data/network/corridors', id + '.json'), 'utf8'));
 const files = new Map(); const fileOf = id => files.get(id) ?? files.set(id, corridorFile(id)).get(id);
@@ -262,4 +267,4 @@ net.junctions = junctionsOf(net);
 console.log(`${made.length} through trains from ${relations.size} relations; ${dropped.length} patterns on single corridors replaced`);
 if (args.includes('--dry')) process.exit(0);
 writeFileSync(netFile, JSON.stringify(net, null, 1) + '\n');
-writeFileSync(recFile, JSON.stringify({ id: '_through', note: 'The trains tools/line/through.mjs lays over the network from the lines\' OSM route relations, running on from one corridor to the next; listed so the fold and the lines built again keep them, and made again each run. `aside`: the patterns on single corridors they replaced, put back at the start of the next run.', owns: { patterns: made.map(p => p.id) }, aside: dropped }, null, 1) + '\n');
+writeFileSync(recFile, JSON.stringify({ id: '_through', note: 'The trains tools/line/through.mjs lays over the network from the lines\' OSM route relations, running on from one corridor to the next; listed so the fold and the lines built again keep them, and made again each run. `aside`: the patterns on single corridors they replaced, put back at the start of the next run.', owns: { patterns: [...ownsElsewhere, ...made.map(p => p.id)] }, aside: [...asideElsewhere, ...dropped] }, null, 1) + '\n');
