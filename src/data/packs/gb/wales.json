@@ -1,0 +1,36 @@
+{
+  "name": "Wales",
+  "note": "The regional pack for Wales (Cymru): Welsh on the walls and in the chatter (croeso, diolch, bore da, Cymru am byth; and the valleys' English, tidy and now in a minute: common usage, from memory), the Eisteddfod, St David's Day, rugby, and how the country builds. Building by rule: terraces stepping along the valleys, grey stone and render under slate, small hedged fields, woods in the valleys (from memory). Glosses in English; bands, papers and shops made up (any likeness is chance).",
+  "where": { "ring": [[53.45, -3.1], [53.25, -3.0], [53.1, -2.9], [52.95, -2.73], [52.9, -3.1], [52.6, -3.05], [52.4, -3.1], [52.08, -2.97], [51.9, -2.78], [51.7, -2.67], [51.6, -2.68], [51.4, -3.0], [51.5, -5.5], [52.1, -5.3], [52.8, -4.9], [53.45, -4.7]] },
+  "tags": ["wales", "welsh"],
+  "build": {
+    "note": "Wales from memory: long terraces along the valleys, grey stone and render, slate roofs nearly everywhere, small hedged fields and woods on the valley sides.",
+    "homes": { "terrace": 0.55, "semi": 0.25, "detached": 0.2 },
+    "walls": { "home": { "s": 40, "r": 40, "u": 10, "b": 10 }, "shop": { "s": 40, "r": 45, "b": 15 }, "church": { "s": 100 }, "farm": { "s": 65, "r": 35 } },
+    "roofs": { "home": { "l": 95, "t": 5 }, "shop": { "l": 95, "t": 5 }, "church": { "l": 100 }, "farm": { "l": 90, "t": 10 } },
+    "hip": 0.1,
+    "fields": { "hedges": 0.7, "wood": 0.14, "treeEvery": 60, "size": 160 }
+  },
+  "items": [
+    { "kind": "phrase", "style": "painted", "text": "CROESO", "lang": "cy", "palette": ["#f2ece0"], "gloss": "welcome (Welsh)", "weight": 1.6 },
+    { "kind": "phrase", "style": "painted", "text": "DIOLCH", "lang": "cy", "palette": ["#c7d4e0"], "gloss": "thank you (Welsh)" },
+    { "kind": "phrase", "style": "painted", "text": "BORE DA", "lang": "cy", "palette": ["#f2d23c"], "gloss": "good morning (Welsh)" },
+    { "kind": "phrase", "style": "painted", "text": "CYMRU AM BYTH", "lang": "cy", "palette": ["#c8102e", "#f2f2f2"], "gloss": "Wales for ever (Welsh)", "weight": 1.4 },
+    { "kind": "graffiti", "style": "tag", "text": "TIDY", "palette": ["#111418"], "gloss": "good, great (the valleys' English)" },
+    { "kind": "graffiti", "style": "throwup", "text": "DRAIG", "lang": "cy", "palette": ["#c8102e", "#f2f2f2"], "gloss": "dragon (Welsh)" },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "mountain", "palette": ["#2e7d32", "#f2f2f2", "#9cc3e4"], "weight": 1.6 },
+    { "kind": "mural", "style": "mural", "text": "", "motif": "heart", "palette": ["#c8102e", "#2e7d32", "#f2f2f2"] },
+    { "kind": "poster", "style": "event", "title": "Eisteddfod", "lines": ["Cerdd, dawns, barddoniaeth", "Music, dance, poetry"], "lang": "cy", "palette": ["#c8102e", "#f2ece0", "#1b1b1b"], "months": [5, 8], "weight": 2.4, "gloss": "the festival of music and poetry" },
+    { "kind": "poster", "style": "event", "title": "Dydd Gŵyl Dewi", "lines": ["Parêd a chawl", "1 Mawrth"], "lang": "cy", "palette": ["#f2d23c", "#1b1b1b", "#f2ece0"], "months": [2, 3], "weight": 3, "gloss": "St David's Day: parade and cawl (stew), 1 March" },
+    { "kind": "poster", "style": "event", "title": "Noson Lawen", "lines": ["Yn y neuadd, nos Sadwrn", "Croeso i bawb"], "lang": "cy", "palette": ["#2e7d32", "#f2ece0", "#1b1b1b"], "gloss": "an evening of song and fun, in the hall on Saturday night, all welcome" },
+    { "kind": "poster", "style": "event", "title": "Rygbi: gêm fawr ddydd Sadwrn", "lines": ["Kick-off 2.30"], "lang": "cy", "palette": ["#c8102e", "#f2f2f2", "#1b1b1b"], "months": [9, 4], "weight": 1.6, "gloss": "rugby: the big game on Saturday" },
+    { "kind": "newspaper", "name": "Llais y Cwm", "palette": ["#c8102e", "#f2ece0"], "headlines": ["Côr meibion yn ennill eto", "Valley line: new trains at last", "Rain all week, says the forecast", "Siop y pentref yn ail-agor"], "note": "A made-up local paper (Welsh for 'voice of the valley'), its headlines in both languages." },
+    { "kind": "snippet", "text": "Bore da! Cold one today, innit.", "gloss": "Good morning! Cold today, isn't it." },
+    { "kind": "snippet", "text": "I'll be there now in a minute.", "gloss": "I'll be there shortly (the valleys' English)." },
+    { "kind": "snippet", "text": "Tidy, that is.", "gloss": "That's great." },
+    { "kind": "snippet", "text": "Diolch, wela i di wedyn.", "lang": "cy", "gloss": "Thanks, see you later (Welsh)." },
+    { "kind": "shop", "style": "convenience", "name": "Siop y Gornel", "palette": ["#2e7d32", "#ffffff"], "font": "sans-serif", "gloss": "the corner shop (Welsh)" },
+    { "kind": "shop", "style": "cafe", "name": "Caffi'r Orsaf", "palette": ["#c8102e", "#f2ece0"], "font": "serif", "gloss": "the station café (Welsh)" },
+    { "kind": "shop", "style": "chippy", "name": "Chippy'r Cwm", "palette": ["#f2d23c", "#1b1b1b"], "font": "sans-serif", "gloss": "the valley chippy" }
+  ]
+}
