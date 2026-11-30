@@ -170,6 +170,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 
 ## The owner's answers
 
+- **Real direct trains to Oxford Road** (30 November): Stockport to Oxford Road has its real direct trains through Piccadilly's platforms 13 and 14 (East Midlands Railway's Liverpool to Norwich, Northern to Hazel Grove; `data/batches/manchester-links.json`), and Stockport to Preston is about 53 minutes by Piccadilly; the change at Piccadilly is now the journey to Manchester Airport (the Styal line leaves from the terminal), which the connection checks use.
 - **Name:** Window Seat, for now (29 November 2026: a better name can come later). The repository stays sister-cities-journey; save keys keep their old prefix.
 - **Destinations:** any journey anywhere, with no twin-town suggestions (29 November); the twin towns stay only as places the network can reach.
 - **Trains, units and seats: all of them** (28 November). The player chooses the train and the seat (window or aisle, side, facing or backing, a table bay, upstairs or down); each unit drawn as itself.

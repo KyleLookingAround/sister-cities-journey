@@ -68,6 +68,8 @@ export const OPERATOR_UNITS = {
   'Merseyrail': { unit: 'Class 777', cars: 4, vmax: 75, accel: 1.1 },
   'Southern': { unit: 'Class 377 Electrostar', cars: 8, vmax: 100, accel: 0.7 },
   'Thameslink': { unit: 'Class 700 Desiro City', cars: 12, vmax: 100, accel: 0.75 },
+  'ScotRail': { unit: 'Class 385', cars: 7, vmax: 100, accel: 0.8 },
+  'Lumo': { unit: 'Class 803', cars: 5, vmax: 125, accel: 0.55 },
 };
 /** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
 export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'fast'

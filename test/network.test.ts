@@ -107,14 +107,18 @@ test('timetable: the same seed gives the same departures; a pattern pinned to it
   assert.equal(daySeed('2026-11-28'), daySeed('2026-11-28'));
 });
 
-test('planner: Stockport to Piccadilly is the train straight there; on to Oxford Road changes at Piccadilly', () => {
+test('planner: Stockport to Piccadilly is the train straight there; Oxford Road direct through platforms 13 and 14; the airport changes at Piccadilly', () => {
   const clock = morning(net, 'stockport');
   const direct = plan(net, 'stockport', 'piccadilly', clock, 1);
   assert.equal(direct.length, 1); assert.equal(direct[0]!.id, 'direct'); assert.deepEqual(direct[0]!.best, ['fastest', 'fewest changes']);
   assert.equal(direct[0]!.rides[0]!.trip, 'avanti-euston-0915', 'the fastest is the Avanti');
-  const on = plan(net, 'stockport', 'oxford-road', clock, 1)[0]!;
+  // Oxford Road: the real trains through Piccadilly's platforms 13 and 14 (the owner's choice, 30 November)
+  const or = plan(net, 'stockport', 'oxford-road', clock, 1)[0]!;
+  assert.equal(or.changes, 0); assert.deepEqual(or.rides.map(r => [r.corridor, r.from, r.to]), [['stockport-oxford-road', 'stockport', 'oxford-road']]);
+  // the airport: the Styal line leaves from the terminal, a change at Piccadilly
+  const on = plan(net, 'stockport', 'manchester-airport', clock, 1)[0]!;
   assert.equal(on.id, 'via-piccadilly'); assert.equal(on.changes, 1);
-  assert.deepEqual(on.rides.map(r => [r.corridor, r.from, r.to]), [['stockport-piccadilly', 'stockport', 'piccadilly'], ['piccadilly-oxford-road', 'piccadilly', 'oxford-road']]);
+  assert.deepEqual(on.rides.map(r => [r.corridor, r.from, r.to]), [['stockport-piccadilly', 'stockport', 'piccadilly'], ['piccadilly-manchester-airport', 'piccadilly', 'manchester-airport']]);
   assert.ok(on.rides[1]!.dep >= on.rides[0]!.arr + 15 * 60, 'Piccadilly\'s connection time kept');
   // only the stoppers serve Heaton Chapel and Levenshulme (the line's own, and Northern's through from Hazel Grove and
   // Alderley Edge)
