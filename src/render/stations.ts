@@ -253,7 +253,9 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     const sb = Math.max(4, Math.min(L - 4, 16.5 + 18 * Math.max(0, Math.round((L * 0.36 - 17) / 18)))), f = along(sb), dd = depth(f, f.n[0], f.n[1]), d = Math.min(3.0, Math.max(dd * 0.5, dd - 1.4)), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);
     depBoardAt(k, x, y, z, f.dx, f.dz, f.n, !(covered({ x, z }) && (p.covered ?? false)));
   }
-  // running-in boards: near each end and the middle of a long platform, facing the track, 2.9 m back
+  // running-in boards: near each end and the middle of a long platform, facing the track, 2.9 m back (none at a bus stop:
+  // its shelter is enough)
+  if (p.id.startsWith('bus:')) return;
   const spots = L > 120 ? [0.15, 0.5, 0.85] : [0.2, 0.75];
   for (const t of spots) {
     const f = along(L * t), dd = depth(f, f.n[0], f.n[1]), d = Math.min(3.8, Math.max(dd * 0.5, dd - 1.2)), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);
