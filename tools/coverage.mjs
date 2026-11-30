@@ -415,7 +415,7 @@ function scoreOf(rubric, parts) {
   return { overall, categories };
 }
 
-/** Writes the numbers (src/data/coverage.json, kept in git) and the stations and lines of each country
+/** Writes the numbers (src/data/coverage.json, git-ignored: made at every build) and the stations and lines of each country
  *  (src/data/coverage/<ISO>.json, git-ignored: bigger, and rebuilt every time). */
 export function write() {
   const { files, ...data } = build();

@@ -11,11 +11,11 @@
 // Covers: src/boot.ts src/app/network.ts src/app/retry.ts src/render/world.ts src/render/ahead.ts src/render/terrain.ts src/render/tier0/** src/main.ts vite.config.ts public/sw.js tools/loadtime.mjs
 import { FAST3G, again, measure, serve } from '../loadtime.mjs';
 
-const BUDGET_S = Number(process.env.STREAM_BUDGET_S) || 90;   // s to the start screen on Fast 3G (software WebGL here: most of it is the CPU)
+const BUDGET = Number(process.env.STREAM_BUDGET_S) || 90;     // s to the start screen on Fast 3G on the reference machine (software WebGL: most of it is the CPU), times the run's SLOW
 const BUDGET_KB = 8000;                                       // kB on the wire before the start screen (all of the journey's lines still, for the sim; their geometry streamed next)
 
-export default async function ({ open, ok, side, browser, url }) {
-  const b = await browser;
+export default async function ({ open, ok, side, browser, url, slow }) {
+  const b = await browser, BUDGET_S = Math.round(BUDGET * slow);
   // the times first, one page at a time with nothing else running (most of a time here is the CPU's), from a server
   // that gzips as GitHub Pages does
   {

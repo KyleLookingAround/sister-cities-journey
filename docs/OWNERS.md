@@ -1,0 +1,24 @@
+# Who owns what
+
+Each area of Window Seat has one owning stream. The paths are a guide, not a fence: a file that isn't listed belongs to the area it serves, and when that isn't clear, ask the coordinator.
+
+**The rule**: before you build in another stream's area, message its owner (send_message to that stream's session, or ask the coordinator to pass it on) with what you need and why. The owner builds it, or agrees that you do. Don't build it on the side: two streams once built the same feature at the same time.
+
+Small fixes that a check or a merge needs (a typo, a type error, a broken import) don't need asking; say so in your report.
+
+| Area | Owner | Paths |
+| --- | --- | --- |
+| World tiles and terrain | junctions | `src/data/world/**`, `src/data/terrain/**`, `src/render/world.ts`, `src/render/world/**`, `src/render/terrain.ts`, `src/render/junctions.ts`, `tools/line/world.mjs`, `tools/line/terrain.mjs`, `tools/line/tiles.mjs`, `tools/line/junctions.mjs`, `tools/line/ea.mjs`, `tools/line/lod2.mjs`, `tools/osm-to-world.mjs`, `tools/lidar-to-terrain.mjs` |
+| Trees, hedges and boundaries | canopy | `tools/line/canopy.mjs`, `tools/line/chm.mjs`, `tools/line/bounds.mjs`, `tools/line/barriers.mjs`, `src/render/world/bounds.ts`, `src/render/lineside.ts` (its trees and hedges) |
+| Weather, season and foliage | climate | `src/sim/weather.ts`, `src/sim/season.ts`, `src/sim/climate.ts`, `src/sim/sun.ts`, `src/sim/timeofday.ts`, `src/app/season.ts`, `src/render/weather.ts`, `src/render/sky.ts`, `src/data/climate.json` |
+| Planner, timetable and skeleton | skeleton-europe | `src/sim/network.ts`, `src/sim/services.ts`, `src/sim/connections.ts`, `src/sim/skeleton.ts`, `src/sim/condense.ts`, `src/sim/tier0.ts`, `src/app/network.ts`, `src/data/network/skeleton/**`, `tools/line/skeleton-osm.mjs`, `tools/line/network.mjs`, `src/render/tier0/**` |
+| Transit and road traffic | trams | `src/sim/traffic.ts`, `src/sim/bus.ts`, `src/render/traffic.ts`, `src/render/bus.ts`, `src/data/traffic.json`, `tools/line/transit.mjs`, `tools/line/transit-files.mjs`, `tools/build-transit.mjs`, the tram and metro lines in `data/lines/` |
+| Built UK lines | cities | `data/lines/*.json` and `src/data/regions/*` for lines in Great Britain (except the default journey's), `tools/build-line.mjs`, `tools/build-lines.mjs`, `tools/line/core.mjs`, `tools/line/merge-index.mjs` |
+| The default journey, Stockport ⇄ Manchester Piccadilly, and its landmarks | slice-polish | `data/lines/piccadilly-stockport.json`, `src/data/regions/piccadilly-stockport/**`, `src/render/landmarks.ts`, `src/render/landmark-shapes.ts`, `src/render/concourse.ts`, `src/render/underpass.ts`, `src/sim/walkin.ts`, `tools/checks/slice.mjs` |
+| Posters, graffiti and colour | artwork | `src/render/art/**`, `src/render/decals.ts`, `src/render/palette.ts`, the `--map-*` colours in `src/ui/styles/tokens.css`, the art items in `src/data/packs/**` |
+| Loading and the service worker | streaming (closed: the coordinator) | `src/boot.ts`, `src/ui/loading.ts`, `src/app/retry.ts`, `src/render/ahead.ts`, `public/sw.js`, `tools/loadtime.mjs`, the chunking in `vite.config.ts` |
+| Checks, CI and process | process | `tools/check.mjs`, `tools/check-summary.mjs`, `tools/rules.mjs`, `tools/generate.mjs`, `tools/whats-new.mjs`, `tools/json-merge.mjs`, `.github/**`, `.gitattributes`, `.githooks/**`, editor settings, `docs/STREAM-BRIEF.md`, `docs/OWNERS.md` (a check group's assertions belong to the area it covers; its harness to process) |
+| The roadmap and ideas | ideas | `docs/ROADMAP.md`, `docs/IDEAS.md`, folding in `docs/streams/*.md` |
+| Area review findings | area-review | `docs/reviews/**` |
+
+A stream not listed here (a one-off feature) owns the files it adds, and asks before editing anyone else's.

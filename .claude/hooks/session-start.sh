@@ -7,6 +7,9 @@ cd "${CLAUDE_PROJECT_DIR:-.}"
 # every commit in this repo is the owner's, whichever machine or session makes it
 git config user.name KyleLookingAround
 git config user.email KyleMck10@hotmail.com
+# the JSON merge driver for the packs and the network's index (.gitattributes, tools/json-merge.mjs)
+git config merge.json-by-id.name "JSON three-way merge by key and id"
+git config merge.json-by-id.driver "node tools/json-merge.mjs %O %A %B %P"
 
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then exit 0; fi
 
