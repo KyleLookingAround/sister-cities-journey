@@ -151,18 +151,18 @@ for (const name of list) {
   await startClock(page);
   if (mode === 'probe') {
     const dir = join(work, 'probe'); mkdirSync(dir, { recursive: true });
-    await page.screenshot({ path: join(dir, `${name}-a.jpg`), quality: 85 });
+    await page.screenshot({ path: join(dir, `${name}-a.jpg`), quality: 85, timeout: 180000 });
     for (let k = 0; k < 4; k++) await step(page, 1000 / FPS);   // the eases see a few frames
     await page.evaluate(s => { const j = window.__journey; j.jumpTo(j.t + s); }, SHOTS[name].secs);
     await page.waitForTimeout(500); await settle(page, 20000); await step(page, 1000 / FPS);
-    await page.screenshot({ path: join(dir, `${name}-b.jpg`), quality: 85 });
+    await page.screenshot({ path: join(dir, `${name}-b.jpg`), quality: 85, timeout: 180000 });
     const info = await page.evaluate(() => ({ t: Math.round(window.__journey.t), phase: window.__journey.phase, d: Math.round(window.__journey.duration) }));
     console.log(`${name}: t ${info.t} of ${info.d} (${info.phase}), ${Math.round((Date.now() - t0) / 1000)} s`);
   } else if (mode === 'record') {
     const dir = join(work, 'frames', name); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
     const n = Math.round(SHOTS[name].secs * FPS);
     for (let f = 0; f < n; f++) {
-      await page.screenshot({ path: join(dir, `${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 });
+      await page.screenshot({ path: join(dir, `${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92, timeout: 180000 });
       await step(page, 1000 / FPS);
       if (f % 15 === 0) await settle(page, 4000);   // a moving train: let tiles coming into view land between frames
     }
