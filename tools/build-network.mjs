@@ -449,6 +449,8 @@ const padSleeper = (calls, pid) => {
 };
 /** The generic sleeper's coaches, until a particular one is drawn (its running the country's intercity unit's). */
 const SLEEPER_UNIT = { unit: 'Sleeper coaches', cars: 12 };
+/** The least ride a sleeper sells, minutes: no short hops on a night train. */
+const SLEEPER_MIN_RIDE = 120;
 const intervalOf = t => { const v = t.interval; if (!v) return null; const m = String(v).match(/^(?:(\d+):)?(\d+)/); if (!m) return null; const n = m[1] !== undefined ? +m[1] * 60 + +m[2] : +m[2]; return n >= 10 && n <= 120 ? n : null; };
 
 const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0 };
@@ -573,7 +575,7 @@ for (const rel of rels2) {
   const when = timesFor(night, every, pid, calls[calls.length - 1][1], kind);
   const head = stops[stops.length - 1].name, lang = regionLang.get(stops[0].region) ?? country.lang;
   patterns.push({ key: `${key}|${op}`, line, u, every, night, rel: rel.id, cc, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, kind: kind === 'regional' ? 'regional' : 'intercity', calls,
-    ...when, ...(lang !== country.lang ? { lang } : {}), ...(cond ? { condense: true } : {}),
+    ...when, ...(night === 'sleeper' ? { minRide: SLEEPER_MIN_RIDE } : {}), ...(lang !== country.lang ? { lang } : {}), ...(cond ? { condense: true } : {}),
     note: `From OpenStreetMap's route relation ${rel.id}${t.name ? ` (${t.name})` : ''}: who runs it, its stops and where it goes. ${night === 'sleeper' ? ' A sleeper: once a night, timed to arrive in the morning, by rule; its coaches generic.' : `The unit is by rule from the country and the wires (${isWired ? 'electrified' : 'not electrified'}${kind === 'fast' ? ', a fast train' : kind === 'long' ? ', an intercity' : ''}), not checked for this line.`}` });
   units[u.unit] ??= { cars: u.cars, ...(u.decks ? { decks: u.decks } : {}), note: 'By rule from the country, the line\'s type and the wires (tools/line/core.mjs, COUNTRIES), from memory.' };
   }

@@ -189,7 +189,7 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
       ...calls.slice(1).map(c => ({ when: { approach: c.place }, lang, text: fill(c.place === last ? T.last : T.next, { next: net.places[c.place]!.name, op: p.operator }) })),
     ] : [];
     net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator: p.operator, headsign: p.headsign, unit: p.unit, cars: p.cars, ...(p.kind ? { kind: p.kind } : {}), lang, ...(p.note ? { note: p.note } : {}) },
-      calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements, ...(p.condense ? { condense: true } : {}),
+      calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements, ...(p.condense ? { condense: true } : {}), ...(p.minRide ? { minRide: p.minRide } : {}),
       timesNote: `Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type${p.condense ? '; its long runs condensed as the sim plays them (src/sim/condense.ts), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });
     have.add(p.id);
   }

@@ -631,6 +631,8 @@ export interface PatternDef {
   announcements?: AnnouncementDef[];
   /** Its times were worked out with its dull stretches condensed (src/sim/condense.ts), so the sim condenses them too. */
   condense?: boolean;
+  /** The least a passenger rides it, minutes: a sleeper sells no short hops, so the planner never takes one a stop or two. */
+  minRide?: number;
   timesNote?: string;
 }
 
@@ -709,6 +711,8 @@ export interface SkeletonPatternDef {
   lang?: string;
   /** Its times were worked out with its long stretches condensed (src/sim/condense.ts), so the sim condenses them too. */
   condense?: boolean;
+  /** The least a passenger rides it, minutes (a sleeper's). */
+  minRide?: number;
   note?: string;
 }
 

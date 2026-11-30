@@ -329,6 +329,8 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
         const tier0 = net.corridors[p.corridor]?.tier === 0, cityLine = !!net.corridors[p.corridor]?.mode;
         for (let j = i + 1; j < Math.min(p.calls.length, was + 1); j++) {
           const q = p.calls[j]!; if (tier0 && builtServes(net, ix, L.place, q.place, cityLine)) continue;
+          // (a sleeper sells no short hops: off no sooner than its least ride)
+          if (p.minRide && (q.arr ?? q.dep ?? 0) - c.dep < p.minRide) continue;
           const arr = t0 + (q.arr ?? q.dep ?? 0) * 60, cost = city ? L.cost + (arr - L.arr) * (net.corridors[p.corridor]?.mode ? 1 : TRAIN_WEIGHT) : arr + penalty * L.rides;
           if (cost < (done.get(q.place) ?? Infinity)) { done.set(q.place, cost); open.push({ place: q.place, arr, cost, rides: L.rides + 1, prev: L, trip: p, t0, i }); }
         }
