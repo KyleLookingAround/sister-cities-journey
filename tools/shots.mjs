@@ -279,7 +279,7 @@ for (const sp of Object.values(JUNCTIONS)) if (sp.feat) {
   const pts = f?.at ? [[f.at.lat, f.at.lon]] : f?.path ?? f?.outline ?? null;
   if (pts?.length) sp.at = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
 }
-const jxFind = (sp) => sp.near ? `j.jumpTo(j.duration * ${sp.near}); await new Promise(r => setTimeout(r, 6000)); const cx = window.__view.crossings()[0]; const t = cx ? j.timeNear(cx.lat, cx.lon, ${sp.dt ?? -3}) : j.duration * ${sp.near}; const at = cx ? [cx.lat, cx.lon] : null;`
+const jxFind = (sp) => sp.near ? `j.jumpTo(j.duration * ${sp.near}); await new Promise(r => setTimeout(r, 6000)); const cx = window.__view.crossings()[0]; const t = j.duration * ${sp.near} + 25; const at = cx ? [cx.lat, cx.lon] : null;`
   : sp.at ? `const t = j.timeNear(${sp.at[0]}, ${sp.at[1]}, ${sp.dt ?? -3});`
   : sp.ev.startsWith('/') ? `const fs = j.events().filter(e => e.kind === 'feature' && ${sp.ev}i.test(e.id + ' ' + (e.name ?? ''))), e = fs[Math.min(fs.length - 1, ${sp.pick ?? 0})]; const t = e ? e.t + ${sp.dt ?? -3} : j.duration * 0.4;`
   : `const e = j.events().find(e => e.id === 'feature:${sp.ev}' || e.id === '${sp.ev}'); const t = e ? e.t + ${sp.dt ?? -3} : j.duration * 0.4;`;

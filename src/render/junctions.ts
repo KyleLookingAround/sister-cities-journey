@@ -36,6 +36,9 @@ export function crossingKit(detail: Record<string, unknown> | undefined, style: 
   // a footpath's crossing (railway=crossing): the path's boards over the rails, no kit of its own (where it's beside a
   // road's, the road's barriers and lights serve both)
   const foot = detail?.crossing === 'crossing';
+  // a tram's crossing of a road (tram_level_crossing): the road's traffic lights stop the traffic, so no barriers or cross
+  // unless OSM tags them
+  if (detail?.crossing === 'tram_level_crossing') return { barrier: b === 'full' || b === 'half' ? barrier : 'none', lights: l === 'yes' ? style?.lights ?? 'twin' : 'none', cross: false };
   return { barrier: foot ? 'none' : barrier, lights: foot ? 'none' : lights, cross: foot ? false : style?.cross ?? false };
 }
 

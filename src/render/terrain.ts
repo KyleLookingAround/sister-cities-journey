@@ -177,7 +177,11 @@ export class Formation {
       // (src/render/tunnels.ts draws the bore, for tunnels BORE_MIN or longer)
       for (const id of runIds(leg)) {
         const r = runOf(leg, id), t = r.track; if (seen.has(t)) continue; seen.add(t);
-        addLine(t, false, (r.features ?? []).filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN).map(f => [f.from + BORE_IN, f.to - BORE_IN] as [number, number]));
+        // nor where a tram runs in the street (leg.street, along the default run): the street is at the rail's level, so
+        // the roads meeting it join it level (src/render/line.ts draws the street over it)
+        const street: [number, number][] = [];
+        if (t === leg.track && leg.street) leg.street.forEach(([at, on], k) => { if (on) street.push([at, leg.street![k + 1]?.[0] ?? Infinity]); });
+        addLine(t, false, [...(r.features ?? []).filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN).map(f => [f.from + BORE_IN, f.to - BORE_IN] as [number, number]), ...street]);
       }
       for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)

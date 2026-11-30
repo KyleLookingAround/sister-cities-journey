@@ -131,10 +131,11 @@ Regenerate or extend with `node tools/osm-to-world.mjs --corridor 900 [--route s
 
 ### Where things meet: bridges, waterways and level crossings
 
-Format v3 of the world squares adds two lines (tools/osm-to-world.mjs's header comment has the encoding), and the corridors a feature kind:
+Format v3 of the world squares adds three lines (tools/osm-to-world.mjs's header comment has the encoding), and the corridors a feature kind:
 
 - **Q**: a road on a bridge: OSM's `highway=*` with `bridge=*` (not `no`) or a `layer` of 1 or more, not in a tunnel; its width (OSM's `width`, else its class's), its layer, and its whole line, carried by the square its middle is in. The page draws its deck by rule (docs/DESIGN.md, Where things meet).
-- **W**: a waterway mapped as a line: `waterway=river`, `canal`, `stream`, `drain` or `ditch`, not culverted; its kind, width (OSM's, else 14, 10, 3, 2 or 1.5 m) and line, clipped to the square and 20 m round it.
+- **J**: another bridge: a railway's (`railway=*` with `bridge=*`: any line but the one ridden, which the line draws itself) or an aqueduct (a waterway with `bridge=*`), its kind (`r` or `w`), width (OSM's, else 8 m a railway, 6 m a tramway, the waterway's width and 4 m), layer and whole line. Drawn as a road bridge is, with ballast or water on its deck.
+- **W**: a waterway mapped as a line: `waterway=river`, `canal`, `stream`, `drain` or `ditch`, not culverted or on a bridge; its kind, width (OSM's, else 14, 10, 3, 2 or 1.5 m) and line, clipped to the square and 20 m round it.
 - **`crossing` features**: OSM's `railway=level_crossing`, `crossing` (a footpath's) and `tram_level_crossing` nodes within 6 m of a corridor's track, each with its point, the road through it (its line 30 m each side, class and width) and its `crossing:barrier`, `crossing:light` and `crossing:bell` tags.
 
 New lines get all three as they're built (tools/osm-to-world.mjs, tools/line/core.mjs). Lines already built get them from `node tools/line/junctions.mjs` (`--line <id> --upload`, `--bundled`, `--crossings`, or `--all --upload`), which reads OSM through Overpass (the mirror at maps.mail.ru, one query a 4 km block, cached in the git-ignored `data/raw/junctions-<region>/`) and puts the squares in each line's `world-junctions/` folder, pointing its manifest there; the folder before stays until the page's older builds are gone. Rerunning it replaces what it added, so it's safe after tools/line/bounds.mjs or tools/line/canopy.mjs make the squares again (each reads the folder the manifest names, so each keeps the other's lines).

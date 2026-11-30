@@ -271,13 +271,19 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   const crossings: NonNullable<WorldSquare['crossings']> = [];
   if (real) for (const c of real.cover) {
     if (c.cls !== 'r') continue;
+    // the street sampled every metre along it: a crossing is where it comes within 1.2 m of the track and is more than
+    // 4 m off it 12 m before and after (so not a street the line runs along, as a tram in the street does)
+    const xs: number[] = [], zs: number[] = [], ds: number[] = [], dir: number[] = [];
     for (let k = 2; k < c.pts.length; k += 2) {
-      const ax = c.pts[k - 2]!, az = c.pts[k - 1]!, bx = c.pts[k]!, bz = c.pts[k + 1]!, L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
-      if (ctx.track(ax, az) > L + 8 && ctx.track(bx, bz) > L + 8) continue;
-      let best = Infinity, bt = 0; for (let t = 0; t <= 1; t += 1 / Math.ceil(L)) { const d = ctx.track(ax + (bx - ax) * t, az + (bz - az) * t); if (d < best) { best = d; bt = t; } }
-      const x = ax + (bx - ax) * bt, z = az + (bz - az) * bt;
-      if (best > 1.2 || x < X0 || x >= X0 + SQ || z < Z0 || z >= Z0 + SQ || crossings.some(q => Math.hypot(q.x - x, q.z - z) < 15)) continue;
-      crossings.push({ x, z, rx: (bx - ax) / L, rz: (bz - az) / L, w: c.w });
+      const ax = c.pts[k - 2]!, az = c.pts[k - 1]!, bx = c.pts[k]!, bz = c.pts[k + 1]!, L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
+      if (ctx.track(ax, az) > L + 20 && ctx.track(bx, bz) > L + 20) { xs.push(NaN); zs.push(NaN); ds.push(99); dir.push(0, 0); continue; }
+      for (let t = 0; t < L; t += 1) { xs.push(ax + (bx - ax) * t / L); zs.push(az + (bz - az) * t / L); ds.push(ctx.track(xs[xs.length - 1]!, zs[zs.length - 1]!)); dir.push((bx - ax) / L, (bz - az) / L); }
+    }
+    for (let q = 12; q < ds.length - 12; q++) {
+      if (ds[q]! > 1.2 || ds[q]! > ds[q - 1]! || ds[q]! > ds[q + 1]! || ds[q - 12]! < 4 || ds[q + 12]! < 4) continue;
+      const x = xs[q]!, z = zs[q]!;
+      if (!(x >= X0 && x < X0 + SQ && z >= Z0 && z < Z0 + SQ) || crossings.some(p => Math.hypot(p.x - x, p.z - z) < 15)) continue;
+      crossings.push({ x, z, rx: dir[q * 2]!, rz: dir[q * 2 + 1]!, w: c.w });
     }
   }
   // the big areas first, so a church's yard draws over a field
