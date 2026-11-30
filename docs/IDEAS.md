@@ -2,7 +2,17 @@
 
 A list to pick from. Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
 
-## Newest (29 November 2026, evening round)
+## Newest (30 November 2026)
+
+- **Every region's own weather**: the climate's odds (cloud, rain days, fog, snow) for each region and month from Copernicus ERA5 monthly averages (open, with attribution; to confirm), so the Alps and the Languedoc stop getting Manchester's November.
+- **The Daily journey by the calendar**: pick the day's journey by rule, favouring a line at its best that season (autumn colour, snow on the Albula in January) or with a festival or match in its packs that day, still one hash of the date for everyone.
+- **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
+- **Skeleton countries in order of the map's quality**: measure per country how many stations sit on an OSM `route=train` relation, and run the skeleton builder for the best-mapped first (Germany, Switzerland, the Netherlands likely).
+- **The area review as a sweep**: every newly built line gets the review's six moments shot by the tools at low resolution, with a contact sheet and the obvious faults flagged (British trains abroad, blank windows, wrong palette), before anyone looks.
+- **A ticket from the machine on the walk in**: tap the ticket machine in the concourse and the journey's ticket prints (no money shown), the ritual before the barriers.
+- **Time zones in the tunnel**: the clock, the boards and your phone's time jump an hour in the dark under the Channel, said once in the announcements.
+
+## Evening round (29 November 2026)
 
 - **Metros are cheap to build**: an underground line needs almost no world tiles (a tunnel, stations by rule from OSM's `railway=subway` and platforms), so U-Bahn, Métro and Underground lines can join big cities to their main stations at a fraction of a surface line's cost (Fürth Hbf's U1 stop is the first).
 - **Build order by value**: a tool ranks unbuilt lines by places gained, scenery score and tile size per km, so the builder's next batch adds the most journeys per MB (branch lines like the Rangaubahn score well).
@@ -30,12 +40,12 @@ Findings from the region-by-region review too big for a small fix: region, findi
 
 - **Trees everywhere from a global canopy map**: Meta and WRI's 1 m canopy height map (CC BY 4.0 on the AWS registry, to confirm at source) gives tier 1 a crown for every tree the satellite saw, closing the gap the route builder review called the biggest (gardens and street trees missing).
 - **Ground cover where OSM is thin**: ESA WorldCover's 10 m land cover (CC BY 4.0, to confirm) fills unmapped fields, scrub, wetland and bare rock by rule, so far ground isn't one green outside well-mapped places.
-- **Every station in Europe as a place**: the Trainline stations list (about 30,000 stops, UIC codes, names in several languages; ODbL, so changes are published back) seeds the places registry before each line is built.
+- **Every station in Europe as a place** (Great Britain's **built** 29 November as the skeleton, from OSM): the Trainline stations list (about 30,000 stops, UIC codes, names in several languages; ODbL, so changes are published back) seeds the places registry before each line is built.
 - **The train by rule** (**built** in part 29 November: the builder's diesel rule for lines under 90 per cent wired, German regional units and an ICE in DB colours): a generic unit for each country and kind of service, chosen from the corridor's `electrified` and line speed and the service pattern (diesel where there's no wire, double-deck where the country's regional trains are), until a real unit is drawn; no more Class 323s in France (France's TER units and the Alps' metre-gauge units by rule too, 29 November: a grey TER with a blue band, the RhB's red).
 - **Scenery scored by rule**: the builder scores each stretch (water in view, height above the land around from the terrain, viaducts, landmarks, open views) so Skip, condensed stretches, "Most scenic" and "sit on the left" all come from one score, never hand marking.
 - **"Sit on the left for the viaduct"**: the seat choice says which side has more to see, from the landmarks' computed sides and the scenery score.
 - **Signals that respond**: OSM's signals (drawn) show aspects from the seeded block occupancy: red behind the train ahead, double yellow, then green as you pass; same seed, same aspects.
-- **Crossing a border, by rule**: where the plan crosses a country boundary, a phone buzz with a roaming text, the announcements switch language and the signs change; from OSM's boundaries, for every border at once.
+- **Crossing a border, by rule** (**built** 29 November: the welcome from the country packs, signs by country; the roaming text still to do): where the plan crosses a country boundary, a phone buzz with a roaming text, the announcements switch language and the signs change; from OSM's boundaries, for every border at once.
 - **Ride offline**: before a journey, save its tiles on the device (a service worker, no dependency), with the size shown, so it plays on a real train through a tunnel with no signal.
 - **Now**: a start option that takes the device's date and time, so the light, the season and the trains match your own moment.
 - **Spoken view**: an accessibility mode that speaks "What's that?" labels for what's passing, as an audio description of the line.
@@ -46,7 +56,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 
 - **The window is alive**: rain beading and streaking sideways with speed (**built** 28 November: rain on the window), condensation you wipe with a drag, your reflection at dusk (**built**: night windows mirror the carriage), sun sweeping across the table on curves, steam off a coffee.
 - **The carriage as a place**: a newspaper left on a seat (**built** 29 November, from the packs); a coffee cup that trembles, a phone charging, a bike in the vestibule, a dog under a table.
-- **Tunnel moments**: the ears pop, the window turns to a mirror, the lights flicker, the sound closes in.
+- **Tunnel moments** (tunnels drawn and dark **built** 29 November): the ears pop, the window turns to a mirror, the lights flicker, the sound closes in.
 - **Head out of the window** on heritage stock, or **stand in the vestibule** by the door window.
 - **Walk the train**: to the café car, the quiet coach, first class you can't sit in, the cab door's window.
 - **Ride in the cab view**: a front seat where the train has one (some Swiss and German units, the DLR), or behind the driver on a tram.
@@ -88,17 +98,17 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 
 - **Platform alterations and missable connections** (**built** 28 November); running for it (a quicker walk, heavier breathing) or relaxing.
 - **Station interiors** (**built** 28 November: Piccadilly's concourse); St Pancras's Betjeman statue, Gare de Lyon's Le Train Bleu clock.
-- **Departure boards and station signs in each country's style**: UK dot matrix, French split-flap, DB white on blue, from the country pack (Germany's lines still show British ones).
+- **Departure boards and station signs in each country's style** (signs and platforms **built** 29 November by country); boards still British everywhere: UK dot matrix, French split-flap, DB white on blue.
 - **Buy a drink**: a coffee from the trolley or kiosk, the ritual with no money shown.
 - **Station pianos, dogs and buskers**: Piccadilly's and St Pancras's pianos.
 
 ## Long journeys and borders
 
-- **Plan it like a real traveller**: a departure time, then "Fastest", "Fewest changes" (**built** 29 November) and "Most scenic".
+- **Plan it like a real traveller** (**built** 29 November: "Fastest", "Fewest changes", a searchable picker, saved and iconic journeys); next, a departure time and "Most scenic".
 - **Sleeper trains**: the Caledonian Sleeper, the Nightjet; the night condenses and you wake to a new country.
-- **Eurostar through the Channel Tunnel**: twenty minutes of dark, then France and the announcements in French.
+- **Eurostar through the Channel Tunnel** (**built** 29 November: St Pancras to Paris, condensed, dark in the tunnel, welcomed in French): twenty minutes of dark, then France and the announcements in French.
 - **Ferry crossings**: walk the deck, the White Cliffs falling away, gulls *(roadmap: ferries)*.
-- **High speed**: the speed display in the carriage at 300 km/h, the upper deck of a TGV over vineyards *(roadmap: double-deck)*.
+- **High speed** (a generic high-speed train and sitting upstairs **built** 29 November): the speed display in the carriage at 300 km/h, the upper deck of a TGV over vineyards *(roadmap: double-deck)*.
 - **Long-distance coach legs** on motorways where a route needs one (motorways behave like rail corridors).
 - **Arriving**: a short walk out of the station to a place that marks the end, and a stamp in the journal.
 - **Language as texture**: announcements in the local language with subtitles, signs in it, a phrasebook that fills as you hear words.
@@ -156,7 +166,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 
 - **The route builder** (**built** 29 November, a line at a time); batches by region next *(roadmap)*.
 - **Photo-checking**: shots from the same place as a geograph.org.uk photo, side by side.
-- **A data health page and tiers on a map**: guessed heights, features from memory, each region's tier *(roadmap: provenance)*.
+- **A data health page and tiers on a map** (the Coverage page **built** 29 November): guessed heights, features from memory, each region's tier *(roadmap: provenance)*.
 - **"This looks wrong here"**: a button that saves the place and a note on the device, so the worst places are fixed first.
 
 ## Riding with others
@@ -164,7 +174,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 The foundation is **built** (28 November; `docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md`): shared departures, others in their seats, gestures and set phrases.
 
 - **Ride a friend's journey**: replay someone's trip from its seed, delays and weather.
-- **A shared carriage for a famous route**: everyone rides the Glacier Express at 9 on a Saturday.
+- **A shared carriage for a famous route** (**built** 29 November as the Daily journey, with its shared departures and a friendly streak).
 - **Station channels**: players on different departures meet on a platform *(roadmap)*.
 
 ## Later, maybe
