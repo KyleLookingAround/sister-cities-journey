@@ -393,6 +393,13 @@ export function buildDirection(ctx, stations, dir) {
       if (process.env.LINE_DEBUG) console.log(`debug: the line at once to ${stations[k + 1].name}: ${all ? all.nodes.length + ' nodes' : 'none'}`);
       if (all) { pathNodes = all.nodes; pathWays = all.ways; continue; }
     }
+    // from the first station's own tracks whichever platform: its platforms OSM draws (beside) may all face the other way
+    // (Stoke-on-Trent's for the line north, Stone being south)
+    if (!leg && k === 0) {
+      const bn = beside(stations[1]), goal = bn ? Object.assign(new Set(), { edges: bn.edges }) : new Set(near(stations[1]).keys());
+      leg = shortest(O, graph, near(stations[0]), goal, running, members) ?? shortest(O, graph, near(stations[0]), new Set(near(stations[1]).keys()), running, members);
+      if (leg) { pathNodes = []; pathWays = []; }
+    }
     if (!leg && process.env.LINE_DEBUG) {
       const bn = beside(stations[k + 1]), fresh = shortest(O, graph, near(stations[k]), new Set(near(stations[k + 1]).keys()), running, members);
       const freshB = bn ? shortest(O, graph, near(stations[k]), Object.assign(new Set(), { edges: bn.edges }), running, members) : null;

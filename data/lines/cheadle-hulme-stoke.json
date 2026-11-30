@@ -1,0 +1,352 @@
+{
+ "id": "cheadle-hulme-stoke",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Cheadle Hulme",
+  "Bramhall",
+  "Poynton",
+  "Adlington",
+  "Prestbury",
+  "Macclesfield",
+  "Congleton",
+  "Kidsgrove",
+  "Longport",
+  "Stoke-on-Trent"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "cheadle-hulme-stoke"
+  },
+  "places": [
+   "bramhall",
+   "poynton",
+   "adlington-cheshire",
+   "prestbury",
+   "macclesfield",
+   "congleton",
+   "kidsgrove",
+   "longport",
+   "stoke-on-trent"
+  ],
+  "corridors": [
+   "cheadle-hulme-stoke-on-trent",
+   "stoke-on-trent-cheadle-hulme"
+  ],
+  "operators": [
+   "Northern",
+   "CrossCountry",
+   "Avanti West Coast",
+   "West Midlands Railway"
+  ],
+  "units": [
+   "Class 323",
+   "Class 220 Voyager",
+   "Class 390 Pendolino",
+   "Class 730 Aventra"
+  ]
+ },
+ "relations": [
+  {
+   "id": 165602,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Bristol Temple Meads → Manchester Piccadilly",
+   "ref": "BRI–MAN",
+   "from": "Bristol Temple Meads",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.007942,
+     -2.1811,
+     "Stoke-on-Trent"
+    ],
+    [
+     53.259672,
+     -2.122171,
+     "Macclesfield"
+    ]
+   ]
+  },
+  {
+   "id": 1075201,
+   "kind": "regional",
+   "operator": "East Midlands Railway",
+   "name": "North Staffordshire Line",
+   "stops": [
+    [
+     53.042091,
+     -2.216712,
+     "Longport"
+    ],
+    [
+     53.007988,
+     -2.180997,
+     "Stoke-on-Trent"
+    ]
+   ]
+  },
+  {
+   "id": 6343609,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Manchester Piccadilly => London Euston (via Stoke-on-Trent & Macclesfield)",
+   "ref": "VT E",
+   "from": "Manchester Piccadilly",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.25871,
+     -2.121713,
+     "Macclesfield"
+    ],
+    [
+     53.007988,
+     -2.180997,
+     "Stoke-on-Trent"
+    ]
+   ]
+  },
+  {
+   "id": 6345557,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Manchester Piccadilly (via Stoke & Macclesfield)",
+   "ref": "VT E",
+   "from": "London Euston",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.007942,
+     -2.1811,
+     "Stoke-on-Trent"
+    ],
+    [
+     53.259672,
+     -2.122171,
+     "Macclesfield"
+    ]
+   ]
+  },
+  {
+   "id": 9491244,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern: Stoke => Manchester Piccadilly",
+   "from": "Stoke-on-Trent",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.008184,
+     -2.181648,
+     "Stoke-on-Trent"
+    ],
+    [
+     53.087484,
+     -2.245481,
+     "Kidsgrove"
+    ],
+    [
+     53.158191,
+     -2.191694,
+     "Congleton"
+    ],
+    [
+     53.259672,
+     -2.122171,
+     "Macclesfield"
+    ],
+    [
+     53.293487,
+     -2.145236,
+     "Prestbury"
+    ],
+    [
+     53.320316,
+     -2.133505,
+     "Adlington (Cheshire)"
+    ],
+    [
+     53.350751,
+     -2.135122,
+     "Poynton"
+    ],
+    [
+     53.360668,
+     -2.163292,
+     "Bramhall"
+    ],
+    [
+     53.376469,
+     -2.187851,
+     "Cheadle Hulme"
+    ]
+   ]
+  },
+  {
+   "id": 9491512,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern: Manchester Piccadilly => Stoke",
+   "from": "Manchester Piccadilly",
+   "to": "Stoke-on-Trent",
+   "stops": [
+    [
+     53.375149,
+     -2.188251,
+     "Cheadle Hulme"
+    ],
+    [
+     53.359845,
+     -2.161629,
+     "Bramhall"
+    ],
+    [
+     53.350173,
+     -2.134249,
+     "Poynton"
+    ],
+    [
+     53.319515,
+     -2.133684,
+     "Adlington (Cheshire)"
+    ],
+    [
+     53.292328,
+     -2.145464,
+     "Prestbury"
+    ],
+    [
+     53.25871,
+     -2.121713,
+     "Macclesfield"
+    ],
+    [
+     53.157593,
+     -2.192824,
+     "Congleton"
+    ],
+    [
+     53.08605,
+     -2.244375,
+     "Kidsgrove"
+    ],
+    [
+     53.008184,
+     -2.181648,
+     "Stoke-on-Trent"
+    ]
+   ]
+  },
+  {
+   "id": 9818982,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Manchester Piccadilly → Bournemouth",
+   "ref": "MAN–BMH",
+   "from": "Manchester Piccadilly",
+   "to": "Bournemouth",
+   "stops": [
+    [
+     53.25871,
+     -2.121713,
+     "Macclesfield"
+    ],
+    [
+     53.007988,
+     -2.180997,
+     "Stoke-on-Trent"
+    ]
+   ]
+  },
+  {
+   "id": 9819112,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Bournemouth → Manchester Piccadilly",
+   "ref": "BMH–MAN",
+   "from": "Bournemouth",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.007942,
+     -2.1811,
+     "Stoke-on-Trent"
+    ],
+    [
+     53.259672,
+     -2.122171,
+     "Macclesfield"
+    ]
+   ]
+  },
+  {
+   "id": 20686444,
+   "kind": "regional",
+   "operator": "West Midlands Railway",
+   "name": "LNWR: Crewe → Stafford",
+   "from": "Crewe",
+   "to": "Stafford",
+   "stops": [
+    [
+     53.086239,
+     -2.244828,
+     "Kidsgrove"
+    ],
+    [
+     53.042053,
+     -2.216646,
+     "Longport"
+    ],
+    [
+     53.007988,
+     -2.180997,
+     "Stoke-on-Trent"
+    ]
+   ]
+  },
+  {
+   "id": 20686450,
+   "kind": "regional",
+   "operator": "West Midlands Railway",
+   "name": "LNWR: Stafford → Crewe",
+   "from": "Stafford",
+   "to": "Crewe",
+   "stops": [
+    [
+     53.007942,
+     -2.1811,
+     "Stoke-on-Trent"
+    ],
+    [
+     53.042481,
+     -2.217214,
+     "Longport"
+    ],
+    [
+     53.086855,
+     -2.246297,
+     "Kidsgrove"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "cheadle-hulme-stoke-on-trent": [
+   [
+    0,
+    48466.92891669831
+   ]
+  ],
+  "stoke-on-trent-cheadle-hulme": [
+   [
+    0,
+    47876.43249743924
+   ]
+  ]
+ }
+}

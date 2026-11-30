@@ -560,7 +560,9 @@ export interface PatternDef {
   /** Where the train runs on beyond its first corridor (a corridor that joins part-way): from `from`, a station both
    *  corridors serve, onto `corridor`'s `path`; `call` is the index of the first of its calls on that corridor (the
    *  junction's own call where it stops there). Chainage is carried through the join (src/sim/network.ts, joinCorridors). */
-  then?: { corridor: string; path: string; from: string; call: number }[];
+  /** `cross`: the train calls at the junction at the platform it came in on and crosses to this path beyond it (Stoke-on-
+   *  Trent going north). */
+  then?: { corridor: string; path: string; from: string; call: number; cross?: boolean }[];
   /** The OpenStreetMap route relation it was made from (tools/line/), if any. */
   relation?: number;
   service: ServiceDef;

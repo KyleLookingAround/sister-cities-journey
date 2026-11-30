@@ -105,14 +105,14 @@ test('planner: across two skeleton lines with a change where they meet', () => {
 
 test('planner: a skeleton train is never offered between two places the built lines go between', () => {
   const net = fresh();
-  net.places.macclesfield = { name: 'Macclesfield', lat: 53.2577, lon: -2.1244, lang: 'en-GB', region: 'manchester', kind: 'station' };
-  net.corridors['macclesfield-piccadilly'] = { name: 'Macclesfield to Manchester Piccadilly', region: 'manchester', ref: 'main', paths: { main: { stations: ['macclesfield', 'stockport', 'piccadilly'] } }, tier: 0 };
-  net.patterns.push({ id: 'fast', corridor: 'macclesfield-piccadilly', path: 'main', service: { operator: 'Northern', headsign: 'Manchester Piccadilly', unit: 'Class 195', cars: 2, lang: 'en-GB' },
-    calls: [{ place: 'macclesfield', dep: 0 }, { place: 'stockport', arr: 20, dep: 21 }, { place: 'piccadilly', arr: 27 }], every: 5, hours: [6, 23] });
+  net.places.marple = { name: 'Marple', lat: 53.3941, lon: -2.0624, lang: 'en-GB', region: 'manchester', kind: 'station' };
+  net.corridors['marple-piccadilly'] = { name: 'Marple to Manchester Piccadilly', region: 'manchester', ref: 'main', paths: { main: { stations: ['marple', 'stockport', 'piccadilly'] } }, tier: 0 };
+  net.patterns.push({ id: 'fast', corridor: 'marple-piccadilly', path: 'main', service: { operator: 'Northern', headsign: 'Manchester Piccadilly', unit: 'Class 195', cars: 2, lang: 'en-GB' },
+    calls: [{ place: 'marple', dep: 0 }, { place: 'stockport', arr: 20, dep: 21 }, { place: 'piccadilly', arr: 27 }], every: 5, hours: [6, 23] });
   const w = plan(net, 'stockport', 'piccadilly', morning(net, 'stockport'), 1);
   assert.ok(w.length && w.every(x => x.rides.every(r => r.corridor === 'stockport-piccadilly')), 'Stockport to Piccadilly stays on the built corridor');
-  const c = plan(net, 'macclesfield', 'piccadilly', morning(net, 'stockport'), 1);
-  assert.ok(c.some(x => x.rides[0]!.corridor === 'macclesfield-piccadilly' && x.rides[0]!.from === 'macclesfield'), 'from Macclesfield the skeleton train goes through');
+  const c = plan(net, 'marple', 'piccadilly', morning(net, 'stockport'), 1);
+  assert.ok(c.some(x => x.rides[0]!.corridor === 'marple-piccadilly' && x.rides[0]!.from === 'marple'), 'from Marple the skeleton train goes through');
 });
 
 test('route: a skeleton journey builds from the region file, its legs tier 0 on flat ground', () => {

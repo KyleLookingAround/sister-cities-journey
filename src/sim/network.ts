@@ -109,7 +109,12 @@ interface Seg { corridor: string; path: string; at: string | null; from: number 
 export const JOIN = '+';
 function segsOf(p: PatternDef): Seg[] {
   const out: Seg[] = [{ corridor: p.corridor, path: p.path, at: null, from: 0 }];
-  for (const t of p.then ?? []) out.push({ corridor: t.corridor, path: t.path, at: t.from, from: p.calls[t.call]?.place === t.from ? t.call : t.call - 0.5 });
+  for (const t of p.then ?? []) {
+    // (corridors it only runs through between two calls, one after another: each a little after the one before)
+    let from = p.calls[t.call]?.place === t.from ? t.call : t.call - 0.5; const prev = out[out.length - 1]!;
+    if (from <= prev.from) from = prev.from + 0.05;
+    out.push({ corridor: t.corridor, path: t.path, at: t.from, from });
+  }
   return out;
 }
 /** The corridors a train on a pattern runs over from its i-th call to its j-th. */
