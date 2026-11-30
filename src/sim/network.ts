@@ -430,6 +430,34 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
   return leg;
 }
 
+/** A call the timetable gives no platform (the route builder's patterns often lack one at the first station and the
+ *  stops beyond) takes the platform its train's track runs beside: of the station's mapped platforms, the one whose
+ *  outline comes nearest the track within 500 m of the station, if within 6 m of it. By rule, so the board, the walk in
+ *  and the HUD always name a platform where the map has them. */
+function fillPlatforms(leg: RailLegDef, places: Record<string, PlaceFileDef>): void {
+  const R = 6371000, rad = Math.PI / 180;
+  const fill = (calls: CallDef[] | undefined, track: [number, number][]) => {
+    for (const c of calls ?? []) {
+      if (c.platform) continue;
+      const pl = places[c.place]; if (!pl?.platforms?.length) continue;
+      const k = Math.cos(pl.lat * rad) * R * rad, xy = (q: [number, number]): [number, number] => [(q[1] - pl.lon) * k, (q[0] - pl.lat) * R * rad];
+      const near = track.map(xy).filter(([x, y]) => Math.hypot(x, y) < 500);
+      if (near.length < 2) continue;
+      let best: string | null = null, bd = 6;
+      for (const p of pl.platforms) for (const q of p.outline ?? p.edge ?? []) {
+        const [x, y] = xy(q);
+        for (let i = 1; i < near.length; i++) {
+          const [ax, ay] = near[i - 1]!, [bx, by] = near[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
+          const d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; best = p.id; }
+        }
+      }
+      if (best) c.platform = best;
+    }
+  };
+  fill(leg.calls, leg.track);
+  for (const sv of leg.services ?? []) fill(sv.calls, (sv.track ?? leg.track) as [number, number][]);
+}
+
 const nameOf = (net: NetworkDef, id: string): string => net.places[id]?.name ?? id;
 /** What a passenger calls the vehicle on a ride: train, tram or metro (the corridor's mode). */
 export const vehicleOf = (net: NetworkDef, key: string): 'train' | 'tram' | 'metro' | 'bus' | 'ferry' => net.corridors[corridorsOf(key)[0]!]?.mode ?? 'train';
@@ -486,6 +514,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     const c = c0.tier === 0 ? clipSkeleton(c0, a, b, region.origin) : c0;
     const used = [...seen.values()].filter(l => l.corridor === corridor).length;
     const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor] ?? joinedTracks.get(corridor));
+    if (leg) fillPlatforms(leg, parts.places);
     if (leg) { if (c.tier === 0) leg.tier = 0; seen.set(key, leg); legs.push(leg); }
     return leg;
   };
