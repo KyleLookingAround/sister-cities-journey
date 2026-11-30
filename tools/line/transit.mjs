@@ -21,27 +21,30 @@
 //     speeds with 20 s at each stop, announcements in the local language (ANNOUNCE_TRANSIT).
 import { slug, hash, runTimes, OPERATOR_NOW } from './core.mjs';
 
-export const MODE_OF = { tram: 'tram', light_rail: 'tram', subway: 'metro' };
+export const MODE_OF = { tram: 'tram', light_rail: 'tram', subway: 'metro', bus: 'bus' };
 /** A relation's mode, or null for a train. */
 export const modeOf = t => MODE_OF[t?.route] ?? null;
 const TRANSIT_RAILS = new Set(['tram', 'light_rail', 'subway', 'rail', 'narrow_gauge']);
+/** A way a city line's relation runs along: a railway's, or a road for a bus. */
+const runsOn = t => TRANSIT_RAILS.has(t?.railway) || !!t?.highway;
 
 /** The generic tram and metro by country (src/sim/units.ts draws them by name: a low-floor articulated tram, a metro
  *  unit), from memory of what runs in each, not checked line by line. */
 export const TRANSIT_UNITS = {
   tram: { unit: 'Tram', cars: 2, vmax: 50, accel: 1.2 },
   metro: { unit: 'Metro', cars: 4, vmax: 50, accel: 1.1 },
+  bus: { unit: 'Bus', cars: 1, vmax: 30, accel: 0.9 },
 };
 /** How often by rule where OSM gives no interval (minutes). */
-const EVERY = { tram: 12, metro: 5 };
+const EVERY = { tram: 12, metro: 5, bus: 8 };
 /** Line speeds by rule where OSM gives none (mph). */
-const SPEED = { street: 20, tram: 35, metro: 50 };
+const SPEED = { street: 20, tram: 35, metro: 50, bus: 14 };
 
 /** What's said on board a tram or metro, by language (from memory of each country's style, not recordings). */
 export const ANNOUNCE_TRANSIT = {
-  'en-GB': { board: (op, to) => `This is a ${op} service to ${to}.`, next: x => `The next stop is ${x}.`, last: x => `The next stop is ${x}, where this ${'{v}'} terminates. Please take all your belongings with you.`, change: x => `Change here for ${x}.`, v: { tram: 'tram', metro: 'train' } },
-  'de-DE': { board: (op, to) => `${op} Richtung ${to}.`, next: x => `Nächster Halt: ${x}.`, last: x => `Nächster Halt: ${x}. Endstation. Bitte alle aussteigen.`, change: x => `Umsteigen zu ${x}.`, v: { tram: 'Straßenbahn', metro: 'U-Bahn' } },
-  'fr-FR': { board: (op, to) => `${op}, direction ${to}.`, next: x => `Prochain arrêt : ${x}.`, last: x => `${x}, terminus. Tout le monde descend.`, change: x => `Correspondance : ${x}.`, v: { tram: 'tram', metro: 'métro' } },
+  'en-GB': { board: (op, to, bus) => bus ? `This is the ${op} to ${to}.` : `This is a ${op} service to ${to}.`, next: x => `The next stop is ${x}.`, last: x => `The next stop is ${x}, where this ${'{v}'} terminates. Please take all your belongings with you.`, change: x => `Change here for ${x}.`, v: { tram: 'tram', metro: 'train', bus: 'bus' } },
+  'de-DE': { board: (op, to) => `${op} Richtung ${to}.`, next: x => `Nächster Halt: ${x}.`, last: x => `Nächster Halt: ${x}. Endstation. Bitte alle aussteigen.`, change: x => `Umsteigen zu ${x}.`, v: { tram: 'Straßenbahn', metro: 'U-Bahn', bus: 'Bus' } },
+  'fr-FR': { board: (op, to) => `${op}, direction ${to}.`, next: x => `Prochain arrêt : ${x}.`, last: x => `${x}, terminus. Tout le monde descend.`, change: x => `Correspondance : ${x}.`, v: { tram: 'tram', metro: 'métro', bus: 'bus' } },
 };
 const announceOf = lang => ANNOUNCE_TRANSIT[lang] ?? ANNOUNCE_TRANSIT[lang.split('-')[0] + '-' + lang.split('-')[0].toUpperCase()] ?? ANNOUNCE_TRANSIT['en-GB'];
 
@@ -52,7 +55,7 @@ export const TRANSIT_OPERATORS = {
   'South Yorkshire Supertram': 'Supertram', 'Stagecoach Supertram': 'Supertram', 'Sheffield Supertram': 'Supertram',
   'West Midlands Metro': 'West Midlands Metro', 'Midland Metro': 'West Midlands Metro', 'West Midland Metro': 'West Midlands Metro',
   'Travel South Yorkshire': 'Supertram', 'South Yorkshire Future Trams': 'Supertram', 'Métro de Paris': 'RATP',
-  'RATP': 'RATP', 'Régie autonome des transports parisiens': 'RATP',
+  'London Buses': 'London Buses', 'Transport for London': 'London Buses', 'RATP': 'RATP', 'Régie autonome des transports parisiens': 'RATP',
 };
 export const transitOperator = t => {
   for (const k of [t.network, t.operator, t.brand]) { const v = k?.split(';')[0].trim(); if (v && TRANSIT_OPERATORS[v]) return TRANSIT_OPERATORS[v]; }
@@ -77,7 +80,7 @@ export function relationTrack(els, id) {
   const rel = els.find(e => e.type === 'relation' && e.id === id), nodes = new Map(), ways = new Map();
   for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); }
   if (!rel) throw new Error(`no relation ${id}`);
-  const list = rel.members.filter(m => m.type === 'way' && !/platform|stop/.test(m.role ?? '') && TRANSIT_RAILS.has(ways.get(m.ref)?.tags?.railway)).map(m => ways.get(m.ref));
+  const list = rel.members.filter(m => m.type === 'way' && !/platform|stop/.test(m.role ?? '') && runsOn(ways.get(m.ref)?.tags)).map(m => ways.get(m.ref));
   const pts = [], wayOf = [], ids = [];
   for (const w of list) {
     let ns = w.nodes.filter(n => nodes.has(n)); if (ns.length < 2) continue;
@@ -199,7 +202,9 @@ export function buildTransit(ctx) {
   // the stops at their chainage, in order along the track (a relation may list a few out of order)
   for (const s of stops) { const c = chainageOf(rt.pts, rt.ss, [s.lat, s.lon], 0); s.s = c.s; s.d = c.d; }
   stops = stops.filter(s => s.d < 60).sort((a, b) => a.s - b.s);
-  const cutAt = (name, dflt) => { if (!name) return dflt; const e = stops.findIndex(s => slug(s.name) === slug(name)), i = e >= 0 ? e : stops.findIndex(s => slug(s.name).startsWith(slug(name))); if (i < 0) throw new Error(`no stop ${name} on relation ${ctx.relation} (${stops.map(s => s.name).join(', ')})`); return i; };
+  // (a cut may name alternatives, "Victoria Station|Eccleston Bridge": the way back's stops are often named apart)
+  const cutAt = (names, dflt) => { if (!names) return dflt; for (const name of names.split('|')) { const e = stops.findIndex(s => slug(s.name) === slug(name)), i = e >= 0 ? e : stops.findIndex(s => slug(s.name).startsWith(slug(name))); if (i >= 0) return i; } const name = names;
+    const e = -1, i = -1; if (i < 0) throw new Error(`no stop ${name} on relation ${ctx.relation} (${stops.map(s => s.name).join(', ')})`); return i; };
   const i0 = cutAt(ctx.from, 0), i1 = cutAt(ctx.to, stops.length - 1), allStops = stops;
   // where the real trains go: the relation's last stop (a line cut short runs on beyond the last stop built)
   const runsOn = Math.max(i0, i1) < stops.length - 1, realEnd = stops[stops.length - 1].name;
@@ -227,6 +232,16 @@ export function buildTransit(ctx) {
   if (sB - stops[stops.length - 1].s < 15 && track.length > 1) { track.push(stub(track[track.length - 2], track[track.length - 1])); wayAt.push(wayAt[wayAt.length - 1]); stubbed.push('end'); }
   // chainage in the region's frame where it's given (ctx.xz), as the route measures it: a city far from the frame's
   // origin (Birmingham, 100 km from Greater Manchester's) stretches a little
+  // a bus keeps to its lane: 1.75 m off the road's centreline, to the side the country drives on
+  if (mode === 'bus') {
+    const sg = (ctx.country.running ?? 'left') === 'left' ? -1 : 1, src = track.map(p => [...p]);
+    for (let i = 0; i < track.length; i++) {
+      const a = src[Math.max(0, i - 1)], b = src[Math.min(src.length - 1, i + 1)], k = Math.cos(a[0] * Math.PI / 180);
+      const dx = (b[1] - a[1]) * M * k, dz = (b[0] - a[0]) * M, L = Math.hypot(dx, dz) || 1;
+      // right of travel, x east and z north: (dz, -dx)
+      track[i] = [src[i][0] + (-dx / L) * sg * 1.75 / M, src[i][1] + (dz / L) * sg * 1.75 / (M * k)];
+    }
+  }
   const T = track.map(([a, b]) => [r6(a), r6(b)]), XY = T.map(([a, b]) => ctx.xz ? ctx.xz(a, b) : { x: b * M * Math.cos(a * Math.PI / 180), z: -a * M });
   const ss = [0]; for (let i = 1; i < T.length; i++) ss.push(ss[i - 1] + Math.hypot(XY[i].x - XY[i - 1].x, XY[i].z - XY[i - 1].z));
   /** A point's chainage along the track, in the same frame. */
@@ -241,12 +256,14 @@ export function buildTransit(ctx) {
   const embedded = T.map((_, i) => { const e = tagAt(i).embedded ?? tagAt(i)['embedded_rails']; return e ? e !== 'no' : null; });
   const near = mode === 'tram' ? streetFlags(T, ctx.highways ?? []) : T.map(() => false);
   const tunnelAt = i => { const v = tagAt(i).tunnel; return !!v && v !== 'no'; };
-  const street = T.map((_, i) => !tunnelAt(i) && (embedded[i] ?? near[i]));
+  // (a bus is in the street throughout)
+  const street = T.map((_, i) => mode === 'bus' || (!tunnelAt(i) && (embedded[i] ?? near[i])));
   const streetRuns = runsOf(street, ss, 40);
   // line speeds (mph): OSM's, else by rule
-  const spd = T.map((_, i) => mph(tagAt(i).maxspeed) ?? (mode === 'metro' ? SPEED.metro : street[i] ? SPEED.street : SPEED.tram));
+  // (a bus in a city's traffic: never more than 14 mph, as its average in central London is less)
+  const spd = T.map((_, i) => mode === 'bus' ? Math.min(SPEED.bus, mph(tagAt(i).maxspeed) ?? SPEED.bus) : mph(tagAt(i).maxspeed) ?? (mode === 'metro' ? SPEED.metro : street[i] ? SPEED.street : SPEED.tram));
   const speeds = runsOf(spd.map(v => Math.max(5, Math.round(v / 5) * 5)), ss, 60);
-  const wired = T.map((_, i) => { const e = tagAt(i).electrified; return e === undefined ? mode === 'tram' : e === 'contact_line' || e === 'yes'; });
+  const wired = T.map((_, i) => { if (mode === 'bus') return false; const e = tagAt(i).electrified; return e === undefined ? mode === 'tram' : e === 'contact_line' || e === 'yes'; });
   const electrified = runsOf(wired, ss, 60);
   // tunnels and viaducts
   const features = []; let open = null;
@@ -266,6 +283,8 @@ export function buildTransit(ctx) {
   const stations = [], files = {}, made = [];
   for (const s of stops) {
     const at = along(s.lat, s.lon), place = ctx.placeFor(s, mode);
+    // a place once only (a station's two stops, York Road's and Upper Taxi Road's at Waterloo)
+    if (stations.some(x => x.place === place.id)) continue;
     let side;
     if (s.platform) {
       const a = xyOf(pointAt(T, ss, Math.max(0, at - 5))), b = xyOf(pointAt(T, ss, Math.min(L, at + 5))), p = xyOf([s.platform.lat, s.platform.lon]);
@@ -301,7 +320,7 @@ export function buildTransit(ctx) {
   // the trains: every so often all day
   const iv = (() => { const v = t.interval; if (!v) return null; const m = String(v).match(/^(?:(\d+):)?(\d+)/); if (!m) return null; const n = m[1] !== undefined ? +m[1] * 60 + +m[2] : +m[2]; return n >= 2 && n <= 60 ? n : null; })();
   const every = iv ?? EVERY[mode];
-  const callStops = stations.map((s, k) => ({ at: s.at, dwell: k === stations.length - 1 ? 0 : 20 }));
+  const callStops = stations.map((s, k) => ({ at: s.at, dwell: k === stations.length - 1 ? 0 : mode === 'bus' ? 30 : 20 }));
   const times = runTimes(callStops, speeds, unit);
   const calls = []; let prevDep = 0;
   stations.forEach((s, k) => {
@@ -311,7 +330,7 @@ export function buildTransit(ctx) {
     calls.push({ place: s.place, arr, ...(dep !== undefined ? { dep } : {}) }); prevDep = dep ?? arr;
   });
   const headsign = runsOn ? stopName(t.to ?? realEnd) : ctx.nameOf(stations[stations.length - 1].place), lang = ctx.country.lang, W = announceOf(lang);
-  const announcements = [{ when: { board: true }, lang, text: W.board(lname, headsign) }];
+  const announcements = [{ when: { board: true }, lang, text: W.board(lname, headsign, mode === 'bus') }];
   stations.slice(1).forEach((s, k) => {
     const end = k === stations.length - 2 && !runsOn;
     announcements.push({ when: { approach: s.place }, lang, text: (end ? W.last(ctx.nameOf(s.place)) : W.next(ctx.nameOf(s.place))).replace('{v}', W.v[mode]) });
