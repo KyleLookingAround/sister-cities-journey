@@ -34,7 +34,7 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   add(k.stone, matte('stone-coping', '#a9a090', copingTex()), 'stone');
   add(k.girder, matte('girder', '#3e4a52'), 'girders');
   add(k.deck, matte('ballast-shoulder', '#857d72', ballastTex()), 'deck');
-  add(k.road, matte('road', '#4a4a4c'), 'road');
+  add(k.road, matte('cover-street', '#555552'), 'road');
   return g;
 }
 
@@ -207,8 +207,9 @@ export function bridgeFrame(ctx: LineCtx, f: FeatureDef): { C: XZ; R: XZ; T: XZ;
   const [l, r] = ctx.formation(sm), across = (r - l + 7) / sin, mid = (l + r) / 2;
   const C = { x: p.x - p.dz * mid, z: p.z + p.dx * mid };
   const rail = ctx.railY(p.x, p.z);
+  // the road's level: the ground just beyond the abutments (up to 12 m over the rail, for a deep cutting)
   const ends = [-1, 1].map(e => ground.heightAt(C.x + R.x * (across / 2 + 8) * e, C.z + R.z * (across / 2 + 8) * e));
-  const top = Math.max(rail + 6.2, Math.min(rail + 9.5, Math.max(...ends))), soffit = top - 1.1;
+  const top = Math.max(rail + 6.2, Math.min(rail + 12, Math.max(...ends))), soffit = top - 1.1;
   const deckW = Math.max(6, typeof f.detail?.deck === 'number' ? f.detail.deck : 8);
   const isArch = f.detail?.structure === 'arch' || (f.detail?.structure === undefined && /brick/.test(String(f.detail?.material ?? '')));
   return { C, R, T, across, inner: (r - l + 3.4) / sin, rail, top, soffit, deckW, isArch, l, r, sin };
@@ -235,10 +236,44 @@ function overLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     for (const w of [-dw, dw]) k.girder.box(C.x + T.x * w, soffit + 0.45, C.z + T.z * w, R.x, R.z, inner + 0.4, 0.9, 0.2);
   }
   // the road on top and its parapets
-  k.road.box(C.x, top + 0.05, C.z, R.x, R.z, across + 16, 0.1, deckW * 0.8);
+  k.road.box(C.x, top + 0.05, C.z, R.x, R.z, across + 2, 0.1, deckW * 0.8);
   for (const w of [-dw + 0.2, dw - 0.2]) {
     k.brick.box(C.x + T.x * w, top + 0.6, C.z + T.z * w, R.x, R.z, across + 2, 1.2, 0.4, 1 / BRICK_W);
     k.stone.box(C.x + T.x * w, top + 1.27, C.z + T.z * w, R.x, R.z, across + 2, 0.14, 0.5);
+  }
+  approaches(ctx, k, C, R, T, half + 1, top, deckW);
+}
+/** An overbridge's road each side of its deck, ramped down to the ground where the terrain model has no ramp (it has no
+ *  bridges, so it often runs the line's cutting on under the road): the road eased from the deck's level to the ground
+ *  over up to RAMP m, on a fill held by brick wing walls with a coping, the parapets carried on as far as the fill is
+ *  more than a metre high; it stops where it meets the ground. */
+const RAMP = 24;
+function approaches(ctx: LineCtx, k: Kit, C: XZ, R: XZ, T: XZ, from: number, top: number, deckW: number): void {
+  // the road's own width (a wide deck carries several ways and paths; the ramp is the main road's), its walls just outside
+  const rw = Math.min(deckW * 0.4, 4.5), hw = rw + 0.5, step = 2;
+  for (const dir of [-1, 1]) {
+    const at = (u: number, w: number) => ({ x: C.x + R.x * u * dir + T.x * w, z: C.z + R.z * u * dir + T.z * w });
+    // nothing to ramp where the ground at the deck's end is at or over the road already
+    { const p0 = at(from + 1, 0); if (ctx.ground.heightAt(p0.x, p0.z) > top - 0.3) continue; }
+    let prev: { u: number; y: number; gl: number; gr: number } | null = null;
+    for (let d = 0; d <= RAMP; d += step) {
+      const u = from + d, t = d / RAMP, e = t * t * (3 - 2 * t);
+      const pl = at(u, -hw), pr = at(u, hw), gl = ctx.ground.heightAt(pl.x, pl.z), gr = ctx.ground.heightAt(pr.x, pr.z), g = Math.max(gl, gr);
+      const y = Math.max(g + 0.04, top + 0.1 + (g + 0.04 - top - 0.1) * e);
+      if (prev) {
+        const a0 = at(prev.u, -rw), a1 = at(prev.u, rw), b0 = at(u, -rw), b1 = at(u, rw);
+        k.road.faceN([{ x: a0.x, y: prev.y, z: a0.z }, { x: a1.x, y: prev.y, z: a1.z }, { x: b1.x, y, z: b1.z }, { x: b0.x, y, z: b0.z }], [0, 1, 0]);
+        // the fill's sides: wing walls from the ground to the road, the parapet over them while it's high
+        for (const [w, gp, gc] of [[-hw, prev.gl, gl], [hw, prev.gr, gr]] as const) {
+          const pa = at(prev.u, w), pb = at(u, w), wall = (prev.y - gp > 1 || y - gc > 1) ? 1.1 : 0.15, n: [number, number, number] = [T.x * Math.sign(w), 0, T.z * Math.sign(w)];
+          if (prev.y + wall - gp < 0.2 && y + wall - gc < 0.2) continue;
+          k.brick.faceN([{ x: pa.x, y: gp - 0.3, z: pa.z }, { x: pb.x, y: gc - 0.3, z: pb.z }, { x: pb.x, y: y + wall, z: pb.z }, { x: pa.x, y: prev.y + wall, z: pa.z }], n, [[0, (gp - 0.3) / BRICK_H], [step / BRICK_W, (gc - 0.3) / BRICK_H], [step / BRICK_W, (y + wall) / BRICK_H], [0, (prev.y + wall) / BRICK_H]]);
+          k.stone.faceN([{ x: pa.x - T.x * Math.sign(w) * 0.25, y: prev.y + wall, z: pa.z - T.z * Math.sign(w) * 0.25 }, { x: pb.x - T.x * Math.sign(w) * 0.25, y: y + wall, z: pb.z - T.z * Math.sign(w) * 0.25 }, { x: pb.x + T.x * Math.sign(w) * 0.05, y: y + wall, z: pb.z + T.z * Math.sign(w) * 0.05 }, { x: pa.x + T.x * Math.sign(w) * 0.05, y: prev.y + wall, z: pa.z + T.z * Math.sign(w) * 0.05 }], [0, 1, 0]);
+        }
+      }
+      prev = { u, y, gl, gr };
+      if (y <= g + 0.05 && d > 0) break;
+    }
   }
 }
 

@@ -13,13 +13,15 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import type { RailLegDef, RouteDef, TrackNetDef } from '../sim/types.ts';
-import { toXZ } from '../sim/geo.ts';
+import { toXZ, toLatLon } from '../sim/geo.ts';
 import { Track, runIds, runOf } from '../sim/route.ts';
 import { strands } from '../sim/tracks.ts';
 import { mapColor } from './palette.ts';
 import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, matte, shiny, TrackIndex, type DrawnTrack, type LineCtx } from './linekit.ts';
 import { buildStations, stationsDrawn } from './stations.ts';
 import { buildLandmarks } from './landmarks.ts';
+import { buildCrossings } from './junctions.ts';
+import { buildStyleAt } from '../sim/packs.ts';
 import { buildLineside } from './lineside.ts';
 import { buildTunnels } from './tunnels.ts';
 import { farByName, farLimit } from './cull.ts';
@@ -245,6 +247,7 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
   g.add(buildLandmarks(ctx));
   g.add(buildLineside(ctx));
   g.add(buildTunnels(ctx));
+  { const packs = dress?.decor.packs, kit = buildCrossings(ctx, packs ? (x, z) => buildStyleAt(packs, toLatLon(x, z, route.origin)) : undefined); if (kit) { g.add(kit.group); g.userData.crossings = kit; } }
   if (dress) { try { g.add(buildDecals(ctx, dress.decor, dress.atlas)); } catch (e) { console.warn('the decals could not be built', e); } }
   return g;
 }
@@ -442,7 +445,7 @@ function buildOle(ctx: LineCtx): void {
     const lo = post(group[0]!.o - 2.6, -1), hi = post(group[group.length - 1]!.o + 2.6, 1);
     spans.push({ x: p.x, z: p.z, rx, rz, lo, hi });
     for (const o of [lo, hi]) {
-      const x = p.x + rx * o, z = p.z + rz * o, base = Math.min(y0 - 0.4, ctx.ground.heightAt(x, z));
+      const x = p.x + rx * o, z = p.z + rz * o, g = ctx.ground.heightAt(x, z), base = y0 - g > 2.5 ? y0 - 1.3 : Math.min(y0 - 0.4, g);   // on a viaduct or bridge: on its deck's edge, not down to the valley
       b.box(x, (base + top + 0.25) / 2, z, p.dx, p.dz, 0.24, top + 0.25 - base, 0.24);
     }
     // the boom: two light girders across, with a lattice suggested by a gap between them (deeper over a wide span)

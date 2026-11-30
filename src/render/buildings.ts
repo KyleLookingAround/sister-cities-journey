@@ -30,6 +30,8 @@ import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
 import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type Placed } from './world/dress.ts';
 import { Lamps } from './world/lamps.ts';
+import { bridgeKind, drawBridge } from './world/bridges.ts';
+import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
 import { BOUNDS_GB, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 export { corners, decodeWorld, riseOf, SQUARE };
@@ -73,7 +75,7 @@ interface Chunk {
 interface TreeCell { x: number; z: number; trees: number[]; full: boolean; fine: boolean }
 /** A square: its chunks, its lamps, and its far trees (one set of meshes for the whole square, made again when its
  *  chunks' cells or distance bands change: farKey says what they were made for). */
-interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; farTrees: THREE.Object3D[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
+interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; bridges: THREE.Mesh | null; crossings: CrossingKit | null; farTrees: THREE.Object3D[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
 /** The trees as placed: x, ground y, z, height, spread, lightness, kind (TREE_BROAD, TREE_CONIFER or TREE_EVER). */
 const TREE = 7;
 const TREE_BROAD = 0, TREE_CONIFER = 1, TREE_EVER = 2;
@@ -189,19 +191,48 @@ export class BuildingsLayer {
     }
     const lamps = this.lamps.build(sq.cover, this.h) ?? [];
     for (const m of lamps) this.group.add(m);
-    const square: Square = { key, chunks, lamps, farTrees: [], farKey: '', farBuildings: null, farBKey: '' };
+    const square: Square = { key, chunks, lamps, bridges: this.bridgeMesh(sq), crossings: this.crossingKit(sq), farTrees: [], farKey: '', farBuildings: null, farBKey: '' };
     this.squares.set(key, square);
     this.farTrees(square, Infinity, Infinity); this.farBuildings(square);
+    if (square.bridges) this.group.add(square.bridges);
+    if (square.crossings) this.group.add(square.crossings.group);
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.hedgeLines.set(key, sq.hedges);
-    this.paint(key, sq.cover);
+    // the waterways mapped only as lines (W lines) painted as water, under the streets
+    this.paint(key, sq.waterways?.length ? [...sq.cover, ...sq.waterways.map(w => ({ cls: '~', w: w.w, pts: w.pts }))] : sq.cover);
     return sq;
+  }
+  /** A square's roads on bridges (src/render/world/bridges.ts), one mesh: each in its region's style, none over the
+   *  railway (the line draws its own overbridges). */
+  private bridgeMesh(sq: WorldSquare): THREE.Mesh | null {
+    if (!sq.bridges?.length) return null;
+    const b = new Builder(), h = this.h, skip = (x: number, z: number) => h.rail.distance(x, z) < 9;
+    for (const br of sq.bridges) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip);
+    if (b.empty) return null;
+    const m = new THREE.Mesh(b.geometry(), this.material); m.name = 'bridges'; m.receiveShadow = true; m.castShadow = !this.low; m.matrixAutoUpdate = false;
+    return m;
+  }
+  /** A square's level crossings by rule (a skeleton line's map streets where they cross the track, src/render/junctions.ts):
+   *  only where the rail is at the ground's level a little way off each side (else it's a bridge the map didn't mark). */
+  private crossingKit(sq: WorldSquare): CrossingKit | null {
+    if (!sq.crossings?.length) return null;
+    const h = this.h, list = sq.crossings.filter(c => {
+      const rail = h.rail.level(c.x, c.z);
+      return [-24, 24].every(d => Math.abs(h.heightAt(c.x + c.rx * d, c.z + c.rz * d) - rail) < 3);
+    }).map(c => ({ x: c.x, z: c.z, rx: c.rx, rz: c.rz, width: Math.max(3, Math.min(14, c.w)), ...crossingKit(undefined, this.styleAt?.(c.x, c.z).crossing) }));
+    if (!list.length) return null;
+    const kit = new CrossingKit(); registerKit(kit);
+    // a skeleton line's one or two tracks: the deck 5.5 m each side of the line, more at a skew
+    kit.build(list, () => [-5.5, 5.5], (x, z) => h.rail.level(x, z), (x, z) => h.heightAt(x, z));
+    return kit;
   }
   /** Take a square away (its skyline stays). */
   drop(key: string): void {
     const sq = this.squares.get(key); if (!sq) return;
     for (const c of sq.chunks) { c.far?.dispose(); for (const m of [...(c.full ?? []), ...c.nearTrees]) this.dispose(m); }
     for (const m of [...sq.lamps, ...sq.farTrees]) this.dispose(m);
+    if (sq.bridges) this.dispose(sq.bridges);
+    if (sq.crossings) { this.group.remove(sq.crossings.group); sq.crossings.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
     if (sq.farBuildings) this.dispose(sq.farBuildings);
     this.squares.delete(key);
     const sky = this.skyline.get(key); if (sky) sky.visible = true;
@@ -598,6 +629,12 @@ export class BuildingsLayer {
         g.restore();
       }
       g.strokeStyle = c.cls === 'a' ? 'rgba(20,30,20,0.45)' : 'rgba(0,0,0,0.2)'; g.lineWidth = c.cls === 'a' ? 1.2 : 2; g.stroke();
+    }
+    // the waterways mapped only as lines: a bank of reeds and scrub, then the water, a stream at least 1.5 m across
+    const waters = list.filter(c => c.cls === '~');
+    for (const [style, extra] of [[C.colours.k!, 3], [C.colours.a!, 0]] as const) {
+      g.strokeStyle = style;
+      for (const c of waters) { trace(c.pts); g.lineWidth = Math.max(1.5, c.w) + extra; g.stroke(); }
     }
     // the hedgerows along field edges (OSM's barrier=hedge and the LIDAR's growth by fields, src/render/world/tiles.ts),
     // painted so they read as lines across the far fields where no hedge is modelled: a soft shadow, then the hedge

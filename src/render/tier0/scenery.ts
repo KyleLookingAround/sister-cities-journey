@@ -266,8 +266,22 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
     const r = hash(Math.round(qx), Math.round(qz), 53), u = urbanAt(towns, qx, qz);
     if (r < 0.5 * (1 - u * 0.8) * (0.4 + noise(qx / 90, qz / 90, 54))) tree(qx, qz, 7 + hash(Math.round(qx), Math.round(qz), 55) * 9, 2.5 + hash(Math.round(qx), Math.round(qz), 56) * 3);
   }
+  // where the map's streets cross the line at its level: a level crossing by rule (src/render/junctions.ts; the world
+  // leaves out one where the rail stands well off the ground, a bridge the map didn't mark)
+  const crossings: NonNullable<WorldSquare['crossings']> = [];
+  if (real) for (const c of real.cover) {
+    if (c.cls !== 'r') continue;
+    for (let k = 2; k < c.pts.length; k += 2) {
+      const ax = c.pts[k - 2]!, az = c.pts[k - 1]!, bx = c.pts[k]!, bz = c.pts[k + 1]!, L = Math.hypot(bx - ax, bz - az); if (L < 0.5) continue;
+      if (ctx.track(ax, az) > L + 8 && ctx.track(bx, bz) > L + 8) continue;
+      let best = Infinity, bt = 0; for (let t = 0; t <= 1; t += 1 / Math.ceil(L)) { const d = ctx.track(ax + (bx - ax) * t, az + (bz - az) * t); if (d < best) { best = d; bt = t; } }
+      const x = ax + (bx - ax) * bt, z = az + (bz - az) * bt;
+      if (best > 1.2 || x < X0 || x >= X0 + SQ || z < Z0 || z >= Z0 + SQ || crossings.some(q => Math.hypot(q.x - x, q.z - z) < 15)) continue;
+      crossings.push({ x, z, rx: (bx - ax) / L, rz: (bz - az) / L, w: c.w });
+    }
+  }
   // the big areas first, so a church's yard draws over a field
-  return { head: { v: 2, square: key, src: 'by rule round a skeleton line (tier 0, src/render/tier0/scenery.ts)' }, pieces, trees: Float32Array.from(trees), chimneys: new Float32Array(0), cover, hedges };
+  return { head: { v: 2, square: key, src: 'by rule round a skeleton line (tier 0, src/render/tier0/scenery.ts)' }, pieces, trees: Float32Array.from(trees), chimneys: new Float32Array(0), cover, hedges, ...(real?.bridges.length ? { bridges: real.bridges } : {}), ...(crossings.length ? { crossings } : {}) };
 }
 
 /** Whether (x, z) is inside a ring of x, z pairs. */

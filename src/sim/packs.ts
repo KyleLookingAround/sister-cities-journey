@@ -76,6 +76,12 @@ export interface BuildStyle {
    *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
    *  BoundKind's. */
   bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number> }; garden?: { back?: Record<string, number>; divide?: Record<string, number>; front?: Record<string, number>; shed?: number }; fence?: string; wall?: string };
+  /** Road bridges (src/render/world/bridges.ts): what a road bridge, a main road's and a footbridge are built of. */
+  bridges?: { road?: 'brick' | 'stone' | 'concrete' | 'steel'; main?: 'brick' | 'stone' | 'concrete' | 'steel'; foot?: 'brick' | 'stone' | 'concrete' | 'steel' };
+  /** Level crossings (src/render/junctions.ts): the barriers where OSM doesn't say (full across the road, half on the
+   *  approach side, or none), the road lights (two red lamps flashing in turn, or one), and whether a St Andrew's cross
+   *  stands by the road. */
+  crossing?: { barrier?: 'full' | 'half' | 'none'; lights?: 'twin' | 'single'; cross?: boolean };
   note?: string;
 }
 

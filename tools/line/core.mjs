@@ -15,6 +15,7 @@
 //   - the trains: from the route=train relations OSM has over the line (operator, name, ref, where they run from and to,
 //     the stations they stop at), else by the line's type; run times from the line speeds and the unit's acceleration.
 // Pure: the same elements and spec give the same output (test/builder.test.ts).
+import { crossingFeature } from './junctions.mjs';
 
 const r6 = v => +v.toFixed(6), r7 = v => +v.toFixed(7);
 export const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -688,6 +689,22 @@ function featuresOf(c) {
       const named = r.w.tags['tunnel:name'] ?? (r.w.tags.tunnel === 'yes' ? null : null);
       add({ id: named ? slug(named) : `tunnel-${Math.round(r.s0)}`, kind: 'tunnel', name: named ?? (r.s1 - r.s0 > 100 ? 'Tunnel' : 'Covered way'), from: Math.round(r.s0), to: Math.round(r.s1), detail: { length: Math.round(r.s1 - r.s0) }, osm: `way/${r.w.id}`,
         note: `${src}: the train's track is tagged tunnel=${r.w.tags.tunnel} here (way ${r.w.id}).` });
+    }
+  }
+  // level crossings on the train's track (and the tracks beside it): OSM's railway=level_crossing, crossing and
+  // tram_level_crossing nodes within 6 m of it, the road through each (its line 30 m each side), as
+  // tools/line/junctions.mjs adds them to corridors already built
+  {
+    const roadsAt = new Map();
+    for (const w of ways.values()) if (w.tags?.highway) for (const id of w.nodes) { const n = nodes.get(id); if (n?.tags?.railway && /^(level_crossing|crossing|tram_level_crossing)$/.test(n.tags.railway)) roadsAt.set(id, w); }
+    const got = [];
+    for (const n of nodes.values()) {
+      if (!n.tags?.railway || !/^(level_crossing|crossing|tram_level_crossing)$/.test(n.tags.railway)) continue;
+      const p = P(n.id); if (!p) continue; const q = track.nearest(p.x, p.z); if (Math.abs(q.offset) > 6 || q.s < 5 || q.s > L - 5) continue;
+      if (got.some(f => Math.abs(f.from - q.s) < 10 && f.detail.crossing === n.tags.railway)) continue;
+      const w = roadsAt.get(n.id), path = w ? w.nodes.map(P).filter(r => r && Math.hypot(r.x - p.x, r.z - p.z) < 30).map(r => ll(r.x, r.z)) : [];
+      const f = crossingFeature(n, w ? { ...w, path: path.length >= 2 ? path : undefined } : null, q.s, { lat: r6(n.lat), lon: r6(n.lon) }, src);
+      got.push(f); add(f);
     }
   }
   // junctions near the track

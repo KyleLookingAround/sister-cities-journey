@@ -382,7 +382,7 @@ export interface CallDef {
   dep?: string;
 }
 
-export type FeatureKind = 'viaduct' | 'bridge' | 'overbridge' | 'tunnel' | 'cutting' | 'embankment' | 'river' | 'road' | 'landmark' | 'junction' | 'depot';
+export type FeatureKind = 'viaduct' | 'bridge' | 'overbridge' | 'tunnel' | 'cutting' | 'embankment' | 'river' | 'road' | 'landmark' | 'junction' | 'depot' | 'crossing';
 
 export interface FeatureDef {
   id: string;

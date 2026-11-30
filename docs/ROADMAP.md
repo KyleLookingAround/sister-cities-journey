@@ -12,6 +12,7 @@ Eventually any place to any place (docs/decisions/ADR-2026-11-29-any-journey-any
 - **The network**: places, corridors, operators, units and service patterns as data; a planner over them; trains that run on from one corridor to the next; every Great Britain station and passenger line online as the tier-0 skeleton; a searchable picker with saved and iconic journeys; the Daily journey with its friendly streak.
 - **Built lines (tier 1 and up)**: the backbone from Manchester (to Euston by Crewe and Birmingham, and by Stoke and the Trent Valley; to Liverpool, Leeds and York, Sheffield; the airport, Preston and Blackpool), Stockport to Hazel Grove, London St Pancras to Paris through the Channel Tunnel, Béziers to Agde, Neckarsulm to Heilbronn, Cadolzburg to Fürth and Nuremberg, and the Albula line from Thusis to St. Moritz.
 - **Local culture packs** for Britain (with the North West, Greater Manchester, Scotland and Wales), France (Occitanie, Hauts-de-France), Germany (Baden-Württemberg, Franconia), Switzerland and Austria; trains in every operator's livery; station signs and platforms by country.
+- **Where things meet** (30 November 2026; docs/DESIGN.md): roads on bridges drawn as decks with parapets, abutments and piers in each region's style; level crossings with the road across the rails and barriers and lamps by country that come down as the train nears; overbridges' roads ramped to the ground on wing walls; water mapped as a line painted; on built lines from OSM (tools/line/junctions.mjs) and on skeleton lines from the map's tiles.
 - **Riding with others**: the shared world's foundation (docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md); later, station channels, verified names, and riding together across walks, connections and any hour.
 - **Tools**: the route builder in batches, bulk OpenStreetMap extracts, the Coverage page, the area review (`docs/reviews/areas.md`) and browser checks with performance budgets.
 
@@ -146,6 +147,9 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - Piccadilly from photographs (the shed's spans, the undercroft, Mayfield, the concourse roof and boards); its 13 and 14 stairs at their real length; Stockport's booking hall inside.
 - Connecting trains' alterations, delays and cancellations on the boards and announced; a concourse announcement for a missed connection.
 - Deansgate as a destination; the Castlefield leg's rail level from LIDAR; the streets round the replacement coach's stop.
+
+**Where things meet**
+- Road traffic, so cars wait at the barriers; street-running trams' crossings; roads under the line where OSM doesn't tag the track as a bridge (the junctions check lists them); arches on brick and stone road bridges; the skeleton lines' bridges over the line as overbridges; a skeleton bridge cut at a map tile's edge joined into one.
 
 **The network**
 - **The seams between frames** (docs/DESIGN.md, The frame), so long journeys and far regions are each in their own frame: needed by items 2 and 3 above.

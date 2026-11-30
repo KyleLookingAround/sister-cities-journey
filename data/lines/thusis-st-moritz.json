@@ -51,8 +51,8 @@
  "sizes": {
   "fine": 490,
   "world": 178,
-  "bytes": 10748118,
-  "gzip": 3662923
+  "bytes": 10799565,
+  "gzip": 3698549
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/thusis-st-moritz"
 }
