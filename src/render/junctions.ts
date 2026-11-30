@@ -203,6 +203,7 @@ export class CrossingKit {
   }
   /** Whether any barrier is down (the checks). */
   isDown(i: number): boolean { return this.down[i] === 1; }
+  each(fn: (c: CrossingAt, kit: CrossingKit, i: number) => void): void { for (let i = 0; i < this.at.length; i++) fn(this.at[i]!, this, i); }
   get downCount(): number { let n = 0; for (let i = 0; i < this.down.length; i++) n += this.down[i]!; return n; }
   get count(): number { return this.at.length; }
   /** Where its crossings are (the checks and the shots). */
@@ -257,10 +258,15 @@ export function buildCrossings(ctx: LineCtx, styleAt?: (x: number, z: number) =>
 /** Every kit built (a long leg's sections and the world's squares are built and dropped as the train goes: one no longer
  *  in the scene is forgotten). */
 const KITS = new Set<CrossingKit>();
-export const registerKit = (k: CrossingKit): void => { KITS.add(k); };
+export const registerKit = (k: CrossingKit): void => { KITS.add(k); kitsVersion++; };
+/** Every level crossing in the scene, and whether its barriers are down (the road traffic stops for them,
+ *  src/render/roads.ts); a version that changes when the crossings in the scene do. */
+export function eachCrossing(fn: (c: CrossingAt, kit: CrossingKit, i: number) => void): void { for (const k of KITS) k.each(fn); }
+let kitsVersion = 0;
+export const crossingsVersion = (): number => kitsVersion;
 /** Work every level crossing in the scene by where the passenger's train is. */
 export function updateCrossings(x: number, z: number, dt: number, now: number): void {
-  for (const k of KITS) { let o: THREE.Object3D = k.group; while (o.parent) o = o.parent; if (o.type !== 'Scene') { if (k.shown) KITS.delete(k); continue; } k.shown = true; k.update(x, z, dt, now); }
+  for (const k of KITS) { let o: THREE.Object3D = k.group; while (o.parent) o = o.parent; if (o.type !== 'Scene') { if (k.shown) { KITS.delete(k); kitsVersion++; } continue; } k.shown = true; k.update(x, z, dt, now); }
 }
 
 /** Every level crossing in the scene now, and whether its barriers are down (the checks and the shots). */

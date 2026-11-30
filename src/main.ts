@@ -70,6 +70,7 @@ import { dressHalls, dressStops } from './sim/stops.ts';
 import { bestWords } from './sim/units.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
+import { RoadTraffic } from './render/roads.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
 import { RegionLook, crowdBright } from './render/regionlook.ts';
@@ -178,6 +179,9 @@ const decor: Decor = { packs: PACKS, quality: prefs.quality, at: (p, o) => conte
 const atlas = new DecalAtlas(prefs.quality);
 const worldDecals = new WorldDecals(route, decor, atlas, ground);
 scene.add(worldDecals.group); world?.dress(worldDecals);
+// the road traffic on the streets round the line (src/render/roads.ts), on the side of the road the country drives on
+const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPlace(journey.from)), low: prefs.quality === 'low' });
+scene.add(roads.group); world?.dress(roads);
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 /** When each step of the start came (ms since the page began), for the checks and tools/loadtime.mjs. */
 const marks: Record<string, number> = ((window as unknown as { __marks?: Record<string, number> }).__marks = { world: Math.round(performance.now()) });
@@ -680,6 +684,7 @@ function frame(now: number): void {
   const dt = started ? clock.sim(real) : 0;
   if (together && !together.canSpeed() && clock.rate !== 1) clock.rate = 1;   // the public world runs at true pace
   holdForWorld();
+  roads.update(camera.position.x, camera.position.z, snap.clock);
   T = together ? together.t(j, advance(T + dt)) : advance(T + dt);
   if (together?.takeJump()) { sound.stopSpeech(); skipSays(); }
   if (!onRail()) { legsFrame(real, dt); return; }
@@ -889,6 +894,8 @@ window.__journey = {
   legs: () => ({ bus: { ...legs.bus, pax: { ...legs.bus.pax } }, pax: { ...legs.pax }, fade: legs.fade, caption: legs.caption }),
 };
 window.__view = {
+  // (the road traffic drawn now: src/render/roads.ts)
+  roads: () => roads.drawn,
   ready: lineReady,
   /** The player's own figure and whether it was drawn (for the checks). */
   avatar: () => ({ drawn: !!people?.me && people.group.visible, where: avatar.entry.where, u: avatar.entry.u, v: avatar.entry.v, y: avatar.entry.y ?? null, sit: avatar.entry.sit, seat: avatar.entry.seat, cam: camera.position.toArray(), h: onRail() ? snap.pax.h : legs.pax.h, count: people?.drawn ?? 0 }),
