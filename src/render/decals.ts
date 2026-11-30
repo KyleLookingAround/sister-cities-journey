@@ -68,6 +68,8 @@ export class DecalAtlas {
   private shelves: { y: number; h: number; x: number }[] = [];
   private cells = new Map<string, Rect | null>();
   private dirty = false; private sealed = false; private paperArea = 0;
+  /** Where in the atlas the frames' solid colour is (u, v). */
+  frameUv: [number, number] = [0, 0];
   constructor(quality: 'high' | 'low') {
     // a phone's (Low's) atlas is smaller and spends its pixels where they're seen up close: the posters, signs and
     // neon on platforms and shopfronts nearly as sharp as High's, the paint on far walls coarser (NEAR_KINDS)
@@ -87,6 +89,12 @@ export class DecalAtlas {
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture2D(emissiveMap, dUv).rgb * (1.0 + dGlow * uNight * 11.0 + dLit * 6.0);');
     };
     this.material.customProgramCacheKey = () => 'decals-glow';
+    // a solid cell in the boards' frame colour, so their frames and legs draw in the decals' own mesh (no draw of their own)
+    {
+      const at = this.place(12, 12)!, c = mapColor('hoarding-frame', '#2a2e33');
+      this.g.fillStyle = `#${c.getHexString(THREE.SRGBColorSpace)}`; this.g.fillRect(at[0], at[1], 12, 12);
+      const S = this.size; this.frameUv = [(at[0] + 6) / S, 1 - (at[1] + 6) / S]; this.dirty = true;
+    }
     // (the checks and tools/atlas.mjs look at what's painted)
     (globalThis as { __decalAtlas?: DecalAtlas }).__decalAtlas = this;
   }
@@ -164,6 +172,14 @@ function slopeQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ
   const ox = n.x * depth, oz = n.z * depth;
   b.faceN([{ x: c.x - ax * s + ox, y: c.y - drop, z: c.z - az * s + oz }, { x: c.x + ax * s + ox, y: c.y - drop, z: c.z + az * s + oz }, { x: c.x + ax * s, y: c.y, z: c.z + az * s }, { x: c.x - ax * s, y: c.y, z: c.z - az * s }], nn,
     [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]);
+}
+/** Append a builder's geometry to another's, every vertex's uv set to one point (a solid cell of the atlas). */
+function mergeInto(dst: Builder, src: Builder, uv: [number, number]): void {
+  const base = dst.count;
+  for (const v of src.pos) dst.pos.push(v);
+  for (const v of src.nor) dst.nor.push(v);
+  for (let i = 0; i < src.count; i++) dst.uv.push(uv[0], uv[1]);
+  for (const i of src.idx) dst.idx.push(i + base);
 }
 /** Two upright panes crossed at their middle (c their foot), each drawn both ways: a basket or a bush seen from anywhere. */
 function crossQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ, w: number, h: number, r: Rect): void {
@@ -432,8 +448,8 @@ function hoardings(ctx: LineCtx, id: string, pl: PlaceDef, decor: Decor, atlas: 
     wallQuad(at(x, z), { x: x + n.x * 0.01, y, z: z + n.z * 0.01 }, { x: ux, z: uz }, w, h, n, rect, true);
     return true;
   }
-  const m = frame.mesh(new THREE.MeshLambertMaterial({ color: mapColor('hoarding-frame', '#2a2e33') }), 'hoarding-frames');
-  if (m) { farLimit(m, FAR_BY[decor.quality]); const c = polys[0]![0]!; ctx.chunk(c.x, c.z).add(m); }
+  // the frames into the decals' mesh of the station's chunk, every vertex on the atlas's solid frame cell
+  if (frame.count && polys[0]?.[0]) { const c = polys[0][0]; mergeInto(at(c.x, c.z), frame, atlas.frameUv); }
 }
 
 // ---- the world's buildings by the line ----
