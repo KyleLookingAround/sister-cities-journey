@@ -241,7 +241,8 @@ function overLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     k.brick.box(C.x + T.x * w, top + 0.6, C.z + T.z * w, R.x, R.z, across + 2, 1.2, 0.4, 1 / BRICK_W);
     k.stone.box(C.x + T.x * w, top + 1.27, C.z + T.z * w, R.x, R.z, across + 2, 0.14, 0.5);
   }
-  approaches(ctx, k, C, R, T, half + 1, top, deckW);
+  // a single road's deck only: a wide one carries several ways at angles of their own, not one road to ramp
+  if (deckW <= 12) approaches(ctx, k, C, R, T, half + 1, top, deckW);
 }
 /** An overbridge's road each side of its deck, ramped down to the ground where the terrain model has no ramp (it has no
  *  bridges, so it often runs the line's cutting on under the road): the road eased from the deck's level to the ground

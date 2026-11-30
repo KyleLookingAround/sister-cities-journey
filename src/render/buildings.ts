@@ -205,9 +205,10 @@ export class BuildingsLayer {
   /** A square's roads on bridges (src/render/world/bridges.ts), one mesh: each in its region's style, none over the
    *  railway (the line draws its own overbridges). */
   private bridgeMesh(sq: WorldSquare): THREE.Mesh | null {
-    if (!sq.bridges?.length) return null;
-    const b = new Builder(), h = this.h, skip = (x: number, z: number) => h.rail.distance(x, z) < 9;
-    for (const br of sq.bridges) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip);
+    if (!sq.bridges?.length && !sq.others?.length) return null;
+    const b = new Builder(), h = this.h, skip = (x: number, z: number) => h.rail.distance(x, z) < 15;
+    for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip);
+    for (const br of sq.others ?? []) { const st = this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges; drawBridge(b, br, (x, z) => h.heightAt(x, z), br.kind === 'w' ? st?.water ?? 'stone' : st?.rail ?? 'steel', skip, br.kind === 'w' ? 'water' : 'ballast'); }
     if (b.empty) return null;
     const m = new THREE.Mesh(b.geometry(), this.material); m.name = 'bridges'; m.receiveShadow = true; m.castShadow = !this.low; m.matrixAutoUpdate = false;
     return m;

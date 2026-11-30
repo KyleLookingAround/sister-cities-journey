@@ -4,7 +4,8 @@
 // with a gentle camber of a crest over a long span, parapets each side, an abutment into the bank at each end and piers
 // where it stands high over a long span. Its look is the region's style pack's (`build.bridges`, src/sim/packs.ts):
 // brick in Victorian Britain, stone in the Alps and the south of France, concrete in Germany and on every motorway and
-// trunk road, steel for a footbridge, each from data, never per place. The water and the bank under the span are the
+// trunk road, steel for a footbridge, each from data, never per place. Other railways' bridges (any line but the one
+// ridden) and aqueducts are drawn the same way, ballast or water on the deck, in the pack's `rail` and `water` kinds. The water and the bank under the span are the
 // ground's cover, left open. A bridge over the railway the passenger rides on is the line's (src/render/landmarks.ts,
 // its overbridges), so it's left out here. One merged mesh a square, drawn with the buildings' material (no façade).
 import * as THREE from 'three';
@@ -14,7 +15,7 @@ import { mapColor } from '../palette.ts';
 /** What a bridge is built of. */
 export type BridgeKind = 'brick' | 'stone' | 'concrete' | 'steel';
 /** The style pack's bridges: what a road bridge, a main road's (motorway, trunk, primary over 14 m) and a footbridge are. */
-export interface BridgeStyle { road?: BridgeKind; main?: BridgeKind; foot?: BridgeKind }
+export interface BridgeStyle { road?: BridgeKind; main?: BridgeKind; foot?: BridgeKind; rail?: BridgeKind; water?: BridgeKind }
 /** A road on a bridge as the square or the map gives it: its width and line (x, z pairs). */
 export interface BridgeLine { w: number; pts: Float32Array | number[] }
 
@@ -42,7 +43,7 @@ const STEP = 4;   // m between the deck's sections
  * every so often where it stands 3 m or more over a span of 30 m or more. `skip(x, z)` says where it isn't drawn (over
  * the passenger's railway: the line's own overbridge). Returns the triangles added.
  */
-export function drawBridge(b: Builder, br: BridgeLine, heightAt: (x: number, z: number) => number, kind: BridgeKind, skip?: (x: number, z: number) => boolean): number {
+export function drawBridge(b: Builder, br: BridgeLine, heightAt: (x: number, z: number) => number, kind: BridgeKind, skip?: (x: number, z: number) => boolean, surface: 'road' | 'ballast' | 'water' = 'road'): number {
   const P = br.pts, n = P.length / 2; if (n < 2) return 0;
   // the line, resampled
   const xs: number[] = [], zs: number[] = [];
@@ -70,7 +71,7 @@ export function drawBridge(b: Builder, br: BridgeLine, heightAt: (x: number, z: 
     top.push(Math.max(g0 + (g1 - g0) * t + crest * 4 * t * (1 - t), q > 0 && q < m ? under[q]! + 0.3 : -Infinity));
   }
   const before = b.triangles;
-  const road = col('cover-street', '#4a4a48'), side = col(K.side, K.fb), coping = col(K.coping, K.cfb), soffit = col('bridge-soffit', '#5d5a55');
+  const road = surface === 'water' ? col('cover-water', '#3c5464') : surface === 'ballast' ? col('ballast', '#8a847a') : col('cover-street', '#4a4a48'), side = col(K.side, K.fb), coping = col(K.coping, K.cfb), soffit = col('bridge-soffit', '#5d5a55');
   const hw = br.w / 2 + 0.35, pw = 0.3;   // the deck's half width: the road and a strip each side; the parapet's thickness
   const sec = (q: number) => { const a = Math.max(0, q - 1), c = Math.min(m, q + 1), dx = xs[c]! - xs[a]!, dz = zs[c]! - zs[a]!, L = Math.hypot(dx, dz) || 1; return { x: xs[q]!, z: zs[q]!, nx: -dz / L, nz: dx / L, y: top[q]! }; };
   for (let q = 0; q < m; q++) {

@@ -38,33 +38,41 @@ export const STREET = { motorway: 22, trunk: 16, primary: 14, secondary: 12, ter
 export const WATER = { river: ['r', 14], canal: ['c', 10], stream: ['s', 3], drain: ['d', 2], ditch: ['d', 1.5] };
 /** Whether a way is a road on a bridge (not a tunnel): bridge=* (not no) or a layer of 1 or more. */
 export const onBridge = t => !!STREET[t.highway] && !(t.tunnel && t.tunnel !== 'no') && t.area !== 'yes' && ((t.bridge && t.bridge !== 'no') || +(t.layer ?? 0) >= 1) && t.highway !== 'construction';
-/** A waterway drawn as a line: not culverted or in a tunnel. */
-export const waterLine = t => !!WATER[t.waterway] && !(t.tunnel && t.tunnel !== 'no') && t.location !== 'underground';
+/** A waterway drawn as a line: not culverted or in a tunnel, and not on a bridge (an aqueduct is a structure, below). */
+export const waterLine = t => !!WATER[t.waterway] && !(t.tunnel && t.tunnel !== 'no') && t.location !== 'underground' && !(t.bridge && t.bridge !== 'no');
+/** Another bridge's kind: r a railway's (any line but the one ridden, which the page draws itself), w an aqueduct
+ *  (a waterway on a bridge); null for none. */
+export const otherBridge = t => !(t.bridge && t.bridge !== 'no') ? null : /^(rail|light_rail|narrow_gauge|tram|subway|disused|preserved)$/.test(t.railway ?? '') ? 'r' : WATER[t.waterway] ? 'w' : null;
 const widthOf = (t, fallback) => { const v = parseFloat(t.width ?? t.est_width ?? ''); return v > 0.5 && v < 60 ? v : fallback; };
 // the squares' encoding (as tools/line/barriers.mjs's)
 const ALPHA = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(String.fromCharCode(k));
 const num = (v, digits) => { let n = Math.max(0, Math.min(90 ** digits - 1, Math.round(v))), s = ''; for (let k = 0; k < digits; k++) { s = ALPHA[n % 90] + s; n = Math.floor(n / 90); } return s; };
 /** A bridged road's Q line: its width every 0.5 m, its layer (+10), and its whole line (not clipped: the page needs both ends). */
 export const bridgeLine = (b, si, sj) => 'Q' + num(b.w * 2, 1) + num(b.layer + 10, 1) + num(Math.min(b.pts.length, 8099), 2) + pointsCode(b.pts.slice(0, 8099), si, sj);
+/** Another bridge's J line: its kind (r a railway, w an aqueduct), width every 0.5 m, layer (+10) and whole line. */
+export const otherLine = (b, si, sj) => 'J' + b.kind + num(b.w * 2, 1) + num(b.layer + 10, 1) + num(Math.min(b.pts.length, 8099), 2) + pointsCode(b.pts.slice(0, 8099), si, sj);
 /** A waterway's W line: its kind, width every 0.5 m, and its line clipped to the square and 20 m round it. */
 export const waterwayLine = (w, si, sj) => 'W' + w.kind + num(w.w * 2, 1) + num(Math.min(w.pts.length, 8099), 2) + pointsCode(w.pts.slice(0, 8099), si, sj);
 
 /** A square's bridged roads (each whole, in the square its middle is in) and waterways (clipped), from ways `{ tags, pts }`. */
 export function squareJunctions(ways, si, sj) {
-  const x0 = si * SQ, z0 = sj * SQ, bridges = [], waters = [];
+  const x0 = si * SQ, z0 = sj * SQ, bridges = [], waters = [], others = [];
   for (const w of ways) {
-    if (onBridge(w.tags)) {
+    const ok = otherBridge(w.tags);
+    if (onBridge(w.tags) || ok) {
       const m = w.pts[w.pts.length >> 1], a = w.pts[0], b = w.pts[w.pts.length - 1];
       const mx = w.pts.length % 2 ? m[0] : (a[0] + b[0]) / 2, mz = w.pts.length % 2 ? m[1] : (a[1] + b[1]) / 2;
       if (mx < x0 || mx >= x0 + SQ || mz < z0 || mz >= z0 + SQ) continue;
       const len = w.pts.reduce((s, p, i) => i ? s + Math.hypot(p[0] - w.pts[i - 1][0], p[1] - w.pts[i - 1][1]) : 0, 0); if (len < 3 || len > 1400) continue;
-      bridges.push({ w: Math.min(30, widthOf(w.tags, STREET[w.tags.highway])), layer: Math.max(-9, Math.min(9, Math.round(+(w.tags.layer ?? 1)) || 1)), pts: simplify(w.pts, 0.3) });
+      const layer = Math.max(-9, Math.min(9, Math.round(+(w.tags.layer ?? 1)) || 1));
+      if (ok) others.push({ kind: ok, w: Math.min(30, widthOf(w.tags, ok === 'r' ? (w.tags.railway === 'tram' ? 6 : 8) : WATER[w.tags.waterway][1] + 4)), layer, pts: simplify(w.pts, 0.3) });
+      else bridges.push({ w: Math.min(30, widthOf(w.tags, STREET[w.tags.highway])), layer, pts: simplify(w.pts, 0.3) });
     } else if (waterLine(w.tags)) {
       const [kind, wd] = WATER[w.tags.waterway];
       for (const part of clipLine(w.pts, x0 - 20, z0 - 20, x0 + SQ + 20, z0 + SQ + 20)) waters.push({ kind, w: Math.min(40, widthOf(w.tags, wd)), pts: simplify(part, 0.6) });
     }
   }
-  return { bridges, waters };
+  return { bridges, waters, others };
 }
 
 /** A level crossing's feature on a corridor: the node at chainage s, the road through it (its line clipped 30 m each
@@ -100,19 +108,19 @@ async function overpass(q) {
 async function blockData(region, F, bi, bj) {
   const key = `${region}:${bi}_${bj}`; if (blocks.has(key)) return blocks.get(key);
   const p = (async () => {
-    const dir = join(root, 'data/raw', `junctions-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
+    const dir = join(root, 'data/raw', `junctions2-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
     let data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
     if (!data) {
       const m = 60, [n, w] = F.toLatLon(bi * BLOCK * SQ - m, bj * BLOCK * SQ - m), [s, e] = F.toLatLon((bi + 1) * BLOCK * SQ + m, (bj + 1) * BLOCK * SQ + m);
       const bb = `${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}`;
-      const q = `[out:json][timeout:180];(way["highway"]["bridge"](${bb});way["highway"]["layer"~"^[1-9]"](${bb});way["waterway"~"^(river|canal|stream|drain|ditch)$"](${bb}););out tags geom;node["railway"~"^(level_crossing|crossing|tram_level_crossing)$"](${bb})->.c;.c out;way(bn.c)["highway"];out tags geom;`;
+      const q = `[out:json][timeout:180];(way["highway"]["bridge"](${bb});way["highway"]["layer"~"^[1-9]"](${bb});way["railway"]["bridge"](${bb});way["waterway"~"^(river|canal|stream|drain|ditch)$"](${bb}););out tags geom;node["railway"~"^(level_crossing|crossing|tram_level_crossing)$"](${bb})->.c;.c out;way(bn.c)["highway"];out tags geom;`;
       data = await overpass(q);
       writeFileSync(file, JSON.stringify(data));
     }
     const ways = [], roads = [], nodes = [];
     for (const e of data.elements) {
       if (e.type === 'node') nodes.push({ id: e.id, tags: e.tags ?? {}, lat: e.lat, lon: e.lon, p: F.toGame(e.lat, e.lon) });
-      else if (e.type === 'way' && e.geometry) { const w = { id: e.id, tags: e.tags ?? {}, geom: e.geometry, pts: e.geometry.map(g => F.toGame(g.lat, g.lon)) }; (onBridge(w.tags) || waterLine(w.tags) ? ways : roads).push(w); }
+      else if (e.type === 'way' && e.geometry) { const w = { id: e.id, tags: e.tags ?? {}, geom: e.geometry, pts: e.geometry.map(g => F.toGame(g.lat, g.lon)) }; (onBridge(w.tags) || waterLine(w.tags) || otherBridge(w.tags) ? ways : roads).push(w); }
     }
     return { ways, roads, nodes };
   })();
@@ -128,11 +136,11 @@ async function remake(key, text, region, F) {
   const more = [];
   for (const [di, dj] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const bi = Math.floor((si + di) / BLOCK), bj = Math.floor((sj + dj) / BLOCK); if (bi !== Math.floor(si / BLOCK) || bj !== Math.floor(sj / BLOCK)) more.push(...(await blockData(region, F, bi, bj)).ways); }
   const seen = new Set(near.map(w => w.id)), all = [...near, ...more.filter(w => !seen.has(w.id) && (seen.add(w.id), true))];
-  const { bridges, waters } = squareJunctions(all, si, sj);
-  const keep = lines.slice(1).filter(l => l && l[0] !== 'Q' && l[0] !== 'W');
-  const out = [...keep, ...bridges.map(b => bridgeLine(b, si, sj)), ...waters.map(w => waterwayLine(w, si, sj))];
+  const { bridges, waters, others } = squareJunctions(all, si, sj);
+  const keep = lines.slice(1).filter(l => l && l[0] !== 'Q' && l[0] !== 'W' && l[0] !== 'J');
+  const out = [...keep, ...bridges.map(b => bridgeLine(b, si, sj)), ...others.map(b => otherLine(b, si, sj)), ...waters.map(w => waterwayLine(w, si, sj))];
   head.v = Math.max(+(head.v ?? 2), 3);
-  head.junctions = `${bridges.length} roads on bridges and ${waters.length} waterways from OSM (through Overpass) by tools/line/junctions.mjs`;
+  head.junctions = `${bridges.length} roads on bridges, ${others.length} railway bridges and aqueducts, and ${waters.length} waterways from OSM (through Overpass) by tools/line/junctions.mjs`;
   return { text: [JSON.stringify(head), ...out].join('\n') + '\n', bridges: bridges.length, waters: waters.length };
 }
 
