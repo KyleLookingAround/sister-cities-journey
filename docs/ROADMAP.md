@@ -26,12 +26,10 @@ Eventually any place to any place (docs/decisions/ADR-2026-11-29-any-journey-any
 
 Done from this list: **Fürth and Nuremberg** (the owner's ask, done 29 November 2026; docs/DESIGN.md and docs/DATA.md): the Rangaubahn from Cadolzburg to Fürth Hbf, most trains ending there as the owner remembers, and the trunk on to Nürnberg Hbf as its own line, tier 3 from Bavaria's open terrain and LoD2. Still to do there: Nuremberg to the rest of Germany as the cities work reaches it, the S-Bahn and the U1 as a city link, German departure boards, the Franconian sound hooks.
 
-### Suggested from the slice's review (30 November 2026, `docs/reviews/slice-2026-11-30.md`, Lessons for everywhere)
+### From the slice's review (30 November 2026, `docs/reviews/slice-2026-11-30.md`, Lessons for everywhere)
 
-- *Suggested:* **churches with their towers on every line**: the route builder keeps `shape: church` where OSM shows a tower within the footprint, so the church kit draws the 389 places of worship it finds (today it drops the shape).
-- *Suggested:* **depots' sheds back**: the world keeps buildings 8 m clear of every railway, so sheds over sidings vanish (Longsight); the rule wants the running lines only, which needs the tiles to mark them.
-- *Suggested:* **road traffic** by rule on motorways and trunk roads in view (the M60 under Stockport Viaduct), instanced.
-- *Suggested:* **fields by the month** from the climate, beside the trees' foliage.
+- Done (the owner approved, 30 November 2026): **churches with their towers on every line** (the route builder keeps the church kit's shape, a tower only where OSM maps one), **depots' sheds back** (kept inside a mapped depot when clear of the running lines; no tile rebuild needed), **fields by the month**.
+- *Suggested, a stream of its own:* **road traffic** by rule on motorways and trunk roads in view (the M60 under Stockport Viaduct), instanced.
 
 ### Suggested from the ideas (`docs/IDEAS.md`)
 

@@ -264,7 +264,8 @@ export function clipSkeleton(c: CorridorDef, from: string, to: string, origin: L
   return {
     ...c,
     paths: { [c.ref]: { ...P, track, speeds: runs(P.speeds), ...(P.electrified ? { electrified: runs(P.electrified) } : {}), ...(P.street ? { street: runs(P.street) } : {}),
-      stations: P.stations.filter(x => x.at >= lo && x.at <= hi).map(x => ({ ...x, at: map(x.at) })) } },
+      // (the journey's own ends always, held to the track's ends where OSM's track stops short of the station: Mallaig)
+      stations: P.stations.filter(x => (x.at >= lo && x.at <= hi) || x.place === from || x.place === to).map(x => ({ ...x, at: map(x.at) })) } },
     features: c.features.filter(x => x.to > lo && x.from < hi).map(x => ({ ...x, from: map(x.from), to: map(x.to) })),
   };
 }

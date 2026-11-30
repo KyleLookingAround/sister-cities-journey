@@ -39,7 +39,7 @@
   --map-crossing-steel:#5d6366; --map-crossing-white:#e9e7e0; --map-crossing-red:#b3261e; --map-crossing-lamp:#3a1010; --map-crossing-lamp-lit:#ff3a22; --map-crossing-boom:#ffffff;
   /* fields one from the next by a rule (src/render/buildings.ts): late-November leys, pale grazing, stubble and
      ploughland; the hedgerows along their edges seen from afar */
-  --map-field-lush:#5f8240; --map-field-pale:#8a9459; --map-field-stubble:#a39a63; --map-field-plough:#6b5a44; --map-hedgerow:#34482c;
+  --map-field-lush:#5f8240; --map-field-pale:#8a9459; --map-field-stubble:#a39a63; --map-field-plough:#6b5a44; --map-field-rape:#c9b83a; --map-field-hay:#a3a362; --map-field-corn:#b4a159; --map-hedgerow:#34482c;
   --map-water-sky:#7d93a8;
 
   /* the line: track, stations, landmarks */

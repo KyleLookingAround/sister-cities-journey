@@ -9,7 +9,7 @@ import { waysOf } from '../src/sim/connections.ts';
 import { Trip } from '../src/sim/legs.ts';
 import { planDay } from '../src/sim/day.ts';
 import type { RouteDef } from '../src/sim/types.ts';
-import { stockport, toAirport } from './net.ts';
+import { routeOf, stockport, toAirport } from './net.ts';
 
 const route = toAirport(), direct = stockport();
 const firstOf = (seed: number, r: RouteDef = route) => planDay(r, seed, {}).plans.find(p => p.journey)!.journey!;
@@ -82,4 +82,21 @@ test('the bus way (parked): the walk to Mersey Square, then the 192 to Piccadill
   assert.equal(bus.kind === 'bus' && bus.ride.cut, null, 'a bus is ridden whole');
   const mins = (t.arrives - t.startClock) / 60;
   assert.ok(mins > 25 && mins < 75, `${mins.toFixed(0)} minutes`);
+});
+
+test('trip: every train of every way leaves its first call at T ≥ 0, in each country', () => {
+  // (the start screen's train is the first way's first rail leg: a way added later, as the tram way, mustn't change it)
+  const journeys: [string, string][] = [['stockport', 'manchester-airport'], ['stockport', 'oxford-road'], ['cadolzburg', 'nurnberg-hauptbahnhof'],
+    ['neckarsulm', 'heilbronn-hbf'], ['vias', 'agde'], ['beziers', 'agde'], ['thusis', 'bergun-bravuogn']];
+  for (const [from, to] of journeys) for (const hours of [0, 4]) {
+    const r = routeOf(from, to, hours), first = firstOf(1, r);
+    for (const w of waysOf(r)) {
+      const t = new Trip(r, w.id, 1, first, { blocked: false });
+      for (const s of t.steps) if (s.kind === 'rail') {
+        const st = s.journey.stops, why = `${from} to ${to} (+${hours} h) by ${w.id}: ${s.leg.id}`;
+        assert.ok(st[0]!.dep >= 0 && st.every((x, i) => !i || x.arr >= 0), `${why} calls before T=0: ${st.slice(0, 3).map(x => `${x.id} ${Math.round(x.dep)}`).join(', ')}`);
+        assert.ok(s.end > 0, `${why} takes no time`);
+      }
+    }
+  }
 });
