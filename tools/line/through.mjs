@@ -23,7 +23,12 @@ const recFile = join(root, 'data/lines/_through.json');
 const before = existsSync(recFile) ? JSON.parse(readFileSync(recFile, 'utf8')) : { owns: { patterns: [] } };
 // the patterns made last time go; they're made again from the relations
 // and the patterns they replaced come back (set aside in the record), so each run starts from the lines' own
-net.patterns = [...net.patterns.filter(p => !(before.owns?.patterns ?? []).includes(p.id)), ...(before.aside ?? []).filter(a => net.corridors[a.corridor] && !net.patterns.some(p => p.id === a.id))];
+// (this region's only: the record keeps every region's, and a run for one leaves the others' as they are)
+const regionOf = p => net.corridors[p.corridor]?.region;
+const ownsHere = new Set((before.owns?.patterns ?? []).filter(id => regionOf(net.patterns.find(p => p.id === id) ?? {}) === regionId));
+const ownsElsewhere = (before.owns?.patterns ?? []).filter(id => !ownsHere.has(id) && net.patterns.some(p => p.id === id));
+const asideHere = (before.aside ?? []).filter(a => regionOf(a) === regionId), asideElsewhere = (before.aside ?? []).filter(a => regionOf(a) !== regionId);
+net.patterns = [...net.patterns.filter(p => !ownsHere.has(p.id)), ...asideHere.filter(a => net.corridors[a.corridor] && !net.patterns.some(p => p.id === a.id))];
 
 const corridorFile = id => JSON.parse(readFileSync(join(root, 'src/data/network/corridors', id + '.json'), 'utf8'));
 const files = new Map(); const fileOf = id => files.get(id) ?? files.set(id, corridorFile(id)).get(id);
@@ -89,7 +94,7 @@ function chain(stops) {
 
 /** The path of corridor c that runs on from a track (the train's, its junction stop `at`) at the place: the one that
  *  comes nearest it within 700 m of the stop, the reference path on a tie. */
-function runsOn(prev, c, place, calls = false) {
+function runsOn(prev, c, place, calls = false, lim) {
   const O = net.regions[regionId].origin, kLon = kLat * Math.cos(O.lat * Math.PI / 180), xz = ([la, lo]) => [(lo - O.lon) * kLon, (O.lat - la) * kLat];
   const pts = prev.track.map(xz), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   // where the train calls at the junction, the next path must pass its stop; where it runs through, anywhere near
@@ -110,7 +115,19 @@ function runsOn(prev, c, place, calls = false) {
   runsOn.alike = ds.filter(([id, d]) => id !== best && d <= bd + 1).map(([id]) => id);
   // no path of it runs on from the train's track (they never come within 3 m there, 5 m where it runs through without
   // calling: OSM's two lines' ways a few metres apart through Rugeley Trent Valley): no join
-  return bd <= (calls ? 3 : 5) ? best : null;
+  return bd <= (lim ?? (calls ? 3 : 5)) ? best : null;
+}
+const CROSS = 10;   // m: the farthest apart two platform roads a train crosses between beyond a junction's platform
+/** Whether a point is within 150 m of any of the region's corridors' tracks (a grid of their points every ~100 m). */
+let trackGrid = null;
+function onBuiltTrack(lat, lon) {
+  if (!trackGrid) {
+    trackGrid = new Map();
+    for (const c of corridors) for (const P of Object.values(fileOf(c.id).paths)) for (const [la, lo] of P.track ?? []) { const k = `${Math.round(la * 500)},${Math.round(lo * 300)}`; (trackGrid.get(k) ?? trackGrid.set(k, []).get(k)).push([la, lo]); }
+  }
+  const a = Math.round(lat * 500), b = Math.round(lon * 300), kLon = kLat * Math.cos(lat * Math.PI / 180);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [la, lo] of trackGrid.get(`${a + i},${b + j}`) ?? []) if (Math.hypot((la - lat) * kLat, (lo - lon) * kLon) < 150) return true;
+  return false;
 }
 /** The first of a chain's corridors that doesn't run on from the one before (no path of it from the train's track at the
  *  junction, or its stations out of order), -1 if every one does: the joins as the timing below makes them. */
@@ -118,8 +135,8 @@ function firstBad(segs, calls) {
   let prevTrack = null;
   for (const [k, g] of segs.entries()) {
     const c = fileOf(g.corridor), next = segs[k + 1];
-    const pathId = k ? runsOn(prevTrack, c, g.join, !g.pass) ?? (!g.pass ? runsOn(prevTrack, c, g.join, false) : null) : c.ref;
-    if (!pathId) return k;
+    const pathId = k ? runsOn(prevTrack, c, g.join, !g.pass) ?? (!g.pass ? runsOn(prevTrack, c, g.join, false, CROSS) : null) : c.ref;
+    if (!pathId) { if (process.env.THROUGH_DEBUG == firstBad.rel) console.log("debug: no join onto", g.corridor, "at", g.join, JSON.stringify(runsOn.ds ?? [])); return k; }
     const P = c.paths[pathId];
     const pts = [...(g.pass ? [g.join] : []), ...calls.slice(g.from, g.to + 1), ...(next?.pass ? [next.join] : [])];
     const here = pts.map(pl => P.stations.find(x => x.place === pl));
@@ -176,14 +193,16 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
   if (stops.length < 2) continue;
   // a stop the network hasn't got between two it has: the train runs off the built lines there (Liverpool to Euston by
   // Runcorn, Crewe to Stafford by Alsager), so it isn't laid over lines it doesn't take
+  // (a stop beside a built corridor's track that isn't one of its stations, Horwich Parkway on the Bolton line, is run
+  // through: the train is still on the built lines)
   const i0 = onNet.findIndex(Boolean), i1 = onNet.length - 1 - [...onNet].reverse().findIndex(Boolean);
-  if (onNet.slice(i0, i1 + 1).some(x => !x)) continue;
+  if (onNet.slice(i0, i1 + 1).some((x, k) => !x && !onBuiltTrack(rel.stops[i0 + k][0], rel.stops[i0 + k][1]))) continue;
   let segs = chain(stops);
   if (process.env.THROUGH_DEBUG && String(rel.id) === process.env.THROUGH_DEBUG) console.log('debug:', stops.join(' '), JSON.stringify(segs));
   // where a join doesn't run on (the airport line leaves Piccadilly's terminal, not platforms 13 and 14), the train is
   // kept as far as the joins before it carry it, as it was before that line was built, its corridors with no call after
   // the last one dropped
-  const bad = firstBad(segs, stops);
+  firstBad.rel = rel.id; const bad = firstBad(segs, stops);
   if (bad >= 0) { segs = segs.slice(0, bad); while (segs.length && segs[segs.length - 1].to < segs[segs.length - 1].from) segs.pop(); }
   if (segs.length < 2) continue;
   const calls = stops.slice(0, segs[segs.length - 1].to + 1);
@@ -201,7 +220,9 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
     // (calling at the junction, the next path from the same platform; else one its track meets beyond the platform: the
     // train calls at the platform it came in on and crosses over after, as at Stoke-on-Trent going north)
     let pathId = k ? runsOn(prevTrack, c, g.join, !g.pass) : c.ref, cross = false;
-    if (k && !pathId && !g.pass) { pathId = runsOn(prevTrack, c, g.join, false); cross = !!pathId; }
+    // (crossing over beyond the platform: the platform roads of a through station lie up to about 10 m apart, Preston's
+    // from Blackpool and on to Bolton 7 m)
+    if (k && !pathId && !g.pass) { pathId = runsOn(prevTrack, c, g.join, false, CROSS); cross = !!pathId; }
     if (!pathId) { if (process.env.THROUGH_DEBUG == rel.id) console.log('debug: no path on', g.corridor, 'from', g.join, JSON.stringify(runsOn.ds)); ok = false; return; }
     const P = c.paths[pathId], next = segs[k + 1];
     // its points: a junction it runs through first and last (no call there), its calls between
@@ -262,4 +283,4 @@ net.junctions = junctionsOf(net);
 console.log(`${made.length} through trains from ${relations.size} relations; ${dropped.length} patterns on single corridors replaced`);
 if (args.includes('--dry')) process.exit(0);
 writeFileSync(netFile, JSON.stringify(net, null, 1) + '\n');
-writeFileSync(recFile, JSON.stringify({ id: '_through', note: 'The trains tools/line/through.mjs lays over the network from the lines\' OSM route relations, running on from one corridor to the next; listed so the fold and the lines built again keep them, and made again each run. `aside`: the patterns on single corridors they replaced, put back at the start of the next run.', owns: { patterns: made.map(p => p.id) }, aside: dropped }, null, 1) + '\n');
+writeFileSync(recFile, JSON.stringify({ id: '_through', note: 'The trains tools/line/through.mjs lays over the network from the lines\' OSM route relations, running on from one corridor to the next; listed so the fold and the lines built again keep them, and made again each run. `aside`: the patterns on single corridors they replaced, put back at the start of the next run.', owns: { patterns: [...ownsElsewhere, ...made.map(p => p.id)] }, aside: [...asideElsewhere, ...dropped] }, null, 1) + '\n');

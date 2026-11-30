@@ -20,7 +20,7 @@ import { mapColor } from './palette.ts';
 import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, matte, shiny, TrackIndex, type DrawnTrack, type LineCtx } from './linekit.ts';
 import { buildStations, stationsDrawn } from './stations.ts';
 import { ROAD } from '../sim/stops.ts';
-import { LOW_FLOOR, lowFloor } from '../sim/units.ts';
+import { LOW_FLOOR, SUSPENDED_BEAM, lowFloor } from '../sim/units.ts';
 import { buildLandmarks } from './landmarks.ts';
 import { buildCrossings } from './junctions.ts';
 import { buildStyleAt } from '../sim/packs.ts';
@@ -85,8 +85,12 @@ function onceOnly(route: RouteDef, net: TrackNetDef): TrackNetDef {
 }
 
 /** A leg longer than LONG m is drawn in SECTION m sections of its chainage, each built when the camera comes within SHOW
- *  m of it and dropped beyond DROP (a long line's sleepers, masts and wires would be millions of things built at once). */
+ *  m of it and dropped beyond DROP (a long line's sleepers, masts and wires would be millions of things built at once).
+ *  A shorter leg is built whole: each section has its own meshes, so a short line in sections costs draw calls at its
+ *  stations (two halves of Stockport to Piccadilly cost 22 more at Stockport). */
 const LONG = 15000, SECTION = 2500, SHOW = 3200, DROP = 5500;
+/** m round the camera built at once before the start screen; the rest a section at a time behind it, nearest first. */
+export const FIRST_REACH = 1200;
 interface Section { route: RouteDef; leg: RailLegDef; ground: Ground; dress?: { decor: Decor; atlas: DecalAtlas }; parent: THREE.Group; a: number; b: number; box: [number, number, number, number]; group: THREE.Group | null; places: string[] }
 
 /** The track(s), OLE, stations and landmarks for every rail leg: a short one built now, a long one in sections as the
@@ -112,8 +116,8 @@ export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Deco
 }
 
 /** Build the long legs' sections near (x, z) and drop those far off: at most one built a call once started (a few tens
- *  of milliseconds each), all within reach on the first. Calls back with each group added or dropped (for the culler). */
-export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g: THREE.Object3D) => void, dropped: (g: THREE.Object3D) => void, all = false): number {
+ *  of milliseconds each), all within `reach` on the first. Calls back with each group added or dropped (for the culler). */
+export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g: THREE.Object3D) => void, dropped: (g: THREE.Object3D) => void, all = false, reach = SHOW): number {
   const sections = root.userData.sections as Section[] | undefined; if (!sections?.length) return 0;
   const d = (sc: Section) => Math.hypot(Math.max(sc.box[0] - x, 0, x - sc.box[2]), Math.max(sc.box[1] - z, 0, z - sc.box[3]));
   let built = 0, waiting = 0;
@@ -126,7 +130,7 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
   }
   for (const sc of [...sections].sort((p, q) => d(p) - d(q))) {
     if (sc.group || d(sc) > SHOW) continue;
-    if (built && !all) { waiting++; continue; }
+    if ((built && !all) || d(sc) > reach) { waiting++; continue; }
     const { leg, places } = clipLeg(sc.route, sc.leg, sc.a, sc.b);
     const drawn = stationsDrawn(sc.route), mine = places.filter(p => !drawn.has(p));
     const r: RouteDef = { ...sc.route, places: Object.fromEntries(mine.map(p => [p, sc.route.places[p]!])) };
@@ -254,10 +258,12 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
   const raised: LineCtx = lift ? { ...ctx, railY: (x, z) => ground.railLevel(x, z) + lift } : ctx;
 
   // (a bus runs on the road: no rails, sleepers or bed)
-  if (leg.mode !== 'bus' && leg.mode !== 'ferry') buildTracks(raised);
+  // (a suspension railway's car hangs under its beam: no rails, sleepers, bed or wires, the beam and its frames instead)
+  if (leg.mode !== 'bus' && leg.mode !== 'ferry' && leg.mode !== 'suspended') buildTracks(raised);
+  if (leg.mode === 'suspended') buildBeam(ctx);
   buildStreet(raised);
   buildBuffers(raised);
-  buildOle(raised);
+  if (leg.mode !== 'suspended') buildOle(raised);
   g.add(buildStations(ctx));
   g.add(buildLandmarks(ctx));
   g.add(buildLineside(ctx));
@@ -472,6 +478,31 @@ function buildBuffers(ctx: LineCtx): void {
   put(frame, matte('buffer-stop', '#b3261e'), 'buffer-stops');
   put(dark, matte('station-steel', '#3d4650'), 'buffer-heads');
   put(lamp, matte('buffer-lamp', '#ff3b2f', undefined, { emissive: mapColor('buffer-lamp', '#ff3b2f'), emissiveIntensity: 0.8 }), 'buffer-lamps');
+}
+
+// ---- a suspension railway's beam ----
+/** The beam a suspension railway's car hangs from (Wuppertal's Schwebebahn by reference, from memory, not surveyed):
+ *  a box girder SUSPENDED_BEAM over the line's rail level (the car's), and every FRAME_EVERY m a frame of raked legs
+ *  from it out to the ground either side (over the river, to its banks); pale green steel, merged per chunk. */
+const FRAME_EVERY = 30, FRAME_SPREAD = 8.5;
+function buildBeam(ctx: LineCtx): void {
+  const P = ctx.mainPath, L = P.length, STEP = 6, steel = new Map<THREE.Group, Builder>();
+  const bOf = (x: number, z: number) => { const c = ctx.chunk(x, z); let b = steel.get(c); if (!b) { b = new Builder(); steel.set(c, b); } return b; };
+  for (let s = 0; s < L; s += STEP) {
+    const len = Math.min(STEP, L - s), p = P.at(s + len / 2), y = ctx.railY(p.x, p.z) + SUSPENDED_BEAM;
+    bOf(p.x, p.z).box(p.x, y + 0.45, p.z, p.dx, p.dz, len + 0.02, 0.9, 0.8);
+  }
+  for (let s = FRAME_EVERY / 2; s < L; s += FRAME_EVERY) {
+    const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z) + SUSPENDED_BEAM + 0.9, b = bOf(p.x, p.z);
+    // the crosshead over the beam, and a leg from each end raked out to the ground (never below the car's floor less 30 m)
+    b.box(p.x, y + 0.25, p.z, rx, rz, 4.2, 0.5, 0.5);
+    for (const sg of [-1, 1]) {
+      const fx = p.x + rx * sg * FRAME_SPREAD, fz = p.z + rz * sg * FRAME_SPREAD, gy = Math.max(ctx.ground.heightAt(fx, fz), y - 30);
+      b.beam({ x: p.x + rx * sg * 2.0, y: y + 0.4, z: p.z + rz * sg * 2.0 }, { x: fx, y: gy - 0.5, z: fz }, 0.45, p.dx, p.dz);
+    }
+  }
+  const mat = matte('schwebebahn-steel', '#8fa597');
+  for (const [c, b] of steel) { const m = b.mesh(mat, 'suspension-beam'); if (m) c.add(farLimit(m, BED_FAR)); }
 }
 
 // ---- the overhead line equipment ----

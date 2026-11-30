@@ -81,7 +81,7 @@
  "tags": [
   "de"
  ],
- "density": {
+ "density": { "awning": 0.3, "neon": 0.3,
   "cutting": 0.24,
   "bridge": 0.72,
   "terrace": 0.16,
@@ -90,7 +90,7 @@
   "subway": 0.6,
   "shop": 0.8
  },
- "uses": {
+ "uses": { "awning": {"awning": 1}, "neon": {"neon": 1},
   "cutting": {
    "graffiti": 7,
    "phrase": 1,
@@ -106,7 +106,7 @@
    "mural": 1,
    "phrase": 0.8
   },
-  "wall": {
+  "wall": { "billboard": 0.5,
    "graffiti": 4,
    "phrase": 0.8,
    "poster": 1.6
@@ -122,7 +122,7 @@
    "notice": 0.5
   }
  },
- "build": {
+ "build": { "colour": {"doors": ["#3a2a20", "#2b2f33", "#5a4632", "#2f4a3a"], "frame": "#efebe2", "shutters": 0.2, "shutterColours": ["#3d6b45", "#7a2e2e"], "boxes": 0.45, "flowers": ["#d2232a", "#f25c9a"], "paint": 0.5, "paints": ["#f1e3b3", "#e9d0c3", "#d9e4cf", "#e6e6dc", "#f0d7a8"]},
   "bridges": {
    "road": "concrete",
    "main": "concrete",
@@ -241,7 +241,42 @@
   "plateText": "hall-ubahn-plate-text",
   "note": "A German U-Bahn's stations by reference: enamel wall panels, a coloured band and the name in white on blue, from memory."
  },
+ "densityBy": {"student": 1.35, "canal": 1.2, "river": 1.15, "venue": 1.2, "heritage": 0.7, "church": 0.85, "wine": 0.7, "quiet": 0.55},
+ "grade": {"warmth": 0, "colour": 1},
  "items": [
+  {"kind": "motif", "id": "cross-plus", "box": [100, 100], "paths": [{"d": "M36 8 L64 8 L64 36 L92 36 L92 64 L64 64 L64 92 L36 92 L36 64 L8 64 L8 36 L36 36 Z", "fill": 0}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
+  {"kind": "awning", "palette": ["#7a1f24", "#f2efe6"], "weight": 1, "note": "A shop's striped awning."},
+  {"kind": "awning", "palette": ["#2f4a3a", "#f2efe6"], "weight": 1},
+  {"kind": "awning", "palette": ["#3a2a20", "#e8c38a"], "weight": 1},
+  {"kind": "neon", "style": "sans", "text": "GEÖFFNET", "palette": ["#ff3b6b"], "weight": 1},
+  {"kind": "neon", "style": "sans", "text": "", "palette": ["#3bff6b"], "weight": 0.6, "motif": "cross-plus", "note": "A pharmacy's green cross, lit (the continent's sign for one)."},
+  {"kind": "neon", "style": "sans", "text": "Döner", "palette": ["#ffd23f"], "weight": 1},
+  {"kind": "neon", "style": "script", "text": "Bar", "palette": ["#ff3bd4"], "weight": 1},
+  {"kind": "neon", "style": "script", "text": "Pizza", "palette": ["#ff6a2b"], "weight": 1},
+  {"kind": "poster-style", "id": "de-plakat", "era": "1910s", "fonts": ["grotesk", "sans"], "case": "upper", "align": "left", "shapes": ["circle", "columns", "triangle"], "motifs": ["pretzel", "castle", "tram", "note", "record"], "palettes": [["#f2ece0", "#c8102e", "#141414", "#f2d23c"], ["#1a1a1a", "#f2d23c", "#f2f2f2", "#c8102e"], ["#e9e4d4", "#1d4e89", "#141414", "#e2553a"], ["#f4efe1", "#2e6b4f", "#141414", "#e6a91a"]], "genres": ["gig", "exhibition", "advert", "theatre", "event", "market", "film", "fair"], "texture": "paper", "weight": 3, "note": "The German Plakat by reference (the Sachplakat: one object on flat colour, its name in heavy capitals, ranged left); drawn for the game."},
+  {"kind": "poster-style", "id": "de-reise", "era": "1930s", "fonts": ["grotesk", "sans"], "case": "upper", "align": "centre", "genres": ["travel"], "texture": "grain", "weight": 3, "note": "German travel posters by reference: flat colour, the place in heavy capitals, \"mit der Bahn\"; drawn for the game."},
+  {"kind": "poster-style", "id": "de-flat", "era": "modern", "fonts": ["grotesk", "sans"], "case": "title", "align": "left", "shapes": ["circle", "blob", "columns", "triangle", "dots", "arc"], "palettes": [["#f4efe6", "#ff5a36", "#1d1d1b", "#3b5bdb"], ["#ffe9d6", "#2b59c3", "#1d1d1b", "#ff8fab"], ["#1d1d1b", "#ffd23f", "#f4efe6", "#ee4266"], ["#e6f2ec", "#0f8b6d", "#1d1d1b", "#f7b32b"], ["#f6e7ff", "#7b2cbf", "#1d1d1b", "#ff9f1c"]], "genres": ["gig", "exhibition", "market", "advert", "comedy", "event", "film", "quiz", "sport"], "texture": "paper", "weight": 2, "note": "Drawn for the game by reference: no real poster, artist's work or brand copied."},
+  {"kind": "poster-style", "id": "de-eighties", "era": "1980s", "fonts": ["display", "sans"], "case": "upper", "align": "centre", "shapes": ["sunset", "grid", "chevron"], "palettes": [["#ffffff", "#ff2a6d", "#05001a", "#05d9e8"], ["#fdf500", "#ff00a0", "#0d0221", "#00f0ff"], ["#ffffff", "#f9c80e", "#120458", "#ff4365"]], "genres": ["club", "gig"], "texture": "paper", "weight": 0.8, "note": "80s neon by reference: a banded sun over a grid, chrome-bright colours on black; drawn for the game."},
+  {"kind": "poster", "genre": "travel", "lines": ["mit der Bahn"], "tags": ["station"], "weight": 2.5, "note": "A travel poster for a place elsewhere on the network (src/sim/packs.ts, travelFor)."},
+  {"kind": "poster", "genre": "circus", "title": "Zirkus Fantasio", "lines": ["im Zelt am {park}", "{date}", "Akrobatik · Clowns"], "tags": ["park"], "weight": 0.8, "note": "Made up."},
+  {"kind": "poster", "genre": "club", "title": "Tiefton", "lines": ["{venue}", "{date} · ab 23 Uhr", "House · Techno"], "weight": 1.4, "note": "Made up."},
+  {"kind": "poster", "genre": "exhibition", "title": "Licht und Linie", "lines": ["Malerei der Gegenwart", "{museum}"], "tags": ["museum"], "weight": 1},
+  {"kind": "poster", "genre": "lostcat", "title": "Katze vermisst", "lines": ["Wer hat Mimi gesehen?", "getigert, sehr scheu", "bitte Garagen prüfen", "0170 5550142"], "weight": 0.5, "note": "A lost-cat notice; the number is made up."},
+  {"kind": "billboard", "genre": "advert", "title": "Kaffee wie früher", "lines": ["Röstwerk", "frisch geröstet"], "weight": 1, "note": "A made-up coffee roaster."},
+  {"kind": "billboard", "genre": "advert", "title": "Ab an die See", "lines": ["Möwe Reisen", "ab 49 €"], "motif": "gull", "weight": 1, "note": "A made-up travel firm."},
+  {"kind": "billboard", "genre": "advert", "title": "Einfach mehr Netz", "lines": ["Funkwerk Mobil"], "weight": 0.8, "note": "A made-up phone network."},
+  {"kind": "crew", "name": "GLS", "writers": ["GLEIS", "WEICHE", "RANGIER"], "palette": ["#f2f2f2", "#141414", "#c8102e", "#ffffff"], "hand": "sharp", "note": "Railway words (track, points, shunting) as writers' names: made up."},
+  {"kind": "graffiti", "style": "tag", "text": "{writer}", "weight": 6, "note": "A crew's writer (src/sim/packs.ts, crewFor)."},
+  {"kind": "graffiti", "style": "throwup", "text": "{writer}", "weight": 4},
+  {"kind": "graffiti", "style": "piece", "title": "{writer}", "lines": ["{crew}"], "size": [3.4, 1.4], "weight": 1.6},
+  {"kind": "graffiti", "style": "stickers", "lines": ["{writer}", "{crew}", "{writer}"], "palette": ["#f2d23c", "#ff5fa2", "#2fb5a8", "#f4f4ee", "#e2553a"], "size": [0.9, 0.7], "weight": 1, "note": "Stickers slapped on a pipe or a sign."},
+  {"kind": "graffiti", "style": "pasteup", "motif": "eye", "palette": ["#141414"], "size": [0.9, 1.2], "weight": 0.5, "note": "A paste-up: a printed figure on paper."},
+  {"kind": "graffiti", "style": "pasteup", "motif": "cat", "palette": ["#141414"], "size": [0.8, 1.0], "weight": 0.3},
+  {"kind": "motif", "id": "pretzel", "box": [100, 100], "paths": [{"d": "M50 40 C40 20 14 22 16 48 C18 72 44 80 58 62 L74 40 M50 40 C60 20 86 22 84 48 C82 72 56 80 42 62 L26 40", "stroke": 0, "w": 10}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
+  {"kind": "motif", "id": "castle", "box": [100, 100], "paths": [{"d": "M10 96 L10 56 L16 56 L16 50 L22 50 L22 56 L28 56 L28 50 L34 50 L34 60 L66 60 L66 44 L62 44 L62 38 L68 38 L68 44 L72 44 L72 38 L78 38 L78 44 L82 44 L82 38 L86 38 L86 96 Z M20 66 L25 66 L25 75 L20 75 Z M72 52 L77 52 L77 61 L72 61 Z M44 96 L44 78 L44.2 76.4 L44.8 75 L45.8 73.8 L47 72.8 L48.4 72.2 L50 72 L51.6 72.2 L53 72.8 L54.2 73.8 L55.2 75 L55.8 76.4 L56 78 L56 96 Z", "fill": 0, "rule": "evenodd"}, {"d": "M66 38 L76 18 L86 38 Z", "fill": 1}, {"d": "M8 50 L19 32 L30 50 Z", "fill": 1}, {"d": "M0 100 L0 88 Q20 80 40 86 Q60 78 100 86 L100 100 Z", "fill": 1, "alpha": 0.7}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
+  {"kind": "motif", "id": "grapes", "box": [100, 100], "paths": [{"d": "M52 18 Q50 8 58 4", "stroke": "#5a3a1a", "w": 3}, {"d": "M54 16 Q76 6 86 22 Q72 30 54 16 Z", "fill": "#2e6b2e"}, {"d": "M25.4 30 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M37.4 30 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M49.4 30 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M61.4 30 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M25.4 42 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M37.4 42 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M49.4 42 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M61.4 42 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M31.4 54 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M43.4 54 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M55.4 54 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M31.4 66 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M43.4 66 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M55.4 66 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M37.4 77 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M49.4 77 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M43.4 87 a6.6 6.6 0 1 0 13.2 0 a6.6 6.6 0 1 0 -13.2 0 Z", "fill": 0}, {"d": "M42 28 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 Z", "fill": "#ffffff", "alpha": 0.5}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
+  {"kind": "motif", "id": "vine", "box": [100, 100], "paths": [{"d": "M10 90 Q30 60 50 64 Q70 68 90 30", "stroke": "#5a3a1a", "w": 4}, {"d": "M33.4 64.9 L34.1 66.4 L34.1 68.1 L33.6 69.9 L32.6 71.7 L31.2 73.5 L29.4 75 L27.3 76.1 L25.2 76.8 L23.1 77.1 L21.3 76.9 L19.7 76.2 L18.6 75.1 L17.9 73.6 L17.9 71.9 L18.4 70.1 L19.4 68.3 L20.8 66.5 L22.6 65 L24.7 63.9 L26.8 63.2 L28.9 62.9 L30.7 63.1 L32.3 63.8 Z", "fill": "#2e6b2e"}, {"d": "M52.3 61.5 L51.4 62.8 L50 63.8 L48.2 64.4 L46.1 64.5 L43.9 64.2 L41.7 63.5 L39.6 62.4 L37.8 61 L36.5 59.4 L35.7 57.7 L35.4 56 L35.7 54.5 L36.6 53.2 L38 52.2 L39.8 51.6 L41.9 51.5 L44.1 51.8 L46.3 52.5 L48.4 53.6 L50.2 55 L51.5 56.6 L52.3 58.3 L52.6 60 Z", "fill": "#2e6b2e"}, {"d": "M70.6 61.3 L70.8 62.9 L70.3 64.6 L69.3 66.2 L67.8 67.6 L65.9 68.8 L63.8 69.7 L61.5 70.2 L59.2 70.3 L57.2 69.9 L55.4 69.2 L54.2 68.1 L53.4 66.7 L53.2 65.1 L53.7 63.4 L54.7 61.8 L56.2 60.4 L58.1 59.2 L60.2 58.3 L62.5 57.8 L64.8 57.7 L66.8 58.1 L68.6 58.8 L69.8 59.9 Z", "fill": "#2e6b2e"}, {"d": "M85.4 51.1 L84.3 52.2 L82.7 52.9 L80.9 53.1 L78.8 52.8 L76.7 52.1 L74.6 51 L72.8 49.5 L71.4 47.7 L70.4 45.9 L69.9 44.1 L69.9 42.4 L70.6 40.9 L71.7 39.8 L73.3 39.1 L75.1 38.9 L77.2 39.2 L79.3 39.9 L81.4 41 L83.2 42.5 L84.6 44.3 L85.6 46.1 L86.1 47.9 L86.1 49.6 Z", "fill": "#2e6b2e"}, {"d": "M51.5 74 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0 Z", "fill": 0}, {"d": "M59.5 74 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0 Z", "fill": 0}, {"d": "M55.5 81 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0 Z", "fill": 0}, {"d": "M47.5 81 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0 Z", "fill": 0}, {"d": "M63.5 81 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0 Z", "fill": 0}, {"d": "M51.5 88 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0 Z", "fill": 0}, {"d": "M59.5 88 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0 Z", "fill": 0}, {"d": "M55.5 95 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0 Z", "fill": 0}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
+  {"kind": "motif", "id": "tram", "box": [100, 100], "paths": [{"d": "M10 78 L10 34 Q10 26 18 26 L82 26 Q90 26 90 34 L90 78 Z", "fill": 0}, {"d": "M16 34 L32 34 L32 52 L16 52 Z M36 34 L52 34 L52 52 L36 52 Z M56 34 L72 34 L72 52 L56 52 Z M76 34 L84 34 L84 52 L76 52 Z", "fill": 2}, {"d": "M10 62 L90 62 L90 67 L10 67 Z", "fill": 1}, {"d": "M50 26 L42 10 L58 4", "stroke": 1, "w": 3}, {"d": "M23 82 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z", "fill": 1}, {"d": "M67 82 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z", "fill": 1}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
   {
    "kind": "graffiti",
    "style": "tag",
@@ -594,6 +629,19 @@
     "church"
    ],
    "note": "Church bells at noon: a hook."
+  }
+ ],
+ "icons": [
+  {
+   "id": "wuppertal-schwebebahn",
+   "name": "Die Wuppertaler Schwebebahn",
+   "kind": "suspended",
+   "where": "Wuppertal",
+   "ride": [
+    "wuppertal-schwebebahn"
+   ],
+   "seen": "its cars hanging under the beam over the River Wupper",
+   "note": "Built from Vohwinkel to Oberbarmen, both ways (docs/DESIGN.md, Trams and metros): the suspension railway by rule, its cars by reference."
   }
  ]
 }

@@ -17,10 +17,15 @@
    "avanti-west-coast-fast-london-euston-manchester-piccadilly",
    "avanti-west-coast-fast-london-euston-manchester-piccadilly-6345556",
    "avanti-west-coast-fast-london-euston-manchester-piccadilly-6345557",
+   "avanti-west-coast-fast-london-euston-birmingham-new-street",
    "avanti-west-coast-fast-preston-london-euston",
    "avanti-west-coast-fast-preston-london-euston-6346230",
    "transpennine-express-long-manchester-airport-edinburgh-waverley",
+   "transpennine-express-long-manchester-airport-redcar-central",
    "transpennine-express-long-manchester-piccadilly-hull",
+   "transpennine-express-long-york-manchester-piccadilly",
+   "northern-through-blackpool-north-manchester-airport",
+   "northern-through-blackpool-north-hazel-grove",
    "west-midlands-railway-through-london-euston-crewe",
    "transpennine-express-long-garforth-manchester-piccadilly",
    "northern-through-stoke-on-trent-manchester-piccadilly",
@@ -29,11 +34,11 @@
    "east-midlands-railway-through-liverpool-lime-street-norwich",
    "northern-through-manchester-piccadilly-buxton",
    "northern-through-hazel-grove-manchester-piccadilly",
-   "transpennine-express-long-york-manchester-victoria",
    "crosscountry-long-manchester-piccadilly-bournemouth",
    "crosscountry-long-coventry-manchester-piccadilly",
    "crosscountry-long-birmingham-new-street-manchester-piccadilly",
    "crosscountry-long-manchester-piccadilly-bournemouth-13311799",
+   "northern-through-manchester-airport-blackpool-north",
    "transport-for-wales-through-birmingham-international-holyhead",
    "transport-for-wales-through-crewe-manchester-piccadilly",
    "transport-for-wales-through-manchester-piccadilly-cardiff-central",
@@ -48,18 +53,18 @@
  },
  "aside": [
   {
-   "id": "caledonian-sleeper-long-preston-crewe",
+   "id": "northern-semi-fast-preston-leyland-6",
    "corridor": "preston-crewe",
    "path": "main",
-   "relation": 3224914,
+   "relation": 6375712,
    "service": {
-    "operator": "Caledonian Sleeper",
-    "headsign": "London Euston",
+    "operator": "Northern",
+    "headsign": "Manchester Airport",
     "unit": "Class 323",
     "cars": 3,
     "lang": "en-GB",
-    "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -68,17 +73,173 @@
      "dep": 0
     },
     {
-     "place": "crewe",
+     "place": "leyland",
+     "platform": "4",
+     "arr": 4
+    }
+   ],
+   "minutes": [
+    58
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Leyland."
+    },
+    {
+     "when": {
+      "approach": "leyland"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Leyland. Doors will open on the right side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-manchester-oxford-road-manchester-piccadilly-3",
+   "corridor": "oxford-road-piccadilly",
+   "path": "main",
+   "relation": 6375712,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Airport",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "arr": 2
+    }
+   ],
+   "minutes": [
+    26
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-preston-manchester-oxford-road",
+   "corridor": "preston-oxford-road",
+   "path": "main",
+   "relation": 6375712,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Airport",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "preston",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "leyland",
+     "platform": "4",
+     "arr": 4,
+     "dep": 5
+    },
+    {
+     "place": "buckshaw-parkway",
+     "platform": "1",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "chorley",
+     "platform": "2",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "adlington",
+     "platform": "2",
+     "arr": 14,
+     "dep": 14
+    },
+    {
+     "place": "blackrod",
+     "platform": "2",
+     "arr": 17,
+     "dep": 17
+    },
+    {
+     "place": "lostock",
+     "platform": "1",
+     "arr": 21,
+     "dep": 21
+    },
+    {
+     "place": "bolton",
+     "platform": "3",
+     "arr": 25,
+     "dep": 26
+    },
+    {
+     "place": "salford-crescent",
+     "platform": "3",
+     "arr": 52,
+     "dep": 53
+    },
+    {
+     "place": "deansgate",
+     "platform": "1",
+     "arr": 57,
+     "dep": 57
+    },
+    {
+     "place": "oxford-road",
      "platform": "5",
-     "arr": 30
+     "arr": 58
     }
    ],
    "minutes": [
     6
    ],
    "hours": [
-    7,
-    21
+    6,
+    23
    ],
    "announcements": [
     {
@@ -86,32 +247,94 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this CS H service to London Euston. This train will call at Crewe."
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Leyland, Buckshaw Parkway, Chorley, Adlington, Blackrod, Lostock, Bolton, Salford Crescent, Deansgate and Manchester Oxford Road."
     },
     {
      "when": {
-      "approach": "crewe"
+      "approach": "leyland"
      },
      "lang": "en-GB",
-     "text": "The next station is Crewe. Doors will open on the left side."
+     "text": "The next station is Leyland. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "buckshaw-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Buckshaw Parkway. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "chorley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chorley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "adlington"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Adlington. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "blackrod"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Blackrod. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "lostock"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Lostock. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "bolton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bolton. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "salford-crescent"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Salford Crescent. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "deansgate"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Deansgate. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road. Doors will open on the left side."
     }
    ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "avanti-west-coast-fast-preston-crewe-2",
-   "corridor": "preston-crewe",
+   "id": "northern-semi-fast-preston-manchester-oxford-road-2",
+   "corridor": "preston-oxford-road",
    "path": "main",
-   "relation": 6345994,
+   "relation": 6383954,
    "service": {
-    "operator": "Avanti West Coast",
-    "headsign": "London Euston",
-    "unit": "Class 390 Pendolino",
-    "cars": 9,
+    "operator": "Northern",
+    "headsign": "Hazel Grove",
+    "unit": "Class 323",
+    "cars": 3,
     "lang": "en-GB",
-    "origin": "Edinburgh Waverley",
-    "note": "From OpenStreetMap's route relation 6345994 (Edinburgh Waverley => London Euston (via Birmingham), ref VT A, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -120,101 +343,59 @@
      "dep": 0
     },
     {
-     "place": "wigan-north-western",
+     "place": "leyland",
      "platform": "4",
+     "arr": 4,
+     "dep": 5
+    },
+    {
+     "place": "buckshaw-parkway",
+     "platform": "1",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "chorley",
+     "platform": "2",
      "arr": 10,
-     "dep": 11
+     "dep": 10
     },
     {
-     "place": "warrington-bank-quay",
-     "platform": "4",
-     "arr": 21,
-     "dep": 21
-    },
-    {
-     "place": "crewe",
-     "platform": "5",
-     "arr": 38
-    }
-   ],
-   "minutes": [
-    18
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to London Euston. This train will call at Wigan North Western, Warrington Bank Quay and Crewe."
-    },
-    {
-     "when": {
-      "approach": "wigan-north-western"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wigan North Western."
-    },
-    {
-     "when": {
-      "approach": "warrington-bank-quay"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Warrington Bank Quay. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe. Doors will open on the left side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "transpennine-express-long-manchester-oxford-road-preston",
-   "corridor": "oxford-road-preston",
-   "path": "main",
-   "relation": 6354620,
-   "service": {
-    "operator": "TransPennine Express",
-    "headsign": "Edinburgh Waverley",
-    "unit": "Class 802 Nova 1",
-    "cars": 5,
-    "lang": "en-GB",
-    "origin": "Manchester Airport",
-    "note": "From OpenStreetMap's route relation 6354620 (Transpennine Northwest: Manchester Airport => Edinburgh Waverley, ref TP NW, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "oxford-road",
+     "place": "lostock",
      "platform": "1",
-     "dep": 0
+     "arr": 18,
+     "dep": 18
     },
     {
      "place": "bolton",
-     "platform": "4",
-     "arr": 11,
-     "dep": 12
+     "platform": "3",
+     "arr": 22,
+     "dep": 23
     },
     {
-     "place": "preston",
+     "place": "salford-crescent",
+     "platform": "3",
+     "arr": 50,
+     "dep": 51
+    },
+    {
+     "place": "deansgate",
+     "platform": "1",
+     "arr": 55,
+     "dep": 55
+    },
+    {
+     "place": "oxford-road",
      "platform": "5",
-     "arr": 28
+     "arr": 56
     }
    ],
    "minutes": [
-    51
+    25
    ],
    "hours": [
-    7,
-    21
+    6,
+    23
    ],
    "announcements": [
     {
@@ -222,104 +403,80 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Edinburgh Waverley. This train will call at Bolton and Preston."
+     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Leyland, Buckshaw Parkway, Chorley, Lostock, Bolton, Salford Crescent, Deansgate and Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "leyland"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Leyland. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "buckshaw-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Buckshaw Parkway. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "chorley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chorley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "lostock"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Lostock. Doors will open on the right side."
     },
     {
      "when": {
       "approach": "bolton"
      },
      "lang": "en-GB",
-     "text": "The next station is Bolton. Doors will open on the left side."
+     "text": "The next station is Bolton. Doors will open on the right side."
     },
     {
      "when": {
-      "approach": "preston"
+      "approach": "salford-crescent"
      },
      "lang": "en-GB",
-     "text": "The next station is Preston. Doors will open on the right side."
+     "text": "The next station is Salford Crescent. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "deansgate"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Deansgate. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road. Doors will open on the left side."
     }
    ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "transpennine-express-long-manchester-oxford-road-preston-2",
-   "corridor": "oxford-road-preston",
-   "path": "main",
-   "relation": 6354621,
-   "service": {
-    "operator": "TransPennine Express",
-    "headsign": "Glasgow Central",
-    "unit": "Class 802 Nova 1",
-    "cars": 5,
-    "lang": "en-GB",
-    "origin": "Manchester Airport",
-    "note": "From OpenStreetMap's route relation 6354621 (Transpennine Northwest: Manchester Airport => Glasgow Central, ref TP NW, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "oxford-road",
-     "platform": "1",
-     "dep": 0
-    },
-    {
-     "place": "bolton",
-     "platform": "4",
-     "arr": 11,
-     "dep": 12
-    },
-    {
-     "place": "preston",
-     "platform": "5",
-     "arr": 28
-    }
-   ],
-   "minutes": [
-    12
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Glasgow Central. This train will call at Bolton and Preston."
-    },
-    {
-     "when": {
-      "approach": "bolton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Bolton. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "preston"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Preston. Doors will open on the right side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "transpennine-express-long-manchester-piccadilly-manchester-airport",
+   "id": "northern-semi-fast-manchester-piccadilly-manchester-airport-3",
    "corridor": "piccadilly-manchester-airport",
    "path": "main",
-   "relation": 4234434,
+   "relation": 6375712,
    "service": {
-    "operator": "TransPennine Express",
+    "operator": "Northern",
     "headsign": "Manchester Airport",
-    "unit": "Class 802 Nova 1",
-    "cars": 5,
+    "unit": "Class 323",
+    "cars": 3,
     "lang": "en-GB",
-    "origin": "Cleethorpes",
-    "note": "From OpenStreetMap's route relation 4234434 (Transpennine South: Cleethorpes => Manchester Airport, ref TP S, operator TransPennine Express): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -333,229 +490,7 @@
     }
    ],
    "minutes": [
-    47
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this TP S service to Manchester Airport. This train will call at Manchester Airport."
-    },
-    {
-     "when": {
-      "approach": "manchester-airport"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Manchester Airport, where this train terminates. Please take all your belongings with you. Thank you for travelling with TransPennine Express."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "transpennine-express-long-manchester-airport-manchester-piccadilly-3",
-   "corridor": "manchester-airport-piccadilly",
-   "path": "main",
-   "relation": 6354620,
-   "service": {
-    "operator": "TransPennine Express",
-    "headsign": "Edinburgh Waverley",
-    "unit": "Class 802 Nova 1",
-    "cars": 5,
-    "lang": "en-GB",
-    "origin": "Manchester Airport",
-    "note": "From OpenStreetMap's route relation 6354620 (Transpennine Northwest: Manchester Airport => Edinburgh Waverley, ref TP NW, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "manchester-airport",
-     "platform": "4",
-     "dep": 0
-    },
-    {
-     "place": "piccadilly",
-     "platform": "14",
-     "arr": 11
-    }
-   ],
-   "minutes": [
-    47
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Edinburgh Waverley. This train will call at Manchester Piccadilly."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "transpennine-express-long-manchester-airport-manchester-piccadilly-4",
-   "corridor": "manchester-airport-piccadilly",
-   "path": "main",
-   "relation": 6354621,
-   "service": {
-    "operator": "TransPennine Express",
-    "headsign": "Glasgow Central",
-    "unit": "Class 802 Nova 1",
-    "cars": 5,
-    "lang": "en-GB",
-    "origin": "Manchester Airport",
-    "note": "From OpenStreetMap's route relation 6354621 (Transpennine Northwest: Manchester Airport => Glasgow Central, ref TP NW, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "manchester-airport",
-     "platform": "4",
-     "dep": 0
-    },
-    {
-     "place": "piccadilly",
-     "platform": "14",
-     "arr": 11
-    }
-   ],
-   "minutes": [
-    50
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this TP NW service to Glasgow Central. This train will call at Manchester Piccadilly."
-    },
-    {
-     "when": {
-      "approach": "piccadilly"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "crosscountry-long-stafford-crewe",
-   "corridor": "stafford-crewe",
-   "path": "main",
-   "relation": 13311798,
-   "service": {
-    "operator": "CrossCountry",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 220 Voyager",
-    "cars": 4,
-    "lang": "en-GB",
-    "origin": "Bournemouth",
-    "note": "From OpenStreetMap's route relation 13311798 (CrossCountry: Birmingham => Manchester (via Crewe), ref XC, operator Cross Country): who runs it (CrossCountry now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "stafford",
-     "platform": "6",
-     "dep": 0
-    },
-    {
-     "place": "crewe",
-     "platform": "8",
-     "arr": 17
-    }
-   ],
-   "minutes": [
-    55
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this XC service to Manchester Piccadilly. This train will call at Crewe."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe. Doors will open on the right side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "east-midlands-semi-fast-manchester-oxford-road-liverpool-lime-street",
-   "corridor": "oxford-road-liverpool-lime-street",
-   "path": "main",
-   "relation": 9498839,
-   "service": {
-    "operator": "East Midlands",
-    "headsign": "Liverpool Lime Street",
-    "unit": "Class 195",
-    "cars": 2,
-    "lang": "en-GB",
-    "origin": "Norwich",
-    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "oxford-road",
-     "platform": "1",
-     "dep": 0
-    },
-    {
-     "place": "warrington-central",
-     "platform": "1",
-     "arr": 15,
-     "dep": 15
-    },
-    {
-     "place": "widnes",
-     "platform": "2",
-     "arr": 21,
-     "dep": 21
-    },
-    {
-     "place": "liverpool-south-parkway",
-     "platform": "2",
-     "arr": 28,
-     "dep": 29
-    },
-    {
-     "place": "liverpool-lime-street",
-     "platform": "9",
-     "arr": 37
-    }
-   ],
-   "minutes": [
-    57
+    22
    ],
    "hours": [
     6,
@@ -567,83 +502,68 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Liverpool - Norwich service to Liverpool Lime Street. This train will call at Warrington Central, Widnes, Liverpool South Parkway and Liverpool Lime Street."
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Manchester Airport."
     },
     {
      "when": {
-      "approach": "warrington-central"
+      "approach": "manchester-airport"
      },
      "lang": "en-GB",
-     "text": "The next station is Warrington Central. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "widnes"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Widnes. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "liverpool-south-parkway"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Liverpool South Parkway. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "liverpool-lime-street"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Liverpool Lime Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with East Midlands."
+     "text": "We will shortly be arriving at Manchester Airport, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "transpennine-express-long-liverpool-lime-street-manchester-oxford-road",
-   "corridor": "liverpool-lime-street-oxford-road",
+   "id": "northern-stopper-blackpool-north-preston-2",
+   "corridor": "blackpool-north-preston",
    "path": "main",
-   "relation": 2268969,
+   "relation": 6375712,
    "service": {
-    "operator": "Transpennine Express",
-    "headsign": "Scarborough",
-    "unit": "Class 195",
-    "cars": 2,
+    "operator": "Northern",
+    "headsign": "Manchester Airport",
+    "unit": "Class 323",
+    "cars": 3,
     "lang": "en-GB",
-    "origin": "Liverpool Lime Street",
-    "note": "From OpenStreetMap's route relation 2268969 (North Transpennine: Liverpool Lime Street => Scarborough, ref TP N, operator Transpennine Express): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
-     "place": "liverpool-lime-street",
-     "platform": "6",
+     "place": "blackpool-north",
+     "platform": "5",
      "dep": 0
     },
     {
-     "place": "liverpool-south-parkway",
-     "platform": "1",
-     "arr": 9,
-     "dep": 10
-    },
-    {
-     "place": "birchwood",
+     "place": "layton",
      "platform": "2",
-     "arr": 24,
-     "dep": 24
+     "arr": 3,
+     "dep": 3
     },
     {
-     "place": "oxford-road",
-     "platform": "5",
-     "arr": 37
+     "place": "poulton-le-fylde",
+     "platform": "2",
+     "arr": 6,
+     "dep": 6
+    },
+    {
+     "place": "kirkham-and-wesham",
+     "platform": "3",
+     "arr": 13,
+     "dep": 13
+    },
+    {
+     "place": "preston",
+     "platform": "1b",
+     "arr": 21
     }
    ],
    "minutes": [
-    30
+    6
    ],
    "hours": [
-    7,
-    21
+    6,
+    23
    ],
    "announcements": [
     {
@@ -651,70 +571,83 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP N service to Scarborough. This train will call at Liverpool South Parkway, Birchwood and Manchester Oxford Road."
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Layton, Poulton-le-Fylde, Kirkham and Wesham and Preston."
     },
     {
      "when": {
-      "approach": "liverpool-south-parkway"
+      "approach": "layton"
      },
      "lang": "en-GB",
-     "text": "The next station is Liverpool South Parkway. Doors will open on the right side."
+     "text": "The next station is Layton. Doors will open on the right side."
     },
     {
      "when": {
-      "approach": "birchwood"
+      "approach": "poulton-le-fylde"
      },
      "lang": "en-GB",
-     "text": "The next station is Birchwood. Doors will open on the right side."
+     "text": "The next station is Poulton-le-Fylde. Doors will open on the left side."
     },
     {
      "when": {
-      "approach": "oxford-road"
+      "approach": "kirkham-and-wesham"
      },
      "lang": "en-GB",
-     "text": "The next station is Manchester Oxford Road. Doors will open on the left side."
+     "text": "The next station is Kirkham and Wesham. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "preston"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Preston. Doors will open on the right side."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "avanti-west-coast-fast-crewe-stockport",
-   "corridor": "crewe-stockport",
+   "id": "northern-semi-fast-blackpool-north-preston-3",
+   "corridor": "blackpool-north-preston",
    "path": "main",
-   "relation": 6345556,
+   "relation": 6383954,
    "service": {
-    "operator": "Avanti West Coast",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 390 Pendolino",
-    "cars": 9,
+    "operator": "Northern",
+    "headsign": "Hazel Grove",
+    "unit": "Class 323",
+    "cars": 3,
     "lang": "en-GB",
-    "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 6345556 (London Euston => Manchester Piccadilly (via Crewe), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
-     "place": "crewe",
+     "place": "blackpool-north",
      "platform": "5",
      "dep": 0
     },
     {
-     "place": "wilmslow",
-     "platform": "3",
-     "arr": 13,
-     "dep": 14
+     "place": "poulton-le-fylde",
+     "platform": "2",
+     "arr": 5,
+     "dep": 5
     },
     {
-     "place": "stockport",
+     "place": "kirkham-and-wesham",
      "platform": "3",
+     "arr": 12,
+     "dep": 12
+    },
+    {
+     "place": "preston",
+     "platform": "1b",
      "arr": 20
     }
    ],
    "minutes": [
-    11
+    17
    ],
    "hours": [
-    7,
-    21
+    6,
+    23
    ],
    "announcements": [
     {
@@ -722,14 +655,110 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT E service to Manchester Piccadilly. This train will call at Wilmslow and Stockport."
+     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Poulton-le-Fylde, Kirkham and Wesham and Preston."
     },
     {
      "when": {
-      "approach": "wilmslow"
+      "approach": "poulton-le-fylde"
      },
      "lang": "en-GB",
-     "text": "The next station is Wilmslow. Doors will open on the right side."
+     "text": "The next station is Poulton-le-Fylde. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "kirkham-and-wesham"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Kirkham and Wesham. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "preston"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Preston. Doors will open on the right side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-manchester-oxford-road-stockport-2",
+   "corridor": "oxford-road-stockport",
+   "path": "main",
+   "relation": 6383954,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Hazel Grove",
+    "unit": "Class 323",
+    "cars": 3,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "arr": 2,
+     "dep": 3
+    },
+    {
+     "place": "levenshulme",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "heaton-chapel",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 12
+    }
+   ],
+   "minutes": [
+    35
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Manchester Piccadilly, Levenshulme, Heaton Chapel and Stockport."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "levenshulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Levenshulme."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel."
     },
     {
      "when": {
@@ -739,42 +768,609 @@
      "text": "The next station is Stockport. Doors will open on the left side."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "transpennine-express-long-sheffield-chinley",
-   "corridor": "sheffield-hazel-grove",
+   "id": "northern-stopper-manchester-oxford-road-preston-3",
+   "corridor": "oxford-road-preston",
    "path": "main",
-   "relation": 4234434,
+   "relation": 14164228,
    "service": {
-    "operator": "TransPennine Express",
-    "headsign": "Manchester Airport",
-    "unit": "Class 802 Nova 1",
-    "cars": 5,
+    "operator": "Northern",
+    "headsign": "Blackpool North",
+    "unit": "Class 323",
+    "cars": 3,
     "lang": "en-GB",
-    "origin": "Cleethorpes",
-    "note": "From OpenStreetMap's route relation 4234434 (Transpennine South: Cleethorpes => Manchester Airport, ref TP S, operator TransPennine Express): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
-     "place": "sheffield",
-     "platform": "8b",
+     "place": "oxford-road",
+     "platform": "1",
      "dep": 0
     },
     {
-     "place": "dore-and-totley",
-     "platform": "1",
-     "arr": 5,
-     "dep": 5
+     "place": "deansgate",
+     "platform": "2",
+     "arr": 1,
+     "dep": 1
     },
     {
-     "place": "chinley",
+     "place": "salford-crescent",
+     "platform": "2",
+     "arr": 5,
+     "dep": 6
+    },
+    {
+     "place": "bolton",
+     "platform": "4",
+     "arr": 13,
+     "dep": 14
+    },
+    {
+     "place": "lostock",
+     "platform": "2",
+     "arr": 17,
+     "dep": 17
+    },
+    {
+     "place": "blackrod",
      "platform": "1",
-     "arr": 25
+     "arr": 21,
+     "dep": 21
+    },
+    {
+     "place": "adlington",
+     "platform": "1",
+     "arr": 24,
+     "dep": 24
+    },
+    {
+     "place": "chorley",
+     "platform": "1",
+     "arr": 28,
+     "dep": 28
+    },
+    {
+     "place": "buckshaw-parkway",
+     "platform": "2",
+     "arr": 31,
+     "dep": 31
+    },
+    {
+     "place": "leyland",
+     "platform": "3",
+     "arr": 34,
+     "dep": 35
+    },
+    {
+     "place": "preston",
+     "platform": "5",
+     "arr": 38
     }
    ],
    "minutes": [
-    56
+    26
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Blackpool North. This train will call at Deansgate, Salford Crescent, Bolton, Lostock, Blackrod, Adlington, Chorley, Buckshaw Parkway, Leyland and Preston."
+    },
+    {
+     "when": {
+      "approach": "deansgate"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Deansgate. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "salford-crescent"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Salford Crescent. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "bolton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bolton. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "lostock"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Lostock. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "blackrod"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Blackrod. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "adlington"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Adlington. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "chorley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chorley. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "buckshaw-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Buckshaw Parkway. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "leyland"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Leyland. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "preston"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Preston. Doors will open on the right side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-semi-fast-manchester-airport-manchester-piccadilly-5",
+   "corridor": "manchester-airport-piccadilly",
+   "path": "main",
+   "relation": 14164228,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Blackpool North",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "manchester-airport",
+     "platform": "4",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "arr": 11
+    }
+   ],
+   "minutes": [
+    48
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Blackpool North. This train will call at Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-preston-blackpool-north",
+   "corridor": "preston-blackpool-north",
+   "path": "main",
+   "relation": 14164228,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Blackpool North",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "preston",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "kirkham-and-wesham",
+     "platform": "2",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "poulton-le-fylde",
+     "platform": "1",
+     "arr": 15,
+     "dep": 15
+    },
+    {
+     "place": "layton",
+     "platform": "1",
+     "arr": 18,
+     "dep": 18
+    },
+    {
+     "place": "blackpool-north",
+     "platform": "1",
+     "arr": 20
+    }
+   ],
+   "minutes": [
+    25
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Blackpool North. This train will call at Kirkham and Wesham, Poulton-le-Fylde, Layton and Blackpool North."
+    },
+    {
+     "when": {
+      "approach": "kirkham-and-wesham"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Kirkham and Wesham. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "poulton-le-fylde"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Poulton-le-Fylde. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "layton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Layton. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "blackpool-north"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Blackpool North, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-railway-semi-fast-stockport-manchester-oxford-road",
+   "corridor": "stockport-oxford-road",
+   "path": "main",
+   "relation": 9498839,
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 158",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Norwich",
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "arr": 7,
+     "dep": 8
+    },
+    {
+     "place": "oxford-road",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    24,
+    54
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Liverpool - Norwich service to Liverpool Lime Street. This train will call at Manchester Piccadilly and Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-railway-semi-fast-manchester-oxford-road-stockport",
+   "corridor": "oxford-road-stockport",
+   "path": "main",
+   "relation": 9499296,
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Norwich",
+    "unit": "Class 158",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Liverpool Lime Street",
+    "note": "From OpenStreetMap's route relation 9499296 (East Midlands: Liverpool => Norwich, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "arr": 2,
+     "dep": 3
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    38
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Liverpool - Norwich service to Norwich. This train will call at Manchester Piccadilly and Stockport."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-railway-stopper-stockport-manchester-oxford-road",
+   "corridor": "stockport-oxford-road",
+   "path": "main",
+   "relation": 9498839,
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 158",
+    "cars": 2,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Norwich",
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "arr": 7,
+     "dep": 8
+    },
+    {
+     "place": "oxford-road",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    4,
+    34
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Liverpool - Norwich service to Liverpool Lime Street. This train will call at Manchester Piccadilly and Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-railway-stopper-manchester-oxford-road-stockport-2",
+   "corridor": "oxford-road-stockport",
+   "path": "main",
+   "relation": 9499296,
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Norwich",
+    "unit": "Class 158",
+    "cars": 2,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Liverpool Lime Street",
+    "note": "From OpenStreetMap's route relation 9499296 (East Midlands: Liverpool => Norwich, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "arr": 2,
+     "dep": 3
+    },
+    {
+     "place": "stockport",
+     "platform": "0",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    41
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Liverpool - Norwich service to Norwich. This train will call at Manchester Piccadilly and Stockport."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "avanti-west-coast-fast-birmingham-new-street-coventry",
+   "corridor": "birmingham-new-street-rugby",
+   "path": "main",
+   "relation": 6345994,
+   "service": {
+    "operator": "Avanti West Coast",
+    "headsign": "London Euston",
+    "unit": "Class 390 Pendolino",
+    "cars": 9,
+    "lang": "en-GB",
+    "origin": "Edinburgh Waverley",
+    "note": "From OpenStreetMap's route relation 6345994 (Edinburgh Waverley => London Euston (via Birmingham), ref VT A, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "1a",
+     "dep": 0
+    },
+    {
+     "place": "birmingham-international",
+     "platform": "4",
+     "arr": 7,
+     "dep": 8
+    },
+    {
+     "place": "coventry",
+     "platform": "4",
+     "arr": 16
+    }
+   ],
+   "minutes": [
+    39
    ],
    "hours": [
     7,
@@ -786,24 +1382,75 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this TP S service to Manchester Airport. This train will call at Dore and Totley and Chinley."
+     "text": "Welcome aboard this VT A service to London Euston. This train will call at Birmingham International and Coventry."
     },
     {
      "when": {
-      "approach": "dore-and-totley"
+      "approach": "birmingham-international"
      },
      "lang": "en-GB",
-     "text": "The next station is Dore and Totley. Doors will open on the right side."
+     "text": "The next station is Birmingham International. Doors will open on the left side."
     },
     {
      "when": {
-      "approach": "chinley"
+      "approach": "coventry"
      },
      "lang": "en-GB",
-     "text": "The next station is Chinley. Doors will open on the left side."
+     "text": "The next station is Coventry. Doors will open on the right side."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "transport-for-wales-semi-fast-birmingham-new-street-birmingham-international-3",
+   "corridor": "birmingham-new-street-rugby",
+   "path": "main",
+   "relation": 454579,
+   "service": {
+    "operator": "Transport for Wales",
+    "headsign": "Birmingham International",
+    "unit": "Class 197",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Aberystwyth",
+    "note": "From OpenStreetMap's route relation 454579 (TfW: Aberystwyth => Birmingham International, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "1a",
+     "dep": 0
+    },
+    {
+     "place": "birmingham-international",
+     "platform": "4",
+     "arr": 7
+    }
+   ],
+   "minutes": [
+    35
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Transport for Wales service to Birmingham International. This train will call at Birmingham International."
+    },
+    {
+     "when": {
+      "approach": "birmingham-international"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Birmingham International, where this train terminates. Please take all your belongings with you. Thank you for travelling with Transport for Wales."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "northern-semi-fast-cheadle-hulme-stoke-on-trent-3",
@@ -1142,185 +1789,37 @@
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "west-midlands-railway-semi-fast-rugby-stafford",
-   "corridor": "rugby-stafford",
+   "id": "caledonian-sleeper-long-preston-crewe",
+   "corridor": "preston-crewe",
    "path": "main",
-   "relation": 6409013,
+   "relation": 3224914,
    "service": {
-    "operator": "West Midlands Railway",
-    "headsign": "Crewe",
-    "unit": "Class 730 Aventra",
-    "cars": 5,
-    "lang": "en-GB",
-    "origin": "London Euston",
-    "note": "From OpenStreetMap's route relation 6409013 (LNWR: London Euston → Crewe, operator West Midlands Trains): who runs it (West Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "rugby",
-     "platform": "7",
-     "dep": 0
-    },
-    {
-     "place": "nuneaton",
-     "platform": "1",
-     "arr": 11,
-     "dep": 12
-    },
-    {
-     "place": "atherstone",
-     "platform": "1",
-     "arr": 17,
-     "dep": 17
-    },
-    {
-     "place": "tamworth",
-     "platform": "1",
-     "arr": 24,
-     "dep": 25
-    },
-    {
-     "place": "lichfield-trent-valley",
-     "platform": "1",
-     "arr": 30,
-     "dep": 31
-    },
-    {
-     "place": "rugeley-trent-valley",
-     "platform": "2",
-     "arr": 37,
-     "dep": 37
-    },
-    {
-     "place": "stafford",
-     "platform": "2",
-     "arr": 45
-    }
-   ],
-   "minutes": [
-    1,
-    31
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Railway service to Crewe. This train will call at Nuneaton, Atherstone, Tamworth, Lichfield Trent Valley, Rugeley Trent Valley and Stafford."
-    },
-    {
-     "when": {
-      "approach": "nuneaton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Nuneaton. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "atherstone"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Atherstone. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "tamworth"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Tamworth. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "lichfield-trent-valley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Lichfield Trent Valley. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "rugeley-trent-valley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Rugeley Trent Valley. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "stafford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stafford. Doors will open on the left side."
-    }
-   ],
-   "condense": true,
-   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
-  },
-  {
-   "id": "west-midlands-railway-semi-fast-stafford-rugby",
-   "corridor": "stafford-rugby",
-   "path": "main",
-   "relation": 20686452,
-   "service": {
-    "operator": "West Midlands Railway",
+    "operator": "Caledonian Sleeper",
     "headsign": "London Euston",
-    "unit": "Class 730 Aventra",
-    "cars": 5,
+    "unit": "Class 323",
+    "cars": 3,
     "lang": "en-GB",
-    "origin": "Crewe",
-    "note": "From OpenStreetMap's route relation 20686452 (LNWR: Crewe → London Euston, operator West Midlands Trains): who runs it (West Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Fort William",
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
-     "place": "stafford",
-     "platform": "4",
+     "place": "preston",
+     "platform": "3",
      "dep": 0
     },
     {
-     "place": "rugeley-trent-valley",
-     "platform": "3",
-     "arr": 9,
-     "dep": 9
-    },
-    {
-     "place": "lichfield-trent-valley",
-     "platform": "2",
-     "arr": 16,
-     "dep": 17
-    },
-    {
-     "place": "tamworth",
-     "platform": "2",
-     "arr": 22,
-     "dep": 23
-    },
-    {
-     "place": "atherstone",
-     "arr": 29,
-     "dep": 29
-    },
-    {
-     "place": "nuneaton",
-     "platform": "4",
-     "arr": 33,
-     "dep": 34
-    },
-    {
-     "place": "rugby",
-     "platform": "6",
-     "arr": 45
+     "place": "crewe",
+     "platform": "5",
+     "arr": 30
     }
    ],
    "minutes": [
-    5,
-    35
+    6
    ],
    "hours": [
-    6,
-    23
+    7,
+    21
    ],
    "announcements": [
     {
@@ -1328,57 +1827,22 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Railway service to London Euston. This train will call at Rugeley Trent Valley, Lichfield Trent Valley, Tamworth, Atherstone, Nuneaton and Rugby."
+     "text": "Welcome aboard this CS H service to London Euston. This train will call at Crewe."
     },
     {
      "when": {
-      "approach": "rugeley-trent-valley"
+      "approach": "crewe"
      },
      "lang": "en-GB",
-     "text": "The next station is Rugeley Trent Valley. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "lichfield-trent-valley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Lichfield Trent Valley. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "tamworth"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Tamworth. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "atherstone"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Atherstone."
-    },
-    {
-     "when": {
-      "approach": "nuneaton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Nuneaton. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "rugby"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Rugby. Doors will open on the right side."
+     "text": "The next station is Crewe. Doors will open on the left side."
     }
    ],
    "condense": true,
-   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "avanti-west-coast-fast-birmingham-new-street-coventry",
-   "corridor": "birmingham-new-street-rugby",
+   "id": "avanti-west-coast-fast-preston-crewe-2",
+   "corridor": "preston-crewe",
    "path": "main",
    "relation": 6345994,
    "service": {
@@ -1392,24 +1856,30 @@
    },
    "calls": [
     {
-     "place": "birmingham-new-street",
-     "platform": "1a",
+     "place": "preston",
+     "platform": "3",
      "dep": 0
     },
     {
-     "place": "birmingham-international",
+     "place": "wigan-north-western",
      "platform": "4",
-     "arr": 7,
-     "dep": 8
+     "arr": 10,
+     "dep": 11
     },
     {
-     "place": "coventry",
+     "place": "warrington-bank-quay",
      "platform": "4",
-     "arr": 16
+     "arr": 21,
+     "dep": 21
+    },
+    {
+     "place": "crewe",
+     "platform": "5",
+     "arr": 38
     }
    ],
    "minutes": [
-    39
+    18
    ],
    "hours": [
     7,
@@ -1421,57 +1891,65 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this VT A service to London Euston. This train will call at Birmingham International and Coventry."
+     "text": "Welcome aboard this VT A service to London Euston. This train will call at Wigan North Western, Warrington Bank Quay and Crewe."
     },
     {
      "when": {
-      "approach": "birmingham-international"
+      "approach": "wigan-north-western"
      },
      "lang": "en-GB",
-     "text": "The next station is Birmingham International. Doors will open on the left side."
+     "text": "The next station is Wigan North Western."
     },
     {
      "when": {
-      "approach": "coventry"
+      "approach": "warrington-bank-quay"
      },
      "lang": "en-GB",
-     "text": "The next station is Coventry. Doors will open on the right side."
+     "text": "The next station is Warrington Bank Quay. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crewe. Doors will open on the left side."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "transport-for-wales-semi-fast-birmingham-new-street-birmingham-international-3",
-   "corridor": "birmingham-new-street-rugby",
+   "id": "crosscountry-long-stafford-crewe",
+   "corridor": "stafford-crewe",
    "path": "main",
-   "relation": 454579,
+   "relation": 13311798,
    "service": {
-    "operator": "Transport for Wales",
-    "headsign": "Birmingham International",
-    "unit": "Class 197",
-    "cars": 2,
+    "operator": "CrossCountry",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 220 Voyager",
+    "cars": 4,
     "lang": "en-GB",
-    "origin": "Aberystwyth",
-    "note": "From OpenStreetMap's route relation 454579 (TfW: Aberystwyth => Birmingham International, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Bournemouth",
+    "note": "From OpenStreetMap's route relation 13311798 (CrossCountry: Birmingham => Manchester (via Crewe), ref XC, operator Cross Country): who runs it (CrossCountry now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
-     "place": "birmingham-new-street",
-     "platform": "1a",
+     "place": "stafford",
+     "platform": "6",
      "dep": 0
     },
     {
-     "place": "birmingham-international",
-     "platform": "4",
-     "arr": 7
+     "place": "crewe",
+     "platform": "8",
+     "arr": 17
     }
    ],
    "minutes": [
-    35
+    55
    ],
    "hours": [
-    6,
-    23
+    7,
+    21
    ],
    "announcements": [
     {
@@ -1479,17 +1957,17 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Transport for Wales service to Birmingham International. This train will call at Birmingham International."
+     "text": "Welcome aboard this XC service to Manchester Piccadilly. This train will call at Crewe."
     },
     {
      "when": {
-      "approach": "birmingham-international"
+      "approach": "crewe"
      },
      "lang": "en-GB",
-     "text": "We will shortly be arriving at Birmingham International, where this train terminates. Please take all your belongings with you. Thank you for travelling with Transport for Wales."
+     "text": "The next station is Crewe. Doors will open on the right side."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "avanti-west-coast-fast-crewe-stafford",
@@ -1538,6 +2016,237 @@
      },
      "lang": "en-GB",
      "text": "The next station is Stafford. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-sheffield-chinley",
+   "corridor": "sheffield-hazel-grove",
+   "path": "main",
+   "relation": 4234434,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Manchester Airport",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Cleethorpes",
+    "note": "From OpenStreetMap's route relation 4234434 (Transpennine South: Cleethorpes => Manchester Airport, ref TP S, operator TransPennine Express): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "sheffield",
+     "platform": "8b",
+     "dep": 0
+    },
+    {
+     "place": "dore-and-totley",
+     "platform": "1",
+     "arr": 5,
+     "dep": 5
+    },
+    {
+     "place": "chinley",
+     "platform": "1",
+     "arr": 25
+    }
+   ],
+   "minutes": [
+    56
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TP S service to Manchester Airport. This train will call at Dore and Totley and Chinley."
+    },
+    {
+     "when": {
+      "approach": "dore-and-totley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dore and Totley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "chinley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chinley. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-semi-fast-manchester-oxford-road-liverpool-lime-street",
+   "corridor": "oxford-road-liverpool-lime-street",
+   "path": "main",
+   "relation": 9498839,
+   "service": {
+    "operator": "East Midlands",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 195",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Norwich",
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "warrington-central",
+     "platform": "1",
+     "arr": 15,
+     "dep": 15
+    },
+    {
+     "place": "widnes",
+     "platform": "2",
+     "arr": 21,
+     "dep": 21
+    },
+    {
+     "place": "liverpool-south-parkway",
+     "platform": "2",
+     "arr": 28,
+     "dep": 29
+    },
+    {
+     "place": "liverpool-lime-street",
+     "platform": "9",
+     "arr": 37
+    }
+   ],
+   "minutes": [
+    57
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Liverpool - Norwich service to Liverpool Lime Street. This train will call at Warrington Central, Widnes, Liverpool South Parkway and Liverpool Lime Street."
+    },
+    {
+     "when": {
+      "approach": "warrington-central"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Warrington Central. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "widnes"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Widnes. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "liverpool-south-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Liverpool South Parkway. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "liverpool-lime-street"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Liverpool Lime Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with East Midlands."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-liverpool-lime-street-manchester-oxford-road",
+   "corridor": "liverpool-lime-street-oxford-road",
+   "path": "main",
+   "relation": 2268969,
+   "service": {
+    "operator": "Transpennine Express",
+    "headsign": "Scarborough",
+    "unit": "Class 195",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Liverpool Lime Street",
+    "note": "From OpenStreetMap's route relation 2268969 (North Transpennine: Liverpool Lime Street => Scarborough, ref TP N, operator Transpennine Express): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "liverpool-lime-street",
+     "platform": "6",
+     "dep": 0
+    },
+    {
+     "place": "liverpool-south-parkway",
+     "platform": "1",
+     "arr": 9,
+     "dep": 10
+    },
+    {
+     "place": "birchwood",
+     "platform": "2",
+     "arr": 24,
+     "dep": 24
+    },
+    {
+     "place": "oxford-road",
+     "platform": "5",
+     "arr": 37
+    }
+   ],
+   "minutes": [
+    30
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TP N service to Scarborough. This train will call at Liverpool South Parkway, Birchwood and Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "liverpool-south-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Liverpool South Parkway. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "birchwood"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Birchwood. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road. Doors will open on the left side."
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
@@ -1631,6 +2340,288 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-manchester-oxford-road-preston",
+   "corridor": "oxford-road-preston",
+   "path": "main",
+   "relation": 6354620,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Edinburgh Waverley",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 6354620 (Transpennine Northwest: Manchester Airport => Edinburgh Waverley, ref TP NW, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "bolton",
+     "platform": "4",
+     "arr": 11,
+     "dep": 12
+    },
+    {
+     "place": "preston",
+     "platform": "5",
+     "arr": 28
+    }
+   ],
+   "minutes": [
+    51
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TP NW service to Edinburgh Waverley. This train will call at Bolton and Preston."
+    },
+    {
+     "when": {
+      "approach": "bolton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bolton. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "preston"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Preston. Doors will open on the right side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-manchester-oxford-road-preston-2",
+   "corridor": "oxford-road-preston",
+   "path": "main",
+   "relation": 6354621,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Glasgow Central",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 6354621 (Transpennine Northwest: Manchester Airport => Glasgow Central, ref TP NW, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "bolton",
+     "platform": "4",
+     "arr": 11,
+     "dep": 12
+    },
+    {
+     "place": "preston",
+     "platform": "5",
+     "arr": 28
+    }
+   ],
+   "minutes": [
+    12
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TP NW service to Glasgow Central. This train will call at Bolton and Preston."
+    },
+    {
+     "when": {
+      "approach": "bolton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bolton. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "preston"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Preston. Doors will open on the right side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-manchester-piccadilly-manchester-airport",
+   "corridor": "piccadilly-manchester-airport",
+   "path": "main",
+   "relation": 4234434,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Manchester Airport",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Cleethorpes",
+    "note": "From OpenStreetMap's route relation 4234434 (Transpennine South: Cleethorpes => Manchester Airport, ref TP S, operator TransPennine Express): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "manchester-airport",
+     "platform": "1b",
+     "arr": 12
+    }
+   ],
+   "minutes": [
+    47
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TP S service to Manchester Airport. This train will call at Manchester Airport."
+    },
+    {
+     "when": {
+      "approach": "manchester-airport"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Airport, where this train terminates. Please take all your belongings with you. Thank you for travelling with TransPennine Express."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-manchester-airport-manchester-piccadilly-3",
+   "corridor": "manchester-airport-piccadilly",
+   "path": "main",
+   "relation": 6354620,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Edinburgh Waverley",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 6354620 (Transpennine Northwest: Manchester Airport => Edinburgh Waverley, ref TP NW, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "manchester-airport",
+     "platform": "4",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "arr": 11
+    }
+   ],
+   "minutes": [
+    47
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TP NW service to Edinburgh Waverley. This train will call at Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "transpennine-express-long-manchester-airport-manchester-piccadilly-4",
+   "corridor": "manchester-airport-piccadilly",
+   "path": "main",
+   "relation": 6354621,
+   "service": {
+    "operator": "TransPennine Express",
+    "headsign": "Glasgow Central",
+    "unit": "Class 802 Nova 1",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 6354621 (Transpennine Northwest: Manchester Airport => Glasgow Central, ref TP NW, operator Transpennine Express): who runs it (TransPennine Express now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "manchester-airport",
+     "platform": "4",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "arr": 11
+    }
+   ],
+   "minutes": [
+    50
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this TP NW service to Glasgow Central. This train will call at Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "transpennine-express-long-manchester-piccadilly-leeds",
@@ -1941,6 +2932,56 @@
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
+   "id": "transport-for-wales-semi-fast-manchester-piccadilly-stockport-3",
+   "corridor": "piccadilly-stockport",
+   "path": "main",
+   "relation": 20636914,
+   "service": {
+    "operator": "Transport for Wales",
+    "headsign": "Cardiff Central",
+    "unit": "Class 197",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 20636914 (TfW: Manchester Piccadilly → Cardiff Central, ref MAN–CDF, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 8
+    }
+   ],
+   "minutes": [
+    33
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this MAN–CDF service to Cardiff Central. This train will call at Stockport."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
    "id": "avanti-west-coast-fast-london-euston-milton-keynes-central",
    "corridor": "london-euston-rugby",
    "path": "main",
@@ -2054,6 +3095,241 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "west-midlands-railway-semi-fast-rugby-stafford",
+   "corridor": "rugby-stafford",
+   "path": "main",
+   "relation": 6409013,
+   "service": {
+    "operator": "West Midlands Railway",
+    "headsign": "Crewe",
+    "unit": "Class 730 Aventra",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "London Euston",
+    "note": "From OpenStreetMap's route relation 6409013 (LNWR: London Euston → Crewe, operator West Midlands Trains): who runs it (West Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "rugby",
+     "platform": "7",
+     "dep": 0
+    },
+    {
+     "place": "nuneaton",
+     "platform": "1",
+     "arr": 11,
+     "dep": 12
+    },
+    {
+     "place": "atherstone",
+     "platform": "1",
+     "arr": 17,
+     "dep": 17
+    },
+    {
+     "place": "tamworth",
+     "platform": "1",
+     "arr": 24,
+     "dep": 25
+    },
+    {
+     "place": "lichfield-trent-valley",
+     "platform": "1",
+     "arr": 30,
+     "dep": 31
+    },
+    {
+     "place": "rugeley-trent-valley",
+     "platform": "2",
+     "arr": 37,
+     "dep": 37
+    },
+    {
+     "place": "stafford",
+     "platform": "2",
+     "arr": 45
+    }
+   ],
+   "minutes": [
+    1,
+    31
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this West Midlands Railway service to Crewe. This train will call at Nuneaton, Atherstone, Tamworth, Lichfield Trent Valley, Rugeley Trent Valley and Stafford."
+    },
+    {
+     "when": {
+      "approach": "nuneaton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Nuneaton. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "atherstone"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Atherstone. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "tamworth"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Tamworth. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "lichfield-trent-valley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Lichfield Trent Valley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "rugeley-trent-valley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Rugeley Trent Valley. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "stafford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stafford. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "west-midlands-railway-semi-fast-stafford-rugby",
+   "corridor": "stafford-rugby",
+   "path": "main",
+   "relation": 20686452,
+   "service": {
+    "operator": "West Midlands Railway",
+    "headsign": "London Euston",
+    "unit": "Class 730 Aventra",
+    "cars": 5,
+    "lang": "en-GB",
+    "origin": "Crewe",
+    "note": "From OpenStreetMap's route relation 20686452 (LNWR: Crewe → London Euston, operator West Midlands Trains): who runs it (West Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stafford",
+     "platform": "4",
+     "dep": 0
+    },
+    {
+     "place": "rugeley-trent-valley",
+     "platform": "3",
+     "arr": 9,
+     "dep": 9
+    },
+    {
+     "place": "lichfield-trent-valley",
+     "platform": "2",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "tamworth",
+     "platform": "2",
+     "arr": 22,
+     "dep": 23
+    },
+    {
+     "place": "atherstone",
+     "arr": 29,
+     "dep": 29
+    },
+    {
+     "place": "nuneaton",
+     "platform": "4",
+     "arr": 33,
+     "dep": 34
+    },
+    {
+     "place": "rugby",
+     "platform": "6",
+     "arr": 45
+    }
+   ],
+   "minutes": [
+    5,
+    35
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this West Midlands Railway service to London Euston. This train will call at Rugeley Trent Valley, Lichfield Trent Valley, Tamworth, Atherstone, Nuneaton and Rugby."
+    },
+    {
+     "when": {
+      "approach": "rugeley-trent-valley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Rugeley Trent Valley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "lichfield-trent-valley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Lichfield Trent Valley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "tamworth"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Tamworth. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "atherstone"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Atherstone."
+    },
+    {
+     "when": {
+      "approach": "nuneaton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Nuneaton. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "rugby"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Rugby. Doors will open on the right side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
    "id": "crosscountry-long-birmingham-new-street-stafford",
@@ -2195,128 +3471,43 @@
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "northern-stopper-stockport-hazel-grove",
-   "corridor": "stockport-hazel-grove",
+   "id": "avanti-west-coast-fast-crewe-stockport",
+   "corridor": "crewe-stockport",
    "path": "main",
-   "relation": 9530104,
+   "relation": 6345556,
    "service": {
-    "operator": "Northern",
-    "headsign": "Buxton",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 9530104 (Northern: Manchester Piccadilly => Buxton, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "dep": 0
-    },
-    {
-     "place": "davenport",
-     "platform": "1",
-     "arr": 3,
-     "dep": 3
-    },
-    {
-     "place": "woodsmoor",
-     "platform": "1",
-     "arr": 5,
-     "dep": 5
-    },
-    {
-     "place": "hazel-grove",
-     "platform": "1",
-     "arr": 7
-    }
-   ],
-   "minutes": [
-    6,
-    36
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Buxton. This train will call at Davenport, Woodsmoor and Hazel Grove."
-    },
-    {
-     "when": {
-      "approach": "davenport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Davenport. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "woodsmoor"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Woodsmoor. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "hazel-grove"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Hazel Grove. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "northern-stopper-hazel-grove-stockport",
-   "corridor": "hazel-grove-stockport",
-   "path": "main",
-   "relation": 9530105,
-   "service": {
-    "operator": "Northern",
+    "operator": "Avanti West Coast",
     "headsign": "Manchester Piccadilly",
-    "unit": "Class 323",
-    "cars": 3,
+    "unit": "Class 390 Pendolino",
+    "cars": 9,
     "lang": "en-GB",
-    "origin": "Buxton",
-    "note": "From OpenStreetMap's route relation 9530105 (Northern: Buxton => Manchester Piccadilly, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "London Euston",
+    "note": "From OpenStreetMap's route relation 6345556 (London Euston => Manchester Piccadilly (via Crewe), ref VT E, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
-     "place": "hazel-grove",
-     "platform": "2",
+     "place": "crewe",
+     "platform": "5",
      "dep": 0
     },
     {
-     "place": "woodsmoor",
-     "platform": "2",
-     "arr": 2,
-     "dep": 2
-    },
-    {
-     "place": "davenport",
-     "platform": "2",
-     "arr": 3,
-     "dep": 3
+     "place": "wilmslow",
+     "platform": "3",
+     "arr": 13,
+     "dep": 14
     },
     {
      "place": "stockport",
      "platform": "3",
-     "arr": 7
+     "arr": 20
     }
    ],
    "minutes": [
-    26,
-    56
+    11
    ],
    "hours": [
-    6,
-    23
+    7,
+    21
    ],
    "announcements": [
     {
@@ -2324,21 +3515,14 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Woodsmoor, Davenport and Stockport."
+     "text": "Welcome aboard this VT E service to Manchester Piccadilly. This train will call at Wilmslow and Stockport."
     },
     {
      "when": {
-      "approach": "woodsmoor"
+      "approach": "wilmslow"
      },
      "lang": "en-GB",
-     "text": "The next station is Woodsmoor. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "davenport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Davenport. Doors will open on the right side."
+     "text": "The next station is Wilmslow. Doors will open on the right side."
     },
     {
      "when": {
@@ -2348,7 +3532,7 @@
      "text": "The next station is Stockport. Doors will open on the left side."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "transport-for-wales-semi-fast-crewe-stockport-2",
@@ -2558,56 +3742,6 @@
      },
      "lang": "en-GB",
      "text": "The next station is Cheadle Hulme. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "stockport"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stockport. Doors will open on the left side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "transport-for-wales-semi-fast-manchester-piccadilly-stockport-3",
-   "corridor": "piccadilly-stockport",
-   "path": "main",
-   "relation": 20636914,
-   "service": {
-    "operator": "Transport for Wales",
-    "headsign": "Cardiff Central",
-    "unit": "Class 197",
-    "cars": 2,
-    "lang": "en-GB",
-    "origin": "Manchester Piccadilly",
-    "note": "From OpenStreetMap's route relation 20636914 (TfW: Manchester Piccadilly → Cardiff Central, ref MAN–CDF, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "piccadilly",
-     "dep": 0
-    },
-    {
-     "place": "stockport",
-     "platform": "1;2",
-     "arr": 8
-    }
-   ],
-   "minutes": [
-    33
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this MAN–CDF service to Cardiff Central. This train will call at Stockport."
     },
     {
      "when": {
@@ -2901,6 +4035,162 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-stockport-hazel-grove",
+   "corridor": "stockport-hazel-grove",
+   "path": "main",
+   "relation": 9530104,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Buxton",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 9530104 (Northern: Manchester Piccadilly => Buxton, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "dep": 0
+    },
+    {
+     "place": "davenport",
+     "platform": "1",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "woodsmoor",
+     "platform": "1",
+     "arr": 5,
+     "dep": 5
+    },
+    {
+     "place": "hazel-grove",
+     "platform": "1",
+     "arr": 7
+    }
+   ],
+   "minutes": [
+    6,
+    36
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Buxton. This train will call at Davenport, Woodsmoor and Hazel Grove."
+    },
+    {
+     "when": {
+      "approach": "davenport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Davenport. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "woodsmoor"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Woodsmoor. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "hazel-grove"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Hazel Grove. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-hazel-grove-stockport",
+   "corridor": "hazel-grove-stockport",
+   "path": "main",
+   "relation": 9530105,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Buxton",
+    "note": "From OpenStreetMap's route relation 9530105 (Northern: Buxton => Manchester Piccadilly, operator Northern Rail): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "hazel-grove",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "woodsmoor",
+     "platform": "2",
+     "arr": 2,
+     "dep": 2
+    },
+    {
+     "place": "davenport",
+     "platform": "2",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "stockport",
+     "platform": "3",
+     "arr": 7
+    }
+   ],
+   "minutes": [
+    26,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Piccadilly. This train will call at Woodsmoor, Davenport and Stockport."
+    },
+    {
+     "when": {
+      "approach": "woodsmoor"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Woodsmoor. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "davenport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Davenport. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
   }
  ]
 }

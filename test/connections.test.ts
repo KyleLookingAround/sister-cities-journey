@@ -1,5 +1,6 @@
-// The connections (src/sim/network.ts's routes, src/sim/legs.ts): the way to Oxford Road changes at Piccadilly, and
-// chains the first train, the walk across Piccadilly and the train on to Oxford Road, each starting when the last
+// The connections (src/sim/network.ts's routes, src/sim/legs.ts): the way to Manchester Airport changes at Piccadilly
+// (Oxford Road has its real direct trains through platforms 13 and 14 since 30 November, the owner's choice), and
+// chains the first train, the walk across Piccadilly and the train on to the airport, each starting when the last
 // ends; the ticket's connection keeps the minimum connection time; a forced miss takes the next train; a blocked line
 // swaps the first train for the replacement coach; the bus way walks to Mersey Square and rides the 192. node:test.
 import { test } from 'node:test';
@@ -8,14 +9,14 @@ import { waysOf } from '../src/sim/connections.ts';
 import { Trip } from '../src/sim/legs.ts';
 import { planDay } from '../src/sim/day.ts';
 import type { RouteDef } from '../src/sim/types.ts';
-import { stockport, oxfordRoad } from './net.ts';
+import { stockport, toAirport } from './net.ts';
 
-const route = oxfordRoad(), direct = stockport();
+const route = toAirport(), direct = stockport();
 const firstOf = (seed: number, r: RouteDef = route) => planDay(r, seed, {}).plans.find(p => p.journey)!.journey!;
 
-test('connections: the way to Oxford Road changes at Piccadilly, with its platforms and paths, the 192 kept parked', () => {
+test('connections: the way to the airport changes at Piccadilly, with its platforms and paths, the 192 kept parked', () => {
   assert.equal(route.legs[0]!.id, 'stockport-piccadilly');
-  assert.ok(route.places['oxford-road'] && route.places['mersey-square']);
+  assert.ok(route.places['manchester-airport'] && route.places['mersey-square']);
   assert.equal(route.places.piccadilly!.platforms!.filter(p => p.id === '13').length, 1, 'platforms 13 and 14 once each');
   assert.ok((route.places.piccadilly!.paths ?? []).some(p => p.to === '13'));
   assert.deepEqual(waysOf(route).map(w => w.id), ['via-piccadilly'], 'the 192 is parked: kept, not offered');
@@ -23,7 +24,7 @@ test('connections: the way to Oxford Road changes at Piccadilly, with its platfo
   assert.deepEqual(waysOf(direct).map(w => w.id), ['direct']);
 });
 
-for (const seed of [1, 2, 3, 7]) test(`trip ${seed}: the Oxford Road way chains its legs end to start, the same each time`, () => {
+for (const seed of [1, 2, 3, 7]) test(`trip ${seed}: the way to the airport chains its legs end to start, the same each time`, () => {
   const a = new Trip(route, 'via-piccadilly', seed, firstOf(seed)), b = new Trip(route, 'via-piccadilly', seed, firstOf(seed));
   if (a.blocked.blocked) return;
   assert.deepEqual(a.steps.map(s => s.kind), ['rail', 'walk', 'rail']);
@@ -34,10 +35,10 @@ for (const seed of [1, 2, 3, 7]) test(`trip ${seed}: the Oxford Road way chains 
   const fj = a.firstJourney!, last = fj.stops[fj.stops.length - 1]!;
   assert.ok(c.planned.depAt >= fj.start + last.ttArr + c.mct * 60, 'the ticket keeps the minimum connection time');
   const walk = a.steps[1]!;
-  assert.ok(walk.kind === 'walk' && walk.walk.length > 150 && walk.walk.length < 700, 'a walk across the concourse');
-  assert.ok(walk.kind === 'walk' && /^Platform 1[34]$/.test(walk.walk.target));
+  assert.ok(walk.kind === 'walk' && walk.walk.length > 10 && walk.walk.length < 700, 'a walk across the concourse');
+  assert.ok(walk.kind === 'walk' && /^Platform/.test(walk.walk.target));
   const ride = a.steps[2]!;
-  assert.ok(ride.kind === 'rail' && ride.journey.stops[ride.journey.stops.length - 1]!.id === 'oxford-road');
+  assert.ok(ride.kind === 'rail' && ride.journey.stops[ride.journey.stops.length - 1]!.id === 'manchester-airport');
   assert.ok(ride.kind === 'rail' && ride.journey.stops[0]!.doorsShut > 0, 'made: they reach the platform before the doors shut');
 });
 

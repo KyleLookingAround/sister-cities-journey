@@ -1,0 +1,36 @@
+{
+ "id": "manchester-links",
+ "lines": {
+  "stockport-oxford-road": {
+   "seconds": 84,
+   "at": "2026-11-30T15:17"
+  }
+ },
+ "summary": {
+  "km": 11.2,
+  "places": 0,
+  "through": 43,
+  "hostedMb": 0,
+  "gzipMb": 0,
+  "mbPerKm": 0,
+  "baseMb": 0,
+  "minutes": 1,
+  "lines": [
+   {
+    "id": "stockport-oxford-road",
+    "km": 11.2,
+    "corridors": 2,
+    "places": 0,
+    "patterns": 1,
+    "fine": 1,
+    "world": 0,
+    "mb": 0,
+    "gzipMb": 0,
+    "baseKb": 41,
+    "mbPerKm": 0,
+    "uploaded": true,
+    "seconds": 84
+   }
+  ]
+ }
+}

@@ -5,6 +5,7 @@
     { "re": "^bus\\b", "kind": "bus", "firm": true },
     { "re": "^(tram|light rail)\\b", "kind": "tram", "firm": true },
     { "re": "^(metro|u-bahn|subway)\\b", "kind": "metro", "firm": true },
+    { "re": "^(suspended|schwebebahn)\\b", "kind": "suspended", "firm": true },
     { "re": "railjet", "kind": "intercity", "livery": "railjet" },
     { "re": "ouigo", "kind": "high-speed", "firm": true, "livery": "ouigo" },
     { "re": "inoui", "kind": "high-speed", "firm": true, "livery": "inoui" },
@@ -29,7 +30,8 @@
       "tram": { "shape": "tram", "livery": "tram" },
       "metro": { "shape": "metro", "livery": "metro" },
       "bus": { "shape": "bus", "livery": "londonbus" },
-      "ferry": { "shape": "ferry", "livery": "merseyferry" }
+      "ferry": { "shape": "ferry", "livery": "merseyferry" },
+      "suspended": { "shape": "suspended", "livery": "suspended" }
     },
     "fr": {
       "stopping": { "shape": "regional", "livery": "ter", "nose": "round", "car": 18, "diesel": "railcar" },
@@ -92,6 +94,8 @@
       "metro": { "shape": "metro", "livery": "metro" }
     }
   },
+  "best": { "note": "The seat people race for, by kind (src/sim/units.ts, withBest): the front row of the leading car; a metro's only where it runs without a driver (driverless: its operator, unit or line matched). The cab of a tram, behind the driver, is seen through.", "bus": "front", "ferry": "front", "tram": "front", "metro": "driverless", "suspended": "front" },
+  "driverless": ["^RATP .* line (1|14)$", "^Docklands Light Railway", "^VAG .* line (U2|U3)$"],
   "highFloor": { "note": "Trams are low-floor by rule (src/sim/units.ts, lowFloor: their stops low kerbs); these operators' trams are high-floor, their stops at the railway's height. From memory.", "operators": ["^Metrolink$"] },
   "operators": [
     { "re": "^Northern\\b", "livery": "northern" },

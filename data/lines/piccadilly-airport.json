@@ -600,8 +600,8 @@
  "sizes": {
   "fine": 107,
   "world": 33,
-  "bytes": 2016119,
-  "gzip": 789207
+  "bytes": 2117453,
+  "gzip": 868393
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/piccadilly-airport"
 }

@@ -1,0 +1,21 @@
+{
+ "id": "manchester-links",
+ "note": "Links through Manchester the other lines don't make (docs/ROADMAP.md, Skeleton lines upgraded): Stockport through Piccadilly's platforms 13 and 14 to Oxford Road, the way the trains from Hazel Grove and Stockport to Bolton, Preston and Blackpool run (the Stockport line serves the terminal only, and a change there to 13 and 14 is under Piccadilly's 15 minutes). Its squares are the region's already.",
+ "region": "manchester",
+ "extracts": [
+  "north_west-latest.osm.pbf"
+ ],
+ "lines": [
+  {
+   "id": "stockport-oxford-road",
+   "stations": [
+    "Stockport",
+    "Heaton Chapel",
+    "Levenshulme",
+    "Manchester Piccadilly",
+    "Manchester Oxford Road"
+   ],
+   "both": true
+  }
+ ]
+}

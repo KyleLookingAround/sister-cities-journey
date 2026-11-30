@@ -21,10 +21,11 @@
 //     speeds with 20 s at each stop, announcements in the local language (ANNOUNCE_TRANSIT).
 import { slug, hash, runTimes, OPERATOR_NOW } from './core.mjs';
 
-export const MODE_OF = { tram: 'tram', light_rail: 'tram', subway: 'metro', bus: 'bus', ferry: 'ferry' };
+// (a monorail: a suspension railway, the car hanging under its beam, as Wuppertal's Schwebebahn: docs/DESIGN.md, Trams and metros)
+export const MODE_OF = { tram: 'tram', light_rail: 'tram', subway: 'metro', bus: 'bus', ferry: 'ferry', monorail: 'suspended' };
 /** A relation's mode, or null for a train. */
 export const modeOf = t => MODE_OF[t?.route] ?? null;
-const TRANSIT_RAILS = new Set(['tram', 'light_rail', 'subway', 'rail', 'narrow_gauge']);
+const TRANSIT_RAILS = new Set(['tram', 'light_rail', 'subway', 'rail', 'narrow_gauge', 'monorail']);
 /** A way a city line's relation runs along: a railway's, or a road for a bus. */
 const runsOn = t => TRANSIT_RAILS.has(t?.railway) || !!t?.highway || t?.route === 'ferry';
 
@@ -35,17 +36,18 @@ export const TRANSIT_UNITS = {
   metro: { unit: 'Metro', cars: 4, vmax: 50, accel: 1.1 },
   bus: { unit: 'Bus', cars: 1, vmax: 30, accel: 0.9 },
   ferry: { unit: 'Ferry', cars: 1, vmax: 12, accel: 0.12 },
+  suspended: { unit: 'Suspended car', cars: 2, vmax: 37, accel: 1.0 },
 };
 /** How often by rule where OSM gives no interval (minutes). */
-const EVERY = { tram: 12, metro: 5, bus: 8, ferry: 30 };
+const EVERY = { tram: 12, metro: 5, bus: 8, ferry: 30, suspended: 4 };
 /** Line speeds by rule where OSM gives none (mph). */
-const SPEED = { street: 20, tram: 35, metro: 50, bus: 14, ferry: 12 };
+const SPEED = { street: 20, tram: 35, metro: 50, bus: 14, ferry: 12, suspended: 37 };
 
 /** What's said on board a tram or metro, by language (from memory of each country's style, not recordings). */
 export const ANNOUNCE_TRANSIT = {
-  'en-GB': { board: (op, to, bus) => bus ? `This is the ${op} to ${to}.` : `This is a ${op} service to ${to}.`, next: x => `The next stop is ${x}.`, last: x => `The next stop is ${x}, where this ${'{v}'} terminates. Please take all your belongings with you.`, change: x => `Change here for ${x}.`, v: { tram: 'tram', metro: 'train', bus: 'bus', ferry: 'ferry' } },
-  'de-DE': { board: (op, to) => `${op} Richtung ${to}.`, next: x => `Nächster Halt: ${x}.`, last: x => `Nächster Halt: ${x}. Endstation. Bitte alle aussteigen.`, change: x => `Umsteigen zu ${x}.`, v: { tram: 'Straßenbahn', metro: 'U-Bahn', bus: 'Bus', ferry: 'Fähre' } },
-  'fr-FR': { board: (op, to) => `${op}, direction ${to}.`, next: x => `Prochain arrêt : ${x}.`, last: x => `${x}, terminus. Tout le monde descend.`, change: x => `Correspondance : ${x}.`, v: { tram: 'tram', metro: 'métro', bus: 'bus', ferry: 'bac' } },
+  'en-GB': { board: (op, to, bus) => bus ? `This is the ${op} to ${to}.` : `This is a ${op} service to ${to}.`, next: x => `The next stop is ${x}.`, last: x => `The next stop is ${x}, where this ${'{v}'} terminates. Please take all your belongings with you.`, change: x => `Change here for ${x}.`, v: { tram: 'tram', metro: 'train', bus: 'bus', ferry: 'ferry', suspended: 'train' } },
+  'de-DE': { board: (op, to) => `${op} Richtung ${to}.`, next: x => `Nächster Halt: ${x}.`, last: x => `Nächster Halt: ${x}. Endstation. Bitte alle aussteigen.`, change: x => `Umsteigen zu ${x}.`, v: { tram: 'Straßenbahn', metro: 'U-Bahn', bus: 'Bus', ferry: 'Fähre', suspended: 'Schwebebahn' } },
+  'fr-FR': { board: (op, to) => `${op}, direction ${to}.`, next: x => `Prochain arrêt : ${x}.`, last: x => `${x}, terminus. Tout le monde descend.`, change: x => `Correspondance : ${x}.`, v: { tram: 'tram', metro: 'métro', bus: 'bus', ferry: 'bac', suspended: 'monorail' } },
 };
 const announceOf = lang => ANNOUNCE_TRANSIT[lang] ?? ANNOUNCE_TRANSIT[lang.split('-')[0] + '-' + lang.split('-')[0].toUpperCase()] ?? ANNOUNCE_TRANSIT['en-GB'];
 
@@ -56,6 +58,7 @@ export const TRANSIT_OPERATORS = {
   'South Yorkshire Supertram': 'Supertram', 'Stagecoach Supertram': 'Supertram', 'Sheffield Supertram': 'Supertram',
   'West Midlands Metro': 'West Midlands Metro', 'Midland Metro': 'West Midlands Metro', 'West Midland Metro': 'West Midlands Metro',
   'Travel South Yorkshire': 'Supertram', 'South Yorkshire Future Trams': 'Supertram', 'Métro de Paris': 'RATP',
+  'WSW mobil GmbH': 'WSW', 'WSW mobil': 'WSW', 'Wuppertaler Stadtwerke': 'WSW', 'WSW': 'WSW',
   'London Buses': 'London Buses', 'Transport for London': 'London Buses', 'RATP': 'RATP', 'Régie autonome des transports parisiens': 'RATP',
 };
 export const transitOperator = t => {
@@ -274,13 +277,13 @@ export function buildTransit(ctx) {
   const near = mode === 'tram' ? streetFlags(T, ctx.highways ?? []) : T.map(() => false);
   const tunnelAt = i => { const v = tagAt(i).tunnel; return !!v && v !== 'no'; };
   // (a bus is in the street throughout)
-  const street = T.map((_, i) => mode === 'bus' || (!tunnelAt(i) && (embedded[i] ?? near[i])));
+  const street = T.map((_, i) => mode === 'bus' || (mode !== 'suspended' && !tunnelAt(i) && (embedded[i] ?? near[i])));
   const streetRuns = runsOf(street, ss, 40);
   // line speeds (mph): OSM's, else by rule
   // (a bus in a city's traffic: never more than 14 mph, as its average in central London is less)
-  const spd = T.map((_, i) => mode === 'ferry' ? SPEED.ferry : mode === 'bus' ? Math.min(SPEED.bus, mph(tagAt(i).maxspeed) ?? SPEED.bus) : mph(tagAt(i).maxspeed) ?? (mode === 'metro' ? SPEED.metro : street[i] ? SPEED.street : SPEED.tram));
+  const spd = T.map((_, i) => mode === 'ferry' ? SPEED.ferry : mode === 'bus' ? Math.min(SPEED.bus, mph(tagAt(i).maxspeed) ?? SPEED.bus) : mph(tagAt(i).maxspeed) ?? (mode === 'metro' ? SPEED.metro : mode === 'suspended' ? SPEED.suspended : street[i] ? SPEED.street : SPEED.tram));
   const speeds = runsOf(spd.map(v => Math.max(5, Math.round(v / 5) * 5)), ss, 60);
-  const wired = T.map((_, i) => { if (mode === 'bus' || mode === 'ferry') return false; const e = tagAt(i).electrified; return e === undefined ? mode === 'tram' : e === 'contact_line' || e === 'yes'; });
+  const wired = T.map((_, i) => { if (mode === 'bus' || mode === 'ferry' || mode === 'suspended') return false; const e = tagAt(i).electrified; return e === undefined ? mode === 'tram' : e === 'contact_line' || e === 'yes'; });
   const electrified = runsOf(wired, ss, 60);
   // tunnels and viaducts
   const features = []; let open = null;
@@ -356,7 +359,7 @@ export function buildTransit(ctx) {
   const pid = pid0, offset = hash(pid) % every, minutes = []; for (let m = offset; m < 60; m += every) minutes.push(m);
   const pattern = {
     id: pid, corridor: id, path: 'main', relation: ctx.relation,
-    service: { operator: op, headsign, unit: unit.unit, cars: unit.cars, lang, ...(t.from ? { origin: stopName(t.from) } : {}),
+    service: { operator: op, headsign, unit: unit.unit, cars: unit.cars, ...(LINE_REF.test(t.ref ?? '') ? { line: t.ref } : {}), lang, ...(t.from ? { origin: stopName(t.from) } : {}),
       note: `From OpenStreetMap's route relation ${ctx.relation} (${[t.name, t.ref && `ref ${t.ref}`, t.operator && `operator ${t.operator}`].filter(Boolean).join(', ')}): who runs it and its stops. The ${mode} is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet.` },
     calls, minutes, hours: [6, 23], announcements,
     timesNote: `Made up but realistic, by rule: every ${every} minutes${iv ? ' (OpenStreetMap\'s interval)' : ` (a ${mode}'s usual, by rule)`} from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a ${mode}'s acceleration, with 20 seconds at each stop. Not a published timetable.`,

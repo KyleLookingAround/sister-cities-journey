@@ -28,6 +28,10 @@ export interface UnitSpec {
   doors: number[]; doorW: number; doorH: number; leaves: 1 | 2;
   /** The cab's length at a driving car's outer end, m (no seats there). */
   cab: number;
+  /** The seat people race for, by rule (src/data/countries/trains.json, best): 'front', the front row of the leading
+   *  car (a bus's top deck, a ferry's saloon, a tram's behind the driver, a driverless metro's at the front window);
+   *  and whether the cab is seen through (a tram's glass partition and windscreen, a driverless metro's empty front). */
+  best?: 'front'; cabView?: boolean;
   /** Seat rows along a car, the seats across (left to right), the aisle's centre, a seat's width. */
   rows: Row[]; seatV: number[]; aisleV: number; seatW: number;
   /** Windows along a car: centre and width. */
@@ -187,12 +191,17 @@ function enlarge(spec: UnitSpec): UnitSpec {
 /** A city unit (tools/line/transit.mjs names them by rule: "Tram", "Metro"): short cars with wide double doors spread
  *  along each, 2+2 seats in facing bays between the doors, big windows. A stand-in from memory of such units (a Metrolink
  *  M5000, a Nuremberg DT3), no one model. */
+/** A tram's cab, m: a short one, as on a low-floor tram, its driver close behind the windscreen. */
+const CAB_TRAM = 1.6;
 function city(id: string, name: string, cars: number, car: number, doors: number[], halfW: number, note: string): UnitSpec {
   const rows: Row[] = [], windows: { c: number; w: number }[] = [], h = car / 2 - CAR_GAP / 2 - 0.25, gap = 0.9;
   const edges = [-h, ...doors.flatMap(d => [d - gap, d + gap]), h];
   for (let k = 0; k + 1 < edges.length; k += 2) bays(edges[k]!, edges[k + 1]!, 'none', rows, windows, 1.7);
+  // a tram's front row: one facing forwards between the last door and the cab, under a window of its own, the seat behind
+  // the driver (UnitSpec.best), and the same at each car's front end
+  if (id === 'tram' || id === 'suspended') { const u = car / 2 - CAB_TRAM - 0.6, d = Math.max(...doors) + 1.3 / 2; if (u - 0.3 > d) { rows.push({ u, facing: 1, table: false }); windows.push({ c: (u - 0.3 + car / 2 - CAB_TRAM) / 2, w: car / 2 - CAB_TRAM - (u - 0.3) - 0.1 }); } }
   return { id, name, cars, car, gap: CAR_GAP, halfW, inW: halfW - 0.08, floor: 0.95, ceiling: 2.2, sill: 0.72, head: 1.9, doors, doorW: 1.3, doorH: 1.95, leaves: 2,
-    cab: 2.0, rows, seatV: [-0.95, -0.5, 0.5, 0.95].map(v => v * halfW / 1.35), aisleV: 0, seatW: 0.44, windows, nose: 'round', livery: TRAM, note, ...single(0.95, 0.72, 1.9) };
+    cab: id === 'tram' || id === 'suspended' ? CAB_TRAM : 2.0, rows, seatV: [-0.95, -0.5, 0.5, 0.95].map(v => v * halfW / 1.35), aisleV: 0, seatW: 0.44, windows, nose: 'round', livery: TRAM, note, ...single(0.95, 0.72, 1.9) };
 }
 /** The generic tram (two sections joined over a bogie, like an M5000) or metro (four cars, three doors a side each). */
 function cityUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
@@ -224,6 +233,21 @@ function busUnit(service: Pick<ServiceDef, 'unit'>): UnitSpec {
     decks: 2, deck: 1, entry: lower, stairs: [{ from: -car / 2 + 1.0, to: -car / 2 + 2.4 }], windowRows, bottom: ROAD + 0.2, cant: ROAD + 4.2, cantIn: 1.7, ceilRise: 0.05, diesel: true };
 }
 
+/** A suspension railway's car (docs/DESIGN.md, Trams and metros): Wuppertal's Schwebebahn by reference (its newest cars,
+ *  no one model): two sections of 12 m, 2.2 m across, hung from the beam over its roof (src/render/train.ts draws the
+ *  hangers, no bogies under it), two double doors a section on each side (its stations' platforms are on one side),
+ *  2+1 seats in bays, big windows and a cab at each end with a wide windscreen, its front seat the best (UnitSpec.best).
+ *  Its line's rail level is the car's, as a tram's, the beam SUSPENDED_BEAM over it. */
+export const SUSPENDED_BEAM = 4.1;
+/** How far a suspension railway's rail level (its car's) stands over the ground under it, by rule (the river's water or
+ *  the street; Wuppertal's runs about 12 m over the Wupper and 8 m over the street): the terrain's rule too
+ *  (tools/line/terrain.mjs, src/render/tier0/ground.ts). */
+export const SUSPENDED_RISE = 9;
+function suspendedUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
+  const spec = city('suspended', service.unit || 'Suspended car', Math.max(2, service.cars || 0), 12.0, [-2.6, 2.6], 1.1, 'The generic suspension railway car: a stand-in for a Wuppertal Schwebebahn car of the 2010s, two sections hung under the beam, 2+1 in bays, from memory, no one model.');
+  return enlarge({ ...spec, seatV: [-0.72, -0.3, 0.6], aisleV: 0.12, nose: 'round' });
+}
+
 /** A ferry (docs/DESIGN.md, Trams and metros): a passenger boat by reference (a Mersey ferry's shape, no one boat): a
  *  saloon 36 m long and 9 m across on a dark hull, its deck 2 m over the water (its line's rail level is the water's),
  *  a glazed front and big windows down each side, side doors amidships, rows of seats facing forwards across it, the
@@ -241,7 +265,7 @@ function ferryUnit(service: Pick<ServiceDef, 'unit'>): UnitSpec {
 
 export type { ServiceKind };
 /** The generic bodies by kind (built in shapeOf below). */
-export type Shape = 'suburban' | 'regional' | 'railcar' | 'intercity' | 'high-speed' | 'double-deck' | 'duplex' | 'kiss' | 'metre' | 'tram-train' | 'tram' | 'metro' | 'bus' | 'ferry';
+export type Shape = 'suburban' | 'regional' | 'railcar' | 'intercity' | 'high-speed' | 'double-deck' | 'duplex' | 'kiss' | 'metre' | 'tram-train' | 'tram' | 'metro' | 'bus' | 'ferry' | 'suspended';
 interface KindEntry { shape: Shape; livery: string; diesel?: Shape; double?: Shape; nose?: Nose; car?: number }
 interface TrainsFile {
   names: { re: string; kind: ServiceKind; firm?: boolean; diesel?: boolean; livery?: string }[];
@@ -249,11 +273,14 @@ interface TrainsFile {
   operators: { re: string; livery?: string; kind?: ServiceKind }[];
   private: Record<string, { liveries: string[] }>;
   highFloor: { operators: string[] };
+  best: Partial<Record<ServiceKind, 'front' | 'driverless'>>;
+  driverless: string[];
 }
 const RULES = TRAINS as unknown as TrainsFile;
 const NAME_RES = RULES.names.map(n => ({ ...n, rx: new RegExp(n.re, 'i') }));
 const OP_RES = RULES.operators.map(o => ({ ...o, rx: new RegExp(o.re, 'i') }));
 const HIGH_RES = RULES.highFloor.operators.map(re => new RegExp(re, 'i'));
+const DRIVERLESS = RULES.driverless.map(re => new RegExp(re, 'i'));
 /** Whether a service is a low-floor tram: every tram by rule, but the high-floor operators' (trains.json, highFloor). */
 export const lowFloor = (service: ServiceIn): boolean => trainRule(service).kind === 'tram' && !HIGH_RES.some(rx => rx.test(service.operator ?? ''));
 
@@ -261,7 +288,7 @@ export const lowFloor = (service: ServiceIn): boolean => trainRule(service).kind
 export interface LineFacts { vmax?: number; wired?: boolean; gauge?: number }
 /** What the rule decided for a service: its country, kind, body, livery and traction, and why. */
 export interface TrainRule { country: string; kind: ServiceKind; shape: Shape; livery: string; /** whose livery: the operator's, a private operator's by rule, or the country's for the kind */ liveryFrom: 'operator' | 'private' | 'country'; diesel: boolean; nose?: Nose; car?: number; why: string }
-type ServiceIn = Pick<ServiceDef, 'unit' | 'cars' | 'operator'> & { decks?: 1 | 2; lang?: string; kind?: ServiceKind };
+type ServiceIn = Pick<ServiceDef, 'unit' | 'cars' | 'operator'> & Partial<Pick<ServiceDef, 'line'>> & { decks?: 1 | 2; lang?: string; kind?: ServiceKind };
 
 /** The country pack for a language tag (de-CH is ch), Britain's where there's none. */
 export const countryOfLang = (lang?: string): string => { const c = (lang?.split('-')[1] ?? 'gb').toLowerCase(); return RULES.countries[c] ? c : 'gb'; };
@@ -303,12 +330,19 @@ export function trainRule(service: ServiceIn, line: LineFacts = {}): TrainRule {
   const shape: Shape = decks === 2 ? (entry.double ?? (kind === 'high-speed' ? 'duplex' : 'double-deck')) : diesel && entry.diesel ? entry.diesel : entry.shape;
   // the livery: the operator's own by exact name, else a brand the unit's name gives (a Railjet), else the operator's by pattern, else a private operator's by its name, else the kind's
   const exact = (LIVERIES.operators as Record<string, string>)[op], priv = RULES.private[country];
-  const own = exact ?? byName?.livery ?? byOp?.livery, isPriv = !own && !!op && !!priv && kind !== 'high-speed' && kind !== 'metre' && kind !== 'tram' && kind !== 'metro' && kind !== 'bus' && kind !== 'ferry';
+  const own = exact ?? byName?.livery ?? byOp?.livery, isPriv = !own && !!op && !!priv && kind !== 'high-speed' && kind !== 'metre' && kind !== 'tram' && kind !== 'metro' && kind !== 'bus' && kind !== 'ferry' && kind !== 'suspended';
   const livery = own ?? (isPriv ? priv.liveries[hashOf(op) % priv.liveries.length]! : entry.livery);
   return { country, kind, shape, livery, liveryFrom: own ? 'operator' : isPriv ? 'private' : 'country', diesel, ...(entry.nose ? { nose: entry.nose } : {}), ...(entry.car ? { car: entry.car } : {}), why };
 }
 
 const withPower = (spec: UnitSpec, power: number): UnitSpec => ({ ...spec, power });
+/** The best seat by rule (trains.json, best): 'front' for the kind, or for a metro only where it runs without a driver
+ *  (trains.json, driverless: its operator and unit, or the line, matched); a cab seen through where there is one. */
+function withBest(spec: UnitSpec, rule: TrainRule, service: ServiceIn): UnitSpec {
+  const b = RULES.best[rule.kind], who = `${service.operator ?? ''} ${service.unit ?? ''}${service.line ? ` line ${service.line}` : ''}`;
+  if (!b || (b === 'driverless' && !DRIVERLESS.some(rx => rx.test(who)))) return spec;
+  return { ...spec, best: 'front', ...(spec.cab > 0 ? { cabView: true } : {}) };
+}
 /** The liveries with seat moquette of their own (--map-<prefix>-seat); the rest keep the body's. */
 const SEATS = new Set([NORTHERN, AVANTI, HST, DB, XC, INOUI, SBB, DD, TER, RHB].map(l => l.seat.replace(/-seat$/, '')));
 /** A livery prefix as the spec's tokens, and its seats where it has its own. */
@@ -365,10 +399,11 @@ function shapeOf(rule: TrainRule, service: ServiceIn, deck: 'upper' | 'lower'): 
     case 'suburban': return enlarge(thirds('suburban', name || 'Suburban unit', n || 4, rule.car ?? 20.0, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, nose('round'), 'The generic suburban unit: 2+3 in bays, doors a third of the way along, from memory of such trains (a Class 450, 357 or 700).', 'alternate'));
     case 'metre': return enlarge(thirds('metre', name || 'Metre-gauge unit', n || 4, 19.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'A stand-in for a metre-gauge Alpine unit (the Rhaetian Railway\'s Stadler Capricorn or Allegra): 2+2, doors a third of the way along, from memory.', 'alternate'));
     // a city line's (docs/DESIGN.md, Trams and metros): the generic tram or metro
-    case 'bus': return busUnit(service);
-    case 'ferry': return ferryUnit(service);
-    case 'tram': return cityUnit({ ...service, unit: 'Tram' });
-    case 'metro': return cityUnit({ ...service, unit: 'Metro' });
+    case 'bus': return withBest(busUnit(service), rule, service);
+    case 'ferry': return withBest(ferryUnit(service), rule, service);
+    case 'tram': return withBest(cityUnit({ ...service, unit: 'Tram' }), rule, service);
+    case 'metro': return withBest(cityUnit({ ...service, unit: 'Metro' }), rule, service);
+    case 'suspended': return withBest(suspendedUnit(service), rule, service);
     case 'tram-train': return enlarge(thirds('tram-train', name || 'Tram-train', n || 3, 14.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'The generic tram-train: short cars, 2+2, doors a third of the way along, from memory of such trains (a Citylink, a Regio-Citadis).', 'alternate'));
     case 'regional': default: return enlarge(thirds('regional', name || 'Regional unit', n || 4, rule.car ?? 20.0, [-1.0, -0.55, 0.55, 1.0], 0, nose('civity'), 'The generic regional electric unit: a stand-in for any (a Stadler FLIRT, a Régiolis, a Desiro, a Sprinter): 2+2, doors a third of the way along, from memory.', 'alternate'));
   }
@@ -396,13 +431,17 @@ export function seatsOf(spec: UnitSpec, k: number): Seat[] {
   return out;
 }
 
-/** The car the passenger rides: the middle one. */
-export const rideCar = (spec: UnitSpec): number => Math.floor(spec.cars / 2);
+/** The best seat in a few words, for the seat choice (null where the unit has none). */
+export const bestWords = (spec: UnitSpec): string | null => !spec.best ? null
+  : spec.decks === 2 && spec.id === 'bus' ? 'The front, upstairs' : spec.id === 'ferry' ? 'The front of the saloon' : spec.id === 'tram' ? 'The front, behind the driver' : 'The very front, looking ahead';
+/** The car the passenger rides: the middle one, or the leading one for the best seat at the front (UnitSpec.best). */
+export const rideCar = (spec: UnitSpec, best = false): number => (best && spec.best === 'front' ? spec.cars - 1 : Math.floor(spec.cars / 2));
 
 /** What the player asks of their seat. */
 export interface SeatPref { side: 'auto' | 'left' | 'right'; /** the aisle seat rather than the one by the glass */ aisle: boolean; facing: 'forward' | 'backward'; table: boolean;
-  /** on a double-deck train, upstairs or down (a single-deck train ignores it) */ deck: 'upper' | 'lower' }
-export const DEFAULT_SEAT: SeatPref = { side: 'auto', aisle: false, facing: 'forward', table: true, deck: 'upper' };
+  /** on a double-deck train, upstairs or down (a single-deck train ignores it) */ deck: 'upper' | 'lower';
+  /** the seat people race for where the unit has one (UnitSpec.best): the front row of the leading car */ best?: boolean }
+export const DEFAULT_SEAT: SeatPref = { side: 'auto', aisle: false, facing: 'forward', table: true, deck: 'upper', best: true };
 
 /** The seat in the ride car that best fits what's asked (side as resolved), framed by a window where it can be. */
 export function pickSeat(spec: UnitSpec, seats: Seat[], want: SeatPref, side: 'left' | 'right', taken: (i: number) => boolean = () => false): number {
@@ -416,8 +455,8 @@ export function pickSeat(spec: UnitSpec, seats: Seat[], want: SeatPref, side: 'l
     if (s.table === want.table) score += 15;
     // a window in front of the face, and not far from the middle of the car
     const eye = s.u + 0.1 * s.facing, gap = Math.min(...spec.windows.map(w => Math.abs(w.c - eye)));
-    // on a double-decker bus, the front seat upstairs: the view down the street
-    if (spec.id === 'bus' || spec.id === 'ferry') score += s.u * 20;
+    // the best seat by rule: the front row (a bus's upstairs, the view down the street; a tram's behind the driver)
+    if (spec.best === 'front' && want.best !== false) score += s.u * 20;
     score -= gap * 6 + Math.abs(s.u) * 0.3;
     if (score > bs) { bs = score; best = i; }
   });

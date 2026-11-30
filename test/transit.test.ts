@@ -4,9 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { net, routeOf } from './net.ts';
 import { plan, morning } from '../src/sim/network.ts';
+import { Journey } from '../src/sim/journey.ts';
 import { dressStops } from '../src/sim/stops.ts';
 import { hallsOf } from '../src/render/tunnels.ts';
-import { lowFloor, unitFor } from '../src/sim/units.ts';
+import { DEFAULT_SEAT, lowFloor, pickSeat, rideCar, seatsOf, unitFor } from '../src/sim/units.ts';
 import { stationIndex } from '../src/sim/stations.ts';
 import type { RailLegDef, WalkLegDef } from '../src/sim/types.ts';
 
@@ -68,11 +69,11 @@ test('transit: the picker says which stops are a tram\'s or a metro\'s', () => {
 });
 
 test('transit: the skeleton\'s transit run folds in after the national skeleton, built winning', async () => {
-  const { readFileSync } = await import('node:fs');
-  const { addSkeleton } = await import('../src/sim/skeleton.ts');
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { addSkeleton, addSkeletonLines } = await import('../src/sim/skeleton.ts');
   const d = new URL('../src/data/network/', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, d), 'utf8'));
   const n = json('network.json');
-  addSkeleton(n, json('skeleton/index.json')); addSkeleton(n, json('skeleton/transit/gb.json'));
+  addSkeleton(n, json('skeleton/index.json')); { const ti = json('skeleton/transit/gb.json'); addSkeleton(n, ti); for (const f of readdirSync(new URL('skeleton/transit/lines/gb/', d))) addSkeletonLines(n, ti, json(`skeleton/transit/lines/gb/${f}`)); }
   const bury = Object.keys(n.places).find(id => n.places[id].name === 'Bury')!;
   const ways = plan(n, 'stockport', bury, morning(n, 'stockport'), 1);
   assert.ok(ways.some(w => w.rides.some(r => n.corridors[r.corridor]?.mode === 'tram' && n.corridors[r.corridor]?.tier === 0)), 'a skeleton tram to Bury');
@@ -83,12 +84,12 @@ test('transit: the skeleton\'s transit run folds in after the national skeleton,
 });
 
 test('transit: London\'s red bus is an icon\'s line to ride: Stockport to Westminster Abbey by train, Tube and bus', async () => {
-  const { readFileSync } = await import('node:fs');
-  const { addSkeleton } = await import('../src/sim/skeleton.ts');
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { addSkeleton, addSkeletonLines } = await import('../src/sim/skeleton.ts');
   const { unitFor } = await import('../src/sim/units.ts');
   const d = new URL('../src/data/network/', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, d), 'utf8'));
   const n = json('network.json');
-  addSkeleton(n, json('skeleton/index.json')); addSkeleton(n, json('skeleton/transit/gb.json')); addSkeleton(n, json('skeleton/transit/gb-london-bus.json'));
+  addSkeleton(n, json('skeleton/index.json')); { const ti = json('skeleton/transit/gb.json'); addSkeleton(n, ti); for (const f of readdirSync(new URL('skeleton/transit/lines/gb/', d))) addSkeletonLines(n, ti, json(`skeleton/transit/lines/gb/${f}`)); } { const ti = json('skeleton/transit/gb-london-bus.json'); addSkeleton(n, ti); for (const f of readdirSync(new URL('skeleton/transit/lines/gb-london-bus/', d))) addSkeletonLines(n, ti, json(`skeleton/transit/lines/gb-london-bus/${f}`)); }
   const ways = plan(n, 'stockport', 'westminster-abbey', morning(n, 'stockport'), 1);
   assert.ok(ways.some(w => n.corridors[w.rides[w.rides.length - 1]!.corridor]?.mode === 'bus'), ways.map(w => w.rides.map(r => r.corridor).join('+')).join(' '));
   // the bus: a double-decker, upstairs, the passenger's seat the front one
@@ -97,12 +98,12 @@ test('transit: London\'s red bus is an icon\'s line to ride: Stockport to Westmi
 });
 
 test('transit: the Mersey Ferry sails from Pier Head (James Street) to Seacombe and Woodside, and back', async () => {
-  const { readFileSync } = await import('node:fs');
-  const { addSkeleton } = await import('../src/sim/skeleton.ts');
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { addSkeleton, addSkeletonLines } = await import('../src/sim/skeleton.ts');
   const { unitFor } = await import('../src/sim/units.ts');
   const d = new URL('../src/data/network/', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, d), 'utf8'));
   const n = json('network.json');
-  addSkeleton(n, json('skeleton/index.json')); addSkeleton(n, json('skeleton/transit/gb.json')); addSkeleton(n, json('skeleton/transit/gb-mersey-ferry.json'));
+  addSkeleton(n, json('skeleton/index.json')); { const ti = json('skeleton/transit/gb.json'); addSkeleton(n, ti); for (const f of readdirSync(new URL('skeleton/transit/lines/gb/', d))) addSkeletonLines(n, ti, json(`skeleton/transit/lines/gb/${f}`)); } { const ti = json('skeleton/transit/gb-mersey-ferry.json'); addSkeleton(n, ti); for (const f of readdirSync(new URL('skeleton/transit/lines/gb-mersey-ferry/', d))) addSkeletonLines(n, ti, json(`skeleton/transit/lines/gb-mersey-ferry/${f}`)); }
   const out = plan(n, 'liverpool-james-street', 'seacombe', morning(n, 'liverpool-james-street'), 1);
   assert.ok(out.some(w => w.rides.length === 1 && n.corridors[w.rides[0]!.corridor]?.mode === 'ferry'), out.map(w => w.rides.map(r => r.corridor).join('+')).join(' '));
   assert.ok(plan(n, 'hamilton-square', 'liverpool-james-street', morning(n, 'hamilton-square'), 1).length > 0, 'and back from Woodside');
@@ -131,4 +132,26 @@ test('transit: trams are low-floor by rule, their stops low kerbs with a white l
   const sheffield = stopOf('sheffield', 'university-of-sheffield'), manchester = stopOf('piccadilly', 'st-peters-square');
   assert.ok(sheffield.length && sheffield.every(p => p.low), 'Supertram\'s stops are low');
   assert.ok(manchester.length && manchester.every(p => !p.low), 'Metrolink\'s are not');
+});
+
+test('transit: the best seat by rule is the front row of the leading car, a metro\'s only without a driver', () => {
+  const tram = unitFor({ unit: 'Tram', operator: 'Metrolink', cars: 2, lang: 'en-GB' });
+  assert.equal(tram.best, 'front'); assert.equal(tram.cabView, true);
+  assert.equal(unitFor({ unit: 'Metro', operator: 'RATP', cars: 4, lang: 'fr-FR', line: '4' }).best, undefined);
+  assert.equal(unitFor({ unit: 'Metro', operator: 'RATP', cars: 4, lang: 'fr-FR', line: '1' }).best, 'front');
+  assert.equal(unitFor({ unit: 'Class 323', operator: 'Northern', cars: 3, lang: 'en-GB' }).best, undefined);
+  // on the tram: the leading car, its front row
+  const car = rideCar(tram, true), seats = seatsOf(tram, car), i = pickSeat(tram, seats, DEFAULT_SEAT, 'left');
+  assert.equal(car, tram.cars - 1);
+  assert.ok(seats[i]!.u >= Math.max(...seats.map(s => s.u)) - 2, `the front row (${seats[i]!.u.toFixed(2)})`);
+  assert.equal(rideCar(tram, false), Math.floor(tram.cars / 2));
+  // a route: Piccadilly to St Peter's Square sits the passenger at the front of the tram
+  const j = new Journey(routeOf('piccadilly', 'st-peters-square'), 1);
+  assert.equal(j.car, j.unit.cars - 1); assert.equal(j.frontKept, j.car);
+});
+
+test('transit: a suspension railway\'s car hangs under its beam, its best seat at the front', () => {
+  const u = unitFor({ unit: 'Suspended car', operator: 'WSW', cars: 2, lang: 'de-DE' });
+  assert.equal(u.id, 'suspended'); assert.equal(u.best, 'front'); assert.equal(u.livery.body, 'wsw-body');
+  assert.ok(u.halfW < 1.2, 'narrow: 2.2 m across');
 });

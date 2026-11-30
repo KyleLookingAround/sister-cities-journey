@@ -1,6 +1,23 @@
 [
   {
     "date": "2026-11-30",
+    "id": "2026-11-30-schwebebahn",
+    "items": [
+      "Ride Wuppertal's Schwebebahn, hanging under its beam over the River Wupper, from Vohwinkel to Oberbarmen. The best seat is at the front.",
+      "Paris Métro line 6 from Charles de Gaulle-Étoile to Nation, over the Seine on the Bir-Hakeim viaduct by the Eiffel Tower.",
+      "Nuremberg's tram 8 from the Hauptbahnhof to the Doku-Zentrum.",
+      "Every tram, Stadtbahn and U-Bahn line in Germany, and every tram and métro line in France, can now be planned."
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "id": "2026-11-30-best-seat",
+    "items": [
+      "The best seat: on a tram you now sit at the front behind the driver, and see the line ahead through the cab. On the bus it's upstairs at the front, and on a driverless metro the front window. Turn it off under Your seat."
+    ]
+  },
+  {
+    "date": "2026-11-30",
     "id": "2026-11-30-tram-stops",
     "items": [
       "Low-floor trams in Sheffield, Birmingham and Blackpool now stop at low kerbs with a white line, not railway platforms. Metrolink's high-floor trams keep their high platforms.",
@@ -236,6 +253,37 @@
       "Level crossings: the road crosses the rails, and the barriers come down and the lights flash as your train comes. Full barriers in Britain, half barriers and the St Andrew's cross on the continent.",
       "Roads cross rivers, canals and other roads on bridges, in brick, stone, concrete or steel by country, and roads over the line climb onto their bridges instead of stopping short.",
       "Streams and small rivers now show, and the overhead wire masts on viaducts stand on the viaduct."
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "id": "2026-11-30-europe",
+    "items": [
+      "Every station in France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Spain, Portugal, Denmark, Sweden, Norway, Czechia and Poland: ride from Manchester to Fürth, London to Zürich or Rome, Paris to Lisbon, Prague to Vienna or Stockholm to Oslo, announcements in the local language.",
+      "Long journeys change where you would: across London on foot from King's Cross or Euston to St Pancras, across Paris by RER, and the long fast stretches pass quicker.",
+      "Search stations by their names in any language there, or in English: Köln or Cologne, München or Munich, Bruxelles, Brussel or Brussels, København or Copenhagen.",
+      "Every station in France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Spain and Denmark: ride from Manchester to Fürth, London to Zürich or Rome, Paris to Béziers or Barcelona, Brussels to Amsterdam, or along the Cinque Terre, announcements in the local language."
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "id": "2026-11-30-slice-polish",
+    "items": [
+      "Manchester Piccadilly to Stockport is as good as the way out: the Pyramid, the Town Hall, Hat Works, the skyline and the stories along the line are there both ways, and trains from Piccadilly show their platform.",
+      "The trees follow the season: fresh green in spring, full leaf in summer, bronze in autumn and bare in winter.",
+      "Stockport Town Hall's clock tower, St Mary's, Hat Works and its chimney, Weir Mill, Mayfield's old station and Beetham Tower are drawn properly.",
+      "Under Stockport Viaduct the M60 and Heaton Lane are proper roads with their lanes, and the Mersey is flat water between its banks; the same under every viaduct and bridge.",
+      "Stockport Viaduct is floodlit at night, and the Town Hall's clock faces glow."
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "id": "2026-11-30-artwork",
+    "items": [
+      "Posters are designed for where they are: Swiss grids, French affiches, German Plakate, British fly-posters and railway travel posters, 70s swirls and 80s neon, pasted over older ones and fading in the sun.",
+      "Graffiti has real forms (tags, throw-ups, pieces, stencils, stickers and paste-ups) by made-up local crews whose names you'll spot again along the line, and walls change through the year.",
+      "Murals of the Manchester bee, Stockport's hat, Fürth's clover, the Occitan cross and more, and billboards by the line.",
+      "More colour in the streets: painted doors, shutters and houses by region, window boxes in summer, striped awnings, neon signs at night and brighter coats."
     ]
   }
 ]
