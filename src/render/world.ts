@@ -103,7 +103,7 @@ export function mergeTerrain(a: TerrainData, b: TerrainData): TerrainData {
 
 const LOOK = 200;          // ms between looks round the train
 const AHEAD = 300;         // m: the point the streaming is centred on, ahead of the camera in the direction of travel
-const START = 700;         // m round the route's start that `ready` waits for
+const START = 400;         // m round the route's start that `ready` waits for (the rest streams in behind the start screen)
 const FETCHES = 3;         // at once
 const SKY_REACH = 7000, SKY_DROP = 9500;   // m: the skylines fetched round the camera, and forgotten beyond
 /** The reaches, m from the point ahead: fine ground drawn, squares loaded; and from the camera: the fine ground at every

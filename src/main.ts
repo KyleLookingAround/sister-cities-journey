@@ -174,8 +174,12 @@ const atlas = new DecalAtlas(prefs.quality);
 const worldDecals = new WorldDecals(route, decor, atlas, ground);
 scene.add(worldDecals.group); world?.dress(worldDecals);
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
+/** When each step of the start came (ms since the page began), for the checks and tools/loadtime.mjs. */
+const marks: Record<string, number> = ((window as unknown as { __marks?: Record<string, number> }).__marks = { world: Math.round(performance.now()) });
+const mark = (k: string) => { marks[k] ??= Math.round(performance.now()); };
+void world?.ready.then(() => mark('ready'));
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true); mark('line'); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
 /** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
  *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
 let lineRoot: THREE.Group | null = null, lineAcc = 1;
@@ -190,7 +194,16 @@ function lineTick(x: number, z: number, dt: number, all = false): void {
 // the loading screen goes once the line is built and the first frame is drawn: the start screen is then over the live view
 let firstFrame!: () => void;
 const framed = new Promise<void>(r => { firstFrame = r; });
-void Promise.all([lineReady, framed]).then(() => { screen.progress('frame', 1); screen.hide(); afterStart(); });
+// behind the loading screen nothing is drawn after the first frame (each costs the building of the start its time on
+// a slow phone); once the line is in, one frame more (its materials made ready), then the start screen
+let covered = true, wantFrame: (() => void) | null = null;
+/** Whether to draw this frame: always once the loading screen has gone; behind it, the first frame and the one asked for. */
+function draw(): boolean {
+  if (!covered || !drawn) return true;
+  if (wantFrame) { const w = wantFrame; wantFrame = null; queueMicrotask(w); return true; }
+  return false;
+}
+void Promise.all([lineReady, framed]).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -690,9 +703,9 @@ function frame(now: number): void {
   lineTick(camera.position.x, camera.position.z, real);
   culler.update(camera.position, real);
   together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
-  renderer.render(scene, camera);
+  if (draw()) renderer.render(scene, camera);
   aboard.afterRender();
-  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
+  if (!drawn) { drawn = true; mark('frame'); document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
   if (!started) return;
 
   // what's heard
@@ -760,8 +773,8 @@ function legsFrame(real: number, dt: number): void {
   parts.resize();
   lineTick(camera.position.x, camera.position.z, real);
   culler.update(camera.position, real);
-  renderer.render(scene, camera);
-  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
+  if (draw()) renderer.render(scene, camera);
+  if (!drawn) { drawn = true; mark('frame'); document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
   if (!started) return;
   hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; tick(); }
   saveAcc += real; if (saveAcc > 3) { saveAcc = 0; persist(); }
