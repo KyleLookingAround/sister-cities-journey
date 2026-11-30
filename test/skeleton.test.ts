@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { addSkeleton, addSkeletonLines, addSkeletonPlaces, directoryOf, corridorOf, countriesBetween, idsOf, decodeLine, densify, encodeLine, metres, placeOf, reverseBody } from '../src/sim/skeleton.ts';
+import { addSkeleton, addSkeletonLines, addSkeletonPlaces, clipSkeleton, directoryOf, corridorOf, countriesBetween, idsOf, decodeLine, densify, encodeLine, metres, placeOf, reverseBody } from '../src/sim/skeleton.ts';
 import { WALK_M, destinations, morning, needs, plan, routeFor, starts, type Parts } from '../src/sim/network.ts';
 import { stationIndex } from '../src/sim/stations.ts';
 import type { NetworkDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlace, SkeletonPlacesDef, SkeletonRegionDef, SkeletonStation } from '../src/sim/types.ts';
@@ -235,4 +235,13 @@ test('skeleton: a version 3 index holds every station in brief, each country\'s 
   assert.deepEqual(net.places.east?.settlement, { kind: 'town', population: 12000 }, 'in full once its country comes');
   addSkeletonLines(net, v3, { corridors, patterns });
   assert.equal(plan(net, 'north', 'east', 9 * 3600, 1).length, 1);
+});
+
+test('skeleton: a journey to a station just past the end of its line\'s track still runs there (Mallaig)', () => {
+  const track: [number, number][] = [[57, -5.9], [57.01, -5.9], [57.02, -5.9]];
+  const c = { name: 'Line', region: 'test-shire', ref: 'main', tier: 0 as const, features: [],
+    paths: { main: { track, speeds: [[0, 60]] as [number, number][], stations: [{ place: 'morar', at: 1000 }, { place: 'mallaig', at: 2300 }] } } } as unknown as Parameters<typeof clipSkeleton>[0];
+  const cut = clipSkeleton(c, 'morar', 'mallaig', { lat: 57, lon: -5.9 }), st = cut.paths.main!.stations;
+  assert.deepEqual(st.map(x => x.place), ['morar', 'mallaig']);
+  assert.ok(st[1]!.at - st[0]!.at > 800, `Morar to Mallaig is ${Math.round(st[1]!.at - st[0]!.at)} m`);
 });

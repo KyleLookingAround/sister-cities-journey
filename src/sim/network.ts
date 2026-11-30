@@ -583,7 +583,8 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     const { from: _, ...way } = pw; wayDefs.push(way);
   }
   // ridden legs first: the first rail leg is the one the morning's board offers
-  const order = new Map(wayDefs.flatMap(w => w.legs).map((id, i) => [id, i] as [string, number]));
+  // (a leg in several ways keeps its first place: the first way's first rail leg is the route's first)
+  const order = new Map<string, number>(); wayDefs.flatMap(w => w.legs).forEach((id, i) => { if (!order.has(id)) order.set(id, i); });
   legs.sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9));
   // the places along the legs, and the secrets found at them and along the corridors
   const wanted = new Set<string>();
