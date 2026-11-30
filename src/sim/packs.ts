@@ -46,6 +46,8 @@ export interface PackDef {
   /** How the country or region builds, for the world drawn by rule round skeleton lines (src/render/tier0/scenery.ts):
    *  deeper packs override it field by field. */
   build?: BuildStyle;
+  /** The best time to travel there, where it isn't what the climate says (src/sim/season.ts): a month and why. */
+  best?: { month: number; why: string };
   items: PackItem[];
   note?: string;
 }

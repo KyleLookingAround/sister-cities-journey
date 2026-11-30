@@ -9,12 +9,12 @@ import { h } from './dom.ts';
 import { sheet } from './sheet.ts';
 import { row, seg } from './rows.ts';
 
-export interface StartScreen { el: HTMLElement; board: ReturnType<typeof buildBoard>; show(): void; hide(): void; setResume(on: boolean): void; setSeat(s: SeatPref): void; setSky(words: string): void; setDailyCount(n: number): void;
+export interface StartScreen { el: HTMLElement; board: ReturnType<typeof buildBoard>; show(): void; hide(): void; setResume(on: boolean): void; setSeat(s: SeatPref): void; setSky(words: string): void; setWhen(words: string): void; setDailyCount(n: number): void;
   /** Whether the train chosen has two decks: the seat's choices offer upstairs or down only then. */
   setDecks(two: boolean): void }
 
 /** When to travel and the weather (src/sim/timeofday.ts, src/sim/weather.ts): the choices, and what's chosen. */
-export interface SkyChoice { whens: [string, string][]; when: string; weathers: [string, string][]; weather: string; words: string; change(when: string, weather: string): void }
+export interface SkyChoice { whens: [string, string][]; when: string; weathers: [string, string][]; weather: string; seasons: [string, string][]; season: string; words: string; change(when: string, weather: string, season: string): void }
 
 /** The seat asked for, in a few words (upstairs or down when the train has two decks). */
 export function seatWords(s: SeatPref, decks: 1 | 2 = 1): string {
@@ -42,19 +42,21 @@ export function buildStart(opts: { title: string; route: string; when: string; p
   const sheetEl = seats.el, closeSeats = () => seats.close(), openSeats = () => seats.open();
   // when to travel and the weather, in a sheet of their own
   const sky = opts.sky;
-  let when = sky?.when ?? '', weather = sky?.weather ?? '';
+  let when = sky?.when ?? '', weather = sky?.weather ?? '', season = sky?.season ?? '';
   const skyWords = h('b', {}, sky?.words ?? '');
-  const whenSeg = sky ? seg('When', sky.whens, when, v => { when = v; sky.change(when, weather); }) : null;
-  const weatherSeg = sky ? seg('Weather', sky.weathers, weather, v => { weather = v; sky.change(when, weather); }) : null;
+  const seasonSeg = sky ? seg('Season', sky.seasons, season, v => { season = v; sky.change(when, weather, season); }) : null;
+  const whenSeg = sky ? seg('When', sky.whens, when, v => { when = v; sky.change(when, weather, season); }) : null;
+  const weatherSeg = sky ? seg('Weather', sky.weathers, weather, v => { weather = v; sky.change(when, weather, season); }) : null;
   const skyDone = h('button', { class: 'btn primary done', type: 'button', onclick: () => skyS.close() }, 'Done');
-  const skyS = sheet({ label: 'When and weather', cls: 'seats sky-sheet', foot: [skyDone] },
-    ...(whenSeg && weatherSeg ? [h('div', { class: 'set-rows stacked' }, row('When', whenSeg.el), row('Weather', weatherSeg.el))] : []));
+  const skyS = sheet({ label: 'Season, time and weather', cls: 'seats sky-sheet', foot: [skyDone] },
+    ...(whenSeg && weatherSeg && seasonSeg ? [h('div', { class: 'set-rows stacked' }, row('Season', seasonSeg.el, { note: 'Best time: when the destination is at its best' }), row('When', whenSeg.el), row('Weather', weatherSeg.el))] : []));
   const skySheet = skyS.el, closeSky = () => skyS.close(), openSky = () => skyS.open();
-  const skyPanel = sky ? h('div', { class: 'panel seat sky' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'When and weather'), skyWords), h('button', { class: 'btn', type: 'button', onclick: openSky }, 'Change')) : null;
+  const skyPanel = sky ? h('div', { class: 'panel seat sky' }, h('div', { class: 'what' }, h('span', { class: 'label' }, 'Season, time and weather'), skyWords), h('button', { class: 'btn', type: 'button', onclick: openSky }, 'Change')) : null;
+  const whenLine = h('p', { class: 'when' }, opts.when);
   const go = h('button', { class: 'btn primary', type: 'button', onclick: () => opts.start() }, 'Start journey');
   const again = h('button', { class: 'btn', type: 'button', hidden: true, onclick: () => opts.fresh() }, 'New journey');
   const el = h('section', { class: 'start', 'aria-label': 'Start' },
-    h('div', { class: 'head' }, h('h1', {}, opts.title), h('h2', {}, opts.route), h('p', { class: 'when' }, opts.when)),
+    h('div', { class: 'head' }, h('h1', {}, opts.title), h('h2', {}, opts.route), whenLine),
     h('div', { class: 'body' },
       ...(picker ? [h('div', { class: 'journey' }, ...(picker.daily ? [picker.daily] : []), picker.el)] : []),
       opts.ways ? opts.ways.el : board.el,
@@ -69,6 +71,7 @@ export function buildStart(opts: { title: string; route: string; when: string; p
     show() { el.classList.remove('gone'); el.removeAttribute('inert'); },
     hide() { el.classList.add('gone'); el.setAttribute('inert', ''); closeSeats(); closeSky(); picker?.close(); },
     setSky(w: string) { skyWords.textContent = w; },
+    setWhen(w: string) { whenLine.textContent = w; },
     setDailyCount(n: number) { picker?.setDailyCount(n); },
     setResume(on: boolean) { go.textContent = on ? 'Continue journey' : 'Start journey'; again.hidden = !on; },
     setSeat(s: SeatPref) { seat = { ...s }; words.textContent = seatWords(seat, decks); place.set(s.aisle ? 'aisle' : 'window'); facing.set(s.facing); side.set(s.side); table.set(s.table ? 'yes' : 'no'); deck.set(s.deck); },

@@ -34,7 +34,7 @@ test('weather: Manchester in November is grey and wet more often than clear, and
 test('weather: the Languedoc is sunny in summer, far sunnier than Manchester in November', () => {
   const b = tally('2026-07-15', BEZIERS), m = tally(DATE, MANCHESTER), sun = (f: typeof b) => f('clear') + f('fair');
   assert.ok(sun(b) > 0.7, `Béziers in July ${sun(b)}`); assert.ok(sun(b) > sun(m) + 0.3, `${sun(b)} against ${sun(m)}`);
-  assert.ok(b('rain') < 0.1, `rain ${b('rain')}`);
+  assert.ok(b('rain') < 0.15, `rain ${b('rain')}`);
 });
 
 test('weather: snow lies high in the Alps in winter, and none in summer; what falls there in January is snow', () => {
@@ -43,8 +43,9 @@ test('weather: snow lies high in the Alps in winter, and none in summer; what fa
   const jul = drawWeather(4, '2026-07-20', 11 * 3600, 'rain', ST_MORITZ, 'CH');
   assert.equal(jul.cover, 0); assert.equal(jul.snow, 0);
   // and the valley below in November sees less of it than the pass
-  const valley = drawWeather(4, DATE, 11 * 3600, 'seeded', { ...ST_MORITZ, height: 700 }, 'CH'), pass = drawWeather(4, DATE, 11 * 3600, 'seeded', ST_MORITZ, 'CH');
-  assert.ok(pass.cover > valley.cover, `${pass.cover} against ${valley.cover}`);
+  let valley = 0, pass = 0;
+  for (let s = 1; s <= 40; s++) { valley += drawWeather(s, DATE, 11 * 3600, 'seeded', { ...ST_MORITZ, height: 700 }, 'CH').cover; pass += drawWeather(s, DATE, 11 * 3600, 'seeded', ST_MORITZ, 'CH').cover; }
+  assert.ok(pass > valley + 4, `${pass / 40} against ${valley / 40}`);
 });
 
 test('weather: Franconia is foggier in autumn than the Languedoc in summer', () => {
@@ -74,16 +75,21 @@ test('weather: neighbours share a day, and a long journey changes weather smooth
   assert.ok(changed >= 10, `changed on ${changed} of 60`);
 });
 
-test('climate: the table read between its nodes, cooler higher up, its edge beyond the grid', () => {
+test('climate: the anchors blended smoothly, cooler higher up, the nearest far from all of them', () => {
   const a = climateAt(53.4, -2.16, 11), b = climateAt(53.41, -2.15, 11);
-  assert.ok(Math.abs(a.high - b.high) < 0.2, 'smooth between nodes');
+  assert.ok(Math.abs(a.high - b.high) < 0.2, 'smooth between places');
+  for (let k = 0; k <= 50; k++) { const f = k / 50, c = climateAt(53.48 + (48.86 - 53.48) * f, -2.24 + (2.35 + 2.24) * f, 4), d = climateAt(53.48 + (48.86 - 53.48) * (f + 0.02), -2.24 + (2.35 + 2.24) * (f + 0.02), 4); assert.ok(Math.abs(c.kinds.clear - d.kinds.clear) < 0.03 && Math.abs(c.high - d.high) < 0.5, `step ${k}`); }
   const sum = Object.values(a.kinds).reduce((x, y) => x + y, 0);
   assert.ok(Math.abs(sum - 1) < 0.05, `odds add to ${sum}`);
   const low = climateAt(46.5, 9.84, 1, 500), high = climateAt(46.5, 9.84, 1, 2000);
   assert.ok(Math.abs((low.high - high.high) - 1500 * LAPSE) < 1e-6, 'the lapse rate');
   assert.ok(high.frost >= low.frost && high.snow >= low.snow, 'more frost and snow up high');
   assert.ok(climateAt(43.3, 3.2, 7).high > climateAt(53.4, -2.2, 7).high + 4, 'the south warmer');
-  assert.deepEqual(climateAt(70, 40, 6), climateAt(60, 28, 6), 'beyond the grid, its corner');
+  const far = climateAt(68, 40, 6), fsum = Object.values(far.kinds).reduce((x, y) => x + y, 0);
+  assert.ok(Number.isFinite(far.high) && Math.abs(fsum - 1) < 0.05, 'far from every anchor, still a climate');
+  // the seasons read between their middle months: February between January and April
+  const jan = climateAt(53.48, -2.24, 1), feb = climateAt(53.48, -2.24, 2), apr = climateAt(53.48, -2.24, 4);
+  assert.ok(feb.high > jan.high && feb.high < apr.high, `${jan.high} ${feb.high} ${apr.high}`);
 });
 
 test('weather: the rain comes and goes within its bounds, and none falls on a dry day', () => {

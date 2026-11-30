@@ -48,6 +48,8 @@ import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
+import { SEASON_CHOICES } from './sim/season.ts';
+import { dateFor } from './app/season.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
@@ -85,7 +87,7 @@ const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]
 // ?tier=0 draws a built line so too, as the skeleton import would give it, to compare the look
 // a journey from tiled lines onto skeleton ones has its skeleton legs so, the rest from their tiles
 const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
-const routeAt = (hours: number) => { const r = plannedAt(hours); return forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r; };
+const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice(), prefs.season).date); return forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r; };
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
 CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
@@ -94,8 +96,8 @@ if (window.__weather) prefs.weather = window.__weather;
 // riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has.
 // With others everyone shares one morning (the route's own time, the seeded weather; the solo choices stay saved)
 // and rides the first train alone (SHARED_WAY): the walks and onward legs are solo only for now.
-const soloSky = { when: prefs.when, weather: prefs.weather }, sharedMode = loadMode() === 'shared';
-if (sharedMode) { prefs.when = 'morning'; prefs.weather = 'seeded'; }
+const soloSky = { when: prefs.when, weather: prefs.weather, season: prefs.season }, sharedMode = loadMode() === 'shared';
+if (sharedMode) { prefs.when = 'morning'; prefs.weather = 'seeded'; prefs.season = 'best'; }
 const keepPrefs = () => savePrefs(sharedMode ? { ...prefs, ...soloSky } : prefs);
 const SHARED_WAY = 'shared-train';
 let route = routeAt(hoursOf(prefs.when));
@@ -313,11 +315,16 @@ function setMovers(): void {
   traffic.setMovers(ms);
 }
 /** A new time of day or weather from the start screen: the route's times, the day, the sky and its reflection. */
-function setSky(when: string, choice: string): void {
+function setSky(when: string, choice: string, season: string = prefs.season): void {
   const w = WHENS.find(x => x.id === when)?.id ?? prefs.when, c = WEATHER_CHOICES.find(x => x[0] === choice)?.[0] ?? prefs.weather;
-  const moved = w !== prefs.when;
-  prefs.when = w; prefs.weather = c; keepPrefs();
-  if (moved) { ({ route, kit } = withMatch(routeAt(hoursOf(w)), chosenJourney().to)); replan(); }
+  const sn = SEASON_CHOICES.find(x => x[0] === season)?.[0] ?? prefs.season;
+  const moved = w !== prefs.when || sn !== prefs.season;
+  prefs.when = w; prefs.weather = c; prefs.season = sn; keepPrefs();
+  if (moved) {
+    ({ route, kit } = withMatch(routeAt(hoursOf(w)), chosenJourney().to)); replan();
+    // a new date: the sun's day and the clocks' offset on it, and the start screen's date
+    sky.setDate(route.date, utcOffset(baseOf(), route.date)); start.setWhen(dateWords());
+  }
   weather = weatherAt(j.start + T); weatherView.setWeather(weather);
   sky.setCloud(cloudOf()); sky.setClock(j.start + T);
   const old = env; env = makeEnv();
@@ -327,7 +334,9 @@ function setSky(when: string, choice: string): void {
 }
 /** The other trains on the start's board: the next few leaving in the quarter of an hour from the start. */
 const others = (n: number) => { const t0 = secs(route.start); return boardOthers(route, trains, railLeg().from).filter(o => o.exp >= t0 && o.dep < t0 + 900).slice(0, n); };
-const skyWords = () => `${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
+const skyWords = () => `${SEASON_CHOICES.find(x => x[0] === prefs.season)?.[1] ?? ''} · ${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
+/** The start screen's line: the day and the station. */
+const dateWords = () => new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`;
 
 // ---- the panels ----
 const ui = h('div', { class: 'ui' });
@@ -365,7 +374,7 @@ function goTo(from: string, to: string): void {
 }
 const start = buildStart({ ...(together ? {} : { ways }),
   title: 'Window Seat', route: route.name,
-  when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`,
+  when: dateWords(),
   place: fromName, trip: { from: journey.from, to: journey.to, stations: stations(), starts: startPlaces(), destinations: destinationsFrom, line: journeyLine,
     iconic: iconic(NET.places[journey.from]!.region), saved: prefs.saved ?? [], recent: prefs.recent ?? [],
     countries: prefs.pickCountries ?? [], tier: prefs.pickTier ?? 'all', change: goTo,
@@ -376,7 +385,7 @@ const start = buildStart({ ...(together ? {} : { ways }),
   pick: id => { choose(id); refreshStart(); },
   seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },
   start: () => begin(true), fresh: () => restart(), credits: () => credits.open(),
-  ...(together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, words: skyWords(), change: (w: string, c: string) => setSky(w, c) } }),
+  ...(together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, seasons: SEASON_CHOICES, season: prefs.season, words: skyWords(), change: (w: string, c: string, sn: string) => setSky(w, c, sn) } }),
   extra: h('div', { class: 'together-slot' }),
 });
 // With others, signed in: how many others are on today's journey (its lobby), on the Daily card
