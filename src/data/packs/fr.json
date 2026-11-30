@@ -578,10 +578,11 @@
    "kind": "metro",
    "where": "Paris",
    "ride": [
-    "paris-metro-4"
+    "paris-metro-4",
+    "paris-metro-6"
    ],
-   "seen": "its entrances in every street",
-   "note": "Line 4 built from Gare du Nord to Châtelet (docs/DESIGN.md, Trams and metros); the Art Nouveau entrances aren't drawn yet."
+   "seen": "its entrances in every street, and line 6 over the Seine on the Bir-Hakeim viaduct by the Eiffel Tower",
+   "note": "Line 4 built from Gare du Nord to Châtelet, and line 6 from Charles de Gaulle-Étoile to Nation, in the open from Passy over the Bir-Hakeim viaduct to Pasteur (docs/DESIGN.md, Trams and metros); the Art Nouveau entrances aren't drawn yet."
   }
  ]
 }

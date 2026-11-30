@@ -22,7 +22,8 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     // drawn once: a structure on railway a leg before this one drew is that leg's (a long line's sections over
     // Stockport Viaduct, built after the line into Piccadilly)
     if (ctx.shared && [f.from, (f.from + f.to) / 2, f.to].every(s => ctx.shared!(s))) continue;
-    if (f.kind === 'viaduct' || f.kind === 'bridge') underLine(ctx, f, k);
+    // (a suspension railway's "bridge" is its beam, src/render/line.ts: no deck or arches under it)
+    if ((f.kind === 'viaduct' || f.kind === 'bridge') && ctx.leg.mode !== 'suspended') underLine(ctx, f, k);
     else if (f.kind === 'overbridge') overLine(ctx, f, k);
     else if (f.kind === 'cutting') cutting(ctx, f, k);
     else if (f.detail?.shape === 'pyramid') pyramid(ctx, f, k.glass, g);

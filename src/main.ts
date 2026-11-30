@@ -212,9 +212,18 @@ function draw(): boolean {
   return false;
 }
 // (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
-// the materials made ready in one pass behind the loading screen (compile, not compileAsync: the async one polls each
-// material's program on a timer, which throws if the scenery by rule swaps a material while it waits)
-void Promise.all([lineReady, framed]).then(() => { try { renderer.compile(scene, camera); } catch { /* drawn as they come */ } }).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
+/** The scene's shaders compiled, waiting for each to be ready (three's compileAsync, but a material disposed while it
+ *  waits, as the world streams on a long journey, is let go rather than read: three's own throws in its timer). */
+const compiled = (): Promise<void> => new Promise<void>(done => {
+  let left: Set<THREE.Material>;
+  try { left = renderer.compile(scene, camera) as unknown as Set<THREE.Material>; } catch { done(); return; }
+  const check = (): void => {
+    for (const m of left) { const p = (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; if (!p || p.isReady()) left.delete(m); }
+    if (!left.size) done(); else setTimeout(check, 10);   // cosmetic: how often to look
+  };
+  check();
+});
+void Promise.all([lineReady, framed]).then(() => compiled()).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -915,6 +924,21 @@ window.__view = {
     const q = toXZ(lat, lon, route.origin), s = j.track.nearest(q.x, q.z).s, p = j.track.at(s);
     const ex = p.x + p.dx * along - p.dz * across, ez = p.z + p.dz * along + p.dx * across;
     pose = [ex, ground.railLevel(ex, ez) + up, ez, p.x, ground.railLevel(p.x, p.z) + lookUp, p.z];
+  },
+  /** For tools/linestrip.mjs, the whole line read in one go: the rail leg's chainages from the first call to the last,
+   *  its stations and named features by chainage, the time the train's middle reaches a chainage, and a fixed camera
+   *  beside the track at a chainage, `across` m to one side ('left' or 'right' of the way of travel), `up` m over the
+   *  rail, looking square out from the line. */
+  strip: {
+    range: () => { const first = j.stops[0], last = j.stops[j.stops.length - 1]; return [first?.at ?? 0, last?.at ?? j.track.length]; },
+    marks: () => [...j.stops.map(st => ({ s: st.at, name: st.name, kind: 'station' })), ...(j.leg.features ?? []).filter(f => f.name).map(f => ({ s: (f.from + f.to) / 2, name: f.name!, kind: f.kind, from: f.from, to: f.to }))].sort((a, b) => a.s - b.s),
+    timeAt: (s: number) => j.timeAt(s),
+    pose: (s: number, side: 'left' | 'right', across = 4, up = 2.6, out = 60) => {
+      const p = j.track.at(Math.max(0, Math.min(j.track.length, s))), k = side === 'right' ? 1 : -1;
+      const ex = p.x - p.dz * across * k, ez = p.z + p.dx * across * k, lx = p.x - p.dz * out * k, lz = p.z + p.dx * out * k;
+      const ry = ground.railLevel(p.x, p.z);
+      pose = [ex, ry + up, ez, lx, ry + up - 3, lz];
+    },
   },
   /** The level crossings in the scene (src/render/junctions.ts), nearest the train first, in lat/lon. */
   crossings: () => crossingsInScene().map(c => ({ ...toLatLon(c.x, c.z, route.origin), down: c.down, barrier: c.barrier, d: Math.hypot(c.x - trainAt.x, c.z - trainAt.z) })).sort((a, b) => a.d - b.d),

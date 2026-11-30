@@ -124,6 +124,12 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     const v0 = k.wall.v(a.x, ya - 0.03, a.z, nx, 0, nz, uA / 1.2, lo / 0.6 + 0.03), v1 = k.wall.v(b.x, yb - 0.03, b.z, nx, 0, nz, uB / 1.2, lo / 0.6 + 0.03);
     const v2 = k.wall.v(b.x, yb - lo, b.z, nx, 0, nz, uB / 1.2, 0), v3 = k.wall.v(a.x, ya - lo, a.z, nx, 0, nz, uA / 1.2, 0);
     k.wall.orient(v0, v3, v2, v1, nx, 0, nz);
+    // a platform standing well over the ground (a suspension railway's, an elevated stop's): on steel posts down to it
+    // every 6 m along its edges, by rule
+    for (let t = 0; t < L; t += 6) {
+      const x = a.x + (b.x - a.x) * t / L - nx * 0.3, z = a.z + (b.z - a.z) * t / L - nz * 0.3, top = ya + (yb - ya) * t / L - lo, g = ctx.ground.heightAt(x, z);
+      if (top - g > 1.0) k.steel.box(x, (top + g) / 2, z, (b.x - a.x) / L, (b.z - a.z) / L, 0.3, top - g, 0.3);
+    }
   }
   // a palisade along the back of the platform: every side of the outline that isn't beside a track
   const nearTrack = (x: number, z: number) => ctx.tracks.some(t => { const q = nearestPt(t.path, x, z); return q < 3.2; });

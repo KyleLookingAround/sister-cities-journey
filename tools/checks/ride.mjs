@@ -3,8 +3,8 @@
 // seeing in turn and the HUD names what's next; seated, the passenger is in the train, and at the end the arrival card
 // shows. A phone at 320 px (touch) checks nothing in the HUD overlaps or falls off the screen. The journey: the start
 // screen offers From and To over the network's places, Stockport to Manchester Piccadilly by default, its board captioned
-// with the start; picking To Oxford Road loads that journey, which changes at Piccadilly: across its concourse with the
-// connection's departures on the HUD's board, ending at Oxford Road; Neckarsulm to Heilbronn runs abroad; the lines the route builder built (Stockport to Hazel Grove, Béziers to Agde) and
+// with the start; picking To Manchester Airport loads that journey, which changes at Piccadilly (Oxford Road has its
+// real direct trains): across its concourse with the connection's departures on the HUD's board, ending at the airport; Neckarsulm to Heilbronn runs abroad; the lines the route builder built (Stockport to Hazel Grove, Béziers to Agde) and
 // the skeleton's (Stockport and York to Edinburgh) plan and play; a blocked
 // line takes the rail replacement coach as a short faded transfer that still counts its time. Screenshots of a failure
 // go to build/check/.
@@ -83,7 +83,7 @@ export default async function ({ open, ok, side, out }) {
       } finally { await ctx.close(); }
     },
     async () => {
-      // the journey, and on to Oxford Road (wide enough that the HUD's board shows without opening it)
+      // the journey, and on to the airport (wide enough that the HUD's board shows without opening it)
       const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
       try {
         const trip = await page.evaluate(() => { document.querySelector('.start [data-pick="from"]').click(); const starts = [...document.querySelectorAll('[data-picker] [role="option"][data-id]')].map(o => o.querySelector('.pk-name').textContent); document.querySelector('[data-picker] [aria-label="Close"]').click(); return { from: document.querySelector('.start [data-pick="from"] b')?.textContent, to: document.querySelector('.start [data-pick="to"] b')?.textContent,
@@ -93,22 +93,22 @@ export default async function ({ open, ok, side, out }) {
           trip.from === 'Stockport' && trip.to === 'Manchester Piccadilly' && ['Stockport', 'Heaton Chapel', 'Levenshulme', 'Manchester Piccadilly'].every(n => trip.starts.includes(n)) && /Stockport/.test(trip.cap ?? '') && trip.ways.length === 1 && /Piccadilly/.test(trip.ways[0]), JSON.stringify(trip));
         // (from inside the page: in software GL a frame of the start screen's scene can take seconds, and Playwright's
         // waits for the element give up before the page answers)
-        await Promise.all([page.waitForNavigation({ timeout: 120000 }), page.evaluate(() => { document.querySelector('.start [data-pick="to"]').click(); document.querySelector('[data-picker] [role="option"][data-id="oxford-road"]').click(); })]);
+        await Promise.all([page.waitForNavigation({ timeout: 120000 }), page.evaluate(() => { document.querySelector('.start [data-pick="to"]').click(); document.querySelector('[data-picker] [role="option"][data-id="manchester-airport"]').click(); })]);
         await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 60000 }).catch(() => {});
         const name = await page.evaluate(() => [document.querySelector('.start h2')?.textContent, [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim())]);
-        ok('ride: To Oxford Road loads that journey, changing at Piccadilly', /Oxford Road/.test(name[0] ?? '') && /Change at Manchester Piccadilly/.test(name[1].join()), JSON.stringify(name));
+        ok('ride: To Manchester Airport loads that journey, changing at Piccadilly', /Airport/.test(name[0] ?? '') && /Change at Manchester Piccadilly/.test(name[1].join()), JSON.stringify(name));
         const steps = await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); return j.steps().map(s => s.kind); });
-        ok('ride: on to Oxford Road is the train, the concourse and the connection', JSON.stringify(steps) === '["rail","walk","rail"]', JSON.stringify(steps));
+        ok('ride: on to the airport is the train, the concourse and the connection', JSON.stringify(steps) === '["rail","walk","rail"]', JSON.stringify(steps));
         await page.evaluate(() => window.__journey.jumpToStep(1, 5));
         const board = await page.waitForFunction(() => { const b = document.querySelector('.hud .board.mini'); return b && b.offsetParent && /Piccadilly/.test(b.querySelector('.cap')?.textContent ?? '') && b.querySelectorAll('.dep').length > 0; }, null, { timeout: 90000, polling: 250 }).then(() => true, () => false);
         const mine = await page.locator('.hud .board.mini .dep[aria-current="true"] .dest').first().textContent().catch(() => '');
         ok('ride: crossing the concourse, the HUD\'s board shows the connection\'s departures', board && !!mine, mine);
         await page.evaluate(() => { const j = window.__journey; j.jumpToStep(2, 0); j.jumpTo(j.duration + 2); });
-        // polled on a timer, not per frame: the frames by Oxford Road can be slow while its tiles load in software GL
+        // polled on a timer, not per frame: the frames by the airport can be slow while its tiles load in software GL
         const card = await page.waitForFunction(() => document.querySelector('.sheet:not(.gone) .arrived'), null, { timeout: 30000, polling: 250 }).then(() => true, () => false);
         const cardText = card ? await page.evaluate(() => document.querySelector('.sheet:not(.gone) .arrived .big')?.textContent ?? '') : '';
-        ok('ride: on to Oxford Road ends at Oxford Road', card && /Manchester Oxford Road · \d\d:\d\d/.test(cardText ?? ''), cardText);
-        ok('ride: no errors on the Oxford Road way', !errs.length, errs.slice(0, 2).join(' | '));
+        ok('ride: on to the airport ends at the airport', card && /Manchester Airport · \d\d:\d\d/.test(cardText ?? ''), cardText);
+        ok('ride: no errors on the way to the airport', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     },
     async () => {

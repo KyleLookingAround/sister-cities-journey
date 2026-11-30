@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { mapColor } from './palette.ts';
 import { glassy, selfLit, soften } from './materials.ts';
 import type { Track, TrackPoint } from '../sim/route.ts';
-import { CUSHION, carMiddle, seatsOf, type UnitSpec } from '../sim/units.ts';
+import { CUSHION, SUSPENDED_BEAM, carMiddle, seatsOf, type UnitSpec } from '../sim/units.ts';
 import type { Journey } from '../sim/journey.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
@@ -291,7 +291,7 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   // the saloon: the car between its end walls (or cab), or on a double-deck unit the deck between its stairs
   const stairEnd = dd ? Math.min(...spec.stairs.map(x => Math.abs(x.to))) : 0;
   // (a bus's top deck runs from its stair at the back to the windscreen: src/sim/units.ts, busUnit)
-  const bus = spec.id === 'bus' || spec.id === 'ferry', boat = spec.id === 'ferry';
+  const bus = spec.id === 'bus' || spec.id === 'ferry', boat = spec.id === 'ferry', hung = spec.id === 'suspended';
   const ia = dd ? -stairEnd : cab === -1 ? cabWall : -L / 2 + g + 0.12, ib = bus ? L / 2 - 0.08 : dd ? stairEnd : cab === 1 ? cabWall : L / 2 - g - 0.12;
 
   for (const s of [-1, 1]) {
@@ -375,12 +375,22 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     // the band down each side, and the bow's foredeck grey
     for (const z of [-1, 1]) shell.box(-L / 2, L / 2, sec.bottom - 0.25, sec.bottom - 0.1, z > 0 ? hw + 0.3 : -hw - 0.32, z > 0 ? hw + 0.32 : -hw - 0.3, band);
     shell.box(L / 2, L / 2 + 5.4, sec.bottom, sec.bottom + 0.02, -hw * 0.9, hw * 0.9, roofC);
+  } else if (hung) {
+    // a suspension railway's car: no underframe or bogies, but a hanger at each end of the section up from the roof to
+    // its running gear on the beam (src/render/line.ts, buildBeam; SUSPENDED_BEAM over the rail level)
+    for (const e of [-1, 1]) {
+      const x = e * (L / 2 - 2.4);
+      shell.box(x - 0.18, x + 0.18, sec.crown - 0.05, SUSPENDED_BEAM + 0.2, -0.16, 0.16, under);
+      shell.box(x - 1.0, x + 1.0, SUSPENDED_BEAM + 0.2, SUSPENDED_BEAM + 1.15, -0.62, 0.62, bogieC);
+    }
   } else shell.box(xa + 0.3, xb - 0.3, Math.max(0.12, sec.bottom - 0.4), sec.bottom, -hw + 0.25, hw - 0.25, under);
   const outline = bodyProfile(spec);
   for (const e of boat ? [] : [-1, 1]) {
     const bx = e * (L / 2 - BOGIE_IN);
-    shell.box(bx - 1.3, bx + 1.3, 0.25, 0.85, -1.05, 1.05, bogieC);
-    for (const w of [-0.9, 0.9]) for (const z of [-0.78, 0.72]) shell.box(bx + w - 0.42, bx + w + 0.42, 0.02, 0.86, z, z + 0.06, under);
+    if (!hung) {
+      shell.box(bx - 1.3, bx + 1.3, 0.25, 0.85, -1.05, 1.05, bogieC);
+      for (const w of [-0.9, 0.9]) for (const z of [-0.78, 0.72]) shell.box(bx + w - 0.42, bx + w + 0.42, 0.02, 0.86, z, z + 0.06, under);
+    }
     if (bus) {
       // a bus's ends: the front a frame round a pane a deck (the windscreen below, the top deck's above), the back a
       // plain wall with its upper pane

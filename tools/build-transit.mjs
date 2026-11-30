@@ -25,9 +25,10 @@ import { join } from 'node:path';
 import { root } from './osm-fetch.mjs';
 import { COUNTRIES, slug } from './line/core.mjs';
 import { buildTransit, modeOf } from './line/transit.mjs';
+import { writeTransit } from './line/transit-files.mjs';
 
 register();
-const { encodeLine } = await import('../src/sim/skeleton.ts');
+const { encodeLine, idsOf } = await import('../src/sim/skeleton.ts');
 
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
 const CC = opt('--country', 'GB'), AREA_NAME = opt('--area'), country = COUNTRIES[CC], ONLY = opt('--relations')?.split(',').map(Number), FROM = opt('--from'), TO = opt('--to'), BOTH = args.includes('--both');
@@ -58,7 +59,8 @@ const net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'),
 const skelFile = join(root, 'src/data/network/skeleton/index.json'), skel = existsSync(skelFile) ? JSON.parse(readFileSync(skelFile, 'utf8')) : { places: [], regions: {} };
 const known = [
   ...Object.entries(net.places).map(([id, p]) => ({ id, name: p.name, lat: p.lat, lon: p.lon, region: p.region, kind: p.kind })),
-  ...skel.places.map(([id, name, lat, lon, region]) => ({ id, name, lat, lon, region, kind: 'station' })),
+  // (the index's ids: its own, or made from the name, as the page makes them: src/sim/skeleton.ts, idsOf)
+  ...(() => { const ids = idsOf(skel); return skel.places.map(([, name, lat, lon, region], k) => ({ id: ids[k], name, lat, lon, region, kind: 'station' })); })(),
 ];
 const G = 0.02, grid = new Map(); for (const k of known) { const key = `${Math.floor(k.lat / G)},${Math.floor(k.lon / G)}`; (grid.get(key) ?? grid.set(key, []).get(key)).push(k); }
 const nearby = (lat, lon, r) => { const out = [], i0 = Math.floor(lat / G), j0 = Math.floor(lon / G), n = Math.ceil(r / (G * M * 0.6)); for (let i = i0 - n; i <= i0 + n; i++) for (let j = j0 - n; j <= j0 + n; j++) for (const k of grid.get(`${i},${j}`) ?? []) { const d = dist({ lat, lon }, k); if (d <= r) out.push([k, d]); } return out.sort((a, b) => a[1] - b[1]); };
@@ -186,7 +188,9 @@ const index = {
   },
 };
 const out = join(root, 'src/data/network/skeleton/transit'); mkdirSync(out, { recursive: true }); rmSync(join(out, KEY), { recursive: true, force: true }); mkdirSync(join(out, KEY), { recursive: true });
-writeFileSync(join(out, `${KEY}.json`), JSON.stringify(index) + '\n');
+// (the index, its stops, loaded with the skeleton; its lines and their trains by region, loaded for a journey starting or
+// ending there: tools/line/transit-files.mjs)
+writeTransit(out, KEY, CC, index, id => net.places[id]?.region);
 const byRegion = new Map(); for (const l of sorted) (byRegion.get(l.region) ?? byRegion.set(l.region, {}).get(l.region))[l.id] = l.body;
 let bytes = 0; for (const [r, corridors] of [...byRegion.entries()].sort()) { const t = JSON.stringify({ region: r, corridors }) + '\n'; bytes += t.length; writeFileSync(join(out, KEY, `${r}.json`), t); }
 console.log(`wrote transit/${KEY}.json ${(JSON.stringify(index).length / 1024).toFixed(0)} KB (${index.places.length} stops, ${Object.keys(index.corridors).length} lines, ${index.patterns.length} patterns, ${Object.keys(index.regions).length} new regions), ${byRegion.size} region files ${(bytes / 1024).toFixed(0)} KB`);

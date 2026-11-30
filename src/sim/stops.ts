@@ -12,7 +12,7 @@ import { EDGE, LOW_FLOOR, PLATFORM, lowFloor } from './units.ts';
 import type { MetroStyle, PlaceDef, PlatformDef, RailLegDef, RouteDef } from './types.ts';
 
 /** A stop's platform by rule: its length and width (m) by mode. */
-export const STOP = { tram: { length: 40, width: 3.0 }, metro: { length: 100, width: 4.0 }, bus: { length: 16, width: 2.6 }, ferry: { length: 40, width: 6 } } as const;
+export const STOP = { tram: { length: 40, width: 3.0 }, metro: { length: 100, width: 4.0 }, bus: { length: 16, width: 2.6 }, ferry: { length: 40, width: 6 }, suspended: { length: 32, width: 3.0 } } as const;
 /** A ferry's pier stands clear of its beam (src/sim/units.ts, ferryUnit): its edge this far from the course. */
 export const PIER_EDGE = 5.3;
 /** Under a bus (an icon's line, docs/DESIGN.md, Trams and metros) the road is this far above its line's rail level, so

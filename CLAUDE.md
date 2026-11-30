@@ -38,7 +38,7 @@ Until the owner calls the first shareable release, speed wins and things may bre
 
 - `npm run build` refuses to run on a broken rule (`tools/rules.mjs`) or a type error (`tsc`, strict with `noUncheckedIndexedAccess` and `verbatimModuleSyntax`), then builds into `dist/` with Vite. `src/` and `test/` are TypeScript; `tools/` stays plain Node and loads the sim through `tsx`.
 - `npm test` runs the sim tests (`test/`, `node:test` through `tsx`, no browser). `npm run check` runs the rules, the tests, the build, then the browser check groups in `tools/checks/` (`node tools/check.mjs <group>` for one). Each group's opening comment ends with a `Covers:` line. Every page is seeded through `window.__seed`.
-- `npm run dev` for a live page. `npm run shots` after a build writes phone (portrait, landscape, 320 px), tablet and desktop screenshots to `build/shots/`.
+- `npm run dev` for a live page. `npm run shots` after a build writes phone (portrait, landscape, 320 px), tablet and desktop screenshots to `build/shots/`. `node tools/linestrip.mjs --from <id> --to <id>` after a build writes contact sheets and slit-scan strips of a whole line to `build/strips/` (docs/DESIGN.md, Reading a whole line).
 - Chromium is at `/opt/pw-browsers/chromium` in web sessions; the session-start hook points the checks at it.
 
 ## What's new

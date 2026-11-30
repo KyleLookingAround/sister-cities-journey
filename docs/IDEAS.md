@@ -54,6 +54,13 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Channel route, low: Kent has only the country pack.** Rule: a `gb/south-east` pack (Kent: oast houses as a build note, hop festivals, the Garden of England), like the new `fr/hauts-de-france`.
 - **Every region, low: tall trees right beside the line in Germany.** A conifer can still stand 5 m from the track in Franconia, its trunk close to the window. Rule: grow the clearance with the tree's height (no trunk within its own height of a main line, as lineside vegetation rules do).
 
+## Area review (round 5, 30 November 2026; docs/reviews/areas.md, the line strips)
+
+- **Greater Manchester, high: garden fences across the lineside.** From the seat between Heaton Lane and Crossley Road, long close-board slabs run across the grass between the line and the houses, and some panels stand askew on slopes. Rule: a back fence stops at the railway's own boundary (the line's fence or the formation's edge), and a panel follows the ground's slope rather than standing level on a corner.
+- **Albula, medium: green crowns in the snow.** Above Bergün the broadleaf crowns and bushes stay summer-green while snow lies. Rule: where snow lies (the climate's cover), the share of green broadleaves goes to bare or bronze, as late November already does lower down.
+- **Albula, medium: green bands along the line through the snow.** From high, the ground either side of the track shows olive-green streaks: the formation's carved slopes on 30 m terrain are steeper than snow holds. Rule: ease the formation back to the survey over a distance that grows with the ground's slope, so no cut or fill is steeper than about 40 degrees, as built cuttings are.
+- **Peak District, medium: no moor above Edale.** The Hope Valley from high is lawn green to the skyline; Kinder's moor is heather and peat. The Highlands' moor rule (round 2) by height for England's uplands too.
+
 ## Area review (round 4, 30 November 2026; docs/reviews/areas.md)
 
 - **London's 11, high: the top-deck seat looks at a red wall.** From the seat beside County Hall the view out of the window is the bus's own red side panel (the glazing doesn't line up with the seat, or the seat sits behind a pillar), though the bus from outside shows its windows. Rule: the bus's seats from the same window list as its glazing, as the trains' are (`src/sim/units.ts` seatsOf), so every window seat has glass beside it.
@@ -232,6 +239,42 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 - **Dialect for everyday things**: barm, bap, cob or roll in the overheard lines by region, from the packs' phrasebook (`word`).
 
 **Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
+
+## Better artwork and more colour (the owner, 30 November 2026)
+
+The owner: "better artwork, posters, graffiti, more colour in the world." Today every poster, piece of graffiti and mural is painted by code onto one canvas atlas (`src/render/decals.ts`). Ideas to make it richer, still by rule from the packs, still within the decals' budget of a few draws.
+
+**Posters**
+- **A poster design system**: layouts by genre (gig, club night, theatre, exhibition, comedy, market, circus, travel), each with its type, grid, image block and colour scheme, so two gig posters never look alike; the band, venue and date from the packs.
+- **Posters by country and era**: Swiss posters' bold type and clean grids, French affiches with hand lettering, German Plakat columns (Litfaßsäulen) wrapped in posters, British fly-posting layered on hoardings; the style from the country pack.
+- **Layers and age**: posters pasted over older ones, torn corners, sun-faded reds, rain streaks, a fresh one going up on Thursday; age by a hash of the week.
+- **Billboards and adshels**: big roadside boards and lit bus-shelter panels with made-up adverts that nod to real campaigns (references, never brands), lit at night.
+- **Travel posters in stations**: in the style of the classic railway posters, made up for the places on the line (Blackpool's Tower, the Albula's viaducts), changing by season.
+
+**Graffiti**
+- **Real graffiti forms**: tags, throw-ups, wildstyle pieces, characters, stencils, paste-ups and stickers on signs and lamp posts, each drawn by its own rules (letter shapes, fills, outlines, drips, 3D shadows), mixed by place: dense under bridges and on the backs of yards, little in villages.
+- **Writers with styles**: a few made-up crews per city with their own letters and colours, repeating along the line as real writers' names do; a regular can learn to spot them.
+- **Legal walls and halls of fame**: where OSM maps a graffiti wall or the packs know a spot, a long colourful wall of pieces.
+- **Trains and boxes**: tags on lineside cabinets, bridges' parapets and the backs of signs; never on the passenger's own train, which stays clean.
+- **Buffing and time**: grey patches where graffiti was painted out, pieces fading over months, new ones appearing week by week.
+
+**Murals and public art**
+- **Murals with local motifs** at real scale on gable ends facing the line: the bee in Manchester, a miner in the valleys, the Franconian rake, wine and the sun in the Languedoc; from motif libraries in the packs, composed by rule.
+- **Featured artists**: the real artists of real murals invited to have their work in the game (References and the real thing, Featured by invitation).
+- **Street art trails**: cities known for it (Bristol, Berlin, Lisbon, Glasgow's mural trail) get denser, bigger pieces from their packs.
+
+**Colour in the world**
+- **Painted doors and houses**: front doors in strong colours on terraces, the coloured houses of places known for them (Tobermory, Bristol's Totterdown, Burano, Nyhavn), shutters in the Mediterranean's blues and greens, from the style packs.
+- **Shopfronts and awnings**: each shop's fascia colour and striped awning by its kind and the pack, café umbrellas and chairs out in summer.
+- **Flowers and planting**: hanging baskets at stations (a British tradition), window boxes, roundabout beds, flowering trees in spring, autumn colour by the canopy's tree kinds.
+- **Brighter crowds**: more varied coat and bag colours by the season and the place (bright waterproofs in the hills, black in cities in winter, summer colours), the football colours on match days.
+- **Neon and lit signs at night**: takeaways, pubs, pharmacies' green crosses on the continent, theatre lights, glowing in the wet.
+- **A colour grade by region**: each region pack nudges the grade (the Languedoc's warm light, Manchester's soft grey, the Alps' clear blue), within one look for the whole world.
+
+**Making it look better on a phone**
+- **Sharper art near you**: a second, finer atlas for the few decals within 30 m (posters on the platform, a mural by the window), the rest at today's size.
+- **Open fonts**: a handful of open-licence typefaces (SIL Open Font Licence) for the posters and signs, embedded as atlases, instead of the device's fonts (needs the owner's say if it counts as a dependency).
+- **An art library**: motifs and patterns as small vector data in the packs (a bee, a rake, a vine, a star), so a new region adds motifs, not code.
 
 ## The world alive (30 November 2026)
 

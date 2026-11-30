@@ -103,6 +103,10 @@ Trains and ferries are the core. One exception, the owner's (30 November 2026): 
 
 **Done (30 November 2026, branch `stream/trams`):** trams and metros ride by the network's data and rules (docs/DESIGN.md, Trams and metros). The route builder makes a city line from OSM's tram and subway relations (`tools/line/transit.mjs`); the planner changes on foot between trains and trams (Stockport to St Peter's Square, Cadolzburg to Plärrer). Built: Metrolink from Piccadilly to Victoria and to Deansgate-Castlefield, Nuremberg's U1 from Fürth Hbf to Nürnberg Hbf, Supertram from Sheffield Station to the University, the West Midlands Metro from Grand Central to Edgbaston Village, Paris Métro 4 from Gare du Nord to Châtelet; and every tram and metro in Great Britain at tier 0 (`tools/build-transit.mjs`). Still to do: the transit run for Germany and France, the rest of Metrolink out from Victoria in detail, road traffic beside the trams, and the city's own signs and boards.
 
+### Better artwork and more colour (the owner, 30 November 2026)
+
+"Better artwork, posters, graffiti, more colour in the world." Ideas in `docs/IDEAS.md`, Better artwork and more colour. *Suggested first:* a **poster design system** (layouts by genre and country, layered and aged on hoardings), **real graffiti forms** (tags, throw-ups, pieces, stencils, stickers) with made-up crews per city, and **colour in the streets** (painted doors, shopfronts and awnings, hanging baskets, brighter crowds, neon at night), all from the packs and within the decals' few draws; then sharper art near the camera and open-licence fonts.
+
 ### Icons: always in (the owner, 30 November 2026)
 
 "If somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Every place's icons are listed in its pack (`icons`: what it is, where it runs, how it's seen and which line to ride), seen wherever they'd be (red buses in London's streets, black cabs at the ranks) and with at least one line of each to ride, built to the walking bubble's street standard along that line only. A list to start from is in `docs/IDEAS.md`, Icons; the Coverage page counts the icons each region still lacks.
@@ -170,6 +174,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 
 ## The owner's answers
 
+- **Real direct trains to Oxford Road** (30 November): Stockport to Oxford Road has its real direct trains through Piccadilly's platforms 13 and 14 (East Midlands Railway's Liverpool to Norwich, Northern to Hazel Grove; `data/batches/manchester-links.json`), and Stockport to Preston is about 53 minutes by Piccadilly; the change at Piccadilly is now the journey to Manchester Airport (the Styal line leaves from the terminal), which the connection checks use.
 - **Name:** Window Seat, for now (29 November 2026: a better name can come later). The repository stays sister-cities-journey; save keys keep their old prefix.
 - **Destinations:** any journey anywhere, with no twin-town suggestions (29 November); the twin towns stay only as places the network can reach.
 - **Trains, units and seats: all of them** (28 November). The player chooses the train and the seat (window or aisle, side, facing or backing, a table bay, upstairs or down); each unit drawn as itself.
@@ -187,6 +192,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **References and the real thing** (30 November 2026): "everything should be a reference if we can't use the real thing. In the future we could reach out to local bands to see if they'd like to feature in the game as a poster or a celeb." (`docs/IDEAS.md`, References and the real thing).
 - **Icons** (30 November 2026): "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." The one exception to buses being parked (Icons, above).
 - **The date and the weather data** (30 November 2026): "the date for the journey should be around the best time to travel to that location as the default, and then the player can pick a season otherwise. we don't need all the data and weathers. just highlights." So the day is the destination's best time (by rule, or its pack's), Spring, Summer, Autumn or Winter on the start screen; and the climate is a few recognisable highlights rather than a full grid (which also answers how wet Manchester should be: drizzly, not a statistic).
+- **Artwork and colour** (30 November 2026): "better artwork, posters, graffiti, more colour in the world." (Better artwork and more colour, above).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Streaming the journey (the owner, 30 November 2026)
@@ -207,3 +213,4 @@ Until answered, the work takes the default given.
 8. **How short.** Long runs hurry up to 3× away from stations and viaducts, and long tunnels keep about ten seconds of dark at each end. More, less, or seams in the open too? Default: as built.
 9. **Which large idea first?** Default: the suggested order under Large ideas, starting with the world archive and building on the device.
 10. **Featuring people for real.** When should we start asking local bands and venues to feature, and who sends the asks (you, or a page in the game they can reply to)? Default: after the first shareable release, asked by you.
+11. **Open fonts.** May the posters and signs use a few open-licence typefaces (SIL Open Font Licence), embedded as data like the map tiles? Default: yes, as assets, not a code dependency.

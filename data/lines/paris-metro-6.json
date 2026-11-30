@@ -1,0 +1,106 @@
+{
+ "id": "paris-metro-6",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "relation": 123912,
+ "back": 3328764,
+ "from": "Charles de Gaulle-Étoile",
+ "to": "Nation",
+ "mode": "metro",
+ "corridorWidth": 400,
+ "region": "channel",
+ "country": "FR",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "channel": "paris-metro-6"
+  },
+  "places": [
+   "charles-de-gaulle-etoile",
+   "kleber",
+   "boissiere",
+   "trocadero",
+   "passy",
+   "bir-hakeim",
+   "dupleix",
+   "la-motte-picquet-grenelle",
+   "cambronne",
+   "sevres-lecourbe",
+   "pasteur",
+   "montparnasse-bienvenue",
+   "edgar-quinet",
+   "raspail",
+   "denfert-rochereau",
+   "saint-jacques",
+   "glaciere",
+   "corvisart",
+   "place-ditalie",
+   "nationale",
+   "chevaleret",
+   "quai-de-la-gare",
+   "paris-bercy-bourgogne-pays-dauvergne",
+   "dugommier",
+   "daumesnil",
+   "bel-air",
+   "picpus",
+   "nation"
+  ],
+  "corridors": [
+   "charles-de-gaulle-etoile-nation-metro-6",
+   "nation-charles-de-gaulle-etoile-metro-6"
+  ],
+  "operators": [
+   "RATP"
+  ],
+  "units": [
+   "Metro"
+  ]
+ },
+ "relations": [],
+ "kept": {
+  "charles-de-gaulle-etoile-nation-metro-6": [
+   [
+    2061,
+    4885
+   ],
+   [
+    7117,
+    8536
+   ],
+   [
+    8864,
+    10777
+   ],
+   [
+    12152,
+    12742
+   ]
+  ],
+  "nation-charles-de-gaulle-etoile-metro-6": [
+   [
+    697,
+    1286
+   ],
+   [
+    2662,
+    4571
+   ],
+   [
+    4899,
+    6316
+   ],
+   [
+    8544,
+    11369
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 66,
+  "world": 24,
+  "bytes": 2383925,
+  "gzip": 1158564
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/paris-metro-6"
+}
