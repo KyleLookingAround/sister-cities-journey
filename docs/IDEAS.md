@@ -150,6 +150,36 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **A loading screen with local lore** (**built** 29 November).
 - **Market days and festivals by date** from calendars as data *(roadmap)*.
 
+### More kinds of culture (30 November 2026)
+
+New item kinds for the packs, beyond today's posters, graffiti, murals, phrases, shops, bands, venues, newspapers, snippets, clubs, chimes, sirens and bells. Each is placed by the same resolver from tags, the map and the date, so a new region only adds pack entries. Props are instanced and decals go on the one atlas, within the budgets.
+
+**Out of the window**
+- **Flags and bunting**: flags on poles by the country's custom (everywhere in Switzerland and Scandinavia, the Welsh dragon, a Land's colours), bunting for fêtes and jubilees by the calendar (`flag`).
+- **Wayside shrines and crosses**: Bavarian Marterl, Breton calvaries, Alpine chapels, at OSM's `historic=wayside_cross` and `wayside_shrine` where mapped, by region density elsewhere (`wayside`).
+- **Gardens and allotments by country**: British sheds and cold frames, German Schrebergärten with flags and gnomes, French potagers (`garden`).
+- **Windows and balconies**: geraniums in Swiss and Bavarian window boxes, shutters closed against the midday sun in the Languedoc, washing on southern balconies, net curtains in British terraces (`window`).
+- **Ghost signs**: faded painted adverts on old brick walls facing the line, made-up firms in period lettering, on buildings the map or the build style says are old (`ghost-sign`).
+- **Pub signs**: a painted hanging sign for each pub the map names, its motif from the name by rule (a red lion, a crown, a ship), no real artwork copied (`pub-sign`).
+- **Street furniture by country**: post boxes (red pillars, yellow French and German boxes), phone boxes, bins, bollards and benches on platforms and streets (`furniture`).
+- **Road and crossing signs by country**: the level crossing's St Andrew's cross, British and continental road signs, as decals by the line (`roadsign`).
+- **Sports beyond football**: cricket whites on village greens in summer, rugby posts in Wales and Occitanie, pétanque in French squares, shinty in the Highlands, from OSM's `sport=*` pitches (`sport`).
+- **Animals by place**: sheep on British hills, Alpine cows (with their bells in the soundscape), storks' nests on Alsatian chimneys, horses in paddocks (`animal`).
+- **Seasonal decorations**: advent stars in German and Scandinavian windows, Franconia's Easter fountains, Bavarian maypoles, Halloween pumpkins, Christmas trees in windows (`decoration`, by the calendar).
+- **Fairs, markets and fireworks**: Christmas market stalls near city stations, car boot sales on Sunday fields, funfairs and Kirmes, Bonfire Night, Silvester and 14 July fireworks over the roofs at night (`event`, with their sounds).
+
+**On the platform and aboard**
+- **Manners**: how people queue, stand and sit by place: orderly queues or a crowd at the doors, standing right on escalators, the quiet coach kept quiet, feet off seats, as crowd parameters in the pack (`manner`).
+- **Snacks and drinks**: what passengers hold by place and hour: a meal deal, a sausage roll, a Brezel and coffee, a croissant, a can on Friday evening (`snack`).
+- **Station kiosks by country**: a bakery counter in a German station, a newsagent, a pasty stall, a crêpe stand, with made-up names (`kiosk`).
+- **Buskers and pianos by place**: bagpipes at Edinburgh Waverley, an accordion in Paris, a public piano at a big station, heard as you pass (`busker`).
+- **Costumes by the calendar**: Dirndl and Lederhosen at Kirchweih, carnival costumes in Cologne in February, hen and stag parties on Friday trains to Blackpool or Newcastle, school uniforms on weekday mornings (`costume`).
+- **Reading matter**: the books and magazines in passengers' hands in the local language, a crossword half done on a table (`reading`).
+- **The station's own phrases**: the PA's local habits as text and speech: "Mind the gap", "Bitte zurückbleiben", "Attention au départ" (`pa-phrase`).
+- **Dialect for everyday things**: barm, bap, cob or roll in the overheard lines by region, from the packs' phrasebook (`word`).
+
+**Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
+
 ## Local secrets
 
 - **Found, not shown** (**built** 28 November: secrets noticed by sight, kept in the journal).

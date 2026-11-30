@@ -35,6 +35,7 @@ Each a rule that helps every line, chosen because the reviews keep finding its a
 - *Suggested:* **the area review as a sweep** on every newly built line, so faults found by eye are caught by the tools as the network grows.
 - *Suggested:* **departure boards by country** from the country pack (they're British everywhere).
 - *Suggested:* **metros as cheap city links** (an underground line needs almost no world tiles), starting with Fürth's U1 into Nuremberg.
+- *Suggested:* **more kinds of culture** (`docs/IDEAS.md`, More kinds of culture), first **manners** (queues, escalators, the quiet coach as crowd parameters: every station feels local at no draw cost), **street furniture and road signs by country** (cheap instanced props that say where you are at a glance), and **costumes and decorations by the calendar**; part of item 1.
 
 ## Large ideas (the owner likes all nine, 30 November 2026)
 
