@@ -19,6 +19,7 @@ import { strands } from '../sim/tracks.ts';
 import { mapColor } from './palette.ts';
 import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, matte, shiny, TrackIndex, type DrawnTrack, type LineCtx } from './linekit.ts';
 import { buildStations, stationsDrawn } from './stations.ts';
+import { ROAD } from '../sim/stops.ts';
 import { buildLandmarks } from './landmarks.ts';
 import { buildLineside } from './lineside.ts';
 import { buildTunnels } from './tunnels.ts';
@@ -243,7 +244,8 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
   const ctx: LineCtx = { route, leg, ground, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk,
     shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1, ...(street ? { street } : {}) };
 
-  buildTracks(ctx);
+  // (a bus runs on the road: no rails, sleepers or bed)
+  if (leg.mode !== 'bus') buildTracks(ctx);
   buildStreet(ctx);
   buildBuffers(ctx);
   buildOle(ctx);
@@ -406,8 +408,9 @@ function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx, street 
  *  outermost tracks' paving, then a kerb and a 2.5 m pavement each side, at the rail level, along the default run.
  *  OpenStreetMap's own road widths aren't read yet; a stand-in, merged per chunk (two meshes a chunk). */
 function buildStreet(ctx: LineCtx): void {
-  const runs = ctx.leg.street; if (!runs?.some(r => r[1]) || ctx.leg.mode !== 'tram') return;
-  const LANE = 3.3, KERB = 0.12, WALK = 2.5, STEP = 4, P = ctx.mainPath, L = P.length;
+  const runs = ctx.leg.street; if (!runs?.some(r => r[1]) || (ctx.leg.mode !== 'tram' && ctx.leg.mode !== 'bus')) return;
+  // a bus's road: two lanes either side of its own (its line is 1.75 m off the road's middle), at the road's level
+  const bus = ctx.leg.mode === 'bus', LANE = bus ? 5.3 : 3.3, KERB = bus ? 0.15 : 0.12, WALK = 2.5, STEP = 4, P = ctx.mainPath, L = P.length, LIFT = bus ? ROAD : 0;
   const road = new Map<THREE.Group, Builder>(), walk = new Map<THREE.Group, Builder>();
   const bOf = (m: Map<THREE.Group, Builder>, x: number, z: number) => { const c = ctx.chunk(x, z); let b = m.get(c); if (!b) { b = new Builder(); m.set(c, b); } return b; };
   for (let k = 0; k < runs.length; k++) {
@@ -415,14 +418,14 @@ function buildStreet(ctx: LineCtx): void {
     const a = Math.max(0, runs[k]![0]), b = Math.min(L, runs[k + 1]?.[0] ?? L); if (b - a < 4) continue;
     for (let s = a; s < b; s += STEP) {
       const s1 = Math.min(b, s + STEP), p0 = P.at(s), p1 = P.at(s1), [lo0, hi0] = ctx.formation(s), [lo1, hi1] = ctx.formation(s1);
-      const y0 = ctx.railY(p0.x, p0.z) - 0.012, y1 = ctx.railY(p1.x, p1.z) - 0.012, mx = (p0.x + p1.x) / 2, mz = (p0.z + p1.z) / 2;
+      const y0 = ctx.railY(p0.x, p0.z) - 0.012 + LIFT, y1 = ctx.railY(p1.x, p1.z) - 0.012 + LIFT, mx = (p0.x + p1.x) / 2, mz = (p0.z + p1.z) / 2;
       const at = (p: typeof p0, o: number, y: number) => [p.x - p.dz * o, y, p.z + p.dx * o] as const;
       const quad = (B: Builder, o0a: number, o0b: number, o1a: number, o1b: number, ya: number, yb: number) => {
         const A = at(p0, o0a, ya), Bq = at(p0, o0b, ya), C = at(p1, o1b, yb), D = at(p1, o1a, yb);
         B.quad(B.v(A[0], A[1], A[2], 0, 1, 0), B.v(Bq[0], Bq[1], Bq[2], 0, 1, 0), B.v(C[0], C[1], C[2], 0, 1, 0), B.v(D[0], D[1], D[2], 0, 1, 0));
       };
       for (const side of [-1, 1]) {
-        const e0 = side < 0 ? lo0 - 1.7 : hi0 + 1.7, e1 = side < 0 ? lo1 - 1.7 : hi1 + 1.7, r = bOf(road, mx, mz), w = bOf(walk, mx, mz);
+        const pad = bus ? 0 : 1.7, e0 = side < 0 ? lo0 - pad : hi0 + pad, e1 = side < 0 ? lo1 - pad : hi1 + pad, r = bOf(road, mx, mz), w = bOf(walk, mx, mz);
         const o = (e: number, d: number) => e + side * d;
         side < 0 ? quad(r, o(e0, LANE), e0, o(e1, LANE), e1, y0, y1) : quad(r, e0, o(e0, LANE), e1, o(e1, LANE), y0, y1);
         side < 0 ? quad(w, o(e0, LANE + WALK), o(e0, LANE), o(e1, LANE + WALK), o(e1, LANE), y0 + KERB, y1 + KERB) : quad(w, o(e0, LANE), o(e0, LANE + WALK), o(e1, LANE), o(e1, LANE + WALK), y0 + KERB, y1 + KERB);
