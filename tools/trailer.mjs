@@ -43,6 +43,8 @@ const SHOTS = {
   'channel-outside': { init: { from: 'london-st-pancras-international', to: 'paris-gare-du-nord', when: 'midday' }, secs: 4, go: `j.jumpTo(j.duration * 0.7); j.outside(true, 'alongside', 60);` },
   'channel-high': { init: { from: 'london-st-pancras-international', to: 'paris-gare-du-nord', when: 'midday' }, secs: 4, go: `j.jumpTo(j.duration * 0.85); j.outside(true, 'high', 170);` },
   'rain-window': { init: { ...STK, weather: 'rain' }, secs: 4, go: `j.jumpToEvent('call:heaton-chapel', -75); ${LOOK(60, -4)}` },
+  // the Albula line in the valley above Thusis, mountains behind, from alongside
+  'crossing-ch': { init: { ...ALBULA, when: 'midday' }, secs: 4, go: `j.jumpTo(269); j.outside(true, 'alongside', 30);` },
   // the Rangaubahn's level crossing near Zirndorf (half barriers, the Andreaskreuz): a fixed camera by the road as the train comes through
   'crossing-de': { init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof', when: 'midday' }, secs: 4.5, go: () => { const [lat, lon] = featureAt('cadolzburg-nurnberg-hauptbahnhof', 'crossing-6585'); return `const t = j.timeNear(${lat}, ${lon}, -3); j.jumpTo(t - 5); setTimeout(() => window.__view.poseAt(${lat}, ${lon}, -38, -6, 4, 2), 300);`; } },
   'albula-viaduct-outside': { init: { ...ALBULA, date: '2027-01-20', when: 'midday' }, secs: 5, go: `j.jumpTo(${FEATURE('/landwasserviadukt/i')}.t + 3); j.outside(true, 'alongside', 70);` },
