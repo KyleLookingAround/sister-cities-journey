@@ -225,7 +225,9 @@ Object.assign(MOMENTS, {
 const REVIEW = { manchester: ['stockport', 'piccadilly'], heilbronn: ['neckarsulm', 'heilbronn-hbf'], beziers: ['beziers', 'agde'],
   channel: ['london-st-pancras-international', 'paris-gare-du-nord'], fuerth: ['cadolzburg', 'nurnberg-hauptbahnhof'], albula: ['thusis', 'st-moritz'],
   // skeleton lines (tier 0, the whole of Great Britain by rule): the West Highland, the Conwy Valley, London's suburbs, the St Ives branch
-  'gb-highland': ['fort-william', 'mallaig'], 'gb-wales': ['llandudno', 'blaenau-ffestiniog'], 'gb-london': ['london-waterloo', 'clapham-junction'], 'gb-cornwall': ['st-erth', 'st-ives'] };
+  'gb-highland': ['fort-william', 'mallaig'], 'gb-wales': ['llandudno', 'blaenau-ffestiniog'], 'gb-london': ['london-waterloo', 'clapham-junction'], 'gb-cornwall': ['st-erth', 'st-ives'],
+  // the backbone from Manchester, built in detail: the Hope Valley, the Pennines to Leeds, the West Coast into Euston, Liverpool
+  'hope-valley': ['hazel-grove', 'sheffield'], pennines: ['piccadilly', 'leeds'], euston: ['rugby', 'london-euston'], liverpool: ['oxford-road', 'liverpool-lime-street'] };
 const lookOut = "setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400);";
 for (const [r, [from, to]] of Object.entries(REVIEW)) {
   const init = { from, to }, only = ['phone'];
@@ -238,6 +240,12 @@ for (const [r, [from, to]] of Object.entries(REVIEW)) {
     [`review-${r}-dusk`]: { only, init, when: 'dusk', wait: 3000, go: new Function('j', `j.jumpTo(j.duration * 0.5); ${lookOut}`) },
   });
 }
+// the Outside views with the train in a tunnel (the Albula line's Runplanas-Tunnel): Alongside and Behind should rise
+// clear of the hillside, not sit in its trees
+Object.assign(MOMENTS, {
+  'review-tunnel-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'alongside', 55); } },
+  'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
+});
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
   'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },
