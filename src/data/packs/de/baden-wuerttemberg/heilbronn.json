@@ -4,6 +4,7 @@
   "where": { "places": ["heilbronn-hbf", "neckarsulm", "neckarsulm-sued"], "around": [[49.165, 9.215, 7]] },
   "tags": ["heilbronn", "river", "wine"],
   "items": [
+    {"kind": "travel", "name": "Heilbronn", "motif": "grapes", "palette": ["#f3ead2", "#7b2d5b", "#1d1d1b", "#b8d8e8"], "text": "Wein am Neckar", "note": "The Neckar's vineyards as text."},
     { "kind": "mural", "style": "mural", "text": "", "motif": "grapes", "palette": ["#5a2a6b", "#2e7d32", "#f2ece0"], "weight": 3 },
     { "kind": "mural", "style": "mural", "text": "HN", "motif": "wave", "palette": ["#3a64e2", "#c7d4e0", "#141414"], "weight": 2, "note": "The Neckar." },
     { "kind": "mural", "style": "mural", "text": "", "motif": "boat", "palette": ["#3a64e2", "#f2ece0", "#c0392b"], "weight": 1.2 },

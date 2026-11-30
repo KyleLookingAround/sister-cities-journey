@@ -10,7 +10,7 @@
 // The base (far tiles every 128 m within FAR_REACH, blocks every 32 m within NEAR_REACH) is made once; the fine tiles
 // (every 2 m within the fine band) as the train nears them (fineTile).
 import { ROAD } from '../../sim/stops.ts';
-import { LOW_FLOOR, lowFloor } from '../../sim/units.ts';
+import { LOW_FLOOR, SUSPENDED_RISE, lowFloor } from '../../sim/units.ts';
 import type { TerrainData } from '../terrain.ts';
 import { toLatLon, toXZ } from '../../sim/geo.ts';
 import type { RailLegDef, RouteDef } from '../../sim/types.ts';
@@ -155,6 +155,8 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     // street's less LOW_FLOOR, so its rails lie in the street, and the ground beside it the street's (marked 5)
     else if (leg.mode === 'tram' && lowFloor(leg.service)) for (let k = 0; k < n; k++) { ys[k] = ys[k]! - LOW_FLOOR; if (!inside[k]) inside[k] = 5; }
     // a ferry's course: level at the water's lowest along it, the ground (the river's bed and banks) left as it is (4)
+    // a suspension railway: SUSPENDED_RISE over the ground, which is left as it is under it (4)
+    if (leg.mode === 'suspended') for (let k = 0; k < n; k++) { ys[k] = ys[k]! + SUSPENDED_RISE; inside[k] = 4; }
     if (leg.mode === 'ferry') { let lo = Infinity; for (let k = 0; k < n; k++) lo = Math.min(lo, under[k] === under[k] ? under[k]! : Infinity); if (!Number.isFinite(lo)) lo = ys[0]!; for (let k = 0; k < n; k++) { ys[k] = lo; inside[k] = 4; } }
     rails.push({ xs, zs, ys, inside });
   }

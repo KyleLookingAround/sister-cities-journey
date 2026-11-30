@@ -3,34 +3,45 @@
 // string course and parapets, and the other viaducts (the brick arches into Piccadilly) wherever the rail stands well
 // above the ground; the girder underbridges; every road bridge over the line (brick arches where OSM says arch, else a
 // beam deck on brick abutments), at its real skew; and the Stockport Pyramid from its OSM footprint (the world skips
-// it; Manchester's towers are the world's). Merged per material.
+// it); the other named landmarks by shape (src/render/landmark-shapes.ts); a viaduct whose detail says lit floodlit at
+// night. Merged per material.
 import * as THREE from 'three';
 import type { FeatureDef } from '../sim/types.ts';
 import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, masonryTex, matte, shiny, type LineCtx } from './linekit.ts';
 import { mapColor } from './palette.ts';
 import { NIGHT } from './scene.ts';
+import { addShapes, drawShape, flood, shapeKit } from './landmark-shapes.ts';
 
 type XZ = { x: number; z: number };
 type V2 = [number, number];
 
-interface Kit { masonry: Builder; brick: Builder; dark: Builder; stone: Builder; girder: Builder; deck: Builder; road: Builder; glass: Builder; tower: Builder }
+interface Kit { masonry: Builder; lit: Builder; brick: Builder; dark: Builder; stone: Builder; girder: Builder; deck: Builder; road: Builder; glass: Builder; tower: Builder }
 
 export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
-  const k: Kit = { masonry: new Builder(), brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() };
+  const k: Kit = { masonry: new Builder(), lit: new Builder(), brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() };
+  const sk = shapeKit(), drawn: string[] = [];
+  // the named landmarks drawn, by feature id (for the checks: window.__view.landmarks())
+  g.userData.drawn = drawn;
   for (const f of ctx.leg.features) {
     // drawn once: a structure on railway a leg before this one drew is that leg's (a long line's sections over
     // Stockport Viaduct, built after the line into Piccadilly)
     if (ctx.shared && [f.from, (f.from + f.to) / 2, f.to].every(s => ctx.shared!(s))) continue;
-    if (f.kind === 'viaduct' || f.kind === 'bridge') underLine(ctx, f, k);
+    // (a suspension railway's "bridge" is its beam, src/render/line.ts: no deck or arches under it)
+    if ((f.kind === 'viaduct' || f.kind === 'bridge') && ctx.leg.mode !== 'suspended') { underLine(ctx, f, k); if (f.name && f.kind === 'viaduct') drawn.push(f.id); }
     else if (f.kind === 'overbridge') overLine(ctx, f, k);
     else if (f.kind === 'cutting') cutting(ctx, f, k);
-    else if (f.detail?.shape === 'pyramid') pyramid(ctx, f, k.glass, g);
-    // the skyline's towers are the world's (its tiles carry them at their OSM heights)
+    else if (f.detail?.shape === 'pyramid') { pyramid(ctx, f, k.glass, g); drawn.push(f.id); }
+    else if (f.kind === 'landmark' && drawShape(ctx, f, sk)) drawn.push(f.id);
+    // the other named landmarks by their shape's kit (src/render/landmark-shapes.ts: the clock tower, the church, the
+    // mill, the glass tower, the old station), the world's own block for each left out
   }
   const add = (b: Builder, m: THREE.Material, name: string, to: THREE.Object3D = g) => { const mesh = b.mesh(m, name); if (mesh) to.add(mesh); };
   add(k.brick, bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36'))), 'brick');
   add(k.masonry, bounced(matte('masonry', '#9a9384', masonryTex())), 'masonry');
+  // a viaduct floodlit at night (its detail says lit): the same brick, warm light on its faces after dark
+  add(k.lit, litBrick ??= flood(bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36')), 'brick-bounce-lit'), 0.5), 'brick-lit');
+  addShapes(sk, g);
   add(k.dark, bounced(matte('brick-dark', '#5e3a2e', brickTex('brick-dark', '#5e3a2e'))), 'brick-dark');
   add(k.stone, matte('stone-coping', '#a9a090', copingTex()), 'stone');
   add(k.girder, matte('girder', '#3e4a52'), 'girders');
@@ -39,10 +50,11 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   return g;
 }
 
+let litBrick: THREE.MeshLambertMaterial | null = null;
 /** The brick of the arches with the light that bounces up into them: an arch's soffit and the piers' inner faces see
  *  little of the sky and none of the sun, but the valley floor and the far pier throw light back, so they read as warm
  *  shaded brick, not black. A copy of the shared material, its brick texture kept; the bounce fades at night. */
-function bounced(m: THREE.MeshLambertMaterial): THREE.MeshLambertMaterial {
+function bounced(m: THREE.MeshLambertMaterial, key = 'brick-bounce'): THREE.MeshLambertMaterial {
   const b = m.clone(), uBounce = { value: mapColor('viaduct-bounce', '#c9a98a') };
   b.onBeforeCompile = s => {
     s.uniforms.uBounce = uBounce; s.uniforms.uNight = NIGHT;
@@ -54,7 +66,7 @@ function bounced(m: THREE.MeshLambertMaterial): THREE.MeshLambertMaterial {
   reflectedLight.indirectDiffuse += uBounce * BRDF_Lambert(diffuseColor.rgb) * under * 1.6 * (1.0 - 0.85 * uNight);
 }`);
   };
-  b.customProgramCacheKey = () => 'brick-bounce';
+  b.customProgramCacheKey = () => key;
   return b;
 }
 
@@ -136,7 +148,7 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
       const pier = Math.max(1.6, span * (named ? 0.2 : 0.16)), r0 = (span - pier) / 2, crownGap = named ? 2.6 : 1.4;
       const crown = deck - crownGap, room = crown - (gmax + 0.3);
       if (room > 1.5) { const rise = Math.min(r0, room * 0.8), spring = crown - rise; holes.push(arch(u0 + pier / 2, u1 - pier / 2, foot + 0.5, spring, rise)); }
-      pierced(wall, O, U, W, contour, holes, l, r);
+      pierced(f.detail?.lit ? k.lit : wall, O, U, W, contour, holes, l, r);
       // a stone string course under the parapets, both faces
       for (const w of [l, r]) k.stone.box(p.x + W.x * w, deck - 0.5, p.z + W.z * w, U.x, U.z, span + 0.02, 0.35, 0.5, 1 / 1.8);
     } else {

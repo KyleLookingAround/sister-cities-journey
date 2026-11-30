@@ -106,7 +106,8 @@
    "note": "Built by tools/build-line.mjs for london-paris: its origin the one asked for, its tiles the line's set (src/data/regions/london-paris/). The morning: the passenger at the first station at 10:00.",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
    "more": [
-    "paris-metro-4"
+    "paris-metro-4",
+    "paris-metro-6"
    ]
   },
   "fuerth": {
@@ -132,7 +133,8 @@
    "note": "Built by tools/build-line.mjs for cadolzburg-nuernberg: its origin is the first station's node, its tiles the line's set (src/data/regions/cadolzburg-nuernberg/). The morning: the passenger at the first station at 10:00.",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
    "more": [
-    "u1-fuerth-nuernberg"
+    "u1-fuerth-nuernberg",
+    "nuernberg-tram-8"
    ]
   },
   "albula": {
@@ -194,6 +196,27 @@
     "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
    ],
    "note": "Built by tools/build-line.mjs for edinburgh-glasgow: its origin is the first station's node, its tiles the line's set (src/data/regions/edinburgh-glasgow/). The morning: the passenger at the first station at 10:00.",
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
+  },
+  "wuppertal": {
+   "name": "Wuppertal",
+   "origin": {
+    "lat": 51.2303,
+    "lon": 7.067861
+   },
+   "tiles": "wuppertal-schwebebahn",
+   "date": "2026-11-28",
+   "start": "10:00",
+   "fare": {
+    "currency": "€",
+    "base": 1.9,
+    "perKm": 0.23
+   },
+   "credits": [
+    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+    "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
+   ],
+   "note": "Built by tools/build-line.mjs for wuppertal-schwebebahn: its origin is the first station's node, its tiles the line's set (src/data/regions/wuppertal-schwebebahn/). The morning: the passenger at the first station at 10:00.",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   }
  },
@@ -2160,6 +2183,446 @@
    "lang": "en-GB",
    "region": "scotland",
    "kind": "station"
+  },
+  "charles-de-gaulle-etoile": {
+   "name": "Charles de Gaulle-Étoile",
+   "lat": 48.874416,
+   "lon": 2.294958,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
+  },
+  "kleber": {
+   "name": "Kléber",
+   "lat": 48.871555,
+   "lon": 2.293448,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "boissiere": {
+   "name": "Boissière",
+   "lat": 48.867022,
+   "lon": 2.290156,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "trocadero": {
+   "name": "Trocadéro",
+   "lat": 48.863828,
+   "lon": 2.287851,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "passy": {
+   "name": "Passy",
+   "lat": 48.857654,
+   "lon": 2.285649,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "bir-hakeim": {
+   "name": "Bir-Hakeim",
+   "lat": 48.854249,
+   "lon": 2.289046,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "dupleix": {
+   "name": "Dupleix",
+   "lat": 48.850569,
+   "lon": 2.2932,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "la-motte-picquet-grenelle": {
+   "name": "La Motte-Picquet - Grenelle",
+   "lat": 48.848751,
+   "lon": 2.298991,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "cambronne": {
+   "name": "Cambronne",
+   "lat": 48.847666,
+   "lon": 2.302502,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "sevres-lecourbe": {
+   "name": "Sèvres-Lecourbe",
+   "lat": 48.84577,
+   "lon": 2.309079,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "pasteur": {
+   "name": "Pasteur",
+   "lat": 48.842434,
+   "lon": 2.31302,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "montparnasse-bienvenue": {
+   "name": "Montparnasse-Bienvenüe",
+   "lat": 48.841956,
+   "lon": 2.31993,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "edgar-quinet": {
+   "name": "Edgar Quinet",
+   "lat": 48.841122,
+   "lon": 2.325087,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "raspail": {
+   "name": "Raspail",
+   "lat": 48.83891,
+   "lon": 2.330696,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "denfert-rochereau": {
+   "name": "Denfert-Rochereau",
+   "lat": 48.834361,
+   "lon": 2.33275,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
+  },
+  "saint-jacques": {
+   "name": "Saint-Jacques",
+   "lat": 48.83304,
+   "lon": 2.33665,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "glaciere": {
+   "name": "Glacière",
+   "lat": 48.831257,
+   "lon": 2.343132,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "corvisart": {
+   "name": "Corvisart",
+   "lat": 48.829814,
+   "lon": 2.350472,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "place-ditalie": {
+   "name": "Place d'Italie",
+   "lat": 48.831221,
+   "lon": 2.357058,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "nationale": {
+   "name": "Nationale",
+   "lat": 48.833097,
+   "lon": 2.362465,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "chevaleret": {
+   "name": "Chevaleret",
+   "lat": 48.834842,
+   "lon": 2.36772,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "quai-de-la-gare": {
+   "name": "Quai de la Gare",
+   "lat": 48.836866,
+   "lon": 2.372465,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "paris-bercy-bourgogne-pays-dauvergne": {
+   "name": "Paris-Bercy - Bourgogne-Pays d'Auvergne",
+   "lat": 48.840305,
+   "lon": 2.380601,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
+  },
+  "dugommier": {
+   "name": "Dugommier",
+   "lat": 48.839047,
+   "lon": 2.389697,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "daumesnil": {
+   "name": "Daumesnil",
+   "lat": 48.839551,
+   "lon": 2.396575,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "bel-air": {
+   "name": "Bel-Air",
+   "lat": 48.841058,
+   "lon": 2.400784,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "picpus": {
+   "name": "Picpus",
+   "lat": 48.845163,
+   "lon": 2.400522,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "nation": {
+   "name": "Nation",
+   "lat": 48.847642,
+   "lon": 2.395509,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "station"
+  },
+  "vohwinkel-schwebebahn": {
+   "name": "Vohwinkel Schwebebahn",
+   "lat": 51.230423,
+   "lon": 7.067772,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "bruch": {
+   "name": "Bruch",
+   "lat": 51.234268,
+   "lon": 7.077015,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "hammerstein": {
+   "name": "Hammerstein",
+   "lat": 51.236401,
+   "lon": 7.088315,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "sonnborner-strasse": {
+   "name": "Sonnborner Straße",
+   "lat": 51.238135,
+   "lon": 7.096711,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "zoo-stadion": {
+   "name": "Zoo/Stadion",
+   "lat": 51.24093,
+   "lon": 7.103226,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "varresbecker-strasse": {
+   "name": "Varresbecker Straße",
+   "lat": 51.246668,
+   "lon": 7.107104,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "westende": {
+   "name": "Westende",
+   "lat": 51.248981,
+   "lon": 7.118509,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "pestalozzistrasse": {
+   "name": "Pestalozzistraße",
+   "lat": 51.248638,
+   "lon": 7.125387,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "robert-daum-platz": {
+   "name": "Robert-Daum-Platz",
+   "lat": 51.25241,
+   "lon": 7.134333,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "ohligsmuhle": {
+   "name": "Ohligsmühle",
+   "lat": 51.255381,
+   "lon": 7.142619,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "wuppertal-hauptbahnhof": {
+   "name": "Wuppertal Hauptbahnhof",
+   "lat": 51.25593,
+   "lon": 7.148411,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "station"
+  },
+  "kluse": {
+   "name": "Kluse",
+   "lat": 51.255683,
+   "lon": 7.154545,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "landgericht": {
+   "name": "Landgericht",
+   "lat": 51.258025,
+   "lon": 7.162317,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "volklinger-strasse": {
+   "name": "Völklinger Straße",
+   "lat": 51.26251,
+   "lon": 7.174062,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "loher-brucke": {
+   "name": "Loher Brücke",
+   "lat": 51.267199,
+   "lon": 7.181389,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "adlerbrucke": {
+   "name": "Adlerbrücke",
+   "lat": 51.267072,
+   "lon": 7.188958,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "alter-markt": {
+   "name": "Alter Markt",
+   "lat": 51.269532,
+   "lon": 7.198192,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "werther-brucke": {
+   "name": "Werther Brücke",
+   "lat": 51.272381,
+   "lon": 7.206702,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "wupperfeld": {
+   "name": "Wupperfeld",
+   "lat": 51.273329,
+   "lon": 7.213754,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "wuppertal-oberbarmen": {
+   "name": "Wuppertal-Oberbarmen",
+   "lat": 51.274771,
+   "lon": 7.222287,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "station"
+  },
+  "schweiggerstrasse": {
+   "name": "Schweiggerstraße",
+   "lat": 49.441993,
+   "lon": 11.08946,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "wodanstrasse": {
+   "name": "Wodanstraße",
+   "lat": 49.436658,
+   "lon": 11.091354,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "holzgartenstrasse": {
+   "name": "Holzgartenstraße",
+   "lat": 49.437579,
+   "lon": 11.096927,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "platz-der-opfer-des-faschismus": {
+   "name": "Platz der Opfer des Faschismus",
+   "lat": 49.438737,
+   "lon": 11.101977,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "meistersingerhalle": {
+   "name": "Meistersingerhalle",
+   "lat": 49.43823,
+   "lon": 11.106112,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "luitpoldhain": {
+   "name": "Luitpoldhain",
+   "lat": 49.436762,
+   "lon": 11.108484,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "doku-zentrum": {
+   "name": "Doku-Zentrum",
+   "lat": 49.433911,
+   "lon": 11.111282,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
   }
  },
  "corridors": {
@@ -3694,6 +4157,199 @@
    },
    "twin": "stockport-oxford-road",
    "tiles": "stockport-oxford-road"
+  },
+  "charles-de-gaulle-etoile-nation-metro-6": {
+   "name": "Charles de Gaulle-Étoile to Nation",
+   "region": "channel",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "charles-de-gaulle-etoile",
+      "kleber",
+      "boissiere",
+      "trocadero",
+      "passy",
+      "bir-hakeim",
+      "dupleix",
+      "la-motte-picquet-grenelle",
+      "cambronne",
+      "sevres-lecourbe",
+      "pasteur",
+      "montparnasse-bienvenue",
+      "edgar-quinet",
+      "raspail",
+      "denfert-rochereau",
+      "saint-jacques",
+      "glaciere",
+      "corvisart",
+      "place-ditalie",
+      "nationale",
+      "chevaleret",
+      "quai-de-la-gare",
+      "paris-bercy-bourgogne-pays-dauvergne",
+      "dugommier",
+      "daumesnil",
+      "bel-air",
+      "picpus",
+      "nation"
+     ]
+    }
+   },
+   "twin": "nation-charles-de-gaulle-etoile-metro-6",
+   "tiles": "paris-metro-6",
+   "mode": "metro"
+  },
+  "nation-charles-de-gaulle-etoile-metro-6": {
+   "name": "Nation to Charles de Gaulle-Étoile",
+   "region": "channel",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "nation",
+      "picpus",
+      "bel-air",
+      "daumesnil",
+      "dugommier",
+      "paris-bercy-bourgogne-pays-dauvergne",
+      "quai-de-la-gare",
+      "chevaleret",
+      "nationale",
+      "place-ditalie",
+      "corvisart",
+      "glaciere",
+      "saint-jacques",
+      "denfert-rochereau",
+      "raspail",
+      "edgar-quinet",
+      "montparnasse-bienvenue",
+      "pasteur",
+      "sevres-lecourbe",
+      "cambronne",
+      "la-motte-picquet-grenelle",
+      "dupleix",
+      "bir-hakeim",
+      "passy",
+      "trocadero",
+      "boissiere",
+      "kleber",
+      "charles-de-gaulle-etoile"
+     ]
+    }
+   },
+   "twin": "charles-de-gaulle-etoile-nation-metro-6",
+   "tiles": "paris-metro-6",
+   "mode": "metro"
+  },
+  "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60": {
+   "name": "Vohwinkel Schwebebahn to Wuppertal-Oberbarmen",
+   "region": "wuppertal",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "vohwinkel-schwebebahn",
+      "bruch",
+      "hammerstein",
+      "sonnborner-strasse",
+      "zoo-stadion",
+      "varresbecker-strasse",
+      "westende",
+      "pestalozzistrasse",
+      "robert-daum-platz",
+      "ohligsmuhle",
+      "wuppertal-hauptbahnhof",
+      "kluse",
+      "landgericht",
+      "volklinger-strasse",
+      "loher-brucke",
+      "adlerbrucke",
+      "alter-markt",
+      "werther-brucke",
+      "wupperfeld",
+      "wuppertal-oberbarmen"
+     ]
+    }
+   },
+   "twin": "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60",
+   "mode": "suspended"
+  },
+  "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60": {
+   "name": "Wuppertal-Oberbarmen to Vohwinkel Schwebebahn",
+   "region": "wuppertal",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "wuppertal-oberbarmen",
+      "wupperfeld",
+      "werther-brucke",
+      "alter-markt",
+      "adlerbrucke",
+      "loher-brucke",
+      "volklinger-strasse",
+      "landgericht",
+      "kluse",
+      "wuppertal-hauptbahnhof",
+      "ohligsmuhle",
+      "robert-daum-platz",
+      "pestalozzistrasse",
+      "westende",
+      "varresbecker-strasse",
+      "zoo-stadion",
+      "sonnborner-strasse",
+      "hammerstein",
+      "bruch",
+      "vohwinkel-schwebebahn"
+     ]
+    }
+   },
+   "twin": "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+   "mode": "suspended"
+  },
+  "nurnberg-hauptbahnhof-doku-zentrum-tram-8": {
+   "name": "Nürnberg Hauptbahnhof to Doku-Zentrum",
+   "region": "fuerth",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "nurnberg-hauptbahnhof",
+      "schweiggerstrasse",
+      "wodanstrasse",
+      "holzgartenstrasse",
+      "platz-der-opfer-des-faschismus",
+      "meistersingerhalle",
+      "luitpoldhain",
+      "doku-zentrum"
+     ]
+    }
+   },
+   "twin": "doku-zentrum-nurnberg-hauptbahnhof-tram-8",
+   "tiles": "nuernberg-tram-8",
+   "mode": "tram"
+  },
+  "doku-zentrum-nurnberg-hauptbahnhof-tram-8": {
+   "name": "Doku-Zentrum to Nürnberg Hauptbahnhof",
+   "region": "fuerth",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "doku-zentrum",
+      "luitpoldhain",
+      "meistersingerhalle",
+      "platz-der-opfer-des-faschismus",
+      "holzgartenstrasse",
+      "wodanstrasse",
+      "nurnberg-hauptbahnhof"
+     ]
+    }
+   },
+   "twin": "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+   "tiles": "nuernberg-tram-8",
+   "mode": "tram"
   }
  },
  "junctions": [
@@ -4996,7 +5652,9 @@
     "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
     "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
     "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
-    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
    ],
    "note": "Nürnberg Hauptbahnhof: these corridors' trains call here, so a passenger changes between them on foot."
   },
@@ -6083,6 +6741,492 @@
     "glasgow-queen-street-edinburgh-waverley"
    ],
    "note": "Glasgow Queen Street: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "charles-de-gaulle-etoile",
+   "place": "charles-de-gaulle-etoile",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Charles de Gaulle-Étoile: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "kleber",
+   "place": "kleber",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Kléber: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "boissiere",
+   "place": "boissiere",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Boissière: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "trocadero",
+   "place": "trocadero",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Trocadéro: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "passy",
+   "place": "passy",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Passy: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "bir-hakeim",
+   "place": "bir-hakeim",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Bir-Hakeim: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "dupleix",
+   "place": "dupleix",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Dupleix: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "la-motte-picquet-grenelle",
+   "place": "la-motte-picquet-grenelle",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "La Motte-Picquet - Grenelle: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "cambronne",
+   "place": "cambronne",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Cambronne: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "sevres-lecourbe",
+   "place": "sevres-lecourbe",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Sèvres-Lecourbe: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "pasteur",
+   "place": "pasteur",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Pasteur: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "montparnasse-bienvenue",
+   "place": "montparnasse-bienvenue",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Montparnasse-Bienvenüe: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "edgar-quinet",
+   "place": "edgar-quinet",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Edgar Quinet: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "raspail",
+   "place": "raspail",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Raspail: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "denfert-rochereau",
+   "place": "denfert-rochereau",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Denfert-Rochereau: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "saint-jacques",
+   "place": "saint-jacques",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Saint-Jacques: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "glaciere",
+   "place": "glaciere",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Glacière: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "corvisart",
+   "place": "corvisart",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Corvisart: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "place-ditalie",
+   "place": "place-ditalie",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Place d'Italie: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "nationale",
+   "place": "nationale",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Nationale: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "chevaleret",
+   "place": "chevaleret",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Chevaleret: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "quai-de-la-gare",
+   "place": "quai-de-la-gare",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Quai de la Gare: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "paris-bercy-bourgogne-pays-dauvergne",
+   "place": "paris-bercy-bourgogne-pays-dauvergne",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Paris-Bercy - Bourgogne-Pays d'Auvergne: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "dugommier",
+   "place": "dugommier",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Dugommier: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "daumesnil",
+   "place": "daumesnil",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Daumesnil: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "bel-air",
+   "place": "bel-air",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Bel-Air: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "picpus",
+   "place": "picpus",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Picpus: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "nation",
+   "place": "nation",
+   "corridors": [
+    "charles-de-gaulle-etoile-nation-metro-6",
+    "nation-charles-de-gaulle-etoile-metro-6"
+   ],
+   "note": "Nation: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "vohwinkel-schwebebahn",
+   "place": "vohwinkel-schwebebahn",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Vohwinkel Schwebebahn: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "bruch",
+   "place": "bruch",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Bruch: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "hammerstein",
+   "place": "hammerstein",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Hammerstein: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "sonnborner-strasse",
+   "place": "sonnborner-strasse",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Sonnborner Straße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "zoo-stadion",
+   "place": "zoo-stadion",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Zoo/Stadion: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "varresbecker-strasse",
+   "place": "varresbecker-strasse",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Varresbecker Straße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "westende",
+   "place": "westende",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Westende: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "pestalozzistrasse",
+   "place": "pestalozzistrasse",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Pestalozzistraße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "robert-daum-platz",
+   "place": "robert-daum-platz",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Robert-Daum-Platz: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "ohligsmuhle",
+   "place": "ohligsmuhle",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Ohligsmühle: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "wuppertal-hauptbahnhof",
+   "place": "wuppertal-hauptbahnhof",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Wuppertal Hauptbahnhof: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "kluse",
+   "place": "kluse",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Kluse: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "landgericht",
+   "place": "landgericht",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Landgericht: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "volklinger-strasse",
+   "place": "volklinger-strasse",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Völklinger Straße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "loher-brucke",
+   "place": "loher-brucke",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Loher Brücke: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "adlerbrucke",
+   "place": "adlerbrucke",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Adlerbrücke: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "alter-markt",
+   "place": "alter-markt",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Alter Markt: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "werther-brucke",
+   "place": "werther-brucke",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Werther Brücke: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "wupperfeld",
+   "place": "wupperfeld",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Wupperfeld: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "wuppertal-oberbarmen",
+   "place": "wuppertal-oberbarmen",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Wuppertal-Oberbarmen: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "wodanstrasse",
+   "place": "wodanstrasse",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Wodanstraße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "holzgartenstrasse",
+   "place": "holzgartenstrasse",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Holzgartenstraße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "platz-der-opfer-des-faschismus",
+   "place": "platz-der-opfer-des-faschismus",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Platz der Opfer des Faschismus: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "meistersingerhalle",
+   "place": "meistersingerhalle",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Meistersingerhalle: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "luitpoldhain",
+   "place": "luitpoldhain",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Luitpoldhain: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "doku-zentrum",
+   "place": "doku-zentrum",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Doku-Zentrum: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -6292,6 +7436,13 @@
    "lang": "en-GB",
    "staff": "conductor",
    "note": "From OpenStreetMap's route relation 20149510."
+  },
+  "WSW": {
+   "country": "DE",
+   "lang": "de-DE",
+   "staff": "conductor",
+   "livery": "wsw",
+   "note": "From OpenStreetMap's route relation 2973510: VRR."
   }
  },
  "units": {
@@ -6378,6 +7529,10 @@
   "Class 803": {
    "cars": 5,
    "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Suspended car": {
+   "cars": 2,
+   "note": "The generic suspended by rule (tools/line/transit.mjs, src/sim/units.ts), from memory, no one model."
   }
  },
  "patterns": [
@@ -23914,6 +25069,1552 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "vag-8-nurnberg-hauptbahnhof-doku-zentrum",
+   "corridor": "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+   "path": "main",
+   "relation": 964732,
+   "service": {
+    "operator": "VAG",
+    "headsign": "Doku-Zentrum",
+    "unit": "Tram",
+    "cars": 2,
+    "line": "8",
+    "lang": "de-DE",
+    "origin": "Erlenstegen",
+    "note": "From OpenStreetMap's route relation 964732 (Straßenbahn 8 Erlenstegen - Doku-Zentrum, ref 8, operator Verkehrs-Aktiengesellschaft Nürnberg): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "dep": 0
+    },
+    {
+     "place": "schweiggerstrasse",
+     "arr": 1.5,
+     "dep": 2
+    },
+    {
+     "place": "wodanstrasse",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "holzgartenstrasse",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "platz-der-opfer-des-faschismus",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "meistersingerhalle",
+     "arr": 6.5,
+     "dep": 7
+    },
+    {
+     "place": "luitpoldhain",
+     "arr": 7.5,
+     "dep": 8
+    },
+    {
+     "place": "doku-zentrum",
+     "arr": 8.5
+    }
+   ],
+   "minutes": [
+    5,
+    17,
+    29,
+    41,
+    53
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "8 Richtung Doku-Zentrum."
+    },
+    {
+     "when": {
+      "approach": "schweiggerstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Schweiggerstraße."
+    },
+    {
+     "when": {
+      "approach": "wodanstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wodanstraße."
+    },
+    {
+     "when": {
+      "approach": "holzgartenstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Holzgartenstraße."
+    },
+    {
+     "when": {
+      "approach": "platz-der-opfer-des-faschismus"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Platz der Opfer des Faschismus."
+    },
+    {
+     "when": {
+      "approach": "meistersingerhalle"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Meistersingerhalle."
+    },
+    {
+     "when": {
+      "approach": "luitpoldhain"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Luitpoldhain."
+    },
+    {
+     "when": {
+      "approach": "doku-zentrum"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Doku-Zentrum. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "vag-8-doku-zentrum-nurnberg-hauptbahnhof",
+   "corridor": "doku-zentrum-nurnberg-hauptbahnhof-tram-8",
+   "path": "main",
+   "relation": 964733,
+   "service": {
+    "operator": "VAG",
+    "headsign": "Erlenstegen",
+    "unit": "Tram",
+    "cars": 2,
+    "line": "8",
+    "lang": "de-DE",
+    "origin": "Doku-Zentrum",
+    "note": "From OpenStreetMap's route relation 964733 (Straßenbahn 8 Doku-Zentrum - Erlenstegen, ref 8, operator Verkehrs-Aktiengesellschaft Nürnberg): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "doku-zentrum",
+     "dep": 0
+    },
+    {
+     "place": "luitpoldhain",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "meistersingerhalle",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "platz-der-opfer-des-faschismus",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "holzgartenstrasse",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "wodanstrasse",
+     "arr": 5,
+     "dep": 5.5
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "arr": 8
+    }
+   ],
+   "minutes": [
+    7,
+    19,
+    31,
+    43,
+    55
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "8 Richtung Erlenstegen."
+    },
+    {
+     "when": {
+      "approach": "luitpoldhain"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Luitpoldhain."
+    },
+    {
+     "when": {
+      "approach": "meistersingerhalle"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Meistersingerhalle."
+    },
+    {
+     "when": {
+      "approach": "platz-der-opfer-des-faschismus"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Platz der Opfer des Faschismus."
+    },
+    {
+     "when": {
+      "approach": "holzgartenstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Holzgartenstraße."
+    },
+    {
+     "when": {
+      "approach": "wodanstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wodanstraße."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "ratp-6-charles-de-gaulle-etoile-nation",
+   "corridor": "charles-de-gaulle-etoile-nation-metro-6",
+   "path": "main",
+   "relation": 123912,
+   "service": {
+    "operator": "RATP",
+    "headsign": "Nation",
+    "unit": "Metro",
+    "cars": 4,
+    "line": "6",
+    "lang": "fr-FR",
+    "origin": "Charles de Gaulle-Étoile",
+    "note": "From OpenStreetMap's route relation 123912 (Ligne 6 : Charles de Gaulle-Étoile → Nation, ref 6, operator RATP): who runs it and its stops. The metro is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "charles-de-gaulle-etoile",
+     "dep": 0
+    },
+    {
+     "place": "kleber",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "boissiere",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "trocadero",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "passy",
+     "arr": 4.5,
+     "dep": 5
+    },
+    {
+     "place": "bir-hakeim",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "dupleix",
+     "arr": 6.5,
+     "dep": 7
+    },
+    {
+     "place": "la-motte-picquet-grenelle",
+     "arr": 7.5,
+     "dep": 8
+    },
+    {
+     "place": "cambronne",
+     "arr": 8.5,
+     "dep": 9
+    },
+    {
+     "place": "sevres-lecourbe",
+     "arr": 10,
+     "dep": 10.5
+    },
+    {
+     "place": "pasteur",
+     "arr": 11,
+     "dep": 11.5
+    },
+    {
+     "place": "montparnasse-bienvenue",
+     "arr": 12,
+     "dep": 12.5
+    },
+    {
+     "place": "edgar-quinet",
+     "arr": 13,
+     "dep": 13.5
+    },
+    {
+     "place": "raspail",
+     "arr": 14.5,
+     "dep": 15
+    },
+    {
+     "place": "denfert-rochereau",
+     "arr": 15.5,
+     "dep": 16
+    },
+    {
+     "place": "saint-jacques",
+     "arr": 16.5,
+     "dep": 17
+    },
+    {
+     "place": "glaciere",
+     "arr": 17.5,
+     "dep": 18
+    },
+    {
+     "place": "corvisart",
+     "arr": 19,
+     "dep": 19.5
+    },
+    {
+     "place": "place-ditalie",
+     "arr": 20,
+     "dep": 20.5
+    },
+    {
+     "place": "nationale",
+     "arr": 21,
+     "dep": 21.5
+    },
+    {
+     "place": "chevaleret",
+     "arr": 22,
+     "dep": 22.5
+    },
+    {
+     "place": "quai-de-la-gare",
+     "arr": 23,
+     "dep": 23.5
+    },
+    {
+     "place": "paris-bercy-bourgogne-pays-dauvergne",
+     "arr": 24.5,
+     "dep": 25
+    },
+    {
+     "place": "dugommier",
+     "arr": 25.5,
+     "dep": 26
+    },
+    {
+     "place": "daumesnil",
+     "arr": 27,
+     "dep": 27.5
+    },
+    {
+     "place": "bel-air",
+     "arr": 28,
+     "dep": 28.5
+    },
+    {
+     "place": "picpus",
+     "arr": 29,
+     "dep": 29.5
+    },
+    {
+     "place": "nation",
+     "arr": 30.5
+    }
+   ],
+   "minutes": [
+    3,
+    8,
+    13,
+    18,
+    23,
+    28,
+    33,
+    38,
+    43,
+    48,
+    53,
+    58
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "6, direction Nation."
+    },
+    {
+     "when": {
+      "approach": "kleber"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Kléber."
+    },
+    {
+     "when": {
+      "approach": "boissiere"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Boissière."
+    },
+    {
+     "when": {
+      "approach": "trocadero"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Trocadéro."
+    },
+    {
+     "when": {
+      "approach": "passy"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Passy."
+    },
+    {
+     "when": {
+      "approach": "bir-hakeim"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Bir-Hakeim."
+    },
+    {
+     "when": {
+      "approach": "dupleix"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Dupleix."
+    },
+    {
+     "when": {
+      "approach": "la-motte-picquet-grenelle"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : La Motte-Picquet - Grenelle."
+    },
+    {
+     "when": {
+      "approach": "cambronne"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Cambronne."
+    },
+    {
+     "when": {
+      "approach": "sevres-lecourbe"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Sèvres-Lecourbe."
+    },
+    {
+     "when": {
+      "approach": "pasteur"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Pasteur."
+    },
+    {
+     "when": {
+      "approach": "montparnasse-bienvenue"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Montparnasse-Bienvenüe."
+    },
+    {
+     "when": {
+      "approach": "edgar-quinet"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Edgar Quinet."
+    },
+    {
+     "when": {
+      "approach": "raspail"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Raspail."
+    },
+    {
+     "when": {
+      "approach": "denfert-rochereau"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Denfert-Rochereau."
+    },
+    {
+     "when": {
+      "approach": "saint-jacques"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Saint-Jacques."
+    },
+    {
+     "when": {
+      "approach": "glaciere"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Glacière."
+    },
+    {
+     "when": {
+      "approach": "corvisart"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Corvisart."
+    },
+    {
+     "when": {
+      "approach": "place-ditalie"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Place d'Italie."
+    },
+    {
+     "when": {
+      "approach": "nationale"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Nationale."
+    },
+    {
+     "when": {
+      "approach": "chevaleret"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Chevaleret."
+    },
+    {
+     "when": {
+      "approach": "quai-de-la-gare"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Quai de la Gare."
+    },
+    {
+     "when": {
+      "approach": "paris-bercy-bourgogne-pays-dauvergne"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Paris-Bercy - Bourgogne-Pays d'Auvergne."
+    },
+    {
+     "when": {
+      "approach": "dugommier"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Dugommier."
+    },
+    {
+     "when": {
+      "approach": "daumesnil"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Daumesnil."
+    },
+    {
+     "when": {
+      "approach": "bel-air"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Bel-Air."
+    },
+    {
+     "when": {
+      "approach": "picpus"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Picpus."
+    },
+    {
+     "when": {
+      "approach": "nation"
+     },
+     "lang": "fr-FR",
+     "text": "Nation, terminus. Tout le monde descend."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 5 minutes (a metro's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a metro's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "ratp-6-nation-charles-de-gaulle-etoile",
+   "corridor": "nation-charles-de-gaulle-etoile-metro-6",
+   "path": "main",
+   "relation": 3328764,
+   "service": {
+    "operator": "RATP",
+    "headsign": "Charles de Gaulle-Étoile",
+    "unit": "Metro",
+    "cars": 4,
+    "line": "6",
+    "lang": "fr-FR",
+    "origin": "Nation",
+    "note": "From OpenStreetMap's route relation 3328764 (Ligne 6 : Nation → Charles de Gaulle-Étoile, ref 6, operator RATP): who runs it and its stops. The metro is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "nation",
+     "dep": 0
+    },
+    {
+     "place": "picpus",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "bel-air",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "daumesnil",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "dugommier",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "paris-bercy-bourgogne-pays-dauvergne",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "quai-de-la-gare",
+     "arr": 6.5,
+     "dep": 7
+    },
+    {
+     "place": "chevaleret",
+     "arr": 8,
+     "dep": 8.5
+    },
+    {
+     "place": "nationale",
+     "arr": 9,
+     "dep": 9.5
+    },
+    {
+     "place": "place-ditalie",
+     "arr": 10,
+     "dep": 10.5
+    },
+    {
+     "place": "corvisart",
+     "arr": 11,
+     "dep": 11.5
+    },
+    {
+     "place": "glaciere",
+     "arr": 12.5,
+     "dep": 13
+    },
+    {
+     "place": "saint-jacques",
+     "arr": 13.5,
+     "dep": 14
+    },
+    {
+     "place": "denfert-rochereau",
+     "arr": 14.5,
+     "dep": 15
+    },
+    {
+     "place": "raspail",
+     "arr": 15.5,
+     "dep": 16
+    },
+    {
+     "place": "edgar-quinet",
+     "arr": 16.5,
+     "dep": 17
+    },
+    {
+     "place": "montparnasse-bienvenue",
+     "arr": 18,
+     "dep": 18.5
+    },
+    {
+     "place": "pasteur",
+     "arr": 19,
+     "dep": 19.5
+    },
+    {
+     "place": "sevres-lecourbe",
+     "arr": 20,
+     "dep": 20.5
+    },
+    {
+     "place": "cambronne",
+     "arr": 21.5,
+     "dep": 22
+    },
+    {
+     "place": "la-motte-picquet-grenelle",
+     "arr": 22.5,
+     "dep": 23
+    },
+    {
+     "place": "dupleix",
+     "arr": 23.5,
+     "dep": 24
+    },
+    {
+     "place": "bir-hakeim",
+     "arr": 24.5,
+     "dep": 25
+    },
+    {
+     "place": "passy",
+     "arr": 25.5,
+     "dep": 26
+    },
+    {
+     "place": "trocadero",
+     "arr": 27,
+     "dep": 27.5
+    },
+    {
+     "place": "boissiere",
+     "arr": 28,
+     "dep": 28.5
+    },
+    {
+     "place": "kleber",
+     "arr": 29,
+     "dep": 29.5
+    },
+    {
+     "place": "charles-de-gaulle-etoile",
+     "arr": 30
+    }
+   ],
+   "minutes": [
+    1,
+    6,
+    11,
+    16,
+    21,
+    26,
+    31,
+    36,
+    41,
+    46,
+    51,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "6, direction Charles de Gaulle-Étoile."
+    },
+    {
+     "when": {
+      "approach": "picpus"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Picpus."
+    },
+    {
+     "when": {
+      "approach": "bel-air"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Bel-Air."
+    },
+    {
+     "when": {
+      "approach": "daumesnil"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Daumesnil."
+    },
+    {
+     "when": {
+      "approach": "dugommier"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Dugommier."
+    },
+    {
+     "when": {
+      "approach": "paris-bercy-bourgogne-pays-dauvergne"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Paris-Bercy - Bourgogne-Pays d'Auvergne."
+    },
+    {
+     "when": {
+      "approach": "quai-de-la-gare"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Quai de la Gare."
+    },
+    {
+     "when": {
+      "approach": "chevaleret"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Chevaleret."
+    },
+    {
+     "when": {
+      "approach": "nationale"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Nationale."
+    },
+    {
+     "when": {
+      "approach": "place-ditalie"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Place d'Italie."
+    },
+    {
+     "when": {
+      "approach": "corvisart"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Corvisart."
+    },
+    {
+     "when": {
+      "approach": "glaciere"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Glacière."
+    },
+    {
+     "when": {
+      "approach": "saint-jacques"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Saint-Jacques."
+    },
+    {
+     "when": {
+      "approach": "denfert-rochereau"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Denfert-Rochereau."
+    },
+    {
+     "when": {
+      "approach": "raspail"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Raspail."
+    },
+    {
+     "when": {
+      "approach": "edgar-quinet"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Edgar Quinet."
+    },
+    {
+     "when": {
+      "approach": "montparnasse-bienvenue"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Montparnasse-Bienvenüe."
+    },
+    {
+     "when": {
+      "approach": "pasteur"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Pasteur."
+    },
+    {
+     "when": {
+      "approach": "sevres-lecourbe"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Sèvres-Lecourbe."
+    },
+    {
+     "when": {
+      "approach": "cambronne"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Cambronne."
+    },
+    {
+     "when": {
+      "approach": "la-motte-picquet-grenelle"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : La Motte-Picquet - Grenelle."
+    },
+    {
+     "when": {
+      "approach": "dupleix"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Dupleix."
+    },
+    {
+     "when": {
+      "approach": "bir-hakeim"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Bir-Hakeim."
+    },
+    {
+     "when": {
+      "approach": "passy"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Passy."
+    },
+    {
+     "when": {
+      "approach": "trocadero"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Trocadéro."
+    },
+    {
+     "when": {
+      "approach": "boissiere"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Boissière."
+    },
+    {
+     "when": {
+      "approach": "kleber"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Kléber."
+    },
+    {
+     "when": {
+      "approach": "charles-de-gaulle-etoile"
+     },
+     "lang": "fr-FR",
+     "text": "Charles de Gaulle-Étoile, terminus. Tout le monde descend."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 5 minutes (a metro's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a metro's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "wsw-60-vohwinkel-schwebebahn-wuppertal-oberbarmen",
+   "corridor": "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+   "path": "main",
+   "relation": 146380,
+   "service": {
+    "operator": "WSW",
+    "headsign": "Wuppertal-Oberbarmen",
+    "unit": "Suspended car",
+    "cars": 2,
+    "line": "60",
+    "lang": "de-DE",
+    "origin": "Wuppertal Vohwinkel Schwebebahn",
+    "note": "From OpenStreetMap's route relation 146380 (Schwebebahn: Vohwinkel => Oberbarmen, ref 60, operator WSW): who runs it and its stops. The suspended is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "vohwinkel-schwebebahn",
+     "dep": 0
+    },
+    {
+     "place": "bruch",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "hammerstein",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "sonnborner-strasse",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "zoo-stadion",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "varresbecker-strasse",
+     "arr": 7,
+     "dep": 7.5
+    },
+    {
+     "place": "westende",
+     "arr": 8.5,
+     "dep": 9
+    },
+    {
+     "place": "pestalozzistrasse",
+     "arr": 9.5,
+     "dep": 10
+    },
+    {
+     "place": "robert-daum-platz",
+     "arr": 11,
+     "dep": 11.5
+    },
+    {
+     "place": "ohligsmuhle",
+     "arr": 12.5,
+     "dep": 13
+    },
+    {
+     "place": "wuppertal-hauptbahnhof",
+     "arr": 13.5,
+     "dep": 14
+    },
+    {
+     "place": "kluse",
+     "arr": 15,
+     "dep": 15.5
+    },
+    {
+     "place": "landgericht",
+     "arr": 16,
+     "dep": 16.5
+    },
+    {
+     "place": "volklinger-strasse",
+     "arr": 18,
+     "dep": 18.5
+    },
+    {
+     "place": "loher-brucke",
+     "arr": 19.5,
+     "dep": 20
+    },
+    {
+     "place": "adlerbrucke",
+     "arr": 20.5,
+     "dep": 21
+    },
+    {
+     "place": "alter-markt",
+     "arr": 22,
+     "dep": 22.5
+    },
+    {
+     "place": "werther-brucke",
+     "arr": 23.5,
+     "dep": 24
+    },
+    {
+     "place": "wupperfeld",
+     "arr": 25,
+     "dep": 25.5
+    },
+    {
+     "place": "wuppertal-oberbarmen",
+     "arr": 26
+    }
+   ],
+   "minutes": [
+    3,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31,
+    35,
+    39,
+    43,
+    47,
+    51,
+    55,
+    59
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "60 Richtung Wuppertal-Oberbarmen."
+    },
+    {
+     "when": {
+      "approach": "bruch"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Bruch."
+    },
+    {
+     "when": {
+      "approach": "hammerstein"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Hammerstein."
+    },
+    {
+     "when": {
+      "approach": "sonnborner-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Sonnborner Straße."
+    },
+    {
+     "when": {
+      "approach": "zoo-stadion"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zoo/Stadion."
+    },
+    {
+     "when": {
+      "approach": "varresbecker-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Varresbecker Straße."
+    },
+    {
+     "when": {
+      "approach": "westende"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Westende."
+    },
+    {
+     "when": {
+      "approach": "pestalozzistrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Pestalozzistraße."
+    },
+    {
+     "when": {
+      "approach": "robert-daum-platz"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Robert-Daum-Platz."
+    },
+    {
+     "when": {
+      "approach": "ohligsmuhle"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Ohligsmühle."
+    },
+    {
+     "when": {
+      "approach": "wuppertal-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wuppertal Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "kluse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Kluse."
+    },
+    {
+     "when": {
+      "approach": "landgericht"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Landgericht."
+    },
+    {
+     "when": {
+      "approach": "volklinger-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Völklinger Straße."
+    },
+    {
+     "when": {
+      "approach": "loher-brucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Loher Brücke."
+    },
+    {
+     "when": {
+      "approach": "adlerbrucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Adlerbrücke."
+    },
+    {
+     "when": {
+      "approach": "alter-markt"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Alter Markt."
+    },
+    {
+     "when": {
+      "approach": "werther-brucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Werther Brücke."
+    },
+    {
+     "when": {
+      "approach": "wupperfeld"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wupperfeld."
+    },
+    {
+     "when": {
+      "approach": "wuppertal-oberbarmen"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wuppertal-Oberbarmen. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 4 minutes (a suspended's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a suspended's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "wsw-60-wuppertal-oberbarmen-vohwinkel-schwebebahn",
+   "corridor": "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60",
+   "path": "main",
+   "relation": 2973510,
+   "service": {
+    "operator": "WSW",
+    "headsign": "Vohwinkel Schwebebahn",
+    "unit": "Suspended car",
+    "cars": 2,
+    "line": "60",
+    "lang": "de-DE",
+    "origin": "Wuppertal Oberbarmen Bahnhof",
+    "note": "From OpenStreetMap's route relation 2973510 (Schwebebahn: Oberbarmen => Vohwinkel, ref 60, operator WSW): who runs it and its stops. The suspended is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "wuppertal-oberbarmen",
+     "dep": 0
+    },
+    {
+     "place": "wupperfeld",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "werther-brucke",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "alter-markt",
+     "arr": 3.5,
+     "dep": 4
+    },
+    {
+     "place": "adlerbrucke",
+     "arr": 5,
+     "dep": 5.5
+    },
+    {
+     "place": "loher-brucke",
+     "arr": 6.5,
+     "dep": 7
+    },
+    {
+     "place": "volklinger-strasse",
+     "arr": 8,
+     "dep": 8.5
+    },
+    {
+     "place": "landgericht",
+     "arr": 9.5,
+     "dep": 10
+    },
+    {
+     "place": "kluse",
+     "arr": 11,
+     "dep": 11.5
+    },
+    {
+     "place": "wuppertal-hauptbahnhof",
+     "arr": 12,
+     "dep": 12.5
+    },
+    {
+     "place": "ohligsmuhle",
+     "arr": 13.5,
+     "dep": 14
+    },
+    {
+     "place": "robert-daum-platz",
+     "arr": 14.5,
+     "dep": 15
+    },
+    {
+     "place": "pestalozzistrasse",
+     "arr": 16,
+     "dep": 16.5
+    },
+    {
+     "place": "westende",
+     "arr": 17.5,
+     "dep": 18
+    },
+    {
+     "place": "varresbecker-strasse",
+     "arr": 19,
+     "dep": 19.5
+    },
+    {
+     "place": "zoo-stadion",
+     "arr": 20.5,
+     "dep": 21
+    },
+    {
+     "place": "sonnborner-strasse",
+     "arr": 21.5,
+     "dep": 22
+    },
+    {
+     "place": "hammerstein",
+     "arr": 23,
+     "dep": 23.5
+    },
+    {
+     "place": "bruch",
+     "arr": 24.5,
+     "dep": 25
+    },
+    {
+     "place": "vohwinkel-schwebebahn",
+     "arr": 26
+    }
+   ],
+   "minutes": [
+    1,
+    5,
+    9,
+    13,
+    17,
+    21,
+    25,
+    29,
+    33,
+    37,
+    41,
+    45,
+    49,
+    53,
+    57
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "60 Richtung Vohwinkel Schwebebahn."
+    },
+    {
+     "when": {
+      "approach": "wupperfeld"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wupperfeld."
+    },
+    {
+     "when": {
+      "approach": "werther-brucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Werther Brücke."
+    },
+    {
+     "when": {
+      "approach": "alter-markt"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Alter Markt."
+    },
+    {
+     "when": {
+      "approach": "adlerbrucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Adlerbrücke."
+    },
+    {
+     "when": {
+      "approach": "loher-brucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Loher Brücke."
+    },
+    {
+     "when": {
+      "approach": "volklinger-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Völklinger Straße."
+    },
+    {
+     "when": {
+      "approach": "landgericht"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Landgericht."
+    },
+    {
+     "when": {
+      "approach": "kluse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Kluse."
+    },
+    {
+     "when": {
+      "approach": "wuppertal-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wuppertal Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "ohligsmuhle"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Ohligsmühle."
+    },
+    {
+     "when": {
+      "approach": "robert-daum-platz"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Robert-Daum-Platz."
+    },
+    {
+     "when": {
+      "approach": "pestalozzistrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Pestalozzistraße."
+    },
+    {
+     "when": {
+      "approach": "westende"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Westende."
+    },
+    {
+     "when": {
+      "approach": "varresbecker-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Varresbecker Straße."
+    },
+    {
+     "when": {
+      "approach": "zoo-stadion"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zoo/Stadion."
+    },
+    {
+     "when": {
+      "approach": "sonnborner-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Sonnborner Straße."
+    },
+    {
+     "when": {
+      "approach": "hammerstein"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Hammerstein."
+    },
+    {
+     "when": {
+      "approach": "bruch"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Bruch."
+    },
+    {
+     "when": {
+      "approach": "vohwinkel-schwebebahn"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Vohwinkel Schwebebahn. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 4 minutes (a suspended's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a suspended's acceleration, with 20 seconds at each stop. Not a published timetable."
   }
  ],
  "interchanges": {
