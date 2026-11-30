@@ -27,6 +27,14 @@ const args = process.argv.slice(2), opts = n => args.flatMap((a, i) => a === n ?
 const SQ = 1000, POOL = 4, DIR = 'world-canopy';
 const net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
 const today = new Date().toISOString().slice(0, 10);
+/** A hosted square, asked again after a wait when the host says too many at once (429) or doesn't answer. */
+async function politeFetch(url) {
+  for (let tries = 1; ; tries++) {
+    const r = await fetch(url).catch(() => null);
+    if ((r && r.status !== 429 && r.status < 500) || tries >= 6) return r ?? { ok: false, status: 0 };
+    await new Promise(res => setTimeout(res, 3000 * tries));
+  }
+}
 
 /** A frame's map from metres to WGS84 (tools/osm-to-world.mjs's: flat about the origin). */
 const frame = O => { const kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI / 180); return (x, z) => [O.lat - z / kLat, O.lon + x / kLon]; };
@@ -101,7 +109,7 @@ async function runLine(line, upload) {
     if (existsSync(f)) { const t = readFileSync(f, 'utf8'); before.set(key, t.length); return t; }
     if (!man.url) return null;
     for (let tries = 0; ; tries++) {
-      const r = await fetch(`${man.url}/${man.worldDir ?? 'world'}/${key}.txt`).catch(() => null);
+      const r = await politeFetch(`${man.url}/${man.worldDir ?? 'world'}/${key}.txt`);
       if (r?.ok) { const t = await r.text(); before.set(key, t.length); return t; }
       if (tries >= 3) throw new Error(`${line} ${key}: ${r?.status}`);
       await new Promise(res => setTimeout(res, 1000 * (tries + 1)));
@@ -119,7 +127,7 @@ async function runLine(line, upload) {
   // the fine ground's share of the sizes, worked out once from the squares as first built (still in world/)
   if (man.fineBytes == null) {
     let wb = 0, wg = 0;
-    await pool(keys, async key => { const r = await fetch(`${man.url}/world/${key}.txt`); if (!r.ok) throw new Error(`${line} ${key}: ${r.status}`); const t = await r.text(); wb += Buffer.byteLength(t); wg += gzipSync(t).length; });
+    await pool(keys, async key => { const r = await politeFetch(`${man.url}/world/${key}.txt`); if (!r.ok) throw new Error(`${line} ${key}: ${r.status}`); const t = await r.text(); wb += Buffer.byteLength(t); wg += gzipSync(t).length; });
     man.fineBytes = Math.max(0, (man.bytes ?? 0) - wb); man.fineGzip = Math.max(0, (man.gzip ?? 0) - wg);
     console.log(`\n${line}: the squares as first built ${(wb / 1048576).toFixed(2)} MB (${(wg / 1048576).toFixed(2)} MB gzipped)`);
   }
