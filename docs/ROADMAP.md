@@ -65,7 +65,7 @@ Licences (OpenFreeMap is allowed; the terrain tiles, Open-Meteo, PMTiles' layout
 
 Skeleton lines (tier 0) are raised to built detail (tier 1) by the route builder in batches (`data/batches/`), the most valuable first, within the 1 GB of hosted storage (about 0.1 MB a kilometre, 0.06 to 0.07 in open country). The world is cut from bulk OpenStreetMap extracts (`tools/osm-extract.mjs`).
 
-Done: the backbone (29 November); the faster ways to London (batch `london-lines`, 30 November: Stockport to Euston in 124 minutes on the Avanti via Stoke; 167 km, 13.3 MB at 0.080 MB/km, tiles built); the North West batch (the airport, Preston and Blackpool, Crewe to Preston, 30 November).
+Done: the backbone (29 November); the faster ways to London (batch `london-lines`, 30 November: Stockport to Euston in 124 minutes on the Avanti via Stoke; 167 km, 13.3 MB at 0.080 MB/km, tiles built); the North West batch (batch `north-west`, 30 November: Piccadilly to the airport in 12 minutes, Crewe to Preston, Oxford Road by Bolton to Preston and on to Blackpool North; 178 km, 16.4 MB at 0.092 MB/km).
 
 Next, by value per megabyte (trains an hour calling at two or more stations, the people of the towns served, capped at a million each, a bonus for great routes, over the estimated size; lines joining the built network first within a near score):
 

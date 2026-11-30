@@ -47,7 +47,7 @@ const net = JSON.parse(readFileSync(netFile, 'utf8'));
 const recFile = args.find(a => a.endsWith('.json'));
 const rec = recFile ? JSON.parse(readFileSync(join(root, recFile.replace(/^\.?\//, '')), 'utf8')) : {
   id: opt('--id'), from: opt('--from'), to: opt('--to'), mode: opt('--mode'), ...(opt('--corridor') ? { corridorWidth: +opt('--corridor') } : {}), stations: opt('--stations')?.split(',').map(s => s.trim()).filter(Boolean), relation: opt('--relation') ? +opt('--relation') : undefined,
-  bbox: opt('--bbox')?.split(',').map(Number), region: opt('--region'), country: opt('--country'), both: has('--both'), tiles: opt('--tiles', 'remote'),
+  bbox: opt('--bbox')?.split(',').map(Number), region: opt('--region'), ...(opt('--region-name') ? { regionName: opt('--region-name') } : {}), country: opt('--country'), both: has('--both'), tiles: opt('--tiles', 'remote'),
   ...(opt('--back') ? { back: +opt('--back') } : {}), ...(opt('--origin') ? { origin: (([lat, lon]) => ({ lat, lon }))(opt('--origin').split(',').map(Number)) } : {}),
 };
 if (!rec.stations && !rec.relation && !rec.bbox) { console.error('usage: node tools/build-line.mjs (--stations "A, B, C" | --relation <id> | --bbox w,s,e,n | data/lines/<id>.json) [--both] [--write] [--upload]'); process.exit(1); }
@@ -377,7 +377,10 @@ const nameOf = id => specs.find(s => s.id === id)?.name ?? net.places[id]?.name 
 // rec.prefer: an OSM route relation whose ways the track follows where there's a choice (the S-Bahn's own tracks beside the main ones)
 const preferEls = rec.prefer ? await fetchRelation(rec.prefer) : null;
 const placeName = n => Object.values(net.places).find(p => p.kind === 'station' && slug(p.name) === slug(n))?.name ?? specs.find(s => slug(s.name) === slug(n))?.name;
-const ctx = { placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
+// the places a corridor already built (not this line's own) serves in this order, on one of its paths
+const ownCorridors = new Set(ownRec?.owns?.corridors ?? []);
+const servedTogether = ids => Object.entries(net.corridors).some(([cid, c]) => !ownCorridors.has(cid) && Object.values(c.paths ?? {}).some(P => { let k = -1; return ids.every(id => (k = (P.stations ?? []).indexOf(id, k + 1)) >= 0); }));
+const ctx = { servedTogether, placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
 const dirs = [stations, ...(rec.both ? [[...stations].reverse()] : [])];
 // each direction on its own relation's ways where there's one (a double-track line's other track for the way back);
 // the new stations' files are made once, by the first direction (platforms OSM doesn't number are numbered across the
