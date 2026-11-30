@@ -62,5 +62,7 @@ const hours = loadMode() === 'shared' ? 0 : WHENS.find(w => w.id === ((window as
 // the cache on the device (public/sw.js): the build's files and the tiles fetched, so a journey ridden before starts at
 // once and works offline where it can; not in development, nor for the checks (?sw=0, or window.__sw = 0)
 const env = (import.meta as unknown as { env: { PROD: boolean; BASE_URL: string } }).env;
+// ?sw=0 also takes away one kept from before, so a bad cache can always be cleared from the address
+if ('serviceWorker' in navigator && new URLSearchParams(location.search).get('sw') === '0') void navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => void r.unregister())).catch(() => null);
 if ('serviceWorker' in navigator && env.PROD && new URLSearchParams(location.search).get('sw') !== '0' && (window as { __sw?: number }).__sw !== 0)
   addEventListener('load', () => { void navigator.serviceWorker.register(`${env.BASE_URL}sw.js`).catch(() => null); });
