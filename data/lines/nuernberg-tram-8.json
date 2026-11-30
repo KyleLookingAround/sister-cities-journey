@@ -1,0 +1,69 @@
+{
+ "id": "nuernberg-tram-8",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "relation": 964732,
+ "back": 964733,
+ "from": "Nürnberg Hauptbahnhof",
+ "to": "Doku-Zentrum",
+ "mode": "tram",
+ "corridorWidth": 400,
+ "region": "fuerth",
+ "country": "DE",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "fuerth": "nuernberg-tram-8"
+  },
+  "places": [
+   "schweiggerstrasse",
+   "wodanstrasse",
+   "holzgartenstrasse",
+   "platz-der-opfer-des-faschismus",
+   "meistersingerhalle",
+   "luitpoldhain",
+   "doku-zentrum"
+  ],
+  "corridors": [
+   "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+   "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+  ],
+  "operators": [
+   "VAG"
+  ],
+  "units": [
+   "Tram"
+  ]
+ },
+ "relations": [],
+ "kept": {
+  "nurnberg-hauptbahnhof-doku-zentrum-tram-8": [
+   [
+    0,
+    380
+   ],
+   [
+    303,
+    3408
+   ]
+  ],
+  "doku-zentrum-nurnberg-hauptbahnhof-tram-8": [
+   [
+    0,
+    3053
+   ],
+   [
+    2976,
+    3361
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 25,
+  "world": 4,
+  "bytes": 472689,
+  "gzip": 165390
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/nuernberg-tram-8"
+}

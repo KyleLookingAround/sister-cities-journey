@@ -132,7 +132,8 @@
    "note": "Built by tools/build-line.mjs for cadolzburg-nuernberg: its origin is the first station's node, its tiles the line's set (src/data/regions/cadolzburg-nuernberg/). The morning: the passenger at the first station at 10:00.",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
    "more": [
-    "u1-fuerth-nuernberg"
+    "u1-fuerth-nuernberg",
+    "nuernberg-tram-8"
    ]
   },
   "albula": {
@@ -2465,6 +2466,62 @@
    "lang": "de-DE",
    "region": "wuppertal",
    "kind": "station"
+  },
+  "schweiggerstrasse": {
+   "name": "Schweiggerstraße",
+   "lat": 49.441993,
+   "lon": 11.08946,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "wodanstrasse": {
+   "name": "Wodanstraße",
+   "lat": 49.436658,
+   "lon": 11.091354,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "holzgartenstrasse": {
+   "name": "Holzgartenstraße",
+   "lat": 49.437579,
+   "lon": 11.096927,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "platz-der-opfer-des-faschismus": {
+   "name": "Platz der Opfer des Faschismus",
+   "lat": 49.438737,
+   "lon": 11.101977,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "meistersingerhalle": {
+   "name": "Meistersingerhalle",
+   "lat": 49.43823,
+   "lon": 11.106112,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "luitpoldhain": {
+   "name": "Luitpoldhain",
+   "lat": 49.436762,
+   "lon": 11.108484,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "doku-zentrum": {
+   "name": "Doku-Zentrum",
+   "lat": 49.433911,
+   "lon": 11.111282,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
   }
  },
  "corridors": {
@@ -4069,6 +4126,49 @@
    },
    "twin": "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
    "mode": "suspended"
+  },
+  "nurnberg-hauptbahnhof-doku-zentrum-tram-8": {
+   "name": "Nürnberg Hauptbahnhof to Doku-Zentrum",
+   "region": "fuerth",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "nurnberg-hauptbahnhof",
+      "schweiggerstrasse",
+      "wodanstrasse",
+      "holzgartenstrasse",
+      "platz-der-opfer-des-faschismus",
+      "meistersingerhalle",
+      "luitpoldhain",
+      "doku-zentrum"
+     ]
+    }
+   },
+   "twin": "doku-zentrum-nurnberg-hauptbahnhof-tram-8",
+   "tiles": "nuernberg-tram-8",
+   "mode": "tram"
+  },
+  "doku-zentrum-nurnberg-hauptbahnhof-tram-8": {
+   "name": "Doku-Zentrum to Nürnberg Hauptbahnhof",
+   "region": "fuerth",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "doku-zentrum",
+      "luitpoldhain",
+      "meistersingerhalle",
+      "platz-der-opfer-des-faschismus",
+      "holzgartenstrasse",
+      "wodanstrasse",
+      "nurnberg-hauptbahnhof"
+     ]
+    }
+   },
+   "twin": "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+   "tiles": "nuernberg-tram-8",
+   "mode": "tram"
   }
  },
  "junctions": [
@@ -5333,7 +5433,9 @@
     "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
     "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
     "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
-    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
    ],
    "note": "Nürnberg Hauptbahnhof: these corridors' trains call here, so a passenger changes between them on foot."
   },
@@ -6756,6 +6858,60 @@
     "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
    ],
    "note": "Wuppertal-Oberbarmen: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "wodanstrasse",
+   "place": "wodanstrasse",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Wodanstraße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "holzgartenstrasse",
+   "place": "holzgartenstrasse",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Holzgartenstraße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "platz-der-opfer-des-faschismus",
+   "place": "platz-der-opfer-des-faschismus",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Platz der Opfer des Faschismus: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "meistersingerhalle",
+   "place": "meistersingerhalle",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Meistersingerhalle: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "luitpoldhain",
+   "place": "luitpoldhain",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Luitpoldhain: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "doku-zentrum",
+   "place": "doku-zentrum",
+   "corridors": [
+    "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+    "doku-zentrum-nurnberg-hauptbahnhof-tram-8"
+   ],
+   "note": "Doku-Zentrum: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -14078,6 +14234,246 @@
      },
      "lang": "en-GB",
      "text": "The next stop is Manchester Piccadilly, where this tram terminates. Please take all your belongings with you."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "vag-8-nurnberg-hauptbahnhof-doku-zentrum",
+   "corridor": "nurnberg-hauptbahnhof-doku-zentrum-tram-8",
+   "path": "main",
+   "relation": 964732,
+   "service": {
+    "operator": "VAG",
+    "headsign": "Doku-Zentrum",
+    "unit": "Tram",
+    "cars": 2,
+    "line": "8",
+    "lang": "de-DE",
+    "origin": "Erlenstegen",
+    "note": "From OpenStreetMap's route relation 964732 (Straßenbahn 8 Erlenstegen - Doku-Zentrum, ref 8, operator Verkehrs-Aktiengesellschaft Nürnberg): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "dep": 0
+    },
+    {
+     "place": "schweiggerstrasse",
+     "arr": 1.5,
+     "dep": 2
+    },
+    {
+     "place": "wodanstrasse",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "holzgartenstrasse",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "platz-der-opfer-des-faschismus",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "meistersingerhalle",
+     "arr": 6.5,
+     "dep": 7
+    },
+    {
+     "place": "luitpoldhain",
+     "arr": 7.5,
+     "dep": 8
+    },
+    {
+     "place": "doku-zentrum",
+     "arr": 8.5
+    }
+   ],
+   "minutes": [
+    5,
+    17,
+    29,
+    41,
+    53
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "8 Richtung Doku-Zentrum."
+    },
+    {
+     "when": {
+      "approach": "schweiggerstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Schweiggerstraße."
+    },
+    {
+     "when": {
+      "approach": "wodanstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wodanstraße."
+    },
+    {
+     "when": {
+      "approach": "holzgartenstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Holzgartenstraße."
+    },
+    {
+     "when": {
+      "approach": "platz-der-opfer-des-faschismus"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Platz der Opfer des Faschismus."
+    },
+    {
+     "when": {
+      "approach": "meistersingerhalle"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Meistersingerhalle."
+    },
+    {
+     "when": {
+      "approach": "luitpoldhain"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Luitpoldhain."
+    },
+    {
+     "when": {
+      "approach": "doku-zentrum"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Doku-Zentrum. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "vag-8-doku-zentrum-nurnberg-hauptbahnhof",
+   "corridor": "doku-zentrum-nurnberg-hauptbahnhof-tram-8",
+   "path": "main",
+   "relation": 964733,
+   "service": {
+    "operator": "VAG",
+    "headsign": "Erlenstegen",
+    "unit": "Tram",
+    "cars": 2,
+    "line": "8",
+    "lang": "de-DE",
+    "origin": "Doku-Zentrum",
+    "note": "From OpenStreetMap's route relation 964733 (Straßenbahn 8 Doku-Zentrum - Erlenstegen, ref 8, operator Verkehrs-Aktiengesellschaft Nürnberg): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "doku-zentrum",
+     "dep": 0
+    },
+    {
+     "place": "luitpoldhain",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "meistersingerhalle",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "platz-der-opfer-des-faschismus",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "holzgartenstrasse",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "wodanstrasse",
+     "arr": 5,
+     "dep": 5.5
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "arr": 8
+    }
+   ],
+   "minutes": [
+    7,
+    19,
+    31,
+    43,
+    55
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "8 Richtung Erlenstegen."
+    },
+    {
+     "when": {
+      "approach": "luitpoldhain"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Luitpoldhain."
+    },
+    {
+     "when": {
+      "approach": "meistersingerhalle"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Meistersingerhalle."
+    },
+    {
+     "when": {
+      "approach": "platz-der-opfer-des-faschismus"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Platz der Opfer des Faschismus."
+    },
+    {
+     "when": {
+      "approach": "holzgartenstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Holzgartenstraße."
+    },
+    {
+     "when": {
+      "approach": "wodanstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wodanstraße."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof."
     }
    ],
    "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
