@@ -251,7 +251,7 @@ function overLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
 const RAMP = 24;
 function approaches(ctx: LineCtx, k: Kit, C: XZ, R: XZ, T: XZ, from: number, top: number, deckW: number): void {
   // the road's own width (a wide deck carries several ways and paths; the ramp is the main road's), its walls just outside
-  const rw = Math.min(deckW * 0.4, 4.5), hw = rw + 0.5, step = 2;
+  const rw = Math.min(deckW * 0.4, 4.5), hw = rw + 0.5, step = 4;
   for (const dir of [-1, 1]) {
     const at = (u: number, w: number) => ({ x: C.x + R.x * u * dir + T.x * w, z: C.z + R.z * u * dir + T.z * w });
     // nothing to ramp where the ground at the deck's end is at or over the road already
