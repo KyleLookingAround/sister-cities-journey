@@ -89,6 +89,15 @@ export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>, 
     await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => basePart(set, k)));
   }));
 }
+/** Fetch the chunks of these sets' bases within START_BASE of (x, z), for another journey's start (the device's cache
+ *  keeps them, public/sw.js), together once the page is idle: nothing is kept here. */
+export async function prefetchTerrain(sets: string[], at: { x: number; z: number }, idle: () => Promise<void>): Promise<void> {
+  for (const set of sets) {
+    const f = REGION_BASE[`../data/regions/${set}/terrain/base.json`]; if (!f) continue;
+    await idle(); const b = BASES.get(set) ?? await retrying(f, 2); if (!b) continue;
+    await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => b.chunks[k]).filter(c => !!c).map(c => retrying<unknown>(() => (typeof c === 'string' ? fetch(c) : c!()), 2)));
+  }
+}
 /** A hosted set's manifest (tools/line/tiles.mjs): where it is, which tiles, and the folder its world squares are in (`world` unless a pass made them again into another, as tools/line/canopy.mjs's `world-canopy`). */
 export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string }
 const REGION_TILES = import.meta.glob<TileManifest>('../data/regions/*/tiles.json', { import: 'default', eager: true });

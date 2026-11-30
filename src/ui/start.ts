@@ -15,7 +15,7 @@ export interface StartScreen { el: HTMLElement; board: ReturnType<typeof buildBo
   /** Whether the unit has a best seat by rule (UnitSpec.best), and the words for it ("The front, upstairs"). */
   setBest(words: string | null): void;
   /** The journey's picker again, from fuller data (the whole network, once it's in): open where it was. */
-  setTrip(d: PickerData): void }
+  setTrip(d: PickerData | (() => PickerData)): void }
 
 /** When to travel and the weather (src/sim/timeofday.ts, src/sim/weather.ts): the choices, and what's chosen. */
 export interface SkyChoice { whens: [string, string][]; when: string; weathers: [string, string][]; weather: string; seasons: [string, string][]; season: string; words: string; change(when: string, weather: string, season: string): void }
@@ -84,8 +84,16 @@ export function buildStart(opts: { title: string; route: string; when: string; p
     setDailyCount(n: number) { picker?.setDailyCount(n); },
     setResume(on: boolean) { go.textContent = on ? 'Continue journey' : 'Start journey'; again.hidden = !on; },
     setSeat(s: SeatPref) { seat = { ...s }; words.textContent = seatWords(seat, decks, bestWords); best.set(s.best === false ? 'no' : 'yes'); place.set(s.aisle ? 'aisle' : 'window'); facing.set(s.facing); side.set(s.side); table.set(s.table ? 'yes' : 'no'); deck.set(s.deck); },
-    setTrip(d: PickerData) {
+    setTrip(get: PickerData | (() => PickerData)) {
       if (!picker) return;
+      // (mid-way through something on the sheet, an undo offered or a name being typed: once it's closed, from the data then)
+      if (picker.sheet.querySelector('.pk-undo, .pk-rename') && !picker.sheet.classList.contains('gone')) {
+        const sheetNow = picker.sheet, self = this;
+        const mo = new MutationObserver(() => { if (sheetNow.classList.contains('gone')) { mo.disconnect(); self.setTrip(get); } });
+        mo.observe(sheetNow, { attributes: true, attributeFilter: ['class'] });
+        return;
+      }
+      const d = typeof get === 'function' ? get() : get;
       // (where the sheet was, its tab, the From a To sheet is from, and the search typed so far, carry over)
       const was = picker, at = was.at();
       const q = (was.sheet.querySelector('input[type="search"]') as HTMLInputElement | null)?.value ?? '';
