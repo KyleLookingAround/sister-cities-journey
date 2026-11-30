@@ -36,6 +36,8 @@ Each a rule that helps every line, chosen because the reviews keep finding its a
 - *Suggested:* **departure boards by country** from the country pack (they're British everywhere).
 - *Suggested:* **metros as cheap city links** (an underground line needs almost no world tiles), starting with Fürth's U1 into Nuremberg.
 
+Larger ideas that would change the shape of the whole game (the planet's skeleton in one run, the world built on the device, one world clock, a traveller who stays where they arrive, the network through time) are in `docs/IDEAS.md`, Large ideas, for the owner to weigh.
+
 ## Growing the network
 
 ### Skeleton lines upgraded, in order of value (30 November 2026)

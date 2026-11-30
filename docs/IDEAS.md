@@ -2,6 +2,20 @@
 
 A list to pick from. Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
 
+## Large ideas
+
+Ideas that shape the whole network or change something fundamental. Each would need the owner's decision and probably a decision record (`docs/decisions/`). Licences are to be confirmed at source before use.
+
+- **The planet's skeleton in one run**: run the tier-0 builder once over the whole OpenStreetMap planet extract, every `route=train` relation in the world, so every mapped railway is rideable at once and the tiers fill in behind; the network stops growing country by country.
+- **The world built on the device**: generate tier 0 and 1 on the phone from open vector tiles (OpenFreeMap, already allowed) and open global terrain tiles (the AWS Terrain Tiles, Mapzen's), so only the network and packs are hosted; the 1 GB storage limit stops bounding coverage.
+- **One world archive**: if tiles stay hosted, pack them into a single archive read by HTTP range requests (the open PMTiles layout, read by a few lines of our own code, no dependency), so hosting the whole world is one file and a CDN, not millions of objects.
+- **A traveller who stays where they arrive**: your journeys chain; the next starts where the last ended, with a home station and a map of where you've been; a free pick stays one tap away, but the default is a life of travel across the network.
+- **One world clock**: every train in the network runs on UTC, seeded by the day, so every player everywhere sees the same trains at the same moment; riding with others works on any journey, not only shared departures and the Daily journey.
+- **The world as it is today**: real weather now at each place on the line from an open forecast (Open-Meteo, CC BY 4.0), seeded so the day replays the same; the climate's odds stay as the fallback and for other dates.
+- **The network through time**: the railways as they were in a chosen year, from OpenHistoricalMap and OSM's disused and abandoned tags, so you can ride the lines Beeching closed or a city before its trams went; the same builder, a date on every corridor.
+- **Fix it at the source**: the "looks wrong here" button points to the place in OpenStreetMap, so fixes go upstream and arrive at the next build for everyone, every app; the game improves as the map does.
+- **Open packs**: the culture packs and iconic journeys as a documented, checked file format anyone can add to (a pull request with a pack per town), so local knowledge everywhere scales beyond the team.
+
 ## Newest (30 November 2026, afternoon)
 
 - **Reserved seats on long-distance trains**: seeded reservation tags above seats ("Reserved Stockport–Euston") on the Avanti, LNER and the like, so you look for an unreserved one as people do; the share by the hour and the operator, as data.
