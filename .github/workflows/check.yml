@@ -20,6 +20,7 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Ubuntu 24.04, not ubuntu-latest: Playwright's Chromium won't install on 26.04 yet
 env:
   COORDINATOR: ccr-6f60bd2f-tyh2n9
   # how many of the coordinator's commits that touch src/ a stream branch may lack
@@ -28,7 +29,7 @@ env:
 jobs:
   fresh:
     if: startsWith(github.ref, 'refs/heads/stream/')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +50,7 @@ jobs:
           echo "$behind commits that touch src/ behind $COORDINATOR (at most $FRESH_MAX): fine." >> "$GITHUB_STEP_SUMMARY"
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +80,7 @@ jobs:
 
   browser:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -124,7 +125,7 @@ jobs:
   summary:
     needs: [fresh, build, browser]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
