@@ -131,5 +131,9 @@ export function asSkeleton(route: RouteDef): RouteDef {
     const { structures: _s, walkable: _w, concourse: _c, ...rest } = pl;
     places[id] = { ...rest, ...(pl.platforms ? { platforms: pl.platforms.map(({ outline: _o, edge: _e, ...p }) => p) } : {}) };
   }
-  return { ...route, places, tier: 0 };
+  // only the legs a way rides: a skeleton line is drawn when it's ridden (the corridors round a tiled journey, drawn
+  // though not ridden, would be drawn by rule end to end: Stockport's lines to Crewe and Sheffield)
+  const ridden = new Set((route.ways ?? []).flatMap(w => [...w.legs, ...(w.replace?.with ?? [])]));
+  const legs = route.ways?.length ? route.legs.filter(l => ridden.has(l.id)) : route.legs;
+  return { ...route, legs, places, tier: 0 };
 }
