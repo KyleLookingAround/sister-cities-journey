@@ -471,6 +471,9 @@ export interface RegionDef {
 
 export interface PlaceIndexDef {
   name: string; lat: number; lon: number; lang: string; region: string;
+  /** The region it's listed under where that isn't its frame's (a built station the skeleton has in the region it
+   *  stands in: Euston, built in Greater Manchester's frame, is in Greater London). */
+  area?: string;
   /** Its other names a passenger might search for (in English, or a short form), beside its own. */
   alt?: string[];
   kind: 'station' | 'stop' | 'port';
@@ -492,6 +495,9 @@ export interface CorridorIndexDef {
   /** The same line the other way (tools/build-line.mjs builds a line's two directions as a corridor each): drawn round a
    *  journey that rides neither, one of the two is enough, its neighbouring tracks having the other's. */
   twin?: string;
+  /** The region's tile set its world is in (a line tools/build-line.mjs built); a journey loads only the sets of the
+   *  corridors drawn round it. Left out, the region's own tiles. */
+  tiles?: string;
   /** Its tier (docs/decisions/ADR-2026-11-29-tiers.md): 0 for a skeleton line, its body in src/data/network/skeleton/
    *  regions/<region>.json, not corridors/<id>.json; absent for a built one. Built corridors win: a skeleton train
    *  isn't offered between two places the built lines go between (with changes or not). */
@@ -535,8 +541,9 @@ export interface CorridorPathDef {
   notes?: Record<string, string>;
 }
 
-/** Where corridors join: today at a station both serve, where the passenger changes on foot. */
-export interface JunctionDef { id: string; place: string; corridors: string[]; note?: string }
+/** Where corridors join: at a station both serve, where a passenger changes on foot, or a train runs on from one to the
+ *  other (`through`: the corridors trains run on between, in pairs from and to). */
+export interface JunctionDef { id: string; place: string; corridors: string[]; through?: [string, string][]; note?: string }
 
 /** A train operator: its country, the language it announces in, its livery and who checks the tickets. */
 export interface OperatorDef { country: string; lang: string; livery?: string; staff?: string; note?: string }
@@ -550,6 +557,12 @@ export interface PatternDef {
   /** What its departures are called: `<run>-<HHMM>` (its id, if not given). */
   run?: string;
   corridor: string; path: string;
+  /** Where the train runs on beyond its first corridor (a corridor that joins part-way): from `from`, a station both
+   *  corridors serve, onto `corridor`'s `path`; `call` is the index of the first of its calls on that corridor (the
+   *  junction's own call where it stops there). Chainage is carried through the join (src/sim/network.ts, joinCorridors). */
+  then?: { corridor: string; path: string; from: string; call: number }[];
+  /** The OpenStreetMap route relation it was made from (tools/line/), if any. */
+  relation?: number;
   service: ServiceDef;
   /** Its calls in order: minutes after it leaves the first (arr and dep), and the platform; `at` where the train stops
    *  somewhere other than the path's own stop for the place. */

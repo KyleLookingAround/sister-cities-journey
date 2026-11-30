@@ -44,6 +44,11 @@ const listOf = (xs: string[], and: string) => xs.length > 1 ? xs.slice(0, -1).jo
 /** Fold the skeleton's index into the network (in place, and returned): its regions where the network has none of that
  *  id, its places where none of that id, its corridors (tier 0) and their patterns where none of that id. A skeleton
  *  corridor all of whose stations a built corridor serves in the same order is left out: the built one wins. */
+/** The skeleton stations folded into a built one, per network: skeleton id to built id. */
+const ALIAS = new WeakMap<NetworkDef, Map<string, string>>();
+const aliasOf = (net: NetworkDef, id: string): string => ALIAS.get(net)?.get(id) ?? id;
+const slugOf = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '');
+
 export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef {
   for (const [id, r] of Object.entries(idx.regions)) {
     if (net.regions[id]) continue;
@@ -51,8 +56,16 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
     net.regions[id] = { name: r.name, origin: r.origin, date: c?.date ?? '2026-11-28', start: c?.start ?? '09:10', bare: true, country: r.country,
       ...(c?.fare ? { fare: c.fare } : {}), ...(c?.credits ? { credits: c.credits } : {}) };
   }
+  // one id per station, built winning: a skeleton station within 150 m of a built one (400 m with the name alike, "&"
+  // and "and" the same) is that station, by the skeleton builder's own rule, for skeletons made before the built line
+  const builtSt = Object.entries(net.places).filter(([, p]) => p.kind === 'station' && !idx.regions[p.region]);
+  const alias = new Map<string, string>(); ALIAS.set(net, alias);
   for (const [id, name, lat, lon, region, , alt, st] of idx.places) {
-    if (net.places[id]) continue;
+    // (a built station is listed under the region it stands in, its frame's aside: Euston in Greater London)
+    const listed = (bid: string) => { const b = net.places[bid]!; if (b.region !== region && net.regions[region]) b.area = region; };
+    if (net.places[id]) { listed(id); continue; }
+    const twin = builtSt.find(([bid, b]) => { const d = metres([lat, lon], [b.lat, b.lon]), sn = slugOf(name), bn = slugOf(b.name); return d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn === slugOf(bid))); });
+    if (twin) { alias.set(id, twin[0]); listed(twin[0]); continue; }
     const r = idx.regions[region], lang = idx.countries[r?.country ?? '']?.lang ?? 'en-GB';
     net.places[id] = { name, lat, lon, lang, region, kind: 'station', ...(alt?.length ? { alt } : {}), ...(st ? { settlement: st[1] ? { kind: st[0], population: st[1] } : { kind: st[0] } } : {}) };
   }
@@ -60,7 +73,8 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
   const built = Object.values(net.corridors).filter(c => c.tier === undefined).flatMap(c => Object.values(c.paths).map(p => p.stations));
   const within = (st: string[]) => built.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
   const added = new Set<string>();
-  for (const [id, c] of Object.entries(idx.corridors)) {
+  for (const [id, c0] of Object.entries(idx.corridors)) {
+    const stations = c0.stations.map(s => aliasOf(net, s)), c = { ...c0, stations };
     if (net.corridors[id] || within(c.stations) || !c.stations.every(s => net.places[s])) continue;
     net.corridors[id] = { name: c.name, region: c.region, ref: 'main', paths: { main: { stations: c.stations } }, tier: 0, ...(c.twin ? { twin: c.twin } : {}) };
     added.add(id);
@@ -70,7 +84,7 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
   const have = new Set(net.patterns.map(p => p.id));
   for (const p of idx.patterns) {
     if (!added.has(p.corridor) || have.has(p.id)) continue;
-    const st = idx.corridors[p.corridor]!.stations, lang = net.operators[p.operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
+    const st = idx.corridors[p.corridor]!.stations.map(s => aliasOf(net, s)), lang = net.operators[p.operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
     const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep]) => ({ place: st[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}) }));
     const names = calls.slice(1).map(c => net.places[c.place]!.name), last = calls[calls.length - 1]!.place;
     const announcements: AnnouncementDef[] = T ? [
@@ -106,7 +120,7 @@ export function corridorOf(net: NetworkDef, id: string, file: SkeletonRegionDef)
   const features: FeatureDef[] = (body.features ?? []).map(([kind, name, from, to], i) => ({ id: `${kind}-${i}`, kind, name, from, to }));
   return {
     id, name: c.name, region: c.region, ref: 'main', tier: 0, ...(body.gauge ? { gauge: body.gauge } : {}),
-    paths: { main: { track: densify(decodeLine(body.line)), speeds: body.speeds, ...(body.electrified ? { electrified: body.electrified } : {}), stations: body.stations.map(([place, at]) => ({ place, at })) } },
+    paths: { main: { track: densify(decodeLine(body.line)), speeds: body.speeds, ...(body.electrified ? { electrified: body.electrified } : {}), stations: body.stations.map(([place0, at]) => ({ place: aliasOf(net, place0), at })) } },
     features, ...(body.note ? { note: body.note } : {}),
   };
 }

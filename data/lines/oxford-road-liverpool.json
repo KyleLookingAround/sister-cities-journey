@@ -1,0 +1,694 @@
+{
+ "id": "oxford-road-liverpool",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Manchester Oxford Road",
+  "Deansgate",
+  "Trafford Park",
+  "Humphrey Park",
+  "Urmston",
+  "Chassen Road",
+  "Flixton",
+  "Irlam",
+  "Glazebrook",
+  "Birchwood",
+  "Padgate",
+  "Warrington Central",
+  "Sankey for Penketh",
+  "Widnes",
+  "Hough Green",
+  "Halewood",
+  "Hunts Cross",
+  "Liverpool South Parkway",
+  "West Allerton",
+  "Mossley Hill",
+  "Edge Hill",
+  "Liverpool Lime Street"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "oxford-road-liverpool"
+  },
+  "places": [
+   "deansgate",
+   "trafford-park",
+   "humphrey-park",
+   "urmston",
+   "chassen-road",
+   "flixton",
+   "irlam",
+   "glazebrook",
+   "birchwood",
+   "padgate",
+   "warrington-central",
+   "sankey-for-penketh",
+   "widnes",
+   "hough-green",
+   "halewood",
+   "hunts-cross",
+   "liverpool-south-parkway",
+   "west-allerton",
+   "mossley-hill",
+   "edge-hill",
+   "liverpool-lime-street"
+  ],
+  "corridors": [
+   "oxford-road-liverpool-lime-street",
+   "liverpool-lime-street-oxford-road"
+  ],
+  "operators": [
+   "East Midlands",
+   "Northern",
+   "Transpennine Express"
+  ],
+  "units": [
+   "Class 195"
+  ]
+ },
+ "relations": [
+  {
+   "id": 289382,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "City Line (Warrington)",
+   "ref": "City",
+   "stops": [
+    [
+     53.391867,
+     -2.592775,
+     "Warrington Central"
+    ],
+    [
+     53.402538,
+     -2.946783,
+     ""
+    ],
+    [
+     53.358246,
+     -2.888808,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.378505,
+     -2.734827,
+     "Widnes"
+    ],
+    [
+     53.408047,
+     -2.977798,
+     "Liverpool Lime Street"
+    ],
+    [
+     53.378576,
+     -2.914741,
+     ""
+    ],
+    [
+     53.372532,
+     -2.775427,
+     "Hough Green"
+    ],
+    [
+     53.369514,
+     -2.907323,
+     ""
+    ],
+    [
+     53.364474,
+     -2.830102,
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 289383,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "City Line (Wigan)",
+   "ref": "City",
+   "stops": [
+    [
+     53.408047,
+     -2.977798,
+     "Liverpool Lime Street"
+    ],
+    [
+     53.402538,
+     -2.946783,
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 2268969,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Liverpool Lime Street => Scarborough",
+   "ref": "TP N",
+   "from": "Liverpool Lime Street",
+   "to": "Scarborough",
+   "stops": [
+    [
+     53.407599,
+     -2.978384,
+     "Liverpool Lime Street"
+    ],
+    [
+     53.358246,
+     -2.888808,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.412944,
+     -2.524507,
+     "Birchwood"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 6375712,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Manchester Airport",
+   "from": "Blackpool North",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 6383954,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Hazel Grove",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "Hazel Grove",
+   "stops": [
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 9498839,
+   "kind": "regional",
+   "operator": "East Midlands",
+   "name": "East Midlands: Norwich → Liverpool",
+   "ref": "Liverpool - Norwich",
+   "from": "Norwich",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.391867,
+     -2.592775,
+     "Warrington Central"
+    ],
+    [
+     53.378505,
+     -2.734827,
+     "Widnes"
+    ],
+    [
+     53.358735,
+     -2.889716,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.407352,
+     -2.978439,
+     "Liverpool Lime Street"
+    ]
+   ]
+  },
+  {
+   "id": 9499296,
+   "kind": "regional",
+   "operator": "East Midlands",
+   "name": "East Midlands: Liverpool => Norwich",
+   "ref": "Liverpool - Norwich",
+   "from": "Liverpool Lime Street",
+   "to": "Norwich",
+   "stops": [
+    [
+     53.407352,
+     -2.978439,
+     "Liverpool Lime Street"
+    ],
+    [
+     53.358246,
+     -2.888808,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.378724,
+     -2.733556,
+     "Widnes"
+    ],
+    [
+     53.39209,
+     -2.591503,
+     "Warrington Central"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 14164228,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Manchester Airport => Blackpool North",
+   "from": "Manchester Airport",
+   "to": "Blackpool North",
+   "stops": [
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.474148,
+     -2.251581,
+     "Deansgate"
+    ]
+   ]
+  },
+  {
+   "id": 20623974,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Liverpool Lime Street => Llandudno",
+   "from": "Liverpool Lime Street",
+   "to": "Llandudno",
+   "stops": [
+    [
+     53.407828,
+     -2.977905,
+     "Liverpool Lime Street"
+    ],
+    [
+     53.358246,
+     -2.888808,
+     "Liverpool South Parkway"
+    ]
+   ]
+  },
+  {
+   "id": 20623975,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Llandudno => Liverpool Lime Street",
+   "from": "Llandudno",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.358735,
+     -2.889716,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.407828,
+     -2.977905,
+     "Liverpool Lime Street"
+    ]
+   ]
+  },
+  {
+   "id": 20684477,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Manchester Airport → Liverpool Lime Street",
+   "from": "Manchester Airport",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.47372,
+     -2.242984,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.474148,
+     -2.251581,
+     "Deansgate"
+    ],
+    [
+     53.402744,
+     -2.94779,
+     "Edge Hill"
+    ],
+    [
+     53.407939,
+     -2.977851,
+     "Liverpool Lime Street"
+    ]
+   ]
+  },
+  {
+   "id": 20684478,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Liverpool Lime Street → Manchester Airport",
+   "from": "Liverpool Lime Street",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.407939,
+     -2.977851,
+     "Liverpool Lime Street"
+    ],
+    [
+     53.402614,
+     -2.945328,
+     "Edge Hill"
+    ],
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 20686441,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Liverpool Lime Street → Birmingham New Street (stopping)",
+   "from": "Liverpool Lime Street",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     53.407483,
+     -2.978451,
+     "Liverpool Lime Street"
+    ],
+    [
+     53.358246,
+     -2.888808,
+     "Liverpool South Parkway"
+    ]
+   ]
+  },
+  {
+   "id": 20686442,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Birmingham New Street → Liverpool Lime Street (stopping)",
+   "from": "Birmingham New Street",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.358735,
+     -2.889716,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.407483,
+     -2.978451,
+     "Liverpool Lime Street"
+    ]
+   ]
+  },
+  {
+   "id": 20686443,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Liverpool Lime Street → Birmingham New Street (fast)",
+   "from": "Liverpool Lime Street",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     53.407483,
+     -2.978451,
+     "Liverpool Lime Street"
+    ],
+    [
+     53.377619,
+     -2.914142,
+     "Mossley Hill"
+    ],
+    [
+     53.358246,
+     -2.888808,
+     "Liverpool South Parkway"
+    ]
+   ]
+  },
+  {
+   "id": 20686451,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Birmingham New Street → Liverpool Lime Street (fast)",
+   "from": "Birmingham New Street",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.358735,
+     -2.889716,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.378541,
+     -2.914899,
+     "Mossley Hill"
+    ],
+    [
+     53.407483,
+     -2.978451,
+     "Liverpool Lime Street"
+    ]
+   ]
+  },
+  {
+   "id": 22133348,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Manchester Oxford Road => Liverpool Lime Street",
+   "from": "Manchester Oxford Road",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.474294,
+     -2.241808,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.447992,
+     -2.355704,
+     "Urmston"
+    ],
+    [
+     53.446025,
+     -2.368643,
+     "Chassen Road"
+    ],
+    [
+     53.443683,
+     -2.38404,
+     "Flixton"
+    ],
+    [
+     53.433991,
+     -2.433747,
+     "Irlam"
+    ],
+    [
+     53.428169,
+     -2.460443,
+     "Glazebrook"
+    ],
+    [
+     53.412464,
+     -2.526381,
+     "Birchwood"
+    ],
+    [
+     53.40551,
+     -2.557496,
+     "Padgate"
+    ],
+    [
+     53.391867,
+     -2.592775,
+     "Warrington Central"
+    ],
+    [
+     53.393626,
+     -2.638092,
+     "Warrington West"
+    ],
+    [
+     53.372532,
+     -2.775427,
+     "Hough Green"
+    ],
+    [
+     53.358735,
+     -2.889716,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.36951,
+     -2.907382,
+     "West Allerton"
+    ],
+    [
+     53.378541,
+     -2.914899,
+     "Mossley Hill"
+    ],
+    [
+     53.402453,
+     -2.947737,
+     "Edge Hill"
+    ],
+    [
+     53.407483,
+     -2.978451,
+     "Liverpool Lime Street"
+    ]
+   ]
+  },
+  {
+   "id": 22133349,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Liverpool Lime Street => Manchester Oxford Road",
+   "from": "Liverpool Lime Street",
+   "to": "Manchester Oxford Road",
+   "stops": [
+    [
+     53.407483,
+     -2.978451,
+     "Liverpool Lime Street"
+    ],
+    [
+     53.402405,
+     -2.944675,
+     "Edge Hill"
+    ],
+    [
+     53.377619,
+     -2.914142,
+     "Mossley Hill"
+    ],
+    [
+     53.358246,
+     -2.888808,
+     "Liverpool South Parkway"
+    ],
+    [
+     53.372819,
+     -2.773743,
+     "Hough Green"
+    ],
+    [
+     53.393876,
+     -2.635759,
+     "Warrington West"
+    ],
+    [
+     53.39209,
+     -2.591503,
+     "Warrington Central"
+    ],
+    [
+     53.405719,
+     -2.556305,
+     "Padgate"
+    ],
+    [
+     53.412944,
+     -2.524507,
+     "Birchwood"
+    ],
+    [
+     53.428423,
+     -2.459488,
+     "Glazebrook"
+    ],
+    [
+     53.434372,
+     -2.432151,
+     "Irlam"
+    ],
+    [
+     53.444005,
+     -2.382123,
+     "Flixton"
+    ],
+    [
+     53.446373,
+     -2.366608,
+     "Chassen Road"
+    ],
+    [
+     53.448395,
+     -2.353273,
+     "Urmston"
+    ],
+    [
+     53.452462,
+     -2.326484,
+     "Humphrey Park"
+    ],
+    [
+     53.454999,
+     -2.31083,
+     "Trafford Park"
+    ],
+    [
+     53.474294,
+     -2.241808,
+     "Manchester Oxford Road"
+    ]
+   ]
+  }
+ ],
+ "sizes": {
+  "fine": 447,
+  "world": 163,
+  "bytes": 7755729,
+  "gzip": 3343349
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/oxford-road-liverpool"
+}

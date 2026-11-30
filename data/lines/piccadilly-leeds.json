@@ -1,0 +1,581 @@
+{
+ "id": "piccadilly-leeds",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Manchester Piccadilly",
+  "Ashburys",
+  "Guide Bridge",
+  "Stalybridge",
+  "Mossley",
+  "Greenfield",
+  "Marsden",
+  "Slaithwaite",
+  "Huddersfield",
+  "Deighton",
+  "Mirfield",
+  "Ravensthorpe",
+  "Dewsbury",
+  "Batley",
+  "Morley",
+  "Cottingley",
+  "Leeds"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "piccadilly-leeds"
+  },
+  "places": [
+   "ashburys",
+   "guide-bridge",
+   "stalybridge",
+   "mossley",
+   "greenfield",
+   "marsden",
+   "slaithwaite",
+   "huddersfield",
+   "deighton",
+   "mirfield",
+   "ravensthorpe",
+   "dewsbury",
+   "batley",
+   "morley",
+   "cottingley",
+   "leeds"
+  ],
+  "corridors": [
+   "piccadilly-leeds",
+   "leeds-piccadilly"
+  ],
+  "operators": [
+   "Transpennine Express",
+   "Northern",
+   "North TransPennine"
+  ],
+  "units": [
+   "Class 195"
+  ]
+ },
+ "relations": [
+  {
+   "id": 2268969,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Liverpool Lime Street => Scarborough",
+   "ref": "TP N",
+   "from": "Liverpool Lime Street",
+   "to": "Scarborough",
+   "stops": [
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.484276,
+     -2.063644,
+     "Stalybridge"
+    ],
+    [
+     53.649474,
+     -1.784437,
+     "Huddersfield"
+    ],
+    [
+     53.692287,
+     -1.632985,
+     "Dewsbury"
+    ],
+    [
+     53.794051,
+     -1.547752,
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 3074625,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern: Manchester-Glossop/Hadfield",
+   "ref": "79 (NT)",
+   "from": "Manchester Piccadilly",
+   "to": "Hadfield via Glossop",
+   "stops": [
+    [
+     53.477491,
+     -2.230352,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.471845,
+     -2.19475,
+     "Ashburys"
+    ],
+    [
+     53.474584,
+     -2.112786,
+     "Guide Bridge"
+    ]
+   ]
+  },
+  {
+   "id": 6357826,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Manchester Airport => Redcar Central",
+   "ref": "TP N",
+   "from": "Manchester Airport",
+   "to": "Middlesbrough",
+   "stops": [
+    [
+     53.476128,
+     -2.229677,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.649474,
+     -1.784437,
+     "Huddersfield"
+    ],
+    [
+     53.692287,
+     -1.632985,
+     "Dewsbury"
+    ],
+    [
+     53.794051,
+     -1.547752,
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 6357827,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Manchester Airport => York",
+   "ref": "TP N",
+   "from": "Manchester Airport",
+   "to": "York",
+   "stops": [
+    [
+     53.476128,
+     -2.229677,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.649474,
+     -1.784437,
+     "Huddersfield"
+    ],
+    [
+     53.692287,
+     -1.632985,
+     "Dewsbury"
+    ],
+    [
+     53.794051,
+     -1.547752,
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 6357828,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Manchester Piccadilly => Hull",
+   "ref": "TP N",
+   "from": "Manchester Piccadilly",
+   "to": "Hull",
+   "stops": [
+    [
+     53.477214,
+     -2.229146,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.484276,
+     -2.063644,
+     "Stalybridge"
+    ],
+    [
+     53.515228,
+     -2.041594,
+     "Mossley"
+    ],
+    [
+     53.624363,
+     -1.880012,
+     "Slaithwaite"
+    ],
+    [
+     53.649474,
+     -1.784437,
+     "Huddersfield"
+    ],
+    [
+     53.692287,
+     -1.632985,
+     "Dewsbury"
+    ],
+    [
+     53.71022,
+     -1.623043,
+     "Batley"
+    ],
+    [
+     53.794051,
+     -1.547752,
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 6363084,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Redcar Central => Manchester Airport",
+   "ref": "TP N",
+   "from": "Redcar Central",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.794015,
+     -1.547748,
+     "Leeds"
+    ],
+    [
+     53.64833,
+     -1.784868,
+     "Huddersfield"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 6363085,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Newcastle => Liverpool Lime Street",
+   "ref": "TP N",
+   "from": "Newcastle Central",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.794015,
+     -1.547748,
+     "Leeds"
+    ],
+    [
+     53.691285,
+     -1.634305,
+     "Dewsbury"
+    ],
+    [
+     53.64833,
+     -1.784868,
+     "Huddersfield"
+    ],
+    [
+     53.483952,
+     -2.065255,
+     "Stalybridge"
+    ]
+   ]
+  },
+  {
+   "id": 6386362,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Manchester Victoria => Leeds (via Dewsbury)",
+   "ref": "NT",
+   "stops": [
+    [
+     53.692287,
+     -1.632985,
+     "Dewsbury"
+    ],
+    [
+     53.71022,
+     -1.623043,
+     "Batley"
+    ],
+    [
+     53.750679,
+     -1.588914,
+     "Morley"
+    ],
+    [
+     53.767993,
+     -1.587805,
+     "Cottingley"
+    ],
+    [
+     53.794202,
+     -1.548943,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 8847849,
+   "kind": "long",
+   "operator": "North TransPennine",
+   "name": "North Transpennine: Hull => Manchester Piccadilly",
+   "from": "Hull",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.794015,
+     -1.547748,
+     "Leeds"
+    ],
+    [
+     53.709639,
+     -1.622918,
+     "Batley"
+    ],
+    [
+     53.691285,
+     -1.634305,
+     "Dewsbury"
+    ],
+    [
+     53.64833,
+     -1.784868,
+     "Huddersfield"
+    ],
+    [
+     53.623738,
+     -1.88183,
+     "Slaithwaite"
+    ],
+    [
+     53.514877,
+     -2.041429,
+     "Mossley"
+    ],
+    [
+     53.477179,
+     -2.229166,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 9752135,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Middlesbrough => Manchester Victoria",
+   "ref": "TP N",
+   "from": "Middlesbrough",
+   "to": "Manchester Victoria",
+   "stops": [
+    [
+     53.794015,
+     -1.547748,
+     "Leeds"
+    ],
+    [
+     53.64833,
+     -1.784868,
+     "Huddersfield"
+    ]
+   ]
+  },
+  {
+   "id": 11215515,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Liverpool Lime Street => York",
+   "ref": "TP N",
+   "from": "Liverpool Lime Street",
+   "to": "York",
+   "stops": [
+    [
+     53.484276,
+     -2.063644,
+     "Stalybridge"
+    ],
+    [
+     53.648184,
+     -1.785041,
+     "Huddersfield"
+    ],
+    [
+     53.692287,
+     -1.632985,
+     "Dewsbury"
+    ],
+    [
+     53.794051,
+     -1.547752,
+     ""
+    ]
+   ]
+  },
+  {
+   "id": 17928078,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Northern: Hadfield/Glossop - Manchester",
+   "ref": "79 (NT)",
+   "from": "Hadfield via Glossop",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.474538,
+     -2.113817,
+     "Guide Bridge"
+    ],
+    [
+     53.471819,
+     -2.196301,
+     "Ashburys"
+    ],
+    [
+     53.477491,
+     -2.230352,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 22096249,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Manchester Piccadilly => Rose Hill Marple",
+   "from": "Manchester Piccadilly",
+   "to": "Rose Hill Marple",
+   "stops": [
+    [
+     53.477563,
+     -2.230307,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.471845,
+     -2.19475,
+     "Ashburys"
+    ],
+    [
+     53.469039,
+     -2.167042,
+     "Gorton"
+    ],
+    [
+     53.471432,
+     -2.144174,
+     "Fairfield"
+    ],
+    [
+     53.474584,
+     -2.112786,
+     "Guide Bridge"
+    ]
+   ]
+  },
+  {
+   "id": 22096250,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Rose Hill Marple => Manchester Piccadilly",
+   "from": "Rose Hill Marple",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.474538,
+     -2.113817,
+     "Guide Bridge"
+    ],
+    [
+     53.471222,
+     -2.145569,
+     "Fairfield"
+    ],
+    [
+     53.468844,
+     -2.168419,
+     "Gorton"
+    ],
+    [
+     53.471819,
+     -2.196301,
+     "Ashburys"
+    ],
+    [
+     53.477491,
+     -2.230352,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 22108264,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Stalybridge => Stockport",
+   "from": "Stalybridge",
+   "to": "Stockport",
+   "stops": [
+    [
+     53.483967,
+     -2.064575,
+     "Stalybridge"
+    ],
+    [
+     53.474538,
+     -2.113817,
+     "Guide Bridge"
+    ],
+    [
+     53.457352,
+     -2.13077,
+     "Denton"
+    ]
+   ]
+  },
+  {
+   "id": 22108265,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Stockport => Stalybridge",
+   "from": "Stockport",
+   "to": "Stalybridge",
+   "stops": [
+    [
+     53.457402,
+     -2.130942,
+     "Denton"
+    ],
+    [
+     53.474538,
+     -2.113817,
+     "Guide Bridge"
+    ],
+    [
+     53.483967,
+     -2.064575,
+     "Stalybridge"
+    ]
+   ]
+  }
+ ],
+ "sizes": {
+  "fine": 557,
+  "world": 198,
+  "bytes": 8368724,
+  "gzip": 4001868
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/piccadilly-leeds"
+}

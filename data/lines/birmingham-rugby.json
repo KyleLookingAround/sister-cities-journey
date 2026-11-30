@@ -1,0 +1,721 @@
+{
+ "id": "birmingham-rugby",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Birmingham New Street",
+  "Adderley Park",
+  "Stechford",
+  "Lea Hall",
+  "Marston Green",
+  "Birmingham International",
+  "Hampton-in-Arden",
+  "Berkswell",
+  "Tile Hill",
+  "Canley",
+  "Coventry",
+  "Rugby"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "birmingham-rugby"
+  },
+  "places": [
+   "adderley-park",
+   "stechford",
+   "lea-hall",
+   "marston-green",
+   "birmingham-international",
+   "hampton-in-arden",
+   "berkswell",
+   "tile-hill",
+   "canley",
+   "coventry"
+  ],
+  "corridors": [
+   "birmingham-new-street-rugby",
+   "rugby-birmingham-new-street"
+  ],
+  "operators": [
+   "Avanti West Coast",
+   "West Midlands Railway",
+   "Transport for Wales"
+  ],
+  "units": [
+   "Class 390 Pendolino",
+   "Class 323",
+   "Class 197"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/birmingham-rugby",
+ "sizes": {
+  "fine": 390,
+  "world": 137,
+  "bytes": 6201004,
+  "gzip": 2734709
+ },
+ "relations": [
+  {
+   "id": 285302,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Birmingham New Street → London Euston (stops Watford Junction)",
+   "from": "Birmingham New Street",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.477961,
+     -1.897939,
+     "Birmingham New Street"
+    ],
+    [
+     52.450761,
+     -1.725127,
+     "Birmingham International"
+    ],
+    [
+     52.428311,
+     -1.699328,
+     "Hampton-in-Arden"
+    ],
+    [
+     52.396064,
+     -1.641674,
+     "Berkswell"
+    ],
+    [
+     52.395238,
+     -1.59688,
+     "Tile Hill"
+    ],
+    [
+     52.399388,
+     -1.547578,
+     "Canley"
+    ],
+    [
+     52.400877,
+     -1.513923,
+     "Coventry"
+    ],
+    [
+     52.379018,
+     -1.248794,
+     "Rugby"
+    ]
+   ]
+  },
+  {
+   "id": 454579,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Aberystwyth => Birmingham International",
+   "from": "Aberystwyth",
+   "to": "Birmingham International",
+   "stops": [
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ],
+    [
+     52.450673,
+     -1.725289,
+     "Birmingham International"
+    ]
+   ]
+  },
+  {
+   "id": 6345528,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Birmingham New Street => London Euston (fast)",
+   "ref": "VT B",
+   "from": "Birmingham New Street",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.478063,
+     -1.897988,
+     "Birmingham New Street"
+    ],
+    [
+     52.450761,
+     -1.725127,
+     "Birmingham International"
+    ],
+    [
+     52.400877,
+     -1.513923,
+     "Coventry"
+    ]
+   ]
+  },
+  {
+   "id": 6345529,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Birmingham New Street => London Euston (via Watford)",
+   "ref": "VT B",
+   "from": "Birmingham New Street",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.477909,
+     -1.897925,
+     "Birmingham New Street"
+    ],
+    [
+     52.450761,
+     -1.725127,
+     "Birmingham International"
+    ],
+    [
+     52.400877,
+     -1.513923,
+     "Coventry"
+    ],
+    [
+     52.379018,
+     -1.248794,
+     "Rugby"
+    ]
+   ]
+  },
+  {
+   "id": 6345558,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Birmingham New Street (via Watford)",
+   "ref": "VT B",
+   "from": "London Euston",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     52.379411,
+     -1.25323,
+     "Rugby"
+    ],
+    [
+     52.400738,
+     -1.513962,
+     "Coventry"
+    ],
+    [
+     52.450744,
+     -1.725158,
+     "Birmingham International"
+    ],
+    [
+     52.477909,
+     -1.897925,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 6345559,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Birmingham New Street (fast)",
+   "ref": "VT B",
+   "from": "London Euston",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     52.400738,
+     -1.513962,
+     "Coventry"
+    ],
+    [
+     52.450744,
+     -1.725158,
+     "Birmingham International"
+    ],
+    [
+     52.478299,
+     -1.900265,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 6345994,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Edinburgh Waverley => London Euston (via Birmingham)",
+   "ref": "VT A",
+   "from": "Edinburgh Waverley",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ],
+    [
+     52.450761,
+     -1.725127,
+     "Birmingham International"
+    ],
+    [
+     52.400877,
+     -1.513923,
+     "Coventry"
+    ]
+   ]
+  },
+  {
+   "id": 6345995,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Glasgow Central => London Euston (via Birmingham)",
+   "ref": "VT A",
+   "from": "Glasgow Central",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ],
+    [
+     52.450761,
+     -1.725127,
+     "Birmingham International"
+    ],
+    [
+     52.400877,
+     -1.513923,
+     "Coventry"
+    ]
+   ]
+  },
+  {
+   "id": 6346028,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Edinburgh Waverley (via Birmingham)",
+   "ref": "VT A",
+   "from": "London Euston",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     52.400738,
+     -1.513962,
+     "Coventry"
+    ],
+    [
+     52.450744,
+     -1.725158,
+     "Birmingham International"
+    ],
+    [
+     52.477739,
+     -1.897794,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 6346029,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Glasgow Central (via Birmingham)",
+   "ref": "VT A",
+   "from": "London Euston",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     52.400738,
+     -1.513962,
+     "Coventry"
+    ],
+    [
+     52.450744,
+     -1.725158,
+     "Birmingham International"
+    ],
+    [
+     52.477739,
+     -1.897794,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 9818982,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Manchester Piccadilly → Bournemouth",
+   "ref": "MAN–BMH",
+   "from": "Manchester Piccadilly",
+   "to": "Bournemouth",
+   "stops": [
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ],
+    [
+     52.450761,
+     -1.725127,
+     "Birmingham International"
+    ],
+    [
+     52.400816,
+     -1.513714,
+     "Coventry"
+    ]
+   ]
+  },
+  {
+   "id": 9819112,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Bournemouth → Manchester Piccadilly",
+   "ref": "BMH–MAN",
+   "from": "Bournemouth",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     52.400761,
+     -1.514463,
+     "Coventry"
+    ],
+    [
+     52.450744,
+     -1.725158,
+     "Birmingham International"
+    ],
+    [
+     52.47781,
+     -1.897924,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 13311799,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Manchester => Bournemouth (via Crewe)",
+   "ref": "XC",
+   "from": "Manchester Piccadilly",
+   "to": "Bournemouth",
+   "stops": [
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ],
+    [
+     52.450761,
+     -1.725127,
+     "Birmingham International"
+    ],
+    [
+     52.400816,
+     -1.513714,
+     "Coventry"
+    ]
+   ]
+  },
+  {
+   "id": 20188634,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "Chase Line: Rugeley Trent Valley => Birmingham International",
+   "ref": "Chase",
+   "from": "Rugeley Trent Valley",
+   "to": "Birmingham International",
+   "stops": [
+    [
+     52.478063,
+     -1.897988,
+     "Birmingham New Street"
+    ],
+    [
+     52.483125,
+     -1.854892,
+     "Adderley Park"
+    ],
+    [
+     52.485073,
+     -1.810273,
+     "Stechford"
+    ],
+    [
+     52.480533,
+     -1.786025,
+     "Lea Hall"
+    ],
+    [
+     52.466903,
+     -1.755102,
+     "Marston Green"
+    ],
+    [
+     52.450652,
+     -1.725346,
+     "Birmingham International"
+    ]
+   ]
+  },
+  {
+   "id": 20188635,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "Chase Line: Birmingham International => Rugeley Trent Valley",
+   "ref": "Chase",
+   "from": "Birmingham International",
+   "to": "Rugeley Trent Valley",
+   "stops": [
+    [
+     52.450652,
+     -1.725346,
+     "Birmingham International"
+    ],
+    [
+     52.466883,
+     -1.755129,
+     "Marston Green"
+    ],
+    [
+     52.480507,
+     -1.786039,
+     "Lea Hall"
+    ],
+    [
+     52.485143,
+     -1.81168,
+     "Stechford"
+    ],
+    [
+     52.483011,
+     -1.85589,
+     "Adderley Park"
+    ],
+    [
+     52.477935,
+     -1.900046,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20588742,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Holyhead => Birmingham International",
+   "from": "Holyhead",
+   "to": "Birmingham International",
+   "stops": [
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ],
+    [
+     52.450673,
+     -1.725289,
+     "Birmingham International"
+    ]
+   ]
+  },
+  {
+   "id": 20588743,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Birmingham International => Holyhead",
+   "from": "Birmingham International",
+   "to": "Holyhead",
+   "stops": [
+    [
+     52.450673,
+     -1.725289,
+     "Birmingham International"
+    ],
+    [
+     52.477935,
+     -1.900046,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20626997,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Birmingham International => Aberystwyth",
+   "from": "Birmingham International",
+   "to": "Aberystwyth",
+   "stops": [
+    [
+     52.450673,
+     -1.725289,
+     "Birmingham International"
+    ],
+    [
+     52.477935,
+     -1.900046,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20686447,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: London Euston → Birmingham New Street (stops Watford Junction)",
+   "from": "London Euston",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     52.379411,
+     -1.25323,
+     "Rugby"
+    ],
+    [
+     52.400761,
+     -1.514463,
+     "Coventry"
+    ],
+    [
+     52.399053,
+     -1.549149,
+     "Canley"
+    ],
+    [
+     52.395085,
+     -1.598684,
+     "Tile Hill"
+    ],
+    [
+     52.396686,
+     -1.643475,
+     "Berkswell"
+    ],
+    [
+     52.428872,
+     -1.700016,
+     "Hampton-in-Arden"
+    ],
+    [
+     52.450744,
+     -1.725158,
+     "Birmingham International"
+    ],
+    [
+     52.477961,
+     -1.897939,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20686448,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: London Euston → Birmingham New Street",
+   "from": "London Euston",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     52.379411,
+     -1.25323,
+     "Rugby"
+    ],
+    [
+     52.400761,
+     -1.514463,
+     "Coventry"
+    ],
+    [
+     52.399053,
+     -1.549149,
+     "Canley"
+    ],
+    [
+     52.395085,
+     -1.598684,
+     "Tile Hill"
+    ],
+    [
+     52.396686,
+     -1.643475,
+     "Berkswell"
+    ],
+    [
+     52.428872,
+     -1.700016,
+     "Hampton-in-Arden"
+    ],
+    [
+     52.450744,
+     -1.725158,
+     "Birmingham International"
+    ],
+    [
+     52.477961,
+     -1.897939,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20686449,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Birmingham New Street → London Euston",
+   "from": "Birmingham New Street",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.477961,
+     -1.897939,
+     "Birmingham New Street"
+    ],
+    [
+     52.450761,
+     -1.725127,
+     "Birmingham International"
+    ],
+    [
+     52.428311,
+     -1.699328,
+     "Hampton-in-Arden"
+    ],
+    [
+     52.396064,
+     -1.641674,
+     "Berkswell"
+    ],
+    [
+     52.395238,
+     -1.59688,
+     "Tile Hill"
+    ],
+    [
+     52.399388,
+     -1.547578,
+     "Canley"
+    ],
+    [
+     52.400877,
+     -1.513923,
+     "Coventry"
+    ],
+    [
+     52.379018,
+     -1.248794,
+     "Rugby"
+    ]
+   ]
+  }
+ ]
+}

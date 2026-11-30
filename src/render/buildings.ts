@@ -196,6 +196,14 @@ export class BuildingsLayer {
     this.group.add(m); this.skyline.set(key, m);
   }
   hasSkyline(key: string): boolean { return this.skyline.has(key); }
+  /** Forget a square's skyline (far behind on a long line); fetched again if it's ever wanted. */
+  dropSkyline(key: string): void {
+    const m = this.skyline.get(key); if (m === undefined || this.squares.has(key)) return;
+    if (m) { this.group.remove(m); m.geometry.dispose(); }
+    this.skyline.delete(key);
+  }
+  /** The squares whose skylines are kept. */
+  get skylines(): IterableIterator<string> { return this.skyline.keys(); }
 
   /** Each loaded chunk's buildings in full within `reach` m of (x, z), far off further; each cell's trees in full within
    * the trees' own (shorter) reach, the chunk's other trees in one plainer mesh, made again as cells come and go; at most

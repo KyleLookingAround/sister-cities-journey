@@ -38,6 +38,10 @@ const corridors = rec.owns.corridors.map(id => JSON.parse(readFileSync(join(root
 
 // the same grid as tools/lidar-to-terrain.mjs, so the sets of a region join up
 const PAD = 3000, EXTEND = 1200, BASE_CELL = 32, FINE_CELL = 2, TILE = 128, FAR_CELL = 128, BLOCK = 32, NEAR_RING = 1600, FINE_BAND = 100;
+// levels of importance (a long line's size and fetching time): the fine ground every 2 m only round its towns (within
+// TOWN m of a station with four platforms or more, SMALL m of the others), every 4 m between them (RURAL samples a
+// side, header "65"); the far ground only within FAR_BAND m of the line
+const TOWN = 1500, SMALL = 500, RURAL = 65, FAR_BAND = 6000, AT_ONCE = 2;
 const RAIL_STEP = 5, RAIL_OUT = 10, EDGE = 60;
 const O = region.origin, kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI / 180);
 const toLatLon = (x, z) => [O.lat - z / kLat, O.lon + x / kLon];
@@ -96,32 +100,63 @@ for (const [x, z] of areaLines.flat()) { minX = Math.min(minX, x); maxX = Math.m
 const BT = BASE_CELL * TILE, BS = BASE_CELL * BLOCK, FT = FINE_CELL * TILE;
 const ti0 = Math.floor((minX - PAD) / BT), ti1 = Math.ceil((maxX + PAD) / BT) - 1, tj0 = Math.floor((minZ - PAD) / BT), tj1 = Math.ceil((maxZ + PAD) / BT) - 1;
 const nearBlocks = cellsNear(BS, NEAR_RING), fineTiles = cellsNear(FT, FINE_BAND);
-// the far tiles: the whole box for a short line, those within PAD of it for a long one (a line hundreds of km long
-// would have thousands in its box, nearly all far from it)
+// the far tiles within FAR_BAND of the line: found along it for a long line (hundreds of km would have thousands in its
+// box, nearly all far from it), from the box for a short one
 const LONG = (ti1 - ti0 + 1) * (tj1 - tj0 + 1) > 400;
-const farTiles = LONG ? cellsNear(BT, PAD) : (() => { const o = []; for (let ti = ti0; ti <= ti1; ti++) for (let tj = tj0; tj <= tj1; tj++) o.push([ti, tj]); return o; })();
-console.log(`area: ${farTiles.length} far tiles${LONG ? ' (along the line)' : ` ${ti0}..${ti1} by ${tj0}..${tj1}`}, ${nearBlocks.length} near blocks, ${fineTiles.length} fine tiles`);
+const farTiles = LONG ? cellsNear(BT, FAR_BAND) : (() => { const o = []; for (let ti = ti0; ti <= ti1; ti++) for (let tj = tj0; tj <= tj1; tj++) if (boxDist(ti * BT, tj * BT, (ti + 1) * BT, (tj + 1) * BT) < FAR_BAND) o.push([ti, tj]); return o; })();
+// what the region's other sets already have (the Stockport tiles' too, for Greater Manchester): not made again
+const haveFine = new Set(), haveNear = new Set(), haveFar = new Set();
+for (const set of [region.tiles ?? null, ...(region.more ?? [])].filter(x => x !== lineId)) {
+  const f = set ? join(root, 'src/data/regions', set, 'terrain/base.json') : join(root, 'src/data/terrain/base.json'); if (!existsSync(f)) continue;
+  const b = JSON.parse(readFileSync(f, 'utf8')); b.fine.forEach(k => haveFine.add(k)); Object.keys(b.near).forEach(k => haveNear.add(k)); Object.keys(b.tiles).forEach(k => haveFar.add(k));
+}
+const keepNew = (list, have, sep) => list.filter(([i, j]) => !have.has(`${i}${sep}${j}`));
+fineTiles.splice(0, fineTiles.length, ...keepNew(fineTiles, haveFine, '_')); nearBlocks.splice(0, nearBlocks.length, ...keepNew(nearBlocks, haveNear, ','));
+farTiles.splice(0, farTiles.length, ...keepNew(farTiles, haveFar, ','));
+// the towns: round each station of the line, wider round the bigger ones
+const towns = [...new Set(corridors.flatMap(c => c.paths.main.stations.map(s => s.place)))].map(id => {
+  const f = join(root, 'src/data/network/places', id + '.json'), p = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : net.places[id];
+  const [x, z] = toGame(p.lat, p.lon); return { id, x, z, r: (p.platforms?.length ?? 0) >= 4 ? TOWN : SMALL };
+});
+const inTown = (x0, z0, x1, z1) => towns.some(t => Math.hypot(Math.max(x0 - t.x, 0, t.x - x1), Math.max(z0 - t.z, 0, t.z - z1)) < t.r);
+const townFine = new Set(fineTiles.filter(([i, j]) => inTown(i * FT, j * FT, (i + 1) * FT, (j + 1) * FT)).map(([i, j]) => `${i}_${j}`));
+console.log(`area: ${farTiles.length} far tiles, ${nearBlocks.length} near blocks, ${fineTiles.length} fine tiles (${townFine.size} every 2 m in the towns, ${fineTiles.length - townFine.size} every 4 m between them); ${haveFine.size} fine tiles already the region's`);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Sources: elev(lat, lon) in metres, NaN where none
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let elev, fineElev;
+let elev, fineElev, midElev, farElev, coarseElev;
 let dtm = null;
 if (source === 'ea' || source === 'mixed') {
   const { toBNG, eaGrid } = await import('./ea.mjs');
-  const rasters = { coarse: [], fine: [] }, rawDir = join(root, 'data/raw/dtm'); mkdirSync(rawDir, { recursive: true });
-  const load = async (kind, e0, n0, size, res) => {
-    const file = join(rawDir, `${kind}-${e0}-${n0}${kind === 'coarse' ? `-${size}-${res}` : ''}.f32`), w = size / res;
+  // four rasters, each a 500 by 500 grid a request (the WCS takes about as long whatever the size): every 1 m in 500 m
+  // chunks for the towns' fine ground, every 4 m in 2 km chunks between them, every 8 m in 4 km chunks for the blocks,
+  // every 32 m in 16 km chunks for the far ground; only the chunks the tiles need, a few at once
+  const KINDS = { fine: [500, 1], mid: [2000, 4], coarse: [4000, 8], far: [16000, 32] };
+  const rasters = { fine: [], mid: [], coarse: [], far: [] }, rawDir = join(root, 'data/raw/dtm'); mkdirSync(rawDir, { recursive: true });
+  const load = async (kind, e0, n0) => {
+    const [size, res] = KINDS[kind], file = join(rawDir, `${kind}-${e0}-${n0}${kind !== 'fine' ? `-${size}-${res}` : ''}.f32`), w = size / res;
     let data; if (!fresh && existsSync(file)) data = new Float32Array(readFileSync(file).buffer.slice(0));
-    else { data = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); writeFileSync(file, Buffer.from(data.buffer)); process.stdout.write('.'); await sleep(1000); }
+    else { data = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); writeFileSync(file, Buffer.from(data.buffer)); process.stdout.write('.'); await sleep(300); }
     rasters[kind].push({ e0, n0, size, res, w, data });
   };
   const bng = (x0, z0, x1, z1) => { let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity; for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { const [E, N] = toBNG(...toLatLon(x, z)); e0 = Math.min(e0, E); e1 = Math.max(e1, E); n0 = Math.min(n0, N); n1 = Math.max(n1, N); } return [e0, n0, e1, n1]; };
-  if (source === 'ea') { const [e0, n0, e1, n1] = bng(ti0 * BT, tj0 * BT, (ti1 + 1) * BT, (tj1 + 1) * BT), C = 4000; for (let e = Math.floor((e0 - 50) / C) * C; e < e1 + 50; e += C) for (let n = Math.floor((n0 - 50) / C) * C; n < n1 + 50; n += C) await load('coarse', e, n, C, 8); }
-  { const C = 500, want = new Set(); for (const [i, j] of fineTiles) { if (!isEA(...toLatLon((i + 0.5) * FT, (j + 0.5) * FT))) continue; const [e0, n0, e1, n1] = bng(i * FT - 10, j * FT - 10, (i + 1) * FT + 10, (j + 1) * FT + 10); for (let e = Math.floor(e0 / C) * C; e < e1; e += C) for (let n = Math.floor(n0 / C) * C; n < n1; n += C) want.add(`${e},${n}`); }
-    for (const key of [...want].sort()) { const [e, n] = key.split(',').map(Number); await load('fine', e, n, C, 1); } }
-  dtm = (E, N, fineOnly) => {
-    for (const kind of fineOnly ? ['fine'] : ['fine', 'coarse']) for (const r of rasters[kind]) {
+  const want = { fine: new Set(), mid: new Set(), coarse: new Set(), far: new Set() };
+  const need = (kind, x0, z0, x1, z1) => { const C = KINDS[kind][0], [e0, n0, e1, n1] = bng(x0, z0, x1, z1); for (let e = Math.floor(e0 / C) * C; e < e1; e += C) for (let n = Math.floor(n0 / C) * C; n < n1; n += C) want[kind].add(`${e},${n}`); };
+  // (mixed: only what's in England; the far ground and the blocks are Copernicus's)
+  const inEA = (x, z) => isEA(...toLatLon(x, z));
+  if (source === 'ea') {
+    for (const [ti, tj] of farTiles) need('far', ti * BT - 50, tj * BT - 50, (ti + 1) * BT + 50, (tj + 1) * BT + 50);
+    for (const [bi, bj] of nearBlocks) need('coarse', bi * BS - 20, bj * BS - 20, (bi + 1) * BS + 20, (bj + 1) * BS + 20);
+  }
+  for (const [i, j] of fineTiles) if (inEA((i + 0.5) * FT, (j + 0.5) * FT)) need(townFine.has(`${i}_${j}`) ? 'fine' : 'mid', i * FT - 10, j * FT - 10, (i + 1) * FT + 10, (j + 1) * FT + 10);
+  // the rail level's line, every 4 m at least
+  for (const { line } of legs) for (let s = 0; s < line.length; s += 200) { const [x, z] = line.at(s); if (inEA(x, z)) need('mid', x - 20, z - 20, x + 20, z + 20); }
+  const jobs = Object.entries(want).flatMap(([kind, set]) => [...set].sort().map(k => [kind, ...k.split(',').map(Number)]));
+  console.log(`the EA LIDAR: ${jobs.length} chunks (${Object.entries(want).map(([k, v]) => `${v.size} ${k}`).join(', ')})`);
+  for (let k = 0; k < jobs.length; k += AT_ONCE) await Promise.all(jobs.slice(k, k + AT_ONCE).map(([kind, e, n]) => load(kind, e, n)));
+  dtm = (E, N, kinds) => {
+    for (const kind of kinds) for (const r of rasters[kind]) {
       if (E < r.e0 || E >= r.e0 + r.size || N <= r.n0 || N > r.n0 + r.size) continue;
       const fx = (E - r.e0) / r.res - 0.5, fy = (r.n0 + r.size - N) / r.res - 0.5, i = Math.max(0, Math.min(r.w - 2, Math.floor(fx))), j = Math.max(0, Math.min(r.w - 2, Math.floor(fy))), tx = Math.max(0, Math.min(1, fx - i)), ty = Math.max(0, Math.min(1, fy - j));
       const d = r.data, a = d[j * r.w + i], b = d[j * r.w + i + 1], c = d[(j + 1) * r.w + i], dd = d[(j + 1) * r.w + i + 1], v = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + dd * tx) * ty;
@@ -129,9 +164,16 @@ if (source === 'ea' || source === 'mixed') {
     }
     return NaN;
   };
-  elev = (lat, lon) => dtm(...toBNG(lat, lon), false);
-  fineElev = (lat, lon) => dtm(...toBNG(lat, lon), true);
-  if (source === 'mixed') { const ea = fineElev; fineElev = (lat, lon) => isEA(lat, lon) ? ea(lat, lon) : elev(lat, lon); }
+  elev = (lat, lon) => dtm(...toBNG(lat, lon), ['fine', 'mid', 'coarse', 'far']);
+  fineElev = (lat, lon) => dtm(...toBNG(lat, lon), ['fine']);
+  midElev = (lat, lon) => dtm(...toBNG(lat, lon), ['mid', 'coarse', 'far']);
+  farElev = (lat, lon) => dtm(...toBNG(lat, lon), ['far', 'coarse', 'mid']);
+  coarseElev = (lat, lon) => dtm(...toBNG(lat, lon), ['coarse', 'far', 'mid']);
+  // mixed: the LIDAR in England near the line, Copernicus (elev, loaded below) everywhere else
+  if (source === 'mixed') {
+    const or = (kinds) => (lat, lon) => { if (!isEA(lat, lon)) return elev(lat, lon); const v = dtm(...toBNG(lat, lon), kinds); return Number.isFinite(v) ? v : elev(lat, lon); };
+    fineElev = or(['fine']); midElev = or(['mid', 'fine']); farElev = (lat, lon) => elev(lat, lon); coarseElev = (lat, lon) => elev(lat, lon);
+  }
 }
 if (source !== 'ea') {
   const rawDir = join(root, 'data/raw/copernicus'); mkdirSync(rawDir, { recursive: true });
@@ -159,7 +201,7 @@ if (source !== 'ea') {
     const s = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
     return Number.isFinite(s) ? s : [a, b, c, d].find(Number.isFinite) ?? NaN;
   };
-  if (source === 'copernicus') fineElev = elev;
+  if (source === 'copernicus') fineElev = midElev = farElev = coarseElev = elev;
 }
 if (source === 'bayern') {
   // Bavaria's DGM1 over the near ring and the fine band; Copernicus (loaded above) elsewhere
@@ -192,10 +234,10 @@ if (source === 'bayern') {
     return Number.isFinite(s) ? s : [a, b, c, d].find(q => Number.isFinite(q) && q > -100) ?? NaN;
   };
   elev = (lat, lon) => { const v = dgm(lat, lon); return Number.isFinite(v) ? v : base(lat, lon); };
-  fineElev = elev;
+  fineElev = midElev = farElev = coarseElev = elev;
 }
 const ground = (x, z, size, fineOnly = false) => {
-  const f = fineOnly ? fineElev : elev, k = size <= 2 ? 1 : Math.min(4, Math.round(size / 4)), out = [];
+  const f = fineOnly === true ? fineElev : fineOnly || elev, k = size <= 2 ? 1 : Math.min(4, Math.round(size / 4)), out = [];
   for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { const px = x + (k === 1 ? 0 : ((a + 0.5) / k - 0.5) * size), pz = z + (k === 1 ? 0 : ((b + 0.5) / k - 0.5) * size); const v = f(...toLatLon(px, pz)); if (Number.isFinite(v)) out.push(v); }
   return out.length ? out.reduce((s, q) => s + q, 0) / out.length : NaN;
 };
@@ -302,23 +344,30 @@ function encodeGrid(v, w, h) {
   return out;
 }
 function grid(x0, z0, cell, n, fineOnly = false, form = false) {
+  return encodeGrid(gridValues(x0, z0, cell, n, fineOnly, form), n, n);
+}
+function gridValues(x0, z0, cell, n, fineOnly, form) {
   const v = new Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * cell, z = z0 + j * cell; let h = ground(x, z, cell, fineOnly); if (form && Number.isFinite(h)) h = formed(x, z, h); v[j * n + i] = Number.isFinite(h) ? Math.round(h * 10) : null; }
   for (let pass = 0; pass < 64 && v.includes(null); pass++) for (let k = 0; k < v.length; k++) if (v[k] === null) {
     const i = k % n, j = (k / n) | 0, nb = [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n).map(([a, b]) => v[b * n + a]).filter(q => q !== null && q !== undefined);
     if (nb.length) v[k] = Math.round(nb.reduce((s, q) => s + q, 0) / nb.length);
   }
-  return encodeGrid(v.map(q => q ?? 0), n, n);
+  return v.map(q => q ?? 0);
 }
 // the base is bundled; the fine tiles are the set's to host (data/tiles/<line>/, git-ignored, uploaded by tools/line/tiles.mjs)
 // unless the line's tiles are bundled with the page
 const outDir = join(root, 'src/data/regions', lineId, 'terrain'), fineDir = join(root, rec.tiles === 'bundled' ? 'src/data/regions' : 'data/tiles', lineId, 'terrain/fine');
 rmSync(fineDir, { recursive: true, force: true }); mkdirSync(fineDir, { recursive: true }); mkdirSync(outDir, { recursive: true });
 const tiles = {}, near = {};
-for (const [ti, tj] of farTiles) tiles[`${ti},${tj}`] = grid(ti * BT, tj * BT, FAR_CELL, BT / FAR_CELL + 1);
-for (const [bi, bj] of nearBlocks) near[`${bi},${bj}`] = grid(bi * BS, bj * BS, BASE_CELL, BLOCK + 1, false, true);
+for (const [ti, tj] of farTiles) tiles[`${ti},${tj}`] = grid(ti * BT, tj * BT, FAR_CELL, BT / FAR_CELL + 1, farElev);
+for (const [bi, bj] of nearBlocks) near[`${bi},${bj}`] = grid(bi * BS, bj * BS, BASE_CELL, BLOCK + 1, coarseElev, true);
 let fineBytes = 0;
-for (const [i, j] of fineTiles) { const text = grid(i * FT, j * FT, FINE_CELL, TILE + 1, source !== 'copernicus', true); writeFileSync(join(fineDir, `${i}_${j}.txt`), text); fineBytes += text.length; }
+for (const [i, j] of fineTiles) {
+  // a town's every 2 m; between the towns every 4 m, its header the samples a side (decodeFine in src/render/terrain.ts)
+  const town = townFine.has(`${i}_${j}`), text = town ? grid(i * FT, j * FT, FINE_CELL, TILE + 1, source !== 'copernicus', true) : `"${RURAL}"` + grid(i * FT, j * FT, FT / (RURAL - 1), RURAL, midElev, true);
+  writeFileSync(join(fineDir, `${i}_${j}.txt`), text); fineBytes += text.length;
+}
 const credit = source === 'bayern' ? 'From the Bayerische Vermessungsverwaltung\'s DGM1 (1 m terrain from laser scanning, CC BY 4.0, "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de"; resampled, and the ground under the track lowered by the page), with Copernicus DEM GLO-30 beyond it.'
   : source === 'mixed' ? 'In England from the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence; contains Environment Agency information © Environment Agency and/or database right) near the line, elsewhere from Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: there the rail level its lower envelope along the track and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.'
   : source === 'ea' ? 'From the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence). Contains Environment Agency information © Environment Agency and/or database right.'

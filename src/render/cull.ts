@@ -30,6 +30,10 @@ export class Culler {
     });
     this.acc = LOOK;
   }
+  /** Forget the marked objects under `root` (a long leg's section dropped). */
+  forget(root: THREE.Object3D): void {
+    this.items = this.items.filter(it => { for (let o: THREE.Object3D | null = it.o; o; o = o.parent) if (o === root) return false; return true; });
+  }
   /** Show or hide each by its distance from the camera; dt in seconds. */
   update(cam: THREE.Vector3, dt: number): void {
     this.acc += dt * 1000;

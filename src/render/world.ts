@@ -72,6 +72,7 @@ const LOOK = 200;          // ms between looks round the train
 const AHEAD = 300;         // m: the point the streaming is centred on, ahead of the camera in the direction of travel
 const START = 700;         // m round the route's start that `ready` waits for
 const FETCHES = 3;         // at once
+const SKY_REACH = 7000, SKY_DROP = 9500;   // m: the skylines fetched round the camera, and forgotten beyond
 /** The reaches, m from the point ahead: fine ground drawn, squares loaded; and from the camera: the fine ground at every
  * 2 m (beyond, every 4 m, then every 8 m), chunks of buildings drawn in full. Beyond a few hundred metres the 2 m ground and the
  * buildings' full detail are under a pixel, so they stop there (docs/reviews/perf-2026-11-29.md). */
@@ -185,9 +186,17 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
 
   // ---- the skyline, in the background ----
   let skyQueue: string[] | null = null, skyBusy = false;
+  // on a long line only the skylines within SKY_REACH of the camera are fetched (nearest first) and those beyond SKY_DROP
+  // forgotten; the camera sees 9 km
+  const sqDist = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(cam.x, cam.z, i * SQUARE, j * SQUARE, SQUARE); };
+  let skyLook = 0;
   const skyNext = () => {
     if (!skyQueue || skyBusy) return;
-    const key = skyQueue.find(k => !buildings.hasSkyline(k)); if (!key) { skyQueue = null; return; }
+    if (++skyLook % 10 === 0) {
+      skyQueue.sort((a, b) => sqDist(a) - sqDist(b));
+      for (const k of [...buildings.skylines]) if (sqDist(k) > SKY_DROP) buildings.dropSkyline(k);
+    }
+    const key = skyQueue.find(k => !buildings.hasSkyline(k) && sqDist(k) < SKY_REACH); if (!key) return;
     skyBusy = true;
     void worldUrls.get(key)!().then(t => { skyBusy = false; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } buildings.addSkyline(key, typeof t === 'string' ? decodeWorld(key, t) : t); });
   };
@@ -197,6 +206,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const cam = { x: 0, z: 0, dx: 0, dz: -1 };
   const look = () => {
     const fx = cam.x + cam.dx * AHEAD, fz = cam.z + cam.dz * AHEAD;
+    terrain.update(cam.x, cam.z);
     // fine ground: drawn near, its data kept while a square might still want it
     const fineWant: [string, number][] = [];
     for (const key of fineUrls.keys()) {
@@ -236,6 +246,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const s0 = first[0] ? toXZ(first[0][0], first[0][1], o) : { x: 0, z: 0 }, s1 = first[1] ? toXZ(first[1][0], first[1][1], o) : { x: s0.x, z: s0.z - 1 };
   const L0 = Math.hypot(s1.x - s0.x, s1.z - s0.z) || 1;
   cam.x = s0.x; cam.z = s0.z; cam.dx = (s1.x - s0.x) / L0; cam.dz = (s1.z - s0.z) / L0;
+  terrain.update(cam.x, cam.z);
   const startFine = [...fineUrls.keys()].filter(k => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(s0.x, s0.z, i * F, j * F, F) < START; });
   const startSquares = squareKeys.filter(k => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(s0.x, s0.z, i * SQUARE, j * SQUARE, SQUARE) < START; });
   let startDone = 0;

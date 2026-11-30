@@ -64,6 +64,25 @@ test('skeleton: folds into the network, the built places and lines winning; its 
   assert.equal(net.places.west?.alt, undefined);
 });
 
+test('skeleton: a station it has under another id near a built one is the built one (one id per station)', () => {
+  const x = idx(), st = builtNet.places.stockport!;
+  x.places.push(['stockport-and-edgeley', 'Stockport & Edgeley', st.lat + 0.0005, st.lon, 'test-shire', '']);
+  x.corridors['south-stockport'] = { name: 'South to Stockport', region: 'test-shire', stations: ['south', 'stockport-and-edgeley'], km: 60, osm: 4 };
+  x.patterns.push({ id: 'test-rail-stockport', corridor: 'south-stockport', operator: 'Test Rail', headsign: 'Stockport', unit: 'Class 195', cars: 2, calls: [[0, -1, 0], [1, 40, -1]], minutes: [10], hours: [6, 23] });
+  const net = addSkeleton(fresh(), x);
+  assert.equal(net.places['stockport-and-edgeley'], undefined, 'not a second station');
+  assert.deepEqual(net.corridors['south-stockport']?.paths.main!.stations, ['south', 'stockport']);
+  assert.deepEqual(net.patterns.find(p => p.id === 'test-rail-stockport')!.calls.map(c => c.place), ['south', 'stockport']);
+});
+
+test('skeleton: a built station is listed under the region the skeleton has it in, its frame kept', () => {
+  const x = idx(), st = builtNet.places.stockport!;
+  x.places.push(['stockport-and-edgeley', 'Stockport & Edgeley', st.lat + 0.0005, st.lon, 'test-shire', '']);
+  const net = addSkeleton(fresh(), x), p = net.places.stockport!;
+  assert.equal(p.area, 'test-shire');
+  assert.equal(p.region, st.region, 'drawn in its own frame still');
+});
+
 test('planner: across two skeleton lines with a change where they meet', () => {
   const net = addSkeleton(fresh(), idx());
   const ways = plan(net, 'north', 'east', 9 * 3600, 1);
@@ -75,14 +94,14 @@ test('planner: across two skeleton lines with a change where they meet', () => {
 
 test('planner: a skeleton train is never offered between two places the built lines go between', () => {
   const net = fresh();
-  net.places.crewe = { name: 'Crewe', lat: 53.089, lon: -2.433, lang: 'en-GB', region: 'manchester', kind: 'station' };
-  net.corridors['crewe-piccadilly'] = { name: 'Crewe to Manchester Piccadilly', region: 'manchester', ref: 'main', paths: { main: { stations: ['crewe', 'stockport', 'piccadilly'] } }, tier: 0 };
-  net.patterns.push({ id: 'fast', corridor: 'crewe-piccadilly', path: 'main', service: { operator: 'Northern', headsign: 'Manchester Piccadilly', unit: 'Class 195', cars: 2, lang: 'en-GB' },
-    calls: [{ place: 'crewe', dep: 0 }, { place: 'stockport', arr: 20, dep: 21 }, { place: 'piccadilly', arr: 27 }], every: 5, hours: [6, 23] });
+  net.places.macclesfield = { name: 'Macclesfield', lat: 53.2577, lon: -2.1244, lang: 'en-GB', region: 'manchester', kind: 'station' };
+  net.corridors['macclesfield-piccadilly'] = { name: 'Macclesfield to Manchester Piccadilly', region: 'manchester', ref: 'main', paths: { main: { stations: ['macclesfield', 'stockport', 'piccadilly'] } }, tier: 0 };
+  net.patterns.push({ id: 'fast', corridor: 'macclesfield-piccadilly', path: 'main', service: { operator: 'Northern', headsign: 'Manchester Piccadilly', unit: 'Class 195', cars: 2, lang: 'en-GB' },
+    calls: [{ place: 'macclesfield', dep: 0 }, { place: 'stockport', arr: 20, dep: 21 }, { place: 'piccadilly', arr: 27 }], every: 5, hours: [6, 23] });
   const w = plan(net, 'stockport', 'piccadilly', morning(net, 'stockport'), 1);
   assert.ok(w.length && w.every(x => x.rides.every(r => r.corridor === 'stockport-piccadilly')), 'Stockport to Piccadilly stays on the built corridor');
-  const c = plan(net, 'crewe', 'piccadilly', morning(net, 'stockport'), 1);
-  assert.ok(c.some(x => x.rides[0]!.corridor === 'crewe-piccadilly' && x.rides[0]!.from === 'crewe'), 'from Crewe the skeleton train goes through');
+  const c = plan(net, 'macclesfield', 'piccadilly', morning(net, 'stockport'), 1);
+  assert.ok(c.some(x => x.rides[0]!.corridor === 'macclesfield-piccadilly' && x.rides[0]!.from === 'macclesfield'), 'from Macclesfield the skeleton train goes through');
 });
 
 test('route: a skeleton journey builds from the region file, its legs tier 0 on flat ground', () => {

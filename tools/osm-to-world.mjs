@@ -172,7 +172,14 @@ function toBNG(lat, lon) {
 const gameToBNG = (x, z) => toBNG(...toLatLon(x, z));
 
 // ---------------------------------------------------------------------------------------------------------------
-// The area
+// The area. Levels of importance for a line (its size and fetching time): the world's full width within TOWN_WIDE m of
+// a station and BETWEEN m either side of the line between them; the LIDAR's heights and trees only within LIDAR_TOWN m of
+// a station with four platforms or more, by rule elsewhere
+const TOWN_WIDE = 2000, BETWEEN = 500, LIDAR_TOWN = 1500;
+const stationsXZ = Object.values(route.places ?? {}).map(p => { const [x, z] = toGame(p.lat, p.lon); return { x, z, big: (p.platforms?.length ?? 0) >= 4 }; });
+const nearStation = (x, z, r, big = false) => stationsXZ.some(s => (!big || s.big) && Math.hypot(s.x - x, s.z - z) < r);
+const lidarSquare = key => { if (!lineId) return true; const [i, j] = key.split('_').map(Number); return stationsXZ.some(s => s.big && Math.hypot(Math.max(i * SQ - s.x, 0, s.x - (i + 1) * SQ), Math.max(j * SQ - s.z, 0, s.z - (j + 1) * SQ)) < LIDAR_TOWN); };
+let lidarSq = lidarOn;
 const squares = new Set();
 const addCircle = (x, z, r) => { for (let i = Math.floor((x - r) / SQ); i <= Math.floor((x + r) / SQ); i++) for (let j = Math.floor((z - r) / SQ); j <= Math.floor((z + r) / SQ); j++) {
   const dx = Math.max(i * SQ - x, 0, x - (i + 1) * SQ), dz = Math.max(j * SQ - z, 0, z - (j + 1) * SQ); if (Math.hypot(dx, dz) < r) squares.add(`${i}_${j}`);
@@ -193,7 +200,8 @@ const addCircle = (x, z, r) => { for (let i = Math.floor((x - r) / SQ); i <= Mat
     const dir = (a, b) => { const L = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [(a[0] - b[0]) / L, (a[1] - b[1]) / L]; };
     const d0 = dir(pts[0], pts[Math.min(2, n - 1)]), d1 = dir(pts[n - 1], pts[Math.max(0, n - 3)]);
     const line = [...(atStart ? [[pts[0][0] + d0[0] * ext, pts[0][1] + d0[1] * ext]] : []), ...pts, ...(atEnd ? [[pts[n - 1][0] + d1[0] * ext, pts[n - 1][1] + d1[1] * ext]] : [])];
-    for (let k = 1; k < line.length; k++) { const [ax, az] = line[k - 1], [bx, bz] = line[k], L = Math.hypot(bx - ax, bz - az); for (let t = 0; t <= L; t += 50) addCircle(ax + (bx - ax) * t / L, az + (bz - az) * t / L, +r); }
+    // levels of importance (a line's size): the whole width round its stations, narrower between them
+    for (let k = 1; k < line.length; k++) { const [ax, az] = line[k - 1], [bx, bz] = line[k], L = Math.hypot(bx - ax, bz - az); for (let t = 0; t <= L; t += 50) { const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L; addCircle(x, z, lineId && !nearStation(x, z, TOWN_WIDE) ? Math.min(+r, BETWEEN) : +r); } }
     }
   }
   for (const q of opts('--square')) squares.add(q);
@@ -214,8 +222,9 @@ async function get(url, kind) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return kind === 'json' ? await res.json() : await res.text();
     } catch (err) {
-      if (tries >= 4) throw err;
-      console.log(`  retrying: ${err.message}`); await sleep(2000 * 2 ** tries);
+      const slow = /429/.test(err.message);
+      if (tries >= (slow ? 10 : 4)) throw err;
+      console.log(`  retrying: ${err.message}`); await sleep(slow ? 15000 * (tries + 1) : 2000 * 2 ** tries);
     }
   }
 }
@@ -223,6 +232,17 @@ async function get(url, kind) {
 async function osmSquare(key) {
   if (extracts.length) return readSquare(extractDir, key);
   const [i, j] = key.split('_').map(Number), out = [], q = SQ / OSM_SPLIT;
+  // the whole square in one request where the API allows it (most squares outside the cities), else its quarters
+  const all = join(rawOsm, `${key}_all.json`);
+  if (!fresh && existsSync(all)) return JSON.parse(readFileSync(all, 'utf8'));
+  if (fresh || !existsSync(join(rawOsm, `${key}_00.json`))) {
+    const [n, w] = toLatLon(i * SQ, j * SQ), [s, e] = toLatLon((i + 1) * SQ, (j + 1) * SQ);
+    try {
+      const res = await fetch(`${OSM}?bbox=${w.toFixed(6)},${s.toFixed(6)},${e.toFixed(6)},${n.toFixed(6)}`, { headers: { 'User-Agent': 'twin-towns-express world tool' } });
+      if (res.ok) { const data = await res.json(); writeFileSync(all, JSON.stringify(data.elements)); process.stdout.write('O'); await sleep(1000); return data.elements; }
+      await sleep(1000);
+    } catch { await sleep(2000); }
+  }
   for (let a = 0; a < OSM_SPLIT; a++) for (let b = 0; b < OSM_SPLIT; b++) {
     const file = join(rawOsm, `${key}_${a}${b}.json`);
     if (fresh || !existsSync(file)) {
@@ -257,7 +277,9 @@ async function loadRasters(key) {
   for (const [x, z] of [[i * SQ - 100, j * SQ - 100], [(i + 1) * SQ + 100, j * SQ - 100], [i * SQ - 100, (j + 1) * SQ + 100], [(i + 1) * SQ + 100, (j + 1) * SQ + 100]]) {
     const [E, N] = gameToBNG(x, z); e0 = Math.min(e0, E); e1 = Math.max(e1, E); n0 = Math.min(n0, N); n1 = Math.max(n1, N);
   }
-  for (let e = Math.floor(e0 / CHUNK) * CHUNK; e < e1; e += CHUNK) for (let n = Math.floor(n0 / CHUNK) * CHUNK; n < n1; n += CHUNK) { await chunk('dsm', e, n); await chunk('dtm', e, n); await chunk('lst', e, n); }
+  const jobs = []; for (let e = Math.floor(e0 / CHUNK) * CHUNK; e < e1; e += CHUNK) for (let n = Math.floor(n0 / CHUNK) * CHUNK; n < n1; n += CHUNK) for (const k of ['dsm', 'dtm', 'lst']) jobs.push([k, e, n]);
+  // two at a time: the WCS takes about two seconds a chunk whatever its size, and asks for a slower rate beyond that
+  for (let q = 0; q < jobs.length; q += 2) await Promise.all(jobs.slice(q, q + 2).map(([k, e, n]) => chunk(k, e, n)));
 }
 /** The DSM or DTM at a game point (nearest sample): NaN where there's none. */
 function lidar(kind, x, z) {
@@ -473,7 +495,7 @@ function describe(b, palette) {
     // the roof's top from the LIDAR: the walls are the top less the roof's rise (a pitched roof's average is half of it)
     const top = roof === 'f' ? pct(st, 0.6) : pct(st, 0.75) + drawnRise * 0.25;
     h = Math.max(2.5, Math.min(120, top - drawnRise)); flags |= 2;
-  } else { h = (lidarOn ? 2 : levelsByRule(t, ar, house)) * STOREY; flags |= 1; }
+  } else { h = (lidarSq ? 2 : levelsByRule(t, ar, house)) * STOREY; flags |= 1; }
   if ((roof === 'p' || roof === 'h') && rect.d > 30) roof = 'f';
   const kind = kindOf(t, h + lift, house, ar);
   let { wall, top } = palette(b, house, roof, h + lift, rect, kind);
@@ -1001,13 +1023,18 @@ function hedges(key, els, R) {
     }
     return m;
   };
+  // without the LIDAR (a long line's open country, by rule), a field's edge in Britain is a hedgerow seven times in ten
+  // (seeded by where the edge starts), 1.4 to 2.6 m tall, where no building stands
+  const byRule = !lidarSq && pack === 'GB';
+  const ruled = (x, z, hh) => { const a0 = Math.floor(x - X), b0 = Math.floor(z - Z); if (a0 < 0 || b0 < 0 || a0 >= N || b0 >= N) return NaN; const k = b0 * N + a0; return taken?.[k] || roof?.[k] ? 0 : hh; };
   const out = [];
   for (const { pts, osm } of cands) {
+    const seed = Math.round(pts[0][0] * 3.1 + pts[0][1] * 7.7), hh = byRule && !osm && hash(seed, 11) < 0.7 ? 1.4 + hash(seed, 12) * 1.2 : 0;
     // samples every STEP m along the line, in the square
     const smp = [];
     for (let k = 1; k < pts.length; k++) {
       const [ax, az] = pts[k - 1], [bx, bz] = pts[k], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / STEP));
-      for (let q = k > 1 ? 1 : 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; smp.push([x, z, grows(x, z)]); }
+      for (let q = k > 1 ? 1 : 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; smp.push([x, z, byRule ? ruled(x, z, osm ? 2 : hh) : grows(x, z)]); }
     }
     let run = [], gap = 0;
     const flush = () => {
@@ -1058,10 +1085,14 @@ if (extracts.length) await prepareSquares({ pbfs: extracts, squares, dir: extrac
 // every roof garden in every square first, so a deck whose park runs over a square's edge has all of it
 const allGardens = new Map();
 for (const key of [...squares].sort()) for (const g of roofGardens(await osmSquare(key))) allGardens.set(g.id, g.ring);
+let made = 0;
 for (const key of [...squares].sort()) {
   setSquare(key);
-  const els = await osmSquare(key); if (lidarOn) await loadRasters(key);
-  const osm = buildings(key, els).map(withLod2), extra = lidarBuildings(key, osm, els), raw = [...osm, ...extra], trees = lidarOn ? lidarTrees(key, extra.rasters, extra) : osmTrees(key, els, osm);
+  // the LIDAR only round the big stations of a line (levels of importance), where it covers the square at all
+  lidarSq = lidarOn && lidarSquare(key);
+  const els = await osmSquare(key); if (lidarSq) await loadRasters(key);
+  const osm = buildings(key, els).map(withLod2), extra = lidarBuildings(key, osm, els), raw = [...osm, ...extra], trees = lidarSq ? lidarTrees(key, extra.rasters, extra) : osmTrees(key, els, osm);
+  if (++made % 10 === 0) process.stdout.write(` ${made}/${squares.size} `);
   const described = raw.map(b => { const d = describe(b, paletteFor(key)); if (b.lidar) d.flags |= 8; return d; });
   if (process.env.NEWER) for (const d of described) if ((d.flags & 3) === 3 || d.canopy || d.on || d.top === 'g') console.log(`\n  ${key} ${d.id} ${d.tags.building} ${d.tags.name ?? ''} ${Math.round(area(d.ring))}m2 h${d.h} flags${d.flags} ${d.canopy ? 'canopy' : ''}`);
   const stood = standOn(described), green = greenRoofs(described, [...allGardens.values()]);
@@ -1074,7 +1105,7 @@ for (const key of [...squares].sort()) {
   const n = { buildings: raw.length, fromLidar: extra.length, trees: trees.length, pieces: pieces.length, rects: pieces.filter(p => p.fill >= 0.8).length, joined: pieces.filter(p => p.joined).reduce((s, p) => s + p.joined, 0),
     parts: pieces.filter(p => p.part).length, wings: pieces.filter(p => p.wing).length, fronts: pieces.filter(p => p.flags & 48).length, chimneys: chimneys.length, kinds,
     levels: described.filter(b => !(b.flags & 3) && !b.canopy).length, newer: described.filter(b => (b.flags & 3) === 3).length, canopies: described.filter(b => b.canopy).length, stood, green, lidar: described.filter(b => (b.flags & 3) === 2).length, guessed: described.filter(b => (b.flags & 3) === 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
-  const head = { v: 2, square: key, src: lidarOn ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM${lod2Grid.size ? " or the Bayerische Vermessungsverwaltung's LoD2 (CC BY 4.0, www.geodaten.bayern.de)" : ''} or by what each building is, trees from OSM, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarOn ? 'the LIDAR' : "OSM's trees and woods, by rule"}`, n };
+  const head = { v: 2, square: key, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from OSM, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : "OSM's trees and woods, by rule"}`, n };
   const [si, sj] = key.split('_').map(Number), TX = si * SQ - 500, TZ = sj * SQ - 500;
   // a line's points: the first every 0.25 m from the square's corner less 500 m, then each the step from the last in
   // whole metres, one character each way while it's within 44 m ('~' and the point in full otherwise)
@@ -1090,7 +1121,20 @@ for (const key of [...squares].sort()) {
   }); return out; };
   const coverLines = [...cov.areas.map(a => 'A' + a.cls + num(a.ring.length, 2) + pts(a.ring)), ...cov.streets.map(r => 'L' + num(r.w * 2, 1) + num(r.pts.length, 2) + pts(r.pts))];
   n.areas = cov.areas.length; n.streets = cov.streets.length;
-  const hedgeLines = hedges(key, els, extra.rasters).map(d => 'H' + num(d.h * 10, 1) + num(d.pts.length, 2) + pts(d.pts));
+  const hedgeList = hedges(key, els, extra.rasters);
+  // and by rule (no LIDAR in Britain), a hedgerow tree every 35 to 70 m along them, 9 to 15 m tall, clear of buildings
+  if (!lidarSq && pack === 'GB') {
+    const before = trees.length;
+    for (const d of hedgeList) for (let k = 1; k < d.pts.length; k++) {
+      const [ax, az] = d.pts[k - 1], [bx, bz] = d.pts[k], L = Math.hypot(bx - ax, bz - az);
+      for (let q = 10 + hash(Math.round(ax * 5 + az * 3), 21) * 30; q < L; q += 35 + hash(Math.round(ax + q * 7), 22) * 35) {
+        const x = ax + (bx - ax) * q / L, z = az + (bz - az) * q / L, sd = Math.round(x * 3 + z * 5);
+        if (x >= si * SQ && x < (si + 1) * SQ && z >= sj * SQ && z < (sj + 1) * SQ && !trees.some(t => Math.abs(t.x - x) < 6 && Math.abs(t.z - z) < 6)) trees.push({ x, z, h: 9 + hash(sd, 23) * 6, r: 3 + hash(sd, 24) * 1.5 });
+      }
+    }
+    n.hedgeTrees = trees.length - before; n.trees = trees.length;
+  }
+  const hedgeLines = hedgeList.map(d => 'H' + num(d.h * 10, 1) + num(d.pts.length, 2) + pts(d.pts));
   n.hedges = hedgeLines.length;
   // a tree's place every 1.25 m from 20 m before the square's corner, x and z in three characters together
   const treeLine = 'T' + trees.map(t => num(Math.round((t.x - si * SQ + 20) / 1.25) * 832 + Math.round((t.z - sj * SQ + 20) / 1.25), 3) + num(t.h * 2, 1) + num(t.r * 5, 1)).join('');

@@ -1,0 +1,394 @@
+{
+ "id": "crewe-stafford",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Crewe",
+  "Stafford"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "crewe-stafford"
+  },
+  "places": [
+   "stafford"
+  ],
+  "corridors": [
+   "crewe-stafford",
+   "stafford-crewe"
+  ],
+  "operators": [
+   "Avanti West Coast",
+   "West Midlands Railway",
+   "CrossCountry"
+  ],
+  "units": [
+   "Class 390 Pendolino",
+   "Class 323",
+   "Class 220 Voyager"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/crewe-stafford",
+ "sizes": {
+  "fine": 355,
+  "world": 101,
+  "bytes": 2670263,
+  "gzip": 1125953
+ },
+ "relations": [
+  {
+   "id": 289291,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "AWC: London Euston → Holyhead",
+   "ref": "VT C",
+   "from": "London Euston",
+   "to": "Holyhead",
+   "stops": [
+    [
+     52.803887,
+     -2.122852,
+     "Stafford"
+    ],
+    [
+     53.089517,
+     -2.433777,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 6345994,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Edinburgh Waverley => London Euston (via Birmingham)",
+   "ref": "VT A",
+   "from": "Edinburgh Waverley",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ],
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 6345995,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Glasgow Central => London Euston (via Birmingham)",
+   "ref": "VT A",
+   "from": "Glasgow Central",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ],
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 6346028,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Edinburgh Waverley (via Birmingham)",
+   "ref": "VT A",
+   "from": "London Euston",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ],
+    [
+     53.088848,
+     -2.43314,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 6346029,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Glasgow Central (via Birmingham)",
+   "ref": "VT A",
+   "from": "London Euston",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ],
+    [
+     53.088848,
+     -2.43314,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 6346053,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Liverpool Lime Street => London Euston",
+   "ref": "VT D",
+   "from": "Liverpool Lime Street",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ],
+    [
+     52.803727,
+     -2.12242,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 6346054,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Liverpool Lime Street",
+   "ref": "VT D",
+   "from": "London Euston",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     52.803887,
+     -2.122852,
+     "Stafford"
+    ],
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 13311798,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Birmingham => Manchester (via Crewe)",
+   "ref": "XC",
+   "from": "Bournemouth",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ],
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 13311799,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Manchester => Bournemouth (via Crewe)",
+   "ref": "XC",
+   "from": "Manchester Piccadilly",
+   "to": "Bournemouth",
+   "stops": [
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ],
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 20686441,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Liverpool Lime Street → Birmingham New Street (stopping)",
+   "from": "Liverpool Lime Street",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ],
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 20686442,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Birmingham New Street → Liverpool Lime Street (stopping)",
+   "from": "Birmingham New Street",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ],
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20686443,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Liverpool Lime Street → Birmingham New Street (fast)",
+   "from": "Liverpool Lime Street",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     53.08897,
+     -2.432564,
+     "Crewe"
+    ],
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 20686444,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Crewe → Stafford",
+   "from": "Crewe",
+   "to": "Stafford",
+   "stops": [
+    [
+     53.088012,
+     -2.431719,
+     "Crewe"
+    ],
+    [
+     52.804389,
+     -2.124103,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 20686450,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Stafford → Crewe",
+   "from": "Stafford",
+   "to": "Crewe",
+   "stops": [
+    [
+     52.804389,
+     -2.124103,
+     "Stafford"
+    ],
+    [
+     53.088012,
+     -2.431719,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20686451,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Birmingham New Street → Liverpool Lime Street (fast)",
+   "from": "Birmingham New Street",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ],
+    [
+     53.088949,
+     -2.43272,
+     "Crewe"
+    ]
+   ]
+  },
+  {
+   "id": 20686452,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Crewe → London Euston",
+   "from": "Crewe",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.088757,
+     -2.432267,
+     "Crewe"
+    ],
+    [
+     52.803727,
+     -2.12242,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 20727551,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "AWC: Holyhead → London Euston",
+   "ref": "VT C",
+   "from": "Holyhead",
+   "to": "London Euston",
+   "stops": [
+    [
+     53.088848,
+     -2.43314,
+     "Crewe"
+    ],
+    [
+     52.803727,
+     -2.12242,
+     "Stafford"
+    ]
+   ]
+  }
+ ]
+}

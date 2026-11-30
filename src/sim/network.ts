@@ -8,8 +8,9 @@
 //   needs(net, ways)      which places, corridors, tracks and links a journey loads
 //   routeFor(net, parts)  the route: a rail leg per corridor ridden (offering every train over it in the window), the
 //                         walk at each change, the rail replacement and the parked ways
+import { Track } from './route.ts';
 import type {
-  AnnouncementDef, CallDef, CorridorDef, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
+  AnnouncementDef, CallDef, CorridorDef, CorridorPathDef, FeatureDef, LatLon, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
   SecretDef, ServiceDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
 } from './types.ts';
 import { clipSkeleton } from './skeleton.ts';
@@ -99,6 +100,116 @@ export interface Ride { corridor: string; from: string; to: string; trip: string
 /** A way from one place to another: its rides, when it leaves and arrives, its changes and what it's best at. */
 export interface Way { id: string; from: string; to: string; rides: Ride[]; dep: number; arr: number; changes: number; best: ('fastest' | 'fewest changes')[] }
 
+// ---- corridors that join part-way: one train over several (The Commute's model, chainage carried through the join) ----
+
+/** A pattern's corridors in order: each with the path it runs, the junction it joins at (none for the first) and the
+ *  call position it starts from (a call's index where the train stops at the junction, half before the first call
+ *  beyond it where it runs through). */
+interface Seg { corridor: string; path: string; at: string | null; from: number }
+export const JOIN = '+';
+function segsOf(p: PatternDef): Seg[] {
+  const out: Seg[] = [{ corridor: p.corridor, path: p.path, at: null, from: 0 }];
+  for (const t of p.then ?? []) out.push({ corridor: t.corridor, path: t.path, at: t.from, from: p.calls[t.call]?.place === t.from ? t.call : t.call - 0.5 });
+  return out;
+}
+/** The corridors a train on a pattern runs over from its i-th call to its j-th. */
+function segsBetween(p: PatternDef, i: number, j: number): Seg[] {
+  if (!p.then?.length) return [{ corridor: p.corridor, path: p.path, at: null, from: 0 }];
+  const s = segsOf(p);
+  return s.filter((g, k) => Math.max(i, g.from) < Math.min(j, s[k + 1]?.from ?? Infinity));
+}
+/** What a ride from a pattern's i-th call to its j-th is over: a corridor's id, or several joined by JOIN. */
+export const rideKey = (p: PatternDef, i: number, j: number): string => segsBetween(p, i, j).map(g => g.corridor).join(JOIN);
+/** The corridors a ride's key names. */
+export const corridorsOf = (key: string): string[] => key.split(JOIN);
+
+/** Chainage-shifted copies, kept where `keep` says. */
+const shiftAll = <T>(xs: T[] | undefined, get: (x: T) => number, set: (x: T, s: number) => T, keep: (s: number) => boolean, off: number): T[] =>
+  (xs ?? []).filter(x => keep(get(x))).map(x => set(x, get(x) + off));
+/** A step function ([from, value] in order) cut at `cut`, then another's from `from` on, shifted by `off`. */
+function joinSteps<V>(a: [number, V][] | undefined, b: [number, V][] | undefined, cut: number, from: number, off: number): [number, V][] | undefined {
+  if (!a && !b) return undefined;
+  const out: [number, V][] = (a ?? []).filter(([s]) => s <= cut).map(([s, v]) => [s, v]);
+  const bv = b ?? [], at = bv.filter(([s]) => s <= from).pop() ?? bv[0];
+  if (at) out.push([Math.round(from + off), at[1]]);
+  for (const [s, v] of bv) if (s > from) out.push([Math.round(s + off), v]);
+  return out.filter((x, k) => k === 0 || x[1] !== out[k - 1]![1]);
+}
+
+/** Where a train on path A runs on to path B at the place both serve: the last point of A kept and the first of B, and
+ *  the shift B's chainage takes. They're stitched where the two tracks run together (within 2 m) nearest the junction's
+ *  stop; where they never do (one platform in, another out), 100 m either side of where they come nearest, joined
+ *  straight. */
+function stitch(A: CorridorPathDef, B: CorridorPathDef, place: string, origin: LatLon): { iA: number; iB: number; cut: number; from: number; off: number } {
+  const tA = new Track(A.track, origin), tB = new Track(B.track, origin);
+  const sJ = A.stations.find(s => s.place === place)?.at ?? tA.length;
+  let best: { s: number; q: number; d: number } | null = null, near: { s: number; q: number; d: number } | null = null;
+  for (let s = Math.max(0, sJ - 700); s <= Math.min(tA.length, sJ + 700); s += 10) {
+    const p = tA.at(s), q = tB.nearest(p.x, p.z); if (q.s <= 0 || q.s >= tB.length) continue;
+    const b = tB.at(q.s); if (p.dx * b.dx + p.dz * b.dz < 0.9) continue;
+    const d = Math.abs(q.offset);
+    if (d < 2 && (!near || Math.abs(s - sJ) < Math.abs(near.s - sJ))) near = { s, q: q.s, d };
+    if (!best || d < best.d) best = { s, q: q.s, d };
+  }
+  const pick = near ?? best ?? { s: tA.length, q: 0, d: Infinity }, gap = near ? 0 : 100;
+  let iA = 0; while (iA < tA.ss.length - 1 && tA.ss[iA + 1]! <= pick.s - gap) iA++;
+  let iB = tB.ss.length - 1; while (iB > 0 && tB.ss[iB - 1]! >= pick.q + gap) iB--;
+  const cut = tA.ss[iA]!, from = tB.ss[iB]!, d = Math.hypot(tA.xs[iA]! - tB.xs[iB]!, tA.zs[iA]! - tB.zs[iB]!);
+  return { iA, iB, cut, from, off: cut + d - from };
+}
+
+/** Several corridors joined end to end, as one corridor the planner's rail leg runs over: for each combination of paths
+ *  asked (one per corridor, joined by |; the first the corridors' reference paths), the tracks stitched at the junctions,
+ *  and the features, signals and secrets of each part within its stretch, the later parts' shifted along. */
+export function joinCorridors(key: string, joins: { corridor: string; at: string | null }[], combos: string[][], parts: Record<string, CorridorDef>, origin: LatLon): CorridorDef | null {
+  const cs = joins.map(j => parts[j.corridor]); if (cs.some(c => !c)) return null;
+  const C = cs as CorridorDef[], refCombo = C.map(c => c.ref), all = [refCombo, ...combos.filter(x => x.join('|') !== refCombo.join('|'))];
+  // later parts' feature ids that an earlier part already has are prefixed with their corridor's
+  const taken = new Set<string>(), idOf: Record<string, string>[] = C.map((c, k) => {
+    const m: Record<string, string> = {}; for (const f of c.features) { m[f.id] = k && taken.has(f.id) ? `${c.id}:${f.id}` : f.id; } for (const f of c.features) taken.add(m[f.id]!); return m;
+  });
+  const out: CorridorDef = { id: key, name: `${C[0]!.name.split(' to ')[0]} to ${C[C.length - 1]!.name.split(' to ').pop()}`, region: C[0]!.region, ref: refCombo.join('|'), paths: {}, features: [],
+    note: `The corridors ${C.map(c => c.id).join(', ')} joined where a train runs on from one to the next (src/sim/network.ts, joinCorridors).` };
+  for (const combo of all) {
+    const P = combo.map((p, k) => C[k]!.paths[p] ?? C[k]!.paths[C[k]!.ref]!);
+    const featsOf = (k: number): FeatureDef[] => C[k]!.features.map(f => { const a = P[k]!.featureAt?.[f.id]; return { ...f, id: idOf[k]![f.id]!, ...(a ? { from: a[0], to: a[1] } : {}) }; });
+    let path: CorridorPathDef = { ...P[0]!, featureAt: undefined }, feats = featsOf(0), signals = C[0]!.signals ?? [], secrets = C[0]!.secrets ?? [];
+    for (let k = 1; k < C.length; k++) {
+      const B = P[k]!, st = stitch(path, B, joins[k]!.at ?? '', origin), keepA = (s: number) => s <= st.cut + 0.5, keepB = (s: number) => s >= st.from - 0.5;
+      const stations = [...path.stations.filter(s => keepA(s.at))];
+      for (const s of B.stations) if (keepB(s.at) && !stations.some(x => x.place === s.place)) stations.push({ ...s, at: Math.round(s.at + st.off) });
+      const J = joins[k]!.at; if (J && !stations.some(x => x.place === J)) stations.push({ place: J, at: Math.round(st.cut) });
+      stations.sort((a, b) => a.at - b.at);
+      // where the two never run together, the straight between them every 20 m
+      const pa = path.track[st.iA]!, pb = B.track[st.iB]!, gapN = Math.floor((st.off + st.from - st.cut) / 20), fill: [number, number][] = [];
+      for (let q = 1; q < gapN; q++) fill.push([pa[0] + (pb[0] - pa[0]) * q / gapN, pa[1] + (pb[1] - pa[1]) * q / gapN]);
+      path = {
+        track: [...path.track.slice(0, st.iA + 1), ...fill, ...B.track.slice(st.iB)],
+        speeds: joinSteps(path.speeds, B.speeds, st.cut, st.from, st.off)!,
+        ...(path.electrified || B.electrified ? { electrified: joinSteps(path.electrified, B.electrified, st.cut, st.from, st.off) } : {}),
+        ...(path.profile && B.profile ? { profile: [...path.profile.filter(([s]) => keepA(s)), ...shiftAll(B.profile, x => x[0], (x, s) => [Math.round(s), x[1]] as [number, number], keepB, st.off)] } : {}),
+        stations,
+      };
+      feats = [...feats.filter(f => keepA(f.from)), ...shiftAll(featsOf(k), f => f.from, (f, s) => ({ ...f, from: Math.round(s), to: Math.round(f.to + st.off) }), keepB, st.off)];
+      signals = [...signals.filter(x => keepA(x.s)), ...shiftAll(C[k]!.signals, x => x.s, (x, s) => ({ ...x, s: Math.round(s) }), keepB, st.off)];
+      secrets = [...secrets.filter(x => keepA(x.at ?? 0)), ...shiftAll(C[k]!.secrets, x => x.at ?? 0, (x, s) => ({ ...x, at: Math.round(s) }), keepB, st.off)];
+    }
+    const name = combo.join('|');
+    if (name === out.ref) { out.features = feats; out.signals = signals; out.secrets = secrets; }
+    else path.featureAt = Object.fromEntries(feats.map(f => [f.id, [f.from, f.to] as [number, number]]));
+    out.paths[name] = path;
+  }
+  out.lines = C.flatMap(c => c.lines ?? []);
+  return out;
+}
+/** Several corridors' tracks as one. */
+const joinTracks = (ts: (TrackNetDef | undefined)[]): TrackNetDef | undefined => {
+  const have = ts.filter((t): t is TrackNetDef => !!t); if (!have.length) return undefined;
+  const seen = new Set<string>(), pieces = have.flatMap(t => t.pieces).filter(p => { const k = `${p.points[0]}|${p.points[p.points.length - 1]}|${p.points.length}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  const ns = new Set<string>(), nodes = have.flatMap(t => t.nodes).filter(n => { const k = n.at.join(','); if (ns.has(k)) return false; ns.add(k); return true; });
+  return { pieces, nodes };
+};
+
 const MCT = 5;            // minutes to change trains where a station gives no time of its own
 const SPAN = 6 * 3600;    // s of departures the planner looks through, after the passenger gets there
 /** The penalties a change costs (s): none, the fastest way; a great deal, the fewest changes. */
@@ -164,8 +275,8 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
     if (!end) continue;
     const rides: Ride[] = [];
     for (let L: Label | null = end; L?.trip; L = L.prev) {
-      const d = departureOf(L.trip, L.t0);
-      rides.unshift({ corridor: L.trip.corridor, from: d.calls[L.i]!.place, to: L.place, trip: d.id, dep: d.calls[L.i]!.dep, arr: L.arr });
+      const d = departureOf(L.trip, L.t0), j = L.trip.calls.findIndex((c, k) => k > L!.i && c.place === L!.place);
+      rides.unshift({ corridor: rideKey(L.trip, L.i, j), from: d.calls[L.i]!.place, to: L.place, trip: d.id, dep: d.calls[L.i]!.dep, arr: L.arr });
     }
     const id = rides.length === 1 ? 'direct' : 'via-' + rides.slice(1).map(r => r.from).join('-');
     const same = found.find(w => w.id === id);
@@ -202,7 +313,7 @@ export interface Parts { places: Record<string, PlaceFileDef>; corridors: Record
  *  station's other platforms and the lines beyond it are there too), one of a line's two directions where it rides
  *  neither. */
 function corridorsFor(net: NetworkDef, ways: Way[]): string[] {
-  const ridden = [...new Set(ways.flatMap(w => w.rides.map(r => r.corridor)))];
+  const ridden = [...new Set(ways.flatMap(w => w.rides.flatMap(r => corridorsOf(r.corridor))))];
   const served = new Set(ridden.flatMap(c => Object.values(net.corridors[c]?.paths ?? {}).flatMap(p => p.stations)));
   const more: string[] = [];
   for (const [id, c] of Object.entries(net.corridors)) {
@@ -308,18 +419,35 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   const region = net.regions[p0.region]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date);
   const [t0, t1] = spanOf(net, opts.clock, SPAN + ON_WINDOW), deps = timetable(net, t0, t1, seed, new Set(corridorsFor(net, ways)));
   const legs: LegDef[] = [], seen = new Map<string, RailLegDef>();
-  const serves = (d: Departure, a: string, b: string) => { const i = d.calls.findIndex(c => c.place === a); return i >= 0 && d.calls.findIndex((c, k) => k > i && c.place === b) > i; };
+  const span = (d: Departure, a: string, b: string): [number, number] => { const i = d.calls.findIndex(c => c.place === a); return [i, i >= 0 ? d.calls.findIndex((c, k) => k > i && c.place === b) : -1]; };
+  const serves = (d: Departure, a: string, b: string) => { const [i, j] = span(d, a, b); return i >= 0 && j > i; };
   const leaving = (d: Departure, a: string) => d.calls.find(c => c.place === a)!.dep;
-  const legFor = (corridor: string, a: string, b: string, t0: number, span: number, fallback: boolean): RailLegDef | null => {
+  // the corridors joined for the rides over several (a train running on from one to the next), by their key
+  const joined = new Map<string, CorridorDef>(), joinedTracks = new Map<string, TrackNetDef | undefined>();
+  const corridorOf = (id: string): CorridorDef | undefined => parts.corridors[id] ?? joined.get(id);
+  /** A departure as the leg over `key` sees it: its pattern over that corridor (joined or not) and the paths it runs. */
+  const asOver = (d: Departure, key: string, a: string, b: string): Departure => {
+    if (key === d.pattern.corridor) return d;
+    const [i, j] = span(d, a, b), segs = segsBetween(d.pattern, i, j);
+    const { then: _, alts: __, ...p } = d.pattern;
+    return { ...d, pattern: { ...p, corridor: key, path: segs.map(g => g.path).join('|'), calls: d.pattern.calls.map(({ at: ___, ...c }) => c) } };
+  };
+  const legFor = (corridor: string, a: string, b: string, t0: number, span0: number, fallback: boolean): RailLegDef | null => {
     const key = `${corridor}:${a}:${b}`, have = seen.get(key); if (have) return have;
-    const c0 = parts.corridors[corridor]; if (!c0) return null;
+    const over = deps.filter(d => serves(d, a, b) && Number.isFinite(leaving(d, a)) && rideKey(d.pattern, ...span(d, a, b)) === corridor).sort((x, y) => leaving(x, a) - leaving(y, a)).map(d => asOver(d, corridor, a, b));
+    let offer = over.filter(d => leaving(d, a) >= t0 && leaving(d, a) < t0 + span0);
+    if (!offer.length && fallback) { const next = over.find(d => leaving(d, a) >= t0); if (next) { const t1 = leaving(next, a); offer = over.filter(d => leaving(d, a) >= t1 && leaving(d, a) < t1 + span0); } }
+    if (corridor.includes(JOIN) && !joined.has(corridor) && offer[0]) {
+      const d0 = offer[0], [i, j] = span(deps.find(x => x.id === d0.id)!, a, b), segs = segsBetween(deps.find(x => x.id === d0.id)!.pattern, i, j);
+      const combos = [...new Set(offer.map(d => d.pattern.path))].map(x => x.split('|'));
+      const c = joinCorridors(corridor, segs.map(g => ({ corridor: g.corridor, at: g.at })), combos, parts.corridors, region.origin);
+      if (c) { joined.set(corridor, c); joinedTracks.set(corridor, joinTracks(segs.map(g => parts.tracks[g.corridor]))); }
+    }
+    const c0 = corridorOf(corridor); if (!c0) return null;
     // a skeleton line can run the length of the country: the leg is the stretch ridden, measured in the route's frame
     const c = c0.tier === 0 ? clipSkeleton(c0, a, b, region.origin) : c0;
-    const over = deps.filter(d => d.pattern.corridor === corridor && serves(d, a, b) && Number.isFinite(leaving(d, a))).sort((x, y) => leaving(x, a) - leaving(y, a));
-    let offer = over.filter(d => leaving(d, a) >= t0 && leaving(d, a) < t0 + span);
-    if (!offer.length && fallback) { const next = over.find(d => leaving(d, a) >= t0); if (next) { const t1 = leaving(next, a); offer = over.filter(d => leaving(d, a) >= t1 && leaving(d, a) < t1 + span); } }
     const used = [...seen.values()].filter(l => l.corridor === corridor).length;
-    const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor]);
+    const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor] ?? joinedTracks.get(corridor));
     if (leg) { if (c.tier === 0) leg.tier = 0; seen.set(key, leg); legs.push(leg); }
     return leg;
   };
@@ -357,7 +485,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   }
   // the corridors round the journey, drawn though not ridden: the trains over the whole of each in the hour
   for (const corridor of corridorsFor(net, ways)) {
-    if ([...seen.values()].some(l => l.corridor === corridor)) continue;
+    if ([...seen.values()].some(l => corridorsOf(l.corridor ?? '').includes(corridor))) continue;
     const stations = net.corridors[corridor]!.paths[net.corridors[corridor]!.ref]!.stations;
     const a = stations[0]!, b = stations[stations.length - 1]!;
     legFor(corridor, a, b, opts.clock, ON_WINDOW, true);
@@ -380,11 +508,14 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   }
   for (const l of legs) if (l.kind === 'rail') {
     for (const st of l.stations ?? []) for (const s of parts.places[st.place]?.secrets ?? []) if (!secrets.some(x => x.id === s.id)) secrets.push(s);
-    for (const s of parts.corridors[l.corridor!]?.secrets ?? []) if (!secrets.some(x => x.id === s.id)) secrets.push({ ...s, leg: l.id });
+    for (const s of corridorOf(l.corridor!)?.secrets ?? []) if (!secrets.some(x => x.id === s.id)) secrets.push({ ...s, leg: l.id });
   }
+  // the tile sets of the corridors drawn round the journey (each a line's), not every set the region has
+  const inRegion = Object.values(net.corridors).filter(c => c.region === p0.region), drawn = new Set(legs.flatMap(l => l.kind === 'rail' ? corridorsOf(l.corridor ?? '') : []));
+  const sets = inRegion.some(c => c.tiles) ? [...new Set([...drawn].map(id => net.corridors[id]?.tiles).filter((x): x is string => !!x))].filter(x => region.more?.includes(x)) : region.more ?? [];
   const route: RouteDef = {
     id: `${opts.from}-${opts.to}`, name: `${nameOf(net, opts.from)} to ${nameOf(net, opts.to)}`,
-    origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), ...(region.bare ? { bare: true } : {}), ...(region.more?.length ? { tileSets: region.more } : {}), date, start: clockOf(opts.clock).slice(0, 5),
+    origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), ...(region.bare ? { bare: true } : {}), ...(sets.length ? { tileSets: sets } : {}), date, start: clockOf(opts.clock).slice(0, 5),
     places, legs, ...(secrets.length ? { secrets } : {}), ways: wayDefs,
   };
   // skeleton lines (a tier-0 region, or every rail leg over a skeleton line): the page draws the world by rule; a

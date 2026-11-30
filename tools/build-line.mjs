@@ -28,7 +28,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fetchBox, boxesAlong, boxAt, merge, root } from './osm-fetch.mjs';
-import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RAILS } from './line/core.mjs';
+import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RAILS, RUNNABLE } from './line/core.mjs';
 import { writeLine } from './line/network.mjs';
 
 register();
@@ -53,13 +53,19 @@ if (!rec.stations && !rec.relation && !rec.bbox) { console.error('usage: node to
 
 // ---- Nominatim, politely, cached ----
 const rawDir = join(root, 'data/raw'); mkdirSync(join(rawDir, 'nominatim'), { recursive: true });
-async function nominatim(q, near) {
-  const params = new URLSearchParams({ q, format: 'jsonv2', limit: '10', addressdetails: '1' });
+async function nominatim(q, near, cc) {
+  const params = new URLSearchParams({ q, format: 'jsonv2', limit: '10', addressdetails: '1', ...(cc ? { countrycodes: cc.toLowerCase() } : {}) });
   if (near) { const d = 0.6; params.set('viewbox', `${near.lon - d},${near.lat + d},${near.lon + d},${near.lat - d}`); params.set('bounded', '1'); }
   const file = join(rawDir, 'nominatim', slug(params.toString()).slice(0, 180) + '.json');
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
-  const r = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'user-agent': UA } });
-  if (!r.ok) throw new Error(`Nominatim ${r.status} for ${q}`);
+  // (a refusal or an odd status under load passes: wait and ask again, a few times)
+  let r;
+  for (let tries = 1; ; tries++) {
+    r = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { 'user-agent': UA } }).catch(() => null);
+    if (r?.ok || tries >= 6 || (r && r.status >= 400 && r.status < 429)) break;
+    console.error(`  Nominatim ${r?.status ?? 'unreachable'}: retrying`); await sleep(5000 * tries);
+  }
+  if (!r?.ok) throw new Error(`Nominatim ${r?.status} for ${q}`);
   const j = await r.json(); writeFileSync(file, JSON.stringify(j)); await sleep(1100); return j;
 }
 async function fetchRelation(id) {
@@ -73,6 +79,8 @@ const owned = new Set(ownRec?.owns?.places ?? []);
 const placeByName = name => Object.entries(net.places).find(([id, p]) => slug(p.name) === slug(name) && p.kind === 'station' && !owned.has(id));
 const COUNTRY_OF = { gb: 'GB', fr: 'FR', de: 'DE', be: 'BE', ch: 'CH', at: 'AT' };
 const LANG_COUNTRY = { 'en-GB': 'GB', 'fr-FR': 'FR', 'de-DE': 'DE', 'fr-BE': 'BE', 'nl-BE': 'BE', 'de-CH': 'CH', 'de-AT': 'AT' };
+/** A station's name without "station", "railway station" or "Bahnhof" round it. */
+const cleanName = n => (n ?? '').replace(/\s+(railway\s+)?station$/i, '').replace(/^(gare de |bahnhof )/i, '').trim();
 
 // ---- a route relation's own track: its ways in order, joined end to end, with chainage and its tunnels ----
 function relationTrack(els, id) {
@@ -133,8 +141,16 @@ if (rec.relation && !rec.stations) {
   for (const name of rec.stations) {
     const have = placeByName(name);
     if (have) { const [id, p] = have; specs.push({ id, name: p.name, at: { lat: p.lat, lon: p.lon }, existing: true, country: p.country ?? LANG_COUNTRY[p.lang] }); prev = { lat: p.lat, lon: p.lon }; continue; }
-    const isStation = h => h.category === 'railway' && ['station', 'halt'].includes(h.type);
-    let hits = (await nominatim(`${name} station`, prev)).filter(isStation);
+    // a station node first, else a public transport station, else the station's building (OSM sometimes has only that
+    // in Nominatim's index); the station node itself is found again in the OSM fetched (stationsOf)
+    // failing those, anything Nominatim finds by the name (a tram stop, the station's bus stops, a cafe on the
+    // concourse) as a hint of where it is: the station node itself is found by name in the OSM fetched round it
+    const rank = h => h.category === 'railway' && ['station', 'halt'].includes(h.type) ? 0 : h.category === 'public_transport' && h.type === 'station' ? 1 : h.category === 'building' && h.type === 'train_station' ? 2
+      : slug(h.name ?? '').includes(slug(name)) || slug(h.display_name ?? '').includes(slug(name)) ? 5 : 9;
+    const isStation = h => rank(h) === 0;
+    // "<name> railway station" is Nominatim's phrase for railway=station; "<name> station" finds shops and bus stops as often
+    let hits = (await nominatim(`${name} railway station`, prev, rec.country)).filter(h => rank(h) < 9).sort((a, b) => rank(a) - rank(b));
+    if (!hits.length) hits = (await nominatim(`${name} station`, prev, rec.country)).filter(h => rank(h) < 9).sort((a, b) => rank(a) - rank(b));
     // a small station Nominatim doesn't find with "station" after it (a halt in the hills): its bare name
     if (!hits.length) {
       const any = await nominatim(name, prev); hits = any.filter(isStation);
@@ -146,15 +162,15 @@ if (rec.relation && !rec.stations) {
         const st = els.filter(e => e.type === 'node' && ['station', 'halt'].includes(e.tags?.railway) && e.tags?.name && !e.tags.subway);
         const d = e => Math.hypot(e.lat - +at.lat, (e.lon - +at.lon) * 0.7);
         const n = st.filter(e => slug(e.tags.name) === slug(name))[0] ?? st.sort((a, b) => d(a) - d(b))[0];
-        if (n) hits = [{ name: n.tags.name, lat: n.lat, lon: n.lon, osm_type: 'node', osm_id: n.id, address: at.address }];
+        if (n) hits = [{ category: 'railway', type: 'station', name: n.tags.name, lat: n.lat, lon: n.lon, osm_type: 'node', osm_id: n.id, address: at.address }];
       }
     }
     // a long line's next station can be far off: anywhere, with and without "station"
     for (const q of [`${name} station`, name]) if (!hits.length) hits = (await nominatim(q)).filter(isStation);
-    const hit = hits.find(h => slug(h.name) === slug(name)) ?? hits[0];
+    const hit = hits.find(h => slug(cleanName(h.name)) === slug(name)) ?? hits[0];
     if (!hit) throw new Error(`Nominatim found no station called ${name}${prev ? ' near the one before' : ''}`);
     countryCode ??= COUNTRY_OF[hit.address?.country_code];
-    specs.push({ name: hit.name, at: { lat: +hit.lat, lon: +hit.lon }, osm: hit.osm_type === 'node' ? +hit.osm_id : undefined, country: COUNTRY_OF[hit.address?.country_code] });
+    specs.push({ name: rank(hit) < 5 ? cleanName(hit.name) || name : name, at: { lat: +hit.lat, lon: +hit.lon }, osm: hit.osm_type === 'node' ? +hit.osm_id : undefined, country: COUNTRY_OF[hit.address?.country_code] });
     prev = { lat: +hit.lat, lon: +hit.lon };
   }
 }
@@ -226,13 +242,13 @@ let els = merge(lists), O = indexOsm(els, origin, toXZ);
 // fetch on either side of it, further each round
 const kLat = 111320, kLon = kLat * Math.cos(origin.lat * Math.PI / 180);
 const joined = (a, b) => {
-  const adj = new Map(); for (const w of O.ways.values()) if (RAILS.has(w.tags?.railway)) for (let i = 1; i < w.nodes.length; i++) { const x = w.nodes[i - 1], y = w.nodes[i]; (adj.get(x) ?? adj.set(x, []).get(x)).push(y); (adj.get(y) ?? adj.set(y, []).get(y)).push(x); }
+  const adj = new Map(); for (const w of O.ways.values()) if (RUNNABLE(w.tags)) for (let i = 1; i < w.nodes.length; i++) { const x = w.nodes[i - 1], y = w.nodes[i]; (adj.get(x) ?? adj.set(x, []).get(x)).push(y); (adj.get(y) ?? adj.set(y, []).get(y)).push(x); }
   const near = s => [...adj.keys()].filter(id => { const nd = O.nodes.get(id); return nd && Math.hypot((nd.lat - s.at.lat) * kLat, (nd.lon - s.at.lon) * kLon) < 250; });
   const A = near(a), B = new Set(near(b)), seen = new Set(A), q = [...A];
   while (q.length) { const x = q.pop(); if (B.has(x)) return true; for (const y of adj.get(x) ?? []) if (!seen.has(y)) { seen.add(y); q.push(y); } }
   return false;
 };
-for (let round = 1; round <= 4; round++) {
+for (let round = 1; round <= 6; round++) {
   const gaps = specs.slice(1).map((b, k) => [specs[k], b]).filter(([a, b]) => !joined(a, b));
   if (!gaps.length) break;
   for (const [a, b] of gaps) {
@@ -262,13 +278,18 @@ const stations = stationsOf(O, specs);
 const nameOf = id => specs.find(s => s.id === id)?.name ?? net.places[id]?.name ?? id;
 // rec.prefer: an OSM route relation whose ways the track follows where there's a choice (the S-Bahn's own tracks beside the main ones)
 const preferEls = rec.prefer ? await fetchRelation(rec.prefer) : null;
-const ctx = { O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
+const placeName = n => Object.values(net.places).find(p => p.kind === 'station' && slug(p.name) === slug(n))?.name ?? specs.find(s => slug(s.name) === slug(n))?.name;
+const ctx = { placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
 const dirs = [stations, ...(rec.both ? [[...stations].reverse()] : [])];
-// each direction on its own relation's ways where there's one (a double-track line's other track for the way back)
+// each direction on its own relation's ways where there's one (a double-track line's other track for the way back);
+// the new stations' files are made once, by the first direction (platforms OSM doesn't number are numbered across the
+// line, which would come out the other way round from the other side), and the second stops at their faces
 const built = [];
+ctx.madeHere = new Set();
 for (const [k, st] of dirs.entries()) {
   const members = k && backEls ? new Set(backEls.filter(e => e.type === 'way').map(e => e.id)) : ctx.members;
-  const c = { ...ctx, members }; built.push(buildDirection(c, st, { matches: t => slug(t.to ?? '') !== slug(st[0].name) })); ctx.graph ??= c.graph;
+  const c = { ...ctx, members }; const b = buildDirection(c, st, { matches: t => slug(t.to ?? '') !== slug(st[0].name) }); built.push(b); ctx.graph ??= c.graph;
+  Object.assign(ctx.existing, b.files); for (const id of Object.keys(b.files)) ctx.madeHere.add(id);
 }
 // ---- borders: where the track crosses from one station's country into the next's, by OpenStreetMap's boundaries
 // (Nominatim's reverse lookup, cached, halving the track between them till the crossing is within 40 m) ----
@@ -368,7 +389,10 @@ const record = {
   id: lineId, note: 'The route builder\'s record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.',
   stations: rec.stations, ...(rec.skipRefs ? { skipRefs: rec.skipRefs } : {}), ...(rec.prefer ? { prefer: rec.prefer } : {}), ...(rec.credits ? { credits: rec.credits } : {}), ...(rec.split ? { split: rec.split } : {}), ...(rec.relation ? { relation: rec.relation } : {}), ...(rec.bbox ? { bbox: rec.bbox } : {}), region: regionId, country: countryCode, both: !!rec.both, tiles: rec.tiles ?? 'remote', fetched: fetchedOn,
   owns: { ...(regionDef ? { region: regionId } : { tileSets: { [regionId]: lineId } }), places: Object.keys(placeFiles), corridors: out.corridors.map(c => c.id), operators: Object.keys(out.operators), units: Object.keys(out.units) },
-  ...(rec.tileBase ? { tileBase: rec.tileBase } : {}), ...(rec.sizes ? { sizes: rec.sizes } : {}),
+  // (the tiles' sizes and where they're hosted carry over from the line's record when this run doesn't make them again)
+  ...(() => { const was = existsSync(join(root, 'data/lines', lineId + '.json')) ? JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8')) : {}; const tb = rec.tileBase ?? was.tileBase, sz = rec.sizes ?? was.sizes; return { ...(tb ? { tileBase: tb } : {}), ...(sz ? { sizes: sz } : {}) }; })(),
+  // the OSM route relations over the line and their stops, for the trains that run on beyond it (tools/line/through.mjs)
+  relations: Object.values(Object.fromEntries(built.flatMap(b => b.relations).map(r => [r.id, r]))).sort((a, b) => a.id - b.id),
   ...(rec.back ? { back: rec.back } : {}), ...(rec.origin ? { origin: rec.origin } : {}),
   kept: Object.fromEntries(built.map(b => [b.corridor.id, keptOf(b)])),
 };

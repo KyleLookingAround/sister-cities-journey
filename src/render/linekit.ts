@@ -296,6 +296,8 @@ export interface DrawnTrack {
 }
 export interface LineCtx {
   route: RouteDef; leg: RailLegDef; ground: GroundLike;
+  /** Whether the railway at chainage s was already drawn by a leg before this one (its lineside things are that leg's). */
+  shared?: (s: number) => boolean;
   /** The default run's track (chainage, side) and the same as a Path2. */
   main: Track; mainPath: Path2;
   tracks: DrawnTrack[];

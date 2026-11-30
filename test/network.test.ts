@@ -58,7 +58,13 @@ test('network: corridors join at junctions at a station each serves, in one regi
 });
 
 test('network: every pattern calls at its path\'s stations in order, and each platform it stops at is beside its track', () => {
-  for (const p of net.patterns) {
+  for (const p0 of net.patterns) {
+    // a train that runs on from one corridor to the next: each corridor with the calls on it (the junction's on both)
+    const ends = (p0.then ?? []).map(t => t.call), segs = [{ corridor: p0.corridor, path: p0.path, from: 0 }, ...(p0.then ?? []).map(t => ({ corridor: t.corridor, path: t.path, from: t.call }))];
+    for (const [k, sg] of segs.entries()) {
+    const nx = p0.then?.[k], to = nx ? (p0.calls[nx.call]?.place === nx.from ? nx.call : nx.call - 1) : p0.calls.length - 1;
+    const p = { ...p0, corridor: sg.corridor, path: sg.path, calls: p0.calls.slice(sg.from, to + 1), alts: k ? undefined : p0.alts };
+    if (k) assert.ok(ends.includes(sg.from), `${p0.id}: joins at a call`);
     const c = file<CorridorDef>(`corridors/${p.corridor}.json`), origin = net.regions[c.region]!.origin;
     const paths = [p.path, ...(p.alts ?? []).map(a => a.path)];
     for (const pid of paths) {
@@ -79,7 +85,8 @@ test('network: every pattern calls at its path\'s stations in order, and each pl
         assert.ok(d < 200 && off < 6, `${p.id}/${pid}: ${call.place} ${platform}: ${d.toFixed(0)} m from the stop, ${off.toFixed(1)} m from the track`);
       }
     }
-    for (const x of p.calls.slice(1)) assert.ok((x.arr ?? x.dep ?? 0) > 0, `${p.id}: later calls are later`);
+    }
+    for (const x of p0.calls.slice(1)) assert.ok((x.arr ?? x.dep ?? 0) > 0, `${p0.id}: later calls are later`);
   }
 });
 
@@ -107,9 +114,10 @@ test('planner: Stockport to Piccadilly is the train straight there; on to Oxford
   assert.equal(on.id, 'via-piccadilly'); assert.equal(on.changes, 1);
   assert.deepEqual(on.rides.map(r => [r.corridor, r.from, r.to]), [['stockport-piccadilly', 'stockport', 'piccadilly'], ['piccadilly-oxford-road', 'piccadilly', 'oxford-road']]);
   assert.ok(on.rides[1]!.dep >= on.rides[0]!.arr + 15 * 60, 'Piccadilly\'s connection time kept');
-  // the stopper alone serves Heaton Chapel and Levenshulme
+  // only the stoppers serve Heaton Chapel and Levenshulme (the line's own, and Northern's through from Hazel Grove and
+  // Alderley Edge)
   const local = plan(net, 'heaton-chapel', 'levenshulme', clock, 1);
-  assert.equal(local.length, 1); assert.match(local[0]!.rides[0]!.trip, /^northern-stopper-/);
+  assert.equal(local.length, 1); assert.match(local[0]!.rides[0]!.trip, /^northern-/);
   // nothing between regions, nor anywhere no train goes
   assert.deepEqual(plan(net, 'stockport', 'heilbronn-hbf', clock, 1), []);
   assert.deepEqual(plan(net, 'stockport', 'stockport', clock, 1), []);
@@ -119,7 +127,7 @@ test('planner: Stockport to Piccadilly is the train straight there; on to Oxford
 test('planner: the places to start from and go to', () => {
   const s = starts(net);
   for (const p of ['stockport', 'heaton-chapel', 'levenshulme', 'piccadilly', 'neckarsulm']) assert.ok(s.includes(p), p);
-  assert.ok(!s.includes('oxford-road') && !s.includes('ardwick') && !s.includes('mersey-square'));
+  assert.ok(!s.includes('ardwick') && !s.includes('mersey-square'));
   for (const p of ['heaton-chapel', 'levenshulme', 'piccadilly', 'oxford-road']) assert.ok(destinations(net, 'stockport').includes(p), p);
   assert.ok(!destinations(net, 'stockport').includes('neckarsulm'), 'nothing in another region');
   assert.deepEqual(destinations(net, 'neckarsulm'), ['heilbronn-hbf']);
@@ -132,7 +140,8 @@ test('route: a journey boarding mid-line rides the corridor\'s track from its ow
   assert.equal(leg.corridor, 'stockport-piccadilly');
   assert.deepEqual(leg.calls.map(c => c.place), ['heaton-chapel', 'levenshulme']);
   assert.ok(leg.calls[0]!.at > 3000, 'the train runs in along the line from Stockport');
-  assert.ok((leg.services ?? []).every(s => s.pattern === 'northern-stopper'));
+  assert.ok((leg.services ?? []).every(s => /^northern-/.test(s.pattern ?? '')), 'the stoppers only');
+  assert.ok((leg.services ?? []).some(s => s.pattern === 'northern-stopper'));
   assert.equal(r.ways![0]!.replace, undefined, 'no coach: it replaces Stockport to Piccadilly only');
   assert.equal(r.name, 'Heaton Chapel to Levenshulme');
 });
@@ -148,4 +157,39 @@ test('route: a time of day with no train falls back to none, and the files a rou
   assert.ok(ways.length === 1 && ways[0]!.dep >= hm('06:00'), 'the first train of the day');
   const r = routeFor(net, partsFor(ways), ways, { from: 'stockport', to: 'piccadilly', clock: hm('03:00') });
   assert.ok(r.legs.some(l => l.kind === 'rail'));
+});
+
+test('network: a train runs on from one corridor to the next, as one leg with its chainage carried through the join', () => {
+  // the Hazel Grove stopper running on through Stockport to Piccadilly (corridors that join part-way)
+  const through: NetworkDef = structuredClone(net);
+  const hg = through.patterns.find(p => p.corridor === 'hazel-grove-stockport')!;
+  through.patterns = through.patterns.filter(p => p !== hg);
+  through.patterns.push({ ...hg, id: 'test-through', then: [{ corridor: 'stockport-piccadilly', path: 'stockport-3-piccadilly-5', from: 'stockport', call: 3 }],
+    calls: [...hg.calls.slice(0, 3), { place: 'stockport', platform: '3', arr: 7, dep: 8 }, { place: 'heaton-chapel', arr: 11, dep: 11 }, { place: 'piccadilly', arr: 19 }] });
+  const clock = morning(through, 'hazel-grove'), ways = plan(through, 'hazel-grove', 'piccadilly', clock, 1);
+  const way = ways.find(w => w.changes === 0);
+  assert.ok(way, 'a way with no change');
+  assert.equal(way.rides[0]!.corridor, 'hazel-grove-stockport+stockport-piccadilly');
+  // a ride within the first corridor is that corridor alone, one within the second the second alone
+  const local = plan(through, 'woodsmoor', 'stockport', clock, 1)[0]!;
+  assert.equal(local.rides[0]!.corridor, 'hazel-grove-stockport');
+  const on = plan(through, 'stockport', 'heaton-chapel', clock, 1).find(w => w.rides[0]!.trip.startsWith('test-through'));
+  if (on) assert.equal(on.rides[0]!.corridor, 'stockport-piccadilly');
+  // the route: one rail leg from Hazel Grove to Piccadilly over the stitched track
+  const parts = partsFor(ways);
+  assert.ok(parts.corridors['hazel-grove-stockport'] && parts.corridors['stockport-piccadilly'], 'both corridors loaded');
+  const r = routeFor(through, parts, ways, { from: 'hazel-grove', to: 'piccadilly', clock });
+  const leg = r.legs.find(l => l.kind === 'rail' && l.corridor === 'hazel-grove-stockport+stockport-piccadilly');
+  assert.ok(leg && leg.kind === 'rail', 'the joined leg');
+  const t = new Track(leg.track, r.origin);
+  assert.ok(t.length > 14000 && t.length < 17500, `the joined track is both corridors' length less the overlap (${t.length.toFixed(0)} m)`);
+  for (let i = 1; i < leg.track.length; i++) { const a = toXZ(...leg.track[i - 1]!, r.origin), b = toXZ(...leg.track[i]!, r.origin); assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 40, `no jump in the track at point ${i}`); }
+  const ats = leg.calls.map(c => c.at);
+  assert.deepEqual(leg.calls.map(c => c.place), ['hazel-grove', 'woodsmoor', 'davenport', 'stockport', 'heaton-chapel', 'piccadilly']);
+  for (let i = 1; i < ats.length; i++) assert.ok(ats[i]! > ats[i - 1]!, `calls in order along the joined track (${ats.join(', ')})`);
+  // each call stands by the joined track where it says
+  for (const c of leg.calls) { const pl = through.places[c.place]!, q = toXZ(pl.lat, pl.lon, r.origin), n = t.nearest(q.x, q.z); assert.ok(Math.abs(n.s - c.at) < 400 && Math.abs(n.offset) < 200, `${c.place} at ${c.at} by the track (${n.s.toFixed(0)}, ${n.offset.toFixed(0)} m off)`); }
+  const ids = leg.features.map(f => f.id); assert.equal(new Set(ids).size, ids.length, 'each feature once');
+  for (const f of leg.features) assert.ok(f.from >= 0 && f.to <= t.length + 1 && f.from <= f.to, `${f.id} within the track`);
+  assert.equal(r.ways?.find(w => w.id === 'direct')?.legs.length, 1, 'one leg, no walk');
 });

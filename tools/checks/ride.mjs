@@ -57,7 +57,7 @@ export default async function ({ open, ok, side, out }) {
         ok('ride: seated in the train, and the HUD shows the next stop', s.phase === 'seated' && s.pax.where === 'train' && line1 === 'Next: Levenshulme', `${s.phase} ${s.pax.where} "${line1}"`);
         // the end
         await page.evaluate(() => { const j = window.__journey; j.jumpTo(j.duration + 2); });
-        const card = await page.waitForSelector('.sheet:not(.gone) .arrived', { timeout: 20000 }).then(() => true, () => false);
+        const card = await page.waitForFunction(() => !!document.querySelector('.sheet:not(.gone) .arrived'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
         const cardText = card ? await page.locator('.arrived .big').textContent() : '';
         ok('ride: the arrival card shows at Piccadilly', card && /Manchester Piccadilly · \d\d:\d\d/.test(cardText ?? ''), cardText);
         ok('ride: no errors on the page', !errs.length, errs.slice(0, 2).join(' | '));
@@ -91,7 +91,9 @@ export default async function ({ open, ok, side, out }) {
           ways: [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim()) }; });
         ok('ride: the start screen offers From and To over the network, Stockport to Manchester Piccadilly by train, the board at Stockport',
           trip.from === 'Stockport' && trip.to === 'Manchester Piccadilly' && ['Stockport', 'Heaton Chapel', 'Levenshulme', 'Manchester Piccadilly'].every(n => trip.starts.includes(n)) && /Stockport/.test(trip.cap ?? '') && trip.ways.length === 1 && /Piccadilly/.test(trip.ways[0]), JSON.stringify(trip));
-        await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.evaluate(() => { document.querySelector('.start [data-pick="to"]').click(); document.querySelector('[data-picker] [role="option"][data-id="oxford-road"]').click(); })]);
+        // (from inside the page: in software GL a frame of the start screen's scene can take seconds, and Playwright's
+        // waits for the element give up before the page answers)
+        await Promise.all([page.waitForNavigation({ timeout: 120000 }), page.evaluate(() => { document.querySelector('.start [data-pick="to"]').click(); document.querySelector('[data-picker] [role="option"][data-id="oxford-road"]').click(); })]);
         await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 60000 }).catch(() => {});
         const name = await page.evaluate(() => [document.querySelector('.start h2')?.textContent, [...document.querySelectorAll('.start .way-pick .seg button')].map(b => b.textContent.trim())]);
         ok('ride: To Oxford Road loads that journey, changing at Piccadilly', /Oxford Road/.test(name[0] ?? '') && /Change at Manchester Piccadilly/.test(name[1].join()), JSON.stringify(name));
@@ -148,7 +150,7 @@ export default async function ({ open, ok, side, out }) {
           ok('ride: the coach fades across the road, and the clock still counts the time', r.step === 1 && r.t >= coach.cut.to && fade && /minutes later/.test(lg.caption), JSON.stringify({ ...r, fade: lg.fade, caption: lg.caption }));
         }
         await page.evaluate(() => { const j = window.__journey; j.jumpToStep(1, -0.5); j.pause(false); });
-        const card = await page.waitForSelector('.sheet:not(.gone) .arrived', { timeout: 20000 }).then(() => true, () => false);
+        const card = await page.waitForFunction(() => !!document.querySelector('.sheet:not(.gone) .arrived'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
         const cardText = card ? await page.locator('.arrived .big').textContent() : '';
         ok('ride: the coach arrives at Piccadilly', card && /Manchester Piccadilly/.test(cardText ?? ''), cardText);
         ok('ride: no errors on the replacement coach', !errs.length, errs.slice(0, 2).join(' | '));

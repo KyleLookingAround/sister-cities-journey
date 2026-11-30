@@ -50,6 +50,29 @@ export const COUNTRIES = {
     operator: 'ÖBB', staff: 'Zugbegleiter',
     units: { electric: { unit: 'Siemens Desiro ML Cityjet', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'Siemens Desiro Classic', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'ÖBB Railjet', cars: 7, vmax: 143, accel: 0.45 } } },
 };
+/** The trains an operator runs on its long-distance and regional lines, where it isn't the country's usual (from
+ *  memory of the fleets in 2026, not checked line by line; the view draws a Pendolino, a Voyager, a Class 331 and a
+ *  Class 323, and the rest as the nearest of those). */
+export const OPERATOR_UNITS = {
+  'Avanti West Coast': { unit: 'Class 390 Pendolino', cars: 9, vmax: 125, accel: 0.5 },
+  'CrossCountry': { unit: 'Class 220 Voyager', cars: 4, vmax: 125, accel: 0.6 },
+  'TransPennine Express': { unit: 'Class 802 Nova 1', cars: 5, vmax: 125, accel: 0.6 },
+  'East Midlands Railway': { unit: 'Class 158', cars: 2, vmax: 90, accel: 0.6 },
+  'London Northwestern Railway': { unit: 'Class 350 Desiro', cars: 4, vmax: 110, accel: 0.8 },
+  'West Midlands Railway': { unit: 'Class 730 Aventra', cars: 5, vmax: 90, accel: 0.9 },
+  'Transport for Wales': { unit: 'Class 197', cars: 2, vmax: 100, accel: 0.8 },
+  'LNER': { unit: 'Class 800 Azuma', cars: 9, vmax: 125, accel: 0.55 },
+  'London North Eastern Railway': { unit: 'Class 800 Azuma', cars: 9, vmax: 125, accel: 0.55 },
+  'Grand Central': { unit: 'Class 180 Adelante', cars: 5, vmax: 125, accel: 0.6 },
+  'Merseyrail': { unit: 'Class 777', cars: 4, vmax: 75, accel: 1.1 },
+};
+/** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
+export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'fast'
+  : /long_distance|night/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry|Cross Country|TransPennine|LNER|London North Eastern|Azuma|Grand Central/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'long' : 'regional';
+/** The unit a train is: its operator's, else by its kind and whether the line is wired. */
+export const unitOf = (country, op, kind, wired) => OPERATOR_UNITS[op] ?? (kind === 'fast' ? country.units.fast : wired ? country.units.electric : country.units.diesel);
+/** A station's name as a train's front says it: without "railway station" and the like round it. */
+export const headsignOf = n => (n ?? '').replace(/\s*\((platform|bay|stand)[^)]*\)$/i, '').replace(/\s+(railway\s+|train\s+)?station$/i, '').replace(/^(gare de |gare d'|bahnhof )/i, '').trim();
 /** Operators OSM still names by an old franchise, as they are now (from memory). */
 export const OPERATOR_NOW = { 'Eurostar International Ltd': 'Eurostar', 'Eurostar International': 'Eurostar', 'Northern Rail': 'Northern', 'Arriva Trains North': 'Northern', 'Northern Trains': 'Northern', 'First North Western': 'Northern', 'Arriva Rail North': 'Northern', 'Virgin Trains': 'Avanti West Coast', 'SNCF': 'TER', 'SNCF Voyageurs': 'TER', 'TER Occitanie': 'TER', 'liO': 'TER', 'DB': 'DB Regio', 'Deutsche Bahn': 'DB Regio', 'Rhätische Bahn': 'RhB', 'Rhaetian Railway': 'RhB', 'Matterhorn Gotthard Bahn': 'MGB', 'Schweizerische Bundesbahnen': 'SBB', 'SBB CFF FFS': 'SBB', 'Österreichische Bundesbahnen': 'ÖBB',
   // Britain's old franchise and variant names as the operators are now (from memory, 2026)
@@ -59,7 +82,11 @@ export const OPERATOR_NOW = { 'Eurostar International Ltd': 'Eurostar', 'Eurosta
   'Virgin Trains East Coast': 'LNER', 'London North Eastern Railway': 'LNER', 'East Coast': 'LNER', 'Transpennine Express': 'TransPennine Express', 'First TransPennine Express': 'TransPennine Express', 'North TransPennine': 'TransPennine Express',
   'Arriva CrossCountry': 'CrossCountry', 'Cross Country': 'CrossCountry', 'East Midlands': 'East Midlands Railway', 'East Midlands Trains': 'East Midlands Railway', 'Island Line Trains': 'South Western Railway', 'South West Trains': 'South Western Railway',
   'Abellio ScotRail': 'ScotRail', 'First ScotRail': 'ScotRail', 'Serco Caledonian Sleeper': 'Caledonian Sleeper', 'NI Railways': 'Translink', 'Northern Ireland Railways': 'Translink', 'Merseyrail Electrics': 'Merseyrail', 'c2c Rail': 'c2c',
-  'Chiltern': 'Chiltern Railways', 'Southeastern Railway': 'Southeastern', 'South Eastern Railway': 'Southeastern', 'South Eastern': 'Southeastern', 'Heathrow Express': 'Heathrow Express', 'Gatwick Express': 'Southern' };
+  'Chiltern': 'Chiltern Railways', 'Southeastern Railway': 'Southeastern', 'South Eastern Railway': 'Southeastern', 'South Eastern': 'Southeastern', 'Heathrow Express': 'Heathrow Express', 'Gatwick Express': 'Southern',
+  // (and those the route builder met before)
+  'Transport for Wales Rail': 'Transport for Wales', 'TransPennine Trains': 'TransPennine Express' };
+/** An operator as it is now (OSM's old franchise or other-language names mapped). */
+export const operatorNow = o => OPERATOR_NOW[o] ?? o;
 const UNITS_NOTE = 'The unit is by the line\'s type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line.';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -114,7 +141,7 @@ export function indexOsm(els, origin, toXZ) {
 
 // standard and narrow gauge alike (the Rhaetian Railway's metre gauge is railway=narrow_gauge); the gauge is kept on the corridor
 export const RAILS = new Set(['rail', 'narrow_gauge']);
-const RUNNABLE = t => RAILS.has(t?.railway) && !['abandoned', 'disused', 'razed', 'construction', 'proposed'].includes(t.usage ?? '') && t.service !== 'disused';
+export const RUNNABLE = t => RAILS.has(t?.railway) && !['abandoned', 'disused', 'razed', 'construction', 'proposed'].includes(t.usage ?? '') && t.service !== 'disused';
 const wayCost = (w, members) => (members?.has(w.id) ? 0.7 : 1) * (!w.tags.service ? 1 : w.tags.service === 'crossover' ? 2.5 : w.tags.service === 'spur' ? 4 : 8);
 
 /** The rail graph: each node's neighbours along runnable rail ways, and which side of each segment (as it's drawn,
@@ -172,29 +199,34 @@ function wrongSide(e, running) {
   return running === 'left' ? left : right;
 }
 /** The turn from the way in (a to b) to the way out (b to c) is gentle enough for a train. */
-const gentle = (pa, pb, pc) => { const ux = pb.x - pa.x, uz = pb.z - pa.z, vx = pc.x - pb.x, vz = pc.z - pb.z, d = Math.hypot(ux, uz) * Math.hypot(vx, vz); return d < 1e-9 || (ux * vx + uz * vz) / d > 0.5; };
+const gentle = (pa, pb, pc, min = 0.5) => { const ux = pb.x - pa.x, uz = pb.z - pa.z, vx = pc.x - pb.x, vz = pc.z - pb.z, d = Math.hypot(ux, uz) * Math.hypot(vx, vz); return d < 1e-9 || (ux * vx + uz * vz) / d > min; };
 
 /** The cheapest way from a start (a set of nodes with their costs, or a [prev, node] state) to any node of a goal set:
  *  Dijkstra over (from, node) states, so a train never turns back through a switch. Returns the nodes and the ways. */
-export function shortest(O, graph, start, goal, running, members) {
+export function shortest(O, graph, start, goal, running, members, turn = 0.5, via = null) {
   const { P } = O, { adj } = graph, D = new Map(), prev = new Map(), heap = new Heap();
-  const sk = (a, b) => `${a}>${b}`;
-  if (Array.isArray(start)) { D.set(sk(start[0], start[1]), 0); heap.push(0, [start[0], start[1]]); }
-  else for (const [n, c] of start) { D.set(sk(-1, n), c); heap.push(c, [-1, n]); }
+  // a state is the edge last run along, and (with `via`, a set of edges) whether the way has run along one of them yet
+  // `via` may be a list of sets, run along in order (a whole line's stations at once)
+  const vias = !via ? [] : Array.isArray(via) ? via : [via], last = vias.length;
+  const sk = (a, b, l = 0) => `${a}>${b}|${l}`;
+  const l0 = 0;
+  if (Array.isArray(start)) { D.set(sk(start[0], start[1], l0), 0); heap.push(0, [start[0], start[1], l0]); }
+  else for (const [n, c] of start) { D.set(sk(-1, n, l0), c); heap.push(c, [-1, n, l0]); }
   let end = null;
   while (heap.size) {
-    const [d, [a, b]] = heap.pop(), k = sk(a, b); if (d > (D.get(k) ?? Infinity)) continue;
-    if (a !== -1 && (goal.edges ? goal.edges.has(k) : goal.has(b))) { end = k; break; }
+    const [d, [a, b, l]] = heap.pop(), k = sk(a, b, l); if (d > (D.get(k) ?? Infinity)) continue;
+    if (a !== -1 && l === last && (goal.edges ? goal.edges.has(`${a}>${b}`) : goal.has(b))) { end = k; break; }
     for (const e of adj.get(b) ?? []) {
       if (e.to === a) continue;
-      if (a !== -1 && !gentle(P(a), P(b), P(e.to))) continue;
-      const c = d + e.L * wayCost(e.w, members) * (wrongSide(e, running) ? 3 : 1), k2 = sk(b, e.to);
-      if (c < (D.get(k2) ?? Infinity)) { D.set(k2, c); prev.set(k2, [k, e.w.id]); heap.push(c, [b, e.to]); }
+      if (a !== -1 && !gentle(P(a), P(b), P(e.to), turn)) continue;
+      const l2 = l < last && vias[l].has(`${b}>${e.to}`) ? l + 1 : l;
+      const c = d + e.L * wayCost(e.w, members) * (wrongSide(e, running) ? 3 : 1), k2 = sk(b, e.to, l2);
+      if (c < (D.get(k2) ?? Infinity)) { D.set(k2, c); prev.set(k2, [k, e.w.id]); heap.push(c, [b, e.to, l2]); }
     }
   }
   if (!end) return null;
   const nodes = [], wayIds = [];
-  for (let k = end; k; ) { const [a, b] = k.split('>').map(Number); nodes.push(b); const p = prev.get(k); if (!p) { if (a !== -1) nodes.push(a); break; } wayIds.push(p[1]); k = p[0]; }
+  for (let k = end; k; ) { const [a, b] = k.split('|')[0].split('>').map(Number); nodes.push(b); const p = prev.get(k); if (!p) { if (a !== -1) nodes.push(a); break; } wayIds.push(p[1]); k = p[0]; }
   nodes.reverse(); wayIds.reverse();
   // the first step from a set start has no way of its own
   while (wayIds.length < nodes.length - 1) wayIds.unshift(wayIds[0]);
@@ -278,11 +310,13 @@ export function buildDirection(ctx, stations, dir) {
     for (const w of rail) if (!w.tags.service || w.tags.service === 'siding') for (const id of w.nodes) { const d = dist(P(id), pts); if (d < (st.reach ?? 160)) m.set(id, Math.min(m.get(id) ?? Infinity, d)); }
     return m;
   };
-  const beside = st => {
+  // (a station this run made in the other direction aims for all of OSM's platforms, as when it was made)
+  const ringsAll = st => { const have = !ctx.madeHere?.has(st.id) && ctx.existing[st.id]?.platforms?.filter(q => q.edge && !q.abandoned); return have?.length ? have.map(q => q.edge.map(([la, lo]) => xz(la, lo))) : st.platforms.map(outlineOf).filter(r => r.length >= 2); };
+  const ringsOf = st => ringsAll(st).length;
+  const beside = (st, only) => {
     const edges = new Set(), nodesOf = new Map();
-    // a place already in the network: the edges its file has (the faces a train is known to stop at)
-    const have = ctx.existing[st.id]?.platforms?.filter(q => q.edge && !q.abandoned);
-    const rings = have?.length ? have.map(q => q.edge.map(([la, lo]) => xz(la, lo))) : st.platforms.map(outlineOf).filter(r => r.length >= 2);
+    // a place already in the network: the edges its file has (the faces a train is known to stop at); `only` one of them
+    const rings = ringsAll(st).filter((_, i) => only === undefined || i === only);
     const dRing = (p, r) => { let m = Infinity; for (let i = 1; i < r.length; i++) m = Math.min(m, dist(p, toSeg(p, r[i - 1], r[i]))); return m; };
     for (const w of rail) for (let i = 1; i < w.nodes.length; i++) {
       const a = P(w.nodes[i - 1]), b = P(w.nodes[i]), L = dist(a, b), n = Math.max(1, Math.ceil(L / 5));
@@ -294,8 +328,9 @@ export function buildDirection(ctx, stations, dir) {
     return edges.size ? { edges, nodes: nodesOf } : null;
   };
   let pathNodes = [], pathWays = [];
-  for (let k = 0; k + 1 < stations.length; k++) {
-    const bg = beside(stations[k + 1]), goalNodes = near(stations[k + 1]);
+  const marks = [];   // the path's length before each leg, to go back to
+  const legTo = (k, onlyRing) => {
+    const bg = beside(stations[k + 1], onlyRing), goalNodes = near(stations[k + 1]);
     const goal = bg ? Object.assign(new Set(), { edges: bg.edges }) : new Set(goalNodes.keys());
     if (!bg && !goalNodes.size) throw new Error(`no track near ${stations[k + 1].name}`);
     let start;
@@ -303,10 +338,68 @@ export function buildDirection(ctx, stations, dir) {
     else start = [pathNodes[pathNodes.length - 2], pathNodes[pathNodes.length - 1]];
     let leg = shortest(O, graph, start, goal, running, members);
     // a platform no train can reach from here (a bay facing the other way): the track near the station instead
-    if (!leg && bg) leg = shortest(O, graph, start, new Set(goalNodes.keys()), running, members);
+    if (!leg && bg && onlyRing === undefined) leg = shortest(O, graph, start, new Set(goalNodes.keys()), running, members);
+    return leg;
+  };
+  const add = leg => { if (!pathNodes.length) { pathNodes = leg.nodes; pathWays = leg.ways; } else { pathNodes.push(...leg.nodes.slice(2)); pathWays.push(...leg.ways.slice(1)); } };
+  for (let k = 0; k + 1 < stations.length; k++) {
+    marks[k] = [pathNodes.length, pathWays.length];
+    let leg = legTo(k);
+    // the station before was reached by a platform on another line (a junction station, as Cheadle Hulme): back to it
+    // by each of its platforms in turn, until one goes on
+    const keep = [[...pathNodes], [...pathWays]];
+    if (!leg && k > 0) {
+      const rings = ringsOf(stations[k]);
+      for (let r = 0; r < rings && !leg; r++) {
+        pathNodes.length = marks[k - 1][0]; pathWays.length = marks[k - 1][1];
+        const back = legTo(k - 1, r); if (!back) continue;
+        add(back); leg = legTo(k);
+      }
+    }
+    // the station before reached on a track that doesn't go on: the two stretches as one, from the stop before that,
+    // through this station's platforms, to the next
+    if (!leg && k > 0) {
+      pathNodes = [...keep[0]]; pathWays = [...keep[1]];
+      const bk = beside(stations[k]), bn = beside(stations[k + 1]), goal = bn ? Object.assign(new Set(), { edges: bn.edges }) : new Set(near(stations[k + 1]).keys());
+      const m = marks[k - 1], before = [pathNodes.slice(0, m[0]), pathWays.slice(0, m[1])];
+      const start = k - 1 === 0 ? (beside(stations[0])?.nodes ?? near(stations[0])) : [before[0][before[0].length - 2], before[0][before[0].length - 1]];
+      const two = bk ? shortest(O, graph, start, goal, running, members, 0.5, bk.edges) : null;
+      if (two) { pathNodes = before[0]; pathWays = before[1]; if (!pathNodes.length) { pathNodes = two.nodes; pathWays = two.ways; } else { pathNodes.push(...two.nodes.slice(2)); pathWays.push(...two.ways.slice(1)); } continue; }
+    }
+    // a crossover OSM draws too sharply for the 60 degree rule: up to 90 degrees for this stretch alone, from where the
+    // first try left off
+    if (!leg) {
+      pathNodes = [...keep[0]]; pathWays = [...keep[1]];
+      const bg = beside(stations[k + 1]), goal = bg ? Object.assign(new Set(), { edges: bg.edges }) : new Set(near(stations[k + 1]).keys());
+      if (k > 0 && pathNodes.length >= 2) leg = shortest(O, graph, [pathNodes[pathNodes.length - 2], pathNodes[pathNodes.length - 1]], goal, running, members, 0);
+    }
+    // last: from any node of the path at this station (cutting the path back to it), so long as it doesn't double back
+    if (!leg && k > 0) {
+      pathNodes = [...keep[0]]; pathWays = [...keep[1]];
+      const c0 = stations[k].platforms.length ? centroid(stations[k].platforms.flatMap(outlineOf)) : stations[k].p;
+      const own = new Map(pathNodes.slice(marks[k - 1][0]).filter(id => dist(P(id), c0) < (stations[k].reach ?? 250)).map(id => [id, 0]));
+      const bn = beside(stations[k + 1]), goal = bn ? Object.assign(new Set(), { edges: bn.edges }) : new Set(near(stations[k + 1]).keys());
+      const fr = own.size ? shortest(O, graph, own, goal, running, members) ?? shortest(O, graph, own, new Set(near(stations[k + 1]).keys()), running, members) : null;
+      if (process.env.LINE_DEBUG) console.log(`debug: restart from ${own.size} path nodes at ${stations[k].name}: ${fr ? fr.nodes.slice(0, 3).join(',') + ' after ' + pathNodes[pathNodes.lastIndexOf(fr.nodes[0]) - 1] : 'none'}`);
+      if (fr) { const i = pathNodes.lastIndexOf(fr.nodes[0]); if (i > 0 && fr.nodes[1] !== pathNodes[i - 1]) { pathNodes.length = i + 1; pathWays.length = i; leg = { nodes: [pathNodes[i - 1], ...fr.nodes], ways: [pathWays[i - 1] ?? fr.ways[0], ...fr.ways] }; } }
+    }
+    // the whole line so far at once: from the first station through each one's platforms in turn to the next (a wrong
+    // line chosen stations back, as round by Galton Bridge for Smethwick)
+    if (!leg) {
+      const edgesOf = st => { const b = beside(st); if (b) return b.edges; const e = new Set(); for (const id of near(st).keys()) for (const x of graph.adj.get(id) ?? []) { e.add(`${id}>${x.to}`); e.add(`${x.to}>${id}`); } return e; };
+      const vias = stations.slice(1, k + 1).map(edgesOf), bn = beside(stations[k + 1]), goal = bn ? Object.assign(new Set(), { edges: bn.edges }) : new Set(near(stations[k + 1]).keys());
+      const s0 = beside(stations[0])?.nodes ?? near(stations[0]);
+      const all = shortest(O, graph, s0, goal, running, members, 0.5, vias) ?? shortest(O, graph, s0, goal, running, members, 0, vias);
+      if (process.env.LINE_DEBUG) console.log(`debug: the line at once to ${stations[k + 1].name}: ${all ? all.nodes.length + ' nodes' : 'none'}`);
+      if (all) { pathNodes = all.nodes; pathWays = all.ways; continue; }
+    }
+    if (!leg && process.env.LINE_DEBUG) {
+      const bn = beside(stations[k + 1]), fresh = shortest(O, graph, near(stations[k]), new Set(near(stations[k + 1]).keys()), running, members);
+      const freshB = bn ? shortest(O, graph, near(stations[k]), Object.assign(new Set(), { edges: bn.edges }), running, members) : null;
+      console.log(`debug: ${stations[k].name} near ${near(stations[k]).size} nodes, ${stations[k + 1].name} near ${near(stations[k + 1]).size}, beside ${bn?.edges.size ?? 0} edges, platforms ${stations[k + 1].platforms.length}; fresh to near: ${!!fresh}, fresh to beside: ${!!freshB}; at`, pathNodes.slice(-2));
+    }
     if (!leg) throw new Error(`no way along the rails from ${stations[k].name} to ${stations[k + 1].name}`);
-    if (!pathNodes.length) { pathNodes = leg.nodes; pathWays = leg.ways; }
-    else { pathNodes.push(...leg.nodes.slice(2)); pathWays.push(...leg.ways.slice(1)); }
+    add(leg);
   }
   const BEFORE = spec.before ?? 420, AFTER = spec.after ?? 350;
   let path = extend(O, graph, { nodes: pathNodes, ways: pathWays }, BEFORE + 400, running, true);
@@ -379,7 +472,9 @@ export function buildDirection(ctx, stations, dir) {
       }
       for (const pc of pieces) {
         const ring = pc.ring, own = pc.own ?? nearestRail(centroid(ring));
-        let id = pc.ref ?? t['railway:platform:ref'] ?? (own && own.d < 12 ? own.w.tags['railway:track_ref'] : undefined), byRule = false;
+        // a track's railway:track_ref only where it reads as a platform's number (a track called "Up Slow" isn't one)
+        const tref = own && own.d < 12 ? own.w.tags['railway:track_ref'] : undefined;
+        let id = pc.ref ?? t['railway:platform:ref'] ?? (/^\d{1,2}[A-Za-z]?$/.test(tref ?? '') ? tref : undefined), byRule = false;
         if (!id || used.has(id)) { let k = 1; while (used.has(String(k))) k++; id = String(k); byRule = true; }
         used.add(id);
         const pd = { id, outline: ring.map(p => ll(p.x, p.z)), osm: `way/${w.id}` };
@@ -502,7 +597,7 @@ export function buildDirection(ctx, stations, dir) {
     note: `Built by tools/build-line.mjs from OpenStreetMap (${src}), end to end by rule: the track, features, signals, stations and trains. Which side each landmark is on is worked out from its position and the track (src/sim/route.ts, sideOf).`,
   };
   for (const p of services.patterns) p.corridor = id;
-  return { corridor, files, tracks: { corridor: id, ...tracks }, patterns: services.patterns, operators: services.operators, units: services.units, stops, L, wired, lineType };
+  return { corridor, files, tracks: { corridor: id, ...tracks }, patterns: services.patterns, relations: services.relations, operators: services.operators, units: services.units, stops, L, wired, lineType };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -732,7 +827,7 @@ export function runTimes(stops, speeds, unit, condensed = null) {
   return out;
 }
 
-const ANNOUNCE = {
+export const ANNOUNCE = {
   'en-GB': { board: (op, to, calls) => `Welcome aboard this ${op} service to ${to}. This train will call at ${calls}.`, next: (x, side) => `The next station is ${x}.${side ? ` Doors will open on the ${side} side.` : ''}`, last: (x, op) => `We will shortly be arriving at ${x}, where this train terminates. Please take all your belongings with you. Thank you for travelling with ${op}.`, and: ' and ', left: 'left', right: 'right' },
   'fr-FR': { board: (op, to, calls) => `Bienvenue à bord de ce train ${op} à destination de ${to}. Il desservira ${calls}.`, next: (x, side) => `Prochain arrêt : ${x}.${side ? ` Descente côté ${side}.` : ''}`, last: (x) => `Nous arrivons à ${x}, terminus de ce train. Veillez à ne rien oublier à bord. Merci d'avoir voyagé avec nous.`, and: ' et ', left: 'gauche', right: 'droit' },
   'de-DE': { board: (op, to) => `Willkommen im ${op} nach ${to}.`, next: (x, side) => `Nächster Halt: ${x}.${side ? ` Ausstieg in Fahrtrichtung ${side}.` : ''}`, last: (x) => `Nächster Halt: ${x}. Endstation. Bitte alle aussteigen.`, and: ' und ', left: 'links', right: 'rechts' },
@@ -741,7 +836,7 @@ const ANNOUNCE = {
   'de-CH': { board: (op, to, calls) => `Willkommen im ${op} nach ${to}. Nächste Halte: ${calls}.`, next: (x, side) => `Nächster Halt: ${x}.${side ? ` Ausstieg in Fahrtrichtung ${side}.` : ''}`, last: (x) => `Nächster Halt: ${x}. Endstation. Wir danken für Ihre Reise und wünschen einen schönen Tag.`, and: ' und ', left: 'links', right: 'rechts' },
   'de-AT': { board: (op, to) => `Herzlich willkommen im ${op} nach ${to}.`, next: (x, side) => `Nächster Halt: ${x}.${side ? ` Ausstieg in Fahrtrichtung ${side}.` : ''}`, last: (x) => `In Kürze erreichen wir ${x}. Dieser Zug endet hier. Bitte alle aussteigen.`, and: ' und ', left: 'links', right: 'rechts' },
 };
-const listOf = (xs, and) => xs.length > 1 ? xs.slice(0, -1).join(', ') + and + xs[xs.length - 1] : xs[0] ?? '';
+export const listOf = (xs, and) => xs.length > 1 ? xs.slice(0, -1).join(', ') + and + xs[xs.length - 1] : xs[0] ?? '';
 
 /** The trains over this direction: one pattern per route=train relation OSM has over the line (its operator, name or
  *  ref, where it runs to, and which of the stations it stops at), else one all-stations train by the line's type. */
@@ -763,7 +858,7 @@ function servicesOf(c) {
     routes.push({ r, t, calls: calls.map(x => x.i), cover: mw.length });
   }
   const spd = Math.max(...speeds.map(x => x[1]));
-  const kindOf = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'fast' : /long_distance|night/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry/i.test(`${t.name} ${t.brand}`) ? 'long' : 'regional';
+  const kindOf = t => kindOfRoute(t);
   // who runs it: OSM's operator as it is now; a fast or long-distance train in France is SNCF Voyageurs's, a regional one
   // its TER network's
   const opOf = t => {
@@ -785,10 +880,14 @@ function servicesOf(c) {
   // a high-speed line (its fastest stretch at 155 mph, 250 km/h, or more) gets the generic high-speed train for a fast
   // service, there being no particular model of one yet (src/sim/units.ts)
   const HIGH_SPEED = spd >= 155, HST = { unit: 'High-speed train', cars: 8, vmax: 186, accel: 0.45, power: 20 };
+  // a train made by rule where no relation fits is run by whoever runs most of the relations over the line (West
+  // Midlands Trains between Rugby and Euston, not the country's usual), else the country's usual
+  const ops = {}; for (const x of routes) { const o = opOf(x.t); ops[o] = (ops[o] ?? 0) + (kindOf(x.t) === 'regional' ? 2 : 1); }
+  const usual = Object.entries(ops).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? country.operator;
   const make = (x, idx) => {
     const t = x?.t ?? {}, kind = x ? kindOf(t) : spd >= 110 && lineType === 'main' ? 'long' : 'regional';
-    const op = x ? opOf(t) : country.operator;
-    const u = gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'fast' ? (HIGH_SPEED ? HST : country.units.fast) : wired ? country.units.electric : country.units.diesel;
+    const op = x ? opOf(t) : usual;
+    const u = gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'fast' && HIGH_SPEED ? HST : unitOf(country, op, kind, wired);
     // which stations: the relation's own stops where it lists them; a fast train the bigger stations (most platforms) and
     // both ends; otherwise all of them
     let calls = x?.calls ?? null;
@@ -818,9 +917,12 @@ function servicesOf(c) {
     // (a relation whose first stop is its own `to` has them the wrong way round: its `from` then)
     const firstStop = x ? x.r.members.find(m => /stop/.test(m.role ?? '') && m.type === 'node') : null, firstName = firstStop && nodes.get(firstStop.ref)?.tags?.name;
     const to = x && t.to && firstName && slug(firstName) === slug(t.to) ? t.from : t.to;
-    // (a stop node named for its platform, "Paris Gare du Nord - Voie 6", is the station's own name)
+    // a relation's stops or its `to` can be muddled: never the train's own first station; a stop node named for its
+    // platform ("Paris Gare du Nord - Voie 6") is the station's own name; a place the network has by its name there
     const stopName = lastStop && nodes.get(lastStop.ref)?.tags?.name, own = stopName && slug(stopName).startsWith(slug(nameOf(last.id)));
-    const headsign = (own ? nameOf(last.id) : stopName) || (x && to && dir.matches({ ...t, to }) ? to : null) || nameOf(last.id);
+    let headsign = headsignOf((own ? nameOf(last.id) : stopName) || (x && to && dir.matches({ ...t, to }) ? to : null) || nameOf(last.id));
+    if (slug(headsign) === slug(nameOf(firstSt.id)) || !headsign) headsign = nameOf(last.id);
+    headsign = ctx.placeName?.(headsign) ?? headsign;
     const id = slug(`${op}-${kind === 'regional' && calls.length === stations.length ? 'stopper' : kind === 'regional' ? 'semi-fast' : kind}-${nameOf(firstSt.id)}-${nameOf(last.id)}`) + (idx ? `-${idx + 1}` : '');
     const sbahn = kind === 'regional' && (/^S\d/.test(t.ref ?? '') || /S-?Bahn/i.test(`${t.name ?? ''} ${t.network ?? ''}`)), every = sbahn ? 20 : kind === 'regional' ? (wired && lineType === 'main' && regionals < 2 ? 30 : 60) : 60;   // an S-Bahn every 20 minutes (a German city's usual), by rule
     const offset = hash(id) % every;
@@ -837,14 +939,17 @@ function servicesOf(c) {
     });
     const service = { operator: op, headsign, unit: u.unit, cars: u.cars, lang: lang0, ...(t.from ? { origin: t.from } : {}),
       note: x ? `From OpenStreetMap's route relation ${x.r.id} (${[t.name, t.ref && `ref ${t.ref}`, t.operator && `operator ${t.operator}`].filter(Boolean).join(', ')}): who runs it${t.operator && op !== t.operator ? ` (${op} now, from memory)` : ''}, where it goes and which stations it stops at. ${UNITS_NOTE}` : `No route relation over this line in OpenStreetMap: an all-stations train by the line's type (${wired ? 'electrified' : 'not electrified'}, ${lineType}), its operator the country's usual, by rule. ${UNITS_NOTE}` };
-    patterns.push({ id, corridor: null, path: 'main', service, calls: callStops.map((s, k) => ({ place: s.place, ...(s.platform ? { platform: s.platform } : {}), ...mins[k] })), minutes, hours: kind === 'regional' ? [6, 23] : [7, 21], announcements, ...(condense ? { condense: true } : {}),
+    patterns.push({ id, corridor: null, path: 'main', ...(x ? { relation: x.r.id } : {}), service, calls: callStops.map((s, k) => ({ place: s.place, ...(s.platform ? { platform: s.platform } : {}), ...mins[k] })), minutes, hours: kind === 'regional' ? [6, 23] : [7, 21], announcements, ...(condense ? { condense: true } : {}),
       timesNote: `Made up but realistic, by rule: ${minutes.length === 1 ? 'hourly' : `every ${every} minutes`} (${sbahn ? 'an S-Bahn, every 20 minutes by rule' : kind === 'regional' ? (wired ? 'an electrified' : 'a') + ` ${lineType} line's stopping train` : 'a faster train'}), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with ${callStops.some(s => s.dwell >= 60) ? 'a minute at the bigger stations and ' : ''}half a minute at the others${condense ? '; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });
-    operators[op] ??= { country: ctx.countryCode, lang: lang0, staff: country.staff, note: x ? `From OpenStreetMap's route relation ${x.r.id}.` : 'The country\'s usual operator for such a line, by rule.' };
+    operators[op] ??= { country: ctx.countryCode, lang: lang0, staff: country.staff, note: x ? `From OpenStreetMap's route relation ${x.r.id}.` : op === country.operator ? 'The country\'s usual operator for such a line, by rule.' : 'Who runs most of the relations over the line, by rule.' };
     units[u.unit] ??= { cars: u.cars, ...(u.decks === 2 ? { decks: 2 } : {}), note: u === HST ? 'The generic high-speed train (src/sim/units.ts), by rule for a fast service on a high-speed line where no particular model is drawn yet.' : UNITS_NOTE + (u.decks === 2 ? ' A double-deck unit.' : '') };
   };
   if (chosen.length) chosen.forEach((x, i) => make(x, i));
   if (!patterns.length) make(null, 0);
-  return { patterns, operators, units,
+  // every relation over the line, with its stops in order, for the trains that run on beyond it (tools/line/through.mjs)
+  const relations = routes.map(({ r, t }) => ({ id: r.id, kind: kindOf(t), operator: opOf(t), ...(t.name ? { name: t.name } : {}), ...(t.ref ? { ref: t.ref } : {}), ...(t.from ? { from: t.from } : {}), ...(t.to ? { to: t.to } : {}),
+    stops: r.members.filter(m => /stop/.test(m.role ?? '') && m.type === 'node' && nodes.get(m.ref)).map(m => { const n = nodes.get(m.ref); return [+n.lat.toFixed(6), +n.lon.toFixed(6), n.tags?.name ?? '']; }) })).filter(r => r.stops.length >= 2);
+  return { patterns, operators, units, relations,
     timesNote: patterns[0]?.timesNote ?? '',
     announceNote: `In the ${country.lang} style, by rule (tools/line/core.mjs, ANNOUNCE): the next station and, where the platform's side is known, the side the doors open; worked out from the data, never written by hand. Not a recording.` };
 }

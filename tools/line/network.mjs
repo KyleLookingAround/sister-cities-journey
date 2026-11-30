@@ -10,11 +10,14 @@ export function junctionsOf(net) {
   for (const [id, c] of Object.entries(net.corridors)) for (const p of new Set(Object.values(c.paths).flatMap(x => x.stations))) {
     const key = `${c.region}:${p}`; const l = by.get(key) ?? []; l.push(id); by.set(key, l);
   }
+  // where trains run on from one corridor to the next (a pattern's `then`)
+  const through = new Map();
+  for (const p of net.patterns) { let prev = p.corridor; for (const t of p.then ?? []) { const key = `${net.corridors[t.corridor]?.region}:${t.from}`, l = through.get(key) ?? new Set(); l.add(`${prev}>${t.corridor}`); through.set(key, l); prev = t.corridor; } }
   const out = [];
   for (const [key, cs] of by) {
     if (cs.length < 2) continue;
-    const p = key.slice(key.indexOf(':') + 1);
-    out.push({ id: p, place: p, corridors: cs, note: `${net.places[p]?.name ?? p}: ${cs.length === 2 ? 'both' : 'these'} corridors' trains call here, so a passenger changes between them on foot.` });
+    const p = key.slice(key.indexOf(':') + 1), th = [...(through.get(key) ?? [])].sort().map(x => x.split('>'));
+    out.push({ id: p, place: p, corridors: cs, ...(th.length ? { through: th } : {}), note: `${net.places[p]?.name ?? p}: ${cs.length === 2 ? 'both' : 'these'} corridors' trains call here, so a passenger changes between them on foot${th.length ? `, and ${th.length === 1 ? 'a train runs' : 'trains run'} on from one to the next` : ''}.` });
   }
   return out;
 }
@@ -33,7 +36,8 @@ export function keepLines(root, from, to) {
     for (const [r, set] of Object.entries(o.tileSets ?? {})) if (to.regions[r]) { const m = new Set(to.regions[r].more ?? []); m.add(set); to.regions[r].more = [...m]; }
     for (const p of o.places ?? []) if (from.places[p]) to.places[p] = from.places[p];
     for (const c of o.corridors ?? []) if (from.corridors[c]) to.corridors[c] = from.corridors[c];
-    to.patterns = [...to.patterns.filter(p => !(o.corridors ?? []).includes(p.corridor)), ...from.patterns.filter(p => (o.corridors ?? []).includes(p.corridor))];
+    const mine = p => (o.corridors ?? []).includes(p.corridor) || (o.patterns ?? []).includes(p.id);
+    to.patterns = [...to.patterns.filter(p => !mine(p)), ...from.patterns.filter(mine)];
     for (const k of o.operators ?? []) if (from.operators[k]) to.operators[k] ??= from.operators[k];
     for (const k of o.units ?? []) if (from.units[k]) to.units[k] ??= from.units[k];
   }
@@ -49,7 +53,7 @@ export function writeLine(root, out) {
   if (out.region.tileSet) { const r = net.regions[out.region.id]; const m = new Set(r.more ?? []); m.add(out.region.tileSet); r.more = [...m]; }
   for (const [id, p] of Object.entries(out.placeIndex)) net.places[id] = p;
   const cids = out.corridors.map(c => c.id);
-  for (const c of out.corridors) net.corridors[c.id] = { name: c.name, region: c.region, ref: c.ref, paths: Object.fromEntries(Object.entries(c.paths).map(([k, p]) => [k, { stations: p.stations.map(s => s.place) }])), ...(out.corridors.length === 2 ? { twin: out.corridors.find(x => x !== c).id } : {}) };
+  for (const c of out.corridors) net.corridors[c.id] = { name: c.name, region: c.region, ref: c.ref, paths: Object.fromEntries(Object.entries(c.paths).map(([k, p]) => [k, { stations: p.stations.map(s => s.place) }])), ...(out.corridors.length === 2 ? { twin: out.corridors.find(x => x !== c).id } : {}), ...(out.region.tileSet ? { tiles: out.region.tileSet } : {}) };
   // the lines' patterns after the rest, line by line in order of their ids, so the index is the same however often or in
   // whatever order the lines are built again
   net.patterns = [...net.patterns.filter(p => !cids.includes(p.corridor)), ...out.patterns];

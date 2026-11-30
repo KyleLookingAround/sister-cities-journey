@@ -5,7 +5,7 @@
 // node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildLanes, drawTraffic, trafficAt, planObstacles, fouls, PLAN_STAND, type Lane } from '../src/sim/traffic.ts';
+import { buildLanes, drawTraffic, trafficAt, planObstacles, planStand, fouls, type Lane } from '../src/sim/traffic.ts';
 import { planDay } from '../src/sim/day.ts';
 import { railLeg, secs } from '../src/sim/journey.ts';
 import { Track, runIds, runOf } from '../src/sim/route.ts';
@@ -68,14 +68,14 @@ test('paths: a train\'s cars stand their pitch apart along the path, each on its
 });
 
 for (const seed of [1, 2, 3, 4, 5, 6]) test(`paths ${seed}: no two trains are ever on top of each other`, () => {
-  const { plans } = planDay(route, seed);
+  const { plans } = planDay(route, seed), stand = planStand(plans);
   const t0 = secs(route.start), trains = drawTraffic(route, seed, t0, t0 + 2400, lanes, planObstacles(plans));
   const tmp = { s: 0, v: 0, on: false }, pj = { s: 0, v: 0, a: 0 };
   type Who = { id: string; path: { track: Track; chain(s: number): number }; length: number; at(c: number): number | null; plan: boolean };
   const who: Who[] = [
     ...trains.map(tr => ({ id: tr.id, path: lanes.get(tr.lane) as Lane, length: tr.length, plan: false, at: (c: number) => { trafficAt(tr, c, tmp); return tmp.on ? tmp.s : null; } })),
     ...plans.flatMap(p => { const j = p.journey; if (!j) return []; return [{ id: 'plan:' + p.state.id, path: { track: j.track, chain: (s: number) => s }, length: j.length, plan: true,
-      at: (c: number) => { const t = c - j.start; return t < j.tSeen || t > j.tArrived + PLAN_STAND ? null : j.train(t, pj).s; } }]; }),
+      at: (c: number) => { const t = c - j.start; return t < j.tSeen || t > j.tArrived + stand(p) ? null : j.train(t, pj).s; } }]; }),
   ];
   for (let c = t0 - 600; c < t0 + 4800; c += 2) {
     const now = who.map(w => w.at(c));

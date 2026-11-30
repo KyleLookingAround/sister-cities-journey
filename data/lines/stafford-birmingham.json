@@ -1,0 +1,748 @@
+{
+ "id": "stafford-birmingham",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Stafford",
+  "Penkridge",
+  "Wolverhampton",
+  "Coseley",
+  "Tipton",
+  "Dudley Port",
+  "Sandwell & Dudley",
+  "Smethwick Rolfe Street",
+  "Birmingham New Street"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "stafford-birmingham"
+  },
+  "places": [
+   "penkridge",
+   "wolverhampton",
+   "coseley",
+   "tipton",
+   "dudley-port",
+   "sandwell-dudley",
+   "smethwick-rolfe-street",
+   "birmingham-new-street"
+  ],
+  "corridors": [
+   "stafford-birmingham-new-street",
+   "birmingham-new-street-stafford"
+  ],
+  "operators": [
+   "Avanti West Coast",
+   "West Midlands Railway",
+   "CrossCountry"
+  ],
+  "units": [
+   "Class 390 Pendolino",
+   "Class 323",
+   "Class 220 Voyager"
+  ]
+ },
+ "relations": [
+  {
+   "id": 165602,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Bristol Temple Meads → Manchester Piccadilly",
+   "ref": "BRI–MAN",
+   "from": "Bristol Temple Meads",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     52.477935,
+     -1.900046,
+     "Birmingham New Street"
+    ],
+    [
+     52.587656,
+     -2.119999,
+     "Wolverhampton"
+    ],
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 285277,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "Chase Line: Walsall => Wolverhampton",
+   "ref": "Chase",
+   "from": "Walsall",
+   "to": "Wolverhampton",
+   "stops": [
+    [
+     52.477806,
+     -1.900079,
+     "Birmingham New Street"
+    ],
+    [
+     52.49626,
+     -1.969373,
+     "Smethwick Rolfe Street"
+    ],
+    [
+     52.502267,
+     -1.980733,
+     "Smethwick Galton Bridge"
+    ],
+    [
+     52.508509,
+     -2.011481,
+     "Sandwell and Dudley"
+    ],
+    [
+     52.524541,
+     -2.049653,
+     "Dudley Port"
+    ],
+    [
+     52.530757,
+     -2.066256,
+     "Tipton"
+    ],
+    [
+     52.545316,
+     -2.085835,
+     "Coseley"
+    ],
+    [
+     52.587414,
+     -2.119789,
+     "Wolverhampton"
+    ]
+   ]
+  },
+  {
+   "id": 454579,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Aberystwyth => Birmingham International",
+   "from": "Aberystwyth",
+   "to": "Birmingham International",
+   "stops": [
+    [
+     52.587048,
+     -2.118439,
+     "Wolverhampton"
+    ],
+    [
+     52.508083,
+     -2.010165,
+     "Sandwell and Dudley"
+    ],
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 6345994,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Edinburgh Waverley => London Euston (via Birmingham)",
+   "ref": "VT A",
+   "from": "Edinburgh Waverley",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ],
+    [
+     52.587048,
+     -2.118439,
+     "Wolverhampton"
+    ],
+    [
+     52.508083,
+     -2.010165,
+     "Sandwell and Dudley"
+    ],
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 6345995,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Glasgow Central => London Euston (via Birmingham)",
+   "ref": "VT A",
+   "from": "Glasgow Central",
+   "to": "London Euston",
+   "stops": [
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ],
+    [
+     52.587048,
+     -2.118439,
+     "Wolverhampton"
+    ],
+    [
+     52.508083,
+     -2.010165,
+     "Sandwell and Dudley"
+    ],
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 6346028,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Edinburgh Waverley (via Birmingham)",
+   "ref": "VT A",
+   "from": "London Euston",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     52.477739,
+     -1.897794,
+     "Birmingham New Street"
+    ],
+    [
+     52.508509,
+     -2.011481,
+     "Sandwell and Dudley"
+    ],
+    [
+     52.587656,
+     -2.119999,
+     "Wolverhampton"
+    ],
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 6346029,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Glasgow Central (via Birmingham)",
+   "ref": "VT A",
+   "from": "London Euston",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     52.477739,
+     -1.897794,
+     "Birmingham New Street"
+    ],
+    [
+     52.508509,
+     -2.011481,
+     "Sandwell and Dudley"
+    ],
+    [
+     52.587656,
+     -2.119999,
+     "Wolverhampton"
+    ],
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 9818982,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Manchester Piccadilly → Bournemouth",
+   "ref": "MAN–BMH",
+   "from": "Manchester Piccadilly",
+   "to": "Bournemouth",
+   "stops": [
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ],
+    [
+     52.587805,
+     -2.119783,
+     "Wolverhampton"
+    ],
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 9819112,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Bournemouth → Manchester Piccadilly",
+   "ref": "BMH–MAN",
+   "from": "Bournemouth",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     52.47781,
+     -1.897924,
+     "Birmingham New Street"
+    ],
+    [
+     52.588383,
+     -2.121071,
+     "Wolverhampton"
+    ],
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 13311798,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Birmingham => Manchester (via Crewe)",
+   "ref": "XC",
+   "from": "Bournemouth",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     52.47781,
+     -1.897924,
+     "Birmingham New Street"
+    ],
+    [
+     52.588383,
+     -2.121071,
+     "Wolverhampton"
+    ],
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 13311799,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Manchester => Bournemouth (via Crewe)",
+   "ref": "XC",
+   "from": "Manchester Piccadilly",
+   "to": "Bournemouth",
+   "stops": [
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ],
+    [
+     52.587805,
+     -2.119783,
+     "Wolverhampton"
+    ],
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20188633,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "Chase Line: Wolverhampton => Walsall",
+   "ref": "Chase",
+   "from": "Wolverhampton",
+   "to": "Walsall",
+   "stops": [
+    [
+     52.587414,
+     -2.119789,
+     "Wolverhampton"
+    ],
+    [
+     52.545321,
+     -2.085783,
+     "Coseley"
+    ],
+    [
+     52.530556,
+     -2.065764,
+     "Tipton"
+    ],
+    [
+     52.524451,
+     -2.049062,
+     "Dudley Port"
+    ],
+    [
+     52.508083,
+     -2.010165,
+     "Sandwell and Dudley"
+    ],
+    [
+     52.502291,
+     -1.980704,
+     "Smethwick Galton Bridge"
+    ],
+    [
+     52.496269,
+     -1.969253,
+     "Smethwick Rolfe Street"
+    ],
+    [
+     52.478063,
+     -1.897988,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20189877,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "Birmingham – Shrewsbury Line: Shrewsbury => Birmingham New Street via Tame Bridge Parkway",
+   "ref": "Birmingham – Shrewsbury",
+   "from": "Shrewsbury",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     52.587805,
+     -2.119783,
+     "Wolverhampton"
+    ],
+    [
+     52.47781,
+     -1.897924,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20189878,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "Birmingham – Shrewsbury Line: Shrewsbury => Birmingham New Street via Smethwick",
+   "ref": "Birmingham – Shrewsbury",
+   "from": "Shrewsbury",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     52.587048,
+     -2.118439,
+     "Wolverhampton"
+    ],
+    [
+     52.502291,
+     -1.980704,
+     "Smethwick Galton Bridge"
+    ],
+    [
+     52.477998,
+     -1.900025,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20189881,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "Birmingham – Shrewsbury Line: Birmingham New Street => Shrewsbury via Tame Bridge Parkway",
+   "ref": "Birmingham – Shrewsbury",
+   "from": "Birmingham New Street",
+   "to": "Shrewsbury",
+   "stops": [
+    [
+     52.47781,
+     -1.897924,
+     "Birmingham New Street"
+    ],
+    [
+     52.588383,
+     -2.121071,
+     "Wolverhampton"
+    ]
+   ]
+  },
+  {
+   "id": 20189882,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "Birmingham – Shrewsbury Line: Birmingham New Street => Shrewsbury via Smethwick",
+   "ref": "Birmingham – Shrewsbury",
+   "from": "Birmingham New Street",
+   "to": "Shrewsbury",
+   "stops": [
+    [
+     52.477998,
+     -1.900025,
+     "Birmingham New Street"
+    ],
+    [
+     52.502267,
+     -1.980733,
+     "Smethwick Galton Bridge"
+    ],
+    [
+     52.587656,
+     -2.119999,
+     "Wolverhampton"
+    ]
+   ]
+  },
+  {
+   "id": 20588742,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Holyhead => Birmingham International",
+   "from": "Holyhead",
+   "to": "Birmingham International",
+   "stops": [
+    [
+     52.587048,
+     -2.118439,
+     "Wolverhampton"
+    ],
+    [
+     52.508083,
+     -2.010165,
+     "Sandwell and Dudley"
+    ],
+    [
+     52.478094,
+     -1.898022,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20588743,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Birmingham International => Holyhead",
+   "from": "Birmingham International",
+   "to": "Holyhead",
+   "stops": [
+    [
+     52.477935,
+     -1.900046,
+     "Birmingham New Street"
+    ],
+    [
+     52.508509,
+     -2.011481,
+     "Sandwell and Dudley"
+    ],
+    [
+     52.587656,
+     -2.119999,
+     "Wolverhampton"
+    ]
+   ]
+  },
+  {
+   "id": 20626997,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Birmingham International => Aberystwyth",
+   "from": "Birmingham International",
+   "to": "Aberystwyth",
+   "stops": [
+    [
+     52.477935,
+     -1.900046,
+     "Birmingham New Street"
+    ],
+    [
+     52.508509,
+     -2.011481,
+     "Sandwell and Dudley"
+    ],
+    [
+     52.587656,
+     -2.119999,
+     "Wolverhampton"
+    ]
+   ]
+  },
+  {
+   "id": 20686441,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Liverpool Lime Street → Birmingham New Street (stopping)",
+   "from": "Liverpool Lime Street",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ],
+    [
+     52.723697,
+     -2.119394,
+     "Penkridge"
+    ],
+    [
+     52.587048,
+     -2.118439,
+     "Wolverhampton"
+    ],
+    [
+     52.502291,
+     -1.980704,
+     "Smethwick Galton Bridge"
+    ],
+    [
+     52.478123,
+     -1.900792,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20686442,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Birmingham New Street → Liverpool Lime Street (stopping)",
+   "from": "Birmingham New Street",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     52.478123,
+     -1.900792,
+     "Birmingham New Street"
+    ],
+    [
+     52.502267,
+     -1.980733,
+     "Smethwick Galton Bridge"
+    ],
+    [
+     52.587656,
+     -2.119999,
+     "Wolverhampton"
+    ],
+    [
+     52.7237,
+     -2.119453,
+     "Penkridge"
+    ],
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ]
+   ]
+  },
+  {
+   "id": 20686443,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Liverpool Lime Street → Birmingham New Street (fast)",
+   "from": "Liverpool Lime Street",
+   "to": "Birmingham New Street",
+   "stops": [
+    [
+     52.803319,
+     -2.122358,
+     "Stafford"
+    ],
+    [
+     52.723697,
+     -2.119394,
+     "Penkridge"
+    ],
+    [
+     52.587048,
+     -2.118439,
+     "Wolverhampton"
+    ],
+    [
+     52.545321,
+     -2.085783,
+     "Coseley"
+    ],
+    [
+     52.478123,
+     -1.900792,
+     "Birmingham New Street"
+    ]
+   ]
+  },
+  {
+   "id": 20686451,
+   "kind": "regional",
+   "operator": "West Midlands Trains",
+   "name": "LNWR: Birmingham New Street → Liverpool Lime Street (fast)",
+   "from": "Birmingham New Street",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     52.478123,
+     -1.900792,
+     "Birmingham New Street"
+    ],
+    [
+     52.545316,
+     -2.085835,
+     "Coseley"
+    ],
+    [
+     52.587656,
+     -2.119999,
+     "Wolverhampton"
+    ],
+    [
+     52.7237,
+     -2.119453,
+     "Penkridge"
+    ],
+    [
+     52.80455,
+     -2.12403,
+     "Stafford"
+    ]
+   ]
+  }
+ ],
+ "sizes": {
+  "fine": 353,
+  "world": 126,
+  "bytes": 5772917,
+  "gzip": 2823106
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/stafford-birmingham"
+}

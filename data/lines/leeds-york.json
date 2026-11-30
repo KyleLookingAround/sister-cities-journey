@@ -1,0 +1,510 @@
+{
+ "id": "leeds-york",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Leeds",
+  "Cross Gates",
+  "Garforth",
+  "East Garforth",
+  "Micklefield",
+  "Church Fenton",
+  "Ulleskelf",
+  "York"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "leeds-york"
+  },
+  "places": [
+   "cross-gates",
+   "garforth",
+   "east-garforth",
+   "micklefield",
+   "church-fenton",
+   "ulleskelf",
+   "york"
+  ],
+  "corridors": [
+   "leeds-york",
+   "york-leeds"
+  ],
+  "operators": [
+   "CrossCountry",
+   "Northern"
+  ],
+  "units": [
+   "Class 220 Voyager",
+   "Class 195"
+  ]
+ },
+ "relations": [
+  {
+   "id": 2268969,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Liverpool Lime Street => Scarborough",
+   "ref": "TP N",
+   "from": "Liverpool Lime Street",
+   "to": "Scarborough",
+   "stops": [
+    [
+     53.794051,
+     -1.547752,
+     ""
+    ],
+    [
+     53.796562,
+     -1.382198,
+     "Garforth"
+    ],
+    [
+     53.957239,
+     -1.093832,
+     "York"
+    ]
+   ]
+  },
+  {
+   "id": 6357826,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Manchester Airport => Redcar Central",
+   "ref": "TP N",
+   "from": "Manchester Airport",
+   "to": "Middlesbrough",
+   "stops": [
+    [
+     53.794051,
+     -1.547752,
+     ""
+    ],
+    [
+     53.957768,
+     -1.09424,
+     "York"
+    ]
+   ]
+  },
+  {
+   "id": 6357827,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Manchester Airport => York",
+   "ref": "TP N",
+   "from": "Manchester Airport",
+   "to": "York",
+   "stops": [
+    [
+     53.794051,
+     -1.547752,
+     ""
+    ],
+    [
+     53.957796,
+     -1.094437,
+     "York"
+    ]
+   ]
+  },
+  {
+   "id": 6357828,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Manchester Piccadilly => Hull",
+   "ref": "TP N",
+   "from": "Manchester Piccadilly",
+   "to": "Hull",
+   "stops": [
+    [
+     53.794051,
+     -1.547752,
+     ""
+    ],
+    [
+     53.796562,
+     -1.382198,
+     "Garforth"
+    ]
+   ]
+  },
+  {
+   "id": 6363084,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Redcar Central => Manchester Airport",
+   "ref": "TP N",
+   "from": "Redcar Central",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.957745,
+     -1.094116,
+     "York"
+    ],
+    [
+     53.794015,
+     -1.547748,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 6363085,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Newcastle => Liverpool Lime Street",
+   "ref": "TP N",
+   "from": "Newcastle Central",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.957745,
+     -1.094116,
+     "York"
+    ],
+    [
+     53.796537,
+     -1.382226,
+     "Garforth"
+    ],
+    [
+     53.794015,
+     -1.547748,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 6384191,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => York",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "York",
+   "stops": [
+    [
+     53.794332,
+     -1.547831,
+     "Leeds"
+    ],
+    [
+     53.80515,
+     -1.450086,
+     "Cross Gates"
+    ],
+    [
+     53.796562,
+     -1.382198,
+     "Garforth"
+    ],
+    [
+     53.792153,
+     -1.371266,
+     "East Garforth"
+    ],
+    [
+     53.827348,
+     -1.227431,
+     "Church Fenton"
+    ],
+    [
+     53.788833,
+     -1.3269,
+     "Micklefield"
+    ],
+    [
+     53.957593,
+     -1.093839,
+     "York"
+    ]
+   ]
+  },
+  {
+   "id": 6396488,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Edinburgh → Plymouth",
+   "ref": "EDB–PLY",
+   "from": "Edinburgh Waverley",
+   "to": "Plymouth",
+   "stops": [
+    [
+     53.957745,
+     -1.094116,
+     "York"
+    ],
+    [
+     53.794276,
+     -1.547809,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 6396489,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Plymouth → Edinburgh",
+   "ref": "PLY–EDB",
+   "from": "Plymouth",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     53.794497,
+     -1.547839,
+     "Leeds"
+    ],
+    [
+     53.957768,
+     -1.09424,
+     "York"
+    ]
+   ]
+  },
+  {
+   "id": 8847849,
+   "kind": "long",
+   "operator": "North TransPennine",
+   "name": "North Transpennine: Hull => Manchester Piccadilly",
+   "from": "Hull",
+   "to": "Manchester Piccadilly",
+   "stops": [
+    [
+     53.796537,
+     -1.382226,
+     "Garforth"
+    ],
+    [
+     53.794015,
+     -1.547748,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 9752135,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Middlesbrough => Manchester Victoria",
+   "ref": "TP N",
+   "from": "Middlesbrough",
+   "to": "Manchester Victoria",
+   "stops": [
+    [
+     53.957745,
+     -1.094116,
+     "York"
+    ],
+    [
+     53.794015,
+     -1.547748,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 10939723,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Redcar Central => Leeds",
+   "ref": "TP N",
+   "from": "Redcar Central",
+   "to": "Leeds",
+   "stops": [
+    [
+     53.957745,
+     -1.094116,
+     "York"
+    ],
+    [
+     53.794015,
+     -1.547748,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 11215515,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Liverpool Lime Street => York",
+   "ref": "TP N",
+   "from": "Liverpool Lime Street",
+   "to": "York",
+   "stops": [
+    [
+     53.794051,
+     -1.547752,
+     ""
+    ],
+    [
+     53.796562,
+     -1.382198,
+     "Garforth"
+    ],
+    [
+     53.957768,
+     -1.09424,
+     "York"
+    ]
+   ]
+  },
+  {
+   "id": 21116357,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Plymouth → Glasgow Central",
+   "ref": "PLY–GLC",
+   "from": "Plymouth",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     53.794497,
+     -1.547839,
+     "Leeds"
+    ],
+    [
+     53.957768,
+     -1.09424,
+     "York"
+    ]
+   ]
+  },
+  {
+   "id": 21116358,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Glasgow Central → Plymouth",
+   "ref": "GLC–PLY",
+   "from": "Glasgow Central",
+   "to": "Plymouth",
+   "stops": [
+    [
+     53.957745,
+     -1.094116,
+     "York"
+    ],
+    [
+     53.794276,
+     -1.547809,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 21118493,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Plymouth → Aberdeen",
+   "ref": "PLY–ABD",
+   "from": "Plymouth",
+   "to": "Aberdeen",
+   "stops": [
+    [
+     53.794497,
+     -1.547839,
+     "Leeds"
+    ],
+    [
+     53.957768,
+     -1.09424,
+     "York"
+    ]
+   ]
+  },
+  {
+   "id": 21118494,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Aberdeen → Plymouth",
+   "ref": "ABD–PLY",
+   "from": "Aberdeen",
+   "to": "Plymouth",
+   "stops": [
+    [
+     53.957745,
+     -1.094116,
+     "York"
+    ],
+    [
+     53.794276,
+     -1.547809,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 22173369,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Sheffield => York",
+   "from": "Sheffield",
+   "to": "York",
+   "stops": [
+    [
+     53.79787,
+     -1.232907,
+     "Sherburn-in-Elmet"
+    ],
+    [
+     53.827562,
+     -1.226964,
+     "Church Fenton"
+    ],
+    [
+     53.853331,
+     -1.214378,
+     "Ulleskelf"
+    ],
+    [
+     53.957576,
+     -1.093776,
+     "York"
+    ]
+   ]
+  },
+  {
+   "id": 22173370,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "York => Sheffield",
+   "from": "York",
+   "to": "Sheffield",
+   "stops": [
+    [
+     53.957576,
+     -1.093776,
+     "York"
+    ],
+    [
+     53.853286,
+     -1.214186,
+     "Ulleskelf"
+    ],
+    [
+     53.826585,
+     -1.227407,
+     "Church Fenton"
+    ],
+    [
+     53.797113,
+     -1.232912,
+     "Sherburn-in-Elmet"
+    ]
+   ]
+  }
+ ],
+ "sizes": {
+  "fine": 349,
+  "world": 116,
+  "bytes": 4968566,
+  "gzip": 2060986
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/leeds-york"
+}

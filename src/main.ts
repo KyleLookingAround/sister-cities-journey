@@ -26,7 +26,7 @@ import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
 import { TunnelDark } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
-import { buildLine } from './render/line.ts';
+import { buildLine, updateLine } from './render/line.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
@@ -48,7 +48,7 @@ import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
-import { buildLanes, drawTraffic, planObstacles, trafficAt, meetings, boardOthers, PLAN_STAND, type TrafficTrain } from './sim/traffic.ts';
+import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, liveryOf, type Mover } from './render/traffic.ts';
 import { toXZ } from './sim/geo.ts';
 import { WeatherView } from './render/weather.ts';
@@ -158,7 +158,18 @@ const worldDecals = new WorldDecals(route, decor, atlas, ground);
 scene.add(worldDecals.group); world?.dress(worldDecals);
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+/** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
+ *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
+let lineRoot: THREE.Group | null = null, lineAcc = 1;
+function lineTick(x: number, z: number, dt: number, all = false): void {
+  lineAcc += dt; if (!lineRoot || (lineAcc < 0.2 && !all)) return; lineAcc = 0;
+  const w = window as unknown as { __lineWaiting?: number; __lineBuilt?: number };
+  w.__lineWaiting = updateLine(lineRoot, x, z, g => culler.scan(g), g => culler.forget(g), all);
+  // (the most built of any one leg: the ways overlap, a joined leg over its parts' track, each track drawn once)
+  const per = new Map<unknown, number>(); for (const s of (lineRoot.userData.sections ?? []) as { group: unknown; parent: unknown }[]) if (s.group) per.set(s.parent, (per.get(s.parent) ?? 0) + 1);
+  w.__lineBuilt = Math.max(0, ...per.values());
+}
 // the loading screen goes once the line is built and the first frame is drawn: the start screen is then over the live view
 let firstFrame!: () => void;
 const framed = new Promise<void>(r => { firstFrame = r; });
@@ -280,11 +291,12 @@ drawTrains();
 /** Everything to draw but the passenger's own train: the traffic on its lanes, and the trains not chosen on their runs. */
 function setMovers(): void {
   const ms: Mover[] = trains.map(tr => ({ id: tr.id, model: modelKey(tr.unit, tr.livery), cars: tr.cars, path: lanes.get(tr.lane)!, dir: tr.dir, at: (c: number, o: { s: number; v: number; on: boolean }) => { trafficAt(tr, c, o); } }));
+  const stand = planStand(plans);
   for (const p of plans) {
     const pj = p.journey; if (!pj || p === plan) continue;
-    const tmp = { s: 0, v: 0, a: 0 };
+    const tmp = { s: 0, v: 0, a: 0 }, st = stand(p);
     ms.push({ id: 'plan:' + p.state.id, model: modelKey(pj.leg.service.unit, liveryOf(pj.leg.service.operator)), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
-      at: (c, o) => { const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + PLAN_STAND; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v; } });
+      at: (c, o) => { const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + st; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v; } });
   }
   traffic.setMovers(ms);
 }
@@ -608,6 +620,7 @@ function frame(now: number): void {
   // the subway: dark while out of sight
   hud.fade(p.fade, snap.caption);
   parts.resize();
+  lineTick(camera.position.x, camera.position.z, real);
   culler.update(camera.position, real);
   together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
   renderer.render(scene, camera);
@@ -677,6 +690,7 @@ function legsFrame(real: number, dt: number): void {
   if (world) { world.group.visible = true; const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
   hud.fade(legs.fade, legs.caption);
   parts.resize();
+  lineTick(camera.position.x, camera.position.z, real);
   culler.update(camera.position, real);
   renderer.render(scene, camera);
   if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
@@ -758,8 +772,10 @@ window.__view = {
   meetings: () => { const tmp = { s: 0, v: 0, a: 0 }; return meetings(lanes, trains, j.track, c => j.train(c - j.start, tmp), j.start + j.tSeated, j.start + j.tArrived).map(m => ({ t: m.clock - j.start, s: m.s, id: m.id, closing: m.closing })); },
   trains: () => trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - j.start, t1: t.t1 - j.start })),
   heard: () => ({ ...sound.heard }),
+  /** The ground and the rail level under the camera (m above the datum), for the checks. */
+  ground: () => { const c = camera.position; return { x: c.x, y: c.y, z: c.z, ground: world?.heightAt(c.x, c.z) ?? null, rail: world?.railLevel(c.x, c.z) ?? null }; },
   /** The trains on the board the passenger didn't choose, and when each is in sight at the platform (journey t, from seen to taken away). */
-  others: () => plans.filter(p => p !== plan && p.journey).map(p => ({ id: p.state.id, from: p.journey!.start + p.journey!.tSeen - j.start, to: p.journey!.start + p.journey!.tArrived + PLAN_STAND - j.start })),
+  others: () => { const stand = planStand(plans); return plans.filter(p => p !== plan && p.journey).map(p => ({ id: p.state.id, from: p.journey!.start + p.journey!.tSeen - j.start, to: p.journey!.start + p.journey!.tArrived + stand(p) - j.start })); },
   crowd: () => ({ visible: j.passengers.at(T).length, aboard: j.passengers.aboardAt(T), drawn: people?.drawn ?? 0 }),
   /** Hold the camera at a point in the route's frame looking at another (lat, lon and height above the rail there), or let it go. */
   pose: (at: [number, number, number] | null, look?: [number, number, number]) => {

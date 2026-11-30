@@ -1,0 +1,241 @@
+{
+ "id": "oxford-road-piccadilly",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Manchester Oxford Road",
+  "Manchester Piccadilly"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": false,
+ "tiles": "remote",
+ "fetched": "2026-11-29",
+ "owns": {
+  "tileSets": {
+   "manchester": "oxford-road-piccadilly"
+  },
+  "places": [],
+  "corridors": [
+   "oxford-road-piccadilly"
+  ],
+  "operators": [
+   "Transpennine Express",
+   "Transport for Wales",
+   "Northern"
+  ],
+  "units": [
+   "Class 323",
+   "Class 197"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/oxford-road-piccadilly",
+ "sizes": {
+  "fine": 21,
+  "world": 3,
+  "bytes": 473486,
+  "gzip": 196903
+ },
+ "relations": [
+  {
+   "id": 2268969,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Liverpool Lime Street => Scarborough",
+   "ref": "TP N",
+   "from": "Liverpool Lime Street",
+   "to": "Scarborough",
+   "stops": [
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 6354618,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "Transpennine Northwest: Edinburgh Waverley => Manchester Airport",
+   "ref": "TP NW",
+   "from": "Edinburgh Waverley",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.473792,
+     -2.241107,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 6354619,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "Transpennine Northwest: Glasgow Central => Manchester Airport",
+   "ref": "TP NW",
+   "from": "Glasgow Central",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.473792,
+     -2.241107,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 6363084,
+   "kind": "long",
+   "operator": "Transpennine Express",
+   "name": "North Transpennine: Redcar Central => Manchester Airport",
+   "ref": "TP N",
+   "from": "Redcar Central",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 6375712,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Manchester Airport",
+   "from": "Blackpool North",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 6383954,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Hazel Grove",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "Hazel Grove",
+   "stops": [
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 9499296,
+   "kind": "regional",
+   "operator": "East Midlands",
+   "name": "East Midlands: Liverpool => Norwich",
+   "ref": "Liverpool - Norwich",
+   "from": "Liverpool Lime Street",
+   "to": "Norwich",
+   "stops": [
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 20624157,
+   "kind": "regional",
+   "operator": "Transport for Wales",
+   "name": "TfW: Holyhead => Manchester Airport",
+   "from": "Holyhead",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.473792,
+     -2.241107,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  },
+  {
+   "id": 20684478,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "NT: Liverpool Lime Street → Manchester Airport",
+   "from": "Liverpool Lime Street",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ]
+   ]
+  }
+ ]
+}

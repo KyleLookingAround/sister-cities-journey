@@ -101,7 +101,7 @@ if (unknown.length) { console.log(`no check group "${unknown[0]}"; the groups ar
 // Shards are balanced by each group's minutes on a CI runner, heaviest first onto the lightest shard; a group not
 // listed counts as one minute.
 // Minutes per group as run here (a loaded 4-core machine, software WebGL); update when a group's time changes.
-const MINUTES = { aboard: 2, camera: 14, crowd: 1, layout: 8, life: 2, loading: 2, menus: 2.5, online: 1, perf: 9, ride: 3.5, rules: 0.1, sound: 1, tier0: 2, whatsnew: 2.5 };
+const MINUTES = { aboard: 2, camera: 14, crowd: 1, layout: 8, life: 2, loading: 2, menus: 2.5, online: 1, long: 8, perf: 11, ride: 3.5, rules: 0.1, sound: 1, tier0: 2, whatsnew: 2.5 };
 const shardOf = new Map(), load = shard ? Array(shard[1]).fill(0) : [];
 if (shard) for (const g of [...groups].sort((a, b) => (MINUTES[b] ?? 1) - (MINUTES[a] ?? 1) || a.localeCompare(b))) {
   const i = load.indexOf(Math.min(...load)); shardOf.set(g, i); load[i] += MINUTES[g] ?? 1;

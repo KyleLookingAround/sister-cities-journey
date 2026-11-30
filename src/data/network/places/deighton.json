@@ -1,0 +1,1 @@
+{"id":"deighton","name":"Deighton","lat":53.668458,"lon":-1.752387,"lang":"en-GB","osm":"node/254377922","platforms":[],"walkable":{"areas":[],"barriers":[],"places":[]},"note":"Built by tools/build-line.mjs from OpenStreetMap (OpenStreetMap contributors (ODbL), main API, 2026-11-29, tools/build-line.mjs). Platforms, structures and walkable areas by rule; nothing from memory."}
