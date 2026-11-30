@@ -407,6 +407,6 @@ console.log(`wrote the network (${out.corridors.length} corridors, ${Object.keys
 const run = (tool, a) => execFileSync(process.execPath, [join(root, 'tools', tool), ...a], { stdio: 'inherit' });
 const setArgs = ['--line', lineId, '--region', regionId, ...(has('--fresh') ? ['--fresh'] : [])];
 if (!has('--no-terrain')) run('line/terrain.mjs', setArgs);
-if (!has('--no-world')) run('line/world.mjs', setArgs);
+if (!has('--no-world')) run('line/world.mjs', [...setArgs, ...args.flatMap((a, i) => a === '--extract' ? ['--extract', args[i + 1]] : [])]);
 if (has('--upload')) run('line/tiles.mjs', ['upload', lineId]);
 else if (!has('--no-world') || !has('--no-terrain')) run('line/tiles.mjs', ['manifest', lineId]);
