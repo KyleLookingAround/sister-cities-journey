@@ -202,8 +202,8 @@ async function runLine(line, upload) {
     for (let tries = 0; ; tries++) {
       const r = await fetch(`${man.url}/${from}/${key}.txt`).catch(() => null);
       if (r?.ok) return r.text();
-      if (tries >= 3) throw new Error(`${line} ${key}: ${r?.status}`);
-      await new Promise(res => setTimeout(res, 1000 * (tries + 1)));
+      if (tries >= 8) throw new Error(`${line} ${key}: ${r?.status}`);
+      await new Promise(res => setTimeout(res, (r?.status === 429 ? 10000 : 1000) * (tries + 1)));
     }
   };
   await runSet(line, rec.region, man.world, read, (key, text) => { writeFileSync(join(dir, `${key}.txt`), text); after.set(key, text); });
@@ -212,7 +212,12 @@ async function runLine(line, upload) {
   if (!upload) return;
   let n = 0; const keys = [...after.keys()];
   await pool(keys, async key => { await put(`${line}/${DIR}/${key}.txt`, after.get(key)); if (++n % 50 === 0) process.stdout.write(` ${n}/${keys.length}`); });
-  const probe = await fetch(`${PUBLIC}/${line}/${DIR}/${keys[0]}.txt`); if (!probe.ok) throw new Error(`the public URL answered ${probe.status}`);
+  // the public URL answers (a busy bucket says 429 for a while: wait and ask again)
+  for (let tries = 0; ; tries++) {
+    const probe = await fetch(`${PUBLIC}/${line}/${DIR}/${keys[0]}.txt`).catch(() => null); if (probe?.ok) break;
+    if (tries >= 8) throw new Error(`the public URL answered ${probe?.status}`);
+    await new Promise(res => setTimeout(res, 10000 * (tries + 1)));
+  }
   const gz = keys.reduce((a, k) => a + gzipSync(after.get(k)).length, 0);
   man.url = `${PUBLIC}/${line}`; man.worldDir = DIR;
   if (man.fineBytes != null) { man.bytes = man.fineBytes + bytes; man.gzip = man.fineGzip + gz; }
