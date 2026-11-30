@@ -9,8 +9,9 @@
 // a seam's jump (src/sim/condense.ts) lands in the same bore further on.
 import * as THREE from 'three';
 import { darkSpans } from '../sim/condense.ts';
-import type { FeatureDef } from '../sim/types.ts';
+import type { FeatureDef, RailLegDef } from '../sim/types.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
+import { mapColor } from './palette.ts';
 
 /** Tunnels shorter than this (m) stay open: a covered way or a road over the line, whose ground the elevation models
  *  rarely show (shared with the formation, src/render/terrain.ts). */
@@ -30,16 +31,35 @@ function profile(lo: number, hi: number): [number, number][] {
 
 /** m into a tunnel before it's fully dark. */
 const DARK_IN = 70;
+/** A metro's underground station: its hall's length either side of where the train stops, its walls beyond the
+ *  outermost tracks, its ceiling over the rail (m), and how dark it is there (the platform's lamps, not daylight). */
+const HALL = 55, HALL_WALL = 6.0, HALL_CEIL = 4.8, HALL_DARK = 0.3, HALL_EASE = 12;
+/** The stretches of a city line's track that are its underground stops' halls (around each stop's chainage): every
+ *  stop of a metro, and a tram's stops under the ground (Piccadilly's undercroft); none for a train. */
+export function hallsOf(leg: Pick<RailLegDef, 'mode' | 'stations' | 'calls' | 'features'>): [number, number][] {
+  if (!leg.mode) return [];
+  const bores = leg.features.filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN);
+  const at = (leg.stations ?? leg.calls).map(s => s.at).filter(a => leg.mode === 'metro' || bores.some(f => a > f.from && a < f.to));
+  return at.map(a => [a - HALL, a + HALL] as [number, number]);
+}
 
 /** How dark it is along a train's track: 0 outside, rising to 1 within DARK_IN of a bore's mouth (bores nearly
  *  touching are one stretch of dark, as the condensing has it). The tunnels drawn are the ones that darken. */
 export class TunnelDark {
   private spans: [number, number][];
-  constructor(features: FeatureDef[]) { this.spans = darkSpans(features.filter(f => f.kind !== 'tunnel' || f.to - f.from >= BORE_MIN)); }
+  /** The lit halls of underground stations (hallsOf): dark only HALL_DARK there, easing in over HALL_EASE m. */
+  private halls: [number, number][];
+  constructor(features: FeatureDef[], halls: [number, number][] = []) { this.spans = darkSpans(features.filter(f => f.kind !== 'tunnel' || f.to - f.from >= BORE_MIN)); this.halls = halls; }
   dark(s: number): number {
-    for (const [a, b] of this.spans) if (s > a && s < b) return Math.min(1, Math.min(s - a, b - s) / DARK_IN);
+    for (const [a, b] of this.spans) if (s > a && s < b) {
+      let d = Math.min(1, Math.min(s - a, b - s) / DARK_IN);
+      for (const [h0, h1] of this.halls) if (s > h0 - HALL_EASE && s < h1 + HALL_EASE) { const t = Math.min(1, Math.min(s - h0 + HALL_EASE, h1 + HALL_EASE - s) / HALL_EASE); d = Math.min(d, d + (HALL_DARK - d) * t); }
+      return d;
+    }
     return 0;
   }
+  /** Whether chainage s is in an underground station's hall (inside a bore). */
+  inHall(s: number): boolean { return this.halls.some(([a, b]) => s > a && s < b) && this.inside(s); }
   /** Whether chainage s is inside a bore. */
   inside(s: number): boolean { return this.spans.some(([a, b]) => s > a && s < b); }
 }
@@ -48,10 +68,22 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'tunnels';
   const bores = ctx.leg.features.filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN);
   if (!bores.length) return g;
-  const P = ctx.mainPath, perChunk = new Map<THREE.Group, Builder>();
+  const P = ctx.mainPath, perChunk = new Map<THREE.Group, Builder>(), hallParts = new Map<THREE.Group, { wall: Builder; ceil: Builder; light: Builder }>();
   const builderAt = (x: number, z: number): Builder => { const home = ctx.chunk(x, z); let b = perChunk.get(home); if (!b) { b = new Builder(); perChunk.set(home, b); } return b; };
+  const hallAt = (x: number, z: number) => { const home = ctx.chunk(x, z); let h = hallParts.get(home); if (!h) { h = { wall: new Builder(), ceil: new Builder(), light: new Builder() }; hallParts.set(home, h); } return h; };
+  // a metro's stations underground: each bore is cut round their halls, and the halls drawn between
+  const halls = hallsOf(ctx.leg), pieces: { from: number; to: number; mouths: [boolean, boolean] }[] = [];
   for (const f of bores) {
-    const s0 = Math.max(0, f.from), s1 = Math.min(P.length, f.to); if (s1 - s0 < BORE_MIN / 2) continue;
+    let a = Math.max(0, f.from), open0 = true; const end = Math.min(P.length, f.to);
+    for (const [h0, h1] of halls.filter(([h0, h1]) => h1 > a && h0 < end).sort((x, y) => x[0] - y[0])) {
+      if (h0 - a > 4) pieces.push({ from: a, to: h0, mouths: [open0, false] });
+      hall(ctx, Math.max(a, h0), Math.min(end, h1), hallAt);
+      a = Math.min(end, h1); open0 = false;
+    }
+    if (end - a > 4) pieces.push({ from: a, to: end, mouths: [open0, true] });
+  }
+  for (const f of pieces) {
+    const s0 = f.from, s1 = f.to; if (s1 - s0 < BORE_MIN / 2 && f.mouths[0] && f.mouths[1]) continue;
     const n = Math.max(2, Math.ceil((s1 - s0) / STEP) + 1);
     // the tracks beside the run within the bore, from the formation's spread (every drawn track within 25 m), kept to 6 m
     let lo = 0, hi = 0; for (let k = 0; k < n; k++) { const [a, b] = ctx.formation(s0 + (s1 - s0) * k / (n - 1)); lo = Math.min(lo, Math.max(-6, a)); hi = Math.max(hi, Math.min(6, b)); }
@@ -76,6 +108,7 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
     }
     // a portal at each mouth: a flat face round the bore's opening, out to PORTAL beside it and PORTAL_TOP over the crown
     for (const [s, out] of [[s0, -1], [s1, 1]] as const) {
+      // (where the bore meets a station's hall the same face is its end wall)
       const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z), nx = p.dx * out, nz = p.dz * out;
       const L = lo - HALF - PORTAL, R = hi + HALF + PORTAL, T = CROWN + PORTAL_TOP;
       const at = (u: number, h: number): number => b.v(p.x + rx * u, y + h, p.z + rz * u, nx, 0, nz);
@@ -99,5 +132,28 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
     const mesh = new THREE.Mesh(geo, mat); mesh.name = 'tunnel'; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
     home.add(mesh);
   }
+  const wallMat = matte('metro-wall', '#d6d2c6'), ceilMat = matte('metro-ceiling', '#8f9396'), lightMat = matte('metro-light', '#fff6dc', undefined, { emissive: mapColor('metro-light', '#fff6dc') });
+  for (const [home, h] of hallParts) for (const [b, m, name] of [[h.wall, wallMat, 'station-hall'], [h.ceil, ceilMat, 'station-hall'], [h.light, lightMat, 'station-lights']] as const) { const mesh = b.mesh(m, name); if (mesh) home.add(mesh); }
   return g;
+}
+
+/** An underground station's hall from chainage s0 to s1: walls HALL_WALL m beyond the outermost tracks (room for a
+ *  platform either side), a ceiling HALL_CEIL m over the rail with two strips of lamps along it over the platforms' edges,
+ *  and end walls round the bores' mouths. A stand-in from memory of a metro station's box, not surveyed. */
+function hall(ctx: LineCtx, s0: number, s1: number, at: (x: number, z: number) => { wall: Builder; ceil: Builder; light: Builder }): void {
+  const P = ctx.mainPath, STEPH = 10;
+  let lo = 0, hi = 0; for (let s = s0; s <= s1; s += STEPH) { const [a, b] = ctx.formation(s); lo = Math.min(lo, Math.max(-6, a)); hi = Math.max(hi, Math.min(6, b)); }
+  const L = lo - HALL_WALL, R = hi + HALL_WALL, W = R - L;
+  for (let s = s0; s < s1; s += STEPH) {
+    const len = Math.min(STEPH, s1 - s), p = P.at(s + len / 2), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z), h = at(p.x, p.z);
+    for (const o of [L - 0.15, R + 0.15]) h.wall.box(p.x + rx * o, y + HALL_CEIL / 2 - 0.5, p.z + rz * o, p.dx, p.dz, len + 0.05, HALL_CEIL + 1, 0.3);
+    h.ceil.box(p.x + rx * (L + R) / 2, y + HALL_CEIL + 0.1, p.z + rz * (L + R) / 2, p.dx, p.dz, len + 0.05, 0.2, W + 0.6);
+    for (const o of [lo - 2.6, hi + 2.6]) h.light.box(p.x + rx * o, y + HALL_CEIL - 0.06, p.z + rz * o, p.dx, p.dz, len * 0.8, 0.08, 0.35);
+  }
+  // the end walls: from each side wall in to the bore's opening (whose face the bore's mouth draws), and over it
+  for (const s of [s0, s1]) {
+    const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z), h = at(p.x, p.z), bl = lo - HALF - PORTAL, br = hi + HALF + PORTAL;
+    if (bl > L) h.wall.box(p.x + rx * (L + bl) / 2, y + HALL_CEIL / 2 - 0.5, p.z + rz * (L + bl) / 2, rx, rz, bl - L, HALL_CEIL + 1, 0.3);
+    if (br < R) h.wall.box(p.x + rx * (R + br) / 2, y + HALL_CEIL / 2 - 0.5, p.z + rz * (R + br) / 2, rx, rz, R - br, HALL_CEIL + 1, 0.3);
+  }
 }

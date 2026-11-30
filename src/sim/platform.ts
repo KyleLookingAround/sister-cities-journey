@@ -44,7 +44,15 @@ function across(track: Track, s: number, v: number): { x: number; z: number } {
 /** The platform a call names (or a station's first), and where it is beside a train whose middle stands at chainage
  *  `at` on `track`, `length` m long: the side with more of the outline beside the train, and its depth there. */
 export function platformFit(route: RouteDef, place: string, platform: string | null | undefined, track: Track, at?: number, length = SPAN): PlatformFit {
-  const pfs = route.places[place]?.platforms ?? [], pf = pfs.find(p => p.id === platform) ?? (platform ? undefined : pfs[0]);
+  // a call naming no platform: the one nearest where the train stops (a station's tram stop, not its first rail platform)
+  const pfs = route.places[place]?.platforms ?? [], nearest = (): PlatformDef | undefined => {
+    if (at === undefined || pfs.length < 2) return pfs[0];
+    const q = track.at(Math.max(0, Math.min(track.length, at)));
+    let best = Infinity, out = pfs[0];
+    for (const p of pfs) for (const [la, lo] of p.edge ?? p.outline ?? []) { const e = toXZ(la, lo, route.origin), d = Math.hypot(e.x - q.x, e.z - q.z); if (d < best) { best = d; out = p; } }
+    return out;
+  };
+  const pf = pfs.find(p => p.id === platform) ?? (platform ? undefined : nearest());
   const P = pf ? outlineXZ(route, pf) : [];
   let s0 = at;
   if (s0 === undefined && P.length) {

@@ -6,3 +6,4 @@ data/raw/
 build/
 .claude/worktrees/
 data/tiles/
+src/data/coverage/

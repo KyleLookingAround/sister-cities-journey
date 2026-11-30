@@ -34,7 +34,7 @@ Each a rule that helps every line, chosen because the reviews keep finding its a
 - *Suggested:* **scenery scored by rule**, which condensed long stretches need, and which also feeds Skip, "Most scenic" and the Daily journey.
 - *Suggested:* **the area review as a sweep** on every newly built line, so faults found by eye are caught by the tools as the network grows.
 - **The train by rule** and **boards and announcements by country**, done (30 November 2026, branch `stream/by-country`; docs/DESIGN.md): a unit and livery for any service from its country, operator, kind of service, wires, line speed and gauge (France, Belgium, the Netherlands, Switzerland, Austria, Germany and Britain, skeleton lines included); departure boards and station clocks in each country's style on every platform and Piccadilly's concourse, the platform word, the times format, and announcement wording and chimes per country. Still to do: each unit family drawn as itself, real metre-gauge track, live delays on the platform boards.
-- *Suggested:* **metros as cheap city links** (an underground line needs almost no world tiles), starting with Fürth's U1 into Nuremberg.
+- *Suggested:* **metros as cheap city links** (an underground line needs almost no world tiles), starting with Fürth's U1 into Nuremberg. *(In: the U1 from Fürth Hbf to Nürnberg Hbf and Paris Métro 4, 30 November 2026; any metro relation builds with one command.)*
 - *Suggested:* **more kinds of culture** (`docs/IDEAS.md`, More kinds of culture), first **manners** (queues, escalators, the quiet coach as crowd parameters: every station feels local at no draw cost), **street furniture and road signs by country** (cheap instanced props that say where you are at a glance), and **costumes and decorations by the calendar**; part of item 1.
 
 ## Large ideas (the owner likes all nine, 30 November 2026)
@@ -93,11 +93,13 @@ The owner, 28 November 2026: ferries open up more ways to go. A ferry leg is its
 
 Trains and ferries are the core. One exception, the owner's (30 November 2026): an iconic bus, like London's red double-decker, is in, with at least one line to ride (Icons, below). Otherwise buses are parked: a street-level world costs far more per kilometre and needs its own traffic. The 192 built on 28 November stays in the code, not offered; rail replacement stays as a short faded transfer; long-distance coaches on motorways stay possible if a route needs one. **Trams are the way to explore cities**: rail on fixed routes (OSM `railway=tram`), so they fit the pipeline, with street detail only along a few city-centre corridors. First Manchester Metrolink from Piccadilly's undercroft through Piccadilly Gardens to St Peter's Square; then Heilbronn's Stadtbahn, Montpellier, Cologne, Strasbourg, Lyon, Nantes, Kraków, Nottingham, Edinburgh, Sheffield.
 
+**Done (30 November 2026, branch `stream/trams`):** trams and metros ride by the network's data and rules (docs/DESIGN.md, Trams and metros). The route builder makes a city line from OSM's tram and subway relations (`tools/line/transit.mjs`); the planner changes on foot between trains and trams (Stockport to St Peter's Square, Cadolzburg to Plärrer). Built: Metrolink from Piccadilly to Victoria and to Deansgate-Castlefield, Nuremberg's U1 from Fürth Hbf to Nürnberg Hbf, Supertram from Sheffield Station to the University, the West Midlands Metro from Grand Central to Edgbaston Village, Paris Métro 4 from Gare du Nord to Châtelet; and every tram and metro in Great Britain at tier 0 (`tools/build-transit.mjs`). Still to do: the transit run for Germany and France, the rest of Metrolink out from Victoria in detail, low-floor trams and their low platforms, road traffic beside the trams, and the city's own signs and boards.
+
 ### Icons: always in (the owner, 30 November 2026)
 
 "If somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Every place's icons are listed in its pack (`icons`: what it is, where it runs, how it's seen and which line to ride), seen wherever they'd be (red buses in London's streets, black cabs at the ranks) and with at least one line of each to ride, built to the walking bubble's street standard along that line only. A list to start from is in `docs/IDEAS.md`, Icons; the Coverage page counts the icons each region still lacks.
 
-First, as the slice's neighbours: London's red bus (one central route past the landmarks, from Euston or St Pancras), the Manchester Metrolink (already first among the trams), the Blackpool tram (Blackpool is built), the Mersey Ferry (Liverpool is built).
+First, as the slice's neighbours: London's red bus (one central route past the landmarks, from Euston or St Pancras), the Manchester Metrolink (already first among the trams), the Blackpool tram (Blackpool is built), the Mersey Ferry (Liverpool is built). *(In, 30 November 2026, branch `stream/trams`: the Metrolink and the Blackpool tram along the Promenade from Blackpool North to Pleasure Beach, to ride; their packs list them under `icons` with London's red bus and the Mersey Ferry as still to build. The low-floor trams' lower platforms are still to do: they stand at the network's usual height for now.)*
 
 ### Beyond the station and the track (suggested)
 
@@ -153,7 +155,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - Voices as data (liveries are, 30 November); the other trains from the network's patterns rather than the slice's own file; region terrain bases loaded lazily.
 - Trams and ferries in the route builder; the hand-built routes moved over to it.
 
-**The Coverage page** (built 29 November; docs/DESIGN.md, Coverage): real building numbers outside Britain and Germany from the tiles' notes, local outlines when zoomed, finer scores for sound and secrets, cross-region links, targets tuned by the owner.
+**The Coverage page** (built 29 November; the map redesigned 30 November: real unit shapes by country, regions filled by score, pan and pinch, layers, a card per region, country and built line, the storage meter; docs/DESIGN.md, Coverage): real building numbers outside Britain and Germany from the hosted tiles' notes, finer scores for sound and secrets, units for countries the Europe skeleton adds (the shapes are ready for every country in Europe's box; regions appear as the skeleton does), a region's own outline where a unit is split across two regions, and cross-region links once journeys span them.
 
 ## The owner's answers
 

@@ -1,0 +1,56 @@
+{
+ "id": "metrolink-piccadilly-deansgate",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "relation": 64307,
+ "back": 10326845,
+ "from": "Piccadilly",
+ "to": "Deansgate-Castlefield",
+ "mode": "tram",
+ "corridorWidth": 400,
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "metrolink-piccadilly-deansgate"
+  },
+  "places": [
+   "piccadilly-gardens-tram",
+   "st-peters-square"
+  ],
+  "corridors": [
+   "piccadilly-deansgate-tram",
+   "deansgate-piccadilly-tram"
+  ],
+  "operators": [
+   "Metrolink"
+  ],
+  "units": [
+   "Tram"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/metrolink-piccadilly-deansgate",
+ "sizes": {
+  "fine": 1,
+  "world": 0,
+  "bytes": 16644,
+  "gzip": 3451
+ },
+ "relations": [],
+ "kept": {
+  "piccadilly-deansgate-tram": [
+   [
+    48,
+    1935
+   ]
+  ],
+  "deansgate-piccadilly-tram": [
+   [
+    0,
+    1881
+   ]
+  ]
+ }
+}

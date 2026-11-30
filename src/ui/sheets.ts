@@ -20,6 +20,7 @@ export const CREDITS = [
   'Bus stops from NaPTAN, Department for Transport (Open Government Licence).',
   'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0 (accessed 30 November 2026).',
   'The trains are stand-in models, and the timetable is made up.',
+  'The Coverage page: country and region outlines from Natural Earth (public domain).',
   'Weather by place from ERA5 through Open-Meteo.com (CC BY 4.0); contains modified Copernicus Climate Change Service information.',
 ];
 

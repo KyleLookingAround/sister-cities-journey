@@ -58,7 +58,8 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
   }
   // one id per station, built winning: a skeleton station within 150 m of a built one (400 m with the name alike, "&"
   // and "and" the same) is that station, by the skeleton builder's own rule, for skeletons made before the built line
-  const builtSt = Object.entries(net.places).filter(([, p]) => p.kind === 'station' && !idx.regions[p.region]);
+  // (a transit run's stops: any place already there, a station or another stop, the national skeleton's too)
+  const stops = idx.placeKind === 'stop', builtSt = Object.entries(net.places).filter(([, p]) => stops || (p.kind === 'station' && !idx.regions[p.region]));
   const alias = new Map<string, string>(); ALIAS.set(net, alias);
   // and one station, one place within the skeleton too (its builder's rule, tools/build-network.mjs, for skeletons made
   // before it): within 400 m, the same code, or name, or one's other names holding the other's; the one knowing both kept
@@ -77,16 +78,18 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
     if (same) { delete net.places[same.id]; alias.set(same.id, id); for (const [k, v] of alias) if (v === same.id) alias.set(k, id); const c = mine.get(cell(same.lat, same.lon))!; c.splice(c.indexOf(same), 1); }
     const k = cell(lat, lon); mine.set(k, [...(mine.get(k) ?? []), { id, name, lat, lon, crs: crs ?? '', alt: as }]);
     const r = idx.regions[region], lang = idx.countries[r?.country ?? '']?.lang ?? 'en-GB';
-    net.places[id] = { name, lat, lon, lang, region, kind: 'station', ...(alt?.length ? { alt } : {}), ...(st ? { settlement: st[1] ? { kind: st[0], population: st[1] } : { kind: st[0] } } : {}) };
+    net.places[id] = { name, lat, lon, lang, region, kind: idx.placeKind ?? 'station', ...(alt?.length ? { alt } : {}), ...(st ? { settlement: st[1] ? { kind: st[0], population: st[1] } : { kind: st[0] } } : {}) };
   }
   // the built corridors' stations in order, for the overlap rule
-  const built = Object.values(net.corridors).filter(c => c.tier === undefined).flatMap(c => Object.values(c.paths).map(p => p.stations));
-  const within = (st: string[]) => built.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
+  // (railways against railways, city lines against city lines)
+  const builtOf = (city: boolean) => Object.values(net.corridors).filter(c => c.tier === undefined && !!c.mode === city).flatMap(c => Object.values(c.paths).map(p => p.stations));
+  const built = builtOf(false), builtCity = builtOf(true);
+  const within = (st: string[], city = false) => (city ? builtCity : built).some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
   const added = new Set<string>();
   for (const [id, c0] of Object.entries(idx.corridors)) {
     const stations = c0.stations.map(s => aliasOf(net, s)), c = { ...c0, stations };
-    if (net.corridors[id] || within(c.stations) || !c.stations.every(s => net.places[s])) continue;
-    net.corridors[id] = { name: c.name, region: c.region, ref: 'main', paths: { main: { stations: c.stations } }, tier: 0, ...(c.twin ? { twin: c.twin } : {}) };
+    if (net.corridors[id] || within(c.stations, !!c.mode) || !c.stations.every(s => net.places[s])) continue;
+    net.corridors[id] = { name: c.name, region: c.region, ref: 'main', paths: { main: { stations: c.stations } }, tier: 0, ...(c.twin ? { twin: c.twin } : {}), ...(c.mode ? { mode: c.mode } : {}), ...(idx.key ? { body: idx.key } : {}) };
     added.add(id);
   }
   for (const [id, o] of Object.entries(idx.operators)) net.operators[id] ??= o;
@@ -118,6 +121,7 @@ export function reverseBody(b: SkeletonCorridorDef): SkeletonCorridorDef {
     line: encodeLine(pts.reverse()), speeds: runs(b.speeds), ...(b.electrified ? { electrified: runs(b.electrified) } : {}),
     stations: b.stations.map(([p, at]): [string, number] => [p, Math.max(0, Math.round(L - at))]).reverse(),
     ...(b.gauge ? { gauge: b.gauge } : {}), ...(b.features ? { features: b.features.map(([k, n, f, t]): [typeof k, string, number, number] => [k, n, Math.round(L - t), Math.round(L - f)]).reverse() } : {}),
+    ...(b.street ? { street: runs(b.street) } : {}),
   };
 }
 
@@ -129,8 +133,8 @@ export function corridorOf(net: NetworkDef, id: string, file: SkeletonRegionDef)
   const body = 'reverse' in raw ? reverseBody(orig) : orig;
   const features: FeatureDef[] = (body.features ?? []).map(([kind, name, from, to], i) => ({ id: `${kind}-${i}`, kind, name, from, to }));
   return {
-    id, name: c.name, region: c.region, ref: 'main', tier: 0, ...(body.gauge ? { gauge: body.gauge } : {}),
-    paths: { main: { track: densify(decodeLine(body.line)), speeds: body.speeds, ...(body.electrified ? { electrified: body.electrified } : {}), stations: body.stations.map(([place0, at]) => ({ place: aliasOf(net, place0), at })) } },
+    id, name: c.name, region: c.region, ref: 'main', tier: 0, ...(body.gauge ? { gauge: body.gauge } : {}), ...(c.mode ? { mode: c.mode } : {}),
+    paths: { main: { track: densify(decodeLine(body.line), c.mode ? 8 : 20), speeds: body.speeds, ...(body.electrified ? { electrified: body.electrified } : {}), ...(body.street ? { street: body.street } : {}), stations: body.stations.map(([place0, at]) => ({ place: aliasOf(net, place0), at })) } },
     features, ...(body.note ? { note: body.note } : {}),
   };
 }
@@ -157,7 +161,7 @@ export function clipSkeleton(c: CorridorDef, from: string, to: string, origin: L
   const runs = <T>(rs: [number, T][]): [number, T][] => { const out: [number, T][] = []; for (const [s, v] of rs) { const m = map(s); if (out.length && m <= out[out.length - 1]![0]) out[out.length - 1] = [out[out.length - 1]![0], v]; else out.push([m, v]); } if (out[0]) out[0] = [0, out[0][1]]; return out; };
   return {
     ...c,
-    paths: { [c.ref]: { ...P, track, speeds: runs(P.speeds), ...(P.electrified ? { electrified: runs(P.electrified) } : {}),
+    paths: { [c.ref]: { ...P, track, speeds: runs(P.speeds), ...(P.electrified ? { electrified: runs(P.electrified) } : {}), ...(P.street ? { street: runs(P.street) } : {}),
       stations: P.stations.filter(x => x.at >= lo && x.at <= hi).map(x => ({ ...x, at: map(x.at) })) } },
     features: c.features.filter(x => x.to > lo && x.from < hi).map(x => ({ ...x, from: map(x.from), to: map(x.to) })),
   };
