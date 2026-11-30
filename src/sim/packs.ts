@@ -72,6 +72,10 @@ export interface BuildStyle {
    *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south). The canopy map and
    *  the LIDAR give where trees stand and how tall, not their kind. */
   trees?: { conifer?: number; evergreen?: number };
+  /** The boundaries by rule (src/render/world/bounds.ts BoundStyle): field edges by kind (and above a height), gardens'
+   *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
+   *  BoundKind's. */
+  bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number> }; garden?: { back?: Record<string, number>; divide?: Record<string, number>; front?: Record<string, number>; shed?: number }; fence?: string; wall?: string };
   note?: string;
 }
 
