@@ -276,5 +276,12 @@
     28934.484309713407
    ]
   ]
- }
+ },
+ "sizes": {
+  "fine": 225,
+  "world": 75,
+  "bytes": 2523734,
+  "gzip": 1069222
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/preston-blackpool"
 }
