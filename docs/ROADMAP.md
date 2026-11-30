@@ -93,6 +93,10 @@ The owner, 28 November 2026: ferries open up more ways to go. A ferry leg is its
 
 Trains and ferries are the core. Buses are parked: a street-level world costs far more per kilometre and needs its own traffic. The 192 built on 28 November stays in the code, not offered; rail replacement stays as a short faded transfer; long-distance coaches on motorways stay possible if a route needs one. **Trams are the way to explore cities**: rail on fixed routes (OSM `railway=tram`), so they fit the pipeline, with street detail only along a few city-centre corridors. First Manchester Metrolink from Piccadilly's undercroft through Piccadilly Gardens to St Peter's Square; then Heilbronn's Stadtbahn, Montpellier, Cologne, Strasbourg, Lyon, Nantes, Kraków, Nottingham, Edinburgh, Sheffield.
 
+### Beyond the station and the track (suggested)
+
+Ideas for exploring off the train (`docs/IDEAS.md`, Beyond the station and the track), within the owner's rules (first person, by rule, buses parked). *Suggested first:* **step out of the station** (a walkable bubble of about 400 m round every station, streamed, street detail only inside it), **watch your train from the viewpoint** (walk to the viewpoint by a famous structure and see the next train cross), and **funiculars and cable cars** as fixed-route legs through the rail pipeline.
+
 ## Double-deck trains and great routes (the owner, 29 November 2026)
 
 - **Sit upstairs**: first slice done 29 November (docs/DESIGN.md, Double-deck trains): `decks` in the units registry, the stair walk, Upstairs and Downstairs in the seat's choices, the TGVs over Béziers as Duplexes. Still to do: each family drawn as itself (TGV Duplex, TER 2N, DB Dosto, IC2000, KISS, VIRM), passengers on both decks, and the builder giving double-deck units by country and service.

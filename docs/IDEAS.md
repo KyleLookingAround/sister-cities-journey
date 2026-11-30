@@ -128,6 +128,34 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **A ticket from the machine on the walk in**: tap the ticket machine in the concourse and the journey's ticket prints (no money shown), the ritual before the barriers.
 - **Crowds by real footfall**: each station's crowd and dwell sized from the ORR's open station usage estimates in Great Britain (and the country's equivalent elsewhere), so the skeleton's busy stations feel busy without hand tuning (new, 30 November).
 
+## Beyond the station and the track (30 November 2026)
+
+Ways to explore off the train that keep the owner's rules: first person, built by rule from open data, and cheap enough for a phone. Street-level detail only inside a walking bubble round where you are, streamed like the tiles; fixed-route rides (funiculars, cable cars, boats) through the same pipeline as rail; no roads to drive (buses stay parked).
+
+**On foot**
+- **Step out of the station**: every station gets its forecourt and a bubble of about 400 m to walk in: OSM's footways, streets and squares, buildings from OSM or OpenFreeMap with shopfronts named from OSM's `shop` tags and the packs; the bubble grows with the tier.
+- **Watch your train from the viewpoint**: walk from the station to OSM's `tourism=viewpoint` by a famous structure (Glenfinnan, Ribblehead, the Landwasser Viaduct, Stockport Viaduct from Mersey Square) and see the next train cross: the reverse of the window seat.
+- **Station to station walks**: from rural stations, follow footpaths (OSM's paths and England's open rights of way data) over stiles and fields to the next station or a pub, a real walkers' genre; open country is cheap to draw.
+- **Walk instead**: the planner offers a walk when two stations are near (Piccadilly to Oxford Road, St Pancras to Euston, Fürth's stations), through the streets between them.
+- **To the landmark**: from the station to the place it's known for (a cathedral, a castle, a pier, a stadium), the landmark hand-checked, the way by rule.
+- **Seafronts and piers**: from seaside stations (Blackpool, Llandudno, St Ives), the promenade, the pier (OSM `man_made=pier`), the beach, the tide in or out by the clock.
+- **Market day in the square**: the town round the station on its market day and festival days, from the calendars.
+- **A few doors to go through**: a café, a pub, a museum foyer by the station, as generic interiors by kind from the packs; buy a coffee as a ritual, no money shown.
+- **Old lines as paths**: walk or cycle a closed railway that's now a path (OSM's disused railways tagged as cycleways), a corridor as cheap as a live one, and a way into the network through time.
+
+**Other fixed-route rides** (they fit the railway pipeline)
+- **Funiculars and cliff railways** (OSM `railway=funicular`): Aberystwyth, Scarborough, Lynton and Lynmouth, Montmartre, Zürich, Budapest's Castle Hill.
+- **Cable cars and gondolas** (OSM `aerialway=*`): the Thames cable car, Barcelona's Montjuïc, Alpine lifts from mountain stations (on from the Albula and the Bernina).
+- **Heritage railways** (OSM's preserved lines): steam, slam doors and the window you can put your head out of.
+- **Seaside trams and little lines**: the Blackpool tram, Volk's Electric Railway at Brighton, pier trains.
+- **Boats on fixed routes**: the Mersey Ferry (a reference to the song is welcome), Thames river buses, canal trips, Swiss lake steamers, Lake District launches, harbour ferries; ferry legs, short.
+
+**Finding things to do**
+- **A map of what's near**: when you step out, the places worth walking to (viewpoints, museums, castles, parks, pubs, the beach) from OSM, with the distance and a line of lore.
+- **Famous photo spots**: where Wikimedia Commons has many geotagged photos near a station, a spot worth walking to (open metadata, counted by the tools), so the best views are found by data, not by hand.
+- **A day out**: plan a day of train, walk, tram, funicular and back, all in first person, the journal showing the day as one page.
+- **Get off anywhere**: step off at any call, with the bubble loading during the dwell, and pick up a later train.
+
 ## Long journeys and borders
 
 - **Plan it like a real traveller** (**built** 29 November: "Fastest", "Fewest changes", a searchable picker, saved and iconic journeys); next, a departure time and "Most scenic".
