@@ -58,6 +58,13 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Channel route, low: Kent has only the country pack.** Rule: a `gb/south-east` pack (Kent: oast houses as a build note, hop festivals, the Garden of England), like the new `fr/hauts-de-france`.
 - **Every region, low: tall trees right beside the line in Germany.** A conifer can still stand 5 m from the track in Franconia, its trunk close to the window. Rule: grow the clearance with the tree's height (no trunk within its own height of a main line, as lineside vegetation rules do).
 
+## Area review (round 3, 30 November 2026; docs/reviews/areas.md)
+
+- **Euston, Leeds, Paris Nord, high: big termini as country halts.** Running into Euston shows a cream cottage on a grassy bank beside a brick-faced platform; Leeds and the Gare du Nord arrive in the open, with no roof over the platforms. Rule: a terminus or big station takes its trainshed and concourse from OSM (`building=train_station`, the roof over the platforms, `railway=platform` count), and the world tool keeps the station's own block rather than the houses OSM maps nearby.
+- **Every line, medium: the Outside camera behind buildings.** Alongside near Sankey on the way to Liverpool sat behind a block's wall. Rule: pull the camera in along its line to the subject until it's clear of the near buildings' boxes (the chunk's pieces are already in memory), or rise over them as the tunnel rule does.
+- **Every pack, low: landmark chatter anywhere.** "Lueg, de Landwasserviadukt!" is overheard at the Runplanas-Tunnel, long before the viaduct. Rule: a snippet that names a landmark carries its feature (`near`), and is said only within a few minutes of it; the rest stay timed by the seed.
+- **Northern France, low: lawn-green fields in late November.** The Picardy plain on the way into Paris is one bright green; in winter most of it is ploughed brown or pale stubble. Rule: farmland's colour by season and region (a pack value), so arable country goes brown in winter.
+
 ## Area review (round 2, 30 November 2026; docs/reviews/areas.md)
 
 - **Wales and Scotland, high: names in one language only.** Running-in boards show "Cardiff Central" alone, not "Caerdydd Canolog", and "Fort William" without "An Gearasdan"; `tools/build-network.mjs` folds `name:cy`, `name:gd`, `official_name` and `alt_name` into one untagged `alt` list. Rule: keep each language's name tagged (`names: { cy, gd }`), and draw boards bilingual by region (Welsh and English in Wales, Gaelic under English in Scotland).
