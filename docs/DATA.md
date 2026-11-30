@@ -142,6 +142,10 @@ Format v3 of the world squares adds three lines (tools/osm-to-world.mjs's header
 
 New lines get all three as they're built (tools/osm-to-world.mjs, tools/line/core.mjs). Lines already built get them from `node tools/line/junctions.mjs` (`--line <id> --upload`, `--bundled`, `--crossings`, or `--all --upload`), which reads OSM through Overpass (the mirror at maps.mail.ru, one query a 4 km block, cached in the git-ignored `data/raw/junctions-<region>/`) and puts the squares in each line's `world-junctions/` folder, pointing its manifest there; the folder before stays until the page's older builds are gone. Rerunning it replaces what it added, so it's safe after tools/line/bounds.mjs or tools/line/canopy.mjs make the squares again (each reads the folder the manifest names, so each keeps the other's lines).
 
+### High bridges' heights
+
+A corridor's `viaduct` and `bridge` features carry `detail.height` (m over what they cross) where OSM tags `height` or `bridge:height` on the track's way, or `height` on the bridge's outline (tools/line/core.mjs), and for a named landmark from its published figures with a note (the Landwasser Viaduct: 65 m, six arches). The page carves the valley under such a span to that depth (docs/DESIGN.md, Where things meet).
+
 ### Trees from the canopy height map
 
 Where a square has no surface model (England's LIDAR round the big stations, Baden-Württemberg's nDOM round Heilbronn), its trees come from Meta and WRI's global 1 m canopy height map (licence above), one rule for every country:

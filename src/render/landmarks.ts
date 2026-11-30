@@ -6,18 +6,18 @@
 // it; Manchester's towers are the world's). Merged per material.
 import * as THREE from 'three';
 import type { FeatureDef } from '../sim/types.ts';
-import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, matte, shiny, type LineCtx } from './linekit.ts';
+import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, masonryTex, matte, shiny, type LineCtx } from './linekit.ts';
 import { mapColor } from './palette.ts';
 import { NIGHT } from './scene.ts';
 
 type XZ = { x: number; z: number };
 type V2 = [number, number];
 
-interface Kit { brick: Builder; dark: Builder; stone: Builder; girder: Builder; deck: Builder; road: Builder; glass: Builder; tower: Builder }
+interface Kit { masonry: Builder; brick: Builder; dark: Builder; stone: Builder; girder: Builder; deck: Builder; road: Builder; glass: Builder; tower: Builder }
 
 export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
-  const k: Kit = { brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() };
+  const k: Kit = { masonry: new Builder(), brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() };
   for (const f of ctx.leg.features) {
     // drawn once: a structure on railway a leg before this one drew is that leg's (a long line's sections over
     // Stockport Viaduct, built after the line into Piccadilly)
@@ -30,6 +30,7 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   }
   const add = (b: Builder, m: THREE.Material, name: string, to: THREE.Object3D = g) => { const mesh = b.mesh(m, name); if (mesh) to.add(mesh); };
   add(k.brick, bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36'))), 'brick');
+  add(k.masonry, bounced(matte('masonry', '#9a9384', masonryTex())), 'masonry');
   add(k.dark, bounced(matte('brick-dark', '#5e3a2e', brickTex('brick-dark', '#5e3a2e'))), 'brick-dark');
   add(k.stone, matte('stone-coping', '#a9a090', copingTex()), 'stone');
   add(k.girder, matte('girder', '#3e4a52'), 'girders');
@@ -106,6 +107,10 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
   const n = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / 10.5)) : 1;
   const span = len / n;
   const named = f.id === 'stockport-viaduct';
+  // its walls in the region's material for a railway's bridges (the style pack's build.bridges.rail): dressed stone in
+  // the Alps and France, brick in Britain; steel girders where the pack says steel stay brick-abutted girders below
+  const style = ctx.styleAt?.(mainPath.at((f.from + f.to) / 2).x, mainPath.at((f.from + f.to) / 2).z).bridges?.rail;
+  const wall = style === 'stone' ? k.masonry : k.brick, kw: Kit = { ...k, brick: wall };
   // its width: OSM's outline of the bridge where it has one, else the formation and 2.2 m each side
   const outline = f.path && f.path.length > 2 ? f.path.map(([lat, lon]) => ctx.xz(lat, lon)) : null;
   for (let i = 0; i < n; i++) {
@@ -116,7 +121,13 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     // the ground under the bay, across and along it
     let gmin = Infinity, gmax = -Infinity;
     for (const fu of via ? [-0.5, 0, 0.5] : [-0.15, 0, 0.15]) for (const fw of [l, (l + r) / 2, r]) { const x = p.x + U.x * fu * span + W.x * fw, z = p.z + U.z * fu * span + W.z * fw, h = ground.heightAt(x, z); gmin = Math.min(gmin, h); gmax = Math.max(gmax, h); }
-    const clear = via ? deck - gmax : deck - gmin; if (clear < (via ? 2.2 : 1.5)) continue;   // on an embankment here: the terrain carries it
+    // the ground under the bay's middle (its ends may be on the abutments or the gorge's lip)
+    let gmid = -Infinity; for (const fw of [l, (l + r) / 2, r]) gmid = Math.max(gmid, ground.heightAt(p.x + W.x * fw, p.z + W.z * fw));
+    // a bridge whose height the data gives stands that high whatever the ground model says (the terrain carves its
+    // valley to it, src/render/terrain.ts, once the fine ground is in; this is built before)
+    const hgt = typeof f.detail?.height === 'number' ? f.detail.height : NaN;
+    if (hgt > 4) { const floor = rail - hgt, u = Math.abs(sm - (f.from + f.to) / 2) / (len / 2), bowl = floor + hgt * u ** 3; gmin = Math.min(gmin, bowl); gmid = Math.min(gmid, bowl); }
+    const clear = via ? deck - gmid : deck - gmin; if (clear < (via ? 2.2 : 1.5)) continue;   // on an embankment here: the terrain carries it
     const O = { x: p.x, y: 0, z: p.z }, foot = gmin - 3, u0 = -span / 2, u1 = span / 2;
     const contour: V2[] = [[u0, foot], [u1, foot], [u1, deck], [u0, deck]];
     const holes: V2[][] = [];
@@ -125,7 +136,7 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
       const pier = Math.max(1.6, span * (named ? 0.2 : 0.16)), r0 = (span - pier) / 2, crownGap = named ? 2.6 : 1.4;
       const crown = deck - crownGap, room = crown - (gmax + 0.3);
       if (room > 1.5) { const rise = Math.min(r0, room * 0.8), spring = crown - rise; holes.push(arch(u0 + pier / 2, u1 - pier / 2, foot + 0.5, spring, rise)); }
-      pierced(k.brick, O, U, W, contour, holes, l, r);
+      pierced(wall, O, U, W, contour, holes, l, r);
       // a stone string course under the parapets, both faces
       for (const w of [l, r]) k.stone.box(p.x + W.x * w, deck - 0.5, p.z + W.z * w, U.x, U.z, span + 0.02, 0.35, 0.5, 1 / 1.8);
     } else {
@@ -139,7 +150,7 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     }
     // the deck between the parapets, and the parapets: brick with a stone coping, 1.1 m over the rail
     k.deck.box(p.x + W.x * (l + r) / 2, deck + 0.04, p.z + W.z * (l + r) / 2, U.x, U.z, span + 0.02, 0.08, r - l - 0.9);
-    parapets(k, p, U, W, span, deck, rail, l, r, via ? (i === n - 1 ? [-span / 2, span / 2] : [-span / 2]) : []);
+    parapets(kw, p, U, W, span, deck, rail, l, r, via ? (i === n - 1 ? [-span / 2, span / 2] : [-span / 2]) : []);
   }
 }
 /** A bay's parapets, 0.95 m over the rail (the window looks over them into the valley): brick inside and out in

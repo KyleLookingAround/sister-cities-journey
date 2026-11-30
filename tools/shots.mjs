@@ -277,6 +277,9 @@ const JUNCTIONS = {
   // skeleton line, Banavie's on the map's road (Britain's full barriers)
   'crossing-de': { init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, feat: ['cadolzburg-nurnberg-hauptbahnhof', 'crossing-6585'] },
   'crossing-ch': { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'crossing-20052'] },   // Badnerstrasse, on the Albula
+  // high viaducts: the Landwasser (its gorge carved to its 65 m) and the Rugnux on the Albula
+  landwasser: { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'landwasserviadukt'] },
+  rugnux: { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'rugnux-viadukt'] },
   'crossing-tier0': { init: { from: 'fort-william', to: 'mallaig' }, near: 0.06 },
 };
 // a feature's place: its point, else the middle of its line or outline (the corridor's file, read here)
@@ -284,6 +287,11 @@ for (const sp of Object.values(JUNCTIONS)) if (sp.feat) {
   const c = JSON.parse(readFileSync(join(root, 'src/data/network/corridors', sp.feat[0] + '.json'), 'utf8')), f = c.features.find(x => x.id === sp.feat[1]);
   const pts = f?.at ? [[f.at.lat, f.at.lon]] : f?.path ?? f?.outline ?? null;
   if (pts?.length) sp.at = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+  else if (f) {
+    // no point or outline: the track at the middle of its stretch
+    const tr = c.paths.main.track, mid = (f.from + f.to) / 2, kLat = 111320, kLon = kLat * Math.cos(tr[0][0] * Math.PI / 180); let s = 0;
+    for (let i = 1; i < tr.length; i++) { const d = Math.hypot((tr[i][0] - tr[i - 1][0]) * kLat, (tr[i][1] - tr[i - 1][1]) * kLon); if (s + d >= mid) { const t = (mid - s) / d; sp.at = [tr[i - 1][0] + (tr[i][0] - tr[i - 1][0]) * t, tr[i - 1][1] + (tr[i][1] - tr[i - 1][1]) * t]; break; } s += d; }
+  }
 }
 const jxFind = (sp) => sp.near ? `j.jumpTo(j.duration * ${sp.near}); await new Promise(r => setTimeout(r, 6000)); const cx = window.__view.crossings()[0]; const t = j.duration * ${sp.near} + 25; const at = cx ? [cx.lat, cx.lon] : null;`
   : sp.at ? `const t = j.timeNear(${sp.at[0]}, ${sp.at[1]}, ${sp.dt ?? -3});`

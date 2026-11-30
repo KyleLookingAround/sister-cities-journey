@@ -134,6 +134,8 @@ const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 2
 /** A level crossing's road (m): at the rail's level within CROSS_FLAT of its middle along the road, eased to the ground
  *  by CROSS_REACH, and over CROSS_EDGE beyond its sides; marked in the cells so any() sees it. */
 const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
+/** m between the samples of a high bridge's track for its valley (Formation's gorges). */
+const GORGE_STEP = 5;
 /** The railway's formation: every track of every run of the route's rail legs (out of its tunnels), the other tracks beside them (the leg's
  * `lines`, within LINE_REACH of a run), every track of the leg's network off bridges and out of tunnels (so a station's
  * junctions and sidings beyond the runs sit in the ground too), and every platform's outline. cut() lowers a ground height there, and sets a level crossing's road to the rail's level. */
@@ -144,6 +146,10 @@ export class Formation {
   /** The level crossings: x, z, the road's direction (rx, rz), its half width; and per FCELL cell, which are near. */
   private xs: number[] = [];
   private xcells = new Map<number, number[]>();
+  /** The high bridges whose height the data gives (a viaduct's detail.height: OSM's, or a named landmark's): their track
+   *  sampled every GORGE_STEP m (x, z each), half length and height; and per FCELL cell, which are near. */
+  private gorges: { pts: number[]; half: number; h: number; wide: number }[] = [];
+  private gcells = new Map<number, number[]>();
   /** the neighbouring tracks' segments not (yet) within LINE_REACH of the rail: ax, az, bx, bz */
   private pending: number[] = [];
   private addLine: ((pts: [number, number][], near: boolean) => void) | null = null;
@@ -192,6 +198,20 @@ export class Formation {
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
       for (const p of leg.network?.pieces ?? []) if (!p.tunnel && !p.bridge) addLine(p.points, false);
       this.addLine = addLine;
+      // the valleys under the high bridges whose height the data gives: the terrain models fill a narrow gorge (a 30 m
+      // model can't see one), so the ground under the span is carved down to the valley floor that height below
+      for (const f of leg.features) {
+        const hgt = typeof f.detail?.height === 'number' ? f.detail.height : NaN;
+        if (!((f.kind === 'viaduct' || f.kind === 'bridge') && hgt > 4 && f.to - f.from > 20)) continue;
+        const tr = new Track(leg.track, o), pts: number[] = [];
+        for (let s = f.from; s <= f.to + 0.01; s += GORGE_STEP) { const p = tr.at(Math.min(f.to, s)); pts.push(p.x, p.z); }
+        const half = (f.to - f.from) / 2, wide = Math.max(25, half * 0.7), id = this.gorges.length;
+        this.gorges.push({ pts, half, h: hgt, wide });
+        for (let k = 0; k < pts.length; k += 2) for (let i = Math.floor((pts[k]! - wide) / FCELL); i <= Math.floor((pts[k]! + wide) / FCELL); i++) for (let j = Math.floor((pts[k + 1]! - wide) / FCELL); j <= Math.floor((pts[k + 1]! + wide) / FCELL); j++) {
+          const key = (i + 50000) * 100000 + (j + 50000); let l = this.gcells.get(key); if (!l) { l = []; this.gcells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
+        }
+        for (let k = 0; k < pts.length; k += 2) this.mark(pts[k]! - wide, pts[k + 1]! - wide, pts[k]! + wide, pts[k + 1]! + wide, CROSS_MARK);
+      }
       // the level crossings: the road across is filled to the rail's level, not cut (src/render/junctions.ts)
       const cross = leg.features.filter(f => f.kind === 'crossing');
       if (cross.length) {
@@ -237,7 +257,18 @@ export class Formation {
   /** A ground height at (x, z) with the formation carved out of it, and the roads over level crossings at the rail's level. */
   cut(x: number, z: number, y: number): number {
     const key = (Math.floor(x / FCELL) + 50000) * 100000 + (Math.floor(z / FCELL) + 50000);
-    const v = this.carve(key, x, z, y), xl = this.xcells.get(key); if (!xl) return v;
+    let v = this.carve(key, x, z, y);
+    // a high bridge's valley: a bowl from its floor (the bridge's height below the rail) up to the rail at the span's
+    // ends and `wide` m to each side; only ever lowers the ground
+    const gl = this.gcells.get(key);
+    if (gl) for (const id of gl) {
+      const G = this.gorges[id]!, P = G.pts; let best = Infinity, bk = 0;
+      for (let k = 0; k < P.length; k += 2) { const d = (P[k]! - x) ** 2 + (P[k + 1]! - z) ** 2; if (d < best) { best = d; bk = k; } }
+      const o = Math.sqrt(best), u = Math.abs(bk / 2 * GORGE_STEP - G.half) / G.half; if (o >= G.wide || u >= 1) continue;
+      const rail = this.rail.level(x, z), floor = rail - G.h, shape = Math.max(u ** 3, (o / G.wide) ** 2);
+      v = Math.min(v, floor + (rail - floor) * shape);
+    }
+    const xl = this.xcells.get(key); if (!xl) return v;
     // a level crossing's road: within CROSS_FLAT of the track along it, at the rail's level (just under the deck); eased
     // back to the ground (as cut) by CROSS_REACH, and over CROSS_EDGE beyond the road's sides
     let out = v;
