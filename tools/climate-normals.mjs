@@ -4,7 +4,7 @@
 // Open-Meteo's historical weather API (https://open-meteo.com, data CC BY 4.0, "Weather data by Open-Meteo.com" and
 // "Contains modified Copernicus Climate Change Service information"), daily values for a fortnight in the middle of
 // each month over the years asked, the days sorted into kinds by rule:
-//   rain: 4 mm or more; drizzle: 0.5 mm or more; fog: dry, the day's mean humidity 92 % or more and its mean wind under
+//   rain: 4 mm or more; drizzle: 1 mm or more (the Met Office's rain day); fog: dry, the day's mean humidity 92 % or more and its mean wind under
 //   9 km/h (ERA5 has no visibility; a still, saturated day is the proxy); else by the day's mean cloud: clear under
 //   40 %, fair under 75 %, overcast above.
 // A wet day falls as snow when its snowfall (cm) is at least half its precipitation (mm) times 1.4 (fresh snow is
@@ -74,7 +74,7 @@ async function fetchAll() {
 const r2 = x => Math.round(x * 100) / 100, r1 = x => Math.round(x * 10) / 10;
 function kindOf(p, cloud, wind, rh) {
   if (p >= 4) return 'rain';
-  if (p >= 0.5) return 'drizzle';
+  if (p >= 1) return 'drizzle';
   if (rh >= 92 && wind < 9) return 'fog';
   return cloud < 40 ? 'clear' : cloud < 75 ? 'fair' : 'overcast';
 }
@@ -89,7 +89,7 @@ function months(days) {
     for (const [, p, sf, cloud, tmax, tmin, ws, rh] of ds) {
       count[kindOf(p, cloud, ws, rh)]++;
       hi += tmax; lo += tmin; wind += ws; if (tmin < 0) frost++;
-      if (p >= 0.5) { wet++; if (sf >= p * 1.4 * 0.5) snow++; }
+      if (p >= 1) { wet++; if (sf >= p * 1.4 * 0.5) snow++; }
     }
     // the odds in the order of KINDS, then high, low, frost, snow share of the wet days, wind (m/s)
     out.push([...KINDS.map(k => r2(count[k] / n)), r1(hi / n), r1(lo / n), r2(frost / n), r2(wet ? snow / wet : 0), r1(wind / n / 3.6)]);
