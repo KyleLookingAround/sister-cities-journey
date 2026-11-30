@@ -356,7 +356,7 @@ export function buildTransit(ctx) {
   const pid = pid0, offset = hash(pid) % every, minutes = []; for (let m = offset; m < 60; m += every) minutes.push(m);
   const pattern = {
     id: pid, corridor: id, path: 'main', relation: ctx.relation,
-    service: { operator: op, headsign, unit: unit.unit, cars: unit.cars, lang, ...(t.from ? { origin: stopName(t.from) } : {}),
+    service: { operator: op, headsign, unit: unit.unit, cars: unit.cars, ...(LINE_REF.test(t.ref ?? '') ? { line: t.ref } : {}), lang, ...(t.from ? { origin: stopName(t.from) } : {}),
       note: `From OpenStreetMap's route relation ${ctx.relation} (${[t.name, t.ref && `ref ${t.ref}`, t.operator && `operator ${t.operator}`].filter(Boolean).join(', ')}): who runs it and its stops. The ${mode} is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet.` },
     calls, minutes, hours: [6, 23], announcements,
     timesNote: `Made up but realistic, by rule: every ${every} minutes${iv ? ' (OpenStreetMap\'s interval)' : ` (a ${mode}'s usual, by rule)`} from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a ${mode}'s acceleration, with 20 seconds at each stop. Not a published timetable.`,

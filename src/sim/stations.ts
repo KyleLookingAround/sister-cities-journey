@@ -1,5 +1,5 @@
 // The stations as the start screen's picker finds them (docs/DESIGN.md, Choosing a journey): every place a train
-// calls at, with its region, its country (from the operators of the trains that call there) and where its trains
+// calls at, with its region, its country (its region's, else from the operators of the trains calling there) and where its trains
 // go (their headsigns), searched by name whatever the accents or case, in its own language and any other names its
 // data gives. Pure: the network's index goes in, plain data comes out. Built once per page; a search walks the
 // folded names only, so thousands of stations stay quick on a phone.
@@ -19,8 +19,8 @@ export interface Station {
   /** The city lines calling there (a tram's, a metro's: docs/DESIGN.md, Trams and metros), and whether it's only a
    *  stop of theirs (kind `stop`), not a railway station. */
   modes: TransitMode[]; stop: boolean;
-  /** The folded words of its names, and of its region, for the search. */
-  words: string[]; near: string[];
+  /** The folded words of its names, and of its region, for the search; its names folded whole. */
+  words: string[]; near: string[]; full: string[];
 }
 
 /** A name folded for searching: no accents, lower case, ß as ss, punctuation as spaces. */
@@ -29,8 +29,9 @@ export function fold(s: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-/** Every place a train calls at, in the network's order. */
-export function stationIndex(net: NetworkDef): Station[] {
+/** Every place a train calls at, and those `listed` (the skeleton's stations whose lines aren't loaded yet), in the
+ *  network's order. */
+export function stationIndex(net: NetworkDef, listed: ReadonlySet<string> = new Set()): Station[] {
   const country = new Map<string, Map<string, number>>(), heads = new Map<string, Map<string, number>>(), called = new Set<string>(), modes = new Map<string, Set<TransitMode>>();
   const bump = (m: Map<string, Map<string, number>>, id: string, k: string) => { const c = m.get(id) ?? new Map<string, number>(); c.set(k, (c.get(k) ?? 0) + 1); m.set(id, c); };
   for (const p of net.patterns) {
@@ -49,11 +50,12 @@ export function stationIndex(net: NetworkDef): Station[] {
   const top = (m?: Map<string, number>) => [...(m ?? new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => k);
   const out: Station[] = [];
   for (const [id, p] of Object.entries(net.places)) {
-    if (!called.has(id)) continue;
-    const listed = p.area ?? p.region, regionName = net.regions[listed]?.name ?? listed, alt = p.alt ?? [];
-    out.push({ id, name: p.name, alt, region: listed, regionName, country: top(country.get(id))[0] ?? '', to: top(heads.get(id)), detail: !outline(p.region),
+    if (!called.has(id) && !listed.has(id)) continue;
+    const under = p.area ?? p.region, regionName = net.regions[under]?.name ?? under, alt = p.alt ?? [];
+    // its country: its region's (a skeleton region says), else the most of the operators calling there
+    out.push({ id, name: p.name, alt, region: under, regionName, country: net.regions[under]?.country ?? top(country.get(id))[0] ?? '', to: top(heads.get(id)), detail: !outline(p.region),
       modes: [...(modes.get(id) ?? [])].sort(), stop: p.kind === 'stop',
-      words: [p.name, ...alt].flatMap(n => fold(n).split(' ')).filter(Boolean), near: fold(regionName).split(' ').filter(Boolean) });
+      words: [p.name, ...alt].flatMap(n => fold(n).split(' ')).filter(Boolean), near: fold(regionName).split(' ').filter(Boolean), full: [p.name, ...alt].map(fold) });
   }
   return out;
 }
@@ -65,15 +67,16 @@ export function matchScore(s: Station, query: string, place = ''): number {
   const q = fold(query); if (!q) return 0;
   const toks = q.split(' '), starts = (pool: string[]) => toks.every(t => pool.some(w => w.startsWith(t)));
   if (starts(s.words)) return s.words[0]!.startsWith(toks[0]!) ? 0 : 1;
-  if ([s.name, ...s.alt].some(n => fold(n).includes(q))) return 2;
+  if (s.full.some(n => n.includes(q))) return 2;
   if (starts([...s.words, ...s.near, ...(place ? place.split(' ') : [])])) return 3;
   return -1;
 }
 
 /** The stations matching a search, best first, then by name. */
 export function search(list: Station[], query: string, countryName: (cc: string) => string = cc => cc): Station[] {
-  const scored: [Station, number][] = [];
-  for (const s of list) { const k = matchScore(s, query, fold(countryName(s.country))); if (k >= 0) scored.push([s, k]); }
+  const scored: [Station, number][] = [], places = new Map<string, string>();
+  const place = (cc: string) => { let f = places.get(cc); if (f === undefined) { f = fold(countryName(cc)); places.set(cc, f); } return f; };
+  for (const s of list) { const k = matchScore(s, query, place(s.country)); if (k >= 0) scored.push([s, k]); }
   return scored.sort((a, b) => a[1] - b[1] || a[0].name.localeCompare(b[0].name)).map(([s]) => s);
 }
 
@@ -81,11 +84,11 @@ export function search(list: Station[], query: string, countryName: (cc: string)
  *  country and region given first. */
 export function grouped(list: Station[], countryName: (cc: string) => string, first?: { country: string; region: string }): { country: string; regions: { region: string; name: string; stations: Station[] }[] }[] {
   const by = new Map<string, Map<string, Station[]>>();
-  for (const s of list) { const c = by.get(s.country) ?? new Map<string, Station[]>(); c.set(s.region, [...(c.get(s.region) ?? []), s]); by.set(s.country, c); }
+  for (const s of list) { let c = by.get(s.country); if (!c) by.set(s.country, c = new Map<string, Station[]>()); const r = c.get(s.region); if (r) r.push(s); else c.set(s.region, [s]); }
   const order = <T>(xs: T[], key: (x: T) => string, name: (x: T) => string, lead?: string) => xs.sort((a, b) => Number(key(b) === lead) - Number(key(a) === lead) || name(a).localeCompare(name(b)));
   return order([...by.entries()], ([c]) => c, ([c]) => countryName(c), first?.country).map(([country, regions]) => ({
     country,
     regions: order([...regions.entries()], ([r]) => r, ([, ss]) => ss[0]!.regionName, first?.region)
-      .map(([region, ss]) => ({ region, name: ss[0]!.regionName, stations: ss.slice().sort((a, b) => a.name.localeCompare(b.name)) })),
+      .map(([region, ss]) => ({ region, name: ss[0]!.regionName, stations: ss.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) })),
   }));
 }

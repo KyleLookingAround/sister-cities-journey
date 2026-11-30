@@ -1,0 +1,10 @@
+{
+ "id": "brighton",
+ "note": "The Brighton Main Line (docs/ROADMAP.md, Skeleton lines upgraded: rank 4), the busiest line in the ranking: London Victoria by Clapham Junction, East Croydon and Gatwick Airport to Brighton. Its own region with its origin at Victoria (London's lines will share it; Greater Manchester's frame is 260 km off), the world from the Greater London and South East extracts.",
+ "region": "london",
+ "regionName": "London and the South East",
+ "extracts": ["greater_london-latest.osm.pbf", "south_east-latest.osm.pbf"],
+ "lines": [
+  { "id": "victoria-brighton", "stations": ["London Victoria", "Clapham Junction", "Balham", "East Croydon", "Purley", "Redhill", "Gatwick Airport", "Three Bridges", "Haywards Heath", "Burgess Hill", "Hassocks", "Preston Park", "Brighton"], "both": true }
+ ]
+}

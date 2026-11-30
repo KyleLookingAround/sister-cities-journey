@@ -1,0 +1,10 @@
+{
+ "id": "central-scotland",
+ "note": "Edinburgh to Glasgow by Falkirk High (docs/ROADMAP.md, Skeleton lines upgraded: rank 5), Scotland's busiest line. Its own region with its origin at Edinburgh Waverley, the world from BBBike's Edinburgh and Glasgow extracts (the same OpenStreetMap data, ODbL; no Scotland-wide extract was reachable from the build session) and the main API between them.",
+ "region": "scotland",
+ "regionName": "Central Scotland",
+ "extracts": ["bbbike-edinburgh.osm.pbf", "bbbike-glasgow.osm.pbf"],
+ "lines": [
+  { "id": "edinburgh-glasgow", "stations": ["Edinburgh Waverley", "Haymarket", "Linlithgow", "Polmont", "Falkirk High", "Croy", "Lenzie", "Bishopbriggs", "Glasgow Queen Street"], "both": true }
+ ]
+}

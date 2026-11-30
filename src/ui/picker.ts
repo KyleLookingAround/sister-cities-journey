@@ -201,7 +201,7 @@ export function buildPicker(d: PickerData): Picker {
       const hits = take(search(shown, q, countryName)).map(s => option(s));
       if (hits.length) kids.push(group('Stations', hits));
       // what was searched for but can't be chosen here (or is filtered out), and why
-      const hidden = search(pool.filter(s => !shown.includes(s)), q, countryName).slice(0, 5).map(s => option(s, 'Hidden by a filter'));
+      const shownSet = new Set(shown), hidden = search(pool.filter(s => !shownSet.has(s)), q, countryName).slice(0, 5).map(s => option(s, 'Hidden by a filter'));
       const not = search(d.stations.filter(s => !can.has(s.id) && s.id !== from), q, countryName).slice(0, 8)
         .map(s => option(s, which === 'from' ? 'No trains start here yet' : `No train from ${nameOf(from)} yet`));
       if (hidden.length) kids.push(group('Hidden by a filter', hidden, 'quiet'));

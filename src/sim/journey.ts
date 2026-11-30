@@ -192,6 +192,8 @@ export class Journey {
   readonly passengers: Crowd;
   /** The car the passenger rides, its seats, the passenger's seat and the side it's on. */
   readonly car: number; readonly seats: Seat[]; readonly seat: number; readonly seatSide: Side;
+  /** The car whose front row the crowd leaves to the passenger (the best seat, UnitSpec.best), else -1. */
+  readonly frontKept: number;
   /** A platform alteration at the first station: the platform it was shown on, the one it leaves from, when it's
    *  announced, and when the passenger's walk there ends; or null. */
   readonly alteration: { from: string; to: string; t: number; walked: number } | null = null;
@@ -245,7 +247,7 @@ export class Journey {
     let walkInTime = 0;
     if (opts.walkIn && opts.arriveAt === undefined) {
       const c = (altered ? this.run.leg : this.leg).calls[0]!, tr = altered ? new Track(this.run.leg.track, route.origin) : this.track;
-      const fit = platformFit(route, c.place, c.platform ?? null, tr, c.at, this.length), uWait = carMiddle(this.unit, rideCar(this.unit)) + 3.2;
+      const fit = platformFit(route, c.place, c.platform ?? null, tr, c.at, this.length), uWait = carMiddle(this.unit, rideCar(this.unit, opts.seat?.best !== false)) + 3.2;
       const w = walkInFor(route, { track: tr, at: c.at, side: fit.side, depth: fit.depth, place: c.place, platform: c.platform ?? null }, uWait);
       this.walkIn = w; this.tPlatform = w.walk?.duration ?? 0;
       walkInTime = this.tPlatform + Math.abs(uWait - w.u) / WALK + 2;
@@ -320,7 +322,8 @@ export class Journey {
     // the passenger's seat, in the middle car: what they asked for, on the side asked or the side with more to see
     const pref: SeatPref = { ...DEFAULT_SEAT, ...(opts.seat ?? {}) };
     this.seatSide = pref.side === 'left' || pref.side === 'right' ? pref.side : this.bestSide();
-    this.car = rideCar(this.unit); this.seats = seatsOf(this.unit, this.car);
+    // (the leading car's front row where the unit has a best seat and it's asked for: UnitSpec.best)
+    this.car = rideCar(this.unit, pref.best !== false); this.frontKept = pref.best !== false && this.unit.best === 'front' ? this.car : -1; this.seats = seatsOf(this.unit, this.car);
     this.passengers = new Crowd(this);
     if (this.walkIn?.walk) this.passengers.setWalkIn(this.walkIn.walk, this.tPlatform);
     // other real players on a shared departure (src/sim/shared.ts) hold their seats: the crowd plans round them, and

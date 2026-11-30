@@ -21,7 +21,8 @@ import { shiftTo } from './zones.ts';
 const secs = (hm: string): number => { const [h = 0, m = 0, s = 0] = hm.split(':').map(Number); return h * 3600 + m * 60 + s; };
 /** Seconds after midnight to "HH:MM", or "HH:MM:SS" when it isn't on the minute. */
 const clockOf = (t: number): string => {
-  const r = Math.round(t), h = Math.floor(r / 3600) % 24, m = Math.floor(r / 60) % 60, s = r % 60;
+  // (past midnight on a journey overnight the hours run on, 25:10 the next day's 01:10: the HUD shows them as the day's)
+  const r = Math.round(t), h = Math.floor(r / 3600), m = Math.floor(r / 60) % 60, s = r % 60;
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + (s ? ':' + String(s).padStart(2, '0') : '');
 };
 const stamp = (t: number): string => clockOf(t).slice(0, 5).replace(':', '');
@@ -45,8 +46,11 @@ function timesOf(p: PatternDef, seed: number, shift = 0): number[] {
   const times: number[] = [], [h0, h1] = p.hours;
   if (p.minutes?.length) { for (let h = h0; h <= h1; h++) for (const m of p.minutes) times.push(h * 3600 + m * 60 - shift); }
   else if (p.every) { const every = p.every * 60, off = (hash(`${seed}:${p.id}`) % p.every) * 60; for (let t = h0 * 3600 + off; t < (h1 + 1) * 3600; t += every) times.push(t - shift); }
+  // and the next day's the same, for a journey that runs on overnight (Penzance to Thurso: the night at a change)
+  const n = times.length; for (let i = 0; i < n; i++) times.push(times[i]! + DAY);
   return times.sort((x, y) => x - y);
 }
+const DAY = 86400;
 
 /** The clocks a journey's times are in (src/sim/zones.ts): its base country (the start's) and its date. A pattern's
  *  hours and minutes are local where it starts, so in another country's clocks they're moved into the base: the
@@ -78,7 +82,7 @@ export function timetable(net: NetworkDef, from: number, to: number, seed: numbe
 /** What the planner precomputes once for a network (and again if its patterns change, as when the skeleton is added):
  *  each place's patterns and where in them it's called at, each pattern's longest run, and the built corridors'
  *  stations in order (a skeleton train isn't offered between two places a built corridor serves in that order). */
-interface Index { reach: Map<string, Set<string>>; reachCity: Map<string, Set<string>>; n: number; at: Map<string, { p: PatternDef; k: number; i: number }[]>; built: Map<string, { path: string[]; i: number }[]>; builtCity: Map<string, { path: string[]; i: number }[]>; longest: number; times: Map<string, number[][]> }
+interface Index { reach: Map<string, Set<string>>; reachCity: Map<string, Set<string>>; n: number; near?: Map<string, [string, number][]>; at: Map<string, { p: PatternDef; k: number; i: number }[]>; built: Map<string, { path: string[]; i: number }[]>; builtCity: Map<string, { path: string[]; i: number }[]>; longest: number; times: Map<string, number[][]> }
 const INDEX = new WeakMap<NetworkDef, Index>();
 function indexOf(net: NetworkDef): Index {
   const have = INDEX.get(net); if (have && have.n === net.patterns.length) return have;
@@ -91,6 +95,29 @@ function indexOf(net: NetworkDef): Index {
   for (const c of Object.values(net.corridors)) if (c.tier === undefined) { const m = c.mode ? builtCity : built; for (const P of Object.values(c.paths)) P.stations.forEach((s, i) => { const l = m.get(s) ?? []; l.push({ path: P.stations, i }); m.set(s, l); }); }
   const ix: Index = { reach: new Map(), reachCity: new Map(), n: net.patterns.length, at, built, builtCity, longest, times: new Map() };
   INDEX.set(net, ix); return ix;
+}
+/** The stations within a walk of a place that no train joins to it (Euston and St Pancras, Gare du Nord and Gare de
+ *  l'Est): [place, minutes on foot] (at 70 m a minute, the station's connection time on top when boarding). */
+export const WALK_M = 1000;
+function nearOf(net: NetworkDef, ix: Index): Map<string, [string, number][]> {
+  if (ix.near) return ix.near;
+  const calledBy = new Map<string, Set<number>>();
+  // (stations on the railway only: a tram or metro's stops are its own way across a city)
+  net.patterns.forEach((p, k) => { if (!net.corridors[p.corridor]?.mode) p.calls.forEach(c => { if (net.places[c.place]?.kind !== 'station') return; const s = calledBy.get(c.place) ?? new Set<number>(); s.add(k); calledBy.set(c.place, s); }); });
+  const G = 0.01, grid = new Map<string, string[]>(), near = new Map<string, [string, number][]>();
+  for (const id of calledBy.keys()) { const p = net.places[id]; if (!p) continue; const key = `${Math.floor(p.lat / G)},${Math.floor(p.lon / G)}`; const l = grid.get(key) ?? []; l.push(id); grid.set(key, l); }
+  for (const id of calledBy.keys()) {
+    const p = net.places[id]; if (!p) continue;
+    const i0 = Math.floor(p.lat / G), j0 = Math.floor(p.lon / G), mine = calledBy.get(id)!, out: [string, number][] = [];
+    for (let i = i0 - 2; i <= i0 + 2; i++) for (let j = j0 - 2; j <= j0 + 2; j++) for (const o of grid.get(`${i},${j}`) ?? []) {
+      if (o === id) continue;
+      const q = net.places[o]!, d = Math.hypot((q.lat - p.lat) * 111320, (q.lon - p.lon) * 111320 * Math.cos(p.lat * Math.PI / 180));
+      if (d > WALK_M || [...calledBy.get(o)!].some(k => mine.has(k))) continue;
+      out.push([o, Math.max(3, Math.ceil(d / 70))]);
+    }
+    if (out.length) near.set(id, out);
+  }
+  return (ix.near = near);
 }
 /** Whether the built lines go from a to b (one serving both in that order, or built trains with changes): then a
  *  skeleton train isn't offered between them. Railways count against a skeleton railway, city lines (trams, metros)
@@ -232,13 +259,13 @@ const joinTracks = (ts: (TrackNetDef | undefined)[]): TrackNetDef | undefined =>
 
 const MCT = 5;            // minutes to change trains where a station gives no time of its own
 const MODE_CHANGE = 5;    // minutes to change between a train and a tram or metro, or between two city lines (at most)
-const SPAN = 6 * 3600;    // s of departures the planner looks through, after the passenger gets there
+const SPAN = 36 * 3600;   // s of departures the planner looks through, after the passenger gets there: on into the next day, so a journey too long for one (Penzance to Thurso) waits overnight at a change
 /** The penalties a change costs (s): none, the fastest way; a great deal, the fewest changes. */
 const PENALTIES: [number, Way['best'][number]][] = [[0, 'fastest'], [1e6, 'fewest changes'], [0, 'by tram']];
 /** On the way by tram (the third way, offered where it rides a tram or metro): a minute on a train costs this many. */
 const TRAIN_WEIGHT = 3;
 
-interface Label { place: string; arr: number; cost: number; rides: number; prev: Label | null; trip: PatternDef | null; t0: number; i: number }
+interface Label { place: string; arr: number; cost: number; rides: number; prev: Label | null; trip: PatternDef | null; t0: number; i: number; walk?: boolean }
 
 /** A binary heap of labels, cheapest first. */
 class Heap {
@@ -267,20 +294,26 @@ class Heap {
  *  the earliest place it was boarded only once. Quick for thousands of places and patterns. */
 export function plan(net: NetworkDef, from: string, to: string, clock: number, seed: number, zone: Zone = zoneFrom(net, from)): Way[] {
   if (from === to || !net.places[from] || !net.places[to]) return [];
-  const ix = indexOf(net), [, end0] = spanOf(net, clock, SPAN), tkey = `${seed}:${zone.base}:${zone.date}`;
+  const ix = indexOf(net), [, end0] = spanOf(net, clock, SPAN), tkey = `${seed}:${zone.base}:${zone.date}`, near = nearOf(net, ix);
   let times = ix.times.get(tkey); if (!times) { times = net.patterns.map(p => timesOf(p, seed, shiftOf(net, p, zone))); ix.times.set(tkey, times); if (ix.times.size > 4) ix.times.delete(ix.times.keys().next().value!); }
   const found: Way[] = [];
   for (const [penalty, best] of PENALTIES) {
     // the third way leans towards the city's trams and metros: a minute on a train costs more than one on a tram
     const city = best === 'by tram';
     const done = new Map<string, number>(), boarded = new Map<string, number>(), open = new Heap();
-    open.push({ place: from, arr: clock, cost: clock, rides: 0, prev: null, trip: null, t0: 0, i: 0 });
+    open.push({ place: from, arr: clock, cost: clock, rides: 0, prev: null, trip: null, t0: 0, i: 0 }); done.set(from, clock);
     let end: Label | null = null;
     while (open.size) {
       const L = open.pop();
       if ((done.get(L.place) ?? Infinity) < L.cost) continue;
-      if (L.place === to) { end = L; break; }
-      const mct = (net.places[L.place]?.mct ?? MCT) * 60, cityIn = !!L.trip && !!net.corridors[L.trip.corridor]?.mode;
+      if (L.place === to && !L.walk) { end = L; break; }
+      // off a train, a walk to a station near by that no train joins to this one
+      if (L.trip && !L.walk) for (const [n, mins] of near.get(L.place) ?? []) {
+        if (n === to || n === from) continue;
+        const arr = L.arr + mins * 60, cost = city ? L.cost + mins * 60 : arr + penalty * L.rides;
+        if (cost < (done.get(n) ?? Infinity)) { done.set(n, cost); open.push({ place: n, arr, cost, rides: L.rides, prev: L, trip: null, t0: 0, i: 0, walk: true }); }
+      }
+      const mct = (net.places[L.place]?.mct ?? MCT) * 60, cityIn = !!L.trip && !L.walk && !!net.corridors[L.trip.corridor]?.mode;
       for (const { p, k, i } of ix.at.get(L.place) ?? []) {
         const c = p.calls[i]!; if (c.dep === undefined) continue;
         // a change to or from a tram or metro is a short walk (to the stop in the street, down to the platform), not the
@@ -302,7 +335,8 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
     }
     if (!end) continue;
     const rides: Ride[] = [];
-    for (let L: Label | null = end; L?.trip; L = L.prev) {
+    for (let L: Label | null = end; L?.prev; L = L.prev) {
+      if (L.walk || !L.trip) continue;
       const d = departureOf(L.trip, L.t0), j = L.trip.calls.findIndex((c, k) => k > L!.i && c.place === L!.place);
       rides.unshift({ corridor: rideKey(L.trip, L.i, j), from: d.calls[L.i]!.place, to: L.place, trip: d.id, dep: d.calls[L.i]!.dep, arr: L.arr });
     }
@@ -528,12 +562,15 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
       const r = w.rides[k]!;
       if (k > 0) {
         // the walk at the change: the station's own between its platforms, or out of sight; to or from a tram or metro,
-        // out of sight to its stop or platform
+        // out of sight to its stop or platform; to a station near by, out of sight too
         const vIn = vehicleOf(net, w.rides[k - 1]!.corridor), vOut = vehicleOf(net, r.corridor), city = vIn !== 'train' || vOut !== 'train';
         const own = city ? undefined : net.interchanges[r.from], mct = net.places[r.from]?.mct ?? MCT;
-        const walk: WalkLegDef = own ?? (city
-          ? { kind: 'walk', id: `${r.from}-to-${vOut}`, from: r.from, to: r.from, path: [], hidden: true, minutes: Math.min(mct, MODE_CHANGE), target: vOut === 'tram' ? 'Tram stop' : vOut === 'metro' ? 'Metro platform' : vOut === 'bus' ? 'Bus stop' : vOut === 'ferry' ? 'Pier' : 'platform' }
-          : { kind: 'walk', id: `${r.from}-change`, from: r.from, to: r.from, path: [], hidden: true, minutes: mct, target: 'platform' });
+        const was = w.rides[k - 1]!.to, a = net.places[was], b = net.places[r.from];
+        const walk: WalkLegDef = was !== r.from && a && b
+          ? { kind: 'walk', id: `${was}-${r.from}-walk`, from: was, to: r.from, path: [], hidden: true, minutes: Math.max(3, Math.ceil(Math.hypot((b.lat - a.lat) * 111320, (b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180)) / 70)) + mct, target: 'platform' }
+          : own ?? (city
+            ? { kind: 'walk', id: `${r.from}-to-${vOut}`, from: r.from, to: r.from, path: [], hidden: true, minutes: Math.min(mct, MODE_CHANGE), target: vOut === 'tram' ? 'Tram stop' : vOut === 'metro' ? 'Metro platform' : vOut === 'bus' ? 'Bus stop' : vOut === 'ferry' ? 'Pier' : 'platform' }
+            : { kind: 'walk', id: `${r.from}-change`, from: r.from, to: r.from, path: [], hidden: true, minutes: mct, target: 'platform' });
         if (!legs.some(l => l.id === walk.id)) legs.push(walk);
         ids.push(walk.id); if (k === 1) changeWalk = walk.id;
       }
