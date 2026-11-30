@@ -49,6 +49,11 @@ const ALIAS = new WeakMap<NetworkDef, Map<string, string>>();
 const SKEL_REGIONS = new WeakMap<NetworkDef, Set<string>>();
 const aliasOf = (net: NetworkDef, id: string): string => ALIAS.get(net)?.get(id) ?? id;
 const slugOf = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '');
+/** A name's id, as the skeleton builder makes it (tools/line/core.mjs, slug): Köln Hauptbahnhof, koln-hauptbahnhof. */
+export const slugId = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** The index's station ids in its order (an id left out is the name's own). */
+const IDS = new WeakMap<SkeletonIndexDef, string[]>();
+export const idsOf = (idx: SkeletonIndexDef): string[] => { let a = IDS.get(idx); if (!a) { a = idx.places.map(p => p[0] || slugId(p[1])); IDS.set(idx, a); } return a; };
 
 /** Fold the skeleton's index into the network (in place, and returned): its regions where the network has none of that
  *  id, its places where none of that id, and, where the index carries them (a version 1 index, the tests'), its
@@ -66,7 +71,9 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
   // and "and" the same) is that station, by the skeleton builder's own rule, for skeletons made before the built line
   const builtSt = Object.entries(net.places).filter(([, p]) => p.kind === 'station' && !skel.has(p.region));
   const alias = ALIAS.get(net) ?? new Map<string, string>(); ALIAS.set(net, alias);
-  for (const [id, name, lat, lon, region, , alt, st, ele] of idx.places) {
+  const ids = idsOf(idx);
+  for (const [k, [, name, lat, lon, region, , alt, st, ele]] of idx.places.entries()) {
+    const id = ids[k]!;
     // (a built station is listed under the region it stands in, its frame's aside: Euston in Greater London)
     const listed = (bid: string) => { const b = net.places[bid]!; if (b.region !== region && net.regions[region]) b.area = region; };
     if (net.places[id]) { if (!skel.has(net.places[id]!.region)) listed(id); continue; }
@@ -75,6 +82,7 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
     const r = idx.regions[region], lang = r?.lang ?? idx.countries[r?.country ?? '']?.lang ?? 'en-GB';
     net.places[id] = { name, lat, lon, lang, region, kind: 'station', ...(alt?.length ? { alt } : {}), ...(st?.length ? { settlement: st[1] ? { kind: st[0]!, population: st[1] } : { kind: st[0]! } } : {}), ...(ele !== undefined ? { ele } : {}) };
   }
+  for (const [bid, region] of Object.entries(idx.areas ?? {})) { const b = net.places[bid]; if (b && b.region !== region && net.regions[region]) b.area = region; }
   if (idx.corridors && idx.patterns) addSkeletonLines(net, idx, { corridors: idx.corridors, patterns: idx.patterns });
   return net;
 }
@@ -86,12 +94,19 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
   // the built corridors' stations in order, for the overlap rule
   const built = Object.values(net.corridors).filter(c => c.tier === undefined).flatMap(c => Object.values(c.paths).map(p => p.stations));
   const within = (st: string[]) => built.some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
-  const added = new Set<string>();
-  for (const [id, c0] of Object.entries(lines.corridors)) {
+  const added = new Set<string>(), ids = idsOf(idx), stationsOf = new Map<string, string[]>();
+  // (a line with no stations of its own has its twin's the other way round)
+  const st = (id: string): string[] => {
+    let a = stationsOf.get(id);
+    if (!a) { const c = lines.corridors[id]!; a = c.stations ? c.stations.map(s => aliasOf(net, typeof s === 'number' ? ids[s] ?? '' : s)) : c.twin && lines.corridors[c.twin]?.stations ? [...st(c.twin)].reverse() : []; stationsOf.set(id, a); }
+    return a;
+  };
+  for (const [id, c] of Object.entries(lines.corridors)) {
     if (net.corridors[id]) continue;
-    const stations = c0.stations.map(s => aliasOf(net, s)), c = { ...c0, stations };
-    if (within(c.stations) || !c.stations.every(s => net.places[s])) continue;
-    net.corridors[id] = { name: c.name, region: c.region, ref: 'main', paths: { main: { stations: c.stations } }, tier: 0, ...(c.twin ? { twin: c.twin } : {}) };
+    const stations = st(id);
+    if (!stations.length || within(stations) || !stations.every(s => net.places[s])) continue;
+    const name = c.name ?? `${net.places[stations[0]!]!.name} to ${net.places[stations[stations.length - 1]!]!.name}`;
+    net.corridors[id] = { name, region: c.region, ...(c.file ? { file: c.file } : {}), ref: 'main', paths: { main: { stations } }, tier: 0, ...(c.twin ? { twin: c.twin } : {}) };
     added.add(id);
   }
   for (const [id, o] of Object.entries(idx.operators)) net.operators[id] ??= o;
@@ -99,16 +114,16 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
   const have = new Set(net.patterns.map(p => p.id));
   for (const p of lines.patterns) {
     if (!added.has(p.corridor) || have.has(p.id)) continue;
-    const st = lines.corridors[p.corridor]!.stations.map(s => aliasOf(net, s)), lang = p.lang ?? net.operators[p.operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
-    const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep]) => ({ place: st[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}) }));
+    const sts = st(p.corridor), lang = p.lang ?? net.operators[p.operator]?.lang ?? 'en-GB', T = idx.announce[lang] ?? idx.announce['en-GB'];
+    const calls: PatternDef['calls'] = p.calls.map(([i, arr, dep]) => ({ place: sts[i]!, ...(arr >= 0 ? { arr } : {}), ...(dep >= 0 ? { dep } : {}) }));
     const names = calls.slice(1).map(c => net.places[c.place]!.name), last = calls[calls.length - 1]!.place;
     const announcements: AnnouncementDef[] = T ? [
       { when: { board: true }, lang, text: fill(T.board, { op: p.operator, to: p.headsign, calls: listOf(names, T.and) }) },
       ...calls.slice(1).map(c => ({ when: { approach: c.place }, lang, text: fill(c.place === last ? T.last : T.next, { next: net.places[c.place]!.name, op: p.operator }) })),
     ] : [];
     net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator: p.operator, headsign: p.headsign, unit: p.unit, cars: p.cars, lang, ...(p.note ? { note: p.note } : {}) },
-      calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements,
-      timesNote: 'Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type. Not a published timetable.' });
+      calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements, ...(p.condense ? { condense: true } : {}),
+      timesNote: `Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type${p.condense ? '; its long runs condensed as the sim plays them (src/sim/condense.ts), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });
     have.add(p.id);
   }
   return net;
@@ -133,7 +148,9 @@ export const aliases = (net: NetworkDef): ReadonlyMap<string, string> => ALIAS.g
 /** A line's body the other way round (a line OSM maps one way only): its track reversed, and everything measured along
  *  it from the other end. */
 export function reverseBody(b: SkeletonCorridorDef): SkeletonCorridorDef {
+  // (the simplified track can be a metre or two shorter than the chainage its stations were measured along)
   const pts = decodeLine(b.line); let L = 0; for (let i = 1; i < pts.length; i++) L += metres(pts[i - 1]!, pts[i]!);
+  L = Math.max(L, b.stations[b.stations.length - 1]?.[1] ?? 0);
   const runs = <T>(rs: [number, T][]): [number, T][] => rs.map((r, i): [number, T] => [Math.round(L - (rs[i + 1]?.[0] ?? L)), r[1]]).reverse().map((r, i): [number, T] => (i ? r : [0, r[1]]));
   return {
     line: encodeLine(pts.reverse()), speeds: runs(b.speeds), ...(b.electrified ? { electrified: runs(b.electrified) } : {}),

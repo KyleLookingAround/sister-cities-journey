@@ -24,6 +24,8 @@ import type { RunState } from './day.ts';
 
 export const DT = 0.1;              // s between the timeline's samples
 export const ACCEL = 0.8;           // m/s², pulling away
+/** Add one array to the end of another (a long leg has hundreds of thousands of samples: too many to spread). */
+const append = (to: number[], from: readonly number[]): void => { for (let i = 0; i < from.length; i++) to.push(from[i]!); };
 const POWER = 9;                    // m²/s³: the traction's limit, so it pulls harder slow than fast (0.45 m/s² at 20 m/s)
 export const BRAKE = 0.65;          // m/s², the service brake the driver plans on
 const BRAKE_MAX = 1.0;              // m/s², the most it ever sheds in a step
@@ -278,7 +280,7 @@ export class Journey {
     const runIn = this.runTo(first.at - APPROACH, Math.min(APPROACH_V, this.limitOver(first.at - APPROACH)), first.at);
     const lead = firstDep - RUN_IN - this.start;
     this.tSeen = lead + delay0 - runIn.s.length * DT;
-    sv.push(...runIn.s); vv.push(...runIn.v);
+    append(sv, runIn.s); append(vv, runIn.v);
     const now = () => this.tSeen + sv.length * DT;
     for (let i = 0; i < this.stops.length; i++) {
       const st = this.stops[i]!;
@@ -303,7 +305,7 @@ export class Journey {
         leg = { s: [...a.s, ...new Array<number>(n).fill(holdS), ...b.s], v: [...a.v, ...new Array<number>(n).fill(0), ...b.v] };
         this.hold = { s: holdS, from, to: from + n * DT };
       }
-      sv.push(...leg.s); vv.push(...leg.v);
+      append(sv, leg.s); append(vv, leg.v);
     }
     const last = this.stops[this.stops.length - 1]!;
     for (let k = 0; k < 600; k++) { sv.push(last.at); vv.push(0); }

@@ -493,6 +493,8 @@ export interface PlaceFileDef extends PlaceDef { id: string; secrets?: SecretDef
 
 export interface CorridorIndexDef {
   name: string; region: string;
+  /** A skeleton line's body file (src/data/network/skeleton/regions/), where that isn't its region's. */
+  file?: string;
   /** The path the corridor's features, signals and secrets are measured along. */
   ref: string;
   paths: Record<string, { stations: string[] }>;
@@ -600,14 +602,17 @@ export interface SkeletonIndexDef {
   /** The skeleton's regions: a built region of the same id keeps its own frame and only gains the places and lines.
    *  `lang` where its trains speak other than the country's (Flanders, French Switzerland). */
   regions: Record<string, { name: string; country: string; origin: LatLon; lang?: string }>;
-  /** Every station: [id, name, lat, lon, region, code, other names?, settlement?, altitude?]; code is the national one
-   *  (Great Britain's CRS, else the UIC code), or ''; the other names are its names in the other languages there and
+  /** Every station: [id, name, lat, lon, region, code, other names?, settlement?, altitude?]; the id '' where it's the
+   *  name's own (src/sim/skeleton.ts, slugOf: Köln Hauptbahnhof is koln-hauptbahnhof); code is Great Britain's CRS, or ''; the other names are its names in the other languages there and
    *  English (Welsh, Gaelic, Irish; Bruxelles-Midi's Dutch and English; Köln's Cologne), [] when only what follows is
    *  given; the settlement, a size hint for the town round it, is OSM's nearest place node as [kind, population?]
    *  (PlaceDef.settlement), [] for none; the altitude in metres, OSM's ele. */
   places: SkeletonPlace[];
   /** The stations trains only pass (no train calls there): not offered as a start or an end. */
   passed?: string[];
+  /** The region each built station the skeleton's lines serve stands in, where that isn't its frame's (Euston, built in
+   *  Greater Manchester's frame, is in Greater London): the picker lists it there (PlaceIndexDef.area). */
+  areas?: Record<string, string>;
   /** The parts of the network no train joins to the rest (an island's line), the largest left out: a journey is offered
    *  only within one. Built stations among them by their own ids. */
   parts?: string[][];
@@ -622,9 +627,10 @@ export interface SkeletonIndexDef {
  *  trains. A line over a border is in both countries' files. */
 export interface SkeletonLinesDef {
   country?: string;
-  /** Every line: its name, region (its body's file), stations in order (place ids), length (km), its OpenStreetMap route
-   *  relation, and its other direction where there's one. */
-  corridors: Record<string, { name: string; region: string; stations: string[]; km: number; osm: number; twin?: string }>;
+  /** Every line: its region, the file of its body where that isn't its region's, its stations in order (each a
+   *  station's place in the index's list, or a built place's id; none where they're its twin's the other way round), length (km), its OpenStreetMap route relation, its
+   *  other direction where there's one, and its name where that isn't its first and last stations' ("A to B"). */
+  corridors: Record<string, { name?: string; region: string; file?: string; stations?: (string | number)[]; km: number; osm: number; twin?: string }>;
   /** Service patterns: the corridor's stations it calls at, [station index, arr, dep] (minutes after leaving the
    *  first; -1 for none), and the rest of a PatternDef's fields. */
   patterns: SkeletonPatternDef[];
@@ -638,6 +644,8 @@ export interface SkeletonPatternDef {
   minutes?: number[]; every?: number; hours: [number, number];
   /** Its announcements' language, where it isn't its operator's (a Flemish line of SNCB's). */
   lang?: string;
+  /** Its times were worked out with its long stretches condensed (src/sim/condense.ts), so the sim condenses them too. */
+  condense?: boolean;
   note?: string;
 }
 

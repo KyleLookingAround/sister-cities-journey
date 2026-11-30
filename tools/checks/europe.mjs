@@ -7,11 +7,12 @@
 // Covers: tools/build-network.mjs tools/line/skeleton-osm.mjs src/sim/skeleton.ts src/sim/network.ts src/sim/condense.ts src/app/network.ts src/boot.ts src/data/network/skeleton/**
 import { gzipSync } from 'node:zlib';
 
-// [from, to, the names the start screen shows, the countries whose lines it loads]
+// [from, to, the names the start screen shows, the countries whose lines it loads (every one on a shortest way between
+// its ends' countries: Britain to Germany by France, Belgium or the Netherlands, Eurostar running to all three)]
 const JOURNEYS = [
-  ['piccadilly', 'furth-bayern-hauptbahnhof', /Piccadilly/, /F.rth/, ['BE', 'DE', 'FR', 'GB']],
-  ['stockport', 'zirndorf', /Stockport/, /Zirndorf/, ['BE', 'DE', 'FR', 'GB']],
-  ['london-st-pancras-international', 'zurich-hb', /St\.? Pancras/, /Z.rich/, ['CH', 'FR', 'GB']],
+  ['piccadilly', 'furth-bayern-hauptbahnhof', /Piccadilly/, /F.rth/, ['BE', 'DE', 'FR', 'GB', 'NL']],
+  ['stockport', 'zirndorf', /Stockport/, /Zirndorf/, ['BE', 'DE', 'FR', 'GB', 'NL']],
+  ['london-st-pancras-international', 'zurich-hauptbahnhof', /St\.? Pancras/, /Z.rich/, ['BE', 'CH', 'FR', 'GB', 'NL']],
   ['gare-de-lyon', 'beziers', /Gare de Lyon/, /B.ziers/, ['FR']],
   ['bruxelles-midi-brussel-zuid', 'amsterdam-centraal', /Bruxelles-Midi/, /Amsterdam Centraal/, ['BE', 'NL']],
 ];

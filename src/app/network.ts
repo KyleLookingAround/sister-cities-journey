@@ -7,7 +7,7 @@ import netJson from '../data/network/network.json';
 import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
-import { addSkeleton, addSkeletonLines, corridorOf, countriesBetween, placeOf } from '../sim/skeleton.ts';
+import { addSkeleton, addSkeletonLines, corridorOf, countriesBetween, idsOf, placeOf } from '../sim/skeleton.ts';
 import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
@@ -106,7 +106,7 @@ export async function prepare(c: Choice, onProgress?: (done: number, total: numb
     ...n.corridors.map(async id => {
       const ix = NET.corridors[id];
       if (ix?.tier === 0) {
-        const file = await regionFile(ix.region), c = file && corridorOf(NET, id, file); onProgress?.(done += 2, total);
+        const file = await regionFile(ix.file ?? ix.region), c = file && corridorOf(NET, id, file); onProgress?.(done += 2, total);
         if (c) parts.corridors[id] = c;
         return;
       }
@@ -156,7 +156,7 @@ export function routeAt(hours: number): RouteDef {
 let STARTS: string[] | undefined;
 const skeletonCalled = (): Set<string> => {
   const passed = new Set(IDX?.passed ?? []);
-  return new Set((IDX?.places ?? []).map(p => p[0]).filter(id => !passed.has(id) && NET.places[id]));
+  return new Set((IDX ? idsOf(IDX) : []).filter(id => !passed.has(id) && NET.places[id]));
 };
 export const startPlaces = (): string[] => {
   if (STARTS) return STARTS;

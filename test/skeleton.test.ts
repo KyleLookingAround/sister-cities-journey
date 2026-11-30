@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { addSkeleton, addSkeletonLines, corridorOf, countriesBetween, decodeLine, densify, encodeLine, metres, placeOf, reverseBody } from '../src/sim/skeleton.ts';
+import { addSkeleton, addSkeletonLines, corridorOf, countriesBetween, idsOf, decodeLine, densify, encodeLine, metres, placeOf, reverseBody } from '../src/sim/skeleton.ts';
 import { WALK_M, destinations, morning, needs, plan, routeFor, starts, type Parts } from '../src/sim/network.ts';
 import { stationIndex } from '../src/sim/stations.ts';
 import type { NetworkDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonRegionDef } from '../src/sim/types.ts';
@@ -159,12 +159,15 @@ test('skeleton: Great Britain plans across lines quickly, and the built journeys
   assert.ok(w.every(x => x.rides.every(r => r.corridor === 'stockport-piccadilly')));
   // every skeleton line has its body in its region's file, its stations in order along its track
   const bodies = new Map<string, SkeletonRegionDef>();
+  const ids = idsOf(sk);
   for (const [cid, c] of Object.entries(lines.corridors)) {
-    let f = bodies.get(c.region);
-    if (!f) { f = JSON.parse(readFileSync(new URL(`regions/${c.region}.json`, dir), 'utf8')) as SkeletonRegionDef; bodies.set(c.region, f); }
+    const file = c.file ?? c.region;
+    let f = bodies.get(file);
+    if (!f) { f = JSON.parse(readFileSync(new URL(`regions/${file}.json`, dir), 'utf8')) as SkeletonRegionDef; bodies.set(file, f); }
     const raw = f.corridors[cid]; assert.ok(raw, `${cid} has its body`);
     const b = 'reverse' in raw ? reverseBody(f.corridors[raw.reverse] as SkeletonCorridorDef) : raw;
-    assert.deepEqual(b.stations.map(s => s[0]), c.stations);
+    const own = c.stations ?? [...(lines.corridors[c.twin ?? '']?.stations ?? [])].reverse();
+    assert.deepEqual(b.stations.map(s => s[0]), own.map(s => (typeof s === 'number' ? ids[s] : s)));
     assert.ok(b.stations.every((s, i) => !i || s[1] > b.stations[i - 1]![1]), `${cid}'s stations in order`);
   }
   void partsFor;

@@ -204,12 +204,16 @@ export function build() {
 function skeletonOf(net, rubric) {
   const f = 'src/data/network/skeleton/index.json'; if (!has(f)) return null;
   const sk = rd(f), regs = new Map();
+  // the index's station ids (one left out is its name's, as src/sim/skeleton.ts works it out), for the lines' stations
+  const slugId = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const ids = sk.places.map(p => p[0] || slugId(p[1]));
   // each country's lines (a line over a border is in both files: once here)
   sk.corridors = { ...(sk.corridors ?? {}) }; sk.patterns = [...(sk.patterns ?? [])];
   const seenP = new Set(sk.patterns.map(p => p.id));
   for (const cc of Object.keys(sk.countries)) {
     const lf = `src/data/network/skeleton/lines/${cc}.json`; if (!has(lf)) continue;
-    const l = rd(lf); Object.assign(sk.corridors, l.corridors);
+    const l = rd(lf);
+    for (const [id, c] of Object.entries(l.corridors)) sk.corridors[id] = { ...c, stations: (c.stations ?? [...(l.corridors[c.twin]?.stations ?? [])].reverse()).map(x => (typeof x === 'number' ? ids[x] : x)) };
     for (const p of l.patterns) if (!seenP.has(p.id)) { seenP.add(p.id); sk.patterns.push(p); }
   }
   const reg = id => { let r = regs.get(id); if (!r) { const b = net.regions[id], s = sk.regions[id]; r = { id, name: b?.name ?? s?.name ?? id, country: s?.country ?? (b ? 'GB' : ''), stations: 0, corridors: 0, km: 0, patterns: 0, builtStations: 0, builtCorridors: 0 }; regs.set(id, r); } return r; };
@@ -222,7 +226,8 @@ function skeletonOf(net, rubric) {
   const lines = [], cells = new Set(), bodies = new Map(), cellOf = ([a, o]) => `${Math.round(a * 220)},${Math.round(o * 140)}`;
   for (const [id, c] of Object.entries(sk.corridors)) {
     const r = reg(c.region); r.corridors++;
-    let b = bodies.get(c.region); if (!b) { b = has(`src/data/network/skeleton/regions/${c.region}.json`) ? rd(`src/data/network/skeleton/regions/${c.region}.json`) : { corridors: {} }; bodies.set(c.region, b); }
+    const bf = c.file ?? c.region;
+    let b = bodies.get(bf); if (!b) { b = has(`src/data/network/skeleton/regions/${bf}.json`) ? rd(`src/data/network/skeleton/regions/${bf}.json`) : { corridors: {} }; bodies.set(bf, b); }
     // (a line run the other way by rule is the same track as the one it reverses)
     const body = b.corridors[id]; if (!body?.line) continue;
     const pts = decode(body.line), dense = [];

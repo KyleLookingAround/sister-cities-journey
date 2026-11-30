@@ -42,6 +42,14 @@ import { prepareCountry, mergeRoutes, readPoints, readAdmin, readRoutes } from '
 
 register();
 const { encodeLine } = await import('../src/sim/skeleton.ts');
+const { Condensed } = await import('../src/sim/condense.ts');
+/** A train's long run played shorter, by the sim's rule (src/sim/condense.ts): its line's tunnels and viaducts, its
+ *  calls and the stations it passes between them; null where nothing's condensed. */
+const condensedFor = (stations, feats, callIdx) => {
+  const calls = callIdx.map(i => stations[i].at), lo = calls[0], hi = calls[calls.length - 1], called = new Set(callIdx);
+  const c = new Condensed(feats.map(([kind, , from, to]) => ({ kind, from, to })), calls, stations.filter((x, i) => !called.has(i) && x.at > lo && x.at < hi).map(x => x.at), stations[stations.length - 1].at + 1);
+  return c.active ? c : null;
+};
 
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
 const CCS = opt('--countries', opt('--country', 'GB')).split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
@@ -132,6 +140,9 @@ const STATION = {
 };
 const isStation = (cc, t) => (STATION[cc] ?? STATION.any)(t) && /^(station|halt)$/.test(t.railway ?? '') && !NOT_TRAINS.includes(t.station) && t['railway:preserved'] !== 'yes'
   && t.usage !== 'tourism' && !t.disused && t.name;
+/** A region's id from its name, short: its first language's part, without the kind of region (Regierungsbezirk
+ *  Stuttgart is de-stuttgart, Région de Bruxelles-Capitale - Brussels Hoofdstedelijk Gewest be-bruxelles-capitale). */
+const regionSlug = n => slug(n.split(/ [-–\/] | \/ |\//)[0].replace(/^(Regierungsbezirk|Région de|Région|Region|Provincia di|Provincia de|Province de|Province|Provincie|Kanton|Canton|Département de la|Département de|Département|Land)\s+/i, '')) || slug(n);
 const builtRegionByName = new Map(Object.entries(net.regions).map(([id, r]) => [r.name, id]));
 const builtPlaces = Object.entries(net.places);
 const stations = [], byId = new Map(), usedIds = new Set(Object.keys(net.places)), seenOsm = new Set();
@@ -180,7 +191,7 @@ for (const cc of CCS) {
   }
   for (const [key, t, [lat, lon]] of mine.sort((a, b) => a[0].localeCompare(b[0]))) {
     const rname = regionName(lat, lon) ?? (cc === 'GB' ? 'England' : country && cc);
-    const region = builtRegionByName.get(rname) ?? (cc === 'GB' ? slug(rname) : `${cc.toLowerCase()}-${slug(rname)}`);
+    const region = builtRegionByName.get(rname) ?? (cc === 'GB' ? slug(rname) : `${cc.toLowerCase()}-${regionSlug(rname)}`);
     countryOfRegion.set(region, cc);
     regionLang.set(region, (R.lang ?? []).find(([re]) => re.test(rname))?.[1] ?? country.lang);
     // a built place: within 150 m, or 400 m with a name one contains the other of
@@ -195,8 +206,8 @@ for (const cc of CCS) {
     if (byId.has(id)) continue;
     const alt = [...new Set(R.names.map(k => t[k]).filter(nm => nm && nm !== t.name).flatMap(nm => nm.split(';').map(x => x.trim())))];
     const ele = Number.parseFloat(String(t.ele ?? '').replace(',', '.'));
-    const s = { id, built: !!b, name: b ? b[1].name : t.name, lat: r5(lat), lon: r5(lon), region: b ? b[1].region : region, regionName: b ? net.regions[b[1].region].name : rname, cc,
-      code: t['ref:crs'] ?? t.uic_ref ?? '', alt, osm: key, keyName: sn, ...(Number.isFinite(ele) && ele > -500 && ele < 5000 ? { ele: Math.round(ele) } : {}),
+    const s = { id, built: !!b, name: b ? b[1].name : t.name, lat: r5(lat), lon: r5(lon), region: b ? b[1].region : region, regionName: b ? net.regions[b[1].region].name : rname, cc, area: region, areaName: rname,
+      code: t['ref:crs'] ?? '', alt, osm: key, keyName: sn, ...(Number.isFinite(ele) && ele > -500 && ele < 5000 ? { ele: Math.round(ele) } : {}),
       // which of two close stations stands for both: a built one, then the main line's (station=train), one with a
       // national code, a station before a halt, the shorter name
       rank: (b ? 1e6 : 0) + (t.station === 'train' ? 1e5 : 0) + (t['ref:crs'] || t.uic_ref ? 1e4 : 0) + (t.railway === 'station' ? 1e3 : 0) - t.name.length };
@@ -210,14 +221,22 @@ for (const s of stations.filter(x => (x.regionName === x.cc || ['England', 'Wale
   if (n) { s.region = n.region; s.regionName = n.regionName; }
 }
 // close pairs and duplicates, by the built places' rule: a station within 150 m of another, or 400 m with a name one
-// contains the other of (Gare de Lyon's three nodes; Paris Austerlitz and Paris Austerlitz RER), is that one
+// contains the other of (Gare de Lyon's three nodes; Paris Austerlitz and Paris Austerlitz RER), or a station named only
+// for what it is, is that one
 {
   const keep = [], kg = new Map(), KG = 0.01, merged = [];
-  for (const s of [...stations].sort((a, b) => b.rank - a.rank || a.osm.localeCompare(b.osm))) {
+  // (a station named only for what it is, as Frankfurt's and Munich's "Hauptbahnhof (tief)", is the named one beside it)
+  const generic = x => /^(hauptbahnhof|hbf|bahnhof|bf|gare|station|stazione|estacion|centraal|centrale|central)$/.test(slug(x.name.replace(/\(.*?\)/g, '')).replace(/-/g, ''));
+  for (const s of [...stations].sort((a, b) => b.rank - a.rank + (generic(a) ? 1e7 : 0) - (generic(b) ? 1e7 : 0) || a.osm.localeCompare(b.osm))) {
     const i0 = Math.floor(s.lat / KG), j0 = Math.floor(s.lon / KG);
     let twin = null;
     for (let i = i0 - 1; i <= i0 + 1 && !twin; i++) for (let j = j0 - 1; j <= j0 + 1 && !twin; j++) for (const k of kg.get(`${i},${j}`) ?? []) {
-      const d = dist([s.lat, s.lon], [k.lat, k.lon]); if (d < 150 || (d < 400 && (k.keyName.includes(s.keyName) || s.keyName.includes(k.keyName)))) { twin = k; break; }
+      const d = dist([s.lat, s.lon], [k.lat, k.lon]); if (d < 150 || (d < 400 && (k.keyName.includes(s.keyName) || s.keyName.includes(k.keyName) || generic(s) || generic(k)))) { twin = k; break; }
+    }
+    // (of two names one contains, the shorter stands for both: München Hbf, not München Hbf Gleis 5-10)
+    if (twin && !twin.built && twin.keyName !== s.keyName && twin.keyName.includes(s.keyName)) {
+      merged.push([twin.id, s.id]);
+      keep[keep.indexOf(twin)] = s; const l = kg.get(`${Math.floor(twin.lat / KG)},${Math.floor(twin.lon / KG)}`); l[l.indexOf(twin)] = s; continue;
     }
     if (twin && !(s.built && twin.built)) { merged.push([s.id, twin.id]); continue; }
     keep.push(s); const key = `${i0},${j0}`; (kg.get(key) ?? kg.set(key, []).get(key)).push(s);
@@ -243,7 +262,9 @@ const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 let english = 0;
 for (const s of stations) {
   const p = settlementOf(s.lat, s.lon);
-  s.settlement = p ? (p.pop ? [p.kind, p.pop] : [p.kind]) : null;
+  // (the population to two figures: a size hint)
+  const pop = p?.pop ? Number(p.pop.toPrecision(2)) : 0;
+  s.settlement = p ? (pop ? [p.kind, pop] : [p.kind]) : null;
   // the town's English name in the station's (Köln Hbf, Cologne Hbf; Bruxelles-Central, Brussels-Central), where the
   // station has none of its own and its town's differs: searched by, never shown
   if (s.cc === 'GB' || !p?.en || s.alt.length && s.alt.some(a => a === s.name.replace(p.name, p.en))) continue;
@@ -472,22 +493,22 @@ for (const rel of rels2) {
   const u = kind === 'fast' ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'long' && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
   const callIdx = stops.map(s => line.ids.indexOf(s.id));
   const callStops = callIdx.map((i, k) => ({ at: line.stations[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 }));
-  const times = runTimes(callStops, speeds, u);
+  const cond = condensedFor(line.stations, line.body.features ?? [], callIdx), times = runTimes(callStops, speeds, u, cond);
   const calls = []; let prevDep = 0;
   callStops.forEach((_, k) => {
     if (k === 0) { calls.push([callIdx[0], -1, 0]); return; }
     const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (k % 3 === 0 ? 1 : 0) : -1;
     calls.push([callIdx[k], arr, dep]); prevDep = dep;
   });
-  const every = intervalOf(t) ?? (kind === 'regional' ? (isWired ? 30 : 60) : kind === 'fast' && cc !== 'GB' ? 120 : 60);
+  // (at most hourly: a pattern's trains are at set minutes past each hour, the same for the planner and the route)
+  const every = Math.min(60, intervalOf(t) ?? (kind === 'regional' ? (isWired ? 30 : 60) : 60));
   const pid0 = slug(`${op}-${stops[0].name}-${stops[stops.length - 1].name}`);
   if (patterns.some(p => p.key === `${key}|${op}`)) continue;
   let pid = pid0; for (let n = 2; patterns.some(p => p.id === pid); n++) pid = `${pid0}-${n}`;
-  // (minutes past each hour; a train less often than hourly by its interval alone, from a minute the day's seed picks)
-  const off = hash(pid) % every, minutes = []; if (every <= 60) for (let m = off; m < 60; m += every) minutes.push(m);
+  const off = hash(pid) % every, minutes = []; for (let m = off; m < 60; m += every) minutes.push(m);
   const head = stops[stops.length - 1].name, lang = regionLang.get(stops[0].region) ?? country.lang;
   patterns.push({ key: `${key}|${op}`, line, u, every, rel: rel.id, cc, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, calls,
-    ...(minutes.length ? { minutes } : {}), hours: kind === 'regional' ? [6, 23] : [7, 21], ...(lang !== country.lang ? { lang } : {}),
+    minutes, hours: kind === 'regional' ? [6, 23] : [7, 21], ...(lang !== country.lang ? { lang } : {}), ...(cond ? { condense: true } : {}),
     note: `From OpenStreetMap's route relation ${rel.id}${t.name ? ` (${t.name})` : ''}: who runs it, its stops and where it goes. The unit is by rule from the country and the wires (${isWired ? 'electrified' : 'not electrified'}${kind === 'fast' ? ', a fast train' : kind === 'long' ? ', an intercity' : ''}), not checked for this line.` });
   units[u.unit] ??= { cars: u.cars, ...(u.decks ? { decks: u.decks } : {}), note: 'By rule from the country, the line\'s type and the wires (tools/line/core.mjs, COUNTRIES), from memory.' };
   }
@@ -522,13 +543,14 @@ for (const l of [...lines.values()]) {
   lines.set(rkey, r); reversed++;
   for (const p of patterns.filter(x => x.line === l)) {
     const n = l.ids.length, callIdx = p.calls.map(c => n - 1 - c[0]).reverse();
-    const callStops = callIdx.map((i, k) => ({ at: st[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 })), times = runTimes(callStops, r.speedsRev, p.u);
+    const featsRev = (l.body.features ?? []).map(([k, nm, f, t]) => [k, nm, L - t, L - f]).reverse(), cond = condensedFor(st, featsRev, callIdx);
+    const callStops = callIdx.map((i, k) => ({ at: st[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 })), times = runTimes(callStops, r.speedsRev, p.u, cond);
     const calls = []; let prevDep = 0;
     callStops.forEach((_, k) => { if (k === 0) { calls.push([callIdx[0], -1, 0]); return; } const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (k % 3 === 0 ? 1 : 0) : -1; calls.push([callIdx[k], arr, dep]); prevDep = dep; });
     const pid0 = slug(`${p.operator}-${r.first.name}-${r.last.name}`); let pid = pid0; for (let k = 2; patterns.some(x => x.id === pid); k++) pid = `${pid0}-${k}`;
-    const off = hash(pid) % p.every, minutes = []; if (p.every <= 60) for (let m = off; m < 60; m += p.every) minutes.push(m);
-    const lang = regionLang.get(r.first.region) ?? COUNTRIES[r.first.cc].lang, { lang: _l, ...rest } = p;
-    patterns.push({ ...rest, ...(lang !== COUNTRIES[r.first.cc].lang ? { lang } : {}), cc: r.first.cc, key: `${rkey}|${p.operator}`, line: r, id: pid, headsign: r.last.name, calls, ...(minutes.length ? { minutes } : { minutes: undefined }), note: `${p.note} OSM has this line one way only (relation ${p.rel}): this is the other way, by rule.` });
+    const off = hash(pid) % p.every, minutes = []; for (let m = off; m < 60; m += p.every) minutes.push(m);
+    const lang = regionLang.get(r.first.region) ?? COUNTRIES[r.first.cc].lang, { lang: _l, condense: _c, ...rest } = p;
+    patterns.push({ ...rest, ...(lang !== COUNTRIES[r.first.cc].lang ? { lang } : {}), ...(cond ? { condense: true } : {}), cc: r.first.cc, key: `${rkey}|${p.operator}`, line: r, id: pid, headsign: r.last.name, calls, minutes, note: `${p.note} OSM has this line one way only (relation ${p.rel}): this is the other way, by rule.` });
   }
 }
 console.log(`${reversed} lines OSM maps one way only, run the other way too`);
@@ -545,7 +567,9 @@ for (const l of sorted) { const tw = byKey.get([...l.ids].reverse().join('>')); 
 const served = new Set(sorted.flatMap(l => l.ids)), called = new Set(patterns.flatMap(p => p.calls.map(c => p.line.ids[c[0]])));
 const places = stations.filter(s => served.has(s.id) && !s.built);
 const regions = {};
-for (const s of stations.filter(x => served.has(x.id))) {
+for (const s0 of stations.filter(x => served.has(x.id))) {
+  // (a built station counts for the region it stands in, which the picker lists it under)
+  const s = s0.built ? { ...s0, region: s0.area, regionName: s0.areaName } : s0;
   if (net.regions[s.region]) continue;
   const r = regions[s.region] ??= { name: s.regionName, country: s.cc, n: 0, lat: 0, lon: 0 };
   r.n++; r.lat += s.lat; r.lon += s.lon;
@@ -568,6 +592,8 @@ const join2 = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) paren
 for (const p of patterns) { const ids = p.calls.map(c => p.line.ids[c[0]]); ids.forEach(id => find(id)); for (let i = 1; i < ids.length; i++) join2(ids[i - 1], ids[i]); }
 for (const p of net.patterns) { const ids = p.calls.map(c => c.place); ids.forEach(id => find(id)); for (let i = 1; i < ids.length; i++) join2(ids[i - 1], ids[i]); }
 for (const l of Object.values(net.links ?? {})) if (l.from && l.to) { find(l.from); find(l.to); join2(l.from, l.to); }
+// and a walk between stations within 1 km (the planner's rule, src/sim/network.ts, WALK_M: Fenchurch Street to Liverpool Street)
+for (const s of stations) if (parent.has(s.id)) for (const [o, d] of near(s.lat, s.lon, 1000)) if (o !== s && d <= 1000 && parent.has(o.id)) join2(s.id, o.id);
 const comps = new Map(); for (const id of parent.keys()) { const r = find(id); (comps.get(r) ?? comps.set(r, []).get(r)).push(id); }
 const parts = [...comps.values()].sort((a, b) => b.length - a.length).slice(1).map(c => c.sort());
 
@@ -579,13 +605,17 @@ const index = {
   countries: Object.fromEntries(CCS.map(cc => [cc, { lang: COUNTRIES[cc].lang, date: '2026-11-28', start: '09:10', fare: { currency: COUNTRIES[cc].currency, ...COUNTRIES[cc].fare }, links: [...links[cc]].sort() }])),
   regions: Object.fromEntries(Object.entries(regions).sort((a, b) => a[0].localeCompare(b[0]))),
   places: places.sort((a, b) => a.id.localeCompare(b.id)).map(s => {
-    const t = [s.id, s.name, s.lat, s.lon, s.region, s.code];
+    // (the id left out where it's the name's own, as the page works it out: src/sim/skeleton.ts, slugOf)
+    const t = [s.id === slug(s.name) ? '' : s.id, s.name, s.lat, s.lon, s.region, s.code];
     if (s.alt.length || s.settlement || s.ele !== undefined) t.push(s.alt);
     if (s.settlement || s.ele !== undefined) t.push(s.settlement ?? []);
     if (s.ele !== undefined) t.push(s.ele);
     return t;
   }),
   passed: places.filter(s => !called.has(s.id)).map(s => s.id).sort(),
+  // the region each built station a line serves stands in, where that isn't its frame's (Euston, built in Greater
+  // Manchester's frame, in Greater London): the picker lists it there
+  areas: Object.fromEntries(stations.filter(s => s.built && served.has(s.id) && s.area !== s.region && (regions[s.area] || net.regions[s.area])).map(s => [s.id, s.area]).sort()),
   parts,
   operators: Object.fromEntries(Object.entries(operators).sort((a, b) => a[0].localeCompare(b[0]))),
   units: Object.fromEntries(Object.entries(units).sort((a, b) => a[0].localeCompare(b[0]))),
@@ -595,19 +625,39 @@ const out = join(root, 'src/data/network/skeleton');
 for (const d of ['regions', 'lines']) { rmSync(join(out, d), { recursive: true, force: true }); mkdirSync(join(out, d), { recursive: true }); }
 writeFileSync(join(out, 'index.json'), JSON.stringify(index) + '\n');
 const pats = patterns.sort((a, b) => a.id.localeCompare(b.id));
+// the line bodies a file of about 150 KB at most, a region's in as few as hold them (a line and the one it reverses
+// together): a journey fetches only the files of the lines it rides
+const fileOf = new Map(), byFile = new Map();
+{
+  const sizeOf = l => (l.body.reverse ? 30 : JSON.stringify(l.body).length);
+  const byReg = new Map(); for (const l of sorted) if (!l.body.reverse) (byReg.get(l.region) ?? byReg.set(l.region, []).get(l.region)).push(l);
+  const revOf = new Map(sorted.filter(l => l.body.reverse).map(l => [l.body.reverse.id, l]));
+  for (const [r, ls] of byReg) {
+    let n = 1, size = 0;
+    for (const l of ls) {
+      const both = [l, ...(revOf.has(l.id) ? [revOf.get(l.id)] : [])], z = both.reduce((a, x) => a + sizeOf(x), 0);
+      if (size && size + z > 150000) { n++; size = 0; }
+      const f = n === 1 ? r : `${r}-${n}`; size += z;
+      for (const x of both) { fileOf.set(x.id, f); (byFile.get(f) ?? byFile.set(f, {}).get(f))[x.id] = x.body.reverse ? { reverse: x.body.reverse.id } : x.body; }
+    }
+  }
+}
+// a station in a lines file by its place in the index (a built one by its id)
+const placeIx = new Map(index.places.map((t, i) => [places[i].id, i]));
+// (a line whose stations are its other direction's the other way round leaves them out)
+const byId2 = new Map(sorted.map(l => [l.id, l]));
 const lineBytes = {};
 for (const cc of CCS) {
   const mine = sorted.filter(l => ccsOf(l).has(cc)), ids = new Set(mine.map(l => l.id));
   const file = {
     country: cc,
-    corridors: Object.fromEntries(mine.map(l => [l.id, { name: l.name, region: l.region, stations: l.ids, km: l.km, osm: l.osm, ...(l.twin ? { twin: l.twin } : {}) }])),
-    patterns: pats.filter(p => ids.has(p.line.id)).map(({ key, line, u, every, rel, cc: _c, ...p }) => ({ id: p.id, corridor: line.id, ...p, ...(p.minutes ? {} : { every }) })),
+    corridors: Object.fromEntries(mine.map(l => [l.id, { region: l.region, ...(fileOf.get(l.id) !== l.region ? { file: fileOf.get(l.id) } : {}), ...(l.twin && l.id > l.twin && byId2.get(l.twin)?.ids.join('>') === [...l.ids].reverse().join('>') ? {} : { stations: l.ids.map(id => placeIx.get(id) ?? id) }), km: l.km, osm: l.osm, ...(l.twin ? { twin: l.twin } : {}) }])),
+    patterns: pats.filter(p => ids.has(p.line.id)).map(({ key, line, u, every, rel, cc: _c, ...p }) => ({ id: p.id, corridor: line.id, ...p })),
   };
   const t = JSON.stringify(file) + '\n'; lineBytes[cc] = t.length;
   writeFileSync(join(out, 'lines', `${cc}.json`), t);
 }
-const byRegion = new Map();
-for (const l of sorted) (byRegion.get(l.region) ?? byRegion.set(l.region, {}).get(l.region))[l.id] = l.body.reverse ? { reverse: l.body.reverse.id } : l.body;
+const byRegion = byFile;
 let bytes = 0;
 for (const [r, corridors] of [...byRegion.entries()].sort()) { const t = JSON.stringify({ region: r, corridors }) + '\n'; bytes += t.length; writeFileSync(join(out, 'regions', `${r}.json`), t); }
 const ib = JSON.stringify(index).length;

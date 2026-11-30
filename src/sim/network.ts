@@ -81,7 +81,7 @@ function indexOf(net: NetworkDef): Index {
 }
 /** The stations within a walk of a place that no train joins to it (Euston and St Pancras, Gare du Nord and Gare de
  *  l'Est): [place, minutes on foot] (at 70 m a minute, the station's connection time on top when boarding). */
-export const WALK_M = 800;
+export const WALK_M = 1000;
 function nearOf(net: NetworkDef, ix: Index): Map<string, [string, number][]> {
   if (ix.near) return ix.near;
   const calledBy = new Map<string, Set<number>>();
@@ -91,7 +91,7 @@ function nearOf(net: NetworkDef, ix: Index): Map<string, [string, number][]> {
   for (const id of calledBy.keys()) {
     const p = net.places[id]; if (!p) continue;
     const i0 = Math.floor(p.lat / G), j0 = Math.floor(p.lon / G), mine = calledBy.get(id)!, out: [string, number][] = [];
-    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const o of grid.get(`${i},${j}`) ?? []) {
+    for (let i = i0 - 2; i <= i0 + 2; i++) for (let j = j0 - 2; j <= j0 + 2; j++) for (const o of grid.get(`${i},${j}`) ?? []) {
       if (o === id) continue;
       const q = net.places[o]!, d = Math.hypot((q.lat - p.lat) * 111320, (q.lon - p.lon) * 111320 * Math.cos(p.lat * Math.PI / 180));
       if (d > WALK_M || [...calledBy.get(o)!].some(k => mine.has(k))) continue;
@@ -233,7 +233,7 @@ const joinTracks = (ts: (TrackNetDef | undefined)[]): TrackNetDef | undefined =>
 };
 
 const MCT = 5;            // minutes to change trains where a station gives no time of its own
-const SPAN = 6 * 3600;    // s of departures the planner looks through, after the passenger gets there
+const SPAN = 18 * 3600;   // s of departures the planner looks through, after the passenger gets there (a day: Manchester to Fürth takes ten hours)
 /** The penalties a change costs (s): none, the fastest way; a great deal, the fewest changes. */
 const PENALTIES: [number, Way['best'][number]][] = [[0, 'fastest'], [1e6, 'fewest changes']];
 
@@ -271,7 +271,7 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
   const found: Way[] = [];
   for (const [penalty, best] of PENALTIES) {
     const done = new Map<string, number>(), boarded = new Map<string, number>(), open = new Heap();
-    open.push({ place: from, arr: clock, cost: clock, rides: 0, prev: null, trip: null, t0: 0, i: 0 });
+    open.push({ place: from, arr: clock, cost: clock, rides: 0, prev: null, trip: null, t0: 0, i: 0 }); done.set(from, clock);
     let end: Label | null = null;
     while (open.size) {
       const L = open.pop();
