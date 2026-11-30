@@ -23,7 +23,7 @@ import { packAvatar } from './sim/avatar.ts';
 import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
-import { createWorld, type World } from './render/world.ts';
+import { createWorld, prefetchTerrain, type World } from './render/world.ts';
 import { TunnelDark, hallsOf } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
 import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
@@ -40,7 +40,7 @@ import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks, prefetchStart } from './app/network.ts';
 import { notice } from './ui/notice.ts';
 import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
@@ -211,7 +211,7 @@ function draw(): boolean {
   return false;
 }
 // (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
-void Promise.all([lineReady, framed]).then(() => renderer.compileAsync(scene, camera).catch(() => null)).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
+void Promise.all([lineReady, framed]).then(() => renderer.compileAsync(scene, camera).catch(() => null)).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterStart(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -229,7 +229,22 @@ function afterStart(): void {
     start.setTrip(tripData());
   });
   void more.finally(() => { document.documentElement.dataset.network = 'in'; });
-  void more.then(() => prepareAll()).catch(e => console.warn('the other times of day could not be loaded', e));
+  void more.then(() => prepareAll()).then(() => prefetchOthers()).catch(e => console.warn('the other times of day could not be loaded', e));
+}
+/** Then, while the player chooses, the starts of the journeys they're likeliest to pick next (the Daily journey, the one
+ *  ridden before this), fetched an idle moment at a time into the device's cache (docs/DESIGN.md, Loading); not when
+ *  the browser asks to save data. */
+async function prefetchOthers(): Promise<void> {
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  const next = [...(daily ? [daily] : []), ...(prefs.recent ?? [])].filter((c, i, all) => !(c.from === journey.from && c.to === journey.to) && all.findIndex(x => x.from === c.from && x.to === c.to) === i).slice(0, 2);
+  for (const c of next) {
+    const got = await prefetchStart({ from: c.from, to: c.to }); if (!got) continue;
+    const r = NET.regions[NET.places[c.from]?.region ?? '']; if (!r || r.tier === 0 || r.bare) continue;
+    const sets = [...new Set([...(r.tiles ? [r.tiles] : []), ...got.corridors.map(id => NET.corridors[id]?.tiles).filter((x): x is string => !!x && !!r.more?.includes(x))])];
+    const idle = () => Promise.resolve();
+    await prefetchTerrain(sets, toXZ(got.at[0], got.at[1], r.origin), idle);
+  }
+  Object.assign(window, { __prefetched: next.map(c => `${c.from}>${c.to}`) }); dispatchEvent(new Event('window-seat-prefetched'));
 }
 
 // ---- the morning, the journey and the train ----

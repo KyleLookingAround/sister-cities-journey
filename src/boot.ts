@@ -68,4 +68,11 @@ const env = (import.meta as unknown as { env: { PROD: boolean; BASE_URL: string 
 // ?sw=0 also takes away one kept from before, so a bad cache can always be cleared from the address
 if ('serviceWorker' in navigator && new URLSearchParams(location.search).get('sw') === '0') void navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => void r.unregister())).catch(() => null);
 if ('serviceWorker' in navigator && env.PROD && new URLSearchParams(location.search).get('sw') !== '0' && (window as { __sw?: number }).__sw !== 0)
-  addEventListener('load', () => { void navigator.serviceWorker.register(`${env.BASE_URL}sw.js`).catch(() => null); });
+  addEventListener('load', () => {
+    void navigator.serviceWorker.register(`${env.BASE_URL}sw.js`).catch(() => null);
+    // what this first visit fetched before the cache was there (the start's files): handed to it to keep, once the
+    // start screen is up, so the next visit has them all from the device
+    const hand = () => void navigator.serviceWorker.ready.then(r => r.active?.postMessage({ keep: performance.getEntriesByType('resource').map(e => e.name) })).catch(() => null);
+    addEventListener('window-seat-started', hand, { once: true });
+    addEventListener('window-seat-prefetched', hand);
+  });
