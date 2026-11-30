@@ -2,19 +2,19 @@
  "id": "brighton",
  "lines": {
   "victoria-brighton": {
-   "seconds": 975,
-   "at": "2026-11-30T11:41"
+   "seconds": 2860,
+   "at": "2026-11-30T12:55"
   }
  },
  "summary": {
   "km": 81.8,
   "places": 13,
-  "through": 0,
-  "hostedMb": 0,
-  "gzipMb": 0,
-  "mbPerKm": 0,
-  "baseMb": 0,
-  "minutes": 16,
+  "through": 42,
+  "hostedMb": 12.2,
+  "gzipMb": 6.3,
+  "mbPerKm": 0.149,
+  "baseMb": 0.8,
+  "minutes": 48,
   "lines": [
    {
     "id": "victoria-brighton",
@@ -22,14 +22,14 @@
     "corridors": 2,
     "places": 13,
     "patterns": 11,
-    "fine": 0,
-    "world": 0,
-    "mb": 0,
-    "gzipMb": 0,
-    "baseKb": 0,
-    "mbPerKm": 0,
-    "uploaded": false,
-    "seconds": 975
+    "fine": 629,
+    "world": 242,
+    "mb": 12.22,
+    "gzipMb": 6.34,
+    "baseKb": 834,
+    "mbPerKm": 0.149,
+    "uploaded": true,
+    "seconds": 2860
    }
   ]
  }

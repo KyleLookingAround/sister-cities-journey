@@ -2235,5 +2235,12 @@
     81745.64313975362
    ]
   ]
- }
+ },
+ "sizes": {
+  "fine": 629,
+  "world": 242,
+  "bytes": 12815466,
+  "gzip": 6652426
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/victoria-brighton"
 }
