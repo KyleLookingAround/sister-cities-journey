@@ -35,7 +35,8 @@
     "metrolink-piccadilly-victoria",
     "metrolink-piccadilly-deansgate",
     "supertram-sheffield",
-    "wm-metro-birmingham"
+    "wm-metro-birmingham",
+    "blackpool-tram"
    ]
   },
   "heilbronn": {
@@ -1658,6 +1659,86 @@
    "lang": "fr-FR",
    "region": "channel",
    "kind": "stop"
+  },
+  "blackpool-north": {
+   "name": "Blackpool North",
+   "lat": 53.820965,
+   "lon": -3.049988,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "north-pier": {
+   "name": "North Pier",
+   "lat": 53.817734,
+   "lon": -3.056127,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "tower": {
+   "name": "Tower",
+   "lat": 53.814513,
+   "lon": -3.055882,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "central-pier": {
+   "name": "Central Pier",
+   "lat": 53.8118,
+   "lon": -3.055611,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "manchester-square": {
+   "name": "Manchester Square",
+   "lat": 53.808069,
+   "lon": -3.055586,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "st-chads-road": {
+   "name": "St Chad's Road",
+   "lat": 53.802464,
+   "lon": -3.055626,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "waterloo-road": {
+   "name": "Waterloo Road",
+   "lat": 53.799054,
+   "lon": -3.055895,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "south-pier": {
+   "name": "South Pier",
+   "lat": 53.795901,
+   "lon": -3.056411,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "pleasure-beach": {
+   "name": "Pleasure Beach",
+   "lat": 53.793459,
+   "lon": -3.056767,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "talbot-square": {
+   "name": "Talbot Square",
+   "lat": 53.819122,
+   "lon": -3.054487,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
   }
  },
  "corridors": {
@@ -2848,6 +2929,52 @@
    "twin": "paris-gare-du-nord-chatelet-metro-4",
    "tiles": "paris-metro-4",
    "mode": "metro"
+  },
+  "blackpool-north-pleasure-beach-t1": {
+   "name": "Blackpool North to Pleasure Beach",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "blackpool-north",
+      "north-pier",
+      "tower",
+      "central-pier",
+      "manchester-square",
+      "st-chads-road",
+      "waterloo-road",
+      "south-pier",
+      "pleasure-beach"
+     ]
+    }
+   },
+   "twin": "pleasure-beach-blackpool-north-t1",
+   "tiles": "blackpool-tram",
+   "mode": "tram"
+  },
+  "pleasure-beach-blackpool-north-t1": {
+   "name": "Pleasure Beach to Blackpool North",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "pleasure-beach",
+      "south-pier",
+      "waterloo-road",
+      "st-chads-road",
+      "manchester-square",
+      "central-pier",
+      "tower",
+      "talbot-square",
+      "blackpool-north"
+     ]
+    }
+   },
+   "twin": "blackpool-north-pleasure-beach-t1",
+   "tiles": "blackpool-tram",
+   "mode": "tram"
   }
  },
  "junctions": [
@@ -4670,6 +4797,78 @@
     "chatelet-paris-gare-du-nord-metro-4"
    ],
    "note": "Châtelet: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "blackpool-north",
+   "place": "blackpool-north",
+   "corridors": [
+    "blackpool-north-pleasure-beach-t1",
+    "pleasure-beach-blackpool-north-t1"
+   ],
+   "note": "Blackpool North: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "tower",
+   "place": "tower",
+   "corridors": [
+    "blackpool-north-pleasure-beach-t1",
+    "pleasure-beach-blackpool-north-t1"
+   ],
+   "note": "Tower: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "central-pier",
+   "place": "central-pier",
+   "corridors": [
+    "blackpool-north-pleasure-beach-t1",
+    "pleasure-beach-blackpool-north-t1"
+   ],
+   "note": "Central Pier: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "manchester-square",
+   "place": "manchester-square",
+   "corridors": [
+    "blackpool-north-pleasure-beach-t1",
+    "pleasure-beach-blackpool-north-t1"
+   ],
+   "note": "Manchester Square: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "st-chads-road",
+   "place": "st-chads-road",
+   "corridors": [
+    "blackpool-north-pleasure-beach-t1",
+    "pleasure-beach-blackpool-north-t1"
+   ],
+   "note": "St Chad's Road: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "waterloo-road",
+   "place": "waterloo-road",
+   "corridors": [
+    "blackpool-north-pleasure-beach-t1",
+    "pleasure-beach-blackpool-north-t1"
+   ],
+   "note": "Waterloo Road: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "south-pier",
+   "place": "south-pier",
+   "corridors": [
+    "blackpool-north-pleasure-beach-t1",
+    "pleasure-beach-blackpool-north-t1"
+   ],
+   "note": "South Pier: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "pleasure-beach",
+   "place": "pleasure-beach",
+   "corridors": [
+    "blackpool-north-pleasure-beach-t1",
+    "pleasure-beach-blackpool-north-t1"
+   ],
+   "note": "Pleasure Beach: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -4842,6 +5041,13 @@
    "staff": "none",
    "livery": "ratp",
    "note": "From OpenStreetMap's route relation 3326844: Métro de Paris."
+  },
+  "Blackpool Tramway": {
+   "country": "GB",
+   "lang": "en-GB",
+   "staff": "conductor",
+   "livery": "blackpool-tramway",
+   "note": "From OpenStreetMap's route relation 10841330: Blackpool Tramway."
   }
  },
  "units": {
@@ -17300,6 +17506,280 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: every 5 minutes (a metro's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a metro's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "blackpool-tramway-t1-blackpool-north-pleasure-beach",
+   "corridor": "blackpool-north-pleasure-beach-t1",
+   "path": "main",
+   "relation": 7119569,
+   "service": {
+    "operator": "Blackpool Tramway",
+    "headsign": "Starr Gate",
+    "unit": "Tram",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Fleetwood Ferry",
+    "note": "From OpenStreetMap's route relation 7119569 (Blackpool Tramway Southbound, ref T1): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "blackpool-north",
+     "dep": 0
+    },
+    {
+     "place": "north-pier",
+     "arr": 1.5,
+     "dep": 2
+    },
+    {
+     "place": "tower",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "central-pier",
+     "arr": 3.5,
+     "dep": 4
+    },
+    {
+     "place": "manchester-square",
+     "arr": 4.5,
+     "dep": 5
+    },
+    {
+     "place": "st-chads-road",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "waterloo-road",
+     "arr": 7,
+     "dep": 7.5
+    },
+    {
+     "place": "south-pier",
+     "arr": 8,
+     "dep": 8.5
+    },
+    {
+     "place": "pleasure-beach",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    0,
+    12,
+    24,
+    36,
+    48
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "This is a T1 service to Starr Gate."
+    },
+    {
+     "when": {
+      "approach": "north-pier"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is North Pier."
+    },
+    {
+     "when": {
+      "approach": "tower"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Tower."
+    },
+    {
+     "when": {
+      "approach": "central-pier"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Central Pier."
+    },
+    {
+     "when": {
+      "approach": "manchester-square"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Manchester Square."
+    },
+    {
+     "when": {
+      "approach": "st-chads-road"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is St Chad's Road."
+    },
+    {
+     "when": {
+      "approach": "waterloo-road"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Waterloo Road."
+    },
+    {
+     "when": {
+      "approach": "south-pier"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is South Pier."
+    },
+    {
+     "when": {
+      "approach": "pleasure-beach"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Pleasure Beach."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "blackpool-tramway-t1-pleasure-beach-blackpool-north",
+   "corridor": "pleasure-beach-blackpool-north-t1",
+   "path": "main",
+   "relation": 10841330,
+   "service": {
+    "operator": "Blackpool Tramway",
+    "headsign": "Fleetwood Ferry",
+    "unit": "Tram",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Starr Gate",
+    "note": "From OpenStreetMap's route relation 10841330 (Blackpool Tramway Northbound, ref T1): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "pleasure-beach",
+     "dep": 0
+    },
+    {
+     "place": "south-pier",
+     "arr": 0.5,
+     "dep": 1
+    },
+    {
+     "place": "waterloo-road",
+     "arr": 1.5,
+     "dep": 2
+    },
+    {
+     "place": "st-chads-road",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "manchester-square",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "central-pier",
+     "arr": 5,
+     "dep": 5.5
+    },
+    {
+     "place": "tower",
+     "arr": 6,
+     "dep": 6.5
+    },
+    {
+     "place": "talbot-square",
+     "arr": 7.5,
+     "dep": 8
+    },
+    {
+     "place": "blackpool-north",
+     "arr": 8.5
+    }
+   ],
+   "minutes": [
+    8,
+    20,
+    32,
+    44,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "This is a T1 service to Fleetwood Ferry."
+    },
+    {
+     "when": {
+      "approach": "south-pier"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is South Pier."
+    },
+    {
+     "when": {
+      "approach": "waterloo-road"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Waterloo Road."
+    },
+    {
+     "when": {
+      "approach": "st-chads-road"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is St Chad's Road."
+    },
+    {
+     "when": {
+      "approach": "manchester-square"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Manchester Square."
+    },
+    {
+     "when": {
+      "approach": "central-pier"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Central Pier."
+    },
+    {
+     "when": {
+      "approach": "tower"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Tower."
+    },
+    {
+     "when": {
+      "approach": "talbot-square"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Talbot Square."
+    },
+    {
+     "when": {
+      "approach": "blackpool-north"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Blackpool North."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
   }
  ],
  "interchanges": {

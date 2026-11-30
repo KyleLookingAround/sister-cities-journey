@@ -54,7 +54,12 @@ export const TRANSIT_OPERATORS = {
   'Travel South Yorkshire': 'Supertram', 'South Yorkshire Future Trams': 'Supertram', 'Métro de Paris': 'RATP',
   'RATP': 'RATP', 'Régie autonome des transports parisiens': 'RATP',
 };
-export const transitOperator = t => { for (const k of [t.network, t.operator, t.brand]) { const v = k?.split(';')[0].trim(); if (v && TRANSIT_OPERATORS[v]) return TRANSIT_OPERATORS[v]; } const v = (t.network ?? t.operator ?? '').split(';')[0].trim(); return OPERATOR_NOW[v] ?? (v || 'Tram'); };
+export const transitOperator = t => {
+  for (const k of [t.network, t.operator, t.brand]) { const v = k?.split(';')[0].trim(); if (v && TRANSIT_OPERATORS[v]) return TRANSIT_OPERATORS[v]; }
+  // (a relation naming no network or operator: its own name less the direction, "Blackpool Tramway Southbound")
+  const v = (t.network ?? t.operator ?? t.brand ?? '').split(';')[0].trim() || (t.name ?? '').split(':')[0].replace(/\s+(north|south|east|west)bound$|\s*(=>|→).*$/i, '').trim();
+  return OPERATOR_NOW[v] ?? (v || 'Tram');
+};
 /** The line's name as a passenger hears it: its ref (U1, the Bury line's colour has none), else the operator's. */
 export const LINE_REF = /^[A-Z]{0,2}\d{1,2}[A-Z]?$/;
 const lineName = (t, op) => t.ref && LINE_REF.test(t.ref) ? `${t.ref}` : op;

@@ -1,0 +1,64 @@
+{
+ "id": "blackpool-tram",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "relation": 7119569,
+ "back": 10841330,
+ "from": "North Station",
+ "to": "Pleasure Beach",
+ "mode": "tram",
+ "corridorWidth": 400,
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "blackpool-tram"
+  },
+  "places": [
+   "blackpool-north",
+   "north-pier",
+   "tower",
+   "central-pier",
+   "manchester-square",
+   "st-chads-road",
+   "waterloo-road",
+   "south-pier",
+   "pleasure-beach",
+   "talbot-square"
+  ],
+  "corridors": [
+   "blackpool-north-pleasure-beach-t1",
+   "pleasure-beach-blackpool-north-t1"
+  ],
+  "operators": [
+   "Blackpool Tramway"
+  ],
+  "units": [
+   "Tram"
+  ]
+ },
+ "relations": [],
+ "kept": {
+  "blackpool-north-pleasure-beach-t1": [
+   [
+    0,
+    3488
+   ]
+  ],
+  "pleasure-beach-blackpool-north-t1": [
+   [
+    0,
+    3443
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 36,
+  "world": 10,
+  "bytes": 634282,
+  "gzip": 181814
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/blackpool-tram"
+}

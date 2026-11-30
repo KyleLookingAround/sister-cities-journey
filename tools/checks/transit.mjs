@@ -4,8 +4,8 @@
 // Gardens, runs in the street among the city's buildings with the doors on the platform side, and arrives. Fürth Hbf to
 // Plärrer by the U1: a metro, dark in the tunnels between stations and lit at the underground platforms, its world hidden
 // below ground and back in the open stretch; it reaches Plärrer. Stockport to St Peter's Square: the train, the walk out
-// of sight to the tram stop at Piccadilly, then the tram, end to end. Sheffield's Supertram, the West Midlands Metro and
-// the Paris Métro from under Gare du Nord ride to their ends. Shots of each in build/check/.
+// of sight to the tram stop at Piccadilly, then the tram, end to end. Sheffield's Supertram, the West Midlands Metro, the
+// Paris Métro from under Gare du Nord and the Blackpool tram along the Promenade ride to their ends. Shots of each in build/check/.
 // Covers: tools/line/transit.mjs src/sim/network.ts src/sim/units.ts src/render/train.ts src/render/line.ts src/render/linekit.ts src/render/stations.ts src/render/tunnels.ts src/render/lineside.ts src/render/stops.ts src/ui/picker.ts src/data/network/** src/main.ts
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,7 +82,7 @@ export default async function ({ open, ok, side }) {
     async () => {
       // the other cities' lines: Supertram, the West Midlands Metro, the Paris Métro (from under Gare du Nord), and a
       // skeleton tram (tools/build-transit.mjs): the Bury line beyond Victoria, drawn by rule
-      for (const [from, to, kind] of [['sheffield', 'university-of-sheffield', 'tram'], ['birmingham-new-street', 'edgbaston-village', 'tram'], ['paris-gare-du-nord', 'chatelet', 'metro'], ['piccadilly', 'bury', 'tram']]) {
+      for (const [from, to, kind] of [['sheffield', 'university-of-sheffield', 'tram'], ['birmingham-new-street', 'edgbaston-village', 'tram'], ['paris-gare-du-nord', 'chatelet', 'metro'], ['piccadilly', 'bury', 'tram'], ['blackpool-north', 'blackpool-pleasure-beach', 'tram']]) {
         const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1 });
         try {
           await journey(from, to)(ctx); await page.reload(); await ready(page);

@@ -25,6 +25,10 @@
     "Eurostar": "eurostar",
     "Go-Ahead Baden-Württemberg": "bwegt",
     "Metrolink": "metrolink",
-    "VAG": "vag"
+    "VAG": "vag",
+    "Blackpool Tramway": "blackpool",
+    "Supertram": "supertram",
+    "West Midlands Metro": "wmmetro",
+    "RATP": "ratp"
   }
 }

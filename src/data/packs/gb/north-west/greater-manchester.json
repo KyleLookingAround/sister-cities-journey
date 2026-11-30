@@ -1,81 +1,572 @@
 {
   "name": "Greater Manchester",
   "note": "The city region's pack: Mancunian phrasing (our kid, mint, buzzin', mither, barm, ginnel: common usage, from memory), the worker bee, the rain, the football. Club names and colours are the real clubs' as text and paint (no badges); bands, papers and shops made up.",
-  "where": { "box": [53.33, -2.75, 53.69, -1.9] },
-  "tags": ["manchester", "bee"],
-  "density": { "cutting": 0.3, "bridge": 0.8, "terrace": 0.24 },
+  "where": {
+    "box": [
+      53.33,
+      -2.75,
+      53.69,
+      -1.9
+    ]
+  },
+  "tags": [
+    "manchester",
+    "bee"
+  ],
+  "density": {
+    "cutting": 0.3,
+    "bridge": 0.8,
+    "terrace": 0.24
+  },
   "uses": {
-    "cutting": { "graffiti": 6, "phrase": 2, "mural": 0.9 },
-    "bridge": { "graffiti": 5, "phrase": 2.2, "mural": 1.2 },
-    "terrace": { "graffiti": 3, "mural": 1.6, "phrase": 1.4 }
+    "cutting": {
+      "graffiti": 6,
+      "phrase": 2,
+      "mural": 0.9
+    },
+    "bridge": {
+      "graffiti": 5,
+      "phrase": 2.2,
+      "mural": 1.2
+    },
+    "terrace": {
+      "graffiti": 3,
+      "mural": 1.6,
+      "phrase": 1.4
+    }
   },
   "items": [
-    { "kind": "phrase", "style": "painted", "text": "OUR KID", "palette": ["#f2f2f2"], "weight": 1.6 },
-    { "kind": "phrase", "style": "painted", "text": "MINT", "palette": ["#9fe0c8"], "weight": 1.4 },
-    { "kind": "phrase", "style": "painted", "text": "BUZZIN'", "palette": ["#f2d23c"], "weight": 1.6 },
-    { "kind": "phrase", "style": "painted", "text": "DON'T MITHER", "palette": ["#f2ece0"] },
-    { "kind": "phrase", "style": "painted", "text": "BARM NOT BAP", "palette": ["#e8c547"], "weight": 0.7 },
-    { "kind": "phrase", "style": "painted", "text": "SORTED", "palette": ["#c7d4e0"], "weight": 0.6 },
-    { "kind": "phrase", "style": "painted", "text": "RAINY CITY", "palette": ["#c7d4e0"], "note": "Manchester's nickname." },
-    { "kind": "phrase", "style": "painted", "text": "MANC AS", "palette": ["#f2f2f2"], "weight": 0.7 },
-    { "kind": "phrase", "style": "stencil", "text": "WORKER BEE", "palette": ["#f2d23c"], "motif": "bee", "weight": 0.8 },
-
-    { "kind": "mural", "id": "mural:bee", "style": "mural", "text": "", "motif": "bee", "palette": ["#f2d23c", "#141414", "#c7d4e0"], "weight": 3.5, "note": "The worker bee, Manchester's symbol since the city's cotton days (from memory), as a plain motif." },
-    { "kind": "mural", "style": "mural", "text": "MCR", "motif": "bee", "palette": ["#2a3b8f", "#f2d23c", "#141414"], "weight": 1.5 },
-    { "kind": "mural", "style": "mural", "text": "", "motif": "rain", "palette": ["#3a64e2", "#c7d4e0", "#ffffff"], "weight": 0.8 },
-    { "kind": "graffiti", "style": "throwup", "text": "MANC", "palette": ["#f2d23c", "#141414"], "weight": 1.4 },
-    { "kind": "graffiti", "style": "piece", "text": "BEES", "palette": ["#f2d23c", "#141414", "#e2553a", "#ffffff"], "size": [3.2, 1.3] },
-    { "kind": "graffiti", "style": "tag", "text": "KEZ", "palette": ["#141414"] },
-    { "kind": "graffiti", "style": "tag", "text": "M19", "palette": ["#1d2a6b"], "size": [0.9, 0.6], "note": "A postcode district as a tag." },
-    { "kind": "graffiti", "style": "tag", "text": "SK4", "palette": ["#7a1730"], "size": [0.9, 0.6] },
-    { "kind": "graffiti", "style": "club", "text": "{club}", "tags": ["football"], "weight": 2.5, "note": "A wall painted in the colours of the club whose ground is near (src/sim/packs.ts, decalFor)." },
-
-    { "kind": "club", "id": "club:city", "name": "City", "colours": ["#6cabdd", "#ffffff", "#1c2c5b"], "ground": "Etihad Stadium", "kickoff": "15:00", "note": "Manchester City's sky blue and white, as paint and scarves (no badge)." },
-    { "kind": "club", "id": "club:united", "name": "United", "colours": ["#da291c", "#ffffff", "#141414"], "ground": "Old Trafford", "kickoff": "15:00", "note": "Manchester United's red, white and black, as paint and scarves (no badge)." },
-    { "kind": "club", "id": "club:county", "name": "County", "colours": ["#1b4a9e", "#ffffff"], "ground": "Edgeley Park", "kickoff": "15:00", "weight": 0.4, "note": "Stockport County's blue and white." },
-
-    { "kind": "band", "name": "Rainy City Static" },
-    { "kind": "band", "name": "The Ginnels" },
-    { "kind": "band", "name": "Barm Cake Social" },
-    { "kind": "band", "name": "Brew & Mither" },
-    { "kind": "band", "name": "The Tram Stops" },
-    { "kind": "band", "name": "Our Kid's Band" },
-    { "kind": "band", "name": "Velvet Bee" },
-    { "kind": "band", "name": "Cotton Ghosts" },
-
-    { "kind": "venue", "name": "Band on the Wall", "note": "A real Manchester venue, as text." },
-    { "kind": "venue", "name": "Albert Hall", "note": "Manchester's Albert Hall on Peter Street, as text." },
-    { "kind": "venue", "name": "Night & Day Café", "note": "A real Northern Quarter venue, as text." },
-    { "kind": "venue", "name": "the Ritz", "note": "A real venue on Whitworth Street West, as text." },
-
-    { "kind": "poster", "style": "gig", "title": "{band}", "lines": ["+ {band}", "{venue}", "{date}"], "palette": ["#f2d23c", "#141414", "#ffffff"], "weight": 4 },
-    { "kind": "poster", "style": "gig", "title": "{band}", "lines": ["one night only", "{venue} · {date}"], "palette": ["#141414", "#6cabdd", "#f2f2f2"], "weight": 3 },
-    { "kind": "poster", "style": "event", "title": "Christmas Markets", "lines": ["Piccadilly Gardens", "& Albert Square", "open now"], "palette": ["#7a1730", "#e8c547", "#f2ece0"], "tags": ["christmas"], "weight": 4, "note": "Manchester's Christmas markets, as text (mid-November to just before Christmas, from memory)." },
-    { "kind": "poster", "style": "event", "title": "Bee trail", "lines": ["find all 20 bees", "across the city"], "palette": ["#f2d23c", "#141414", "#ffffff"], "weight": 1.2 },
-    { "kind": "poster", "style": "event", "title": "Canal clean-up", "lines": ["volunteers wanted", "{canal} · {date}"], "palette": ["#0f3d2e", "#9fe0c8", "#ffffff"], "tags": ["canal"], "weight": 2 },
-    { "kind": "poster", "style": "advert", "title": "Metrolink", "lines": ["trams every 12 minutes", "tap on, tap off"], "palette": ["#f2d23c", "#141414", "#ffffff"], "weight": 1.5, "note": "Manchester's tram network named as text; no logo." },
-
-    { "kind": "newspaper", "name": "The Cottonopolis Courier", "palette": ["#141414", "#f2d23c"], "weight": 2, "headlines": ["Bee trail returns to the city centre", "Tram extension consultation opens", "Christmas markets draw record crowds", "Mill conversion wins design award", "Rain stops play, again", "Northern Quarter café named best brunch"] },
-
-    { "kind": "snippet", "text": "Our kid's coming round for his tea later.", "weight": 2 },
-    { "kind": "snippet", "text": "I'm buzzin' for tonight, me.", "weight": 2 },
-    { "kind": "snippet", "text": "Don't mither me before I've had a brew." },
-    { "kind": "snippet", "text": "That chippy on the corner's mint." },
-    { "kind": "snippet", "text": "We'll grab a barm on the way." },
-    { "kind": "snippet", "text": "Cut down the ginnel, it's quicker." },
-    { "kind": "snippet", "text": "Are you getting off at Piccadilly or Oxford Road?" },
-    { "kind": "snippet", "text": "She's got a right cob on, the tram was late." },
-    { "kind": "snippet", "text": "Is it City or United today?", "tags": ["matchday"], "weight": 3 },
-    { "kind": "snippet", "text": "Going the match? Three o'clock, innit.", "tags": ["matchday"], "weight": 3 },
-    { "kind": "snippet", "text": "We're doing the Christmas markets after.", "tags": ["christmas"], "weight": 2 },
-
-    { "kind": "shop", "style": "cafe", "name": "Worker Bee Coffee", "palette": ["#141414", "#f2d23c"], "font": "sans-serif" },
-    { "kind": "shop", "style": "bakery", "name": "Barm & Butter", "palette": ["#f2ece0", "#5a3a1d"], "font": "serif" },
-    { "kind": "shop", "style": "chippy", "name": "Rainy City Chippy", "palette": ["#2a3b8f", "#ffffff"], "font": "serif" },
-    { "kind": "shop", "style": "barber", "name": "Our Kid's Barbers", "palette": ["#141414", "#c0392b"], "font": "sans-serif" },
-    { "kind": "shop", "style": "takeaway", "name": "Curry Mile Express", "palette": ["#7a1730", "#e8c547"], "font": "serif" },
-    { "kind": "shop", "style": "convenience", "name": "Mancunian Mini Mart", "palette": ["#0f6b3e", "#ffffff"], "font": "sans-serif" },
-
-    { "kind": "siren", "name": "two-tone", "note": "Greater Manchester's police, fire and ambulance: the country's sirens (a hook)." }
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "OUR KID",
+      "palette": [
+        "#f2f2f2"
+      ],
+      "weight": 1.6
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "MINT",
+      "palette": [
+        "#9fe0c8"
+      ],
+      "weight": 1.4
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "BUZZIN'",
+      "palette": [
+        "#f2d23c"
+      ],
+      "weight": 1.6
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "DON'T MITHER",
+      "palette": [
+        "#f2ece0"
+      ]
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "BARM NOT BAP",
+      "palette": [
+        "#e8c547"
+      ],
+      "weight": 0.7
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "SORTED",
+      "palette": [
+        "#c7d4e0"
+      ],
+      "weight": 0.6
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "RAINY CITY",
+      "palette": [
+        "#c7d4e0"
+      ],
+      "note": "Manchester's nickname."
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "MANC AS",
+      "palette": [
+        "#f2f2f2"
+      ],
+      "weight": 0.7
+    },
+    {
+      "kind": "phrase",
+      "style": "stencil",
+      "text": "WORKER BEE",
+      "palette": [
+        "#f2d23c"
+      ],
+      "motif": "bee",
+      "weight": 0.8
+    },
+    {
+      "kind": "mural",
+      "id": "mural:bee",
+      "style": "mural",
+      "text": "",
+      "motif": "bee",
+      "palette": [
+        "#f2d23c",
+        "#141414",
+        "#c7d4e0"
+      ],
+      "weight": 3.5,
+      "note": "The worker bee, Manchester's symbol since the city's cotton days (from memory), as a plain motif."
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "MCR",
+      "motif": "bee",
+      "palette": [
+        "#2a3b8f",
+        "#f2d23c",
+        "#141414"
+      ],
+      "weight": 1.5
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "rain",
+      "palette": [
+        "#3a64e2",
+        "#c7d4e0",
+        "#ffffff"
+      ],
+      "weight": 0.8
+    },
+    {
+      "kind": "graffiti",
+      "style": "throwup",
+      "text": "MANC",
+      "palette": [
+        "#f2d23c",
+        "#141414"
+      ],
+      "weight": 1.4
+    },
+    {
+      "kind": "graffiti",
+      "style": "piece",
+      "text": "BEES",
+      "palette": [
+        "#f2d23c",
+        "#141414",
+        "#e2553a",
+        "#ffffff"
+      ],
+      "size": [
+        3.2,
+        1.3
+      ]
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "KEZ",
+      "palette": [
+        "#141414"
+      ]
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "M19",
+      "palette": [
+        "#1d2a6b"
+      ],
+      "size": [
+        0.9,
+        0.6
+      ],
+      "note": "A postcode district as a tag."
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "SK4",
+      "palette": [
+        "#7a1730"
+      ],
+      "size": [
+        0.9,
+        0.6
+      ]
+    },
+    {
+      "kind": "graffiti",
+      "style": "club",
+      "text": "{club}",
+      "tags": [
+        "football"
+      ],
+      "weight": 2.5,
+      "note": "A wall painted in the colours of the club whose ground is near (src/sim/packs.ts, decalFor)."
+    },
+    {
+      "kind": "club",
+      "id": "club:city",
+      "name": "City",
+      "colours": [
+        "#6cabdd",
+        "#ffffff",
+        "#1c2c5b"
+      ],
+      "ground": "Etihad Stadium",
+      "kickoff": "15:00",
+      "note": "Manchester City's sky blue and white, as paint and scarves (no badge)."
+    },
+    {
+      "kind": "club",
+      "id": "club:united",
+      "name": "United",
+      "colours": [
+        "#da291c",
+        "#ffffff",
+        "#141414"
+      ],
+      "ground": "Old Trafford",
+      "kickoff": "15:00",
+      "note": "Manchester United's red, white and black, as paint and scarves (no badge)."
+    },
+    {
+      "kind": "club",
+      "id": "club:county",
+      "name": "County",
+      "colours": [
+        "#1b4a9e",
+        "#ffffff"
+      ],
+      "ground": "Edgeley Park",
+      "kickoff": "15:00",
+      "weight": 0.4,
+      "note": "Stockport County's blue and white."
+    },
+    {
+      "kind": "band",
+      "name": "Rainy City Static"
+    },
+    {
+      "kind": "band",
+      "name": "The Ginnels"
+    },
+    {
+      "kind": "band",
+      "name": "Barm Cake Social"
+    },
+    {
+      "kind": "band",
+      "name": "Brew & Mither"
+    },
+    {
+      "kind": "band",
+      "name": "The Tram Stops"
+    },
+    {
+      "kind": "band",
+      "name": "Our Kid's Band"
+    },
+    {
+      "kind": "band",
+      "name": "Velvet Bee"
+    },
+    {
+      "kind": "band",
+      "name": "Cotton Ghosts"
+    },
+    {
+      "kind": "venue",
+      "name": "Band on the Wall",
+      "note": "A real Manchester venue, as text."
+    },
+    {
+      "kind": "venue",
+      "name": "Albert Hall",
+      "note": "Manchester's Albert Hall on Peter Street, as text."
+    },
+    {
+      "kind": "venue",
+      "name": "Night & Day Café",
+      "note": "A real Northern Quarter venue, as text."
+    },
+    {
+      "kind": "venue",
+      "name": "the Ritz",
+      "note": "A real venue on Whitworth Street West, as text."
+    },
+    {
+      "kind": "poster",
+      "style": "gig",
+      "title": "{band}",
+      "lines": [
+        "+ {band}",
+        "{venue}",
+        "{date}"
+      ],
+      "palette": [
+        "#f2d23c",
+        "#141414",
+        "#ffffff"
+      ],
+      "weight": 4
+    },
+    {
+      "kind": "poster",
+      "style": "gig",
+      "title": "{band}",
+      "lines": [
+        "one night only",
+        "{venue} · {date}"
+      ],
+      "palette": [
+        "#141414",
+        "#6cabdd",
+        "#f2f2f2"
+      ],
+      "weight": 3
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Christmas Markets",
+      "lines": [
+        "Piccadilly Gardens",
+        "& Albert Square",
+        "open now"
+      ],
+      "palette": [
+        "#7a1730",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "tags": [
+        "christmas"
+      ],
+      "weight": 4,
+      "note": "Manchester's Christmas markets, as text (mid-November to just before Christmas, from memory)."
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Bee trail",
+      "lines": [
+        "find all 20 bees",
+        "across the city"
+      ],
+      "palette": [
+        "#f2d23c",
+        "#141414",
+        "#ffffff"
+      ],
+      "weight": 1.2
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Canal clean-up",
+      "lines": [
+        "volunteers wanted",
+        "{canal} · {date}"
+      ],
+      "palette": [
+        "#0f3d2e",
+        "#9fe0c8",
+        "#ffffff"
+      ],
+      "tags": [
+        "canal"
+      ],
+      "weight": 2
+    },
+    {
+      "kind": "poster",
+      "style": "advert",
+      "title": "Metrolink",
+      "lines": [
+        "trams every 12 minutes",
+        "tap on, tap off"
+      ],
+      "palette": [
+        "#f2d23c",
+        "#141414",
+        "#ffffff"
+      ],
+      "weight": 1.5,
+      "note": "Manchester's tram network named as text; no logo."
+    },
+    {
+      "kind": "newspaper",
+      "name": "The Cottonopolis Courier",
+      "palette": [
+        "#141414",
+        "#f2d23c"
+      ],
+      "weight": 2,
+      "headlines": [
+        "Bee trail returns to the city centre",
+        "Tram extension consultation opens",
+        "Christmas markets draw record crowds",
+        "Mill conversion wins design award",
+        "Rain stops play, again",
+        "Northern Quarter café named best brunch"
+      ]
+    },
+    {
+      "kind": "snippet",
+      "text": "Our kid's coming round for his tea later.",
+      "weight": 2
+    },
+    {
+      "kind": "snippet",
+      "text": "I'm buzzin' for tonight, me.",
+      "weight": 2
+    },
+    {
+      "kind": "snippet",
+      "text": "Don't mither me before I've had a brew."
+    },
+    {
+      "kind": "snippet",
+      "text": "That chippy on the corner's mint."
+    },
+    {
+      "kind": "snippet",
+      "text": "We'll grab a barm on the way."
+    },
+    {
+      "kind": "snippet",
+      "text": "Cut down the ginnel, it's quicker."
+    },
+    {
+      "kind": "snippet",
+      "text": "Are you getting off at Piccadilly or Oxford Road?"
+    },
+    {
+      "kind": "snippet",
+      "text": "She's got a right cob on, the tram was late."
+    },
+    {
+      "kind": "snippet",
+      "text": "Is it City or United today?",
+      "tags": [
+        "matchday"
+      ],
+      "weight": 3
+    },
+    {
+      "kind": "snippet",
+      "text": "Going the match? Three o'clock, innit.",
+      "tags": [
+        "matchday"
+      ],
+      "weight": 3
+    },
+    {
+      "kind": "snippet",
+      "text": "We're doing the Christmas markets after.",
+      "tags": [
+        "christmas"
+      ],
+      "weight": 2
+    },
+    {
+      "kind": "shop",
+      "style": "cafe",
+      "name": "Worker Bee Coffee",
+      "palette": [
+        "#141414",
+        "#f2d23c"
+      ],
+      "font": "sans-serif"
+    },
+    {
+      "kind": "shop",
+      "style": "bakery",
+      "name": "Barm & Butter",
+      "palette": [
+        "#f2ece0",
+        "#5a3a1d"
+      ],
+      "font": "serif"
+    },
+    {
+      "kind": "shop",
+      "style": "chippy",
+      "name": "Rainy City Chippy",
+      "palette": [
+        "#2a3b8f",
+        "#ffffff"
+      ],
+      "font": "serif"
+    },
+    {
+      "kind": "shop",
+      "style": "barber",
+      "name": "Our Kid's Barbers",
+      "palette": [
+        "#141414",
+        "#c0392b"
+      ],
+      "font": "sans-serif"
+    },
+    {
+      "kind": "shop",
+      "style": "takeaway",
+      "name": "Curry Mile Express",
+      "palette": [
+        "#7a1730",
+        "#e8c547"
+      ],
+      "font": "serif"
+    },
+    {
+      "kind": "shop",
+      "style": "convenience",
+      "name": "Mancunian Mini Mart",
+      "palette": [
+        "#0f6b3e",
+        "#ffffff"
+      ],
+      "font": "sans-serif"
+    },
+    {
+      "kind": "siren",
+      "name": "two-tone",
+      "note": "Greater Manchester's police, fire and ambulance: the country's sirens (a hook)."
+    }
+  ],
+  "icons": [
+    {
+      "id": "metrolink",
+      "name": "Manchester Metrolink",
+      "kind": "tram",
+      "where": "Greater Manchester, from Piccadilly's undercroft through the city centre and out",
+      "ride": [
+        "metrolink-piccadilly-victoria",
+        "metrolink-piccadilly-deansgate"
+      ],
+      "seen": "its yellow and silver trams in the city's streets",
+      "note": "Built in detail from Piccadilly to Victoria and to Deansgate-Castlefield; the rest of the network at tier 0 (docs/DESIGN.md, Trams and metros)."
+    }
   ]
 }
