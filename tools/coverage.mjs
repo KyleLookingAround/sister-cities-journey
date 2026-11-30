@@ -220,6 +220,12 @@ function worldOf({ net, rubric, packs, within, regions, countries, corridors, un
   // ids left out are the name's own, a line's stations by their place in the index, or its twin's the other way round
   if (sk) {
     const slugId = x => x.replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    // (a version 3 index has every station in brief, each country's places in full in places/<country>.json)
+    if (sk.stations) {
+      const exact = new Map();
+      for (const cc of Object.keys(sk.countries)) { const pf = `${SK}/places/${cc}.json`; if (has(pf)) for (const [i, lat, lon] of rd(pf).places) exact.set(i, [lat, lon]); }
+      sk.places = sk.stations.map(([id, name, ri, lat, lon, alt], i) => [id, name, ...(exact.get(i) ?? [lat, lon]), sk.regionIds[ri], '', alt ?? []]);
+    }
     const ids = sk.places.map(p => p[0] || slugId(p[1]));
     sk.places = sk.places.map((p, i) => [ids[i], ...p.slice(1)]);
     sk.corridors = { ...(sk.corridors ?? {}) }; sk.patterns = [...(sk.patterns ?? [])];
