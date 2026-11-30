@@ -69,9 +69,21 @@
   --map-nir-body:#f0f0f0; --map-nir-lower:#1d3b8f; --map-nir-band:#00a1de; --map-nir-door:#1d3b8f;
   --map-irishrail-body:#d9dcdf; --map-irishrail-lower:#00843d; --map-irishrail-band:#00843d; --map-irishrail-door:#00843d;
   --map-eurostar-body:#e6e8ea; --map-eurostar-lower:#1d2b4a; --map-eurostar-band:#f5c400; --map-eurostar-door:#1d2b4a;
+  /* the train by rule's liveries (src/data/countries/trains.json; from memory, no logos) */ --map-intercites-body:#eef0f2; --map-intercites-lower:#3d4450; --map-intercites-band:#0088ce; --map-intercites-door:#3d4450; --map-ouigo-body:#1aa7de; --map-ouigo-lower:#0d6fa1; --map-ouigo-band:#e6007e; --map-ouigo-door:#e6007e; --map-sncb-body:#eef0f2; --map-sncb-lower:#003d7c; --map-sncb-band:#f6c200; --map-sncb-door:#f6c200; --map-ns-body:#ffc917; --map-ns-lower:#003082; --map-ns-band:#003082; --map-ns-door:#d62d20; --map-mgb-body:#b8121b; --map-mgb-lower:#4a4d52; --map-mgb-band:#f2f2f2; --map-mgb-door:#9a1219; --map-obb-body:#eef0f1; --map-obb-lower:#e2002a; --map-obb-band:#8c9196; --map-obb-door:#e2002a; --map-railjet-body:#6b1a2a; --map-railjet-lower:#3e4247; --map-railjet-band:#c9cdd2; --map-railjet-door:#6b1a2a; --map-dbregio-body:#c8102e; --map-dbregio-lower:#3c4146; --map-dbregio-band:#e6e7e8; --map-dbregio-door:#9c1a28; --map-ice-body:#f4f5f5; --map-ice-lower:#e3e5e6; --map-ice-band:#ec0016; --map-ice-door:#dcdfe2; --map-pde-a-body:#f4f5f5; --map-pde-a-lower:#2f8a3a; --map-pde-a-band:#9bcf3a; --map-pde-a-door:#2f8a3a; --map-pde-b-body:#f4f5f5; --map-pde-b-lower:#0b5ea8; --map-pde-b-band:#3cc0e6; --map-pde-b-door:#0b5ea8; --map-pde-c-body:#f4f5f5; --map-pde-c-lower:#41464c; --map-pde-c-band:#f08a00; --map-pde-c-door:#f08a00; --map-pde-d-body:#f4f5f5; --map-pde-d-lower:#5e2a84; --map-pde-d-band:#d4237d; --map-pde-d-door:#5e2a84; --map-lnr-body:#2d3236; --map-lnr-lower:#1e2124; --map-lnr-band:#00a650; --map-lnr-door:#00a650; --map-hull-body:#253a5e; --map-hull-lower:#18263f; --map-hull-band:#7ab8e0; --map-hull-door:#253a5e; --map-hex-body:#5b2b82; --map-hex-lower:#3d1c58; --map-hex-band:#c9b6dc; --map-hex-door:#5b2b82; --map-elizabeth-body:#f3f3f3; --map-elizabeth-lower:#2a3a4a; --map-elizabeth-band:#6950a1; --map-elizabeth-door:#6950a1;
   --map-bwegt-body:#ffffff; --map-bwegt-lower:#f5d300; --map-bwegt-band:#1a1a1a; --map-bwegt-door:#f5d300;
   --map-ter-body:#e8e9eb; --map-ter-lower:#4a525e; --map-ter-band:#1d5fa8; --map-ter-door:#3f4752; --map-ter-seat:#3c5a86;
   --map-rhb-body:#b5161e; --map-rhb-lower:#8f1118; --map-rhb-band:#2a2b2e; --map-rhb-door:#9a1219; --map-rhb-seat:#4a4f58;
+  /* the generic tram and metro (src/sim/units.ts, city), and the city operators' colours (from memory): Metrolink's yellow
+     and silver, Nuremberg's VAG blue and white */
+  --map-tram-paving:#77746f; --map-street-asphalt:#55575a; --map-street-pavement:#9b968c; --map-metro-wall:#d6d2c6; --map-metro-ceiling:#8f9396; --map-metro-light:#fff6dc;
+  --map-tram-body:#e4e6e8; --map-tram-lower:#3a3d42; --map-tram-band:#2f6db5; --map-tram-door:#2f6db5; --map-tram-seat:#3f4a5c;
+  --map-metro-body:#d9dcdf; --map-metro-lower:#44484e; --map-metro-band:#1f5fa8; --map-metro-door:#1f5fa8; --map-metro-seat:#35425a;
+  --map-metrolink-body:#c9cbce; --map-metrolink-lower:#3b3d41; --map-metrolink-band:#f6c400; --map-metrolink-door:#f2b800;
+  --map-blackpool-body:#eceae6; --map-blackpool-lower:#4b2a6b; --map-blackpool-band:#6a3b93; --map-blackpool-door:#5a3283;
+  --map-supertram-body:#e9ecef; --map-supertram-lower:#1c4f9c; --map-supertram-band:#e2241a; --map-supertram-door:#1c4f9c;
+  --map-wmmetro-body:#e8eaed; --map-wmmetro-lower:#1f4e9c; --map-wmmetro-band:#2d6fd0; --map-wmmetro-door:#1f4e9c;
+  --map-ratp-body:#e6e7e9; --map-ratp-lower:#2d6d6a; --map-ratp-band:#3aa69c; --map-ratp-door:#2d6d6a;
+  --map-vag-body:#eef0f2; --map-vag-lower:#1d3f86; --map-vag-band:#2457b0; --map-vag-door:#1d3f86;
   --map-northern-body:#f4f5f7; --map-northern-lower:#262e6b; --map-northern-band:#7d3f98; --map-northern-door:#2f3a8c; --map-northern-seat:#444a7c;
   --map-avanti-body:#3b4048; --map-avanti-lower:#25292f; --map-avanti-band:#3fb3a5; --map-avanti-door:#2c3036; --map-avanti-seat:#4a5666;
   --map-hst-body:#e9ecef; --map-hst-lower:#3a4250; --map-hst-band:#25386b; --map-hst-door:#d5d9de; --map-hst-seat:#3d4a66;
@@ -90,7 +102,7 @@
   --map-box-1:#3f6f9a; --map-box-2:#b33a2e; --map-box-3:#d6d2c6; --map-box-4:#2f6b4f; --map-box-5:#c9a227; --map-box-6:#5d6a78;
   --map-traffic-glass:#1e2833; --map-window-lit:#ffd9a0;
   --map-sky-zenith-grey:#8d97a3; --map-sky-horizon-grey:#b9bec3; --map-sky-zenith-night:#0a1022; --map-sky-horizon-night:#1c2232;
-  --map-sky-glow-dusk:#ff9a5a; --map-cloud-grey:#a9b0b8; --map-rain:#c9d3dc; --map-puddle:#55606b; --map-lamp-glow:#ffcf8a; --map-frost:#e6edf2;
+  --map-sky-glow-dusk:#ff9a5a; --map-cloud-grey:#a9b0b8; --map-rain:#c9d3dc; --map-puddle:#55606b; --map-lamp-glow:#ffcf8a; --map-frost:#e6edf2; --map-snow:#eef2f6;
   --map-seat-head:#cfc9d8; --map-cabin-wall:#ddd5c6; --map-cabin-ceiling:#ebe5d9; --map-cabin-floor:#4a4f5c; --map-cabin-aisle:#5a5f6b; --map-cabin-step:#6b707c;
   --map-cabin-trim:#8f8c86; --map-cabin-rubber:#2a2c30; --map-cabin-table:#b9bcc2; --map-cabin-pole:#e8c33a; --map-cabin-light:#fff3d9;
   --map-cabin-rack:#a9b0b8; --map-cabin-warm:#fff1dc;
@@ -113,6 +125,7 @@
   --map-concourse-floor:#c9c4ba; --map-concourse-joint:#a9a49a; --map-concourse-ceiling:#eeede8; --map-concourse-steel:#b3b9be; --map-concourse-glass:#a9c3d0;
   --map-concourse-shop:#2d3138; --map-concourse-fascia:#f3f1ea; --map-concourse-shopfront:#e6dcc4; --map-belt:#2d2f33; --map-balustrade:#c5d4da;
   --map-board-case:#16181b; --map-board-led:#ffb000; --map-board-led-dim:#8a6200; --map-board-led-late:#ff7a3a; --map-board-white:#f4f4f0;
+  /* departure boards and station clocks by country (src/data/countries/signs.json: boards, clocks; from memory) */ --map-board-led-bg:#050505; --map-board-lcd-case:#1a1c1f; --map-board-lcd-bg:#08090b; --map-board-lcd-ink:#f4f4f0; --map-board-lcd-time:#ffcc33; --map-board-lcd-dim:#9aa0a6; --map-board-lcd-late:#ff8a4c; --map-board-db-case:#c9cdd2; --map-board-db-bg:#0a2a7a; --map-board-db-ink:#ffffff; --map-board-db-dim:#a9b8e0; --map-board-db-late:#ffd200; --map-board-db-head:#ffffff; --map-board-db-headink:#0a2a7a; --map-board-sncf-case:#22262b; --map-board-sncf-bg:#0b1f40; --map-board-sncf-ink:#ffffff; --map-board-sncf-time:#ffd200; --map-board-sncf-dim:#8fa3c4; --map-board-sncf-late:#ff9c3a; --map-board-sncf-head:#13305e; --map-board-sncf-headink:#ffffff; --map-board-sbb-case:#d4d7da; --map-board-sbb-bg:#1b3a7e; --map-board-sbb-ink:#ffffff; --map-board-sbb-dim:#aebde0; --map-board-sbb-late:#ffd23f; --map-board-ns-case:#2a2d31; --map-board-ns-bg:#003082; --map-board-ns-ink:#ffffff; --map-board-ns-dim:#9fb3dd; --map-board-ns-late:#ff9a8a; --map-board-ns-head:#ffc917; --map-board-ns-headink:#003082; --map-board-sncb-case:#2a2d31; --map-board-sncb-bg:#0a0a0b; --map-board-sncb-ink:#ffffff; --map-board-sncb-time:#ffd200; --map-board-sncb-dim:#9a9a9a; --map-board-sncb-late:#ff8a4c; --map-board-obb-case:#3a3d42; --map-board-obb-bg:#16181b; --map-board-obb-ink:#ffffff; --map-board-obb-dim:#9aa0a6; --map-board-obb-late:#ffb000; --map-board-obb-head:#e2002a; --map-board-obb-headink:#ffffff; --map-board-ns:#003082; --map-sign-ns-accent:#ffc917; --map-board-obb:#1f2226; --map-sign-obb-accent:#e2002a; --map-clock-face:#fbfbf8; --map-clock-ink:#111214; --map-clock-case:#2a2d31; --map-clock-case-db:#9ea4aa; --map-clock-case-sncf:#3a3f45; --map-clock-case-ns:#1d2a5c; --map-clock-second:#d4121a; --map-clock-second-ns:#d62d20;
   --map-sign-nr:#1d2b4a; --map-sign-ink:#ffffff; --map-board-sncf:#2b3440; --map-sign-sncf-accent:#c8a96a; --map-board-sncb:#1f4f8f;
   --map-tunnel-wall:#4b4a47; --map-tunnel-floor:#2a2927; --map-tunnel-lamp:#fff2d0; --map-tunnel-head:#6d6a63; --map-tunnel-dark:#0d0d0c;
   --map-sign-avanti:#25282d; --map-sign-avanti-accent:#3fb3a5; --map-subway-wall:#ebe7dc; --map-subway-floor:#8d8a84; --map-subway-ceiling:#dcdad3; --map-subway-band:#2f6f8f; --map-stair-nosing:#e0c45a; --map-handrail:#9aa1a6; --map-station-fascia:#25282d;
@@ -143,8 +156,24 @@
      sky's fill under cloud and by night, the moon, the soft rim of the sky round things, and the glow round lamps */
   --map-sun-light-low:#ffb36b; --map-hemi-cloud:#c4cad1; --map-hemi-night-sky:#5d6884; --map-hemi-night-ground:#2c2e3a;
   --map-moon:#b9c8e6; --map-rim:#e3ebf4; --map-rim-night:#41507a; --map-halo:#ffc47e;
-  /* the Coverage page (coverage.html, src/coverage.ts): the sea and land, a colour a region, and the bars */
-  --cov-sea:#10172c; --cov-land:#1a2140; --cov-land-built:#2a3566; --cov-border:#3a4478; --cov-planned:#9aa2bf;
-  --cov-1:#f2b63a; --cov-2:#6fd0c4; --cov-3:#ff9f6b; --cov-4:#b9a4ff; --cov-5:#9fe0a8; --cov-6:#7fb2ff;
+  /* the Coverage page (coverage.html, src/coverage.ts): the sea and land, a ramp for a region's score, its lines and
+     stations; the light set is below, under :root.cov-page */
+  --cov-sea:#0e1426; --cov-land:#182040; --cov-border:#2e3868; --cov-border-strong:#7080b8; --cov-nodata:#121930; --cov-skeleton:#34416f;
+  --cov-ramp-0:#7b3f58; --cov-ramp-1:#b0614a; --cov-ramp-2:#d29a3f; --cov-ramp-3:#8cb85a; --cov-ramp-4:#3fc79a;
+  --cov-skel-line:rgba(170,184,236,.4); --cov-skel-dot:#b4bfee; --cov-tram:#6fd0c4; --cov-built:#f2b63a; --cov-select:rgba(255,255,255,.16);
+  --cov-label:#f0ebdd; --cov-halo:rgba(12,16,32,.88); --cov-planned:#9aa2bf; --cov-district:rgba(255,255,255,.1);
   --cov-bar:#222b52; --cov-gap:var(--s-4); --cov-max:1180px;
+}
+@media (prefers-color-scheme: light){
+  :root.cov-page{
+    color-scheme:light;
+    --bg:#f4f1ea; --surface:#ebe7dc; --surface-2:#e0dbcd; --line:#8a93b5; --ink:#1d2236; --soft:#566087; --accent:#b86e00; --accent-ink:#ffffff;
+    --panel:#ffffff; --panel-strong:#ffffff; --panel-line:rgba(20,30,60,.16); --shadow:0 4px 18px rgba(20,30,60,.12);
+    --wash:rgba(20,30,60,.05); --wash-2:rgba(20,30,60,.1); --hairline:rgba(20,30,60,.1); --late:#a6431a; --late-wash:rgba(166,67,26,.12); --ontime:#2c7a42; --ok-wash:rgba(44,122,66,.14);
+    --cov-sea:#cfe0ee; --cov-land:#e8e6dc; --cov-border:#c4c9da; --cov-border-strong:#5d6a96; --cov-nodata:#ddd9cb; --cov-skeleton:#b9c4e2;
+    --cov-ramp-0:#d8847a; --cov-ramp-1:#e6a76a; --cov-ramp-2:#e9cd6b; --cov-ramp-3:#a8cf7a; --cov-ramp-4:#4fb990;
+    --cov-skel-line:rgba(60,75,130,.4); --cov-skel-dot:#4a5aa0; --cov-tram:#1f8f84; --cov-built:#b86e00; --cov-select:rgba(20,30,70,.14);
+    --cov-label:#1d2236; --cov-halo:rgba(255,255,255,.88); --cov-planned:#566087; --cov-district:rgba(30,40,80,.14);
+    --cov-bar:#dcd7c9;
+  }
 }

@@ -224,19 +224,24 @@ for (const s of stations.filter(x => (x.regionName === x.cc || ['England', 'Wale
 }
 // close pairs and duplicates, by the built places' rule: a station within 150 m of another, or 400 m with a name one
 // contains the other of (Gare de Lyon's three nodes; Paris Austerlitz and Paris Austerlitz RER), or a station named only
-// for what it is, is that one
+// for what it is, is that one. And one station, one place: OSM maps some twice (a station node and its Elizabeth line
+// node, a copy left behind), so two within 400 m are one when they share a code, or a name, or one's other names hold
+// the other's ("London Paddington", also "Paddington"); the one that knows both names is kept. Two stations whose names
+// only overlap stay two (Catford and Catford Bridge, the St Budeaux pair: different lines' stations side by side)
 {
   const keep = [], kg = new Map(), KG = 0.01, merged = [];
   // (a station named only for what it is, as Frankfurt's and Munich's "Hauptbahnhof (tief)", is the named one beside it)
+  const sameName = (a, b) => (a.code && a.code === b.code) || a.name === b.name || a.alt.includes(b.name) || b.alt.includes(a.name);
   const generic = x => /^(hauptbahnhof|hbf|bahnhof|bf|gare|station|stazione|estacion|centraal|centrale|central)$/.test(slug(x.name.replace(/\(.*?\)/g, '')).replace(/-/g, ''));
   for (const s of [...stations].sort((a, b) => b.rank - a.rank + (generic(a) ? 1e7 : 0) - (generic(b) ? 1e7 : 0) || a.osm.localeCompare(b.osm))) {
     const i0 = Math.floor(s.lat / KG), j0 = Math.floor(s.lon / KG);
     let twin = null;
     for (let i = i0 - 1; i <= i0 + 1 && !twin; i++) for (let j = j0 - 1; j <= j0 + 1 && !twin; j++) for (const k of kg.get(`${i},${j}`) ?? []) {
-      const d = dist([s.lat, s.lon], [k.lat, k.lon]); if (d < 150 || (d < 400 && (k.keyName.includes(s.keyName) || s.keyName.includes(k.keyName) || generic(s) || generic(k)))) { twin = k; break; }
+      const d = dist([s.lat, s.lon], [k.lat, k.lon]); if (d < 150 || (d < 400 && (k.keyName.includes(s.keyName) || s.keyName.includes(k.keyName) || generic(s) || generic(k) || sameName(s, k)))) { twin = k; break; }
     }
-    // (of two names one contains, the shorter stands for both: München Hbf, not München Hbf Gleis 5-10)
-    if (twin && !twin.built && twin.keyName !== s.keyName && twin.keyName.includes(s.keyName)) {
+    // (of two names one contains, the shorter stands for both: München Hbf, not München Hbf Gleis 5-10; of two the same
+    // station, the one knowing both names)
+    if (twin && !twin.built && ((twin.keyName !== s.keyName && twin.keyName.includes(s.keyName) && !sameName(s, twin)) || (sameName(s, twin) && s.alt.includes(twin.name) && !twin.alt.includes(s.name)))) {
       merged.push([twin.id, s.id]);
       keep[keep.indexOf(twin)] = s; const l = kg.get(`${Math.floor(twin.lat / KG)},${Math.floor(twin.lon / KG)}`); l[l.indexOf(twin)] = s; continue;
     }
@@ -509,7 +514,7 @@ for (const rel of rels2) {
   let pid = pid0; for (let n = 2; patterns.some(p => p.id === pid); n++) pid = `${pid0}-${n}`;
   const off = hash(pid) % every, minutes = []; for (let m = off; m < 60; m += every) minutes.push(m);
   const head = stops[stops.length - 1].name, lang = regionLang.get(stops[0].region) ?? country.lang;
-  patterns.push({ key: `${key}|${op}`, line, u, every, rel: rel.id, cc, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, calls,
+  patterns.push({ key: `${key}|${op}`, line, u, every, rel: rel.id, cc, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, kind: kind === 'regional' ? 'regional' : 'intercity', calls,
     minutes, hours: kind === 'regional' ? [6, 23] : [7, 21], ...(lang !== country.lang ? { lang } : {}), ...(cond ? { condense: true } : {}),
     note: `From OpenStreetMap's route relation ${rel.id}${t.name ? ` (${t.name})` : ''}: who runs it, its stops and where it goes. The unit is by rule from the country and the wires (${isWired ? 'electrified' : 'not electrified'}${kind === 'fast' ? ', a fast train' : kind === 'long' ? ', an intercity' : ''}), not checked for this line.` });
   units[u.unit] ??= { cars: u.cars, ...(u.decks ? { decks: u.decks } : {}), note: 'By rule from the country, the line\'s type and the wires (tools/line/core.mjs, COUNTRIES), from memory.' };

@@ -46,6 +46,8 @@ export interface PackDef {
   /** How the country or region builds, for the world drawn by rule round skeleton lines (src/render/tier0/scenery.ts):
    *  deeper packs override it field by field. */
   build?: BuildStyle;
+  /** The best time to travel there, where it isn't what the climate says (src/sim/season.ts): a month and why. */
+  best?: { month: number; why: string };
   items: PackItem[];
   note?: string;
 }
@@ -66,6 +68,10 @@ export interface BuildStyle {
   /** House details (src/render/world/dress.ts): Britain's chimney stacks with rows of pots at the party walls and bay
    *  windows ('stacks', bays true), else a plain chimney and flat fronts, as most of the world builds. */
   chimneys?: 'stacks' | 'plain'; bays?: boolean;
+  /** The trees (src/render/buildings.ts): the share that are conifers in the lowlands (more by rule higher up), and the
+   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south). The canopy map and
+   *  the LIDAR give where trees stand and how tall, not their kind. */
+  trees?: { conifer?: number; evergreen?: number };
   note?: string;
 }
 

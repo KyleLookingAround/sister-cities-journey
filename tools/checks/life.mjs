@@ -1,7 +1,8 @@
 // Life on the line: the other trains are timetabled both ways and drawn (a train passes the passenger's, and is drawn
 // as it does); the trains the passenger didn't choose stand at their platforms; Stockport's board lists other trains
-// among the choices; the weather can be fixed (Rain falls) and the time of day chosen on the start screen moves the departures by whole hours and turns the night on.
-// Covers: src/sim/traffic.ts src/sim/weather.ts src/sim/timeofday.ts src/render/traffic.ts src/render/weather.ts src/data/traffic.json src/data/climate.json src/ui/start.ts src/ui/board.ts
+// among the choices; the weather can be fixed (Rain falls) and the time of day chosen on the start screen moves the departures by whole hours and turns the night on;
+// and the weather is the place's: on the Albula in January the rain falls as snow and snow lies on the ground and roofs.
+// Covers: src/sim/climate.ts src/sim/sun.ts src/render/materials.ts src/render/scene.ts src/sim/traffic.ts src/sim/weather.ts src/sim/timeofday.ts src/render/traffic.ts src/render/weather.ts src/data/traffic.json src/data/climate.json src/ui/start.ts src/ui/board.ts
 export default async function ({ open, ok, side }) {
   await side(
     async () => {
@@ -34,6 +35,17 @@ export default async function ({ open, ok, side }) {
         const w = await page.waitForFunction(() => { const w = window.__view.weather(); return w.night > 0.9 && w.rain > 0.05 ? w : null; }, null, { timeout: 90000, polling: 300 }).then(h => h.jsonValue(), () => null);
         ok('life: Rain at Night falls in the dark', !!w && w.kind === 'rain', JSON.stringify(w));
         ok('life: no page errors in the rain', errs.length === 0, errs.join(' | '));
+      } finally { await ctx.close(); }
+    },
+    async () => {
+      const { ctx, page, errs } = await open({ width: 1000, height: 700 }, { seed: 4 });
+      try {
+        await ctx.addInitScript(() => { window.__weather = 'rain'; window.__from = 'thusis'; window.__to = 'st-moritz'; window.__date = '2027-01-20'; });
+        await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 120000, polling: 250 });
+        await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpTo(j.duration * 0.85); });
+        const w = await page.waitForFunction(() => { const w = window.__view.weather(); return w.surface > 0.5 && w.snow > 0.5 ? w : null; }, null, { timeout: 60000, polling: 300 }).then(h => h.jsonValue(), () => null);
+        ok('life: high on the Albula in January, the rain falls as snow and snow lies', !!w, JSON.stringify(w ?? await page.evaluate(() => window.__view.weather())));
+        ok('life: no page errors in the snow', errs.length === 0, errs.join(' | '));
       } finally { await ctx.close(); }
     },
     async () => {

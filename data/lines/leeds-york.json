@@ -503,8 +503,8 @@
  "sizes": {
   "fine": 349,
   "world": 116,
-  "bytes": 4968566,
-  "gzip": 2060986
+  "bytes": 5046666,
+  "gzip": 2116533
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/leeds-york"
 }

@@ -1,0 +1,45 @@
+// Where the sun is for a place, a date and a moment (NOAA's approximation, good to a fraction of a degree), and when it
+// rises and sets there: from latitude and longitude, never a fixed place. The moment is in UTC seconds after the
+// date's midnight (a journey's base clock less its base country's offset, src/sim/zones.ts). Pure.
+
+const RAD = Math.PI / 180;
+
+/** The day of the year (1 on 1 January) of an ISO date. */
+const dayOfYear = (date: string): number => {
+  const [y = 2026, m = 1, d = 1] = date.split('-').map(Number);
+  return Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
+};
+
+/** The equation of time (minutes) and the declination (radians) at a UTC hour of an ISO date. */
+function solar(date: string, utcH: number): { eqt: number; decl: number } {
+  const g = (2 * Math.PI / 365) * (dayOfYear(date) - 1 + (utcH - 12) / 24);
+  const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  return { eqt, decl };
+}
+
+/** The sun's height above the horizon and its bearing from north, clockwise (both radians), at a place and a moment. */
+export function sunAt(date: string, utc: number, lat: number, lon: number): { elevation: number; azimuth: number } {
+  const utcH = utc / 3600, { eqt, decl } = solar(date, utcH);
+  const tst = utcH * 60 + eqt + 4 * lon, ha = (tst / 4 - 180) * RAD, phi = lat * RAD;
+  const cosZ = Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(ha);
+  const elevation = Math.asin(Math.max(-1, Math.min(1, cosZ)));
+  const azimuth = Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(phi) - Math.tan(decl) * Math.cos(phi)) + Math.PI;
+  return { elevation, azimuth };
+}
+
+/** The sun as a unit vector in the game's axes (x east, y up, z south) into out. */
+export function sunVector(date: string, utc: number, lat: number, lon: number, out: { x: number; y: number; z: number }): void {
+  const { elevation: el, azimuth: az } = sunAt(date, utc, lat, lon);
+  out.x = Math.sin(az) * Math.cos(el); out.y = Math.sin(el); out.z = -Math.cos(az) * Math.cos(el);
+}
+
+/** Sunrise and sunset (UTC seconds after the date's midnight) at a place, the sun's upper edge on the horizon with the
+ *  air's bending (90.833 degrees from overhead); null for a polar day or night. */
+export function sunTimes(date: string, lat: number, lon: number): { rise: number; set: number } | null {
+  const { eqt, decl } = solar(date, 12), phi = lat * RAD;
+  const c = Math.cos(90.833 * RAD) / (Math.cos(phi) * Math.cos(decl)) - Math.tan(phi) * Math.tan(decl);
+  if (c < -1 || c > 1) return null;
+  const ha = Math.acos(c) / RAD, noon = 720 - 4 * lon - eqt;
+  return { rise: (noon - 4 * ha) * 60, set: (noon + 4 * ha) * 60 };
+}

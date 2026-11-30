@@ -97,7 +97,7 @@ if (main) {
     for (const key of [...new Set(moments.map(setup))]) {
       const init = JSON.parse(key);
       const ctx = await browser.newContext({ viewport: size.viewport, deviceScaleFactor: size.touch ? 2 : 1, hasTouch: size.touch, isMobile: size.touch });
-      await ctx.addInitScript(a => { window.__seed = 1; window.__walkIn = !!a.walkIn; if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.tier !== undefined) window.__tier = a.tier; if (a.dem !== undefined) window.__dem = a.dem; if (a.osm !== undefined) window.__osm = a.osm; if (a.tier0) window.__tier0 = a.tier0; try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: a.quality })); } catch {} }, { ...init, quality: size.quality });
+      await ctx.addInitScript(a => { window.__seed = 1; window.__date = '2026-11-28'; window.__walkIn = !!a.walkIn; if (a.way) window.__way = a.way; if (a.from) window.__from = a.from; if (a.to) window.__to = a.to; if (a.tier !== undefined) window.__tier = a.tier; if (a.dem !== undefined) window.__dem = a.dem; if (a.osm !== undefined) window.__osm = a.osm; if (a.tier0) window.__tier0 = a.tier0; try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: a.quality })); } catch {} }, { ...init, quality: size.quality });
       const page = await ctx.newPage();
       page.on('pageerror', e => console.log(`  page error: ${e.message}`));
       await page.goto(url);

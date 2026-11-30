@@ -93,3 +93,36 @@ the Highlands' moor and mountain cover; the waiting spot clear of shelters; big 
 
 `npm run rules`, `npm test`, `npm run build`, and the check groups perf, crossing, tier0 and ride (results in the
 round's message).
+
+## Round 3 (30 November 2026)
+
+New since round 2: the backbone from Manchester built in detail (to Euston, Liverpool, Leeds, York and Sheffield, the
+Avanti's way via Stoke and the Trent Valley), the North West batch, the whole London to Paris world hosted, and daylight
+kept in the Outside views in a tunnel. The coordinator asked for the Outside cameras in a tunnel. Shots at phone size:
+the Hope Valley (`hope-valley`, Hazel Grove to Sheffield), the Pennines (`pennines`, Piccadilly to Leeds), the West Coast
+into Euston (`euston`, Rugby to Euston), Liverpool (`liverpool`, Oxford Road to Lime Street), four moments each, the
+Channel route at last (seat, outside, town), and the Runplanas-Tunnel on the Albula line from Alongside and Behind
+(`review-tunnel-*`, before shots in `build/shots/r3-before/`).
+
+### Fixed, by rule
+
+- **Every tunnel, the Outside cameras inside the hill** (`phone-review-tunnel-alongside`, `-behind`: before, among the
+  hillside's trunks and in the slope): with the train in a bore, the view eases up over the hill, to at least 40
+  degrees and 110 m and 24 m clear of the ground at the camera (over the crowns), and back down when the train comes
+  out (`src/render/outside.ts`).
+
+### Seen and fine
+
+The TransPennine train in its own colours over the brick viaduct near Dewsbury; Eurostar in its own colours on the way
+into Paris; the Hope Valley's first way back to Stockport for the non-stop TransPennine is the planner's fastest, the
+direct stopper the next.
+
+### Proposed (docs/IDEAS.md, Area review round 3)
+
+The big termini (Euston, Leeds, Gare du Nord); the Outside camera behind buildings; landmark chatter tied to its
+landmark; winter fields in northern France.
+
+### Checks
+
+`npm run rules`, `npm test` (226 pass), `npm run build`, and the check groups camera and perf (results in the round's
+message).

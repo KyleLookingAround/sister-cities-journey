@@ -22,6 +22,9 @@ export interface RouteDef {
   /** The day the journey is set on (ISO date) and the time the passenger arrives at the first stop ("HH:MM"). */
   date: string;
   start: string;
+  /** The country whose clock every time in the route is in (ISO 3166 alpha-2, the start's; src/sim/zones.ts): shown
+   *  in each place's local time. GB when absent. */
+  base?: string;
   places: Record<string, PlaceDef>;
   legs: LegDef[];
   /** Things people from the place would recognise, each found somewhere along the journey. */
@@ -118,6 +121,8 @@ export interface PlatformDef {
   track?: string;
   /** OSM's tags: shelter, bench, lit, covered (under a roof), tactile paving; abandoned for a disused platform. */
   shelter?: boolean; bench?: boolean; lit?: boolean; covered?: boolean; tactile?: boolean; abandoned?: boolean;
+  /** A ticket machine on it (a tram stop's, by rule: src/sim/stops.ts). */
+  machine?: boolean;
   osm?: string;
   note?: string;
 }
@@ -161,6 +166,10 @@ export interface RailLegDef {
   /** 0 over a skeleton line (CorridorDef.tier, docs/decisions/ADR-2026-11-29-tiers.md): drawn by rule (src/render/tier0/),
    *  the legs beside it by their tiles; absent over a built one. */
   tier?: number;
+  /** A tram or metro line's leg (CorridorDef.mode); absent for a train. */
+  mode?: TransitMode;
+  /** Where a tram runs in the street ([chainage m where it starts, in the street], increasing), its own way elsewhere. */
+  street?: [number, boolean][];
   from: string;
   to: string;
   service: ServiceDef;
@@ -180,6 +189,8 @@ export interface RailLegDef {
   announcements?: AnnouncementDef[];
   /** Whether the line is wired: [chainage m where it starts, wired], increasing chainage. */
   electrified?: [number, boolean][];
+  /** The track gauge, mm, where it isn't standard (the corridor's). */
+  gauge?: number;
   /** The trains the passenger can take: the first is the leg's own fields (only its id and service are given), the
    *  rest each have their own track and everything measured along it. */
   services?: ServiceRunDef[];
@@ -187,8 +198,8 @@ export interface RailLegDef {
    *  and platform roads, for what's measured across the line, src/sim/traffic.ts); its own track is the reference's. */
   corridor?: string;
   paths?: Record<string, [number, number][]>;
-  /** Every station along its track, called at or not, chainage along it. */
-  stations?: { place: string; at: number }[];
+  /** Every station along its track, called at or not, chainage along it; a tram or metro stop's platform side. */
+  stations?: { place: string; at: number; side?: 'left' | 'right' }[];
   /** The other tracks seen from the train: the neighbouring lines, junctions, sidings and depots, less what any run
    *  runs on (draw those from the runs' tracks). */
   lines?: LineDef[];
@@ -349,6 +360,9 @@ export interface WayDef {
   parked?: boolean;
 }
 
+/** The kinds of service a train can be (src/data/countries/trains.json). */
+export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed' | 'tram' | 'metro';
+
 export interface ServiceDef {
   operator: string;
   /** What the board shows, e.g. "Manchester Piccadilly". */
@@ -358,6 +372,8 @@ export interface ServiceDef {
   cars: number;
   /** Two decks (from the units registry when the pattern doesn't say; src/sim/network.ts). */
   decks?: 1 | 2;
+  /** Its kind of service where the route builder knows it (src/sim/units.ts, the train by rule); else by rule. */
+  kind?: ServiceKind;
   lang: string;
   /** Where the train started its journey, if not here (e.g. "London Euston"). */
   origin?: string;
@@ -373,6 +389,10 @@ export interface CallDef {
   arr?: string;
   dep?: string;
 }
+
+/** A city line's kind: a tram (or light rail: street-running or on its own way, low floor, stops by the road) or a metro
+ *  (on its own way, mostly underground). A corridor without one is a railway. */
+export type TransitMode = 'tram' | 'metro';
 
 export type FeatureKind = 'viaduct' | 'bridge' | 'overbridge' | 'tunnel' | 'cutting' | 'embankment' | 'river' | 'road' | 'landmark' | 'junction' | 'depot';
 
@@ -504,6 +524,14 @@ export interface CorridorIndexDef {
   /** The region's tile set its world is in (a line tools/build-line.mjs built); a journey loads only the sets of the
    *  corridors drawn round it. Left out, the region's own tiles. */
   tiles?: string;
+  /** A tram or metro line (CorridorDef.mode); absent for a railway. */
+  mode?: TransitMode;
+  /** A skeleton line's body's folder under src/data/network/skeleton/ (`transit/gb`: the tier-0 transit run's), where
+   *  it isn't the national skeleton's `regions/`. */
+  body?: string;
+  /** The region's other tile sets whose world squares it shows (a tram through squares a railway built before it made):
+   *  a journey on it loads them too. */
+  shows?: string[];
   /** Its tier (docs/decisions/ADR-2026-11-29-tiers.md): 0 for a skeleton line, its body in src/data/network/skeleton/
    *  regions/<region>.json, not corridors/<id>.json; absent for a built one. Built corridors win: a skeleton train
    *  isn't offered between two places the built lines go between (with changes or not). */
@@ -519,6 +547,9 @@ export interface CorridorDef {
   id: string; name: string; region: string; ref: string;
   /** The track gauge, mm, where it isn't standard (1435): 1000 for a metre-gauge line. */
   gauge?: number;
+  /** A tram or metro line (tools/line/transit.mjs: its trains every few minutes, its stops places of kind `stop` where
+   *  they aren't a station); absent for a railway. */
+  mode?: TransitMode;
   /** 0 for a skeleton line (track, stations, speeds, wires, tunnels and viaducts, nothing built round it; expanded
    *  from its compact form by src/sim/skeleton.ts): a journey on it is drawn by rule (RouteDef.tier). */
   tier?: number;
@@ -541,7 +572,10 @@ export interface CorridorPathDef {
   speeds: [number, number][];
   electrified?: [number, boolean][];
   featureAt?: Record<string, [number, number]>;
-  stations: { place: string; at: number; platform?: string }[];
+  /** A tram's street-running ([chainage m where it starts, in the street], increasing); its own way elsewhere. */
+  street?: [number, boolean][];
+  /** Its stations, and for a tram or metro stop the side its platform is on, the train running the path's way. */
+  stations: { place: string; at: number; platform?: string; side?: 'left' | 'right' }[];
   /** Where it crosses into another country (from OpenStreetMap's boundaries, by tools/build-line.mjs). */
   borders?: BorderDef[];
   notes?: Record<string, string>;
@@ -566,7 +600,9 @@ export interface PatternDef {
   /** Where the train runs on beyond its first corridor (a corridor that joins part-way): from `from`, a station both
    *  corridors serve, onto `corridor`'s `path`; `call` is the index of the first of its calls on that corridor (the
    *  junction's own call where it stops there). Chainage is carried through the join (src/sim/network.ts, joinCorridors). */
-  then?: { corridor: string; path: string; from: string; call: number }[];
+  /** `cross`: the train calls at the junction at the platform it came in on and crosses to this path beyond it (Stoke-on-
+   *  Trent going north). */
+  then?: { corridor: string; path: string; from: string; call: number; cross?: boolean }[];
   /** The OpenStreetMap route relation it was made from (tools/line/), if any. */
   relation?: number;
   service: ServiceDef;
@@ -596,6 +632,10 @@ export interface PatternDef {
 export interface SkeletonIndexDef {
   version: 1 | 2;
   note?: string;
+  /** Its places' kind (a transit run's are tram and metro stops), and its line bodies' folder under
+   *  src/data/network/skeleton/ (CorridorIndexDef.body); a national skeleton's are stations, its bodies in `regions/`. */
+  placeKind?: 'station' | 'stop';
+  key?: string;
   /** Per country: the language, the day and morning, the fare, the credits a skeleton region of it takes, and the
    *  countries its trains run into (a train calling in both, or a built line over the border). */
   countries: Record<string, { lang: string; date: string; start: string; fare: { currency: string; base: number; perKm: number }; credits?: string[]; links?: string[] }>;
@@ -630,7 +670,7 @@ export interface SkeletonLinesDef {
   /** Every line: its region, the file of its body where that isn't its region's, its stations in order (each a
    *  station's place in the index's list, or a built place's id; none where they're its twin's the other way round), length (km), its OpenStreetMap route relation, its
    *  other direction where there's one, and its name where that isn't its first and last stations' ("A to B"). */
-  corridors: Record<string, { name?: string; region: string; file?: string; stations?: (string | number)[]; km: number; osm: number; twin?: string }>;
+  corridors: Record<string, { name?: string; region: string; file?: string; stations?: (string | number)[]; km: number; osm: number; twin?: string; mode?: TransitMode }>;
   /** Service patterns: the corridor's stations it calls at, [station index, arr, dep] (minutes after leaving the
    *  first; -1 for none), and the rest of a PatternDef's fields. */
   patterns: SkeletonPatternDef[];
@@ -640,6 +680,8 @@ export type SkeletonPlace = [string, string, number, number, string, string] | [
   | [string, string, number, number, string, string, string[], SkeletonSettlement] | [string, string, number, number, string, string, string[], SkeletonSettlement, number];
 export interface SkeletonPatternDef {
   id: string; corridor: string; operator: string; headsign: string; unit: string; cars: number;
+  /** Its kind of service for the train by rule (src/sim/units.ts), where the skeleton import wrote it. */
+  kind?: ServiceKind;
   calls: [number, number, number][];
   minutes?: number[]; every?: number; hours: [number, number];
   /** Its announcements' language, where it isn't its operator's (a Flemish line of SNCB's). */
@@ -663,5 +705,7 @@ export interface SkeletonCorridorDef {
   stations: [string, number][];
   gauge?: number;
   features?: [FeatureKind, string, number, number][];
+  /** A tram's street-running, where OSM tags its ways embedded ([chainage m, in the street]). */
+  street?: [number, boolean][];
   note?: string;
 }

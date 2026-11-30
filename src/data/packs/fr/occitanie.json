@@ -4,7 +4,7 @@
   "where": { "box": [42.3, -0.35, 45.05, 4.85] },
   "tags": ["occitanie", "occitan", "wine", "south"],
   "density": { "cutting": 0.3, "wall": 0.18 },
-  "build": {
+  "build": {"trees": {"conifer": 0.22, "evergreen": 0.45}, 
     "note": "Languedoc from memory: old towns in rows of rendered houses, villas with hipped tile roofs beyond, few hedges, vines rather than woods.",
     "homes": { "terrace": 0.4, "semi": 0.05, "detached": 0.55 },
     "walls": { "home": { "r": 50, "u": 35, "s": 15 }, "shop": { "r": 55, "u": 30, "s": 15 }, "farm": { "s": 45, "u": 35, "r": 20 } },

@@ -1,0 +1,121 @@
+{
+  "note": "The train by rule (docs/DESIGN.md, The train by rule; docs/decisions/ADR-2026-11-29-packs-and-tags.md): any service's unit and livery from its country, its operator where known, its kind of service, the wires and the line speed, so a new line anywhere gets a believable train with no hand work. The kind comes from the unit's name where it names a family (names, first match), else the operator's (operators), else the line (a metre-gauge line is metre, a fast line's intercity is high speed), else regional. The shape comes from the country's entry for that kind (a generic body by kind, src/sim/units.ts: suburban, regional, railcar, intercity, high-speed, double-deck, duplex, kiss, metre, tram-train; a city line's tram and metro, which tools/line/transit.mjs names \"Tram\" and \"Metro\", in the city operator's livery from liveries.json, else the generic tram's or metro's), the diesel shape where the line isn't wired; the livery from the operator's (src/data/countries/liveries.json's exact names first, then operators here), else a private operator's by rule, else the country's for that kind. Liveries are token prefixes (--map-<prefix>-body, -lower, -band, -door in src/ui/styles/tokens.css): colours from memory of each operator's current trains, no logos, no real artwork.",
+  "names": [
+    { "re": "^(tram|light rail)\\b", "kind": "tram", "firm": true },
+    { "re": "^(metro|u-bahn|subway)\\b", "kind": "metro", "firm": true },
+    { "re": "railjet", "kind": "intercity", "livery": "railjet" },
+    { "re": "ouigo", "kind": "high-speed", "firm": true, "livery": "ouigo" },
+    { "re": "inoui", "kind": "high-speed", "firm": true, "livery": "inoui" },
+    { "re": "\\bICE\\b", "kind": "high-speed", "firm": true, "livery": "ice" },
+    { "re": "high-speed train|\\bTGV\\b|inOui|ouigo|\\bICE\\b|Eurostar|\\be3[02]0\\b|Thalys|Velaro|Frecciarossa|\\bAVE\\b", "kind": "high-speed", "firm": true },
+    { "re": "capricorn|allegra|\\babe ?[48]|komet|orion|\\brhb\\b|\\bmgb\\b|metre", "kind": "metre", "firm": true },
+    { "re": "tram-?train|citylink|regio-?citadis|avenio|stadtbahn|flexity link|class 399", "kind": "tram-train", "firm": true },
+    { "re": "pendolino|azuma|class 8\\d\\d|nova 1|meridian|voyager|class 22\\d|class 43|class 91|intercit|railjet|giruno|ic ?2000|\\bicng\\b|\\bvirm\\b|coradia liner|\\bIC\\b|\\bEC\\b|\\bIR\\b", "kind": "intercity" },
+    { "re": "class [1]\\d\\d|desiro classic|coradia lint|\\blint\\b|\\bgtw\\b|x ?73\\d{3}|\\bvt ?6|regioshuttle|diesel", "kind": "regional", "diesel": true },
+    { "re": "class 2\\d\\d", "kind": "intercity", "diesel": true },
+    { "re": "class [3-7]\\d\\d|s-bahn|sprinter|\\bsng\\b|\\bslt\\b|cityjet|\\bam ?0?8\\b|desiro ml|z ?2\\d{4}|\\bagc\\b", "kind": "stopping" },
+    { "re": "r[ée]giolis|flirt|talent|kiss|dosto|twindexx|regio ?2n|\\bddz\\b|electric", "kind": "regional" }
+  ],
+  "countries": {
+    "gb": {
+      "stopping": { "shape": "suburban", "livery": "northern", "diesel": "railcar", "car": 23.4 },
+      "regional": { "shape": "regional", "livery": "northern", "diesel": "railcar", "car": 23.4 },
+      "intercity": { "shape": "intercity", "livery": "hst" },
+      "high-speed": { "shape": "high-speed", "livery": "hst" },
+      "metre": { "shape": "metre", "livery": "northern" },
+      "tram-train": { "shape": "tram-train", "livery": "northern" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "fr": {
+      "stopping": { "shape": "regional", "livery": "ter", "nose": "round", "car": 18, "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "ter", "nose": "round", "car": 18, "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "intercites" },
+      "high-speed": { "shape": "high-speed", "livery": "inoui", "double": "duplex" },
+      "metre": { "shape": "metre", "livery": "ter" },
+      "tram-train": { "shape": "tram-train", "livery": "ter" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "be": {
+      "stopping": { "shape": "regional", "livery": "sncb", "car": 26, "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "sncb", "car": 26, "diesel": "railcar" },
+      "intercity": { "shape": "regional", "livery": "sncb", "car": 26 },
+      "high-speed": { "shape": "high-speed", "livery": "hst" },
+      "metre": { "shape": "metre", "livery": "sncb" },
+      "tram-train": { "shape": "tram-train", "livery": "sncb" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "nl": {
+      "stopping": { "shape": "regional", "livery": "ns", "car": 18, "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "ns", "car": 18, "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "ns", "double": "double-deck" },
+      "high-speed": { "shape": "high-speed", "livery": "hst" },
+      "metre": { "shape": "metre", "livery": "ns" },
+      "tram-train": { "shape": "tram-train", "livery": "ns" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "de": {
+      "stopping": { "shape": "regional", "livery": "dbregio", "car": 16.8, "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "dbregio", "car": 16.8, "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "ice" },
+      "high-speed": { "shape": "intercity", "livery": "ice", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "dbregio" },
+      "tram-train": { "shape": "tram-train", "livery": "dbregio" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "ch": {
+      "stopping": { "shape": "regional", "livery": "sbb", "diesel": "railcar", "double": "kiss" },
+      "regional": { "shape": "regional", "livery": "sbb", "diesel": "railcar", "double": "kiss" },
+      "intercity": { "shape": "intercity", "livery": "sbb", "double": "kiss" },
+      "high-speed": { "shape": "intercity", "livery": "sbb", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "rhb" },
+      "tram-train": { "shape": "tram-train", "livery": "sbb" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "at": {
+      "stopping": { "shape": "regional", "livery": "obb", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "obb", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "railjet" },
+      "high-speed": { "shape": "intercity", "livery": "railjet" },
+      "metre": { "shape": "metre", "livery": "obb" },
+      "tram-train": { "shape": "tram-train", "livery": "obb" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    }
+  },
+  "operators": [
+    { "re": "^Northern\\b", "livery": "northern" },
+    { "re": "avanti", "livery": "avanti", "kind": "intercity" },
+    { "re": "cross ?country", "livery": "xc", "kind": "intercity" },
+    { "re": "transpennine", "livery": "tpe" },
+    { "re": "east midlands", "livery": "emr" },
+    { "re": "london northwestern", "livery": "lnr" },
+    { "re": "hull trains", "livery": "hull", "kind": "intercity" },
+    { "re": "heathrow express", "livery": "hex" },
+    { "re": "elizabeth line", "livery": "elizabeth", "kind": "stopping" },
+    { "re": "^LNER$|london north eastern|lumo|grand central|caledonian sleeper", "kind": "intercity" },
+    { "re": "merseyrail|c2c|thameslink|southern$|overground|transport for london", "kind": "stopping" },
+    { "re": "eurostar", "livery": "eurostar", "kind": "high-speed" },
+    { "re": "ouigo", "livery": "ouigo", "kind": "high-speed" },
+    { "re": "intercit[ée]s", "livery": "intercites", "kind": "intercity" },
+    { "re": "^TER\\b|^liO$", "livery": "ter" },
+    { "re": "^SNCB|^NMBS", "livery": "sncb" },
+    { "re": "^NS\\b|nederlandse spoorwegen", "livery": "ns" },
+    { "re": "^RhB$|rh[äa]tische", "livery": "rhb", "kind": "metre" },
+    { "re": "^MGB$|matterhorn", "livery": "mgb", "kind": "metre" },
+    { "re": "^SBB\\b|^CFF\\b|^FFS\\b|BLS|S[üu]dostbahn|^SOB$", "livery": "sbb" },
+    { "re": "railjet", "livery": "railjet", "kind": "intercity" },
+    { "re": "^[ÖO]BB\\b|cityjet", "livery": "obb" },
+    { "re": "DB Fernverkehr", "livery": "ice", "kind": "intercity" },
+    { "re": "^DB\\b|Deutsche Bahn|S-Bahn (M[üu]nchen|N[üu]rnberg|Stuttgart|Rhein)", "livery": "dbregio" }
+  ],
+  "private": {
+    "de": { "liveries": ["pde-a", "pde-b", "pde-c", "pde-d"], "note": "A German regional train run by anyone but DB (Go-Ahead, National Express, agilis, metronom, erixx, vlexx and the rest) is white with a coloured skirt and stripe, one of four by its operator's name, so each operator keeps one look along every line it runs; an operator named in liveries.json keeps its own. The real liveries vary; these are stand-ins." },
+    "at": { "liveries": ["pde-b", "pde-c"], "note": "Austria's private operators (Westbahn and the like) as Germany's." }
+  }
+}

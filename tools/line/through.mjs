@@ -50,15 +50,38 @@ function chain(stops) {
       if (q > p && (!best || q > best.q || (q === best.q && at === 0 && best.at !== 0))) best = { c, q, at };
     }
     if (best) { out.push({ corridor: best.c.id, from: p, to: best.q, join: p ? stops[p] : null, pass: false }); p = best.q; continue; }
-    // no corridor from here to the next stop: run on through a station further along this one's
-    const last = out[out.length - 1]; if (!last) break;
-    const c0 = corridors.find(c => c.id === last.corridor), from = c0.stations.indexOf(stops[p]);
-    let on = null;
-    for (const J of c0.stations.slice(from + 1)) for (const c of corridors) {
-      if (c.id === c0.id) continue; const at = c.stations.indexOf(J), n = at < 0 ? -1 : c.stations.indexOf(stops[p + 1], at + 1); if (n < 0) continue;
-      const q = reach(c, n, p + 1); if (!on || q > on.q) on = { c, J, q };
+    // no corridor from here to the next stop: run on through stations further along, over up to three corridors with no
+    // call (Stockport by Cheadle Hulme onto the Stoke line; Stoke by Stone, Colwich and the Trent Valley to Rugby), the
+    // fewest first, then the furthest reach
+    const last = out[out.length - 1], c0 = last && corridors.find(c => c.id === last.corridor);
+    // (from the last corridor on past the call, or from a corridor that leaves the call's station itself: at the first
+    // stop, only those)
+    let frontier = c0 ? [{ c: c0, k: c0.stations.indexOf(stops[p]), hops: [] }] : [], on = null;
+    const seen = new Set(c0 ? [c0.id] : []);
+    for (const c of corridors) { const k = c.stations.indexOf(stops[p]); if (c.id !== c0?.id && k >= 0 && k < c.stations.length - 1) { seen.add(c.id); frontier.push({ c, k, hops: [{ c, J: stops[p], call: true }] }); } }
+    for (let depth = 0; depth < 4 && !on && frontier.length; depth++) {
+      const next = [];
+      for (const f of frontier) for (const J of f.c.stations.slice(f.k + 1)) for (const c of corridors) {
+        if (c.id === f.c.id) continue; const at = c.stations.indexOf(J); if (at < 0) continue;
+        const n = c.stations.indexOf(stops[p + 1], at + 1);
+        if (n >= 0) { const q = reach(c, n, p + 1); if (!on || q > on.q) on = { c, J, q, hops: f.hops }; }
+        else if (!seen.has(c.id) && at < c.stations.length - 1) { seen.add(c.id); next.push({ c, k: at, hops: [...f.hops, { c, J }] }); }
+      }
+      frontier = next;
+    }
+    // (not a detour: along the corridors run through, at most 1.6 times as far as the crow flies between the two calls)
+    if (on) {
+      const at = (c, place) => fileOf(c.id).paths[fileOf(c.id).ref].stations.find(x => x.place === place)?.at ?? 0;
+      const legs = [...on.hops.map((h, i) => [h.c, h.J, on.hops[i + 1]?.J ?? on.J]), [on.c, on.J, stops[p + 1]]];
+      const first = c0 && !on.hops[0]?.call ? [[c0, stops[p], on.hops[0]?.J ?? on.J]] : [];
+      const along = [...first, ...legs].reduce((a, [c, x, y]) => a + Math.abs(at(c, y) - at(c, x)), 0);
+      const A = net.places[stops[p]], B = net.places[stops[p + 1]];
+      const crow = A && B ? Math.hypot((A.lat - B.lat) * kLat, (A.lon - B.lon) * kLat * Math.cos(A.lat * Math.PI / 180)) : Infinity;
+      if (along > 1.6 * crow + 2000) on = null;
     }
     if (!on) break;
+    // the corridors it only runs through (no call: from past the last call to before the next), then the one it calls on
+    for (const h of on.hops) out.push(h.call ? { corridor: h.c.id, from: p, to: p, join: out.length ? h.J : null, pass: false } : { corridor: h.c.id, from: p + 1, to: p, join: h.J, pass: true });
     out.push({ corridor: on.c.id, from: p + 1, to: on.q, join: on.J, pass: true }); p = on.q;
   }
   return out;
@@ -71,18 +94,39 @@ function runsOn(prev, c, place, calls = false) {
   const pts = prev.track.map(xz), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   // where the train calls at the junction, the next path must pass its stop; where it runs through, anywhere near
   const near = pts.filter((_, i) => Math.abs(cum[i] - prev.at) < (calls ? 15 : 700));
+  // the train's heading at the junction: a path running the other way there is a reversal, not a run on
+  let j = cum.findIndex(v => v >= prev.at); if (j < 1) j = 1; if (j > pts.length - 1) j = pts.length - 1;
+  const hx = pts[j][0] - pts[j - 1][0], hz = pts[j][1] - pts[j - 1][1];
   let best = c.ref, bd = Infinity; const ds = [];
   for (const [id, P] of Object.entries(c.paths)) {
     if (!P.stations.some(s => s.place === place)) continue;
     const q = P.track.map(xz); let d = Infinity;
-    for (const [x, z] of near) for (let i = 1; i < q.length; i++) { const [ax, az] = q[i - 1], ex = q[i][0] - ax, ez = q[i][1] - az, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); d = Math.min(d, Math.hypot(ax + ex * t - x, az + ez * t - z)); }
+    for (const [x, z] of near) for (let i = 1; i < q.length; i++) { const [ax, az] = q[i - 1], ex = q[i][0] - ax, ez = q[i][1] - az; if (ex * hx + ez * hz < 0) continue; const L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); d = Math.min(d, Math.hypot(ax + ex * t - x, az + ez * t - z)); }
     ds.push([id, d]);
     if (d < bd - 0.5 || (Math.abs(d - bd) <= 0.5 && id === c.ref)) { bd = d; best = id; }
   }
   // and the others that run on as well (another platform road from the same track)
+  if (process.env.THROUGH_DEBUG) runsOn.ds = ds;
   runsOn.alike = ds.filter(([id, d]) => id !== best && d <= bd + 1).map(([id]) => id);
-  // no path of it runs on from the train's track (they never come within 3 m there): no join
-  return bd <= 3 ? best : null;
+  // no path of it runs on from the train's track (they never come within 3 m there, 5 m where it runs through without
+  // calling: OSM's two lines' ways a few metres apart through Rugeley Trent Valley): no join
+  return bd <= (calls ? 3 : 5) ? best : null;
+}
+/** The first of a chain's corridors that doesn't run on from the one before (no path of it from the train's track at the
+ *  junction, or its stations out of order), -1 if every one does: the joins as the timing below makes them. */
+function firstBad(segs, calls) {
+  let prevTrack = null;
+  for (const [k, g] of segs.entries()) {
+    const c = fileOf(g.corridor), next = segs[k + 1];
+    const pathId = k ? runsOn(prevTrack, c, g.join, !g.pass) ?? (!g.pass ? runsOn(prevTrack, c, g.join, false) : null) : c.ref;
+    if (!pathId) return k;
+    const P = c.paths[pathId];
+    const pts = [...(g.pass ? [g.join] : []), ...calls.slice(g.from, g.to + 1), ...(next?.pass ? [next.join] : [])];
+    const here = pts.map(pl => P.stations.find(x => x.place === pl));
+    if (here.some(x => !x) || here.some((x, i) => i && x.at <= here[i - 1].at)) return k;
+    prevTrack = { track: P.track, at: P.stations.find(x => x.place === (next?.pass ? next.join : calls[g.to]))?.at ?? 0 };
+  }
+  return -1;
 }
 // ---- platforms: no two trains at one platform at once ----
 // Each platform's occupied minutes of the hour (mod 60): a call from when it arrives to a minute after it leaves, a terminus for STAND minutes after (the game takes a train it stood there away two minutes before the next is due in, src/sim/traffic.ts planStand), an origin from three
@@ -127,9 +171,21 @@ for (const rel of relations.values()) {
 }
 const made = [], replaced = new Set(), keys = new Set();
 for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
-  const stops = []; for (const [lat, lon] of rel.stops) { const id = near(lat, lon); if (id && stops[stops.length - 1] !== id && !stops.includes(id)) stops.push(id); }
+  const stops = [], onNet = rel.stops.map(([lat, lon]) => near(lat, lon));
+  for (const id of onNet) if (id && stops[stops.length - 1] !== id && !stops.includes(id)) stops.push(id);
   if (stops.length < 2) continue;
-  const segs = chain(stops); if (segs.length < 2) continue;
+  // a stop the network hasn't got between two it has: the train runs off the built lines there (Liverpool to Euston by
+  // Runcorn, Crewe to Stafford by Alsager), so it isn't laid over lines it doesn't take
+  const i0 = onNet.findIndex(Boolean), i1 = onNet.length - 1 - [...onNet].reverse().findIndex(Boolean);
+  if (onNet.slice(i0, i1 + 1).some(x => !x)) continue;
+  let segs = chain(stops);
+  if (process.env.THROUGH_DEBUG && String(rel.id) === process.env.THROUGH_DEBUG) console.log('debug:', stops.join(' '), JSON.stringify(segs));
+  // where a join doesn't run on (the airport line leaves Piccadilly's terminal, not platforms 13 and 14), the train is
+  // kept as far as the joins before it carry it, as it was before that line was built, its corridors with no call after
+  // the last one dropped
+  const bad = firstBad(segs, stops);
+  if (bad >= 0) { segs = segs.slice(0, bad); while (segs.length && segs[segs.length - 1].to < segs[segs.length - 1].from) segs.pop(); }
+  if (segs.length < 2) continue;
   const calls = stops.slice(0, segs[segs.length - 1].to + 1);
   const op = operatorNow(rel.operator), kind = rel.kind;
   const key = `${op}|${kind}|${calls.join(',')}`; if (keys.has(key)) { replaced.add(rel.id); continue; }
@@ -141,13 +197,17 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
   segs.forEach((g, k) => {
     // the path through the next corridor that runs on from the track the train is on (a platform road of its own at the
     // junction, as Stockport's platform 3 to Piccadilly), else its reference path
-    const c = fileOf(g.corridor), pathId = k ? runsOn(prevTrack, c, g.join, !g.pass) : c.ref;
-    if (!pathId) { ok = false; return; }
+    const c = fileOf(g.corridor);
+    // (calling at the junction, the next path from the same platform; else one its track meets beyond the platform: the
+    // train calls at the platform it came in on and crosses over after, as at Stoke-on-Trent going north)
+    let pathId = k ? runsOn(prevTrack, c, g.join, !g.pass) : c.ref, cross = false;
+    if (k && !pathId && !g.pass) { pathId = runsOn(prevTrack, c, g.join, false); cross = !!pathId; }
+    if (!pathId) { if (process.env.THROUGH_DEBUG == rel.id) console.log('debug: no path on', g.corridor, 'from', g.join, JSON.stringify(runsOn.ds)); ok = false; return; }
     const P = c.paths[pathId], next = segs[k + 1];
     // its points: a junction it runs through first and last (no call there), its calls between
     const pts = [...(g.pass ? [{ place: g.join, n: -1 }] : []), ...calls.slice(g.from, g.to + 1).map((pl, i) => ({ place: pl, n: g.from + i })), ...(next?.pass ? [{ place: next.join, n: -1 }] : [])];
     const here = pts.map(x => P.stations.find(s => s.place === x.place));
-    if (here.some(s => !s) || here.some((s, i) => i && s.at <= here[i - 1].at)) { ok = false; return; }
+    if (here.some(s => !s) || here.some((s, i) => i && s.at <= here[i - 1].at)) { if (process.env.THROUGH_DEBUG == rel.id) console.log('debug: stations out of order on', g.corridor, pathId, JSON.stringify(pts), JSON.stringify(here.map(h => h?.at))); ok = false; return; }
     const st = here.map((s, i) => ({ at: s.at, dwell: i === here.length - 1 || pts[i].n < 0 ? 0 : (s.platform ? 45 : 30) }));
     const times = runTimes(st, P.speeds, u);
     pts.forEach((x, i) => {
@@ -161,7 +221,7 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
     });
     // on from the junction: the time it runs through it, or leaves its call there
     t0 = next?.pass ? t0 + times[times.length - 1] : (mins[g.to].dep ?? mins[g.to].arr) * 60;
-    if (k) then.push({ corridor: g.corridor, path: pathId, from: g.join, call: g.from, alike: runsOn.alike ?? [] });
+    if (k) then.push({ corridor: g.corridor, path: pathId, from: g.join, call: g.from, ...(cross ? { cross: true } : {}), alike: runsOn.alike ?? [] });
     prevTrack = { track: P.track, at: P.stations.find(s => s.place === (next?.pass ? next.join : calls[g.to]))?.at ?? 0 };
   });
   if (!ok) continue;
@@ -173,7 +233,7 @@ for (const rel of [...relations.values()].sort((a, b) => a.id - b.id)) {
   const id = slug(`${op}-${kind === 'regional' ? 'through' : kind}-${nameOf(calls[0])}-${headsign}`) + (made.some(m => m.id.startsWith(slug(`${op}-${kind === 'regional' ? 'through' : kind}-${nameOf(calls[0])}-${headsign}`))) ? `-${rel.id}` : '');
   // the minute it leaves, and on the last corridor the platform road, so that no platform holds two trains at once
   const last = then[then.length - 1], lastSeg = segs[segs.length - 1], c1 = fileOf(lastSeg.corridor);
-  const options = [last.path, ...last.alike].map(pid => calls.map((pl, n) => ({ place: pl, platform: n >= lastSeg.from ? c1.paths[pid].stations.find(x => x.place === pl)?.platform : platforms[n], ...mins[n] })));
+  const options = [last.path, ...last.alike].map(pid => calls.map((pl, n) => ({ place: pl, platform: n > lastSeg.from || (n === lastSeg.from && !last.cross) ? c1.paths[pid].stations.find(x => x.place === pl)?.platform : platforms[n], ...mins[n] })));
   const fit = freeMinute(hash(id) % 60, options, endsAt(headsign, calls[calls.length - 1]));
   if (!fit) {
     const busy = [...new Set(options.flatMap(o => spans(o, 0, endsAt(headsign, calls[calls.length - 1])).filter(sp => [...Array(60).keys()].every(m => clash(sp.key, ((sp.a + m) % 60 + 60) % 60, ((sp.a + m) % 60 + 60) % 60 + sp.b - sp.a))).map(sp => sp.key)))];

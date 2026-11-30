@@ -4,8 +4,9 @@
 // the same numbers (test/coverage.test.ts), so it runs at the start of every build (tools/build.mjs) and nothing in
 // the output is kept by hand. Every score is rough: what the data has over a target, capped at 100.
 //   node tools/coverage.mjs        writes src/data/coverage.json and prints the regions' percentages
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { inUnit, loadUnits } from './coverage-shapes.mjs';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -167,7 +168,16 @@ export function build() {
     const wet = [...cors, ...pats].filter(x => /tram|ferry/i.test(String(x.mode || x.service?.mode || '')) || /tram|ferry/i.test(String(x.service?.unit || ''))).length;
     parts.modes = { score: cap(wet, T.modes), detail: wet ? `${wet} tram or ferry services` : 'no trams or ferries yet' };
 
-    regions.push({ id, name: reg.name, country, lang, status: 'built', facts, ...scoreOf(rubric, parts) });
+    // each built line on its own (the unit under a region): its track, its stations and its landmarks, a third each
+    const stScore = new Map(stations.map((p, i) => [p.id, stScores[i]]));
+    const lineList = linesOut.filter(l => l.region === id).map(l => {
+      const c = cors.find(x => x.id === l.id), i = cors.indexOf(c), km1 = lengthKm(c.paths.main?.track || []);
+      const ss = (c.paths.main?.stations || []).map(x => stScore.get(x.place)).filter(v => v !== undefined);
+      const lm1 = c.features.filter(f => ['landmark', 'viaduct', 'tunnel'].includes(f.kind)).length;
+      const sc = [tr[i].score, ...(ss.length ? [mean(ss)] : []), cap(km1 ? lm1 / km1 : 0, T.landmarksPerKm)];
+      return { id: c.id, name: c.name, km: Math.round(km1 * 10) / 10, mode: net.corridors[c.id]?.mode ?? 'rail', score: Math.round(mean(sc)) };
+    }).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+    regions.push({ id, name: reg.name, country, lang, status: 'built', facts, lines: lineList, ...scoreOf(rubric, parts) });
     for (const p of places) placesOut.push({ id: p.id, name: p.name, lat: r4(p.lat), lon: r4(p.lon), region: id, kind: p.kind || 'station' });
   }
 
@@ -187,70 +197,191 @@ export function build() {
     return { ...out, overall: Math.round(mean(rs.map(r => r.overall))), categories: cats };
   });
 
-  // ---- the skeleton (tier 0, docs/decisions/ADR-2026-11-29-tiers.md): its stations and lines by region, beside what's built
-  const skeleton = skeletonOf(net, rubric);
+  // ---- every region on the map, built or skeleton (docs/decisions/ADR-2026-11-29-tiers.md), and the files the page draws from
+  const world = worldOf({ net, rubric, packs, within, regions, countries, corridors, units: loadUnits });
 
   return {
     // what each score counts (the rubric's words), once, for the page to read beside the scores
     categories: Object.entries(rubric.categories).map(([id, c]) => ({ id, label: c.label, weight: rubric.overall[id], parts: Object.entries(c.parts).map(([pid, d]) => ({ id: pid, label: d.label, weight: d.weight, how: d.how })) })),
-    regions, planned, countries,
-    places: placesOut, lines: linesOut, skeleton,
-    sources: ['Map data © OpenStreetMap contributors (ODbL).', 'Country outlines: Natural Earth, public domain.'],
+    regions, planned, countries: world.countries, areas: world.areas, cells: world.cells, storage: world.storage,
+    sources: ['Map data © OpenStreetMap contributors (ODbL).', 'Country and region outlines: Natural Earth, public domain.'],
+    files: world.files,
   };
 }
 
-/** The skeleton by region: its stations and lines (tier 0) beside the built ones there, the lines simplified for the
- *  map (one direction of each), and every skeleton station as a point. */
-function skeletonOf(net, rubric) {
-  const f = 'src/data/network/skeleton/index.json'; if (!has(f)) return null;
-  const sk = rd(f), regs = new Map();
-  // the index's station ids (one left out is its name's, as src/sim/skeleton.ts works it out), for the lines' stations
-  const slugId = x => x.replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const ids = sk.places.map(p => p[0] || slugId(p[1]));
-  // each country's lines (a line over a border is in both files: once here)
-  sk.corridors = { ...(sk.corridors ?? {}) }; sk.patterns = [...(sk.patterns ?? [])];
-  const seenP = new Set(sk.patterns.map(p => p.id));
-  for (const cc of Object.keys(sk.countries)) {
-    const lf = `src/data/network/skeleton/lines/${cc}.json`; if (!has(lf)) continue;
-    const l = rd(lf);
-    for (const [id, c] of Object.entries(l.corridors)) sk.corridors[id] = { ...c, stations: (c.stations ?? [...(l.corridors[c.twin]?.stations ?? [])].reverse()).map(x => (typeof x === 'number' ? ids[x] : x)) };
-    for (const p of l.patterns) if (!seenP.has(p.id)) { seenP.add(p.id); sk.patterns.push(p); }
+/** Every region of the world map, not only the built ones: the built regions, the skeleton's (rail, tier 0) and the transit
+ *  run's, each with its stations, lines, packs and icons; which unit of each country's map every region holds (by the
+ *  stations inside it); the lines and stations to draw, a file a country; and what the hosted tiles cost. Regions
+ *  with nothing built are "skeleton": drawn, counted and named, never scored as if they had failed. */
+function worldOf({ net, rubric, packs, within, regions, countries, corridors, units }) {
+  const SK = 'src/data/network/skeleton', rank = { built: 2, rail: 1, transit: 0 };
+  const sk = has(`${SK}/index.json`) ? rd(`${SK}/index.json`) : null;
+  // the index keeps the stations, each country's lines file its lines and trains (src/sim/skeleton.ts reads them alike):
+  // ids left out are the name's own, a line's stations by their place in the index, or its twin's the other way round
+  if (sk) {
+    const slugId = x => x.replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const ids = sk.places.map(p => p[0] || slugId(p[1]));
+    sk.places = sk.places.map((p, i) => [ids[i], ...p.slice(1)]);
+    sk.corridors = { ...(sk.corridors ?? {}) }; sk.patterns = [...(sk.patterns ?? [])];
+    const seen = new Set(sk.patterns.map(p => p.id));
+    for (const cc of Object.keys(sk.countries)) {
+      const lf = `${SK}/lines/${cc}.json`; if (!has(lf)) continue;
+      const l = rd(lf);
+      for (const [id, c] of Object.entries(l.corridors)) sk.corridors[id] ??= { ...c, stations: (c.stations ?? [...(l.corridors[c.twin]?.stations ?? [])].reverse()).map(x => (typeof x === 'number' ? ids[x] : x)) };
+      for (const p of l.patterns) if (!seen.has(p.id)) { seen.add(p.id); sk.patterns.push(p); }
+    }
   }
-  const reg = id => { let r = regs.get(id); if (!r) { const b = net.regions[id], s = sk.regions[id]; r = { id, name: b?.name ?? s?.name ?? id, country: s?.country ?? (b ? 'GB' : ''), stations: 0, corridors: 0, km: 0, patterns: 0, builtStations: 0, builtCorridors: 0 }; regs.set(id, r); } return r; };
-  for (const [, , , , region] of sk.places) reg(region).stations++;
-  const onSkeleton = new Set(Object.values(sk.corridors).flatMap(c => c.stations));
-  for (const [id, p] of Object.entries(net.places)) if (regs.has(p.region) || onSkeleton.has(id)) reg(p.region).builtStations++;
-  for (const c of Object.values(net.corridors)) if (regs.has(c.region)) reg(c.region).builtCorridors++;
-  // the track once: services share it, so each line is cut where it runs over track already drawn (cells of about
-  // 500 m), and the network's length is what's drawn
-  const lines = [], cells = new Set(), bodies = new Map(), cellOf = ([a, o]) => `${Math.round(a * 220)},${Math.round(o * 140)}`;
-  for (const [id, c] of Object.entries(sk.corridors)) {
-    const r = reg(c.region); r.corridors++;
-    const bf = c.file ?? c.region;
-    let b = bodies.get(bf); if (!b) { b = has(`src/data/network/skeleton/regions/${bf}.json`) ? rd(`src/data/network/skeleton/regions/${bf}.json`) : { corridors: {} }; bodies.set(bf, b); }
-    // (a line run the other way by rule is the same track as the one it reverses)
-    const body = b.corridors[id]; if (!body?.line) continue;
-    const pts = decode(body.line), dense = [];
+  const transit = list(SK + '/transit', f => f.endsWith('.json')).map(f => ({ f: f.slice(0, -5), t: rd(`${SK}/transit/${f}`) }));
+  const countryOfLang = lang => String(lang || '').split('-')[1]?.toUpperCase() ?? '';
+  const areaMap = new Map(), areaOf = (id, name, country) => { let a = areaMap.get(id); if (!a) areaMap.set(id, a = { id, name, country, built: false, stations: 0, builtStations: 0, tramStops: 0, lines: 0, km: 0, builtLines: 0, builtKm: 0, tramLines: 0, tramKm: 0, patterns: 0, n: 0, lat: 0, lon: 0 }); if (!a.country && country) a.country = country; return a; };
+  const regionCountry = new Map(regions.map(r => [r.id, r.country]));
+  for (const [id, r] of Object.entries(net.regions)) { const a = areaOf(id, r.name, regionCountry.get(id) ?? ''); a.built = true; }
+  if (sk) for (const [id, r] of Object.entries(sk.regions)) areaOf(id, r.name, r.country);
+  for (const { t } of transit) for (const [id, r] of Object.entries(t.regions ?? {})) areaOf(id, r.name, r.country);
+
+  // ---- every station once: the built place, else the skeleton's, else the transit run's
+  const st = new Map();   // id -> { id, name, lat, lon, region, kind: 0 rail skeleton, 1 built rail, 2 tram or metro stop, country }
+  const put = (id, name, lat, lon, region, kind, country) => { const o = st.get(id); if (o && o.rank >= rank[kind === 1 || kind === 3 ? 'built' : kind === 0 ? 'rail' : 'transit']) return; st.set(id, { id, name, lat, lon, region, kind: kind === 3 ? 2 : kind, country, rank: rank[kind === 1 || kind === 3 ? 'built' : kind === 0 ? 'rail' : 'transit'] }); };
+  for (const [id, p] of Object.entries(net.places)) put(id, p.name, p.lat, p.lon, p.region, p.kind === 'stop' ? 3 : 1, countryOfLang(p.lang) || regionCountry.get(p.region) || '');
+  if (sk) for (const [id, name, lat, lon, region] of sk.places) put(id, name, lat, lon, region, 0, sk.regions[region]?.country ?? '');
+  for (const { t } of transit) for (const [id, name, lat, lon, region] of t.places) put(id, name, lat, lon, region, 2, t.regions?.[region]?.country ?? regionCountry.get(region) ?? '');
+  for (const x of st.values()) {
+    const a = areaOf(x.region, x.region, x.country); a.n++; a.lat += x.lat; a.lon += x.lon;
+    if (x.kind === 2) a.tramStops++; else { a.stations++; if (x.kind === 1) a.builtStations++; }
+    (a.cs ??= new Set()).add(x.country);
+  }
+  // a region over a border (London to Paris) keeps its lines in a file of their own, always loaded
+  for (const a of areaMap.values()) { a.multi = [...(a.cs ?? [])].filter(Boolean).length > 1; delete a.cs; }
+  // a region without a name of its own (an id seen only on a station) isn't drawn; one without stations has no place
+  for (const a of [...areaMap.values()]) if (!a.n) areaMap.delete(a.id);
+
+  // ---- lines: what's counted, and what's drawn (the track once: services share it, so a line is cut where it runs over
+  // track already drawn, cells of about 500 m)
+  const layers = new Map();   // country -> { lines: [] }
+  const layer = c => { let l = layers.get(c); if (!l) layers.set(c, l = { lines: [], stations: [] }); return l; };
+  const cellOf = ([a, o]) => `${Math.round(a * 220)},${Math.round(o * 140)}`;
+  const drawn = { s: new Set(), t: new Set() };
+  const emit = (tier, region, country, pts, count) => {
+    const a = areaMap.get(region), dense = [];
     pts.forEach((p, i) => { if (i) { const q = pts[i - 1], n = Math.ceil(metres(q, p) / 250); for (let k = 1; k < n; k++) dense.push([q[0] + (p[0] - q[0]) * k / n, q[1] + (p[1] - q[1]) * k / n]); } dense.push(p); });
-    let run = [];
-    const flush = () => { if (run.length > 1) { r.km += lengthKm(run); lines.push({ region: c.region, points: simplify(run, 0.004).map(([a, o]) => [Math.round(a * 1e3) / 1e3, Math.round(o * 1e3) / 1e3]) }); } run = []; };
-    const mine = new Set();
-    for (const p of dense) { const k = cellOf(p); mine.add(k); if (cells.has(k)) { if (run.length) { run.push(p); flush(); } continue; } run.push(p); }
-    flush(); for (const k of mine) cells.add(k);
-  }
-  for (const p of sk.patterns) { const c = sk.corridors[p.corridor]; if (c) reg(c.region).patterns++; }
-  const regions = [...regs.values()].map(r => ({ ...r, km: Math.round(r.km) })).sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name));
-  // and by country: its regions' sums
-  const countries = [...new Set(regions.map(r => r.country))].filter(Boolean).sort().map(id => {
-    const rs = regions.filter(r => r.country === id), sum = k => rs.reduce((a, r) => a + r[k], 0);
-    return { id, name: rubric.countryNames[id] || id, stations: sum('stations'), corridors: sum('corridors'), km: sum('km'), patterns: sum('patterns'), regions: rs.length };
-  });
-  return {
-    countries,
-    totals: { stations: sk.places.length, corridors: Object.keys(sk.corridors).length, patterns: sk.patterns.length, km: regions.reduce((s, r) => s + r.km, 0), regions: regions.length },
-    regions, lines, places: sk.places.map(p => [Math.round(p[2] * 1e3) / 1e3, Math.round(p[3] * 1e3) / 1e3]),
-    how: rubric.skeletonNote ?? '',
+    let run = []; const mine = new Set();
+    const flush = () => { if (run.length > 1) { if (a && count) { if (tier === 's') a.km += lengthKm(run); else if (tier === 't') a.tramKm += lengthKm(run); } layer(a?.multi ? '+' : country).lines.push({ tier, region, points: simplify(run, 0.002).map(([x, y]) => [Math.round(x * 1e3) / 1e3, Math.round(y * 1e3) / 1e3]) }); } run = []; };
+    for (const p of dense) { const k = cellOf(p); mine.add(k); if (drawn[tier].has(k)) { if (run.length) { run.push(p); flush(); } continue; } run.push(p); }
+    flush(); for (const k of mine) drawn[tier].add(k);
   };
+  if (sk) {
+    const bodies = new Map();
+    for (const [id, c] of Object.entries(sk.corridors)) {
+      const a = areaMap.get(c.region); if (!a) continue;
+      if (!c.twin || id < c.twin) a.lines++;
+      const bf = c.file ?? c.region;
+      let b = bodies.get(bf); if (!b) bodies.set(bf, b = has(`${SK}/regions/${bf}.json`) ? rd(`${SK}/regions/${bf}.json`) : { corridors: {} });
+      const body = b.corridors[id]; if (body?.line) emit('s', c.region, a.country, decode(body.line), true);
+    }
+    for (const p of sk.patterns) { const c = sk.corridors[p.corridor]; if (c && areaMap.get(c.region)) areaMap.get(c.region).patterns++; }
+  }
+  for (const { f, t } of transit) {
+    const bodies = new Map();
+    for (const [id, c] of Object.entries(t.corridors)) {
+      const a = areaMap.get(c.region); if (!a) continue;
+      if (!c.twin || id < c.twin) a.tramLines++;
+      let b = bodies.get(c.region); if (!b) bodies.set(c.region, b = has(`${SK}/transit/${f}/${c.region}.json`) ? rd(`${SK}/transit/${f}/${c.region}.json`) : { corridors: {} });
+      const body = b.corridors[id]; if (body?.line) emit('t', c.region, a.country, decode(body.line), true);
+    }
+  }
+  // built lines, one a pair of directions; tram and metro ones are their own tier
+  const seen = new Set();
+  for (const c of corridors) {
+    const meta = net.corridors[c.id] ?? {}, a = areaMap.get(c.region); if (!a) continue;
+    const ids = (c.paths.main?.stations || []).map(x => x.place), key = `${c.region}|${[ids[0], ids[ids.length - 1]].sort().join('|')}`;
+    if (seen.has(key)) continue; seen.add(key);
+    const track = c.paths.main?.track || [], km = lengthKm(track), tram = /tram|metro/.test(meta.mode || '');
+    if (tram) { a.tramLines++; a.tramKm += km; } else { a.builtLines++; a.builtKm += km; }
+    layer(a.multi ? '+' : a.country).lines.push({ tier: tram ? 'T' : 'b', region: c.region, points: simplify(track, 0.0004).map(([x, y]) => [Math.round(x * 1e4) / 1e4, Math.round(y * 1e4) / 1e4]) });
+  }
+
+  // ---- the order the page indexes regions by, and each region's mean position
+  const areas = [...areaMap.values()].sort((x, y) => x.country.localeCompare(y.country) || x.id.localeCompare(y.id));
+  const idx = new Map(areas.map((a, i) => [a.id, i]));
+  for (const a of areas) { a.lat = Math.round(a.lat / a.n * 1e3) / 1e3; a.lon = Math.round(a.lon / a.n * 1e3) / 1e3; a.km = Math.round(a.km); a.builtKm = Math.round(a.builtKm); a.tramKm = Math.round(a.tramKm); }
+  const stationsOf = new Map(); for (const x of st.values()) (stationsOf.get(x.region) ?? stationsOf.set(x.region, []).get(x.region)).push(x);
+
+  // ---- packs and icons that apply
+  const iconsOf = (a, sample) => {
+    const pts = sample.slice(0, 24).map(x => ({ id: x.id, lat: x.lat, lon: x.lon }));
+    // a country's pack applies anywhere in it; a deeper one where it covers a third of the region's stations
+    const match = packs.filter(p => pts.filter(pl => within(p.data.where, pl)).length >= (p.depth === 0 ? 1 : Math.max(1, pts.length / 3)));
+    const words = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z]+/).filter(w => w.length >= 4);
+    const near = new Set([...words(a.name), ...sample.flatMap(x => words(x.name))]);
+    const icons = [];
+    for (const p of match) for (const ic of p.data.icons ?? []) if (p.depth >= 1 || words(ic.where).some(w => near.has(w))) icons.push([ic.id, ic.name, ic.kind, ic.ride?.length ? 1 : 0]);
+    return { packs: match.map(p => [p.depth, p.data.name]).sort((x, y) => x[0] - y[0] || x[1].localeCompare(y[1])).map(x => x[1]), icons };
+  };
+  for (const a of areas) { const sm = stationsOf.get(a.id) ?? [], step = Math.max(1, Math.floor(sm.length / 24)); Object.assign(a, iconsOf(a, [...sm.filter((_, i) => i % step === 0)])); }
+
+  // ---- which unit of each country's map each region holds: the region with most of its stations
+  const cells = {};
+  for (const iso of [...new Set(areas.map(a => a.country))].filter(Boolean)) {
+    const us = units(iso); if (!us.length) continue;
+    const tally = us.map(() => new Map());
+    for (const x of st.values()) if (x.country === iso || (!x.country && areaMap.get(x.region)?.country === iso)) {
+      const i = us.findIndex(u => inUnit(u, x.lon, x.lat)); if (i < 0) continue;
+      tally[i].set(x.region, (tally[i].get(x.region) ?? 0) + 1);
+    }
+    cells[iso] = tally.map(t => { const best = [...t.entries()].sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0]))[0]; return best ? idx.get(best[0]) : -1; });
+  }
+
+  // ---- one file of stations and lines a country (the page loads only the countries in view)
+  const files = {};
+  for (const x of st.values()) { const c = x.country || areaMap.get(x.region)?.country; if (c) layer(c).stations.push(x); }
+  for (const [c, l] of [...layers.entries()].sort((p, q) => p[0].localeCompare(q[0]))) {
+    files[c] = {
+      stations: l.stations.sort((p, q) => p.id.localeCompare(q.id)).flatMap(x => [Math.round(x.lat * 1e3) / 1e3, Math.round(x.lon * 1e3) / 1e3, x.kind, idx.get(x.region) ?? -1]),
+      lines: l.lines.map(x => ({ t: x.tier, r: idx.get(x.region) ?? -1, p: x.points.flat() })),
+    };
+  }
+
+  // ---- the trains each country has: units its operators run in the game (built patterns and the skeleton's)
+  const units0 = new Map();
+  const addUnit = (country, unit) => { if (country && unit) (units0.get(country) ?? units0.set(country, new Set()).get(country)).add(unit); };
+  for (const p of net.patterns) addUnit(net.operators[p.service.operator]?.country, p.service.unit);
+  if (sk) for (const p of sk.patterns) addUnit(sk.operators[p.operator]?.country, p.unit);
+
+  // ---- the countries: built ones keep their scores; the rest are skeleton (or planned) with their shares
+  const names = {}; try { for (const c of rd('src/data/coverage-map.json').countries) names[c.iso] = c.name; } catch { /* the backdrop is optional */ }
+  const out = [];
+  const isos = [...new Set([...countries.map(c => c.id), ...areas.map(a => a.country).filter(Boolean)])].sort();
+  for (const code of isos) {
+    const old = countries.find(c => c.id === code), mine = areas.filter(a => a.country === code);
+    const first = mine[0];
+    const lons = mine.map(a => a.lon), lats = mine.map(a => a.lat);
+    const country = packs.find(p => p.depth === 0 && p.id === code.toLowerCase());
+    out.push({
+      ...(old ?? { id: code, name: rubric.countryNames[code] ?? names[code] ?? code, regions: [], planned: [] }),
+      name: rubric.countryNames[code] ?? old?.name ?? names[code] ?? code,
+      status: old?.status ?? (mine.length ? 'skeleton' : 'planned'),
+      areas: mine.length, builtAreas: mine.filter(a => a.built).length,
+      stations: mine.reduce((s, a) => s + a.stations, 0), builtStations: mine.reduce((s, a) => s + a.builtStations, 0), tramStops: mine.reduce((s, a) => s + a.tramStops, 0),
+      lines: mine.reduce((s, a) => s + a.lines, 0), builtLines: mine.reduce((s, a) => s + a.builtLines, 0), tramLines: mine.reduce((s, a) => s + a.tramLines, 0),
+      units: [...(units0.get(code) ?? [])].sort(),
+      icons: country ? (country.data.icons ?? []).map(ic => [ic.id, ic.name, ic.kind, ic.ride?.length ? 1 : 0]) : [],
+      bbox: first ? [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)].map(v => Math.round(v * 100) / 100) : null,
+      shapes: has(`src/data/coverage-map/${code}.json`),
+    });
+  }
+
+  // ---- what the hosted tiles cost against the plan (Supabase's free 1 GB): every line's tiles.json, and the next batch
+  // in docs/ROADMAP.md's ranking
+  const hosted = [];
+  for (const d of list('src/data/regions', () => true)) if (has(`src/data/regions/${d}/tiles.json`)) { const t = rd(`src/data/regions/${d}/tiles.json`); hosted.push({ id: d, bytes: t.bytes || 0, gzip: t.gzip || 0 }); }
+  hosted.sort((p, q) => q.bytes - p.bytes || p.id.localeCompare(q.id));
+  const next = [];
+  if (has('docs/ROADMAP.md')) {
+    const text = readFileSync(join(root, 'docs/ROADMAP.md'), 'utf8'), at = text.indexOf('| Rank | Line | New km | Est. MB');
+    if (at >= 0) for (const row of text.slice(at).split('\n').slice(2)) { const c = row.split('|').map(x => x.trim()); if (c.length < 6 || !/^\d+$/.test(c[1] ?? '')) break; next.push({ name: c[2], mb: Number(c[4]) }); }
+  }
+  const storage = { plan: 1073741824, bytes: hosted.reduce((s, h) => s + h.bytes, 0), gzip: hosted.reduce((s, h) => s + h.gzip, 0), lines: hosted, next: next.slice(0, 3), nextMb: Math.round(next.slice(0, 3).reduce((s, n) => s + n.mb, 0) * 10) / 10 };
+  return { areas: areas.map(({ n, multi, ...a }) => a), cells, countries: out, files, storage };
 }
 /** A Google encoded polyline to [lat, lon]. */
 function decode(s) {
@@ -271,10 +402,14 @@ function scoreOf(rubric, parts) {
   return { overall, categories };
 }
 
+/** Writes the numbers (src/data/coverage.json, kept in git) and the stations and lines of each country
+ *  (src/data/coverage/<ISO>.json, git-ignored: bigger, and rebuilt every time). */
 export function write() {
-  const data = build();
+  const { files, ...data } = build();
   writeFileSync(join(root, 'src/data/coverage.json'), JSON.stringify(data) + '\n');
-  return data;
+  const dir = join(root, 'src/data/coverage'); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+  for (const [c, f] of Object.entries(files)) writeFileSync(join(dir, `${c}.json`), JSON.stringify(f) + '\n');
+  return { ...data, files };
 }
 
 if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === '') {

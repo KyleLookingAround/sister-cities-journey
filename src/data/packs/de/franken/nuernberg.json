@@ -19,6 +19,7 @@
     "christmas-market",
     "toys"
   ],
+  "best": { "month": 12, "why": "December, for the Christkindlesmarkt on the Hauptmarkt" },
   "items": [
     {
       "kind": "club",
@@ -631,6 +632,19 @@
         "#ffffff"
       ],
       "font": "sans-serif"
+    }
+  ],
+  "icons": [
+    {
+      "id": "nuernberg-u-bahn",
+      "name": "Die Nürnberger U-Bahn",
+      "kind": "metro",
+      "where": "Nürnberg und Fürth",
+      "ride": [
+        "u1-fuerth-nuernberg"
+      ],
+      "seen": "its stations under the old town",
+      "note": "The U1 built from Fürth Hbf to Nürnberg Hbf (docs/DESIGN.md, Trams and metros)."
     }
   ]
 }

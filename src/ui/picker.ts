@@ -14,6 +14,9 @@ import { fold, grouped, search } from '../sim/stations.ts';
 import { h, ICON } from './dom.ts';
 import './styles/picker.css';
 
+/** A station's city lines in a word or two before where its trains go: a tram or metro stop, or a station they call at. */
+const modeWords = (s: Station): string => !s.modes.length ? '' : s.stop ? (s.modes.includes('metro') ? 'Metro · ' : 'Tram · ') : s.modes.includes('metro') ? 'Trains and metro · ' : 'Trains and trams · ';
+
 export interface Journey { from: string; to: string }
 export interface SavedJourney extends Journey { name: string }
 export interface IconicJourney extends Journey { name: string; why: string; country: string; tags: string[] }
@@ -169,7 +172,7 @@ export function buildPicker(d: PickerData): Picker {
   const option = (s: Station, disabled?: string) => {
     const chosen = s.id === (which === 'from' ? d.from : from === d.from ? d.to : '');
     const o = h('div', { class: 'pk-opt', role: 'option', id: `${id}-o${opts.length}`, 'aria-selected': String(chosen), 'data-id': s.id, ...(disabled ? { 'aria-disabled': 'true' } : {}) },
-      h('span', { class: 'pk-name' }, s.name), h('span', { class: 'pk-line' }, disabled ?? (s.to.length ? `To ${s.to.slice(0, 3).join(' · ')}` : s.regionName)));
+      h('span', { class: 'pk-name' }, s.name), h('span', { class: 'pk-line' }, disabled ?? (modeWords(s) + (s.to.length ? `To ${s.to.slice(0, 3).join(' · ')}` : s.regionName))));
     o.addEventListener('click', () => choose(o));
     opts.push(o); return o;
   };
@@ -203,10 +206,12 @@ export function buildPicker(d: PickerData): Picker {
       const rs = [...new Set(d.recent.flatMap(r => [r.from, r.to]))].filter(x => shown.some(s => s.id === x)).slice(0, 4);
       if (rs.length) kids.push(group('Recent stations', rs.map(x => option(byId.get(x)!))));
       const near = byId.get(which === 'to' ? from : d.from);
+      // each country's stations by region, then its tram and metro stops by region (a city's stops would otherwise
+      // fill the first screens: Greater Manchester's Metrolink alone has a hundred)
       for (const c of grouped(shown, countryName, near ? { country: near.country, region: near.region } : undefined)) {
-        for (const r of c.regions) {
-          const ss = take(r.stations); if (!ss.length) continue;
-          kids.push(group(`${flag(c.country)} ${countryName(c.country)} · ${r.name}`.trim(), ss.map(s => option(s))));
+        for (const stops of [false, true]) for (const r of c.regions) {
+          const ss = take(r.stations.filter(s => s.stop === stops)); if (!ss.length) continue;
+          kids.push(group(`${flag(c.country)} ${countryName(c.country)} · ${r.name}${stops ? ' · trams and metros' : ''}`.trim(), ss.map(s => option(s))));
         }
       }
       status.textContent = shown.length ? '' : 'No stations with these filters';

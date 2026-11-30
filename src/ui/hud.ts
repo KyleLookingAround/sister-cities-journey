@@ -7,7 +7,9 @@ import { hhmm } from '../sim/journey.ts';
 import { RATES, type Rate } from '../app/clock.ts';
 import { h, text, ICON } from './dom.ts';
 
-export interface HudInfo { snap: Snapshot; line1: string; line2: string; status: { text: string; late: boolean } | null; skip: string | null; notice: string; toast: string; rate: Rate; board: boolean; boardOpen: boolean }
+export interface HudInfo { snap: Snapshot;
+  /** What to add to the base clock to show local time where the passenger is (s; src/sim/zones.ts). */
+  shift?: number; line1: string; line2: string; status: { text: string; late: boolean } | null; skip: string | null; notice: string; toast: string; rate: Rate; board: boolean; boardOpen: boolean }
 
 export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void; settings(): void; board(): void; view?(): void; preset?(p: string): void; look?(k: 'window' | 'forward'): void; free?(): void; you?(): void }): { el: HTMLElement; setView(outside: boolean): void; setLook(k: string): void; setFree(on: boolean): void; update(i: HudInfo): void; fade(k: number, caption: string): void; show(v: boolean): void; mini: HTMLElement } {
   const time = h('span', { class: 'time' }), chip = h('span', { class: 'chip ok', hidden: true });
@@ -43,7 +45,7 @@ export function buildHud(on: { rate(r: Rate): void; skip(): void; ticket(): void
     setFree(on: boolean) { freeBtn.setAttribute('aria-pressed', String(on)); },
     setView(outside: boolean) { views.hidden = !outside; looks.hidden = outside; viewBtn.setAttribute('aria-pressed', String(outside)); viewBtn.setAttribute('aria-label', outside ? 'View: outside' : 'View: first person'); },
     update(i: HudInfo) {
-      text(time, hhmm(i.snap.clock));
+      text(time, hhmm(i.snap.clock + (i.shift ?? 0)));
       chip.hidden = !i.status; if (i.status) { text(chip, i.status.text); chip.className = 'chip ' + (i.status.late ? 'late' : 'ok'); }
       text(line1, i.line1); text(line2, i.line2); line2.hidden = !i.line2;
       rates.forEach((b, k) => b.setAttribute('aria-pressed', String(RATES[k] === i.rate)));

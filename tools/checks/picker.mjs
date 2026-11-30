@@ -9,7 +9,7 @@
 // that can't reach To opens To from it, and closing that changes nothing either; choosing To loads that journey,
 // which then shows its change and the journey left as a recent one, to save; saved journeys are kept on the device,
 // renamed, removed and put back, open first on Saved, and load when chosen; the trip panel's Save saves the journey
-// loaded; the swap goes where there's a train back (Heilbronn to Neckarsulm on the skeleton); and on a phone (portrait, landscape, 320 px) the sheet fills
+// loaded; the swap goes where there's a train back (not to Heilbronn, where none starts on the built lines the page starts with); and on a phone (portrait, landscape, 320 px) the sheet fills
 // the screen with big enough targets and nothing off its side, on All stations and on Iconic. The Daily journey: a
 // card on the start screen and at the top of From, the same journey for a date; tapping it loads it, which it then
 // says; riding it three quarters of the way keeps the streak (on the device, by local date) and stamps the journal
@@ -23,7 +23,7 @@ export default async function ({ open, ok, side }) {
     line: document.querySelector('.start .trip-line')?.textContent, swap: !document.querySelector('.start .trip .swap')?.disabled,
     open: !!document.querySelector('[data-picker]:not(.gone)'), sheet: document.querySelector('[data-picker] h3')?.textContent, sub: document.querySelector('[data-picker] .pk-sub')?.textContent,
     opts: [...document.querySelectorAll('[data-picker] [role="option"]')].map(o => ({ id: o.dataset.id ?? o.dataset.journey, name: o.querySelector('.pk-name').textContent, line: o.querySelector('.pk-line').textContent, off: o.getAttribute('aria-disabled') === 'true' })),
-    heads: [...document.querySelectorAll('[data-picker] .pk-head')].map(e => e.textContent), cards: [...document.querySelectorAll('[data-picker] .pk-card')].filter(e => e.offsetParent).length,
+    heads: [...document.querySelectorAll('[data-picker] .pk-head')].map(e => e.textContent), more: [...document.querySelectorAll('[data-picker]:not(.gone) .pk-more')].some(e => !e.hidden), cards: [...document.querySelectorAll('[data-picker] .pk-card')].filter(e => e.offsetParent).length,
     focus: document.activeElement?.matches('[data-picker] input[type=search]') ? 'search' : document.activeElement?.dataset?.pick ?? document.activeElement?.dataset?.tab ?? document.activeElement?.tagName,
     tab: document.querySelector('[data-picker] [role="tab"][aria-selected="true"]')?.dataset.tab ?? null, tabs: [...document.querySelectorAll('[data-picker] [role="tab"]')].map(t => t.textContent),
     chips: [...document.querySelectorAll('[data-picker] .pk-chip')].filter(e => e.offsetParent).map(c => (c.getAttribute('aria-pressed') === 'true' ? '*' : '') + c.textContent),
@@ -50,7 +50,7 @@ export default async function ({ open, ok, side }) {
         ok('picker: From opens on All stations, with the search focused', s.open && s.sheet === 'From' && s.focus === 'search' && s.tab === 'stations' && s.tabs.join() === 'Saved,Iconic,All stations', JSON.stringify({ open: s.open, sheet: s.sheet, focus: s.focus, tab: s.tab, tabs: s.tabs }));
         // (thousands of stations with the skeleton: the journey's own region first, the rest after "Show more")
         ok('picker: every start, grouped by country and region, a chip for each country', ['Stockport', 'Hazel Grove'].every(n => s.opts.some(o => o.name === n))
-          && s.heads[0]?.includes('United Kingdom · Greater Manchester') && s.heads.length > 3 && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To ')
+          && s.heads[0]?.includes('United Kingdom · Greater Manchester') && (s.heads.length > 3 || s.more) && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To ')
           && s.chips[0] === '*All countries' && ['France', 'Germany', 'Switzerland', 'United Kingdom'].every(c => s.chips.some(x => x.endsWith(c))), JSON.stringify({ heads: s.heads, chips: s.chips }));
         await page.keyboard.type('BEZIE'); s = await state(page);
         ok('picker: the search ignores accents and case', s.opts[0]?.name === 'Béziers', JSON.stringify(s.opts.slice(0, 3)));
@@ -130,7 +130,7 @@ export default async function ({ open, ok, side }) {
         await ready(page); s = await state(page);
         ok('picker: the swap loads the journey back', s.from === 'Agde' && s.to === 'Béziers' && matches(s), JSON.stringify(s));
         await page.goto(page.url().replace(/\?.*$/, '') + '?from=neckarsulm&to=heilbronn-hbf'); await ready(page); s = await state(page);
-        ok('picker: the swap where the skeleton has a train back (Heilbronn to Neckarsulm)', s.to === 'Heilbronn Hauptbahnhof' && s.swap, JSON.stringify(s));
+        ok('picker: no swap where there\'s no train back', s.to === 'Heilbronn Hauptbahnhof' && !s.swap, JSON.stringify(s));
         ok('picker: abroad, no errors', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     },
@@ -140,6 +140,8 @@ export default async function ({ open, ok, side }) {
       try {
         await ctx.addInitScript(() => { window.__today = '2026-12-01'; });
         await page.goto(page.url().replace(/\?.*$/, '')); await ready(page);
+        // (the card comes once the whole network is in, just after the start screen: docs/DESIGN.md, Loading)
+        await page.waitForSelector('.start [data-daily]', { timeout: 60000 }).catch(() => {});
         const card = () => page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c && { tag: c.tagName, here: c.classList.contains('here'), label: c.querySelector('.label')?.textContent, name: c.querySelector('b')?.textContent, streak: c.querySelector('[data-streak]')?.textContent ?? '', today: /Ridden today/.test(c.textContent), count: !c.querySelector('.daily-count')?.hidden }; });
         let c = await card(); const name = c?.name;
         // (the day's pick moves as lines are built: a day whose pick is the default journey would already be on it)

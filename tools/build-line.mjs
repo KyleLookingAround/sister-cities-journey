@@ -29,7 +29,8 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fetchBox, boxesAlong, boxAt, merge, root } from './osm-fetch.mjs';
 import { indexOsm, stationsOf, buildDirection, slug, COUNTRIES, RAILS, RUNNABLE } from './line/core.mjs';
-import { writeLine } from './line/network.mjs';
+import { writeLine, setsShown } from './line/network.mjs';
+import { buildTransit, modeOf, highwaysOf } from './line/transit.mjs';
 
 register();
 const { Track } = await import('../src/sim/route.ts');
@@ -45,11 +46,21 @@ const net = JSON.parse(readFileSync(netFile, 'utf8'));
 // ---- what was asked: a record, or the command line ----
 const recFile = args.find(a => a.endsWith('.json'));
 const rec = recFile ? JSON.parse(readFileSync(join(root, recFile.replace(/^\.?\//, '')), 'utf8')) : {
-  id: opt('--id'), stations: opt('--stations')?.split(',').map(s => s.trim()).filter(Boolean), relation: opt('--relation') ? +opt('--relation') : undefined,
+  id: opt('--id'), from: opt('--from'), to: opt('--to'), mode: opt('--mode'), ...(opt('--corridor') ? { corridorWidth: +opt('--corridor') } : {}), stations: opt('--stations')?.split(',').map(s => s.trim()).filter(Boolean), relation: opt('--relation') ? +opt('--relation') : undefined,
   bbox: opt('--bbox')?.split(',').map(Number), region: opt('--region'), country: opt('--country'), both: has('--both'), tiles: opt('--tiles', 'remote'),
   ...(opt('--back') ? { back: +opt('--back') } : {}), ...(opt('--origin') ? { origin: (([lat, lon]) => ({ lat, lon }))(opt('--origin').split(',').map(Number)) } : {}),
 };
 if (!rec.stations && !rec.relation && !rec.bbox) { console.error('usage: node tools/build-line.mjs (--stations "A, B, C" | --relation <id> | --bbox w,s,e,n | data/lines/<id>.json) [--both] [--write] [--upload]'); process.exit(1); }
+
+// ---- the skeleton's stations, by name ----
+const skFile = join(root, 'src/data/network/skeleton/index.json');
+const SKELETON = existsSync(skFile) ? JSON.parse(readFileSync(skFile, 'utf8')) : null;
+function skeletonByName(name, near) {
+  if (!SKELETON) return null;
+  const s = slug(name), hits = SKELETON.places.filter(p => slug(p[1]) === s || slug(p[1].replace(/\s*\(.*\)$/, '')) === s || (p[6] ?? []).some(a => slug(a) === s));
+  const d = p => near ? Math.hypot(p[2] - near.lat, (p[3] - near.lon) * 0.6) : 0;
+  return hits.sort((a, b) => d(a) - d(b))[0] ?? null;
+}
 
 // ---- Nominatim, politely, cached ----
 const rawDir = join(root, 'data/raw'); mkdirSync(join(rawDir, 'nominatim'), { recursive: true });
@@ -141,6 +152,11 @@ if (rec.relation && !rec.stations) {
   for (const name of rec.stations) {
     const have = placeByName(name);
     if (have) { const [id, p] = have; specs.push({ id, name: p.name, at: { lat: p.lat, lon: p.lon }, existing: true, country: p.country ?? LANG_COUNTRY[p.lang] }); prev = { lat: p.lat, lon: p.lon }; continue; }
+    // the skeleton's station of that name (src/data/network/skeleton/index.json: every station of its countries, from
+    // OSM), the nearest to the one before (an Adlington in Cheshire, not Lancashire's): its id, so built and skeleton are
+    // one station from the start
+    const sk = skeletonByName(name, prev);
+    if (sk) { specs.push({ id: sk[0], name: sk[1], at: { lat: sk[2], lon: sk[3] }, country: SKELETON.regions[sk[4]]?.country }); prev = { lat: sk[2], lon: sk[3] }; continue; }
     // a station node first, else a public transport station, else the station's building (OSM sometimes has only that
     // in Nominatim's index); the station node itself is found again in the OSM fetched (stationsOf)
     // failing those, anything Nominatim finds by the name (a tram stop, the station's bus stops, a cafe on the
@@ -167,7 +183,9 @@ if (rec.relation && !rec.stations) {
     }
     // a long line's next station can be far off: anywhere, with and without "station"
     for (const q of [`${name} station`, name]) if (!hits.length) hits = (await nominatim(q)).filter(isStation);
-    const hit = hits.find(h => slug(cleanName(h.name)) === slug(name)) ?? hits[0];
+    // (the nearest to the one before among the best: a name can be several towns' within the search's box)
+    const far = h => prev ? Math.hypot(+h.lat - prev.lat, (+h.lon - prev.lon) * 0.6) : 0, byNear = (a, b) => far(a) - far(b);
+    const hit = hits.filter(h => slug(cleanName(h.name)) === slug(name)).sort(byNear)[0] ?? hits.filter(h => rank(h) === rank(hits[0])).sort(byNear)[0];
     if (!hit) throw new Error(`Nominatim found no station called ${name}${prev ? ' near the one before' : ''}`);
     countryCode ??= COUNTRY_OF[hit.address?.country_code];
     specs.push({ name: rank(hit) < 5 ? cleanName(hit.name) || name : name, at: { lat: +hit.lat, lon: +hit.lon }, osm: hit.osm_type === 'node' ? +hit.osm_id : undefined, country: COUNTRY_OF[hit.address?.country_code] });
@@ -177,6 +195,7 @@ if (rec.relation && !rec.stations) {
 // existing places by name for relation and box lines too
 for (const s of specs) if (!s.id) { const have = placeByName(s.name); if (have && Math.hypot((have[1].lat - s.at.lat) * 111, (have[1].lon - s.at.lon) * 70) < 1) { s.id = have[0]; s.existing = true; s.name = have[1].name; } }
 for (const s of specs) s.id ??= slug(s.name);
+countryCode ??= specs.find(x => !x.existing && x.country)?.country;
 if (!countryCode) {
   const first = specs[0], h = await nominatim(`${first.name}`, first.at);
   countryCode = COUNTRY_OF[h.find(x => x.address?.country_code)?.address?.country_code] ?? (LANG_COUNTRY[net.places[first.id]?.lang] ?? 'GB');
@@ -202,6 +221,85 @@ let regionDef = !ownsRegion ? null : {
   fareNote: 'The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).',
 };
 const origin = (regionDef ?? net.regions[regionId]).origin;
+
+// ---- a tram, light rail or metro relation: its own rules (tools/line/transit.mjs), then the network and the tiles ----
+const relTags = relEls?.find(e => e.type === 'relation' && e.id === rec.relation)?.tags;
+if (rec.relation && (rec.mode || modeOf(relTags))) { await transitLine(); process.exit(0); }
+async function transitLine() {
+  const backEls = rec.back ? await fetchRelation(rec.back) : null;
+  const fetchedOn = rec.fetched ?? today, SRC = `OpenStreetMap contributors (ODbL), main API, ${fetchedOn}, tools/build-line.mjs`;
+  const skel = (() => { const f = join(root, 'src/data/network/skeleton/index.json'); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : { places: [] }; })();
+  const words = s => slug(s).split('-').filter(w => w && !['station', 'stop', 'tram', 'metrolink', 'bahnhof', 'u'].includes(w));
+  const alike = (a, b) => { const A = words(a), B = words(b); const [x, y] = A.length <= B.length ? [A, B] : [B, A]; return x.length > 0 && x.every(w => y.includes(w)); };
+  const km = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lon - b.lon) * 111320 * Math.cos(a.lat * Math.PI / 180));
+  const ownPlaces = new Set(ownRec?.owns?.places ?? []), takenIds = new Set(Object.keys(net.places).filter(id => !ownPlaces.has(id)));
+  const chosen = new Map();
+  /** A stop's place: a station of the network there (built, or the skeleton's), else a new stop. */
+  const placeFor = (s, mode) => {
+    const key = `${s.name}@${s.lat.toFixed(4)},${s.lon.toFixed(4)}`; if (chosen.has(key)) return chosen.get(key);
+    const near = (p, name) => { const d = km(s, p); return d < 150 || (d < 400 && alike(s.name, name)); };
+    let r = null;
+    const built = Object.entries(net.places).filter(([id, p]) => p.kind === 'station' && !ownPlaces.has(id) && near(p, p.name)).sort((a, b) => km(s, a[1]) - km(s, b[1]))[0];
+    if (built) r = { id: built[0], name: built[1].name, existing: true };
+    const sk = !r && skel.places.filter(([, name, lat, lon]) => near({ lat, lon }, name)).sort((a, b) => km(s, { lat: a[2], lon: a[3] }) - km(s, { lat: b[2], lon: b[3] }))[0];
+    if (sk) r = { id: sk[0], name: sk[1], existing: false, kind: 'station' };
+    // (a stop of a line built before by this record keeps its id)
+    const mineBefore = !r && [...ownPlaces].find(id => net.places[id] && km(s, net.places[id]) < 60);
+    if (mineBefore) r = { id: mineBefore, name: net.places[mineBefore].name, existing: false };
+    if (!r) { let id = slug(s.name.replace(/ß/g, 'ss')); if (takenIds.has(id) || [...chosen.values()].some(x => x.id === id && x.name !== s.name)) id = `${id}-${mode}`; r = { id, name: s.name, existing: false }; }
+    chosen.set(key, r); return r;
+  };
+  const nameOf = id => [...chosen.values()].find(x => x.id === id)?.name ?? net.places[id]?.name ?? id;
+  const dirs = [{ relation: rec.relation, els: relEls, from: rec.from, to: rec.to, back: backEls }, ...(rec.both && backEls ? [{ relation: rec.back, els: backEls, from: rec.to, to: rec.from, back: relEls }] : [])];
+  const base = { country, countryCode, region: regionId, src: SRC, placeFor, nameOf, mode: rec.mode, xz: (lat, lon) => toXZ(lat, lon, origin) };
+  // first by the relations alone, for where to fetch the map: along what a passenger sees (a metro's tunnels need none)
+  const first = dirs.map(d => buildTransit({ ...base, ...d, id: 'probe', highways: [] }));
+  const boxes = [];
+  for (const b of first) for (const [a, z] of b.kept) { const P = b.corridor.paths.main.track, g = []; for (let i = 0; i < P.length; i += 25) { const s = i * 8; if (s >= a - 50 && s <= z + 50) g.push(P[i]); } if (g.length > 1) boxes.push(...boxesAlong(g, 700, 450)); }
+  console.log(`a ${first[0].mode} line: ${first[0].stops.length} stops, ${(first[0].L / 1000).toFixed(2)} km, ${first[0].kept.length} stretches in the open; fetching ${boxes.length} boxes of the map`);
+  const lists = [];
+  for (const b of boxes) lists.push(await fetchBox(b, 'osm-line'));
+  const els = merge([...lists, relEls, ...(backEls ? [backEls] : [])]), highways = highwaysOf(els);
+  chosen.clear();
+  const built = dirs.map(d => { const b0 = buildTransit({ ...base, ...d, id: 'probe', highways }), ids = b0.stops; return buildTransit({ ...base, ...d, id: `${ids[0].place}-${ids[ids.length - 1].place}-${slug(/^\d+$/.test(b0.ref) ? `${b0.mode}-${b0.ref}` : b0.ref || b0.mode)}`, highways }); });
+  for (const b of built) {
+    const P = b.corridor.paths.main;
+    console.log(`${b.corridor.id}: ${(b.L / 1000).toFixed(2)} km, ${b.mode}; stops ${P.stations.map(s => `${s.place} ${s.at}${s.side ? ' ' + s.side[0] : ''}`).join(', ')}`);
+    console.log(`  street: ${(P.street ?? []).map(([s, v]) => `${v ? 'street' : 'own'} from ${s}`).join(', ') || 'none'}; features: ${b.corridor.features.map(f => `${f.kind} ${f.from}-${f.to}`).join(', ') || 'none'}`);
+    for (const p of b.patterns) console.log(`  pattern ${p.id}: ${p.service.operator} ${p.service.unit} to ${p.service.headsign} every ${p.every}; ${p.calls.map(c => `${c.place} ${c.arr ?? ''}/${c.dep ?? ''}`).join(', ')}`);
+  }
+  const placeFiles = Object.assign({}, ...built.map(b => b.files));
+  const placeIndex = Object.fromEntries(Object.values(placeFiles).map(p => [p.id, { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, region: regionId, kind: p.kind }]));
+  const out = { id: lineId, region: { id: regionId, def: regionDef, tileSet: regionDef ? null : lineId }, placeIndex, placeFiles, corridors: built.map(b => b.corridor), tracks: built.map(b => b.tracks), patterns: built.flatMap(b => b.patterns),
+    operators: Object.assign({}, ...built.map(b => b.operators)), units: Object.assign({}, ...built.map(b => b.units)) };
+  const was = existsSync(join(root, 'data/lines', lineId + '.json')) ? JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8')) : {};
+  const record = {
+    id: lineId, note: 'The route builder\'s record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.',
+    relation: rec.relation, ...(rec.back ? { back: rec.back } : {}), ...(rec.from ? { from: rec.from } : {}), ...(rec.to ? { to: rec.to } : {}), mode: built[0].mode, corridorWidth: rec.corridorWidth ?? 400,
+    region: regionId, country: countryCode, both: !!rec.both, tiles: rec.tiles ?? 'remote', fetched: fetchedOn,
+    owns: { ...(regionDef ? { region: regionId } : { tileSets: { [regionId]: lineId } }), places: Object.keys(placeFiles), corridors: out.corridors.map(c => c.id), operators: Object.keys(out.operators), units: Object.keys(out.units) },
+    ...(was.tileBase ? { tileBase: was.tileBase } : {}), ...(was.sizes ? { sizes: was.sizes } : {}),
+    relations: [], kept: Object.fromEntries(built.map(b => [b.corridor.id, b.kept])),
+  };
+  if (!has('--write')) { console.log('(not written: add --write)'); return; }
+  writeLine(root, out);
+  mkdirSync(join(root, 'data/lines'), { recursive: true });
+  writeFileSync(join(root, 'data/lines', lineId + '.json'), JSON.stringify(record, null, 1) + '\n');
+  console.log(`wrote the network (${out.corridors.length} corridors, ${Object.keys(placeFiles).length} new places, ${out.patterns.length} patterns)`);
+  const run = (tool, a) => execFileSync(process.execPath, [join(root, 'tools', tool), ...a], { stdio: 'inherit' });
+  const setArgs = ['--line', lineId, '--region', regionId, ...(has('--fresh') ? ['--fresh'] : [])];
+  if (!has('--no-terrain')) run('line/terrain.mjs', setArgs);
+  if (!has('--no-world')) run('line/world.mjs', [...setArgs, '--corridor', String(record.corridorWidth)]);
+  if (has('--upload')) run('line/tiles.mjs', ['upload', lineId]);
+  else if (!has('--no-world') || !has('--no-terrain')) run('line/tiles.mjs', ['manifest', lineId]);
+  // the region's other sets whose world squares the line shows (a city's tram runs through squares a railway built
+  // before it already made): a journey on it loads them too (src/sim/network.ts, routeFor)
+  const shows = setsShown(root, regionId, lineId, out.corridors.map(c => c.paths.main.track), record.corridorWidth, origin, toXZ);
+  const netNow = JSON.parse(readFileSync(netFile, 'utf8'));
+  for (const c of out.corridors) { if (shows.length) netNow.corridors[c.id].shows = shows; else delete netNow.corridors[c.id].shows; }
+  writeFileSync(netFile, JSON.stringify(netNow, null, 1) + '\n');
+  console.log(`it shows the world squares of ${shows.join(', ') || 'no other set'}`);
+}
 
 // ---- 2. OpenStreetMap along the line ----
 // along the stations; or, given a route relation, along its own track, and there only where a train will be seen: the
@@ -407,6 +505,6 @@ console.log(`wrote the network (${out.corridors.length} corridors, ${Object.keys
 const run = (tool, a) => execFileSync(process.execPath, [join(root, 'tools', tool), ...a], { stdio: 'inherit' });
 const setArgs = ['--line', lineId, '--region', regionId, ...(has('--fresh') ? ['--fresh'] : [])];
 if (!has('--no-terrain')) run('line/terrain.mjs', setArgs);
-if (!has('--no-world')) run('line/world.mjs', setArgs);
+if (!has('--no-world')) run('line/world.mjs', [...setArgs, ...args.flatMap((a, i) => a === '--extract' ? ['--extract', args[i + 1]] : [])]);
 if (has('--upload')) run('line/tiles.mjs', ['upload', lineId]);
 else if (!has('--no-world') || !has('--no-terrain')) run('line/tiles.mjs', ['manifest', lineId]);
