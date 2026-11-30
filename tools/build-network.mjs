@@ -332,7 +332,7 @@ for (const rel of rels2) {
   let pid = pid0; for (let n = 2; patterns.some(p => p.id === pid); n++) pid = `${pid0}-${n}`;
   const off = hash(pid) % every, minutes = []; for (let m = off; m < 60; m += every) minutes.push(m);
   const head = stops[stops.length - 1].name;
-  patterns.push({ key: `${key}|${op}`, line, u, every, rel: rel.id, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, calls,
+  patterns.push({ key: `${key}|${op}`, line, u, every, rel: rel.id, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, kind: kind === 'regional' ? 'regional' : 'intercity', calls,
     minutes, hours: kind === 'regional' ? [6, 23] : [7, 21],
     note: `From OpenStreetMap's route relation ${rel.id}${t.name ? ` (${t.name})` : ''}: who runs it, its stops and where it goes. The unit is by rule from the country and the wires (${isWired ? 'electrified' : 'not electrified'}${kind === 'fast' ? ', a fast train' : ''}), not checked for this line.` });
   operators[op] ??= { country: CC, lang: country.lang, staff: country.staff, note: 'From OpenStreetMap\'s route relations (the skeleton, tools/build-network.mjs).' };

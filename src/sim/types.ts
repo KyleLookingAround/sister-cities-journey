@@ -619,6 +619,8 @@ export type SkeletonSettlement = [NonNullable<PlaceDef['settlement']>['kind'], n
 export type SkeletonPlace = [string, string, number, number, string, string] | [string, string, number, number, string, string, string[]] | [string, string, number, number, string, string, string[], SkeletonSettlement];
 export interface SkeletonPatternDef {
   id: string; corridor: string; operator: string; headsign: string; unit: string; cars: number;
+  /** Its kind of service for the train by rule (src/sim/units.ts), where the skeleton import wrote it. */
+  kind?: ServiceKind;
   calls: [number, number, number][];
   minutes?: number[]; every?: number; hours: [number, number];
   note?: string;

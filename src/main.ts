@@ -50,6 +50,7 @@ import { WHENS, type When } from './sim/timeofday.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
+import { tickBoards } from './render/boards.ts';
 import { toXZ } from './sim/geo.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi, loadMode } from './together.ts';
@@ -599,6 +600,7 @@ function frame(now: number): void {
   overheard.frame(T, started && p.where === 'train' && snap.phase === 'seated', clock.rate);
   // the sky, the sun, the fog, the world round the camera
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(snap.clock); }
+  tickBoards(snap.clock);
   sky.update(camera, real);
   parts.setSun(sky.dir, camera.position, sky.daylight * (1 - dark));
   parts.fog.color.copy(sky.horizon).lerp(TUNNEL_DARK, dark); (scene.background as THREE.Color).copy(parts.fog.color);
@@ -685,6 +687,7 @@ function legsFrame(real: number, dt: number): void {
   } else { avatar.hide(); if (people) people.me = null; }
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(clockNow); }
+  tickBoards(clockNow);
   sky.update(camera, real);
   parts.setSun(sky.dir, camera.position, sky.daylight);
   parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
@@ -783,6 +786,22 @@ window.__view = {
     if (!at || !look) { pose = null; return; }
     const a = toXZ(at[0], at[1], route.origin), b = toXZ(look[0], look[1], route.origin);
     pose = [a.x, ground.railLevel(a.x, a.z) + at[2], a.z, b.x, ground.railLevel(b.x, b.z) + look[2], b.z];
+  },
+  /** Stand the camera a few metres in front of the nearest platform departure board, looking at it (for the shots). */
+  boardPose: (dist = 4.5) => {
+    let best: number[] | null = null, bd = Infinity;
+    scene.traverse(o => {
+      const m = o as THREE.Mesh; if (o.name !== 'departure-board' || !m.geometry) return;
+      const P = m.geometry.getAttribute('position'), N = m.geometry.getAttribute('normal');
+      for (let k = 0; k + 3 < P.count; k += 4) {
+        const x = (P.getX(k) + P.getX(k + 2)) / 2, y = (P.getY(k) + P.getY(k + 2)) / 2, z = (P.getZ(k) + P.getZ(k + 2)) / 2, d = Math.hypot(x - camera.position.x, z - camera.position.z);
+        if (d < bd) { bd = d; best = [x, y, z, N.getX(k), N.getZ(k)]; }
+      }
+    });
+    if (!best) return false;
+    const [x, y, z, nx, nz] = best as [number, number, number, number, number];
+    pose = [x + nx * dist, y - 0.5, z + nz * dist, x, y, z];
+    return true;
   },
   where: () => { const c = train!.cars[j.car]!; return { cam: camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: train!.group.visible, pax: { ...snap.pax }, fov: camera.fov }; },
 };

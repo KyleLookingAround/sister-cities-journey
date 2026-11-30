@@ -4,7 +4,7 @@
 // OSM places on that level as units with their names on the fascia (one canvas atlas for all); the travelators and
 // escalators along OSM's conveying ways (a dark belt between glass balustrades); the walkways above platform level
 // along the station's paths (the bridge to platforms 13 and 14) as a glazed deck; hanging signs for 13 and 14 along the
-// way; and the departure boards, amber LED lettering on black, redrawn when the departures change (a missed connection
+// way; and the departure boards in the station's country's look (src/render/boards.ts), redrawn when the departures change (a missed connection
 // shows "Departed"). Built once the ground under it is in; merged by material; nothing allocates per frame.
 import * as THREE from 'three';
 import type { ConcourseDef, PlaceDef, RouteDef } from '../sim/types.ts';
@@ -13,6 +13,9 @@ import { PLATFORM } from '../sim/units.ts';
 import { mapColor } from './palette.ts';
 import { selfLit } from './materials.ts';
 import type { Ground } from './train.ts';
+import { drawBoard } from './boards.ts';
+import { signStyle } from './signs.ts';
+import { boardKit, type BoardKit } from '../sim/boards.ts';
 
 type C = THREE.Color;
 type XZ = { x: number; z: number };
@@ -54,30 +57,14 @@ function tileTex(): THREE.Texture {
 /** One board's lines: time, destination, platform, expected. */
 export interface BoardRow { time: string; dest: string; plat: string; exp: string; late?: boolean }
 
-/** A departure board's canvas: amber on black, redrawn on set(). */
+/** A departure board's canvas in the station's country's look (src/render/boards.ts), redrawn on set(). */
 export class BoardFace {
   readonly tex: THREE.CanvasTexture; private cv: HTMLCanvasElement; private key = '';
-  constructor(w = 1024, h = 512) { this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4; this.set('Departures', [], ''); }
+  constructor(private kit: BoardKit = boardKit('nr'), w = 1024, h = 512) { this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4; this.set('Departures', [], ''); }
   set(title: string, rows: BoardRow[], foot: string): void {
     const key = title + JSON.stringify(rows) + foot; if (key === this.key) return; this.key = key;
-    const x = this.cv.getContext('2d')!, W = this.cv.width, H = this.cv.height;
-    const amber = '#' + col('board-led', '#ffb000').getHexString(), dim = '#' + col('board-led-dim', '#8a6200').getHexString(), late = '#' + col('board-led-late', '#ff7a3a').getHexString();
-    x.fillStyle = '#' + col('board-case', '#16181b').getHexString(); x.fillRect(0, 0, W, H);
-    x.fillStyle = '#050505'; x.fillRect(12, 12, W - 24, H - 24);
-    x.textBaseline = 'middle'; x.fillStyle = '#' + col('board-white', '#f4f4f0').getHexString();
-    x.font = `600 ${Math.round(H * 0.08)}px system-ui, sans-serif`; x.textAlign = 'left'; x.fillText(title, 34, H * 0.1);
-    x.font = `${Math.round(H * 0.05)}px system-ui, sans-serif`; x.fillStyle = dim;
-    const cols = [34, W * 0.17, W * 0.74, W * 0.85];
-    ['Time', 'Destination', 'Plat', 'Expected'].forEach((t, i) => x.fillText(t, cols[i]!, H * 0.2));
-    const rowH = H * 0.088, f = `${Math.round(H * 0.064)}px ui-monospace, Menlo, monospace`;
-    rows.slice(0, 8).forEach((r, i) => {
-      const y = H * 0.29 + i * rowH; x.font = f; x.fillStyle = amber;
-      x.fillText(r.time, cols[0]!, y);
-      let d = r.dest; while (x.measureText(d).width > cols[2]! - cols[1]! - 14 && d.length > 4) d = d.slice(0, -1);
-      x.fillText(d, cols[1]!, y); x.fillText(r.plat, cols[2]!, y);
-      x.fillStyle = r.late ? late : amber; x.fillText(r.exp, cols[3]!, y);
-    });
-    if (foot) { x.font = `${Math.round(H * 0.052)}px system-ui, sans-serif`; x.fillStyle = late; x.fillText(foot, 34, H * 0.95 - 8); }
+    drawBoard(this.cv.getContext('2d')!, this.cv.width, this.cv.height, this.kit, title === 'Departures' ? this.kit.words.title : title,
+      rows.map(r => ({ time: r.time, dest: r.dest, plat: r.plat, info: r.exp, ...(r.late ? { late: true } : {}) })), foot);
     this.tex.needsUpdate = true;
   }
 }
@@ -206,7 +193,7 @@ export function buildConcourse(route: RouteDef, placeId: string, ground: Ground)
       solid.beam({ x: px + nx * 0.6, z: pz + nz * 0.6 }, { x: px + nx * 0.58, z: pz + nz * 0.58 }, y + hh, y + 1.2, 0.03, steel);
     }
   }
-  const board = new BoardFace();
+  const board = new BoardFace(boardKit(signStyle(placeId, place.lang, place.region).id));
   if (platEdge) {
     // two boards hung over the concourse a few metres in from the barriers, facing in
     const { a, b } = platEdge, L = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / L, uz = (b.z - a.z) / L;
