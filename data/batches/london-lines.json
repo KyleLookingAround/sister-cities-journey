@@ -1,0 +1,11 @@
+{
+ "id": "london-lines",
+ "note": "The faster ways to London (docs/ROADMAP.md, Skeleton lines upgraded): the Avanti via Stoke from Cheadle Hulme by Macclesfield and Stoke-on-Trent, joining the Trent Valley at Colwich, and the Trent Valley from Rugby by Nuneaton, Tamworth and Lichfield to Stafford. Built in order by tools/build-lines.mjs on the backbone's stations; the world from the North West and West Midlands extracts.",
+ "region": "manchester",
+ "extracts": ["north_west-latest.osm.pbf", "west_midlands-latest.osm.pbf"],
+ "lines": [
+  { "id": "cheadle-hulme-stoke", "stations": ["Cheadle Hulme", "Bramhall", "Poynton", "Adlington", "Prestbury", "Macclesfield", "Congleton", "Kidsgrove", "Longport", "Stoke-on-Trent"], "both": true },
+  { "id": "rugby-stafford", "stations": ["Rugby", "Nuneaton", "Atherstone", "Polesworth", "Tamworth", "Lichfield Trent Valley", "Rugeley Trent Valley", "Stafford"], "both": true },
+  { "id": "stoke-rugeley", "stations": ["Stoke-on-Trent", "Stone", "Rugeley Trent Valley"], "both": true }
+ ]
+}
