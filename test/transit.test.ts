@@ -149,3 +149,9 @@ test('transit: the best seat by rule is the front row of the leading car, a metr
   const j = new Journey(routeOf('piccadilly', 'st-peters-square'), 1);
   assert.equal(j.car, j.unit.cars - 1); assert.equal(j.frontKept, j.car);
 });
+
+test('transit: a suspension railway\'s car hangs under its beam, its best seat at the front', () => {
+  const u = unitFor({ unit: 'Suspended car', operator: 'WSW', cars: 2, lang: 'de-DE' });
+  assert.equal(u.id, 'suspended'); assert.equal(u.best, 'front'); assert.equal(u.livery.body, 'wsw-body');
+  assert.ok(u.halfW < 1.2, 'narrow: 2.2 m across');
+});

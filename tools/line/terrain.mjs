@@ -68,6 +68,7 @@ function polyline(pts) {
 // LOW_FLOOR over its rail level, so they lie on the ground; the formation beside it the street's
 const LOW_FLOOR = 0.6, HIGH = JSON.parse(readFileSync(join(root, 'src/data/countries/trains.json'), 'utf8')).highFloor.operators.map(re => new RegExp(re, 'i'));
 const lowFloor = new Set(corridors.filter(c => c.mode === 'tram' && !net.patterns.some(p => p.corridor === c.id && HIGH.some(rx => rx.test(p.service?.operator ?? '')))).map(c => c.id));
+const SUSPENDED_RISE = 9, hung = new Set(corridors.filter(c => c.mode === 'suspended').map(c => c.id));
 if (lowFloor.size) console.log(`low-floor tram corridors (rail level ${LOW_FLOOR} m under the street): ${[...lowFloor].join(' ')}`);
 const legs = corridors.map(c => ({ id: c.id, line: polyline(c.paths.main.track.map(([la, lo]) => toGame(la, lo))), structures: c.features.filter(f => (f.kind === 'tunnel' || f.kind === 'viaduct') && f.to > f.from), kept: rec.kept?.[c.id] ?? null }));
 // the area: each corridor's track where a train is seen on it (the line's record: what condensing leaves out needs no
@@ -289,7 +290,7 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   const env = source === 'ea' || source === 'bayern' ? null : filter(under, 30, w => w.sort((a, b) => a - b)[Math.floor(w.length * 0.2)]);
   const med = source === 'copernicus' ? null : (() => { const m = filter(under, 3, w => w.sort((a, b) => a - b)[w.length >> 1]); return filter(filter(m, 8, w => Math.max(...w)), 8, w => Math.min(...w)); })();
   let r = Float64Array.from(under, (_, k) => (ea[k] ? med : env)?.[k] ?? (env ?? med)[k]);
-  for (const f of structures) {
+  for (const f of hung.has(id) ? [] : structures) {
     const k0 = Math.max(0, Math.floor((f.from - 10) / RAIL_STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / RAIL_STEP));
     // a tunnel running to the end of the line (a metro's, from one underground station to the next) is level with its
     // one open mouth: there's no ground beyond its other end to read
@@ -303,15 +304,18 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   // a low-floor tram's: under its street (before another corridor's level is taken, so its other way's matches)
   const low = lowFloor.has(id) ? LOW_FLOOR : 0;
   if (low) for (let k = 0; k < n; k++) r[k] -= low;
+  // a suspension railway's (its car's level, src/sim/units.ts, SUSPENDED_RISE): over the ground under it, which stays
+  if (hung.has(id)) for (let k = 0; k < n; k++) r[k] += SUSPENDED_RISE;
   // what the rail is in at each sample, for the formation: 1 in a tunnel of 80 m or more (the hill stays over it, as
   // src/render/tunnels.ts's BORE_MIN), 2 on a viaduct (the ground under it is never raised)
   const inside = new Uint8Array(n);
+  if (hung.has(id)) inside.fill(2);
   for (const f of structures) { if (f.kind === 'tunnel' && f.to - f.from < 80) continue; const k0 = Math.max(0, Math.ceil((f.from + (f.kind === 'tunnel' ? 6 : 0)) / RAIL_STEP)), k1 = Math.min(n - 1, Math.floor((f.to - (f.kind === 'tunnel' ? 6 : 0)) / RAIL_STEP)); for (let k = k0; k <= k1; k++) inside[k] = f.kind === 'tunnel' ? 1 : 2; }
   // where it runs beside a track already levelled (another corridor's, within 20 m: the same railway), that level, eased
   // in over 50 m
   let took = 0;
   const own = Float64Array.from(r);
-  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), o = levelled(x, z, low ? fromSets : 0); if (o.d < 20) { own[k] = NaN; r[k] = o.y; took++; } }
+  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), o = levelled(x, z, low || hung.has(id) ? fromSets : 0); if (o.d < 20) { own[k] = NaN; r[k] = o.y; took++; } }
   if (took) for (let k = 0; k < n; k++) if (Number.isFinite(own[k])) {
     let dn = Infinity, yn = 0; for (let q = Math.max(0, k - 10); q <= Math.min(n - 1, k + 10); q++) if (!Number.isFinite(own[q]) && Math.abs(q - k) < dn) { dn = Math.abs(q - k); yn = r[q]; }
     if (dn <= 10) { const t = dn / 10; r[k] = yn * (1 - t) + own[k] * t; }
