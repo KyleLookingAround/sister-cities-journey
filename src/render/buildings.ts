@@ -34,7 +34,7 @@ import { Lamps } from './world/lamps.ts';
 import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
-import { BOUNDS_GB, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
+import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 export { corners, decodeWorld, riseOf, SQUARE };
 export type { Cover, Hedge, Piece, WorldSquare };
@@ -172,10 +172,12 @@ export class BuildingsLayer {
     // the boundaries: OSM's mapped fences and walls (hedges with the hedges), and by rule the field edges nothing
     // follows and the gardens of the houses near the line (src/render/world/bounds.ts), with their sheds
     const reach = this.low ? BOUND_REACH.low : BOUND_REACH.high, bstyle = (x: number, z: number) => this.boundsAt(x, z);
-    const rule = ruleBounds(sq, { styleAt: bstyle, heightAt: (x, z) => this.h.heightAt(x, z), near: (x, z) => this.h.rail.distance(x, z) < reach });
+    const rule = ruleBounds(sq, { styleAt: bstyle, heightAt: (x, z) => this.h.heightAt(x, z), near: (x, z) => this.h.rail.distance(x, z) < reach, rail: (x, z) => this.h.rail.distance(x, z) });
     const hedgeList: Hedge[] = [...sq.hedges], walls: { kind: string; h: number; pts: Float32Array }[] = [];
     for (const b of [...(sq.bounds ?? []), ...rule.bounds]) {
-      const kind = resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
+      // a fence of no stated kind beside the line is the railway's (mesh or palisade), not a garden's close-board
+      const kind = b.kind === 'g' && this.h.rail.distance((b.pts[0]! + b.pts[b.pts.length - 2]!) / 2, (b.pts[1]! + b.pts[b.pts.length - 1]!) / 2) < RAIL_NEAR ? RAIL_FENCE
+        : resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
       if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
     }
     for (const q of this.placeBuildings([...sq.pieces, ...rule.sheds])) chunk(q.p.x, q.p.z).list.push(q);
@@ -444,29 +446,37 @@ export class BuildingsLayer {
   private boundsMesh(list: number[]): THREE.Mesh | null {
     if (!list.length) return null;
     const b = new Builder(), C = this.boundCol;
-    const slab = (ax: number, az: number, bx: number, bz: number, w: number, y0: number, y1: number, c: THREE.Color, top: THREE.Color | null) => {
-      const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2;
-      b.prism([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], y0, y1, c, top);
+    // a slab raked along the ground: from a0 to a1 at its start and b0 to b1 at its end (a fence on a slope follows it)
+    const slab = (ax: number, az: number, bx: number, bz: number, w: number, a0: number, a1: number, b0: number, b1: number, c: THREE.Color, top: THREE.Color | null) => {
+      const L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz * w / 2, nz = dx * w / 2;
+      const p = [b.v(ax + nx, a0, az + nz, c), b.v(bx + nx, b0, bz + nz, c), b.v(bx + nx, b1, bz + nz, c), b.v(ax + nx, a1, az + nz, c),
+        b.v(ax - nx, a0, az - nz, c), b.v(bx - nx, b0, bz - nz, c), b.v(bx - nx, b1, bz - nz, c), b.v(ax - nx, a1, az - nz, c)];
+      b.quad(p[0]!, p[1]!, p[2]!, p[3]!, nx, 0, nz); b.quad(p[4]!, p[5]!, p[6]!, p[7]!, -nx, 0, -nz);
+      b.quad(p[1]!, p[5]!, p[6]!, p[2]!, dx, 0, dz); b.quad(p[0]!, p[4]!, p[7]!, p[3]!, -dx, 0, -dz);
+      const t = top ?? c, q = [b.v(ax + nx, a1, az + nz, t), b.v(bx + nx, b1, bz + nz, t), b.v(bx - nx, b1, bz - nz, t), b.v(ax - nx, a1, az - nz, t)];
+      b.quad(q[0]!, q[1]!, q[2]!, q[3]!, 0, 1, 0);
     };
     for (let k = 0; k < list.length; k += BOUND) {
       const ax = list[k]!, az = list[k + 1]!, bx = list[k + 2]!, bz = list[k + 3]!, ya = list[k + 4]!, yb = list[k + 5]!, ht = list[k + 6]!, kind = BOUND_KINDS[list[k + 7]!]!;
-      const lo = Math.min(ya, yb) - 0.3, base = (ya + yb) / 2, L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bz - az, bx - ax);
+      const L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bz - az, bx - ax);
+      // a panel from just under the ground to its height above it, at each end
+      const full = (w: number, c: THREE.Color, top: THREE.Color | null, from = -0.3) => slab(ax, az, bx, bz, w, ya + from, ya + ht, yb + from, yb + ht, c, top);
       const tint = 0.9 + hash(ax * 0.13, az * 0.17) * 0.2;
       switch (kind) {
-        case 'd': slab(ax, az, bx, bz, 0.6, lo, base + ht, WALL.copy(C.dry).multiplyScalar(tint), TOP.copy(C.dry).multiplyScalar(tint * 1.08)); break;
-        case 's': case 'r': slab(ax, az, bx, bz, 0.45, lo, base + ht, WALL.copy(C.stone).multiplyScalar(tint), C.coping); break;
-        case 'b': slab(ax, az, bx, bz, 0.3, lo, base + ht, WALL.copy(C.brick).multiplyScalar(tint), C.coping); break;
-        case 'n': slab(ax, az, bx, bz, 0.3, lo, base + ht, WALL.copy(C.render).multiplyScalar(tint), C.coping); break;
-        case 'p': slab(ax, az, bx, bz, 0.06, lo, base + ht, WALL.copy(C.wood).multiplyScalar(tint), null); break;
-        case 'j': slab(ax, az, bx, bz, 0.05, base + 0.1, base + ht, WALL.copy(C.lath).multiplyScalar(tint), null); break;
-        case 'c': slab(ax, az, bx, bz, 0.03, lo, base + ht, C.mesh, null); break;
-        case 'i': slab(ax, az, bx, bz, 0.04, lo, base + ht, C.railing, null); break;
+        case 'd': full(0.6, WALL.copy(C.dry).multiplyScalar(tint), TOP.copy(C.dry).multiplyScalar(tint * 1.08)); break;
+        case 's': case 'r': full(0.45, WALL.copy(C.stone).multiplyScalar(tint), C.coping); break;
+        case 'b': full(0.3, WALL.copy(C.brick).multiplyScalar(tint), C.coping); break;
+        case 'n': full(0.3, WALL.copy(C.render).multiplyScalar(tint), C.coping); break;
+        case 'p': full(0.06, WALL.copy(C.wood).multiplyScalar(tint), null); break;
+        case 'j': full(0.05, WALL.copy(C.lath).multiplyScalar(tint), null, 0.1); break;
+        case 'c': full(0.03, C.mesh, null); break;
+        case 'i': full(0.04, C.railing, null); break;
         case 'l': case 'f': {
           // posts, and the rails (a post-and-rail fence) or strands of wire between them
           const step = kind === 'l' ? 2.5 : 3.5, n = Math.max(1, Math.round(L / step));
-          for (let q = 0; q < n; q++) { const t = q / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; b.box(x, z, lo, ya + (yb - ya) * t + ht + 0.05, 0.11, 0.11, yaw, C.post, null); }
+          for (let q = 0; q < n; q++) { const t = q / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = ya + (yb - ya) * t; b.box(x, z, y - 0.3, y + ht + 0.05, 0.11, 0.11, yaw, C.post, null); }
           const c = kind === 'l' ? C.post : C.wire, w = kind === 'l' ? 0.07 : 0.025, th = kind === 'l' ? 0.1 : 0.03;
-          for (const f of kind === 'l' ? [0.45, 0.92] : [0.55, 0.95]) slab(ax, az, bx, bz, w, base + ht * f - th, base + ht * f, c, null);
+          for (const f of kind === 'l' ? [0.45, 0.92] : [0.55, 0.95]) slab(ax, az, bx, bz, w, ya + ht * f - th, ya + ht * f, yb + ht * f - th, yb + ht * f, c, null);
           break;
         }
       }
