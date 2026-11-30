@@ -264,8 +264,27 @@ async function transitLine() {
   const lists = [];
   for (const b of boxes) lists.push(await fetchBox(b, 'osm-line'));
   const els = merge([...lists, relEls, ...(backEls ? [backEls] : [])]), highways = highwaysOf(els);
+  // the landmarks within 700 m of the open stretches (the boxes are narrower): what OSM links to Wikidata, with the nodes of
+  // their outlines, from Overpass (the public mirror), cached
+  const lmFile = join(rawDir, 'osm-line', `landmarks-${slug(rec.id ?? String(rec.relation))}.json`);
+  let lmEls = [];
+  if (existsSync(lmFile)) lmEls = JSON.parse(readFileSync(lmFile, 'utf8')).elements ?? [];
+  else {
+    const pts = []; for (const b of first) for (const [a, z] of b.kept) { const P = b.corridor.paths.main.track; for (let i = 0; i < P.length; i += 25) { const s = i * 8; if (s >= a - 50 && s <= z + 50) pts.push(P[i]); } }
+    if (pts.length > 1) {
+      const line = pts.map(([la, lo]) => `${la.toFixed(5)},${lo.toFixed(5)}`).join(',');
+      const q = `[out:json][timeout:120];nwr(around:700,${line})[wikidata][name];out body;>;out skel qt;`;
+      const r = await fetch(process.env.OVERPASS_URL ?? 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'user-agent': UA } }).catch(() => null);
+      const t = r?.ok ? await r.text() : '';
+      if (t.startsWith('{')) { writeFileSync(lmFile, t); lmEls = JSON.parse(t).elements ?? []; }
+      else console.log('  (no landmarks: Overpass answered ' + (r?.status ?? 'nothing') + ')');
+    }
+  }
+  // (an element twice, its body and then bare as a member of another: one, its tags kept)
+  const lmOne = new Map(); for (const e of lmEls) { const k = `${e.type}/${e.id}`; lmOne.set(k, { ...lmOne.get(k), ...e, ...(lmOne.get(k)?.tags && !e.tags ? { tags: lmOne.get(k).tags } : {}) }); }
+  const around = merge([els, [...lmOne.values()]]);
   chosen.clear();
-  const built = dirs.map(d => { const b0 = buildTransit({ ...base, ...d, id: 'probe', highways }), ids = b0.stops; return buildTransit({ ...base, ...d, id: `${ids[0].place}-${ids[ids.length - 1].place}-${slug(/^\d+$/.test(b0.ref) ? `${b0.mode}-${b0.ref}` : b0.ref || b0.mode)}`, highways }); });
+  const built = dirs.map(d => { const b0 = buildTransit({ ...base, ...d, id: 'probe', highways }), ids = b0.stops; return buildTransit({ ...base, ...d, id: `${ids[0].place}-${ids[ids.length - 1].place}-${slug(/^\d+$/.test(b0.ref) ? `${b0.mode}-${b0.ref}` : b0.ref || b0.mode)}`, highways, around }); });
   for (const b of built) {
     const P = b.corridor.paths.main;
     console.log(`${b.corridor.id}: ${(b.L / 1000).toFixed(2)} km, ${b.mode}; stops ${P.stations.map(s => `${s.place} ${s.at}${s.side ? ' ' + s.side[0] : ''}`).join(', ')}`);
