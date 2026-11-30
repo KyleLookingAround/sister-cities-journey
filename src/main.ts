@@ -901,7 +901,14 @@ window.__view = {
     // train is still on the line), which holds on every tier
     range: () => { const first = j.stops[0], last = j.stops[j.stops.length - 1], sAt = (t: number) => j.at(t).s; return first && last ? [sAt(Number.isFinite(first.dep) ? first.dep : first.arr), sAt(last.arr - 1)] : [0, j.track.length]; },
     marks: () => [...j.stops.map((st, i) => ({ s: j.at((Number.isFinite(st.arr) ? st.arr : st.dep) - (i === j.stops.length - 1 ? 1 : 0)).s, name: st.name, kind: 'station' })), ...(j.leg.features ?? []).filter(f => f.name).map(f => ({ s: (f.from + f.to) / 2, name: f.name!, kind: f.kind, from: f.from, to: f.to }))].sort((a, b) => a.s - b.s),
-    timeAt: (s: number) => j.timeAt(s),
+    // the time the train's middle reaches s, by halving between the first departure and the last arrival on the
+    // timeline itself (Journey.timeAt reads a table a skeleton line's condensed run doesn't fill)
+    timeAt: (s: number) => {
+      const first = j.stops[0], last = j.stops[j.stops.length - 1]; if (!first || !last) return j.timeAt(s);
+      let lo = Number.isFinite(first.dep) ? first.dep : first.arr, hi = last.arr - 1;
+      for (let k = 0; k < 40 && hi - lo > 0.2; k++) { const mid = (lo + hi) / 2; if (j.at(mid).s < s) lo = mid; else hi = mid; }
+      return hi;
+    },
     pose: (s: number, side: 'left' | 'right', across = 4, up = 2.6, out = 60) => {
       const p = j.track.at(Math.max(0, Math.min(j.track.length, s))), k = side === 'right' ? 1 : -1;
       const ex = p.x - p.dz * across * k, ez = p.z + p.dx * across * k, lx = p.x - p.dz * out * k, lz = p.z + p.dx * out * k;
