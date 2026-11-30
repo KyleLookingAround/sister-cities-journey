@@ -404,7 +404,7 @@ export type TransitMode = 'tram' | 'metro' | 'bus' | 'ferry';
  *  rule round the plate, and capitals. Each field from the deepest pack that gives it. */
 export interface MetroStyle { tiles?: 'bevel' | 'flat' | 'panel'; wall?: string; ceiling?: string; band?: string; plate?: string; plateText?: string; frame?: boolean; caps?: boolean; note?: string }
 
-export type FeatureKind = 'viaduct' | 'bridge' | 'overbridge' | 'tunnel' | 'cutting' | 'embankment' | 'river' | 'road' | 'landmark' | 'junction' | 'depot';
+export type FeatureKind = 'viaduct' | 'bridge' | 'overbridge' | 'tunnel' | 'cutting' | 'embankment' | 'river' | 'road' | 'landmark' | 'junction' | 'depot' | 'crossing';
 
 export interface FeatureDef {
   id: string;

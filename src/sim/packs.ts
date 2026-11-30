@@ -58,6 +58,8 @@ export interface PackDef {
 /** A region's style pack for building by rule: the mix of homes (terraced rows, semis, detached), what walls and roofs
  *  each kind of building takes (the --map-bld-* colour letters of src/render/world/tiles.ts, weighted), how many
  *  storeys, how many roofs are hipped, and the countryside's hedges, woods and hedgerow trees. */
+/** What a bridge is built of. */
+export type BridgeMat = 'brick' | 'stone' | 'concrete' | 'steel';
 export interface BuildStyle {
   homes?: { terrace: number; semi: number; detached: number };
   /** Walls by kind (home, shop, flats, church, shed, farm): letter to weight. */
@@ -80,6 +82,13 @@ export interface BuildStyle {
    *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
    *  BoundKind's. */
   bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number>; wall?: string }; garden?: { back?: Record<string, number>; divide?: Record<string, number>; front?: Record<string, number>; shed?: number }; fence?: string; wall?: string };
+  /** Bridges (src/render/world/bridges.ts): what a road bridge, a main road's, a footbridge, another railway's and an
+   *  aqueduct are built of. */
+  bridges?: { road?: BridgeMat; main?: BridgeMat; foot?: BridgeMat; rail?: BridgeMat; water?: BridgeMat };
+  /** Level crossings (src/render/junctions.ts): the barriers where OSM doesn't say (full across the road, half on the
+   *  approach side, or none), the road lights (two red lamps flashing in turn, or one), and whether a St Andrew's cross
+   *  stands by the road. */
+  crossing?: { barrier?: 'full' | 'half' | 'none'; lights?: 'twin' | 'single'; cross?: boolean };
   note?: string;
 }
 

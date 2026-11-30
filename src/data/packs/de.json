@@ -1,65 +1,599 @@
 {
-  "name": "Deutschland",
-  "lang": "de-DE",
-  "note": "The country pack for Germany: posters, graffiti, phrases and papers in German, broad enough for any line there. Bands, papers, shops and graffiti names made up (any likeness is chance); real places as text. Glosses in English for a future translation hook.",
-  "where": { "ring": [[54.9,8.3],[54.8,9.9],[54.2,11.2],[54.6,13.4],[53.9,14.3],[52.4,14.6],[51.0,15.0],[50.3,12.2],[49.0,13.8],[47.6,13.0],[47.3,10.2],[47.6,7.6],[49.0,8.2],[49.5,6.4],[50.3,6.2],[51.9,6.0],[53.3,7.2],[53.7,7.0]] },
-  "tags": ["de"],
-  "density": { "cutting": 0.24, "bridge": 0.72, "terrace": 0.16, "wall": 0.14, "hoarding": 0.85, "subway": 0.6, "shop": 0.8 },
-  "uses": {
-    "cutting": { "graffiti": 7, "phrase": 1, "mural": 0.5 },
-    "bridge": { "graffiti": 6, "phrase": 1.2, "mural": 0.8 },
-    "terrace": { "graffiti": 3, "mural": 1, "phrase": 0.8 },
-    "wall": { "graffiti": 4, "phrase": 0.8, "poster": 1.6 },
-    "hoarding": { "poster": 9, "notice": 1 },
-    "subway": { "poster": 3, "graffiti": 2.5, "phrase": 0.6, "notice": 0.5 }
-  },
-  "build": {"bounds": {"field": {"-": 8, "f": 2}, "garden": {"back": {"j": 4, "h": 4, "c": 2}, "front": {"j": 3, "h": 4, "-": 2, "s": 1}, "shed": 0.2}, "fence": "c", "wall": "n"}, "trees": {"conifer": 0.4}, "note": "From memory of German towns: detached houses and rows of town houses, blocks of flats round the middle; render in white and pastels, red and dark tiles; open fields with few hedges, woods of beech and spruce. Boundaries from memory: open fields, a Jägerzaun (crossed laths) or a hedge round the garden, mesh behind.", "homes": {"terrace": 0.2, "semi": 0.2, "detached": 0.6}, "walls": {"home": {"r": 75, "u": 10, "b": 10, "s": 5}, "shop": {"r": 65, "c": 20, "u": 10, "s": 5}, "flats": {"r": 55, "c": 40, "g": 5}, "church": {"s": 65, "r": 25, "b": 10}, "shed": {"m": 65, "c": 35}, "farm": {"r": 55, "b": 25, "s": 20}}, "roofs": {"home": {"t": 78, "l": 22}, "shop": {"t": 70, "l": 30}, "church": {"t": 55, "l": 45}, "farm": {"t": 85, "l": 15}}, "storeys": {"home": 2, "shop": 3, "flats": 5}, "hip": 0.3, "flats": 0.18, "flatShops": 0.15, "fields": {"hedges": 0.15, "wood": 0.16, "treeEvery": 80, "size": 240}},
-  "metro": {"tiles": "panel", "wall": "hall-ubahn-panel", "ceiling": "hall-ubahn-ceiling", "band": "hall-ubahn-band", "plate": "hall-ubahn-plate", "plateText": "hall-ubahn-plate-text", "note": "A German U-Bahn's stations by reference: enamel wall panels, a coloured band and the name in white on blue, from memory."},
-  "items": [
-    { "kind": "graffiti", "style": "tag", "text": "KRANZ", "palette": ["#111418"] },
-    { "kind": "graffiti", "style": "tag", "text": "ZORN", "palette": ["#1d2a6b"] },
-    { "kind": "graffiti", "style": "tag", "text": "BLITZ", "palette": ["#111418"] },
-    { "kind": "graffiti", "style": "tag", "text": "WUSEL", "palette": ["#7a1730"] },
-    { "kind": "graffiti", "style": "throwup", "text": "FUNK", "palette": ["#f2f2f2", "#111418"], "weight": 1.4 },
-    { "kind": "graffiti", "style": "throwup", "text": "KOMET", "palette": ["#c7d4e0", "#1a1a1a"] },
-    { "kind": "graffiti", "style": "piece", "text": "ACHT", "palette": ["#e2553a", "#2fb5a8", "#141414", "#ffffff"], "size": [3.2, 1.3] },
-    { "kind": "graffiti", "style": "piece", "text": "LUFT", "palette": ["#f2d23c", "#3a64e2", "#141414", "#ffffff"], "size": [3.2, 1.3] },
-
-    { "kind": "phrase", "style": "painted", "text": "ALLES WIRD GUT", "palette": ["#f2f2f2"], "gloss": "everything will be fine" },
-    { "kind": "phrase", "style": "painted", "text": "FEIERABEND", "palette": ["#f2d23c"], "gloss": "knocking-off time" },
-    { "kind": "phrase", "style": "painted", "text": "KEIN BOCK", "palette": ["#c7d4e0"], "gloss": "can't be bothered", "weight": 0.6 },
-    { "kind": "mural", "style": "mural", "text": "", "motif": "heart", "palette": ["#e2553a", "#f2d23c", "#2a3b8f"], "weight": 0.6 },
-
-    { "kind": "poster", "style": "gig", "title": "{band}", "lines": ["live", "{venue}", "{date}"], "palette": ["#141414", "#f2d23c", "#f2f2f2"], "weight": 3 },
-    { "kind": "poster", "style": "gig", "title": "{band}", "lines": ["Tour 2026", "{venue} · {date}", "Einlass 19 Uhr"], "palette": ["#f2ece0", "#c0392b", "#1b1b1b"], "weight": 3 },
-    { "kind": "poster", "style": "event", "title": "Flohmarkt", "lines": ["jeden Sonntag", "ab 8 Uhr"], "palette": ["#f2ece0", "#2a3b8f", "#1b1b1b"], "gloss": "flea market" },
-    { "kind": "poster", "style": "event", "title": "Weihnachtsmarkt", "lines": ["Glühwein · Lebkuchen · Kunsthandwerk", "ab {date}"], "palette": ["#7a1730", "#e8c547", "#f2ece0"], "tags": ["christmas"], "weight": 4 },
-    { "kind": "poster", "style": "advert", "title": "Deutschlandticket", "lines": ["ein Ticket für Bus und Bahn", "überall im Nahverkehr"], "palette": ["#d2232a", "#ffffff", "#1b1b1b"], "weight": 1.5, "note": "The national local-transport ticket, as text; no logo." },
-
-    { "kind": "notice", "style": "notice", "title": "Rauchen verboten", "lines": ["auf dem gesamten Bahnsteig"], "palette": ["#ffffff", "#d2232a", "#1b1b1b"] },
-    { "kind": "notice", "style": "notice", "title": "Bitte achten Sie", "lines": ["auf Ihr Gepäck"], "palette": ["#ffffff", "#1b1b1b", "#f2d23c"] },
-
-    { "kind": "band", "name": "Die Verspätungen" },
-    { "kind": "band", "name": "Gleis Neun" },
-    { "kind": "band", "name": "Kaffee & Kuchen" },
-    { "kind": "band", "name": "Oberleitung" },
-    { "kind": "venue", "name": "Stadthalle" },
-
-    { "kind": "newspaper", "name": "Der Morgenbote", "palette": ["#1b1b1b", "#f2ece0"], "headlines": ["Bahn: neuer Fahrplan ab Dezember", "Bäckerei feiert 100 Jahre", "Wetter: grau, aber trocken", "Radweg endlich fertig"] },
-
-    { "kind": "snippet", "text": "Der Zug hat schon wieder Verspätung.", "gloss": "The train's late again." },
-    { "kind": "snippet", "text": "Steigst du am Hauptbahnhof aus?", "gloss": "Are you getting off at the main station?" },
-    { "kind": "snippet", "text": "Nächste Woche ist Weihnachtsmarkt.", "tags": ["christmas"], "gloss": "The Christmas market is next week." },
-    { "kind": "snippet", "text": "Ist hier noch frei?", "gloss": "Is this seat free?" },
-
-    { "kind": "shop", "style": "bakery", "name": "Bäckerei Sonnenschein", "palette": ["#f2ece0", "#7a4a1d"], "font": "serif" },
-    { "kind": "shop", "style": "kiosk", "name": "Kiosk am Eck", "palette": ["#2a3b8f", "#ffffff"], "font": "sans-serif" },
-    { "kind": "shop", "style": "takeaway", "name": "Döner Express", "palette": ["#c0392b", "#f2d23c"], "font": "sans-serif" },
-    { "kind": "shop", "style": "cafe", "name": "Café Zeitlos", "palette": ["#3a2a1d", "#f2ece0"], "font": "serif" },
-    { "kind": "shop", "style": "pharmacy", "name": "Stadt-Apotheke", "palette": ["#d2232a", "#ffffff"], "font": "sans-serif" },
-
-    { "kind": "chime", "name": "db-gong", "note": "The gong before a German station announcement: a hook for the sound layer." },
-    { "kind": "siren", "name": "martinshorn", "note": "The German two-tone siren (the Martinshorn): a hook." },
-    { "kind": "bells", "name": "noon-bells", "tags": ["church"], "note": "Church bells at noon: a hook." }
+ "name": "Deutschland",
+ "lang": "de-DE",
+ "note": "The country pack for Germany: posters, graffiti, phrases and papers in German, broad enough for any line there. Bands, papers, shops and graffiti names made up (any likeness is chance); real places as text. Glosses in English for a future translation hook.",
+ "where": {
+  "ring": [
+   [
+    54.9,
+    8.3
+   ],
+   [
+    54.8,
+    9.9
+   ],
+   [
+    54.2,
+    11.2
+   ],
+   [
+    54.6,
+    13.4
+   ],
+   [
+    53.9,
+    14.3
+   ],
+   [
+    52.4,
+    14.6
+   ],
+   [
+    51.0,
+    15.0
+   ],
+   [
+    50.3,
+    12.2
+   ],
+   [
+    49.0,
+    13.8
+   ],
+   [
+    47.6,
+    13.0
+   ],
+   [
+    47.3,
+    10.2
+   ],
+   [
+    47.6,
+    7.6
+   ],
+   [
+    49.0,
+    8.2
+   ],
+   [
+    49.5,
+    6.4
+   ],
+   [
+    50.3,
+    6.2
+   ],
+   [
+    51.9,
+    6.0
+   ],
+   [
+    53.3,
+    7.2
+   ],
+   [
+    53.7,
+    7.0
+   ]
   ]
+ },
+ "tags": [
+  "de"
+ ],
+ "density": {
+  "cutting": 0.24,
+  "bridge": 0.72,
+  "terrace": 0.16,
+  "wall": 0.14,
+  "hoarding": 0.85,
+  "subway": 0.6,
+  "shop": 0.8
+ },
+ "uses": {
+  "cutting": {
+   "graffiti": 7,
+   "phrase": 1,
+   "mural": 0.5
+  },
+  "bridge": {
+   "graffiti": 6,
+   "phrase": 1.2,
+   "mural": 0.8
+  },
+  "terrace": {
+   "graffiti": 3,
+   "mural": 1,
+   "phrase": 0.8
+  },
+  "wall": {
+   "graffiti": 4,
+   "phrase": 0.8,
+   "poster": 1.6
+  },
+  "hoarding": {
+   "poster": 9,
+   "notice": 1
+  },
+  "subway": {
+   "poster": 3,
+   "graffiti": 2.5,
+   "phrase": 0.6,
+   "notice": 0.5
+  }
+ },
+ "build": {
+  "bridges": {
+   "road": "concrete",
+   "main": "concrete",
+   "foot": "steel",
+   "rail": "steel",
+   "water": "stone"
+  },
+  "crossing": {
+   "barrier": "half",
+   "lights": "single",
+   "cross": true
+  },
+  "bounds": {
+   "field": {
+    "-": 8,
+    "f": 2
+   },
+   "garden": {
+    "back": {
+     "j": 4,
+     "h": 4,
+     "c": 2
+    },
+    "front": {
+     "j": 3,
+     "h": 4,
+     "-": 2,
+     "s": 1
+    },
+    "shed": 0.2
+   },
+   "fence": "c",
+   "wall": "n"
+  },
+  "trees": {
+   "conifer": 0.4
+  },
+  "note": "From memory of German towns: detached houses and rows of town houses, blocks of flats round the middle; render in white and pastels, red and dark tiles; open fields with few hedges, woods of beech and spruce. Boundaries from memory: open fields, a Jägerzaun (crossed laths) or a hedge round the garden, mesh behind. Bridges and level crossings from memory: concrete road bridges; half barriers, a single red light and the Andreaskreuz.",
+  "homes": {
+   "terrace": 0.2,
+   "semi": 0.2,
+   "detached": 0.6
+  },
+  "walls": {
+   "home": {
+    "r": 75,
+    "u": 10,
+    "b": 10,
+    "s": 5
+   },
+   "shop": {
+    "r": 65,
+    "c": 20,
+    "u": 10,
+    "s": 5
+   },
+   "flats": {
+    "r": 55,
+    "c": 40,
+    "g": 5
+   },
+   "church": {
+    "s": 65,
+    "r": 25,
+    "b": 10
+   },
+   "shed": {
+    "m": 65,
+    "c": 35
+   },
+   "farm": {
+    "r": 55,
+    "b": 25,
+    "s": 20
+   }
+  },
+  "roofs": {
+   "home": {
+    "t": 78,
+    "l": 22
+   },
+   "shop": {
+    "t": 70,
+    "l": 30
+   },
+   "church": {
+    "t": 55,
+    "l": 45
+   },
+   "farm": {
+    "t": 85,
+    "l": 15
+   }
+  },
+  "storeys": {
+   "home": 2,
+   "shop": 3,
+   "flats": 5
+  },
+  "hip": 0.3,
+  "flats": 0.18,
+  "flatShops": 0.15,
+  "fields": {
+   "hedges": 0.15,
+   "wood": 0.16,
+   "treeEvery": 80,
+   "size": 240
+  }
+ },
+ "metro": {
+  "tiles": "panel",
+  "wall": "hall-ubahn-panel",
+  "ceiling": "hall-ubahn-ceiling",
+  "band": "hall-ubahn-band",
+  "plate": "hall-ubahn-plate",
+  "plateText": "hall-ubahn-plate-text",
+  "note": "A German U-Bahn's stations by reference: enamel wall panels, a coloured band and the name in white on blue, from memory."
+ },
+ "items": [
+  {
+   "kind": "graffiti",
+   "style": "tag",
+   "text": "KRANZ",
+   "palette": [
+    "#111418"
+   ]
+  },
+  {
+   "kind": "graffiti",
+   "style": "tag",
+   "text": "ZORN",
+   "palette": [
+    "#1d2a6b"
+   ]
+  },
+  {
+   "kind": "graffiti",
+   "style": "tag",
+   "text": "BLITZ",
+   "palette": [
+    "#111418"
+   ]
+  },
+  {
+   "kind": "graffiti",
+   "style": "tag",
+   "text": "WUSEL",
+   "palette": [
+    "#7a1730"
+   ]
+  },
+  {
+   "kind": "graffiti",
+   "style": "throwup",
+   "text": "FUNK",
+   "palette": [
+    "#f2f2f2",
+    "#111418"
+   ],
+   "weight": 1.4
+  },
+  {
+   "kind": "graffiti",
+   "style": "throwup",
+   "text": "KOMET",
+   "palette": [
+    "#c7d4e0",
+    "#1a1a1a"
+   ]
+  },
+  {
+   "kind": "graffiti",
+   "style": "piece",
+   "text": "ACHT",
+   "palette": [
+    "#e2553a",
+    "#2fb5a8",
+    "#141414",
+    "#ffffff"
+   ],
+   "size": [
+    3.2,
+    1.3
+   ]
+  },
+  {
+   "kind": "graffiti",
+   "style": "piece",
+   "text": "LUFT",
+   "palette": [
+    "#f2d23c",
+    "#3a64e2",
+    "#141414",
+    "#ffffff"
+   ],
+   "size": [
+    3.2,
+    1.3
+   ]
+  },
+  {
+   "kind": "phrase",
+   "style": "painted",
+   "text": "ALLES WIRD GUT",
+   "palette": [
+    "#f2f2f2"
+   ],
+   "gloss": "everything will be fine"
+  },
+  {
+   "kind": "phrase",
+   "style": "painted",
+   "text": "FEIERABEND",
+   "palette": [
+    "#f2d23c"
+   ],
+   "gloss": "knocking-off time"
+  },
+  {
+   "kind": "phrase",
+   "style": "painted",
+   "text": "KEIN BOCK",
+   "palette": [
+    "#c7d4e0"
+   ],
+   "gloss": "can't be bothered",
+   "weight": 0.6
+  },
+  {
+   "kind": "mural",
+   "style": "mural",
+   "text": "",
+   "motif": "heart",
+   "palette": [
+    "#e2553a",
+    "#f2d23c",
+    "#2a3b8f"
+   ],
+   "weight": 0.6
+  },
+  {
+   "kind": "poster",
+   "style": "gig",
+   "title": "{band}",
+   "lines": [
+    "live",
+    "{venue}",
+    "{date}"
+   ],
+   "palette": [
+    "#141414",
+    "#f2d23c",
+    "#f2f2f2"
+   ],
+   "weight": 3
+  },
+  {
+   "kind": "poster",
+   "style": "gig",
+   "title": "{band}",
+   "lines": [
+    "Tour 2026",
+    "{venue} · {date}",
+    "Einlass 19 Uhr"
+   ],
+   "palette": [
+    "#f2ece0",
+    "#c0392b",
+    "#1b1b1b"
+   ],
+   "weight": 3
+  },
+  {
+   "kind": "poster",
+   "style": "event",
+   "title": "Flohmarkt",
+   "lines": [
+    "jeden Sonntag",
+    "ab 8 Uhr"
+   ],
+   "palette": [
+    "#f2ece0",
+    "#2a3b8f",
+    "#1b1b1b"
+   ],
+   "gloss": "flea market"
+  },
+  {
+   "kind": "poster",
+   "style": "event",
+   "title": "Weihnachtsmarkt",
+   "lines": [
+    "Glühwein · Lebkuchen · Kunsthandwerk",
+    "ab {date}"
+   ],
+   "palette": [
+    "#7a1730",
+    "#e8c547",
+    "#f2ece0"
+   ],
+   "tags": [
+    "christmas"
+   ],
+   "weight": 4
+  },
+  {
+   "kind": "poster",
+   "style": "advert",
+   "title": "Deutschlandticket",
+   "lines": [
+    "ein Ticket für Bus und Bahn",
+    "überall im Nahverkehr"
+   ],
+   "palette": [
+    "#d2232a",
+    "#ffffff",
+    "#1b1b1b"
+   ],
+   "weight": 1.5,
+   "note": "The national local-transport ticket, as text; no logo."
+  },
+  {
+   "kind": "notice",
+   "style": "notice",
+   "title": "Rauchen verboten",
+   "lines": [
+    "auf dem gesamten Bahnsteig"
+   ],
+   "palette": [
+    "#ffffff",
+    "#d2232a",
+    "#1b1b1b"
+   ]
+  },
+  {
+   "kind": "notice",
+   "style": "notice",
+   "title": "Bitte achten Sie",
+   "lines": [
+    "auf Ihr Gepäck"
+   ],
+   "palette": [
+    "#ffffff",
+    "#1b1b1b",
+    "#f2d23c"
+   ]
+  },
+  {
+   "kind": "band",
+   "name": "Die Verspätungen"
+  },
+  {
+   "kind": "band",
+   "name": "Gleis Neun"
+  },
+  {
+   "kind": "band",
+   "name": "Kaffee & Kuchen"
+  },
+  {
+   "kind": "band",
+   "name": "Oberleitung"
+  },
+  {
+   "kind": "venue",
+   "name": "Stadthalle"
+  },
+  {
+   "kind": "newspaper",
+   "name": "Der Morgenbote",
+   "palette": [
+    "#1b1b1b",
+    "#f2ece0"
+   ],
+   "headlines": [
+    "Bahn: neuer Fahrplan ab Dezember",
+    "Bäckerei feiert 100 Jahre",
+    "Wetter: grau, aber trocken",
+    "Radweg endlich fertig"
+   ]
+  },
+  {
+   "kind": "snippet",
+   "text": "Der Zug hat schon wieder Verspätung.",
+   "gloss": "The train's late again."
+  },
+  {
+   "kind": "snippet",
+   "text": "Steigst du am Hauptbahnhof aus?",
+   "gloss": "Are you getting off at the main station?"
+  },
+  {
+   "kind": "snippet",
+   "text": "Nächste Woche ist Weihnachtsmarkt.",
+   "tags": [
+    "christmas"
+   ],
+   "gloss": "The Christmas market is next week."
+  },
+  {
+   "kind": "snippet",
+   "text": "Ist hier noch frei?",
+   "gloss": "Is this seat free?"
+  },
+  {
+   "kind": "shop",
+   "style": "bakery",
+   "name": "Bäckerei Sonnenschein",
+   "palette": [
+    "#f2ece0",
+    "#7a4a1d"
+   ],
+   "font": "serif"
+  },
+  {
+   "kind": "shop",
+   "style": "kiosk",
+   "name": "Kiosk am Eck",
+   "palette": [
+    "#2a3b8f",
+    "#ffffff"
+   ],
+   "font": "sans-serif"
+  },
+  {
+   "kind": "shop",
+   "style": "takeaway",
+   "name": "Döner Express",
+   "palette": [
+    "#c0392b",
+    "#f2d23c"
+   ],
+   "font": "sans-serif"
+  },
+  {
+   "kind": "shop",
+   "style": "cafe",
+   "name": "Café Zeitlos",
+   "palette": [
+    "#3a2a1d",
+    "#f2ece0"
+   ],
+   "font": "serif"
+  },
+  {
+   "kind": "shop",
+   "style": "pharmacy",
+   "name": "Stadt-Apotheke",
+   "palette": [
+    "#d2232a",
+    "#ffffff"
+   ],
+   "font": "sans-serif"
+  },
+  {
+   "kind": "chime",
+   "name": "db-gong",
+   "note": "The gong before a German station announcement: a hook for the sound layer."
+  },
+  {
+   "kind": "siren",
+   "name": "martinshorn",
+   "note": "The German two-tone siren (the Martinshorn): a hook."
+  },
+  {
+   "kind": "bells",
+   "name": "noon-bells",
+   "tags": [
+    "church"
+   ],
+   "note": "Church bells at noon: a hook."
+  }
+ ]
 }

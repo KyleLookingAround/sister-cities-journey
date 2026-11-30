@@ -155,6 +155,7 @@
   }
  },
  "build": {
+  "bridges": {"road": "stone", "main": "concrete", "foot": "steel", "rail": "stone", "water": "stone"}, "crossing": {"barrier": "half", "lights": "single", "cross": false},
   "bounds": {
    "field": {
     "-": 8,
@@ -180,7 +181,7 @@
    "conifer": 0.12,
    "evergreen": 0.04
   },
-  "note": "From memory of French towns: houses in rows along the old streets, detached pavillons beyond, flats at the middle; render in cream and ochre, pale stone, Roman tiles; open fields with few hedges, woods and lines of planes. Boundaries from memory: open fields, rendered garden walls with grilles in front, mesh fences behind.",
+  "note": "From memory of French towns: houses in rows along the old streets, detached pavillons beyond, flats at the middle; render in cream and ochre, pale stone, Roman tiles; open fields with few hedges, woods and lines of planes. Boundaries from memory: open fields, rendered garden walls with grilles in front, mesh fences behind. Bridges and level crossings from memory: stone road bridges, concrete on the main roads; half barriers with a single flashing red light (the passage à niveau).",
   "homes": {
    "terrace": 0.25,
    "semi": 0.1,

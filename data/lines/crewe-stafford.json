@@ -36,8 +36,8 @@
  "sizes": {
   "fine": 355,
   "world": 101,
-  "bytes": 2928826,
-  "gzip": 1306715
+  "bytes": 2963531,
+  "gzip": 1328743
  },
  "relations": [
   {
