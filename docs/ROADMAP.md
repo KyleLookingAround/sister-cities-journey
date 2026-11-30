@@ -161,6 +161,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Hosting and data tools:** map tiles in Supabase Storage (a larger plan or a CDN if coverage outgrows it); osmium with bulk extracts such as Geofabrik's in the data tools only; OpenFreeMap's vector tiles at runtime for real buildings on tier-0 lines (29 November).
 - **Large ideas** (30 November 2026): "I do like them all": the planet's skeleton, the world built on the device, one world archive, a traveller who stays where they arrive, one world clock, today's weather, the network through time, fixes at the source, open packs (see Large ideas).
 - **Rare moments** (30 November 2026): "random rare events, like a school trip boarding the train, or a celebrity, or even a guy trying to make coffee on a London train… we can make references". Seeded, rare things to witness, not story cards; references as nods, never a real person (`docs/IDEAS.md`, Rare moments).
+- **References and the real thing** (30 November 2026): "everything should be a reference if we can't use the real thing. In the future we could reach out to local bands to see if they'd like to feature in the game as a poster or a celeb." (`docs/IDEAS.md`, References and the real thing).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Open questions for the owner
@@ -176,3 +177,4 @@ Until answered, the work takes the default given.
 7. **Condensed times.** A condensed train keeps its own shorter timetable (St Pancras 10:01, Paris about an hour later), so the clock never jumps. Or keep the real times and let the clock leap forward in the dark at each seam? Default: the shorter timetable.
 8. **How short.** Long runs hurry up to 3× away from stations and viaducts, and long tunnels keep about ten seconds of dark at each end. More, less, or seams in the open too? Default: as built.
 9. **Which large idea first?** Default: the suggested order under Large ideas, starting with the world archive and building on the device.
+10. **Featuring people for real.** When should we start asking local bands and venues to feature, and who sends the asks (you, or a page in the game they can reply to)? Default: after the first shareable release, asked by you.

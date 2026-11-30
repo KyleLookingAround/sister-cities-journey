@@ -249,6 +249,16 @@ The owner: "random rare events, like a school trip boarding the train, or a cele
 
 Sources for the nods: the Tube coffee student (london-now.co.uk, "London Tube commuters surprised by onboard coffee shop"); the hair-straightener steak, the crossword, the laptop on the floor, the chatty Southern driver, the crab and the Doncaster spotters (news reports collected in BuzzFeed's "Funniest things to happen on British public transport" and elsewhere); the "Welcome to Luton" sign (Max Fosh, 2022, tubefilter.com).
 
+## References and the real thing (the owner, 30 November 2026)
+
+The owner: "everything should be a reference if we can't use the real thing. In the future we could reach out to local bands to see if they'd like to feature in the game as a poster or a celeb."
+
+- **References by default**: every band, paper, shop, famous face and viral moment the game can't use for real is a nod locals would recognise (a name that rhymes with the scene, a familiar look, a well-known moment retold), never a copy, a likeness or a logo; each pack item says what it nods to in its `note`.
+- **Featured by invitation**: local bands, venues, cafés, breweries, street artists and creators asked whether they'd like to appear for real: a band's gig poster on their own city's platforms, a mural by the artist who painted the real one, a musician as the rare-moment famous face or busker. Each comes in as a pack item marked with its permission (who agreed, when, what it covers, how to withdraw), placed by the same rules, and taken out if they ask.
+- **A simple way to ask**: a short page explaining the game, what featuring means (a poster, a mural, a cameo, a busker's tune), that it's free and can be withdrawn, and what we need (artwork or a photo, their words, their permission); starting with the bands and venues round the built lines (Stockport, Manchester, Nuremberg).
+- **Their sound too**: a featured band's track as the tinny phone music or a busker's tune near their home station, with their licence recorded.
+- **Credits**: everyone featured listed on the page's credits with a link, so featuring is worth it to them.
+
 ## Local secrets
 
 - **Found, not shown** (**built** 28 November: secrets noticed by sight, kept in the journal).
