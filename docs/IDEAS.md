@@ -54,6 +54,13 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Channel route, low: Kent has only the country pack.** Rule: a `gb/south-east` pack (Kent: oast houses as a build note, hop festivals, the Garden of England), like the new `fr/hauts-de-france`.
 - **Every region, low: tall trees right beside the line in Germany.** A conifer can still stand 5 m from the track in Franconia, its trunk close to the window. Rule: grow the clearance with the tree's height (no trunk within its own height of a main line, as lineside vegetation rules do).
 
+## Area review (round 4, 30 November 2026; docs/reviews/areas.md)
+
+- **London's 11, high: the top-deck seat looks at a red wall.** From the seat beside County Hall the view out of the window is the bus's own red side panel (the glazing doesn't line up with the seat, or the seat sits behind a pillar), though the bus from outside shows its windows. Rule: the bus's seats from the same window list as its glazing, as the trains' are (`src/sim/units.ts` seatsOf), so every window seat has glass beside it.
+- **Paris Métro, medium: stations as bare grey boxes.** Gare du Nord's Métro platform is plain grey walls and a dark vault. Rule: a metro style by network in the sign styles (Paris: white bevelled tiles, the vault lit, enamel name plates in dark blue with white letters; London: the line's colour band), drawn by rule for every station of that network.
+- **Sheffield, low: Supertram in railway colours.** The tram is drawn white with a blue and red band; Supertram's Stagecoach livery is blue, red and orange. Rule: Supertram's operator in `src/data/countries/liveries.json` (and each tram network's).
+- **Trams, low: tram stops drawn as railway platforms.** Blackpool's Promenade stops have tactile strips and a yellow line at a full railway height. Rule: a tram stop's platform low (about 300 mm over the rail), its edge a white line and no yellow, by mode.
+
 ## Area review (round 3, 30 November 2026; docs/reviews/areas.md)
 
 - **Euston, Leeds, Paris Nord, high: big termini as country halts.** Running into Euston shows a cream cottage on a grassy bank beside a brick-faced platform; Leeds and the Gare du Nord arrive in the open, with no roof over the platforms. Rule: a terminus or big station takes its trainshed and concourse from OSM (`building=train_station`, the roof over the platforms, `railway=platform` count), and the world tool keeps the station's own block rather than the houses OSM maps nearby.
