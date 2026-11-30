@@ -2,7 +2,7 @@
 
 Window Seat (working name, 29 November 2026; first called Twin Towns Express) is a first-person passenger journey simulator. You travel as a passenger, between Stockport and its twin towns: Béziers (twinned 1972) and Heilbronn (twinned 1982), by train, coach and ferry. The pleasure is that it feels like the real journey: the platform, the train pulling in, finding a seat, the line unrolling past the window, the announcement in the local language, the connection at the far end.
 
-It is a simulator, not a tycoon or a roguelite: no money, no score pressure, no random story cards. The one exception, the owner's own (29 November 2026): a friendly streak for riding the Daily journey on consecutive days (The Daily journey, below), with nothing lost but the number quietly resetting. Things go wrong only as real journeys go wrong (a late train, a missed connection, rain), drawn from the journey's seed.
+It is a simulator, not a tycoon or a roguelite: no money, no score pressure, no random story cards. The one exception, the owner's own (29 November 2026): a friendly streak for riding the Daily journey on consecutive days (The Daily journey, below), with nothing lost but the number quietly resetting. Things go wrong only as real journeys go wrong (a late train, a missed connection, rain), drawn from the journey's seed. Rare moments are welcome (the owner, 30 November 2026: a school trip boarding, someone famous, a passenger making coffee): things you happen to see, seeded and rare, never a card, a choice or a consequence (`docs/IDEAS.md`, Rare moments).
 
 ## Destinations
 

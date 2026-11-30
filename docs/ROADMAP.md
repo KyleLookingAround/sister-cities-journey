@@ -117,6 +117,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Station life**: cleaners, staff in hi-vis, a coffee kiosk with a queue, pigeons, a busker at big stations.
 - **Within the budgets** (the owner: they mustn't hurt performance): instanced, only within a few hundred metres, cheap vertex-shader motion, no per-frame allocations, thinner on Low and when the frame rate drops; the perf check gains busy street and station moments.
 - **Driven by packs and calendars**: what happens where comes from the place's tags and the date (match days, markets, festivals), never hand placing.
+- **Rare moments** (the owner, 30 November 2026; `docs/IDEAS.md`, Rare moments): seeded, rare things to witness (a school trip boarding, a famous face, the roaming café), as pack items placed by tags, the hour and the season. *Suggested first:* the moment format and resolver with five moments (a school trip, a hen party, the roaming café, the carriage crossword, a steam special).
 - *Suggested next* (`docs/IDEAS.md`, The world alive): **one wind for everything** (turbines, smoke, flags, trees and rain agreeing), **depots and sidings filled by the hour**, **regulars** (the same people at the same station and hour every day), and **things that react to the train** (waves, startled animals, the wind of an express).
 
 ## Still to do, by area
@@ -159,6 +160,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Daily journey and its streak** (29 November): one iconic journey a day for everyone, shared departures every ten minutes; the one exception to no scores is a friendly streak kept on the device (no reminders, no loss messages, a missed day forgiven once a week).
 - **Hosting and data tools:** map tiles in Supabase Storage (a larger plan or a CDN if coverage outgrows it); osmium with bulk extracts such as Geofabrik's in the data tools only; OpenFreeMap's vector tiles at runtime for real buildings on tier-0 lines (29 November).
 - **Large ideas** (30 November 2026): "I do like them all": the planet's skeleton, the world built on the device, one world archive, a traveller who stays where they arrive, one world clock, today's weather, the network through time, fixes at the source, open packs (see Large ideas).
+- **Rare moments** (30 November 2026): "random rare events, like a school trip boarding the train, or a celebrity, or even a guy trying to make coffee on a London train… we can make references". Seeded, rare things to witness, not story cards; references as nods, never a real person (`docs/IDEAS.md`, Rare moments).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Open questions for the owner

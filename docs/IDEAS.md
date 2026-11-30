@@ -215,6 +215,40 @@ Beyond the roadmap's Places that feel alive (traffic, people, things happening, 
 **Aboard**
 - **Passengers who react**: heads turn at an announcement, someone looks out at the viaduct, faces lit by phones in a tunnel, a late passenger asleep against the window, a child pointing at another train.
 
+## Rare moments (the owner, 30 November 2026)
+
+The owner: "random rare events, like a school trip boarding the train, or a celebrity, or even a guy trying to make coffee on a London train… we can make references". Things you happen to witness, not story cards: no choice, no consequence, nothing to win. Each is a pack item (`moment`) with where it can happen (tags, the hour, the day, the season), how rare it is (most journeys have none; a regular rider sees one every week or so), the people and props it brings (the crowd's figures with a costume, a held prop, a few overheard lines, maybe a sound), and drawn from the journey's seed on its own stream so nothing else moves. Seen ones go in the journal. References are nods to well-known viral moments, never a real person's name, face or voice.
+
+**Groups who board**
+- **A school trip**: hi-vis tabards, a teacher counting heads twice, packed lunches, a chant, all off at the museum's station; weekday term time only.
+- **A hen party** in sashes and a **stag do** in matching shirts, Friday and Saturday towards Blackpool, Newcastle or Prague.
+- **A brass band** with cased instruments on the way to a contest, a **choir** that starts singing, **morris dancers** with their bells.
+- **Festival-goers** with wellies and tents in June; **marathon runners** wrapped in foil with medals; **cosplayers** heading to a convention.
+- **Football fans** for an away game, singing (the packs' clubs; match days already bring colours).
+- **A wedding party** boarding in their finery on a Saturday; a **Santa run** in December.
+
+**Someone famous**
+- **A famous face**: someone in sunglasses at a table, a few passengers whispering and one asking for a selfie; never a real person, only the stir it makes.
+- **A creator filming a harmless stunt**: a vlogger presenting a mock award to the "passenger of the day", or a home-made welcome sign held up at a station (in the spirit of the "Welcome to Luton" sign prank), with a phone on a stick.
+
+**Viral nods** (inspired by real clips, made up and unnamed)
+- **The roaming café**: a student brewing coffee on a little cart in the carriage and handing cups to strangers (after the Tube coffee shop videos).
+- **The improvised grill**: a passenger making a steak sandwich with hair straighteners while everyone watches.
+- **The carriage crossword**: on a delayed train, one cheerful passenger gets the whole coach shouting out answers.
+- **The floor office**: a commuter on a packed train working on a laptop lying in the aisle.
+- **The chatty driver**: an announcement with banter about the weather, the football or the lack of a buffet.
+- **The excited spotters**: two people on the platform end beside themselves over a freight train.
+- **The first-class crab**: a lost crab sitting on a seat (or a pigeon riding one stop, as pigeons really do).
+- **A tap dancer** on a quiet platform, a magician doing card tricks for a bored child.
+
+**Moments on the line**
+- **A steam special** passing the other way, people with cameras on every bridge.
+- **A proposal** on a platform, a cheer through the window; **balloons** for a birthday carried aboard.
+- **Moving house**: a passenger with a standard lamp and a pot plant; a double bass taking a seat of its own; a surfboard on the way to Cornwall.
+- **Delay spirit**: on a long stop, strangers start talking, someone shares biscuits.
+
+Sources for the nods: the Tube coffee student (london-now.co.uk, "London Tube commuters surprised by onboard coffee shop"); the hair-straightener steak, the crossword, the laptop on the floor, the chatty Southern driver, the crab and the Doncaster spotters (news reports collected in BuzzFeed's "Funniest things to happen on British public transport" and elsewhere); the "Welcome to Luton" sign (Max Fosh, 2022, tubefilter.com).
+
 ## Local secrets
 
 - **Found, not shown** (**built** 28 November: secrets noticed by sight, kept in the journal).
