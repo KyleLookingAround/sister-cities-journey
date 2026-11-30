@@ -27,18 +27,23 @@ export interface Piece {
 export interface Cover { cls: string; w: number; pts: Float32Array }
 /** A hedge along a field's edge: its height and line (x, z pairs, real). */
 export interface Hedge { h: number; pts: Float32Array }
+/** A mapped boundary (OSM's fences and walls, tools/line/bounds.mjs) or one by rule (src/render/world/bounds.ts): its
+ *  kind (BoundKind), height and line. */
+export interface Bound { kind: string; h: number; pts: Float32Array }
 export interface WorldSquare {
   head: Record<string, unknown>; pieces: Piece[];
   trees: Float32Array;      // x, z, height, spread each
   chimneys: Float32Array;   // x, z, height, foot's half width each
   cover: Cover[]; hedges: Hedge[];
+  /** The mapped fences and walls (B lines), where the square has them. */
+  bounds?: Bound[];
 }
 
 /** A square's header, buildings, trees, chimneys, cover and hedges from its text. */
 export function decodeWorld(key: string, text: string): WorldSquare {
   const [i, j] = key.split('_').map(Number) as [number, number], X = i * SQUARE - 500, Z = j * SQUARE - 500;
   const lines = text.split('\n'), head = JSON.parse(lines[0]!) as Record<string, unknown>, pieces: Piece[] = [];
-  let trees = new Float32Array(0), chimneys = new Float32Array(0); const cover: Cover[] = [], hedges: Hedge[] = [];
+  let trees = new Float32Array(0), chimneys = new Float32Array(0); const cover: Cover[] = [], hedges: Hedge[] = [], bounds: Bound[] = [];
   // an area's or street's points from p: the first in full, then steps of whole metres ('~' and in full for a long one)
   const points = (l: string, p: number, n: number): Float32Array => {
     const out = new Float32Array(n * 2); let qx = 0, qz = 0;
@@ -70,6 +75,7 @@ export function decodeWorld(key: string, text: string): WorldSquare {
     } else if (l[0] === 'A') cover.push({ cls: l[1]!, w: 0, pts: points(l, 4, num(l, 2, 2)) });
     else if (l[0] === 'L') cover.push({ cls: 'r', w: num(l, 1, 1) / 2, pts: points(l, 4, num(l, 2, 2)) });
     else if (l[0] === 'H') hedges.push({ h: num(l, 1, 1) / 10, pts: points(l, 4, num(l, 2, 2)) });
+    else if (l[0] === 'B') bounds.push({ kind: l[1]!, h: num(l, 2, 1) / 10, pts: points(l, 5, num(l, 3, 2)) });
     else if (l[0] === 'C') {
       const n = (l.length - 1) / 7; chimneys = new Float32Array(n * 4);
       for (let q = 0; q < n; q++) { const p = 1 + q * 7; chimneys[q * 4] = X + num(l, p, 2) / 4; chimneys[q * 4 + 1] = Z + num(l, p + 2, 2) / 4; chimneys[q * 4 + 2] = num(l, p + 4, 2) / 10; chimneys[q * 4 + 3] = num(l, p + 6, 1) / 10; }
@@ -78,7 +84,7 @@ export function decodeWorld(key: string, text: string): WorldSquare {
       for (let q = 0; q < n; q++) { const p = 1 + q * 5, xz = num(l, p, 3); trees[q * 4] = X + 480 + Math.floor(xz / 832) * 1.25; trees[q * 4 + 1] = Z + 480 + (xz % 832) * 1.25; trees[q * 4 + 2] = num(l, p + 3, 1) / 2; trees[q * 4 + 3] = num(l, p + 4, 1) / 5; }
     }
   }
-  return { head, pieces, trees, chimneys, cover, hedges };
+  return { head, pieces, trees, chimneys, cover, hedges, bounds };
 }
 
 /** A roof's rise over its walls: as the data gives it, else by kind (a church's steep, a 1930s hip a little steeper than

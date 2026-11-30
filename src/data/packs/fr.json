@@ -1,565 +1,586 @@
 {
-  "name": "France",
-  "lang": "fr-FR",
-  "note": "The country pack for France, broad, so the first French lines feel lived in before Occitanie or Béziers have packs: posters, graffiti, phrases and papers in French. Bands, papers, shops and graffiti names made up (any likeness is chance). Glosses in English.",
-  "where": {
-    "ring": [
-      [
-        51.1,
-        2.5
-      ],
-      [
-        50.9,
-        1.6
-      ],
-      [
-        50.1,
-        1.4
-      ],
-      [
-        49.7,
-        -1.3
-      ],
-      [
-        48.7,
-        -1.6
-      ],
-      [
-        48.9,
-        -3.5
-      ],
-      [
-        48.4,
-        -4.8
-      ],
-      [
-        47.3,
-        -2.6
-      ],
-      [
-        46.2,
-        -1.3
-      ],
-      [
-        45.0,
-        -1.3
-      ],
-      [
-        43.4,
-        -1.8
-      ],
-      [
-        42.8,
-        -0.5
-      ],
-      [
-        42.4,
-        3.2
-      ],
-      [
-        43.2,
-        3.3
-      ],
-      [
-        43.5,
-        4.8
-      ],
-      [
-        43.0,
-        6.0
-      ],
-      [
-        43.7,
-        7.5
-      ],
-      [
-        44.4,
-        6.9
-      ],
-      [
-        45.9,
-        7.0
-      ],
-      [
-        46.4,
-        6.1
-      ],
-      [
-        47.5,
-        7.5
-      ],
-      [
-        48.0,
-        7.6
-      ],
-      [
-        49.0,
-        8.2
-      ],
-      [
-        49.5,
-        6.4
-      ],
-      [
-        50.2,
-        4.8
-      ],
-      [
-        50.8,
-        3.0
-      ]
-    ]
-  },
-  "tags": [
-    "fr"
-  ],
-  "density": {
-    "cutting": 0.26,
-    "bridge": 0.72,
-    "terrace": 0.18,
-    "wall": 0.14,
-    "hoarding": 0.85,
-    "subway": 0.6,
-    "shop": 0.8
-  },
-  "uses": {
-    "cutting": {
-      "graffiti": 7,
-      "phrase": 1.2,
-      "mural": 0.5
-    },
-    "bridge": {
-      "graffiti": 6,
-      "phrase": 1.2,
-      "mural": 0.8
-    },
-    "terrace": {
-      "graffiti": 3,
-      "mural": 1,
-      "phrase": 0.8
-    },
-    "wall": {
-      "graffiti": 4,
-      "phrase": 1,
-      "poster": 1.6
-    },
-    "hoarding": {
-      "poster": 9,
-      "notice": 1
-    },
-    "subway": {
-      "poster": 3,
-      "graffiti": 2.5,
-      "phrase": 0.6,
-      "notice": 0.5
-    }
-  },
-  "build": {
-    "trees": {
-      "conifer": 0.12,
-      "evergreen": 0.04
-    },
-    "note": "From memory of French towns: houses in rows along the old streets, detached pavillons beyond, flats at the middle; render in cream and ochre, pale stone, Roman tiles; open fields with few hedges, woods and lines of planes.",
-    "homes": {
-      "terrace": 0.25,
-      "semi": 0.1,
-      "detached": 0.65
-    },
-    "walls": {
-      "home": {
-        "r": 55,
-        "u": 25,
-        "s": 15,
-        "b": 5
-      },
-      "shop": {
-        "r": 55,
-        "u": 20,
-        "s": 20,
-        "c": 5
-      },
-      "flats": {
-        "c": 50,
-        "r": 40,
-        "g": 10
-      },
-      "church": {
-        "s": 85,
-        "u": 15
-      },
-      "shed": {
-        "m": 60,
-        "c": 40
-      },
-      "farm": {
-        "s": 50,
-        "r": 35,
-        "u": 15
-      }
-    },
-    "roofs": {
-      "home": {
-        "t": 92,
-        "l": 8
-      },
-      "shop": {
-        "t": 85,
-        "l": 15
-      },
-      "church": {
-        "t": 60,
-        "l": 40
-      },
-      "farm": {
-        "t": 95,
-        "l": 5
-      }
-    },
-    "storeys": {
-      "home": 2,
-      "shop": 3,
-      "flats": 5
-    },
-    "hip": 0.45,
-    "flats": 0.12,
-    "flatShops": 0.1,
-    "fields": {
-      "hedges": 0.2,
-      "wood": 0.1,
-      "treeEvery": 70,
-      "size": 260
-    }
-  },
-  "items": [
-    {
-      "kind": "graffiti",
-      "style": "tag",
-      "text": "KOSMO",
-      "palette": [
-        "#111418"
-      ]
-    },
-    {
-      "kind": "graffiti",
-      "style": "tag",
-      "text": "ZAZ",
-      "palette": [
-        "#1d2a6b"
-      ]
-    },
-    {
-      "kind": "graffiti",
-      "style": "tag",
-      "text": "MIEL",
-      "palette": [
-        "#7a1730"
-      ]
-    },
-    {
-      "kind": "graffiti",
-      "style": "throwup",
-      "text": "SOLEIL",
-      "palette": [
-        "#f2d23c",
-        "#111418"
-      ],
-      "weight": 1.4
-    },
-    {
-      "kind": "graffiti",
-      "style": "throwup",
-      "text": "BRUME",
-      "palette": [
-        "#c7d4e0",
-        "#1a1a1a"
-      ]
-    },
-    {
-      "kind": "graffiti",
-      "style": "piece",
-      "text": "ZÉPHYR",
-      "palette": [
-        "#e2553a",
-        "#3a64e2",
-        "#141414",
-        "#ffffff"
-      ],
-      "size": [
-        3.4,
-        1.3
-      ]
-    },
-    {
-      "kind": "phrase",
-      "style": "painted",
-      "text": "ON LÂCHE RIEN",
-      "palette": [
-        "#f2f2f2"
-      ],
-      "gloss": "we don't give up"
-    },
-    {
-      "kind": "phrase",
-      "style": "painted",
-      "text": "BISOUS",
-      "palette": [
-        "#ff9ec7"
-      ],
-      "gloss": "kisses"
-    },
-    {
-      "kind": "phrase",
-      "style": "painted",
-      "text": "CARPE DIEM",
-      "palette": [
-        "#f2d23c"
-      ],
-      "weight": 0.5
-    },
-    {
-      "kind": "mural",
-      "style": "mural",
-      "text": "",
-      "motif": "sun",
-      "palette": [
-        "#f2a33c",
-        "#3a64e2",
-        "#f2ece0"
-      ],
-      "weight": 1.2
-    },
-    {
-      "kind": "mural",
-      "style": "mural",
-      "text": "",
-      "motif": "grapes",
-      "palette": [
-        "#5a2a6b",
-        "#2e7d32",
-        "#f2ece0"
-      ],
-      "tags": [
-        "wine"
-      ]
-    },
-    {
-      "kind": "poster",
-      "style": "gig",
-      "title": "{band}",
-      "lines": [
-        "en concert",
-        "{venue}",
-        "{date}"
-      ],
-      "palette": [
-        "#141414",
-        "#f2d23c",
-        "#f2f2f2"
-      ],
-      "weight": 3
-    },
-    {
-      "kind": "poster",
-      "style": "gig",
-      "title": "{band}",
-      "lines": [
-        "tournée 2026",
-        "{venue} · {date}"
-      ],
-      "palette": [
-        "#f2ece0",
-        "#2a3b8f",
-        "#c0392b"
-      ],
-      "weight": 3
-    },
-    {
-      "kind": "poster",
-      "style": "event",
-      "title": "Vide-grenier",
-      "lines": [
-        "dimanche",
-        "place du marché"
-      ],
-      "palette": [
-        "#f2ece0",
-        "#2a3b8f",
-        "#1b1b1b"
-      ],
-      "gloss": "car boot sale"
-    },
-    {
-      "kind": "poster",
-      "style": "event",
-      "title": "Marché de Noël",
-      "lines": [
-        "vin chaud · artisans",
-        "à partir du {date}"
-      ],
-      "palette": [
-        "#7a1730",
-        "#e8c547",
-        "#f2ece0"
-      ],
-      "tags": [
-        "christmas"
-      ],
-      "weight": 4
-    },
-    {
-      "kind": "poster",
-      "style": "event",
-      "title": "Fête de la musique",
-      "lines": [
-        "21 juin",
-        "partout en ville"
-      ],
-      "palette": [
-        "#2fb5a8",
-        "#141414",
-        "#ffffff"
-      ],
-      "months": [
-        5,
-        6
-      ],
-      "weight": 3
-    },
-    {
-      "kind": "notice",
-      "style": "notice",
-      "title": "Attention",
-      "lines": [
-        "un train peut en cacher un autre"
-      ],
-      "palette": [
-        "#ffffff",
-        "#d2232a",
-        "#1b1b1b"
-      ],
-      "weight": 2,
-      "note": "The famous level-crossing and platform warning, as text."
-    },
-    {
-      "kind": "band",
-      "name": "Les Retardataires"
-    },
-    {
-      "kind": "band",
-      "name": "Quai Numéro Neuf"
-    },
-    {
-      "kind": "band",
-      "name": "Café Crème"
-    },
-    {
-      "kind": "band",
-      "name": "La Correspondance"
-    },
-    {
-      "kind": "venue",
-      "name": "la salle des fêtes"
-    },
-    {
-      "kind": "newspaper",
-      "name": "Le Courrier du Matin",
-      "palette": [
-        "#1b1b1b",
-        "#f2ece0"
-      ],
-      "headlines": [
-        "Grève : trafic perturbé jeudi",
-        "La boulangerie du coin fête ses cent ans",
-        "Météo : un temps de saison",
-        "Le marché de Noël ouvre ses portes"
-      ]
-    },
-    {
-      "kind": "snippet",
-      "text": "Il fait un froid de canard ce matin.",
-      "tags": [
-        "cold"
-      ],
-      "gloss": "It's freezing this morning.",
-      "weight": 2
-    },
-    {
-      "kind": "snippet",
-      "text": "On se retrouve au marché ?",
-      "gloss": "Meet at the market?"
-    },
-    {
-      "kind": "snippet",
-      "text": "Encore une grève jeudi, j'te jure.",
-      "gloss": "Another strike on Thursday, I swear."
-    },
-    {
-      "kind": "snippet",
-      "text": "C'est libre, ici ?",
-      "gloss": "Is this seat free?"
-    },
-    {
-      "kind": "shop",
-      "style": "bakery",
-      "name": "Boulangerie du Midi",
-      "palette": [
-        "#f2ece0",
-        "#7a4a1d"
-      ],
-      "font": "serif"
-    },
-    {
-      "kind": "shop",
-      "style": "tabac",
-      "name": "Tabac Presse",
-      "palette": [
-        "#d2232a",
-        "#ffffff"
-      ],
-      "font": "sans-serif"
-    },
-    {
-      "kind": "shop",
-      "style": "cafe",
-      "name": "Café de la Gare",
-      "palette": [
-        "#0f3d2e",
-        "#f2ece0"
-      ],
-      "font": "serif"
-    },
-    {
-      "kind": "shop",
-      "style": "pharmacy",
-      "name": "Pharmacie Centrale",
-      "palette": [
-        "#0f6b3e",
-        "#ffffff"
-      ],
-      "font": "sans-serif"
-    },
-    {
-      "kind": "chime",
-      "name": "sncf",
-      "note": "SNCF's four-note jingle before an announcement: a hook for the sound layer."
-    },
-    {
-      "kind": "siren",
-      "name": "pin-pon",
-      "note": "The French two-tone pin-pon: a hook."
-    }
-  ],
-  "icons": [
-    {
-      "id": "paris-metro",
-      "name": "Le Métro de Paris",
-      "kind": "metro",
-      "where": "Paris",
-      "ride": [
-        "paris-metro-4"
-      ],
-      "seen": "its entrances in every street",
-      "note": "Line 4 built from Gare du Nord to Châtelet (docs/DESIGN.md, Trams and metros); the Art Nouveau entrances aren't drawn yet."
-    }
+ "name": "France",
+ "lang": "fr-FR",
+ "note": "The country pack for France, broad, so the first French lines feel lived in before Occitanie or Béziers have packs: posters, graffiti, phrases and papers in French. Bands, papers, shops and graffiti names made up (any likeness is chance). Glosses in English.",
+ "where": {
+  "ring": [
+   [
+    51.1,
+    2.5
+   ],
+   [
+    50.9,
+    1.6
+   ],
+   [
+    50.1,
+    1.4
+   ],
+   [
+    49.7,
+    -1.3
+   ],
+   [
+    48.7,
+    -1.6
+   ],
+   [
+    48.9,
+    -3.5
+   ],
+   [
+    48.4,
+    -4.8
+   ],
+   [
+    47.3,
+    -2.6
+   ],
+   [
+    46.2,
+    -1.3
+   ],
+   [
+    45.0,
+    -1.3
+   ],
+   [
+    43.4,
+    -1.8
+   ],
+   [
+    42.8,
+    -0.5
+   ],
+   [
+    42.4,
+    3.2
+   ],
+   [
+    43.2,
+    3.3
+   ],
+   [
+    43.5,
+    4.8
+   ],
+   [
+    43.0,
+    6.0
+   ],
+   [
+    43.7,
+    7.5
+   ],
+   [
+    44.4,
+    6.9
+   ],
+   [
+    45.9,
+    7.0
+   ],
+   [
+    46.4,
+    6.1
+   ],
+   [
+    47.5,
+    7.5
+   ],
+   [
+    48.0,
+    7.6
+   ],
+   [
+    49.0,
+    8.2
+   ],
+   [
+    49.5,
+    6.4
+   ],
+   [
+    50.2,
+    4.8
+   ],
+   [
+    50.8,
+    3.0
+   ]
   ]
+ },
+ "tags": [
+  "fr"
+ ],
+ "density": {
+  "cutting": 0.26,
+  "bridge": 0.72,
+  "terrace": 0.18,
+  "wall": 0.14,
+  "hoarding": 0.85,
+  "subway": 0.6,
+  "shop": 0.8
+ },
+ "uses": {
+  "cutting": {
+   "graffiti": 7,
+   "phrase": 1.2,
+   "mural": 0.5
+  },
+  "bridge": {
+   "graffiti": 6,
+   "phrase": 1.2,
+   "mural": 0.8
+  },
+  "terrace": {
+   "graffiti": 3,
+   "mural": 1,
+   "phrase": 0.8
+  },
+  "wall": {
+   "graffiti": 4,
+   "phrase": 1,
+   "poster": 1.6
+  },
+  "hoarding": {
+   "poster": 9,
+   "notice": 1
+  },
+  "subway": {
+   "poster": 3,
+   "graffiti": 2.5,
+   "phrase": 0.6,
+   "notice": 0.5
+  }
+ },
+ "build": {
+  "bounds": {
+   "field": {
+    "-": 8,
+    "f": 2
+   },
+   "garden": {
+    "back": {
+     "n": 5,
+     "c": 3,
+     "h": 2
+    },
+    "front": {
+     "n": 5,
+     "i": 3,
+     "h": 2
+    },
+    "shed": 0.1
+   },
+   "fence": "c",
+   "wall": "n"
+  },
+  "trees": {
+   "conifer": 0.12,
+   "evergreen": 0.04
+  },
+  "note": "From memory of French towns: houses in rows along the old streets, detached pavillons beyond, flats at the middle; render in cream and ochre, pale stone, Roman tiles; open fields with few hedges, woods and lines of planes. Boundaries from memory: open fields, rendered garden walls with grilles in front, mesh fences behind.",
+  "homes": {
+   "terrace": 0.25,
+   "semi": 0.1,
+   "detached": 0.65
+  },
+  "walls": {
+   "home": {
+    "r": 55,
+    "u": 25,
+    "s": 15,
+    "b": 5
+   },
+   "shop": {
+    "r": 55,
+    "u": 20,
+    "s": 20,
+    "c": 5
+   },
+   "flats": {
+    "c": 50,
+    "r": 40,
+    "g": 10
+   },
+   "church": {
+    "s": 85,
+    "u": 15
+   },
+   "shed": {
+    "m": 60,
+    "c": 40
+   },
+   "farm": {
+    "s": 50,
+    "r": 35,
+    "u": 15
+   }
+  },
+  "roofs": {
+   "home": {
+    "t": 92,
+    "l": 8
+   },
+   "shop": {
+    "t": 85,
+    "l": 15
+   },
+   "church": {
+    "t": 60,
+    "l": 40
+   },
+   "farm": {
+    "t": 95,
+    "l": 5
+   }
+  },
+  "storeys": {
+   "home": 2,
+   "shop": 3,
+   "flats": 5
+  },
+  "hip": 0.45,
+  "flats": 0.12,
+  "flatShops": 0.1,
+  "fields": {
+   "hedges": 0.2,
+   "wood": 0.1,
+   "treeEvery": 70,
+   "size": 260
+  }
+ },
+ "items": [
+  {
+   "kind": "graffiti",
+   "style": "tag",
+   "text": "KOSMO",
+   "palette": [
+    "#111418"
+   ]
+  },
+  {
+   "kind": "graffiti",
+   "style": "tag",
+   "text": "ZAZ",
+   "palette": [
+    "#1d2a6b"
+   ]
+  },
+  {
+   "kind": "graffiti",
+   "style": "tag",
+   "text": "MIEL",
+   "palette": [
+    "#7a1730"
+   ]
+  },
+  {
+   "kind": "graffiti",
+   "style": "throwup",
+   "text": "SOLEIL",
+   "palette": [
+    "#f2d23c",
+    "#111418"
+   ],
+   "weight": 1.4
+  },
+  {
+   "kind": "graffiti",
+   "style": "throwup",
+   "text": "BRUME",
+   "palette": [
+    "#c7d4e0",
+    "#1a1a1a"
+   ]
+  },
+  {
+   "kind": "graffiti",
+   "style": "piece",
+   "text": "ZÉPHYR",
+   "palette": [
+    "#e2553a",
+    "#3a64e2",
+    "#141414",
+    "#ffffff"
+   ],
+   "size": [
+    3.4,
+    1.3
+   ]
+  },
+  {
+   "kind": "phrase",
+   "style": "painted",
+   "text": "ON LÂCHE RIEN",
+   "palette": [
+    "#f2f2f2"
+   ],
+   "gloss": "we don't give up"
+  },
+  {
+   "kind": "phrase",
+   "style": "painted",
+   "text": "BISOUS",
+   "palette": [
+    "#ff9ec7"
+   ],
+   "gloss": "kisses"
+  },
+  {
+   "kind": "phrase",
+   "style": "painted",
+   "text": "CARPE DIEM",
+   "palette": [
+    "#f2d23c"
+   ],
+   "weight": 0.5
+  },
+  {
+   "kind": "mural",
+   "style": "mural",
+   "text": "",
+   "motif": "sun",
+   "palette": [
+    "#f2a33c",
+    "#3a64e2",
+    "#f2ece0"
+   ],
+   "weight": 1.2
+  },
+  {
+   "kind": "mural",
+   "style": "mural",
+   "text": "",
+   "motif": "grapes",
+   "palette": [
+    "#5a2a6b",
+    "#2e7d32",
+    "#f2ece0"
+   ],
+   "tags": [
+    "wine"
+   ]
+  },
+  {
+   "kind": "poster",
+   "style": "gig",
+   "title": "{band}",
+   "lines": [
+    "en concert",
+    "{venue}",
+    "{date}"
+   ],
+   "palette": [
+    "#141414",
+    "#f2d23c",
+    "#f2f2f2"
+   ],
+   "weight": 3
+  },
+  {
+   "kind": "poster",
+   "style": "gig",
+   "title": "{band}",
+   "lines": [
+    "tournée 2026",
+    "{venue} · {date}"
+   ],
+   "palette": [
+    "#f2ece0",
+    "#2a3b8f",
+    "#c0392b"
+   ],
+   "weight": 3
+  },
+  {
+   "kind": "poster",
+   "style": "event",
+   "title": "Vide-grenier",
+   "lines": [
+    "dimanche",
+    "place du marché"
+   ],
+   "palette": [
+    "#f2ece0",
+    "#2a3b8f",
+    "#1b1b1b"
+   ],
+   "gloss": "car boot sale"
+  },
+  {
+   "kind": "poster",
+   "style": "event",
+   "title": "Marché de Noël",
+   "lines": [
+    "vin chaud · artisans",
+    "à partir du {date}"
+   ],
+   "palette": [
+    "#7a1730",
+    "#e8c547",
+    "#f2ece0"
+   ],
+   "tags": [
+    "christmas"
+   ],
+   "weight": 4
+  },
+  {
+   "kind": "poster",
+   "style": "event",
+   "title": "Fête de la musique",
+   "lines": [
+    "21 juin",
+    "partout en ville"
+   ],
+   "palette": [
+    "#2fb5a8",
+    "#141414",
+    "#ffffff"
+   ],
+   "months": [
+    5,
+    6
+   ],
+   "weight": 3
+  },
+  {
+   "kind": "notice",
+   "style": "notice",
+   "title": "Attention",
+   "lines": [
+    "un train peut en cacher un autre"
+   ],
+   "palette": [
+    "#ffffff",
+    "#d2232a",
+    "#1b1b1b"
+   ],
+   "weight": 2,
+   "note": "The famous level-crossing and platform warning, as text."
+  },
+  {
+   "kind": "band",
+   "name": "Les Retardataires"
+  },
+  {
+   "kind": "band",
+   "name": "Quai Numéro Neuf"
+  },
+  {
+   "kind": "band",
+   "name": "Café Crème"
+  },
+  {
+   "kind": "band",
+   "name": "La Correspondance"
+  },
+  {
+   "kind": "venue",
+   "name": "la salle des fêtes"
+  },
+  {
+   "kind": "newspaper",
+   "name": "Le Courrier du Matin",
+   "palette": [
+    "#1b1b1b",
+    "#f2ece0"
+   ],
+   "headlines": [
+    "Grève : trafic perturbé jeudi",
+    "La boulangerie du coin fête ses cent ans",
+    "Météo : un temps de saison",
+    "Le marché de Noël ouvre ses portes"
+   ]
+  },
+  {
+   "kind": "snippet",
+   "text": "Il fait un froid de canard ce matin.",
+   "tags": [
+    "cold"
+   ],
+   "gloss": "It's freezing this morning.",
+   "weight": 2
+  },
+  {
+   "kind": "snippet",
+   "text": "On se retrouve au marché ?",
+   "gloss": "Meet at the market?"
+  },
+  {
+   "kind": "snippet",
+   "text": "Encore une grève jeudi, j'te jure.",
+   "gloss": "Another strike on Thursday, I swear."
+  },
+  {
+   "kind": "snippet",
+   "text": "C'est libre, ici ?",
+   "gloss": "Is this seat free?"
+  },
+  {
+   "kind": "shop",
+   "style": "bakery",
+   "name": "Boulangerie du Midi",
+   "palette": [
+    "#f2ece0",
+    "#7a4a1d"
+   ],
+   "font": "serif"
+  },
+  {
+   "kind": "shop",
+   "style": "tabac",
+   "name": "Tabac Presse",
+   "palette": [
+    "#d2232a",
+    "#ffffff"
+   ],
+   "font": "sans-serif"
+  },
+  {
+   "kind": "shop",
+   "style": "cafe",
+   "name": "Café de la Gare",
+   "palette": [
+    "#0f3d2e",
+    "#f2ece0"
+   ],
+   "font": "serif"
+  },
+  {
+   "kind": "shop",
+   "style": "pharmacy",
+   "name": "Pharmacie Centrale",
+   "palette": [
+    "#0f6b3e",
+    "#ffffff"
+   ],
+   "font": "sans-serif"
+  },
+  {
+   "kind": "chime",
+   "name": "sncf",
+   "note": "SNCF's four-note jingle before an announcement: a hook for the sound layer."
+  },
+  {
+   "kind": "siren",
+   "name": "pin-pon",
+   "note": "The French two-tone pin-pon: a hook."
+  }
+ ],
+ "icons": [
+  {
+   "id": "paris-metro",
+   "name": "Le Métro de Paris",
+   "kind": "metro",
+   "where": "Paris",
+   "ride": [
+    "paris-metro-4"
+   ],
+   "seen": "its entrances in every street",
+   "note": "Line 4 built from Gare du Nord to Châtelet (docs/DESIGN.md, Trams and metros); the Art Nouveau entrances aren't drawn yet."
+  }
+ ]
 }
