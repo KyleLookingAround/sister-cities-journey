@@ -34,9 +34,13 @@ export const hasSkeleton = (): boolean => skeletonIn;
 export function loadSkeleton(): Promise<void> {
   return skeletonLoaded ??= (async () => {
     const f = SKELETON['../data/network/skeleton/index.json'];
+    // (the transit runs fetched alongside the national index, folded in after it, the stations and destinations made
+    // again once at the end)
+    const transit = Object.entries(TRANSIT).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, t]) => [k, retrying(t).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; })] as const);
     const idx = f ? await retrying(f) : null;
-    if (idx) try { addSkeleton(NET, idx); skeletonIn = true; STATIONS = undefined; DESTS.clear(); } catch (e) { console.warn('the skeleton could not be loaded', e); }
-    for (const [k, t] of Object.entries(TRANSIT).sort((a, b) => (a[0] < b[0] ? -1 : 1))) try { const ti = await retrying(t); if (ti) { addSkeleton(NET, ti); STATIONS = undefined; DESTS.clear(); } } catch (e) { console.warn(`the transit run ${k} could not be loaded`, e); }
+    if (idx) try { addSkeleton(NET, idx); skeletonIn = true; } catch (e) { console.warn('the skeleton could not be loaded', e); }
+    for (const [k, p] of transit) try { const ti = await p; if (ti) addSkeleton(NET, ti); } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
+    STATIONS = undefined; DESTS.clear();
   })();
 }
 const regionFiles = new Map<string, Promise<SkeletonRegionDef | undefined>>();

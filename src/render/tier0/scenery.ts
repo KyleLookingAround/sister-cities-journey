@@ -26,7 +26,7 @@ const CLEAR_BUILD = 16, CLEAR_GREEN = 9, CLEAR_STREET = 14;
 const URBAN = 0.14;                   // built-up from here
 
 /** What the scenery reads: the towns, how far a point is from a track (Infinity beyond 40 m), and the style there. */
-export interface SceneryCtx { towns: Town[]; track(x: number, z: number): number; styleAt(x: number, z: number): BuildStyle }
+export interface SceneryCtx { towns: Town[]; track(x: number, z: number): number; styleAt(x: number, z: number): BuildStyle; /** beside a bus's road or a ferry's course, not a railway */ road?(x: number, z: number): boolean }
 
 /** A hash in [0, 1) of up to four integers. */
 function hash(a: number, b: number, c = 0, d = 0): number {
@@ -262,7 +262,7 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   // the railway's own trees: a ragged belt along the line's edge (thinner in the towns' middles), on a jittered 12 m grid
   for (let x = X0 + 6; x < X0 + SQ; x += 12) for (let z = Z0 + 6; z < Z0 + SQ; z += 12) {
     const qx = x + (hash(Math.round(x), Math.round(z), 51) - 0.5) * 9, qz = z + (hash(Math.round(x), Math.round(z), 52) - 0.5) * 9, d = ctx.track(qx, qz);
-    if (d < 11 || d > 21) continue;
+    if (d < 11 || d > 21 || ctx.road?.(qx, qz)) continue;
     const r = hash(Math.round(qx), Math.round(qz), 53), u = urbanAt(towns, qx, qz);
     if (r < 0.5 * (1 - u * 0.8) * (0.4 + noise(qx / 90, qz / 90, 54))) tree(qx, qz, 7 + hash(Math.round(qx), Math.round(qz), 55) * 9, 2.5 + hash(Math.round(qx), Math.round(qz), 56) * 3);
   }

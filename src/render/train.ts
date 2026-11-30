@@ -371,7 +371,9 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     shell.box(-L / 2, L / 2, -0.7, sec.bottom, -hw - 0.3, hw + 0.3, lower);
     for (let k = 1; k <= 6; k++) { const w = (hw + 0.3) * (1 - k / 7); shell.box(L / 2 + (k - 1) * 0.9, L / 2 + k * 0.9, -0.7 + k * 0.08, sec.bottom, -w, w, lower); }
     for (let k = 1; k <= 2; k++) { const w = (hw + 0.3) * (1 - k / 4); shell.box(-L / 2 - k * 0.8, -L / 2 - (k - 1) * 0.8, -0.5, sec.bottom, -w, w, lower); }
-    shell.box(-L / 2 - 1.6, L / 2 + 5.4, sec.bottom - 0.05, sec.bottom + 0.06, -hw - 0.32, hw + 0.32, band);
+    // the band down each side, and the bow's foredeck grey
+    for (const z of [-1, 1]) shell.box(-L / 2, L / 2, sec.bottom - 0.25, sec.bottom - 0.1, z > 0 ? hw + 0.3 : -hw - 0.32, z > 0 ? hw + 0.32 : -hw - 0.3, band);
+    shell.box(L / 2, L / 2 + 5.4, sec.bottom, sec.bottom + 0.02, -hw * 0.9, hw * 0.9, roofC);
   } else shell.box(xa + 0.3, xb - 0.3, Math.max(0.12, sec.bottom - 0.4), sec.bottom, -hw + 0.25, hw - 0.25, under);
   const outline = bodyProfile(spec);
   for (const e of boat ? [] : [-1, 1]) {

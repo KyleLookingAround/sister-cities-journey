@@ -84,6 +84,8 @@ export interface Tier0Ground {
   groundAt(x: number, z: number): number;
   /** How far a point is from the nearest track, m (Infinity beyond 40 m). */
   trackDistance(x: number, z: number): number;
+  /** Whether the nearest track is a bus's road or a ferry's course (no railway's trees beside it). */
+  besideRoad(x: number, z: number): boolean;
   source: 'dem' | 'flat';
 }
 
@@ -208,6 +210,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     data, fineKeys, source: flat ? 'flat' : 'dem', groundAt, squares: within(1000, SQUARE_REACH).map(([i, j]) => `${i}_${j}`),
     fineTile: key => { const [i, j] = key.split('_').map(Number) as [number, number]; return grid(i * FINE, j * FINE, FINE_CELL, TILE + 1); },
     trackDistance: (x, z) => index.near(x, z, near).d,
+    besideRoad: (x, z) => { index.near(x, z, near); return near.inside >= 3; },
   };
 }
 
