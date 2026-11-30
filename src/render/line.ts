@@ -255,7 +255,7 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
   g.add(buildLandmarks(ctx));
   g.add(buildLineside(ctx));
   g.add(buildTunnels(ctx));
-  { const packs = dress?.decor.packs, kit = buildCrossings(ctx, packs ? (x, z) => buildStyleAt(packs, toLatLon(x, z, route.origin)) : undefined); if (kit) { g.add(kit.group); g.userData.crossings = kit; } }
+  { const packs = dress?.decor.packs; buildCrossings(ctx, packs ? (x, z) => buildStyleAt(packs, toLatLon(x, z, route.origin)) : undefined); }
   if (dress) { try { g.add(buildDecals(ctx, dress.decor, dress.atlas)); } catch (e) { console.warn('the decals could not be built', e); } }
   return g;
 }

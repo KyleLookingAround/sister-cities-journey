@@ -9,7 +9,8 @@
 //   half barriers on the approach side with a red light, and where the country uses one a St Andrew's cross by the road.
 // - the barriers come down and the lights flash while the passenger's train is near (CrossingKit.update, a few matrices
 //   written only while one is moving: nothing allocated a frame).
-// Merged per leg: the static parts in four meshes (road, steel, white, red), the booms one instanced mesh, the lamps two.
+// Merged per 500 m chunk of the line (or per square on a skeleton line), drawn only within SHOW m of the train: the
+// static parts in one mesh by vertex colour, the lamps in two, the booms one instanced mesh.
 import * as THREE from 'three';
 import type { FeatureDef } from '../sim/types.ts';
 import type { BuildStyle } from '../sim/packs.ts';
@@ -25,6 +26,7 @@ const APPROACH = 14;      // m of ramped road each side of the deck
 const LIFT = 0.03;        // m the approach lies over the ground (no flicker with the painted road)
 const DOWN_NEAR = 320;    // m: the barriers are down while the passenger's train is this near
 const SWING = 1.4;        // radians a second the booms swing
+const SHOW = 900;         // m from the train a kit is drawn
 
 /** The kit at a crossing: OSM's tags where it has them (crossing:barrier, crossing:light), else the country's. */
 export function crossingKit(detail: Record<string, unknown> | undefined, style: BuildStyle['crossing'] | undefined): Pick<CrossingAt, 'barrier' | 'lights' | 'cross'> {
@@ -53,6 +55,14 @@ export function crossingOf(ctx: LineCtx, f: FeatureDef, style: BuildStyle['cross
   return { x: q.x, z: q.z, rx, rz, width: Math.max(2.5, Math.min(16, w)), ...crossingKit(f.detail, style) };
 }
 
+/** A Builder that gives each vertex the colour set last (the kit's parts in one mesh, one draw call). */
+class Painted extends Builder {
+  col: number[] = []; c = new THREE.Color(1, 1, 1);
+  override v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u = 0, w = 0): number { this.col.push(this.c.r, this.c.g, this.c.b); return super.v(x, y, z, nx, ny, nz, u, w); }
+  paint(c: THREE.Color): this { this.c = c; return this; }
+  override mesh(mat: THREE.Material, name?: string): THREE.Mesh | null { const m = super.mesh(mat, name); m?.geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); return m; }
+}
+
 interface Boom { x: number; y: number; z: number; yaw: number; len: number; angle: number; index: number; crossing: number }
 
 /** The crossings of a leg, drawn, and their barriers worked as the train comes. */
@@ -76,7 +86,13 @@ export class CrossingKit {
 
   /** Add the crossings (each with `railY` the rail top and `ground` the ground's height) and build their meshes. */
   build(list: CrossingAt[], across: (c: CrossingAt) => [number, number], railY: (x: number, z: number) => number, ground: (x: number, z: number) => number): void {
-    const road = new Builder(), steel = new Builder(), white = new Builder(), red = new Builder(), lampA = new Builder(), lampB = new Builder();
+    // the deck, the posts, the lines and the crosses in one mesh by vertex colour; the lamps in two (they flash in turn)
+    const kit = new Painted(), lampA = new Builder(), lampB = new Builder();
+    const C = { road: mapColor('cover-street', '#555552'), steel: mapColor('crossing-steel', '#5d6366'), white: mapColor('crossing-white', '#e9e7e0'), red: mapColor('crossing-red', '#b3261e') };
+    const road = { faceN: (p: THREE.Vector3Like[], n: [number, number, number]) => kit.paint(C.road).faceN(p, n) };
+    const steel = { box: (...a: Parameters<Builder['box']>) => kit.paint(C.steel).box(...a) };
+    const white = { box: (...a: Parameters<Builder['box']>) => kit.paint(C.white).box(...a), face: (p: THREE.Vector3Like[]) => kit.paint(C.white).face(p) };
+    const red = { face: (p: THREE.Vector3Like[]) => kit.paint(C.red).face(p) };
     const booms: Boom[] = [];
     for (const c of list) {
       const ci = this.at.length; this.at.push(c);
@@ -129,7 +145,7 @@ export class CrossingKit {
               const ca = Math.cos(a), sa = Math.sin(a), half = 0.6;
               const ends = [-half, half].map(t => ({ x: fx + N.x * t * ca, y: cy + t * sa, z: fz + N.z * t * ca }));
               const w = 0.09, up = { x: -N.x * sa * w, y: ca * w, z: -N.z * sa * w };
-              const quad = (o: number, b: Builder, wid: number) => b.face([
+              const quad = (o: number, b: { face: (p: THREE.Vector3Like[]) => void }, wid: number) => b.face([
                 { x: ends[0]!.x - up.x * wid - R.x * dir * o, y: ends[0]!.y - up.y * wid, z: ends[0]!.z - up.z * wid - R.z * dir * o },
                 { x: ends[1]!.x - up.x * wid - R.x * dir * o, y: ends[1]!.y - up.y * wid, z: ends[1]!.z - up.z * wid - R.z * dir * o },
                 { x: ends[1]!.x + up.x * wid - R.x * dir * o, y: ends[1]!.y + up.y * wid, z: ends[1]!.z + up.z * wid - R.z * dir * o },
@@ -146,11 +162,8 @@ export class CrossingKit {
         }
       }
     }
-    const add = (b: Builder, mat: THREE.Material, name: string) => { const mesh = b.mesh(mat, name); if (mesh) { mesh.matrixAutoUpdate = false; this.group.add(mesh); } };
-    add(road, matte('cover-street', '#555552', undefined, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'crossing-road');
-    add(steel, matte('crossing-steel', '#5d6366'), 'crossing-steel');
-    add(white, matte('crossing-white', '#e9e7e0', undefined, { side: THREE.DoubleSide }), 'crossing-white');
-    add(red, matte('crossing-red', '#b3261e', undefined, { side: THREE.DoubleSide }), 'crossing-red');
+    const add = (b: Builder, mat: THREE.Material, name: string): void => { const mesh = b.mesh(mat, name); if (mesh) { mesh.matrixAutoUpdate = false; this.group.add(mesh); } };
+    add(kit, matte('crossing-kit', '#ffffff', undefined, { vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'crossing-kit');
     add(lampA, this.lampA, 'crossing-lamps-a'); add(lampB, this.lampB, 'crossing-lamps-b');
     if (booms.length) {
       // a boom: a long box from its pivot, striped red and white by vertex colour every 0.9 m, a unit long (scaled)
@@ -171,8 +184,10 @@ export class CrossingKit {
   /** The train is at (x, z): barriers down within DOWN_NEAR of it, up again behind; the lamps flash while any is down. */
   update(x: number, z: number, dt: number, now: number): void {
     if (!this.at.length) return;
-    let any = false;
-    for (let i = 0; i < this.at.length; i++) { const c = this.at[i]!, d = Math.hypot(c.x - x, c.z - z) < DOWN_NEAR ? 1 : 0; this.down[i] = d; if (d) any = true; }
+    let any = false, near = Infinity;
+    for (let i = 0; i < this.at.length; i++) { const c = this.at[i]!, dd = Math.hypot(c.x - x, c.z - z), d = dd < DOWN_NEAR ? 1 : 0; this.down[i] = d; if (d) any = true; if (dd < near) near = dd; }
+    // drawn only near the train (a few metres of kit: past SHOW m it's under a pixel), so far crossings cost no draws
+    this.group.visible = near < SHOW;
     let moved = false;
     for (const b of this.booms) {
       const want = this.down[b.crossing] ? 0 : 1.45;
@@ -215,21 +230,28 @@ function boomGeometry(): THREE.BufferGeometry {
   boomGeo = g; return g;
 }
 
-/** The crossings along one rail leg, from its features (the ones a leg before this one drew are that leg's). */
-export function buildCrossings(ctx: LineCtx, styleAt?: (x: number, z: number) => BuildStyle): CrossingKit | null {
+/** The crossings along one rail leg, from its features (the ones a leg before this one drew are that leg's), a kit for
+ *  each 500 m chunk with any, added to the chunk. */
+export function buildCrossings(ctx: LineCtx, styleAt?: (x: number, z: number) => BuildStyle): number {
   const fs = ctx.leg.features.filter(f => f.kind === 'crossing' && !ctx.shared?.(f.from));
-  if (!fs.length) return null;
-  const kit = new CrossingKit(); registerKit(kit);
-  const list = fs.map(f => { const p = f.at ? ctx.xz(f.at.lat, f.at.lon) : ctx.mainPath.at(f.from); return crossingOf(ctx, f, styleAt?.(p.x, p.z).crossing); });
-  kit.build(list, c => {
-    // along the road, past every track of the formation at the crossing (OSM's tracks within 25 m), a little more for skew
-    const s = ctx.main.nearest(c.x, c.z).s, [l, r] = ctx.formation(s), q = ctx.mainPath.at(s), sin = Math.max(0.45, Math.abs(q.dx * c.rz - q.dz * c.rx));
-    // R points across the line: the right of travel is (-dz, dx); which way R runs decides which end is l
-    const toRight = c.rx * -q.dz + c.rz * q.dx >= 0;
-    const a = (l - DECK_OUT) / sin, b = (r + DECK_OUT) / sin;
-    return toRight ? [a, b] : [-b, -a];
-  }, ctx.railY, (x, z) => ctx.ground.heightAt(x, z));
-  return kit;
+  const by = new Map<THREE.Group, CrossingAt[]>();
+  for (const f of fs) {
+    const p = f.at ? ctx.xz(f.at.lat, f.at.lon) : ctx.mainPath.at(f.from), c = crossingOf(ctx, f, styleAt?.(p.x, p.z).crossing), g = ctx.chunk(c.x, c.z);
+    const l = by.get(g); if (l) l.push(c); else by.set(g, [c]);
+  }
+  for (const [g, list] of by) {
+    const kit = new CrossingKit(); registerKit(kit);
+    kit.build(list, c => {
+      // along the road, past every track of the formation at the crossing (OSM's tracks within 25 m), more for a skew
+      const s = ctx.main.nearest(c.x, c.z).s, [l, r] = ctx.formation(s), q = ctx.mainPath.at(s), sin = Math.max(0.45, Math.abs(q.dx * c.rz - q.dz * c.rx));
+      // R points across the line: the right of travel is (-dz, dx); which way R runs decides which end is l
+      const toRight = c.rx * -q.dz + c.rz * q.dx >= 0;
+      const a = (l - DECK_OUT) / sin, b = (r + DECK_OUT) / sin;
+      return toRight ? [a, b] : [-b, -a];
+    }, ctx.railY, (x, z) => ctx.ground.heightAt(x, z));
+    g.add(kit.group);
+  }
+  return fs.length;
 }
 
 /** Every kit built (a long leg's sections and the world's squares are built and dropped as the train goes: one no longer
