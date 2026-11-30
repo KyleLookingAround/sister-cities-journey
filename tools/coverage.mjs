@@ -231,10 +231,13 @@ function worldOf({ net, rubric, packs, within, regions, countries, corridors, un
       for (const p of l.patterns) if (!seen.has(p.id)) { seen.add(p.id); sk.patterns.push(p); }
     }
   }
-  // (a run's index, its stops, and its lines file beside it, `<key>.lines.json`; an older run kept its lines in the index)
-  const transit = list(SK + '/transit', f => f.endsWith('.json') && !f.endsWith('.lines.json')).map(f => {
-    const t = rd(`${SK}/transit/${f}`), lf = `${SK}/transit/${f.slice(0, -5)}.lines.json`;
-    return { f: f.slice(0, -5), t: !t.corridors && has(lf) ? { ...t, ...rd(lf) } : t };
+  // (a run's index, its stops, and its lines by region, `lines/<key>/<region>.json`, a line in each region it stops in;
+  // an older run kept its lines in the index)
+  const transit = list(SK + '/transit', f => f.endsWith('.json')).map(f => {
+    const t = rd(`${SK}/transit/${f}`), key = f.slice(0, -5), ld = `${SK}/transit/lines/${key}`;
+    if (t.corridors || !has(ld)) return { f: key, t };
+    const corridors = {}; for (const r of list(ld, x => x.endsWith('.json'))) Object.assign(corridors, rd(`${ld}/${r}`).corridors);
+    return { f: key, t: { ...t, corridors } };
   });
   const countryOfLang = lang => String(lang || '').split('-')[1]?.toUpperCase() ?? '';
   const areaMap = new Map(), areaOf = (id, name, country) => { let a = areaMap.get(id); if (!a) areaMap.set(id, a = { id, name, country, built: false, stations: 0, builtStations: 0, tramStops: 0, lines: 0, km: 0, builtLines: 0, builtKm: 0, tramLines: 0, tramKm: 0, patterns: 0, n: 0, lat: 0, lon: 0 }); if (!a.country && country) a.country = country; return a; };
