@@ -574,8 +574,8 @@
  "sizes": {
   "fine": 557,
   "world": 198,
-  "bytes": 8368724,
-  "gzip": 4001868
+  "bytes": 8686573,
+  "gzip": 4238451
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/piccadilly-leeds"
 }

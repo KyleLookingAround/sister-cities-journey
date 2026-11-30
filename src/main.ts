@@ -85,7 +85,7 @@ const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]
 const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
 const routeAt = (hours: number) => { const r = plannedAt(hours); return forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r; };
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
-CREDITS.splice(1, 2, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 3)), ...ruleCredits);
+CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;

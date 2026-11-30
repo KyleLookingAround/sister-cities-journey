@@ -3,6 +3,7 @@
   "note": "The regional pack: Swabian phrasing (Grüß Gott, ade, ha noi, schaffe schaffe Häusle baue, a Viertele: common usage, from memory), the region's wine and Brezeln. Glosses in English; bands and papers made up.",
   "where": { "box": [47.5, 7.5, 49.8, 10.5] },
   "tags": ["swabia", "wine"],
+  "build": {"note": "From memory: Swabia's woods are beech and spruce, with vineyards on the Neckar's slopes.", "trees": {"conifer": 0.35}},
   "items": [
     { "kind": "phrase", "style": "painted", "text": "ADE", "palette": ["#f2f2f2"], "gloss": "bye", "weight": 1.4 },
     { "kind": "phrase", "style": "painted", "text": "GRÜSS GOTT", "palette": ["#f2ece0"], "gloss": "hello" },
