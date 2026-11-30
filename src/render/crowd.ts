@@ -258,7 +258,8 @@ export class CrowdView {
   private L = new THREE.Matrix4(); private M = new THREE.Matrix4(); private G = new THREE.Matrix4();
   private q = new THREE.Quaternion(); private e = new THREE.Euler(0, 0, 0, 'XYZ'); private v = new THREE.Vector3(); private s = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
   private tp: TrackPoint = { x: 0, z: 0, dx: 0, dz: 0 };
-  private colours: { avatarCoat: C[]; coat: C[]; legs: C[]; hair: C[]; skin: C[]; scarf: C[]; bag: C[]; umbrella: C[]; caps: C[]; team: C; player: C; teamScarf: C; phone: C; bike: C; pushchair: C; glasses: C; headphones: C };
+  private bright = 0.2;
+  private colours: { avatarCoat: C[]; coat: C[]; brights: C[]; legs: C[]; hair: C[]; skin: C[]; scarf: C[]; bag: C[]; umbrella: C[]; caps: C[]; team: C; player: C; teamScarf: C; phone: C; bike: C; pushchair: C; glasses: C; headphones: C };
   /** What people wear and carry on the route's date (src/data/crowd.json's dress, by season). */
   private dress: Dress;
   private cap: number; private nearD: number; private farD: number;
@@ -273,7 +274,7 @@ export class CrowdView {
   /** The player's own figure (src/render/avatar.ts), drawn first in their own look when set: one more instance of each part, no more draws. */
   me: CrowdEntry | null = null;
 
-  constructor(scene: THREE.Scene, readonly crowd: Crowd, readonly unit: UnitSpec, readonly ground: Ground, opts: { quality: 'high' | 'low'; pointAt?: number; kit?: string[] }) {
+  constructor(scene: THREE.Scene, readonly crowd: Crowd, readonly unit: UnitSpec, readonly ground: Ground, opts: { quality: 'high' | 'low'; pointAt?: number; kit?: string[]; bright?: number }) {
     const low = opts.quality === 'low';
     this.cap = low ? 120 : 280; this.nearD = low ? 22 : 45; this.farD = low ? 140 : 240;
     this.pointT = opts.pointAt ?? NaN;
@@ -291,11 +292,13 @@ export class CrowdView {
     }
     const list = (pre: string, n: number, fb: string) => Array.from({ length: n }, (_, i) => mapColor(`${pre}-${i + 1}`, fb));
     this.colours = {
-      avatarCoat: list('avatar-coat', 8, '#c8553d'), coat: list('coat', 10, '#3b4a63'), legs: list('legs', 4, '#262a33'), hair: list('hair', 6, '#3a2b22'), skin: list('skin', 4, '#c68e63'),
+      avatarCoat: list('avatar-coat', 8, '#c8553d'), coat: list('coat', 10, '#3b4a63'), brights: list('coat-bright', 8, '#d6322f'), legs: list('legs', 4, '#262a33'), hair: list('hair', 6, '#3a2b22'), skin: list('skin', 4, '#c68e63'),
       scarf: list('scarf', 4, '#a8323a'), bag: list('bag', 4, '#2b2a2a'), umbrella: list('umbrella', 3, '#1b1d22'), caps: list('cap', 3, '#1f2a44'),
       glasses: mapColor('glasses', '#18191b'), headphones: mapColor('headphones', '#202124'),
       team: mapColor('coat-team', '#6cabdd'), player: mapColor('player-coat', '#c8553d'), teamScarf: mapColor('scarf-team', '#f2f4f7'), phone: mapColor('phone', '#0d0e10'), bike: mapColor('bike', '#2d6f5a'), pushchair: mapColor('pushchair', '#2a2c31'),
     };
+    // the share in bright coats and jackets: by the season, the weather and the region (src/render/regionlook.ts, crowdBright)
+    this.bright = opts.bright ?? 0.2;
     // the club's colours from the culture packs on a match day (src/sim/packs.ts, matchFor): its coat and its scarf
     if (opts.kit?.[0]) this.colours.team = new THREE.Color(opts.kit[0]);
     if (opts.kit?.[1]) this.colours.teamScarf = new THREE.Color(opts.kit[1]);
@@ -374,7 +377,7 @@ export class CrowdView {
     return out.multiplyMatrices(parent, this.L);
   }
 
-  private coatOf(e: CrowdEntry): C { const own = e.look.own; return own ? this.colours.avatarCoat[own.coat % 8]! : e.role === 'player' ? this.colours.player : e.look.colours ? this.colours.team : this.colours.coat[e.look.coat % 10]!; }
+  private coatOf(e: CrowdEntry): C { const own = e.look.own; return own ? this.colours.avatarCoat[own.coat % 8]! : e.role === 'player' ? this.colours.player : e.look.colours ? this.colours.team : ((Math.imul(e.id + 17, 2654435761) >>> 0) / 4294967296 < this.bright ? this.colours.brights[e.look.coat % 8]! : this.colours.coat[e.look.coat % 10]!); }
 
   private drawFar(e: CrowdEntry): void {
     const lk = e.look, sc = lk.height / TALL;

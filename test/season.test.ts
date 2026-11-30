@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Packs } from '../src/sim/packs.ts';
-import { journeyDate } from '../src/sim/season.ts';
+import { foliage, journeyDate } from '../src/sim/season.ts';
 
 const root = fileURLToPath(new URL('../src/data/packs/', import.meta.url));
 const packs: Packs = {};
@@ -47,4 +47,20 @@ test('season: the same date for the same journey and day, the next time the mont
   const d = journeyDate(packs, o), y = Number(d.date.slice(0, 4));
   assert.equal(y, month(d.date) >= 11 ? 2026 : 2027, d.date);
   const day = Number(d.date.slice(8, 10)); assert.ok(day >= 1 && day <= 31);
+});
+
+test('season: the leaves by the date and the place, by rule (foliage)', () => {
+  const sum = (f: ReturnType<typeof foliage>) => f.bare + f.fresh + f.green + f.bronze + f.rust;
+  for (const d of ['2026-01-20', '2026-04-25', '2026-05-10', '2026-07-15', '2026-10-20', '2026-11-28', '2026-12-28']) assert.ok(Math.abs(sum(foliage(d, 53.4)) - 1) < 1e-9, d);
+  // Manchester: bare in winter, fresh in May, full green in July, turning in October, half bare in late November
+  assert.ok(foliage('2026-01-20', 53.4).bare > 0.85);
+  assert.ok(foliage('2026-05-10', 53.4).fresh > 0.4);
+  assert.ok(foliage('2026-07-15', 53.4).green > 0.95);
+  const oct = foliage('2026-10-20', 53.4); assert.ok(oct.bronze + oct.rust > 0.1 && oct.green > 0.5, JSON.stringify(oct));
+  const nov = foliage('2026-11-28', 53.4); assert.ok(nov.bare > 0.3 && nov.bare < 0.7 && nov.bronze > nov.green, JSON.stringify(nov));
+  // the far north later into leaf, the hills later still, the south of the world half a year on, the tropics always green
+  assert.ok(foliage('2026-05-01', 60).bare > foliage('2026-05-01', 53.4).bare);
+  assert.ok(foliage('2026-05-01', 53.4, 400).bare > foliage('2026-05-01', 53.4).bare);
+  assert.ok(foliage('2026-01-15', -37.8).green > 0.95 && foliage('2026-07-15', -37.8).bare > 0.85);
+  assert.equal(foliage('2026-01-15', 5).green, 1);
 });

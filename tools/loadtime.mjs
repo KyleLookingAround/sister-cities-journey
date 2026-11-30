@@ -8,6 +8,8 @@
 //   node tools/loadtime.mjs --only plymouth one journey (by a word in its from or to)
 //   node tools/loadtime.mjs --dist build/before/dist   another build (to compare)
 //   node tools/loadtime.mjs --list          the biggest files before the start screen
+//   node tools/loadtime.mjs --again         a returning player: the second visit, with the device's cache
+//   node tools/loadtime.mjs --again --next  ... to the journey the first visit fetched ahead (the Daily journey)
 //   node tools/loadtime.mjs --ride          also ride a minute at 16x and report what streams in then
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -25,7 +27,7 @@ export const JOURNEYS = [
 // Chrome DevTools' Fast 3G (as Lighthouse's mobile preset had it): 1.6 Mbit/s down, 750 kbit/s up, 150 ms round trip
 // (562.5 ms with DevTools' latency factor), so a phone on a middling signal
 export const FAST3G = { offline: false, latency: 562.5, downloadThroughput: 1.6e6 / 8 * 0.9, uploadThroughput: 750e3 / 8 * 0.9 };
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.bin': 'application/octet-stream' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.bin': 'application/octet-stream' };
 const ZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest']);
 
 /** The built page served from dist/ under its base path, gzipped where Pages would; returns its address. */
@@ -84,11 +86,45 @@ export async function measure(browser, url, [from, to], { throttle = null, rideF
   return out;
 }
 
+/** A returning player's start: a first visit with the device's cache on (public/sw.js), left on the start screen until
+ *  its idle prefetching is done, then the page again; ms to the second start screen and the bytes it still fetched from
+ *  the network (not from the cache). With `other`, the second visit is to that journey instead (one prefetched). */
+export async function again(browser, url, [from, to], { throttle = null, other = null, settle = 60000 } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  await ctx.addInitScript(() => { window.__seed = 1; window.__walkIn = false; window.__markRequests = true; if (!localStorage.getItem('twin-towns-prefs-v1')) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ shadows: false, sharp: false })); });
+  const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
+  await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  if (throttle) await cdp.send('Network.emulateNetworkConditions', throttle);
+  const startUp = () => page.waitForFunction(() => document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)'), null, { timeout: 600000, polling: 100 }).then(() => true, () => false);
+  await page.goto(`${url}?from=${from}&to=${to}`, { timeout: 0 }); await startUp();
+  await page.waitForFunction(() => window.__prefetched && navigator.serviceWorker?.controller, null, { timeout: settle, polling: 500 }).catch(() => {});
+  await page.waitForTimeout(5000);   // the worker's keeping done
+  let marked = false, bytes = 0, reqs = 0, cached = 0; const seen = new Map();
+  cdp.on('Network.requestWillBeSent', e => { if (/\/mark-start$/.test(e.request.url)) marked = true; else if (!marked) seen.set(e.requestId, false); });
+  cdp.on('Network.responseReceived', e => { if (seen.has(e.requestId) && e.response.fromServiceWorker) seen.set(e.requestId, true); });
+  cdp.on('Network.loadingFinished', e => { if (!seen.has(e.requestId)) return; if (seen.get(e.requestId)) cached++; else { bytes += e.encodedDataLength; reqs++; } });
+  // ('prefetched': the first journey the first visit fetched ahead, the Daily journey or the one before)
+  const pre = other === 'prefetched' ? await page.evaluate(() => (window.__prefetched || [])[0]?.split('>') ?? null) : other;
+  const [f2, t2] = pre ?? [from, to];
+  await page.goto(`${url}?from=${f2}&to=${t2}`, { timeout: 0 });
+  const up = await startUp(), ms = await page.evaluate(() => window.__marks?.start ?? null);
+  await page.waitForTimeout(1500);
+  await ctx.close();
+  return { from: f2, to: t2, up, ms, bytes, reqs, cached };
+}
+
 const kb = b => `${(b / 1024).toFixed(0)} kB`;
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { server, url } = await serve(), exe = process.env.CHROMIUM_PATH;
   const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] });
   const nets = args.includes('--fast') ? [['unthrottled', null]] : args.includes('--slow') ? [['Fast 3G', FAST3G]] : [['unthrottled', null], ['Fast 3G', FAST3G]];
+  if (args.includes('--again')) {
+    for (const j of JOURNEYS.filter(j => !only || j.some(x => x.includes(only)))) for (const [name, t] of nets) {
+      const r = await again(browser, url, j, { throttle: t, ...(args.includes('--next') ? { other: 'prefetched' } : {}) });
+      console.log(`again: ${[r.from, r.to].join(' → ').padEnd(49)} ${name.padEnd(12)} ${r.up && r.ms ? (r.ms / 1000).toFixed(1).padStart(6) + ' s' : '  never'}  ${kb(r.bytes).padStart(9)} from the network (${r.reqs} req), ${r.cached} from the cache`);
+    }
+    await browser.close(); server.close(); process.exit(0);
+  }
   for (const j of JOURNEYS.filter(j => !only || j.some(x => x.includes(only)))) for (const [name, t] of nets) {
     const r = await measure(browser, url, j, { throttle: t, rideFor: ride ? 60000 : 0 }).catch(e => ({ up: false, ms: 0, bytes: 0, reqs: 0, failed: 0, errs: [String(e.message).split('\n')[0]] }));
     console.log(`${j.join(' → ').padEnd(56)} ${name.padEnd(12)} ${r.up ? (r.ms / 1000).toFixed(1).padStart(6) + ' s' : '  never'}  ${kb(r.bytes).padStart(9)}  ${String(r.reqs).padStart(4)} req${r.failed ? `  ${r.failed} failed` : ''}${r.ride ? `  ride: ${kb(r.ride.bytes)} in ${r.ride.reqs} req${r.ride.loadingShown ? ', LOADING SHOWN' : ''}` : ''}${r.errs.length ? '  ' + r.errs.join(' | ') : ''}`);
