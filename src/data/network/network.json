@@ -175,6 +175,27 @@
    ],
    "note": "Built by tools/build-line.mjs for victoria-brighton: its origin is the first station's node, its tiles the line's set (src/data/regions/victoria-brighton/). The morning: the passenger at the first station at 10:00.",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
+  },
+  "wuppertal": {
+   "name": "Wuppertal",
+   "origin": {
+    "lat": 51.2303,
+    "lon": 7.067861
+   },
+   "tiles": "wuppertal-schwebebahn",
+   "date": "2026-11-28",
+   "start": "10:00",
+   "fare": {
+    "currency": "€",
+    "base": 1.9,
+    "perKm": 0.23
+   },
+   "credits": [
+    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+    "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
+   ],
+   "note": "Built by tools/build-line.mjs for wuppertal-schwebebahn: its origin is the first station's node, its tiles the line's set (src/data/regions/wuppertal-schwebebahn/). The morning: the passenger at the first station at 10:00.",
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   }
  },
  "places": {
@@ -2284,6 +2305,166 @@
    "lang": "fr-FR",
    "region": "channel",
    "kind": "station"
+  },
+  "vohwinkel-schwebebahn": {
+   "name": "Vohwinkel Schwebebahn",
+   "lat": 51.230423,
+   "lon": 7.067772,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "bruch": {
+   "name": "Bruch",
+   "lat": 51.234268,
+   "lon": 7.077015,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "hammerstein": {
+   "name": "Hammerstein",
+   "lat": 51.236401,
+   "lon": 7.088315,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "sonnborner-strasse": {
+   "name": "Sonnborner Straße",
+   "lat": 51.238135,
+   "lon": 7.096711,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "zoo-stadion": {
+   "name": "Zoo/Stadion",
+   "lat": 51.24093,
+   "lon": 7.103226,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "varresbecker-strasse": {
+   "name": "Varresbecker Straße",
+   "lat": 51.246668,
+   "lon": 7.107104,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "westende": {
+   "name": "Westende",
+   "lat": 51.248981,
+   "lon": 7.118509,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "pestalozzistrasse": {
+   "name": "Pestalozzistraße",
+   "lat": 51.248638,
+   "lon": 7.125387,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "robert-daum-platz": {
+   "name": "Robert-Daum-Platz",
+   "lat": 51.25241,
+   "lon": 7.134333,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "ohligsmuhle": {
+   "name": "Ohligsmühle",
+   "lat": 51.255381,
+   "lon": 7.142619,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "wuppertal-hauptbahnhof": {
+   "name": "Wuppertal Hauptbahnhof",
+   "lat": 51.25593,
+   "lon": 7.148411,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "station"
+  },
+  "kluse": {
+   "name": "Kluse",
+   "lat": 51.255683,
+   "lon": 7.154545,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "landgericht": {
+   "name": "Landgericht",
+   "lat": 51.258025,
+   "lon": 7.162317,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "volklinger-strasse": {
+   "name": "Völklinger Straße",
+   "lat": 51.26251,
+   "lon": 7.174062,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "loher-brucke": {
+   "name": "Loher Brücke",
+   "lat": 51.267199,
+   "lon": 7.181389,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "adlerbrucke": {
+   "name": "Adlerbrücke",
+   "lat": 51.267072,
+   "lon": 7.188958,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "alter-markt": {
+   "name": "Alter Markt",
+   "lat": 51.269532,
+   "lon": 7.198192,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "werther-brucke": {
+   "name": "Werther Brücke",
+   "lat": 51.272381,
+   "lon": 7.206702,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "wupperfeld": {
+   "name": "Wupperfeld",
+   "lat": 51.273329,
+   "lon": 7.213754,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "stop"
+  },
+  "wuppertal-oberbarmen": {
+   "name": "Wuppertal-Oberbarmen",
+   "lat": 51.274771,
+   "lon": 7.222287,
+   "lang": "de-DE",
+   "region": "wuppertal",
+   "kind": "station"
   }
  },
  "corridors": {
@@ -3822,6 +4003,72 @@
    "twin": "charles-de-gaulle-etoile-nation-metro-6",
    "tiles": "paris-metro-6",
    "mode": "metro"
+  },
+  "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60": {
+   "name": "Vohwinkel Schwebebahn to Wuppertal-Oberbarmen",
+   "region": "wuppertal",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "vohwinkel-schwebebahn",
+      "bruch",
+      "hammerstein",
+      "sonnborner-strasse",
+      "zoo-stadion",
+      "varresbecker-strasse",
+      "westende",
+      "pestalozzistrasse",
+      "robert-daum-platz",
+      "ohligsmuhle",
+      "wuppertal-hauptbahnhof",
+      "kluse",
+      "landgericht",
+      "volklinger-strasse",
+      "loher-brucke",
+      "adlerbrucke",
+      "alter-markt",
+      "werther-brucke",
+      "wupperfeld",
+      "wuppertal-oberbarmen"
+     ]
+    }
+   },
+   "twin": "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60",
+   "mode": "suspended"
+  },
+  "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60": {
+   "name": "Wuppertal-Oberbarmen to Vohwinkel Schwebebahn",
+   "region": "wuppertal",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "wuppertal-oberbarmen",
+      "wupperfeld",
+      "werther-brucke",
+      "alter-markt",
+      "adlerbrucke",
+      "loher-brucke",
+      "volklinger-strasse",
+      "landgericht",
+      "kluse",
+      "wuppertal-hauptbahnhof",
+      "ohligsmuhle",
+      "robert-daum-platz",
+      "pestalozzistrasse",
+      "westende",
+      "varresbecker-strasse",
+      "zoo-stadion",
+      "sonnborner-strasse",
+      "hammerstein",
+      "bruch",
+      "vohwinkel-schwebebahn"
+     ]
+    }
+   },
+   "twin": "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+   "mode": "suspended"
   }
  },
  "junctions": [
@@ -6329,6 +6576,186 @@
     "nation-charles-de-gaulle-etoile-metro-6"
    ],
    "note": "Nation: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "vohwinkel-schwebebahn",
+   "place": "vohwinkel-schwebebahn",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Vohwinkel Schwebebahn: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "bruch",
+   "place": "bruch",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Bruch: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "hammerstein",
+   "place": "hammerstein",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Hammerstein: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "sonnborner-strasse",
+   "place": "sonnborner-strasse",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Sonnborner Straße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "zoo-stadion",
+   "place": "zoo-stadion",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Zoo/Stadion: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "varresbecker-strasse",
+   "place": "varresbecker-strasse",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Varresbecker Straße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "westende",
+   "place": "westende",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Westende: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "pestalozzistrasse",
+   "place": "pestalozzistrasse",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Pestalozzistraße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "robert-daum-platz",
+   "place": "robert-daum-platz",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Robert-Daum-Platz: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "ohligsmuhle",
+   "place": "ohligsmuhle",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Ohligsmühle: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "wuppertal-hauptbahnhof",
+   "place": "wuppertal-hauptbahnhof",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Wuppertal Hauptbahnhof: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "kluse",
+   "place": "kluse",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Kluse: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "landgericht",
+   "place": "landgericht",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Landgericht: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "volklinger-strasse",
+   "place": "volklinger-strasse",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Völklinger Straße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "loher-brucke",
+   "place": "loher-brucke",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Loher Brücke: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "adlerbrucke",
+   "place": "adlerbrucke",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Adlerbrücke: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "alter-markt",
+   "place": "alter-markt",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Alter Markt: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "werther-brucke",
+   "place": "werther-brucke",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Werther Brücke: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "wupperfeld",
+   "place": "wupperfeld",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Wupperfeld: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "wuppertal-oberbarmen",
+   "place": "wuppertal-oberbarmen",
+   "corridors": [
+    "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+    "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+   ],
+   "note": "Wuppertal-Oberbarmen: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -6526,6 +6953,13 @@
    "lang": "en-GB",
    "staff": "conductor",
    "note": "From OpenStreetMap's route relation 2."
+  },
+  "WSW": {
+   "country": "DE",
+   "lang": "de-DE",
+   "staff": "conductor",
+   "livery": "wsw",
+   "note": "From OpenStreetMap's route relation 2973510: VRR."
   }
  },
  "units": {
@@ -6604,6 +7038,10 @@
   "Class 700 Desiro City": {
    "cars": 12,
    "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Suspended car": {
+   "cars": 2,
+   "note": "The generic suspended by rule (tools/line/transit.mjs, src/sim/units.ts), from memory, no one model."
   }
  },
  "patterns": [
@@ -23619,6 +24057,566 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "wsw-60-vohwinkel-schwebebahn-wuppertal-oberbarmen",
+   "corridor": "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+   "path": "main",
+   "relation": 146380,
+   "service": {
+    "operator": "WSW",
+    "headsign": "Wuppertal-Oberbarmen",
+    "unit": "Suspended car",
+    "cars": 2,
+    "line": "60",
+    "lang": "de-DE",
+    "origin": "Wuppertal Vohwinkel Schwebebahn",
+    "note": "From OpenStreetMap's route relation 146380 (Schwebebahn: Vohwinkel => Oberbarmen, ref 60, operator WSW): who runs it and its stops. The suspended is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "vohwinkel-schwebebahn",
+     "dep": 0
+    },
+    {
+     "place": "bruch",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "hammerstein",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "sonnborner-strasse",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "zoo-stadion",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "varresbecker-strasse",
+     "arr": 7,
+     "dep": 7.5
+    },
+    {
+     "place": "westende",
+     "arr": 8.5,
+     "dep": 9
+    },
+    {
+     "place": "pestalozzistrasse",
+     "arr": 9.5,
+     "dep": 10
+    },
+    {
+     "place": "robert-daum-platz",
+     "arr": 11,
+     "dep": 11.5
+    },
+    {
+     "place": "ohligsmuhle",
+     "arr": 12.5,
+     "dep": 13
+    },
+    {
+     "place": "wuppertal-hauptbahnhof",
+     "arr": 13.5,
+     "dep": 14
+    },
+    {
+     "place": "kluse",
+     "arr": 15,
+     "dep": 15.5
+    },
+    {
+     "place": "landgericht",
+     "arr": 16,
+     "dep": 16.5
+    },
+    {
+     "place": "volklinger-strasse",
+     "arr": 18,
+     "dep": 18.5
+    },
+    {
+     "place": "loher-brucke",
+     "arr": 19.5,
+     "dep": 20
+    },
+    {
+     "place": "adlerbrucke",
+     "arr": 20.5,
+     "dep": 21
+    },
+    {
+     "place": "alter-markt",
+     "arr": 22,
+     "dep": 22.5
+    },
+    {
+     "place": "werther-brucke",
+     "arr": 23.5,
+     "dep": 24
+    },
+    {
+     "place": "wupperfeld",
+     "arr": 25,
+     "dep": 25.5
+    },
+    {
+     "place": "wuppertal-oberbarmen",
+     "arr": 26
+    }
+   ],
+   "minutes": [
+    3,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31,
+    35,
+    39,
+    43,
+    47,
+    51,
+    55,
+    59
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "60 Richtung Wuppertal-Oberbarmen."
+    },
+    {
+     "when": {
+      "approach": "bruch"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Bruch."
+    },
+    {
+     "when": {
+      "approach": "hammerstein"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Hammerstein."
+    },
+    {
+     "when": {
+      "approach": "sonnborner-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Sonnborner Straße."
+    },
+    {
+     "when": {
+      "approach": "zoo-stadion"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zoo/Stadion."
+    },
+    {
+     "when": {
+      "approach": "varresbecker-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Varresbecker Straße."
+    },
+    {
+     "when": {
+      "approach": "westende"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Westende."
+    },
+    {
+     "when": {
+      "approach": "pestalozzistrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Pestalozzistraße."
+    },
+    {
+     "when": {
+      "approach": "robert-daum-platz"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Robert-Daum-Platz."
+    },
+    {
+     "when": {
+      "approach": "ohligsmuhle"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Ohligsmühle."
+    },
+    {
+     "when": {
+      "approach": "wuppertal-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wuppertal Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "kluse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Kluse."
+    },
+    {
+     "when": {
+      "approach": "landgericht"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Landgericht."
+    },
+    {
+     "when": {
+      "approach": "volklinger-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Völklinger Straße."
+    },
+    {
+     "when": {
+      "approach": "loher-brucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Loher Brücke."
+    },
+    {
+     "when": {
+      "approach": "adlerbrucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Adlerbrücke."
+    },
+    {
+     "when": {
+      "approach": "alter-markt"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Alter Markt."
+    },
+    {
+     "when": {
+      "approach": "werther-brucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Werther Brücke."
+    },
+    {
+     "when": {
+      "approach": "wupperfeld"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wupperfeld."
+    },
+    {
+     "when": {
+      "approach": "wuppertal-oberbarmen"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wuppertal-Oberbarmen. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 4 minutes (a suspended's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a suspended's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "wsw-60-wuppertal-oberbarmen-vohwinkel-schwebebahn",
+   "corridor": "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60",
+   "path": "main",
+   "relation": 2973510,
+   "service": {
+    "operator": "WSW",
+    "headsign": "Vohwinkel Schwebebahn",
+    "unit": "Suspended car",
+    "cars": 2,
+    "line": "60",
+    "lang": "de-DE",
+    "origin": "Wuppertal Oberbarmen Bahnhof",
+    "note": "From OpenStreetMap's route relation 2973510 (Schwebebahn: Oberbarmen => Vohwinkel, ref 60, operator WSW): who runs it and its stops. The suspended is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "wuppertal-oberbarmen",
+     "dep": 0
+    },
+    {
+     "place": "wupperfeld",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "werther-brucke",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "alter-markt",
+     "arr": 3.5,
+     "dep": 4
+    },
+    {
+     "place": "adlerbrucke",
+     "arr": 5,
+     "dep": 5.5
+    },
+    {
+     "place": "loher-brucke",
+     "arr": 6.5,
+     "dep": 7
+    },
+    {
+     "place": "volklinger-strasse",
+     "arr": 8,
+     "dep": 8.5
+    },
+    {
+     "place": "landgericht",
+     "arr": 9.5,
+     "dep": 10
+    },
+    {
+     "place": "kluse",
+     "arr": 11,
+     "dep": 11.5
+    },
+    {
+     "place": "wuppertal-hauptbahnhof",
+     "arr": 12,
+     "dep": 12.5
+    },
+    {
+     "place": "ohligsmuhle",
+     "arr": 13.5,
+     "dep": 14
+    },
+    {
+     "place": "robert-daum-platz",
+     "arr": 14.5,
+     "dep": 15
+    },
+    {
+     "place": "pestalozzistrasse",
+     "arr": 16,
+     "dep": 16.5
+    },
+    {
+     "place": "westende",
+     "arr": 17.5,
+     "dep": 18
+    },
+    {
+     "place": "varresbecker-strasse",
+     "arr": 19,
+     "dep": 19.5
+    },
+    {
+     "place": "zoo-stadion",
+     "arr": 20.5,
+     "dep": 21
+    },
+    {
+     "place": "sonnborner-strasse",
+     "arr": 21.5,
+     "dep": 22
+    },
+    {
+     "place": "hammerstein",
+     "arr": 23,
+     "dep": 23.5
+    },
+    {
+     "place": "bruch",
+     "arr": 24.5,
+     "dep": 25
+    },
+    {
+     "place": "vohwinkel-schwebebahn",
+     "arr": 26
+    }
+   ],
+   "minutes": [
+    1,
+    5,
+    9,
+    13,
+    17,
+    21,
+    25,
+    29,
+    33,
+    37,
+    41,
+    45,
+    49,
+    53,
+    57
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "60 Richtung Vohwinkel Schwebebahn."
+    },
+    {
+     "when": {
+      "approach": "wupperfeld"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wupperfeld."
+    },
+    {
+     "when": {
+      "approach": "werther-brucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Werther Brücke."
+    },
+    {
+     "when": {
+      "approach": "alter-markt"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Alter Markt."
+    },
+    {
+     "when": {
+      "approach": "adlerbrucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Adlerbrücke."
+    },
+    {
+     "when": {
+      "approach": "loher-brucke"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Loher Brücke."
+    },
+    {
+     "when": {
+      "approach": "volklinger-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Völklinger Straße."
+    },
+    {
+     "when": {
+      "approach": "landgericht"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Landgericht."
+    },
+    {
+     "when": {
+      "approach": "kluse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Kluse."
+    },
+    {
+     "when": {
+      "approach": "wuppertal-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Wuppertal Hauptbahnhof."
+    },
+    {
+     "when": {
+      "approach": "ohligsmuhle"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Ohligsmühle."
+    },
+    {
+     "when": {
+      "approach": "robert-daum-platz"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Robert-Daum-Platz."
+    },
+    {
+     "when": {
+      "approach": "pestalozzistrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Pestalozzistraße."
+    },
+    {
+     "when": {
+      "approach": "westende"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Westende."
+    },
+    {
+     "when": {
+      "approach": "varresbecker-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Varresbecker Straße."
+    },
+    {
+     "when": {
+      "approach": "zoo-stadion"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Zoo/Stadion."
+    },
+    {
+     "when": {
+      "approach": "sonnborner-strasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Sonnborner Straße."
+    },
+    {
+     "when": {
+      "approach": "hammerstein"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Hammerstein."
+    },
+    {
+     "when": {
+      "approach": "bruch"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Bruch."
+    },
+    {
+     "when": {
+      "approach": "vohwinkel-schwebebahn"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Vohwinkel Schwebebahn. Endstation. Bitte alle aussteigen."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 4 minutes (a suspended's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a suspended's acceleration, with 20 seconds at each stop. Not a published timetable."
   }
  ],
  "interchanges": {
