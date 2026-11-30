@@ -14,7 +14,7 @@ interface Planned { id: string; name: string; country: string; status: string; w
 interface Country { id: string; name: string; status: string; regions: string[]; planned: string[]; overall?: number; categories?: Cat[] }
 interface Info { id: string; label: string; weight: number; parts: { id: string; label: string; weight: number; how: string }[] }
 interface SkRegion { id: string; name: string; country: string; stations: number; corridors: number; km: number; patterns: number; builtStations: number; builtCorridors: number }
-interface Skeleton { totals: { stations: number; corridors: number; patterns: number; km: number; regions: number }; regions: SkRegion[]; lines: { region: string; points: [number, number][] }[]; places: [number, number][]; how: string }
+interface Skeleton { countries?: { id: string; name: string; stations: number; corridors: number; km: number; patterns: number; regions: number }[]; totals: { stations: number; corridors: number; patterns: number; km: number; regions: number }; regions: SkRegion[]; lines: { region: string; points: [number, number][] }[]; places: [number, number][]; how: string }
 interface Coverage { skeleton: Skeleton | null; categories: Info[]; regions: Region[]; planned: Planned[]; countries: Country[]; places: { id: string; name: string; lat: number; lon: number; region: string; kind: string }[]; lines: { id: string; region: string; points: [number, number][] }[]; sources: string[] }
 const D = coverageJson as unknown as Coverage;
 const OUT = outlinesJson as unknown as { unit: number; countries: { iso: string; name: string; rings: number[][] }[] };
@@ -168,10 +168,13 @@ function skeletonCard(k: Skeleton): HTMLElement {
     h('header', {}, h('div', {}, h('div', { class: 'label' }, 'Tier 0'), h('h3', {}, 'The skeleton')), h('span', { class: 'badge' }, `${t.stations} stations`)),
     h('p', { class: 'facts' }, `${t.corridors} lines (${t.km} km) and ${t.patterns} service patterns in ${t.regions} regions, drawn grey on the map.`),
     h('p', { class: 'muted' }, k.how),
+    h('table', { class: 'sktable' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Country'), h('th', {}, 'Stations'), h('th', {}, 'Lines'), h('th', {}, 'km'), h('th', {}, 'Regions'))),
+      h('tbody', {}, ...(k.countries ?? []).map(c => h('tr', {}, h('td', {}, c.name), h('td', {}, String(c.stations)), h('td', {}, String(c.corridors)), h('td', {}, String(c.km)), h('td', {}, String(c.regions)))))),
     h('details', { class: 'cat' }, h('summary', {}, h('b', {}, 'Tier 0 and built, by region')),
       h('table', { class: 'sktable' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'Region'), h('th', {}, 'Tier 0 stations'), h('th', {}, 'Lines'), h('th', {}, 'Built stations'), h('th', {}, 'Built lines'))),
-        h('tbody', {}, ...k.regions.map(r => h('tr', {}, h('td', {}, r.name), h('td', {}, String(r.stations)), h('td', {}, String(r.corridors)), h('td', {}, String(r.builtStations)), h('td', {}, String(r.builtCorridors))))))));
+        h('thead', {}, h('tr', {}, h('th', {}, 'Region'), h('th', {}, 'Country'), h('th', {}, 'Tier 0 stations'), h('th', {}, 'Lines'), h('th', {}, 'Built stations'), h('th', {}, 'Built lines'))),
+        h('tbody', {}, ...k.regions.map(r => h('tr', {}, h('td', {}, r.name), h('td', {}, r.country), h('td', {}, String(r.stations)), h('td', {}, String(r.corridors)), h('td', {}, String(r.builtStations)), h('td', {}, String(r.builtCorridors))))))));
 }
 
 const app = document.getElementById('app')!;

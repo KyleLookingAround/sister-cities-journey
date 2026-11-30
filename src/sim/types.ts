@@ -59,6 +59,8 @@ export interface PlaceDef {
   /** The settlement round it, from the nearest OSM place node (a skeleton import's size hint for the town drawn by
    *  rule, src/sim/tier0.ts). */
   settlement?: { kind: 'city' | 'town' | 'suburb' | 'village' | 'hamlet'; population?: number };
+  /** Its altitude in metres, where the map gives it (OSM's ele: a skeleton import's). */
+  ele?: number;
   /** Its minimum connection time, minutes (the national timetable's interchange time). */
   mct?: number;
   /** A big station's concourse, for the page to draw (src/render/concourse.ts). */
@@ -482,6 +484,8 @@ export interface PlaceIndexDef {
   ticket?: string;
   /** A skeleton station's settlement (PlaceDef.settlement), which its file (src/sim/skeleton.ts, placeOf) carries. */
   settlement?: PlaceDef['settlement'];
+  /** A skeleton station's altitude in metres (OSM's ele), which its file carries. */
+  ele?: number;
 }
 
 /** A place's full record (places/<id>.json): the PlaceDef, and the secrets found there. */
@@ -582,38 +586,58 @@ export interface PatternDef {
 
 // ---- the skeleton (src/data/network/skeleton/, docs/decisions/ADR-2026-11-29-tiers.md) ----
 
-/** The skeleton's index (src/data/network/skeleton/index.json): every station and line of a country by rule from open
- *  data (tools/build-network.mjs), compact, loaded once by the page and folded into the network (src/sim/skeleton.ts,
- *  addSkeleton) where nothing built is there already. A corridor's body is in its region's file. */
+/** The skeleton's index (src/data/network/skeleton/index.json): every station of every country it covers by rule from
+ *  open data (tools/build-network.mjs), compact, loaded once by the page and folded into the network (src/sim/skeleton.ts,
+ *  addSkeleton) where nothing built is there already. Each country's lines and trains are in its lines file
+ *  (SkeletonLinesDef, loaded for a journey through it, addSkeletonLines); a corridor's body is in its region's file.
+ *  (A version 1 index, and the tests' small ones, carry their corridors and patterns themselves.) */
 export interface SkeletonIndexDef {
-  version: 1;
+  version: 1 | 2;
   note?: string;
-  /** Per country: the language, the day and morning, the fare, the credits a skeleton region of it takes. */
-  countries: Record<string, { lang: string; date: string; start: string; fare: { currency: string; base: number; perKm: number }; credits?: string[] }>;
-  /** The skeleton's regions: a built region of the same id keeps its own frame and only gains the places and lines. */
-  regions: Record<string, { name: string; country: string; origin: LatLon }>;
-  /** Every station: [id, name, lat, lon, region, code, other names?, settlement?]; code is the national one (Great
-   *  Britain's CRS), or ''; the other names are its names in the other languages there (Welsh, Gaelic, Irish), [] when
-   *  only a settlement follows; the settlement, a size hint for the town round it, is OSM's nearest place node as
-   *  [kind, population?] (PlaceDef.settlement). */
+  /** Per country: the language, the day and morning, the fare, the credits a skeleton region of it takes, and the
+   *  countries its trains run into (a train calling in both, or a built line over the border). */
+  countries: Record<string, { lang: string; date: string; start: string; fare: { currency: string; base: number; perKm: number }; credits?: string[]; links?: string[] }>;
+  /** The skeleton's regions: a built region of the same id keeps its own frame and only gains the places and lines.
+   *  `lang` where its trains speak other than the country's (Flanders, French Switzerland). */
+  regions: Record<string, { name: string; country: string; origin: LatLon; lang?: string }>;
+  /** Every station: [id, name, lat, lon, region, code, other names?, settlement?, altitude?]; code is the national one
+   *  (Great Britain's CRS, else the UIC code), or ''; the other names are its names in the other languages there and
+   *  English (Welsh, Gaelic, Irish; Bruxelles-Midi's Dutch and English; Köln's Cologne), [] when only what follows is
+   *  given; the settlement, a size hint for the town round it, is OSM's nearest place node as [kind, population?]
+   *  (PlaceDef.settlement), [] for none; the altitude in metres, OSM's ele. */
   places: SkeletonPlace[];
-  /** Every line: its name, region (its body's file), stations in order (place ids), length (km), its OpenStreetMap route
-   *  relation, and its other direction where there's one. */
-  corridors: Record<string, { name: string; region: string; stations: string[]; km: number; osm: number; twin?: string }>;
+  /** The stations trains only pass (no train calls there): not offered as a start or an end. */
+  passed?: string[];
+  /** The parts of the network no train joins to the rest (an island's line), the largest left out: a journey is offered
+   *  only within one. Built stations among them by their own ids. */
+  parts?: string[][];
+  corridors?: SkeletonLinesDef['corridors'];
   operators: Record<string, OperatorDef>;
   units: Record<string, UnitDef>;
-  /** Service patterns: the corridor's stations it calls at, [station index, arr, dep] (minutes after leaving the
-   *  first; -1 for none), and the rest of a PatternDef's fields. */
-  patterns: SkeletonPatternDef[];
+  patterns?: SkeletonPatternDef[];
   /** How a line's announcements go, by language: {to}, {calls} and {next} are filled in (src/sim/skeleton.ts). */
   announce: Record<string, { board: string; next: string; last: string; and: string }>;
 }
-export type SkeletonSettlement = [NonNullable<PlaceDef['settlement']>['kind'], number?];
-export type SkeletonPlace = [string, string, number, number, string, string] | [string, string, number, number, string, string, string[]] | [string, string, number, number, string, string, string[], SkeletonSettlement];
+/** A country's skeleton lines (src/data/network/skeleton/lines/<country>.json): every line that calls in it, and their
+ *  trains. A line over a border is in both countries' files. */
+export interface SkeletonLinesDef {
+  country?: string;
+  /** Every line: its name, region (its body's file), stations in order (place ids), length (km), its OpenStreetMap route
+   *  relation, and its other direction where there's one. */
+  corridors: Record<string, { name: string; region: string; stations: string[]; km: number; osm: number; twin?: string }>;
+  /** Service patterns: the corridor's stations it calls at, [station index, arr, dep] (minutes after leaving the
+   *  first; -1 for none), and the rest of a PatternDef's fields. */
+  patterns: SkeletonPatternDef[];
+}
+export type SkeletonSettlement = [NonNullable<PlaceDef['settlement']>['kind'], number?] | [];
+export type SkeletonPlace = [string, string, number, number, string, string] | [string, string, number, number, string, string, string[]]
+  | [string, string, number, number, string, string, string[], SkeletonSettlement] | [string, string, number, number, string, string, string[], SkeletonSettlement, number];
 export interface SkeletonPatternDef {
   id: string; corridor: string; operator: string; headsign: string; unit: string; cars: number;
   calls: [number, number, number][];
   minutes?: number[]; every?: number; hours: [number, number];
+  /** Its announcements' language, where it isn't its operator's (a Flemish line of SNCB's). */
+  lang?: string;
   note?: string;
 }
 

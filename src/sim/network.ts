@@ -65,7 +65,7 @@ export function timetable(net: NetworkDef, from: number, to: number, seed: numbe
 /** What the planner precomputes once for a network (and again if its patterns change, as when the skeleton is added):
  *  each place's patterns and where in them it's called at, each pattern's longest run, and the built corridors'
  *  stations in order (a skeleton train isn't offered between two places a built corridor serves in that order). */
-interface Index { reach: Map<string, Set<string>>; n: number; at: Map<string, { p: PatternDef; k: number; i: number }[]>; built: Map<string, { path: string[]; i: number }[]>; longest: number; times: Map<number, number[][]> }
+interface Index { reach: Map<string, Set<string>>; n: number; near?: Map<string, [string, number][]>; at: Map<string, { p: PatternDef; k: number; i: number }[]>; built: Map<string, { path: string[]; i: number }[]>; longest: number; times: Map<number, number[][]> }
 const INDEX = new WeakMap<NetworkDef, Index>();
 function indexOf(net: NetworkDef): Index {
   const have = INDEX.get(net); if (have && have.n === net.patterns.length) return have;
@@ -78,6 +78,28 @@ function indexOf(net: NetworkDef): Index {
   for (const c of Object.values(net.corridors)) if (c.tier === undefined) for (const P of Object.values(c.paths)) P.stations.forEach((s, i) => { const l = built.get(s) ?? []; l.push({ path: P.stations, i }); built.set(s, l); });
   const ix: Index = { reach: new Map(), n: net.patterns.length, at, built, longest, times: new Map() };
   INDEX.set(net, ix); return ix;
+}
+/** The stations within a walk of a place that no train joins to it (Euston and St Pancras, Gare du Nord and Gare de
+ *  l'Est): [place, minutes on foot] (at 70 m a minute, the station's connection time on top when boarding). */
+export const WALK_M = 800;
+function nearOf(net: NetworkDef, ix: Index): Map<string, [string, number][]> {
+  if (ix.near) return ix.near;
+  const calledBy = new Map<string, Set<number>>();
+  net.patterns.forEach((p, k) => p.calls.forEach(c => { const s = calledBy.get(c.place) ?? new Set<number>(); s.add(k); calledBy.set(c.place, s); }));
+  const G = 0.01, grid = new Map<string, string[]>(), near = new Map<string, [string, number][]>();
+  for (const id of calledBy.keys()) { const p = net.places[id]; if (!p) continue; const key = `${Math.floor(p.lat / G)},${Math.floor(p.lon / G)}`; const l = grid.get(key) ?? []; l.push(id); grid.set(key, l); }
+  for (const id of calledBy.keys()) {
+    const p = net.places[id]; if (!p) continue;
+    const i0 = Math.floor(p.lat / G), j0 = Math.floor(p.lon / G), mine = calledBy.get(id)!, out: [string, number][] = [];
+    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const o of grid.get(`${i},${j}`) ?? []) {
+      if (o === id) continue;
+      const q = net.places[o]!, d = Math.hypot((q.lat - p.lat) * 111320, (q.lon - p.lon) * 111320 * Math.cos(p.lat * Math.PI / 180));
+      if (d > WALK_M || [...calledBy.get(o)!].some(k => mine.has(k))) continue;
+      out.push([o, Math.max(3, Math.ceil(d / 70))]);
+    }
+    if (out.length) near.set(id, out);
+  }
+  return (ix.near = near);
 }
 /** Whether the built lines go from a to b (one serving both in that order, or built trains with changes): then a
  *  skeleton train isn't offered between them. */
@@ -215,7 +237,7 @@ const SPAN = 6 * 3600;    // s of departures the planner looks through, after th
 /** The penalties a change costs (s): none, the fastest way; a great deal, the fewest changes. */
 const PENALTIES: [number, Way['best'][number]][] = [[0, 'fastest'], [1e6, 'fewest changes']];
 
-interface Label { place: string; arr: number; cost: number; rides: number; prev: Label | null; trip: PatternDef | null; t0: number; i: number }
+interface Label { place: string; arr: number; cost: number; rides: number; prev: Label | null; trip: PatternDef | null; t0: number; i: number; walk?: boolean }
 
 /** A binary heap of labels, cheapest first. */
 class Heap {
@@ -244,7 +266,7 @@ class Heap {
  *  the earliest place it was boarded only once. Quick for thousands of places and patterns. */
 export function plan(net: NetworkDef, from: string, to: string, clock: number, seed: number): Way[] {
   if (from === to || !net.places[from] || !net.places[to]) return [];
-  const ix = indexOf(net), [, end0] = spanOf(net, clock, SPAN);
+  const ix = indexOf(net), [, end0] = spanOf(net, clock, SPAN), near = nearOf(net, ix);
   let times = ix.times.get(seed); if (!times) { times = net.patterns.map(p => timesOf(p, seed)); ix.times.set(seed, times); if (ix.times.size > 4) ix.times.delete(ix.times.keys().next().value!); }
   const found: Way[] = [];
   for (const [penalty, best] of PENALTIES) {
@@ -254,7 +276,13 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
     while (open.size) {
       const L = open.pop();
       if ((done.get(L.place) ?? Infinity) < L.cost) continue;
-      if (L.place === to) { end = L; break; }
+      if (L.place === to && !L.walk) { end = L; break; }
+      // off a train, a walk to a station near by that no train joins to this one
+      if (L.trip && !L.walk) for (const [n, mins] of near.get(L.place) ?? []) {
+        if (n === to || n === from) continue;
+        const arr = L.arr + mins * 60, cost = arr + penalty * L.rides;
+        if (cost < (done.get(n) ?? Infinity)) { done.set(n, cost); open.push({ place: n, arr, cost, rides: L.rides, prev: L, trip: null, t0: 0, i: 0, walk: true }); }
+      }
       const ready = L.arr + (L.rides ? (net.places[L.place]?.mct ?? MCT) * 60 : 0);
       for (const { p, k, i } of ix.at.get(L.place) ?? []) {
         const c = p.calls[i]!; if (c.dep === undefined) continue;
@@ -274,7 +302,8 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
     }
     if (!end) continue;
     const rides: Ride[] = [];
-    for (let L: Label | null = end; L?.trip; L = L.prev) {
+    for (let L: Label | null = end; L?.prev; L = L.prev) {
+      if (L.walk || !L.trip) continue;
       const d = departureOf(L.trip, L.t0), j = L.trip.calls.findIndex((c, k) => k > L!.i && c.place === L!.place);
       rides.unshift({ corridor: rideKey(L.trip, L.i, j), from: d.calls[L.i]!.place, to: L.place, trip: d.id, dep: d.calls[L.i]!.dep, arr: L.arr });
     }
@@ -460,9 +489,11 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     for (let k = 0; k < w.rides.length; k++) {
       const r = w.rides[k]!;
       if (k > 0) {
-        // the walk at the change: the station's own, or out of sight
-        const own = net.interchanges[r.from];
-        const walk: WalkLegDef = own ?? { kind: 'walk', id: `${r.from}-change`, from: r.from, to: r.from, path: [], hidden: true, minutes: net.places[r.from]?.mct ?? MCT, target: 'platform' };
+        // the walk at the change: the station's own, or out of sight; to a station near by, out of sight too
+        const own = net.interchanges[r.from], was = w.rides[k - 1]!.to, a = net.places[was], b = net.places[r.from];
+        const walk: WalkLegDef = was !== r.from && a && b
+          ? { kind: 'walk', id: `${was}-${r.from}-walk`, from: was, to: r.from, path: [], hidden: true, minutes: Math.max(3, Math.ceil(Math.hypot((b.lat - a.lat) * 111320, (b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180)) / 70)) + (b.mct ?? MCT), target: 'platform' }
+          : own ?? { kind: 'walk', id: `${r.from}-change`, from: r.from, to: r.from, path: [], hidden: true, minutes: net.places[r.from]?.mct ?? MCT, target: 'platform' };
         if (!legs.some(l => l.id === walk.id)) legs.push(walk);
         ids.push(walk.id); if (k === 1) changeWalk = walk.id;
       }

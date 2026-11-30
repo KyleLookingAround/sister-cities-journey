@@ -44,6 +44,23 @@ export const COUNTRIES = {
     operator: 'SBB', staff: 'Zugbegleiter',
     units: { electric: { unit: 'Stadler KISS', cars: 4, vmax: 100, accel: 0.9, decks: 2 }, diesel: { unit: 'Stadler GTW', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'SBB Giruno', cars: 11, vmax: 155, accel: 0.45 },
       narrow: { unit: 'Stadler Capricorn', cars: 4, vmax: 62, accel: 0.9 } } },
+  // the skeleton's countries beyond the built lines' (tools/build-network.mjs): the running side, the language, the
+  // money, and the trains by the line's type, from memory of what runs on such lines in 2026 (not checked line by line)
+  NL: { running: 'right', lang: 'nl-NL', currency: '€', fare: { base: 1.1, perKm: 0.2 },
+    operator: 'NS', staff: 'conducteur',
+    units: { electric: { unit: 'NS Sprinter Nieuwe Generatie', cars: 4, vmax: 100, accel: 1.0 }, diesel: { unit: 'Stadler GTW', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'NS ICNG', cars: 8, vmax: 124, accel: 0.6 } } },
+  LU: { running: 'left', lang: 'fr-LU', currency: '€', fare: { base: 0, perKm: 0 },
+    operator: 'CFL', staff: 'accompagnateur',
+    units: { electric: { unit: 'CFL Coradia Stream', cars: 3, vmax: 100, accel: 0.9, decks: 2 }, diesel: { unit: 'CFL Coradia Stream', cars: 3, vmax: 100, accel: 0.9, decks: 2 }, fast: { unit: 'CFL Coradia Stream', cars: 3, vmax: 100, accel: 0.9, decks: 2 } } },
+  IT: { running: 'left', lang: 'it-IT', currency: '€', fare: { base: 1.5, perKm: 0.08 },
+    operator: 'Trenitalia', staff: 'capotreno',
+    units: { electric: { unit: 'Hitachi Rock', cars: 5, vmax: 100, accel: 0.9, decks: 2 }, diesel: { unit: 'Alstom Coradia Minuetto', cars: 3, vmax: 80, accel: 0.7 }, fast: { unit: 'Frecciarossa 1000', cars: 8, vmax: 186, accel: 0.45 }, long: { unit: 'Intercity carriages', cars: 9, vmax: 100, accel: 0.4 } } },
+  ES: { running: 'left', lang: 'es-ES', currency: '€', fare: { base: 1.5, perKm: 0.09 },
+    operator: 'Renfe', staff: 'interventor',
+    units: { electric: { unit: 'Renfe Civia', cars: 4, vmax: 75, accel: 0.9 }, diesel: { unit: 'Renfe 599', cars: 3, vmax: 100, accel: 0.7 }, fast: { unit: 'Renfe AVE S-112', cars: 12, vmax: 186, accel: 0.45 }, long: { unit: 'Renfe Alvia', cars: 12, vmax: 155, accel: 0.45 } } },
+  DK: { running: 'left', lang: 'da-DK', currency: 'kr ', fare: { base: 14, perKm: 1.5 },
+    operator: 'DSB', staff: 'togfører',
+    units: { electric: { unit: 'DSB IC3', cars: 3, vmax: 100, accel: 0.8 }, diesel: { unit: 'Alstom Coradia LINT', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'DSB IC3', cars: 3, vmax: 112, accel: 0.7 } } },
   // Austria: ÖBB's lines are signalled for the left on most double track (from memory; railway:preferred_direction
   // overrides where tagged)
   AT: { running: 'left', lang: 'de-AT', currency: '€', fare: { base: 1.8, perKm: 0.16 },

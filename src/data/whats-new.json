@@ -1,6 +1,14 @@
 [
   {
     "date": "2026-11-30",
+    "id": "2026-11-30-europe",
+    "items": [
+      "Every station in France, Belgium, the Netherlands and Luxembourg: ride from Paris to Béziers or Brussels to Amsterdam, or on from London through the tunnel, announcements in French and Dutch.",
+      "Search stations by their names in any language there: Bruxelles, Brussel or Brussels."
+    ]
+  },
+  {
+    "date": "2026-11-30",
     "id": "2026-11-30-areas",
     "items": [
       "Trains in their own colours across Britain: ScotRail, GWR, Transport for Wales, Southern, Thameslink and the rest, and Eurostar.",

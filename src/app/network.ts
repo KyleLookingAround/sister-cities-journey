@@ -7,10 +7,10 @@ import netJson from '../data/network/network.json';
 import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
-import { addSkeleton, corridorOf, placeOf } from '../sim/skeleton.ts';
+import { addSkeleton, addSkeletonLines, corridorOf, countriesBetween, placeOf } from '../sim/skeleton.ts';
 import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
-import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
+import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
 export const NET = netJson as unknown as NetworkDef;
 type Loaders<T> = Record<string, () => Promise<T>>;
@@ -19,16 +19,40 @@ const CORRIDORS = import.meta.glob('../data/network/corridors/*.json', { import:
 const TRACKS = import.meta.glob('../data/network/tracks/*.json', { import: 'default' }) as unknown as Loaders<TrackNetDef>;
 const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'default' }) as unknown as Loaders<LegDef>;
 // the skeleton (docs/decisions/ADR-2026-11-29-tiers.md): its compact index, a chunk of its own loaded before the journey
-// is picked (every station and line, folded into NET), and each region's line bodies, fetched when a journey rides them
+// is picked (every station, folded into NET), each country's lines and trains, loaded for a journey through it, and
+// each region's line bodies, fetched when a journey rides them
 const SKELETON = import.meta.glob('../data/network/skeleton/index.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef>;
+const SKELETON_LINES = import.meta.glob('../data/network/skeleton/lines/*.json', { import: 'default' }) as unknown as Loaders<SkeletonLinesDef>;
 const SKELETON_REGIONS = import.meta.glob('../data/network/skeleton/regions/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
 let skeletonLoaded: Promise<void> | null = null;
-/** Fold the skeleton into the network, once: await before picking the journey. */
+let IDX: SkeletonIndexDef | null = null;
+/** Fold the skeleton's stations into the network, once: await before picking the journey. */
 export function loadSkeleton(): Promise<void> {
   return skeletonLoaded ??= (async () => {
     const f = SKELETON['../data/network/skeleton/index.json'];
-    if (f) try { addSkeleton(NET, await f()); STATIONS = undefined; DESTS.clear(); } catch (e) { console.warn('the skeleton could not be loaded', e); }
+    if (f) try { IDX = await f(); addSkeleton(NET, IDX); fresh(); } catch (e) { console.warn('the skeleton could not be loaded', e); }
   })();
+}
+const fresh = () => { STATIONS = undefined; STARTS = undefined; DESTS.clear(); };
+/** A place's country: its region's, else its language's (a built place: de-DE). */
+export const countryOf = (id: string): string => { const p = NET.places[id]; return (p && (NET.regions[p.region]?.country ?? p.lang.split('-')[1])) ?? ''; };
+/** The countries whose lines a journey between two places loads (src/sim/skeleton.ts, countriesBetween). */
+export const countriesFor = (from: string, to: string): string[] => (IDX ? countriesBetween(IDX, countryOf(from), countryOf(to)) : []);
+const linesLoaded = new Map<string, Promise<void>>();
+declare global { interface Window { __skeleton?: { countries(): string[] } } }
+// (for the checks: the countries whose lines are loaded)
+if (typeof window !== 'undefined') window.__skeleton = { countries: () => [...linesLoaded.keys()].sort() };
+/** Fold the skeleton lines of the countries a journey between two places goes through into the network. */
+export function loadLinesFor(from: string, to: string): Promise<void> {
+  return Promise.all(countriesFor(from, to).map(cc => {
+    let p = linesLoaded.get(cc);
+    if (!p) {
+      const f = SKELETON_LINES[`../data/network/skeleton/lines/${cc}.json`];
+      p = f && IDX ? f().then(l => { addSkeletonLines(NET, IDX!, l); fresh(); }).catch(e => console.warn(`the skeleton lines of ${cc} could not be loaded`, e)) : Promise.resolve();
+      linesLoaded.set(cc, p);
+    }
+    return p;
+  })).then(() => undefined);
 }
 const regionFiles = new Map<string, Promise<SkeletonRegionDef | undefined>>();
 const regionFile = (r: string): Promise<SkeletonRegionDef | undefined> => {
@@ -42,6 +66,14 @@ export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
 declare global { interface Window { __from?: string; __to?: string; __tier?: number; __today?: string; __tier0?: string } }
 
+/** The journey asked for, as asked: the address's, the checks', else the last chosen (not yet made good). */
+export function wantedChoice(last: Partial<Choice> = {}): Partial<Choice> {
+  const q = new URLSearchParams(location.search);
+  const legacy = q.get('route') === 'heilbronn-approach' ? { from: 'neckarsulm', to: 'heilbronn-hbf' } : null;
+  const from = window.__from ?? q.get('from') ?? legacy?.from ?? last.from ?? DEFAULT_CHOICE.from;
+  return { from, to: window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined) };
+}
+
 /** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
  *  with trains, a destination reachable from it), falling back to the default. */
 export function pickChoice(last: Partial<Choice> = {}): Choice {
@@ -50,7 +82,7 @@ export function pickChoice(last: Partial<Choice> = {}): Choice {
   const legacy = q.get('route') === 'heilbronn-approach' ? { from: 'neckarsulm', to: 'heilbronn-hbf' } : null;
   const from = window.__from ?? q.get('from') ?? legacy?.from ?? last.from ?? DEFAULT_CHOICE.from;
   const to = window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined);
-  if (!starts(NET).includes(from)) return { ...DEFAULT_CHOICE };
+  if (!startPlaces().includes(from)) return { ...DEFAULT_CHOICE };
   const can = destinationsFrom(from);
   return { from, to: to && can.includes(to) ? to : from === DEFAULT_CHOICE.from ? DEFAULT_CHOICE.to : can[0]! };
 }
@@ -118,14 +150,35 @@ export function routeAt(hours: number): RouteDef {
   return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours) });
 }
 
-/** The places a journey can start from, and the places reachable from one, for the start screen. */
-export const startPlaces = (): string[] => starts(NET);
+/** The places a journey can start from, and the places reachable from one, for the start screen: those the trains
+ *  loaded call at, and every skeleton station a train calls at (its country's lines loaded when it's chosen), within
+ *  the part of the network it's in (SkeletonIndexDef.parts). */
+let STARTS: string[] | undefined;
+const skeletonCalled = (): Set<string> => {
+  const passed = new Set(IDX?.passed ?? []);
+  return new Set((IDX?.places ?? []).map(p => p[0]).filter(id => !passed.has(id) && NET.places[id]));
+};
+export const startPlaces = (): string[] => {
+  if (STARTS) return STARTS;
+  const s = new Set([...starts(NET), ...skeletonCalled()]);
+  return (STARTS = Object.keys(NET.places).filter(id => s.has(id)));
+};
+let PARTS: Map<string, number> | undefined;
+const partOf = (id: string): number => { PARTS ??= new Map((IDX?.parts ?? []).flatMap((ids, k) => ids.map(x => [x, k] as [string, number]))); return PARTS.get(id) ?? -1; };
 const DESTS = new Map<string, string[]>();
-export const destinationsFrom = (from: string): string[] => { let d = DESTS.get(from); if (!d) { d = destinations(NET, from); DESTS.set(from, d); } return d; };
+export const destinationsFrom = (from: string): string[] => {
+  let d = DESTS.get(from);
+  if (!d) {
+    const s = new Set(destinations(NET, from));
+    if (IDX) { const k = partOf(from), st = startPlaces(); for (const id of st) if (id !== from && partOf(id) === k) s.add(id); }
+    d = Object.keys(NET.places).filter(id => s.has(id)); DESTS.set(from, d);
+  }
+  return d;
+};
 
 /** Every station the trains call at, for the start screen's picker (src/sim/stations.ts). */
 let STATIONS: Station[] | undefined;
-export const stations = (): Station[] => (STATIONS ??= stationIndex(NET));
+export const stations = (): Station[] => (STATIONS ??= stationIndex(NET, skeletonCalled()));
 
 /** The journey in a few words, from the planner at its region's morning: "About 12 min · direct", or with its changes. */
 export function journeyLine(from: string, to: string): string {

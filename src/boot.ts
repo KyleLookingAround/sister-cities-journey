@@ -2,7 +2,7 @@
 // Piccadilly; src/app/network.ts), loads the network's files and the region's terrain for it (or, for a skeleton line,
 // the coarse heights round it: src/render/tier0/dem.ts), then starts the page itself (src/main.ts), so
 // no journey's data is in the first script.
-import { NET, choice, loadSkeleton, loadedTracks, lore, pickChoice, prepare, tier0Forced, tier0Region, tier0Wanted } from './app/network.ts';
+import { NET, choice, loadLinesFor, loadSkeleton, loadedTracks, lore, pickChoice, prepare, tier0Forced, tier0Region, tier0Wanted, wantedChoice } from './app/network.ts';
 import { loading } from './ui/loading.ts';
 import { loadPrefs } from './app/prefs.ts';
 
@@ -18,10 +18,14 @@ const terrain = async () => {
   const r = NET.regions[NET.places[choice().from]?.region ?? ''];
   if (r?.tiles || r?.more?.length) await (await import('./render/world.ts')).loadTerrain({ ...(r.tiles ? { region: r.tiles } : {}), ...(r.more ? { tileSets: r.more } : {}) });
 };
-// the skeleton's stations and lines first (src/sim/skeleton.ts), so a journey on them can be picked
+// the skeleton's stations first (src/sim/skeleton.ts), then the lines of the countries the journey asked for goes
+// through, so a journey on them can be picked (and the default's, should it fall back)
 loadSkeleton()
-  .then(() => {
-    const c = pickChoice({ from: p.from, to: p.to });
+  .then(async () => {
+    const w = wantedChoice({ from: p.from, to: p.to });
+    if (w.from) await loadLinesFor(w.from, w.to ?? w.from);
+    let c = pickChoice({ from: p.from, to: p.to });
+    if (c.from !== w.from || c.to !== w.to) { await loadLinesFor(c.from, c.to); c = pickChoice({ from: p.from, to: p.to }); }
     screen.show(`${NET.places[c.from]?.name ?? c.from} → ${NET.places[c.to]?.name ?? c.to}`, NET.regions[NET.places[c.from]?.region ?? '']?.name);
     return prepare(c, (done, total) => screen.progress('files', done / total));
   })

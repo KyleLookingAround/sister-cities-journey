@@ -204,9 +204,18 @@ export function build() {
 function skeletonOf(net, rubric) {
   const f = 'src/data/network/skeleton/index.json'; if (!has(f)) return null;
   const sk = rd(f), regs = new Map();
+  // each country's lines (a line over a border is in both files: once here)
+  sk.corridors = { ...(sk.corridors ?? {}) }; sk.patterns = [...(sk.patterns ?? [])];
+  const seenP = new Set(sk.patterns.map(p => p.id));
+  for (const cc of Object.keys(sk.countries)) {
+    const lf = `src/data/network/skeleton/lines/${cc}.json`; if (!has(lf)) continue;
+    const l = rd(lf); Object.assign(sk.corridors, l.corridors);
+    for (const p of l.patterns) if (!seenP.has(p.id)) { seenP.add(p.id); sk.patterns.push(p); }
+  }
   const reg = id => { let r = regs.get(id); if (!r) { const b = net.regions[id], s = sk.regions[id]; r = { id, name: b?.name ?? s?.name ?? id, country: s?.country ?? (b ? 'GB' : ''), stations: 0, corridors: 0, km: 0, patterns: 0, builtStations: 0, builtCorridors: 0 }; regs.set(id, r); } return r; };
   for (const [, , , , region] of sk.places) reg(region).stations++;
-  for (const [id, p] of Object.entries(net.places)) if (regs.has(p.region) || Object.values(sk.corridors).some(c => c.stations.includes(id))) reg(p.region).builtStations++;
+  const onSkeleton = new Set(Object.values(sk.corridors).flatMap(c => c.stations));
+  for (const [id, p] of Object.entries(net.places)) if (regs.has(p.region) || onSkeleton.has(id)) reg(p.region).builtStations++;
   for (const c of Object.values(net.corridors)) if (regs.has(c.region)) reg(c.region).builtCorridors++;
   // the track once: services share it, so each line is cut where it runs over track already drawn (cells of about
   // 500 m), and the network's length is what's drawn
@@ -226,7 +235,13 @@ function skeletonOf(net, rubric) {
   }
   for (const p of sk.patterns) { const c = sk.corridors[p.corridor]; if (c) reg(c.region).patterns++; }
   const regions = [...regs.values()].map(r => ({ ...r, km: Math.round(r.km) })).sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name));
+  // and by country: its regions' sums
+  const countries = [...new Set(regions.map(r => r.country))].filter(Boolean).sort().map(id => {
+    const rs = regions.filter(r => r.country === id), sum = k => rs.reduce((a, r) => a + r[k], 0);
+    return { id, name: rubric.countryNames[id] || id, stations: sum('stations'), corridors: sum('corridors'), km: sum('km'), patterns: sum('patterns'), regions: rs.length };
+  });
   return {
+    countries,
     totals: { stations: sk.places.length, corridors: Object.keys(sk.corridors).length, patterns: sk.patterns.length, km: regions.reduce((s, r) => s + r.km, 0), regions: regions.length },
     regions, lines, places: sk.places.map(p => [Math.round(p[2] * 1e3) / 1e3, Math.round(p[3] * 1e3) / 1e3]),
     how: rubric.skeletonNote ?? '',
