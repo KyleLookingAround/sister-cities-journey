@@ -11,7 +11,7 @@ import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, matte, shin
 import { mapColor } from './palette.ts';
 import { farLimit } from './cull.ts';
 import { NIGHT } from './scene.ts';
-import { addShapes, drawShape, flood, shapeKit } from './landmark-shapes.ts';
+import { addShapes, drawShape, flood, shapeKit, type ShapeKit } from './landmark-shapes.ts';
 
 type XZ = { x: number; z: number };
 type V2 = [number, number];
@@ -22,7 +22,7 @@ interface Kit { lit: Builder; brick: Builder; dark: Builder; stone: Builder; gir
  *  bulk, what reads from far), its stone copings and string courses, and its deck, road and girders. Each structure is
  *  built in the line's 500 m chunks, so a viaduct kilometres off (Stockport Viaduct and the arches into Piccadilly from
  *  Levenshulme) costs nothing; the named landmarks seen from afar (the Pyramid, the shapes' kits) are always drawn. */
-const BRICK_FAR = 3000, STONE_FAR = 1500, DECK_FAR = 2000;
+const BRICK_FAR = 3000, STONE_FAR = 1500, DECK_FAR = 2000, CHURCH_FAR = 1200;
 const newKit = (): Kit => ({ lit: new Builder(), brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() });
 type KitAt = (x: number, z: number) => Kit;
 
@@ -31,7 +31,10 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   // a kit for each chunk the structures stand in, and one for the landmarks drawn whole
   const kits = new Map<THREE.Group, Kit>(), whole = newKit();
   const kitAt: KitAt = (x, z) => { const c = ctx.chunk(x, z); let k = kits.get(c); if (!k) { k = newKit(); kits.set(c, k); } return k; };
-  const sk = shapeKit(), drawn: string[] = [];
+  // the shapes seen from afar (a clock tower, a glass tower, a mill's chimney, an old station) drawn whole; the churches,
+  // many and small, in the line's chunks, each hidden beyond CHURCH_FAR
+  const sk = shapeKit(), drawn: string[] = [], churches = new Map<THREE.Group, ShapeKit>();
+  const churchAt = (f: FeatureDef) => { const a = f.at ? ctx.xz(f.at.lat, f.at.lon) : f.path?.[0] ? ctx.xz(...f.path[0]) : { x: 0, z: 0 }; const c = ctx.chunk(a.x, a.z); let k = churches.get(c); if (!k) { k = shapeKit(); churches.set(c, k); } return k; };
   // the named landmarks drawn, by feature id (for the checks: window.__view.landmarks())
   g.userData.drawn = drawn;
   for (const f of ctx.leg.features) {
@@ -45,7 +48,7 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     else if (f.detail?.shape === 'pyramid') { pyramid(ctx, f, whole.glass, g); drawn.push(f.id); }
     // the other named landmarks by their shape's kit (src/render/landmark-shapes.ts: the clock tower, the church, the
     // mill, the glass tower, the old station), the world's own block for each left out
-    else if (f.kind === 'landmark' && drawShape(ctx, f, sk)) drawn.push(f.id);
+    else if (f.kind === 'landmark' && drawShape(ctx, f, f.detail?.shape === 'church' ? churchAt(f) : sk)) drawn.push(f.id);
   }
   const add = (b: Builder, m: THREE.Material, name: string, to: THREE.Object3D, far = 0) => { const mesh = b.mesh(m, name); if (mesh) to.add(far ? farLimit(mesh, far) : mesh); };
   const mats = structureMaterials();
@@ -62,6 +65,7 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   for (const [c, k] of kits) put(k, c, true);
   put(whole, g, false);
   addShapes(sk, g);
+  for (const [c, k] of churches) addShapes(k, c, CHURCH_FAR);
   return g;
 }
 let structMats: Record<'brick' | 'lit' | 'dark' | 'stone' | 'girder' | 'deck' | 'road', THREE.Material> | null = null;

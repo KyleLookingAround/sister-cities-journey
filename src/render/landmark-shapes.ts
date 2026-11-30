@@ -61,9 +61,9 @@ export function shapedPoints(features: FeatureDef[], xz: (lat: number, lon: numb
 }
 
 /** The kit's meshes into a group, each material floodlit at night. */
-export function addShapes(k: ShapeKit, g: THREE.Group): void {
+export function addShapes(k: ShapeKit, g: THREE.Object3D, far = 0): void {
   const m = shapeMaterials();
-  const add = (b: Builder, mat: THREE.Material, name: string) => { const mesh = b.mesh(mat, name); if (mesh) { mesh.castShadow = false; mesh.receiveShadow = true; g.add(mesh); } };
+  const add = (b: Builder, mat: THREE.Material, name: string) => { const mesh = b.mesh(mat, name); if (mesh) { mesh.castShadow = false; mesh.receiveShadow = true; if (far) mesh.userData.far = far; g.add(mesh); } };
   add(k.stone, m.stone, 'landmark:stone'); add(k.sand, m.sand, 'landmark:sandstone'); add(k.brick, m.brick, 'landmark:brick'); add(k.mill, m.mill, 'landmark:mill');
   add(k.slate, m.slate, 'landmark:slate'); add(k.copper, m.copper, 'landmark:copper'); add(k.terra, m.terra, 'landmark:terracotta'); add(k.glass, m.glass, 'landmark:glass'); add(k.face, m.face, 'landmark:clock');
 }
