@@ -25,7 +25,7 @@ Data and tools that make every place better at once (`docs/STREAM-BRIEF.md`).
 - **Every station in Europe as a place** (Great Britain's **built** 29 November as the skeleton, from OSM): the Trainline stations list (about 30,000 stops, UIC codes, names in several languages; ODbL, so changes are published back) seeds the places registry before each line is built.
 - **The train by rule** (**built** in part 29 November, with every operator's livery 30 November: the builder's diesel rule for lines under 90 per cent wired, German regional units and an ICE in DB colours): a generic unit for each country and kind of service, chosen from the corridor's `electrified` and line speed and the service pattern (diesel where there's no wire, double-deck where the country's regional trains are), until a real unit is drawn; no more Class 323s in France (France's TER units and the Alps' metre-gauge units by rule too, 29 November: a grey TER with a blue band, the RhB's red).
 - **Scenery scored by rule**: the builder scores each stretch (water in view, height above the land around from the terrain, viaducts, landmarks, open views) so Skip, condensed stretches, "Most scenic" and "sit on the left" all come from one score, never hand marking.
-- **Metros are cheap to build**: an underground line needs almost no world tiles (a tunnel, stations by rule from OSM's `railway=subway` and platforms), so U-Bahn, Métro and Underground lines can join big cities to their main stations at a fraction of a surface line's cost (Fürth Hbf's U1 stop is the first).
+- **Metros are cheap to build** (**built** 30 November: any metro or tram relation builds with one command; Nuremberg's U1, Paris Métro 4, Metrolink, Supertram): an underground line needs almost no world tiles (a tunnel, stations by rule from OSM's `railway=subway` and platforms), so U-Bahn, Métro and Underground lines can join big cities to their main stations at a fraction of a surface line's cost (Fürth Hbf's U1 stop is the first).
 - **Build order by value** (**built** 30 November: skeleton lines ranked by value per megabyte, `docs/ROADMAP.md`): a tool ranks unbuilt lines by places gained, scenery score and tile size per km, so the builder's next batch adds the most journeys per MB (branch lines like the Rangaubahn score well).
 - **Skeleton countries in order of the map's quality**: measure per country how many stations sit on an OSM `route=train` relation, and run the skeleton builder for the best-mapped first (Germany, Switzerland, the Netherlands likely).
 - **The area review as a sweep**: every newly built line gets the review's six moments shot by the tools at low resolution, with a contact sheet and the obvious faults flagged (British trains abroad, blank windows, wrong palette), before anyone looks.
@@ -83,6 +83,8 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **The carriage as a place**: a newspaper left on a seat (**built** 29 November, from the packs); a coffee cup that trembles, a phone charging, a bike in the vestibule, a dog under a table.
 - **Tunnel moments** (tunnels drawn and dark **built** 29 November): the ears pop, the window turns to a mirror, the lights flicker, the sound closes in.
 - **Head out of the window** on heritage stock, or **stand in the vestibule** by the door window.
+- **The best seat, by rule** (new): the seat choice offers the seat people race for: the top deck's front on a double-decker bus or train, the front window of a driverless metro (the DLR, Paris 1 and 14), the back window of a tram, the panoramic car.
+- **The tunnel draught** (new): on a metro platform, a rush of warm air and a rising roar before the train's lights appear, the posters fluttering.
 - **Walk the train**: to the café car, the quiet coach, first class you can't sit in, the cab door's window.
 - **Ride in the cab view**: a front seat where the train has one (some Swiss and German units, the DLR), or behind the driver on a tram.
 - **The platform as a place**: pigeons, a vending machine, the yellow line, the wind as an express runs through, a board that clicks over.
@@ -119,17 +121,17 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Weather from climate** (**built** 28 November for Manchester's November); every region's climate as data, the mistral at Béziers, Neckar valley fog.
 - **Leaves on the line**: a slower autumn run and a "low adhesion" announcement.
 - **Seasons from the calendar**: blossom in April, autumn colour in October, snow on high lines in January, Christmas lights in December *(roadmap: calendars as data)*.
-- **Any day, any time** (**built** 28 November: the time of day at the start); pick the date too; late-night and dawn crowds differ.
+- **Any day, any time** (**built**: the time of day 28 November; the season, defaulting to the destination's best time, 30 November); late-night and dawn crowds differ.
 - **Disruption, gently** (**built** 28 November: seeded delays, alterations, rail replacement, missed connections); a signal check that holds you on a viaduct for a minute.
-- **Every region's own weather**: the climate's odds (cloud, rain days, fog, snow) for each region and month from Copernicus ERA5 monthly averages (open, with attribution; to confirm), so the Alps and the Languedoc stop getting Manchester's November.
-- **Weather that changes along the way**: on a long journey the sky follows each region's climate as the train crosses them (rain leaving Manchester, sun at Euston), joined smoothly through the condensed stretches.
+- **Every region's own weather** (**built** 30 November, as highlight anchors blended by distance, not a full grid): the climate's odds (cloud, rain days, fog, snow) for each region and month from Copernicus ERA5 monthly averages (open, with attribution; to confirm), so the Alps and the Languedoc stop getting Manchester's November.
+- **Weather that changes along the way** (**built** 30 November): on a long journey the sky follows each region's climate as the train crosses them (rain leaving Manchester, sun at Euston), joined smoothly through the condensed stretches.
 - **Now**: a start option that takes the device's date and time, so the light, the season and the trains match your own moment.
 
 ## Stations and connections
 
 - **Platform alterations and missable connections** (**built** 28 November); running for it (a quicker walk, heavier breathing) or relaxing.
 - **Station interiors** (**built** 28 November: Piccadilly's concourse); St Pancras's Betjeman statue, Gare de Lyon's Le Train Bleu clock.
-- **Departure boards and station signs in each country's style** (signs and platforms **built** 29 November by country, British signs by the region's manager 30 November); boards still British everywhere: UK dot matrix, French split-flap, DB white on blue.
+- **Departure boards and station signs in each country's style** (**built**: signs and platforms 29 November, boards and announcements by country 30 November); boards still British everywhere: UK dot matrix, French split-flap, DB white on blue.
 - **Buy a drink**: a coffee from the trolley or kiosk, the ritual with no money shown.
 - **Station pianos, dogs and buskers**: Piccadilly's and St Pancras's pianos.
 - **A ticket from the machine on the walk in**: tap the ticket machine in the concourse and the journey's ticket prints (no money shown), the ritual before the barriers.
@@ -154,8 +156,10 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 - **Funiculars and cliff railways** (OSM `railway=funicular`): Aberystwyth, Scarborough, Lynton and Lynmouth, Montmartre, Zürich, Budapest's Castle Hill.
 - **Cable cars and gondolas** (OSM `aerialway=*`): the Thames cable car, Barcelona's Montjuïc, Alpine lifts from mountain stations (on from the Albula and the Bernina).
 - **Heritage railways** (OSM's preserved lines): steam, slam doors and the window you can put your head out of.
-- **Seaside trams and little lines**: the Blackpool tram, Volk's Electric Railway at Brighton, pier trains.
-- **Boats on fixed routes**: the Mersey Ferry (a reference to the song is welcome), Thames river buses, canal trips, Swiss lake steamers, Lake District launches, harbour ferries; ferry legs, short.
+- **Trams in the street** (new): cars waiting at a tram's junction, people stepping back at the kerb, the tram's bell by network (from the sound packs), the wires' hum overhead.
+- **Commentary on sightseeing rides** (new): on the Mersey Ferry, the 11 bus and cable cars, a guide's lines pointing out what's passing (the Three Graces, Big Ben, the Liver Birds), from "What's that?" labels and the packs.
+- **Seaside trams and little lines**: the Blackpool tram (**built** 30 November, along the Promenade), Volk's Electric Railway at Brighton, pier trains.
+- **Boats on fixed routes**: the Mersey Ferry (**built** 30 November, Pier Head by Seacombe to Woodside; a reference to the song is welcome), Thames river buses, canal trips, Swiss lake steamers, Lake District launches, harbour ferries; ferry legs, short.
 
 **Finding things to do**
 - **A map of what's near**: when you step out, the places worth walking to (viewpoints, museums, castles, parks, pubs, the beach) from OSM, with the distance and a line of lore.
@@ -166,6 +170,8 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 ## Icons (the owner, 30 November 2026)
 
 The owner: "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Each place's icons go in its pack as `icons` (seen where they'd be, and at least one line to ride), with Wikidata and OSM to help find them (`route=bus` relations, `railway=funicular`, `aerialway`, notable bridges) and a person to choose. A list to start from, to check before each is built:
+
+Built so far (30 November): London's red bus (the 11, Waterloo to Victoria, top deck front seat), the Metrolink, the Blackpool tram and the Mersey Ferry, with each place's icons listed in its pack.
 
 - **Great Britain**: London's red double-decker (and black cabs, the Tube roundel at every entrance), the Blackpool tram and Tower, the Mersey Ferry, the Glasgow Subway, the Tyne bridges, the Forth Bridge (on the line itself), the Great Orme Tramway at Llandudno, the Isle of Man's steam and electric railways, the Snowdon Mountain Railway, Brighton's Volk's Electric Railway.
 - **Europe**: the Wuppertal Schwebebahn, Lisbon's tram 28 and the Santa Justa lift, Venice's vaporetti and gondolas, Amsterdam's canal boats and its bikes, Istanbul's Bosphorus ferries and the Tünel, Budapest's yellow trams and Chain Bridge, Prague's trams, the Paris Métro's Art Nouveau entrances, Swiss PostBus over the passes, Bergen's Fløibanen, Barcelona's Montjuïc cable car.
@@ -184,7 +190,7 @@ How it scales: an icon is a named exception in data on top of the rules (`docs/S
 - **Arriving**: a short walk out of the station to a place that marks the end, and a stamp in the journal.
 - **Language as texture**: announcements in the local language with subtitles, signs in it, a phrasebook that fills as you hear words.
 - **Crossing a border, by rule** (**built** 29 November: the welcome from the country packs, signs by country; the roaming text still to do): where the plan crosses a country boundary, a phone buzz with a roaming text, the announcements switch language and the signs change; from OSM's boundaries, for every border at once.
-- **Time zones in the tunnel**: the clock, the boards and your phone's time jump an hour in the dark under the Channel, said once in the announcements.
+- **Time zones in the tunnel** (local time across borders **built** 30 November): the clock, the boards and your phone's time jump an hour in the dark under the Channel, said once in the announcements.
 - **Reserved seats on long-distance trains**: seeded reservation tags above seats ("Reserved Stockport–Euston") on the Avanti, LNER and the like, so you look for an unreserved one as people do; the share by the hour and the operator, as data.
 - **Coach letters and platform zones**: on a long-distance train the ticket names a coach, and continental platforms show their sector letters (A to F) with the coach stopping by one, by rule from the unit's length and the platform's.
 - **Trains that divide and join**: where OSM's relations share a train's stops and then part, the train splits at that station ("the front four coaches go to..."), announced, and you must be in the right half.
@@ -210,6 +216,7 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 - **Street furniture by country**: post boxes (red pillars, yellow French and German boxes), phone boxes, bins, bollards and benches on platforms and streets (`furniture`).
 - **Road and crossing signs by country**: the level crossing's St Andrew's cross, British and continental road signs, as decals by the line (`roadsign`).
 - **Sports beyond football**: cricket whites on village greens in summer, rugby posts in Wales and Occitanie, pétanque in French squares, shinty in the Highlands, from OSM's `sport=*` pitches (`sport`).
+- **Livestock by the walls** (new): now that fences, walls and hedges are drawn, sheep in dry-stone-walled upland fields, cattle in hedged lowland ones, horses behind post-and-rail, by the boundary's kind and the land.
 - **Animals by place**: sheep on British hills, Alpine cows (with their bells in the soundscape), storks' nests on Alsatian chimneys, horses in paddocks (`animal`).
 - **Seasonal decorations**: advent stars in German and Scandinavian windows, Franconia's Easter fountains, Bavarian maypoles, Halloween pumpkins, Christmas trees in windows (`decoration`, by the calendar).
 - **Fairs, markets and fireworks**: Christmas market stalls near city stations, car boot sales on Sunday fields, funfairs and Kirmes, Bonfire Night, Silvester and 14 July fireworks over the roofs at night (`event`, with their sounds).
@@ -343,7 +350,7 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Ambient window**: leave it running on a big screen, picking journeys round the world.
 - **Focus timer**: a 25-minute journey as a work timer, arriving when it's up.
 - **One thumb**: every control in reach at the bottom of a phone (**built** 29 November for a phone held sideways).
-- **Ride offline**: before a journey, save its tiles on the device (a service worker, no dependency), with the size shown, so it plays on a real train through a tunnel with no signal.
+- **Ride offline** (in part 30 November: the tiles a journey fetches are cached; nothing fetched ahead): before a journey, save its tiles on the device (a service worker, no dependency), with the size shown, so it plays on a real train through a tunnel with no signal.
 - **Spoken view**: an accessibility mode that speaks "What's that?" labels for what's passing, as an audio description of the line.
 
 ## Making it look good on a phone
