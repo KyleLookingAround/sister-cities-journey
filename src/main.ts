@@ -877,6 +877,8 @@ window.__view = {
   tunnel: () => ({ drawn: !!tunnels && onRail() && tunnels.inside(snap.s) && scene.getObjectByName('tunnel') !== undefined, dark: tunnels && onRail() ? tunnels.dark(snap.s + (train?.cars[j.car]?.mid ?? 0)) * (1 - outside.blend) : 0, world: world?.group.visible ?? null }),
   /** Streaming (docs/DESIGN.md, Loading): whether the world is behind the train, and the rate it's held from. */
   streaming: () => ({ behind: world?.behind() ?? false, held: heldRate }),
+  /** Where the camera is and the ground's height under it (for the checks of the Outside view's clearance). */
+  camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z, ground: ground.heightAt(camera.position.x, camera.position.z), rail: ground.railLevel(camera.position.x, camera.position.z) }),
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
   /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
   perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),
