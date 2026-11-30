@@ -67,6 +67,7 @@ import { buildStyleAt, metroStyleAt } from './sim/packs.ts';
 import { updateCrossings, crossingsInScene } from './render/junctions.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
 import { dressHalls, dressStops } from './sim/stops.ts';
+import { bestWords } from './sim/units.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
@@ -211,7 +212,9 @@ function draw(): boolean {
   return false;
 }
 // (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
-void Promise.all([lineReady, framed]).then(() => renderer.compileAsync(scene, camera).catch(() => null)).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterStart(); });
+// the materials made ready in one pass behind the loading screen (compile, not compileAsync: the async one polls each
+// material's program on a timer, which throws if the scenery by rule swaps a material while it waits)
+void Promise.all([lineReady, framed]).then(() => { try { renderer.compile(scene, camera); } catch { /* drawn as they come */ } }).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterStart(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -449,6 +452,7 @@ if (together && daily) together.watchDaily(dailyChannel(today()), onDaily, n => 
 const START_ROWS = 3;   // trains on the start screen's board before More
 function refreshStart(): void {
   start.setDecks(j.unit.decks === 2);
+  start.setBest(j.unit.best ? bestWords(j.unit) : null);
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
   // only the trains for this journey; the station's other traffic behind All departures (off unless chosen)
   const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, prefs.allDeps ? others(3) : [], fromName,

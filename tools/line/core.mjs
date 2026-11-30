@@ -45,6 +45,23 @@ export const COUNTRIES = {
     operator: 'SBB', staff: 'Zugbegleiter',
     units: { electric: { unit: 'Stadler KISS', cars: 4, vmax: 100, accel: 0.9, decks: 2 }, diesel: { unit: 'Stadler GTW', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'SBB Giruno', cars: 11, vmax: 155, accel: 0.45 },
       narrow: { unit: 'Stadler Capricorn', cars: 4, vmax: 62, accel: 0.9 } } },
+  // the skeleton's countries beyond the built lines' (tools/build-network.mjs): the running side, the language, the
+  // money, and the trains by the line's type, from memory of what runs on such lines in 2026 (not checked line by line)
+  NL: { running: 'right', lang: 'nl-NL', currency: '€', fare: { base: 1.1, perKm: 0.2 },
+    operator: 'NS', staff: 'conducteur',
+    units: { electric: { unit: 'NS Sprinter Nieuwe Generatie', cars: 4, vmax: 100, accel: 1.0 }, diesel: { unit: 'Stadler GTW', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'NS ICNG', cars: 8, vmax: 124, accel: 0.6 } } },
+  LU: { running: 'left', lang: 'fr-LU', currency: '€', fare: { base: 0, perKm: 0 },
+    operator: 'CFL', staff: 'accompagnateur',
+    units: { electric: { unit: 'CFL Coradia Stream', cars: 3, vmax: 100, accel: 0.9, decks: 2 }, diesel: { unit: 'CFL Coradia Stream', cars: 3, vmax: 100, accel: 0.9, decks: 2 }, fast: { unit: 'CFL Coradia Stream', cars: 3, vmax: 100, accel: 0.9, decks: 2 } } },
+  IT: { running: 'left', lang: 'it-IT', currency: '€', fare: { base: 1.5, perKm: 0.08 },
+    operator: 'Trenitalia', staff: 'capotreno',
+    units: { electric: { unit: 'Hitachi Rock', cars: 5, vmax: 100, accel: 0.9, decks: 2 }, diesel: { unit: 'Alstom Coradia Minuetto', cars: 3, vmax: 80, accel: 0.7 }, fast: { unit: 'Frecciarossa 1000', cars: 8, vmax: 186, accel: 0.45 }, long: { unit: 'Intercity carriages', cars: 9, vmax: 100, accel: 0.4 } } },
+  ES: { running: 'left', lang: 'es-ES', currency: '€', fare: { base: 1.5, perKm: 0.09 },
+    operator: 'Renfe', staff: 'interventor',
+    units: { electric: { unit: 'Renfe Civia', cars: 4, vmax: 75, accel: 0.9 }, diesel: { unit: 'Renfe 599', cars: 3, vmax: 100, accel: 0.7 }, fast: { unit: 'Renfe AVE S-112', cars: 12, vmax: 186, accel: 0.45 }, long: { unit: 'Renfe Alvia', cars: 12, vmax: 155, accel: 0.45 } } },
+  DK: { running: 'left', lang: 'da-DK', currency: 'kr ', fare: { base: 14, perKm: 1.5 },
+    operator: 'DSB', staff: 'togfører',
+    units: { electric: { unit: 'DSB IC3', cars: 3, vmax: 100, accel: 0.8 }, diesel: { unit: 'Alstom Coradia LINT', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'DSB IC3', cars: 3, vmax: 112, accel: 0.7 } } },
   // Austria: ÖBB's lines are signalled for the left on most double track (from memory; railway:preferred_direction
   // overrides where tagged)
   AT: { running: 'left', lang: 'de-AT', currency: '€', fare: { base: 1.8, perKm: 0.16 },
@@ -66,6 +83,8 @@ export const OPERATOR_UNITS = {
   'London North Eastern Railway': { unit: 'Class 800 Azuma', cars: 9, vmax: 125, accel: 0.55 },
   'Grand Central': { unit: 'Class 180 Adelante', cars: 5, vmax: 125, accel: 0.6 },
   'Merseyrail': { unit: 'Class 777', cars: 4, vmax: 75, accel: 1.1 },
+  'Southern': { unit: 'Class 377 Electrostar', cars: 8, vmax: 100, accel: 0.7 },
+  'Thameslink': { unit: 'Class 700 Desiro City', cars: 12, vmax: 100, accel: 0.75 },
 };
 /** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
 export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'fast'
@@ -879,6 +898,9 @@ function servicesOf(c) {
     const calls = stations.map((s, i) => ({ i, k: stopPts.findIndex(p => Math.hypot(p.x - s.p.x, p.z - s.p.z) < (s.radius ?? 260)) })).filter(x => x.k >= 0);
     // this direction's relation: its stops come in this direction's order
     if (calls.length < 2 || calls[calls.length - 1].k < calls[0].k) continue;
+    // a train whose stops here a line already built serves, in order, stays that line's (a link through Piccadilly's
+    // platforms 13 and 14 doesn't take the Stockport to Piccadilly trains, only those calling on to Oxford Road)
+    if (ctx.servedTogether?.(calls.map(x => stations[x.i].id))) continue;
     routes.push({ r, t, calls: calls.map(x => x.i), cover: mw.length });
   }
   const spd = Math.max(...speeds.map(x => x[1]));
@@ -888,6 +910,10 @@ function servicesOf(c) {
   const opOf = t => {
     const o = t.operator?.split(';')[0].trim(), k = kindOf(t);
     if (ctx.countryCode === 'FR' && !/eurostar/i.test(o ?? '')) return k === 'regional' ? (/^TER\b/.test(t.network ?? '') ? t.network : 'TER') : /ouigo/i.test(`${t.brand} ${t.name}`) ? 'OUIGO' : 'SNCF Voyageurs';
+    // a group's brand where the relation's name starts with it ("Southern: London Victoria → Brighton", operator Govia
+    // Thameslink Railway): an operator the tables know, not an abbreviation ("NT:", "LNWR:" stay their operator's)
+    const brand = t.brand?.split(';')[0].trim() ?? t.name?.match(/^([^:→]{3,40}):/)?.[1]?.trim();
+    if (brand && (OPERATOR_UNITS[OPERATOR_NOW[brand] ?? brand] || Object.values(OPERATOR_NOW).includes(brand)) && (OPERATOR_NOW[brand] ?? brand) !== (o && (OPERATOR_NOW[o] ?? o))) return OPERATOR_NOW[brand] ?? brand;
     return o ? OPERATOR_NOW[o] ?? o : country.operator;
   };
   const chosen = []; const seen = new Set();

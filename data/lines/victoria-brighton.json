@@ -1,0 +1,2246 @@
+{
+ "id": "victoria-brighton",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "London Victoria",
+  "Clapham Junction",
+  "Balham",
+  "East Croydon",
+  "Purley",
+  "Redhill",
+  "Gatwick Airport",
+  "Three Bridges",
+  "Haywards Heath",
+  "Burgess Hill",
+  "Hassocks",
+  "Preston Park",
+  "Brighton"
+ ],
+ "region": "london",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "region": "london",
+  "places": [
+   "london-victoria",
+   "clapham-junction",
+   "balham",
+   "east-croydon",
+   "purley",
+   "redhill",
+   "gatwick-airport",
+   "three-bridges",
+   "haywards-heath",
+   "burgess-hill",
+   "hassocks",
+   "preston-park",
+   "brighton"
+  ],
+  "corridors": [
+   "london-victoria-brighton",
+   "brighton-london-victoria"
+  ],
+  "operators": [
+   "Southern",
+   "Thameslink"
+  ],
+  "units": [
+   "Class 377 Electrostar",
+   "Class 700 Desiro City"
+  ]
+ },
+ "relations": [
+  {
+   "id": 2,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Brighton → London Victoria",
+   "ref": "SN1",
+   "from": "Brighton",
+   "to": "London Victoria",
+   "stops": [
+    [
+     50.829205,
+     -0.141058,
+     "Brighton"
+    ],
+    [
+     50.926146,
+     -0.144847,
+     "Hassocks"
+    ],
+    [
+     50.953566,
+     -0.12748,
+     "Burgess Hill"
+    ],
+    [
+     51.005651,
+     -0.105145,
+     "Haywards Heath"
+    ],
+    [
+     51.118227,
+     -0.160871,
+     "Three Bridges"
+    ],
+    [
+     51.157427,
+     -0.160821,
+     "Gatwick Airport"
+    ],
+    [
+     51.377528,
+     -0.09267,
+     "East Croydon"
+    ],
+    [
+     51.464683,
+     -0.169408,
+     "Clapham Junction"
+    ],
+    [
+     51.494467,
+     -0.145608,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 3,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Brighton",
+   "ref": "SN1",
+   "from": "London Victoria",
+   "to": "Brighton",
+   "stops": [
+    [
+     51.494467,
+     -0.145608,
+     "London Victoria"
+    ],
+    [
+     51.463468,
+     -0.170851,
+     "Clapham Junction"
+    ],
+    [
+     51.375913,
+     -0.092926,
+     "East Croydon"
+    ],
+    [
+     51.155484,
+     -0.160643,
+     "Gatwick Airport"
+    ],
+    [
+     51.116498,
+     -0.160822,
+     "Three Bridges"
+    ],
+    [
+     51.004281,
+     -0.105472,
+     "Haywards Heath"
+    ],
+    [
+     50.951652,
+     -0.128644,
+     "Burgess Hill"
+    ],
+    [
+     50.924282,
+     -0.145964,
+     "Hassocks"
+    ],
+    [
+     50.829205,
+     -0.141058,
+     "Brighton"
+    ]
+   ]
+  },
+  {
+   "id": 4,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Bridge → Littlehampton",
+   "ref": "SN6.4A",
+   "from": "London Bridge",
+   "to": "Littlehampton",
+   "stops": [
+    [
+     51.375903,
+     -0.092826,
+     "East Croydon"
+    ],
+    [
+     51.116498,
+     -0.160822,
+     "Three Bridges"
+    ],
+    [
+     51.004302,
+     -0.105599,
+     "Haywards Heath"
+    ],
+    [
+     50.963207,
+     -0.121367,
+     "Wivelsfield"
+    ],
+    [
+     50.845406,
+     -0.155013,
+     "Preston Park"
+    ]
+   ]
+  },
+  {
+   "id": 172989,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Gatwick Airport → Redhill → Reading",
+   "ref": "GW 03",
+   "from": "Gatwick Airport",
+   "to": "Reading",
+   "stops": [
+    [
+     51.157062,
+     -0.160803,
+     "Gatwick Airport"
+    ],
+    [
+     51.241691,
+     -0.164639,
+     "Redhill"
+    ]
+   ]
+  },
+  {
+   "id": 174288,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Eastbourne",
+   "ref": "SN7.1",
+   "from": "London Victoria",
+   "to": "Eastbourne",
+   "stops": [
+    [
+     51.494467,
+     -0.145608,
+     "London Victoria"
+    ],
+    [
+     51.463468,
+     -0.170851,
+     "Clapham Junction"
+    ],
+    [
+     51.375903,
+     -0.092826,
+     "East Croydon"
+    ],
+    [
+     51.155485,
+     -0.160566,
+     "Gatwick Airport"
+    ],
+    [
+     51.004281,
+     -0.105472,
+     "Haywards Heath"
+    ],
+    [
+     50.963207,
+     -0.121367,
+     "Wivelsfield"
+    ]
+   ]
+  },
+  {
+   "id": 6421539,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Thameslink: Bedford → Brighton",
+   "ref": "TL1",
+   "from": "Bedford",
+   "to": "Brighton",
+   "stops": [
+    [
+     51.375903,
+     -0.092826,
+     "East Croydon"
+    ],
+    [
+     51.155485,
+     -0.160566,
+     "Gatwick Airport"
+    ],
+    [
+     51.116498,
+     -0.160822,
+     "Three Bridges"
+    ],
+    [
+     51.055468,
+     -0.136939,
+     "Balcombe"
+    ],
+    [
+     51.004302,
+     -0.105599,
+     "Haywards Heath"
+    ],
+    [
+     50.963207,
+     -0.121367,
+     "Wivelsfield"
+    ],
+    [
+     50.951652,
+     -0.128644,
+     "Burgess Hill"
+    ],
+    [
+     50.924282,
+     -0.145964,
+     "Hassocks"
+    ],
+    [
+     50.845406,
+     -0.155013,
+     "Preston Park"
+    ],
+    [
+     50.829203,
+     -0.141,
+     "Brighton"
+    ]
+   ]
+  },
+  {
+   "id": 6421540,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Thameslink: Brighton → Bedford",
+   "ref": "TL1",
+   "from": "Brighton",
+   "to": "Bedford",
+   "stops": [
+    [
+     50.829205,
+     -0.141058,
+     "Brighton"
+    ],
+    [
+     50.846616,
+     -0.155417,
+     "Preston Park"
+    ],
+    [
+     50.926146,
+     -0.144847,
+     "Hassocks"
+    ],
+    [
+     50.953566,
+     -0.12748,
+     "Burgess Hill"
+    ],
+    [
+     50.964938,
+     -0.120469,
+     "Wivelsfield"
+    ],
+    [
+     51.005651,
+     -0.105145,
+     "Haywards Heath"
+    ],
+    [
+     51.056415,
+     -0.137459,
+     "Balcombe"
+    ],
+    [
+     51.118227,
+     -0.160871,
+     "Three Bridges"
+    ],
+    [
+     51.157062,
+     -0.160803,
+     "Gatwick Airport"
+    ],
+    [
+     51.377514,
+     -0.092528,
+     "East Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 6424000,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Thameslink: Bedford → Three Bridges",
+   "ref": "TL2",
+   "from": "Bedford",
+   "to": "Three Bridges",
+   "stops": [
+    [
+     51.376014,
+     -0.092322,
+     "East Croydon"
+    ],
+    [
+     51.36273,
+     -0.093154,
+     "South Croydon"
+    ],
+    [
+     51.336996,
+     -0.114621,
+     "Purley"
+    ],
+    [
+     51.239633,
+     -0.165658,
+     "Redhill"
+    ],
+    [
+     51.227205,
+     -0.170801,
+     "Earlswood"
+    ],
+    [
+     51.201131,
+     -0.162101,
+     "Salfords"
+    ],
+    [
+     51.168247,
+     -0.161081,
+     "Horley"
+    ],
+    [
+     51.155462,
+     -0.16096,
+     "Gatwick Airport"
+    ],
+    [
+     51.118225,
+     -0.161044,
+     "Three Bridges"
+    ]
+   ]
+  },
+  {
+   "id": 6424001,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Thameslink: Three Bridges → Bedford",
+   "ref": "TL2",
+   "from": "Three Bridges",
+   "to": "Bedford",
+   "stops": [
+    [
+     51.118225,
+     -0.161044,
+     "Three Bridges"
+    ],
+    [
+     51.157034,
+     -0.161046,
+     "Gatwick Airport"
+    ],
+    [
+     51.169462,
+     -0.161073,
+     "Horley"
+    ],
+    [
+     51.201999,
+     -0.162322,
+     "Salfords"
+    ],
+    [
+     51.227766,
+     -0.17086,
+     "Earlswood"
+    ],
+    [
+     51.241347,
+     -0.164759,
+     "Redhill"
+    ],
+    [
+     51.337961,
+     -0.113186,
+     "Purley"
+    ],
+    [
+     51.363947,
+     -0.093235,
+     "South Croydon"
+    ],
+    [
+     51.377203,
+     -0.092394,
+     "East Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 6487399,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Littlehampton → London Victoria",
+   "ref": "SN6.4",
+   "from": "Littlehampton",
+   "to": "London Victoria",
+   "stops": [
+    [
+     50.846616,
+     -0.155417,
+     "Preston Park"
+    ],
+    [
+     50.926146,
+     -0.144847,
+     "Hassocks"
+    ],
+    [
+     50.953566,
+     -0.12748,
+     "Burgess Hill"
+    ],
+    [
+     51.005651,
+     -0.105145,
+     "Haywards Heath"
+    ],
+    [
+     51.157062,
+     -0.160803,
+     "Gatwick Airport"
+    ],
+    [
+     51.377528,
+     -0.09267,
+     "East Croydon"
+    ],
+    [
+     51.464683,
+     -0.169408,
+     "Clapham Junction"
+    ],
+    [
+     51.494509,
+     -0.145178,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 6487400,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Littlehampton",
+   "ref": "SN6.4",
+   "from": "London Victoria",
+   "to": "Littlehampton",
+   "stops": [
+    [
+     51.494509,
+     -0.145178,
+     "London Victoria"
+    ],
+    [
+     51.463468,
+     -0.170851,
+     "Clapham Junction"
+    ],
+    [
+     51.375903,
+     -0.092826,
+     "East Croydon"
+    ],
+    [
+     51.155484,
+     -0.160643,
+     "Gatwick Airport"
+    ],
+    [
+     51.004281,
+     -0.105472,
+     "Haywards Heath"
+    ],
+    [
+     50.951652,
+     -0.128644,
+     "Burgess Hill"
+    ],
+    [
+     50.924282,
+     -0.145964,
+     "Hassocks"
+    ],
+    [
+     50.845406,
+     -0.155013,
+     "Preston Park"
+    ]
+   ]
+  },
+  {
+   "id": 6489641,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Reigate (via Redhill)",
+   "ref": "SN 5",
+   "from": "London Victoria",
+   "to": "Reigate",
+   "stops": [
+    [
+     51.494929,
+     -0.144502,
+     "London Victoria"
+    ],
+    [
+     51.463468,
+     -0.170851,
+     "Clapham Junction"
+    ],
+    [
+     51.376014,
+     -0.092322,
+     "East Croydon"
+    ],
+    [
+     51.336996,
+     -0.114621,
+     "Purley"
+    ],
+    [
+     51.315018,
+     -0.138388,
+     "Coulsdon South"
+    ],
+    [
+     51.263479,
+     -0.150242,
+     "Merstham"
+    ],
+    [
+     51.239633,
+     -0.165658,
+     "Redhill"
+    ]
+   ]
+  },
+  {
+   "id": 6489643,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Reigate → London Victoria (via Redhill)",
+   "ref": "SN 5",
+   "from": "Reigate",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.241355,
+     -0.16495,
+     "Redhill"
+    ],
+    [
+     51.26482,
+     -0.149967,
+     "Merstham"
+    ],
+    [
+     51.316252,
+     -0.137482,
+     "Coulsdon South"
+    ],
+    [
+     51.377563,
+     -0.092309,
+     "East Croydon"
+    ],
+    [
+     51.464683,
+     -0.169408,
+     "Clapham Junction"
+    ],
+    [
+     51.494929,
+     -0.144502,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 6677198,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Gatwick Express: Brighton → London Victoria",
+   "ref": "GX1",
+   "from": "Brighton",
+   "to": "London Victoria",
+   "stops": [
+    [
+     50.829209,
+     -0.140844,
+     "Brighton"
+    ],
+    [
+     51.005651,
+     -0.105145,
+     "Haywards Heath"
+    ],
+    [
+     51.157421,
+     -0.160772,
+     "Gatwick Airport"
+    ],
+    [
+     51.49494,
+     -0.144553,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 6677199,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Gatwick Express: London Victoria → Gatwick Airport",
+   "ref": "GX1",
+   "from": "London Victoria",
+   "to": "Gatwick Airport",
+   "stops": [
+    [
+     51.494494,
+     -0.145136,
+     "London Victoria"
+    ],
+    [
+     51.155411,
+     -0.160769,
+     "Gatwick Airport"
+    ]
+   ]
+  },
+  {
+   "id": 8607833,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Epsom → Horsham",
+   "ref": "SN3.4",
+   "from": "London Victoria",
+   "to": "Horsham",
+   "stops": [
+    [
+     51.494848,
+     -0.144143,
+     "London Victoria"
+    ],
+    [
+     51.463557,
+     -0.170447,
+     "Clapham Junction"
+    ],
+    [
+     51.442915,
+     -0.151153,
+     "Balham"
+    ],
+    [
+     51.406196,
+     -0.155678,
+     "Mitcham Eastfields"
+    ]
+   ]
+  },
+  {
+   "id": 8624682,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Bognor Regis",
+   "ref": "SN6.3",
+   "from": "London Victoria",
+   "to": "Bognor Regis",
+   "stops": [
+    [
+     51.494476,
+     -0.145377,
+     "London Victoria"
+    ],
+    [
+     51.463468,
+     -0.170851,
+     "Clapham Junction"
+    ],
+    [
+     51.375903,
+     -0.092826,
+     "East Croydon"
+    ],
+    [
+     51.155485,
+     -0.160566,
+     "Gatwick Airport"
+    ],
+    [
+     51.116661,
+     -0.161041,
+     "Three Bridges"
+    ]
+   ]
+  },
+  {
+   "id": 8624938,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Bognor Regis → London Victoria",
+   "ref": "SN6.3",
+   "from": "Bognor Regis",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.118225,
+     -0.161044,
+     "Three Bridges"
+    ],
+    [
+     51.157427,
+     -0.160821,
+     "Gatwick Airport"
+    ],
+    [
+     51.377528,
+     -0.09267,
+     "East Croydon"
+    ],
+    [
+     51.464683,
+     -0.169408,
+     "Clapham Junction"
+    ],
+    [
+     51.494476,
+     -0.145377,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 9967152,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Eastbourne → London Victoria",
+   "ref": "SN7.1",
+   "from": "Eastbourne",
+   "to": "London Victoria",
+   "stops": [
+    [
+     50.964938,
+     -0.120469,
+     "Wivelsfield"
+    ],
+    [
+     51.005674,
+     -0.10531,
+     "Haywards Heath"
+    ],
+    [
+     51.157062,
+     -0.160803,
+     "Gatwick Airport"
+    ],
+    [
+     51.377528,
+     -0.09267,
+     "East Croydon"
+    ],
+    [
+     51.464683,
+     -0.169408,
+     "Clapham Junction"
+    ],
+    [
+     51.494467,
+     -0.145608,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 9967464,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Ore → London Victoria",
+   "ref": "SN7.2",
+   "from": "Ore",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.005674,
+     -0.10531,
+     "Haywards Heath"
+    ],
+    [
+     51.157062,
+     -0.160803,
+     "Gatwick Airport"
+    ],
+    [
+     51.377528,
+     -0.09267,
+     "East Croydon"
+    ],
+    [
+     51.464683,
+     -0.169408,
+     "Clapham Junction"
+    ],
+    [
+     51.494467,
+     -0.145608,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 9967465,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Ore",
+   "ref": "SN7.2",
+   "from": "London Victoria",
+   "to": "Ore",
+   "stops": [
+    [
+     51.494467,
+     -0.145608,
+     "London Victoria"
+    ],
+    [
+     51.463468,
+     -0.170851,
+     "Clapham Junction"
+    ],
+    [
+     51.375903,
+     -0.092826,
+     "East Croydon"
+    ],
+    [
+     51.155485,
+     -0.160566,
+     "Gatwick Airport"
+    ],
+    [
+     51.004281,
+     -0.105472,
+     "Haywards Heath"
+    ]
+   ]
+  },
+  {
+   "id": 10003042,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Epsom Downs → London Victoria",
+   "ref": "SN3.5",
+   "from": "Epsom Downs",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.367931,
+     -0.116345,
+     "Waddon"
+    ],
+    [
+     51.380336,
+     -0.10116,
+     "West Croydon"
+    ],
+    [
+     51.392727,
+     -0.089149,
+     "Selhurst"
+    ],
+    [
+     51.399689,
+     -0.101607,
+     "Thornton Heath"
+    ],
+    [
+     51.411494,
+     -0.122051,
+     "Norbury"
+    ],
+    [
+     51.419484,
+     -0.136617,
+     "Streatham Common"
+    ],
+    [
+     51.442895,
+     -0.151737,
+     "Balham"
+    ],
+    [
+     51.446442,
+     -0.163871,
+     "Wandsworth Common"
+    ],
+    [
+     51.464616,
+     -0.169208,
+     "Clapham Junction"
+    ],
+    [
+     51.47842,
+     -0.147589,
+     "Battersea Park"
+    ],
+    [
+     51.494895,
+     -0.144358,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 10003043,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Epsom Downs",
+   "ref": "SN3.5",
+   "from": "London Victoria",
+   "to": "Epsom Downs",
+   "stops": [
+    [
+     51.494895,
+     -0.144358,
+     "London Victoria"
+    ],
+    [
+     51.477523,
+     -0.147562,
+     "Battersea Park"
+    ],
+    [
+     51.463557,
+     -0.170447,
+     "Clapham Junction"
+    ],
+    [
+     51.442915,
+     -0.151153,
+     "Balham"
+    ],
+    [
+     51.41803,
+     -0.135406,
+     "Streatham Common"
+    ],
+    [
+     51.410898,
+     -0.120139,
+     "Norbury"
+    ],
+    [
+     51.398854,
+     -0.100271,
+     "Thornton Heath"
+    ],
+    [
+     51.392255,
+     -0.08858,
+     "Selhurst"
+    ],
+    [
+     51.378746,
+     -0.102055,
+     "West Croydon"
+    ],
+    [
+     51.367012,
+     -0.11812,
+     "Waddon"
+    ]
+   ]
+  },
+  {
+   "id": 11566468,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: East Grinstead → London Victoria",
+   "ref": "SN4.1",
+   "from": "East Grinstead",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.332971,
+     -0.099747,
+     "Riddlesdown"
+    ],
+    [
+     51.349728,
+     -0.092997,
+     "Sanderstead"
+    ],
+    [
+     51.377203,
+     -0.092394,
+     "East Croydon"
+    ],
+    [
+     51.464683,
+     -0.169408,
+     "Clapham Junction"
+    ],
+    [
+     51.494509,
+     -0.145178,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 11566469,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → East Grinstead",
+   "ref": "SN4.1",
+   "from": "London Victoria",
+   "to": "East Grinstead",
+   "stops": [
+    [
+     51.494509,
+     -0.145178,
+     "London Victoria"
+    ],
+    [
+     51.463468,
+     -0.170851,
+     "Clapham Junction"
+    ],
+    [
+     51.376014,
+     -0.092322,
+     "East Croydon"
+    ],
+    [
+     51.34803,
+     -0.093589,
+     "Sanderstead"
+    ],
+    [
+     51.33167,
+     -0.098884,
+     "Riddlesdown"
+    ]
+   ]
+  },
+  {
+   "id": 11579264,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Reading → Redhill → Gatwick Airport",
+   "ref": "GW 03",
+   "from": "Reading",
+   "to": "Gatwick Airport",
+   "stops": [
+    [
+     51.241691,
+     -0.164639,
+     "Redhill"
+    ],
+    [
+     51.155411,
+     -0.160769,
+     "Gatwick Airport"
+    ]
+   ]
+  },
+  {
+   "id": 12412729,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Gatwick Express: London Victoria → Brighton",
+   "ref": "GX1",
+   "from": "London Victoria",
+   "to": "Brighton",
+   "stops": [
+    [
+     51.49494,
+     -0.144553,
+     "London Victoria"
+    ],
+    [
+     51.155484,
+     -0.160643,
+     "Gatwick Airport"
+    ],
+    [
+     51.004281,
+     -0.105472,
+     "Haywards Heath"
+    ],
+    [
+     50.829209,
+     -0.140844,
+     "Brighton"
+    ]
+   ]
+  },
+  {
+   "id": 13627964,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Bognor Regis → London Bridge",
+   "ref": "SN6.3A",
+   "from": "Bognor Regis",
+   "to": "London Bridge",
+   "stops": [
+    [
+     51.118225,
+     -0.161044,
+     "Three Bridges"
+    ],
+    [
+     51.377528,
+     -0.09267,
+     "East Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 17541294,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Thameslink: Cambridge → Brighton",
+   "ref": "TL6",
+   "from": "Cambridge",
+   "to": "Brighton",
+   "stops": [
+    [
+     51.375903,
+     -0.092826,
+     "East Croydon"
+    ],
+    [
+     51.155485,
+     -0.160566,
+     "Gatwick Airport"
+    ],
+    [
+     51.116498,
+     -0.160822,
+     "Three Bridges"
+    ],
+    [
+     51.055468,
+     -0.136939,
+     "Balcombe"
+    ],
+    [
+     51.004302,
+     -0.105599,
+     "Haywards Heath"
+    ],
+    [
+     50.963207,
+     -0.121367,
+     "Wivelsfield"
+    ],
+    [
+     50.951652,
+     -0.128644,
+     "Burgess Hill"
+    ],
+    [
+     50.829203,
+     -0.141,
+     "Brighton"
+    ]
+   ]
+  },
+  {
+   "id": 17541309,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Thameslink: Brighton → Cambridge",
+   "ref": "TL6",
+   "from": "Brighton",
+   "to": "Cambridge",
+   "stops": [
+    [
+     50.829205,
+     -0.141058,
+     "Brighton"
+    ],
+    [
+     50.953566,
+     -0.12748,
+     "Burgess Hill"
+    ],
+    [
+     50.964938,
+     -0.120469,
+     "Wivelsfield"
+    ],
+    [
+     51.005651,
+     -0.105145,
+     "Haywards Heath"
+    ],
+    [
+     51.056415,
+     -0.137459,
+     "Balcombe"
+    ],
+    [
+     51.118227,
+     -0.160871,
+     "Three Bridges"
+    ],
+    [
+     51.157062,
+     -0.160803,
+     "Gatwick Airport"
+    ],
+    [
+     51.377514,
+     -0.092528,
+     "East Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 17541371,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Thameslink: Peterborough → Horsham",
+   "ref": "TL5",
+   "from": "Peterborough",
+   "to": "Horsham",
+   "stops": [
+    [
+     51.376014,
+     -0.092322,
+     "East Croydon"
+    ],
+    [
+     51.315018,
+     -0.138388,
+     "Coulsdon South"
+    ],
+    [
+     51.263479,
+     -0.150242,
+     "Merstham"
+    ],
+    [
+     51.239633,
+     -0.165658,
+     "Redhill"
+    ],
+    [
+     51.168247,
+     -0.161081,
+     "Horley"
+    ],
+    [
+     51.155462,
+     -0.16096,
+     "Gatwick Airport"
+    ],
+    [
+     51.116661,
+     -0.161041,
+     "Three Bridges"
+    ]
+   ]
+  },
+  {
+   "id": 17541417,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Thameslink: Horsham → Peterborough",
+   "ref": "TL5",
+   "from": "Horsham",
+   "to": "Peterborough",
+   "stops": [
+    [
+     51.118237,
+     -0.161193,
+     "Three Bridges"
+    ],
+    [
+     51.157034,
+     -0.161046,
+     "Gatwick Airport"
+    ],
+    [
+     51.169462,
+     -0.161073,
+     "Horley"
+    ],
+    [
+     51.241347,
+     -0.164759,
+     "Redhill"
+    ],
+    [
+     51.26482,
+     -0.149967,
+     "Merstham"
+    ],
+    [
+     51.316252,
+     -0.137482,
+     "Coulsdon South"
+    ],
+    [
+     51.377514,
+     -0.092528,
+     "East Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 20659567,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Gatwick Express: London Victoria → Brighton (afternoon peak)",
+   "ref": "GX1",
+   "from": "London Victoria",
+   "to": "Brighton",
+   "stops": [
+    [
+     51.49494,
+     -0.144553,
+     "London Victoria"
+    ],
+    [
+     51.155484,
+     -0.160643,
+     "Gatwick Airport"
+    ],
+    [
+     51.004281,
+     -0.105472,
+     "Haywards Heath"
+    ],
+    [
+     50.951652,
+     -0.128644,
+     "Burgess Hill"
+    ],
+    [
+     50.924282,
+     -0.145964,
+     "Hassocks"
+    ],
+    [
+     50.845406,
+     -0.155013,
+     "Preston Park"
+    ],
+    [
+     50.829209,
+     -0.140844,
+     "Brighton"
+    ]
+   ]
+  },
+  {
+   "id": 20659568,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Gatwick Express: Brighton → London Victoria (morning peak)",
+   "ref": "GX1",
+   "from": "Brighton",
+   "to": "London Victoria",
+   "stops": [
+    [
+     50.829209,
+     -0.140844,
+     "Brighton"
+    ],
+    [
+     50.846616,
+     -0.155417,
+     "Preston Park"
+    ],
+    [
+     50.926146,
+     -0.144847,
+     "Hassocks"
+    ],
+    [
+     50.953566,
+     -0.12748,
+     "Burgess Hill"
+    ],
+    [
+     51.005651,
+     -0.105145,
+     "Haywards Heath"
+    ],
+    [
+     51.157421,
+     -0.160772,
+     "Gatwick Airport"
+    ],
+    [
+     51.49494,
+     -0.144553,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 20659569,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Gatwick Express: Gatwick Airport → London Victoria",
+   "ref": "GX1",
+   "from": "Gatwick Airport",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.155411,
+     -0.160769,
+     "Gatwick Airport"
+    ],
+    [
+     51.494494,
+     -0.145136,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 20961932,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Bridge → Crystal Palace → London Victoria",
+   "ref": "SN3.1",
+   "from": "London Bridge",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.438437,
+     -0.128446,
+     "Streatham Hill"
+    ],
+    [
+     51.442895,
+     -0.151737,
+     "Balham"
+    ],
+    [
+     51.446442,
+     -0.163871,
+     "Wandsworth Common"
+    ],
+    [
+     51.464616,
+     -0.169208,
+     "Clapham Junction"
+    ],
+    [
+     51.47842,
+     -0.147589,
+     "Battersea Park"
+    ],
+    [
+     51.494881,
+     -0.144318,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 20961933,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Crystal Palace → London Bridge",
+   "ref": "SN3.1",
+   "from": "London Victoria",
+   "to": "London Bridge",
+   "stops": [
+    [
+     51.494881,
+     -0.144318,
+     "London Victoria"
+    ],
+    [
+     51.477523,
+     -0.147562,
+     "Battersea Park"
+    ],
+    [
+     51.463557,
+     -0.170447,
+     "Clapham Junction"
+    ],
+    [
+     51.442915,
+     -0.151153,
+     "Balham"
+    ],
+    [
+     51.438245,
+     -0.12724,
+     "Streatham Hill"
+    ]
+   ]
+  },
+  {
+   "id": 20961983,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: West Croydon → Crystal Palace → London Victoria",
+   "ref": "SN3.2",
+   "from": "West Croydon",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.380336,
+     -0.10116,
+     "West Croydon"
+    ],
+    [
+     51.438437,
+     -0.128446,
+     "Streatham Hill"
+    ],
+    [
+     51.442895,
+     -0.151737,
+     "Balham"
+    ],
+    [
+     51.446442,
+     -0.163871,
+     "Wandsworth Common"
+    ],
+    [
+     51.464616,
+     -0.169208,
+     "Clapham Junction"
+    ],
+    [
+     51.47842,
+     -0.147589,
+     "Battersea Park"
+    ],
+    [
+     51.494881,
+     -0.144318,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 20961984,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Crystal Palace → West Croydon",
+   "ref": "SN3.2",
+   "from": "London Victoria",
+   "to": "West Croydon",
+   "stops": [
+    [
+     51.494881,
+     -0.144318,
+     "London Victoria"
+    ],
+    [
+     51.477523,
+     -0.147562,
+     "Battersea Park"
+    ],
+    [
+     51.463557,
+     -0.170447,
+     "Clapham Junction"
+    ],
+    [
+     51.442915,
+     -0.151153,
+     "Balham"
+    ],
+    [
+     51.438245,
+     -0.12724,
+     "Streatham Hill"
+    ],
+    [
+     51.378746,
+     -0.102055,
+     "West Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 20968902,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Dorking → Epsom → London Victoria",
+   "ref": "SN3.4",
+   "from": "Dorking",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.409205,
+     -0.153368,
+     "Mitcham Eastfields"
+    ],
+    [
+     51.442895,
+     -0.151737,
+     "Balham"
+    ],
+    [
+     51.464616,
+     -0.169208,
+     "Clapham Junction"
+    ],
+    [
+     51.494848,
+     -0.144143,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 20968903,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Horsham → Epsom → London Victoria",
+   "ref": "SN3.4",
+   "from": "Horsham",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.409205,
+     -0.153368,
+     "Mitcham Eastfields"
+    ],
+    [
+     51.442895,
+     -0.151737,
+     "Balham"
+    ],
+    [
+     51.464616,
+     -0.169208,
+     "Clapham Junction"
+    ],
+    [
+     51.494848,
+     -0.144143,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 20968904,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Epsom → Dorking",
+   "ref": "SN3.4",
+   "from": "London Victoria",
+   "to": "Dorking",
+   "stops": [
+    [
+     51.494848,
+     -0.144143,
+     "London Victoria"
+    ],
+    [
+     51.463557,
+     -0.170447,
+     "Clapham Junction"
+    ],
+    [
+     51.442915,
+     -0.151153,
+     "Balham"
+    ],
+    [
+     51.406196,
+     -0.155678,
+     "Mitcham Eastfields"
+    ]
+   ]
+  },
+  {
+   "id": 20969027,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Tattenham Corner → London Bridge",
+   "ref": "SN3.7",
+   "from": "Tattenham Corner",
+   "to": "London Bridge",
+   "stops": [
+    [
+     51.322453,
+     -0.132967,
+     "Coulsdon Town"
+    ],
+    [
+     51.331721,
+     -0.123044,
+     "Reedham"
+    ],
+    [
+     51.338084,
+     -0.112736,
+     "Purley"
+    ],
+    [
+     51.347553,
+     -0.098058,
+     "Purley Oaks"
+    ],
+    [
+     51.363947,
+     -0.093235,
+     "South Croydon"
+    ],
+    [
+     51.377563,
+     -0.092309,
+     "East Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 20969028,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Caterham → London Bridge",
+   "ref": "SN3.7",
+   "from": "Caterham",
+   "to": "London Bridge",
+   "stops": [
+    [
+     51.324969,
+     -0.101592,
+     "Kenley"
+    ],
+    [
+     51.338084,
+     -0.112736,
+     "Purley"
+    ],
+    [
+     51.347553,
+     -0.098058,
+     "Purley Oaks"
+    ],
+    [
+     51.363947,
+     -0.093235,
+     "South Croydon"
+    ],
+    [
+     51.377563,
+     -0.092309,
+     "East Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 20969030,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Bridge → Tattenham Corner",
+   "ref": "SN3.7",
+   "from": "London Bridge",
+   "to": "Tattenham Corner",
+   "stops": [
+    [
+     51.376014,
+     -0.092322,
+     "East Croydon"
+    ],
+    [
+     51.36273,
+     -0.093154,
+     "South Croydon"
+    ],
+    [
+     51.346462,
+     -0.099215,
+     "Purley Oaks"
+    ],
+    [
+     51.337074,
+     -0.114268,
+     "Purley"
+    ],
+    [
+     51.330585,
+     -0.123743,
+     "Reedham"
+    ],
+    [
+     51.321988,
+     -0.134755,
+     "Couldson Town"
+    ]
+   ]
+  },
+  {
+   "id": 20969031,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Bridge → Caterham",
+   "ref": "SN3.7",
+   "from": "London Bridge",
+   "to": "Caterham",
+   "stops": [
+    [
+     51.376014,
+     -0.092322,
+     "East Croydon"
+    ],
+    [
+     51.36273,
+     -0.093154,
+     "South Croydon"
+    ],
+    [
+     51.346462,
+     -0.099215,
+     "Purley Oaks"
+    ],
+    [
+     51.337074,
+     -0.114268,
+     "Purley"
+    ],
+    [
+     51.324639,
+     -0.100293,
+     "Kenley"
+    ],
+    [
+     51.309789,
+     -0.080967,
+     "Whyteleafe"
+    ],
+    [
+     51.303372,
+     -0.076853,
+     "Whyteleafe South"
+    ]
+   ]
+  },
+  {
+   "id": 20971124,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Watford Junction → East Croydon",
+   "ref": "SN2",
+   "from": "Watford Junction",
+   "to": "East Croydon",
+   "stops": [
+    [
+     51.463782,
+     -0.169783,
+     "Clapham Junction"
+    ],
+    [
+     51.442915,
+     -0.151153,
+     "Balham"
+    ],
+    [
+     51.41803,
+     -0.135406,
+     "Streatham Common"
+    ],
+    [
+     51.410898,
+     -0.120139,
+     "Norbury"
+    ],
+    [
+     51.398854,
+     -0.100271,
+     "Thornton Heath"
+    ],
+    [
+     51.392255,
+     -0.08858,
+     "Selhurst"
+    ],
+    [
+     51.375832,
+     -0.092549,
+     "East Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 20971127,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: East Croydon → Watford Junction",
+   "ref": "SN2",
+   "from": "East Croydon",
+   "to": "Watford Junction",
+   "stops": [
+    [
+     51.375832,
+     -0.092549,
+     "East Croydon"
+    ],
+    [
+     51.392727,
+     -0.089149,
+     "Selhurst"
+    ],
+    [
+     51.399689,
+     -0.101607,
+     "Thornton Heath"
+    ],
+    [
+     51.411494,
+     -0.122051,
+     "Norbury"
+    ],
+    [
+     51.419484,
+     -0.136617,
+     "Streatham Common"
+    ],
+    [
+     51.442895,
+     -0.151737,
+     "Balham"
+    ],
+    [
+     51.464557,
+     -0.169084,
+     "Clapham Junction"
+    ]
+   ]
+  },
+  {
+   "id": 20978766,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Littlehampton → London Bridge",
+   "ref": "SN6.4A",
+   "from": "Littlehampton",
+   "to": "London Bridge",
+   "stops": [
+    [
+     50.964938,
+     -0.120469,
+     "Wivelsfield"
+    ],
+    [
+     51.005651,
+     -0.105145,
+     "Haywards Heath"
+    ],
+    [
+     51.118227,
+     -0.160871,
+     "Three Bridges"
+    ],
+    [
+     51.377514,
+     -0.092528,
+     "East Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 20978910,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Bridge → Bognor Regis",
+   "ref": "SN6.3A",
+   "from": "London Bridge",
+   "to": "Bognor Regis",
+   "stops": [
+    [
+     51.375903,
+     -0.092826,
+     "East Croydon"
+    ],
+    [
+     51.116661,
+     -0.161041,
+     "Three Bridges"
+    ]
+   ]
+  },
+  {
+   "id": 20979022,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Portsmouth Harbour → London Victoria",
+   "ref": "SN6.1",
+   "from": "Portsmouth Harbour",
+   "to": "London Victoria",
+   "stops": [
+    [
+     51.118225,
+     -0.161044,
+     "Three Bridges"
+    ],
+    [
+     51.157427,
+     -0.160821,
+     "Gatwick Airport"
+    ],
+    [
+     51.377528,
+     -0.09267,
+     "East Croydon"
+    ],
+    [
+     51.464683,
+     -0.169408,
+     "Clapham Junction"
+    ],
+    [
+     51.494476,
+     -0.145377,
+     "London Victoria"
+    ]
+   ]
+  },
+  {
+   "id": 20979023,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Victoria → Portsmouth Harbour",
+   "ref": "SN6.1",
+   "from": "London Victoria",
+   "to": "Portsmouth Harbour",
+   "stops": [
+    [
+     51.494476,
+     -0.145377,
+     "London Victoria"
+    ],
+    [
+     51.463468,
+     -0.170851,
+     "Clapham Junction"
+    ],
+    [
+     51.375903,
+     -0.092826,
+     "East Croydon"
+    ],
+    [
+     51.155485,
+     -0.160566,
+     "Gatwick Airport"
+    ],
+    [
+     51.116661,
+     -0.161041,
+     "Three Bridges"
+    ]
+   ]
+  },
+  {
+   "id": 20979228,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: Eastbourne → London Bridge",
+   "ref": "SN7.1A",
+   "from": "Eastbourne",
+   "to": "London Bridge",
+   "stops": [
+    [
+     51.005651,
+     -0.105145,
+     "Haywards Heath"
+    ],
+    [
+     51.118227,
+     -0.160871,
+     "Three Bridges"
+    ],
+    [
+     51.377514,
+     -0.092528,
+     "East Croydon"
+    ]
+   ]
+  },
+  {
+   "id": 20979229,
+   "kind": "regional",
+   "operator": "Southern",
+   "name": "Southern: London Bridge → Eastbourne",
+   "ref": "SN7.1A",
+   "from": "London Bridge",
+   "to": "Eastbourne",
+   "stops": [
+    [
+     51.375903,
+     -0.092826,
+     "East Croydon"
+    ],
+    [
+     51.116498,
+     -0.160822,
+     "Three Bridges"
+    ],
+    [
+     51.004302,
+     -0.105599,
+     "Haywards Heath"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "london-victoria-brighton": [
+   [
+    0,
+    81795.98143189728
+   ]
+  ],
+  "brighton-london-victoria": [
+   [
+    0,
+    81745.64313975362
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 629,
+  "world": 242,
+  "bytes": 12815466,
+  "gzip": 6652426
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/victoria-brighton"
+}

@@ -3,7 +3,7 @@
 // the coarse heights round it: src/render/tier0/dem.ts), then starts the page itself (src/main.ts), so
 // no journey's data is in the first script.
 import { toXZ } from './sim/geo.ts';
-import { NET, choice, routeAt, loadSkeleton, loadedTracks, lore, needsSkeleton, pickChoice, prepare, tier0Forced, tier0Region, tier0Wanted } from './app/network.ts';
+import { NET, choice, routeAt, hasSkeleton, loadLinesFor, loadSkeleton, loadedTracks, lore, needsSkeleton, pickChoice, prepare, tier0Forced, tier0Region, tier0Wanted, wantedChoice } from './app/network.ts';
 import { WHENS } from './sim/timeofday.ts';
 import { loadMode } from './app/online.ts';
 import { loading } from './ui/loading.ts';
@@ -46,14 +46,19 @@ const terrain = async () => {
   if (route.region || route.tileSets?.length) await (await import('./render/world.ts')).loadTerrain(route, p0 ? toXZ(p0[0], p0[1], route.origin) : undefined);
 };
 // the skeleton's stations and lines (src/sim/skeleton.ts) first only when the journey asked for needs them; a journey
-// on the built lines plans the same without (built wins), and the page loads the skeleton after the start screen is up
+// on the built lines plans the same without (built wins), and the page loads the skeleton after the start screen is up.
+// With the skeleton, the lines of the countries the journey goes through (lines/<country>.json), so it can be picked
+// (and the usual journey's, should it fall back)
 const last = { ...(p.from ? { from: p.from } : {}), ...(p.to ? { to: p.to } : {}) };
 // (riding with others is always the morning's)
 const hours = loadMode() === 'shared' ? 0 : WHENS.find(w => w.id === ((window as { __when?: string }).__when ?? p.when))?.hours ?? 0;
 // (riding with others, the Daily journey's lobby needs the whole list of journeys)
 (needsSkeleton(last) || loadMode() === 'shared' ? loadSkeleton() : Promise.resolve())
-  .then(() => {
-    const c = pickChoice(last);
+  .then(async () => {
+    const w = wantedChoice(last);
+    if (hasSkeleton()) await loadLinesFor(w.from, w.to ?? w.from);
+    let c = pickChoice(last);
+    if (hasSkeleton() && (c.from !== w.from || c.to !== w.to)) { await loadLinesFor(c.from, c.to); c = pickChoice(last); }
     screen.show(`${NET.places[c.from]?.name ?? c.from} → ${NET.places[c.to]?.name ?? c.to}`, NET.regions[NET.places[c.from]?.region ?? '']?.name);
     // only the time of day chosen: the others load after the start screen (src/main.ts)
     return prepare(c, [hours], (done, total) => screen.progress('files', done / total));

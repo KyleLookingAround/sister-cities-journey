@@ -176,10 +176,11 @@ function loft(rings: { x: number; pts: [number, number][] }[], colour: (x: numbe
 
 /** A loft of rings of (x, y, z) points, each ring the same count, joined into smooth triangles coloured per vertex by
  *  ring and point. */
-function loft3(rings: [number, number, number][][], colour: (ring: number, point: number) => C): THREE.BufferGeometry {
+function loft3(rings: [number, number, number][][], colour: (ring: number, point: number) => C, keep?: (ring: number, point: number) => boolean): THREE.BufferGeometry {
   const P: number[] = [], Cl: number[] = [], idx: number[] = [], m = rings[0]!.length;
   rings.forEach((r, i) => r.forEach((p, k) => { P.push(p[0], p[1], p[2]); const c = colour(i, k); Cl.push(c.r, c.g, c.b); }));
-  for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < m - 1; k++) { const a = i * m + k, b = a + 1, c = a + m, d = c + 1; idx.push(a, c, b, b, c, d); }
+  // (keep: which quads, by their first corner, a part of the loft is drawn with: a seen-through cab's windscreen apart)
+  for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < m - 1; k++) { if (keep && !keep(i, k)) continue; const a = i * m + k, b = a + 1, c = a + m, d = c + 1; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3));
   g.setIndex(idx); g.computeVertexNormals();
@@ -416,6 +417,8 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     const ze = lin(cIn), wTop = dd ? cIn + spec.ceilRise * 0.6 : cIn + 0.2;
     // a bus's front, inside: only a ledge under the windscreen
     if (bus && e > 0) { inside.box(w0, w1, fl, fl + spec.sill, -ze, ze, wall); inside.box(w0 - 0.25, w1, fl + spec.sill - 0.03, fl + spec.sill, -ze, ze, trim); continue; }
+    // a cab seen through (UnitSpec.cabView): its back wall glass above the waist, the driver's windscreen beyond
+    if (spec.cabView && front && e > 0 && !dd) { inside.box(w0, w1, fl, fl + 0.9, -ze, ze, wall); inside.box(w0 - 0.2, w1, fl + 0.87, fl + 0.9, -ze, ze, trim); glass.box(w0, w1, fl + 0.9, wTop, -ze, ze, body); continue; }
     inside.box(w0, w1, fl, wTop, -ze, -0.5, wall); inside.box(w0, w1, fl, wTop, 0.5, ze, wall); inside.box(w0, w1, fl + Math.min(2.0, spec.ceiling - 0.05), wTop, -0.5, 0.5, wall);
     if (dd) {
       // the opening to the stair: a frame, no door
@@ -518,15 +521,21 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
       if (hf >= 0.87) return roofC;
       return livAt(y);
     };
-    shell.add(loft3(rings, colour));
+    // a cab seen through (UnitSpec.cabView: a tram's, behind the driver): its windscreen and side windows glass
+    if (spec.cabView && front) {
+      const pane = (i: number, k: number) => colour(i, k) === screen && colour(i + 1, k) === screen && colour(i, k + 1) === screen && colour(i + 1, k + 1) === screen;
+      shell.add(loft3(rings, colour, (i, k) => !pane(i, k)));
+      glass.add(loft3(rings, () => body, pane));
+    } else shell.add(loft3(rings, colour));
     // lamps: headlights at the front, tail lights at the back
     const lc = front ? col('headlight', '#fff6dd') : col('tail', '#ff3b2f');
     for (const s of [-1, 1]) {
       const [lx, ly, lz] = at(s * spec.halfW * 0.6, ent + 0.32, 0.9), x = cab === 1 ? xb + lx + 0.02 : xa - lx - 0.02;
       lamps.box(x - 0.07, x + 0.07, ly - 0.07, ly + 0.07, lz - 0.12, lz + 0.12, lc);
     }
-    // the cab's back wall, inside
-    if (!dd) inside.box(cabWall - 0.03, cabWall + 0.03, fl, cIn + 0.2, -iw, iw, wall);
+    // the cab's back wall, inside: glass above the waist where the cab is seen through
+    if (!dd && spec.cabView && front) { inside.box(cabWall - 0.03, cabWall + 0.03, fl, fl + 0.9, -iw, iw, wall); glass.box(cabWall - 0.01, cabWall + 0.01, fl + 0.9, cIn, -iw, iw, body); }
+    else if (!dd) inside.box(cabWall - 0.03, cabWall + 0.03, fl, cIn + 0.2, -iw, iw, wall);
   }
   return { shell: shell.build(), inside: inside.build(), seats: seats.build(), glass: glass.build(), lamps: lamps.build() };
 }

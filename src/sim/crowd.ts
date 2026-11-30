@@ -102,6 +102,8 @@ export interface ExternalPassenger { id: number; from: number; to: number; car: 
 /** What the crowd reads of the journey (Journey satisfies it). */
 export interface CrowdHost {
   route: RouteDef; seed: number; start: number; crowd: number; unit: UnitSpec; length: number;
+  /** The car whose front row is left to the passenger (src/sim/journey.ts), else -1. */
+  frontKept?: number;
   leg: { service: { operator: string } };
   stops: { id: string; at: number; side: 'left' | 'right'; arr: number; dep: number; doorsOpen: number; doorsWarn: number; place: PlaceDef; platform: string | null; on: number; off: number }[];
   frames: { track: Track; at: number; side: 'left' | 'right'; place: string; platform: string | null }[];
@@ -634,8 +636,10 @@ export class Crowd {
    *  the bay until it fills, facing the way it goes. */
   private seatScore(car: number, i: number, by: Int32Array, ss: Seat[], load: number): number {
     const s = ss[i]!, aisle = this.host.unit.aisleV, mine = Math.sign(s.v - aisle);
-    // (a double-decker bus's front seats upstairs are left for the passenger: the view down the street, src/sim/units.ts)
-    if ((this.host.unit.id === 'bus' || this.host.unit.id === 'ferry') && s.u > this.host.unit.car / 2 - (this.host.unit.id === 'bus' ? 1.4 : 3.2)) return -1000;
+    // (the best seat's front row is left for the passenger: a bus's upstairs, the view down the street; a tram's behind the
+    // driver; src/sim/units.ts, UnitSpec.best)
+    const u = this.host.unit;
+    if (car === this.host.frontKept && s.u > u.car / 2 - u.cab - (u.id === 'bus' ? 1.4 : u.id === 'ferry' ? 3.2 : 1.8)) return -1000;
     let beside = 0, bay = 0;
     for (let j = 0; j < ss.length; j++) {
       if (j === i || by[j]! < 0) continue;
