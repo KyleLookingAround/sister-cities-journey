@@ -81,7 +81,9 @@ if (uSnow + uWet + uFrost > 0.0) {
   float n = wxNoise(vWxP.xz / 7.0) * 0.6 + wxNoise(vWxP.xz / 1.7) * 0.4;
   diffuseColor.rgb *= 1.0 - 0.3 * uWet * up;
   diffuseColor.rgb = mix(diffuseColor.rgb, uRime, uFrost * up * (0.25 + 0.2 * n));
-  float lie = clamp((uSnow * 1.5 - (1.0 - up) * 1.2) * 1.4 - (1.0 - n) * (1.0 - uSnow) * 1.2, 0.0, 1.0) * up;
+  // snow holds on slopes up to about 35 degrees, thinning to the steepest
+  float upS = smoothstep(0.3, 0.7, normalize(vWxN).y);
+  float lie = clamp((uSnow * 1.5 - (1.0 - upS) * 1.2) * 1.4 - (1.0 - n) * (1.0 - uSnow) * 1.2, 0.0, 1.0) * upS;
   diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, lie * 0.92);
 }`);
   };
