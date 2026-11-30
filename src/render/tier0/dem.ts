@@ -161,8 +161,18 @@ export class DemStream implements Dem {
     const fx = tileX(lon, WZ), fy = tileY(lat, WZ), tx = Math.floor(fx), ty = Math.floor(fy), t = this.wet.get(`w${WZ}/${tx}/${ty}`); if (!t) return out;
     const px = Math.min(255, Math.max(0, Math.floor((fx - tx) * 256))), py = Math.min(255, Math.max(0, Math.floor((fy - ty) * 256)));
     const mpp = 40075016 * Math.cos(lat * Math.PI / 180) / 2 ** WZ / 256;
-    const k = py * 256 + px, id = t.nid[k]!, d = t.dist[k]! * mpp; if (!id || d > WATER_BANK) return out;
-    const w = t.waters[id - 1]!;
+    // the nearest water in this tile, or across its edge in a neighbour's (its distance there plus the way to its edge),
+    // so a bank doesn't stop at a tile's edge and leave a step along it
+    const k = py * 256 + px, R = WATER_BANK / mpp; let best = t.nid[k] ? t.dist[k]! : Infinity, bt = t, bid = t.nid[k]!;
+    if (px < R || py < R || px > 255 - R || py > 255 - R) for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      if (!di && !dj) continue;
+      const n = this.wet.get(`w${WZ}/${tx + di}/${ty + dj}`); if (!n) continue;
+      const qx = di < 0 ? 255 : di > 0 ? 0 : px, qy = dj < 0 ? 255 : dj > 0 ? 0 : py, q = qy * 256 + qx; if (!n.nid[q]) continue;
+      const gap = Math.hypot(di ? (di < 0 ? px + 1 : 256 - px) : 0, dj ? (dj < 0 ? py + 1 : 256 - py) : 0), v = gap + n.dist[q]!;
+      if (v < best) { best = v; bt = n; bid = n.nid[q]!; }
+    }
+    const d = best * mpp; if (!bid || d > WATER_BANK) return out;
+    const w = bt.waters[bid - 1]!;
     if (w.level === undefined || w.level !== w.level) {   // (NaN: not yet worked out, or the heights weren't in)
       // the level: the lowest fifth of the heights along its outline (a coarse model smears a shore up its hillside); a
       // river's outline falls along its course, so it isn't level and is left to the heights, as is a pool
