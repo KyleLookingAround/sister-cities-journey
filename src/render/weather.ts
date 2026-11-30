@@ -5,10 +5,12 @@
 // the glass); wet platforms, darker, with puddles that hold the sky's reflection; frost on a clear cold morning. And
 // the night: the scene's NIGHT uniform (src/render/scene.ts) eased from the sun's height, the lamps and the platforms
 // they light glowing, a light in the carriage (and over the platform) for the people near you, the windows turning
-// to mirrors of the lit carriage, the other trains' windows lit (src/render/traffic.ts). Drawn: changes nothing.
+// to mirrors of the lit carriage, the other trains' windows lit (src/render/traffic.ts). Snow: the same draw of
+// streaks falls slowly as flakes where what falls is snow, and the world's surfaces (src/render/materials.ts
+// weathered) take the snow lying, the wet and the frost from the weather where the train is. Drawn: changes nothing.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { NIGHT, type SceneParts } from './scene.ts';
+import { NIGHT, SURFACE, type SceneParts } from './scene.ts';
 import type { Sky } from './sky.ts';
 import type { Ground } from './train.ts';
 import { rainAt, type Weather } from '../sim/weather.ts';
@@ -175,15 +177,18 @@ export class WeatherView {
     if (this.rainLines.visible) {
       const u = this.rainMat.uniforms as Record<string, { value: unknown }>;
       (u['uCam']!.value as THREE.Vector3).copy(o.cam); u['uTime']!.value = (o.clock % 3600);
-      (u['uFall']!.value as THREE.Vector3).set(w.wind * 0.3, -7.5, 0);
+      // snow falls slowly and drifts on the wind, short flakes rather than streaks; rain falls fast
+      const sn = w.snow > 0.5;
+      (u['uFall']!.value as THREE.Vector3).set(w.wind * (sn ? 0.25 : 0.3), sn ? -1.2 : -7.5, sn ? Math.sin(o.clock * 0.3) * 0.4 : 0);
+      (u['uColor']!.value as THREE.Color).copy(sn ? mapColor('snow', '#eef2f6') : mapColor('rain', '#c9d3dc'));
       (u['uTrain']!.value as THREE.Vector3).set(o.dirX * o.speed, 0, o.dirZ * o.speed);
       if (o.car) { o.car.updateMatrixWorld(); this.carInv.copy(o.car.matrixWorld).invert(); (u['uCarInv']!.value as THREE.Matrix4).copy(this.carInv); (u['uCarHalf']!.value as THREE.Vector3).copy(o.carHalf); }
       else (u['uCarHalf']!.value as THREE.Vector3).set(0, -1e5, 0);
-      u['uAlpha']!.value = 0.18 + 0.2 * (1 - night);
+      u['uAlpha']!.value = (0.18 + 0.2 * (1 - night)) * (sn ? 2 : 1);
       this.rainLines.geometry.setDrawRange(0, Math.round(this.nRain * rain) * 2);
     }
     // the windows: the rain on them, and their night
-    this.glassU.uRain.value = Math.max(rain, w.wet >= 0.5 ? w.wet * 0.15 : 0); this.glassU.uRainT.value = o.t; this.glassU.uRainV.value = o.speed; this.glassU.uNight.value = night;
+    this.glassU.uRain.value = Math.max(rain * (w.snow > 0.5 ? 0.4 : 1), w.wet >= 0.5 ? w.wet * 0.15 : 0); this.glassU.uRainT.value = o.t; this.glassU.uRainV.value = o.speed; this.glassU.uNight.value = night;
     if (this.glass) {
       const gm = this.glass;
       // after dark the glass gives back a faint warm sheen of the lit carriage, but the lamps and platforms outside
@@ -194,7 +199,11 @@ export class WeatherView {
     for (const pm of this.paint) pm.mat.envMapIntensity = pm.env * (0.15 + 0.85 * Math.min(1, dl * 1.3)) * (1 - 0.4 * cloud);
     // the puddles and the wet
     const wet = w.wet;
-    this.puddles.visible = wet > 0.3; this.puddleMat.opacity = Math.min(0.85, (wet - 0.3) * 1.3); this.puddleMat.envMapIntensity = 1.2 * (0.1 + 0.9 * dl);
+    // the world's surfaces: snow lying, wet, frost (eased, so a change along the line comes on gradually)
+    // (a big change, as at the start or after a jump, at once)
+    const ease = (v: { value: number }, to: number) => { v.value = Math.abs(to - v.value) > 0.3 ? to : v.value + (to - v.value) * Math.min(1, o.real * 0.5); };
+    ease(SURFACE.snow, w.cover); ease(SURFACE.wet, wet); ease(SURFACE.frost, w.frost ? 1 : 0);
+    this.puddles.visible = wet > 0.3 && w.cover < 0.5; this.puddleMat.opacity = Math.min(0.85, (wet - 0.3) * 1.3); this.puddleMat.envMapIntensity = 1.2 * (0.1 + 0.9 * dl);
     // the light near you after dark
     this.lamp.intensity = night * (o.inside ? 1.8 : o.onPlatform ? 2.8 : 0);
     this.tmpV.copy(o.cam); this.tmpV.y += o.inside ? 0.7 : 3.5; this.lamp.position.copy(this.tmpV);

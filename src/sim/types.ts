@@ -22,6 +22,9 @@ export interface RouteDef {
   /** The day the journey is set on (ISO date) and the time the passenger arrives at the first stop ("HH:MM"). */
   date: string;
   start: string;
+  /** The country whose clock every time in the route is in (ISO 3166 alpha-2, the start's; src/sim/zones.ts): shown
+   *  in each place's local time. GB when absent. */
+  base?: string;
   places: Record<string, PlaceDef>;
   legs: LegDef[];
   /** Things people from the place would recognise, each found somewhere along the journey. */
