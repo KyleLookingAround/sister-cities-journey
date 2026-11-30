@@ -1,0 +1,58 @@
+{
+ "id": "metrolink-piccadilly-victoria",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "relation": 10334657,
+ "back": 9446632,
+ "from": "Piccadilly",
+ "to": "Victoria",
+ "mode": "tram",
+ "corridorWidth": 400,
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "metrolink-piccadilly-victoria"
+  },
+  "places": [
+   "piccadilly-gardens-tram",
+   "market-street",
+   "shudehill",
+   "manchester-victoria"
+  ],
+  "corridors": [
+   "piccadilly-manchester-victoria-tram",
+   "manchester-victoria-piccadilly-tram"
+  ],
+  "operators": [
+   "Metrolink"
+  ],
+  "units": [
+   "Tram"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/metrolink-piccadilly-victoria",
+ "sizes": {
+  "fine": 11,
+  "world": 0,
+  "bytes": 145848,
+  "gzip": 39640
+ },
+ "relations": [],
+ "kept": {
+  "piccadilly-manchester-victoria-tram": [
+   [
+    18,
+    1752
+   ]
+  ],
+  "manchester-victoria-piccadilly-tram": [
+   [
+    0,
+    1699
+   ]
+  ]
+ }
+}

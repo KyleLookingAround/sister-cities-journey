@@ -1,0 +1,82 @@
+// Trams and metros (docs/DESIGN.md, Trams and metros): the city lines the route builder made from OpenStreetMap's
+// relations plan, change on foot with the trains, and get their stops and halls by rule.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { net, routeOf } from './net.ts';
+import { plan, morning } from '../src/sim/network.ts';
+import { dressStops } from '../src/sim/stops.ts';
+import { hallsOf } from '../src/render/tunnels.ts';
+import { stationIndex } from '../src/sim/stations.ts';
+import type { RailLegDef, WalkLegDef } from '../src/sim/types.ts';
+
+test('transit: the city lines are corridors with a mode, their stops places', () => {
+  const modes = Object.values(net.corridors).filter(c => c.mode);
+  assert.ok(modes.some(c => c.mode === 'tram') && modes.some(c => c.mode === 'metro'), 'a tram and a metro');
+  assert.equal(net.places['st-peters-square']?.kind, 'stop');
+  assert.equal(net.places['plarrer']?.kind, 'stop');
+  // a stop at a station is that station: the tram calls at Piccadilly, the U1 at Fürth Hbf
+  const calls = (c: string) => net.patterns.filter(p => p.corridor === c).flatMap(p => p.calls.map(x => x.place));
+  assert.ok(calls('piccadilly-deansgate-tram').includes('piccadilly'));
+  assert.ok(calls('furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1').includes('furth-bayern-hauptbahnhof'));
+  // pinned to minutes, every few minutes
+  for (const p of net.patterns.filter(x => net.corridors[x.corridor]?.mode)) assert.ok((p.minutes?.length ?? 0) >= 4, `${p.id}: every few minutes`);
+});
+
+test('transit: Stockport to St Peter\'s Square is the train, a short walk out of sight, then the tram', () => {
+  const r = routeOf('stockport', 'st-peters-square'), w = r.ways![0]!;
+  const legs = w.legs.map(id => r.legs.find(l => l.id === id)!);
+  assert.deepEqual(legs.map(l => l.kind), ['rail', 'walk', 'rail']);
+  assert.equal((legs[0] as RailLegDef).mode, undefined);
+  assert.equal((legs[2] as RailLegDef).mode, 'tram');
+  const walk = legs[1] as WalkLegDef;
+  assert.ok(walk.hidden && (walk.minutes ?? 99) <= 5 && walk.target === 'Tram stop', JSON.stringify(walk));
+  assert.match(w.name, /Train, then tram at Manchester Piccadilly/);
+  assert.ok((legs[2] as RailLegDef).street?.some(s => s[1]), 'the tram runs in the street');
+});
+
+test('transit: Cadolzburg to Nürnberg Hbf offers the U1 from Fürth beside the faster ways', () => {
+  const ways = plan(net, 'cadolzburg', 'nurnberg-hauptbahnhof', morning(net, 'cadolzburg'), 1);
+  const metro = ways.find(w => w.best.includes('by tram'));
+  assert.ok(metro, ways.map(w => w.id).join(' '));
+  assert.ok(metro.rides.some(r => net.corridors[r.corridor]?.mode === 'metro'));
+  assert.ok(ways.some(w => w.best.includes('fastest')));
+  // and a metro never hides a train: Fürth Hbf to Nürnberg Hbf is still the train, fastest
+  const f = plan(net, 'furth-bayern-hauptbahnhof', 'nurnberg-hauptbahnhof', morning(net, 'furth-bayern-hauptbahnhof'), 1);
+  assert.equal(net.corridors[f.find(w => w.best.includes('fastest'))!.rides[0]!.corridor]?.mode, undefined);
+});
+
+test('transit: every stop gets a platform by rule beside the city line, and a metro\'s stations a hall', () => {
+  const r = dressStops(routeOf('piccadilly', 'st-peters-square')), leg = r.legs.find((l): l is RailLegDef => l.kind === 'rail' && l.mode === 'tram')!;
+  for (const s of leg.stations!) {
+    const pf = r.places[s.place]!.platforms!.find(p => p.id.startsWith('tram:'));
+    assert.ok(pf, `${s.place}: a tram platform`);
+    assert.ok(pf.machine && pf.shelter, `${s.place}: a shelter and a ticket machine`);
+  }
+  // Piccadilly keeps its rail platforms and gains the tram's
+  assert.ok(r.places['piccadilly']!.platforms!.length > 2);
+  const m = routeOf('furth-bayern-hauptbahnhof', 'plarrer'), mleg = m.legs.find((l): l is RailLegDef => l.kind === 'rail' && l.mode === 'metro')!;
+  assert.equal(hallsOf(mleg).length, mleg.stations!.length, 'a hall at every metro station');
+  const tram = hallsOf(leg); assert.ok(tram.length >= 1 && tram.length < leg.stations!.length, 'a tram\'s hall only under the ground (Piccadilly)');
+});
+
+test('transit: the picker says which stops are a tram\'s or a metro\'s', () => {
+  const st = stationIndex(net), sps = st.find(s => s.id === 'st-peters-square')!, pic = st.find(s => s.id === 'piccadilly')!;
+  assert.ok(sps.stop && sps.modes.includes('tram'));
+  assert.ok(!pic.stop && pic.modes.includes('tram'));
+  assert.ok(st.find(s => s.id === 'plarrer')!.modes.includes('metro'));
+});
+
+test('transit: the skeleton\'s transit run folds in after the national skeleton, built winning', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { addSkeleton } = await import('../src/sim/skeleton.ts');
+  const d = new URL('../src/data/network/', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, d), 'utf8'));
+  const n = json('network.json');
+  addSkeleton(n, json('skeleton/index.json')); addSkeleton(n, json('skeleton/transit/gb.json'));
+  const bury = Object.keys(n.places).find(id => n.places[id].name === 'Bury')!;
+  const ways = plan(n, 'stockport', bury, morning(n, 'stockport'), 1);
+  assert.ok(ways.some(w => w.rides.some(r => n.corridors[r.corridor]?.mode === 'tram' && n.corridors[r.corridor]?.tier === 0)), 'a skeleton tram to Bury');
+  // a built city line wins: no skeleton tram is offered where the built ones go
+  const pv = plan(n, 'piccadilly', 'manchester-victoria', morning(n, 'piccadilly'), 1);
+  assert.ok(pv.every(w => w.rides.every(r => n.corridors[r.corridor]?.tier !== 0)), pv.map(w => w.rides.map(r => r.corridor).join('+')).join(' '));
+  assert.ok(Object.values(n.places).some((p: any) => p.kind === 'stop' && !net.places[p.name]), 'the run\'s stops are places of kind stop');
+});

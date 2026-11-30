@@ -24,7 +24,7 @@ import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
-import { TunnelDark } from './render/tunnels.ts';
+import { TunnelDark, hallsOf } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
 import { buildLine, updateLine } from './render/line.ts';
 import { h } from './ui/dom.ts';
@@ -65,6 +65,7 @@ import { Culler } from './render/cull.ts';
 import { PACKS, contextFor, withMatch } from './app/packs.ts';
 import { buildStyleAt } from './sim/packs.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
+import { dressStops } from './sim/stops.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
@@ -88,7 +89,7 @@ const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]
 // ?tier=0 draws a built line so too, as the skeleton import would give it, to compare the look
 // a journey from tiled lines onto skeleton ones has its skeleton legs so, the rest from their tiles
 const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
-const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice(), prefs.season).date); return forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r; };
+const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice(), prefs.season).date); return dressStops(forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r); };
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
 CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
@@ -522,19 +523,22 @@ function tick(): void {
   const onPlatform = snap.phase === 'waiting' || snap.phase === 'arriving' || snap.phase === 'boarding';
   const here = onPlatform ? countryOfPlace(first.id) : snap.phase === 'seated' ? j.countryAt(snap.s) : countryOfPlace(j.stops[j.stops.length - 1]!.id);
   info.shift = shiftAt(here);
+  // a tram's or metro's words (cars, not coaches), and where the passenger's stop isn't the end of the line, theirs
+  const vehicle = j.leg.mode === 'tram' ? 'tram' : 'train', cars = j.leg.mode ? 'cars' : 'coaches';
+  const ends = j.stops[j.stops.length - 1]!.name === svc.headsign, endWords = ends ? `This ${vehicle} terminates here` : 'Your stop';
   if (onPlatform) {
     info.line1 = `${shiftHm(st.dep, info.shift)} ${svc.headsign}`;
-    info.line2 = `Plat ${first.platform ?? '–'} · ${j.unit.cars} coaches · ${calling(plan)}`;
+    info.line2 = `${j.leg.mode ? '' : `Plat ${first.platform ?? '–'} · `}${j.unit.cars} ${cars} · ${calling(plan)}`;
     info.status = boardStatus(st, clockNow);
   } else if (snap.phase === 'seated') {
     const nx = j.stops[snap.next] ?? j.stops[j.stops.length - 1]!, rest = j.stops.slice(snap.next + 1).map(s => s.name);
     info.line1 = snap.at >= 0 ? nx.name : `Next: ${nx.name}`;
-    info.line2 = rest.length ? `Then ${rest.length > 1 ? rest.slice(0, -1).join(', ') + ' and ' + rest[rest.length - 1] : rest[0]}` : 'This train terminates here';
+    info.line2 = rest.length ? `Then ${rest.length > 1 ? rest.slice(0, -1).join(', ') + ' and ' + rest[rest.length - 1] : rest[0]}` : endWords;
     const exp = j.start + nx.arr;
     info.status = snap.delay >= 60 ? { text: `Exp ${localAt(exp, nx.id)}`, late: true } : { text: 'On time', late: false };
   } else {
     const end = j.stops[j.stops.length - 1]!;
-    info.line1 = end.name; info.line2 = snap.phase === 'arrived' ? 'This train terminates here' : 'Please take all your belongings'; info.status = null;
+    info.line1 = end.name; info.line2 = snap.phase === 'arrived' ? endWords : 'Please take all your belongings'; info.status = null;
   }
   const alt = j.alteration;
   info.notice = alt && T >= alt.t && T < first.arr ? `<b>Platform alteration</b> · now platform ${alt.to}` : j.hold && T >= j.hold.from && T < j.hold.to + 5 ? `Held at a red signal outside ${j.stops[j.stops.length - 1]!.name}` : '';
@@ -583,7 +587,7 @@ let tunnels: TunnelDark | null = null, tunnelsOf: Journey | null = null;
 const TUNNEL_DARK = mapColor('tunnel-dark', '#0d0d0c').clone();
 function tunnelsFor(jj: Journey): TunnelDark {
   if (tunnels && tunnelsOf === jj) return tunnels;
-  tunnels = new TunnelDark(jj.leg.features ?? []); tunnelsOf = jj;
+  tunnels = new TunnelDark(jj.leg.features ?? [], hallsOf(jj.leg)); tunnelsOf = jj;
   return tunnels;
 }
 /** Now and then: the sun and the weather for where the passenger is and the clock (src/sim/sun.ts, src/sim/weather.ts). */
@@ -627,7 +631,9 @@ function frame(now: number): void {
   // how dark it is where the passenger's car is, in a tunnel (src/render/tunnels.ts): where the camera is, so the outside
   // views keep the daylight and the hillside the train has gone into
   const tn = tunnelsFor(j);
-  const dark = snap.pax.where === 'world' ? 0 : tn.dark(snap.s + (tv.cars[j.car]?.mid ?? 0)) * (1 - outside.blend);
+  // (on a platform underground, a metro's station hall: its own light, and the world above hidden)
+  const sHere = snap.pax.where === 'train' ? snap.s + (tv.cars[j.car]?.mid ?? 0) : j.frames[snap.pax.frame]?.at ?? snap.s, inHall = tn.inHall(sHere);
+  const dark = snap.pax.where === 'world' && !inHall ? 0 : tn.dark(sHere) * (1 - outside.blend);
   // the eyes: a natural look for each place, kept where the player leaves it
   const p = snap.pax, seat = j.seats[j.seat]!;
   const placeName = p.where === 'world' || (stepI === 0 && T < j.tReady - 0.8) || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
@@ -676,7 +682,7 @@ function frame(now: number): void {
   if (people) people.group.visible = true;
   people?.update({ t: T, real, cam: camera.position, frames: j.frames, cars: tv.cars, train: tv.group, rain: weatherView.rain });
   traffic.update(snap.clock, camera.position, ground, real);
-  if (world) world.group.visible = dark < 0.98;
+  if (world) world.group.visible = dark < 0.98 && !(inHall && outside.blend < 0.5);
   worldDecals.update(camera.position);
   if (world) {
     const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
