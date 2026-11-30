@@ -65,6 +65,8 @@ export const OPERATOR_UNITS = {
   'London North Eastern Railway': { unit: 'Class 800 Azuma', cars: 9, vmax: 125, accel: 0.55 },
   'Grand Central': { unit: 'Class 180 Adelante', cars: 5, vmax: 125, accel: 0.6 },
   'Merseyrail': { unit: 'Class 777', cars: 4, vmax: 75, accel: 1.1 },
+  'Southern': { unit: 'Class 377 Electrostar', cars: 8, vmax: 100, accel: 0.7 },
+  'Thameslink': { unit: 'Class 700 Desiro City', cars: 12, vmax: 100, accel: 0.75 },
 };
 /** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
 export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'fast'
@@ -871,6 +873,10 @@ function servicesOf(c) {
   const opOf = t => {
     const o = t.operator?.split(';')[0].trim(), k = kindOf(t);
     if (ctx.countryCode === 'FR' && !/eurostar/i.test(o ?? '')) return k === 'regional' ? (/^TER\b/.test(t.network ?? '') ? t.network : 'TER') : /ouigo/i.test(`${t.brand} ${t.name}`) ? 'OUIGO' : 'SNCF Voyageurs';
+    // a group's brand where the relation's name starts with it ("Southern: London Victoria → Brighton", operator Govia
+    // Thameslink Railway): an operator the tables know, not an abbreviation ("NT:", "LNWR:" stay their operator's)
+    const brand = t.brand?.split(';')[0].trim() ?? t.name?.match(/^([^:→]{3,40}):/)?.[1]?.trim();
+    if (brand && (OPERATOR_UNITS[OPERATOR_NOW[brand] ?? brand] || Object.values(OPERATOR_NOW).includes(brand)) && (OPERATOR_NOW[brand] ?? brand) !== (o && (OPERATOR_NOW[o] ?? o))) return OPERATOR_NOW[brand] ?? brand;
     return o ? OPERATOR_NOW[o] ?? o : country.operator;
   };
   const chosen = []; const seen = new Set();
