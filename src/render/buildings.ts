@@ -31,6 +31,7 @@ import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
 import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type Placed } from './world/dress.ts';
 import { Lamps } from './world/lamps.ts';
+import { crownOf, lobedCrown, pickSpecies, SHAPES, SP, tieredCone, TREES_GB, type TreeStyle } from './world/trees.ts';
 import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
@@ -77,9 +78,10 @@ interface TreeCell { x: number; z: number; trees: number[]; full: boolean; fine:
 /** A square: its chunks, its lamps, and its far trees (one set of meshes for the whole square, made again when its
  *  chunks' cells or distance bands change: farKey says what they were made for). */
 interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; crossings: CrossingKit | null; farTrees: THREE.Object3D[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
-/** The trees as placed: x, ground y, z, height, spread, lightness, kind (TREE_BROAD, TREE_CONIFER or TREE_EVER). */
+/** The trees as placed: x, ground y, z, height, spread, lightness, species (SP, src/render/world/trees.ts). */
 const TREE = 7;
-const TREE_BROAD = 0, TREE_CONIFER = 1, TREE_EVER = 2;
+const WATER_TREE = 18;    // m from mapped water: a broadleaf this near is a willow more often than not
+const UNDER = 7;          // m spread: a clump this wide (a wood) has an understorey shrub at its edge, near and on High
 /** The hedges as placed: x, z at each end, ground y at each end, height. */
 const HEDGE = 7, HEDGE_STEP = 10, HEDGE_WIDTH = 1.3;
 
@@ -97,8 +99,10 @@ export class BuildingsLayer {
   private branches = branchGeometry();
   private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
-  private crown = smooth(new THREE.IcosahedronGeometry(1, 1), 0.14); private crownFine = this.crown; private plain = smooth(new THREE.IcosahedronGeometry(1, 0), 0.08);
-  private cone = smooth(new THREE.ConeGeometry(1, 2, 8, 2), 0.08); private coneFar = smooth(new THREE.ConeGeometry(1, 2, 5, 1, true), 0);
+  /** The broadleaves' and pines' crowns: a clump of lobes (src/render/world/trees.ts), finer near on High, a few faces
+   *  far off; the spruces' and larches' in tiers. Every species is a scale and colour of these. */
+  private crown = lobedCrown(4, 0, 7); private crownFine = this.crown; private plain = lobedCrown(3, 0, 11, true);
+  private cone = tieredCone(9); private coneFar = tieredCone(5, true);
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
   private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
@@ -130,11 +134,11 @@ export class BuildingsLayer {
     return st;
   }
   /** The region's trees at a point (its style pack's `trees`: the lowland share of conifers and of broadleaves that keep
-   *  their leaves in winter), by 5 km square. */
-  private treeStyles = new Map<string, { conifer: number; evergreen: number }>();
-  private treeAt(x: number, z: number): { conifer: number; evergreen: number } {
+   *  their leaves in winter, and each one's mix of species), by 5 km square. */
+  private treeStyles = new Map<string, TreeStyle>();
+  private treeAt(x: number, z: number): TreeStyle {
     const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let st = this.treeStyles.get(k);
-    if (!st) { const t = this.styleAt?.(x, z).trees; st = { conifer: t?.conifer ?? CONIFER, evergreen: t?.evergreen ?? 0 }; this.treeStyles.set(k, st); }
+    if (!st) { const t = this.styleAt?.(x, z).trees; st = { conifer: t?.conifer ?? CONIFER, evergreen: t?.evergreen ?? 0, broad: t?.broad ?? TREES_GB.broad, conifers: t?.conifers ?? TREES_GB.conifers }; this.treeStyles.set(k, st); }
     return st;
   }
   constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }, private styleAt?: (x: number, z: number) => BuildStyle, fol?: Foliage) {
@@ -142,7 +146,7 @@ export class BuildingsLayer {
     this.fol = fol ?? foliage('2026-11-28', origin.lat);
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
     // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
-    if (!low) this.crownFine = smooth(new THREE.IcosahedronGeometry(1, 2), 0.1);
+    if (!low) this.crownFine = lobedCrown(4, 1, 7);
     this.lamps = new Lamps(low ? LAMP_REACH.low : LAMP_REACH.high);
     this.skip = skipJson.skip.map(k => { const p = toXZ(k.lat, k.lon, origin); return [p.x, p.z] as [number, number]; });
 
@@ -186,7 +190,7 @@ export class BuildingsLayer {
       if (this.h.rail.distance(x, z) < RAIL_CLEAR + 4) continue;
       chunk(x, z).chimneys.push(x, this.h.heightAt(x, z), z, sq.chimneys[k + 2]!, sq.chimneys[k + 3]!);
     }
-    const trees = this.placeTrees(sq.trees);
+    const trees = this.placeTrees(sq.trees, sq.cover);
     for (let k = 0; k < trees.length; k += TREE) {
       const c = chunk(trees[k]!, trees[k + 2]!), a = trees[k]! < c.x ? 0 : 1, b = trees[k + 2]! < c.z ? 0 : 1;
       c.cells[b * 2 + a]!.trees.push(...trees.slice(k, k + TREE));
@@ -395,17 +399,34 @@ export class BuildingsLayer {
     return [x - gx / g * d, z - gz / g * d];
   }
   /** A square's trees, off the line, on their ground (TREE numbers each). */
-  private placeTrees(trees: Float32Array): number[] {
+  private placeTrees(trees: Float32Array, cover: Cover[] = []): number[] {
     const h = this.h, all: number[] = [];
+    // where the mapped water is, in 8 m cells widened to WATER_TREE: a broadleaf there is more often a willow
+    const wet = new Set<string>(), WC = 8, wr = Math.ceil(WATER_TREE / WC);
+    for (const c of cover) if (c.cls === 'a') for (let q = 0; q < c.pts.length; q += 2) {
+      const a0 = Math.floor(c.pts[q]! / WC), b0 = Math.floor(c.pts[q + 1]! / WC);
+      for (let da = -wr; da <= wr; da++) for (let db = -wr; db <= wr; db++) wet.add(`${a0 + da},${b0 + db}`);
+    }
+    const species = (x: number, y: number, z: number): number => {
+      const st = this.treeAt(x, z);
+      if (hash(x * 1.3, z) < coniferShare(y, st.conifer)) return pickSpecies(st.conifers, hash(z * 1.7, x * 0.9), 'spruce');
+      if (hash(z * 0.61, x * 0.29) < st.evergreen) return SP.holm;
+      if (wet.has(`${Math.floor(x / WC)},${Math.floor(z / WC)}`) && hash(x * 0.83, z * 1.9) < 0.55) return SP.willow;
+      return pickSpecies(st.broad, hash(x * 2.3, z * 0.7), 'oak');
+    };
     for (let k = 0; k < trees.length; k += 4) {
       const x = trees[k]!, z = trees[k + 1]!, ht = trees[k + 2]!, r = trees[k + 3]!;
       // the spread is the crown's radius (tools/osm-to-world.mjs), drawn up to 1.15 times as wide: trim a lineside crown
       // so it stops short of the train rather than hanging through the window, and leave out one too near to keep
       const d = h.rail.distance(x, z), fit = Math.min(r, (d - CROWN_CLEAR) / 1.15);
       if (d < TREE_CLEAR || fit < 1.5) { this.counts.treesLeft++; continue; }
-      const y = h.heightAt(x, z), st = this.treeAt(x, z);
-      const kind = hash(x * 1.3, z) < coniferShare(y, st.conifer) ? TREE_CONIFER : hash(z * 0.61, x * 0.29) < st.evergreen ? TREE_EVER : TREE_BROAD;
-      all.push(x, y, z, ht, fit, 0.82 + hash(z, x) * 0.3, kind);
+      const y = h.heightAt(x, z), sp = species(x, y, z);
+      all.push(x, y, z, ht, fit, 0.82 + hash(z, x) * 0.3, sp);
+      // a wood's clump has an understorey at its edge: a shrub or young tree under the canopy (hazel, holly, a sapling)
+      if (!this.low && r >= UNDER) {
+        const a = hash(z * 0.37, x * 0.71) * 6.283, ux = x + Math.cos(a) * r * 0.78, uz = z + Math.sin(a) * r * 0.78, du = h.rail.distance(ux, uz);
+        if (du > TREE_CLEAR + 2) all.push(ux, h.heightAt(ux, uz), uz, 3 + hash(ux, uz) * 3, 1.8 + hash(uz, ux) * 1.2, 0.75 + hash(uz * 0.3, ux) * 0.2, sp === SP.spruce || sp === SP.pine ? sp : hash(ux * 0.4, uz) < 0.3 ? SP.holm : SP.ash);
+      }
     }
     this.counts.trees += all.length / TREE;
     return all;
@@ -504,18 +525,20 @@ export class BuildingsLayer {
     const n = list.length / TREE, out: THREE.InstancedMesh[] = [];
     const broad: number[] = [], bare: number[] = [], conif: number[] = [];
     for (let k = 0; k < n; k++) {
-      const x = list[k * TREE]!, z = list[k * TREE + 2]!, kind = list[k * TREE + 6]!;
-      (kind === TREE_CONIFER ? conif : kind === TREE_BROAD && hash(x * 0.37, z * 0.53) < this.fol.bare ? bare : broad).push(k);
+      const x = list[k * TREE]!, z = list[k * TREE + 2]!, sh = SHAPES[list[k * TREE + 6]!]!;
+      (sh.cone ? conif : sh.drops && hash(x * 0.37, z * 0.53) < this.fol.bare ? bare : broad).push(k);
     }
-    const crowns = (pick: number[], geo: THREE.BufferGeometry, conifer: boolean, mat: THREE.Material = this.leaves, colour = true) => {
+    const crowns = (pick: number[], geo: THREE.BufferGeometry, _conifer: boolean, mat: THREE.Material = this.leaves, colour = true) => {
       if (!pick.length) return;
       const im = new THREE.InstancedMesh(geo, mat, pick.length); im.name = far ? 'trees-far' : 'trees';
       pick.forEach((k, j) => {
-        const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, w = hash(z * 0.7, x * 1.1);
-        const ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3), rr = conifer ? r * 0.75 : r * (0.9 + w * 0.25);
-        V.set(x, list[b + 1]! + ht - (conifer ? ch * 0.5 : ch / 2), z); E.set(0, w * 6.28, 0); Q2.setFromEuler(E); S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
+        const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, w = hash(z * 0.7, x * 1.1), sp = list[b + 6]!;
+        // each species its own crown: its depth and width for the tree's height and spread, a little more or less each
+        const c0 = crownOf(sp, ht, r), ch = c0.ch * (0.92 + hash(x * 0.9, z) * 0.16), rr = c0.rr * (0.88 + w * 0.24);
+        V.set(x, list[b + 1]! + ht - ch / 2, z); E.set((hash(x, z * 1.3) - 0.5) * 0.12, w * 6.28, (hash(z, x * 1.3) - 0.5) * 0.12); Q2.setFromEuler(E);
+        S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
         M4.compose(V, Q2, S); im.setMatrixAt(j, M4);
-        if (colour) im.setColorAt(j, WALL.copy(conifer ? this.leafEver : list[b + 6] === TREE_EVER ? this.leafA : this.autumn(x, z)).multiplyScalar(list[b + 5]!));
+        if (colour) im.setColorAt(j, WALL.copy(this.treeColour(sp, x, z)).multiplyScalar(list[b + 5]!));
       });
       im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); out.push(im);
       if (mat === this.twigs) im.renderOrder = 1;
@@ -528,13 +551,22 @@ export class BuildingsLayer {
     if (!far && n) {
       const tr = new THREE.InstancedMesh(this.trunk, this.bark, n); tr.name = 'trunks';
       for (let k = 0; k < n; k++) {
-        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, conifer = list[b + 6] === TREE_CONIFER, ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3);
-        // a bare tree shows its trunk up into the crown
-        V.set(list[b]!, list[b + 1]! - 0.3, list[b + 2]!); S.set(0.7 + r * 0.08, Math.max(1.5, ht - ch * (conifer ? 0.9 : 0.55)), 0.7 + r * 0.08); M4.compose(V, Q, S); tr.setMatrixAt(k, M4);
+        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, sp = list[b + 6]!, sh = SHAPES[sp]!, { ch } = crownOf(sp, ht, r);
+        // a trunk up into the crown (a pine's long and bare to its crown at the top, a birch's and poplar's slender)
+        const girth = (0.7 + r * 0.08) * (sp === SP.birch || sp === SP.poplar ? 0.6 : 1);
+        V.set(list[b]!, list[b + 1]! - 0.3, list[b + 2]!); S.set(girth, Math.max(1.5, ht - ch * (sh.cone ? 0.9 : sh.top ? 0.3 : 0.55)), girth); M4.compose(V, Q, S); tr.setMatrixAt(k, M4);
       }
       tr.matrixAutoUpdate = false; tr.computeBoundingSphere(); out.push(tr);
     }
     return out;
+  }
+  /** A tree's colour by its species on the journey's date: a broadleaf's (and a larch's) by the season, holm oak and
+   *  olive a grey-green all year, a pine's blue-green, a spruce's dark. */
+  private treeColour(sp: number, x: number, z: number): THREE.Color {
+    if (sp === SP.spruce) return this.leafEver;
+    if (sp === SP.pine) return TOP.copy(this.leafEver).lerp(this.leafA, 0.25);
+    if (sp === SP.holm) return TOP.copy(this.leafA).lerp(this.leafEver, 0.35);
+    return this.autumn(x, z);
   }
   /** A broadleaf's colour on the journey's date, by where it stands (the same hash picks the bare ones): bare twigs,
    *  fresh spring leaf, full green (summer's deep green, a duller one once the autumn has begun), bronze or rust. */

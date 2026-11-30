@@ -184,9 +184,7 @@
    "fence": "p",
    "wall": "b"
   },
-  "trees": {
-   "conifer": 0.12
-  },
+  "trees": {"conifer": 0.12, "broad": {"oak": 3, "ash": 3, "beech": 1.5, "birch": 2, "poplar": 0.3}, "conifers": {"pine": 4, "spruce": 4, "larch": 2}},
   "chimneys": "stacks",
   "bays": true,
   "note": "From memory of British towns: Victorian terraces near the middle, interwar and postwar semis further out, detached houses at the edges; red and dark brick with slate, some render and buff, tiled hips; hedged fields with oaks and ashes along them. Boundaries from memory: post-and-wire on fields no hedge follows, dry-stone walls above 200 m (the Pennines, the Peak, the Dales), close-board fences behind houses and low brick walls, privet and railings in front. Bridges and level crossings from memory: Victorian brick road and rail bridges, concrete on the motorways and trunk roads, steel footbridges, stone aqueducts; level crossings with full barriers across the road and twin red lamps flashing in turn, no St Andrew's cross.",

@@ -14,7 +14,7 @@
     "brewery",
     "kirchweih"
   ],
-  "build": { "colour": {"paint": 0.6, "shutters": 0.3},"note": "From memory: Franconia's woods are mostly Scots pine and spruce on the sandy ground round Nuremberg (the Reichswald), with oak and beech between.", "trees": {"conifer": 0.55}},
+  "build": { "colour": {"paint": 0.6, "shutters": 0.3},"note": "From memory: Franconia's woods are mostly Scots pine and spruce on the sandy ground round Nuremberg (the Reichswald), with oak and beech between.", "trees": {"conifer": 0.55, "broad": {"oak": 3, "beech": 2, "birch": 2, "ash": 1}, "conifers": {"pine": 6, "spruce": 3, "larch": 1}}},
   "grade": {"warmth": 0.05},
   "items": [
     {"kind": "crew", "name": "FRK", "writers": ["RECHN", "KERWA", "SCHÄUFL"], "palette": ["#d2232a", "#f4f4ee", "#141414", "#ffffff"], "hand": "wild", "note": "Franconian words as writers' names: made up."},

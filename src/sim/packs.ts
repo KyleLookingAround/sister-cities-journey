@@ -99,9 +99,13 @@ export interface BuildStyle {
    *  windows ('stacks', bays true), else a plain chimney and flat fronts, as most of the world builds. */
   chimneys?: 'stacks' | 'plain'; bays?: boolean;
   /** The trees (src/render/buildings.ts): the share that are conifers in the lowlands (more by rule higher up), and the
-   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south). The canopy map and
+   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south), and the mix of
+   *  species in each. The canopy map and
    *  the LIDAR give where trees stand and how tall, not their kind. */
-  trees?: { conifer?: number; evergreen?: number };
+  trees?: { conifer?: number; evergreen?: number;
+    /** The broadleaves' mix (oak, beech, ash, birch, poplar: weights; willow comes by water) and the conifers' (pine,
+     *  spruce, larch), src/render/world/trees.ts. */
+    broad?: Record<string, number>; conifers?: Record<string, number> };
   /** The boundaries by rule (src/render/world/bounds.ts BoundStyle): field edges by kind (and above a height), gardens'
    *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
    *  BoundKind's. */

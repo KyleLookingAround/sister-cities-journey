@@ -14,7 +14,7 @@
     "picard",
     "north"
   ],
-  "build": { "colour": {"shutters": 0.1},"bounds": {"field": {"-": 7, "f": 2, "h": 1}, "garden": {"back": {"b": 4, "c": 3, "h": 3}, "front": {"b": 4, "i": 3, "h": 3}, "shed": 0.15}, "wall": "b"}, "trees": {"conifer": 0.06}, 
+  "build": { "colour": {"shutters": 0.1},"bounds": {"field": {"-": 7, "f": 2, "h": 1}, "garden": {"back": {"b": 4, "c": 3, "h": 3}, "front": {"b": 4, "i": 3, "h": 3}, "shed": 0.15}, "wall": "b"}, "trees": {"conifer": 0.06, "broad": {"oak": 3, "ash": 2, "poplar": 2, "beech": 1, "birch": 1}, "conifers": {"pine": 4, "spruce": 2}}, 
     "note": "The Nord from memory: brick terraces and semis in the towns and mining villages, tile and slate, few hedges on the big fields. Boundaries from memory: open fields, brick garden walls and hedges.",
     "homes": {
       "terrace": 0.5,
