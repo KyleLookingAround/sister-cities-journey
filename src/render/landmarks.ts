@@ -19,6 +19,9 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
   const k: Kit = { brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() };
   for (const f of ctx.leg.features) {
+    // drawn once: a structure on railway a leg before this one drew is that leg's (a long line's sections over
+    // Stockport Viaduct, built after the line into Piccadilly)
+    if (ctx.shared && [f.from, (f.from + f.to) / 2, f.to].every(s => ctx.shared!(s))) continue;
     if (f.kind === 'viaduct' || f.kind === 'bridge') underLine(ctx, f, k);
     else if (f.kind === 'overbridge') overLine(ctx, f, k);
     else if (f.kind === 'cutting') cutting(ctx, f, k);
