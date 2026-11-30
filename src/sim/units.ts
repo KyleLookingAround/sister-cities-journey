@@ -199,9 +199,9 @@ function city(id: string, name: string, cars: number, car: number, doors: number
   for (let k = 0; k + 1 < edges.length; k += 2) bays(edges[k]!, edges[k + 1]!, 'none', rows, windows, 1.7);
   // a tram's front row: one facing forwards between the last door and the cab, under a window of its own, the seat behind
   // the driver (UnitSpec.best), and the same at each car's front end
-  if (id === 'tram') { const u = car / 2 - CAB_TRAM - 0.6, d = Math.max(...doors) + 1.3 / 2; if (u - 0.3 > d) { rows.push({ u, facing: 1, table: false }); windows.push({ c: (u - 0.3 + car / 2 - CAB_TRAM) / 2, w: car / 2 - CAB_TRAM - (u - 0.3) - 0.1 }); } }
+  if (id === 'tram' || id === 'suspended') { const u = car / 2 - CAB_TRAM - 0.6, d = Math.max(...doors) + 1.3 / 2; if (u - 0.3 > d) { rows.push({ u, facing: 1, table: false }); windows.push({ c: (u - 0.3 + car / 2 - CAB_TRAM) / 2, w: car / 2 - CAB_TRAM - (u - 0.3) - 0.1 }); } }
   return { id, name, cars, car, gap: CAR_GAP, halfW, inW: halfW - 0.08, floor: 0.95, ceiling: 2.2, sill: 0.72, head: 1.9, doors, doorW: 1.3, doorH: 1.95, leaves: 2,
-    cab: id === 'tram' ? CAB_TRAM : 2.0, rows, seatV: [-0.95, -0.5, 0.5, 0.95].map(v => v * halfW / 1.35), aisleV: 0, seatW: 0.44, windows, nose: 'round', livery: TRAM, note, ...single(0.95, 0.72, 1.9) };
+    cab: id === 'tram' || id === 'suspended' ? CAB_TRAM : 2.0, rows, seatV: [-0.95, -0.5, 0.5, 0.95].map(v => v * halfW / 1.35), aisleV: 0, seatW: 0.44, windows, nose: 'round', livery: TRAM, note, ...single(0.95, 0.72, 1.9) };
 }
 /** The generic tram (two sections joined over a bogie, like an M5000) or metro (four cars, three doors a side each). */
 function cityUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
@@ -233,6 +233,21 @@ function busUnit(service: Pick<ServiceDef, 'unit'>): UnitSpec {
     decks: 2, deck: 1, entry: lower, stairs: [{ from: -car / 2 + 1.0, to: -car / 2 + 2.4 }], windowRows, bottom: ROAD + 0.2, cant: ROAD + 4.2, cantIn: 1.7, ceilRise: 0.05, diesel: true };
 }
 
+/** A suspension railway's car (docs/DESIGN.md, Trams and metros): Wuppertal's Schwebebahn by reference (its newest cars,
+ *  no one model): two sections of 12 m, 2.2 m across, hung from the beam over its roof (src/render/train.ts draws the
+ *  hangers, no bogies under it), two double doors a section on each side (its stations' platforms are on one side),
+ *  2+1 seats in bays, big windows and a cab at each end with a wide windscreen, its front seat the best (UnitSpec.best).
+ *  Its line's rail level is the car's, as a tram's, the beam SUSPENDED_BEAM over it. */
+export const SUSPENDED_BEAM = 4.1;
+/** How far a suspension railway's rail level (its car's) stands over the ground under it, by rule (the river's water or
+ *  the street; Wuppertal's runs about 12 m over the Wupper and 8 m over the street): the terrain's rule too
+ *  (tools/line/terrain.mjs, src/render/tier0/ground.ts). */
+export const SUSPENDED_RISE = 9;
+function suspendedUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
+  const spec = city('suspended', service.unit || 'Suspended car', Math.max(2, service.cars || 0), 12.0, [-2.6, 2.6], 1.1, 'The generic suspension railway car: a stand-in for a Wuppertal Schwebebahn car of the 2010s, two sections hung under the beam, 2+1 in bays, from memory, no one model.');
+  return enlarge({ ...spec, seatV: [-0.72, -0.3, 0.6], aisleV: 0.12, nose: 'round' });
+}
+
 /** A ferry (docs/DESIGN.md, Trams and metros): a passenger boat by reference (a Mersey ferry's shape, no one boat): a
  *  saloon 36 m long and 9 m across on a dark hull, its deck 2 m over the water (its line's rail level is the water's),
  *  a glazed front and big windows down each side, side doors amidships, rows of seats facing forwards across it, the
@@ -250,7 +265,7 @@ function ferryUnit(service: Pick<ServiceDef, 'unit'>): UnitSpec {
 
 export type { ServiceKind };
 /** The generic bodies by kind (built in shapeOf below). */
-export type Shape = 'suburban' | 'regional' | 'railcar' | 'intercity' | 'high-speed' | 'double-deck' | 'duplex' | 'kiss' | 'metre' | 'tram-train' | 'tram' | 'metro' | 'bus' | 'ferry';
+export type Shape = 'suburban' | 'regional' | 'railcar' | 'intercity' | 'high-speed' | 'double-deck' | 'duplex' | 'kiss' | 'metre' | 'tram-train' | 'tram' | 'metro' | 'bus' | 'ferry' | 'suspended';
 interface KindEntry { shape: Shape; livery: string; diesel?: Shape; double?: Shape; nose?: Nose; car?: number }
 interface TrainsFile {
   names: { re: string; kind: ServiceKind; firm?: boolean; diesel?: boolean; livery?: string }[];
@@ -315,7 +330,7 @@ export function trainRule(service: ServiceIn, line: LineFacts = {}): TrainRule {
   const shape: Shape = decks === 2 ? (entry.double ?? (kind === 'high-speed' ? 'duplex' : 'double-deck')) : diesel && entry.diesel ? entry.diesel : entry.shape;
   // the livery: the operator's own by exact name, else a brand the unit's name gives (a Railjet), else the operator's by pattern, else a private operator's by its name, else the kind's
   const exact = (LIVERIES.operators as Record<string, string>)[op], priv = RULES.private[country];
-  const own = exact ?? byName?.livery ?? byOp?.livery, isPriv = !own && !!op && !!priv && kind !== 'high-speed' && kind !== 'metre' && kind !== 'tram' && kind !== 'metro' && kind !== 'bus' && kind !== 'ferry';
+  const own = exact ?? byName?.livery ?? byOp?.livery, isPriv = !own && !!op && !!priv && kind !== 'high-speed' && kind !== 'metre' && kind !== 'tram' && kind !== 'metro' && kind !== 'bus' && kind !== 'ferry' && kind !== 'suspended';
   const livery = own ?? (isPriv ? priv.liveries[hashOf(op) % priv.liveries.length]! : entry.livery);
   return { country, kind, shape, livery, liveryFrom: own ? 'operator' : isPriv ? 'private' : 'country', diesel, ...(entry.nose ? { nose: entry.nose } : {}), ...(entry.car ? { car: entry.car } : {}), why };
 }
@@ -388,6 +403,7 @@ function shapeOf(rule: TrainRule, service: ServiceIn, deck: 'upper' | 'lower'): 
     case 'ferry': return withBest(ferryUnit(service), rule, service);
     case 'tram': return withBest(cityUnit({ ...service, unit: 'Tram' }), rule, service);
     case 'metro': return withBest(cityUnit({ ...service, unit: 'Metro' }), rule, service);
+    case 'suspended': return withBest(suspendedUnit(service), rule, service);
     case 'tram-train': return enlarge(thirds('tram-train', name || 'Tram-train', n || 3, 14.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'The generic tram-train: short cars, 2+2, doors a third of the way along, from memory of such trains (a Citylink, a Regio-Citadis).', 'alternate'));
     case 'regional': default: return enlarge(thirds('regional', name || 'Regional unit', n || 4, rule.car ?? 20.0, [-1.0, -0.55, 0.55, 1.0], 0, nose('civity'), 'The generic regional electric unit: a stand-in for any (a Stadler FLIRT, a Régiolis, a Desiro, a Sprinter): 2+2, doors a third of the way along, from memory.', 'alternate'));
   }

@@ -12,6 +12,7 @@ import { Track } from './route.ts';
 import type {
   AnnouncementDef, CallDef, CorridorDef, CorridorPathDef, FeatureDef, LatLon, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
   SecretDef, ServiceDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
+  TransitMode,
 } from './types.ts';
 import { clipSkeleton } from './skeleton.ts';
 import { countryOfLang } from './borders.ts';
@@ -466,13 +467,15 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
 
 const nameOf = (net: NetworkDef, id: string): string => net.places[id]?.name ?? id;
 /** What a passenger calls the vehicle on a ride: train, tram or metro (the corridor's mode). */
-export const vehicleOf = (net: NetworkDef, key: string): 'train' | 'tram' | 'metro' | 'bus' | 'ferry' => net.corridors[corridorsOf(key)[0]!]?.mode ?? 'train';
+export const vehicleOf = (net: NetworkDef, key: string): TransitMode | 'train' => net.corridors[corridorsOf(key)[0]!]?.mode ?? 'train';
+/** A vehicle as a passenger says it. */
+const VEHICLE: Record<TransitMode | 'train', string> = { train: 'train', tram: 'tram', metro: 'metro', bus: 'bus', ferry: 'ferry', suspended: 'suspension railway' };
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** What the start screen calls a way, and says of it. */
 function wayWords(net: NetworkDef, w: Way): { name: string; blurb: string } {
   const fast = w.best.includes('fastest'), few = w.best.includes('fewest changes');
-  const best = fast && few ? 'Fastest, no fewer changes' : fast ? 'Fastest' : few ? 'Fewest changes' : `By ${w.rides.map(r => vehicleOf(net, r.corridor)).find(v => v !== 'train') ?? 'tram'}`;
-  const kinds = w.rides.map(r => vehicleOf(net, r.corridor)), mixed = new Set(kinds).size > 1;
+  const best = fast && few ? 'Fastest, no fewer changes' : fast ? 'Fastest' : few ? 'Fewest changes' : `By ${VEHICLE[w.rides.map(r => vehicleOf(net, r.corridor)).find(v => v !== 'train') ?? 'tram']}`;
+  const kinds = w.rides.map(r => VEHICLE[vehicleOf(net, r.corridor)]), mixed = new Set(kinds).size > 1;
   if (!w.changes) return { name: `${cap(kinds[0]!)} to ${nameOf(net, w.to)}`, blurb: `${best}: the ${kinds[0]} straight to ${nameOf(net, w.to)}` };
   const at = w.rides.slice(1).map(r => nameOf(net, r.from)), list = at.length > 1 ? at.slice(0, -1).join(', ') + ' and ' + at[at.length - 1] : at[0]!;
   return { name: mixed ? `${cap(kinds[0]!)}, then ${kinds.slice(1).join(', then ')} at ${list}` : `Change at ${list}`, blurb: `${w.changes === 1 ? 'One change' : `${w.changes} changes`}, at ${list}${mixed ? ` (${kinds.join(' then ')})` : ''} · ${best.toLowerCase()}` };
@@ -545,7 +548,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
         const walk: WalkLegDef = was !== r.from && a && b
           ? { kind: 'walk', id: `${was}-${r.from}-walk`, from: was, to: r.from, path: [], hidden: true, minutes: Math.max(3, Math.ceil(Math.hypot((b.lat - a.lat) * 111320, (b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180)) / 70)) + mct, target: 'platform' }
           : own ?? (city
-            ? { kind: 'walk', id: `${r.from}-to-${vOut}`, from: r.from, to: r.from, path: [], hidden: true, minutes: Math.min(mct, MODE_CHANGE), target: vOut === 'tram' ? 'Tram stop' : vOut === 'metro' ? 'Metro platform' : vOut === 'bus' ? 'Bus stop' : vOut === 'ferry' ? 'Pier' : 'platform' }
+            ? { kind: 'walk', id: `${r.from}-to-${vOut}`, from: r.from, to: r.from, path: [], hidden: true, minutes: Math.min(mct, MODE_CHANGE), target: vOut === 'tram' ? 'Tram stop' : vOut === 'metro' ? 'Metro platform' : vOut === 'bus' ? 'Bus stop' : vOut === 'ferry' ? 'Pier' : vOut === 'suspended' ? 'Schwebebahn station' : 'platform' }
             : { kind: 'walk', id: `${r.from}-change`, from: r.from, to: r.from, path: [], hidden: true, minutes: mct, target: 'platform' });
         if (!legs.some(l => l.id === walk.id)) legs.push(walk);
         ids.push(walk.id); if (k === 1) changeWalk = walk.id;
