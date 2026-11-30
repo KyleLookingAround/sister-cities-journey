@@ -59,6 +59,10 @@ test('packs: each place finds its chain, country to local', () => {
   assert.deepEqual(chainAt(packs, { lat: 50.72, lon: 1.61 }), ['fr', 'fr/hauts-de-france']);  // Boulogne, inside Britain's old box
   assert.deepEqual(chainAt(packs, { lat: 48.88, lon: 2.355 }), ['fr']);               // Paris Gare du Nord: France's broad pack
   assert.deepEqual(chainAt(packs, { lat: 51.5, lon: -0.12 }), ['gb']);                // London: the country's only
+  assert.deepEqual(chainAt(packs, { lat: 56.82, lon: -5.1 }), ['gb', 'gb/scotland']);  // Fort William
+  assert.deepEqual(chainAt(packs, { lat: 51.476, lon: -3.18 }), ['gb', 'gb/wales']);   // Cardiff
+  assert.deepEqual(chainAt(packs, { lat: 54.89, lon: -2.93 }).at(-1), 'gb/north-west'); // Carlisle stays English
+  assert.deepEqual(chainAt(packs, { lat: 53.19, lon: -2.89 }).at(-1), 'gb/north-west'); // Chester too
   assert.deepEqual(chainAt(packs, { lat: 40.4, lon: -3.7 }), []);                     // Madrid: no pack yet
 });
 

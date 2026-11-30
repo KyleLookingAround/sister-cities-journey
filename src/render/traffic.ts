@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mapColor } from './palette.ts';
 import { carGeometry, leafGeometry, leafMatrix, poseAt, BOGIE_IN, type Ground } from './train.ts';
 import { unitFor, type UnitSpec } from '../sim/units.ts';
+import LIVERIES from '../data/countries/liveries.json';
 import type { Track, TrackPoint } from '../sim/route.ts';
 
 /** Where a mover's s is: a track, and its chainage at s. */
@@ -24,10 +25,12 @@ const FAR = 2600;             // m: trains farther than this from the camera are
 const PASS_NEAR = 9;          // m: a car this near the camera is passing it
 const CAP_TRAINS = 6;         // trains of one model drawn at once, at most
 
-/** The model a unit and livery draw with: 'Class nnn|livery'. */
-export const modelKey = (unit: string, livery: string): string => `Class ${(/(\d{2,3})/.exec(unit) ?? [])[1] ?? '323'}|${livery}`;
-/** The livery for an operator's name, for the trains the passenger can choose. */
-export const liveryOf = (operator: string): string => (/avanti/i.test(operator) ? 'avanti' : /crosscountry|cross country/i.test(operator) ? 'xc' : /transpennine/i.test(operator) ? 'tpe' : /east midlands/i.test(operator) ? 'emr' : 'northern');
+/** The model a unit and livery draw with: 'Class nnn|livery', or the unit's name where it has no class number (a
+ *  Régiolis, a Capricorn), so the trains passing abroad are drawn by the same rule as the passenger's. */
+export const modelKey = (unit: string, livery: string): string => { const cls = (/(\d{2,3})/.exec(unit) ?? [])[1]; return `${cls ? `Class ${cls}` : unit || 'Class 323'}|${livery}`; };
+/** The livery for an operator's name, for the trains the passenger can choose: src/data/countries/liveries.json's, else
+ *  the game's own by name. */
+export const liveryOf = (operator: string): string => (LIVERIES.operators as Record<string, string>)[operator] ?? (/avanti/i.test(operator) ? 'avanti' : /crosscountry|cross country/i.test(operator) ? 'xc' : /transpennine/i.test(operator) ? 'tpe' : /east midlands/i.test(operator) ? 'emr' : 'northern');
 
 /** The unit spec for a traffic train's class and livery: the game's own models where it has them, else the nearest. */
 export function trafficSpec(unit: string, cars: number, livery: string): UnitSpec {
@@ -35,7 +38,7 @@ export function trafficSpec(unit: string, cars: number, livery: string): UnitSpe
   const shape = cls === 185 || cls === 158 || cls === 43 ? 'Class 221' : cls === 195 ? 'Class 331' : unit;
   const spec = unitFor({ unit: shape, cars, operator: '' });
   spec.cars = cars; spec.name = unit;
-  if (livery === 'tpe' || livery === 'emr' || livery === 'nmt') spec.livery = { ...spec.livery, body: `${livery}-body`, lower: `${livery}-lower`, band: `${livery}-band`, door: `${livery}-door` };
+  if (livery && !['avanti', 'xc', 'northern'].includes(livery)) spec.livery = { ...spec.livery, body: `${livery}-body`, lower: `${livery}-lower`, band: `${livery}-band`, door: `${livery}-door` };
   if (livery === 'avanti' || livery === 'xc' || livery === 'northern') { /* the spec's own */ }
   return spec;
 }

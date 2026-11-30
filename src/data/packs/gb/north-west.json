@@ -1,7 +1,7 @@
 {
   "name": "North West England",
   "note": "The regional pack: the North West's phrasing, humour and habits, over the country's. Phrases from common usage (from memory); bands and papers made up.",
-  "where": { "box": [52.9, -3.7, 55.2, -1.9] },
+  "where": { "box": [52.9, -3.7, 55.0, -1.9] },
   "tags": ["north"],
   "density": { "cutting": 0.26, "bridge": 0.75 },
   "items": [

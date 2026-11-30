@@ -47,6 +47,8 @@ export interface PlaceDef {
   lon: number;
   /** Its language for announcements (BCP 47, e.g. en-GB, fr-FR, de-DE). */
   lang: string;
+  /** Its region in the network (the network's place carries it into the route), for what goes by region (station signs). */
+  region?: string;
   platforms?: PlatformDef[];
   /** The station's buildings, canopies, train shed, signal boxes and footbridges, from OpenStreetMap. */
   structures?: StructureDef[];

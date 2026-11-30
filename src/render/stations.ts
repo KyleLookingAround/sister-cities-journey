@@ -45,7 +45,7 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   const structs = (pl.structures ?? []).filter(s => s.kind !== 'canopy' || overPlatform(s));
   const roofs = structs.filter(s => s.kind === 'canopy' || s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
   const sheds = structs.filter(s => s.kind === 'shed').map(s => s.outline.map(([lat, lon]) => ctx.xz(lat, lon)));
-  const who = signStyle(id, pl.lang);
+  const who = signStyle(id, pl.lang, pl.region);
   const outlines = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)));
   const holes = pl.walkable ? stairHoles(ctx, pl) : [];
   (pl.platforms ?? []).forEach((p, i) => platform(ctx, p, k, roofs, outlines.filter((o, j) => j !== i && o.length > 2), holes, sheds));

@@ -77,5 +77,7 @@ test('station signs by country, a place\'s own on top', async () => {
   assert.equal(signStyle('bruxelles-midi', 'fr-BE').id, 'sncb');
   assert.equal(signStyle('stockport', 'en-GB').id, 'avanti');
   assert.equal(signStyle('woodsmoor', 'en-GB').id, 'northern');
-  assert.equal(signStyle('somewhere', 'xx-ZZ').id, 'northern');
+  assert.equal(signStyle('somewhere', 'xx-ZZ').id, 'nr');
+  assert.equal(signStyle('somewhere', 'en-GB', 'highland').id, 'scotrail');
+  assert.equal(signStyle('somewhere', 'en-GB', 'gwynedd').id, 'tfw');
 });
