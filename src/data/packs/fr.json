@@ -113,7 +113,7 @@
  "tags": [
   "fr"
  ],
- "density": {
+ "density": { "awning": 0.45, "neon": 0.3,
   "cutting": 0.26,
   "bridge": 0.72,
   "terrace": 0.18,
@@ -122,7 +122,7 @@
   "subway": 0.6,
   "shop": 0.8
  },
- "uses": {
+ "uses": { "awning": {"awning": 1}, "neon": {"neon": 1},
   "cutting": {
    "graffiti": 7,
    "phrase": 1.2,
@@ -138,7 +138,7 @@
    "mural": 1,
    "phrase": 0.8
   },
-  "wall": {
+  "wall": { "billboard": 0.6,
    "graffiti": 4,
    "phrase": 1,
    "poster": 1.6
@@ -154,7 +154,7 @@
    "notice": 0.5
   }
  },
- "build": {
+ "build": { "colour": {"doors": ["#2b3a4a", "#5d2a2a", "#2f4a3a", "#7a6a55"], "frame": "#efe9df", "shutters": 0.35, "shutterColours": ["#8fa9b8", "#6f8f72"], "boxes": 0.25, "flowers": ["#d93a4a", "#f2f0e6"], "paint": 0.3, "paints": ["#ece3d0", "#e6d9bf", "#efe8da"]},
   "bridges": {"road": "stone", "main": "concrete", "foot": "steel", "rail": "stone", "water": "stone"}, "crossing": {"barrier": "half", "lights": "single", "cross": false},
   "bounds": {
    "field": {
@@ -252,7 +252,39 @@
    "size": 260
   }
  },
+ "densityBy": {"student": 1.35, "canal": 1.2, "venue": 1.25, "market": 1.1, "heritage": 0.7, "church": 0.85, "wine": 0.75, "quiet": 0.55},
+ "grade": {"warmth": 0.1, "colour": 1.05},
  "items": [
+  {"kind": "motif", "id": "diamond", "box": [100, 100], "paths": [{"d": "M50 4 L84 50 L50 96 L16 50 Z", "fill": 0}, {"d": "M50 18 L74 50 L50 82 L26 50 Z", "stroke": 2, "w": 3, "alpha": 0.6}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
+  {"kind": "awning", "palette": ["#c8102e", "#f2efe6"], "weight": 1, "note": "A shop's striped awning."},
+  {"kind": "awning", "palette": ["#1f4a33", "#f2efe6"], "weight": 1},
+  {"kind": "awning", "palette": ["#1d4e89", "#f2efe6"], "weight": 1},
+  {"kind": "awning", "palette": ["#7a1f24", "#e8c38a"], "weight": 1},
+  {"kind": "neon", "style": "sans", "text": "Tabac", "palette": ["#ff3b3b"], "weight": 1, "motif": "diamond", "note": "The tabac's red diamond, lit, by reference."},
+  {"kind": "neon", "style": "sans", "text": "OUVERT", "palette": ["#ff3b6b"], "weight": 1},
+  {"kind": "neon", "style": "script", "text": "Bar", "palette": ["#ffd23f"], "weight": 1},
+  {"kind": "neon", "style": "sans", "text": "", "palette": ["#3bff6b"], "weight": 0.6, "motif": "cross-plus", "note": "A pharmacy's green cross, lit (the continent's sign for one)."},
+  {"kind": "neon", "style": "sans", "text": "Kebab", "palette": ["#ff6a2b"], "weight": 1},
+  {"kind": "poster-style", "id": "fr-affiche", "era": "1900s", "fonts": ["didone", "script"], "case": "title", "align": "centre", "shapes": ["frame", "sunburst", "circle", "wave"], "motifs": ["star", "sun", "heart", "note"], "palettes": [["#f3e6c8", "#c8102e", "#1c1c1c", "#e6a91a"], ["#f5efe0", "#1d4e89", "#1c1c1c", "#e2553a"], ["#efe3c2", "#2e6b4f", "#1c1c1c", "#c8102e"], ["#f7e7ce", "#7b2d26", "#1c1c1c", "#d4a017"]], "genres": ["theatre", "circus", "fair", "market", "exhibition", "film", "event", "gig", "comedy"], "texture": "grain", "weight": 3, "note": "The French affiche by reference (the Belle Époque's lithographs and the hand-lettered posters after them): fat-face and script lettering, a figure in the middle, a frame; drawn for the game, no artist's work copied."},
+  {"kind": "poster-style", "id": "fr-voyage", "era": "1930s", "fonts": ["didone", "script"], "case": "title", "align": "centre", "genres": ["travel"], "texture": "grain", "weight": 3, "note": "French railway travel posters by reference: a sunlit landscape, the name in fat-face capitals, \"en train\"; drawn for the game."},
+  {"kind": "poster-style", "id": "fr-flat", "era": "modern", "fonts": ["grotesk", "sans"], "case": "title", "align": "left", "shapes": ["circle", "blob", "columns", "triangle", "dots", "arc"], "palettes": [["#f4efe6", "#ff5a36", "#1d1d1b", "#3b5bdb"], ["#ffe9d6", "#2b59c3", "#1d1d1b", "#ff8fab"], ["#1d1d1b", "#ffd23f", "#f4efe6", "#ee4266"], ["#e6f2ec", "#0f8b6d", "#1d1d1b", "#f7b32b"], ["#f6e7ff", "#7b2cbf", "#1d1d1b", "#ff9f1c"]], "genres": ["gig", "exhibition", "market", "advert", "comedy", "event", "film", "quiz", "sport"], "texture": "paper", "weight": 2, "note": "Drawn for the game by reference: no real poster, artist's work or brand copied."},
+  {"kind": "poster-style", "id": "fr-psych", "era": "1970s", "fonts": ["script", "sans"], "case": "title", "align": "centre", "shapes": ["swirl", "wave", "rings", "sunburst"], "palettes": [["#f6d8a8", "#e4572e", "#4a1942", "#f3a712"], ["#e9d5a1", "#8a3ffc", "#2d1e2f", "#ff7b54"], ["#f2e3c6", "#6a994e", "#3d2c2e", "#bc4749"]], "genres": ["gig", "club", "fair", "market"], "texture": "riso", "weight": 0.8, "note": "70s psychedelic gig posters by reference: swirling bands of colour and round script; drawn for the game."},
+  {"kind": "poster", "genre": "travel", "lines": ["en train"], "tags": ["station"], "weight": 2.5, "note": "A travel poster for a place elsewhere on the network (src/sim/packs.ts, travelFor)."},
+  {"kind": "poster", "genre": "circus", "title": "Cirque Mirabelle", "lines": ["sous chapiteau", "{date}", "acrobates · clowns"], "weight": 0.8, "note": "Made up."},
+  {"kind": "poster", "genre": "club", "title": "Nuit Basse", "lines": ["{venue}", "{date} · dès 23h", "house · disco"], "weight": 1.2, "note": "Made up."},
+  {"kind": "poster", "genre": "lostcat", "title": "Chat perdu", "lines": ["Avez-vous vu Minou ?", "roux, très gentil", "récompense", "06 00 00 04 21"], "weight": 0.5, "note": "A lost-cat notice; the number is made up."},
+  {"kind": "billboard", "genre": "advert", "title": "La vie en vert", "lines": ["Source Pétillante", "eau minérale"], "weight": 1, "note": "A made-up mineral water."},
+  {"kind": "billboard", "genre": "advert", "title": "Le soleil vous attend", "lines": ["Air Midi", "dès 39 €"], "motif": "sun", "weight": 1, "note": "A made-up airline."},
+  {"kind": "crew", "name": "PKS", "writers": ["MISTRAL", "KANAL", "ZINC"], "palette": ["#f2f2f2", "#141414", "#1d4e89", "#ffffff"], "hand": "wild", "note": "A made-up crew; its writers' names are made up."},
+  {"kind": "graffiti", "style": "tag", "text": "{writer}", "weight": 6, "note": "A crew's writer (src/sim/packs.ts, crewFor)."},
+  {"kind": "graffiti", "style": "throwup", "text": "{writer}", "weight": 4},
+  {"kind": "graffiti", "style": "piece", "title": "{writer}", "lines": ["{crew}"], "size": [3.4, 1.4], "weight": 1.6},
+  {"kind": "graffiti", "style": "stickers", "lines": ["{writer}", "{crew}", "{writer}"], "palette": ["#f2d23c", "#ff5fa2", "#2fb5a8", "#f4f4ee", "#e2553a"], "size": [0.9, 0.7], "weight": 1, "note": "Stickers slapped on a pipe or a sign."},
+  {"kind": "graffiti", "style": "pasteup", "motif": "eye", "palette": ["#141414"], "size": [0.9, 1.2], "weight": 0.5, "note": "A paste-up: a printed figure on paper."},
+  {"kind": "graffiti", "style": "pasteup", "motif": "cat", "palette": ["#141414"], "size": [0.8, 1.0], "weight": 0.3},
+  {"kind": "motif", "id": "eiffel", "box": [100, 100], "paths": [{"d": "M18 96 Q36 70 42 40 L58 40 Q64 70 82 96 L70 96 Q60 78 50 76 Q40 78 30 96 Z", "fill": 0}, {"d": "M42 40 L46 12 L54 12 L58 40 Z", "fill": 0}, {"d": "M48 12 L50 0 L52 12 Z", "fill": 0}, {"d": "M36 38 L64 38 L64 42 L36 42 Z", "fill": 0}, {"d": "M26 64 L74 64 L74 68 L26 68 Z", "fill": 0}, {"d": "M44 42 L56 60 M56 42 L44 60 M46 16 L54 36 M54 16 L46 36", "stroke": 2, "w": 1.2, "alpha": 0.6}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
+  {"kind": "motif", "id": "cathedral", "box": [100, 100], "paths": [{"d": "M0 100 L0 82 Q30 66 60 72 Q80 74 100 80 L100 100 Z", "fill": 1}, {"d": "M18 46 L64 46 L64 74 L18 74 Z M62 22 L82 22 L82 74 L62 74 Z M34 58 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M66 42 L66 32.5 L66.1 31.9 L66.3 31.2 L66.7 30.7 L67.2 30.3 L67.9 30.1 L68.5 30 L69.1 30.1 L69.8 30.3 L70.3 30.7 L70.7 31.2 L70.9 31.9 L71 32.5 L71 42 Z M74 42 L74 32.5 L74.1 31.9 L74.3 31.2 L74.7 30.7 L75.2 30.3 L75.9 30.1 L76.5 30 L77.1 30.1 L77.8 30.3 L78.3 30.7 L78.7 31.2 L78.9 31.9 L79 32.5 L79 42 Z", "fill": 0, "rule": "evenodd"}, {"d": "M16 46 L41 30 L66 46 Z", "fill": 0}, {"d": "M60 18 L84 18 L84 23 L60 23 Z", "fill": 0}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
+  {"kind": "motif", "id": "cross", "box": [100, 100], "paths": [{"d": "M44 8 L56 8 L56 30 Q60 40 70 44 L92 44 L92 56 L70 56 Q60 60 56 70 L56 92 L44 92 L44 70 Q40 60 30 56 L8 56 L8 44 L30 44 Q40 40 44 30 Z", "fill": 0}, {"d": "M39.6 4 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M46.6 4 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M53.6 4 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M39.6 96 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M46.6 96 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M53.6 96 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M0.6 43 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M0.6 50 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M0.6 57 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M92.6 43 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M92.6 50 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}, {"d": "M92.6 57 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 Z", "fill": 0}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
   {
    "kind": "graffiti",
    "style": "tag",

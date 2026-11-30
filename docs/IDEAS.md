@@ -235,7 +235,9 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 
 ## Better artwork and more colour (the owner, 30 November 2026)
 
-The owner: "better artwork, posters, graffiti, more colour in the world." Today every poster, piece of graffiti and mural is painted by code onto one canvas atlas (`src/render/decals.ts`). Ideas to make it richer, still by rule from the packs, still within the decals' budget of a few draws.
+**Built** (30 November 2026, docs/DESIGN.md, Local culture and Colour in the streets): the poster design system, layers and age, billboards, travel posters; graffiti's forms, crews, buffing and time; murals from motif libraries; painted doors and houses, shopfronts' awnings, window boxes, brighter crowds, neon, the grade; open fonts and the art library. Still open below: Litfaßsäulen, legal walls, characters, trains and boxes, featured artists, street-art trails, hanging baskets at stations, café chairs, roundabout beds, and a second finer atlas.
+
+The owner: "better artwork, posters, graffiti, more colour in the world." Before this, every poster, piece of graffiti and mural is painted by code onto one canvas atlas (`src/render/decals.ts`). Ideas to make it richer, still by rule from the packs, still within the decals' budget of a few draws.
 
 **Posters**
 - **A poster design system**: layouts by genre (gig, club night, theatre, exhibition, comedy, market, circus, travel), each with its type, grid, image block and colour scheme, so two gig posters never look alike; the band, venue and date from the packs.

@@ -4,7 +4,7 @@
   "where": { "box": [42.3, -0.35, 45.05, 4.85] },
   "tags": ["occitanie", "occitan", "wine", "south"],
   "density": { "cutting": 0.3, "wall": 0.18 },
-  "build": {"bounds": {"field": {"-": 5, "s": 3, "f": 1, "h": 1}, "garden": {"back": {"n": 7, "c": 2, "h": 1}, "front": {"n": 6, "i": 3, "h": 1}, "shed": 0.05}}, "trees": {"conifer": 0.22, "evergreen": 0.45}, 
+  "build": { "colour": {"shutters": 0.75, "shutterColours": ["#4f86b5", "#5f9c7a"], "paint": 0.65, "paints": ["#e9c99a", "#e3b98a", "#f0dcb4", "#e8b0a0", "#d9c7a5"], "boxes": 0.35, "flowers": ["#e0457b", "#f2f0e6"]},"bounds": {"field": {"-": 5, "s": 3, "f": 1, "h": 1}, "garden": {"back": {"n": 7, "c": 2, "h": 1}, "front": {"n": 6, "i": 3, "h": 1}, "shed": 0.05}}, "trees": {"conifer": 0.22, "evergreen": 0.45}, 
     "note": "Languedoc from memory: old towns in rows of rendered houses, villas with hipped tile roofs beyond, few hedges, vines rather than woods. Boundaries from memory: open vineyards with low dry-laid stone walls, rendered garden walls.",
     "homes": { "terrace": 0.4, "semi": 0.05, "detached": 0.55 },
     "walls": { "home": { "r": 50, "u": 35, "s": 15 }, "shop": { "r": 55, "u": 30, "s": 15 }, "farm": { "s": 45, "u": 35, "r": 20 } },
@@ -12,7 +12,14 @@
     "hip": 0.6,
     "fields": { "hedges": 0.05, "wood": 0.05, "treeEvery": 120, "size": 220 }
   },
+  "grade": {"warmth": 0.6, "colour": 1.15},
   "items": [
+    {"kind": "travel", "name": "Béziers", "motif": "cathedral", "palette": ["#f6e7c8", "#c8553d", "#2b2118", "#f2c14e"], "text": "le Canal du Midi", "note": "The cathedral on its hill as a plain shape."},
+    {"kind": "travel", "name": "Agde", "motif": "boat", "palette": ["#f6e7c1", "#d1495b", "#1b2a41", "#7fb7e6"], "text": "la Méditerranée", "note": "The sea as text."},
+    {"kind": "crew", "name": "OCC", "writers": ["TRAMONT", "GARRIGA", "CIGALA"], "palette": ["#f2b950", "#141414", "#c8553d", "#ffffff"], "hand": "round", "note": "Occitan words as writers' names: made up."},
+    {"kind": "graffiti", "style": "stencil", "motif": "cross", "text": "òc", "palette": ["#c8102e"], "size": [1.2, 0.6], "weight": 0.8, "note": "The Occitan cross, a regional emblem, stencilled."},
+    {"kind": "mural", "style": "mural", "text": "òc", "motif": "cross", "palette": ["#f2c14e", "#c8102e", "#c8102e"], "weight": 1.5, "note": "The Occitan cross in its colours, a regional emblem."},
+    {"kind": "mural", "style": "mural", "text": "", "motif": "vine", "palette": ["#6a1b4d", "#2e6b2e", "#f6e7c8"], "weight": 1.2, "note": "The vines of the Languedoc."},
     { "kind": "phrase", "style": "painted", "text": "BONJORN", "palette": ["#f2ece0"], "gloss": "good day (Occitan)", "weight": 1.4 },
     { "kind": "phrase", "style": "painted", "text": "ADISSIATZ", "palette": ["#f2d23c"], "gloss": "hello / goodbye (Occitan)", "weight": 1.2 },
     { "kind": "phrase", "style": "painted", "text": "MERCÉS", "palette": ["#c7d4e0"], "gloss": "thank you (Occitan)" },
