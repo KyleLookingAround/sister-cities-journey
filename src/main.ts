@@ -110,9 +110,9 @@ let kit: string[] | null = null;
 const saved = load<JourneySave>(SAVE_KEY);
 // the Daily journey (src/sim/daily.ts): one for everyone today; on it, With others gathers on its departures every ten
 // minutes, and riding it far enough keeps the streak (by local date, on the device)
-// (from the iconic journeys the whole network can plan: known once the skeleton is in, which may be just after the
-// start screen; till then no card, so it's never one journey and then another)
-let daily = hasSkeleton() ? dailyJourney() : null, onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
+// (from the iconic journeys the built network can plan, src/app/network.ts: known at once, its streak from prefs, and
+// the same once the skeleton is in)
+let daily = dailyJourney(), onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
 const localDay = () => dayOf(Date.now(), new Date().getTimezoneOffset());
 let dailyNoted = false;
 const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans, Date.now(), { every: onDaily ? DAILY_EVERY : 1 }) : null;
@@ -220,10 +220,12 @@ const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
 /** Once the start screen is up (docs/DESIGN.md, Loading): the rest of the planner (the skeleton's stations and lines,
  *  for the picker and the Daily journey), then the files for the other times of day, in the background. */
 function afterStart(): void {
+  // (the picker and the Daily card made again once, when the skeleton and the transit runs are all in, the sheet left
+  // where it was; then the page says so, html[data-network="in"], for the checks)
   const more = hasSkeleton() ? Promise.resolve() : loadSkeleton().then(() => {
-    daily = dailyJourney(); onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
     start.setTrip(tripData());
   });
+  void more.finally(() => { document.documentElement.dataset.network = 'in'; });
   void more.then(() => prepareAll()).catch(e => console.warn('the other times of day could not be loaded', e));
 }
 

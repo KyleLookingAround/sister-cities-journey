@@ -15,7 +15,7 @@ import { h, ICON } from './dom.ts';
 import './styles/picker.css';
 
 /** A station's city lines in a word or two before where its trains go: a tram or metro stop, or a station they call at. */
-const modeWords = (s: Station): string => !s.modes.length ? '' : s.stop ? (s.modes.includes('metro') ? 'Metro · ' : s.modes.includes('tram') ? 'Tram · ' : 'Bus · ') : s.modes.includes('metro') ? 'Trains and metro · ' : s.modes.includes('tram') ? 'Trains and trams · ' : 'Trains and buses · ';
+const modeWords = (s: Station): string => !s.modes.length ? '' : s.stop ? (s.modes.includes('metro') ? 'Metro · ' : s.modes.includes('tram') ? 'Tram · ' : s.modes.includes('ferry') ? 'Ferry · ' : 'Bus · ') : s.modes.includes('metro') ? 'Trains and metro · ' : s.modes.includes('tram') ? 'Trains and trams · ' : s.modes.includes('ferry') ? 'Trains and ferries · ' : 'Trains and buses · ';
 
 export interface Journey { from: string; to: string }
 export interface SavedJourney extends Journey { name: string }
@@ -41,12 +41,17 @@ export interface PickerData extends Journey {
 }
 
 export interface Picker {
-  el: HTMLElement; sheet: HTMLElement; close(): void; open(which: 'from' | 'to'): void;
+  el: HTMLElement; sheet: HTMLElement; close(): void;
+  /** Open From or To; `at` puts it back where another picker was (its tab, and the From a To sheet is from). */
+  open(which: 'from' | 'to', at?: PickerAt): void;
+  /** Where the sheet is: null when closed. */
+  at(): PickerAt | null;
   /** The Daily card for the start screen (null when there's no Daily journey), and how many others are on it (With
    *  others, signed in; -1 for no count). */
   daily: HTMLElement | null; setDailyCount(n: number): void;
 }
 type Tab = 'saved' | 'iconic' | 'stations';
+export interface PickerAt { which: 'from' | 'to'; tab: Tab; from: string }
 
 const MAX = 150;   // station rows drawn at once; more come with "Show more" (or a narrower search or filter)
 const svg = (body: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -293,7 +298,7 @@ export function buildPicker(d: PickerData): Picker {
     render(); panel.scrollTop = 0;
   }
 
-  function show(w: 'from' | 'to', start = d.from): void {
+  function show(w: 'from' | 'to', start = d.from, keep?: Tab): void {
     which = w; from = start; limit = MAX; input.value = ''; renaming = null;
     title.textContent = w === 'from' ? 'From' : 'To';
     sub.textContent = w === 'from' ? 'Where does your journey start?' : `From ${nameOf(from)}`;
@@ -303,13 +308,13 @@ export function buildPicker(d: PickerData): Picker {
       input.placeholder = `Search stations from ${nameOf(from)}`; input.setAttribute('aria-label', input.placeholder);
       input.setAttribute('role', 'combobox'); input.setAttribute('aria-controls', `${id}-l`); input.setAttribute('aria-expanded', 'true'); input.setAttribute('aria-autocomplete', 'list');
       render();
-    } else setTab(saved.length ? 'saved' : 'stations');
+    } else setTab(keep ?? (saved.length ? 'saved' : 'stations'));
     sheet.classList.remove('gone'); sheet.removeAttribute('inert');
     panel.scrollTop = 0;
     // the keyboard up to search the stations; on the saved journeys, the tab, so the list isn't hidden behind it
     if (w === 'to' || tab === 'stations') input.focus(); else tabBtn(tab).focus();
   }
-  function open(w: 'from' | 'to'): void { opener = w === 'from' ? fromBtn : toBtn; show(w); }
+  function open(w: 'from' | 'to', at?: PickerAt): void { opener = w === 'from' ? fromBtn : toBtn; show(w, at && w === 'to' ? at.from : d.from, at?.tab); }
   function close(): void {
     if (sheet.classList.contains('gone')) return;
     sheet.classList.add('gone'); sheet.setAttribute('inert', '');
@@ -340,5 +345,6 @@ export function buildPicker(d: PickerData): Picker {
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
   });
   sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
-  return { el, sheet, close, open, daily: dailyStart, setDailyCount };
+  const at = (): PickerAt | null => (sheet.classList.contains('gone') ? null : { which, tab, from });
+  return { el, sheet, close, open, at, daily: dailyStart, setDailyCount };
 }

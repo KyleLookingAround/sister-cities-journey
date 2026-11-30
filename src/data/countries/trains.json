@@ -1,6 +1,7 @@
 {
   "note": "The train by rule (docs/DESIGN.md, The train by rule; docs/decisions/ADR-2026-11-29-packs-and-tags.md): any service's unit and livery from its country, its operator where known, its kind of service, the wires and the line speed, so a new line anywhere gets a believable train with no hand work. The kind comes from the unit's name where it names a family (names, first match), else the operator's (operators), else the line (a metre-gauge line is metre, a fast line's intercity is high speed), else regional. The shape comes from the country's entry for that kind (a generic body by kind, src/sim/units.ts: suburban, regional, railcar, intercity, high-speed, double-deck, duplex, kiss, metre, tram-train; a city line's tram and metro, which tools/line/transit.mjs names \"Tram\" and \"Metro\", in the city operator's livery from liveries.json, else the generic tram's or metro's), the diesel shape where the line isn't wired; the livery from the operator's (src/data/countries/liveries.json's exact names first, then operators here), else a private operator's by rule, else the country's for that kind. Liveries are token prefixes (--map-<prefix>-body, -lower, -band, -door in src/ui/styles/tokens.css): colours from memory of each operator's current trains, no logos, no real artwork.",
   "names": [
+    { "re": "^ferry\\b", "kind": "ferry", "firm": true },
     { "re": "^bus\\b", "kind": "bus", "firm": true },
     { "re": "^(tram|light rail)\\b", "kind": "tram", "firm": true },
     { "re": "^(metro|u-bahn|subway)\\b", "kind": "metro", "firm": true },
@@ -27,7 +28,8 @@
       "tram-train": { "shape": "tram-train", "livery": "northern" },
       "tram": { "shape": "tram", "livery": "tram" },
       "metro": { "shape": "metro", "livery": "metro" },
-      "bus": { "shape": "bus", "livery": "londonbus" }
+      "bus": { "shape": "bus", "livery": "londonbus" },
+      "ferry": { "shape": "ferry", "livery": "merseyferry" }
     },
     "fr": {
       "stopping": { "shape": "regional", "livery": "ter", "nose": "round", "car": 18, "diesel": "railcar" },

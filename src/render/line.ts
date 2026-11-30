@@ -197,12 +197,14 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
     // beds sink a little more for each track lower in precedence, so where tracks meet they never fight for depth
     strands(onceOnly(route, leg.network), route.origin).forEach((st, i) => tracks.push({ path: new Path2(st.pts), kind: i === 0 ? 'run' : 'line', electrified: st.electrified, ref: st.ref, service: st.service, covered: st.covered, tunnel: st.tunnel, sink: st.rank * 0.012 + (i % 6) * 0.002, ends: st.ends }));
   } else {
-    tracks.push({ path: mainPath, kind: 'run', electrified: (leg.electrified ?? [[0, true]]).some(e => e[1]), sink: 0 });
+    // (a line that says nothing of its wires is wired, but never a bus's road or a ferry's course)
+    const wiredDefault: [number, boolean][] = [[0, leg.mode !== 'bus' && leg.mode !== 'ferry']];
+    tracks.push({ path: mainPath, kind: 'run', electrified: (leg.electrified ?? wiredDefault).some(e => e[1]), sink: 0 });
     const drawn: Track[] = [main];
     for (const id of runIds(leg).slice(1)) {
       const r = runOf(leg, id); if (r.track === leg.track) continue;
       const t = new Track(r.track, route.origin); let run: [number, number][] = [];
-      const flush = () => { if (run.length > 1) tracks.push({ path: toPath(run), kind: 'run', electrified: (r.electrified ?? leg.electrified ?? [[0, true]]).some(e => e[1]), sink: 0.005 }); run = []; };
+      const flush = () => { if (run.length > 1) tracks.push({ path: toPath(run), kind: 'run', electrified: (r.electrified ?? leg.electrified ?? wiredDefault).some(e => e[1]), sink: 0.005 }); run = []; };
       for (const p of r.track) {
         const q = xz(p[0], p[1]), far = drawn.every(d => Math.abs(d.nearest(q.x, q.z).offset) > 1.5);
         if (far) run.push(p); else { if (run.length) { run.push(p); flush(); } run = [p]; }
@@ -245,7 +247,7 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
     shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1, ...(street ? { street } : {}) };
 
   // (a bus runs on the road: no rails, sleepers or bed)
-  if (leg.mode !== 'bus') buildTracks(ctx);
+  if (leg.mode !== 'bus' && leg.mode !== 'ferry') buildTracks(ctx);
   buildStreet(ctx);
   buildBuffers(ctx);
   buildOle(ctx);
