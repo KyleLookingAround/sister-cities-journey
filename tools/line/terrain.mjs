@@ -50,8 +50,10 @@ const ENGLAND = ([lat, lon]) => lat > 49.9 && lat < 55.8 && lon > -5.8 && lon < 
 // the source: the EA LIDAR in England, Bavaria's DGM1 in Germany, Copernicus elsewhere; a line that's in England and
 // beyond (crossing the border) takes each where it covers, point by point: the LIDAR for the fine ground and the rail
 // level in England, Copernicus for the rest
+// (Bavaria's: a line with a point in Bavaria's box; the rest of Germany is Copernicus's, a surface model)
+const BAYERN = ([la, lo]) => la > 47.2 && la < 50.6 && lo > 8.95 && lo < 13.9;
 const allPts = corridors.flatMap(c => c.paths.main.track), inEngland = allPts.filter(ENGLAND).length;
-const source = opt('--source', inEngland === allPts.length && rec.country === 'GB' ? 'ea' : inEngland > 0 ? 'mixed' : rec.country === 'DE' ? 'bayern' : 'copernicus');
+const source = opt('--source', inEngland === allPts.length && rec.country === 'GB' ? 'ea' : inEngland > 0 ? 'mixed' : rec.country === 'DE' && allPts.some(BAYERN) ? 'bayern' : 'copernicus');
 const isEA = (lat, lon) => source === 'ea' || (source === 'mixed' && ENGLAND([lat, lon]));
 console.log(`terrain for ${lineId} in ${regionId}'s frame from ${source === 'ea' ? 'the EA LIDAR DTM 1 m' : source === 'mixed' ? 'the EA LIDAR DTM 1 m in England and Copernicus GLO-30 elsewhere' : source === 'bayern' ? "Bavaria's DGM1 where it covers, else Copernicus GLO-30" : 'Copernicus GLO-30'}`);
 
@@ -245,8 +247,13 @@ if (source === 'bayern') {
   elev = (lat, lon) => { const v = dgm(lat, lon); return Number.isFinite(v) ? v : base(lat, lon); };
   fineElev = midElev = farElev = coarseElev = elev;
 }
-const ground = (x, z, size, fineOnly = false) => {
+// (Copernicus is a surface model: in a town its roofs read as hills beside the line, so there the ground is its lower
+// envelope, the second lowest of nine samples over 120 m: the streets between the buildings; elsewhere as it is; not
+// for the rail level, whose own rule is the model's lower envelope along the track)
+const envelope = (f, x, z) => { const vs = []; for (const a of [-60, 0, 60]) for (const b of [-60, 0, 60]) { const v = f(...toLatLon(x + a, z + b)); if (Number.isFinite(v)) vs.push(v); } vs.sort((p, q) => p - q); return vs.length ? vs[Math.min(1, vs.length - 1)] : NaN; };
+const ground = (x, z, size, fineOnly = false, env = true) => {
   const f = fineOnly === true ? fineElev : fineOnly || elev, k = size <= 2 ? 1 : Math.min(4, Math.round(size / 4)), out = [];
+  if (env && source === 'copernicus' && inTown(x, z, x, z)) return envelope(f, x, z);
   for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { const px = x + (k === 1 ? 0 : ((a + 0.5) / k - 0.5) * size), pz = z + (k === 1 ? 0 : ((b + 0.5) / k - 0.5) * size); const v = f(...toLatLon(px, pz)); if (Number.isFinite(v)) out.push(v); }
   return out.length ? out.reduce((s, q) => s + q, 0) / out.length : NaN;
 };
@@ -280,7 +287,7 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   // only where a train is seen (and a kilometre beyond): the rest is never ridden
   // (a line under the ground end to end, a metro's, is seen nowhere outside: its level from the ground over it throughout)
   const wanted = s => !kept?.length || kept.some(([a, b]) => s > a - 1000 && s < b + 1000);
-  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), ll = toLatLon(x, z); ea[k] = source === 'bayern' || isEA(...ll) ? 1 : 0; under[k] = wanted(k * RAIL_STEP) ? ground(x, z, 2, source === 'mixed') : NaN; }
+  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), ll = toLatLon(x, z); ea[k] = source === 'bayern' || isEA(...ll) ? 1 : 0; under[k] = wanted(k * RAIL_STEP) ? ground(x, z, 2, source === 'mixed', false) : NaN; }
   // no ground read anywhere (a line under the ground end to end, whose open stretches fetched none): the level of the
   // railway already levelled nearest its first point (Gare du Nord's for the Métro), else the datum
   const nearestLevel = () => { const [x, z] = line.at(0), o = levelled(x, z); return o.d < 3000 && Number.isFinite(o.y) ? o.y : 0; };

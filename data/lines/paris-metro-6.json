@@ -99,8 +99,8 @@
  "sizes": {
   "fine": 66,
   "world": 24,
-  "bytes": 2383949,
-  "gzip": 1107125
+  "bytes": 2383925,
+  "gzip": 1158564
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/paris-metro-6"
 }
