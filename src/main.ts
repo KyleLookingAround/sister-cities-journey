@@ -49,7 +49,7 @@ import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoa
 import { WHENS, type When } from './sim/timeofday.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
-import { TrafficView, modelKey, liveryOf, type Mover } from './render/traffic.ts';
+import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
 import { toXZ } from './sim/geo.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi, loadMode } from './together.ts';
@@ -295,7 +295,7 @@ function setMovers(): void {
   for (const p of plans) {
     const pj = p.journey; if (!pj || p === plan) continue;
     const tmp = { s: 0, v: 0, a: 0 }, st = stand(p);
-    ms.push({ id: 'plan:' + p.state.id, model: modelKey(pj.leg.service.unit, liveryOf(pj.leg.service.operator)), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
+    ms.push({ id: 'plan:' + p.state.id, model: ruleKey(pj.leg.service), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
       at: (c, o) => { const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + st; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v; } });
   }
   traffic.setMovers(ms);

@@ -18,7 +18,7 @@ import { platformFit } from './platform.ts';
 import { choosable, runsOf, type Run } from './services.ts';
 import { Crowd } from './crowd.ts';
 import { walkInFor, type WalkIn } from './walkin.ts';
-import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, type Seat, type SeatPref, type UnitSpec } from './units.ts';
+import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, lineFacts, type Seat, type SeatPref, type UnitSpec } from './units.ts';
 import type { CallDef, PlaceDef, RailLegDef, RouteDef } from './types.ts';
 import type { RunState } from './day.ts';
 
@@ -231,7 +231,7 @@ export class Journey {
     const roll = rand(g) < ALTER;
     const altered = variant !== null && (opts.alter ?? (state ? state.alter : roll));
     this.leg = altered ? variant!.leg : this.run.leg;
-    this.unit = unitFor(state ? { ...this.leg.service, cars: state.cars } : this.leg.service, opts.seat?.deck ?? DEFAULT_SEAT.deck);
+    this.unit = unitFor(state ? { ...this.leg.service, cars: state.cars } : this.leg.service, opts.seat?.deck ?? DEFAULT_SEAT.deck, lineFacts(this.leg));
     this.length = trainLength(this.unit);
     this.track = new Track(this.leg.track, route.origin);
     if (this.leg.condense) {

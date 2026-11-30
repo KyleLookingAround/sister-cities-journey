@@ -10,8 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mapColor } from './palette.ts';
 import { carGeometry, leafGeometry, leafMatrix, poseAt, BOGIE_IN, type Ground } from './train.ts';
-import { unitFor, type UnitSpec } from '../sim/units.ts';
-import LIVERIES from '../data/countries/liveries.json';
+import { trainRule, unitFor, type UnitSpec } from '../sim/units.ts';
 import type { Track, TrackPoint } from '../sim/route.ts';
 
 /** Where a mover's s is: a track, and its chainage at s. */
@@ -28,18 +27,21 @@ const CAP_TRAINS = 6;         // trains of one model drawn at once, at most
 /** The model a unit and livery draw with: 'Class nnn|livery', or the unit's name where it has no class number (a
  *  Régiolis, a Capricorn), so the trains passing abroad are drawn by the same rule as the passenger's. */
 export const modelKey = (unit: string, livery: string): string => { const cls = (/(\d{2,3})/.exec(unit) ?? [])[1]; return `${cls ? `Class ${cls}` : unit || 'Class 323'}|${livery}`; };
-/** The livery for an operator's name, for the trains the passenger can choose: src/data/countries/liveries.json's, else
- *  the game's own by name. */
-export const liveryOf = (operator: string): string => (LIVERIES.operators as Record<string, string>)[operator] ?? (/avanti/i.test(operator) ? 'avanti' : /crosscountry|cross country/i.test(operator) ? 'xc' : /transpennine/i.test(operator) ? 'tpe' : /east midlands/i.test(operator) ? 'emr' : 'northern');
+/** The livery for an operator's name, for the trains the passenger can choose: the train by rule's (src/sim/units.ts,
+ *  src/data/countries/trains.json), from the operator and the language its trains speak. */
+export const liveryOf = (operator: string, lang = 'en-GB', unit = ''): string => trainRule({ unit, cars: 0, operator, lang }).livery;
+/** The model key for a service drawn by the train by rule: its unit, livery, language and operator. */
+export const ruleKey = (s: { unit: string; operator: string; lang: string; decks?: 1 | 2 }): string => `${s.unit}|${liveryOf(s.operator, s.lang, s.unit)}|${s.lang}|${s.operator}|${s.decks ?? ''}`;
 
-/** The unit spec for a traffic train's class and livery: the game's own models where it has them, else the nearest. */
-export function trafficSpec(unit: string, cars: number, livery: string): UnitSpec {
+/** The unit spec for a traffic train's class and livery: the game's own models where it has them, else the nearest; a
+ *  service keyed by the rule (ruleKey) is built by the rule from its language and operator, as the passenger's is. */
+export function trafficSpec(unit: string, cars: number, livery: string, lang?: string, operator?: string, decks?: 1 | 2): UnitSpec {
+  if (lang) { const spec = unitFor({ unit, cars, operator: operator ?? '', lang, ...(decks ? { decks } : {}) }); spec.cars = cars; return spec; }
   const cls = Number((/(\d{2,3})/.exec(unit) ?? [])[1] ?? 0);
   const shape = cls === 185 || cls === 158 || cls === 43 ? 'Class 221' : cls === 195 ? 'Class 331' : unit;
   const spec = unitFor({ unit: shape, cars, operator: '' });
   spec.cars = cars; spec.name = unit;
-  if (livery && !['avanti', 'xc', 'northern'].includes(livery)) spec.livery = { ...spec.livery, body: `${livery}-body`, lower: `${livery}-lower`, band: `${livery}-band`, door: `${livery}-door` };
-  if (livery === 'avanti' || livery === 'xc' || livery === 'northern') { /* the spec's own */ }
+  if (livery) spec.livery = { ...spec.livery, body: `${livery}-body`, lower: `${livery}-lower`, band: `${livery}-band`, door: `${livery}-door` };
   return spec;
 }
 
@@ -165,7 +167,7 @@ export class TrafficView {
   /** The model for a key ('unit|livery'), built on first use. */
   private model(key: string): Model {
     let md = this.models.get(key); if (md) return md;
-    const [unit = '', livery = ''] = key.split('|');
+    const [unit = '', livery = '', lang = '', operator = '', decks = ''] = key.split('|');
     if (/66/.test(unit)) {
       const loco = class66(livery), kinds = new Map<string, Kind>();
       kinds.set('loco', this.kind(loco.shell, loco.glass, loco.lamps, CAP_TRAINS, 21.35 / 2 - 4.1));
@@ -175,7 +177,7 @@ export class TrafficView {
         offsets: c => { const L = 21.35 + 20.5 * (c - 1), out = [L / 2 - 21.35 / 2]; for (let k = 1; k < c; k++) out.push(L / 2 - 21.35 - 20.5 * (k - 0.5)); return out; },
         kindOf: (k, _c, id) => (k === 0 ? 'loco' : 'w' + ((k * 7 + id.length * 3 + id.charCodeAt(id.length - 1)) % 5)) };
     } else {
-      const spec = trafficSpec(unit, 3, livery), leaf = leafGeometry(spec), kinds = new Map<string, Kind>();
+      const spec = trafficSpec(unit, 3, livery, lang || undefined, operator, decks === '2' ? 2 : undefined), leaf = leafGeometry(spec), kinds = new Map<string, Kind>();
       // the doors shut: the leaves where setDoors(0) puts them, merged into the body; their panes into the glass
       const shut = (g: THREE.BufferGeometry, pane: boolean): THREE.BufferGeometry[] => {
         const out: THREE.BufferGeometry[] = [g], w = spec.doorW / spec.leaves;
