@@ -10,10 +10,52 @@ const URL0 = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium';
 export const TERRAIN_CREDIT = 'Terrain round skeleton lines: Terrain Tiles on the Registry of Open Data on AWS (Mapzen, tilezen/joerd): United Kingdom terrain data © Environment Agency copyright and/or database right 2015, all rights reserved; Europe terrain data produced using Copernicus data and information funded by the European Union, EU-DEM layers; Austria © offene Daten Österreichs, Digitales Geländemodell Österreich; Norway © Kartverket; SRTM, GMTED2010 and 3DEP courtesy of the U.S. Geological Survey; ETOPO1 U.S. National Oceanic and Atmospheric Administration.';
 const NEAR = 2500, FAR = 6000;   // m from the track: zoom 12 within NEAR, zoom 10 within FAR
 const ZN = 12, ZF = 10, TIMEOUT = 9000, AT_ONCE = 4;
-const START = 9000, START_WAIT = 6000;   // m round the start whose tiles the page waits for before it starts, and for at most so long
+const START = 9000, START_WAIT = 6000;
+// the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), at zoom WZ (about
+// 10 m a pixel at 56 degrees north) within WATER_NEAR m of the line, each tile's polygons drawn into a mask of which
+// water each pixel is in: the ground under it is laid level at the water's level (src/render/tier0/ground.ts)
+const WZ = 13, WATER_NEAR = 1200, WATER_BANK = 24;
+const TILEJSON = 'https://tiles.openfreemap.org/planet';
+const waterWanted = (): boolean => typeof location === 'undefined' || (new URLSearchParams(location.search).get('osm') !== '0' && (globalThis as { __osm?: number }).__osm !== 0);
+let template: Promise<string | null> | null = null;
+const tileTemplate = (): Promise<string | null> => template ??= fetch(TILEJSON).then(r => (r.ok ? r.json() : null)).then((j: { tiles?: string[] } | null) => j?.tiles?.[0] ?? null).catch(() => null);
+/** One water tile: each pixel's water (0 none, else 1 + its index), and each water's class and a few of its outline's points. */
+interface WaterTile { mask: Uint16Array; waters: { cls: string; pts: [number, number][]; level?: number }[] }
+async function fetchWater(x: number, y: number, signal: AbortSignal): Promise<WaterTile | null> {
+  try {
+    const t = await tileTemplate(); if (!t) return null;
+    const res = await fetch(t.replace('{z}', String(WZ)).replace('{x}', String(x)).replace('{y}', String(y)), { signal }); if (!res.ok) return null;
+    const { readTile } = await import('./mvt.ts');
+    const layers = readTile(new Uint8Array(await res.arrayBuffer()), ['water']), mask = new Uint16Array(256 * 256), waters: WaterTile['waters'] = [];
+    for (const layer of layers) for (const f of layer.features) {
+      if (f.type !== 3 || f.tags.brunnel === 'tunnel' || waters.length > 60000) continue;
+      const id = waters.length + 1, E = layer.extent, k = 256 / E, rings = f.geom;
+      // the outline's points, a few, for the level (lat, lon)
+      const pts: [number, number][] = [];
+      for (const r of rings) for (let q = 0; q + 1 < r.length; q += Math.max(2, Math.floor(r.length / 48) * 2)) { const px = x + r[q]! / E, py = y + r[q + 1]! / E; pts.push([latOf(py, WZ), lonOf(px, WZ)]); }
+      waters.push({ cls: String(f.tags.class ?? ''), pts });
+      // even-odd scanlines at each row's pixel centres, every ring together (so the holes stay dry)
+      for (let row = 0; row < 256; row++) {
+        const yc = (row + 0.5) / k, xs: number[] = [];
+        for (const r of rings) for (let q = 0; q + 3 < r.length + 2; q += 2) {
+          const ax = r[q]!, ay = r[q + 1]!, bx = r[(q + 2) % r.length]!, by = r[(q + 3) % r.length]!;
+          if ((ay > yc) !== (by > yc)) xs.push(ax + (bx - ax) * (yc - ay) / (by - ay));
+        }
+        xs.sort((a, b) => a - b);
+        for (let q = 0; q + 1 < xs.length; q += 2) { const c0 = Math.max(0, Math.ceil(xs[q]! * k - 0.5)), c1 = Math.min(255, Math.floor(xs[q + 1]! * k - 0.5)); for (let c = c0; c <= c1; c++) mask[row * 256 + c] = id; }
+      }
+    }
+    return { mask, waters };
+  } catch { return null; }
+}
+const lonOf = (x: number, z: number) => x / 2 ** z * 360 - 180;
+const latOf = (y: number, z: number) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;   // m round the start whose tiles the page waits for before it starts, and for at most so long
 
-/** The heights read: at(lat, lon) in metres above the datum (NaN where no tile is in). */
-export interface Dem { at(lat: number, lon: number): number; tiles: number; failed: number }
+/** The heights read: at(lat, lon) in metres above the datum (NaN where no tile is in); and where the map's water is,
+ *  its level and how far the point is from it (water: NaN level where there's none near). */
+export interface Dem { at(lat: number, lon: number): number; tiles: number; failed: number; water?(lat: number, lon: number, out: WaterAt): WaterAt }
+/** The water at a point: its level (m above the datum, NaN for none within WATER_BANK m) and the distance to it (0 inside). */
+export interface WaterAt { level: number; d: number }
 
 const tileX = (lon: number, z: number) => (lon + 180) / 360 * 2 ** z;
 const tileY = (lat: number, z: number) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
@@ -42,6 +84,8 @@ const TRIES = 3, BACKOFF = 1500;   // a tile tried this many times (waiting long
  *  settled (in or given up) before it makes that stretch (settledNear), so the heights a stretch is made from never change. */
 export class DemStream implements Dem {
   private got = new Map<string, Float32Array>();
+  private wet = new Map<string, WaterTile>();
+  private withWater = waterWanted();
   private settled = new Set<string>();
   private queue: { key: string; lat: number; lon: number }[] = [];
   private busy = 0; private stopped = false;
@@ -52,7 +96,7 @@ export class DemStream implements Dem {
     const seen = new Set<string>();
     for (const t of tracks) for (let k = 0; k < t.length; k += 20) {
       const [lat, lon] = t[k]!;
-      for (const key of keysNear(lat, lon)) if (!seen.has(key)) { seen.add(key); this.queue.push({ key, lat, lon }); }
+      for (const key of this.keys(lat, lon)) if (!seen.has(key)) { seen.add(key); this.queue.push({ key, lat, lon }); }
     }
   }
   /** Tiles still to come. */
@@ -74,7 +118,9 @@ export class DemStream implements Dem {
     this.stopped = false;
     while (this.busy < AT_ONCE && this.queue.length && (!this.focus.length || this.away(this.queue[0]!) <= this.horizon)) {
       const q = this.queue.shift()!; this.busy++;
-      void this.fetch(q.key).then(v => { this.busy--; if (v) { this.got.set(q.key, v); this.tiles++; } else this.failed++; this.settled.add(q.key); if (!this.stopped) this.run(); });
+      const done = () => { this.busy--; this.settled.add(q.key); if (!this.stopped) this.run(); };
+      if (q.key.startsWith('w')) void this.fetchWet(q.key).then(v => { if (v) this.wet.set(q.key, v); done(); });
+      else void this.fetch(q.key).then(v => { if (v) { this.got.set(q.key, v); this.tiles++; } else this.failed++; done(); });
     }
   }
   stop(): void { this.stopped = true; }
@@ -87,8 +133,41 @@ export class DemStream implements Dem {
     }
     return null;
   }
+  private async fetchWet(key: string): Promise<WaterTile | null> {
+    const [x, y] = key.slice(1).split('/').slice(1).map(Number) as [number, number];
+    for (let k = 0; k < TRIES; k++) {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT);   // cosmetic: one fetch's time limit
+      const v = await fetchWater(x, y, ctl.signal); clearTimeout(timer);
+      if (v) return v;
+      if (k < TRIES - 1) await new Promise(r => setTimeout(r, BACKOFF * 2 ** k));   // cosmetic: when to try again
+    }
+    return null;
+  }
+  /** The tiles round a point: the heights', and the water's where the map's water is wanted. */
+  private keys(lat: number, lon: number): string[] { return this.withWater ? [...keysNear(lat, lon), ...waterKeysNear(lat, lon)] : keysNear(lat, lon); }
   /** Whether every tile round a point is in or given up. */
-  settledNear(lat: number, lon: number): boolean { for (const k of keysNear(lat, lon)) if (!this.settled.has(k)) return false; return true; }
+  settledNear(lat: number, lon: number): boolean { for (const k of this.keys(lat, lon)) if (!this.settled.has(k)) return false; return true; }
+  /** The map's water at a point: its level (the sea's 0; a loch's, a lake's or a river's the lowest of the heights
+   *  along its outline), and how far the point is from it (0 inside), within WATER_BANK m; NaN level for none. */
+  water(lat: number, lon: number, out: WaterAt): WaterAt {
+    out.level = NaN; out.d = 0;
+    const fx = tileX(lon, WZ), fy = tileY(lat, WZ), tx = Math.floor(fx), ty = Math.floor(fy), t = this.wet.get(`w${WZ}/${tx}/${ty}`); if (!t) return out;
+    const px = Math.min(255, Math.max(0, Math.floor((fx - tx) * 256))), py = Math.min(255, Math.max(0, Math.floor((fy - ty) * 256)));
+    const mpp = 40075016 * Math.cos(lat * Math.PI / 180) / 2 ** WZ / 256, R = Math.ceil(WATER_BANK / mpp);
+    let id = t.mask[py * 256 + px]!, d = 0;
+    if (!id) {
+      let best = Infinity;
+      for (let j = Math.max(0, py - R); j <= Math.min(255, py + R); j++) for (let i = Math.max(0, px - R); i <= Math.min(255, px + R); i++) { const m = t.mask[j * 256 + i]!; if (!m) continue; const e = (i - px) ** 2 + (j - py) ** 2; if (e < best) { best = e; id = m; } }
+      if (!id) return out; d = Math.sqrt(best) * mpp; if (d > WATER_BANK) return out;
+    }
+    const w = t.waters[id - 1]!;
+    if (w.level === undefined || w.level !== w.level) {   // (NaN: not yet worked out, or the heights weren't in)
+      // (a river's outline falls along its course: it isn't level, so it's left to the heights; nor a pool)
+      let lo = Infinity, hi = -Infinity; for (const [la, lo2] of w.pts) { const h = this.at(la, lo2); if (h === h) { lo = Math.min(lo, h); hi = Math.max(hi, h); } }
+      w.level = w.cls === 'ocean' ? 0 : w.cls === 'river' || w.cls === 'swimming_pool' || hi - lo > 15 ? -Infinity : Number.isFinite(lo) ? Math.max(-5, lo) : NaN;
+    }
+    out.level = Number.isFinite(w.level) ? w.level : NaN; out.d = d; return out;
+  }
   /** The height at a point, m above the datum (NaN where no tile is in): the finer zoom where it's in. */
   at(lat: number, lon: number): number { for (const z of [ZN, ZF]) { const h = this.sample(lat, lon, z); if (h === h) return h; } return NaN; }
   private sample(lat: number, lon: number, z: number): number {
@@ -107,6 +186,14 @@ function keysNear(lat: number, lon: number): string[] {
     for (let x = Math.floor(tileX(lon - dLon, z)); x <= Math.floor(tileX(lon + dLon, z)); x++)
       for (let y = Math.floor(tileY(lat + dLat, z)); y <= Math.floor(tileY(lat - dLat, z)); y++) out.push(`${z}/${x}/${y}`);
   }
+  return out;
+}
+
+/** The water tiles round a point, within WATER_NEAR. */
+function waterKeysNear(lat: number, lon: number): string[] {
+  const out: string[] = [], dLat = WATER_NEAR / 111320, dLon = WATER_NEAR / (111320 * Math.cos(lat * Math.PI / 180));
+  for (let x = Math.floor(tileX(lon - dLon, WZ)); x <= Math.floor(tileX(lon + dLon, WZ)); x++)
+    for (let y = Math.floor(tileY(lat + dLat, WZ)); y <= Math.floor(tileY(lat - dLat, WZ)); y++) out.push(`w${WZ}/${x}/${y}`);
   return out;
 }
 

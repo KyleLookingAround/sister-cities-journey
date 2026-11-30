@@ -175,10 +175,16 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
   const levelFar = (x: number, z: number): number => { let best = Infinity, y = FLAT; for (const [a, b, c] of coarse) { const d = (a - x) ** 2 + (b - z) ** 2; if (d < best) { best = d; y = c; } } return y; };
   const flat = !dem;
   // ---- the ground with the formation ----
-  const near = { d: 0, y: 0, inside: 0 };
+  const near = { d: 0, y: 0, inside: 0 }, wet = { level: NaN, d: 0 };
   const groundAt = (x: number, z: number): number => {
     index.near(x, z, near);
     let g = raw(x, z);
+    // the map's water (src/render/tier0/dem.ts): level at its level under it, and the bank eased up from it over WATER_BANK m
+    // (a coarse model smears a shore into a slope, so the water's colour stood on a cliff)
+    if (dem?.water && g === g) {
+      const p = toLatLon(x, z, o); dem.water(p.lat, p.lon, wet);
+      if (wet.level === wet.level) g = wet.d === 0 ? wet.level - 0.3 : Math.min(g, wet.level - 0.3 + wet.d * 0.35);
+    }
     if (g !== g) {
       // flat by rule: the rail's level, a few metres up and down by a smooth noise well away from the line
       const base = near.d < 40 ? near.y : levelFar(x, z), away = Math.max(0, Math.min(1, ((near.d < 40 ? near.d : 200) - 40) / 260));
