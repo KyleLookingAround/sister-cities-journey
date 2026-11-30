@@ -19,6 +19,7 @@
     "christmas-market",
     "toys"
   ],
+  "best": { "month": 12, "why": "December, for the Christkindlesmarkt on the Hauptmarkt" },
   "items": [
     {
       "kind": "club",

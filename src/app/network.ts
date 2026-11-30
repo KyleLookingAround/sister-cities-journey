@@ -75,7 +75,7 @@ export function askedDate(): string | undefined {
   const d = w ?? q ?? undefined;
   return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined;
 }
-const waysAt = (c: Choice, hours: number): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1, zoneFrom(NET, c.from, askedDate()));
+const waysAt = (c: Choice, hours: number, date?: string): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1, zoneFrom(NET, c.from, date));
 
 /** Load the files for a journey, at every time of day the start screen offers, so changing it needs nothing more. */
 export async function prepare(c: Choice, onProgress?: (done: number, total: number) => void): Promise<void> {
@@ -130,10 +130,10 @@ export const choice = (): Choice => ({ ...chosen });
 
 /** The route for the journey chosen, `hours` from its region's morning (the start screen's time of day); the
  *  morning's when there's no train at that time. */
-export function routeAt(hours: number): RouteDef {
-  let ways = waysAt(chosen, hours);
-  if (!ways.length) { hours = 0; ways = waysAt(chosen, 0); }
-  const date = askedDate();
+export function routeAt(hours: number, day?: string): RouteDef {
+  const date = askedDate() ?? day;
+  let ways = waysAt(chosen, hours, date);
+  if (!ways.length) { hours = 0; ways = waysAt(chosen, 0, date); }
   return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours), ...(date ? { date } : {}) });
 }
 

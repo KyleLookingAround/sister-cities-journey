@@ -190,9 +190,6 @@ function city(id: string, name: string, cars: number, car: number, doors: number
   return { id, name, cars, car, gap: CAR_GAP, halfW, inW: halfW - 0.08, floor: 0.95, ceiling: 2.2, sill: 0.72, head: 1.9, doors, doorW: 1.3, doorH: 1.95, leaves: 2,
     cab: 2.0, rows, seatV: [-0.95, -0.5, 0.5, 0.95].map(v => v * halfW / 1.35), aisleV: 0, seatW: 0.44, windows, nose: 'round', livery: TRAM, note, ...single(0.95, 0.72, 1.9) };
 }
-/** Units the route builder names for a city line by rule (docs/DESIGN.md, Trams and metros): drawn by city, not by the
- *  train rule. */
-export const CITY_UNIT = /^(tram|metro|light rail|u-bahn|subway)\b/i;
 /** The generic tram (two sections joined over a bogie, like an M5000) or metro (four cars, three doors a side each). */
 function cityUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
   const name = service.unit ?? '', cars = Math.max(1, service.cars || 0), metro = /metro|u-bahn|subway/i.test(name);
@@ -207,7 +204,7 @@ function cityUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
 
 export type { ServiceKind };
 /** The generic bodies by kind (built in shapeOf below). */
-export type Shape = 'suburban' | 'regional' | 'railcar' | 'intercity' | 'high-speed' | 'double-deck' | 'duplex' | 'kiss' | 'metre' | 'tram-train';
+export type Shape = 'suburban' | 'regional' | 'railcar' | 'intercity' | 'high-speed' | 'double-deck' | 'duplex' | 'kiss' | 'metre' | 'tram-train' | 'tram' | 'metro';
 interface KindEntry { shape: Shape; livery: string; diesel?: Shape; double?: Shape; nose?: Nose; car?: number }
 interface TrainsFile {
   names: { re: string; kind: ServiceKind; firm?: boolean; diesel?: boolean; livery?: string }[];
@@ -265,7 +262,7 @@ export function trainRule(service: ServiceIn, line: LineFacts = {}): TrainRule {
   const shape: Shape = decks === 2 ? (entry.double ?? (kind === 'high-speed' ? 'duplex' : 'double-deck')) : diesel && entry.diesel ? entry.diesel : entry.shape;
   // the livery: the operator's own by exact name, else a brand the unit's name gives (a Railjet), else the operator's by pattern, else a private operator's by its name, else the kind's
   const exact = (LIVERIES.operators as Record<string, string>)[op], priv = RULES.private[country];
-  const own = exact ?? byName?.livery ?? byOp?.livery, isPriv = !own && !!op && !!priv && kind !== 'high-speed' && kind !== 'metre';
+  const own = exact ?? byName?.livery ?? byOp?.livery, isPriv = !own && !!op && !!priv && kind !== 'high-speed' && kind !== 'metre' && kind !== 'tram' && kind !== 'metro';
   const livery = own ?? (isPriv ? priv.liveries[hashOf(op) % priv.liveries.length]! : entry.livery);
   return { country, kind, shape, livery, liveryFrom: own ? 'operator' : isPriv ? 'private' : 'country', diesel, ...(entry.nose ? { nose: entry.nose } : {}), ...(entry.car ? { car: entry.car } : {}), why };
 }
@@ -281,7 +278,6 @@ const liveryTokens = (spec: UnitSpec, p: string): UnitSpec['livery'] => ({ ...sp
  *  asked for, upstairs by default. */
 export function unitFor(service: ServiceIn, deck: 'upper' | 'lower' = 'upper', line: LineFacts = {}): UnitSpec {
   // a tram or metro: the city unit, in its operator's colours where liveries.json names them
-  if (CITY_UNIT.test(service.unit ?? '')) { const spec = cityUnit(service), p = (LIVERIES.operators as Record<string, string>)[service.operator ?? '']; if (p) spec.livery = liveryTokens(spec, p); return spec; }
   const rule = trainRule(service, line), model = modelOf(service, rule), spec = model ?? shapeOf(rule, service, deck);
   // a model drawn as itself keeps its own colours unless its operator has a livery
   if (!model || rule.liveryFrom === 'operator') spec.livery = liveryTokens(spec, rule.livery);
@@ -327,6 +323,9 @@ function shapeOf(rule: TrainRule, service: ServiceIn, deck: 'upper' | 'lower'): 
     case 'railcar': return enlarge(thirds('railcar', name || 'Regional diesel unit', n || 2, rule.car && rule.car > 19 ? rule.car : 20.9, [-1.0, -0.55, 0.55, 1.0], 0, nose('round'), 'The generic regional diesel railcar: a stand-in for any (a Class 195 or 158, a Desiro Classic, a Coradia LINT, an X 73500): 2+2, doors a third of the way along, exhaust on the roof, from memory.', 'alternate'));
     case 'suburban': return enlarge(thirds('suburban', name || 'Suburban unit', n || 4, rule.car ?? 20.0, [-1.075, -0.625, 0.175, 0.625, 1.075], -0.225, nose('round'), 'The generic suburban unit: 2+3 in bays, doors a third of the way along, from memory of such trains (a Class 450, 357 or 700).', 'alternate'));
     case 'metre': return enlarge(thirds('metre', name || 'Metre-gauge unit', n || 4, 19.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'A stand-in for a metre-gauge Alpine unit (the Rhaetian Railway\'s Stadler Capricorn or Allegra): 2+2, doors a third of the way along, from memory.', 'alternate'));
+    // a city line's (docs/DESIGN.md, Trams and metros): the generic tram or metro
+    case 'tram': return cityUnit({ ...service, unit: 'Tram' });
+    case 'metro': return cityUnit({ ...service, unit: 'Metro' });
     case 'tram-train': return enlarge(thirds('tram-train', name || 'Tram-train', n || 3, 14.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'The generic tram-train: short cars, 2+2, doors a third of the way along, from memory of such trains (a Citylink, a Regio-Citadis).', 'alternate'));
     case 'regional': default: return enlarge(thirds('regional', name || 'Regional unit', n || 4, rule.car ?? 20.0, [-1.0, -0.55, 0.55, 1.0], 0, nose('civity'), 'The generic regional electric unit: a stand-in for any (a Stadler FLIRT, a Régiolis, a Desiro, a Sprinter): 2+2, doors a third of the way along, from memory.', 'alternate'));
   }

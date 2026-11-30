@@ -4,12 +4,33 @@
 // on screen; every control on it can be scrolled into view, inside the screen and not covered by anything else (When
 // and weather once sat over Your seat sideways); and nothing runs off its side. The board shows only the trains for the
 // journey, the first three with More for the rest, and the station's other trains only behind All departures, which
-// is remembered.
-// Covers: src/ui/start.ts src/ui/board.ts src/ui/picker.ts src/ui/styles/ride.css src/ui/styles/picker.css src/ui/styles/account.css src/ui/styles/legs.css src/main.ts
+// is remembered. The day is the best time to visit the destination unless a season is chosen: at 320 px the Season row
+// fits, Winter moves the date into winter, and the choice is remembered.
+// Covers: src/sim/season.ts src/app/season.ts src/app/prefs.ts src/ui/start.ts src/ui/board.ts src/ui/picker.ts src/ui/styles/ride.css src/ui/styles/picker.css src/ui/styles/account.css src/ui/styles/legs.css src/main.ts
 export default async function ({ open, ok, side }) {
   const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)'), null, { timeout: 120000, polling: 100 }).catch(() => {});
   const SIZES = [['390x844', 390, 844, true], ['390x664', 390, 664, true], ['360x640', 360, 640, true], ['320x568', 320, 568, true], ['844x390', 844, 390, true], ['740x360', 740, 360, true], ['1280x800', 1280, 800, false]];
   await side(
+    async () => {
+      const { ctx, page, errs } = await open({ width: 320, height: 568 }, { seed: 1, touch: true, date: null });
+      try {
+        await ready(page); await page.waitForTimeout(400);
+        const month = () => page.evaluate(() => document.querySelector('.start .when')?.textContent ?? '');
+        const before = await month();
+        ok('start: the day is the best time to visit (Manchester in July)', /July/.test(before), before);
+        await page.evaluate(() => document.querySelector('.start .sky .btn').click());
+        await page.waitForSelector('.sheet:not(.gone) [aria-label="Season"] button', { state: 'attached', timeout: 30000 });
+        const fit = await page.evaluate(() => { const g = document.querySelector('.sheet:not(.gone) [aria-label="Season"]'), r = g.getBoundingClientRect(); return { n: g.querySelectorAll('button').length, left: r.left, right: r.right, sw: g.scrollWidth, cw: g.clientWidth }; });
+        ok('start: the Season row fits at 320 px', fit.n === 5 && fit.left >= 0 && fit.right <= 320.5 && fit.sw <= fit.cw + 1, JSON.stringify(fit));
+        await page.evaluate(() => [...document.querySelectorAll('.sheet:not(.gone) [aria-label="Season"] button')].find(b => b.textContent === 'Winter').click());
+        await page.waitForFunction(b => document.querySelector('.start .when')?.textContent !== b, before, { timeout: 30000, polling: 200 }).catch(() => {});
+        const after = await month();
+        ok('start: Winter moves the day into winter', /December|January|February/.test(after), after);
+        const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('twin-towns-prefs-v1') ?? '{}').season);
+        ok('start: the season is remembered', saved === 'winter', String(saved));
+        ok('start: no page errors choosing the season', errs.length === 0, errs.join(' | '));
+      } finally { await ctx.close(); }
+    },
     ...SIZES.map(([name, w, hgt, touch]) => async () => {
       const { ctx, page, errs } = await open({ width: w, height: hgt }, { seed: 1, touch });
       try {

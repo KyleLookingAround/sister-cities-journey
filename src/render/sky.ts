@@ -94,6 +94,9 @@ export class Sky {
     this.recolour();
   }
 
+  /** A new day (and the base clock's offset from UTC on it): the sun is for it from the next setClock. */
+  setDate(date: string, offset: number): void { this.date = date; this.offset = offset; }
+
   /** Where the passenger is (the sun is for there from the next setClock). */
   setPlace(lat: number, lon: number): void { this.lat = lat; this.lon = lon; }
 

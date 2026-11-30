@@ -359,7 +359,7 @@ export interface WayDef {
 }
 
 /** The kinds of service a train can be (src/data/countries/trains.json). */
-export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed';
+export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed' | 'tram' | 'metro';
 
 export interface ServiceDef {
   operator: string;
