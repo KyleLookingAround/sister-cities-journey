@@ -3,33 +3,45 @@
 // string course and parapets, and the other viaducts (the brick arches into Piccadilly) wherever the rail stands well
 // above the ground; the girder underbridges; every road bridge over the line (brick arches where OSM says arch, else a
 // beam deck on brick abutments), at its real skew; and the Stockport Pyramid from its OSM footprint (the world skips
-// it; Manchester's towers are the world's). Merged per material.
+// it); the other named landmarks by shape (src/render/landmark-shapes.ts); a viaduct whose detail says lit floodlit at
+// night. Merged per material.
 import * as THREE from 'three';
 import type { FeatureDef } from '../sim/types.ts';
 import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, matte, shiny, type LineCtx } from './linekit.ts';
 import { mapColor } from './palette.ts';
 import { NIGHT } from './scene.ts';
+import { addShapes, drawShape, flood, shapeKit } from './landmark-shapes.ts';
 
 type XZ = { x: number; z: number };
 type V2 = [number, number];
 
-interface Kit { brick: Builder; dark: Builder; stone: Builder; girder: Builder; deck: Builder; road: Builder; glass: Builder; tower: Builder }
+interface Kit { lit: Builder; brick: Builder; dark: Builder; stone: Builder; girder: Builder; deck: Builder; road: Builder; glass: Builder; tower: Builder }
 
 export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
-  const k: Kit = { brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() };
+  const k: Kit = { lit: new Builder(), brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() };
+  const sk = shapeKit(), drawn: string[] = [];
+  // the named landmarks drawn, by feature id (for the checks: window.__view.landmarks())
+  g.userData.drawn = drawn;
   for (const f of ctx.leg.features) {
     // drawn once: a structure on railway a leg before this one drew is that leg's (a long line's sections over
     // Stockport Viaduct, built after the line into Piccadilly)
     if (ctx.shared && [f.from, (f.from + f.to) / 2, f.to].every(s => ctx.shared!(s))) continue;
-    if (f.kind === 'viaduct' || f.kind === 'bridge') underLine(ctx, f, k);
+    // (a suspension railway's "bridge" is its beam, src/render/line.ts: no deck or arches under it)
+    if ((f.kind === 'viaduct' || f.kind === 'bridge') && ctx.leg.mode !== 'suspended') { underLine(ctx, f, k); if (f.name && f.kind === 'viaduct') drawn.push(f.id); }
     else if (f.kind === 'overbridge') overLine(ctx, f, k);
     else if (f.kind === 'cutting') cutting(ctx, f, k);
-    else if (f.detail?.shape === 'pyramid') pyramid(ctx, f, k.glass, g);
-    // the skyline's towers are the world's (its tiles carry them at their OSM heights)
+    else if (f.detail?.shape === 'pyramid') { pyramid(ctx, f, k.glass, g); drawn.push(f.id); }
+    else if (f.detail?.shape === 'lattice') { lattice(ctx, f, g); drawn.push(f.id); }
+    else if (f.kind === 'landmark' && drawShape(ctx, f, sk)) drawn.push(f.id);
+    // the other named landmarks by their shape's kit (src/render/landmark-shapes.ts: the clock tower, the church, the
+    // mill, the glass tower, the old station), the world's own block for each left out
   }
   const add = (b: Builder, m: THREE.Material, name: string, to: THREE.Object3D = g) => { const mesh = b.mesh(m, name); if (mesh) to.add(mesh); };
   add(k.brick, bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36'))), 'brick');
+  // a viaduct floodlit at night (its detail says lit): the same brick, warm light on its faces after dark
+  add(k.lit, litBrick ??= flood(bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36')), 'brick-bounce-lit'), 0.5), 'brick-lit');
+  addShapes(sk, g);
   add(k.dark, bounced(matte('brick-dark', '#5e3a2e', brickTex('brick-dark', '#5e3a2e'))), 'brick-dark');
   add(k.stone, matte('stone-coping', '#a9a090', copingTex()), 'stone');
   add(k.girder, matte('girder', '#3e4a52'), 'girders');
@@ -38,10 +50,11 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   return g;
 }
 
+let litBrick: THREE.MeshLambertMaterial | null = null;
 /** The brick of the arches with the light that bounces up into them: an arch's soffit and the piers' inner faces see
  *  little of the sky and none of the sun, but the valley floor and the far pier throw light back, so they read as warm
  *  shaded brick, not black. A copy of the shared material, its brick texture kept; the bounce fades at night. */
-function bounced(m: THREE.MeshLambertMaterial): THREE.MeshLambertMaterial {
+function bounced(m: THREE.MeshLambertMaterial, key = 'brick-bounce'): THREE.MeshLambertMaterial {
   const b = m.clone(), uBounce = { value: mapColor('viaduct-bounce', '#c9a98a') };
   b.onBeforeCompile = s => {
     s.uniforms.uBounce = uBounce; s.uniforms.uNight = NIGHT;
@@ -53,7 +66,7 @@ function bounced(m: THREE.MeshLambertMaterial): THREE.MeshLambertMaterial {
   reflectedLight.indirectDiffuse += uBounce * BRDF_Lambert(diffuseColor.rgb) * under * 1.6 * (1.0 - 0.85 * uNight);
 }`);
   };
-  b.customProgramCacheKey = () => 'brick-bounce';
+  b.customProgramCacheKey = () => key;
   return b;
 }
 
@@ -103,7 +116,9 @@ function ring(b: Builder, loop: V2[], P: (u: number, v: number, w: number) => { 
 function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
   const { mainPath, ground } = ctx, len = f.to - f.from; if (len < 4) return;
   const via = f.kind === 'viaduct';
-  const n = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / 10.5)) : 1;
+  // a steel viaduct: OSM's material where it gives one, else a metro's elevated line by rule (Paris's, Berlin's, New York's)
+  const mat = String(f.detail?.material ?? ''), steel = via && (/steel|iron|metal/.test(mat) || (!mat && ctx.leg.mode === 'metro'));
+  const n = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / (steel ? 20 : 10.5))) : 1;
   const span = len / n;
   const named = f.id === 'stockport-viaduct';
   // its width: OSM's outline of the bridge where it has one, else the formation and 2.2 m each side
@@ -120,12 +135,23 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     const O = { x: p.x, y: 0, z: p.z }, foot = gmin - 3, u0 = -span / 2, u1 = span / 2;
     const contour: V2[] = [[u0, foot], [u1, foot], [u1, deck], [u0, deck]];
     const holes: V2[][] = [];
+    if (steel) {
+      // plate girders along both sides on a pair of columns at each bay's end, a cross-girder over them, a light railing
+      for (const w of [l + 0.4, r - 0.4]) k.girder.box(p.x + W.x * w, deck - 0.55, p.z + W.z * w, U.x, U.z, span + 0.05, 1.3, 0.35);
+      k.girder.box(p.x + W.x * (l + r) / 2, deck - 0.3, p.z + W.z * (l + r) / 2, U.x, U.z, span, 0.5, r - l - 0.8);
+      const x = p.x + U.x * u0, z = p.z + U.z * u0;
+      k.girder.box(x + W.x * (l + r) / 2, deck - 1.45, z + W.z * (l + r) / 2, U.x, U.z, 0.7, 0.6, r - l + 0.4);
+      for (const w of [l + 0.5, r - 0.5]) { const cx = x + W.x * w, cz = z + W.z * w, g0 = ground.heightAt(cx, cz) - 0.5; if (deck - 1.75 > g0) k.girder.box(cx, (g0 + deck - 1.75) / 2, cz, U.x, U.z, 0.6, deck - 1.75 - g0, 0.6); }
+      for (const w of [l + 0.1, r - 0.1]) { k.girder.box(p.x + W.x * w, rail + 1.0, p.z + W.z * w, U.x, U.z, span, 0.06, 0.06); for (let u = u0; u < u1; u += 2) k.girder.box(p.x + U.x * u + W.x * w, rail + 0.55, p.z + U.z * u + W.z * w, U.x, U.z, 0.05, 0.9, 0.05); }
+      k.deck.box(p.x + W.x * (l + r) / 2, deck + 0.04, p.z + W.z * (l + r) / 2, U.x, U.z, span + 0.02, 0.08, r - l - 0.4);
+      continue;
+    }
     if (via) {
       // piers about a sixth of the span (Stockport's are stout), the arch semicircular where there's height for it
       const pier = Math.max(1.6, span * (named ? 0.2 : 0.16)), r0 = (span - pier) / 2, crownGap = named ? 2.6 : 1.4;
       const crown = deck - crownGap, room = crown - (gmax + 0.3);
       if (room > 1.5) { const rise = Math.min(r0, room * 0.8), spring = crown - rise; holes.push(arch(u0 + pier / 2, u1 - pier / 2, foot + 0.5, spring, rise)); }
-      pierced(k.brick, O, U, W, contour, holes, l, r);
+      pierced(f.detail?.lit ? k.lit : k.brick, O, U, W, contour, holes, l, r);
       // a stone string course under the parapets, both faces
       for (const w of [l, r]) k.stone.box(p.x + W.x * w, deck - 0.5, p.z + W.z * w, U.x, U.z, span + 0.02, 0.35, 0.5, 1 / 1.8);
     } else {
@@ -320,6 +346,58 @@ function pyramid(ctx: LineCtx, f: FeatureDef, b: Builder, g: THREE.Group): void 
     }
   }
   const m = pb.mesh(shiny('pyramid', '#2f5fb3', { shininess: 110, specular: new THREE.Color(0x8899aa), map: glazingTex() }), 'pyramid'); if (m) { m.name = 'landmark:pyramid'; g.add(m); }
+}
+
+/** A lattice tower (OSM's man_made=tower with tower:construction=lattice: the Eiffel Tower, a radio mast's frame) by
+ *  reference, from its footprint and height: four legs from the footprint's corners curving in as they rise (an
+ *  exponential, as Eiffel drew it), apart below a first platform at about a sixth of the height and one shaft above,
+ *  each a lattice of corner members, rings and crossed braces; arches between the legs at the foot, platforms at a sixth,
+ *  a third and five sixths of the height, and a mast to the top. Iron in the token's colour, lit gold at night. One
+ *  mesh, made once, a few thousand triangles. */
+function lattice(ctx: LineCtx, f: FeatureDef, g: THREE.Group): void {
+  const pts = (f.path ?? []).map(([lat, lon]) => ctx.xz(lat, lon)); if (pts.length < 3 && !f.at) return;
+  const ax = pts.length >= 3 ? axis(pts) : { c: ctx.xz(f.at!.lat, f.at!.lon), dx: 1, dz: 0, rx: 0, rz: 1, len: 60, wid: 60 };
+  const H = typeof f.detail?.height === 'number' ? f.detail.height : 100, B = Math.min(ax.len, ax.wid) * 0.95, base = ctx.ground.heightAt(ax.c.x, ax.c.z);
+  const half = (y: number) => Math.max(1.2, (B / 2) * Math.exp(-y / (H * 0.31))), deck3 = H * 0.84, b = new Builder();
+  const P = (i: number, j: number, y: number) => ({ x: ax.c.x + ax.dx * i + ax.rx * j, y: base + y, z: ax.c.z + ax.dz * i + ax.rz * j });
+  const beam = (a: { x: number; y: number; z: number }, c: { x: number; y: number; z: number }, t: number) => b.beam(a, c, t, ax.dx, ax.dz);
+  const corners: [number, number][] = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
+  const y1 = H * 0.17, y2 = H * 0.35, STEP = (y: number) => (y < y1 ? 7 : y < y2 ? 6 : 9);
+  // the legs, apart below the first platform: each a square of corner members round its line, a fifth of the half-width
+  for (const [ci, cj] of corners) {
+    for (let y = 0; y < y1; y += STEP(y)) {
+      const yb = Math.min(y1, y + STEP(y)), wa = half(y), wb = half(yb), la = wa * 0.32, lb = wb * 0.36;
+      const ca = wa - la / 2, cb = wb - lb / 2;
+      const at = (c: number, l: number, si: number, sj: number, yy: number) => P(ci * c + si * l / 2, cj * c + sj * l / 2, yy);
+      for (const [si, sj] of corners) beam(at(ca, la, si, sj, y), at(cb, lb, si, sj, yb), 0.9);
+      for (let q = 0; q < 4; q++) { const [s0, t0] = corners[q]!, [s1, t1] = corners[(q + 1) % 4]!; beam(at(cb, lb, s0, t0, yb), at(cb, lb, s1, t1, yb), 0.5); beam(at(ca, la, s0, t0, y), at(cb, lb, s1, t1, yb), 0.35); }
+    }
+  }
+  // the shaft above: the four corner members, a ring every few metres, crossed braces on each face
+  for (let y = y1; y < deck3; y += STEP(y)) {
+    const yb = Math.min(deck3, y + STEP(y)), wa = half(y), wb = half(yb);
+    for (let q = 0; q < 4; q++) {
+      const [i0, j0] = corners[q]!, [i1, j1] = corners[(q + 1) % 4]!;
+      beam(P(i0 * wa, j0 * wa, y), P(i0 * wb, j0 * wb, yb), Math.max(0.5, wa * 0.12));
+      beam(P(i0 * wb, j0 * wb, yb), P(i1 * wb, j1 * wb, yb), 0.4);
+      beam(P(i0 * wa, j0 * wa, y), P(i1 * wb, j1 * wb, yb), 0.25); beam(P(i1 * wa, j1 * wa, y), P(i0 * wb, j0 * wb, yb), 0.25);
+    }
+  }
+  // the arches between the legs at the foot (an arc a segment at a time), the platforms, the top deck and the mast
+  for (let q = 0; q < 4; q++) {
+    const [i0, j0] = corners[q]!, [i1, j1] = corners[(q + 1) % 4]!, w0 = half(y1 * 0.35), top = y1 * 0.92, spring = y1 * 0.35, N = 10;
+    let prev = P(i0 * w0, j0 * w0, spring);
+    for (let k = 1; k <= N; k++) { const t = k / N, a = Math.PI * t, m = (1 - t) * 1 + t * -1, hw = half(spring + (top - spring) * Math.sin(a)) * 0.85;
+      const i = (i0 + i1) / 2 + ((i0 - i1) / 2) * m, j = (j0 + j1) / 2 + ((j0 - j1) / 2) * m, nx = i * (Math.abs(i0 - i1) > 0 ? hw : w0), nz = j * (Math.abs(j0 - j1) > 0 ? hw : w0);
+      const cur = P(nx, nz, spring + (top - spring) * Math.sin(a)); beam(prev, cur, 0.6); prev = cur; }
+  }
+  for (const [y, grow] of [[y1, 5], [y2, 3], [deck3, 1.5]] as const) { const w = half(y) + grow; b.box(ax.c.x, base + y, ax.c.z, ax.dx, ax.dz, w * 2, 1.6, w * 2); }
+  b.box(ax.c.x, base + deck3 + 5, ax.c.z, ax.dx, ax.dz, 4, 10, 4);
+  beam(P(0, 0, deck3 + 10), P(0, 0, H), 1.0);
+  const m = matte('lattice-iron', '#706550', undefined, { emissive: mapColor('lattice-light', '#ffb347'), emissiveIntensity: 0.9 }).clone();
+  m.onBeforeCompile = sh => { sh.uniforms.uNight = NIGHT; sh.fragmentShader = 'uniform float uNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= uNight;'); };
+  m.customProgramCacheKey = () => 'lattice-night';
+  const mesh = b.mesh(m, 'landmark:lattice'); if (mesh) { mesh.name = `landmark:${f.id}`; g.add(mesh); }
 }
 
 function axis(pts: XZ[]): { c: XZ; dx: number; dz: number; rx: number; rz: number; len: number; wid: number } {

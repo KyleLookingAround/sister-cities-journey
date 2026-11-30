@@ -20,7 +20,7 @@ import { mapColor } from './palette.ts';
 import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, matte, shiny, TrackIndex, type DrawnTrack, type LineCtx } from './linekit.ts';
 import { buildStations, stationsDrawn } from './stations.ts';
 import { ROAD } from '../sim/stops.ts';
-import { LOW_FLOOR, lowFloor } from '../sim/units.ts';
+import { LOW_FLOOR, SUSPENDED_BEAM, lowFloor } from '../sim/units.ts';
 import { buildLandmarks } from './landmarks.ts';
 import { buildCrossings } from './junctions.ts';
 import { buildStyleAt } from '../sim/packs.ts';
@@ -258,10 +258,12 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
   const raised: LineCtx = lift ? { ...ctx, railY: (x, z) => ground.railLevel(x, z) + lift } : ctx;
 
   // (a bus runs on the road: no rails, sleepers or bed)
-  if (leg.mode !== 'bus' && leg.mode !== 'ferry') buildTracks(raised);
+  // (a suspension railway's car hangs under its beam: no rails, sleepers, bed or wires, the beam and its frames instead)
+  if (leg.mode !== 'bus' && leg.mode !== 'ferry' && leg.mode !== 'suspended') buildTracks(raised);
+  if (leg.mode === 'suspended') buildBeam(ctx);
   buildStreet(raised);
   buildBuffers(raised);
-  buildOle(raised);
+  if (leg.mode !== 'suspended') buildOle(raised);
   g.add(buildStations(ctx));
   g.add(buildLandmarks(ctx));
   g.add(buildLineside(ctx));
@@ -476,6 +478,31 @@ function buildBuffers(ctx: LineCtx): void {
   put(frame, matte('buffer-stop', '#b3261e'), 'buffer-stops');
   put(dark, matte('station-steel', '#3d4650'), 'buffer-heads');
   put(lamp, matte('buffer-lamp', '#ff3b2f', undefined, { emissive: mapColor('buffer-lamp', '#ff3b2f'), emissiveIntensity: 0.8 }), 'buffer-lamps');
+}
+
+// ---- a suspension railway's beam ----
+/** The beam a suspension railway's car hangs from (Wuppertal's Schwebebahn by reference, from memory, not surveyed):
+ *  a box girder SUSPENDED_BEAM over the line's rail level (the car's), and every FRAME_EVERY m a frame of raked legs
+ *  from it out to the ground either side (over the river, to its banks); pale green steel, merged per chunk. */
+const FRAME_EVERY = 30, FRAME_SPREAD = 8.5;
+function buildBeam(ctx: LineCtx): void {
+  const P = ctx.mainPath, L = P.length, STEP = 6, steel = new Map<THREE.Group, Builder>();
+  const bOf = (x: number, z: number) => { const c = ctx.chunk(x, z); let b = steel.get(c); if (!b) { b = new Builder(); steel.set(c, b); } return b; };
+  for (let s = 0; s < L; s += STEP) {
+    const len = Math.min(STEP, L - s), p = P.at(s + len / 2), y = ctx.railY(p.x, p.z) + SUSPENDED_BEAM;
+    bOf(p.x, p.z).box(p.x, y + 0.45, p.z, p.dx, p.dz, len + 0.02, 0.9, 0.8);
+  }
+  for (let s = FRAME_EVERY / 2; s < L; s += FRAME_EVERY) {
+    const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z) + SUSPENDED_BEAM + 0.9, b = bOf(p.x, p.z);
+    // the crosshead over the beam, and a leg from each end raked out to the ground (never below the car's floor less 30 m)
+    b.box(p.x, y + 0.25, p.z, rx, rz, 4.2, 0.5, 0.5);
+    for (const sg of [-1, 1]) {
+      const fx = p.x + rx * sg * FRAME_SPREAD, fz = p.z + rz * sg * FRAME_SPREAD, gy = Math.max(ctx.ground.heightAt(fx, fz), y - 30);
+      b.beam({ x: p.x + rx * sg * 2.0, y: y + 0.4, z: p.z + rz * sg * 2.0 }, { x: fx, y: gy - 0.5, z: fz }, 0.45, p.dx, p.dz);
+    }
+  }
+  const mat = matte('schwebebahn-steel', '#8fa597');
+  for (const [c, b] of steel) { const m = b.mesh(mat, 'suspension-beam'); if (m) c.add(farLimit(m, BED_FAR)); }
 }
 
 // ---- the overhead line equipment ----

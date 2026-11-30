@@ -90,7 +90,9 @@ export class Sky {
   /** The sun for a clock time (seconds after midnight); call when the clock moves on (cheap). */
   setClock(clock: number): void {
     sunDirection(this.date, clock, this.lat, this.lon, this.dir, this.offset);
-    this.daylight = Math.max(0, Math.min(1, (this.dir.y + 0.08) / 0.25));
+    // the daylight: full with the sun 10° up, gone at the end of civil twilight (6° down), so the half hour after
+    // sunset still has its light in the sky
+    this.daylight = Math.max(0, Math.min(1, (this.dir.y + 0.105) / 0.275));
     this.recolour();
   }
 

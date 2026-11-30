@@ -8,6 +8,7 @@
 // - Once the start is in, every square's skyline is fetched in the background, nearest first, for the horizon.
 // - update() is cheap: it looks again only every LOOK ms, and fetches a few tiles at a time.
 import * as THREE from 'three';
+import { shapedPoints } from './landmark-shapes.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import { toLatLon, toXZ } from '../sim/geo.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
@@ -86,6 +87,15 @@ export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>, 
     const b = BASES.get(set); if (!b) return;
     await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => basePart(set, k)));
   }));
+}
+/** Fetch the chunks of these sets' bases within START_BASE of (x, z), for another journey's start (the device's cache
+ *  keeps them, public/sw.js), together once the page is idle: nothing is kept here. */
+export async function prefetchTerrain(sets: string[], at: { x: number; z: number }, idle: () => Promise<void>): Promise<void> {
+  for (const set of sets) {
+    const f = REGION_BASE[`../data/regions/${set}/terrain/base.json`]; if (!f) continue;
+    await idle(); const b = BASES.get(set) ?? await retrying(f, 2); if (!b) continue;
+    await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => b.chunks[k]).filter(c => !!c).map(c => retrying<unknown>(() => (typeof c === 'string' ? fetch(c) : c!()), 2)));
+  }
 }
 /** A hosted set's manifest (tools/line/tiles.mjs): where it is, which tiles, and the folder its world squares are in (`world` unless a pass made them again into another, as tools/line/canopy.mjs's `world-canopy`). */
 export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string }
@@ -215,7 +225,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   // the skyline (tall buildings far off) only from built squares: a rule-made one has none, and the map's are fetched
   // only as the train nears them
   const houseStyleAt = opts.styleAt ? (x: number, z: number): BuildStyle => { const p = toLatLon(x, z, o); return opts.styleAt!(p.lat, p.lon); } : undefined;
+  // the trees in leaf, turned or bare by the journey's date and where each stands (src/sim/foliage.ts)
   const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt, route.date);
+  buildings.skipAlso(route.legs.flatMap(l => (l.kind === 'rail' ? shapedPoints(l.features, (lat, lon) => toXZ(lat, lon, o)) : [])));
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);
   const F = heights.fineSize;
 

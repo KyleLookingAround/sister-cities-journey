@@ -1,0 +1,37 @@
+{
+  "name": "Cinque Terre",
+  "note": "The Cinque Terre's villages (Monterosso, Vernazza, Corniglia, Manarola, Riomaggiore): nearly every house painted, in the strong colours they're known for; a named place of the colour rule, from memory.",
+  "where": {
+    "around": [
+      [
+        44.12,
+        9.72,
+        8
+      ]
+    ]
+  },
+  "tags": [
+    "coast",
+    "colourful"
+  ],
+  "build": {
+    "colour": {
+      "paint": 0.97,
+      "paints": [
+        "#e8903a",
+        "#d24e3c",
+        "#f2c94c",
+        "#e88a7a",
+        "#f6d48f",
+        "#b8483e",
+        "#e0b26a",
+        "#7fae9e"
+      ]
+    }
+  },
+  "grade": {
+    "warmth": 0.6,
+    "colour": 1.25
+  },
+  "items": []
+}

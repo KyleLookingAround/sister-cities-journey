@@ -365,7 +365,7 @@ export interface WayDef {
 }
 
 /** The kinds of service a train can be (src/data/countries/trains.json). */
-export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed' | 'tram' | 'metro' | 'bus' | 'ferry';
+export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed' | 'tram' | 'metro' | 'bus' | 'ferry' | 'suspended';
 
 export interface ServiceDef {
   operator: string;
@@ -399,7 +399,7 @@ export interface CallDef {
 /** A city line's kind: a tram (or light rail: street-running or on its own way, stops by the road), a metro (on its own
  *  way, mostly underground) or an icon's bus (London's red double-decker: on the road, its stops at the kerb) or a ferry (on
  *  the water, its stops piers: the Mersey Ferry). A corridor without one is a railway. */
-export type TransitMode = 'tram' | 'metro' | 'bus' | 'ferry';
+export type TransitMode = 'tram' | 'metro' | 'bus' | 'ferry' | 'suspended';
 /** How a network's underground stations look (a pack's `metro`, src/sim/packs.ts, metroStyleAt; drawn by
  *  src/render/tunnels.ts): the walls' finish ('bevel' tiles as Paris's, square 'flat' tiles, enamel 'panel's), the tokens
  *  (--map-<name>) for the walls, the ceiling, a frieze along the walls, the name plates and their lettering, a white
@@ -642,7 +642,7 @@ export interface PatternDef {
  *  (SkeletonLinesDef, loaded for a journey through it, addSkeletonLines); a corridor's body is in its region's file.
  *  (A version 1 index, and the tests' small ones, carry their corridors and patterns themselves.) */
 export interface SkeletonIndexDef {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   note?: string;
   /** Its places' kind (a transit run's are tram and metro stops), and its line bodies' folder under
    *  src/data/network/skeleton/ (CorridorIndexDef.body); a national skeleton's are stations, its bodies in `regions/`. */
@@ -659,7 +659,12 @@ export interface SkeletonIndexDef {
    *  English (Welsh, Gaelic, Irish; Bruxelles-Midi's Dutch and English; Köln's Cologne), [] when only what follows is
    *  given; the settlement, a size hint for the town round it, is OSM's nearest place node as [kind, population?]
    *  (PlaceDef.settlement), [] for none; the altitude in metres, OSM's ele. */
-  places: SkeletonPlace[];
+  places?: SkeletonPlace[];
+  /** Version 3: the regions in order, and every station in brief, [id, name, region (its place in regionIds), lat, lon
+   *  (to 0.01 degrees), other names?] (the id '' where it's the name's own); each country's places in full are in
+   *  places/<country>.json (SkeletonPlacesDef), loaded with its lines. */
+  regionIds?: string[];
+  stations?: SkeletonStation[];
   /** The stations trains only pass (no train calls there): not offered as a start or an end. */
   passed?: string[];
   /** The region each built station the skeleton's lines serve stands in, where that isn't its frame's (Euston, built in
@@ -687,6 +692,10 @@ export interface SkeletonLinesDef {
    *  first; -1 for none), and the rest of a PatternDef's fields. */
   patterns: SkeletonPatternDef[];
 }
+export type SkeletonStation = [string, string, number, number, number] | [string, string, number, number, number, string[]];
+/** A country's skeleton places in full (src/data/network/skeleton/places/<country>.json): its stations and those over
+ *  the border its lines call at, [station (its place in the index's list), lat, lon, code, settlement, altitude?]. */
+export interface SkeletonPlacesDef { country?: string; places: ([number, number, number, string, SkeletonSettlement] | [number, number, number, string, SkeletonSettlement, number])[] }
 export type SkeletonSettlement = [NonNullable<PlaceDef['settlement']>['kind'], number?] | [];
 export type SkeletonPlace = [string, string, number, number, string, string] | [string, string, number, number, string, string, string[]]
   | [string, string, number, number, string, string, string[], SkeletonSettlement] | [string, string, number, number, string, string, string[], SkeletonSettlement, number];

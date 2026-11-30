@@ -30,7 +30,7 @@ const SAVE_KEY = 'twin-towns-save-v1', PREFS_KEY = 'twin-towns-prefs-v1';
 const REAL = new Set(['perf']);
 let running = '';
 const REAL_ALL = process.env.CHECK_REAL === '1';   // CHECK_REAL=1: every page with the real settings, to compare
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.map': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.map': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 // the base path the page was built for: its assets are under it, so the server mounts dist/ there
 const base = (readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/[^"]*?\/)assets\//) || [, '/'])[1];
 const server = createServer((req, res) => {
@@ -103,7 +103,7 @@ if (unknown.length) { console.log(`no check group "${unknown[0]}"; the groups ar
 // Shards are balanced by each group's minutes on a CI runner, heaviest first onto the lightest shard; a group not
 // listed counts as one minute.
 // Minutes per group as run here (a loaded 4-core machine, software WebGL); update when a group's time changes.
-const MINUTES = { aboard: 2, camera: 14, crowd: 1, layout: 8, life: 2, loading: 2, menus: 2.5, online: 1, long: 8, perf: 13, ride: 3.5, rules: 0.1, sound: 1, stream: 6, tier0: 2, whatsnew: 2.5 };
+const MINUTES = { picker: 5, aboard: 2, camera: 14, crowd: 1, layout: 8, life: 2, loading: 2, menus: 2.5, online: 1, long: 8, perf: 13, ride: 3.5, rules: 0.1, sound: 1, stream: 6, tier0: 2, whatsnew: 2.5 };
 const shardOf = new Map(), load = shard ? Array(shard[1]).fill(0) : [];
 if (shard) for (const g of [...groups].sort((a, b) => (MINUTES[b] ?? 1) - (MINUTES[a] ?? 1) || a.localeCompare(b))) {
   const i = load.indexOf(Math.min(...load)); shardOf.set(g, i); load[i] += MINUTES[g] ?? 1;

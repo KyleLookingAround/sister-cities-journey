@@ -11,6 +11,8 @@
     { "from": "london-st-pancras-international", "to": "paris-gare-du-nord", "name": "London to Paris", "why": "Under the Channel through the tunnel, into the Gare du Nord", "country": "GB", "tags": ["international", "tunnel", "high speed"] },
     { "from": "settle", "to": "carlisle", "name": "Settle to Carlisle", "why": "Over Ribblehead Viaduct and across the roof of the Pennines", "country": "GB", "tags": ["viaduct", "mountains"] },
     { "from": "glasgow-queen-street", "to": "mallaig", "name": "The West Highland line", "why": "Over Rannoch Moor and the Glenfinnan Viaduct to the sea at Mallaig", "country": "GB", "tags": ["viaduct", "mountains", "coast"] },
+    { "from": "vohwinkel-schwebebahn", "to": "wuppertal-oberbarmen", "name": "The Wuppertal Schwebebahn", "why": "Hanging under its beam over the River Wupper, end to end through the town", "country": "DE", "tags": ["icon", "river"] },
+    { "from": "charles-de-gaulle-etoile", "to": "la-motte-picquet-grenelle", "name": "Métro 6 past the Eiffel Tower", "why": "Out of the tunnel at Passy and over the Seine on the Bir-Hakeim viaduct, the tower beside you", "country": "FR", "tags": ["viaduct", "river", "city"] },
     { "from": "levanto", "to": "la-spezia-centrale", "name": "The Cinque Terre", "why": "In and out of tunnels along the cliffs past the five villages", "country": "IT", "tags": ["coast", "tunnel"] }
   ]
 }
