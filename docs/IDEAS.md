@@ -4,7 +4,7 @@ A list to pick from. Nothing here is promised; the owner moves things into `docs
 
 ## Large ideas
 
-Ideas that shape the whole network or change something fundamental. Each would need the owner's decision and probably a decision record (`docs/decisions/`). Licences are to be confirmed at source before use.
+Ideas that shape the whole network or change something fundamental. The owner likes all nine below (30 November 2026); they're in `docs/ROADMAP.md`, Large ideas, each to get a decision record before it's built. Licences are to be confirmed at source before use.
 
 - **The planet's skeleton in one run**: run the tier-0 builder once over the whole OpenStreetMap planet extract, every `route=train` relation in the world, so every mapped railway is rideable at once and the tiers fill in behind; the network stops growing country by country.
 - **The world built on the device**: generate tier 0 and 1 on the phone from open vector tiles (OpenFreeMap, already allowed) and open global terrain tiles (the AWS Terrain Tiles, Mapzen's), so only the network and packs are hosted; the 1 GB storage limit stops bounding coverage.

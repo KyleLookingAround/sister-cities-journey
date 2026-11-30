@@ -36,7 +36,19 @@ Each a rule that helps every line, chosen because the reviews keep finding its a
 - *Suggested:* **departure boards by country** from the country pack (they're British everywhere).
 - *Suggested:* **metros as cheap city links** (an underground line needs almost no world tiles), starting with Fürth's U1 into Nuremberg.
 
-Larger ideas that would change the shape of the whole game (the planet's skeleton in one run, the world built on the device, one world clock, a traveller who stays where they arrive, the network through time) are in `docs/IDEAS.md`, Large ideas, for the owner to weigh.
+## Large ideas (the owner likes all nine, 30 November 2026)
+
+Ideas that shape the whole network (`docs/IDEAS.md`, Large ideas). Wanted, not yet ordered; each gets a decision record before it's built. Suggested order, by what each unlocks:
+
+1. *Suggested first:* **one world archive** and **the world built on the device** (open vector tiles and open global terrain tiles), which lift the hosting limit everything else runs into.
+2. **The planet's skeleton in one run**: every mapped railway rideable at tier 0, once the archive or the device can hold it.
+3. **One world clock**: every train on UTC, seeded by the day, so riding with others works on any journey; best settled before the timetables grow further.
+4. **A traveller who stays where they arrive**: journeys chain from a home station, a free pick one tap away.
+5. **The world as it is today**: the real forecast at each place (Open-Meteo), the climate's odds as the fallback; fits with every region's own weather.
+6. **Fix it at the source** and **open packs**: the "looks wrong here" button sending fixes to OpenStreetMap, and the packs as a documented format anyone can add to.
+7. **The network through time**: the railways as they were in a chosen year, from OpenHistoricalMap and OSM's disused lines.
+
+Licences (OpenFreeMap is allowed; the terrain tiles, Open-Meteo, PMTiles' layout and OpenHistoricalMap) to confirm at source and credit in `docs/DATA.md` before use.
 
 ## Growing the network
 
@@ -144,6 +156,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Multiplayer:** a shared world on Supabase, username and password accounts with no email; single player by default with no account, riding with others opt-in (28 November). The work focuses on single player.
 - **Daily journey and its streak** (29 November): one iconic journey a day for everyone, shared departures every ten minutes; the one exception to no scores is a friendly streak kept on the device (no reminders, no loss messages, a missed day forgiven once a week).
 - **Hosting and data tools:** map tiles in Supabase Storage (a larger plan or a CDN if coverage outgrows it); osmium with bulk extracts such as Geofabrik's in the data tools only; OpenFreeMap's vector tiles at runtime for real buildings on tier-0 lines (29 November).
+- **Large ideas** (30 November 2026): "I do like them all": the planet's skeleton, the world built on the device, one world archive, a traveller who stays where they arrive, one world clock, today's weather, the network through time, fixes at the source, open packs (see Large ideas).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Open questions for the owner
@@ -158,3 +171,4 @@ Until answered, the work takes the default given.
 6. **Offline journeys.** May a journey save its tiles on the device (tens of MB) so it plays without signal? Default: only when asked.
 7. **Condensed times.** A condensed train keeps its own shorter timetable (St Pancras 10:01, Paris about an hour later), so the clock never jumps. Or keep the real times and let the clock leap forward in the dark at each seam? Default: the shorter timetable.
 8. **How short.** Long runs hurry up to 3× away from stations and viaducts, and long tunnels keep about ten seconds of dark at each end. More, less, or seams in the open too? Default: as built.
+9. **Which large idea first?** Default: the suggested order under Large ideas, starting with the world archive and building on the device.
