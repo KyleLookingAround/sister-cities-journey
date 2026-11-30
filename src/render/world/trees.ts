@@ -25,7 +25,7 @@ export const SHAPES: Shape[] = [
   /* willow */ { cone: false, a: 0.62, b: 1.4, c: 1.18, ever: false, drops: true },
   /* poplar */ { cone: false, a: 0.88, b: 6.0, c: 0.36, ever: false, drops: true },
   /* holm */ { cone: false, a: 0.7, b: 1.7, c: 1.05, ever: true, drops: false },
-  /* pine */ { cone: false, a: 0.36, b: 1.1, c: 0.95, ever: true, drops: false, top: true },
+  /* pine */ { cone: false, a: 0.45, b: 1.5, c: 0.78, ever: true, drops: false, top: true },
   /* spruce */ { cone: true, a: 0.9, b: 3.6, c: 0.72, ever: true, drops: false },
   /* larch */ { cone: true, a: 0.82, b: 3.0, c: 0.8, ever: false, drops: true },
 ];
