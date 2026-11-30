@@ -27,7 +27,7 @@ const built = existsSync(builtFile) ? JSON.parse(readFileSync(builtFile, 'utf8')
 if (!has('--summary')) {
   for (const l of lines) {
     const t0 = Date.now();
-    const a = [join(root, 'tools/build-line.mjs'), '--id', l.id, '--stations', l.stations.join(', '), '--region', l.region ?? batch.region, ...(l.country ?? batch.country ? ['--country', l.country ?? batch.country] : []),
+    const a = [join(root, 'tools/build-line.mjs'), '--id', l.id, '--stations', l.stations.join(', '), '--region', l.region ?? batch.region, ...(l.regionName ?? batch.regionName ? ['--region-name', l.regionName ?? batch.regionName] : []), ...(l.country ?? batch.country ? ['--country', l.country ?? batch.country] : []),
       ...(l.both ? ['--both'] : []), '--write', ...['--upload', '--no-terrain', '--no-world', '--fresh'].filter(has),
       // the bulk extracts the batch's world reads instead of the API (data/raw/extracts/, tools/osm-extract.mjs)
       ...(batch.extracts ?? []).flatMap(f => ['--extract', join(root, 'data/raw/extracts', f)])];

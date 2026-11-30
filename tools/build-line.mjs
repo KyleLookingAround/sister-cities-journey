@@ -47,7 +47,7 @@ const net = JSON.parse(readFileSync(netFile, 'utf8'));
 const recFile = args.find(a => a.endsWith('.json'));
 const rec = recFile ? JSON.parse(readFileSync(join(root, recFile.replace(/^\.?\//, '')), 'utf8')) : {
   id: opt('--id'), from: opt('--from'), to: opt('--to'), mode: opt('--mode'), ...(opt('--corridor') ? { corridorWidth: +opt('--corridor') } : {}), stations: opt('--stations')?.split(',').map(s => s.trim()).filter(Boolean), relation: opt('--relation') ? +opt('--relation') : undefined,
-  bbox: opt('--bbox')?.split(',').map(Number), region: opt('--region'), country: opt('--country'), both: has('--both'), tiles: opt('--tiles', 'remote'),
+  bbox: opt('--bbox')?.split(',').map(Number), region: opt('--region'), ...(opt('--region-name') ? { regionName: opt('--region-name') } : {}), country: opt('--country'), both: has('--both'), tiles: opt('--tiles', 'remote'),
   ...(opt('--back') ? { back: +opt('--back') } : {}), ...(opt('--origin') ? { origin: (([lat, lon]) => ({ lat, lon }))(opt('--origin').split(',').map(Number)) } : {}),
 };
 if (!rec.stations && !rec.relation && !rec.bbox) { console.error('usage: node tools/build-line.mjs (--stations "A, B, C" | --relation <id> | --bbox w,s,e,n | data/lines/<id>.json) [--both] [--write] [--upload]'); process.exit(1); }
