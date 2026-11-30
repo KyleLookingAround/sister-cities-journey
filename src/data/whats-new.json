@@ -1,6 +1,13 @@
 [
   {
     "date": "2026-11-30",
+    "id": "2026-11-30-best-seat",
+    "items": [
+      "The best seat: on a tram you now sit at the front behind the driver, and see the line ahead through the cab. On the bus it's upstairs at the front, and on a driverless metro the front window. Turn it off under Your seat."
+    ]
+  },
+  {
+    "date": "2026-11-30",
     "id": "2026-11-30-tram-stops",
     "items": [
       "Low-floor trams in Sheffield, Birmingham and Blackpool now stop at low kerbs with a white line, not railway platforms. Metrolink's high-floor trams keep their high platforms.",

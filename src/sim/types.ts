@@ -372,6 +372,8 @@ export interface ServiceDef {
   /** The unit, e.g. "Class 323", and how many cars. */
   unit: string;
   cars: number;
+  /** A city line's own name or number where it has one ("1", "U2"; tools/line/transit.mjs): a driverless line is known by it. */
+  line?: string;
   /** Two decks (from the units registry when the pattern doesn't say; src/sim/network.ts). */
   decks?: 1 | 2;
   /** Its kind of service where the route builder knows it (src/sim/units.ts, the train by rule); else by rule. */
