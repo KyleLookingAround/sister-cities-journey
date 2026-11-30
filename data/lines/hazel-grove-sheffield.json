@@ -181,8 +181,8 @@
  "sizes": {
   "fine": 453,
   "world": 150,
-  "bytes": 5646964,
-  "gzip": 2829524
+  "bytes": 5809694,
+  "gzip": 2926093
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/hazel-grove-sheffield"
 }
