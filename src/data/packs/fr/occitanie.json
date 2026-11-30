@@ -3,7 +3,7 @@
   "note": "The regional pack for Occitanie (Languedoc and the Midi-Pyrénées), the region of Béziers and Agde: Occitan on the walls beside the French (bonjorn, adissiatz, mercés, and the old slogan Volèm viure al país: common usage, from memory), wine and the grape harvest, the férias of summer, rugby, the Canal du Midi and the sea. Building by rule: rendered walls in cream and ochre, Roman tiles on low hipped roofs, vines and open fields with few hedges (from memory of Languedoc towns). Glosses in English; bands, papers and shops made up (any likeness is chance).",
   "where": { "box": [42.3, -0.35, 45.05, 4.85] },
   "tags": ["occitanie", "occitan", "wine", "south"],
-  "density": { "cutting": 0.3, "wall": 0.18 },
+  "density": { "cutting": 0.4, "wall": 0.18 },
   "build": { "colour": {"shutters": 0.75, "shutterColours": ["#4f86b5", "#5f9c7a"], "paint": 0.65, "paints": ["#e9c99a", "#e3b98a", "#f0dcb4", "#e8b0a0", "#d9c7a5"], "boxes": 0.35, "flowers": ["#e0457b", "#f2f0e6"]},"bounds": {"field": {"-": 5, "s": 3, "f": 1, "h": 1}, "garden": {"back": {"n": 7, "c": 2, "h": 1}, "front": {"n": 6, "i": 3, "h": 1}, "shed": 0.05}}, "trees": {"conifer": 0.22, "evergreen": 0.45}, 
     "note": "Languedoc from memory: old towns in rows of rendered houses, villas with hipped tile roofs beyond, few hedges, vines rather than woods. Boundaries from memory: open vineyards with low dry-laid stone walls, rendered garden walls.",
     "homes": { "terrace": 0.4, "semi": 0.05, "detached": 0.55 },

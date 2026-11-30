@@ -14,12 +14,13 @@
 // it mid-journey. Nothing here allocates per frame or changes the journey.
 import * as THREE from 'three';
 import type { PlaceDef } from '../sim/types.ts';
-import { toLatLon } from '../sim/geo.ts';
+import { toLatLon, toXZ } from '../sim/geo.ts';
 import { Track } from '../sim/route.ts';
-import { decalFor, shopFor, unit, weekOf, type Context, type Decal, type LatLon, type Packs } from '../sim/packs.ts';
+import { decalFor, shopFor, unit, weekOf, type Context, type Decal, type LatLon, type Packs, type Spot } from '../sim/packs.ts';
 import { Builder, type LineCtx } from './linekit.ts';
 import { bridgeFrame } from './landmarks.ts';
 import { subwayWalls } from './underpass.ts';
+import { hallsOf } from './tunnels.ts';
 import { farLimit } from './cull.ts';
 import { mapColor } from './palette.ts';
 import { NIGHT } from './scene.ts';
@@ -37,16 +38,23 @@ export interface Decor {
   packs: Packs;
   at(p: LatLon, o?: { place?: string; extra?: string[] }): Context;
   quality: 'high' | 'low';
+  /** The map's spots round the route (src/data/packs/spots/): the named pubs, chippies and venues by the line put their
+   *  own names on the shopfront nearest them. */
+  spots?: readonly Spot[];
 }
 
 /** m beyond which a chunk's decals aren't drawn, and the share of the packs' slots kept, by quality: Low is thinner
  *  and nearer (the owner: the extras must never cost a phone its frame rate). */
-const FAR_BY = { high: 420, low: 300 }, KEEP_BY = { high: 1, low: 0.55 };
+const FAR_BY = { high: 340, low: 220 }, KEEP_BY = { high: 1, low: 0.8 };
+/** On the line's own walls (a cutting's, a bridge's, a viaduct's piers) paint is drawn bigger than the packs' size, as
+ *  real pieces on rail walls run 5 to 15 m: a piece by this much, a throw-up, a mural and a phrase less. */
+const railScale = (d: Decal) => (d.kind === 'graffiti' ? d.style === 'piece' ? 2.6 : d.style === 'throwup' ? 1.6 : d.style === 'tag' ? 1.3 : 1 : d.kind === 'mural' ? 1.8 : d.kind === 'phrase' ? 1.5 : 1);
+const onRail = (d: Decal): Decal => { const k = railScale(d); return k === 1 ? d : { ...d, size: [d.size[0] * k, d.size[1] * k] }; };
 /** Whether Low keeps this slot (a stable draw by its key). */
 const kept = (decor: Decor, key: string) => KEEP_BY[decor.quality] >= 1 || unit(key + ':low') < KEEP_BY[decor.quality];
 const PLATFORM_TOP = 0.915; // m over the rail (stations.ts)
 /** The atlas's pixels per metre of each kind of decal (legible posters, broad paint). */
-const PX: Record<string, number> = { poster: 150, notice: 150, billboard: 48, awning: 60, neon: 110, graffiti: 84, phrase: 84, mural: 64, shop: 110 };
+const PX: Record<string, number> = { poster: 150, notice: 150, billboard: 48, awning: 60, neon: 110, basket: 90, column: 70, graffiti: 84, phrase: 84, mural: 64, shop: 110 };
 
 type XZ = { x: number; z: number };
 type Rect = [number, number, number, number];
@@ -75,8 +83,8 @@ export class DecalAtlas {
     this.material.onBeforeCompile = sh => {
       sh.uniforms.uNight = NIGHT;
       sh.fragmentShader = 'uniform float uNight;\n' + sh.fragmentShader
-        .replace('#include <map_fragment>', 'float dGlow = step(1.5, vMapUv.x); vec2 dUv = vec2(vMapUv.x - dGlow * 2.0, vMapUv.y);\nvec4 sampledDiffuseColor = texture2D(map, dUv);\ndiffuseColor *= sampledDiffuseColor;')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture2D(emissiveMap, dUv).rgb * (1.0 + dGlow * uNight * 11.0);');
+        .replace('#include <map_fragment>', 'float dLit = step(3.5, vMapUv.x), dGlow = step(1.5, vMapUv.x) - dLit; vec2 dUv = vec2(vMapUv.x - dGlow * 2.0 - dLit * 4.0, vMapUv.y);\nvec4 sampledDiffuseColor = texture2D(map, dUv);\ndiffuseColor *= sampledDiffuseColor;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture2D(emissiveMap, dUv).rgb * (1.0 + dGlow * uNight * 11.0 + dLit * 6.0);');
     };
     this.material.customProgramCacheKey = () => 'decals-glow';
     // (the checks and tools/atlas.mjs look at what's painted)
@@ -103,8 +111,18 @@ export class DecalAtlas {
     g.restore();
     const S = this.size, r: Rect = [(x + 2.5) / S, 1 - (y + 2 + h - 0.5) / S, (x + 2 + w - 0.5) / S, 1 - (y + 2.5) / S];
     this.cells.set(key, r); this.dirty = true;
+    for (const k of [`${d.kind}|${d.kind === 'graffiti' ? d.style : ''}`, `${d.kind}|`]) { let l = this.byKind.get(k); if (!l) { l = []; this.byKind.set(k, l); } if (l.length < 40) l.push({ d, r }); }
     return r;
   }
+  /** A decal's rect, or once the atlas is sealed and it isn't painted, one of the same kind (and form) that is, by the
+   *  key: a section of a long line built later still gets its paint. Returns the decal drawn with its rect. */
+  rectOr(d: Decal, variant: number, key: string): { d: Decal; r: Rect } | null {
+    const r = this.rect(d, variant); if (r) return { d, r };
+    if (!this.sealed) return null;
+    const list = this.byKind.get(`${d.kind}|${d.kind === 'graffiti' ? d.style : ''}`) ?? this.byKind.get(`${d.kind}|`); if (!list?.length) return null;
+    const p = list[Math.floor(unit(key + ':alt') * list.length)]!; return { d: p.d, r: p.r };
+  }
+  private byKind = new Map<string, { d: Decal; r: Rect }[]>();
   /** How much of the atlas is used, 0 to 1 (by its shelves' height). */
   fill(): number { const l = this.shelves[this.shelves.length - 1]; return l ? (l.y + l.h) / this.size : 0; }
   /** Whether the decal is painted (or can be, before the seal). */
@@ -123,14 +141,16 @@ export class DecalAtlas {
 }
 
 /** A decal's cell in the atlas: everything its painting depends on. */
-const cellKey = (d: Decal, variant: number) => `${d.kind}|${d.style}|${d.lines.join('/')}|${d.palette.join(',')}|${d.motif}|${d.size.join('x')}|${d.design ? `${d.design.genre}:${d.design.style}` : ''}|${d.hand ?? ''}|${variant}`;
+const cellKey = (d: Decal, variant: number) => `${d.kind}|${d.style}|${d.lines.join('/')}|${d.palette.join(',')}|${d.motif}|${d.size.join('x')}|${d.design ? `${d.design.genre}:${d.design.style}` : ''}|${d.hand ?? ''}|${d.parts ? d.parts.map(x => x.id + x.lines.join('/')).join('+') : ''}|${variant}`;
+/** The map's tags whose named places sign their shopfront. */
+const NAMED = ['pub', 'chippy', 'venue'];
 /** The kinds seen up close (on platforms, in subways, on shopfronts), painted sharper on Low. */
 const NEAR_KINDS = ['poster', 'notice', 'shop', 'neon'];
 /** The kinds printed on paper, and the share of the atlas they may fill. */
 const PAPER = ['poster', 'notice', 'billboard'], PAPER_SHARE = 0.45;
 /** A quad on a wall: its bottom middle at c, along the wall (unit), w by h, facing n, the atlas rect. */
-function wallQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ, w: number, h: number, n: XZ, r: Rect, glow = false): void {
-  const hw = w / 2, ax = along.x * hw, az = along.z * hw, g = glow ? GLOW : 0;
+function wallQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ, w: number, h: number, n: XZ, r: Rect, glow: boolean | 'always' = false): void {
+  const hw = w / 2, ax = along.x * hw, az = along.z * hw, g = glow === 'always' ? GLOW * 2 : glow ? GLOW : 0;
   // seen from the front (looking along -n) the viewer's right is (n.z, -n.x): run the texture's u that way
   const s = (along.x * n.z - along.z * n.x) > 0 ? 1 : -1;
   const L = { x: c.x - ax * s, z: c.z - az * s }, Rr = { x: c.x + ax * s, z: c.z + az * s };
@@ -145,7 +165,29 @@ function slopeQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ
   b.faceN([{ x: c.x - ax * s + ox, y: c.y - drop, z: c.z - az * s + oz }, { x: c.x + ax * s + ox, y: c.y - drop, z: c.z + az * s + oz }, { x: c.x + ax * s, y: c.y, z: c.z + az * s }, { x: c.x - ax * s, y: c.y, z: c.z - az * s }], nn,
     [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]);
 }
-/** What's added to a decal's u to mark it lit after dark (shop signs, neon, billboards): the material reads it back. */
+/** Two upright panes crossed at their middle (c their foot), each drawn both ways: a basket or a bush seen from anywhere. */
+function crossQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ, w: number, h: number, r: Rect): void {
+  const across = { x: -along.z, z: along.x };
+  for (const [a, n] of [[along, across], [across, along]] as const) for (const k of [-1, 1]) wallQuad(b, c, a, w, h, { x: n.x * k, z: n.z * k }, r);
+}
+/** A Litfaßsäule (an advertising column, Germany's and Austria's): a cylinder of `seg` sides, its posters' band wrapped
+ *  round it (the decal's cell, its dark cap and foot painted in), r round and h tall, its foot at c. */
+function column(b: Builder, c: { x: number; y: number; z: number }, r: number, h: number, rect: Rect, seg = 12): void {
+  for (let i = 0; i < seg; i++) {
+    const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2, am = (a0 + a1) / 2;
+    const u0 = rect[0] + (rect[2] - rect[0]) * (i / seg), u1 = rect[0] + (rect[2] - rect[0]) * ((i + 1) / seg);
+    b.faceN([{ x: c.x + Math.cos(a0) * r, y: c.y, z: c.z + Math.sin(a0) * r }, { x: c.x + Math.cos(a1) * r, y: c.y, z: c.z + Math.sin(a1) * r }, { x: c.x + Math.cos(a1) * r, y: c.y + h, z: c.z + Math.sin(a1) * r }, { x: c.x + Math.cos(a0) * r, y: c.y + h, z: c.z + Math.sin(a0) * r }],
+      [Math.cos(am), 0, Math.sin(am)], [[u0, rect[1]], [u1, rect[1]], [u1, rect[3]], [u0, rect[3]]]);
+  }
+  // a little dome on top, in the cap's colour (the cell's top row)
+  const v = rect[3] - 0.001, u = (rect[0] + rect[2]) / 2;
+  for (let i = 0; i < seg; i++) {
+    const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
+    b.face([{ x: c.x + Math.cos(a0) * r * 1.08, y: c.y + h, z: c.z + Math.sin(a0) * r * 1.08 }, { x: c.x, y: c.y + h + r * 0.5, z: c.z }, { x: c.x + Math.cos(a1) * r * 1.08, y: c.y + h, z: c.z + Math.sin(a1) * r * 1.08 }], [[u, v], [u, v], [u, v]]);
+  }
+}
+/** What's added to a decal's u to mark it lit after dark (shop signs, neon, billboards), twice it for lit always (a metro
+ *  hall's backlit frames): the material reads it back. */
 const GLOW = 2;
 /** Fit a decal into w by h m, keeping its shape; never larger than its own size. */
 function fit(d: Decal, maxW: number, maxH: number): [number, number] {
@@ -183,7 +225,8 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
         const x = p.x + W.x * (off - dir * 0.24), z = p.z + W.z * (off - dir * 0.24);
         const key = `wall:${slot(x, z)}`; if (!kept(decor, key)) return;
         const d = decalFor(decor.packs, ctxAt(x, z, 'cutting'), 'cutting', key); if (!d) return;
-        const [w, h] = fit(d, 7.2, 2.4), rect = atlas.rect(d, variantOf(d, x, z)); if (!rect) return;
+        const got = atlas.rectOr(d, variantOf(d, x, z), key); if (!got) return;
+        const [w, h] = fit(onRail(got.d), 12, 2.4), rect = got.r;
         const y = rail - 0.1 + Math.max(0, 2.5 - h) * unit(`y:${slot(x, z)}`) * 0.6;
         wallQuad(at(x, z), { x, y, z }, { x: p.dx, z: p.dz }, w, h, { x: -W.x * dir, z: -W.z * dir }, rect);
         free[i] = s + w + 1;
@@ -200,7 +243,8 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
       const band = B.top - crown - 0.25;
       if (band > 0.5) {
         const d = kept(decor, `bridge:${slot(face.x, face.z)}`) ? decalFor(decor.packs, ctxAt(face.x, face.z, 'bridge'), 'bridge', `bridge:${slot(face.x, face.z)}`) : null;
-        if (d) { const [w, h] = fit(d, B.inner * 0.8, band), rect = atlas.rect(d); if (rect) wallQuad(at(face.x, face.z), { x: face.x, y: crown + 0.1 + (band - h) / 2, z: face.z }, B.R, w, h, n, rect); }
+        const got = d ? atlas.rectOr(d, 0, `bridge:${slot(face.x, face.z)}`) : null;
+        if (got) { const [w, h] = fit(onRail(got.d), B.inner * 0.9, band), rect = got.r; if (rect) wallQuad(at(face.x, face.z), { x: face.x, y: crown + 0.1 + (band - h) / 2, z: face.z }, B.R, w, h, n, rect); }
       }
       // beside the opening: what's left of the face either side, if there's room for a tag
       const side = (B.across - B.inner) / 2;
@@ -208,7 +252,46 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
         const c = { x: face.x + B.R.x * k * (B.inner / 2 + side / 2), z: face.z + B.R.z * k * (B.inner / 2 + side / 2) };
         if (!kept(decor, `abut:${slot(c.x, c.z)}`)) continue;
         const d = decalFor(decor.packs, ctxAt(c.x, c.z, 'bridge'), 'bridge', `abut:${slot(c.x, c.z)}`); if (!d || d.kind === 'mural') continue;
-        const [w, h] = fit(d, side - 0.4, 1.6), rect = atlas.rect(d, variantOf(d, c.x, c.z)); if (rect) wallQuad(at(c.x, c.z), { x: c.x, y: B.rail + 0.6, z: c.z }, B.R, w, h, n, rect);
+        const got = atlas.rectOr(d, variantOf(d, c.x, c.z), `abut:${slot(c.x, c.z)}`); if (!got || got.d.kind === 'mural') continue;
+        const [w, h] = fit(onRail(got.d), side - 0.4, 2.6), rect = got.r; if (rect) wallQuad(at(c.x, c.z), { x: c.x, y: B.rail + 0.4, z: c.z }, B.R, w, h, n, rect);
+      }
+    }
+  }
+
+  // viaducts: the piers' outer faces at the foot of each arch, both sides (seen from the streets and lines under them
+  // and as a train curves on to one), every pier with its slot
+  for (const f of ctx.leg.features.filter(x => x.kind === 'viaduct')) {
+    const len = f.to - f.from; if (len < 30) continue;
+    const n = typeof f.detail?.arches === 'number' ? f.detail.arches : Math.max(1, Math.round(len / 10.5)), span = len / n;
+    for (let i = 1; i < n; i++) {
+      const sp = f.from + i * span, p = ctx.mainPath.at(sp), [l, r] = ctx.formation(sp), W = { x: -p.dz, z: p.dx };
+      const pier = Math.max(1.6, span * 0.16);
+      for (const [o0, dir] of [[l - 2.45, -1], [r + 2.45, 1]] as const) {
+        const x = p.x + W.x * o0, z = p.z + W.z * o0, g0 = ctx.ground.heightAt(x, z), deck = ctx.railY(p.x, p.z) - 0.65;
+        if (deck - g0 < 5) continue;
+        const key = `pier:${slot(x, z)}`; if (!kept(decor, key)) continue;
+        const d = decalFor(decor.packs, ctxAt(x, z, 'bridge'), 'bridge', key); if (!d || d.kind === 'mural') continue;
+        // a pier's face is narrow: the paint wraps on to the spandrel's foot either side, so allow the pier and a bit
+        const got = atlas.rectOr(d, variantOf(d, x, z), key); if (!got || got.d.kind === 'mural') continue;
+        const [w, h] = fit(onRail(got.d), pier + span * 0.35, Math.min(3, deck - g0 - 3)), rect = got.r;
+        wallQuad(at(x, z), { x: x + W.x * dir * 0.03, y: g0 + 0.3, z: z + W.z * dir * 0.03 }, { x: p.dx, z: p.dz }, w, h, { x: W.x * dir, z: W.z * dir }, rect);
+      }
+    }
+  }
+
+  // a metro's underground halls: a 4 by 3 m poster in a frame on both walls between each pair of name plates (as on the
+  // Paris Métro's curved walls), from the packs' big boards
+  for (const [h0, h1] of hallsOf(ctx.leg)) {
+    let lo = 0, hi = 0; for (let s = h0; s <= h1; s += 10) { const [a, b] = ctx.formation(s); lo = Math.min(lo, Math.max(-6, a)); hi = Math.max(hi, Math.min(6, b)); }
+    const L = lo - 6.0, R = hi + 6.0;
+    for (let s = h0 + 14; s <= h1 - 10; s += 16) {
+      const p = ctx.mainPath.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z);
+      for (const [o, dir] of [[L + 0.06, 1], [R - 0.06, -1]] as const) {
+        const x = p.x + rx * o, z = p.z + rz * o, key = `hall:${slot(x, z)}:${week}`;
+        const d = decalFor(decor.packs, ctxAt(x, z, 'station'), 'big', key); if (!d) continue;
+        const got = atlas.rectOr(d, variantOf(d, x, z, false, key), key); if (!got) continue;
+        const [w, h] = fit(got.d, 4, 2.6);
+        wallQuad(at(x, z), { x, y: y + 1.35, z }, { x: p.dx, z: p.dz }, w, h, { x: rx * dir, z: rz * dir }, got.r, 'always');
       }
     }
   }
@@ -223,7 +306,8 @@ export function buildDecals(ctx: LineCtx, decor: Decor, atlas: DecalAtlas): THRE
     for (const wl of subwayWalls(ctx, pl, 1.4)) {
       if (!kept(decor, `subway:${slot(wl.x, wl.z)}`)) continue;
       const d = decalFor(decor.packs, ctxAt(wl.x, wl.z, 'subway', id), 'subway', `subway:${slot(wl.x, wl.z)}:${d0(wl.x)}:${week}`); if (!d) continue;
-      const [w, h] = fit(d, 1.6, 1.5), rect = atlas.rect(d, variantOf(d, wl.x, wl.z)); if (!rect) continue;
+      const got = atlas.rectOr(d, variantOf(d, wl.x, wl.z), `subway:${slot(wl.x, wl.z)}`); if (!got) continue;
+      const [w, h] = fit(got.d, 1.6, 1.5), rect = got.r;
       wallQuad(at(wl.x, wl.z), { x: wl.x + wl.nx * 0.02, y: wl.y + 0.45 + (1.5 - h) / 2, z: wl.z + wl.nz * 0.02 }, { x: wl.ux, z: wl.uz }, w, h, { x: wl.nx, z: wl.nz }, rect);
     }
   }
@@ -284,6 +368,9 @@ function hoardings(ctx: LineCtx, id: string, pl: PlaceDef, decor: Decor, atlas: 
           continue;
         }
         if (!inPoly({ x: px + nx * 3, z: pz + nz * 3 }, poly)) continue;
+        // every third board along a straight back is a 48-sheet (6 by 3 m), as on a real platform's back wall
+        const qa = along(t - 3.6), qb = along(t + 3.6);
+        if (t % 36 < 12 && qa.ux * qb.ux + qa.uz * qb.uz > 0.985 && placeBig(px + nx * inset, pz + nz * inset, nx, nz, ux, uz)) continue;
         placeBoard(px + nx * inset, pz + nz * inset, nx, nz, ux, uz);
       }
     }
@@ -297,6 +384,8 @@ function hoardings(ctx: LineCtx, id: string, pl: PlaceDef, decor: Decor, atlas: 
       const px = a.x + ux * t, pz = a.z + uz * t;
       if (!polys.some(q => inPoly({ x: px + nx * 0.8, z: pz + nz * 0.8 }, q))) continue;
       placeBoard(px + nx * 0.06, pz + nz * 0.06, nx, nz, ux, uz, true);
+      // a hanging basket from a bracket between every other pair of posters (the packs' basket density: Britain's stations)
+      if (Math.round(t / 5) % 2 === 1) basket(px + ux * 2.5 + nx * 0.4, pz + uz * 2.5 + nz * 0.4, ux, uz, 2.55);
     }
   }
   /** A board at (x, z) facing (nx, nz), along (ux, uz): its poster from the packs, its frame on two legs (or fixed to a
@@ -321,6 +410,28 @@ function hoardings(ctx: LineCtx, id: string, pl: PlaceDef, decor: Decor, atlas: 
     if (!onWall) for (const k of [-1, 1]) frame.box(x - n.x * 0.04 + ux * k * (w / 2 - 0.05), top + 0.38, z - n.z * 0.04 + uz * k * (w / 2 - 0.05), ux, uz, 0.06, 0.76, 0.06);
     wallQuad(at(x, z), { x: x + n.x * 0.005, y, z: z + n.z * 0.005 }, { x: ux, z: uz }, w, h, n, rect);
   }
+  /** A hanging basket at (x, z), its foot `up` over the platform: the packs' basket for the season, two crossed panes. */
+  function basket(x: number, z: number, ux: number, uz: number, up: number): void {
+    const near = ctx.index.nearest(x, z, 40); if (!near) return;
+    const tp = ctx.tracks[near.t]!.path.at(near.s), top = ctx.railY(tp.x, tp.z) + PLATFORM_TOP;
+    const key = `basket:${id}:${Math.round(x)}:${Math.round(z)}`;
+    const d = decalFor(decor.packs, ctxAt(x, z, 'station', id), 'basket', key); if (!d) return;
+    const rect = atlas.rect(d); if (!rect) return;
+    crossQuad(at(x, z), { x, y: top + up, z }, { x: ux, z: uz }, 0.75, 0.9, rect);
+  }
+  /** A 48-sheet board: the packs' billboard for a station (`big` in their uses), 6 by 3 m on two posts. */
+  function placeBig(x: number, z: number, nx: number, nz: number, ux: number, uz: number): boolean {
+    const near = ctx.index.nearest(x, z, 40); if (!near) return false;
+    const tp = ctx.tracks[near.t]!.path.at(near.s), top = ctx.railY(tp.x, tp.z) + PLATFORM_TOP;
+    const gk = `big:${id}:${Math.round(x / 40)}:${Math.round(z / 40)}:${week}`;
+    const d = decalFor(decor.packs, ctxAt(x, z, 'station', id), 'big', gk); if (!d) return false;
+    const rect = atlas.rect(d, variantOf(d, x, z, false, gk)); if (!rect) return false;
+    const [w, h] = fit(d, 6, 3), n = { x: nx, z: nz }, y = top + 0.8;
+    frame.box(x - n.x * 0.05, y + h / 2, z - n.z * 0.05, ux, uz, w + 0.2, h + 0.2, 0.08);
+    for (const k of [-1, 1]) frame.box(x - n.x * 0.06 + ux * k * (w / 2 - 0.4), top + 0.4, z - n.z * 0.06 + uz * k * (w / 2 - 0.4), ux, uz, 0.12, 0.8, 0.12);
+    wallQuad(at(x, z), { x: x + n.x * 0.01, y, z: z + n.z * 0.01 }, { x: ux, z: uz }, w, h, n, rect, true);
+    return true;
+  }
   const m = frame.mesh(new THREE.MeshLambertMaterial({ color: mapColor('hoarding-frame', '#2a2e33') }), 'hoarding-frames');
   if (m) { farLimit(m, FAR_BY[decor.quality]); const c = polys[0]![0]!; ctx.chunk(c.x, c.z).add(m); }
 }
@@ -333,10 +444,12 @@ export class WorldDecals {
   readonly group = new THREE.Group();
   private squares = new Map<string, THREE.Mesh>();
   private tracks: Track[];
-  private static REACH = 55;
+  private static REACH = 80;
   /** What's painted ahead for the buildings, by use, at samples along the line: what a square loaded after the atlas
    *  is sealed draws from (the nearest sample's). */
   private painted: { x: number; z: number; use: string; d: Decal }[] = [];
+  /** The named places' signs painted ahead, where they stand. */
+  private named: { x: number; z: number; d: Decal }[] = [];
   constructor(private route: import('../sim/types.ts').RouteDef, private decor: Decor, private atlas: DecalAtlas, private ground: { heightAt(x: number, z: number): number }) {
     this.group.name = 'world-decals'; useMotifs(decor.packs);
     this.tracks = route.legs.filter(l => l.kind === 'rail').map(l => new Track((l as { track: [number, number][] }).track, route.origin));
@@ -345,12 +458,16 @@ export class WorldDecals {
    *  use's decals and a shop sign, while the atlas has room. */
   prepaint(): void {
     const o = this.route.origin;
+    // the named pubs, chippies and venues within reach of the line, nearest first, their signs painted ahead
+    const named = (this.decor.spots ?? []).filter(sp => sp.name && NAMED.includes(sp.tag)).map(sp => { const q = toXZ(sp.lat, sp.lon, o); return { sp, x: q.x, z: q.z, near: this.nearLine(q.x, q.z) }; })
+      .filter(n => n.near).sort((a, b) => a.near!.d - b.near!.d).slice(0, 28);
+    for (const n of named) { const d = namedSign(n.sp.tag, n.sp.name!); if (this.atlas.rect(d)) this.named.push({ x: n.x, z: n.z, d }); }
     for (const t of this.tracks) for (let s = 0; s < t.length; s += 400) {
       const p = t.at(s);
-      for (const use of ['shop', 'awning', 'neon', 'terrace', 'wall']) {
+      for (const use of ['shop', 'awning', 'neon', 'basket', 'column', 'cutting', 'bridge', 'terrace', 'wall']) {
         if (this.atlas.fill() > 0.92) return;
         const ctx = this.decor.at(toLatLon(p.x, p.z, o), { extra: [use] });
-        for (let k = 0, n = 0; k < 16 && n < (use === 'shop' || use === 'awning' || use === 'neon' ? 1 : 3); k++) {
+        for (let k = 0, n = 0; k < 16 && n < (['shop', 'awning', 'neon', 'basket', 'column'].includes(use) ? 1 : 3); k++) {
           const d = this.decalOf(use, ctx, `pre:${Math.round(p.x)},${Math.round(p.z)}:${k}`, 5, true); if (!d) continue;
           if (this.atlas.rect(d, d.kind === 'graffiti' ? k % 3 : PAPER.includes(d.kind) ? k % 6 : 0)) { this.painted.push({ x: p.x, z: p.z, use, d }); n++; }
         }
@@ -364,6 +481,7 @@ export class WorldDecals {
       const s = shopFor(this.decor.packs, ctx, k); if (!s) return null;
       return { kind: 'shop', style: s.style, lines: [s.name], palette: s.palette, motif: s.font, size: [Math.max(2.5, Math.min(faceW - 0.4, 5.5)), 0.75], id: 'shop:' + s.name, lang: ctx.lang };
     }
+    if (use === 'column') { if (!always) return this.columnOf(ctx, k); for (let i = 0; i < 8; i++) { const d = this.columnOf(ctx, `${k}:${i}`); if (d) return d; } return null; }
     if (always) { for (let i = 0; i < 8; i++) { const d = decalFor(this.decor.packs, ctx, use, `${k}:${i}`); if (d) return d; } return null; }
     return decalFor(this.decor.packs, ctx, use, k);
   }
@@ -389,15 +507,24 @@ export class WorldDecals {
     const cx = (i + 0.5) * SQUARE - 500, cz = (j + 0.5) * SQUARE - 500;
     if (!this.tracks.some(t => Math.abs(t.nearest(cx, cz).offset) < SQUARE * 0.75 + WorldDecals.REACH)) return;
     const b = new Builder(), o = this.route.origin;
+    // each named place's sign goes on the shop nearest it in this square (within 25 m)
+    const signOf = new Map<Piece, Decal>();
+    for (const n of this.named) {
+      let best: Piece | null = null, bd = 25;
+      for (const pc of sq.pieces) if (pc.kind === 'r' && !pc.ring) { const dd = Math.hypot(pc.x - n.x, pc.z - n.z); if (dd < bd && !signOf.has(pc)) { bd = dd; best = pc; } }
+      if (best) signOf.set(best, n.d);
+    }
+    let columned = false;
     for (const pc of sq.pieces) {
       if (pc.ring || pc.lift > 0.5) continue;
-      const use = pc.kind === 't' ? 'terrace' : pc.kind === 'm' || pc.kind === 'i' || pc.kind === 'g' || pc.kind === 'y' ? 'wall' : pc.kind === 'r' ? 'shop' : null;
+      // the backs of houses (terraces, semis, detached), the walls of sheds, mills, garages, flats, offices and the rest, a shop's front
+      const use = pc.kind === 't' || pc.kind === 's' || pc.kind === 'h' ? 'terrace' : 'migyaocx'.includes(pc.kind) ? 'wall' : pc.kind === 'r' ? 'shop' : null;
       if (!use) continue;
       const near = this.nearLine(pc.x, pc.z); if (!near) continue;
       const face = facing(pc, near.px - pc.x, near.pz - pc.z, use === 'shop'); if (!face) continue;
       const ctx = this.decor.at(toLatLon(face.x, face.z, o), { extra: [use] });
       const k = `bld:${Math.round(face.x)},${Math.round(face.z)}`; if (!kept(this.decor, k)) continue;
-      let d = this.decalOf(use, ctx, k, face.w);
+      let d = signOf.get(pc) ?? this.decalOf(use, ctx, k, face.w);
       if (!d) continue;
       let variant = variantOf(d, face.x, face.z, use === 'wall', k);
       // once the atlas is sealed, what's painted: the packs' choice if it is, else one painted for this use near
@@ -409,21 +536,29 @@ export class WorldDecals {
       const ground = this.ground.heightAt(face.x, face.z);
       // a billboard only on a wall broad and tall enough for it, its foot well off the ground
       const bill = d.kind === 'billboard'; if (bill && (face.w < 5 || pc.h < 4.2)) continue;
-      const maxH = use === 'shop' ? 0.75 : bill ? Math.min(3, pc.h - 1.6) : Math.min(3, pc.h - 0.8);
-      const [w, h] = use === 'shop' ? [Math.min(d.size[0], face.w - 0.4), d.size[1]] : fit(d, face.w - 0.8, maxH); if (w < 0.6 || h < 0.3) continue;
+      const maxH = use === 'shop' ? 0.75 : bill ? Math.min(3, pc.h - 1.6) : d.kind === 'mural' ? Math.min(7, pc.h - 0.8) : Math.min(3, pc.h - 0.8);
+      // a mural fills a gable end facing the line; paint on a wall is a rail wall's size
+      const big: Decal = use === 'shop' || bill ? d : d.kind === 'mural' ? { ...d, size: [d.size[0] * 2.4, d.size[1] * 2.4] } : onRail(d);
+      const [w, h] = use === 'shop' ? [Math.min(d.size[0], face.w - 0.4), d.size[1]] : fit(big, face.w - 0.8, maxH); if (w < 0.6 || h < 0.3) continue;
       const rect = this.atlas.rect(d, variant); if (!rect) continue;
       const slide = use === 'shop' ? 0 : (unit(k + ':x') - 0.5) * Math.max(0, face.w - w - 0.8);
       const y = use === 'shop' ? ground + Math.min(pc.h - 0.9, 3.1) : bill ? ground + Math.min(pc.h - h - 0.3, 2.2) : ground + 0.35 + Math.max(0, Math.min(maxH, 2.6) - h) * unit(k + ':y') * 0.5;
       wallQuad(b, { x: face.x + face.ax * slide + face.nx * 0.03, y, z: face.z + face.az * slide + face.nz * 0.03 }, { x: face.ax, z: face.az }, w, h, { x: face.nx, z: face.nz }, rect, use === 'shop' || bill);
-      if (use === 'shop') this.shopfront(b, ctx, k, face, ground, y, w);
+      if (use === 'shop') this.shopfront(b, ctx, k, face, ground, y, w, d.style === 'pub');
+      if (use === 'shop' && !columned) columned = this.litfass(b, ctx, k, face, ground);
     }
     const m = b.mesh(this.atlas.material, 'world-decals'); if (!m) return;
     farLimit(m, FAR_BY[this.decor.quality]); m.renderOrder = 1; this.group.add(m); this.squares.set(key, m);
   }
   /** A shop's front below its sign: a striped awning sloping out over its window (the packs' awning density), and in a
    *  town centre's shops now and then a neon sign in the window, lit after dark. */
-  private shopfront(b: Builder, ctx: Context, k: string, face: { x: number; z: number; ax: number; az: number; nx: number; nz: number; w: number }, ground: number, signY: number, signW: number): void {
+  private shopfront(b: Builder, ctx: Context, k: string, face: { x: number; z: number; ax: number; az: number; nx: number; nz: number; w: number }, ground: number, signY: number, signW: number, pub = false): void {
     const along = { x: face.ax, z: face.az }, n = { x: face.nx, z: face.nz };
+    // a pub's hanging baskets either side of its sign (the packs' basket density and season)
+    if (pub) {
+      const bk = this.painted1('basket', decalFor(this.decor.packs, ctx, 'basket', k + ':basket'), face.x, face.z, k), r = bk && this.atlas.rect(bk.d, bk.v);
+      if (r) for (const e of [-1, 1]) { const off = e * (signW / 2 + 0.4); crossQuad(b, { x: face.x + face.ax * off + n.x * 0.45, y: signY - 0.5, z: face.z + face.az * off + n.z * 0.45 }, along, 0.7, 0.85, r); }
+    }
     const aw = this.painted1('awning', decalFor(this.decor.packs, ctx, 'awning', k + ':awn'), face.x, face.z, k);
     if (aw) {
       const w = Math.min(signW, face.w - 0.4), rect = this.atlas.rect(aw.d, aw.v);
@@ -436,6 +571,22 @@ export class WorldDecals {
     const [w, h] = fit(ne.d, 1.3, 0.6), rect = this.atlas.rect(ne.d, ne.v); if (!rect) return;
     const side = (unit(k + ':nside') < 0.5 ? -1 : 1) * Math.max(0, face.w / 2 - w / 2 - 0.5) * 0.6;
     wallQuad(b, { x: face.x + face.ax * side + n.x * 0.05, y: ground + 1.25, z: face.z + face.az * side + n.z * 0.05 }, along, w, h, n, rect, true);
+  }
+  /** A Litfaßsäule on the pavement in front of a shop, where the packs have them (`column` density, a square's first
+   *  shop by its hash): three of the place's posters round it. Whether one was placed. */
+  private litfass(b: Builder, ctx: Context, k: string, face: { x: number; z: number; nx: number; nz: number }, ground: number): boolean {
+    const d = this.painted1('column', this.columnOf(ctx, k), face.x, face.z, k); if (!d) return false;
+    const rect = this.atlas.rect(d.d, d.v); if (!rect) return false;
+    const x = face.x + face.nx * 3.2, z = face.z + face.nz * 3.2;
+    column(b, { x, y: this.ground.heightAt(x, z) - 0.05, z }, 0.62, 3.0, rect);
+    return true;
+  }
+  /** A column's decal: three posters from the packs' wall posters round it, or null where the packs have none here. */
+  private columnOf(ctx: Context, k: string): Decal | null {
+    const c = decalFor(this.decor.packs, ctx, 'column', k + ':col'); if (!c) return null;
+    const parts: Decal[] = [];
+    for (let i = 0; i < 12 && parts.length < 3; i++) { const p = decalFor(this.decor.packs, ctx, 'hoarding', `${k}:colp:${i}`); if (p && p.kind === 'poster') parts.push(p); }
+    return parts.length ? { ...c, kind: 'column', parts, size: [3.9, 3.0], id: 'column' } : null;
   }
   /** A decal for a use and its variant, if it's painted (or can be); once the atlas is sealed, one painted for the use near. */
   private painted1(use: string, d: Decal | null, x: number, z: number, k: string): { d: Decal; v: number } | null {
@@ -499,6 +650,8 @@ function paint(g: G, d: Decal, w: number, h: number, v: number): void {
   if (d.kind === 'shop') return shop(g, d, w, h);
   if (d.kind === 'awning') return awning(g, d, w, h);
   if (d.kind === 'neon') return neon(g, d, w, h);
+  if (d.kind === 'basket') return basketArt(g, d, w, h);
+  if (d.kind === 'column') return columnArt(g, d, w, h);
   if (d.kind === 'mural') return paintMural(g, d, w, h);
   if (d.style === 'club') return club(g, d, w, h);
   if (d.kind === 'phrase') return phrase(g, d, w, h, v);
@@ -549,8 +702,19 @@ function shop(g: G, d: Decal, w: number, h: number): void {
   const bg = col(d, 0), ink = col(d, 1), t = d.lines[0] ?? '';
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
   g.strokeStyle = ink; g.globalAlpha = 0.6; g.lineWidth = Math.max(1, h * 0.05); g.strokeRect(h * 0.08, h * 0.08, w - h * 0.16, h - h * 0.16); g.globalAlpha = 1;
-  const family = d.motif === 'serif' ? SERIF : SANS, px = fitFont(g, t, w * 0.9, h * 0.62, 'bold'); g.font = `bold ${px}px ${family}`;
+  // the typeface by its role (a pub's gilded fat face, a chippy's heavy grotesque), else the device's serif or sans
+  const role = d.motif ?? 'sans', fam = role === 'serif' ? SERIF : family(role), file = ['display', 'grotesk', 'didone', 'script', 'hand'].includes(role);
+  const px = fitFont(g, t, w * 0.9, h * 0.62, file ? '' : 'bold', fam); g.font = `${file ? '' : 'bold '}${px}px ${fam}`;
+  if (d.style === 'pub') { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillText(t, w / 2 + px * 0.04, h / 2 + px * 0.08); }
   g.fillStyle = ink; g.fillText(t, w / 2, h / 2 + px * 0.04);
+}
+/** A named place's sign on its shopfront: a pub's in a dark paint with gilt fat-face letters, a chippy's bright, a
+ *  venue's black and white; its colours by a hash of its name. */
+export function namedSign(tag: string, name: string): Decal {
+  const PUB = [['#1f3d2b', '#e2c46b'], ['#5a1e22', '#e2c46b'], ['#1d2a44', '#e8dcc0'], ['#2b2b2b', '#e2c46b']], CHIP = [['#1f5fa8', '#ffffff'], ['#f2d23c', '#c8102e'], ['#c8102e', '#ffffff']], VEN = [['#111111', '#ffffff'], ['#3b1f5a', '#ffd23f']];
+  const set = tag === 'pub' ? PUB : tag === 'chippy' ? CHIP : VEN, pal = set[Math.floor(unit('sign:' + name) * set.length)]!;
+  const role = tag === 'pub' ? 'didone' : tag === 'chippy' ? 'grotesk' : 'display';
+  return { kind: 'shop', style: tag, lines: [name], palette: pal, motif: role, size: [Math.min(6, Math.max(3, name.length * 0.24)), 0.75], id: `sign:${name}`, lang: '' };
 }
 
 /** A striped awning seen from below and in front: stripes across, shaded towards the wall, its valance scalloped. */
@@ -574,6 +738,26 @@ function neon(g: G, d: Decal, w: number, h: number): void {
     g.save(); g.shadowColor = tube; g.shadowBlur = h * 0.18; g.strokeStyle = tube; g.lineWidth = Math.max(1.5, h * 0.06); g.strokeText(t, left + (w - left) / 2, h / 2); g.restore();
     g.strokeStyle = '#ffffff'; g.globalAlpha = 0.85; g.lineWidth = Math.max(0.8, h * 0.022); g.strokeText(t, left + (w - left) / 2, h / 2); g.globalAlpha = 1;
   }
+}
+
+/** A hanging basket: its bracket and chains, a ball of trailing green, the season's flowers through it. */
+function basketArt(g: G, d: Decal, w: number, h: number): void {
+  const fa = col(d, 0), fb = col(d, 1), leaf = d.palette[2] ?? '#3f7a3a', r = (i: number) => unit(`${d.id}:${d.palette.join()}:${i}`);
+  g.strokeStyle = '#2a2a2a'; g.lineWidth = Math.max(1, w * 0.02);
+  g.beginPath(); g.moveTo(w * 0.5, 0); g.lineTo(w * 0.5, h * 0.12); g.moveTo(w * 0.5, h * 0.12); g.lineTo(w * 0.2, h * 0.42); g.moveTo(w * 0.5, h * 0.12); g.lineTo(w * 0.8, h * 0.42); g.stroke();
+  g.fillStyle = '#3a2e24'; g.beginPath(); g.arc(w * 0.5, h * 0.42, w * 0.3, 0, Math.PI); g.fill();
+  for (let k = 0; k < 40; k++) { const a = r(k) * Math.PI, rr = w * (0.18 + r(k + 50) * 0.22); g.fillStyle = k % 3 ? leaf : '#2f5e2c'; g.beginPath(); g.arc(w * 0.5 + Math.cos(a) * rr * 1.1, h * 0.42 + Math.sin(a) * rr - h * 0.04, w * 0.07, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = leaf; g.lineWidth = Math.max(1, w * 0.025); for (let k = 0; k < 6; k++) { const x = w * (0.22 + r(k + 100) * 0.56); g.beginPath(); g.moveTo(x, h * 0.6); g.quadraticCurveTo(x + (r(k + 110) - 0.5) * w * 0.2, h * 0.8, x, h * (0.85 + r(k + 120) * 0.14)); g.stroke(); }
+  for (let k = 0; k < 26; k++) { const a = r(k + 200) * Math.PI * 1.1 - 0.05, rr = w * (0.12 + r(k + 250) * 0.3); g.fillStyle = k % 2 ? fa : fb; g.beginPath(); g.arc(w * 0.5 + Math.cos(a) * rr * 1.15, h * 0.4 + Math.sin(a) * rr * 0.9, w * 0.04, 0, Math.PI * 2); g.fill(); }
+}
+/** A Litfaßsäule's band: its dark green cap and foot, three posters round it, a cornice line. */
+function columnArt(g: G, d: Decal, w: number, h: number): void {
+  const cap = h * 0.08, foot = h * 0.12, green = '#24402f';
+  g.fillStyle = green; g.fillRect(0, 0, w, cap); g.fillRect(0, h - foot, w, foot);
+  g.fillStyle = '#e8e2d0'; g.fillRect(0, cap, w, h - cap - foot);
+  const parts = d.parts ?? [], n = Math.max(1, parts.length), pw = w / n;
+  parts.forEach((p, i) => { g.save(); g.translate(i * pw + pw * 0.04, cap + h * 0.02); paintPoster(g, p, pw * 0.92, h - cap - foot - h * 0.04, i % 3); g.restore(); });
+  g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(0, cap - 2, w, 2);
 }
 
 /** Newspapers' front pages, folded, side by side on one sheet (one texture, one draw for every paper in a car): each
