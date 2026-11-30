@@ -334,7 +334,7 @@ Cars, vans and buses move on OpenStreetMap's streets near the line, by rule, whe
 - **How many:** so many a kilometre each way by class, from 28 on a motorway down to 5 on a residential street, the most at the rush hours (7 to 9.30 and 16 to 18.30), few at night, a third as many on Low.
 - **How they move:** each way keeps to its own side of the road (the country's: the left in Britain and Ireland), at the class's speed give or take a sixth. A bus now and then on the main roads, vans among the cars.
 - **At level crossings:** where the barriers are down (`src/render/junctions.ts`) the traffic coming to the crossing queues back from its stop line, 6.5 m a vehicle, and goes on when they lift.
-- **Drawing:** three instanced meshes (car, van, bus), the body in the vehicle's colour (the `--map-car-*` tokens) and the glass dark, matrices written in place with nothing made in the frame loop.
+- **Drawing:** one instanced mesh, so one draw call: a car's shape, with a van and a bus drawn as it scaled. The body is in the vehicle's colour (the `--map-car-*` tokens) and the glass dark; matrices are written in place with nothing made in the frame loop, and the mesh is hidden when no street is near.
 - **Still to do:** traffic lights and junctions (vehicles pass through each other where streets cross), traffic beside a street-running tram that waits for it, the skeleton's streets at tier 0, and easing away from a crossing instead of moving off at once.
 
 ## Other trains

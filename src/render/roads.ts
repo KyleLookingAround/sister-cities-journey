@@ -11,8 +11,8 @@
 //     take a sixth; a bus now and then on the main roads, vans among the cars
 //   - at a level crossing whose barriers are down (src/render/junctions.ts) the traffic coming to it queues back from
 //     its stop line, 6.5 m a vehicle, and goes on when they lift
-// Three instanced meshes (car, van, bus), their bodies in the vehicle's colour and their glass dark; matrices written
-// in place, nothing made in the frame loop.
+// One instanced mesh (one draw call): the car's shape, a van and a bus it scaled, the body in the vehicle's colour and
+// the glass dark; matrices written in place, nothing made in the frame loop, hidden when none is near.
 import * as THREE from 'three';
 import type { WorldSquare } from './world/tiles.ts';
 import { eachCrossing, crossingsVersion, type CrossingKit } from './junctions.ts';
@@ -56,7 +56,7 @@ export class RoadTraffic {
   readonly group = new THREE.Group();
   private streets = new Map<string, Street[]>();
   private nextId = 1;
-  private meshes: Record<keyof typeof MAX, THREE.InstancedMesh>;
+  private mesh: THREE.InstancedMesh;
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1); private up = new THREE.Vector3(0, 1, 0);
   private colours: THREE.Color[];
   private side: 1 | -1;
@@ -70,14 +70,11 @@ export class RoadTraffic {
     this.colours = PALETTE.map((t, k) => mapColor(t, FALLBACK[k]!));
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const make = (geo: THREE.BufferGeometry, n: number, name: string) => {
-      const im = new THREE.InstancedMesh(geo, mat, n); im.name = name; im.count = 0; im.frustumCulled = false;
+      const im = new THREE.InstancedMesh(geo, mat, n); im.name = name; im.count = 0; im.frustumCulled = false; im.visible = false;
       im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); this.group.add(im); return im;
     };
-    this.meshes = {
-      car: make(vehicle(4.3, 1.8, 0.25, 0.95, [-0.05, 0.55], 1.45), MAX.car, 'cars'),
-      van: make(vehicle(5.3, 2.0, 0.3, 1.25, [0.32, 0.25], 2.2), MAX.van, 'vans'),
-      bus: make(vehicle(11.5, 2.5, 0.3, 1.2, [0, 0.95], 3.0), MAX.bus, 'buses'),
-    };
+    // (one mesh, so one draw call: a van and a bus are the car's shape drawn longer, wider and taller)
+    this.mesh = make(vehicle(4.3, 1.8, 0.25, 0.95, [-0.05, 0.55], 1.45), MAX.car + MAX.van + MAX.bus, 'road-vehicles');
   }
 
   /** The world's dress hook: a square's streets in as it loads, out as it drops. */
@@ -127,7 +124,7 @@ export class RoadTraffic {
 
   /** Each frame: the vehicles round the camera at `t` (seconds of the day) and the hour's busyness. */
   update(camX: number, camZ: number, t: number): void {
-    const busy = busyAt(t / 3600) * this.thin, count = this.count; count.car = 0; count.van = 0; count.bus = 0;
+    const busy = busyAt(t / 3600) * this.thin, count = this.count; count.car = 0; count.van = 0; count.bus = 0; this.total = 0;
     for (const list of this.streets.values()) for (const st of list) {
       if (camX < st.minX - REACH || camX > st.maxX + REACH || camZ < st.minZ - REACH || camZ > st.maxZ + REACH) continue;
       const n = Math.min(this.queue.length, Math.floor(st.L / 1000 * st.per * busy + hash(st.id, 7))); if (n <= 0) continue;
@@ -153,19 +150,18 @@ export class RoadTraffic {
           if (Math.abs(this.v.x - camX) > REACH || Math.abs(this.v.z - camZ) > REACH) continue;
           const r = hash(st.id + 999, k * 5 + way), kind: keyof typeof MAX = st.w >= 12 && r < 0.05 ? 'bus' : r < 0.2 ? 'van' : 'car';
           if (count[kind] >= MAX[kind]) continue;
-          const im = this.meshes[kind], i = count[kind]++;
-          this.q.setFromAxisAngle(this.up, yaw); this.m.compose(this.v, this.q, this.one); im.setMatrixAt(i, this.m);
+          count[kind]++; const im = this.mesh, i = this.total++;
+          this.q.setFromAxisAngle(this.up, yaw); this.m.compose(this.v, this.q, SCALE[kind]); im.setMatrixAt(i, this.m);
           im.setColorAt(i, kind === 'bus' ? this.colours[3]! : this.colours[Math.floor(hash(st.id + 31, k * 7 + way) * this.colours.length)]!);
         }
       }
     }
-    for (const kind of KINDS) {
-      const im = this.meshes[kind]; im.count = count[kind]; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    }
+    const im = this.mesh; im.count = this.total; im.visible = this.total > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
   }
-  private count = { car: 0, van: 0, bus: 0 };
+  private count = { car: 0, van: 0, bus: 0 }; private total = 0;
   /** How many are drawn now (for the checks). */
-  get drawn(): number { return this.meshes.car.count + this.meshes.van.count + this.meshes.bus.count; }
+  get drawn(): number { return this.mesh.count; }
 }
 
-const KINDS = ['car', 'van', 'bus'] as const;
+/** A van and a bus as the car's shape scaled: longer, wider, taller. */
+const SCALE = { car: new THREE.Vector3(1, 1, 1), van: new THREE.Vector3(1.23, 1.45, 1.1), bus: new THREE.Vector3(2.7, 2.05, 1.38) };
