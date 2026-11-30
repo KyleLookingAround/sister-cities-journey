@@ -101,7 +101,7 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
       { when: { board: true }, lang, text: fill(T.board, { op: p.operator, to: p.headsign, calls: listOf(names, T.and) }) },
       ...calls.slice(1).map(c => ({ when: { approach: c.place }, lang, text: fill(c.place === last ? T.last : T.next, { next: net.places[c.place]!.name, op: p.operator }) })),
     ] : [];
-    net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator: p.operator, headsign: p.headsign, unit: p.unit, cars: p.cars, lang, ...(p.note ? { note: p.note } : {}) },
+    net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator: p.operator, headsign: p.headsign, unit: p.unit, cars: p.cars, ...(p.kind ? { kind: p.kind } : {}), lang, ...(p.note ? { note: p.note } : {}) },
       calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements,
       timesNote: 'Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type. Not a published timetable.' });
     have.add(p.id);

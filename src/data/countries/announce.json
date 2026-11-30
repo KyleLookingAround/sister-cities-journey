@@ -1,0 +1,109 @@
+{
+  "note": "The announcements the journey makes for itself, by language (docs/DESIGN.md, Boards and clocks by country): on the platform (the next train, running late, short-formed, a platform alteration) and on board (welcome, the next station, the end of the line, held at a signal) where the line's data doesn't give its own. Written in each country's way from memory of its stations and trains, not copies of any recording; spoken by the device's voice in the station's language. Placeholders: {platform} (the platform as said, or this platform), {time} (as the country says a time), {op}, {to}, {calls}, {next}, {last}, {m} (minutes), {cars}. A language not listed falls back to its country's first, then British English.",
+  "langs": {
+    "en-GB": {
+      "say": "HH:MM", "and": " and ", "platform": "platform {p}", "here": "this platform",
+      "arrive": "The next train to arrive at {platform} is the {time} {op} service to {to}. Calling at {calls}.",
+      "arriveNonstop": "The next train to arrive at {platform} is the {time} {op} service to {to}. Non-stop to {to}.",
+      "late": "This train is running approximately {m} minutes late.",
+      "short": "This train is formed of {cars} coaches only.",
+      "alter": "Platform alteration. The {time} {op} service to {to} will now depart from platform {p}.",
+      "hold": "We're being held at a red signal just outside {last}, waiting for a train in front to clear the platform. We should be on the move again shortly.",
+      "welcome": "Welcome aboard this {op} service to {to}. We will be calling at {calls}.",
+      "welcomeLast": "Welcome aboard this {op} service to {to}. Our next and final stop is {next}.",
+      "next": "The next station is {next}.",
+      "last": "We will shortly be arriving at {next}, where this train terminates. Please remember to take all your belongings with you."
+    },
+    "fr-FR": {
+      "say": "H h MM", "and": " et ", "platform": "voie {p}", "here": "sur cette voie",
+      "arrive": "Le train {op} à destination de {to}, départ {time}, va entrer en gare, {platform}. Il desservira {calls}. Éloignez-vous de la bordure du quai, s'il vous plaît.",
+      "arriveNonstop": "Le train {op} à destination de {to}, départ {time}, va entrer en gare, {platform}. Il est direct jusqu'à {to}. Éloignez-vous de la bordure du quai, s'il vous plaît.",
+      "late": "Il circule avec un retard d'environ {m} minutes.",
+      "short": "Ce train est composé de {cars} voitures seulement.",
+      "alter": "Changement de voie. Le train {op} de {time} à destination de {to} partira voie {p}.",
+      "hold": "Notre train est momentanément arrêté à l'approche de {last}, la voie est occupée. Nous repartirons dans quelques instants.",
+      "welcome": "Bienvenue à bord de ce train {op} à destination de {to}. Il desservira {calls}.",
+      "welcomeLast": "Bienvenue à bord de ce train {op} à destination de {to}. Prochain et dernier arrêt : {next}.",
+      "next": "Prochain arrêt : {next}.",
+      "last": "Nous arrivons à {next}, terminus de ce train. Veillez à ne rien oublier à bord."
+    },
+    "fr-BE": {
+      "say": "H h MM", "and": " et ", "platform": "voie {p}", "here": "sur cette voie",
+      "arrive": "Le train à destination de {to}, de {time}, va entrer en gare, {platform}. Ce train dessert {calls}.",
+      "arriveNonstop": "Le train à destination de {to}, de {time}, va entrer en gare, {platform}. Ce train est direct jusqu'à {to}.",
+      "late": "Ce train a un retard d'environ {m} minutes.",
+      "short": "Ce train ne compte que {cars} voitures.",
+      "alter": "Attention, changement de voie. Le train de {time} à destination de {to} partira voie {p}.",
+      "hold": "Notre train est arrêté devant un signal fermé avant {last}. Nous repartirons dans quelques instants.",
+      "welcome": "Bienvenue à bord de ce train à destination de {to}. Ce train dessert {calls}.",
+      "welcomeLast": "Bienvenue à bord de ce train à destination de {to}. Prochain et dernier arrêt : {next}.",
+      "next": "Prochain arrêt : {next}.",
+      "last": "Nous arrivons à {next}, terminus de ce train. N'oubliez pas vos bagages."
+    },
+    "nl-NL": {
+      "say": "H uur MM", "and": " en ", "platform": "spoor {p}", "here": "dit spoor",
+      "arrive": "De {op} naar {to}, vertrektijd {time}, komt binnen op {platform}. Deze trein stopt in {calls}.",
+      "arriveNonstop": "De {op} naar {to}, vertrektijd {time}, komt binnen op {platform}. Deze trein rijdt rechtstreeks naar {to}.",
+      "late": "Deze trein heeft ongeveer {m} minuten vertraging.",
+      "short": "Deze trein bestaat vandaag uit {cars} rijtuigen.",
+      "alter": "Let op: de trein naar {to} van {time} vertrekt van spoor {p}.",
+      "hold": "We staan even stil voor {last}, het spoor is nog bezet. We vervolgen zo onze reis.",
+      "welcome": "Welkom in deze trein naar {to}. Deze trein stopt in {calls}.",
+      "welcomeLast": "Welkom in deze trein naar {to}. Onze volgende en laatste halte is {next}.",
+      "next": "De volgende halte is {next}.",
+      "last": "We naderen {next}, het eindpunt van deze trein. Vergeet niet uw bagage mee te nemen."
+    },
+    "nl-BE": {
+      "say": "H uur MM", "and": " en ", "platform": "spoor {p}", "here": "dit spoor",
+      "arrive": "De trein naar {to}, van {time}, rijdt binnen op {platform}. Deze trein stopt in {calls}.",
+      "arriveNonstop": "De trein naar {to}, van {time}, rijdt binnen op {platform}. Deze trein rijdt rechtstreeks naar {to}.",
+      "late": "Deze trein heeft ongeveer {m} minuten vertraging.",
+      "short": "Deze trein telt slechts {cars} rijtuigen.",
+      "alter": "Opgelet, spoorwijziging. De trein van {time} naar {to} vertrekt van spoor {p}.",
+      "hold": "Onze trein staat stil voor een rood sein voor {last}. We rijden zo verder.",
+      "welcome": "Welkom aan boord van deze trein naar {to}. Deze trein stopt in {calls}.",
+      "welcomeLast": "Welkom aan boord van deze trein naar {to}. Volgende en laatste halte: {next}.",
+      "next": "Volgende halte: {next}.",
+      "last": "We komen aan in {next}, eindpunt van deze trein. Vergeet uw bagage niet."
+    },
+    "de-DE": {
+      "say": "H Uhr MM", "and": " und ", "platform": "Gleis {p}", "here": "diesem Gleis",
+      "arrive": "Auf {platform} fährt ein: {op} nach {to}, Abfahrt {time}. Über {calls}. Bitte Vorsicht bei der Einfahrt.",
+      "arriveNonstop": "Auf {platform} fährt ein: {op} nach {to}, Abfahrt {time}. Ohne Halt bis {to}. Bitte Vorsicht bei der Einfahrt.",
+      "late": "Der Zug hat heute circa {m} Minuten Verspätung.",
+      "short": "Der Zug fährt heute mit nur {cars} Wagen.",
+      "alter": "Achtung, Gleiswechsel: {op} nach {to}, Abfahrt {time}, fährt heute von Gleis {p}.",
+      "hold": "Wir halten außerplanmäßig vor {last}, das Gleis ist noch belegt. Wir fahren gleich weiter.",
+      "welcome": "Willkommen im {op} nach {to}. Nächste Halte: {calls}.",
+      "welcomeLast": "Willkommen im {op} nach {to}. Nächster und letzter Halt: {next}.",
+      "next": "Nächster Halt: {next}.",
+      "last": "Nächster Halt: {next}. Endstation. Bitte alle aussteigen."
+    },
+    "de-CH": {
+      "say": "H Uhr MM", "and": " und ", "platform": "Gleis {p}", "here": "diesem Gleis",
+      "arrive": "Auf {platform} fährt ein: {op} nach {to}, Abfahrt {time}. Halt in {calls}.",
+      "arriveNonstop": "Auf {platform} fährt ein: {op} nach {to}, Abfahrt {time}. Ohne Halt bis {to}.",
+      "late": "Der Zug hat circa {m} Minuten Verspätung.",
+      "short": "Der Zug verkehrt heute mit nur {cars} Wagen.",
+      "alter": "Gleisänderung: {op} nach {to}, Abfahrt {time}, fährt auf Gleis {p}.",
+      "hold": "Wir halten kurz vor {last}, das Gleis ist noch besetzt. Wir fahren in Kürze weiter.",
+      "welcome": "Willkommen im {op} nach {to}. Nächste Halte: {calls}.",
+      "welcomeLast": "Willkommen im {op} nach {to}. Nächster und letzter Halt: {next}.",
+      "next": "Nächster Halt: {next}.",
+      "last": "Nächster Halt: {next}. Endstation. Wir danken für Ihre Reise und wünschen einen schönen Tag."
+    },
+    "de-AT": {
+      "say": "H Uhr MM", "and": " und ", "platform": "Bahnsteig {p}", "here": "diesem Bahnsteig",
+      "arrive": "Achtung auf {platform}: Einfahrt {op} nach {to}, Abfahrt {time}. Dieser Zug hält in {calls}. Vorsicht bei der Einfahrt.",
+      "arriveNonstop": "Achtung auf {platform}: Einfahrt {op} nach {to}, Abfahrt {time}. Ohne Halt bis {to}. Vorsicht bei der Einfahrt.",
+      "late": "Der Zug hat circa {m} Minuten Verspätung.",
+      "short": "Der Zug führt heute nur {cars} Wagen.",
+      "alter": "Achtung, Bahnsteigänderung: {op} nach {to}, Abfahrt {time}, fährt von Bahnsteig {p} ab.",
+      "hold": "Wir halten kurz vor {last}, der Bahnsteig ist noch besetzt. Wir fahren in Kürze weiter.",
+      "welcome": "Herzlich willkommen im {op} nach {to}. Wir halten in {calls}.",
+      "welcomeLast": "Herzlich willkommen im {op} nach {to}. Nächster und letzter Halt: {next}.",
+      "next": "Nächster Halt: {next}.",
+      "last": "In Kürze erreichen wir {next}. Dieser Zug endet hier. Bitte alle aussteigen."
+    }
+  }
+}

@@ -54,7 +54,7 @@ export class Culler {
 const FAR_BY_NAME: Record<string, number> = {};
 for (const [m, names] of [
   [150, 'subway-floor stair-treads subway-walls subway-band subway-ceiling subway-lamps stair-nosings handrails'],
-  [350, 'tactile yellow-line white-line gratings platform-signs running-in running-in-back benches lamps lamp-bases glass coping steel dark pales buffer-stops buffer-heads buffer-lamps'],
+  [350, 'tactile yellow-line white-line gratings platform-signs running-in running-in-back departure-board station-clock benches lamps lamp-bases glass coping steel dark pales buffer-stops buffer-heads buffer-lamps'],
   [1200, 'platform-top platform-wall fence canopy-frame valance canopy-soffit facade-frames facade-glass station-fascia'],
 ] as const) for (const n of names.split(' ')) FAR_BY_NAME[n] = m;
 

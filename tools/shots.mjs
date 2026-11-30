@@ -220,8 +220,8 @@ Object.assign(MOMENTS, {
 });
 // the area review (docs/reviews/areas.md): the same six moments in every region, from its first station to its last:
 // review-<region>-platform (on the first platform as the train runs in), -seat (from the seat halfway, looking out),
-// -outside (alongside at two thirds), -high (Outside high at a third), -town (running in to the last station), -dusk (the
-// seat halfway at dusk). The bodies are strings because a moment's go is sent to the page as its source.
+// -outside (alongside at two thirds), -high (Outside high at a third), -town (running in to the last station), -board (the
+// departure board and clock on the first platform), -dusk (the seat halfway at dusk). The bodies are strings because a moment's go is sent to the page as its source.
 const REVIEW = { manchester: ['stockport', 'piccadilly'], heilbronn: ['neckarsulm', 'heilbronn-hbf'], beziers: ['beziers', 'agde'],
   channel: ['london-st-pancras-international', 'paris-gare-du-nord'], fuerth: ['cadolzburg', 'nurnberg-hauptbahnhof'], albula: ['thusis', 'st-moritz'],
   // skeleton lines (tier 0, the whole of Great Britain by rule): the West Highland, the Conwy Valley, London's suburbs, the St Ives branch
@@ -235,6 +235,8 @@ for (const [r, [from, to]] of Object.entries(REVIEW)) {
     [`review-${r}-outside`]: { only, init, wait: 3500, go: new Function('j', "j.jumpTo(j.duration * 0.66); j.outside(true, 'alongside', 55);") },
     [`review-${r}-high`]: { only, init, wait: 3500, go: new Function('j', "j.jumpTo(j.duration * 0.33); j.outside(true, 'high', 170);") },
     [`review-${r}-town`]: { only, init, wait: 3000, go: new Function('j', "j.jumpToEvent('end', -30);") },
+    // the departure board and clock on the first platform (src/render/boards.ts), the camera stood in front of the nearest
+    [`review-${r}-board`]: { only, init, wait: 4000, go: new Function('j', "j.jumpToEvent('arrive', -40); setTimeout(() => window.__view.boardPose(5.5), 1500);") },
     [`review-${r}-dusk`]: { only, init, when: 'dusk', wait: 3000, go: new Function('j', `j.jumpTo(j.duration * 0.5); ${lookOut}`) },
   });
 }

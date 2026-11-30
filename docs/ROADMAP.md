@@ -33,7 +33,7 @@ Each a rule that helps every line, chosen because the reviews keep finding its a
 - *Suggested:* **trees for tier 1 from the global canopy height map**, the biggest gap in the route builder review.
 - *Suggested:* **scenery scored by rule**, which condensed long stretches need, and which also feeds Skip, "Most scenic" and the Daily journey.
 - *Suggested:* **the area review as a sweep** on every newly built line, so faults found by eye are caught by the tools as the network grows.
-- *Suggested:* **departure boards by country** from the country pack (they're British everywhere).
+- **The train by rule** and **boards and announcements by country**, done (30 November 2026, branch `stream/by-country`; docs/DESIGN.md): a unit and livery for any service from its country, operator, kind of service, wires, line speed and gauge (France, Belgium, the Netherlands, Switzerland, Austria, Germany and Britain, skeleton lines included); departure boards and station clocks in each country's style on every platform and Piccadilly's concourse, the platform word, the times format, and announcement wording and chimes per country. Still to do: each unit family drawn as itself, real metre-gauge track, live delays on the platform boards.
 - *Suggested:* **metros as cheap city links** (an underground line needs almost no world tiles), starting with Fürth's U1 into Nuremberg.
 - *Suggested:* **more kinds of culture** (`docs/IDEAS.md`, More kinds of culture), first **manners** (queues, escalators, the quiet coach as crowd parameters: every station feels local at no draw cost), **street furniture and road signs by country** (cheap instanced props that say where you are at a glance), and **costumes and decorations by the calendar**; part of item 1.
 

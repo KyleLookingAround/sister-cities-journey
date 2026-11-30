@@ -5,7 +5,8 @@
 // carry their time (northern-stopper-0912), so they're compared without it. At dusk the route files' runs kept their
 // morning ids (castlefield-0944 for the 16:44), which seeded the connecting train; the network's name the real time,
 // so there the connection's trains are compared by id shifted to the hour, and the train after it only by kind (its
-// crowd and its walk are seeded from its id). node:test, no browser.
+// crowd and its walk are seeded from its id). The Oxford Road connection's morning journeys were recorded again when its
+// diesel trains became 2+2 railcars by the train by rule (30 November 2026). node:test, no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
