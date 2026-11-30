@@ -1529,5 +1529,12 @@
     75889.91719328461
    ]
   ]
- }
+ },
+ "sizes": {
+  "fine": 611,
+  "world": 216,
+  "bytes": 8088409,
+  "gzip": 3431845
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/edinburgh-glasgow"
 }

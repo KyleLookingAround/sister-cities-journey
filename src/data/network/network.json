@@ -190,7 +190,9 @@
     "base": 2.4,
     "perKm": 0.31
    },
-   "credits": [],
+   "credits": [
+    "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
+   ],
    "note": "Built by tools/build-line.mjs for edinburgh-glasgow: its origin is the first station's node, its tiles the line's set (src/data/regions/edinburgh-glasgow/). The morning: the passenger at the first station at 10:00.",
    "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   }
