@@ -35,7 +35,7 @@ export function bridgeKind(w: number, style: BridgeStyle | undefined): BridgeKin
   return style?.road ?? 'concrete';
 }
 
-const STEP = 4;   // m between the deck's sections
+const STEP = 8;   // m between the deck's sections (a curve's bend shows little at that; half the triangles of 4 m)
 
 /**
  * One road bridge into `b`: its line resampled every STEP m, the deck's top straight between the ground just beyond each
