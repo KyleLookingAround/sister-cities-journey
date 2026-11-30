@@ -8,7 +8,7 @@
 //                       and lamps, a metro's lit under the ground (and its machines on the concourse above, not drawn)
 import { Track } from './route.ts';
 import { toLatLon, toXZ } from './geo.ts';
-import { EDGE } from './units.ts';
+import { EDGE, LOW_FLOOR, PLATFORM, lowFloor } from './units.ts';
 import type { PlaceDef, PlatformDef, RailLegDef, RouteDef } from './types.ts';
 
 /** A stop's platform by rule: its length and width (m) by mode. */
@@ -42,9 +42,10 @@ export function dressStops(route: RouteDef): RouteDef {
         edge.push([+a.lat.toFixed(7), +a.lon.toFixed(7)]); back.push([+b.lat.toFixed(7), +b.lon.toFixed(7)]);
       }
       const metro = leg.mode === 'metro';
+      const low = leg.mode === 'tram' && lowFloor(leg.service);
       const platform: PlatformDef = { id: `${leg.mode}:${leg.corridor ?? leg.id}`, side, edge, outline: [...edge, ...back.reverse()], lit: true, bench: true,
-        ...(metro ? { covered: true } : leg.mode === 'ferry' ? {} : { shelter: true, ...(leg.mode === 'tram' ? { machine: true } : {}) }),
-        note: `By rule (src/sim/stops.ts): the ${leg.mode} stop's platform, ${size.length} m by ${size.width} m beside the track on the ${side}${st.side ? ' (the side OpenStreetMap\'s platform is on)' : ' (no side in the data)'}.` };
+        ...(metro ? { covered: true } : leg.mode === 'ferry' ? {} : { shelter: true, ...(leg.mode === 'tram' ? { machine: true } : {}) }), ...(low ? { low: true } : {}),
+        note: `By rule (src/sim/stops.ts): the ${leg.mode} stop's platform, ${size.length} m by ${size.width} m beside the track on the ${side}${st.side ? ' (the side OpenStreetMap\'s platform is on)' : ' (no side in the data)'}${low ? `, a low-floor tram's: a kerb ${(PLATFORM - LOW_FLOOR).toFixed(2)} m over its street with a white line` : ''}.` };
       places[st.place] = { ...pl, platforms: [...(pl.platforms ?? []), platform] };
     }
   }

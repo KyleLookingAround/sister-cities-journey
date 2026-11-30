@@ -57,6 +57,10 @@ export interface UnitSpec {
 /** A platform's surface above rail (the standard 915 mm), and its edge from the track's centre, m. */
 export const PLATFORM = 0.915;
 export const EDGE = 1.45;
+/** A low-floor tram's line (lowFloor) is drawn this far above its rail level: its rails, paving and street, so its
+ *  stops, at the network's platform height (PLATFORM) over the rail level, are kerbs about 0.3 m over the street, and its
+ *  floor (the city unit's) about 0.35 m over its rails. The passenger's frame is the same as ever. */
+export const LOW_FLOOR = 0.6;
 export const EYE_STAND = 1.6;
 export const EYE_SEAT = 1.2;
 export const CUSHION = 0.45;
@@ -207,12 +211,15 @@ function cityUnit(service: Pick<ServiceDef, 'unit' | 'cars'>): UnitSpec {
  *  forwards, 2+2 from the windscreen back, the passenger's the front one (pickSeat); drawn with a glazed front on both
  *  decks and no train's nose (src/render/train.ts). */
 function busUnit(service: Pick<ServiceDef, 'unit'>): UnitSpec {
-  const ROAD = 0.765, car = 11.2, lower = ROAD + 0.34, upper = lower + 1.95, rows: Row[] = [];
-  for (let u = car / 2 - 1.0; u > -car / 2 + 2.9; u -= 0.82) rows.push({ u, facing: 1, table: false });
+  const ROAD = 0.765, car = 11.2, lower = ROAD + 0.34, upper = lower + 1.95;
+  // the seats from the windows (two rows to a window, one at each half), so a window seat looks out of glass, not at
+  // the panel between two windows; none over the stairs at the back
+  const windows = evenWindows(-car / 2 + 2.6, car / 2 - 0.3, 1.64, 1.45);
+  const rows: Row[] = windows.flatMap(w => [w.c + w.w / 4, w.c - w.w / 4]).sort((a, b) => b - a).map(u => ({ u, facing: 1 as const, table: false }));
   const windowRows: WindowRow[] = [{ floor: lower, sill: 0.75, head: 1.75 }, { floor: upper, sill: 0.55, head: 1.55 }];
   return { id: 'bus', name: service.unit || 'Bus', cars: 1, car, gap: 0, halfW: 1.27, inW: 1.2, floor: upper, ceiling: 1.8, sill: 0.55, head: 1.55,
     doors: [car / 2 - 1.1, -0.2, -car / 2 + 1.0], doorW: 1.1, doorH: 1.95, leaves: 2, cab: 0, rows, seatV: [-0.88, -0.45, 0.45, 0.88], aisleV: 0, seatW: 0.42,
-    windows: [{ c: car / 2 - 0.55, w: 1.0 }, ...evenWindows(-car / 2 + 0.6, car / 2 - 1.1, 1.3, 1.15)], nose: 'round', livery: TRAM,
+    windows, nose: 'round', livery: TRAM,
     note: 'A red double-decker by reference (a Routemaster\'s shape, a New Routemaster\'s three doors), from memory, no one model.',
     decks: 2, deck: 1, entry: lower, stairs: [{ from: -car / 2 + 1.0, to: -car / 2 + 2.4 }], windowRows, bottom: ROAD + 0.2, cant: ROAD + 4.2, cantIn: 1.7, ceilRise: 0.05, diesel: true };
 }
@@ -241,10 +248,14 @@ interface TrainsFile {
   countries: Record<string, Partial<Record<ServiceKind, KindEntry>>>;
   operators: { re: string; livery?: string; kind?: ServiceKind }[];
   private: Record<string, { liveries: string[] }>;
+  highFloor: { operators: string[] };
 }
 const RULES = TRAINS as unknown as TrainsFile;
 const NAME_RES = RULES.names.map(n => ({ ...n, rx: new RegExp(n.re, 'i') }));
 const OP_RES = RULES.operators.map(o => ({ ...o, rx: new RegExp(o.re, 'i') }));
+const HIGH_RES = RULES.highFloor.operators.map(re => new RegExp(re, 'i'));
+/** Whether a service is a low-floor tram: every tram by rule, but the high-floor operators' (trains.json, highFloor). */
+export const lowFloor = (service: ServiceIn): boolean => trainRule(service).kind === 'tram' && !HIGH_RES.some(rx => rx.test(service.operator ?? ''));
 
 /** What the line tells the rule: its fastest line speed (mph), whether it's wired (most of it), its gauge (mm). */
 export interface LineFacts { vmax?: number; wired?: boolean; gauge?: number }

@@ -161,7 +161,9 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
       for (let i = 0; i + 1 < edge.length; i++) b.orient(ids[2 * i]!, ids[2 * i + 2]!, ids[2 * i + 3]!, ids[2 * i + 1]!, 0, 1, 0);
     };
     strip(k.coping, -0.05, 0.6, 0.02, 1.8);          // coping stones, a little proud of the edge
-    if (!p.abandoned) {
+    // a low-floor tram's stop: a white line along its kerb, no railway's blister strip or yellow line
+    if (!p.abandoned && p.low) strip(k.white, 0.45, 0.6, 0.012, 10);
+    else if (!p.abandoned) {
       strip(k.white, 0.6, 0.66, 0.012, 10);
       strip(k.tactile, 0.66, 1.06, 0.012, 0.4, 1);     // blister paving 400 mm deep, 600 mm back from the edge (from memory)
       strip(k.paint, 1.3, 1.4, 0.012, 10);             // the line behind it (yellow in Britain, white on the continent: the sign style's)

@@ -1,6 +1,15 @@
 [
   {
     "date": "2026-11-30",
+    "id": "2026-11-30-tram-stops",
+    "items": [
+      "Low-floor trams in Sheffield, Birmingham and Blackpool now stop at low kerbs with a white line, not railway platforms. Metrolink's high-floor trams keep their high platforms.",
+      "Supertram is in its blue, orange and red.",
+      "On the red bus, every window seat upstairs now looks out of a window."
+    ]
+  },
+  {
+    "date": "2026-11-30",
     "id": "2026-11-30-coverage-map",
     "items": [
       "A new Coverage map, from Settings: every region as its real shape, coloured by how much of it is built, with the lines and stations on top. Pinch and drag to zoom from the UK out to Europe, and tap a region for its card: what is built, which icons are in, and what is still outline.",

@@ -20,6 +20,7 @@ import { mapColor } from './palette.ts';
 import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, matte, shiny, TrackIndex, type DrawnTrack, type LineCtx } from './linekit.ts';
 import { buildStations, stationsDrawn } from './stations.ts';
 import { ROAD } from '../sim/stops.ts';
+import { LOW_FLOOR, lowFloor } from '../sim/units.ts';
 import { buildLandmarks } from './landmarks.ts';
 import { buildLineside } from './lineside.ts';
 import { buildTunnels } from './tunnels.ts';
@@ -245,12 +246,16 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
   } : undefined;
   const ctx: LineCtx = { route, leg, ground, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk,
     shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1, ...(street ? { street } : {}) };
+  // a low-floor tram's rails, street, buffers and wires drawn LOW_FLOOR above its rail level (src/sim/units.ts), so its
+  // stops, drawn as ever over the rail level, are low kerbs
+  const lift = leg.mode === 'tram' && lowFloor(leg.service) ? LOW_FLOOR : 0;
+  const raised: LineCtx = lift ? { ...ctx, railY: (x, z) => ground.railLevel(x, z) + lift } : ctx;
 
   // (a bus runs on the road: no rails, sleepers or bed)
-  if (leg.mode !== 'bus' && leg.mode !== 'ferry') buildTracks(ctx);
-  buildStreet(ctx);
-  buildBuffers(ctx);
-  buildOle(ctx);
+  if (leg.mode !== 'bus' && leg.mode !== 'ferry') buildTracks(raised);
+  buildStreet(raised);
+  buildBuffers(raised);
+  buildOle(raised);
   g.add(buildStations(ctx));
   g.add(buildLandmarks(ctx));
   g.add(buildLineside(ctx));

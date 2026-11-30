@@ -6,6 +6,7 @@ import { net, routeOf } from './net.ts';
 import { plan, morning } from '../src/sim/network.ts';
 import { dressStops } from '../src/sim/stops.ts';
 import { hallsOf } from '../src/render/tunnels.ts';
+import { lowFloor, unitFor } from '../src/sim/units.ts';
 import { stationIndex } from '../src/sim/stations.ts';
 import type { RailLegDef, WalkLegDef } from '../src/sim/types.ts';
 
@@ -107,4 +108,27 @@ test('transit: the Mersey Ferry sails from Pier Head (James Street) to Seacombe 
   assert.ok(plan(n, 'hamilton-square', 'liverpool-james-street', morning(n, 'hamilton-square'), 1).length > 0, 'and back from Woodside');
   const boat = unitFor({ unit: 'Ferry', cars: 1, operator: 'Mersey Ferry', lang: 'en-GB' });
   assert.equal(boat.id, 'ferry'); assert.equal(boat.livery.body, 'merseyferry-body');
+});
+
+test('transit: every seat on the bus looks out of a window, upstairs and down', () => {
+  const bus = unitFor({ unit: 'Bus', operator: 'London Buses', cars: 1, lang: 'en-GB' });
+  assert.equal(bus.id, 'bus');
+  for (const r of bus.rows) assert.ok(bus.windows.some(w => Math.abs(r.u - w.c) < w.w / 2 - 0.1), `row at ${r.u.toFixed(2)} by a window`);
+});
+
+test('transit: Supertram wears its own colours, not the railway\'s', () => {
+  assert.equal(unitFor({ unit: 'Tram', operator: 'Supertram', cars: 2, lang: 'en-GB' }).livery.body, 'supertram-body');
+});
+
+test('transit: trams are low-floor by rule, their stops low kerbs with a white line; Metrolink\'s are high-floor', () => {
+  assert.equal(lowFloor({ unit: 'Tram', operator: 'Supertram', cars: 2, lang: 'en-GB' }), true);
+  assert.equal(lowFloor({ unit: 'Tram', operator: 'Metrolink', cars: 2, lang: 'en-GB' }), false);
+  assert.equal(lowFloor({ unit: 'Metro', operator: 'RATP', cars: 4, lang: 'fr-FR' }), false);
+  const stopOf = (from: string, to: string) => {
+    const r = dressStops(routeOf(from, to));
+    return Object.values(r.places).flatMap(p => p.platforms ?? []).filter(p => p.id.startsWith('tram:'));
+  };
+  const sheffield = stopOf('sheffield', 'university-of-sheffield'), manchester = stopOf('piccadilly', 'st-peters-square');
+  assert.ok(sheffield.length && sheffield.every(p => p.low), 'Supertram\'s stops are low');
+  assert.ok(manchester.length && manchester.every(p => !p.low), 'Metrolink\'s are not');
 });

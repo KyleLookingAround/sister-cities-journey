@@ -119,6 +119,8 @@ export interface PlatformDef {
   track?: string;
   /** OSM's tags: shelter, bench, lit, covered (under a roof), tactile paving; abandoned for a disused platform. */
   shelter?: boolean; bench?: boolean; lit?: boolean; covered?: boolean; tactile?: boolean; abandoned?: boolean;
+  /** A low-floor tram's stop (src/sim/stops.ts): a low kerb over its street, with a white line, not a railway's yellow. */
+  low?: boolean;
   /** A ticket machine on it (a tram stop's, by rule: src/sim/stops.ts). */
   machine?: boolean;
   osm?: string;
