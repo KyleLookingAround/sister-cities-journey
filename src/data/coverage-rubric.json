@@ -190,7 +190,12 @@
     "AT": "Austria",
     "IT": "Italy",
     "ES": "Spain",
-    "DK": "Denmark"
+    "DK": "Denmark",
+    "PT": "Portugal",
+    "CZ": "Czechia",
+    "PL": "Poland",
+    "SE": "Sweden",
+    "NO": "Norway"
   },
   "planned": [
     {

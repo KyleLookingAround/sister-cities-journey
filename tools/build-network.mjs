@@ -325,7 +325,7 @@ function graphOf(rel) {
     if (m.type !== 'way' || /platform|stop/.test(m.role ?? '')) continue;
     const w = ways.get(m.ref); if (!w?.geometry || !w.nodes) continue;
     for (let i = 0; i < w.nodes.length; i++) {
-      const g = w.geometry[i]; if (!g) continue; pos.set(w.nodes[i], [g.lat, g.lon]);
+      pos.set(w.nodes[i], [w.geometry[2 * i], w.geometry[2 * i + 1]]);
       if (i) { const a = w.nodes[i - 1], b = w.nodes[i], d = dist(pos.get(a), pos.get(b));
         (adj.get(a) ?? adj.set(a, []).get(a)).push([b, d, w.id]); (adj.get(b) ?? adj.set(b, []).get(b)).push([a, d, w.id]); }
     }
@@ -426,7 +426,7 @@ for (const rel of rels2) {
   const platM = rel.members.filter(m => /^platform/.test(m.role ?? ''));
   const pts = (stopM.length >= 2 ? stopM : platM).map(m => {
     if (m.type === 'node') { const n = nodes.get(m.ref); return n && { lat: n.lat, lon: n.lon, name: n.tags?.name }; }
-    const w = ways.get(m.ref); if (!w?.geometry?.length) return null; const g = w.geometry, c = g.reduce((s, p) => [s[0] + p.lat / g.length, s[1] + p.lon / g.length], [0, 0]); return { lat: c[0], lon: c[1], name: w.tags?.name };
+    const w = ways.get(m.ref); if (!w?.geometry?.length) return null; const g = w.geometry, n = g.length / 2; let a = 0, b = 0; for (let i = 0; i < n; i++) { a += g[2 * i]; b += g[2 * i + 1]; } return { lat: a / n, lon: b / n, name: w.tags?.name };
   }).filter(Boolean);
   const stops0 = [];
   for (const p of pts) { const s = stationOf(p.lat, p.lon, p.name); if (s && stops0[stops0.length - 1] !== s && !stops0.includes(s)) stops0.push(s); }
