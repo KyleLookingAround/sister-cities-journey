@@ -7,11 +7,11 @@ import netJson from '../data/network/network.json';
 import { JOIN, destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
-import { addSkeleton, addSkeletonLines, corridorOf, countriesBetween, idsOf, placeOf } from '../sim/skeleton.ts';
+import { addSkeleton, addSkeletonLines, addSkeletonPlaces, corridorOf, countriesBetween, idsOf, placeOf } from '../sim/skeleton.ts';
 import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
 import { retrying } from './retry.ts';
-import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
+import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
 export const NET = netJson as unknown as NetworkDef;
 type Loaders<T> = Record<string, () => Promise<T>>;
@@ -27,6 +27,8 @@ const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'defaul
 // each region's line bodies, fetched when a journey rides them
 const SKELETON = import.meta.glob('../data/network/skeleton/index.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef>;
 const SKELETON_LINES = import.meta.glob('../data/network/skeleton/lines/*.json', { import: 'default' }) as unknown as Loaders<SkeletonLinesDef>;
+// (each country's stations in full, folded in before its lines: the index holds them in brief till then)
+const SKELETON_PLACES = import.meta.glob('../data/network/skeleton/places/*.json', { import: 'default' }) as unknown as Loaders<SkeletonPlacesDef>;
 const SKELETON_REGIONS = import.meta.glob('../data/network/skeleton/regions/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
 // the tier-0 transit runs (every tram and metro of a country or a city by rule, tools/build-transit.mjs): an index each,
 // folded in after the national skeleton, their bodies in a folder each
@@ -67,8 +69,10 @@ export function loadLinesFor(from: string, to: string): Promise<void> {
   return Promise.all(countriesFor(from, to).map(cc => {
     let p = linesLoaded.get(cc);
     if (!p) {
-      const f = SKELETON_LINES[`../data/network/skeleton/lines/${cc}.json`];
-      p = f && IDX ? retrying(f).then(l => { if (l) { addSkeletonLines(NET, IDX!, l); fresh(); } }).catch(e => console.warn(`the skeleton lines of ${cc} could not be loaded`, e)) : Promise.resolve();
+      const f = SKELETON_LINES[`../data/network/skeleton/lines/${cc}.json`], fp = SKELETON_PLACES[`../data/network/skeleton/places/${cc}.json`];
+      p = f && IDX ? Promise.all([fp ? retrying(fp) : Promise.resolve(null), retrying(f)])
+        .then(([pl, l]) => { if (pl) addSkeletonPlaces(NET, IDX!, pl); if (l) addSkeletonLines(NET, IDX!, l); fresh(); })
+        .catch(e => console.warn(`the skeleton lines of ${cc} could not be loaded`, e)) : Promise.resolve();
       linesLoaded.set(cc, p);
     }
     return p;

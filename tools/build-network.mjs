@@ -72,6 +72,11 @@ const RULES = {
   IT: { pbf: 'italy', levels: ['4'], names: ['name:en', 'name:de', 'name:fr', 'name:sl'] },
   ES: { pbf: 'spain', levels: ['6'], names: ['name:en', 'name:ca', 'name:eu', 'name:gl'] },
   DK: { pbf: 'denmark', levels: ['4'], names: ['name:en', 'name:de'] },
+  PT: { pbf: 'portugal', levels: ['6'], names: ['name:en', 'name:mwl'] },
+  CZ: { pbf: 'czech_republic', levels: ['6'], names: ['name:en', 'name:de', 'name:pl'] },
+  PL: { pbf: 'poland', levels: ['4'], names: ['name:en', 'name:de', 'name:csb', 'name:szl'] },
+  SE: { pbf: 'sweden', levels: ['4'], names: ['name:en', 'name:se', 'name:fi'] },
+  NO: { pbf: 'norway', levels: ['4'], names: ['name:en', 'name:se', 'name:nn', 'name:nb'] },
 };
 for (const cc of CCS) if (!RULES[cc] || !COUNTRIES[cc]) { console.error(`no skeleton rules for ${cc} yet`); process.exit(1); }
 /** The skeleton's announcements by language: {op}, {to}, {calls} and {next} filled in (from memory of each country's). */
@@ -84,16 +89,21 @@ const ANNOUNCE = {
   'de-AT': { board: 'Herzlich willkommen im {op} nach {to}.', next: 'Nächster Halt: {next}.', last: 'In Kürze erreichen wir {next}. Dieser Zug endet hier. Bitte alle aussteigen.', and: ' und ' },
   'it-IT': { board: 'Benvenuti a bordo di questo treno {op} per {to}. Fermerà a {calls}.', next: 'Prossima fermata: {next}.', last: 'Stiamo arrivando a {next}, capolinea di questo treno. Vi invitiamo a non dimenticare i vostri bagagli. Grazie per aver viaggiato con {op}.', and: ' e ' },
   'es-ES': { board: 'Bienvenidos a bordo de este tren de {op} con destino {to}. Efectuará parada en {calls}.', next: 'Próxima estación: {next}.', last: 'Próxima estación: {next}, final de trayecto. Por favor, no olviden sus pertenencias. Gracias por viajar con {op}.', and: ' y ' },
+  'pt-PT': { board: 'Bem-vindos a bordo deste comboio da {op} com destino a {to}. Este comboio efetua paragem em {calls}.', next: 'Próxima estação: {next}.', last: 'Próxima estação: {next}, término deste comboio. Não se esqueça dos seus pertences. Obrigado por viajar com a {op}.', and: ' e ' },
+  'cs-CZ': { board: 'Vítáme vás ve vlaku {op} do stanice {to}. Vlak zastavuje ve stanicích {calls}.', next: 'Příští stanice: {next}.', last: 'Příští stanice: {next}, konečná. Prosíme, nezapomeňte si svá zavazadla. Děkujeme, že jste cestovali s {op}.', and: ' a ' },
+  'pl-PL': { board: 'Witamy w pociągu {op} do stacji {to}. Pociąg zatrzymuje się na stacjach {calls}.', next: 'Następna stacja: {next}.', last: 'Następna stacja: {next}, stacja końcowa. Prosimy o zabranie bagażu. Dziękujemy za podróż z {op}.', and: ' i ' },
+  'sv-SE': { board: 'Välkommen ombord på {op}s tåg mot {to}. Tåget stannar i {calls}.', next: 'Nästa station: {next}.', last: 'Nästa station: {next}, där tåget slutar. Glöm inte ditt bagage. Tack för att du reser med {op}.', and: ' och ' },
+  'nb-NO': { board: 'Velkommen om bord på {op}s tog til {to}. Toget stopper på {calls}.', next: 'Neste stasjon: {next}.', last: 'Neste stasjon: {next}, endestasjon. Husk bagasjen din. Takk for at du reiste med {op}.', and: ' og ' },
   'da-DK': { board: 'Velkommen om bord på dette tog fra {op} mod {to}. Toget standser i {calls}.', next: 'Næste station er {next}.', last: 'Vi ankommer nu til {next}, hvor toget ender. Husk venligst din bagage. Tak fordi du rejste med {op}.', and: ' og ' },
 };
 for (const [a, b] of [['fr-BE', 'fr-FR'], ['fr-CH', 'fr-FR'], ['fr-LU', 'fr-FR'], ['nl-BE', 'nl-NL'], ['it-CH', 'it-IT']]) ANNOUNCE[a] = ANNOUNCE[b];
 /** An operator OSM names in long or several languages, as passengers know it (from memory, 2026). */
 const OPERATORS = { 'NMBS/SNCB': 'SNCB', 'SNCB/NMBS': 'SNCB', 'NMBS': 'SNCB', 'Nederlandse Spoorwegen': 'NS', 'Société Nationale des Chemins de fer Luxembourgeois': 'CFL',
   'Thalys': 'Eurostar', 'Thalys International': 'Eurostar', 'Trenitalia S.p.A.': 'Trenitalia', 'Renfe Viajeros': 'Renfe', 'Renfe Operadora': 'Renfe', 'Danske Statsbaner': 'DSB',
-  'Schweizerische Bundesbahnen SBB': 'SBB', 'SBB CFF FFS': 'SBB', 'ÖBB-Personenverkehr AG': 'ÖBB', 'ÖBB Personenverkehr': 'ÖBB', 'Österreichische Bundesbahnen': 'ÖBB',
+  'Schweizerische Bundesbahnen SBB': 'SBB', 'Comboios de Portugal': 'CP', 'CP - Comboios de Portugal': 'CP', 'České dráhy, a.s.': 'České dráhy', 'ČD': 'České dráhy', 'PKP Intercity S.A.': 'PKP Intercity', 'Statens järnvägar': 'SJ', 'Vy Tog': 'Vy', 'NSB': 'Vy', 'Norges Statsbaner': 'Vy', 'SBB CFF FFS': 'SBB', 'ÖBB-Personenverkehr AG': 'ÖBB', 'ÖBB Personenverkehr': 'ÖBB', 'Österreichische Bundesbahnen': 'ÖBB',
   'DB Regio AG': 'DB Regio', 'DB Fernverkehr AG': 'DB Fernverkehr', 'SNCF Voyageurs': 'SNCF', 'Rhätische Bahn': 'RhB', 'Rhaetian Railway': 'RhB', 'Matterhorn Gotthard Bahn': 'MGB' };
 /** Those that run the track, never the trains: the brand, or the country's operator, instead. */
-const INFRA = /^(Network Rail|DB (InfraGO|Netz)( AG)?|DB InfraGO AG|SNCF Réseau|Infrabel|ProRail|RFI|Rete Ferroviaria Italiana|Adif|Banedanmark|ÖBB-Infrastruktur( AG)?|CFL Infrastructure)$/i;
+const INFRA = /^(Infraestruturas de Portugal|Správa železnic|PKP Polskie Linie Kolejowe( S\.A\.)?|PKP PLK|Trafikverket|Bane NOR|Network Rail|DB (InfraGO|Netz)( AG)?|DB InfraGO AG|SNCF Réseau|Infrabel|ProRail|RFI|Rete Ferroviaria Italiana|Adif|Banedanmark|ÖBB-Infrastruktur( AG)?|CFL Infrastructure)$/i;
 
 // ---------------------------------------------------------------------------------------------------------------
 // the extracts, cut
@@ -606,19 +616,21 @@ const parts = [...comps.values()].sort((a, b) => b.length - a.length).slice(1).m
 
 // a corridor in the lines file of every country it calls in (a journey through either has it)
 const ccsOf = l => new Set(l.ids.map(ccOf).filter(c => CCS.includes(c)));
+// the index: every station in brief (the picker lists and searches them all, the planner tells their countries), each
+// country's places in full in places/<country>.json (loaded with its lines)
+places.sort((a, b) => a.id.localeCompare(b.id));
+// (every region a station is in: the skeleton's own, and a built one's, Greater Manchester's, where the skeleton's
+// stations join it)
+const regionIds = [...new Set([...Object.keys(regions), ...places.map(x => x.region)])].sort(), regionIx = new Map(regionIds.map((r, i) => [r, i]));
 const index = {
-  version: 2,
-  note: `The skeleton (tier 0) of the railway of ${CCS.join(', ')}, by tools/build-network.mjs from OpenStreetMap (ODbL, © OpenStreetMap contributors): every station a passenger line serves; each country's corridors and trains in lines/<country>.json. Made up but realistic timetables; units by rule. Regenerated, never edited by hand.`,
+  version: 3,
+  note: `The skeleton (tier 0) of the railway of ${CCS.join(', ')}, by tools/build-network.mjs from OpenStreetMap (ODbL, © OpenStreetMap contributors): every station a passenger line serves in brief; each country's stations in full in places/<country>.json, its corridors and trains in lines/<country>.json. Made up but realistic timetables; units by rule. Regenerated, never edited by hand.`,
   countries: Object.fromEntries(CCS.map(cc => [cc, { lang: COUNTRIES[cc].lang, date: '2026-11-28', start: '09:10', fare: { currency: COUNTRIES[cc].currency, ...COUNTRIES[cc].fare }, links: [...links[cc]].sort() }])),
-  regions: Object.fromEntries(Object.entries(regions).sort((a, b) => a[0].localeCompare(b[0]))),
-  places: places.sort((a, b) => a.id.localeCompare(b.id)).map(s => {
-    // (the id left out where it's the name's own, as the page works it out: src/sim/skeleton.ts, slugOf)
-    const t = [s.id === slug(s.name) ? '' : s.id, s.name, s.lat, s.lon, s.region, s.code];
-    if (s.alt.length || s.settlement || s.ele !== undefined) t.push(s.alt);
-    if (s.settlement || s.ele !== undefined) t.push(s.settlement ?? []);
-    if (s.ele !== undefined) t.push(s.ele);
-    return t;
-  }),
+  regions: Object.fromEntries(regionIds.map(r => [r, regions[r]])),
+  regionIds,
+  // [id ('' where it's the name's own, as the page works it out: src/sim/skeleton.ts, slugId), name, region (its place
+  // in regionIds), lat, lon (to 0.01 degrees, until its country's places come), other names?]
+  stations: places.map(s => { const t = [s.id === slug(s.name) ? '' : s.id, s.name, regionIx.get(s.region) ?? -1, Math.round(s.lat * 100) / 100, Math.round(s.lon * 100) / 100]; if (s.alt.length) t.push(s.alt); return t; }),
   passed: places.filter(s => !called.has(s.id)).map(s => s.id).sort(),
   // the region each built station a line serves stands in, where that isn't its frame's (Euston, built in Greater
   // Manchester's frame, in Greater London): the picker lists it there
@@ -629,7 +641,7 @@ const index = {
   announce: Object.fromEntries([...new Set(['en-GB', ...patterns.map(p => p.lang ?? COUNTRIES[p.cc].lang)])].sort().map(l => [l, ANNOUNCE[l] ?? ANNOUNCE['en-GB']])),
 };
 const out = join(root, 'src/data/network/skeleton');
-for (const d of ['regions', 'lines']) { rmSync(join(out, d), { recursive: true, force: true }); mkdirSync(join(out, d), { recursive: true }); }
+for (const d of ['regions', 'lines', 'places']) { rmSync(join(out, d), { recursive: true, force: true }); mkdirSync(join(out, d), { recursive: true }); }
 writeFileSync(join(out, 'index.json'), JSON.stringify(index) + '\n');
 const pats = patterns.sort((a, b) => a.id.localeCompare(b.id));
 // the line bodies a file of about 150 KB at most, a region's in as few as hold them (a line and the one it reverses
@@ -650,10 +662,10 @@ const fileOf = new Map(), byFile = new Map();
   }
 }
 // a station in a lines file by its place in the index (a built one by its id)
-const placeIx = new Map(index.places.map((t, i) => [places[i].id, i]));
+const placeIx = new Map(places.map((s, i) => [s.id, i]));
 // (a line whose stations are its other direction's the other way round leaves them out)
 const byId2 = new Map(sorted.map(l => [l.id, l]));
-const lineBytes = {};
+const lineBytes = {}, placeBytes = {};
 for (const cc of CCS) {
   const mine = sorted.filter(l => ccsOf(l).has(cc)), ids = new Set(mine.map(l => l.id));
   const file = {
@@ -663,10 +675,16 @@ for (const cc of CCS) {
   };
   const t = JSON.stringify(file) + '\n'; lineBytes[cc] = t.length;
   writeFileSync(join(out, 'lines', `${cc}.json`), t);
+  // its places in full: its own stations and those over the border its lines call at, [station (its place in the
+  // index), lat, lon, code, settlement ([] for none), altitude?]
+  const want = new Set([...places.filter(x => x.cc === cc).map(x => placeIx.get(x.id)), ...mine.flatMap(l => l.ids.map(id => placeIx.get(id)).filter(i => i !== undefined))]);
+  const pf = { country: cc, places: [...want].sort((a, b) => a - b).map(i => { const x = places[i], t = [i, x.lat, x.lon, x.code, x.settlement ?? []]; if (x.ele !== undefined) t.push(x.ele); return t; }) };
+  const pt = JSON.stringify(pf) + '\n'; placeBytes[cc] = pt.length;
+  writeFileSync(join(out, 'places', `${cc}.json`), pt);
 }
 const byRegion = byFile;
 let bytes = 0;
 for (const [r, corridors] of [...byRegion.entries()].sort()) { const t = JSON.stringify({ region: r, corridors }) + '\n'; bytes += t.length; writeFileSync(join(out, 'regions', `${r}.json`), t); }
 const ib = JSON.stringify(index).length;
-console.log(`wrote index ${(ib / 1024).toFixed(0)} KB (${index.places.length} places, ${Object.keys(index.regions).length} new regions, ${parts.length} parts apart), lines ${Object.entries(lineBytes).map(([c, b]) => `${c} ${(b / 1024).toFixed(0)} KB`).join(', ')} (${sorted.length} corridors, ${patterns.length} patterns), ${byRegion.size} region files ${(bytes / 1024).toFixed(0)} KB`);
+console.log(`wrote index ${(ib / 1024).toFixed(0)} KB (${index.stations.length} stations, ${Object.keys(index.regions).length} new regions, ${parts.length} parts apart), places ${Object.entries(placeBytes).map(([c, b]) => `${c} ${(b / 1024).toFixed(0)} KB`).join(', ')}, lines ${Object.entries(lineBytes).map(([c, b]) => `${c} ${(b / 1024).toFixed(0)} KB`).join(', ')} (${sorted.length} corridors, ${patterns.length} patterns), ${byRegion.size} region files ${(bytes / 1024).toFixed(0)} KB`);
 for (const cc of CCS) console.log(`  ${cc}: ${places.filter(s => s.cc === cc).length} stations, ${sorted.filter(l => l.first.cc === cc).length} lines starting there, links ${[...links[cc]].join(' ') || 'none'}`);
