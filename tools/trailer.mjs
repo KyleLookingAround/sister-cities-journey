@@ -36,7 +36,7 @@ const SHOTS = {
   'stk-viaduct-high': { init: { ...STK, when: 'morning' }, secs: 4, go: `const e = j.events().find(e => /mersey/i.test(e.name)) ?? { t: 200 }; j.jumpTo(e.t - 2); j.outside(true, 'high', 170);` },
   'beziers-summer': { init: { from: 'beziers', to: 'agde', date: '2026-07-15', when: 'midday' }, secs: 4, go: `j.jumpTo(j.duration * 0.55); j.outside(true, 'alongside', 55);` },
   'beziers-seat': { init: { from: 'beziers', to: 'agde', date: '2026-07-15', when: 'midday' }, secs: 4, go: `j.jumpTo(j.duration * 0.5); ${LOOK(62, -6)}` },
-  'fuerth-outside': { init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof', when: 'midday' }, secs: 4, go: `j.jumpToEvent('call:zirndorf-kneippallee', -40); j.outside(true, 'alongside', 55);` },
+  'fuerth-outside': { init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof', when: 'midday' }, secs: 4, go: `j.jumpTo(j.duration * 0.5); j.outside(true, 'alongside', 55);` },
   'blackpool-tram': { init: { from: 'blackpool-north', to: 'pleasure-beach', when: 'dusk' }, secs: 4, go: `j.jumpTo(j.duration * 0.6); j.outside(true, 'alongside', 40);` },
   'blackpool-tram-seat': { init: { from: 'blackpool-north', to: 'pleasure-beach', when: 'dusk' }, secs: 4, go: `j.jumpTo(j.duration * 0.6); ${LOOK(62, -4)}` },
   'london-bus': { init: { from: 'london-waterloo', to: 'westminster-abbey', when: 'midday' }, secs: 4, go: `j.jumpTo(j.duration * 0.55);` },
