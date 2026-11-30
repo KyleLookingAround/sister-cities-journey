@@ -1,6 +1,15 @@
 [
   {
     "date": "2026-11-30",
+    "id": "2026-11-30-sleepers",
+    "items": [
+      "Sleeper trains run once a night, leaving late and arriving in the morning: the Caledonian Sleeper to Inverness and Fort William, Nightjets to Rome and Venice, the Intercités de nuit to Briançon and Portbou, and the night train from Prague to Vienna.",
+      "Every station in Ireland, Finland and Slovakia: Dublin to Cork, Helsinki to Rovaniemi on the night train, Bratislava to Košice.",
+      "The Flåm line and the Nordland line to Bodø."
+    ]
+  },
+  {
+    "date": "2026-11-30",
     "id": "2026-11-30-schwebebahn",
     "items": [
       "Ride Wuppertal's Schwebebahn, hanging under its beam over the River Wupper, from Vohwinkel to Oberbarmen. The best seat is at the front.",

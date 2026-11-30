@@ -1,7 +1,7 @@
 // Europe on the skeleton (tier 0, docs/decisions/ADR-2026-11-29-tiers.md): journeys across the countries plan with
 // sensible changes and ride end to end on the page, long stretches condensed: Manchester Piccadilly to Fürth, Stockport
 // to Zirndorf (onto the built Fürth line), London to Zürich, Paris to Béziers (onto the built Béziers line) and Brussels
-// to Amsterdam, and on the later stages' lines Zürich to Milan, Madrid to Barcelona and Prague to Vienna. Each loads only the skeleton lines of the countries it goes through, and what it fetches of the
+// to Amsterdam, and on the later stages' lines Zürich to Milan, Madrid to Barcelona, Prague to Vienna, Dublin to Cork, Bratislava to Košice and Helsinki to Tampere. Each loads only the skeleton lines of the countries it goes through, and what it fetches of the
 // skeleton (the index, those countries' lines, the regions' line bodies it rides) stays within budget, gzipped as
 // GitHub Pages serves it.
 // Covers: tools/build-network.mjs tools/line/skeleton-osm.mjs src/sim/skeleton.ts src/sim/network.ts src/sim/condense.ts src/app/network.ts src/boot.ts src/data/network/skeleton/**
@@ -18,6 +18,9 @@ const JOURNEYS = [
   ['zurich-hauptbahnhof', 'milano-centrale', /Z.rich/, /Milano Centrale/, ['CH', 'IT']],
   ['madrid-puerta-de-atocha-almudena-grandes', 'barcelona-sants', /Madrid/, /Barcelona/, ['ES']],
   ['praha-hlavni-nadrazi', 'wien-hauptbahnhof', /Praha/, /Wien/, ['AT', 'CZ']],
+  ['dublin-heuston', 'cork-kent', /Heuston/, /Cork/, ['IE']],
+  ['bratislava-hlavna-stanica', 'kosice', /Bratislava/, /Ko.ice/, ['SK']],
+  ['helsinki', 'tampere', /Helsinki/, /Tampere/, ['FI']],
 ];
 // the most of the skeleton one journey fetches, gzipped (the index, its countries' lines, its regions' bodies)
 const BUDGET_KB = 1600;
