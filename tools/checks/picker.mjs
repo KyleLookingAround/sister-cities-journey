@@ -22,7 +22,7 @@ export default async function ({ open, ok, side }) {
     line: document.querySelector('.start .trip-line')?.textContent, swap: !document.querySelector('.start .trip .swap')?.disabled,
     open: !!document.querySelector('[data-picker]:not(.gone)'), sheet: document.querySelector('[data-picker] h3')?.textContent, sub: document.querySelector('[data-picker] .pk-sub')?.textContent,
     opts: [...document.querySelectorAll('[data-picker] [role="option"]')].map(o => ({ id: o.dataset.id ?? o.dataset.journey, name: o.querySelector('.pk-name').textContent, line: o.querySelector('.pk-line').textContent, off: o.getAttribute('aria-disabled') === 'true' })),
-    heads: [...document.querySelectorAll('[data-picker] .pk-head')].map(e => e.textContent), cards: [...document.querySelectorAll('[data-picker] .pk-card')].filter(e => e.offsetParent).length,
+    heads: [...document.querySelectorAll('[data-picker] .pk-head')].map(e => e.textContent), more: [...document.querySelectorAll('[data-picker]:not(.gone) .pk-more')].some(e => !e.hidden), cards: [...document.querySelectorAll('[data-picker] .pk-card')].filter(e => e.offsetParent).length,
     focus: document.activeElement?.matches('[data-picker] input[type=search]') ? 'search' : document.activeElement?.dataset?.pick ?? document.activeElement?.dataset?.tab ?? document.activeElement?.tagName,
     tab: document.querySelector('[data-picker] [role="tab"][aria-selected="true"]')?.dataset.tab ?? null, tabs: [...document.querySelectorAll('[data-picker] [role="tab"]')].map(t => t.textContent),
     chips: [...document.querySelectorAll('[data-picker] .pk-chip')].filter(e => e.offsetParent).map(c => (c.getAttribute('aria-pressed') === 'true' ? '*' : '') + c.textContent),
@@ -49,7 +49,7 @@ export default async function ({ open, ok, side }) {
         ok('picker: From opens on All stations, with the search focused', s.open && s.sheet === 'From' && s.focus === 'search' && s.tab === 'stations' && s.tabs.join() === 'Saved,Iconic,All stations', JSON.stringify({ open: s.open, sheet: s.sheet, focus: s.focus, tab: s.tab, tabs: s.tabs }));
         // (thousands of stations with the skeleton: the journey's own region first, the rest after "Show more")
         ok('picker: every start, grouped by country and region, a chip for each country', ['Stockport', 'Hazel Grove'].every(n => s.opts.some(o => o.name === n))
-          && s.heads[0]?.includes('United Kingdom · Greater Manchester') && s.heads.length > 3 && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To ')
+          && s.heads[0]?.includes('United Kingdom · Greater Manchester') && (s.heads.length > 3 || s.more) && s.opts.find(o => o.name === 'Stockport')?.line.startsWith('To ')
           && s.chips[0] === '*All countries' && ['France', 'Germany', 'Switzerland', 'United Kingdom'].every(c => s.chips.some(x => x.endsWith(c))), JSON.stringify({ heads: s.heads, chips: s.chips }));
         await page.keyboard.type('BEZ'); s = await state(page);
         ok('picker: the search ignores accents and case', s.opts[0]?.name === 'Béziers', JSON.stringify(s.opts.slice(0, 3)));
@@ -59,7 +59,7 @@ export default async function ({ open, ok, side }) {
         ok('picker: a station that can\'t be a start says why', s.opts.some(o => o.id === 'heilbronn-hbf' && o.off && /No trains start here/.test(o.line)), JSON.stringify(s.opts));
         // a country chip: the list narrows, the choice is kept, and a station it hides says so
         await fill(page, ''); await click(page, '[data-picker] .pk-chip[data-country="FR"]'); s = await state(page);
-        ok('picker: a country chip shows only its stations, and is remembered', s.opts.length === 3 && s.opts.every(o => ['beziers', 'vias', 'agde'].includes(o.id)) && s.chips.includes('*🇫🇷 France') && JSON.stringify(s.prefs.pickCountries) === '["FR"]', JSON.stringify({ opts: s.opts.map(o => o.id), chips: s.chips, kept: s.prefs.pickCountries }));
+        ok('picker: a country chip shows only its stations, and is remembered', ['beziers', 'vias', 'agde'].every(id => s.opts.some(o => o.id === id)) && !s.opts.some(o => ['stockport', 'piccadilly', 'hazel-grove'].includes(o.id)) && s.chips.includes('*🇫🇷 France') && JSON.stringify(s.prefs.pickCountries) === '["FR"]', JSON.stringify({ opts: s.opts.map(o => o.id), chips: s.chips, kept: s.prefs.pickCountries }));
         await fill(page, ''); await click(page, '[data-picker] [data-tab="saved"]'); s = await state(page);
         ok('picker: a filter shows as a chip on every tab, so it can be cleared', s.chips.includes('*🇫🇷 France'), JSON.stringify(s.chips));
         await click(page, '[data-picker] [data-tab="stations"]'); await fill(page, 'stockp'); s = await state(page);
@@ -135,6 +135,8 @@ export default async function ({ open, ok, side }) {
       try {
         await ctx.addInitScript(() => { window.__today = '2026-12-01'; });
         await page.goto(page.url().replace(/\?.*$/, '')); await ready(page);
+        // (the card comes once the whole network is in, just after the start screen: docs/DESIGN.md, Loading)
+        await page.waitForSelector('.start [data-daily]', { timeout: 60000 }).catch(() => {});
         const card = () => page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c && { tag: c.tagName, here: c.classList.contains('here'), label: c.querySelector('.label')?.textContent, name: c.querySelector('b')?.textContent, streak: c.querySelector('[data-streak]')?.textContent ?? '', today: /Ridden today/.test(c.textContent), count: !c.querySelector('.daily-count')?.hidden }; });
         let c = await card(); const name = c?.name;
         // (the day's pick moves as lines are built: a day whose pick is the default journey would already be on it)

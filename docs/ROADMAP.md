@@ -36,7 +36,7 @@ Each a rule that helps every line, chosen because the reviews keep finding its a
 - *Suggested:* **scenery scored by rule**, which condensed long stretches need, and which also feeds Skip, "Most scenic" and the Daily journey.
 - *Suggested:* **the area review as a sweep** on every newly built line, so faults found by eye are caught by the tools as the network grows.
 - **The train by rule** and **boards and announcements by country**, done (30 November 2026, branch `stream/by-country`; docs/DESIGN.md): a unit and livery for any service from its country, operator, kind of service, wires, line speed and gauge (France, Belgium, the Netherlands, Switzerland, Austria, Germany and Britain, skeleton lines included); departure boards and station clocks in each country's style on every platform and Piccadilly's concourse, the platform word, the times format, and announcement wording and chimes per country. Still to do: each unit family drawn as itself, real metre-gauge track, live delays on the platform boards.
-- *Suggested:* **metros as cheap city links** (an underground line needs almost no world tiles), starting with Fürth's U1 into Nuremberg.
+- *Suggested:* **metros as cheap city links** (an underground line needs almost no world tiles), starting with Fürth's U1 into Nuremberg. *(In: the U1 from Fürth Hbf to Nürnberg Hbf and Paris Métro 4, 30 November 2026; any metro relation builds with one command.)*
 - *Suggested:* **more kinds of culture** (`docs/IDEAS.md`, More kinds of culture), first **manners** (queues, escalators, the quiet coach as crowd parameters: every station feels local at no draw cost), **street furniture and road signs by country** (cheap instanced props that say where you are at a glance), and **costumes and decorations by the calendar**; part of item 1.
 
 ## Large ideas (the owner likes all nine, 30 November 2026)
@@ -95,11 +95,13 @@ The owner, 28 November 2026: ferries open up more ways to go. A ferry leg is its
 
 Trains and ferries are the core. One exception, the owner's (30 November 2026): an iconic bus, like London's red double-decker, is in, with at least one line to ride (Icons, below). Otherwise buses are parked: a street-level world costs far more per kilometre and needs its own traffic. The 192 built on 28 November stays in the code, not offered; rail replacement stays as a short faded transfer; long-distance coaches on motorways stay possible if a route needs one. **Trams are the way to explore cities**: rail on fixed routes (OSM `railway=tram`), so they fit the pipeline, with street detail only along a few city-centre corridors. First Manchester Metrolink from Piccadilly's undercroft through Piccadilly Gardens to St Peter's Square; then Heilbronn's Stadtbahn, Montpellier, Cologne, Strasbourg, Lyon, Nantes, Kraków, Nottingham, Edinburgh, Sheffield.
 
+**Done (30 November 2026, branch `stream/trams`):** trams and metros ride by the network's data and rules (docs/DESIGN.md, Trams and metros). The route builder makes a city line from OSM's tram and subway relations (`tools/line/transit.mjs`); the planner changes on foot between trains and trams (Stockport to St Peter's Square, Cadolzburg to Plärrer). Built: Metrolink from Piccadilly to Victoria and to Deansgate-Castlefield, Nuremberg's U1 from Fürth Hbf to Nürnberg Hbf, Supertram from Sheffield Station to the University, the West Midlands Metro from Grand Central to Edgbaston Village, Paris Métro 4 from Gare du Nord to Châtelet; and every tram and metro in Great Britain at tier 0 (`tools/build-transit.mjs`). Still to do: the transit run for Germany and France, the rest of Metrolink out from Victoria in detail, low-floor trams and their low platforms, road traffic beside the trams, and the city's own signs and boards.
+
 ### Icons: always in (the owner, 30 November 2026)
 
 "If somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Every place's icons are listed in its pack (`icons`: what it is, where it runs, how it's seen and which line to ride), seen wherever they'd be (red buses in London's streets, black cabs at the ranks) and with at least one line of each to ride, built to the walking bubble's street standard along that line only. A list to start from is in `docs/IDEAS.md`, Icons; the Coverage page counts the icons each region still lacks.
 
-First, as the slice's neighbours: London's red bus (one central route past the landmarks, from Euston or St Pancras), the Manchester Metrolink (already first among the trams), the Blackpool tram (Blackpool is built), the Mersey Ferry (Liverpool is built).
+First, as the slice's neighbours: London's red bus (one central route past the landmarks, from Euston or St Pancras), the Manchester Metrolink (already first among the trams), the Blackpool tram (Blackpool is built), the Mersey Ferry (Liverpool is built). *(In, 30 November 2026, branch `stream/trams`: the Metrolink and the Blackpool tram along the Promenade from Blackpool North to Pleasure Beach, to ride; their packs list them under `icons` with London's red bus and the Mersey Ferry as still to build. The low-floor trams' lower platforms are still to do: they stand at the network's usual height for now.)*
 
 ### Beyond the station and the track (suggested)
 
@@ -181,6 +183,10 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **The date and the weather data** (30 November 2026): "the date for the journey should be around the best time to travel to that location as the default, and then the player can pick a season otherwise. we don't need all the data and weathers. just highlights." So the day is the destination's best time (by rule, or its pack's), Spring, Summer, Autumn or Winter on the start screen; and the climate is a few recognisable highlights rather than a full grid (which also answers how wet Manchester should be: drizzly, not a statistic).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
+## Streaming the journey (the owner, 30 November 2026)
+
+"Can we download in the game instead of everything upfront?" Built 30 November 2026 (docs/DESIGN.md, Loading): before the start screen only what the first view needs (the skeleton's index only for journeys that need it, the time of day chosen, the route's own tile sets, the terrain within 12 km and the heights within 9 km of the start); the rest streams during the ride, ahead by time at the current rate, the fast-forward easing to real time with a word on the HUD if the train outruns it; every fetch retried; the build's files and the tiles kept on the device (`public/sw.js`). Manchester to Euston on Fast 3G went from three minutes and 7.8 MB to under half a minute and 1 MB. Still to do: the corridors' and tracks' own files streamed by distance, the skeleton's index split by region, and the corridors drawn round a busy station after the start screen.
+
 ## Open questions for the owner
 
 Until answered, the work takes the default given.
@@ -190,7 +196,7 @@ Until answered, the work takes the default given.
 3. **Recorded announcements.** Would you record or commission a voice later, or stay with synthesised speech? Default: synthesised.
 4. **The weather's default.** Keep As it comes (so Manchester in November is mostly grey and wet)? Default: keep.
 5. **Share-alike data.** May the game use ODbL data beyond OpenStreetMap (the Trainline list of European stations), publishing any changes back? Default: yes, with credits.
-6. **Offline journeys.** May a journey save its tiles on the device (tens of MB) so it plays without signal? Default: only when asked.
+6. **Offline journeys.** May a journey save its tiles on the device (tens of MB) so it plays without signal? Default: only when asked. *(Since 30 November the tiles a journey fetches anyway are kept in the browser's cache, at most 4,000 of them, as its own cache would; nothing is fetched ahead for offline use unless asked.)*
 7. **Condensed times.** A condensed train keeps its own shorter timetable (St Pancras 10:01, Paris about an hour later), so the clock never jumps. Or keep the real times and let the clock leap forward in the dark at each seam? Default: the shorter timetable.
 8. **How short.** Long runs hurry up to 3× away from stations and viaducts, and long tunnels keep about ten seconds of dark at each end. More, less, or seams in the open too? Default: as built.
 9. **Which large idea first?** Default: the suggested order under Large ideas, starting with the world archive and building on the device.

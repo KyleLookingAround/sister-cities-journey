@@ -53,7 +53,7 @@ export function writeLine(root, out) {
   if (out.region.tileSet) { const r = net.regions[out.region.id]; const m = new Set(r.more ?? []); m.add(out.region.tileSet); r.more = [...m]; }
   for (const [id, p] of Object.entries(out.placeIndex)) net.places[id] = p;
   const cids = out.corridors.map(c => c.id);
-  for (const c of out.corridors) net.corridors[c.id] = { name: c.name, region: c.region, ref: c.ref, paths: Object.fromEntries(Object.entries(c.paths).map(([k, p]) => [k, { stations: p.stations.map(s => s.place) }])), ...(out.corridors.length === 2 ? { twin: out.corridors.find(x => x !== c).id } : {}), ...(out.region.tileSet ? { tiles: out.region.tileSet } : {}) };
+  for (const c of out.corridors) net.corridors[c.id] = { name: c.name, region: c.region, ref: c.ref, paths: Object.fromEntries(Object.entries(c.paths).map(([k, p]) => [k, { stations: p.stations.map(s => s.place) }])), ...(out.corridors.length === 2 ? { twin: out.corridors.find(x => x !== c).id } : {}), ...(out.region.tileSet ? { tiles: out.region.tileSet } : {}), ...(c.mode ? { mode: c.mode } : {}) };
   // the lines' patterns after the rest, line by line in order of their ids, so the index is the same however often or in
   // whatever order the lines are built again
   net.patterns = [...net.patterns.filter(p => !cids.includes(p.corridor)), ...out.patterns];
@@ -70,4 +70,21 @@ export function writeLine(root, out) {
   for (const c of out.corridors) writeFileSync(join(dir, 'corridors', c.id + '.json'), JSON.stringify(c) + '\n');
   for (const t of out.tracks) writeFileSync(join(dir, 'tracks', t.corridor + '.json'), JSON.stringify(t) + '\n');
   return net;
+}
+
+/** The region's tile sets (other than the line's own) with a world square within `width` m of any of these tracks
+ *  ([lat, lon] lists): what a journey on the line must load beside its own set. Squares are 1 km in the region's frame
+ *  (tools/osm-to-world.mjs). */
+export function setsShown(root, regionId, lineId, tracks, width, origin, toXZ) {
+  const net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8')), region = net.regions[regionId], SQ = 1000;
+  const want = new Set();
+  for (const T of tracks) for (const [lat, lon] of T) { const p = toXZ(lat, lon, origin); for (let i = Math.floor((p.x - width) / SQ); i <= Math.floor((p.x + width) / SQ); i++) for (let j = Math.floor((p.z - width) / SQ); j <= Math.floor((p.z + width) / SQ); j++) want.add(`${i}_${j}`); }
+  const out = [];
+  for (const set of region.more ?? []) {
+    if (set === lineId) continue;
+    const man = join(root, 'src/data/regions', set, 'tiles.json'), dir = join(root, 'src/data/regions', set, 'world');
+    const sq = existsSync(man) ? JSON.parse(readFileSync(man, 'utf8')).world ?? [] : existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.txt')).map(f => f.slice(0, -4)) : [];
+    if (sq.some(k => want.has(k))) out.push(set);
+  }
+  return out.sort();
 }

@@ -181,6 +181,8 @@ if (source !== 'ea') {
   const name = (la, lo) => `Copernicus_DSM_COG_10_${la >= 0 ? 'N' : 'S'}${String(Math.abs(la)).padStart(2, '0')}_00_${lo >= 0 ? 'E' : 'W'}${String(Math.abs(lo)).padStart(3, '0')}_00_DEM`;
   const need = new Set();
   for (const [ti, tj] of farTiles) for (const [x, z] of [[ti * BT, tj * BT], [(ti + 1) * BT, tj * BT], [ti * BT, (tj + 1) * BT], [(ti + 1) * BT, (tj + 1) * BT]]) { const [la, lo] = toLatLon(x, z); need.add(`${Math.floor(la)},${Math.floor(lo)}`); }
+  // and the degree squares the lines themselves cross (a line under the ground end to end has no far tiles to ask for)
+  for (const c of corridors) for (const p of Object.values(c.paths)) for (let i = 0; i < p.track.length; i += 50) need.add(`${Math.floor(p.track[i][0])},${Math.floor(p.track[i][1])}`);
   for (const k of [...need].sort()) {
     const [la, lo] = k.split(',').map(Number), n = name(la, lo), file = join(rawDir, n + '.tif');
     if (fresh || !existsSync(file)) {
@@ -267,16 +269,24 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   // per sample: under, the ground; fine, 1 where a ground model covers it (the LIDAR, the DGM1), else a surface model's
   const n = Math.floor(line.length / RAIL_STEP) + 1, under = new Float64Array(n), ea = new Uint8Array(n);
   // only where a train is seen (and a kilometre beyond): the rest is never ridden
-  const wanted = s => !kept || kept.some(([a, b]) => s > a - 1000 && s < b + 1000);
+  // (a line under the ground end to end, a metro's, is seen nowhere outside: its level from the ground over it throughout)
+  const wanted = s => !kept?.length || kept.some(([a, b]) => s > a - 1000 && s < b + 1000);
   for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), ll = toLatLon(x, z); ea[k] = source === 'bayern' || isEA(...ll) ? 1 : 0; under[k] = wanted(k * RAIL_STEP) ? ground(x, z, 2, source === 'mixed') : NaN; }
-  for (let k = 0; k < n; k++) if (!Number.isFinite(under[k])) under[k] = k ? under[k - 1] : under.find(Number.isFinite) ?? 0;
+  // no ground read anywhere (a line under the ground end to end, whose open stretches fetched none): the level of the
+  // railway already levelled nearest its first point (Gare du Nord's for the Métro), else the datum
+  const nearestLevel = () => { const [x, z] = line.at(0), o = levelled(x, z); return o.d < 3000 && Number.isFinite(o.y) ? o.y : 0; };
+  for (let k = 0; k < n; k++) if (!Number.isFinite(under[k])) under[k] = k ? under[k - 1] : under.find(Number.isFinite) ?? nearestLevel();
   // a surface model (Copernicus): its lower envelope (the 20th percentile over 300 m), so a wood or a roof beside the
   // line doesn't lift it; the LIDAR's ground model: its median, spikes and dips taken out
   const env = source === 'ea' || source === 'bayern' ? null : filter(under, 30, w => w.sort((a, b) => a - b)[Math.floor(w.length * 0.2)]);
   const med = source === 'copernicus' ? null : (() => { const m = filter(under, 3, w => w.sort((a, b) => a - b)[w.length >> 1]); return filter(filter(m, 8, w => Math.max(...w)), 8, w => Math.min(...w)); })();
   let r = Float64Array.from(under, (_, k) => (ea[k] ? med : env)?.[k] ?? (env ?? med)[k]);
   for (const f of structures) {
-    const k0 = Math.max(0, Math.floor((f.from - 10) / RAIL_STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / RAIL_STEP)), ya = r[Math.max(0, k0 - 2)], yb = r[Math.min(n - 1, k1 + 2)];
+    const k0 = Math.max(0, Math.floor((f.from - 10) / RAIL_STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / RAIL_STEP));
+    // a tunnel running to the end of the line (a metro's, from one underground station to the next) is level with its
+    // one open mouth: there's no ground beyond its other end to read
+    const atStart = k0 - 2 < 0, atEnd = k1 + 2 > n - 1, ya0 = r[Math.max(0, k0 - 2)], yb0 = r[Math.min(n - 1, k1 + 2)];
+    const ya = atStart && !atEnd ? yb0 : ya0, yb = atEnd && !atStart ? ya0 : yb0;
     if (f.kind === 'viaduct') { const edge = Math.round(EDGE / RAIL_STEP), hb0 = Math.max(...r.subarray(k1, Math.min(n, k1 + edge + 1))), hi0 = k0 - edge < 0 ? hb0 : Math.max(...r.subarray(Math.max(0, k0 - edge), k0 + 1)), hi = k1 + edge >= n ? hi0 : hi0, hb = k1 + edge >= n ? hi0 : hb0; for (let k = k0; k <= k1; k++) r[k] = hi + (hb - hi) * (k - k0) / (k1 - k0 || 1); }
     else for (let k = k0; k <= k1; k++) r[k] = ya + (yb - ya) * (k - k0) / (k1 - k0 || 1);
     console.log(`${id}: ${f.name} (${f.kind}) from ${f.from} to ${f.to} m straight across`);

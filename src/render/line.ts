@@ -237,10 +237,16 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
     if (!c) { c = new THREE.Group(); c.name = `chunk:${key}`; chunks.set(key, c); g.add(c); }
     return c;
   };
+  // a tram's street-running (leg.street, along the default run): any track within 8 m of the run there is in the street
+  const runs = leg.street, street = runs?.some(r => r[1]) ? (x: number, z: number): boolean => {
+    const q = main.nearest(x, z); if (Math.abs(q.offset) > 8) return false;
+    let v = false; for (const [s0, on] of runs) { if (s0 <= q.s) v = on; else break; } return v;
+  } : undefined;
   const ctx: LineCtx = { route, leg, ground, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk,
-    shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1 };
+    shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1, ...(street ? { street } : {}) };
 
   buildTracks(ctx);
+  buildStreet(ctx);
   buildBuffers(ctx);
   buildOle(ctx);
   g.add(buildStations(ctx));
@@ -257,17 +263,17 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
 const HEAD = [[-0.036, 0], [0.036, 0]] as const;
 const BODY: [number, number][] = [[0.036, 0], [0.037, -0.04], [0.009, -0.05], [0.008, -0.14], [0.075, -0.152], [0.075, -0.159]];
 
-interface CellParts { bed: Builder; shoulder: Builder; head: Builder; body: Builder; headMid: Builder; sleepers: THREE.Matrix4[]; centre: THREE.Vector3; n: number }
+interface CellParts { bed: Builder; shoulder: Builder; paving: Builder; head: Builder; body: Builder; headMid: Builder; sleepers: THREE.Matrix4[]; centre: THREE.Vector3; n: number }
 
 function buildTracks(ctx: LineCtx): void {
   // the bed and its shoulders merged per BED_BLOCK square (drawn out to BED_FAR, few draw calls: two a block, not two a chunk); the rails and sleepers per 100 m
   // cell, under a level of detail
-  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<string, { bed: Builder; shoulder: Builder; home: THREE.Group }>();
+  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<string, { bed: Builder; shoulder: Builder; paving: Builder; home: THREE.Group }>();
   const partsAt = (x: number, z: number) => {
     const c = ctx.cell(x, z); let p = parts.get(c);
     if (!p) {
-      const bk = `${Math.floor(x / BED_BLOCK)},${Math.floor(z / BED_BLOCK)}`; let b = beds.get(bk); if (!b) { b = { bed: new Builder(), shoulder: new Builder(), home: ctx.chunk(x, z) }; beds.set(bk, b); }
-      p = { bed: b.bed, shoulder: b.shoulder, head: new Builder(), body: new Builder(), headMid: new Builder(), sleepers: [], centre: new THREE.Vector3(), n: 0 }; parts.set(c, p);
+      const bk = `${Math.floor(x / BED_BLOCK)},${Math.floor(z / BED_BLOCK)}`; let b = beds.get(bk); if (!b) { b = { bed: new Builder(), shoulder: new Builder(), paving: new Builder(), home: ctx.chunk(x, z) }; beds.set(bk, b); }
+      p = { bed: b.bed, shoulder: b.shoulder, paving: b.paving, head: new Builder(), body: new Builder(), headMid: new Builder(), sleepers: [], centre: new THREE.Vector3(), n: 0 }; parts.set(c, p);
     }
     return p;
   };
@@ -283,7 +289,7 @@ function buildTracks(ctx: LineCtx): void {
       const a = k; let b = k; while (b < ss.length - 1 && ss[b + 1]! - ss[a]! <= 25) b++; if (b === a) b = a + 1;
       const mid = P.at((ss[a]! + ss[b]!) / 2), cp = partsAt(mid.x, mid.z);
       const fr = ss.slice(a, b + 1).map(s => { const p = P.at(s), y = ctx.railY(p.x, p.z); return { s, ...p, y, rx: -p.dz, rz: p.dx }; });
-      ribbon(cp, fr, t, ctx);
+      ribbon(cp, fr, t, ctx, !!ctx.street?.(mid.x, mid.z));
       for (const f of fr) { cp.centre.x += f.x; cp.centre.y += f.y; cp.centre.z += f.z; cp.n++; }
       k = b;
     }
@@ -293,6 +299,8 @@ function buildTracks(ctx: LineCtx): void {
     const ti = ctx.tracks.indexOf(t);
     for (let s = M.sleeperGap / 2; s < P.length; s += M.sleeperGap) {
       const p = P.at(s), y = ctx.railY(p.x, p.z) - M.railH - M.sleeperH / 2, rx = -p.dz, rz = p.dx;
+      // (in the street the rails are set in the paving: no sleepers to see)
+      if (ctx.street?.(p.x, p.z)) continue;
       let lo = -M.sleeperLen / 2, hi = M.sleeperLen / 2, skip = false;
       for (const [j, e] of index.across(p.x, p.z, rx, rz, M.sleeperLen + 0.3, 0.8, near)) {
         if (j === ti || Math.abs(e.o) >= M.sleeperLen + 0.2) continue;
@@ -314,7 +322,11 @@ function buildTracks(ctx: LineCtx): void {
   const sleeperGeo = new THREE.BoxGeometry(M.sleeperLen, M.sleeperH, M.sleeperW);
   // a corridor drawn round the journey but not ridden (the lines beyond its stations) keeps its bed nearer in
   const ridden = !ctx.route.ways?.length || ctx.route.ways.some(w => w.legs.includes(ctx.leg.id)), bedFar = ridden ? BED_FAR : BED_FAR / 2;
-  for (const b of beds.values()) { const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'); if (bed) b.home.add(farLimit(bed, bedFar)); if (sh) b.home.add(farLimit(sh, bedFar)); }
+  const pavingMat = matte('tram-paving', '#77746f', undefined, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  for (const b of beds.values()) {
+    const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'), pv = b.paving.mesh(pavingMat, 'tram-paving');
+    if (bed) b.home.add(farLimit(bed, bedFar)); if (sh) b.home.add(farLimit(sh, bedFar)); if (pv) b.home.add(farLimit(pv, bedFar));
+  }
   for (const [c, p] of parts) {
     p.centre.divideScalar(Math.max(1, p.n));
     const lod = new THREE.LOD(); lod.name = 'track-lod'; lod.position.copy(p.centre); lod.updateMatrix();
@@ -335,8 +347,23 @@ function buildTracks(ctx: LineCtx): void {
 
 interface Frame { s: number; x: number; z: number; dx: number; dz: number; y: number; rx: number; rz: number }
 /** One piece of a track: the bed (painted), its shoulders down to the ground, and both rails near and far. */
-function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx): void {
+function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx, street = false): void {
   const half = BED / 2, top = M.ballastDrop + t.sink, sh = 1.4;
+  if (street) {
+    // in the street: the rails set flush in the paving, 1.7 m either side of the track's centre, a few mm under the heads
+    const pi: number[] = [], w = 1.7;
+    for (const f of fr) pi.push(cp.paving.v(f.x - f.rx * w, f.y - 0.006 - t.sink * 0.2, f.z - f.rz * w, 0, 1, 0, 0, 0), cp.paving.v(f.x + f.rx * w, f.y - 0.006 - t.sink * 0.2, f.z + f.rz * w, 0, 1, 0, 1, 0));
+    for (let i = 0; i + 1 < fr.length; i++) cp.paving.quad(pi[2 * i]!, pi[2 * i + 1]!, pi[2 * i + 3]!, pi[2 * i + 2]!);
+    for (const side of [-1, 1]) {
+      const c = side * (M.gauge / 2 + M.railHead / 2);
+      for (const b of [cp.head, cp.headMid]) {
+        const hi: number[] = [];
+        for (const f of fr) for (const [a] of HEAD) { const o = c + a; hi.push(b.v(f.x + f.rx * o, f.y, f.z + f.rz * o, 0, 1, 0, 0, f.s)); }
+        for (let i = 0; i + 1 < fr.length; i++) b.quad(hi[2 * i]!, hi[2 * i + 1]!, hi[2 * i + 3]!, hi[2 * i + 2]!);
+      }
+    }
+    return;
+  }
   // the bed: across [-half, half] at top
   const bi: number[] = [];
   for (const f of fr) {
@@ -377,6 +404,39 @@ function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx): void {
   }
 }
 
+// ---- the street a tram runs in ----
+/** Where a tram runs in the street (leg.street), the street round it by rule: asphalt a lane wide (3.3 m) beyond the
+ *  outermost tracks' paving, then a kerb and a 2.5 m pavement each side, at the rail level, along the default run.
+ *  OpenStreetMap's own road widths aren't read yet; a stand-in, merged per chunk (two meshes a chunk). */
+function buildStreet(ctx: LineCtx): void {
+  const runs = ctx.leg.street; if (!runs?.some(r => r[1]) || ctx.leg.mode !== 'tram') return;
+  const LANE = 3.3, KERB = 0.12, WALK = 2.5, STEP = 4, P = ctx.mainPath, L = P.length;
+  const road = new Map<THREE.Group, Builder>(), walk = new Map<THREE.Group, Builder>();
+  const bOf = (m: Map<THREE.Group, Builder>, x: number, z: number) => { const c = ctx.chunk(x, z); let b = m.get(c); if (!b) { b = new Builder(); m.set(c, b); } return b; };
+  for (let k = 0; k < runs.length; k++) {
+    if (!runs[k]![1]) continue;
+    const a = Math.max(0, runs[k]![0]), b = Math.min(L, runs[k + 1]?.[0] ?? L); if (b - a < 4) continue;
+    for (let s = a; s < b; s += STEP) {
+      const s1 = Math.min(b, s + STEP), p0 = P.at(s), p1 = P.at(s1), [lo0, hi0] = ctx.formation(s), [lo1, hi1] = ctx.formation(s1);
+      const y0 = ctx.railY(p0.x, p0.z) - 0.012, y1 = ctx.railY(p1.x, p1.z) - 0.012, mx = (p0.x + p1.x) / 2, mz = (p0.z + p1.z) / 2;
+      const at = (p: typeof p0, o: number, y: number) => [p.x - p.dz * o, y, p.z + p.dx * o] as const;
+      const quad = (B: Builder, o0a: number, o0b: number, o1a: number, o1b: number, ya: number, yb: number) => {
+        const A = at(p0, o0a, ya), Bq = at(p0, o0b, ya), C = at(p1, o1b, yb), D = at(p1, o1a, yb);
+        B.quad(B.v(A[0], A[1], A[2], 0, 1, 0), B.v(Bq[0], Bq[1], Bq[2], 0, 1, 0), B.v(C[0], C[1], C[2], 0, 1, 0), B.v(D[0], D[1], D[2], 0, 1, 0));
+      };
+      for (const side of [-1, 1]) {
+        const e0 = side < 0 ? lo0 - 1.7 : hi0 + 1.7, e1 = side < 0 ? lo1 - 1.7 : hi1 + 1.7, r = bOf(road, mx, mz), w = bOf(walk, mx, mz);
+        const o = (e: number, d: number) => e + side * d;
+        side < 0 ? quad(r, o(e0, LANE), e0, o(e1, LANE), e1, y0, y1) : quad(r, e0, o(e0, LANE), e1, o(e1, LANE), y0, y1);
+        side < 0 ? quad(w, o(e0, LANE + WALK), o(e0, LANE), o(e1, LANE + WALK), o(e1, LANE), y0 + KERB, y1 + KERB) : quad(w, o(e0, LANE), o(e0, LANE + WALK), o(e1, LANE), o(e1, LANE + WALK), y0 + KERB, y1 + KERB);
+      }
+    }
+  }
+  const roadMat = matte('street-asphalt', '#55575a', undefined, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), walkMat = matte('street-pavement', '#9b968c', undefined, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  for (const [c, b] of road) { const m = b.mesh(roadMat, 'street'); if (m) c.add(farLimit(m, BED_FAR)); }
+  for (const [c, b] of walk) { const m = b.mesh(walkMat, 'pavement'); if (m) c.add(farLimit(m, BED_FAR)); }
+}
+
 // ---- buffer stops ----
 /** At every track's end OSM marks railway=buffer_stop: a hydraulic buffer stop as Network Rail's terminals have them, a
  *  red steel frame across the track at buffer height with its two round buffers facing the train, raked struts behind
@@ -408,6 +468,8 @@ function buildBuffers(ctx: LineCtx): void {
 function buildOle(ctx: LineCtx): void {
   const wired = ctx.tracks.filter(t => t.electrified);
   if (!wired.length) return;
+  // a tram's overhead is lighter: slim poles about every 30 m carrying a span wire, a single contact wire, no catenary
+  const tram = ctx.leg.mode === 'tram', every = tram ? 30 : M.mastEvery;
   // portals about every M.mastEvery m along each wired track, the first in precedence first: each square to its track,
   // spanning every track beside it that runs alongside (out through gaps under 7 m), posts outside the outermost and
   // clear of every track, a drop tube and registration arm over each wired one; a track a portal already registers
@@ -433,7 +495,7 @@ function buildOle(ctx: LineCtx): void {
     const group = all.slice(i0, i1 + 1), offs: typeof group = [];
     for (const e of group) if (e.t.electrified && !offs.some(f => Math.abs(f.o - e.o) < 1.5)) offs.push(e);
     if (!offs.length) return false;
-    const top = y0 + 7.4, b = bOf(steel, p.x, p.z);
+    const top = y0 + (tram ? 6.6 : 7.4), b = bOf(steel, p.x, p.z);
     // a post stands 2.6 m outside the outermost track, further out if that's on another (crossing) track; one that
     // would stand on a platform stands in the middle of its width instead, as on the real islands
     const post = (o: number, out: number) => {
@@ -446,7 +508,14 @@ function buildOle(ctx: LineCtx): void {
     spans.push({ x: p.x, z: p.z, rx, rz, lo, hi });
     for (const o of [lo, hi]) {
       const x = p.x + rx * o, z = p.z + rz * o, g = ctx.ground.heightAt(x, z), base = y0 - g > 2.5 ? y0 - 1.3 : Math.min(y0 - 0.4, g);   // on a viaduct or bridge: on its deck's edge, not down to the valley
-      b.box(x, (base + top + 0.25) / 2, z, p.dx, p.dz, 0.24, top + 0.25 - base, 0.24);
+      const pw = tram ? 0.16 : 0.24;
+      b.box(x, (base + top + 0.25) / 2, z, p.dx, p.dz, pw, top + 0.25 - base, pw);
+    }
+    if (tram) {
+      // the span wire across, and a short hanger down to each contact wire
+      b.box(p.x + rx * (lo + hi) / 2, top - 0.1, p.z + rz * (lo + hi) / 2, rx, rz, hi - lo, 0.025, 0.025);
+      for (const e of offs) { regs.get(e.t)!.push(e.s); const tp = e.t.path.at(e.s), ty = ctx.railY(tp.x, tp.z), x = p.x + rx * e.o, z = p.z + rz * e.o; b.box(x, (top - 0.1 + ty + M.contact + 0.1) / 2, z, p.dx, p.dz, 0.03, top - 0.2 - (ty + M.contact), 0.03); }
+      return true;
     }
     // the boom: two light girders across, with a lattice suggested by a gap between them (deeper over a wide span)
     const cx = p.x + rx * (lo + hi) / 2, cz = p.z + rz * (lo + hi) / 2, deep = hi - lo > 22 ? 0.8 : 0.45;
@@ -469,9 +538,9 @@ function buildOle(ctx: LineCtx): void {
     const L = t.path.length, r = regs.get(t)!;
     let s = Math.min(12, L / 2);
     while (s < L - 3) {
-      const by = r.filter(v => Math.abs(v - s) < M.mastEvery * 0.5);
-      if (by.length) { s = Math.max(...by) + M.mastEvery; continue; }
-      s = portal(t, s) ? s + M.mastEvery : s + 8;
+      const by = r.filter(v => Math.abs(v - s) < every * 0.5);
+      if (by.length) { s = Math.max(...by) + every; continue; }
+      s = portal(t, s) ? s + every : s + 8;
     }
   }
   const steelMat = matte('ole', '#9aa1a6'), insMat = matte('insulator', '#7a5a46');
@@ -489,7 +558,7 @@ function buildOle(ctx: LineCtx): void {
     const P = t.path; let rs = regs.get(t)!.filter(s => s > 0 && s < P.length).sort((a, b) => a - b);
     // fill gaps longer than a span with registrations of its own
     const full: number[] = []; let last = 0;
-    for (const s of [...rs, P.length]) { while (s - last > M.mastEvery * 1.3) { last += M.mastEvery; full.push(last); } full.push(s); last = s; }
+    for (const s of [...rs, P.length]) { while (s - last > every * 1.3) { last += every; full.push(last); } full.push(s); last = s; }
     rs = [0, ...full];
     for (let i = 0; i + 1 < rs.length; i++) {
       const a = rs[i]!, b = rs[i + 1]!; if (b - a < 1) continue;
@@ -499,7 +568,8 @@ function buildOle(ctx: LineCtx): void {
       const cxm = (pa.x + pb.x) / 2, czm = (pa.z + pb.z) / 2;
       push(near, cxm, czm, [ca.x, ca.y, ca.z, cb.x, cb.y, cb.z]);
       pushFar(cxm, czm, [ca.x, ca.y, ca.z, cb.x, cb.y, cb.z]);
-      // the catenary over the span's chord, sagging 0.9 m at the middle, in four pieces, and the droppers
+      // the catenary over the span's chord, sagging 0.9 m at the middle, in four pieces, and the droppers (a tram has none)
+      if (tram) continue;
       const n = Math.max(2, Math.round((b - a) / 9));
       let prev: number[] | null = null;
       for (let k = 0; k <= n; k++) {

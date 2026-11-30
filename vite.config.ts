@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 // The data's notes (`note`, `sourceNote` and the like) say where a number came from, for whoever edits the data; the
@@ -12,6 +13,61 @@ function dropNotes(): Plugin {
   };
 }
 
+// A big file the page streams in pieces (docs/DESIGN.md, Loading): a region's terrain base (base.json, up to several MB
+// for a long line) imported with ?chunked becomes a small index (its grid's sizes and the fine tiles there are, every
+// field but the tiles, blocks and rail) and one chunk per CHUNK m square of the frame, each its own file the page
+// fetches as the train nears it. Done here, by rule, for every region, so the data tools write one file as before.
+const CHUNK = 8192;
+type Base = { tiles?: Record<string, string>; near?: Record<string, string>; rail?: { leg: string; step: number; xyz: number[] }[]; cell: number; tile: number; block: number; [k: string]: unknown };
+function chunkedBases(): Plugin {
+  const PREFIX = '\0chunked:', parsed = new Map<string, Map<string, { tiles: Record<string, string>; near: Record<string, string>; rail: NonNullable<Base['rail']> }>>();
+  const notes = (k: string) => /note$/i.test(k);
+  const split = (file: string, b: Base) => {
+    const out = new Map<string, { tiles: Record<string, string>; near: Record<string, string>; rail: NonNullable<Base['rail']> }>();
+    const at = (x: number, z: number) => { const k = `${Math.floor(x / CHUNK)}_${Math.floor(z / CHUNK)}`; let c = out.get(k); if (!c) { c = { tiles: {}, near: {}, rail: [] }; out.set(k, c); } return c; };
+    const far = b.cell * b.tile, near = b.cell * b.block;
+    for (const [key, t] of Object.entries(b.tiles ?? {})) { const [i, j] = key.split(',').map(Number) as [number, number]; at(i * far + 1, j * far + 1).tiles[key] = t; }
+    for (const [key, t] of Object.entries(b.near ?? {})) { const [i, j] = key.split(',').map(Number) as [number, number]; at(i * near + 1, j * near + 1).near[key] = t; }
+    // each leg's rail cut where it crosses into another chunk, the point before carried over so no segment is lost
+    for (const r of b.rail ?? []) {
+      let cur: number[] | null = null, ck = '';
+      for (let q = 0; q < r.xyz.length; q += 3) {
+        const x = r.xyz[q]! / 10, z = r.xyz[q + 1]! / 10, k = `${Math.floor(x / CHUNK)}_${Math.floor(z / CHUNK)}`;
+        if (k !== ck) { const prev: number[] = cur && cur.length >= 3 ? cur.slice(-3) : []; cur = [...prev]; at(x, z).rail.push({ leg: r.leg, step: r.step, xyz: cur }); ck = k; }
+        cur!.push(r.xyz[q]!, r.xyz[q + 1]!, r.xyz[q + 2]!);
+      }
+    }
+    parsed.set(file, out); return out;
+  };
+  let serve = false;
+  return {
+    name: 'twin-towns-chunked-bases', enforce: 'pre',
+    configResolved(c) { serve = c.command === 'serve'; },
+    resolveId(id, importer) {
+      if (id.startsWith(PREFIX)) return id;
+      if (!id.endsWith('?chunked')) return null;
+      const path = id.slice(0, -'?chunked'.length), abs = path.startsWith('/src/') ? fileURLToPath(new URL('.' + path, import.meta.url)) : importer ? fileURLToPath(new URL(path, 'file://' + importer)) : path;
+      return PREFIX + abs + '|index';
+    },
+    load(id) {
+      if (!id.startsWith(PREFIX)) return null;
+      const [file, part] = id.slice(PREFIX.length).split('|') as [string, string];
+      this.addWatchFile(file);
+      const b = JSON.parse(readFileSync(file, 'utf8')) as Base, chunks = parsed.get(file) ?? split(file, b);
+      if (part !== 'index') return `export default ${JSON.stringify(chunks.get(part) ?? { tiles: {}, near: {}, rail: [] })};`;
+      const meta = Object.fromEntries(Object.entries(b).filter(([k]) => !notes(k) && k !== 'tiles' && k !== 'near' && k !== 'rail'));
+      // built: each chunk a JSON file fetched (so a failed fetch can be tried again); served live: a module
+      const strip = (o: unknown): unknown => Array.isArray(o) ? o.map(strip) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => !notes(k)).map(([k, v]) => [k, strip(v)])) : o;
+      const list = [...chunks.entries()].map(([k, c]) => {
+        if (serve) return `${JSON.stringify(k)}: () => import(${JSON.stringify(PREFIX + file + '|' + k)}).then(m => m.default)`;
+        const ref = this.emitFile({ type: 'asset', name: 'terrain-' + k + '.json', source: JSON.stringify(strip(c)) });
+        return `${JSON.stringify(k)}: import.meta.ROLLUP_FILE_URL_${ref}`;
+      }).join(',\n');
+      return `export default { meta: { ...${JSON.stringify(meta)}, tiles: {}, near: {}, rail: [] }, size: ${CHUNK}, chunks: {\n${list}\n} };`;
+    },
+  };
+}
+
 // GitHub Pages serves the site under /sister-cities-journey/
 export default defineConfig({
   base: process.env.GITHUB_ACTIONS ? '/sister-cities-journey/' : '/',
@@ -22,5 +78,5 @@ export default defineConfig({
     // two pages: the game and the Coverage page, which has its own script and styles and adds nothing to the game's
     rollupOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), coverage: fileURLToPath(new URL('coverage.html', import.meta.url)) }, output: { manualChunks: id => (id.includes('/node_modules/three/') ? 'three' : undefined) } },
   },
-  plugins: [dropNotes()],
+  plugins: [chunkedBases(), dropNotes()],
 });

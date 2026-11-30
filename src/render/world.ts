@@ -15,9 +15,11 @@ import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildin
 import type { BuildStyle } from '../sim/packs.ts';
 import { townsOf } from '../sim/tier0.ts';
 import { demLoaded } from './tier0/dem.ts';
-import { tier0Ground } from './tier0/ground.ts';
+import { Tier0Stream } from './tier0/stream.ts';
 import { sceneryFor } from './tier0/scenery.ts';
 import { OsmSource } from './tier0/osm.ts';
+import { TrackAhead } from './ahead.ts';
+import { retrying } from '../app/retry.ts';
 
 export interface World {
   group: THREE.Group;                       // add to the scene
@@ -25,8 +27,12 @@ export interface World {
   railLevel(x: number, z: number): number;  // the rail top level near the line at this point, m above datum
   update(camX: number, camZ: number, dirX: number, dirZ: number): void;  // call each frame (cheap)
   ready: Promise<void>;                     // resolves when the tiles round the route's start are in
+  /** How far ahead along the line to stream, m: the page sets it from the speed and the rate (docs/DESIGN.md, Loading). */
+  setAhead(m: number): void;
+  /** Whether what the ground round the camera needs is still on its way (the page holds the fast-forward till it's in). */
+  behind(): boolean;
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
-  stats(): { tiles: number; drawCalls: number; pending: number; tier0?: string; osm?: { tiles: number; failed: number; squares: number } };
+  stats(): { tiles: number; drawCalls: number; pending: number; tier0?: string; stretches?: { made: number; total: number; heights: number }; chunks?: { in: number; asked: number }; osm?: { tiles: number; failed: number; squares: number } };
   /** Something else that dresses each square as it loads and drops (the decals by the line). */
   dress(d: { add(key: string, sq: WorldSquare): void; drop(key: string): void }): void;
 }
@@ -40,16 +46,43 @@ const WORLD_URLS = import.meta.glob<string>('../data/world/*.txt', { query: '?ur
 // where (url) and which there are (fine, world). Where two sets have the same tile, the region's own comes first.
 const REGION_FINE = import.meta.glob<string>('../data/regions/*/terrain/fine/*.txt', { query: '?url', import: 'default', eager: true });
 const REGION_WORLD = import.meta.glob<string>('../data/regions/*/world/*.txt', { query: '?url', import: 'default', eager: true });
-// each set's terrain base is its own chunk, loaded before the world is made (loadTerrain), so the main script carries
-// only the Stockport tiles'
-const REGION_BASE = import.meta.glob<() => Promise<TerrainData>>('../data/regions/*/terrain/base.json', { import: 'default' });
-const BASES = new Map<string, TerrainData>();
-/** Load the terrain bases a route's world needs (its region's and its region's other sets'): await before createWorld. */
-export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>): Promise<void> {
-  for (const set of [route.region, ...(route.tileSets ?? [])]) {
-    const f = set ? REGION_BASE[`../data/regions/${set}/terrain/base.json`] : undefined;
-    if (set && f && !BASES.has(set)) BASES.set(set, await f());
+// each set's terrain base is streamed (docs/DESIGN.md, Loading): a small index of its own (vite.config.ts, chunkedBases)
+// and a chunk per 8 km square of the frame, those round the start loaded before the world is made (loadTerrain), the
+// rest as the train nears them (createWorld's look); so the main script carries only the Stockport tiles'
+type BasePart = Pick<TerrainData, 'tiles' | 'near' | 'rail'>;
+interface ChunkedBase { meta: TerrainData; size: number; chunks: Record<string, string | (() => Promise<BasePart>)> }
+const REGION_BASE = import.meta.glob('../data/regions/*/terrain/base.json', { query: '?chunked', import: 'default' }) as Record<string, () => Promise<ChunkedBase>>;
+const BASES = new Map<string, ChunkedBase>();
+/** The chunks of each set's base in (or on their way), by set and chunk. */
+const PARTS = new Map<string, Map<string, Promise<BasePart | null>>>();
+const fetchJson = async <T>(url: string): Promise<T> => { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`); return await r.json() as T; };
+/** One chunk of a set's base, fetched once (tried again on failure). */
+function basePart(set: string, key: string): Promise<BasePart | null> {
+  let m = PARTS.get(set); if (!m) { m = new Map(); PARTS.set(set, m); }
+  let p = m.get(key);
+  if (!p) {
+    const c = BASES.get(set)?.chunks[key];
+    p = c ? retrying(() => (typeof c === 'string' ? fetchJson<BasePart>(c) : c())) : Promise.resolve(null);
+    m.set(key, p); void p.then(v => { if (!v) m!.delete(key); });
   }
+  return p;
+}
+const START_BASE = 12000;   // m round the start: the base's chunks loaded before the world is made
+const BASE_REACH = 12000, BASE_HOLD = 7000, BASE_AHEAD = 4500;   // m: chunks asked for round the camera, those it must have, and round each point ahead
+/** The chunks of a set within `reach` m of (x, z). */
+const chunksNear = (b: ChunkedBase, x: number, z: number, reach: number): string[] => Object.keys(b.chunks).filter(k => {
+  const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(x, z, i * b.size, j * b.size, b.size) < reach;
+});
+/** Load the terrain bases a route's world needs (its region's and its other sets'): their indexes and the chunks round
+ *  the start (at (x, z) in the route's frame); await before createWorld. The rest stream in as the train goes. */
+export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>, at: { x: number; z: number } = { x: 0, z: 0 }): Promise<void> {
+  const sets = [route.region, ...(route.tileSets ?? [])].filter((x): x is string => !!x);
+  await Promise.all(sets.map(async set => {
+    const f = REGION_BASE[`../data/regions/${set}/terrain/base.json`];
+    if (f && !BASES.has(set)) { const b = await retrying(f); if (b) BASES.set(set, b); }
+    const b = BASES.get(set); if (!b) return;
+    await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => basePart(set, k)));
+  }));
 }
 /** A hosted set's manifest (tools/line/tiles.mjs): where it is, which tiles, and the folder its world squares are in (`world` unless a pass made them again into another, as tools/line/canopy.mjs's `world-canopy`). */
 export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string }
@@ -89,6 +122,8 @@ type Source<T> = Map<string, () => Promise<T | null>>;
 const fetched = (urls: Map<string, string>): Source<string> => new Map([...urls].map(([k, u]) => [k, () => fetchText(u)]));
 /** A frame later, so making several tiles doesn't hold up one frame (cosmetic: when, not what). */
 const soon = <T>(f: () => T): Promise<T> => new Promise(r => setTimeout(() => r(f()), 0));
+/** How far (x, z) is from a chunk "i_j" `size` m a side. */
+const boxDistKey = (k: string, size: number, x: number, z: number) => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(x, z, i * size, j * size, size); };
 /** How far (x, z) is from a box. */
 const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => Math.hypot(Math.max(x0 - x, 0, x - x0 - size), Math.max(z0 - z, 0, z - z0 - size));
 
@@ -106,14 +141,14 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const whole = route.tier === 0 || !!route.bare, legs0 = ruleLegs(route);
   const o = route.origin, region = whole ? undefined : route.region, sets = whole ? [] : (route.tileSets ?? []).filter(x => x !== region);
   let fineUrls: Source<string>, worldUrls: Source<string | WorldSquare>, base: TerrainData | undefined, info = '';
-  let osm: OsmSource | null = null;
+  let osm: OsmSource | null = null, stream: Tier0Stream | null = null, heightsRef: Heights | null = null;
   if (!whole) {
     const fu = region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), wu = region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
-    base = region ? BASES.get(region) : undefined;
+    base = region ? BASES.get(region)?.meta : undefined;
     if (region && !base) throw new Error(`no terrain for the region ${region}`);
     if (!region && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
     for (const set of sets) {
-      const b = BASES.get(set); if (!b) continue;
+      const b = BASES.get(set)?.meta; if (!b) continue;
       base = mergeTerrain(base ?? BASE, b);
       for (const [k, u] of setTiles(set, 'fine')) if (!fu.has(k)) fu.set(k, u);
       for (const [k, u] of setTiles(set, 'world')) if (!wu.has(k)) wu.set(k, u);
@@ -125,22 +160,51 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     // already in (src/boot.ts), the map's buildings fetched square by square as the train nears them; on a mixed
     // journey the tiles win where both have one, and the rule-made rail meets the built rail's level
     const built = whole ? undefined : base ?? BASE;
-    const g = tier0Ground(route, demLoaded(), { legs: legs0, prior: built?.rail }), towns = townsOf({ ...route, legs: legs0 }), styles = new Map<string, BuildStyle>();
+    // made a stretch at a time as the heights come in (src/render/tier0/stream.ts); the keys from the track at once
+    stream = new Tier0Stream(route, demLoaded(), legs0, () => heightsRef);
+    const g = stream.shape, towns = townsOf({ ...route, legs: legs0 }), styles = new Map<string, BuildStyle>();
     const styleAt = (x: number, z: number): BuildStyle => {
       const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let st = styles.get(k);
       if (!st) { const p = toLatLon(x, z, o); st = opts.styleAt?.(p.lat, p.lon) ?? {}; styles.set(k, st); }
       return st;
     };
-    base = built ? mergeTerrain(built, g.data) : g.data; info = g.source;
+    // (on a journey from tiled lines onto skeleton ones the tiles' base wins: the rule-made one goes in after it, ranked last)
+    const shape = { ...g.data, tiles: {}, near: {}, rail: [] };
+    base = built ? mergeTerrain(built, shape) : shape;
+    info = demLoaded() ? 'dem' : 'flat';
     if (opts.osm !== false && typeof fetch !== 'undefined') { osm = new OsmSource(o, styleAt); info += '+osm'; }
     const ctx = { towns, track: g.trackDistance, styleAt }, src = osm;
-    for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => soon(() => g.fineTile(k)));
+    const st = stream, F0 = base.fineCell * base.tile;
+    for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => soon(() => {
+      const [i, j] = k.split('_').map(Number) as [number, number];
+      return st.make(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0))?.fineTile(k) ?? null;
+    }));
     for (const k of g.squares) if (!worldUrls.has(k)) {
       worldUrls.set(k, src ? () => src.square(k).catch(() => null).then(real => sceneryFor(k, ctx, real)) : () => soon(() => sceneryFor(k, ctx)));
       ruleMade.add(k);
     }
   }
   const R = REACH[opts.quality], heights = new Heights(base, route), terrain = new TerrainLayer(heights, opts.quality);
+  heightsRef = heights;
+  // the sets' bases, streamed: what's in already (round the start), then each chunk as the train nears it, the region's
+  // own ranked first (where two sets have a tile, its stays)
+  const streamed = whole ? [] : [region, ...sets].filter((x): x is string => !!x && BASES.has(x));
+  const want = new Map<string, number>();   // "set|chunk" asked for: the rank it goes in at
+  const addPart = (set: string, key: string, rank: number) => {
+    const id = `${set}|${key}`; if (want.has(id)) return; want.set(id, rank);
+    void basePart(set, key).then(part => { if (part) { heights.addBase(part, rank); inBase.add(id); } else want.delete(id); });
+  };
+  const inBase = new Set<string>();
+  streamed.forEach((set, rank) => { for (const k of PARTS.get(set)?.keys() ?? []) addPart(set, k, rank); });
+  /** The chunks round (x, z) asked for; whether all within `hold` m are in. */
+  const baseNear = (x: number, z: number, reach: number, hold: number): boolean => {
+    let all = true;
+    streamed.forEach((set, rank) => {
+      const b = BASES.get(set)!;
+      for (const k of chunksNear(b, x, z, reach)) { addPart(set, k, rank); if (!inBase.has(`${set}|${k}`) && hold > 0 && boxDistKey(k, b.size, x, z) < hold) all = false; }
+    });
+    return all;
+  };
   const squareKeys = [...worldUrls.keys()];
   // the skyline (tall buildings far off) only from built squares: a rule-made one has none, and the map's are fetched
   // only as the train nears them
@@ -201,10 +265,22 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     void worldUrls.get(key)!().then(t => { skyBusy = false; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } buildings.addSkyline(key, typeof t === 'string' ? decodeWorld(key, t) : t); });
   };
 
+  // ---- the base ahead (streamed chunks; the rule-made ground's stretches) ----
+  const way = new TrackAhead(route);
+  let aheadM = 4000, held = false;
+  const streamAhead = () => {
+    let ok = !streamed.length || baseNear(cam.x, cam.z, BASE_REACH, BASE_HOLD);
+    const n = way.along(cam.x, cam.z, cam.dx, cam.dz, aheadM);
+    if (streamed.length) for (let k = 0; k < n; k++) ok = baseNear(way.pts[k * 2]!, way.pts[k * 2 + 1]!, BASE_AHEAD, 0) && ok;
+    if (stream && stream.update(cam.x, cam.z, way.pts, n, performance.now(), 6000)) ok = false;
+    held = !ok;
+  };
+
   // ---- looking round ----
   let last = -Infinity, inFlight = 0, pending = 0;
   const cam = { x: 0, z: 0, dx: 0, dz: -1 };
   const look = () => {
+    streamAhead();
     const fx = cam.x + cam.dx * AHEAD, fz = cam.z + cam.dz * AHEAD;
     terrain.update(cam.x, cam.z);
     // fine ground: drawn near, its data kept while a square might still want it
@@ -246,6 +322,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const s0 = first[0] ? toXZ(first[0][0], first[0][1], o) : { x: 0, z: 0 }, s1 = first[1] ? toXZ(first[1][0], first[1][1], o) : { x: s0.x, z: s0.z - 1 };
   const L0 = Math.hypot(s1.x - s0.x, s1.z - s0.z) || 1;
   cam.x = s0.x; cam.z = s0.z; cam.dx = (s1.x - s0.x) / L0; cam.dz = (s1.z - s0.z) / L0;
+  // the rule-made ground round the start, now (the rest a stretch at a time as the train nears it)
+  stream?.makeNear(s0.x, s0.z, 11000);
   terrain.update(cam.x, cam.z);
   const startFine = [...fineUrls.keys()].filter(k => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(s0.x, s0.z, i * F, j * F, F) < START; });
   const startSquares = squareKeys.filter(k => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(s0.x, s0.z, i * SQUARE, j * SQUARE, SQUARE) < START; });
@@ -272,6 +350,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       look();
     },
     ready,
+    setAhead(m) { aheadM = Math.max(4000, m); },
+    behind: () => held,
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },
     dress(d) { dressers.push(d); },
     stats() {
@@ -279,7 +359,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       let drawCalls = 0;
       const walk = (o: THREE.Object3D) => { if (!o.visible) return; if (o instanceof THREE.Mesh && o.geometry.index?.count !== 0) drawCalls++; for (const c of o.children) walk(c); };
       walk(group);
-      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, ...(legs0.length ? { tier0: info, ...(osm ? { osm: { ...osm.counts } } : {}) } : {}) };
+      return { tiles: terrain.fineShown + buildings.loaded, drawCalls, pending, ...(legs0.length ? { tier0: info, ...(stream ? { stretches: { made: stream.made, total: stream.total, heights: demLoaded()?.waiting ?? 0 } } : {}), ...(osm ? { osm: { ...osm.counts } } : {}) } : {}), ...(streamed.length ? { chunks: { in: inBase.size, asked: want.size } } : {}) };
     },
   };
 }

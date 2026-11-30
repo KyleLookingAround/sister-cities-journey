@@ -10,6 +10,7 @@ import { dailyPick } from '../sim/daily.ts';
 import { addSkeleton, corridorOf, placeOf } from '../sim/skeleton.ts';
 import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
+import { retrying } from './retry.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
 export const NET = netJson as unknown as NetworkDef;
@@ -22,18 +23,28 @@ const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'defaul
 // is picked (every station and line, folded into NET), and each region's line bodies, fetched when a journey rides them
 const SKELETON = import.meta.glob('../data/network/skeleton/index.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef>;
 const SKELETON_REGIONS = import.meta.glob('../data/network/skeleton/regions/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
-let skeletonLoaded: Promise<void> | null = null;
+// the tier-0 transit runs (every tram and metro of a country or a city by rule, tools/build-transit.mjs): an index each,
+// folded in after the national skeleton, their bodies in a folder each
+const TRANSIT = import.meta.glob('../data/network/skeleton/transit/*.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef>;
+const TRANSIT_REGIONS = import.meta.glob('../data/network/skeleton/transit/*/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
+let skeletonLoaded: Promise<void> | null = null, skeletonIn = false;
+/** Whether the skeleton is folded in (it loads only when a journey needs it, else after the start screen is up). */
+export const hasSkeleton = (): boolean => skeletonIn;
 /** Fold the skeleton into the network, once: await before picking the journey. */
 export function loadSkeleton(): Promise<void> {
   return skeletonLoaded ??= (async () => {
     const f = SKELETON['../data/network/skeleton/index.json'];
-    if (f) try { addSkeleton(NET, await f()); STATIONS = undefined; DESTS.clear(); } catch (e) { console.warn('the skeleton could not be loaded', e); }
+    const idx = f ? await retrying(f) : null;
+    if (idx) try { addSkeleton(NET, idx); skeletonIn = true; STATIONS = undefined; DESTS.clear(); } catch (e) { console.warn('the skeleton could not be loaded', e); }
+    for (const [k, t] of Object.entries(TRANSIT).sort((a, b) => (a[0] < b[0] ? -1 : 1))) try { const ti = await retrying(t); if (ti) { addSkeleton(NET, ti); STATIONS = undefined; DESTS.clear(); } } catch (e) { console.warn(`the transit run ${k} could not be loaded`, e); }
   })();
 }
 const regionFiles = new Map<string, Promise<SkeletonRegionDef | undefined>>();
-const regionFile = (r: string): Promise<SkeletonRegionDef | undefined> => {
-  let p = regionFiles.get(r);
-  if (!p) { const f = SKELETON_REGIONS[`../data/network/skeleton/regions/${r}.json`]; p = f ? f() : Promise.resolve(undefined); regionFiles.set(r, p); }
+/** A skeleton region's line bodies: the national skeleton's (regions/<r>.json), or a transit run's (<body>/<r>.json). */
+const regionFile = (r: string, body?: string): Promise<SkeletonRegionDef | undefined> => {
+  const key = `${body ?? 'regions'}/${r}`;
+  let p = regionFiles.get(key);
+  if (!p) { const f = body ? TRANSIT_REGIONS[`../data/network/skeleton/${key}.json`] : SKELETON_REGIONS[`../data/network/skeleton/regions/${r}.json`]; p = f ? retrying(f).then(v => v ?? undefined) : Promise.resolve(undefined); regionFiles.set(key, p); }
   return p;
 };
 
@@ -42,14 +53,30 @@ export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
 declare global { interface Window { __from?: string; __to?: string; __tier?: number; __today?: string; __tier0?: string } }
 
-/** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
- *  with trains, a destination reachable from it), falling back to the default. */
-export function pickChoice(last: Partial<Choice> = {}): Choice {
+/** The journey asked for, before it's made good: the address's, the checks', else the last chosen. */
+function asked(last: Partial<Choice>): { from: string; to: string | undefined } {
   const q = new URLSearchParams(location.search);
   // ?route=heilbronn-approach: the old address of the journey abroad
   const legacy = q.get('route') === 'heilbronn-approach' ? { from: 'neckarsulm', to: 'heilbronn-hbf' } : null;
   const from = window.__from ?? q.get('from') ?? legacy?.from ?? last.from ?? DEFAULT_CHOICE.from;
-  const to = window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined);
+  return { from, to: window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined) };
+}
+/** Whether the journey asked for needs the skeleton to be planned (docs/DESIGN.md, Loading): a place only the skeleton
+ *  has, or a destination the built lines don't reach from the start. Built wins (docs/decisions/ADR-2026-11-29-tiers.md:
+ *  the planner never offers a skeleton train between places the built lines go between), so a journey on the built
+ *  lines plans the same without it, and the page starts without loading it. */
+export function needsSkeleton(last: Partial<Choice> = {}): boolean {
+  if (skeletonIn) return false;
+  const { from, to } = asked(last);
+  if (!starts(NET).includes(from)) return true;
+  if (to === undefined) return from !== DEFAULT_CHOICE.from;
+  return !destinationsFrom(from).includes(to);
+}
+
+/** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
+ *  with trains, a destination reachable from it), falling back to the default. */
+export function pickChoice(last: Partial<Choice> = {}): Choice {
+  const { from, to } = asked(last);
   if (!starts(NET).includes(from)) return { ...DEFAULT_CHOICE };
   const can = destinationsFrom(from);
   const c = { from, to: to && can.includes(to) ? to : from === DEFAULT_CHOICE.from ? DEFAULT_CHOICE.to : can[0]! };
@@ -70,13 +97,28 @@ export function askedDate(): string | undefined {
 }
 const waysAt = (c: Choice, hours: number, date?: string): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1, zoneFrom(NET, c.from, date));
 
-/** Load the files for a journey, at every time of day the start screen offers, so changing it needs nothing more. */
-export async function prepare(c: Choice, onProgress?: (done: number, total: number) => void): Promise<void> {
+const prepared = new Map<number, Promise<void>>();
+/** Load the files for a journey at the times of day given (hours from its morning; the morning's too, for a time with
+ *  no train), all at once; a time already loaded costs nothing. The page loads the time chosen before the start screen
+ *  and the others after it (prepareAll), so the loading screen waits only for what the first view needs. */
+export async function prepare(c: Choice, hours: number[] = [0], onProgress?: (done: number, total: number) => void): Promise<void> {
   chosen = c;
-  const ways = WHENS.flatMap(w => waysAt(c, w.hours)), n = needs(NET, ways);
-  const total = n.places.length + n.corridors.length * 2 + n.links.length; let done = 0;
+  const want = [...new Set(hours.flatMap(h => (waysAt(c, h).length ? [h] : [h, 0])))].filter(h => !prepared.has(h));
+  const job = load(c, want, onProgress);
+  for (const h of want) prepared.set(h, job);
+  await Promise.all([...new Set(hours.flatMap(h => [prepared.get(h), prepared.get(0)]))]);
+}
+/** Load the files for every time of day the start screen offers, so changing it needs nothing more. */
+export const prepareAll = (): Promise<void> => prepare(chosen, WHENS.map(w => w.hours));
+/** Whether the files for a time of day are in. */
+export const preparedAt = (hours: number): boolean => prepared.has(hours);
+async function load(c: Choice, hours: number[], onProgress?: (done: number, total: number) => void): Promise<void> {
+  const ways = hours.flatMap(h => waysAt(c, h)), n = needs(NET, ways);
+  n.places = n.places.filter(id => !parts.places[id]); n.corridors = n.corridors.filter(id => !parts.corridors[id]); n.links = n.links.filter(id => !parts.links[id]);
+  const total = Math.max(1, n.places.length + n.corridors.length * 2 + n.links.length); let done = 0;
+  if (!n.places.length && !n.corridors.length && !n.links.length) { onProgress?.(1, 1); return; }
   const get = async <T>(g: Loaders<T>, dir: string, id: string): Promise<T | undefined> => {
-    const f = g[`../data/network/${dir}/${id}.json`], r = f ? await f() : undefined;
+    const f = g[`../data/network/${dir}/${id}.json`], r = f ? await retrying(f) ?? undefined : undefined;
     onProgress?.(++done, total); return r;
   };
   await Promise.all([
@@ -85,7 +127,7 @@ export async function prepare(c: Choice, onProgress?: (done: number, total: numb
     ...n.corridors.map(async id => {
       const ix = NET.corridors[id];
       if (ix?.tier === 0) {
-        const file = await regionFile(ix.region), c = file && corridorOf(NET, id, file); onProgress?.(done += 2, total);
+        const file = await regionFile(ix.region, ix.body), c = file && corridorOf(NET, id, file); onProgress?.(done += 2, total);
         if (c) parts.corridors[id] = c;
         return;
       }
