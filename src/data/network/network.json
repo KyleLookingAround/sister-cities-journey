@@ -28,7 +28,11 @@
     "rugby-euston",
     "oxford-road-liverpool",
     "leeds-york",
-    "hazel-grove-sheffield"
+    "hazel-grove-sheffield",
+    "metrolink-piccadilly-victoria",
+    "metrolink-piccadilly-deansgate",
+    "supertram-sheffield",
+    "wm-metro-birmingham"
    ]
   },
   "heilbronn": {
@@ -89,7 +93,10 @@
     "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
    ],
    "note": "Built by tools/build-line.mjs for london-paris: its origin the one asked for, its tiles the line's set (src/data/regions/london-paris/). The morning: the passenger at the first station at 10:00.",
-   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
+   "more": [
+    "paris-metro-4"
+   ]
   },
   "fuerth": {
    "name": "Fürth and Nuremberg",
@@ -111,7 +118,10 @@
     "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
    ],
    "note": "Built by tools/build-line.mjs for cadolzburg-nuernberg: its origin is the first station's node, its tiles the line's set (src/data/regions/cadolzburg-nuernberg/). The morning: the passenger at the first station at 10:00.",
-   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
+   "more": [
+    "u1-fuerth-nuernberg"
+   ]
   },
   "albula": {
    "name": "The Albula line",
@@ -1249,6 +1259,270 @@
    "lang": "de-CH",
    "region": "albula",
    "kind": "station"
+  },
+  "furth-jakobinenstrasse": {
+   "name": "Fürth Jakobinenstraße",
+   "lat": 49.468288,
+   "lon": 11.000503,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "stadtgrenze": {
+   "name": "Stadtgrenze",
+   "lat": 49.465443,
+   "lon": 11.011063,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "muggenhof": {
+   "name": "Muggenhof",
+   "lat": 49.461717,
+   "lon": 11.022707,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "eberhardshof": {
+   "name": "Eberhardshof",
+   "lat": 49.458236,
+   "lon": 11.03343,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "maximilianstrasse": {
+   "name": "Maximilianstraße",
+   "lat": 49.455329,
+   "lon": 11.042181,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "barenschanze": {
+   "name": "Bärenschanze",
+   "lat": 49.45256,
+   "lon": 11.050859,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "gostenhof": {
+   "name": "Gostenhof",
+   "lat": 49.45058,
+   "lon": 11.056924,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "plarrer": {
+   "name": "Plärrer",
+   "lat": 49.448412,
+   "lon": 11.064859,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "weisser-turm": {
+   "name": "Weißer Turm",
+   "lat": 49.45015,
+   "lon": 11.070084,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "lorenzkirche": {
+   "name": "Lorenzkirche",
+   "lat": 49.450978,
+   "lon": 11.077829,
+   "lang": "de-DE",
+   "region": "fuerth",
+   "kind": "stop"
+  },
+  "piccadilly-gardens-tram": {
+   "name": "Piccadilly Gardens",
+   "lat": 53.480277,
+   "lon": -2.236904,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "market-street": {
+   "name": "Market Street",
+   "lat": 53.481917,
+   "lon": -2.238623,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "shudehill": {
+   "name": "Shudehill",
+   "lat": 53.485288,
+   "lon": -2.239101,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "manchester-victoria": {
+   "name": "Manchester Victoria",
+   "lat": 53.487826,
+   "lon": -2.241414,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "station"
+  },
+  "st-peters-square": {
+   "name": "St Peter's Square",
+   "lat": 53.47841,
+   "lon": -2.242884,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "fitzalan-square-ponds-forge": {
+   "name": "Fitzalan Square / Ponds Forge",
+   "lat": 53.383198,
+   "lon": -1.463879,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "castle-square": {
+   "name": "Castle Square",
+   "lat": 53.383111,
+   "lon": -1.466066,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "cathedral": {
+   "name": "Cathedral",
+   "lat": 53.382611,
+   "lon": -1.469049,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "city-hall": {
+   "name": "City Hall",
+   "lat": 53.382048,
+   "lon": -1.472349,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "west-street": {
+   "name": "West Street",
+   "lat": 53.380672,
+   "lon": -1.476976,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "university-of-sheffield": {
+   "name": "University of Sheffield",
+   "lat": 53.380676,
+   "lon": -1.484034,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "town-hall": {
+   "name": "Town Hall",
+   "lat": 52.479296,
+   "lon": -1.903381,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "library": {
+   "name": "Library",
+   "lat": 52.478699,
+   "lon": -1.908362,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "brindley-place": {
+   "name": "Brindley Place",
+   "lat": 52.476751,
+   "lon": -1.912322,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "five-ways": {
+   "name": "Five Ways",
+   "lat": 52.474728,
+   "lon": -1.915313,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "edgbaston-village": {
+   "name": "Edgbaston Village",
+   "lat": 52.472002,
+   "lon": -1.92356,
+   "lang": "en-GB",
+   "region": "manchester",
+   "kind": "stop"
+  },
+  "gare-de-lest": {
+   "name": "Gare de L'Est",
+   "lat": 48.876872,
+   "lon": 2.357888,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "chateau-deau": {
+   "name": "Château d'Eau",
+   "lat": 48.87288,
+   "lon": 2.356396,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "strasbourg-saint-denis": {
+   "name": "Strasbourg - Saint-Denis",
+   "lat": 48.869378,
+   "lon": 2.354383,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "reaumur-sebastopol": {
+   "name": "Réaumur - Sébastopol",
+   "lat": 48.866701,
+   "lon": 2.352911,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "etienne-marcel": {
+   "name": "Étienne Marcel",
+   "lat": 48.864026,
+   "lon": 2.349852,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "les-halles": {
+   "name": "Les Halles",
+   "lat": 48.8627,
+   "lon": 2.346214,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
+  },
+  "chatelet": {
+   "name": "Châtelet",
+   "lat": 48.860105,
+   "lon": 2.346427,
+   "lang": "fr-FR",
+   "region": "channel",
+   "kind": "stop"
   }
  },
  "corridors": {
@@ -2055,6 +2329,270 @@
     }
    },
    "twin": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof"
+  },
+  "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1": {
+   "name": "Fürth (Bayern) Hauptbahnhof to Nürnberg Hauptbahnhof",
+   "region": "fuerth",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "furth-bayern-hauptbahnhof",
+      "furth-jakobinenstrasse",
+      "stadtgrenze",
+      "muggenhof",
+      "eberhardshof",
+      "maximilianstrasse",
+      "barenschanze",
+      "gostenhof",
+      "plarrer",
+      "weisser-turm",
+      "lorenzkirche",
+      "nurnberg-hauptbahnhof"
+     ]
+    }
+   },
+   "twin": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1",
+   "tiles": "u1-fuerth-nuernberg",
+   "mode": "metro"
+  },
+  "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1": {
+   "name": "Nürnberg Hauptbahnhof to Fürth (Bayern) Hauptbahnhof",
+   "region": "fuerth",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "nurnberg-hauptbahnhof",
+      "lorenzkirche",
+      "weisser-turm",
+      "plarrer",
+      "gostenhof",
+      "barenschanze",
+      "maximilianstrasse",
+      "eberhardshof",
+      "muggenhof",
+      "stadtgrenze",
+      "furth-jakobinenstrasse",
+      "furth-bayern-hauptbahnhof"
+     ]
+    }
+   },
+   "twin": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+   "tiles": "u1-fuerth-nuernberg",
+   "mode": "metro"
+  },
+  "piccadilly-manchester-victoria-tram": {
+   "name": "Manchester Piccadilly to Manchester Victoria",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "piccadilly",
+      "piccadilly-gardens-tram",
+      "market-street",
+      "shudehill",
+      "manchester-victoria"
+     ]
+    }
+   },
+   "twin": "manchester-victoria-piccadilly-tram",
+   "tiles": "metrolink-piccadilly-victoria",
+   "mode": "tram"
+  },
+  "manchester-victoria-piccadilly-tram": {
+   "name": "Manchester Victoria to Manchester Piccadilly",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "manchester-victoria",
+      "shudehill",
+      "market-street",
+      "piccadilly-gardens-tram",
+      "piccadilly"
+     ]
+    }
+   },
+   "twin": "piccadilly-manchester-victoria-tram",
+   "tiles": "metrolink-piccadilly-victoria",
+   "mode": "tram"
+  },
+  "piccadilly-deansgate-tram": {
+   "name": "Manchester Piccadilly to Deansgate",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "piccadilly",
+      "piccadilly-gardens-tram",
+      "st-peters-square",
+      "deansgate"
+     ]
+    }
+   },
+   "twin": "deansgate-piccadilly-tram",
+   "tiles": "metrolink-piccadilly-deansgate",
+   "mode": "tram"
+  },
+  "deansgate-piccadilly-tram": {
+   "name": "Deansgate to Manchester Piccadilly",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "deansgate",
+      "st-peters-square",
+      "piccadilly-gardens-tram",
+      "piccadilly"
+     ]
+    }
+   },
+   "twin": "piccadilly-deansgate-tram",
+   "tiles": "metrolink-piccadilly-deansgate",
+   "mode": "tram"
+  },
+  "sheffield-university-of-sheffield-tram": {
+   "name": "Sheffield to University of Sheffield",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "sheffield",
+      "fitzalan-square-ponds-forge",
+      "castle-square",
+      "cathedral",
+      "city-hall",
+      "west-street",
+      "university-of-sheffield"
+     ]
+    }
+   },
+   "twin": "university-of-sheffield-sheffield-tram",
+   "tiles": "supertram-sheffield",
+   "mode": "tram",
+   "shows": [
+    "hazel-grove-sheffield"
+   ]
+  },
+  "university-of-sheffield-sheffield-tram": {
+   "name": "University of Sheffield to Sheffield",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "university-of-sheffield",
+      "west-street",
+      "city-hall",
+      "cathedral",
+      "castle-square",
+      "fitzalan-square-ponds-forge",
+      "sheffield"
+     ]
+    }
+   },
+   "twin": "sheffield-university-of-sheffield-tram",
+   "tiles": "supertram-sheffield",
+   "mode": "tram",
+   "shows": [
+    "hazel-grove-sheffield"
+   ]
+  },
+  "birmingham-new-street-edgbaston-village-tram-1": {
+   "name": "Birmingham New Street to Edgbaston Village",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "birmingham-new-street",
+      "town-hall",
+      "library",
+      "brindley-place",
+      "five-ways",
+      "edgbaston-village"
+     ]
+    }
+   },
+   "twin": "edgbaston-village-birmingham-new-street-tram-1",
+   "tiles": "wm-metro-birmingham",
+   "mode": "tram",
+   "shows": [
+    "stafford-birmingham"
+   ]
+  },
+  "edgbaston-village-birmingham-new-street-tram-1": {
+   "name": "Edgbaston Village to Birmingham New Street",
+   "region": "manchester",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "edgbaston-village",
+      "five-ways",
+      "brindley-place",
+      "library",
+      "town-hall",
+      "birmingham-new-street"
+     ]
+    }
+   },
+   "twin": "birmingham-new-street-edgbaston-village-tram-1",
+   "tiles": "wm-metro-birmingham",
+   "mode": "tram",
+   "shows": [
+    "stafford-birmingham"
+   ]
+  },
+  "paris-gare-du-nord-chatelet-metro-4": {
+   "name": "Paris Gare du Nord to Châtelet",
+   "region": "channel",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "paris-gare-du-nord",
+      "gare-de-lest",
+      "chateau-deau",
+      "strasbourg-saint-denis",
+      "reaumur-sebastopol",
+      "etienne-marcel",
+      "les-halles",
+      "chatelet"
+     ]
+    }
+   },
+   "twin": "chatelet-paris-gare-du-nord-metro-4",
+   "tiles": "paris-metro-4",
+   "mode": "metro"
+  },
+  "chatelet-paris-gare-du-nord-metro-4": {
+   "name": "Châtelet to Paris Gare du Nord",
+   "region": "channel",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "chatelet",
+      "les-halles",
+      "etienne-marcel",
+      "reaumur-sebastopol",
+      "strasbourg-saint-denis",
+      "chateau-deau",
+      "gare-de-lest",
+      "paris-gare-du-nord"
+     ]
+    }
+   },
+   "twin": "paris-gare-du-nord-chatelet-metro-4",
+   "tiles": "paris-metro-4",
+   "mode": "metro"
   }
  },
  "junctions": [
@@ -2116,7 +2654,11 @@
     "piccadilly-stockport",
     "oxford-road-piccadilly",
     "piccadilly-leeds",
-    "leeds-piccadilly"
+    "leeds-piccadilly",
+    "piccadilly-manchester-victoria-tram",
+    "manchester-victoria-piccadilly-tram",
+    "piccadilly-deansgate-tram",
+    "deansgate-piccadilly-tram"
    ],
    "note": "Manchester Piccadilly: these corridors' trains call here, so a passenger changes between them on foot."
   },
@@ -2509,7 +3051,9 @@
     "stafford-birmingham-new-street",
     "birmingham-new-street-stafford",
     "birmingham-new-street-rugby",
-    "rugby-birmingham-new-street"
+    "rugby-birmingham-new-street",
+    "birmingham-new-street-edgbaston-village-tram-1",
+    "edgbaston-village-birmingham-new-street-tram-1"
    ],
    "note": "Birmingham New Street: these corridors' trains call here, so a passenger changes between them on foot."
   },
@@ -2724,9 +3268,11 @@
    "place": "deansgate",
    "corridors": [
     "oxford-road-liverpool-lime-street",
-    "liverpool-lime-street-oxford-road"
+    "liverpool-lime-street-oxford-road",
+    "piccadilly-deansgate-tram",
+    "deansgate-piccadilly-tram"
    ],
-   "note": "Deansgate: both corridors' trains call here, so a passenger changes between them on foot."
+   "note": "Deansgate: these corridors' trains call here, so a passenger changes between them on foot."
   },
   {
    "id": "trafford-park",
@@ -3039,9 +3585,11 @@
    "place": "sheffield",
    "corridors": [
     "hazel-grove-sheffield",
-    "sheffield-hazel-grove"
+    "sheffield-hazel-grove",
+    "sheffield-university-of-sheffield-tram",
+    "university-of-sheffield-sheffield-tram"
    ],
-   "note": "Sheffield: both corridors' trains call here, so a passenger changes between them on foot."
+   "note": "Sheffield: these corridors' trains call here, so a passenger changes between them on foot."
   },
   {
    "id": "london-st-pancras-international",
@@ -3111,9 +3659,11 @@
    "place": "paris-gare-du-nord",
    "corridors": [
     "london-st-pancras-international-paris-gare-du-nord",
-    "paris-gare-du-nord-london-st-pancras-international"
+    "paris-gare-du-nord-london-st-pancras-international",
+    "paris-gare-du-nord-chatelet-metro-4",
+    "chatelet-paris-gare-du-nord-metro-4"
    ],
-   "note": "Paris Gare du Nord: both corridors' trains call here, so a passenger changes between them on foot."
+   "note": "Paris Gare du Nord: these corridors' trains call here, so a passenger changes between them on foot."
   },
   {
    "id": "cadolzburg",
@@ -3194,7 +3744,9 @@
     "cadolzburg-nurnberg-hauptbahnhof",
     "nurnberg-hauptbahnhof-cadolzburg",
     "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
-    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof"
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
    ],
    "note": "Fürth (Bayern) Hauptbahnhof: these corridors' trains call here, so a passenger changes between them on foot."
   },
@@ -3205,7 +3757,9 @@
     "cadolzburg-nurnberg-hauptbahnhof",
     "nurnberg-hauptbahnhof-cadolzburg",
     "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
-    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof"
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
    ],
    "note": "Nürnberg Hauptbahnhof: these corridors' trains call here, so a passenger changes between them on foot."
   },
@@ -3316,6 +3870,305 @@
     "st-moritz-thusis"
    ],
    "note": "St. Moritz: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "furth-jakobinenstrasse",
+   "place": "furth-jakobinenstrasse",
+   "corridors": [
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+   ],
+   "note": "Fürth Jakobinenstraße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "stadtgrenze",
+   "place": "stadtgrenze",
+   "corridors": [
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+   ],
+   "note": "Stadtgrenze: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "muggenhof",
+   "place": "muggenhof",
+   "corridors": [
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+   ],
+   "note": "Muggenhof: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "eberhardshof",
+   "place": "eberhardshof",
+   "corridors": [
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+   ],
+   "note": "Eberhardshof: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "maximilianstrasse",
+   "place": "maximilianstrasse",
+   "corridors": [
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+   ],
+   "note": "Maximilianstraße: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "barenschanze",
+   "place": "barenschanze",
+   "corridors": [
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+   ],
+   "note": "Bärenschanze: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "gostenhof",
+   "place": "gostenhof",
+   "corridors": [
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+   ],
+   "note": "Gostenhof: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "plarrer",
+   "place": "plarrer",
+   "corridors": [
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+   ],
+   "note": "Plärrer: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "weisser-turm",
+   "place": "weisser-turm",
+   "corridors": [
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+   ],
+   "note": "Weißer Turm: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "lorenzkirche",
+   "place": "lorenzkirche",
+   "corridors": [
+    "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+    "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+   ],
+   "note": "Lorenzkirche: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "piccadilly-gardens-tram",
+   "place": "piccadilly-gardens-tram",
+   "corridors": [
+    "piccadilly-manchester-victoria-tram",
+    "manchester-victoria-piccadilly-tram",
+    "piccadilly-deansgate-tram",
+    "deansgate-piccadilly-tram"
+   ],
+   "note": "Piccadilly Gardens: these corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "market-street",
+   "place": "market-street",
+   "corridors": [
+    "piccadilly-manchester-victoria-tram",
+    "manchester-victoria-piccadilly-tram"
+   ],
+   "note": "Market Street: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "shudehill",
+   "place": "shudehill",
+   "corridors": [
+    "piccadilly-manchester-victoria-tram",
+    "manchester-victoria-piccadilly-tram"
+   ],
+   "note": "Shudehill: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "manchester-victoria",
+   "place": "manchester-victoria",
+   "corridors": [
+    "piccadilly-manchester-victoria-tram",
+    "manchester-victoria-piccadilly-tram"
+   ],
+   "note": "Manchester Victoria: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "st-peters-square",
+   "place": "st-peters-square",
+   "corridors": [
+    "piccadilly-deansgate-tram",
+    "deansgate-piccadilly-tram"
+   ],
+   "note": "St Peter's Square: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "fitzalan-square-ponds-forge",
+   "place": "fitzalan-square-ponds-forge",
+   "corridors": [
+    "sheffield-university-of-sheffield-tram",
+    "university-of-sheffield-sheffield-tram"
+   ],
+   "note": "Fitzalan Square / Ponds Forge: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "castle-square",
+   "place": "castle-square",
+   "corridors": [
+    "sheffield-university-of-sheffield-tram",
+    "university-of-sheffield-sheffield-tram"
+   ],
+   "note": "Castle Square: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "cathedral",
+   "place": "cathedral",
+   "corridors": [
+    "sheffield-university-of-sheffield-tram",
+    "university-of-sheffield-sheffield-tram"
+   ],
+   "note": "Cathedral: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "city-hall",
+   "place": "city-hall",
+   "corridors": [
+    "sheffield-university-of-sheffield-tram",
+    "university-of-sheffield-sheffield-tram"
+   ],
+   "note": "City Hall: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "west-street",
+   "place": "west-street",
+   "corridors": [
+    "sheffield-university-of-sheffield-tram",
+    "university-of-sheffield-sheffield-tram"
+   ],
+   "note": "West Street: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "university-of-sheffield",
+   "place": "university-of-sheffield",
+   "corridors": [
+    "sheffield-university-of-sheffield-tram",
+    "university-of-sheffield-sheffield-tram"
+   ],
+   "note": "University of Sheffield: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "town-hall",
+   "place": "town-hall",
+   "corridors": [
+    "birmingham-new-street-edgbaston-village-tram-1",
+    "edgbaston-village-birmingham-new-street-tram-1"
+   ],
+   "note": "Town Hall: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "library",
+   "place": "library",
+   "corridors": [
+    "birmingham-new-street-edgbaston-village-tram-1",
+    "edgbaston-village-birmingham-new-street-tram-1"
+   ],
+   "note": "Library: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "brindley-place",
+   "place": "brindley-place",
+   "corridors": [
+    "birmingham-new-street-edgbaston-village-tram-1",
+    "edgbaston-village-birmingham-new-street-tram-1"
+   ],
+   "note": "Brindley Place: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "five-ways",
+   "place": "five-ways",
+   "corridors": [
+    "birmingham-new-street-edgbaston-village-tram-1",
+    "edgbaston-village-birmingham-new-street-tram-1"
+   ],
+   "note": "Five Ways: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "edgbaston-village",
+   "place": "edgbaston-village",
+   "corridors": [
+    "birmingham-new-street-edgbaston-village-tram-1",
+    "edgbaston-village-birmingham-new-street-tram-1"
+   ],
+   "note": "Edgbaston Village: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "gare-de-lest",
+   "place": "gare-de-lest",
+   "corridors": [
+    "paris-gare-du-nord-chatelet-metro-4",
+    "chatelet-paris-gare-du-nord-metro-4"
+   ],
+   "note": "Gare de L'Est: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "chateau-deau",
+   "place": "chateau-deau",
+   "corridors": [
+    "paris-gare-du-nord-chatelet-metro-4",
+    "chatelet-paris-gare-du-nord-metro-4"
+   ],
+   "note": "Château d'Eau: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "strasbourg-saint-denis",
+   "place": "strasbourg-saint-denis",
+   "corridors": [
+    "paris-gare-du-nord-chatelet-metro-4",
+    "chatelet-paris-gare-du-nord-metro-4"
+   ],
+   "note": "Strasbourg - Saint-Denis: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "reaumur-sebastopol",
+   "place": "reaumur-sebastopol",
+   "corridors": [
+    "paris-gare-du-nord-chatelet-metro-4",
+    "chatelet-paris-gare-du-nord-metro-4"
+   ],
+   "note": "Réaumur - Sébastopol: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "etienne-marcel",
+   "place": "etienne-marcel",
+   "corridors": [
+    "paris-gare-du-nord-chatelet-metro-4",
+    "chatelet-paris-gare-du-nord-metro-4"
+   ],
+   "note": "Étienne Marcel: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "les-halles",
+   "place": "les-halles",
+   "corridors": [
+    "paris-gare-du-nord-chatelet-metro-4",
+    "chatelet-paris-gare-du-nord-metro-4"
+   ],
+   "note": "Les Halles: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "chatelet",
+   "place": "chatelet",
+   "corridors": [
+    "paris-gare-du-nord-chatelet-metro-4",
+    "chatelet-paris-gare-du-nord-metro-4"
+   ],
+   "note": "Châtelet: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -3453,6 +4306,41 @@
    "lang": "en-GB",
    "staff": "conductor",
    "note": "From OpenStreetMap's route relation 20686450."
+  },
+  "VAG": {
+   "country": "DE",
+   "lang": "de-DE",
+   "staff": "none",
+   "livery": "vag",
+   "note": "From OpenStreetMap's route relation 538907: Verkehrsverbund Großraum Nürnberg."
+  },
+  "Metrolink": {
+   "country": "GB",
+   "lang": "en-GB",
+   "staff": "conductor",
+   "livery": "metrolink",
+   "note": "From OpenStreetMap's route relation 9446632: Manchester Metrolink."
+  },
+  "Supertram": {
+   "country": "GB",
+   "lang": "en-GB",
+   "staff": "conductor",
+   "livery": "supertram",
+   "note": "From OpenStreetMap's route relation 9701743: Travel South Yorkshire."
+  },
+  "West Midlands Metro": {
+   "country": "GB",
+   "lang": "en-GB",
+   "staff": "conductor",
+   "livery": "west-midlands-metro",
+   "note": "From OpenStreetMap's route relation 18094031: West Midland Metro."
+  },
+  "RATP": {
+   "country": "FR",
+   "lang": "fr-FR",
+   "staff": "none",
+   "livery": "ratp",
+   "note": "From OpenStreetMap's route relation 3326844: Métro de Paris."
   }
  },
  "units": {
@@ -3511,6 +4399,14 @@
   "Stadler Capricorn": {
    "cars": 4,
    "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Metro": {
+   "cars": 4,
+   "note": "The generic metro by rule (tools/line/transit.mjs, src/sim/units.ts), from memory, no one model."
+  },
+  "Tram": {
+   "cars": 2,
+   "note": "The generic tram by rule (tools/line/transit.mjs, src/sim/units.ts), from memory, no one model."
   }
  },
  "patterns": [
@@ -12221,6 +13117,1390 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "vag-u1-furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof",
+   "corridor": "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+   "path": "main",
+   "relation": 538906,
+   "service": {
+    "operator": "VAG",
+    "headsign": "Nürnberg Langwasser Süd",
+    "unit": "Metro",
+    "cars": 4,
+    "lang": "de-DE",
+    "origin": "Fürth Hardhöhe",
+    "note": "From OpenStreetMap's route relation 538906 (U-Bahn U1: Fürth Hardhöhe => Nürnberg Langwasser Süd, ref U1, operator VAG Verkehrs-Aktiengesellschaft Nürnberg): who runs it and its stops. The metro is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "dep": 0
+    },
+    {
+     "place": "furth-jakobinenstrasse",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "stadtgrenze",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "muggenhof",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "eberhardshof",
+     "arr": 5,
+     "dep": 5.5
+    },
+    {
+     "place": "maximilianstrasse",
+     "arr": 6.5,
+     "dep": 7
+    },
+    {
+     "place": "barenschanze",
+     "arr": 8,
+     "dep": 8.5
+    },
+    {
+     "place": "gostenhof",
+     "arr": 9,
+     "dep": 9.5
+    },
+    {
+     "place": "plarrer",
+     "arr": 10,
+     "dep": 10.5
+    },
+    {
+     "place": "weisser-turm",
+     "arr": 11.5,
+     "dep": 12
+    },
+    {
+     "place": "lorenzkirche",
+     "arr": 12.5,
+     "dep": 13
+    },
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "arr": 13.5
+    }
+   ],
+   "minutes": [
+    1,
+    6,
+    11,
+    16,
+    21,
+    26,
+    31,
+    36,
+    41,
+    46,
+    51,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "U1 Richtung Nürnberg Langwasser Süd."
+    },
+    {
+     "when": {
+      "approach": "furth-jakobinenstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth Jakobinenstraße."
+    },
+    {
+     "when": {
+      "approach": "stadtgrenze"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Stadtgrenze."
+    },
+    {
+     "when": {
+      "approach": "muggenhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Muggenhof."
+    },
+    {
+     "when": {
+      "approach": "eberhardshof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Eberhardshof."
+    },
+    {
+     "when": {
+      "approach": "maximilianstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Maximilianstraße."
+    },
+    {
+     "when": {
+      "approach": "barenschanze"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Bärenschanze."
+    },
+    {
+     "when": {
+      "approach": "gostenhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Gostenhof."
+    },
+    {
+     "when": {
+      "approach": "plarrer"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Plärrer."
+    },
+    {
+     "when": {
+      "approach": "weisser-turm"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Weißer Turm."
+    },
+    {
+     "when": {
+      "approach": "lorenzkirche"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Lorenzkirche."
+    },
+    {
+     "when": {
+      "approach": "nurnberg-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Nürnberg Hauptbahnhof."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 5 minutes (OpenStreetMap's interval) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a metro's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "vag-u1-nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof",
+   "corridor": "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1",
+   "path": "main",
+   "relation": 538907,
+   "service": {
+    "operator": "VAG",
+    "headsign": "Fürth Hardhöhe",
+    "unit": "Metro",
+    "cars": 4,
+    "lang": "de-DE",
+    "origin": "Nürnberg Langwasser Süd",
+    "note": "From OpenStreetMap's route relation 538907 (U-Bahn U1: Nürnberg Langwasser Süd => Fürth Hardhöhe, ref U1, operator VAG Verkehrs-Aktiengesellschaft Nürnberg): who runs it and its stops. The metro is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "nurnberg-hauptbahnhof",
+     "dep": 0
+    },
+    {
+     "place": "lorenzkirche",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "weisser-turm",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "plarrer",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "gostenhof",
+     "arr": 4.5,
+     "dep": 5
+    },
+    {
+     "place": "barenschanze",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "maximilianstrasse",
+     "arr": 7,
+     "dep": 7.5
+    },
+    {
+     "place": "eberhardshof",
+     "arr": 8,
+     "dep": 8.5
+    },
+    {
+     "place": "muggenhof",
+     "arr": 9.5,
+     "dep": 10
+    },
+    {
+     "place": "stadtgrenze",
+     "arr": 11,
+     "dep": 11.5
+    },
+    {
+     "place": "furth-jakobinenstrasse",
+     "arr": 12.5,
+     "dep": 13
+    },
+    {
+     "place": "furth-bayern-hauptbahnhof",
+     "arr": 13.5
+    }
+   ],
+   "minutes": [
+    1,
+    6,
+    11,
+    16,
+    21,
+    26,
+    31,
+    36,
+    41,
+    46,
+    51,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "de-DE",
+     "text": "U1 Richtung Fürth Hardhöhe."
+    },
+    {
+     "when": {
+      "approach": "lorenzkirche"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Lorenzkirche."
+    },
+    {
+     "when": {
+      "approach": "weisser-turm"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Weißer Turm."
+    },
+    {
+     "when": {
+      "approach": "plarrer"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Plärrer."
+    },
+    {
+     "when": {
+      "approach": "gostenhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Gostenhof."
+    },
+    {
+     "when": {
+      "approach": "barenschanze"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Bärenschanze."
+    },
+    {
+     "when": {
+      "approach": "maximilianstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Maximilianstraße."
+    },
+    {
+     "when": {
+      "approach": "eberhardshof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Eberhardshof."
+    },
+    {
+     "when": {
+      "approach": "muggenhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Muggenhof."
+    },
+    {
+     "when": {
+      "approach": "stadtgrenze"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Stadtgrenze."
+    },
+    {
+     "when": {
+      "approach": "furth-jakobinenstrasse"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth Jakobinenstraße."
+    },
+    {
+     "when": {
+      "approach": "furth-bayern-hauptbahnhof"
+     },
+     "lang": "de-DE",
+     "text": "Nächster Halt: Fürth (Bayern) Hauptbahnhof."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 5 minutes (OpenStreetMap's interval) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a metro's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "metrolink-tram-manchester-piccadilly-manchester-victoria",
+   "corridor": "piccadilly-manchester-victoria-tram",
+   "path": "main",
+   "relation": 10334657,
+   "service": {
+    "operator": "Metrolink",
+    "headsign": "Bury",
+    "unit": "Tram",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Piccadilly",
+    "note": "From OpenStreetMap's route relation 10334657 (Metrolink: Piccadilly => Bury, ref Bury - Manchester Piccadilly, operator Transport for Greater Manchester): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly-gardens-tram",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "market-street",
+     "arr": 3.5,
+     "dep": 4
+    },
+    {
+     "place": "shudehill",
+     "arr": 4.5,
+     "dep": 5
+    },
+    {
+     "place": "manchester-victoria",
+     "arr": 6.5
+    }
+   ],
+   "minutes": [
+    2,
+    14,
+    26,
+    38,
+    50
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "This is a Metrolink service to Bury."
+    },
+    {
+     "when": {
+      "approach": "piccadilly-gardens-tram"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Piccadilly Gardens."
+    },
+    {
+     "when": {
+      "approach": "market-street"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Market Street."
+    },
+    {
+     "when": {
+      "approach": "shudehill"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Shudehill."
+    },
+    {
+     "when": {
+      "approach": "manchester-victoria"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Manchester Victoria."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "metrolink-tram-manchester-victoria-manchester-piccadilly",
+   "corridor": "manchester-victoria-piccadilly-tram",
+   "path": "main",
+   "relation": 9446632,
+   "service": {
+    "operator": "Metrolink",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Tram",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Bury",
+    "note": "From OpenStreetMap's route relation 9446632 (Metrolink: Bury => Piccadilly, ref Bury - Manchester Piccadilly, operator Transport for Greater Manchester): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "manchester-victoria",
+     "dep": 0
+    },
+    {
+     "place": "shudehill",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "market-street",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "piccadilly-gardens-tram",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "piccadilly",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    10,
+    22,
+    34,
+    46,
+    58
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "This is a Metrolink service to Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "shudehill"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Shudehill."
+    },
+    {
+     "when": {
+      "approach": "market-street"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Market Street."
+    },
+    {
+     "when": {
+      "approach": "piccadilly-gardens-tram"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Piccadilly Gardens."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Manchester Piccadilly, where this tram terminates. Please take all your belongings with you."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "metrolink-tram-manchester-piccadilly-deansgate",
+   "corridor": "piccadilly-deansgate-tram",
+   "path": "main",
+   "relation": 64307,
+   "service": {
+    "operator": "Metrolink",
+    "headsign": "Eccles",
+    "unit": "Tram",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Ashton-under-Lyne",
+    "note": "From OpenStreetMap's route relation 64307 (Metrolink: Ashton-under-Lyne => Eccles, ref Ashton-under-Lyne – Eccles, operator Transport for Greater Manchester): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly-gardens-tram",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "st-peters-square",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "deansgate",
+     "arr": 6.5
+    }
+   ],
+   "minutes": [
+    0,
+    12,
+    24,
+    36,
+    48
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "This is a Metrolink service to Eccles."
+    },
+    {
+     "when": {
+      "approach": "piccadilly-gardens-tram"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Piccadilly Gardens."
+    },
+    {
+     "when": {
+      "approach": "st-peters-square"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is St Peter's Square."
+    },
+    {
+     "when": {
+      "approach": "deansgate"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Deansgate."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (OpenStreetMap's interval) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "metrolink-tram-deansgate-manchester-piccadilly",
+   "corridor": "deansgate-piccadilly-tram",
+   "path": "main",
+   "relation": 10326845,
+   "service": {
+    "operator": "Metrolink",
+    "headsign": "Ashton-under-Lyne",
+    "unit": "Tram",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Eccles",
+    "note": "From OpenStreetMap's route relation 10326845 (Metrolink: Eccles => Ashton-under-Lyne, ref Ashton-under-Lyne – Eccles, operator Transport for Greater Manchester): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "deansgate",
+     "dep": 0
+    },
+    {
+     "place": "st-peters-square",
+     "arr": 1.5,
+     "dep": 2
+    },
+    {
+     "place": "piccadilly-gardens-tram",
+     "arr": 3.5,
+     "dep": 4
+    },
+    {
+     "place": "piccadilly",
+     "arr": 5.5
+    }
+   ],
+   "minutes": [
+    8,
+    20,
+    32,
+    44,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "This is a Metrolink service to Ashton-under-Lyne."
+    },
+    {
+     "when": {
+      "approach": "st-peters-square"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is St Peter's Square."
+    },
+    {
+     "when": {
+      "approach": "piccadilly-gardens-tram"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Piccadilly Gardens."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Manchester Piccadilly."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (OpenStreetMap's interval) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "supertram-tram-sheffield-university-of-sheffield",
+   "corridor": "sheffield-university-of-sheffield-tram",
+   "path": "main",
+   "relation": 165857,
+   "service": {
+    "operator": "Supertram",
+    "headsign": "Malin Bridge",
+    "unit": "Tram",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Halfway",
+    "note": "From OpenStreetMap's route relation 165857 (Supertram Blue: Halfway → Malin Bridge, ref BLUE, operator South Yorkshire Future Trams): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "sheffield",
+     "dep": 0
+    },
+    {
+     "place": "fitzalan-square-ponds-forge",
+     "arr": 1.5,
+     "dep": 2
+    },
+    {
+     "place": "castle-square",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "cathedral",
+     "arr": 3.5,
+     "dep": 4
+    },
+    {
+     "place": "city-hall",
+     "arr": 4.5,
+     "dep": 5
+    },
+    {
+     "place": "west-street",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "university-of-sheffield",
+     "arr": 7
+    }
+   ],
+   "minutes": [
+    8,
+    20,
+    32,
+    44,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "This is a Supertram service to Malin Bridge."
+    },
+    {
+     "when": {
+      "approach": "fitzalan-square-ponds-forge"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Fitzalan Square / Ponds Forge."
+    },
+    {
+     "when": {
+      "approach": "castle-square"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Castle Square."
+    },
+    {
+     "when": {
+      "approach": "cathedral"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Cathedral."
+    },
+    {
+     "when": {
+      "approach": "city-hall"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is City Hall."
+    },
+    {
+     "when": {
+      "approach": "west-street"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is West Street."
+    },
+    {
+     "when": {
+      "approach": "university-of-sheffield"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is University of Sheffield."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "supertram-tram-university-of-sheffield-sheffield",
+   "corridor": "university-of-sheffield-sheffield-tram",
+   "path": "main",
+   "relation": 9701743,
+   "service": {
+    "operator": "Supertram",
+    "headsign": "Halfway",
+    "unit": "Tram",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Malin Bridge",
+    "note": "From OpenStreetMap's route relation 9701743 (Supertram Blue: Malin Bridge → Halfway, ref BLUE, operator South Yorkshire Future Trams): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "university-of-sheffield",
+     "dep": 0
+    },
+    {
+     "place": "west-street",
+     "arr": 1.5,
+     "dep": 2
+    },
+    {
+     "place": "city-hall",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "cathedral",
+     "arr": 3.5,
+     "dep": 4
+    },
+    {
+     "place": "castle-square",
+     "arr": 4.5,
+     "dep": 5
+    },
+    {
+     "place": "fitzalan-square-ponds-forge",
+     "arr": 5.5,
+     "dep": 6
+    },
+    {
+     "place": "sheffield",
+     "arr": 7.5
+    }
+   ],
+   "minutes": [
+    8,
+    20,
+    32,
+    44,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "This is a Supertram service to Halfway."
+    },
+    {
+     "when": {
+      "approach": "west-street"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is West Street."
+    },
+    {
+     "when": {
+      "approach": "city-hall"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is City Hall."
+    },
+    {
+     "when": {
+      "approach": "cathedral"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Cathedral."
+    },
+    {
+     "when": {
+      "approach": "castle-square"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Castle Square."
+    },
+    {
+     "when": {
+      "approach": "fitzalan-square-ponds-forge"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Fitzalan Square / Ponds Forge."
+    },
+    {
+     "when": {
+      "approach": "sheffield"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Sheffield."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "west-midlands-metro-1-birmingham-new-street-edgbaston-village",
+   "corridor": "birmingham-new-street-edgbaston-village-tram-1",
+   "path": "main",
+   "relation": 18094029,
+   "service": {
+    "operator": "West Midlands Metro",
+    "headsign": "Edgbaston Village",
+    "unit": "Tram",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Wolvrhampton Station",
+    "note": "From OpenStreetMap's route relation 18094029 (West Midlands Metro Line 1: Wolverhampton Station → Edgbaston Village, ref 1, operator Midland Metro Limited (WMCA)): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "dep": 0
+    },
+    {
+     "place": "town-hall",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "library",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "brindley-place",
+     "arr": 3.5,
+     "dep": 4
+    },
+    {
+     "place": "five-ways",
+     "arr": 4.5,
+     "dep": 5
+    },
+    {
+     "place": "edgbaston-village",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    0,
+    12,
+    24,
+    36,
+    48
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "This is a 1 service to Edgbaston Village."
+    },
+    {
+     "when": {
+      "approach": "town-hall"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Town Hall."
+    },
+    {
+     "when": {
+      "approach": "library"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Library."
+    },
+    {
+     "when": {
+      "approach": "brindley-place"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Brindley Place."
+    },
+    {
+     "when": {
+      "approach": "five-ways"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Five Ways."
+    },
+    {
+     "when": {
+      "approach": "edgbaston-village"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Edgbaston Village, where this tram terminates. Please take all your belongings with you."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "west-midlands-metro-1-edgbaston-village-birmingham-new-street",
+   "corridor": "edgbaston-village-birmingham-new-street-tram-1",
+   "path": "main",
+   "relation": 18094031,
+   "service": {
+    "operator": "West Midlands Metro",
+    "headsign": "Wolverhampton Station",
+    "unit": "Tram",
+    "cars": 2,
+    "lang": "en-GB",
+    "origin": "Edgbaston Village",
+    "note": "From OpenStreetMap's route relation 18094031 (West Midlands Metro Line 1: Edgbaston Village → Wolverhampton Station, ref 1, operator Midland Metro Limited (WMCA)): who runs it and its stops. The tram is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "edgbaston-village",
+     "dep": 0
+    },
+    {
+     "place": "five-ways",
+     "arr": 1.5,
+     "dep": 2
+    },
+    {
+     "place": "brindley-place",
+     "arr": 2.5,
+     "dep": 3
+    },
+    {
+     "place": "library",
+     "arr": 3.5,
+     "dep": 4
+    },
+    {
+     "place": "town-hall",
+     "arr": 5,
+     "dep": 5.5
+    },
+    {
+     "place": "birmingham-new-street",
+     "arr": 6.5
+    }
+   ],
+   "minutes": [
+    8,
+    20,
+    32,
+    44,
+    56
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "This is a 1 service to Wolverhampton Station."
+    },
+    {
+     "when": {
+      "approach": "five-ways"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Five Ways."
+    },
+    {
+     "when": {
+      "approach": "brindley-place"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Brindley Place."
+    },
+    {
+     "when": {
+      "approach": "library"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Library."
+    },
+    {
+     "when": {
+      "approach": "town-hall"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Town Hall."
+    },
+    {
+     "when": {
+      "approach": "birmingham-new-street"
+     },
+     "lang": "en-GB",
+     "text": "The next stop is Birmingham New Street."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 12 minutes (a tram's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a tram's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "ratp-4-paris-gare-du-nord-chatelet",
+   "corridor": "paris-gare-du-nord-chatelet-metro-4",
+   "path": "main",
+   "relation": 123767,
+   "service": {
+    "operator": "RATP",
+    "headsign": "Bagneux-Lucie Aubrac",
+    "unit": "Metro",
+    "cars": 4,
+    "lang": "fr-FR",
+    "origin": "Porte de Clignancourt",
+    "note": "From OpenStreetMap's route relation 123767 (Ligne 4 : Porte de Clignancourt → Bagneux-Lucie Aubrac, ref 4, operator RATP): who runs it and its stops. The metro is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "paris-gare-du-nord",
+     "dep": 0
+    },
+    {
+     "place": "gare-de-lest",
+     "arr": 1,
+     "dep": 1.5
+    },
+    {
+     "place": "chateau-deau",
+     "arr": 2,
+     "dep": 2.5
+    },
+    {
+     "place": "strasbourg-saint-denis",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "reaumur-sebastopol",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "etienne-marcel",
+     "arr": 5,
+     "dep": 5.5
+    },
+    {
+     "place": "les-halles",
+     "arr": 6,
+     "dep": 6.5
+    },
+    {
+     "place": "chatelet",
+     "arr": 7
+    }
+   ],
+   "minutes": [
+    4,
+    9,
+    14,
+    19,
+    24,
+    29,
+    34,
+    39,
+    44,
+    49,
+    54,
+    59
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "4, direction Bagneux-Lucie Aubrac."
+    },
+    {
+     "when": {
+      "approach": "gare-de-lest"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Gare de L'Est."
+    },
+    {
+     "when": {
+      "approach": "chateau-deau"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Château d'Eau."
+    },
+    {
+     "when": {
+      "approach": "strasbourg-saint-denis"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Strasbourg - Saint-Denis."
+    },
+    {
+     "when": {
+      "approach": "reaumur-sebastopol"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Réaumur - Sébastopol."
+    },
+    {
+     "when": {
+      "approach": "etienne-marcel"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Étienne Marcel."
+    },
+    {
+     "when": {
+      "approach": "les-halles"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Les Halles."
+    },
+    {
+     "when": {
+      "approach": "chatelet"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Châtelet."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 5 minutes (a metro's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a metro's acceleration, with 20 seconds at each stop. Not a published timetable."
+  },
+  {
+   "id": "ratp-4-chatelet-paris-gare-du-nord",
+   "corridor": "chatelet-paris-gare-du-nord-metro-4",
+   "path": "main",
+   "relation": 3326844,
+   "service": {
+    "operator": "RATP",
+    "headsign": "Porte de Clignancourt",
+    "unit": "Metro",
+    "cars": 4,
+    "lang": "fr-FR",
+    "origin": "Bagneux-Lucie Aubrac",
+    "note": "From OpenStreetMap's route relation 3326844 (Ligne 4 : Bagneux-Lucie Aubrac → Porte de Clignancourt, ref 4, operator RATP): who runs it and its stops. The metro is the generic one by rule (src/sim/units.ts) in the operator's colours, not the real fleet."
+   },
+   "calls": [
+    {
+     "place": "chatelet",
+     "dep": 0
+    },
+    {
+     "place": "les-halles",
+     "arr": 0.5,
+     "dep": 1
+    },
+    {
+     "place": "etienne-marcel",
+     "arr": 1.5,
+     "dep": 2
+    },
+    {
+     "place": "reaumur-sebastopol",
+     "arr": 3,
+     "dep": 3.5
+    },
+    {
+     "place": "strasbourg-saint-denis",
+     "arr": 4,
+     "dep": 4.5
+    },
+    {
+     "place": "chateau-deau",
+     "arr": 5,
+     "dep": 5.5
+    },
+    {
+     "place": "gare-de-lest",
+     "arr": 6,
+     "dep": 6.5
+    },
+    {
+     "place": "paris-gare-du-nord",
+     "arr": 7.5
+    }
+   ],
+   "minutes": [
+    0,
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40,
+    45,
+    50,
+    55
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "4, direction Porte de Clignancourt."
+    },
+    {
+     "when": {
+      "approach": "les-halles"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Les Halles."
+    },
+    {
+     "when": {
+      "approach": "etienne-marcel"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Étienne Marcel."
+    },
+    {
+     "when": {
+      "approach": "reaumur-sebastopol"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Réaumur - Sébastopol."
+    },
+    {
+     "when": {
+      "approach": "strasbourg-saint-denis"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Strasbourg - Saint-Denis."
+    },
+    {
+     "when": {
+      "approach": "chateau-deau"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Château d'Eau."
+    },
+    {
+     "when": {
+      "approach": "gare-de-lest"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Gare de L'Est."
+    },
+    {
+     "when": {
+      "approach": "paris-gare-du-nord"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Paris Gare du Nord."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 5 minutes (a metro's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a metro's acceleration, with 20 seconds at each stop. Not a published timetable."
   }
  ],
  "interchanges": {

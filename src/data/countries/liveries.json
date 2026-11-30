@@ -23,6 +23,8 @@
     "Translink": "nir",
     "Irish Rail": "irishrail",
     "Eurostar": "eurostar",
-    "Go-Ahead Baden-Württemberg": "bwegt"
+    "Go-Ahead Baden-Württemberg": "bwegt",
+    "Metrolink": "metrolink",
+    "VAG": "vag"
   }
 }

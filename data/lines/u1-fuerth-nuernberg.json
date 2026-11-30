@@ -1,0 +1,64 @@
+{
+ "id": "u1-fuerth-nuernberg",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "relation": 538906,
+ "back": 538907,
+ "from": "Fürth Hauptbahnhof",
+ "to": "Nürnberg Hauptbahnhof",
+ "mode": "metro",
+ "corridorWidth": 400,
+ "region": "fuerth",
+ "country": "DE",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "fuerth": "u1-fuerth-nuernberg"
+  },
+  "places": [
+   "furth-jakobinenstrasse",
+   "stadtgrenze",
+   "muggenhof",
+   "eberhardshof",
+   "maximilianstrasse",
+   "barenschanze",
+   "gostenhof",
+   "plarrer",
+   "weisser-turm",
+   "lorenzkirche"
+  ],
+  "corridors": [
+   "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1",
+   "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1"
+  ],
+  "operators": [
+   "VAG"
+  ],
+  "units": [
+   "Metro"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/u1-fuerth-nuernberg",
+ "sizes": {
+  "fine": 17,
+  "world": 0,
+  "bytes": 282975,
+  "gzip": 78279
+ },
+ "relations": [],
+ "kept": {
+  "furth-bayern-hauptbahnhof-nurnberg-hauptbahnhof-u1": [
+   [
+    931,
+    3736
+   ]
+  ],
+  "nurnberg-hauptbahnhof-furth-bayern-hauptbahnhof-u1": [
+   [
+    3933,
+    6738
+   ]
+  ]
+ }
+}

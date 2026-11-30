@@ -24,7 +24,7 @@ import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
-import { TunnelDark } from './render/tunnels.ts';
+import { TunnelDark, hallsOf } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
 import { buildLine, updateLine } from './render/line.ts';
 import { h } from './ui/dom.ts';
@@ -58,6 +58,7 @@ import { Culler } from './render/cull.ts';
 import { PACKS, contextFor, withMatch } from './app/packs.ts';
 import { buildStyleAt } from './sim/packs.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
+import { dressStops } from './sim/stops.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
@@ -81,7 +82,7 @@ const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]
 // ?tier=0 draws a built line so too, as the skeleton import would give it, to compare the look
 // a journey from tiled lines onto skeleton ones has its skeleton legs so, the rest from their tiles
 const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
-const routeAt = (hours: number) => { const r = plannedAt(hours); return forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r; };
+const routeAt = (hours: number) => { const r = plannedAt(hours); return dressStops(forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r); };
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
 CREDITS.splice(1, 2, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 3)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
@@ -537,7 +538,7 @@ let tunnels: TunnelDark | null = null, tunnelsOf: Journey | null = null;
 const TUNNEL_DARK = mapColor('tunnel-dark', '#0d0d0c').clone();
 function tunnelsFor(jj: Journey): TunnelDark {
   if (tunnels && tunnelsOf === jj) return tunnels;
-  tunnels = new TunnelDark(jj.leg.features ?? []); tunnelsOf = jj;
+  tunnels = new TunnelDark(jj.leg.features ?? [], hallsOf(jj.leg)); tunnelsOf = jj;
   return tunnels;
 }
 const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
@@ -562,7 +563,9 @@ function frame(now: number): void {
   // how dark it is where the passenger's car is, in a tunnel (src/render/tunnels.ts): where the camera is, so the outside
   // views keep the daylight and the hillside the train has gone into
   const tn = tunnelsFor(j);
-  const dark = snap.pax.where === 'world' ? 0 : tn.dark(snap.s + (tv.cars[j.car]?.mid ?? 0)) * (1 - outside.blend);
+  // (on a platform underground, a metro's station hall: its own light, and the world above hidden)
+  const sHere = snap.pax.where === 'train' ? snap.s + (tv.cars[j.car]?.mid ?? 0) : j.frames[snap.pax.frame]?.at ?? snap.s, inHall = tn.inHall(sHere);
+  const dark = snap.pax.where === 'world' && !inHall ? 0 : tn.dark(sHere) * (1 - outside.blend);
   // the eyes: a natural look for each place, kept where the player leaves it
   const p = snap.pax, seat = j.seats[j.seat]!;
   const placeName = p.where === 'world' || (stepI === 0 && T < j.tReady - 0.8) || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
@@ -610,7 +613,7 @@ function frame(now: number): void {
   if (people) people.group.visible = true;
   people?.update({ t: T, real, cam: camera.position, frames: j.frames, cars: tv.cars, train: tv.group, rain: weatherView.rain });
   traffic.update(snap.clock, camera.position, ground, real);
-  if (world) world.group.visible = dark < 0.98;
+  if (world) world.group.visible = dark < 0.98 && !(inHall && outside.blend < 0.5);
   worldDecals.update(camera.position);
   if (world) {
     const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));

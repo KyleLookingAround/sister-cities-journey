@@ -1,6 +1,15 @@
 [
   {
     "date": "2026-11-30",
+    "id": "2026-11-30-trams",
+    "items": [
+      "Trams and the U-Bahn: ride Manchester's Metrolink from Piccadilly to Victoria or St Peter's Square, and Nuremberg's U1 from Fürth under the city to the Hauptbahnhof.",
+      "Journeys can now end in the city: take the train to Piccadilly and the tram on to St Peter's Square, or the train to Fürth and the U-Bahn on to Plärrer.",
+      "Underground stations are lit, the tunnels between them dark, and trams run down the street among the buildings."
+    ]
+  },
+  {
+    "date": "2026-11-30",
     "id": "2026-11-30-areas",
     "items": [
       "Trains in their own colours across Britain: ScotRail, GWR, Transport for Wales, Southern, Thameslink and the rest, and Eurostar.",

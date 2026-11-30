@@ -1,0 +1,60 @@
+{
+ "id": "supertram-sheffield",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "relation": 165857,
+ "back": 9701743,
+ "from": "Sheffield Station",
+ "to": "University of Sheffield",
+ "mode": "tram",
+ "corridorWidth": 400,
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "supertram-sheffield"
+  },
+  "places": [
+   "fitzalan-square-ponds-forge",
+   "castle-square",
+   "cathedral",
+   "city-hall",
+   "west-street",
+   "university-of-sheffield"
+  ],
+  "corridors": [
+   "sheffield-university-of-sheffield-tram",
+   "university-of-sheffield-sheffield-tram"
+  ],
+  "operators": [
+   "Supertram"
+  ],
+  "units": [
+   "Tram"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/supertram-sheffield",
+ "sizes": {
+  "fine": 18,
+  "world": 4,
+  "bytes": 386884,
+  "gzip": 168527
+ },
+ "relations": [],
+ "kept": {
+  "sheffield-university-of-sheffield-tram": [
+   [
+    0,
+    2391
+   ]
+  ],
+  "university-of-sheffield-sheffield-tram": [
+   [
+    0,
+    2393
+   ]
+  ]
+ }
+}

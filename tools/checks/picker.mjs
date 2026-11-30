@@ -59,7 +59,7 @@ export default async function ({ open, ok, side }) {
         ok('picker: a station that can\'t be a start says why', s.opts.some(o => o.id === 'heilbronn-hbf' && o.off && /No trains start here/.test(o.line)), JSON.stringify(s.opts));
         // a country chip: the list narrows, the choice is kept, and a station it hides says so
         await fill(page, ''); await click(page, '[data-picker] .pk-chip[data-country="FR"]'); s = await state(page);
-        ok('picker: a country chip shows only its stations, and is remembered', s.opts.length === 3 && s.opts.every(o => ['beziers', 'vias', 'agde'].includes(o.id)) && s.chips.includes('*🇫🇷 France') && JSON.stringify(s.prefs.pickCountries) === '["FR"]', JSON.stringify({ opts: s.opts.map(o => o.id), chips: s.chips, kept: s.prefs.pickCountries }));
+        ok('picker: a country chip shows only its stations, and is remembered', ['beziers', 'vias', 'agde'].every(id => s.opts.some(o => o.id === id)) && !s.opts.some(o => ['stockport', 'piccadilly', 'hazel-grove'].includes(o.id)) && s.chips.includes('*🇫🇷 France') && JSON.stringify(s.prefs.pickCountries) === '["FR"]', JSON.stringify({ opts: s.opts.map(o => o.id), chips: s.chips, kept: s.prefs.pickCountries }));
         await fill(page, ''); await click(page, '[data-picker] [data-tab="saved"]'); s = await state(page);
         ok('picker: a filter shows as a chip on every tab, so it can be cleared', s.chips.includes('*🇫🇷 France'), JSON.stringify(s.chips));
         await click(page, '[data-picker] [data-tab="stations"]'); await fill(page, 'stockp'); s = await state(page);

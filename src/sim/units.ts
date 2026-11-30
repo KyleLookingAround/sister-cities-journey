@@ -120,6 +120,8 @@ const INOUI = { body: 'inoui-body', lower: 'inoui-lower', band: 'inoui-band', do
 const SBB = { body: 'sbb-body', lower: 'sbb-lower', band: 'sbb-band', door: 'sbb-door', roof: 'train-roof', seat: 'sbb-seat', seatHead: 'seat-head' };
 const DD = { body: 'dd-body', lower: 'dd-lower', band: 'dd-band', door: 'dd-door', roof: 'train-roof', seat: 'dd-seat', seatHead: 'seat-head' };
 const TER = { body: 'ter-body', lower: 'ter-lower', band: 'ter-band', door: 'ter-door', roof: 'train-roof', seat: 'ter-seat', seatHead: 'seat-head' };
+const TRAM = { body: 'tram-body', lower: 'tram-lower', band: 'tram-band', door: 'tram-door', roof: 'train-roof', seat: 'tram-seat', seatHead: 'seat-head' };
+const METRO = { body: 'metro-body', lower: 'metro-lower', band: 'metro-band', door: 'metro-door', roof: 'train-roof', seat: 'metro-seat', seatHead: 'seat-head' };
 const RHB = { body: 'rhb-body', lower: 'rhb-lower', band: 'rhb-band', door: 'rhb-door', roof: 'train-roof', seat: 'rhb-seat', seatHead: 'seat-head' };
 
 /** A window's sill and head made taller by WINDOW_TALLER, as enlarge does, kept under the ceiling. */
@@ -177,6 +179,19 @@ function enlarge(spec: UnitSpec): UnitSpec {
   return spec;
 }
 
+/** A city unit (tools/line/transit.mjs names them by rule: "Tram", "Metro"): short cars with wide double doors spread
+ *  along each, 2+2 seats in facing bays between the doors, big windows, and the longitudinal benches by the doors drawn
+ *  as part of the inside. A stand-in from memory of such units (a Metrolink M5000, a Nuremberg DT3), no one model. */
+function city(id: string, name: string, cars: number, car: number, doors: number[], halfW: number, note: string): UnitSpec {
+  const rows: Row[] = [], windows: { c: number; w: number }[] = [], h = car / 2 - CAR_GAP / 2 - 0.25, gap = 0.9;
+  const edges = [-h, ...doors.flatMap(d => [d - gap, d + gap]), h];
+  for (let k = 0; k + 1 < edges.length; k += 2) bays(edges[k]!, edges[k + 1]!, 'none', rows, windows, 1.7);
+  return { id, name, cars, car, gap: CAR_GAP, halfW, inW: halfW - 0.08, floor: 0.95, ceiling: 2.2, sill: 0.72, head: 1.9, doors, doorW: 1.3, doorH: 1.95, leaves: 2,
+    cab: 2.0, rows, seatV: [-0.95, -0.5, 0.5, 0.95].map(v => v * halfW / 1.35), aisleV: 0, seatW: 0.44, windows, nose: 'round', livery: TRAM, note, ...single(0.95, 0.72, 1.9) };
+}
+/** Units the route builder names for a city line by rule. */
+export const CITY_UNIT = /^(tram|metro|light rail|u-bahn|subway)\b/i;
+
 /** Names of high-speed units with no model of their own: they get the generic high-speed train. */
 const HIGH_SPEED = /high-speed train|\bTGV\b|inOui|\bICE\b|Eurostar|\be3[02]0\b|Thalys|Velaro/i;
 
@@ -203,6 +218,15 @@ function unitShape(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'> & { d
     return enlarge(spec);
   }
   const cls = Number((/(\d{3})/.exec(service.unit ?? '') ?? [])[1] ?? 0), cars = Math.max(1, service.cars || 0);
+  // the generic tram (two sections joined over a bogie, like an M5000) and metro (four cars, three doors a side each)
+  if (CITY_UNIT.test(name)) {
+    const metro = /metro|u-bahn|subway/i.test(name);
+    const spec = metro
+      ? city('metro', name, Math.max(2, cars) || 4, 19.0, [-6.2, 0, 6.2], 1.42, 'The generic metro: a stand-in for a metro unit (a Nuremberg DT3, a Tube train), four cars of three wide double doors a side, 2+2 in bays between them, from memory, no one model.')
+      : city('tram', name, Math.max(2, cars), 14.2, [-3.6, 3.6], 1.32, 'The generic tram: a stand-in for an articulated light-rail vehicle (a Metrolink M5000), two sections of two wide double doors a side, 2+2 in bays between them, from memory, no one model.');
+    if (metro) spec.livery = METRO;
+    return enlarge(spec);
+  }
   // Germany's regional units by rule (the route builder names them by the line's wire, tools/line/core.mjs COUNTRIES):
   // the diesel railcar (a Desiro Classic or a Coradia LINT) where there's no wire, the electric multiple unit (a FLIRT
   // or an S-Bahn set) where there is, and an ICE for the fast service

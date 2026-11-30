@@ -60,7 +60,8 @@ export function dressStations(route: RouteDef): RouteDef {
   const places: Record<string, PlaceDef> = {};
   for (const [id, pl] of Object.entries(route.places)) {
     const have = (pl.platforms ?? []).some(p => p.outline && p.outline.length > 2), on = legAt(route, id);
-    if (have || !on || on.leg.track.length < 2) { places[id] = pl; continue; }
+    // (a tram's or metro's stop gets its platform by its own rule: src/sim/stops.ts)
+    if (have || !on || on.leg.track.length < 2 || on.leg.mode) { places[id] = pl; continue; }
     const { leg, at } = on, track = new Track(leg.track, route.origin), o = route.origin;
     const n = Math.max(1, pl.platforms?.length ?? 2), L = platformLength(n);
     const s0 = Math.max(0, at - 0.7 * L), s1 = Math.min(track.length, at + 0.3 * L);

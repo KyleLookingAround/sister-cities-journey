@@ -208,6 +208,12 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     const f = along(L * 0.45), dd = depth(f, f.n[0], f.n[1]);
     if (dd >= 3.2 && !covered(f)) { const d = Math.min(4.2, dd - 1.0); shelterAt(k, f.x + f.n[0] * d, yOf(f), f.z + f.n[1] * d, f.dx, f.dz, f.n); }
   }
+  // a ticket machine (a tram stop's): a dark cabinet with a lit screen and a coloured head, facing the platform
+  if (p.machine) {
+    const f = along(L * 0.25), dd = depth(f, f.n[0], f.n[1]);
+    if (dd >= 2) { const d = Math.min(dd - 0.5, 2.4), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);
+      k.dark.box(x, y + 0.85, z, f.dx, f.dz, 0.62, 1.7, 0.42); k.lamp.box(x - f.n[0] * 0.22, y + 1.25, z - f.n[1] * 0.22, f.dx, f.dz, 0.4, 0.3, 0.02); k.board.box(x, y + 1.78, z, f.dx, f.dz, 0.66, 0.18, 0.46); }
+  }
   // the platform's number near each end and, under a roof, every 60 m between, double-sided, facing along the platform
   // (in the manager's colours, from memory): hung from the roof where it's covered, else on a post; an island mapped as
   // one ("1;2") has a sign for each face, its own track's number on the mapped edge's side. Under a train shed,

@@ -16,6 +16,9 @@ export interface Station {
   /** Built in detail, or only in outline: in a skeleton region (tier 0, or bare), drawn by rule round its lines
    *  (docs/decisions/ADR-2026-11-29-tiers.md). */
   detail: boolean;
+  /** The city lines calling there (a tram's, a metro's: docs/DESIGN.md, Trams and metros), and whether it's only a
+   *  stop of theirs (kind `stop`), not a railway station. */
+  modes: ('tram' | 'metro')[]; stop: boolean;
   /** The folded words of its names, and of its region, for the search. */
   words: string[]; near: string[];
 }
@@ -28,12 +31,13 @@ export function fold(s: string): string {
 
 /** Every place a train calls at, in the network's order. */
 export function stationIndex(net: NetworkDef): Station[] {
-  const country = new Map<string, Map<string, number>>(), heads = new Map<string, Map<string, number>>(), called = new Set<string>();
+  const country = new Map<string, Map<string, number>>(), heads = new Map<string, Map<string, number>>(), called = new Set<string>(), modes = new Map<string, Set<'tram' | 'metro'>>();
   const bump = (m: Map<string, Map<string, number>>, id: string, k: string) => { const c = m.get(id) ?? new Map<string, number>(); c.set(k, (c.get(k) ?? 0) + 1); m.set(id, c); };
   for (const p of net.patterns) {
-    const cc = net.operators[p.service.operator]?.country ?? '';
+    const cc = net.operators[p.service.operator]?.country ?? '', mode = net.corridors[p.corridor]?.mode;
     p.calls.forEach((c, i) => {
       called.add(c.place);
+      if (mode) { const m = modes.get(c.place) ?? new Set(); m.add(mode); modes.set(c.place, m); }
       if (cc) bump(country, c.place, cc);
       const head = p.service.headsign;
       if (i < p.calls.length - 1 && head && head !== net.places[c.place]?.name) bump(heads, c.place, head);
@@ -48,6 +52,7 @@ export function stationIndex(net: NetworkDef): Station[] {
     if (!called.has(id)) continue;
     const listed = p.area ?? p.region, regionName = net.regions[listed]?.name ?? listed, alt = p.alt ?? [];
     out.push({ id, name: p.name, alt, region: listed, regionName, country: top(country.get(id))[0] ?? '', to: top(heads.get(id)), detail: !outline(p.region),
+      modes: [...(modes.get(id) ?? [])].sort(), stop: p.kind === 'stop',
       words: [p.name, ...alt].flatMap(n => fold(n).split(' ')).filter(Boolean), near: fold(regionName).split(' ').filter(Boolean) });
   }
   return out;
