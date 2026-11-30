@@ -59,6 +59,9 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Greater Manchester, high: garden fences across the lineside.** From the seat between Heaton Lane and Crossley Road, long close-board slabs run across the grass between the line and the houses, and some panels stand askew on slopes. Rule: a back fence stops at the railway's own boundary (the line's fence or the formation's edge), and a panel follows the ground's slope rather than standing level on a corner.
 - **Albula, medium: green crowns in the snow.** Above Bergün the broadleaf crowns and bushes stay summer-green while snow lies. Rule: where snow lies (the climate's cover), the share of green broadleaves goes to bare or bronze, as late November already does lower down.
 - **Albula, medium: green bands along the line through the snow.** From high, the ground either side of the track shows olive-green streaks: the formation's carved slopes on 30 m terrain are steeper than snow holds. Rule: ease the formation back to the survey over a distance that grows with the ground's slope, so no cut or fill is steeper than about 40 degrees, as built cuttings are.
+- **Cadolzburg to Nürnberg, high: the first 10 km can't be ridden.** The chosen train's calls up to Fürth-Dambach fall before the journey's start (Cadolzburg departs at -1017 s), so the ride opens with the train already 10.4 km away. Rule: the journey starts at the chosen train's departure from the passenger's first station; a check over every built pair that the first call's time is not negative.
+- **Skeleton lines by water, high: shores as sheer blue walls.** Along Loch Eil on the West Highland the ground at the shore rises near-vertically, painted as water. Rule: tier-0 ground eases to the water's level at a mapped shore (water at sea level or the lake's surface, no faces steeper than the slope the DEM shows), checked by a strip of every coastal skeleton line.
+- **Skeleton timetables, low: no time for the last run.** Morar to Mallaig takes 0 s. Rule: every run between calls takes at least its distance at the line's speed.
 - **Peak District, medium: no moor above Edale.** The Hope Valley from high is lawn green to the skyline; Kinder's moor is heather and peat. The Highlands' moor rule (round 2) by height for England's uplands too.
 
 ## Area review (round 4, 30 November 2026; docs/reviews/areas.md)
@@ -242,7 +245,9 @@ New item kinds for the packs, beyond today's posters, graffiti, murals, phrases,
 
 ## Better artwork and more colour (the owner, 30 November 2026)
 
-The owner: "better artwork, posters, graffiti, more colour in the world." Today every poster, piece of graffiti and mural is painted by code onto one canvas atlas (`src/render/decals.ts`). Ideas to make it richer, still by rule from the packs, still within the decals' budget of a few draws.
+**Built** (30 November 2026, docs/DESIGN.md, Local culture and Colour in the streets): the poster design system, layers and age, billboards, travel posters; graffiti's forms, crews, buffing and time; murals from motif libraries; painted doors and houses, shopfronts' awnings, window boxes, brighter crowds, neon, the grade; open fonts and the art library. Still open below: Litfaßsäulen, legal walls, characters, trains and boxes, featured artists, street-art trails, hanging baskets at stations, café chairs, roundabout beds, and a second finer atlas.
+
+The owner: "better artwork, posters, graffiti, more colour in the world." Before this, every poster, piece of graffiti and mural is painted by code onto one canvas atlas (`src/render/decals.ts`). Ideas to make it richer, still by rule from the packs, still within the decals' budget of a few draws.
 
 **Posters**
 - **A poster design system**: layouts by genre (gig, club night, theatre, exhibition, comedy, market, circus, travel), each with its type, grid, image block and colour scheme, so two gig posters never look alike; the band, venue and date from the packs.

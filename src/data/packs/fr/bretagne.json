@@ -12,7 +12,7 @@
   "tags": [
     "bretagne"
   ],
-  "build": {
+  "build": { "colour": {"shutters": 0.4, "shutterColours": ["#2f6fa8", "#e8e4da"], "paint": 0.5, "paints": ["#f1eee6", "#e9e4d8"]},
     "note": "Brittany's bocage from memory: small fields behind hedge banks (talus), granite walls and farms.",
     "bounds": {
       "field": {
@@ -23,5 +23,6 @@
       "wall": "s"
     }
   },
+  "grade": {"warmth": -0.1},
   "items": []
 }

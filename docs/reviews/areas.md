@@ -189,3 +189,24 @@ rendering when this was written: each step jumps the ride, a few seconds in the 
 
 Garden back fences across lineside land; broadleaves bare where snow lies; the formation's steep slopes in the Alps;
 moor above the dales (the Highland proposal, for the Peak too).
+
+### Round 5, the rest of the lines (later the same day)
+
+Sets: `cadolzburg-nurnberg-hauptbahnhof` (500 m frames, 200 m slices), `beziers-agde` (500 m, 200 m),
+`fort-william-mallaig` (tier 0, 1500 m frames, 400 m slices; before shot of its first run in `build/strips/r5-before/`),
+and the Hope Valley strips again with the tunnels dark.
+
+- **The tool on skeleton lines, fixed**: on Fort William to Mallaig the strip read a range of -1.5 km and then every
+  frame stood at the same place. A skeleton line's stops carry no chainage, the snapshot's chainage drops to 0 once the
+  train has arrived, and Journey.timeAt reads a table a condensed skeleton run doesn't fill. `window.__view.strip` now
+  reads the range and the stations from the train's own timeline (a second before arrival) and finds a chainage's time
+  by halving on it, which holds on every tier.
+- **Cadolzburg to Nürnberg, a bug (not fixed here)**: the train's calls from Cadolzburg to Fürth-Dambach all fall before
+  the journey's start (Cadolzburg departs at -1017 s), so the ride opens with the passenger on Cadolzburg's platform
+  while the train is already 10.4 km down the line, and the first 10 km can't be reached. Round 1's shots there worked.
+- **Fort William to Mallaig, a bug (not fixed here)**: along Loch Eil (9 to 16.5 km) the shore stands up as sheer
+  cliffs, drawn in the water's colour from the seat, so the loch looks like a blue wall. The terrain tiles load here, so
+  it's the tier-0 ground or its painted water on a near-vertical face. (A change painting water polygons' holes
+  even-odd was tried and didn't change it, and was left out.) Also: the skeleton timetable gives Morar to Mallaig no
+  running time (Mallaig arrives when Morar departs).
+- **Béziers to Agde**: one lawn green across the plain from high, no vines; the vineyard proposal (round 1) stands.

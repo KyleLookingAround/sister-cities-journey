@@ -27,7 +27,7 @@ export const JOURNEYS = [
 // Chrome DevTools' Fast 3G (as Lighthouse's mobile preset had it): 1.6 Mbit/s down, 750 kbit/s up, 150 ms round trip
 // (562.5 ms with DevTools' latency factor), so a phone on a middling signal
 export const FAST3G = { offline: false, latency: 562.5, downloadThroughput: 1.6e6 / 8 * 0.9, uploadThroughput: 750e3 / 8 * 0.9 };
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.bin': 'application/octet-stream' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.bin': 'application/octet-stream' };
 const ZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest']);
 
 /** The built page served from dist/ under its base path, gzipped where Pages would; returns its address. */
