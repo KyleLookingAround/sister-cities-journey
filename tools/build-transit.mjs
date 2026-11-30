@@ -186,8 +186,16 @@ const index = {
     'fr-FR': { board: '{op}, direction {to}.', next: 'Prochain arrêt : {next}.', last: '{next}, terminus. Tout le monde descend.', and: ' et ' },
   },
 };
+/** Write a transit run: its index without its lines, and its lines file. */
+export function writeTransit(dir, key, cc, index) {
+  const { corridors, patterns, ...head } = index;
+  writeFileSync(join(dir, `${key}.json`), JSON.stringify({ ...head, version: 2, country: cc }) + '\n');
+  writeFileSync(join(dir, `${key}.lines.json`), JSON.stringify({ country: cc, corridors, patterns }) + '\n');
+}
 const out = join(root, 'src/data/network/skeleton/transit'); mkdirSync(out, { recursive: true }); rmSync(join(out, KEY), { recursive: true, force: true }); mkdirSync(join(out, KEY), { recursive: true });
-writeFileSync(join(out, `${KEY}.json`), JSON.stringify(index) + '\n');
+// (the index, its stops, loaded with the skeleton; its lines and their trains, `<key>.lines.json`, loaded for a journey
+// through its country, as the skeleton's own lines are: src/app/network.ts, loadLinesFor)
+writeTransit(out, KEY, CC, index);
 const byRegion = new Map(); for (const l of sorted) (byRegion.get(l.region) ?? byRegion.set(l.region, {}).get(l.region))[l.id] = l.body;
 let bytes = 0; for (const [r, corridors] of [...byRegion.entries()].sort()) { const t = JSON.stringify({ region: r, corridors }) + '\n'; bytes += t.length; writeFileSync(join(out, KEY, `${r}.json`), t); }
 console.log(`wrote transit/${KEY}.json ${(JSON.stringify(index).length / 1024).toFixed(0)} KB (${index.places.length} stops, ${Object.keys(index.corridors).length} lines, ${index.patterns.length} patterns, ${Object.keys(index.regions).length} new regions), ${byRegion.size} region files ${(bytes / 1024).toFixed(0)} KB`);

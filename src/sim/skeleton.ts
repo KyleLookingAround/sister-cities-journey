@@ -8,7 +8,7 @@
 //   placeOf(net, id)               a skeleton station's file: its name, position, language and settlement
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
 import { toXZ } from './geo.ts';
-import type {
+import type { PlaceDef,
   AnnouncementDef, LatLon, CorridorDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonRegionDef,
 } from './types.ts';
 
@@ -74,6 +74,13 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
   // and "and" the same) is that station, by the skeleton builder's own rule, for skeletons made before the built line
   // (a transit run's stops: any place already there, a station or another stop, the national skeleton's too)
   const stops = idx.placeKind === 'stop', builtSt = Object.entries(net.places).filter(([, p]) => stops || (p.kind === 'station' && !skel.has(p.region)));
+  // (by cell, about a kilometre square, so each station looks only at those near it)
+  const order = new Map(builtSt.map(([id], k) => [id, k]));
+  const bCell = (lat: number, lon: number) => `${Math.round(lat * 100)},${Math.round(lon * 60)}`, byCell = new Map<string, [string, PlaceDef][]>();
+  for (const e of builtSt) { const k = bCell(e[1].lat, e[1].lon); const l = byCell.get(k); if (l) l.push(e); else byCell.set(k, [e]); }
+  const builtNear = (lat: number, lon: number): [string, PlaceDef][] => { const out: [string, PlaceDef][] = [], a = Math.round(lat * 100), b = Math.round(lon * 60);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(byCell.get(`${a + i},${b + j}`) ?? []));
+    return out.sort((p, q) => order.get(p[0])! - order.get(q[0])!); };
   const alias = ALIAS.get(net) ?? new Map<string, string>(); ALIAS.set(net, alias);
   // and one station, one place within the skeleton too (its builder's rule, tools/build-network.mjs, for skeletons made
   // before it): within 400 m, the same code, or name, or one's other names holding the other's; the one knowing both kept
@@ -87,7 +94,7 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
     // (a built station is listed under the region it stands in, its frame's aside: Euston in Greater London)
     const listed = (bid: string) => { const b = net.places[bid]!; if (b.region !== region && net.regions[region]) b.area = region; };
     if (net.places[id]) { if (!skel.has(net.places[id]!.region)) listed(id); continue; }
-    const twin = builtSt.find(([bid, b]) => { const d = metres([lat, lon], [b.lat, b.lon]), sn = slugOf(name), bn = slugOf(b.name); return d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn === slugOf(bid))); });
+    const twin = builtNear(lat, lon).find(([bid, b]) => { const d = metres([lat, lon], [b.lat, b.lon]), sn = slugOf(name), bn = slugOf(b.name); return d < 150 || (d < 400 && (sn.includes(bn) || bn.includes(sn) || sn === slugOf(bid))); });
     if (twin) { alias.set(id, twin[0]); listed(twin[0]); continue; }
     const as = alt ?? [], same = nearMine(lat, lon).find(m => metres([lat, lon], [m.lat, m.lon]) < 400 && ((!!crs && m.crs === crs) || m.name === name || m.alt.includes(name) || as.includes(m.name)));
     if (same && !(as.includes(same.name) && !same.alt.includes(name))) { alias.set(id, same.id); continue; }

@@ -30,7 +30,13 @@ const SKELETON_LINES = import.meta.glob('../data/network/skeleton/lines/*.json',
 const SKELETON_REGIONS = import.meta.glob('../data/network/skeleton/regions/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
 // the tier-0 transit runs (every tram and metro of a country or a city by rule, tools/build-transit.mjs): an index each,
 // folded in after the national skeleton, their bodies in a folder each
-const TRANSIT = import.meta.glob('../data/network/skeleton/transit/*.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef>;
+// (each run's lines and trains, `<key>.lines.json`, loaded with its country's skeleton lines, loadLinesFor)
+const TRANSIT_ALL = import.meta.glob('../data/network/skeleton/transit/*.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef | SkeletonLinesDef>;
+const TRANSIT = Object.fromEntries(Object.entries(TRANSIT_ALL).filter(([k]) => !k.endsWith('.lines.json'))) as Loaders<SkeletonIndexDef>;
+const TRANSIT_LINES = Object.fromEntries(Object.entries(TRANSIT_ALL).filter(([k]) => k.endsWith('.lines.json'))) as Loaders<SkeletonLinesDef>;
+/** The transit runs folded in, by key (gb, de, gb-london-bus): their lines are matched to their stops by these. */
+const TIDX = new Map<string, SkeletonIndexDef>();
+const transitKey = (path: string): string => path.replace(/^.*\/transit\//, '').replace(/(\.lines)?\.json$/, '');
 const TRANSIT_REGIONS = import.meta.glob('../data/network/skeleton/transit/*/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
 let skeletonLoaded: Promise<void> | null = null, skeletonIn = false;
 let IDX: SkeletonIndexDef | null = null;
@@ -49,7 +55,7 @@ export function loadSkeleton(): Promise<void> {
     const idx = f ? await retrying(f) : null;
     let folded = false;
     if (idx) try { IDX = idx; addSkeleton(NET, idx); folded = true; } catch (e) { console.warn('the skeleton could not be loaded', e); }
-    for (const [k, p] of transit) try { const ti = await p; if (ti) addSkeleton(NET, ti); } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
+    for (const [k, p] of transit) try { const ti = await p; if (ti) { addSkeleton(NET, ti); TIDX.set(transitKey(k), ti); } } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
     fresh(); skeletonIn = folded;
   })();
 }
@@ -68,7 +74,10 @@ export function loadLinesFor(from: string, to: string): Promise<void> {
     let p = linesLoaded.get(cc);
     if (!p) {
       const f = SKELETON_LINES[`../data/network/skeleton/lines/${cc}.json`];
-      p = f && IDX ? retrying(f).then(l => { if (l) { addSkeletonLines(NET, IDX!, l); fresh(); } }).catch(e => console.warn(`the skeleton lines of ${cc} could not be loaded`, e)) : Promise.resolve();
+      const own = f && IDX ? retrying(f).then(l => { if (l) { addSkeletonLines(NET, IDX!, l); fresh(); } }).catch(e => console.warn(`the skeleton lines of ${cc} could not be loaded`, e)) : Promise.resolve();
+      // and the country's transit runs' lines (its trams, metros, an icon's bus or ferry), after its railways
+      const runs = Object.entries(TRANSIT_LINES).filter(([k]) => { const key = transitKey(k), c = cc.toLowerCase(); return key === c || key.startsWith(`${c}-`); });
+      p = own.then(() => Promise.all(runs.map(([k, t]) => retrying(t).then(l => { const ti = TIDX.get(transitKey(k)); if (l && ti) { addSkeletonLines(NET, ti, l); fresh(); } }).catch(e => console.warn(`the transit lines ${k} could not be loaded`, e))))).then(() => undefined);
       linesLoaded.set(cc, p);
     }
     return p;

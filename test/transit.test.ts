@@ -70,10 +70,10 @@ test('transit: the picker says which stops are a tram\'s or a metro\'s', () => {
 
 test('transit: the skeleton\'s transit run folds in after the national skeleton, built winning', async () => {
   const { readFileSync } = await import('node:fs');
-  const { addSkeleton } = await import('../src/sim/skeleton.ts');
+  const { addSkeleton, addSkeletonLines } = await import('../src/sim/skeleton.ts');
   const d = new URL('../src/data/network/', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, d), 'utf8'));
   const n = json('network.json');
-  addSkeleton(n, json('skeleton/index.json')); addSkeleton(n, json('skeleton/transit/gb.json'));
+  addSkeleton(n, json('skeleton/index.json')); { const ti = json('skeleton/transit/gb.json'); addSkeleton(n, ti); addSkeletonLines(n, ti, json('skeleton/transit/gb.lines.json')); }
   const bury = Object.keys(n.places).find(id => n.places[id].name === 'Bury')!;
   const ways = plan(n, 'stockport', bury, morning(n, 'stockport'), 1);
   assert.ok(ways.some(w => w.rides.some(r => n.corridors[r.corridor]?.mode === 'tram' && n.corridors[r.corridor]?.tier === 0)), 'a skeleton tram to Bury');
@@ -85,11 +85,11 @@ test('transit: the skeleton\'s transit run folds in after the national skeleton,
 
 test('transit: London\'s red bus is an icon\'s line to ride: Stockport to Westminster Abbey by train, Tube and bus', async () => {
   const { readFileSync } = await import('node:fs');
-  const { addSkeleton } = await import('../src/sim/skeleton.ts');
+  const { addSkeleton, addSkeletonLines } = await import('../src/sim/skeleton.ts');
   const { unitFor } = await import('../src/sim/units.ts');
   const d = new URL('../src/data/network/', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, d), 'utf8'));
   const n = json('network.json');
-  addSkeleton(n, json('skeleton/index.json')); addSkeleton(n, json('skeleton/transit/gb.json')); addSkeleton(n, json('skeleton/transit/gb-london-bus.json'));
+  addSkeleton(n, json('skeleton/index.json')); { const ti = json('skeleton/transit/gb.json'); addSkeleton(n, ti); addSkeletonLines(n, ti, json('skeleton/transit/gb.lines.json')); } { const ti = json('skeleton/transit/gb-london-bus.json'); addSkeleton(n, ti); addSkeletonLines(n, ti, json('skeleton/transit/gb-london-bus.lines.json')); }
   const ways = plan(n, 'stockport', 'westminster-abbey', morning(n, 'stockport'), 1);
   assert.ok(ways.some(w => n.corridors[w.rides[w.rides.length - 1]!.corridor]?.mode === 'bus'), ways.map(w => w.rides.map(r => r.corridor).join('+')).join(' '));
   // the bus: a double-decker, upstairs, the passenger's seat the front one
@@ -99,11 +99,11 @@ test('transit: London\'s red bus is an icon\'s line to ride: Stockport to Westmi
 
 test('transit: the Mersey Ferry sails from Pier Head (James Street) to Seacombe and Woodside, and back', async () => {
   const { readFileSync } = await import('node:fs');
-  const { addSkeleton } = await import('../src/sim/skeleton.ts');
+  const { addSkeleton, addSkeletonLines } = await import('../src/sim/skeleton.ts');
   const { unitFor } = await import('../src/sim/units.ts');
   const d = new URL('../src/data/network/', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, d), 'utf8'));
   const n = json('network.json');
-  addSkeleton(n, json('skeleton/index.json')); addSkeleton(n, json('skeleton/transit/gb.json')); addSkeleton(n, json('skeleton/transit/gb-mersey-ferry.json'));
+  addSkeleton(n, json('skeleton/index.json')); { const ti = json('skeleton/transit/gb.json'); addSkeleton(n, ti); addSkeletonLines(n, ti, json('skeleton/transit/gb.lines.json')); } { const ti = json('skeleton/transit/gb-mersey-ferry.json'); addSkeleton(n, ti); addSkeletonLines(n, ti, json('skeleton/transit/gb-mersey-ferry.lines.json')); }
   const out = plan(n, 'liverpool-james-street', 'seacombe', morning(n, 'liverpool-james-street'), 1);
   assert.ok(out.some(w => w.rides.length === 1 && n.corridors[w.rides[0]!.corridor]?.mode === 'ferry'), out.map(w => w.rides.map(r => r.corridor).join('+')).join(' '));
   assert.ok(plan(n, 'hamilton-square', 'liverpool-james-street', morning(n, 'hamilton-square'), 1).length > 0, 'and back from Woodside');
