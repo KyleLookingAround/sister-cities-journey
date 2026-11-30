@@ -20,6 +20,7 @@
   --map-bld-concrete:#b9b4aa; --map-bld-glass:#7f9fb8; --map-bld-shed:#9aa7b3; --map-bld-slate:#545b69; --map-bld-tile:#93503f;
   --map-bld-felt:#7c7a80; --map-bld-metal:#8693a0; --map-bld-window:#2a323c; --map-bld-window-sky:#8ea3b5; --map-bld-frame:#e4e0d6;
   --map-bld-door-a:#24272c; --map-bld-door-b:#2e3f5e; --map-bld-door-c:#2f4a3a; --map-bld-door-d:#6b2b2b; --map-bld-lintel:#cbbfa6;
+  --map-bld-shutter-a:#5d7f95; --map-bld-shutter-b:#4f6f4f; --map-bld-flower-a:#d2384a; --map-bld-flower-b:#f0f0e8;
   --map-bld-pot:#a5573b; --map-bld-lead:#5d636b; --map-bld-fascia:#2f3337; --map-bld-mullion:#39414a; --map-bld-spandrel:#47525d;
   --map-bld-clad-a:#cfcbc1; --map-bld-clad-b:#8e908c; --map-bld-clad-c:#a7653f; --map-bld-glass-sky:#b4c6d6; --map-bld-plant:#9a9a96; --map-bld-green-roof:#7f9a5c;
   --map-bld-window-lit:#ffc978; --map-bld-window-lit-cool:#e9eef2; --map-street-lamp:#5a5f63; --map-street-lamp-glow:#ffb85c; --map-viaduct-bounce:#c9a98a;
@@ -131,6 +132,7 @@
   --map-coat-1:#3b4a63; --map-coat-2:#6e4a3f; --map-coat-3:#4c5a46; --map-coat-4:#6a6c70; --map-coat-5:#9a7a4e; --map-coat-6:#2b2d31;
   --map-skin-1:#f0c9a8; --map-skin-2:#c68e63; --map-skin-3:#8d5a3b; --map-skin-4:#5c3a26; --map-hair:#3a2b22;
   /* the other passengers (src/render/crowd.ts): late-November coats, trousers, hair, scarves and hats, what they carry */
+  --map-coat-bright-1:#d6322f; --map-coat-bright-2:#e8b931; --map-coat-bright-3:#1f8a8a; --map-coat-bright-4:#2f5fc4; --map-coat-bright-5:#e2669a; --map-coat-bright-6:#f07c2a; --map-coat-bright-7:#6aa84f; --map-coat-bright-8:#8e5bd1;
   --map-coat-7:#7a2e35; --map-coat-8:#1f3b4d; --map-coat-9:#8a8f6a; --map-coat-10:#c7c2b8; --map-coat-team:#6cabdd;
   --map-legs-1:#262a33; --map-legs-2:#3d4a63; --map-legs-3:#4a4440; --map-legs-4:#1a1b1d;
   --map-hair-1:#2a1f1a; --map-hair-2:#5a3e2b; --map-hair-3:#8a6a45; --map-hair-4:#c9a46a; --map-hair-5:#161414; --map-hair-6:#b7b4b0;
@@ -177,6 +179,7 @@
   /* the light and the grade, for the whole world (src/render/scene.ts, src/render/materials.ts): the low sun, the
      sky's fill under cloud and by night, the moon, the soft rim of the sky round things, and the glow round lamps */
   --map-sun-light-low:#ffb36b; --map-hemi-cloud:#c4cad1; --map-hemi-night-sky:#5d6884; --map-hemi-night-ground:#2c2e3a;
+  --map-grade-warm:#ffcf9a; --map-grade-cool:#dfe9f7;
   --map-moon:#b9c8e6; --map-rim:#e3ebf4; --map-rim-night:#41507a; --map-halo:#ffc47e;
   /* the Coverage page (coverage.html, src/coverage.ts): the sea and land, a ramp for a region's score, its lines and
      stations; the light set is below, under :root.cov-page */

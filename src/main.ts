@@ -63,7 +63,7 @@ import { Together, buildTogetherUi, loadMode } from './together.ts';
 import { perfReport } from './render/perf.ts';
 import { Culler } from './render/cull.ts';
 import { PACKS, contextFor, withMatch } from './app/packs.ts';
-import { buildStyleAt, metroStyleAt } from './sim/packs.ts';
+import { buildStyleAt, gradeAt, metroStyleAt } from './sim/packs.ts';
 import { updateCrossings, crossingsInScene } from './render/junctions.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
 import { dressHalls, dressStops } from './sim/stops.ts';
@@ -71,6 +71,8 @@ import { bestWords } from './sim/units.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
+import { loadFonts } from './render/art/fonts.ts';
+import { RegionLook, crowdBright } from './render/regionlook.ts';
 import { newspaperFor, snippetsFor, unit } from './sim/packs.ts';
 import type { CrowdEntry } from './sim/crowd.ts';
 import { buildOverheard } from './ui/overheard.ts';
@@ -185,7 +187,8 @@ const mark = (k: string) => {
   if ((window as { __markRequests?: boolean }).__markRequests) void fetch(`mark-${k}`).catch(() => null);
 };
 void world?.ready.then(() => mark('ready'));
-const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
+// (and for the posters' and graffiti's typefaces, src/render/art/fonts.ts, a few seconds at most)
+const lineReady = Promise.all([Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))]), loadFonts()])
   .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
 /** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
  *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
@@ -250,6 +253,10 @@ let plans: Plan[] = [], plan!: Plan, j!: Journey, train: TrainView | null = null
 const lanes = buildLanes(route);
 const traffic = new TrafficView(env); scene.add(traffic.group);
 const weatherView = new WeatherView(scene, parts, route, ground, weather, env, prefs.quality);
+// colour by region (src/render/regionlook.ts): the façades' doors, shutters and window boxes, and the light's grade
+const xzStyle = (x: number, z: number) => { const p = toLatLon(x, z, route.origin); return buildStyleAt(PACKS, p); };
+const xzGrade = (x: number, z: number) => gradeAt(PACKS, toLatLon(x, z, route.origin));
+const regionLook = new RegionLook(xzStyle, xzGrade, Number(route.date.slice(5, 7)), parts.look);
 let trains: TrafficTrain[] = [];
 const dayOpts = () => ({ seat: prefs.seat, walkIn, ...(forceAlter !== undefined ? { alter: forceAlter } : {}), ...together?.dayOpts() });
 let day = planDay(route, seed, dayOpts());
@@ -269,7 +276,7 @@ function choose(id: string | undefined, pattern?: string | null): void {
   weatherView.hookTrain(train.glass, train.paint);
   placePapers();
   people?.dispose();
-  people = new CrowdView(scene, j.passengers, j.unit, ground, { quality: prefs.quality, pointAt: j.events.find(e => e.id === 'feature:stockport-viaduct')?.t, ...(kit ? { kit } : {}) });
+  people = new CrowdView(scene, j.passengers, j.unit, ground, { quality: prefs.quality, pointAt: j.events.find(e => e.id === 'feature:stockport-viaduct')?.t, ...(kit ? { kit } : {}), bright: crowdBright(Number(route.date.slice(5, 7)), weather.kind === 'rain' || weather.kind === 'drizzle', gradeAt(PACKS, toLatLon(0, 0, route.origin)).colour) });
   setMovers();
   T = 0; nextSay = 0; nextDay = 0; arrivedShown = false;
   arrived.close();
@@ -710,6 +717,7 @@ function frame(now: number): void {
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(snap.clock); }
   tickBoards(snap.clock);
   sky.update(camera, real);
+  regionLook.update(camera.position.x, camera.position.z, performance.now(), real);   // cosmetic: when to look
   parts.setSun(sky.dir, camera.position, sky.daylight * (1 - dark));
   parts.fog.color.copy(sky.horizon).lerp(TUNNEL_DARK, dark); (scene.background as THREE.Color).copy(parts.fog.color);
   // the weather and the night over that, and the other trains

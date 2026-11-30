@@ -8,6 +8,7 @@
     "cutting": { "graffiti": 6, "phrase": 2.2, "mural": 1 }
   },
   "items": [
+    {"kind": "crew", "name": "LVY", "writers": ["LEVY", "ANTQ", "A6"], "palette": ["#f29e4c", "#141414", "#7a1730", "#ffffff"], "hand": "sharp", "note": "LVY, Levenshulme: made up."},
     { "kind": "phrase", "style": "painted", "text": "LEVY", "palette": ["#f2f2f2"], "weight": 2.2 },
     { "kind": "phrase", "style": "painted", "text": "LEVY LOVES YOU", "palette": ["#ff9ec7"], "weight": 1.2 },
     { "kind": "phrase", "style": "painted", "text": "THE HEATONS", "palette": ["#9fe0c8"] },

@@ -553,7 +553,17 @@ export class BuildingsLayer {
    * duller, lighter or darker. (Shared colours: copy before keeping.) */
   private colours(p: Piece): [THREE.Color, THREE.Color] {
     const k = hash(p.x, p.z) * 0.16 - 0.08, kh = hash(p.z, p.x) * 0.03 - 0.015, ks = hash(p.x + 7, p.z) * 0.14 - 0.07;
-    return [WALL.copy(this.col.wall[p.wall] ?? this.col.wall.b!).offsetHSL(kh, ks, k), TOP.copy(this.col.top[p.top] ?? this.col.top.f!).offsetHSL(0, ks * 0.3, k * 0.6)];
+    // a rendered wall may be painted, in the region's colours (its style pack's `colour.paint` share)
+    const pt = p.wall === 'r' ? this.paintAt(p.x, p.z) : null, hp = hash(p.x * 0.7 + 3, p.z * 0.9);
+    const wall = pt && pt.colours.length && hp < pt.share ? pt.colours[Math.floor(hash(p.z * 1.3, p.x * 0.3) * pt.colours.length)]! : this.col.wall[p.wall] ?? this.col.wall.b!;
+    return [WALL.copy(wall).offsetHSL(kh, ks, k), TOP.copy(this.col.top[p.top] ?? this.col.top.f!).offsetHSL(0, ks * 0.3, k * 0.6)];
+  }
+  /** The region's painted walls at a point (its style pack's colour.paint and paints), by 5 km square. */
+  private paints = new Map<string, { share: number; colours: THREE.Color[] } | null>();
+  private paintAt(x: number, z: number): { share: number; colours: THREE.Color[] } | null {
+    const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`;
+    if (!this.paints.has(k)) { const c = this.styleAt?.(x, z).colour; this.paints.set(k, c?.paint && c.paints?.length ? { share: c.paint, colours: c.paints.map(h => new THREE.Color(h)) } : null); }
+    return this.paints.get(k) ?? null;
   }
   /** A mesh of pieces and chimneys: in full, or far off (by the line with their roofs, else as blocks). */
   private mesh(list: Placed[], lod: 'full' | 'far', name: string, chimneys: number[]): THREE.Mesh {

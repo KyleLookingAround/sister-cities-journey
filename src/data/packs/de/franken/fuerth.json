@@ -23,6 +23,10 @@
     "kirchweih"
   ],
   "items": [
+    {"kind": "travel", "name": "Fürth", "motif": "train", "palette": ["#f0e6d2", "#2e6b4f", "#1d1d1b", "#a8c5e2"], "text": "seit 1835 mit der Bahn", "note": "The first German railway (Nuremberg to Fürth, 1835) as text, a locomotive as a plain shape."},
+    {"kind": "crew", "name": "KLB", "writers": ["KLEE", "GRÜN", "LUDWIG"], "palette": ["#2e8b57", "#f4f4ee", "#141414", "#ffffff"], "hand": "round", "note": "KLB, the Kleeblatt (Fürth's clover): made up."},
+    {"kind": "mural", "style": "mural", "text": "Fürth", "motif": "clover", "palette": ["#2e8b57", "#f4f4ee", "#a8c5e2"], "weight": 2, "note": "The Kleeblatt, Fürth's clover."},
+    {"kind": "motif", "id": "clover", "box": [100, 100], "paths": [{"d": "M33 28 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z", "fill": 0}, {"d": "M46.9 52 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z", "fill": 0}, {"d": "M19.1 52 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z", "fill": 0}, {"d": "M50 50 Q54 76 66 94", "stroke": 0, "w": 5}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
     {
       "kind": "club",
       "id": "club:kleeblatt",

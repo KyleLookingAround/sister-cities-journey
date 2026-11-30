@@ -462,7 +462,7 @@ Object.assign(MOMENTS, {
 });
 // a moment by name, or /a pattern/ for every moment it matches (node tools/shots.mjs '/^slice-rev-/')
 const moments = argv.length ? [...new Set(argv.flatMap(m => m.startsWith('/') ? Object.keys(MOMENTS).filter(k => new RegExp(m.slice(1, -1)).test(k)) : MOMENTS[m] ? [m] : []))] : Object.keys(MOMENTS);
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const base = (readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/[^"]*?\/)assets\//) || [, '/'])[1];
 const server = createServer((req, res) => {
   try {
