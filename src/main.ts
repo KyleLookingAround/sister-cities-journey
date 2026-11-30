@@ -674,8 +674,11 @@ function frame(now: number): void {
   const placeName = p.where === 'world' || (stepI === 0 && T < j.tReady - 0.8) || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
   const side = j.frames[p.frame]?.side === 'right' ? 1 : -1;
   const seated = placeName === 'seated', wSign = -Math.sign(seat.v || 1) * seat.facing;
-  const restYaw = placeName === 'platform' ? side * 70 * DEG : seated ? wSign * (seat.byWindow ? 30 : 50) * DEG : 0;
-  const restPitch = placeName === 'platform' ? -2 * DEG : seated ? -6 * DEG : -4 * DEG;
+  // (in the best seat, the front row of the leading car, UnitSpec.best: straight ahead, through the windscreen)
+  let frontU = -Infinity; if (j.frontKept >= 0) for (const q of j.seats) frontU = Math.max(frontU, q.u);
+  const best = seated && j.frontKept === j.car && seat.facing > 0 && seat.u > frontU - 0.5;
+  const restYaw = placeName === 'platform' ? side * 70 * DEG : best ? 0 : seated ? wSign * (seat.byWindow ? 30 : 50) * DEG : 0;
+  const restPitch = placeName === 'platform' ? -2 * DEG : best ? -3 * DEG : seated ? -6 * DEG : -4 * DEG;
   // window and ahead, for double-tap and the HUD: the window is the track from the platform, the glass when seated
   rig.context(placeName, restYaw, restPitch, seated ? wSign * 78 * DEG : side * 70 * DEG, seated ? -3 * DEG : -2 * DEG, seated ? wSign : side, seat.byWindow);
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(restYaw + Math.sin(idle * 0.12) * 0.12, restPitch); }

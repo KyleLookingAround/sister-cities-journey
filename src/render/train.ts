@@ -525,7 +525,8 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
     }
     const colour = (i: number, k: number): C => {
       const p = ps[i]!, [, y] = prof[cab === -1 ? prof.length - 1 - k : k]!, hf = (y - bottom) / tall;
-      if (hf > 0.47 && hf < 0.87 && p > sh.screen) return screen;                  // the windscreen
+      // the windscreen (a seen-through cab's deep, down nearly to the floor, as a tram's: the view ahead from the seat)
+      if (hf > (spec.cabView ? 0.3 : 0.47) && hf < 0.87 && p > sh.screen) return screen;
       if (hf > 0.56 && hf < 0.82 && p > 0.12 && p < sh.screen - 0.1) return screen; // the cab's side window
       if (p > sh.yellow && hf < 0.87) return yellow;                              // the warning panel round the front
       if (hf >= 0.87) return roofC;
