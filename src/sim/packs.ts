@@ -78,6 +78,9 @@ export interface BuildStyle {
    *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south). The canopy map and
    *  the LIDAR give where trees stand and how tall, not their kind. */
   trees?: { conifer?: number; evergreen?: number };
+  /** Moorland (src/render/terrain.ts): the open grass, heather and bracken that take over the ground above a height (m),
+   *  where it isn't paved, built on or water: the Pennines and the Peak, Wales, the Scottish uplands. */
+  moor?: { above: number };
   /** The boundaries by rule (src/render/world/bounds.ts BoundStyle): field edges by kind (and above a height), gardens'
    *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
    *  BoundKind's. */

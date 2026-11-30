@@ -53,7 +53,7 @@ export function soften<T extends THREE.MeshLambertMaterial | THREE.MeshStandardM
 }
 
 /** The weather on a surface, by rule for every place (src/render/scene.ts SURFACE, set from src/sim/weather.ts): snow
- *  settles on what faces the sky (the ground, roofs, flat tops), thinnest on slopes and in patches as it starts, whole
+ *  settles on what faces the sky (the ground, roofs, banks to about 60 degrees, treetops), in patches as it starts, whole
  *  once it lies deep; rain darkens the ground and the roofs; a frost greys them pale. A few instructions in the
  *  fragment shader and two varyings: no draw calls, no textures. */
 export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStandardMaterial>(mat: T): T {
@@ -81,8 +81,9 @@ if (uSnow + uWet + uFrost > 0.0) {
   float n = wxNoise(vWxP.xz / 7.0) * 0.6 + wxNoise(vWxP.xz / 1.7) * 0.4;
   diffuseColor.rgb *= 1.0 - 0.3 * uWet * up;
   diffuseColor.rgb = mix(diffuseColor.rgb, uRime, uFrost * up * (0.25 + 0.2 * n));
-  // snow holds on slopes up to about 35 degrees, thinning to the steepest
-  float upS = smoothstep(0.3, 0.7, normalize(vWxN).y);
+  // snow holds on slopes up to about 60 degrees (the railway's cut and filled banks among them), thinning to the
+  // steepest crags
+  float upS = smoothstep(0.22, 0.55, normalize(vWxN).y);
   float lie = clamp((uSnow * 1.5 - (1.0 - upS) * 1.2) * 1.4 - (1.0 - n) * (1.0 - uSnow) * 1.2, 0.0, 1.0) * upS;
   diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, lie * 0.92);
 }`);

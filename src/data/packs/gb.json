@@ -151,6 +151,7 @@
   }
  },
  "build": {
+  "moor": { "above": 300 },
   "bridges": {"road": "brick", "main": "concrete", "foot": "steel", "rail": "brick", "water": "stone"}, "crossing": {"barrier": "full", "lights": "twin", "cross": false},
   "bounds": {
    "field": {
