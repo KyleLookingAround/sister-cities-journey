@@ -14,7 +14,7 @@
     "picard",
     "north"
   ],
-  "build": {
+  "build": {"trees": {"conifer": 0.06}, 
     "note": "The Nord from memory: brick terraces and semis in the towns and mining villages, tile and slate, few hedges on the big fields.",
     "homes": {
       "terrace": 0.5,

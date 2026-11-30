@@ -17,6 +17,8 @@
 //    add --extract <file.osm.pbf> (once for each, a line across regions) to read OSM from bulk extracts instead of the
 //    API (tools/osm-extract.mjs, osmium-tool): cut a file a square into data/raw/osm-<region>-extract/, so a long line's
 //    hundreds of squares take minutes, not days of the API's polite rate
+//    add --canopy none to take the trees where there's no LIDAR from OSM by rule; by default they're the global canopy
+//    height map's (tools/line/chm.mjs: Meta and WRI's 1 m map, CC BY 4.0), OSM's only where it has no tile
 //
 // A square i_j covers x from 1000 i, z from 1000 j in the route's frame (x east, z south of its origin, metres).
 //
@@ -53,6 +55,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareSquares, readSquare } from './osm-extract.mjs';
+import { canopyGrid, canopyTrees, blockedCells, crowns, treeLine, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -101,6 +104,10 @@ if (lineId) {
   outDir = join(root, 'src/data/world');
   route = JSON.parse(readFileSync(join(root, `data/routes/${routeId}.json`), 'utf8'));
 }
+// the global canopy height map for the trees where there's no LIDAR (tools/line/chm.mjs; --canopy none for OSM's by rule),
+// each square's heights cached per frame
+const canopyOn = opts('--canopy')[0] !== 'none', canopyCache = join(root, 'data/raw', lineId ? `canopy-${JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8')).region}` : 'canopy-manchester');
+let canopyUsed = 0;
 const rawDsm = join(root, 'data/raw/dsm'), rawDtm = join(root, 'data/raw/dtm'), rawLst = join(root, 'data/raw/dsm-last');
 // the bulk extracts, if asked for (resolved from the working directory), and where their squares are cut to
 const extracts = opts('--extract').map(f => resolve(f)), extractDir = rawOsm + '-extract';
@@ -884,9 +891,8 @@ function lidarBuildings(key, raw, els) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Trees, from the same rasters: standing 3 m or more where the laser went on through (or the top is rough), clear of
-// every building; one tree at each crown's top (the highest point within a radius that grows with height), its spread
-// how far the crown reaches round it. Crowns that overlap most of the way join into one clump (a wood, a garden row),
-// so the map draws what it can afford: each clump at the tallest top, as wide as their crowns together.
+// every building; the crowns found as everywhere (tools/line/chm.mjs crowns: a tree at each crown's top, overlapping
+// crowns joined into clumps).
 function lidarTrees(key, R, extra) {
   const { h, pierce, rough, roof, taken, X, Z } = R, N = SQ;
   const veg = new Uint8Array(N * N);
@@ -896,36 +902,7 @@ function lidarTrees(key, R, extra) {
     if (x >= 0 && z >= 0 && x < N && z < N) block[Math.floor(z) * N + Math.floor(x)] = 1;
   } }
   for (let k = 0; k < N * N; k++) if (h[k] >= 3 && !taken[k] && !roof[k] && !block[k] && (pierce[k] >= 0.5 || rough[k] >= 1.5)) veg[k] = 1;
-  // the crowns' heights a little smoothed, so a top is a crown's and not one twig's
-  const hs = new Float32Array(N * N);
-  for (let b = 1; b < N - 1; b++) for (let a = 1; a < N - 1; a++) { const k = b * N + a; if (!veg[k]) continue; let s = 0, n = 0; for (let db = -1; db <= 1; db++) for (let da = -1; da <= 1; da++) { const q = k + db * N + da; if (veg[q]) { s += h[q]; n++; } } hs[k] = s / n; }
-  const tops = [];
-  for (let b = 2; b < N - 2; b++) for (let a = 2; a < N - 2; a++) {
-    const k = b * N + a; if (!veg[k]) continue;
-    const v = hs[k], w = Math.round(Math.max(2, Math.min(5, 1.5 + v * 0.12))); let top = true;
-    for (let db = -w; db <= w && top; db++) for (let da = -w; da <= w; da++) { const aa = a + da, bb = b + db; if (aa < 0 || bb < 0 || aa >= N || bb >= N) continue; const q = bb * N + aa; if (hs[q] > v || (hs[q] === v && q < k)) { top = false; break; } }
-    if (!top) continue;
-    // the spread: eight ways out until the crown ends or falls below half its height
-    let sum = 0;
-    for (let d = 0; d < 8; d++) {
-      const ca = Math.cos(d * Math.PI / 4), sb = Math.sin(d * Math.PI / 4); let r = 1;
-      for (; r < 9; r++) { const aa = Math.round(a + ca * r), bb = Math.round(b + sb * r); if (aa < 0 || bb < 0 || aa >= N || bb >= N) break; const q = bb * N + aa; if (!veg[q] || hs[q] < v * 0.5) break; }
-      sum += r;
-    }
-    tops.push({ x: X + a + 0.5, z: Z + b + 0.5, h: v, r: Math.max(1.5, Math.min(8, sum / 8)) });
-  }
-  // the tallest first; a top inside a taller crown's middle is that tree's
-  tops.sort((p, q) => q.h - p.h);
-  const kept = [], grid = new Map(), cell = 20, key2 = (x, z) => `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
-  for (const t of tops) {
-    let into = null;
-    for (let i = -1; i <= 1 && !into; i++) for (let j = -1; j <= 1 && !into; j++) for (const o of grid.get(`${Math.floor(t.x / cell) + i},${Math.floor(t.z / cell) + j}`) ?? []) {
-      if (Math.hypot(t.x - o.x, t.z - o.z) < 1.0 * (o.r + t.r)) { into = o; break; }
-    }
-    if (into) { const a2 = into.r * into.r + t.r * t.r * 0.5; into.r = Math.min(16, Math.sqrt(a2)); into.n++; continue; }
-    const o = { ...t, n: 1 }; kept.push(o); const g = key2(o.x, o.z); if (!grid.has(g)) grid.set(g, []); grid.get(g).push(o);
-  }
-  return kept.filter(t => t.h >= 4 && t.r >= 1.5);
+  return crowns(h, veg, N, X, Z);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1091,7 +1068,12 @@ for (const key of [...squares].sort()) {
   // the LIDAR only round the big stations of a line (levels of importance), where it covers the square at all
   lidarSq = lidarOn && lidarSquare(key);
   const els = await osmSquare(key); if (lidarSq) await loadRasters(key);
-  const osm = buildings(key, els).map(withLod2), extra = lidarBuildings(key, osm, els), raw = [...osm, ...extra], trees = lidarSq ? lidarTrees(key, extra.rasters, extra) : osmTrees(key, els, osm);
+  const osm = buildings(key, els).map(withLod2), extra = lidarBuildings(key, osm, els), raw = [...osm, ...extra];
+  // the trees: the LIDAR's where it's read, else the global canopy height map's (tools/line/chm.mjs), else OSM's by rule
+  // (the open sea, where the map has no tile, or --canopy none)
+  const grid = lidarSq || !canopyOn ? null : await canopyGrid({ x0: Number(key.split('_')[0]) * SQ - MARGIN, z0: Number(key.split('_')[1]) * SQ - MARGIN, n: SQ + 2 * MARGIN, toLatLon, cache: join(root, 'data/raw/canopy'), squareCache: canopyCache, name: key });
+  const fromCanopy = !!grid;
+  let trees = lidarSq ? lidarTrees(key, extra.rasters, extra) : fromCanopy ? null : osmTrees(key, els, osm);
   if (++made % 10 === 0) process.stdout.write(` ${made}/${squares.size} `);
   const described = raw.map(b => { const d = describe(b, paletteFor(key)); if (b.lidar) d.flags |= 8; return d; });
   if (process.env.NEWER) for (const d of described) if ((d.flags & 3) === 3 || d.canopy || d.on || d.top === 'g') console.log(`\n  ${key} ${d.id} ${d.tags.building} ${d.tags.name ?? ''} ${Math.round(area(d.ring))}m2 h${d.h} flags${d.flags} ${d.canopy ? 'canopy' : ''}`);
@@ -1100,12 +1082,13 @@ for (const key of [...squares].sort()) {
   const pieces = join_(split);
   const cov = cover(key, els);
   rowKinds(pieces, cov.streets);
+  if (fromCanopy) { const [ci, cj] = key.split('_').map(Number); trees = canopyTrees(grid, blockedCells(ci, cj, raw.map(b => b.ring.flat()), cov.streets.map(r => ({ w: r.w, pts: r.pts.flat() }))), ci, cj); canopyUsed++; }
   const chimneys = chimneysOf(key, els);
   const kinds = {}; for (const p of pieces) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1;
   const n = { buildings: raw.length, fromLidar: extra.length, trees: trees.length, pieces: pieces.length, rects: pieces.filter(p => p.fill >= 0.8).length, joined: pieces.filter(p => p.joined).reduce((s, p) => s + p.joined, 0),
     parts: pieces.filter(p => p.part).length, wings: pieces.filter(p => p.wing).length, fronts: pieces.filter(p => p.flags & 48).length, chimneys: chimneys.length, kinds,
     levels: described.filter(b => !(b.flags & 3) && !b.canopy).length, newer: described.filter(b => (b.flags & 3) === 3).length, canopies: described.filter(b => b.canopy).length, stood, green, lidar: described.filter(b => (b.flags & 3) === 2).length, guessed: described.filter(b => (b.flags & 3) === 1).length, roofAssumed: described.filter(b => b.flags & 4).length };
-  const head = { v: 2, square: key, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from OSM, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : "OSM's trees and woods, by rule"}`, n };
+  const head = { v: 2, square: key, src: lidarSq ? 'OpenStreetMap (© OpenStreetMap contributors, ODbL) and the Environment Agency LIDAR Composite DSM and DTM 1 m (Open Government Licence), by tools/osm-to-world.mjs' : `OpenStreetMap (© OpenStreetMap contributors, ODbL), by tools/osm-to-world.mjs by rule (no LIDAR: heights from OSM or by what each building is, trees from ${fromCanopy ? CHM_SRC : 'OSM'}, the ${pack} palette)`, note: `${n.buildings} buildings (${n.fromLidar} outlined from the LIDAR where OSM has none, ${n.parts} pieces from OSM's building parts) as ${n.pieces} pieces (${n.joined} houses joined into rows, ${n.wings} back wings); walls from OSM's height or levels for ${n.levels}, the LIDAR for ${n.lidar}, guessed at 2 storeys for ${n.guessed}; ${n.newer} newer than the LIDAR (its surface model shows no building there: heights from OSM's levels or by what each is, flags 1 and 2 together); ${n.canopies} roofs on posts; ${n.stood} standing on another's roof; ${n.green} green roofs; roofs assumed for ${n.roofAssumed} (flags in each line); kinds from OSM's building tags, the rows and the size; the front towards the street for ${n.fronts}; ${n.chimneys} chimneys from OSM; ${n.trees} trees and clumps from ${lidarSq ? 'the LIDAR' : fromCanopy ? 'the canopy height map' : "OSM's trees and woods, by rule"}`, n };
   const [si, sj] = key.split('_').map(Number), TX = si * SQ - 500, TZ = sj * SQ - 500;
   // a line's points: the first every 0.25 m from the square's corner less 500 m, then each the step from the last in
   // whole metres, one character each way while it's within 44 m ('~' and the point in full otherwise)
@@ -1123,7 +1106,7 @@ for (const key of [...squares].sort()) {
   n.areas = cov.areas.length; n.streets = cov.streets.length;
   const hedgeList = hedges(key, els, extra.rasters);
   // and by rule (no LIDAR in Britain), a hedgerow tree every 35 to 70 m along them, 9 to 15 m tall, clear of buildings
-  if (!lidarSq && pack === 'GB') {
+  if (!lidarSq && !fromCanopy && pack === 'GB') {
     const before = trees.length;
     for (const d of hedgeList) for (let k = 1; k < d.pts.length; k++) {
       const [ax, az] = d.pts[k - 1], [bx, bz] = d.pts[k], L = Math.hypot(bx - ax, bz - az);
@@ -1137,12 +1120,18 @@ for (const key of [...squares].sort()) {
   const hedgeLines = hedgeList.map(d => 'H' + num(d.h * 10, 1) + num(d.pts.length, 2) + pts(d.pts));
   n.hedges = hedgeLines.length;
   // a tree's place every 1.25 m from 20 m before the square's corner, x and z in three characters together
-  const treeLine = 'T' + trees.map(t => num(Math.round((t.x - si * SQ + 20) / 1.25) * 832 + Math.round((t.z - sj * SQ + 20) / 1.25), 3) + num(t.h * 2, 1) + num(t.r * 5, 1)).join('');
+  const treeText = treeLine(trees, si, sj, SQ);
   // a chimney: its place as a piece's, its height every 0.1 m and its foot's half width every 0.1 m
   const chimneyLine = 'C' + chimneys.map(c => num((c.x - TX) * 4, 2) + num((c.z - TZ) * 4, 2) + num(c.h * 10, 2) + num(c.r * 10, 1)).join('');
-  const text = JSON.stringify(head) + '\n' + encode(key, pieces) + '\n' + treeLine + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + hedgeLines.map(l => l + '\n').join('');
+  const text = JSON.stringify(head) + '\n' + encode(key, pieces) + '\n' + treeText + '\n' + chimneyLine + '\n' + coverLines.join('\n') + '\n' + hedgeLines.map(l => l + '\n').join('');
   writeFileSync(join(outDir, `${key}.txt`), text);
   console.log(`\n${key}: ${head.note}; ${(text.length / 1024).toFixed(1)} KB`);
+}
+if (canopyUsed && lineId) {
+  // the credit CC BY asks for, on a region with its own credits (Greater Manchester's are the page's defaults, which carry it)
+  const nf = join(root, 'src/data/network/network.json'), nn = JSON.parse(readFileSync(nf, 'utf8')), rg = nn.regions[JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8')).region];
+  if (rg?.credits && !rg.credits.includes(CHM_CREDIT)) { rg.credits = [...rg.credits, CHM_CREDIT]; writeFileSync(nf, JSON.stringify(nn, null, 1) + '\n'); }
+  console.log(`trees from the canopy height map in ${canopyUsed} squares`);
 }
 if (lod2Used && lineId) {
   // the credit CC BY asks for, on the region
