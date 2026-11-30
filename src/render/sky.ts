@@ -1,34 +1,21 @@
 // The sky: where the sun is for the route's date, clock and place (the NOAA approximation, good to a fraction of a
 // degree), a dome that follows the camera with a zenith-to-horizon gradient and a warm glow round the sun, its small
 // soft disc and corona (warmer low down),
-// and a layer of soft clouds drifting overhead. Late November, mid-morning in Stockport: a low sun in the south-south-
-// east, about ten degrees up. Drawn, so nothing here changes the journey. Colours from the --map-* tokens.
+// and a layer of soft clouds drifting overhead. The place follows the train (setPlace) and the clock is the journey's
+// base clock, turned to UTC by the base's offset (src/sim/zones.ts), so the sun rises and sets where the passenger is:
+// late November, mid-morning in Stockport a low sun in the south-south-east about ten degrees up, higher in the
+// Languedoc. Drawn, so nothing here changes the journey. Colours from the --map-* tokens.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
+import { sunVector } from '../sim/sun.ts';
 
 const DOME = 8000;           // inside the camera's far plane (9000), beyond the fog's far edge
 const CLOUD_Y = 1100, CLOUD_SPREAD = 14000, CLOUDS = 46;
 
-/** The UK's clocks: GMT, or BST (an hour on) from the last Sunday of March to the last Sunday of October. */
-function ukOffsetHours(y: number, m: number, d: number): number {
-  const lastSun = (month: number) => { const last = new Date(Date.UTC(y, month + 1, 0)); return last.getUTCDate() - last.getUTCDay(); };
-  const md = m * 100 + d, start = 2 * 100 + lastSun(2), end = 9 * 100 + lastSun(9);
-  return md >= start && md < end ? 1 : 0;
-}
-
-/** The sun's direction (unit vector, x east, y up, z south) for an ISO date, local clock seconds and a place. */
-export function sunDirection(date: string, clock: number, lat: number, lon: number, out = new THREE.Vector3()): THREE.Vector3 {
-  const [y = 2026, mo = 1, d = 1] = date.split('-').map(Number);
-  const utcH = clock / 3600 - ukOffsetHours(y, mo - 1, d);
-  const n = Math.floor((Date.UTC(y, mo - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
-  const g = (2 * Math.PI / 365) * (n - 1 + (utcH - 12) / 24);
-  const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
-  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
-  const tst = utcH * 60 + eqt + 4 * lon, ha = (tst / 4 - 180) * Math.PI / 180, phi = lat * Math.PI / 180;
-  const cosZ = Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(ha);
-  const el = Math.asin(Math.max(-1, Math.min(1, cosZ)));
-  const az = Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(phi) - Math.tan(decl) * Math.cos(phi)) + Math.PI;   // from north, clockwise
-  return out.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+/** The sun's direction (unit vector, x east, y up, z south) for an ISO date, a base clock (s), the base's offset from
+ *  UTC (s) and a place (src/sim/sun.ts). */
+export function sunDirection(date: string, clock: number, lat: number, lon: number, out = new THREE.Vector3(), offset = 0): THREE.Vector3 {
+  sunVector(date, clock - offset, lat, lon, out); return out;
 }
 
 /** A soft round puff, drawn once on a canvas. */
@@ -57,7 +44,7 @@ export class Sky {
   private drift = 0; private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private s = new THREE.Vector3();
   private cloudMat: THREE.MeshBasicMaterial;
 
-  constructor(scene: THREE.Scene, private date: string, private lat: number, private lon: number) {
+  constructor(scene: THREE.Scene, private date: string, private lat: number, private lon: number, private offset = 0) {
     this.u = { zenith: { value: mapColor('sky-zenith', '#5f8fd0').clone() }, horizon: { value: mapColor('sky-horizon', '#d9e3ea').clone() },
       glow: { value: mapColor('sky-glow', '#ffe2b0').clone() }, sun: { value: mapColor('sun', '#fff4dc').clone() }, sunDir: { value: this.dir }, disc: { value: 1 } };
     this.base = { zenith: this.u.zenith.value.clone(), horizon: this.u.horizon.value.clone(), glow: this.u.glow.value.clone() };
@@ -102,10 +89,16 @@ export class Sky {
 
   /** The sun for a clock time (seconds after midnight); call when the clock moves on (cheap). */
   setClock(clock: number): void {
-    sunDirection(this.date, clock, this.lat, this.lon, this.dir);
+    sunDirection(this.date, clock, this.lat, this.lon, this.dir, this.offset);
     this.daylight = Math.max(0, Math.min(1, (this.dir.y + 0.08) / 0.25));
     this.recolour();
   }
+
+  /** A new day (and the base clock's offset from UTC on it): the sun is for it from the next setClock. */
+  setDate(date: string, offset: number): void { this.date = date; this.offset = offset; }
+
+  /** Where the passenger is (the sun is for there from the next setClock). */
+  setPlace(lat: number, lon: number): void { this.lat = lat; this.lon = lon; }
 
   /** The weather's cloud cover, 0 clear to 1 overcast: greys the sky, hides the sun and thickens the clouds. */
   setCloud(cloud: number): void { this.cloud = Math.max(0, Math.min(1, cloud)); this.recolour(); }

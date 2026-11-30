@@ -4,7 +4,7 @@
 // or window.__from and __to for the checks), else the last one chosen, else Stockport to Manchester Piccadilly; its
 // files are loaded, and the page builds its route at the time of day chosen from them (routeAt).
 import netJson from '../data/network/network.json';
-import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
+import { destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
 import { addSkeleton, corridorOf, placeOf } from '../sim/skeleton.ts';
@@ -82,7 +82,13 @@ export const rideable = (from: string, to: string): boolean => WHENS.some(w => w
 
 let chosen: Choice = { ...DEFAULT_CHOICE };
 const parts: Parts = { places: {}, corridors: {}, tracks: {}, links: {} };
-const waysAt = (c: Choice, hours: number): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1);
+/** The day asked for (?date=YYYY-MM-DD, or window.__date for the checks and the shots), else the region's own. */
+export function askedDate(): string | undefined {
+  const w = (globalThis as { __date?: string }).__date, q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('date') : null;
+  const d = w ?? q ?? undefined;
+  return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined;
+}
+const waysAt = (c: Choice, hours: number, date?: string): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1, zoneFrom(NET, c.from, date));
 
 const prepared = new Map<number, Promise<void>>();
 /** Load the files for a journey at the times of day given (hours from its morning; the morning's too, for a time with
@@ -152,10 +158,11 @@ export const choice = (): Choice => ({ ...chosen });
 
 /** The route for the journey chosen, `hours` from its region's morning (the start screen's time of day); the
  *  morning's when there's no train at that time. */
-export function routeAt(hours: number): RouteDef {
-  let ways = waysAt(chosen, hours);
-  if (!ways.length) { hours = 0; ways = waysAt(chosen, 0); }
-  return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours) });
+export function routeAt(hours: number, day?: string): RouteDef {
+  const date = askedDate() ?? day;
+  let ways = waysAt(chosen, hours, date);
+  if (!ways.length) { hours = 0; ways = waysAt(chosen, 0, date); }
+  return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours), ...(date ? { date } : {}) });
 }
 
 /** The places a journey can start from, and the places reachable from one, for the start screen. */

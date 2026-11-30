@@ -1,0 +1,8 @@
+{
+  "name": "Île-de-France",
+  "note": "Paris and round it: for now only its best time to come (spring, bright and mild, the chestnuts in flower); its posters, phrases and papers are France's.",
+  "where": { "box": [48.12, 1.45, 49.24, 3.56] },
+  "tags": ["paris"],
+  "best": { "month": 5, "why": "May, Paris in spring: bright and mild, the chestnuts in flower" },
+  "items": []
+}

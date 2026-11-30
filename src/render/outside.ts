@@ -4,7 +4,8 @@
 // behind. The orbit is held relative to the train's heading; that heading and the point looked at are smoothed, so the
 // view follows the train round a curve and keeps it framed. Free look stops the following: the camera stays where it
 // is in the scene and you can look round it (the train drives off). The camera never goes below the ground (the
-// height at its spot plus a clearance). Switching eases the camera between the eyes and here. It only moves the
+// height at its spot plus a clearance), and while the train is in a tunnel the view eases up over the hill, clear of its
+// trees, and back down when it comes out. Switching eases the camera between the eyes and here. It only moves the
 // camera: nothing here changes the journey.
 import * as THREE from 'three';
 import type { Ground } from './train.ts';
@@ -15,6 +16,9 @@ export type Preset = 'alongside' | 'high' | 'chase';
 export const PRESETS: [Preset, string][] = [['alongside', 'Alongside'], ['high', 'High'], ['chase', 'Behind']];
 const TRAIN_DIST: [number, number] = [15, 400], WALK_DIST: [number, number] = [4, 60];
 const CLEARANCE = 2.5, EASE = 1.2;
+// in a bore the train is under the hill: the view eases up to at least this pitch and distance, its target this far over
+// the ground, and the camera this much clear of the ground besides (over the crowns of the hillside's trees)
+const BORE_PITCH = 40 * DEG, BORE_DIST = 110, BORE_LIFT = 4, BORE_CLEAR = 24, BORE_DEPTH = 3;
 const POSES: Record<Preset, { rel: number; pitch: number; dist: number; walk: number }> = {
   alongside: { rel: 90 * DEG, pitch: 7 * DEG, dist: 48, walk: 8 },
   high: { rel: 55 * DEG, pitch: 48 * DEG, dist: 150, walk: 16 },
@@ -35,6 +39,8 @@ export class OutsideRig implements OutsideLike {
   readonly focus = new THREE.Vector3();
   private relS = 0; private pitchS = 11 * DEG; private trainS = 42; private walkS = 7;
   private heading = 0; private seeded = false; private inTrain = true;
+  /** 0 above ground, 1 with the train in a bore (eased). */
+  private under = 0;
   private flick = new Flick(); private gliding = false; private dragging = false;
   private sub = new THREE.Vector3(); private base = new THREE.Vector3(); private off = new THREE.Vector3();
   private v = new THREE.Vector3(); private tgt = new THREE.Vector3(); private m = new THREE.Matrix4(); private q = new THREE.Quaternion();
@@ -116,12 +122,17 @@ export class OutsideRig implements OutsideLike {
     }
     const centre = this.free ? this.base : this.sub;
     this.tgt.copy(centre).add(this.off); this.tgt.y += this.free ? 0 : (inTrain ? 1.6 : 1.1);
-    const gy = ground.heightAt(this.tgt.x, this.tgt.z) + 0.4; if (this.tgt.y < gy) this.tgt.y = gy;
+    // under a hill (a tunnel): lift the view clear of the hillside rather than sit in its trees and ground
+    const buried = inTrain && !this.free && subject.y < ground.heightAt(subject.x, subject.z) - BORE_DEPTH;
+    this.under += ((buried ? 1 : 0) - this.under) * ease(1.6, dt);
+    const u = smooth(this.under);
+    const gy = ground.heightAt(this.tgt.x, this.tgt.z) + 0.4 + BORE_LIFT * u; if (this.tgt.y < gy) this.tgt.y = gy;
     this.focus.copy(this.tgt);
     // the camera sits round the subject: rel 0 behind it, a quarter turn to its right
-    const az = this.heading + this.relS, dist = this.distS, cp = Math.cos(this.pitchS);
-    this.v.set(this.tgt.x + Math.sin(az) * cp * dist, this.tgt.y + Math.sin(this.pitchS) * dist, this.tgt.z + Math.cos(az) * cp * dist);
-    const floor = ground.heightAt(this.v.x, this.v.z) + CLEARANCE;
+    const pitch = this.pitchS + (Math.max(this.pitchS, BORE_PITCH) - this.pitchS) * u, dist = this.distS + (Math.max(this.distS, BORE_DIST) - this.distS) * u;
+    const az = this.heading + this.relS, cp = Math.cos(pitch);
+    this.v.set(this.tgt.x + Math.sin(az) * cp * dist, this.tgt.y + Math.sin(pitch) * dist, this.tgt.z + Math.cos(az) * cp * dist);
+    const floor = ground.heightAt(this.v.x, this.v.z) + CLEARANCE + BORE_CLEAR * u;
     if (this.v.y < floor) this.v.y = floor;
     this.m.lookAt(this.v, this.tgt, this.up); this.q.setFromRotationMatrix(this.m);
     // the screen's right and up, for zooming about a point

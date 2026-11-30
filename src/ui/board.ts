@@ -20,7 +20,9 @@ export function calling(plan: Plan): string {
 
 /** The start screen's board: at most `cap` of the trains to pick from shown until More (the chosen one always), and
  *  the other traffic behind All departures (`all` on or off, `setAll` when it's pressed). */
-export interface BoardOpts { cap?: number; all?: boolean; setAll?(on: boolean): void }
+export interface BoardOpts { cap?: number; all?: boolean; setAll?(on: boolean): void;
+  /** A base clock at a place as its local time (src/sim/zones.ts): a train's arrival abroad in that country's time. */
+  local?(clock: number, place: string): string }
 
 /** The board at a station (its name in the caption): the trains to pick from, and the others leaving. */
 export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, compact = false, others: OtherDep[] = [], place = '', opts: BoardOpts = {}): { el: HTMLElement; rows: BoardRow[]; update(clock: number, chosen: string): void } {
@@ -70,7 +72,7 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
         const pf = j?.run.leg.calls[0]?.platform, bits = [(pf ? `Plat ${pf} · ` : '') + calling(r.plan)];
         if (r.plan.state.status !== 'cancelled' && j) {
           bits.push(`${r.plan.state.short ? 'Only ' : ''}${r.plan.state.cars} coaches`);
-          if (r.plan.arrives) bits.push(`Arrives ${hhmm(r.plan.arrives)}`);
+          if (r.plan.arrives) { const end = j.stops[j.stops.length - 1]!.id; bits.push(`Arrives ${opts.local ? opts.local(r.plan.arrives, end) : hhmm(r.plan.arrives)}`); }
         } else if (r.plan.state.cause) bits.push(`Due to ${r.plan.state.cause}`);
         text(r.more, bits.join(' · '));
       }

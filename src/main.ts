@@ -14,7 +14,7 @@ import type { SeatPref } from './sim/units.ts';
 import { Clock, type Rate } from './app/clock.ts';
 import { loadPrefs, savePrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
 import { load, save, drop, SAVE_KEY } from './app/storage.ts';
-import { createScene } from './render/scene.ts';
+import { createScene, SURFACE } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
 import { CrowdView } from './render/crowd.ts';
@@ -49,11 +49,15 @@ import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
+import { SEASON_CHOICES } from './sim/season.ts';
+import { dateFor } from './app/season.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
 import { tickBoards } from './render/boards.ts';
-import { toXZ } from './sim/geo.ts';
+import { toXZ, toLatLon } from './sim/geo.ts';
+import { shiftTo, shiftHm, utcOffset } from './sim/zones.ts';
+import { countryOfLang } from './sim/borders.ts';
 import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi, loadMode } from './together.ts';
 import { perfReport } from './render/perf.ts';
@@ -84,7 +88,7 @@ const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]
 // ?tier=0 draws a built line so too, as the skeleton import would give it, to compare the look
 // a journey from tiled lines onto skeleton ones has its skeleton legs so, the rest from their tiles
 const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
-const routeAt = (hours: number) => { const r = plannedAt(hours); return forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r; };
+const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice(), prefs.season).date); return forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r; };
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
 CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
@@ -93,8 +97,8 @@ if (window.__weather) prefs.weather = window.__weather;
 // riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has.
 // With others everyone shares one morning (the route's own time, the seeded weather; the solo choices stay saved)
 // and rides the first train alone (SHARED_WAY): the walks and onward legs are solo only for now.
-const soloSky = { when: prefs.when, weather: prefs.weather }, sharedMode = loadMode() === 'shared';
-if (sharedMode) { prefs.when = 'morning'; prefs.weather = 'seeded'; }
+const soloSky = { when: prefs.when, weather: prefs.weather, season: prefs.season }, sharedMode = loadMode() === 'shared';
+if (sharedMode) { prefs.when = 'morning'; prefs.weather = 'seeded'; prefs.season = 'best'; }
 const keepPrefs = () => savePrefs(sharedMode ? { ...prefs, ...soloSky } : prefs);
 const SHARED_WAY = 'shared-train';
 let route = routeAt(hoursOf(prefs.when));
@@ -129,15 +133,23 @@ const canvas = document.getElementById('gl') as HTMLCanvasElement;
 const parts = createScene(canvas, { quality: prefs.quality, shadows: wantsShadows(prefs), pixelCap: pixelCap(prefs) });
 const { renderer, scene, camera } = parts;
 const origin = route.origin;
-const sky = new Sky(scene, route.date, origin.lat, origin.lon);
-// the day's weather (src/sim/weather.ts), from the seed and the date's climate, or as chosen
-let weather = drawWeather(seed, route.date, secs(route.start), prefs.weather);
+// the clocks (src/sim/zones.ts): every time is in the base, the start's country; shown local where the passenger is
+const baseOf = () => route.base ?? 'GB';
+const countryOfPlace = (id: string) => countryOfLang(route.places[id]?.lang ?? 'en-GB');
+const shiftAt = (country: string) => shiftTo(baseOf(), country, route.date);
+const localAt = (clock: number, place: string) => shiftHm(hhmm(clock), shiftAt(countryOfPlace(place)));
+const sky = new Sky(scene, route.date, origin.lat, origin.lon, utcOffset(baseOf(), route.date));
+// the weather (src/sim/weather.ts), from the seed and the climate where the passenger is, or as chosen; drawn again
+// as the train goes (the loop), so it changes along a long journey
+const startPlace = () => { const id = route.legs[0]?.from ?? ''; const p = route.places[id]; return p ? { lat: p.lat, lon: p.lon } : route.origin; };
+const weatherAt = (clock: number, at: { lat: number; lon: number; height?: number } = startPlace()) => drawWeather(seed, route.date, clock, prefs.weather, at, baseOf());
+let weather = weatherAt(secs(route.start));
 const cloudOf = () => (weather.kind === 'fog' ? 1 : weather.cloud);
 sky.setCloud(cloudOf()); sky.setClock(secs(route.start));
 // the sky's reflection, for the glass and the paint: the dome drawn once into an environment map
 function makeEnv(): THREE.Texture | null {
   try {
-    const envScene = new THREE.Scene(), envSky = new Sky(envScene, route.date, origin.lat, origin.lon);
+    const envScene = new THREE.Scene(), envSky = new Sky(envScene, route.date, origin.lat, origin.lon, utcOffset(baseOf(), route.date));
     envSky.setClock(secs(route.start) + 600); envSky.setCloud(cloudOf()); envSky.update(new THREE.PerspectiveCamera(), 0);
     const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(envScene, 0.02, 0.1, 6000).texture; pm.dispose(); return t;
   } catch { return null; }
@@ -315,14 +327,19 @@ function setMovers(): void {
   traffic.setMovers(ms);
 }
 /** A new time of day or weather from the start screen: the route's times, the day, the sky and its reflection. */
-function setSky(when: string, choice: string): void {
+function setSky(when: string, choice: string, season: string = prefs.season): void {
   const w = WHENS.find(x => x.id === when)?.id ?? prefs.when, c = WEATHER_CHOICES.find(x => x[0] === choice)?.[0] ?? prefs.weather;
-  const moved = w !== prefs.when;
+  const sn = SEASON_CHOICES.find(x => x[0] === season)?.[0] ?? prefs.season;
+  const moved = w !== prefs.when || sn !== prefs.season;
   // another time of day whose files aren't in yet (they load after the start screen): those first
-  if (moved && !preparedAt(hoursOf(w))) { void prepare(chosenJourney(), [hoursOf(w)]).then(() => setSky(w, c)); return; }
-  prefs.when = w; prefs.weather = c; keepPrefs();
-  if (moved) { ({ route, kit } = withMatch(routeAt(hoursOf(w)), chosenJourney().to)); replan(); }
-  weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather);
+  if (moved && !preparedAt(hoursOf(w))) { void prepare(chosenJourney(), [hoursOf(w)]).then(() => setSky(w, c, sn)); return; }
+  prefs.when = w; prefs.weather = c; prefs.season = sn; keepPrefs();
+  if (moved) {
+    ({ route, kit } = withMatch(routeAt(hoursOf(w)), chosenJourney().to)); replan();
+    // a new date: the sun's day and the clocks' offset on it, and the start screen's date
+    sky.setDate(route.date, utcOffset(baseOf(), route.date)); start.setWhen(dateWords());
+  }
+  weather = weatherAt(j.start + T); weatherView.setWeather(weather);
   sky.setCloud(cloudOf()); sky.setClock(j.start + T);
   const old = env; env = makeEnv();
   if (train) { train.glass.envMap = env; train.glass.needsUpdate = true; for (const m of train.paint) { m.envMap = env; m.needsUpdate = true; } }
@@ -331,7 +348,9 @@ function setSky(when: string, choice: string): void {
 }
 /** The other trains on the start's board: the next few leaving in the quarter of an hour from the start. */
 const others = (n: number) => { const t0 = secs(route.start); return boardOthers(route, trains, railLeg().from).filter(o => o.exp >= t0 && o.dep < t0 + 900).slice(0, n); };
-const skyWords = () => `${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
+const skyWords = () => `${SEASON_CHOICES.find(x => x[0] === prefs.season)?.[1] ?? ''} · ${WHENS.find(x => x.id === prefs.when)?.name ?? ''} · ${weatherWords(weather)}`;
+/** The start screen's line: the day and the station. */
+const dateWords = () => new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`;
 
 // ---- the panels ----
 const ui = h('div', { class: 'ui' });
@@ -378,13 +397,13 @@ function tripData(): PickerData {
 }
 const start = buildStart({ ...(together ? {} : { ways }),
   title: 'Window Seat', route: route.name,
-  when: new Date(route.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ` · ${fromName} station`,
+  when: dateWords(),
   place: fromName, trip: tripData(),
   plans, seat: prefs.seat,
   pick: id => { choose(id); refreshStart(); },
   seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },
   start: () => begin(true), fresh: () => restart(), credits: () => credits.open(),
-  ...(together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, words: skyWords(), change: (w: string, c: string) => setSky(w, c) } }),
+  ...(together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, seasons: SEASON_CHOICES, season: prefs.season, words: skyWords(), change: (w: string, c: string, sn: string) => setSky(w, c, sn) } }),
   extra: h('div', { class: 'together-slot' }),
 });
 // With others, signed in: how many others are on today's journey (its lobby), on the Daily card
@@ -395,7 +414,7 @@ function refreshStart(): void {
   // the board's rows belong to the plans they were built from: rebuild it when the plans change
   // only the trains for this journey; the station's other traffic behind All departures (off unless chosen)
   const fresh = buildBoard(plans, id => { choose(id); refreshStart(); }, false, prefs.allDeps ? others(3) : [], fromName,
-    { cap: START_ROWS, all: !!prefs.allDeps, setAll: on => { prefs.allDeps = on; keepPrefs(); refreshStart(); } });
+    { cap: START_ROWS, all: !!prefs.allDeps, setAll: on => { prefs.allDeps = on; keepPrefs(); refreshStart(); }, local: localAt });
   start.board.el.replaceWith(fresh.el); Object.assign(start.board, fresh);
   // the start screen's board shows the platform as the passenger finds it, whichever train is picked: the earliest
   // moment any of the day's journeys begins, so picking a later train never hides the earlier ones
@@ -477,7 +496,7 @@ function restart(): void {
   if (together) { location.reload(); return; }   // with others: the next shared departure
   seed = freshSeed(); drop(SAVE_KEY); if (window.__walkIn === undefined) walkIn = !together && prefs.walkIn;
   arrived.close(); sound.stopSpeech(); aboard.stopped(); aboard.closeAll(); overheard.stop();
-  started = false; replan(false); weather = drawWeather(seed, route.date, secs(route.start), prefs.weather); weatherView.setWeather(weather); sky.setCloud(cloudOf()); start.setSky(skyWords());
+  started = false; replan(false); weather = weatherAt(secs(route.start)); weatherView.setWeather(weather); sky.setCloud(cloudOf()); start.setSky(skyWords());
   start.setResume(false); refreshStart();
   hud.show(false); start.show(); chrome.reset();
 }
@@ -501,8 +520,10 @@ function tick(): void {
   if (!onRail()) { tickLegs(); return; }
   const st = plan.state, clockNow = j.start + T, first = j.stops[0]!, svc = j.leg.service;
   const onPlatform = snap.phase === 'waiting' || snap.phase === 'arriving' || snap.phase === 'boarding';
+  const here = onPlatform ? countryOfPlace(first.id) : snap.phase === 'seated' ? j.countryAt(snap.s) : countryOfPlace(j.stops[j.stops.length - 1]!.id);
+  info.shift = shiftAt(here);
   if (onPlatform) {
-    info.line1 = `${st.dep.slice(0, 5)} ${svc.headsign}`;
+    info.line1 = `${shiftHm(st.dep, info.shift)} ${svc.headsign}`;
     info.line2 = `Plat ${first.platform ?? '–'} · ${j.unit.cars} coaches · ${calling(plan)}`;
     info.status = boardStatus(st, clockNow);
   } else if (snap.phase === 'seated') {
@@ -510,7 +531,7 @@ function tick(): void {
     info.line1 = snap.at >= 0 ? nx.name : `Next: ${nx.name}`;
     info.line2 = rest.length ? `Then ${rest.length > 1 ? rest.slice(0, -1).join(', ') + ' and ' + rest[rest.length - 1] : rest[0]}` : 'This train terminates here';
     const exp = j.start + nx.arr;
-    info.status = snap.delay >= 60 ? { text: `Exp ${hhmm(exp)}`, late: true } : { text: 'On time', late: false };
+    info.status = snap.delay >= 60 ? { text: `Exp ${localAt(exp, nx.id)}`, late: true } : { text: 'On time', late: false };
   } else {
     const end = j.stops[j.stops.length - 1]!;
     info.line1 = end.name; info.line2 = snap.phase === 'arrived' ? 'This train terminates here' : 'Please take all your belongings'; info.status = null;
@@ -530,7 +551,7 @@ function tick(): void {
     arrivedShown = true;
     const end = j.stops[j.stops.length - 1]!, mins = Math.round((j.start + end.arr - trip.startClock) / 60), late = Math.round((end.arr - end.ttArr) / 60);
     const from = fromName;
-    arrived.set(end.name, hhmm(j.start + end.arr), `${mins} minutes from ${from}${trip.connection?.missed ? ' · a connection missed' : ''} · ${late >= 1 ? `${late} min late` : 'on time'}`);
+    arrived.set(end.name, localAt(j.start + end.arr, end.id), `${mins} minutes from ${from}${trip.connection?.missed ? ' · a connection missed' : ''} · ${late >= 1 ? `${late} min late` : 'on time'}`);
     arrived.open(); drop(SAVE_KEY);
   }
 }
@@ -539,6 +560,7 @@ function tickLegs(): void {
   const st = trip.steps[stepI]!, clockNow = st.start + T;
   const w = st.kind === 'walk' ? walkWords(trip, stepI, T) : busWords(trip, stepI, legs.bus);
   snap.clock = clockNow;
+  info.shift = shiftAt(countryOfPlace(st.leg.from));
   info.line1 = w.line1; info.line2 = w.line2; info.status = w.status; info.notice = w.notice;
   info.skip = stepSkip(T)?.name ?? null;
   info.toast = started && rig.moves === 0 && stepI === 0 && T < 25 && !legs.caption ? 'Drag to look round' : '';
@@ -549,7 +571,7 @@ function tickLegs(): void {
   if (st.kind === 'bus' && lastStep() && legs.bus.phase === 'arrived' && !arrivedShown && T > st.end + 1.5) {
     arrivedShown = true;
     const mins = Math.round((st.start + st.end - trip.startClock) / 60), r = st.ride;
-    arrived.set(r.stops[r.to]!.name, hhmm(st.start + r.stops[r.to]!.arr), `${mins} minutes from ${fromName} · ${st.leg.replacement ? 'by the rail replacement coach' : `by the ${st.leg.service.route}`}`);
+    arrived.set(r.stops[r.to]!.name, shiftHm(hhmm(st.start + r.stops[r.to]!.arr), info.shift ?? 0), `${mins} minutes from ${fromName} · ${st.leg.replacement ? 'by the rail replacement coach' : `by the ${st.leg.service.route}`}`);
     arrived.open(); drop(SAVE_KEY);
   }
 }
@@ -563,6 +585,12 @@ function tunnelsFor(jj: Journey): TunnelDark {
   if (tunnels && tunnelsOf === jj) return tunnels;
   tunnels = new TunnelDark(jj.leg.features ?? []); tunnelsOf = jj;
   return tunnels;
+}
+/** Now and then: the sun and the weather for where the passenger is and the clock (src/sim/sun.ts, src/sim/weather.ts). */
+function follow(clock: number): void {
+  const at = toLatLon(camera.position.x, camera.position.z, origin);
+  sky.setPlace(at.lat, at.lon); sky.setClock(clock);
+  weather = weatherAt(clock, { lat: at.lat, lon: at.lon, height: camera.position.y }); weatherView.setWeather(weather); sky.setCloud(cloudOf());
 }
 const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
 /** A fixed camera for screenshots (window.__view.pose): x, y, z, then the point looked at; null in normal play. */
@@ -635,7 +663,7 @@ function frame(now: number): void {
   }
   overheard.frame(T, started && p.where === 'train' && snap.phase === 'seated', clock.rate);
   // the sky, the sun, the fog, the world round the camera
-  skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(snap.clock); }
+  skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(snap.clock); }
   tickBoards(snap.clock);
   sky.update(camera, real);
   parts.setSun(sky.dir, camera.position, sky.daylight * (1 - dark));
@@ -722,7 +750,7 @@ function legsFrame(real: number, dt: number): void {
     people.update({ t: T, real, cam: camera.position, frames: [], cars: [], train: people.group, rain: weatherView.rain, solo: true });
   } else { avatar.hide(); if (people) people.me = null; }
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
-  skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; sky.setClock(clockNow); }
+  skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(clockNow); }
   tickBoards(clockNow);
   sky.update(camera, real);
   parts.setSun(sky.dir, camera.position, sky.daylight);
@@ -810,7 +838,7 @@ window.__view = {
     kids.forEach((k, i) => { k.visible = was[i]!; });
     return out;
   },
-  weather: () => ({ ...weather, rain: weatherView.rain, night: weatherView.night, when: prefs.when }),
+  weather: () => ({ ...weather, rain: weatherView.rain, night: weatherView.night, when: prefs.when, surface: SURFACE.snow.value, wetness: SURFACE.wet.value }),
   /** The other trains passing the passenger's, from boarding to arrival: when (journey t), where (s), and which. */
   meetings: () => { const tmp = { s: 0, v: 0, a: 0 }; return meetings(lanes, trains, j.track, c => j.train(c - j.start, tmp), j.start + j.tSeated, j.start + j.tArrived).map(m => ({ t: m.clock - j.start, s: m.s, id: m.id, closing: m.closing })); },
   trains: () => trains.map(t => ({ id: t.id, lane: t.lane, t0: t.t0 - j.start, t1: t.t1 - j.start })),

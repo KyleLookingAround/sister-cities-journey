@@ -54,6 +54,13 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Channel route, low: Kent has only the country pack.** Rule: a `gb/south-east` pack (Kent: oast houses as a build note, hop festivals, the Garden of England), like the new `fr/hauts-de-france`.
 - **Every region, low: tall trees right beside the line in Germany.** A conifer can still stand 5 m from the track in Franconia, its trunk close to the window. Rule: grow the clearance with the tree's height (no trunk within its own height of a main line, as lineside vegetation rules do).
 
+## Area review (round 3, 30 November 2026; docs/reviews/areas.md)
+
+- **Euston, Leeds, Paris Nord, high: big termini as country halts.** Running into Euston shows a cream cottage on a grassy bank beside a brick-faced platform; Leeds and the Gare du Nord arrive in the open, with no roof over the platforms. Rule: a terminus or big station takes its trainshed and concourse from OSM (`building=train_station`, the roof over the platforms, `railway=platform` count), and the world tool keeps the station's own block rather than the houses OSM maps nearby.
+- **Every line, medium: the Outside camera behind buildings.** Alongside near Sankey on the way to Liverpool sat behind a block's wall. Rule: pull the camera in along its line to the subject until it's clear of the near buildings' boxes (the chunk's pieces are already in memory), or rise over them as the tunnel rule does.
+- **Every pack, low: landmark chatter anywhere.** "Lueg, de Landwasserviadukt!" is overheard at the Runplanas-Tunnel, long before the viaduct. Rule: a snippet that names a landmark carries its feature (`near`), and is said only within a few minutes of it; the rest stay timed by the seed.
+- **Northern France, low: lawn-green fields in late November.** The Picardy plain on the way into Paris is one bright green; in winter most of it is ploughed brown or pale stubble. Rule: farmland's colour by season and region (a pack value), so arable country goes brown in winter.
+
 ## Area review (round 2, 30 November 2026; docs/reviews/areas.md)
 
 - **Wales and Scotland, high: names in one language only.** Running-in boards show "Cardiff Central" alone, not "Caerdydd Canolog", and "Fort William" without "An Gearasdan"; `tools/build-network.mjs` folds `name:cy`, `name:gd`, `official_name` and `alt_name` into one untagged `alt` list. Rule: keep each language's name tagged (`names: { cy, gd }`), and draw boards bilingual by region (Welsh and English in Wales, Gaelic under English in Scotland).
@@ -120,6 +127,44 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Station pianos, dogs and buskers**: Piccadilly's and St Pancras's pianos.
 - **A ticket from the machine on the walk in**: tap the ticket machine in the concourse and the journey's ticket prints (no money shown), the ritual before the barriers.
 - **Crowds by real footfall**: each station's crowd and dwell sized from the ORR's open station usage estimates in Great Britain (and the country's equivalent elsewhere), so the skeleton's busy stations feel busy without hand tuning (new, 30 November).
+
+## Beyond the station and the track (30 November 2026)
+
+Ways to explore off the train that keep the owner's rules: first person, built by rule from open data, and cheap enough for a phone. Street-level detail only inside a walking bubble round where you are, streamed like the tiles; fixed-route rides (funiculars, cable cars, boats) through the same pipeline as rail; no roads to drive (buses stay parked).
+
+**On foot**
+- **Step out of the station**: every station gets its forecourt and a bubble of about 400 m to walk in: OSM's footways, streets and squares, buildings from OSM or OpenFreeMap with shopfronts named from OSM's `shop` tags and the packs; the bubble grows with the tier.
+- **Watch your train from the viewpoint**: walk from the station to OSM's `tourism=viewpoint` by a famous structure (Glenfinnan, Ribblehead, the Landwasser Viaduct, Stockport Viaduct from Mersey Square) and see the next train cross: the reverse of the window seat.
+- **Station to station walks**: from rural stations, follow footpaths (OSM's paths and England's open rights of way data) over stiles and fields to the next station or a pub, a real walkers' genre; open country is cheap to draw.
+- **Walk instead**: the planner offers a walk when two stations are near (Piccadilly to Oxford Road, St Pancras to Euston, Fürth's stations), through the streets between them.
+- **To the landmark**: from the station to the place it's known for (a cathedral, a castle, a pier, a stadium), the landmark hand-checked, the way by rule.
+- **Seafronts and piers**: from seaside stations (Blackpool, Llandudno, St Ives), the promenade, the pier (OSM `man_made=pier`), the beach, the tide in or out by the clock.
+- **Market day in the square**: the town round the station on its market day and festival days, from the calendars.
+- **A few doors to go through**: a café, a pub, a museum foyer by the station, as generic interiors by kind from the packs; buy a coffee as a ritual, no money shown.
+- **Old lines as paths**: walk or cycle a closed railway that's now a path (OSM's disused railways tagged as cycleways), a corridor as cheap as a live one, and a way into the network through time.
+
+**Other fixed-route rides** (they fit the railway pipeline)
+- **Funiculars and cliff railways** (OSM `railway=funicular`): Aberystwyth, Scarborough, Lynton and Lynmouth, Montmartre, Zürich, Budapest's Castle Hill.
+- **Cable cars and gondolas** (OSM `aerialway=*`): the Thames cable car, Barcelona's Montjuïc, Alpine lifts from mountain stations (on from the Albula and the Bernina).
+- **Heritage railways** (OSM's preserved lines): steam, slam doors and the window you can put your head out of.
+- **Seaside trams and little lines**: the Blackpool tram, Volk's Electric Railway at Brighton, pier trains.
+- **Boats on fixed routes**: the Mersey Ferry (a reference to the song is welcome), Thames river buses, canal trips, Swiss lake steamers, Lake District launches, harbour ferries; ferry legs, short.
+
+**Finding things to do**
+- **A map of what's near**: when you step out, the places worth walking to (viewpoints, museums, castles, parks, pubs, the beach) from OSM, with the distance and a line of lore.
+- **Famous photo spots**: where Wikimedia Commons has many geotagged photos near a station, a spot worth walking to (open metadata, counted by the tools), so the best views are found by data, not by hand.
+- **A day out**: plan a day of train, walk, tram, funicular and back, all in first person, the journal showing the day as one page.
+- **Get off anywhere**: step off at any call, with the bubble loading during the dwell, and pick up a later train.
+
+## Icons (the owner, 30 November 2026)
+
+The owner: "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Each place's icons go in its pack as `icons` (seen where they'd be, and at least one line to ride), with Wikidata and OSM to help find them (`route=bus` relations, `railway=funicular`, `aerialway`, notable bridges) and a person to choose. A list to start from, to check before each is built:
+
+- **Great Britain**: London's red double-decker (and black cabs, the Tube roundel at every entrance), the Blackpool tram and Tower, the Mersey Ferry, the Glasgow Subway, the Tyne bridges, the Forth Bridge (on the line itself), the Great Orme Tramway at Llandudno, the Isle of Man's steam and electric railways, the Snowdon Mountain Railway, Brighton's Volk's Electric Railway.
+- **Europe**: the Wuppertal Schwebebahn, Lisbon's tram 28 and the Santa Justa lift, Venice's vaporetti and gondolas, Amsterdam's canal boats and its bikes, Istanbul's Bosphorus ferries and the Tünel, Budapest's yellow trams and Chain Bridge, Prague's trams, the Paris Métro's Art Nouveau entrances, Swiss PostBus over the passes, Bergen's Fløibanen, Barcelona's Montjuïc cable car.
+- **Further**: San Francisco's cable cars, New York's yellow cabs and subway, Hong Kong's Star Ferry, Peak Tram and "ding ding" trams, Tokyo's Yamanote line, Sydney's ferries and Harbour Bridge, Wellington's cable car, Valparaíso's ascensores, Kolkata's trams.
+
+How it scales: an icon is a named exception in data on top of the rules (`docs/STREAM-BRIEF.md`): the vehicle a unit in the registry, its livery a token, its line a corridor (rail-like icons through the rail pipeline; a bus line as a short street corridor built only along its route), its look by reference where it can't be the real thing.
 
 ## Long journeys and borders
 
