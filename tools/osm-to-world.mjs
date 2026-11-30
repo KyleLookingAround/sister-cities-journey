@@ -380,8 +380,12 @@ function buildings(key, els) {
   const [i, j] = key.split('_').map(Number), nodes = new Map(), ways = new Map(), out = [], used = new Set();
   for (const e of els) { if (e.type === 'node') nodes.set(e.id, e); else if (e.type === 'way') ways.set(e.id, e); }
   const ring = ids => { const pts = []; for (const id of ids) { const n = nodes.get(id); if (!n) return null; pts.push(toGame(n.lat, n.lon)); } if (pts.length > 2 && ids[0] === ids[ids.length - 1]) pts.pop(); return pts.length >= 3 ? pts : null; };
+  // (a lattice tower, man_made=tower with tower:construction=lattice, the Eiffel Tower: the line draws it, src/render/
+  // landmarks.ts; it and the 3D parts inside it are left out here)
+  const lattices = [];
   const add = (id, ids, tags) => {
     if (used.has(id)) return; used.add(id);
+    if (tags.man_made === 'tower' && tags['tower:construction'] === 'lattice') { const r = ring(ids); if (r) lattices.push(r); return; }
     if (SKIP.has(tags.building) || tags.location === 'underground' || +(tags.layer ?? 0) < 0 || (tags['building:part'] && tags['building:part'] !== 'no')) return;
     const pts = ring(ids); if (!pts) return;
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
@@ -410,6 +414,7 @@ function buildings(key, els) {
     if (area(pts) < 0) pts.reverse();
     if (area(pts) < 4) return;
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    if (lattices.some(r => inRing(cx, cz, r))) return;
     parts.push({ id, ring: pts, tags, cx, cz, a: area(pts), taken: false });
   };
   for (const e of els) {

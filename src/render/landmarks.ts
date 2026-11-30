@@ -27,6 +27,7 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     else if (f.kind === 'overbridge') overLine(ctx, f, k);
     else if (f.kind === 'cutting') cutting(ctx, f, k);
     else if (f.detail?.shape === 'pyramid') pyramid(ctx, f, k.glass, g);
+    else if (f.detail?.shape === 'lattice') lattice(ctx, f, g);
     // the skyline's towers are the world's (its tiles carry them at their OSM heights)
   }
   const add = (b: Builder, m: THREE.Material, name: string, to: THREE.Object3D = g) => { const mesh = b.mesh(m, name); if (mesh) to.add(mesh); };
@@ -104,7 +105,9 @@ function ring(b: Builder, loop: V2[], P: (u: number, v: number, w: number) => { 
 function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
   const { mainPath, ground } = ctx, len = f.to - f.from; if (len < 4) return;
   const via = f.kind === 'viaduct';
-  const n = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / 10.5)) : 1;
+  // a steel viaduct: OSM's material where it gives one, else a metro's elevated line by rule (Paris's, Berlin's, New York's)
+  const mat = String(f.detail?.material ?? ''), steel = via && (/steel|iron|metal/.test(mat) || (!mat && ctx.leg.mode === 'metro'));
+  const n = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / (steel ? 20 : 10.5))) : 1;
   const span = len / n;
   const named = f.id === 'stockport-viaduct';
   // its width: OSM's outline of the bridge where it has one, else the formation and 2.2 m each side
@@ -121,6 +124,17 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     const O = { x: p.x, y: 0, z: p.z }, foot = gmin - 3, u0 = -span / 2, u1 = span / 2;
     const contour: V2[] = [[u0, foot], [u1, foot], [u1, deck], [u0, deck]];
     const holes: V2[][] = [];
+    if (steel) {
+      // plate girders along both sides on a pair of columns at each bay's end, a cross-girder over them, a light railing
+      for (const w of [l + 0.4, r - 0.4]) k.girder.box(p.x + W.x * w, deck - 0.55, p.z + W.z * w, U.x, U.z, span + 0.05, 1.3, 0.35);
+      k.girder.box(p.x + W.x * (l + r) / 2, deck - 0.3, p.z + W.z * (l + r) / 2, U.x, U.z, span, 0.5, r - l - 0.8);
+      const x = p.x + U.x * u0, z = p.z + U.z * u0;
+      k.girder.box(x + W.x * (l + r) / 2, deck - 1.45, z + W.z * (l + r) / 2, U.x, U.z, 0.7, 0.6, r - l + 0.4);
+      for (const w of [l + 0.5, r - 0.5]) { const cx = x + W.x * w, cz = z + W.z * w, g0 = ground.heightAt(cx, cz) - 0.5; if (deck - 1.75 > g0) k.girder.box(cx, (g0 + deck - 1.75) / 2, cz, U.x, U.z, 0.6, deck - 1.75 - g0, 0.6); }
+      for (const w of [l + 0.1, r - 0.1]) { k.girder.box(p.x + W.x * w, rail + 1.0, p.z + W.z * w, U.x, U.z, span, 0.06, 0.06); for (let u = u0; u < u1; u += 2) k.girder.box(p.x + U.x * u + W.x * w, rail + 0.55, p.z + U.z * u + W.z * w, U.x, U.z, 0.05, 0.9, 0.05); }
+      k.deck.box(p.x + W.x * (l + r) / 2, deck + 0.04, p.z + W.z * (l + r) / 2, U.x, U.z, span + 0.02, 0.08, r - l - 0.4);
+      continue;
+    }
     if (via) {
       // piers about a sixth of the span (Stockport's are stout), the arch semicircular where there's height for it
       const pier = Math.max(1.6, span * (named ? 0.2 : 0.16)), r0 = (span - pier) / 2, crownGap = named ? 2.6 : 1.4;
@@ -321,6 +335,58 @@ function pyramid(ctx: LineCtx, f: FeatureDef, b: Builder, g: THREE.Group): void 
     }
   }
   const m = pb.mesh(shiny('pyramid', '#2f5fb3', { shininess: 110, specular: new THREE.Color(0x8899aa), map: glazingTex() }), 'pyramid'); if (m) { m.name = 'landmark:pyramid'; g.add(m); }
+}
+
+/** A lattice tower (OSM's man_made=tower with tower:construction=lattice: the Eiffel Tower, a radio mast's frame) by
+ *  reference, from its footprint and height: four legs from the footprint's corners curving in as they rise (an
+ *  exponential, as Eiffel drew it), apart below a first platform at about a sixth of the height and one shaft above,
+ *  each a lattice of corner members, rings and crossed braces; arches between the legs at the foot, platforms at a sixth,
+ *  a third and five sixths of the height, and a mast to the top. Iron in the token's colour, lit gold at night. One
+ *  mesh, made once, a few thousand triangles. */
+function lattice(ctx: LineCtx, f: FeatureDef, g: THREE.Group): void {
+  const pts = (f.path ?? []).map(([lat, lon]) => ctx.xz(lat, lon)); if (pts.length < 3 && !f.at) return;
+  const ax = pts.length >= 3 ? axis(pts) : { c: ctx.xz(f.at!.lat, f.at!.lon), dx: 1, dz: 0, rx: 0, rz: 1, len: 60, wid: 60 };
+  const H = typeof f.detail?.height === 'number' ? f.detail.height : 100, B = Math.min(ax.len, ax.wid) * 0.95, base = ctx.ground.heightAt(ax.c.x, ax.c.z);
+  const half = (y: number) => Math.max(1.2, (B / 2) * Math.exp(-y / (H * 0.31))), deck3 = H * 0.84, b = new Builder();
+  const P = (i: number, j: number, y: number) => ({ x: ax.c.x + ax.dx * i + ax.rx * j, y: base + y, z: ax.c.z + ax.dz * i + ax.rz * j });
+  const beam = (a: { x: number; y: number; z: number }, c: { x: number; y: number; z: number }, t: number) => b.beam(a, c, t, ax.dx, ax.dz);
+  const corners: [number, number][] = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
+  const y1 = H * 0.17, y2 = H * 0.35, STEP = (y: number) => (y < y1 ? 7 : y < y2 ? 6 : 9);
+  // the legs, apart below the first platform: each a square of corner members round its line, a fifth of the half-width
+  for (const [ci, cj] of corners) {
+    for (let y = 0; y < y1; y += STEP(y)) {
+      const yb = Math.min(y1, y + STEP(y)), wa = half(y), wb = half(yb), la = wa * 0.32, lb = wb * 0.36;
+      const ca = wa - la / 2, cb = wb - lb / 2;
+      const at = (c: number, l: number, si: number, sj: number, yy: number) => P(ci * c + si * l / 2, cj * c + sj * l / 2, yy);
+      for (const [si, sj] of corners) beam(at(ca, la, si, sj, y), at(cb, lb, si, sj, yb), 0.9);
+      for (let q = 0; q < 4; q++) { const [s0, t0] = corners[q]!, [s1, t1] = corners[(q + 1) % 4]!; beam(at(cb, lb, s0, t0, yb), at(cb, lb, s1, t1, yb), 0.5); beam(at(ca, la, s0, t0, y), at(cb, lb, s1, t1, yb), 0.35); }
+    }
+  }
+  // the shaft above: the four corner members, a ring every few metres, crossed braces on each face
+  for (let y = y1; y < deck3; y += STEP(y)) {
+    const yb = Math.min(deck3, y + STEP(y)), wa = half(y), wb = half(yb);
+    for (let q = 0; q < 4; q++) {
+      const [i0, j0] = corners[q]!, [i1, j1] = corners[(q + 1) % 4]!;
+      beam(P(i0 * wa, j0 * wa, y), P(i0 * wb, j0 * wb, yb), Math.max(0.5, wa * 0.12));
+      beam(P(i0 * wb, j0 * wb, yb), P(i1 * wb, j1 * wb, yb), 0.4);
+      beam(P(i0 * wa, j0 * wa, y), P(i1 * wb, j1 * wb, yb), 0.25); beam(P(i1 * wa, j1 * wa, y), P(i0 * wb, j0 * wb, yb), 0.25);
+    }
+  }
+  // the arches between the legs at the foot (an arc a segment at a time), the platforms, the top deck and the mast
+  for (let q = 0; q < 4; q++) {
+    const [i0, j0] = corners[q]!, [i1, j1] = corners[(q + 1) % 4]!, w0 = half(y1 * 0.35), top = y1 * 0.92, spring = y1 * 0.35, N = 10;
+    let prev = P(i0 * w0, j0 * w0, spring);
+    for (let k = 1; k <= N; k++) { const t = k / N, a = Math.PI * t, m = (1 - t) * 1 + t * -1, hw = half(spring + (top - spring) * Math.sin(a)) * 0.85;
+      const i = (i0 + i1) / 2 + ((i0 - i1) / 2) * m, j = (j0 + j1) / 2 + ((j0 - j1) / 2) * m, nx = i * (Math.abs(i0 - i1) > 0 ? hw : w0), nz = j * (Math.abs(j0 - j1) > 0 ? hw : w0);
+      const cur = P(nx, nz, spring + (top - spring) * Math.sin(a)); beam(prev, cur, 0.6); prev = cur; }
+  }
+  for (const [y, grow] of [[y1, 5], [y2, 3], [deck3, 1.5]] as const) { const w = half(y) + grow; b.box(ax.c.x, base + y, ax.c.z, ax.dx, ax.dz, w * 2, 1.6, w * 2); }
+  b.box(ax.c.x, base + deck3 + 5, ax.c.z, ax.dx, ax.dz, 4, 10, 4);
+  beam(P(0, 0, deck3 + 10), P(0, 0, H), 1.0);
+  const m = matte('lattice-iron', '#706550', undefined, { emissive: mapColor('lattice-light', '#ffb347'), emissiveIntensity: 0.9 }).clone();
+  m.onBeforeCompile = sh => { sh.uniforms.uNight = NIGHT; sh.fragmentShader = 'uniform float uNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= uNight;'); };
+  m.customProgramCacheKey = () => 'lattice-night';
+  const mesh = b.mesh(m, 'landmark:lattice'); if (mesh) { mesh.name = `landmark:${f.id}`; g.add(mesh); }
 }
 
 function axis(pts: XZ[]): { c: XZ; dx: number; dz: number; rx: number; rz: number; len: number; wid: number } {
