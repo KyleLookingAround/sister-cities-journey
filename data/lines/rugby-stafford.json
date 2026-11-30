@@ -144,5 +144,12 @@
     82305.21061885929
    ]
   ]
- }
+ },
+ "sizes": {
+  "fine": 652,
+  "world": 206,
+  "bytes": 6557696,
+  "gzip": 2891556
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/rugby-stafford"
 }
