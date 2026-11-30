@@ -236,7 +236,9 @@ const REVIEW = { manchester: ['stockport', 'piccadilly'], heilbronn: ['neckarsul
   // skeleton lines (tier 0, the whole of Great Britain by rule): the West Highland, the Conwy Valley, London's suburbs, the St Ives branch
   'gb-highland': ['fort-william', 'mallaig'], 'gb-wales': ['llandudno', 'blaenau-ffestiniog'], 'gb-london': ['london-waterloo', 'clapham-junction'], 'gb-cornwall': ['st-erth', 'st-ives'],
   // the backbone from Manchester, built in detail: the Hope Valley, the Pennines to Leeds, the West Coast into Euston, Liverpool
-  'hope-valley': ['hazel-grove', 'sheffield'], pennines: ['piccadilly', 'leeds'], euston: ['rugby', 'london-euston'], liverpool: ['oxford-road', 'liverpool-lime-street'] };
+  'hope-valley': ['hazel-grove', 'sheffield'], pennines: ['piccadilly', 'leeds'], euston: ['rugby', 'london-euston'], liverpool: ['oxford-road', 'liverpool-lime-street'],
+  // trams, metros and the bus: the Blackpool tram, the Paris Métro, the 11 from Waterloo, Sheffield's Supertram
+  'blackpool-tram': ['blackpool-north', 'pleasure-beach'], 'paris-metro': ['paris-gare-du-nord', 'chatelet'], 'london-bus': ['london-waterloo', 'westminster-abbey'], 'sheffield-tram': ['sheffield', 'university-of-sheffield'] };
 const lookOut = "setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400);";
 for (const [r, [from, to]] of Object.entries(REVIEW)) {
   const init = { from, to }, only = ['phone'];
