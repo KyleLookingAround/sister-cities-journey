@@ -156,5 +156,12 @@
       "Weather and time of day: rain on the glass, fog, dusk, night, and lit trains.",
       "The guard checks your ticket, and you can keep a journal of the journey."
     ]
+  },
+  {
+    "date": "2026-11-30",
+    "id": "2026-11-30-tunnel-view",
+    "items": [
+      "Watching from outside as the train goes into a tunnel, the view now rises over the hill instead of getting lost in the trees, and comes back down when the train comes out."
+    ]
   }
 ]
