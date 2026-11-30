@@ -559,9 +559,10 @@ function frame(now: number): void {
   tv.group.visible = snap.visible;
   tv.place(j.track, snap.s, ground, camera.position);
   tv.setDoors(snap.doors, snap.doorSide);
-  // how dark it is where the passenger's car is, in a tunnel (src/render/tunnels.ts)
+  // how dark it is where the passenger's car is, in a tunnel (src/render/tunnels.ts): where the camera is, so the outside
+  // views keep the daylight and the hillside the train has gone into
   const tn = tunnelsFor(j);
-  const dark = snap.pax.where === 'world' ? 0 : tn.dark(snap.s + (tv.cars[j.car]?.mid ?? 0));
+  const dark = snap.pax.where === 'world' ? 0 : tn.dark(snap.s + (tv.cars[j.car]?.mid ?? 0)) * (1 - outside.blend);
   // the eyes: a natural look for each place, kept where the player leaves it
   const p = snap.pax, seat = j.seats[j.seat]!;
   const placeName = p.where === 'world' || (stepI === 0 && T < j.tReady - 0.8) || snap.phase === 'boarding' || snap.phase === 'alighting' ? 'walk' : snap.phase === 'seated' ? 'seated' : snap.phase === 'arrived' ? 'arrived' : 'platform';
@@ -749,7 +750,7 @@ window.__view = {
   /** The player's own figure and whether it was drawn (for the checks). */
   avatar: () => ({ drawn: !!people?.me && people.group.visible, where: avatar.entry.where, u: avatar.entry.u, v: avatar.entry.v, y: avatar.entry.y ?? null, sit: avatar.entry.sit, seat: avatar.entry.seat, cam: camera.position.toArray(), h: onRail() ? snap.pax.h : legs.pax.h, count: people?.drawn ?? 0 }),
   /** The tunnel round the train (src/render/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */
-  tunnel: () => ({ drawn: !!tunnels && onRail() && tunnels.inside(snap.s) && scene.getObjectByName('tunnel') !== undefined, dark: tunnels && onRail() ? tunnels.dark(snap.s + (train?.cars[j.car]?.mid ?? 0)) : 0, world: world?.group.visible ?? null }),
+  tunnel: () => ({ drawn: !!tunnels && onRail() && tunnels.inside(snap.s) && scene.getObjectByName('tunnel') !== undefined, dark: tunnels && onRail() ? tunnels.dark(snap.s + (train?.cars[j.car]?.mid ?? 0)) * (1 - outside.blend) : 0, world: world?.group.visible ?? null }),
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
   /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
   perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),
