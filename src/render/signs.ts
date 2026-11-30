@@ -14,12 +14,13 @@ export interface SignStyle {
   /** The token for a station building's walls where they aren't brick (a pale stone, a render). */
   building?: string;
 }
-interface Pack { style: string; places?: Record<string, string> }
+interface Pack { style: string; places?: Record<string, string>; regions?: Record<string, string> }
 const FILE = PACK as { styles: Record<string, SignStyle>; packs: Record<string, Pack> };
 
-/** The style for a station: its own, else its country's, else Britain's. */
-export function signStyle(place: string, lang: string): SignStyle & { id: string } {
+/** The style for a station: its own, else its region's (the manager most of a region's stations have), else its
+ *  country's, else Britain's. */
+export function signStyle(place: string, lang: string, region?: string): SignStyle & { id: string } {
   const country = (lang.split('-')[1] ?? 'gb').toLowerCase(), pack = FILE.packs[country] ?? FILE.packs['gb']!;
-  const id = pack.places?.[place] ?? FILE.packs['gb']!.places?.[place] ?? pack.style;
+  const id = pack.places?.[place] ?? FILE.packs['gb']!.places?.[place] ?? (region ? pack.regions?.[region] : undefined) ?? pack.style;
   return { id, ...(FILE.styles[id] ?? FILE.styles['northern']!) };
 }
