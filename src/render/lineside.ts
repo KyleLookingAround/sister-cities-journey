@@ -30,7 +30,7 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
 
   // cable troughs along both cesses, 2.2 m beyond the outermost track, in 10 m runs
   // a city line keeps its own furniture: none of the main line's in a tram's street or a metro's
-  const quiet = (s: number) => !!ctx.leg.mode && (ctx.leg.mode === 'metro' || !!ctx.street?.(ctx.mainPath.at(s).x, ctx.mainPath.at(s).z));
+  const quiet = (s: number) => !!ctx.leg.mode && (ctx.leg.mode !== 'tram' || !!ctx.street?.(ctx.mainPath.at(s).x, ctx.mainPath.at(s).z));
   const mine = (s: number) => !ctx.shared?.(s) && !quiet(s);
   for (let s = 5; s < L - 5; s += 10) {
     if (!mine(s)) continue;

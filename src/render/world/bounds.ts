@@ -1,0 +1,164 @@
+// Boundaries by rule, for every square, built or made at runtime (docs/DESIGN.md, The world): the field edges no hedge
+// or mapped barrier already follows get the region's kind (its style pack's `build.bounds`: post-and-wire in lowland
+// England, dry-stone walls above `upland.from` m, open fields in France and Germany, rail fences in the Alps), and the
+// houses near the line get gardens: back fences to the next building or street (split between a terrace's plots and a
+// pair of semis), front walls, railings or hedges at the pavement with a gate's gap, and now and then a shed. Every
+// choice a hash of where it is, so a square looks the same every journey. Plain data: nothing here draws
+// (src/render/buildings.ts does, one merged mesh a chunk).
+import type { Bound, Hedge, Piece, WorldSquare } from './tiles.ts';
+
+/** A boundary's kind (the B lines' letters, tools/line/bounds.mjs, and the packs'): h a hedge, e a hedge on a bank
+ *  (bocage), d a dry-stone wall, s a mortared stone wall, b a brick wall, n a rendered wall, r a retaining wall, w a wall
+ *  of the region's usual kind, p a close-board fence, j a Jägerzaun (crossed laths), l post-and-rail, f post-and-wire, c
+ *  chain-link or mesh, i iron railings, g a fence of the region's usual kind; '-' none. */
+export type BoundKind = 'h' | 'e' | 'd' | 's' | 'b' | 'n' | 'r' | 'w' | 'p' | 'j' | 'l' | 'f' | 'c' | 'i' | 'g';
+/** Each kind's usual height, m (a front wall is lower: FRONT_H). */
+export const BOUND_H: Record<string, number> = { h: 1.8, e: 2.6, d: 1.2, s: 1.3, b: 1.6, n: 1.7, r: 1.2, w: 1.5, p: 1.8, j: 1.0, l: 1.2, f: 1.2, c: 1.8, i: 1.2, g: 1.4 };
+const FRONT_H: Record<string, number> = { b: 0.9, n: 1.0, s: 0.9, d: 1.0, h: 1.2, i: 1.1, p: 1.0, j: 0.9, l: 1.0, w: 0.9 };
+
+type Weights = Record<string, number>;
+/** A region's boundaries (BuildStyle.bounds, src/sim/packs.ts). */
+export interface BoundStyle {
+  /** Field edges with nothing mapped or grown along them, kind to weight ('-' for none). */
+  field?: Weights;
+  /** Above `from` m the field edges take these instead (dry-stone walls on the Pennines), and a mapped wall of no
+   *  stated kind is `wall` (dry-stone). */
+  upland?: { from: number; field: Weights; wall?: string };
+  /** Gardens: the back fence, the dividers between plots (the back's if not given), the front at the pavement, and the
+   *  share of back gardens with a shed. */
+  garden?: { back?: Weights; divide?: Weights; front?: Weights; shed?: number };
+  /** What a mapped fence or wall of no stated kind is here (g and w). */
+  fence?: string; wall?: string;
+}
+/** Lowland Britain's, where no pack says. */
+export const BOUNDS_GB: BoundStyle = { field: { f: 6, l: 1, '-': 3 }, upland: { from: 200, field: { d: 7, f: 2, '-': 1 }, wall: 'd' }, garden: { back: { p: 8, b: 1, h: 1 }, front: { b: 5, h: 3, i: 2, '-': 2 }, shed: 0.25 }, fence: 'p', wall: 'b' };
+
+const hash = (a: number, b: number, k: number): number => { const s = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
+const pick = (w: Weights | undefined, r: number): string => {
+  if (!w) return '-';
+  let sum = 0; for (const v of Object.values(w)) sum += v;
+  let t = r * sum; for (const [k, v] of Object.entries(w)) { t -= v; if (t <= 0) return k; }
+  return '-';
+};
+/** The kind a mapped boundary of the region's usual kind takes (g and w resolved by the pack; a wall on the uplands
+ *  by its upland kind, given the ground's height there). */
+export const resolveKind = (k: string, st: BoundStyle, y = -Infinity): string => k === 'g' ? st.fence ?? 'p' : k === 'w' ? (st.upland?.wall && y >= st.upland.from ? st.upland.wall : st.wall ?? 'b') : k;
+
+/** A grid of segments, to ask what's near a point. */
+class SegGrid {
+  private cells = new Map<string, number[]>(); private segs: number[] = [];
+  constructor(private cell: number) {}
+  add(ax: number, az: number, bx: number, bz: number, w = 0): void {
+    const i = this.segs.length; this.segs.push(ax, az, bx, bz, w);
+    const c = this.cell, x0 = Math.floor(Math.min(ax, bx) / c), x1 = Math.floor(Math.max(ax, bx) / c), z0 = Math.floor(Math.min(az, bz) / c), z1 = Math.floor(Math.max(az, bz) / c);
+    for (let a = x0; a <= x1; a++) for (let b = z0; b <= z1; b++) { const k = `${a},${b}`; let l = this.cells.get(k); if (!l) this.cells.set(k, l = []); l.push(i); }
+  }
+  /** The distance from (x, z) to the nearest segment's edge (less its half width) within `r`, else Infinity. */
+  near(x: number, z: number, r: number): number {
+    const c = this.cell, s = this.segs; let best = Infinity;
+    for (let a = Math.floor((x - r) / c); a <= Math.floor((x + r) / c); a++) for (let b = Math.floor((z - r) / c); b <= Math.floor((z + r) / c); b++) for (const i of this.cells.get(`${a},${b}`) ?? []) {
+      const ax = s[i]!, az = s[i + 1]!, dx = s[i + 2]! - ax, dz = s[i + 3]! - az, L = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L));
+      best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t) - s[i + 4]! / 2);
+    }
+    return best;
+  }
+}
+
+/** What's needed to lay them: the region's style at a point, the ground's height, and whether a point is near enough
+ *  the line to be worth it. */
+export interface BoundsCtx { styleAt(x: number, z: number): BoundStyle; heightAt(x: number, z: number): number; near(x: number, z: number): boolean }
+
+const line = (...p: number[]) => Float32Array.from(p);
+
+/** The square's boundaries by rule, and the sheds in its gardens. */
+export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; sheds: Piece[] } {
+  const out: Bound[] = [], sheds: Piece[] = [];
+  // what's there already: hedges, mapped barriers, streets
+  const have = new SegGrid(20), streets = new SegGrid(25);
+  const addLine = (g: SegGrid, pts: Float32Array, w = 0) => { for (let k = 2; k < pts.length; k += 2) g.add(pts[k - 2]!, pts[k - 1]!, pts[k]!, pts[k + 1]!, w); };
+  for (const h of sq.hedges as Hedge[]) addLine(have, h.pts);
+  for (const b of sq.bounds ?? []) addLine(have, b.pts);
+  for (const c of sq.cover) if (c.cls === 'r') addLine(streets, c.pts, c.w);
+  // ---- field edges ----
+  const seen = new Set<string>(), q = (v: number) => Math.round(v * 2);
+  for (const c of sq.cover) {
+    if (c.cls !== 'f') continue;
+    const p = c.pts, n = p.length / 2;
+    for (let k = 0; k < n; k++) {
+      const ax = p[k * 2]!, az = p[k * 2 + 1]!, bx = p[((k + 1) % n) * 2]!, bz = p[((k + 1) % n) * 2 + 1]!, L = Math.hypot(bx - ax, bz - az);
+      if (L < 8) continue;
+      const key = q(ax) < q(bx) || (q(ax) === q(bx) && q(az) < q(bz)) ? `${q(ax)},${q(az)},${q(bx)},${q(bz)}` : `${q(bx)},${q(bz)},${q(ax)},${q(az)}`;
+      if (seen.has(key)) continue; seen.add(key);
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      if (!ctx.near(mx, mz)) continue;
+      // something already follows it (a hedge, a mapped wall), or it's a street's verge
+      let covered = 0, road = 0;
+      for (const t of [0.2, 0.5, 0.8]) { const x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (have.near(x, z, 4) < 3) covered++; if (streets.near(x, z, 12) < 3) road++; }
+      if (covered >= 2 || road >= 2) continue;
+      const st = ctx.styleAt(mx, mz), up = st.upland && ctx.heightAt(mx, mz) >= st.upland.from;
+      const r = hash(Math.round(mx), Math.round(mz), 3), kind = resolveKind(pick(up ? st.upland!.field : st.field, r), st);
+      if (kind === '-') continue;
+      out.push({ kind, h: (BOUND_H[kind] ?? 1.2) * (0.9 + hash(Math.round(mz), Math.round(mx), 4) * 0.2), pts: line(ax, az, bx, bz) });
+    }
+  }
+  // ---- gardens ----
+  const pieceCells = new Map<string, number[]>(), PC = 25;
+  sq.pieces.forEach((p, i) => {
+    const R = Math.hypot(p.w, p.d) / 2;
+    for (let a = Math.floor((p.x - R) / PC); a <= Math.floor((p.x + R) / PC); a++) for (let b = Math.floor((p.z - R) / PC); b <= Math.floor((p.z + R) / PC); b++) { const k = `${a},${b}`; let l = pieceCells.get(k); if (!l) pieceCells.set(k, l = []); l.push(i); }
+  });
+  const inBuilding = (x: number, z: number, self: number): boolean => {
+    for (const i of pieceCells.get(`${Math.floor(x / PC)},${Math.floor(z / PC)}`) ?? []) {
+      if (i === self) continue; const p = sq.pieces[i]!;
+      if (p.ring) { if (x >= p.x - p.w / 2 - 0.5 && x <= p.x + p.w / 2 + 0.5 && z >= p.z - p.d / 2 - 0.5 && z <= p.z + p.d / 2 + 0.5) return true; continue; }
+      const dx = x - p.x, dz = z - p.z, u = dx * Math.cos(p.yaw) + dz * Math.sin(p.yaw), v = -dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw);
+      if (Math.abs(u) <= p.w / 2 + 0.5 && Math.abs(v) <= p.d / 2 + 0.5) return true;
+    }
+    return false;
+  };
+  sq.pieces.forEach((p, i) => {
+    if (p.ring || (p.kind !== 't' && p.kind !== 's' && p.kind !== 'h') || p.w < 4 || p.d < 4 || !ctx.near(p.x, p.z)) return;
+    const st = ctx.styleAt(p.x, p.z), g = st.garden; if (!g) return;
+    const ux = Math.cos(p.yaw), uz = Math.sin(p.yaw), nx = -uz, nz = ux;
+    // the front: the side the data says, else the side nearer a street
+    let f: number = p.front;
+    const sd = (s: number) => streets.near(p.x + nx * s * (p.d / 2 + 3), p.z + nz * s * (p.d / 2 + 3), 40);
+    if (!f) f = sd(1) <= sd(-1) ? 1 : -1;
+    const bx = -nx * f, bz = -nz * f, mx = p.x + bx * p.d / 2, mz = p.z + bz * p.d / 2, hw = p.w / 2;
+    const plots = p.kind === 't' ? Math.max(1, Math.round(p.w / 5.5)) : p.kind === 's' ? 2 : 1;
+    const r0 = hash(Math.round(p.x * 3), Math.round(p.z * 3), 5);
+    // the back garden: out from the back wall until a building or a street, at most a terrace's 12 m, a semi's 18, a
+    // house's 22
+    const dmax = p.kind === 't' ? 12 : p.kind === 's' ? 18 : 22;
+    let D = 0;
+    for (let s = 1; s <= dmax; s++) {
+      let stop = false;
+      for (const a of [-hw + 0.6, 0, hw - 0.6]) { const x = mx + bx * s + ux * a, z = mz + bz * s + uz * a; if (inBuilding(x, z, i) || streets.near(x, z, 10) < 1) { stop = true; break; } }
+      if (stop) break; D = s;
+    }
+    D -= 1;
+    if (D >= 3) {
+      const kind = resolveKind(pick(g.back, r0), st), dk = resolveKind(pick(g.divide ?? g.back, r0), st);
+      const ax = mx - ux * hw, az = mz - uz * hw, cx = mx + ux * hw, cz = mz + uz * hw;
+      if (kind !== '-') out.push({ kind, h: BOUND_H[kind] ?? 1.5, pts: line(ax, az, ax + bx * D, az + bz * D, cx + bx * D, cz + bz * D, cx, cz) });
+      if (dk !== '-') for (let k = 1; k < plots; k++) { const a = -hw + p.w * k / plots, x = mx + ux * a, z = mz + uz * a; out.push({ kind: dk, h: BOUND_H[dk] ?? 1.5, pts: line(x, z, x + bx * D, z + bz * D) }); }
+      // now and then a shed at the bottom of a plot
+      if (D >= 7 && g.shed) for (let k = 0; k < plots; k++) {
+        if (hash(Math.round(p.x * 5) + k, Math.round(p.z * 5), 6) >= g.shed) continue;
+        const a = -hw + p.w * (k + 0.5) / plots + (hash(k, Math.round(p.x), 7) - 0.5) * Math.max(0, p.w / plots - 3), x = mx + ux * a + bx * (D - 1.4), z = mz + uz * a + bz * (D - 1.4);
+        sheds.push({ x, z, w: 2.4, d: 1.8, yaw: p.yaw, h: 2.1, roof: 'f', wall: 'm', top: 'f', flags: 1, kind: 'i', lift: 0, rise: 0, front: 0, ring: null });
+      }
+    }
+    // the front: at the pavement, if the house stands back from it, a gate's gap in each plot's
+    const fx = p.x + nx * f * p.d / 2, fz = p.z + nz * f * p.d / 2, Df = streets.near(fx + nx * f * 0.5, fz + nz * f * 0.5, 14) + 0.5 - 0.6;
+    if (Df >= 1.2 && Df <= 12) {
+      const kind = resolveKind(pick(g.front, hash(Math.round(p.z * 3), Math.round(p.x * 3), 8)), st);
+      if (kind !== '-') for (let k = 0; k < plots; k++) {
+        const a0 = -hw + p.w * k / plots + 0.15, a1 = -hw + p.w * (k + 1) / plots - 1.1; if (a1 - a0 < 1.5) continue;
+        const ox = nx * f * Df, oz = nz * f * Df;
+        out.push({ kind, h: FRONT_H[kind] ?? 1, pts: line(fx + ux * a0 + ox, fz + uz * a0 + oz, fx + ux * a1 + ox, fz + uz * a1 + oz) });
+      }
+    }
+  });
+  return { bounds: out, sheds };
+}

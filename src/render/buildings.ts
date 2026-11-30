@@ -30,6 +30,9 @@ import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
 import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type Placed } from './world/dress.ts';
 import { Lamps } from './world/lamps.ts';
+import { bridgeKind, drawBridge } from './world/bridges.ts';
+import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
+import { BOUNDS_GB, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 export { corners, decodeWorld, riseOf, SQUARE };
 export type { Cover, Hedge, Piece, WorldSquare };
@@ -43,6 +46,11 @@ const CROWN_CLEAR = 3.4;  // m: no crown reaches within this of the line (the tr
 const SMALL = 150;        // m²: on Low, a building smaller than this (a house, a garage) beyond LINE_NEAR is left out far off
 const TALL = 18;          // m: a building this tall (walls) or more stands in the skyline
 const LINE_NEAR = 420;    // m: buildings this near the line keep their real roofs far off (on Low too)
+const BOUND_REACH = { high: 360, low: 160 };   // m from the line: fences, walls and gardens drawn this near (by rule and mapped)
+/** The kinds of boundary a chunk draws (BoundKind, src/render/world/bounds.ts), by their place here; on Low only the
+ *  solid ones (no posts). */
+const BOUND_KINDS = 'dsbnrpjlfci', BOUND_LOW = 'dsbnrpji';
+const BOUND = 8;          // numbers a placed boundary segment: x, z at each end, ground y at each end, height, kind
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
 const BIG_TREE = 4;       // m spread: only clumps this wide or wider are drawn far off (on Low beyond the near chunks)
 const FAR_TREES_MID = 650;  // m from the camera to a chunk's edge: beyond FAR_TREES_ALL only clumps BIG_TREE wide, beyond this only those three times as wide
@@ -59,7 +67,7 @@ const WALL_STEP = 8;      // metres between the ground's heights read along a wa
 /** A chunk of a square: its pieces, chimneys (x, ground, z, height, half width each), trees (TREE numbers each) and
  * hedges (HEDGE numbers each), its far meshes, and its meshes in full while the train's near. */
 interface Chunk {
-  x: number; z: number; list: Placed[]; chimneys: number[]; cells: TreeCell[]; hedges: number[]; far: THREE.BufferGeometry | null; full: THREE.Object3D[] | null;
+  x: number; z: number; list: Placed[]; chimneys: number[]; cells: TreeCell[]; hedges: number[]; bounds: number[]; far: THREE.BufferGeometry | null; full: THREE.Object3D[] | null;
   /** Its cells' trees in full (those in reach), and what they were made for. */
   nearTrees: THREE.Object3D[]; nearKey: string;
 }
@@ -67,7 +75,7 @@ interface Chunk {
 interface TreeCell { x: number; z: number; trees: number[]; full: boolean; fine: boolean }
 /** A square: its chunks, its lamps, and its far trees (one set of meshes for the whole square, made again when its
  *  chunks' cells or distance bands change: farKey says what they were made for). */
-interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; farTrees: THREE.Object3D[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
+interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; bridges: THREE.BufferGeometry | null; crossings: CrossingKit | null; farTrees: THREE.Object3D[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
 /** The trees as placed: x, ground y, z, height, spread, lightness, kind (TREE_BROAD, TREE_CONIFER or TREE_EVER). */
 const TREE = 7;
 const TREE_BROAD = 0, TREE_CONIFER = 1, TREE_EVER = 2;
@@ -149,11 +157,20 @@ export class BuildingsLayer {
       let c = by.get(k);
       if (!c) {
         const cells: TreeCell[] = []; for (let q = 0; q < 4; q++) cells.push({ x: a * CHUNK + (q % 2) * CELL, z: b * CHUNK + (q >> 1) * CELL, trees: [], full: false, fine: false });
-        c = { x: (a + 0.5) * CHUNK, z: (b + 0.5) * CHUNK, list: [], chimneys: [], cells, hedges: [], far: null, full: null, nearTrees: [], nearKey: '' }; by.set(k, c);
+        c = { x: (a + 0.5) * CHUNK, z: (b + 0.5) * CHUNK, list: [], chimneys: [], cells, hedges: [], bounds: [], far: null, full: null, nearTrees: [], nearKey: '' }; by.set(k, c);
       }
       return c;
     };
-    for (const q of this.placeBuildings(sq.pieces)) chunk(q.p.x, q.p.z).list.push(q);
+    // the boundaries: OSM's mapped fences and walls (hedges with the hedges), and by rule the field edges nothing
+    // follows and the gardens of the houses near the line (src/render/world/bounds.ts), with their sheds
+    const reach = this.low ? BOUND_REACH.low : BOUND_REACH.high, bstyle = (x: number, z: number) => this.boundsAt(x, z);
+    const rule = ruleBounds(sq, { styleAt: bstyle, heightAt: (x, z) => this.h.heightAt(x, z), near: (x, z) => this.h.rail.distance(x, z) < reach });
+    const hedgeList: Hedge[] = [...sq.hedges], walls: { kind: string; h: number; pts: Float32Array }[] = [];
+    for (const b of [...(sq.bounds ?? []), ...rule.bounds]) {
+      const kind = resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
+      if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
+    }
+    for (const q of this.placeBuildings([...sq.pieces, ...rule.sheds])) chunk(q.p.x, q.p.z).list.push(q);
     for (let k = 0; k < sq.chimneys.length; k += 4) {
       const x = sq.chimneys[k]!, z = sq.chimneys[k + 1]!;
       if (this.h.rail.distance(x, z) < RAIL_CLEAR + 4) continue;
@@ -164,7 +181,8 @@ export class BuildingsLayer {
       const c = chunk(trees[k]!, trees[k + 2]!), a = trees[k]! < c.x ? 0 : 1, b = trees[k + 2]! < c.z ? 0 : 1;
       c.cells[b * 2 + a]!.trees.push(...trees.slice(k, k + TREE));
     }
-    if (!this.low) { const hedges = this.placeHedges(sq.hedges); for (let k = 0; k < hedges.length; k += HEDGE) chunk((hedges[k]! + hedges[k + 2]!) / 2, (hedges[k + 1]! + hedges[k + 3]!) / 2).hedges.push(...hedges.slice(k, k + HEDGE)); }
+    { const bs = this.placeBounds(walls, reach); for (let k = 0; k < bs.length; k += BOUND) chunk((bs[k]! + bs[k + 2]!) / 2, (bs[k + 1]! + bs[k + 3]!) / 2).bounds.push(...bs.slice(k, k + BOUND)); }
+    if (!this.low) { const hedges = this.placeHedges(hedgeList); for (let k = 0; k < hedges.length; k += HEDGE) chunk((hedges[k]! + hedges[k + 2]!) / 2, (hedges[k + 1]! + hedges[k + 3]!) / 2).hedges.push(...hedges.slice(k, k + HEDGE)); }
     const chunks = [...by.values()];
     for (const c of chunks) {
       // far off: those by the line with their roofs, the rest as blocks (on Low, not the small ones)
@@ -173,19 +191,46 @@ export class BuildingsLayer {
     }
     const lamps = this.lamps.build(sq.cover, this.h) ?? [];
     for (const m of lamps) this.group.add(m);
-    const square: Square = { key, chunks, lamps, farTrees: [], farKey: '', farBuildings: null, farBKey: '' };
+    const square: Square = { key, chunks, lamps, bridges: this.bridgeMesh(sq), crossings: this.crossingKit(sq), farTrees: [], farKey: '', farBuildings: null, farBKey: '' };
     this.squares.set(key, square);
     this.farTrees(square, Infinity, Infinity); this.farBuildings(square);
+    if (square.crossings) this.group.add(square.crossings.group);
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.hedgeLines.set(key, sq.hedges);
-    this.paint(key, sq.cover);
+    // the waterways mapped only as lines (W lines) painted as water, under the streets
+    this.paint(key, sq.waterways?.length ? [...sq.cover, ...sq.waterways.map(w => ({ cls: '~', w: w.w, pts: w.pts }))] : sq.cover);
     return sq;
+  }
+  /** A square's roads on bridges (src/render/world/bridges.ts), one geometry merged into the square's far buildings
+   *  (no draw call of its own): each in its region's style, none over the railway (the line draws its own overbridges). */
+  private bridgeMesh(sq: WorldSquare): THREE.BufferGeometry | null {
+    if (!sq.bridges?.length && !sq.others?.length) return null;
+    const b = new Builder(), h = this.h, skip = (x: number, z: number) => h.rail.distance(x, z) < 15;
+    for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip);
+    for (const br of sq.others ?? []) { const st = this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges; drawBridge(b, br, (x, z) => h.heightAt(x, z), br.kind === 'w' ? st?.water ?? 'stone' : st?.rail ?? 'steel', skip, br.kind === 'w' ? 'water' : 'ballast'); }
+    return b.empty ? null : b.geometry();
+  }
+  /** A square's level crossings by rule (a skeleton line's map streets where they cross the track, src/render/junctions.ts):
+   *  only where the rail is at the ground's level a little way off each side (else it's a bridge the map didn't mark). */
+  private crossingKit(sq: WorldSquare): CrossingKit | null {
+    if (!sq.crossings?.length) return null;
+    const h = this.h, list = sq.crossings.filter(c => {
+      const rail = h.rail.level(c.x, c.z);
+      return [-24, 24].every(d => Math.abs(h.heightAt(c.x + c.rx * d, c.z + c.rz * d) - rail) < 3);
+    }).map(c => ({ x: c.x, z: c.z, rx: c.rx, rz: c.rz, width: Math.max(3, Math.min(14, c.w)), ...crossingKit(undefined, this.styleAt?.(c.x, c.z).crossing) }));
+    if (!list.length) return null;
+    const kit = new CrossingKit(); registerKit(kit);
+    // a skeleton line's one or two tracks: the deck 5.5 m each side of the line, more at a skew
+    kit.build(list, () => [-5.5, 5.5], (x, z) => h.rail.level(x, z), (x, z) => h.heightAt(x, z));
+    return kit;
   }
   /** Take a square away (its skyline stays). */
   drop(key: string): void {
     const sq = this.squares.get(key); if (!sq) return;
     for (const c of sq.chunks) { c.far?.dispose(); for (const m of [...(c.full ?? []), ...c.nearTrees]) this.dispose(m); }
     for (const m of [...sq.lamps, ...sq.farTrees]) this.dispose(m);
+    sq.bridges?.dispose();
+    if (sq.crossings) { this.group.remove(sq.crossings.group); sq.crossings.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
     if (sq.farBuildings) this.dispose(sq.farBuildings);
     this.squares.delete(key);
     const sky = this.skyline.get(key); if (sky) sky.visible = true;
@@ -228,6 +273,7 @@ export class BuildingsLayer {
         c.full = [];
         if (c.list.length || c.chimneys.length) c.full.push(this.mesh(c.list, 'full', 'buildings', c.chimneys));
         const hg = this.hedgeMesh(c.hedges); if (hg) c.full.push(hg);
+        const bd = this.boundsMesh(c.bounds); if (bd) c.full.push(bd);
         for (const m of c.full) this.group.add(m);
       } else if (d > reach + 250 && c.full) { for (const m of c.full) this.dispose(m); c.full = null; }
       // the trees in full: each cell in or out by its distance, on High its crowns roundest within TREE_FINE (a little
@@ -264,7 +310,7 @@ export class BuildingsLayer {
     if (key === sq.farBKey) return;
     sq.farBKey = key;
     if (sq.farBuildings) this.dispose(sq.farBuildings);
-    const geos = sq.chunks.flatMap(c => (!c.full && c.far ? [c.far] : []));
+    const geos = [...sq.chunks.flatMap(c => (!c.full && c.far ? [c.far] : [])), ...(sq.bridges ? [sq.bridges] : [])];
     sq.farBuildings = null;
     if (!geos.length) return;
     const geo = geos.length === 1 ? geos[0]!.clone() : mergeGeometries(geos);
@@ -366,6 +412,72 @@ export class BuildingsLayer {
     }
     return all;
   }
+
+  /** A square's fences and walls, in lengths of HEDGE_STEP m at most on their ground, off the line and within `reach` of
+   *  it (on Low only the solid kinds) (BOUND numbers each). */
+  private placeBounds(list: { kind: string; h: number; pts: Float32Array }[], reach: number): number[] {
+    const h = this.h, all: number[] = [], kinds = this.low ? BOUND_LOW : BOUND_KINDS;
+    for (const { kind, h: ht, pts } of list) {
+      const code = kinds.indexOf(kind); if (code < 0) continue;
+      for (let q = 2; q < pts.length; q += 2) {
+        const ax = pts[q - 2]!, az = pts[q - 1]!, bx = pts[q]!, bz = pts[q + 1]!, n = Math.ceil(Math.hypot(bx - ax, bz - az) / HEDGE_STEP);
+        for (let k = 0; k < n; k++) {
+          const x0 = ax + (bx - ax) * k / n, z0 = az + (bz - az) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, z1 = az + (bz - az) * (k + 1) / n, d = h.rail.distance((x0 + x1) / 2, (z0 + z1) / 2);
+          if (d < TREE_CLEAR || d > reach) continue;
+          all.push(x0, z0, x1, z1, h.heightAt(x0, z0), h.heightAt(x1, z1), ht, BOUND_KINDS.indexOf(kind));
+        }
+      }
+    }
+    return all;
+  }
+  /** A chunk's fences and walls in one mesh: walls as low slabs with a lighter coping, close-board, laths, mesh and
+   *  railings as thin panels, post-and-rail and post-and-wire as posts with their rails or strands. */
+  private boundsMesh(list: number[]): THREE.Mesh | null {
+    if (!list.length) return null;
+    const b = new Builder(), C = this.boundCol;
+    const slab = (ax: number, az: number, bx: number, bz: number, w: number, y0: number, y1: number, c: THREE.Color, top: THREE.Color | null) => {
+      const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2;
+      b.prism([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], y0, y1, c, top);
+    };
+    for (let k = 0; k < list.length; k += BOUND) {
+      const ax = list[k]!, az = list[k + 1]!, bx = list[k + 2]!, bz = list[k + 3]!, ya = list[k + 4]!, yb = list[k + 5]!, ht = list[k + 6]!, kind = BOUND_KINDS[list[k + 7]!]!;
+      const lo = Math.min(ya, yb) - 0.3, base = (ya + yb) / 2, L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bz - az, bx - ax);
+      const tint = 0.9 + hash(ax * 0.13, az * 0.17) * 0.2;
+      switch (kind) {
+        case 'd': slab(ax, az, bx, bz, 0.6, lo, base + ht, WALL.copy(C.dry).multiplyScalar(tint), TOP.copy(C.dry).multiplyScalar(tint * 1.08)); break;
+        case 's': case 'r': slab(ax, az, bx, bz, 0.45, lo, base + ht, WALL.copy(C.stone).multiplyScalar(tint), C.coping); break;
+        case 'b': slab(ax, az, bx, bz, 0.3, lo, base + ht, WALL.copy(C.brick).multiplyScalar(tint), C.coping); break;
+        case 'n': slab(ax, az, bx, bz, 0.3, lo, base + ht, WALL.copy(C.render).multiplyScalar(tint), C.coping); break;
+        case 'p': slab(ax, az, bx, bz, 0.06, lo, base + ht, WALL.copy(C.wood).multiplyScalar(tint), null); break;
+        case 'j': slab(ax, az, bx, bz, 0.05, base + 0.1, base + ht, WALL.copy(C.lath).multiplyScalar(tint), null); break;
+        case 'c': slab(ax, az, bx, bz, 0.03, lo, base + ht, C.mesh, null); break;
+        case 'i': slab(ax, az, bx, bz, 0.04, lo, base + ht, C.railing, null); break;
+        case 'l': case 'f': {
+          // posts, and the rails (a post-and-rail fence) or strands of wire between them
+          const step = kind === 'l' ? 2.5 : 3.5, n = Math.max(1, Math.round(L / step));
+          for (let q = 0; q < n; q++) { const t = q / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; b.box(x, z, lo, ya + (yb - ya) * t + ht + 0.05, 0.11, 0.11, yaw, C.post, null); }
+          const c = kind === 'l' ? C.post : C.wire, w = kind === 'l' ? 0.07 : 0.025, th = kind === 'l' ? 0.1 : 0.03;
+          for (const f of kind === 'l' ? [0.45, 0.92] : [0.55, 0.95]) slab(ax, az, bx, bz, w, base + ht * f - th, base + ht * f, c, null);
+          break;
+        }
+      }
+    }
+    if (b.empty) return null;
+    const m = new THREE.Mesh(b.geometry(), this.material); m.name = 'bounds'; m.matrixAutoUpdate = false; return m;
+  }
+  /** The region's boundaries at a point (its style pack's `bounds`, lowland Britain's where no packs are given), by 5 km
+   *  square. */
+  private boundStyles = new Map<string, BoundStyle>();
+  private boundsAt(x: number, z: number): BoundStyle {
+    const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let st = this.boundStyles.get(k);
+    if (!st) { st = (this.styleAt ? this.styleAt(x, z).bounds : undefined) ?? BOUNDS_GB; this.boundStyles.set(k, st); }
+    return st;
+  }
+  private boundCol = {
+    dry: mapColor('bound-drystone', '#8b877c'), stone: mapColor('bound-stone', '#a99c84'), brick: mapColor('bld-brick', '#a4553d'), render: mapColor('bld-render', '#e6dfcf'),
+    coping: mapColor('bound-coping', '#c4bdae'), wood: mapColor('bound-wood', '#75583c'), lath: mapColor('bound-lath', '#a2865f'), post: mapColor('bound-post', '#6a5640'),
+    wire: mapColor('bound-wire', '#5c5f63'), mesh: mapColor('bound-mesh', '#6c766f'), railing: mapColor('bound-railing', '#26292c'),
+  };
 
   /** Instanced crowns (broadleaves and conifers) and, near, trunks for a list of trees: in full, or plainer far off
    * (on High the roundest broadleaf crowns for the trees from `fineFrom` on). Late November: most broadleaves bare or bronze, a few still green, the conifers dark. */
@@ -515,6 +627,12 @@ export class BuildingsLayer {
         g.restore();
       }
       g.strokeStyle = c.cls === 'a' ? 'rgba(20,30,20,0.45)' : 'rgba(0,0,0,0.2)'; g.lineWidth = c.cls === 'a' ? 1.2 : 2; g.stroke();
+    }
+    // the waterways mapped only as lines: a bank of reeds and scrub, then the water, a stream at least 1.5 m across
+    const waters = list.filter(c => c.cls === '~');
+    for (const [style, extra] of [[C.colours.k!, 3], [C.colours.a!, 0]] as const) {
+      g.strokeStyle = style;
+      for (const c of waters) { trace(c.pts); g.lineWidth = Math.max(1.5, c.w) + extra; g.stroke(); }
     }
     // the hedgerows along field edges (OSM's barrier=hedge and the LIDAR's growth by fields, src/render/world/tiles.ts),
     // painted so they read as lines across the far fields where no hedge is modelled: a soft shadow, then the hedge

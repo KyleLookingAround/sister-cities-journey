@@ -13,14 +13,17 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import type { RailLegDef, RouteDef, TrackNetDef } from '../sim/types.ts';
-import { toXZ } from '../sim/geo.ts';
+import { toXZ, toLatLon } from '../sim/geo.ts';
 import { Track, runIds, runOf } from '../sim/route.ts';
 import { strands } from '../sim/tracks.ts';
 import { mapColor } from './palette.ts';
 import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, matte, shiny, TrackIndex, type DrawnTrack, type LineCtx } from './linekit.ts';
 import { buildStations, stationsDrawn } from './stations.ts';
 import { ROAD } from '../sim/stops.ts';
+import { LOW_FLOOR, lowFloor } from '../sim/units.ts';
 import { buildLandmarks } from './landmarks.ts';
+import { buildCrossings } from './junctions.ts';
+import { buildStyleAt } from '../sim/packs.ts';
 import { buildLineside } from './lineside.ts';
 import { buildTunnels } from './tunnels.ts';
 import { farByName, farLimit } from './cull.ts';
@@ -201,12 +204,14 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
     // beds sink a little more for each track lower in precedence, so where tracks meet they never fight for depth
     strands(onceOnly(route, leg.network), route.origin).forEach((st, i) => tracks.push({ path: new Path2(st.pts), kind: i === 0 ? 'run' : 'line', electrified: st.electrified, ref: st.ref, service: st.service, covered: st.covered, tunnel: st.tunnel, sink: st.rank * 0.012 + (i % 6) * 0.002, ends: st.ends }));
   } else {
-    tracks.push({ path: mainPath, kind: 'run', electrified: (leg.electrified ?? [[0, true]]).some(e => e[1]), sink: 0 });
+    // (a line that says nothing of its wires is wired, but never a bus's road or a ferry's course)
+    const wiredDefault: [number, boolean][] = [[0, leg.mode !== 'bus' && leg.mode !== 'ferry']];
+    tracks.push({ path: mainPath, kind: 'run', electrified: (leg.electrified ?? wiredDefault).some(e => e[1]), sink: 0 });
     const drawn: Track[] = [main];
     for (const id of runIds(leg).slice(1)) {
       const r = runOf(leg, id); if (r.track === leg.track) continue;
       const t = new Track(r.track, route.origin); let run: [number, number][] = [];
-      const flush = () => { if (run.length > 1) tracks.push({ path: toPath(run), kind: 'run', electrified: (r.electrified ?? leg.electrified ?? [[0, true]]).some(e => e[1]), sink: 0.005 }); run = []; };
+      const flush = () => { if (run.length > 1) tracks.push({ path: toPath(run), kind: 'run', electrified: (r.electrified ?? leg.electrified ?? wiredDefault).some(e => e[1]), sink: 0.005 }); run = []; };
       for (const p of r.track) {
         const q = xz(p[0], p[1]), far = drawn.every(d => Math.abs(d.nearest(q.x, q.z).offset) > 1.5);
         if (far) run.push(p); else { if (run.length) { run.push(p); flush(); } run = [p]; }
@@ -247,16 +252,21 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
   } : undefined;
   const ctx: LineCtx = { route, leg, ground, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk,
     shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1, ...(street ? { street } : {}) };
+  // a low-floor tram's rails, street, buffers and wires drawn LOW_FLOOR above its rail level (src/sim/units.ts), so its
+  // stops, drawn as ever over the rail level, are low kerbs
+  const lift = leg.mode === 'tram' && lowFloor(leg.service) ? LOW_FLOOR : 0;
+  const raised: LineCtx = lift ? { ...ctx, railY: (x, z) => ground.railLevel(x, z) + lift } : ctx;
 
   // (a bus runs on the road: no rails, sleepers or bed)
-  if (leg.mode !== 'bus') buildTracks(ctx);
-  buildStreet(ctx);
-  buildBuffers(ctx);
-  buildOle(ctx);
+  if (leg.mode !== 'bus' && leg.mode !== 'ferry') buildTracks(raised);
+  buildStreet(raised);
+  buildBuffers(raised);
+  buildOle(raised);
   g.add(buildStations(ctx));
   g.add(buildLandmarks(ctx));
   g.add(buildLineside(ctx));
   g.add(buildTunnels(ctx));
+  { const packs = dress?.decor.packs; buildCrossings(ctx, packs ? (x, z) => buildStyleAt(packs, toLatLon(x, z, route.origin)) : undefined); }
   if (dress) { try { g.add(buildDecals(ctx, dress.decor, dress.atlas)); } catch (e) { console.warn('the decals could not be built', e); } }
   return g;
 }
@@ -511,7 +521,7 @@ function buildOle(ctx: LineCtx): void {
     const lo = post(group[0]!.o - 2.6, -1), hi = post(group[group.length - 1]!.o + 2.6, 1);
     spans.push({ x: p.x, z: p.z, rx, rz, lo, hi });
     for (const o of [lo, hi]) {
-      const x = p.x + rx * o, z = p.z + rz * o, base = Math.min(y0 - 0.4, ctx.ground.heightAt(x, z));
+      const x = p.x + rx * o, z = p.z + rz * o, g = ctx.ground.heightAt(x, z), base = y0 - g > 2.5 ? y0 - 1.3 : Math.min(y0 - 0.4, g);   // on a viaduct or bridge: on its deck's edge, not down to the valley
       const pw = tram ? 0.16 : 0.24;
       b.box(x, (base + top + 0.25) / 2, z, p.dx, p.dz, pw, top + 0.25 - base, pw);
     }

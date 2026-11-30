@@ -15,7 +15,7 @@
 // page with the day; the card shows the streak and that it was ridden today; and Solo shows no count of others.
 // Covers: src/sim/daily.ts src/ui/journal.ts src/ui/picker.ts src/ui/styles/picker.css src/ui/start.ts src/sim/stations.ts src/data/iconic.json src/app/network.ts src/app/prefs.ts
 export default async function ({ open, ok, side }) {
-  const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)'), null, { timeout: 120000, polling: 100 }).catch(() => {});
+  const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)') && document.documentElement.dataset.network === 'in', null, { timeout: 120000, polling: 100 }).catch(() => {});
   const state = page => page.evaluate(() => ({
     title: document.querySelector('.start h2')?.textContent,
     from: document.querySelector('.start [data-pick="from"] b')?.textContent, to: document.querySelector('.start [data-pick="to"] b')?.textContent,
@@ -135,8 +135,9 @@ export default async function ({ open, ok, side }) {
       try {
         await ctx.addInitScript(() => { window.__today = '2026-12-01'; });
         await page.goto(page.url().replace(/\?.*$/, '')); await ready(page);
-        // (the card comes once the whole network is in, just after the start screen: docs/DESIGN.md, Loading; card() waits for it)
-        const card = async () => { await page.waitForSelector('.start [data-daily]', { timeout: 60000 }).catch(() => {}); return page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c && { tag: c.tagName, here: c.classList.contains('here'), label: c.querySelector('.label')?.textContent, name: c.querySelector('b')?.textContent, streak: c.querySelector('[data-streak]')?.textContent ?? '', today: /Ridden today/.test(c.textContent), count: !c.querySelector('.daily-count')?.hidden }; }); };
+        // (the card comes with the start screen, from the built network: docs/DESIGN.md, The Daily journey)
+        await page.waitForSelector('.start [data-daily]', { timeout: 60000 }).catch(() => {});
+        const card = () => page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c && { tag: c.tagName, here: c.classList.contains('here'), label: c.querySelector('.label')?.textContent, name: c.querySelector('b')?.textContent, streak: c.querySelector('[data-streak]')?.textContent ?? '', today: /Ridden today/.test(c.textContent), count: !c.querySelector('.daily-count')?.hidden }; });
         let c = await card(); const name = c?.name;
         // (the day's pick moves as lines are built: a day whose pick is the default journey would already be on it)
         ok('picker: the Daily journey has a card on the start screen, with no count in Solo', c && (c.tag === 'BUTTON' || c.here) && (c.here ? /^Today's journey · you're on it$/.test(c.label) : c.label === 'Today\'s journey') && !!name && !c.count, JSON.stringify(c));

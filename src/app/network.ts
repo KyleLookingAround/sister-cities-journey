@@ -31,15 +31,23 @@ const SKELETON_REGIONS = import.meta.glob('../data/network/skeleton/regions/*.js
 const TRANSIT = import.meta.glob('../data/network/skeleton/transit/*.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef>;
 const TRANSIT_REGIONS = import.meta.glob('../data/network/skeleton/transit/*/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
 let skeletonLoaded: Promise<void> | null = null, skeletonIn = false;
+/** The iconic journeys the built network alone can plan: the Daily journey's choice, taken before the skeleton folds in. */
+let dailyList: Iconic[] | undefined;
 /** Whether the skeleton is folded in (it loads only when a journey needs it, else after the start screen is up). */
 export const hasSkeleton = (): boolean => skeletonIn;
 /** Fold the skeleton into the network, once: await before picking the journey. */
 export function loadSkeleton(): Promise<void> {
+  dailyList ??= plannable();
   return skeletonLoaded ??= (async () => {
     const f = SKELETON['../data/network/skeleton/index.json'];
+    // (the transit runs fetched alongside the national index, folded in after it, the stations and destinations made
+    // again once at the end)
+    const transit = Object.entries(TRANSIT).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, t]) => [k, retrying(t).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; })] as const);
     const idx = f ? await retrying(f) : null;
-    if (idx) try { addSkeleton(NET, idx); skeletonIn = true; STATIONS = undefined; DESTS.clear(); } catch (e) { console.warn('the skeleton could not be loaded', e); }
-    for (const [k, t] of Object.entries(TRANSIT).sort((a, b) => (a[0] < b[0] ? -1 : 1))) try { const ti = await retrying(t); if (ti) { addSkeleton(NET, ti); STATIONS = undefined; DESTS.clear(); } } catch (e) { console.warn(`the transit run ${k} could not be loaded`, e); }
+    let folded = false;
+    if (idx) try { addSkeleton(NET, idx); folded = true; } catch (e) { console.warn('the skeleton could not be loaded', e); }
+    for (const [k, p] of transit) try { const ti = await p; if (ti) addSkeleton(NET, ti); } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
+    STATIONS = undefined; DESTS.clear(); skeletonIn = folded;
   })();
 }
 const regionFiles = new Map<string, Promise<SkeletonRegionDef | undefined>>();
@@ -272,6 +280,7 @@ export function iconic(region = ''): Iconic[] {
 
 /** Today's UTC date (YYYY-MM-DD; window.__today for the checks): the Daily journey's day, the same everywhere. */
 export const today = (): string => window.__today ?? new Date().toISOString().slice(0, 10);
-/** The Daily journey (src/sim/daily.ts): one of the iconic journeys the network can plan, in their data's order, by
- *  a hash of today's UTC date; null when there are none. */
-export const dailyJourney = (date = today()): Iconic | null => dailyPick(plannable(), date);
+/** The Daily journey (src/sim/daily.ts): one of the iconic journeys the built network can plan (not the skeleton's,
+ *  so it's known at once, before the skeleton is in, and doesn't change when it comes), in their data's order, by a
+ *  hash of today's UTC date; null when there are none. */
+export const dailyJourney = (date = today()): Iconic | null => dailyPick(dailyList ??= plannable(), date);

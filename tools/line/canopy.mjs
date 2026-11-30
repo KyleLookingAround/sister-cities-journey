@@ -15,9 +15,9 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 import { register } from 'tsx/esm/api';
+import { BUCKET, PUBLIC, put } from './storage.mjs';
 import { canopyGrid, canopyTrees, blockedCells, treeLine, MARGIN, CHM_SRC, CHM_CREDIT } from './chm.mjs';
 
 register();
@@ -67,26 +67,6 @@ async function runSet(name, region, keys, read, write) {
   return { changed, was, now };
 }
 
-// ---- Supabase Storage (as tools/line/tiles.mjs: the house-reno project's public bucket window-seat-tiles) ----
-const REF = 'akxxnonhxipldvwsadna', BUCKET = 'window-seat-tiles', STORAGE = `https://${REF}.supabase.co/storage/v1`, PUBLIC = `${STORAGE}/object/public/${BUCKET}`;
-const TOKEN = process.env.SUPABASE_ACCESS_TOKEN || 'dummy';
-let key_ = null;
-function serviceKey() {
-  if (key_) return key_;
-  const keys = JSON.parse(execFileSync('curl', ['-sS', '-H', `Authorization: Bearer ${TOKEN}`, `https://api.supabase.com/v1/projects/${REF}/api-keys?reveal=true`], { encoding: 'utf8' }));
-  const k = keys.find(x => x.name === 'service_role')?.api_key ?? keys.find(x => x.type === 'secret')?.api_key;
-  if (!k || k.includes('·')) throw new Error('no service key from the Management API');
-  return (key_ = k);
-}
-async function put(path, body) {
-  const k = serviceKey();
-  for (let tries = 0; ; tries++) {
-    const r = await fetch(`${STORAGE}/object/${BUCKET}/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${k}`, apikey: k, 'content-type': 'text/plain', 'x-upsert': 'true', 'cache-control': 'max-age=604800' }, body }).catch(() => null);
-    if (r?.ok) return;
-    if (tries >= 3) throw new Error(`upload ${path}: ${r?.status} ${(await r?.text())?.slice(0, 120)}`);
-    await new Promise(res => setTimeout(res, 1500 * (tries + 1)));
-  }
-}
 
 async function runLine(line, upload) {
   const rec = JSON.parse(readFileSync(join(root, 'data/lines', line + '.json'), 'utf8'));

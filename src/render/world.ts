@@ -179,7 +179,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     base = built ? mergeTerrain(built, shape) : shape;
     info = demLoaded() ? 'dem' : 'flat';
     if (opts.osm !== false && typeof fetch !== 'undefined') { osm = new OsmSource(o, styleAt); info += '+osm'; }
-    const ctx = { towns, track: g.trackDistance, styleAt }, src = osm;
+    const ctx = { towns, track: g.trackDistance, road: g.besideRoad, styleAt }, src = osm;
     const st = stream, F0 = base.fineCell * base.tile;
     for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => soon(() => {
       const [i, j] = k.split('_').map(Number) as [number, number];

@@ -9,7 +9,7 @@
 // a seam's jump (src/sim/condense.ts) lands in the same bore further on.
 import * as THREE from 'three';
 import { darkSpans } from '../sim/condense.ts';
-import type { FeatureDef, RailLegDef } from '../sim/types.ts';
+import type { FeatureDef, MetroStyle, RailLegDef } from '../sim/types.ts';
 import { Builder, matte, type LineCtx } from './linekit.ts';
 import { mapColor } from './palette.ts';
 
@@ -68,16 +68,18 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'tunnels';
   const bores = ctx.leg.features.filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN);
   if (!bores.length) return g;
-  const P = ctx.mainPath, perChunk = new Map<THREE.Group, Builder>(), hallParts = new Map<THREE.Group, { wall: Builder; ceil: Builder; light: Builder }>();
+  const P = ctx.mainPath, perChunk = new Map<THREE.Group, Builder>(), hallParts = new Map<THREE.Group, HallParts>();
   const builderAt = (x: number, z: number): Builder => { const home = ctx.chunk(x, z); let b = perChunk.get(home); if (!b) { b = new Builder(); perChunk.set(home, b); } return b; };
-  const hallAt = (x: number, z: number) => { const home = ctx.chunk(x, z); let h = hallParts.get(home); if (!h) { h = { wall: new Builder(), ceil: new Builder(), light: new Builder() }; hallParts.set(home, h); } return h; };
+  const hallAt = (x: number, z: number) => { const home = ctx.chunk(x, z); let h = hallParts.get(home); if (!h) { h = { wall: new Builder(), ceil: new Builder(), light: new Builder(), band: new Builder(), plates: new Map() }; hallParts.set(home, h); } return h; };
+  // (each hall's station, for its name plates: the stop the leg calls at within it)
+  const nameIn = (h0: number, h1: number): string => { const st = ctx.leg.stations?.find(x => x.at >= h0 - 1 && x.at <= h1 + 1); return (st && ctx.route.places[st.place]?.name) ?? ''; };
   // a metro's stations underground: each bore is cut round their halls, and the halls drawn between
   const halls = hallsOf(ctx.leg), pieces: { from: number; to: number; mouths: [boolean, boolean] }[] = [];
   for (const f of bores) {
     let a = Math.max(0, f.from), open0 = true; const end = Math.min(P.length, f.to);
     for (const [h0, h1] of halls.filter(([h0, h1]) => h1 > a && h0 < end).sort((x, y) => x[0] - y[0])) {
       if (h0 - a > 4) pieces.push({ from: a, to: h0, mouths: [open0, false] });
-      hall(ctx, Math.max(a, h0), Math.min(end, h1), hallAt);
+      hall(ctx, Math.max(a, h0), Math.min(end, h1), hallAt, nameIn(h0, h1));
       a = Math.min(end, h1); open0 = false;
     }
     if (end - a > 4) pieces.push({ from: a, to: end, mouths: [open0, true] });
@@ -132,15 +134,62 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
     const mesh = new THREE.Mesh(geo, mat); mesh.name = 'tunnel'; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
     home.add(mesh);
   }
-  const wallMat = matte('metro-wall', '#d6d2c6'), ceilMat = matte('metro-ceiling', '#8f9396'), lightMat = matte('metro-light', '#fff6dc', undefined, { emissive: mapColor('metro-light', '#fff6dc') });
-  for (const [home, h] of hallParts) for (const [b, m, name] of [[h.wall, wallMat, 'station-hall'], [h.ceil, ceilMat, 'station-hall'], [h.light, lightMat, 'station-lights']] as const) { const mesh = b.mesh(m, name); if (mesh) home.add(mesh); }
+  // the halls in the network's style (ctx.leg.hall, from the packs: src/sim/stops.ts, dressHalls), else plain
+  const st = ctx.leg.hall ?? {};
+  const wallMat = matte(st.wall ?? 'metro-wall', '#d6d2c6', st.tiles ? wallTex(st.tiles) : undefined), ceilMat = matte(st.ceiling ?? 'metro-ceiling', '#8f9396'), lightMat = matte('metro-light', '#fff6dc', undefined, { emissive: mapColor('metro-light', '#fff6dc') });
+  const bandMat = matte(st.band ?? 'metro-ceiling', '#8f9396');
+  for (const [home, h] of hallParts) {
+    for (const [b, m, name] of [[h.wall, wallMat, 'station-hall'], [h.ceil, ceilMat, 'station-hall'], [h.light, lightMat, 'station-lights'], [h.band, bandMat, 'station-hall']] as const) { const mesh = b.mesh(m, name); if (mesh) home.add(mesh); }
+    for (const [n, b] of h.plates) { const mesh = b.mesh(new THREE.MeshLambertMaterial({ map: plateTex(n, st), emissive: 0xffffff, emissiveMap: plateTex(n, st), emissiveIntensity: 0.25 }), 'station-name-plates'); if (mesh) home.add(mesh); }
+  }
   return g;
+}
+
+/** A hall's parts in a chunk: its walls, ceiling, lamps and frieze, and its name plates by station. */
+interface HallParts { wall: Builder; ceil: Builder; light: Builder; band: Builder; plates: Map<string, Builder> }
+/** The name plates: their middle above the rail level, size and spacing, m. */
+const PLATE_Y = 2.7, PLATE_W = 3.6, PLATE_H = 0.7, PLATE_EVERY = 16;
+const texCache = new Map<string, THREE.CanvasTexture>();
+const rgb = (c: THREE.Color, k = 1) => `rgb(${Math.min(255, c.r * 255 * k) | 0},${Math.min(255, c.g * 255 * k) | 0},${Math.min(255, c.b * 255 * k) | 0})`;
+/** The walls' finish, a metre square repeating, in white to be tinted by the wall's token: 'bevel' tiles 0.15 by 0.075 m
+ *  with their edges catching the light (Paris's), square 'flat' tiles of 0.15 m, or enamel 'panel's 1 m by 0.5 m. */
+function wallTex(kind: NonNullable<MetroStyle['tiles']>): THREE.CanvasTexture {
+  let t = texCache.get(kind); if (t) return t;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!;
+  const [cols, rows] = kind === 'bevel' ? [6, 13] : kind === 'flat' ? [6, 6] : [1, 2], w = 256 / cols, h = 256 / rows, grout = 2;
+  g.fillStyle = '#d4d4d0'; g.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < rows; r++) for (let i = -1; i <= cols; i++) {
+    const x = i * w + (kind === 'bevel' && r % 2 ? w / 2 : 0), y = r * h;
+    if (kind === 'bevel') {
+      const gr = g.createLinearGradient(x, y, x, y + h); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.25, '#f2f2f0'); gr.addColorStop(0.8, '#e6e6e3'); gr.addColorStop(1, '#c9c9c5');
+      g.fillStyle = gr;
+    } else g.fillStyle = kind === 'flat' ? '#f4f4f1' : '#ededea';
+    g.fillRect(x + grout / 2, y + grout / 2, w - grout, h - grout);
+  }
+  t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; texCache.set(kind, t);
+  return t;
+}
+/** A station's name plate: its name in the style's lettering on the plate's colour, a white rule inside the edge where
+ *  the style has one (Paris's enamel). */
+function plateTex(name: string, st: MetroStyle): THREE.CanvasTexture {
+  const key = `${name}|${st.plate ?? ''}|${st.plateText ?? ''}|${st.frame ? 1 : 0}|${st.caps ? 1 : 0}`;
+  let t = texCache.get(key); if (t) return t;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 100; const g = c.getContext('2d')!;
+  g.fillStyle = rgb(mapColor(st.plate ?? 'metro-plate', '#24356b')); g.fillRect(0, 0, 512, 100);
+  const ink = rgb(mapColor(st.plateText ?? 'metro-plate-text', '#ffffff'));
+  if (st.frame) { g.strokeStyle = ink; g.lineWidth = 4; g.strokeRect(9, 9, 494, 82); }
+  const text = st.caps ? name.toUpperCase() : name;
+  let size = 56; g.font = `600 ${size}px system-ui, sans-serif`;
+  while (g.measureText(text).width > 460 && size > 20) { size -= 2; g.font = `600 ${size}px system-ui, sans-serif`; }
+  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 52);
+  t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; texCache.set(key, t);
+  return t;
 }
 
 /** An underground station's hall from chainage s0 to s1: walls HALL_WALL m beyond the outermost tracks (room for a
  *  platform either side), a ceiling HALL_CEIL m over the rail with two strips of lamps along it over the platforms' edges,
  *  and end walls round the bores' mouths. A stand-in from memory of a metro station's box, not surveyed. */
-function hall(ctx: LineCtx, s0: number, s1: number, at: (x: number, z: number) => { wall: Builder; ceil: Builder; light: Builder }): void {
+function hall(ctx: LineCtx, s0: number, s1: number, at: (x: number, z: number) => HallParts, name = ''): void {
   const P = ctx.mainPath, STEPH = 10;
   let lo = 0, hi = 0; for (let s = s0; s <= s1; s += STEPH) { const [a, b] = ctx.formation(s); lo = Math.min(lo, Math.max(-6, a)); hi = Math.max(hi, Math.min(6, b)); }
   const L = lo - HALL_WALL, R = hi + HALL_WALL, W = R - L;
@@ -149,6 +198,18 @@ function hall(ctx: LineCtx, s0: number, s1: number, at: (x: number, z: number) =
     for (const o of [L - 0.15, R + 0.15]) h.wall.box(p.x + rx * o, y + HALL_CEIL / 2 - 0.5, p.z + rz * o, p.dx, p.dz, len + 0.05, HALL_CEIL + 1, 0.3);
     h.ceil.box(p.x + rx * (L + R) / 2, y + HALL_CEIL + 0.1, p.z + rz * (L + R) / 2, p.dx, p.dz, len + 0.05, 0.2, W + 0.6);
     for (const o of [lo - 2.6, hi + 2.6]) h.light.box(p.x + rx * o, y + HALL_CEIL - 0.06, p.z + rz * o, p.dx, p.dz, len * 0.8, 0.08, 0.35);
+    // a frieze along each wall over the name plates, where the style has one
+    if (ctx.leg.hall?.band) for (const o of [L + 0.02, R - 0.02]) h.band.box(p.x + rx * o, y + PLATE_Y + 0.75, p.z + rz * o, p.dx, p.dz, len + 0.05, 0.22, 0.04);
+  }
+  // the station's name on enamel plates along both walls, facing the track, every PLATE_EVERY m, read the right way round
+  if (name) for (let s = s0 + 6; s <= s1 - 6; s += PLATE_EVERY) {
+    const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z) + PLATE_Y, pb = at(p.x, p.z).plates;
+    let b = pb.get(name); if (!b) { b = new Builder(); pb.set(name, b); }
+    for (const [o, dir] of [[L + 0.04, 1], [R - 0.04, -1]] as const) {
+      // along the track's way on the left wall, against it on the right, so the name reads left to right from the train
+      const ux = p.dx * dir * PLATE_W / 2, uz = p.dz * dir * PLATE_W / 2, cx = p.x + rx * o, cz = p.z + rz * o;
+      b.faceN([{ x: cx - ux, y: y - PLATE_H / 2, z: cz - uz }, { x: cx + ux, y: y - PLATE_H / 2, z: cz + uz }, { x: cx + ux, y: y + PLATE_H / 2, z: cz + uz }, { x: cx - ux, y: y + PLATE_H / 2, z: cz - uz }], [rx * dir, 0, rz * dir], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    }
   }
   // the end walls: from each side wall in to the bore's opening (whose face the bore's mouth draws), and over it
   for (const s of [s0, s1]) {

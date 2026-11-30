@@ -1,0 +1,27 @@
+{
+  "name": "Bretagne",
+  "note": "The regional pack for Bretagne: only how the country is divided for now (no posters or phrases yet).",
+  "where": {
+    "box": [
+      47.2,
+      -5.2,
+      48.95,
+      -1.0
+    ]
+  },
+  "tags": [
+    "bretagne"
+  ],
+  "build": {
+    "note": "Brittany's bocage from memory: small fields behind hedge banks (talus), granite walls and farms.",
+    "bounds": {
+      "field": {
+        "e": 7,
+        "-": 2,
+        "f": 1
+      },
+      "wall": "s"
+    }
+  },
+  "items": []
+}
