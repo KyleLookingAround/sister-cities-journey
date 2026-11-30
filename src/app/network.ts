@@ -4,7 +4,7 @@
 // or window.__from and __to for the checks), else the last one chosen, else Stockport to Manchester Piccadilly; its
 // files are loaded, and the page builds its route at the time of day chosen from them (routeAt).
 import netJson from '../data/network/network.json';
-import { destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Parts, type Way } from '../sim/network.ts';
+import { JOIN, destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
 import { addSkeleton, addSkeletonLines, corridorOf, countriesBetween, idsOf, placeOf } from '../sim/skeleton.ts';
@@ -17,7 +17,10 @@ export const NET = netJson as unknown as NetworkDef;
 type Loaders<T> = Record<string, () => Promise<T>>;
 const PLACES = import.meta.glob('../data/network/places/*.json', { import: 'default' }) as unknown as Loaders<PlaceFileDef>;
 const CORRIDORS = import.meta.glob('../data/network/corridors/*.json', { import: 'default' }) as unknown as Loaders<CorridorDef>;
-const TRACKS = import.meta.glob('../data/network/tracks/*.json', { import: 'default' }) as unknown as Loaders<TrackNetDef>;
+// each corridor's tracks (drawn only, never read by the sim) streamed: a small index and a chunk per square of the map
+// (vite.config.ts, chunkedBases), those round the start before the start screen, the rest along the line ahead (streamTracks)
+interface ChunkedTracks { meta: TrackNetDef; size: [number, number]; chunks: Record<string, string | (() => Promise<TrackNetDef>)> }
+const TRACKS = import.meta.glob('../data/network/tracks/*.json', { query: '?chunked', import: 'default' }) as unknown as Loaders<ChunkedTracks>;
 const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'default' }) as unknown as Loaders<LegDef>;
 // the skeleton (docs/decisions/ADR-2026-11-29-tiers.md): its compact index, a chunk of its own loaded before the journey
 // is picked (every station, folded into NET), each country's lines and trains, loaded for a journey through it, and
@@ -31,15 +34,23 @@ const TRANSIT = import.meta.glob('../data/network/skeleton/transit/*.json', { im
 const TRANSIT_REGIONS = import.meta.glob('../data/network/skeleton/transit/*/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
 let skeletonLoaded: Promise<void> | null = null, skeletonIn = false;
 let IDX: SkeletonIndexDef | null = null;
+/** The iconic journeys the built network alone can plan: the Daily journey's choice, taken before the skeleton folds in. */
+let dailyList: Iconic[] | undefined;
 /** Whether the skeleton is folded in (it loads only when a journey needs it, else after the start screen is up). */
 export const hasSkeleton = (): boolean => skeletonIn;
 /** Fold the skeleton into the network, once: await before picking the journey. */
 export function loadSkeleton(): Promise<void> {
+  dailyList ??= plannable();
   return skeletonLoaded ??= (async () => {
     const f = SKELETON['../data/network/skeleton/index.json'];
+    // (the transit runs fetched alongside the national index, folded in after it, the stations and destinations made
+    // again once at the end)
+    const transit = Object.entries(TRANSIT).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, t]) => [k, retrying(t).catch(e => { console.warn(`the transit run ${k} could not be loaded`, e); return null; })] as const);
     const idx = f ? await retrying(f) : null;
-    if (idx) try { IDX = idx; addSkeleton(NET, idx); skeletonIn = true; fresh(); } catch (e) { console.warn('the skeleton could not be loaded', e); }
-    for (const [k, t] of Object.entries(TRANSIT).sort((a, b) => (a[0] < b[0] ? -1 : 1))) try { const ti = await retrying(t); if (ti) { addSkeleton(NET, ti); fresh(); } } catch (e) { console.warn(`the transit run ${k} could not be loaded`, e); }
+    let folded = false;
+    if (idx) try { IDX = idx; addSkeleton(NET, idx); folded = true; } catch (e) { console.warn('the skeleton could not be loaded', e); }
+    for (const [k, p] of transit) try { const ti = await p; if (ti) addSkeleton(NET, ti); } catch (e) { console.warn(`the transit run ${k} could not be folded in`, e); }
+    fresh(); skeletonIn = folded;
   })();
 }
 const fresh = () => { STATIONS = undefined; STARTS = undefined; DESTS.clear(); };
@@ -159,7 +170,13 @@ async function load(c: Choice, hours: number[], onProgress?: (done: number, tota
         return;
       }
       const [c2, t] = await Promise.all([get(CORRIDORS, 'corridors', id), get(TRACKS, 'tracks', id)]);
-      if (c2) parts.corridors[id] = c2; if (t) parts.tracks[id] = t;
+      if (c2) parts.corridors[id] = c2;
+      if (t) {
+        trackIndex.set(id, t); const net: TrackNetDef = { pieces: [], nodes: [] }; parts.tracks[id] = net; target(id, net);
+        // the chunks round the start; a short line's all (it's drawn whole at once, src/render/line.ts)
+        const p0 = NET.places[c.from], ref = c2?.paths[c2.ref], len = ref?.stations[ref.stations.length - 1]?.at ?? Infinity;
+        await Promise.all(Object.keys(t.chunks).filter(k => len < SHORT_LINE || (p0 && chunkAway(t, k, p0.lat, p0.lon) < START_TRACKS)).map(k => trackChunk(id, k)));
+      }
     }),
     ...n.links.map(async id => { const l = await get(LINKS, 'links', id); if (l) parts.links[id] = l; }),
   ]);
@@ -167,6 +184,69 @@ async function load(c: Choice, hours: number[], onProgress?: (done: number, tota
   // to see and check without the skeleton import)
   const as0 = new URLSearchParams(location.search).get('tier0') ?? window.__tier0 ?? '';
   for (const id of as0.split(',').filter(Boolean)) { const c2 = parts.corridors[id]; if (c2) parts.corridors[id] = { ...c2, tier: 0 }; }
+}
+
+// ---- the tracks, streamed ----
+const START_TRACKS = 12000, SHORT_LINE = 20000;   // m: the chunks round the start loaded first; a line this short loaded whole
+const trackIndex = new Map<string, ChunkedTracks>();
+const trackChunks = new Map<string, Promise<boolean>>();   // "corridor|chunk": in (true) or given up (false)
+const trackTargets = new Map<string, Set<TrackNetDef>>();  // each corridor's tracks as each leg holds them (joined legs too)
+const trackSeen = new WeakMap<TrackNetDef, Set<string>>();
+const trackFed: ((pieces: TrackNetDef['pieces']) => void)[] = [];
+/** How far a point is from a chunk of a corridor's tracks, m. */
+function chunkAway(t: ChunkedTracks, k: string, lat: number, lon: number): number {
+  const [i, j] = k.split('_').map(Number) as [number, number], [a, b] = t.size, la0 = i * a, lo0 = j * b;
+  const dLat = Math.max(la0 - lat, 0, lat - la0 - a), dLon = Math.max(lo0 - lon, 0, lon - lo0 - b);
+  return Math.hypot(dLat * 111320, dLon * 111320 * Math.cos(lat * Math.PI / 180));
+}
+/** Add pieces and switches to a leg's tracks, each once. */
+function feed(net: TrackNetDef, part: TrackNetDef): TrackNetDef['pieces'] {
+  let seen = trackSeen.get(net); if (!seen) { seen = new Set(); trackSeen.set(net, seen); }
+  const added: TrackNetDef['pieces'] = [];
+  for (const p of part.pieces) { const k = `${p.points[0]}|${p.points[p.points.length - 1]}|${p.points.length}`; if (!seen.has(k)) { seen.add(k); net.pieces.push(p); added.push(p); } }
+  for (const n of part.nodes) { const k = 'n' + n.at.join(','); if (!seen.has(k)) { seen.add(k); net.nodes.push(n); } }
+  return added;
+}
+const got = new Map<string, TrackNetDef>();
+/** Fill a leg's tracks from a corridor's (with what's in so far). */
+function target(id: string, net: TrackNetDef): void {
+  let ts = trackTargets.get(id); if (!ts) { ts = new Set(); trackTargets.set(id, ts); }
+  if (ts.has(net)) return; ts.add(net);
+  for (const [key, part] of got) if (key.startsWith(id + '|')) feed(net, part);
+}
+/** One chunk of a corridor's tracks, fetched once (tried again on failure) and fed to every leg holding them. */
+function trackChunk(id: string, k: string): Promise<boolean> {
+  const key = `${id}|${k}`; let p = trackChunks.get(key);
+  if (!p) {
+    const c = trackIndex.get(id)?.chunks[k];
+    p = (c ? retrying(() => (typeof c === 'string' ? fetch(c).then(r => (r.ok ? r.json() as Promise<TrackNetDef> : Promise.reject(new Error(String(r.status))))) : c())) : Promise.resolve(null)).then(part => {
+      if (!part) { trackChunks.delete(key); return false; }
+      got.set(key, part); const added: TrackNetDef['pieces'] = [];
+      for (const net of trackTargets.get(id) ?? []) added.push(...feed(net, part));
+      if (added.length) for (const f of trackFed) f(added);
+      return true;
+    });
+    trackChunks.set(key, p);
+  }
+  return p;
+}
+/** The tracks along the way ahead (points, lat and lon, the train's first): every chunk within `reach` m of any of
+ *  them asked for; whether all within `hold` m of the first are in. */
+export function streamTracks(pts: [number, number][], reach: number, hold: number): boolean {
+  let all = true;
+  for (const [id, t] of trackIndex) for (const k of Object.keys(t.chunks)) {
+    const key = `${id}|${k}`;
+    if (pts.some(([la, lo]) => chunkAway(t, k, la, lo) < reach)) void trackChunk(id, k);
+    if (pts[0] && !got.has(key) && chunkAway(t, k, pts[0][0], pts[0][1]) < hold) all = false;
+  }
+  return all;
+}
+/** Called with each batch of pieces streamed in (for the ground's formation). */
+export const onTracks = (f: (pieces: TrackNetDef['pieces']) => void): void => { trackFed.push(f); };
+/** The route's legs' tracks registered to be filled as their chunks stream in (a joined leg holds several corridors'). */
+function holdTracks(route: RouteDef): RouteDef {
+  for (const l of route.legs) if (l.kind === 'rail' && l.network && l.corridor) for (const id of l.corridor.split(JOIN)) if (trackIndex.has(id)) target(id, l.network);
+  return route;
 }
 
 const tierAsked = (): string | null => new URLSearchParams(location.search).get('tier') ?? (typeof window.__tier === 'number' ? String(window.__tier) : null);
@@ -248,6 +328,7 @@ export function iconic(region = ''): Iconic[] {
 
 /** Today's UTC date (YYYY-MM-DD; window.__today for the checks): the Daily journey's day, the same everywhere. */
 export const today = (): string => window.__today ?? new Date().toISOString().slice(0, 10);
-/** The Daily journey (src/sim/daily.ts): one of the iconic journeys the network can plan, in their data's order, by
- *  a hash of today's UTC date; null when there are none. */
-export const dailyJourney = (date = today()): Iconic | null => dailyPick(plannable(), date);
+/** The Daily journey (src/sim/daily.ts): one of the iconic journeys the built network can plan (not the skeleton's,
+ *  so it's known at once, before the skeleton is in, and doesn't change when it comes), in their data's order, by a
+ *  hash of today's UTC date; null when there are none. */
+export const dailyJourney = (date = today()): Iconic | null => dailyPick(dailyList ??= plannable(), date);

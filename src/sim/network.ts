@@ -466,7 +466,7 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
 
 const nameOf = (net: NetworkDef, id: string): string => net.places[id]?.name ?? id;
 /** What a passenger calls the vehicle on a ride: train, tram or metro (the corridor's mode). */
-export const vehicleOf = (net: NetworkDef, key: string): 'train' | 'tram' | 'metro' => net.corridors[corridorsOf(key)[0]!]?.mode ?? 'train';
+export const vehicleOf = (net: NetworkDef, key: string): 'train' | 'tram' | 'metro' | 'bus' | 'ferry' => net.corridors[corridorsOf(key)[0]!]?.mode ?? 'train';
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** What the start screen calls a way, and says of it. */
 function wayWords(net: NetworkDef, w: Way): { name: string; blurb: string } {
@@ -540,7 +540,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
         const walk: WalkLegDef = was !== r.from && a && b
           ? { kind: 'walk', id: `${was}-${r.from}-walk`, from: was, to: r.from, path: [], hidden: true, minutes: Math.max(3, Math.ceil(Math.hypot((b.lat - a.lat) * 111320, (b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180)) / 70)) + mct, target: 'platform' }
           : own ?? (city
-            ? { kind: 'walk', id: `${r.from}-to-${vOut}`, from: r.from, to: r.from, path: [], hidden: true, minutes: Math.min(mct, MODE_CHANGE), target: vOut === 'tram' ? 'Tram stop' : vOut === 'metro' ? 'Metro platform' : 'platform' }
+            ? { kind: 'walk', id: `${r.from}-to-${vOut}`, from: r.from, to: r.from, path: [], hidden: true, minutes: Math.min(mct, MODE_CHANGE), target: vOut === 'tram' ? 'Tram stop' : vOut === 'metro' ? 'Metro platform' : vOut === 'bus' ? 'Bus stop' : vOut === 'ferry' ? 'Pier' : 'platform' }
             : { kind: 'walk', id: `${r.from}-change`, from: r.from, to: r.from, path: [], hidden: true, minutes: mct, target: 'platform' });
         if (!legs.some(l => l.id === walk.id)) legs.push(walk);
         ids.push(walk.id); if (k === 1) changeWalk = walk.id;

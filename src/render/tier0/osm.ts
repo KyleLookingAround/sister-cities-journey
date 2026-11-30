@@ -24,7 +24,9 @@ const RIVER: Record<string, number> = { river: 14, canal: 9, stream: 3, drain: 2
 
 /** What a square has from the map: its buildings and cover, and how to ask whether a point is mapped (a cover area or
  *  near a building), for the rule-made fields not to lie over the map's. */
-export interface RealSquare { pieces: Piece[]; cover: Cover[]; mapped(x: number, z: number): boolean; buildings: number }
+/** A square from the map: its buildings, cover and streets, its roads on bridges (each piece with its middle in the square,
+ *  src/render/world/bridges.ts draws them), whether a point is mapped, and how many buildings. */
+export interface RealSquare { pieces: Piece[]; cover: Cover[]; bridges: { w: number; layer: number; pts: Float32Array }[]; mapped(x: number, z: number): boolean; buildings: number }
 
 const tileX = (lon: number) => (lon + 180) / 360 * 2 ** Z;
 const tileY = (lat: number) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** Z; };
@@ -74,7 +76,7 @@ export class OsmSource {
     const got = await Promise.all(want.map(([x, y]) => this.tile(x, y)));
     if (got.some(t => !t)) return null;
     this.counts.squares++;
-    const pieces: Piece[] = [], cover: (Cover & { a: number })[] = [], centres: number[] = [];
+    const pieces: Piece[] = [], cover: (Cover & { a: number })[] = [], centres: number[] = [], bridges: RealSquare['bridges'] = [];
     const inSq = (x: number, z: number) => x >= X0 && x < X0 + S && z >= Z0 && z < Z0 + S;
     const style = this.styleAt(X0 + S / 2, Z0 + S / 2);
     got.forEach((layers, n) => {
@@ -106,8 +108,20 @@ export class OsmSource {
             }
           } else if (f.type === 2 && (layer.name === 'transportation' || layer.name === 'waterway')) {
             const t = f.tags, cls = String(t.class ?? '');
-            if (t.brunnel === 'bridge' || t.brunnel === 'tunnel') continue;
+            if (t.brunnel === 'tunnel') continue;
             const w = layer.name === 'transportation' ? STREET[cls] : RIVER[cls]; if (!w) continue;
+            if (t.brunnel === 'bridge') {
+              // a road on a bridge: drawn as a deck by rule (the square its middle is in), not painted on the ground
+              if (layer.name !== 'transportation') continue;
+              for (const l of f.geom) {
+                const pts: number[] = []; for (let k = 0; k + 1 < l.length; k += 2) { const q = xz(l[k]!, l[k + 1]!); pts.push(q.x, q.z); }
+                const n = pts.length / 2; if (n < 2) continue;
+                const mx = (pts[0]! + pts[pts.length - 2]!) / 2, mz = (pts[1]! + pts[pts.length - 1]!) / 2;
+                if (!inSq(mx, mz) || Math.hypot(pts[pts.length - 2]! - pts[0]!, pts[pts.length - 1]! - pts[1]!) < 6) continue;
+                if (!bridges.some(b => Math.hypot(b.pts[0]! - pts[0]!, b.pts[1]! - pts[1]!) < 1.5)) bridges.push({ w, layer: Number(t.layer ?? 1) || 1, pts: Float32Array.from(pts) });
+              }
+              continue;
+            }
             for (const l of f.geom) {
               const pts: number[] = []; for (let k = 0; k + 1 < l.length; k += 2) { const q = xz(l[k]!, l[k + 1]!); pts.push(q.x, q.z); }
               for (const piece of clipLine(pts, X0, Z0, S)) {
@@ -133,7 +147,7 @@ export class OsmSource {
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const k of grid.get((Math.floor(x / 50) + a) * 100003 + Math.floor(z / 50) + b) ?? []) if (Math.hypot(centres[k]! - x, centres[k + 1]! - z) < 70) return true;
       return areas.some(c => inRing(x, z, c.pts));
     };
-    return { pieces, cover: cover.map(({ a: _a, ...c }) => c), mapped, buildings: pieces.length };
+    return { pieces, cover: cover.map(({ a: _a, ...c }) => c), bridges, mapped, buildings: pieces.length };
   }
 }
 

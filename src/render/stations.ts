@@ -161,7 +161,9 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
       for (let i = 0; i + 1 < edge.length; i++) b.orient(ids[2 * i]!, ids[2 * i + 2]!, ids[2 * i + 3]!, ids[2 * i + 1]!, 0, 1, 0);
     };
     strip(k.coping, -0.05, 0.6, 0.02, 1.8);          // coping stones, a little proud of the edge
-    if (!p.abandoned) {
+    // a low-floor tram's stop: a white line along its kerb, no railway's blister strip or yellow line
+    if (!p.abandoned && p.low) strip(k.white, 0.45, 0.6, 0.012, 10);
+    else if (!p.abandoned) {
       strip(k.white, 0.6, 0.66, 0.012, 10);
       strip(k.tactile, 0.66, 1.06, 0.012, 0.4, 1);     // blister paving 400 mm deep, 600 mm back from the edge (from memory)
       strip(k.paint, 1.3, 1.4, 0.012, 10);             // the line behind it (yellow in Britain, white on the continent: the sign style's)
@@ -253,7 +255,9 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     const sb = Math.max(4, Math.min(L - 4, 16.5 + 18 * Math.max(0, Math.round((L * 0.36 - 17) / 18)))), f = along(sb), dd = depth(f, f.n[0], f.n[1]), d = Math.min(3.0, Math.max(dd * 0.5, dd - 1.4)), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);
     depBoardAt(k, x, y, z, f.dx, f.dz, f.n, !(covered({ x, z }) && (p.covered ?? false)));
   }
-  // running-in boards: near each end and the middle of a long platform, facing the track, 2.9 m back
+  // running-in boards: near each end and the middle of a long platform, facing the track, 2.9 m back (none at a bus stop:
+  // its shelter is enough)
+  if (p.id.startsWith('bus:')) return;
   const spots = L > 120 ? [0.15, 0.5, 0.85] : [0.2, 0.75];
   for (const t of spots) {
     const f = along(L * t), dd = depth(f, f.n[0], f.n[1]), d = Math.min(3.8, Math.max(dd * 0.5, dd - 1.2)), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);

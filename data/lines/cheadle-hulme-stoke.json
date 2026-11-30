@@ -352,8 +352,8 @@
  "sizes": {
   "fine": 389,
   "world": 138,
-  "bytes": 5573394,
-  "gzip": 2565577
+  "bytes": 5993818,
+  "gzip": 2866687
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/cheadle-hulme-stoke"
 }

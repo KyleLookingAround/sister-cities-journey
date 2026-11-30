@@ -121,6 +121,8 @@ export interface PlatformDef {
   track?: string;
   /** OSM's tags: shelter, bench, lit, covered (under a roof), tactile paving; abandoned for a disused platform. */
   shelter?: boolean; bench?: boolean; lit?: boolean; covered?: boolean; tactile?: boolean; abandoned?: boolean;
+  /** A low-floor tram's stop (src/sim/stops.ts): a low kerb over its street, with a white line, not a railway's yellow. */
+  low?: boolean;
   /** A ticket machine on it (a tram stop's, by rule: src/sim/stops.ts). */
   machine?: boolean;
   osm?: string;
@@ -170,6 +172,8 @@ export interface RailLegDef {
   mode?: TransitMode;
   /** Where a tram runs in the street ([chainage m where it starts, in the street], increasing), its own way elsewhere. */
   street?: [number, boolean][];
+  /** A metro's stations' look (src/sim/stops.ts, dressHalls, from the packs). */
+  hall?: MetroStyle;
   from: string;
   to: string;
   service: ServiceDef;
@@ -361,7 +365,7 @@ export interface WayDef {
 }
 
 /** The kinds of service a train can be (src/data/countries/trains.json). */
-export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed' | 'tram' | 'metro';
+export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed' | 'tram' | 'metro' | 'bus' | 'ferry';
 
 export interface ServiceDef {
   operator: string;
@@ -390,11 +394,17 @@ export interface CallDef {
   dep?: string;
 }
 
-/** A city line's kind: a tram (or light rail: street-running or on its own way, low floor, stops by the road) or a metro
- *  (on its own way, mostly underground). A corridor without one is a railway. */
-export type TransitMode = 'tram' | 'metro';
+/** A city line's kind: a tram (or light rail: street-running or on its own way, stops by the road), a metro (on its own
+ *  way, mostly underground) or an icon's bus (London's red double-decker: on the road, its stops at the kerb) or a ferry (on
+ *  the water, its stops piers: the Mersey Ferry). A corridor without one is a railway. */
+export type TransitMode = 'tram' | 'metro' | 'bus' | 'ferry';
+/** How a network's underground stations look (a pack's `metro`, src/sim/packs.ts, metroStyleAt; drawn by
+ *  src/render/tunnels.ts): the walls' finish ('bevel' tiles as Paris's, square 'flat' tiles, enamel 'panel's), the tokens
+ *  (--map-<name>) for the walls, the ceiling, a frieze along the walls, the name plates and their lettering, a white
+ *  rule round the plate, and capitals. Each field from the deepest pack that gives it. */
+export interface MetroStyle { tiles?: 'bevel' | 'flat' | 'panel'; wall?: string; ceiling?: string; band?: string; plate?: string; plateText?: string; frame?: boolean; caps?: boolean; note?: string }
 
-export type FeatureKind = 'viaduct' | 'bridge' | 'overbridge' | 'tunnel' | 'cutting' | 'embankment' | 'river' | 'road' | 'landmark' | 'junction' | 'depot';
+export type FeatureKind = 'viaduct' | 'bridge' | 'overbridge' | 'tunnel' | 'cutting' | 'embankment' | 'river' | 'road' | 'landmark' | 'junction' | 'depot' | 'crossing';
 
 export interface FeatureDef {
   id: string;

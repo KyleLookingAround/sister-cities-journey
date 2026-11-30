@@ -634,6 +634,8 @@ export class Crowd {
    *  the bay until it fills, facing the way it goes. */
   private seatScore(car: number, i: number, by: Int32Array, ss: Seat[], load: number): number {
     const s = ss[i]!, aisle = this.host.unit.aisleV, mine = Math.sign(s.v - aisle);
+    // (a double-decker bus's front seats upstairs are left for the passenger: the view down the street, src/sim/units.ts)
+    if ((this.host.unit.id === 'bus' || this.host.unit.id === 'ferry') && s.u > this.host.unit.car / 2 - (this.host.unit.id === 'bus' ? 1.4 : 3.2)) return -1000;
     let beside = 0, bay = 0;
     for (let j = 0; j < ss.length; j++) {
       if (j === i || by[j]! < 0) continue;

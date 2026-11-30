@@ -255,9 +255,11 @@
       "name": "The Mersey Ferry",
       "kind": "ferry",
       "where": "Across the Mersey from Pier Head to Seacombe and Woodside",
-      "ride": null,
+      "ride": [
+        "tier0:transit/gb-mersey-ferry"
+      ],
       "seen": "crossing the river from Liverpool's waterfront",
-      "note": "To build: a short sailing as a ferry leg, which the route format doesn't have yet (docs/ROADMAP.md, ferries)."
+      "note": "From Pier Head (James Street) round by Seacombe to Woodside (Hamilton Square) and back, every 30 minutes, the front seat looking over the bow (docs/DESIGN.md, Trams and metros). The open deck and the wake are still to draw."
     }
   ]
 }

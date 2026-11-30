@@ -88,8 +88,8 @@
  "sizes": {
   "fine": 238,
   "world": 61,
-  "bytes": 1863035,
-  "gzip": 833204
+  "bytes": 2028690,
+  "gzip": 947448
  },
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/stoke-rugeley"
 }

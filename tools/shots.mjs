@@ -64,10 +64,15 @@
 //             screen: the From sheet, "man" searched, the To sheet, the iconic journeys, Germany's stations, and Saved
 //             (the journey saved, and the recent ones)
 //   sign-fuerth  Fürth Hbf's platform looking along it at the "Gleis 8" sign and the name board (German stations' DB blue)
+//   walls-edale, walls-marsden  Outside high over the dry-stone walls running in to Edale and to Marsden (phone and desktop)
+//   terrace-backs  Outside high over the back gardens of the terraces running in to Levenshulme (phone and desktop)
 //   crewe-seat, wcml-speed, euston-arrive, lime-street-leave, hope-valley, leeds-arrive  the backbone from Manchester:
 //             from the seat near Goostrey, on the West Coast Main Line at speed south of Rugby, running into Euston,
 //             leaving Liverpool Lime Street's cutting, past Edale in the Peak District, running into Leeds
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
+//   review-junction-<place>-seat|along|side|high (and -down at a level crossing)  where roads, rails and water meet
+//             (docs/DESIGN.md, Where things meet): overbridges, an underbridge, Stockport Viaduct over the streets and the
+//             Mersey, Bramhall Lane, level crossings in Germany, Switzerland and on a skeleton line (phone)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL. SHOTS_DIST serves another build, SHOTS_OUT writes elsewhere.
@@ -199,6 +204,11 @@ Object.assign(MOMENTS, {
   'wcml-speed': { only: ['phone', 'desktop'], init: { from: 'rugby', to: 'london-euston', way: 'direct' }, go: j => { const r = j.steps().findIndex(s => s.kind === 'rail'); j.jumpToStep(r, j.steps()[r].end * 0.35); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 55, -5); }, 400); } },
   'euston-arrive': { only: ['phone', 'desktop'], init: { from: 'watford-junction', to: 'london-euston' }, go: j => j.jumpToEvent('end', -40) },
   'lime-street-leave': { only: ['phone', 'desktop'], init: { from: 'liverpool-lime-street', to: 'oxford-road' }, go: j => { const r = j.steps().findIndex(s => s.kind === 'rail'); j.jumpToStep(r, j.steps()[r].end * 0.12); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 40, 4); }, 400); } },
+  // the gardens of a terrace backing onto the line: Outside high, running in to Levenshulme
+  // the uplands' dry-stone walls from Outside high: running in to Edale (the Peak) and to Marsden (the Pennines)
+  'walls-edale': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'hazel-grove', to: 'sheffield' }, go: j => { const e = j.steps().flatMap(s => s.events ?? []).find(e => /edale/i.test(`${e.id} ${e.name ?? ''}`)) ?? j.events().find(e => /edale/i.test(`${e.id} ${e.name ?? ''}`)); j.jumpTo(e ? e.t - 30 : j.duration * 0.55); j.outside(true, 'high', 90); } },
+  'walls-marsden': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'piccadilly', to: 'leeds' }, go: j => { const e = j.events().find(e => /marsden/i.test(`${e.id} ${e.name ?? ''}`)); j.jumpTo(e ? e.t - 30 : j.duration * 0.45); j.outside(true, 'high', 90); } },
+  'terrace-backs': { only: ['phone', 'desktop'], wait: 3500, go: j => { j.jumpToEvent('call:levenshulme', -35); j.outside(true, 'high', 110); } },
   'hope-valley': { only: ['phone', 'desktop'], init: { from: 'hazel-grove', to: 'sheffield' }, go: j => { const r = j.steps().findIndex(s => s.kind === 'rail'); j.jumpToStep(r, j.steps()[r].end * 0.42); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, 2); }, 400); } },
   'leeds-arrive': { only: ['phone', 'desktop'], init: { from: 'huddersfield', to: 'leeds' }, go: j => j.jumpToEvent('end', -40) },
   'fuerth-seat': { only: ['phone', 'desktop'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, go: j => { j.jumpToEvent('call:zirndorf-kneippallee', -45); setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400); } },
@@ -229,7 +239,9 @@ const REVIEW = { manchester: ['stockport', 'piccadilly'], heilbronn: ['neckarsul
   // skeleton lines (tier 0, the whole of Great Britain by rule): the West Highland, the Conwy Valley, London's suburbs, the St Ives branch
   'gb-highland': ['fort-william', 'mallaig'], 'gb-wales': ['llandudno', 'blaenau-ffestiniog'], 'gb-london': ['london-waterloo', 'clapham-junction'], 'gb-cornwall': ['st-erth', 'st-ives'],
   // the backbone from Manchester, built in detail: the Hope Valley, the Pennines to Leeds, the West Coast into Euston, Liverpool
-  'hope-valley': ['hazel-grove', 'sheffield'], pennines: ['piccadilly', 'leeds'], euston: ['rugby', 'london-euston'], liverpool: ['oxford-road', 'liverpool-lime-street'] };
+  'hope-valley': ['hazel-grove', 'sheffield'], pennines: ['piccadilly', 'leeds'], euston: ['rugby', 'london-euston'], liverpool: ['oxford-road', 'liverpool-lime-street'],
+  // trams, metros and the bus: the Blackpool tram, the Paris Métro, the 11 from Waterloo, Sheffield's Supertram
+  'blackpool-tram': ['blackpool-north', 'pleasure-beach'], 'paris-metro': ['paris-gare-du-nord', 'chatelet'], 'london-bus': ['london-waterloo', 'westminster-abbey'], 'sheffield-tram': ['sheffield', 'university-of-sheffield'] };
 const lookOut = "setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400);";
 for (const [r, [from, to]] of Object.entries(REVIEW)) {
   const init = { from, to }, only = ['phone'];
@@ -250,6 +262,48 @@ Object.assign(MOMENTS, {
   'review-tunnel-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'alongside', 55); } },
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
 });
+// the meeting places (docs/DESIGN.md, Where things meet): roads over and under the line, level crossings, rivers and
+// roads crossing, roads on the terrain beside the formation, on built lines and skeleton ones, each from the seat
+// (looking out a little ahead) and from Outside. review-junction-<place>-<view>: a place is a feature event (by id or a
+// name pattern) or a point by the line (lat, lon), dt seconds from the train passing it.
+const JUNCTIONS = {
+  overbridge: { feat: ['stockport-piccadilly', 'over-2127'] },        // Heaton Road bridge, a beam deck over the cutting
+  arch: { feat: ['stockport-piccadilly', 'over-2999'] },              // Heaton Moor Road bridge, brick arches
+  underbridge: { feat: ['stockport-piccadilly', 'under-6430'] },      // the A6 under the line at Longsight
+  viaduct: { feat: ['stockport-piccadilly', 'm60'], dt: 0 },          // Stockport Viaduct over the M60 and Heaton Lane
+  mersey: { feat: ['stockport-piccadilly', 'river-mersey'], dt: 0 },  // and over the Mersey
+  bramhall: { init: { from: 'stockport', to: 'hazel-grove' }, feat: ['stockport-hazel-grove', 'over-2617'] },   // Bramhall Lane, a wide skewed deck
+  // level crossings: the Rangaubahn's (half barriers, the Andreaskreuz), the Albula's, and on the West Highland, a
+  // skeleton line, Banavie's on the map's road (Britain's full barriers)
+  'crossing-de': { init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, feat: ['cadolzburg-nurnberg-hauptbahnhof', 'crossing-6585'] },
+  'crossing-ch': { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'crossing-20052'] },   // Badnerstrasse, on the Albula
+  'crossing-tier0': { init: { from: 'fort-william', to: 'mallaig' }, near: 0.06 },
+};
+// a feature's place: its point, else the middle of its line or outline (the corridor's file, read here)
+for (const sp of Object.values(JUNCTIONS)) if (sp.feat) {
+  const c = JSON.parse(readFileSync(join(root, 'src/data/network/corridors', sp.feat[0] + '.json'), 'utf8')), f = c.features.find(x => x.id === sp.feat[1]);
+  const pts = f?.at ? [[f.at.lat, f.at.lon]] : f?.path ?? f?.outline ?? null;
+  if (pts?.length) sp.at = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+}
+const jxFind = (sp) => sp.near ? `j.jumpTo(j.duration * ${sp.near}); await new Promise(r => setTimeout(r, 6000)); const cx = window.__view.crossings()[0]; const t = j.duration * ${sp.near} + 25; const at = cx ? [cx.lat, cx.lon] : null;`
+  : sp.at ? `const t = j.timeNear(${sp.at[0]}, ${sp.at[1]}, ${sp.dt ?? -3});`
+  : sp.ev.startsWith('/') ? `const fs = j.events().filter(e => e.kind === 'feature' && ${sp.ev}i.test(e.id + ' ' + (e.name ?? ''))), e = fs[Math.min(fs.length - 1, ${sp.pick ?? 0})]; const t = e ? e.t + ${sp.dt ?? -3} : j.duration * 0.4;`
+  : `const e = j.events().find(e => e.id === 'feature:${sp.ev}' || e.id === '${sp.ev}'); const t = e ? e.t + ${sp.dt ?? -3} : j.duration * 0.4;`;
+for (const [name, sp] of Object.entries(JUNCTIONS)) {
+  const init = sp.init, only = ['phone'], f = jxFind(sp), at = sp.at ? `[${sp.at[0]}, ${sp.at[1]}]` : 'at', extra = sp.near ? 9000 : 0;
+  // from the seat looking ahead as the train nears it; and fixed cameras: along the line from 45 m back, from the side
+  // (the road's approaches), and from high over it; at a level crossing also with the train 7 s off (the barriers down).
+  // A place found on the page (`near`: the crossing nearest the train that far along) is looked for first
+  const pose = (along, across, up, look) => `const P = ${at}; if (P) setTimeout(() => window.__view.poseAt(P[0], P[1], ${along}, ${across}, ${up}, ${look}), 300); else j.outside(true, 'high', 90);`;
+  const go = body => new Function('j', `(async () => { ${f} ${body} })();`);
+  Object.assign(MOMENTS, {
+    [`review-junction-${name}-seat`]: { only, init, wait: 3000 + extra, go: go(`j.jumpTo(t - 5); setTimeout(() => j.eyes.preset('forward'), 400);`) },
+    [`review-junction-${name}-along`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-45, 3.5, 5, 3)}`) },
+    [`review-junction-${name}-side`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-12, 38, 9, 1)}`) },
+    ...(name.startsWith('crossing') ? { [`review-junction-${name}-down`]: { only, init, wait: 4000 + extra, go: go(`j.jumpTo(t - 7); ${pose(-38, -6, 4, 2)}`) } } : {}),
+    [`review-junction-${name}-high`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-55, -40, 38, 0)}`) },
+  });
+}
 // the weather and the light by place and date (src/sim/climate.ts, src/sim/weather.ts, src/sim/sun.ts): each region on
 // the outside camera halfway (climate-<region>-<month>) in its region's November and in another month, seeded (seed 1);
 // climate-albula-snow the Albula in January with the weather fixed to Rain (it falls as snow up there); climate-paris-hud

@@ -8,7 +8,7 @@
 // fits, Winter moves the date into winter, and the choice is remembered.
 // Covers: src/sim/season.ts src/app/season.ts src/app/prefs.ts src/ui/start.ts src/ui/board.ts src/ui/picker.ts src/ui/styles/ride.css src/ui/styles/picker.css src/ui/styles/account.css src/ui/styles/legs.css src/main.ts
 export default async function ({ open, ok, side }) {
-  const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)'), null, { timeout: 120000, polling: 100 }).catch(() => {});
+  const ready = page => page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)') && document.documentElement.dataset.network === 'in', null, { timeout: 120000, polling: 100 }).catch(() => {});
   const SIZES = [['390x844', 390, 844, true], ['390x664', 390, 664, true], ['360x640', 360, 640, true], ['320x568', 320, 568, true], ['844x390', 844, 390, true], ['740x360', 740, 360, true], ['1280x800', 1280, 800, false]];
   await side(
     async () => {

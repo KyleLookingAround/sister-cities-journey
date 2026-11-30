@@ -18,6 +18,7 @@ import { mapColor } from './palette.ts';
 import { weathered } from './materials.ts';
 import { BORE_MIN } from './tunnels.ts';
 import { toXZ } from '../sim/geo.ts';
+import { Track } from '../sim/route.ts';
 import { runIds, runOf } from '../sim/route.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 
@@ -130,15 +131,26 @@ let T_OUT = 0;
 /** m into a tunnel the formation is still cut, so its mouth stands in a cutting (src/render/tunnels.ts). */
 const BORE_IN = 6;
 const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 25, FCELL = 16;
+/** A level crossing's road (m): at the rail's level within CROSS_FLAT of its middle along the road, eased to the ground
+ *  by CROSS_REACH, and over CROSS_EDGE beyond its sides; marked in the cells so any() sees it. */
+const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
 /** The railway's formation: every track of every run of the route's rail legs (out of its tunnels), the other tracks beside them (the leg's
  * `lines`, within LINE_REACH of a run), every track of the leg's network off bridges and out of tunnels (so a station's
- * junctions and sidings beyond the runs sit in the ground too), and every platform's outline. cut() lowers a ground height there. */
+ * junctions and sidings beyond the runs sit in the ground too), and every platform's outline. cut() lowers a ground height there, and sets a level crossing's road to the rail's level. */
 export class Formation {
   private segs: number[] = [];                    // ax, az, bx, bz
   private polys: Float64Array[] = [];             // x, z pairs
   private cells = new Map<number, number[]>();    // per FCELL cell: segment indices, then -1 - polygon index
+  /** The level crossings: x, z, the road's direction (rx, rz), its half width; and per FCELL cell, which are near. */
+  private xs: number[] = [];
+  private xcells = new Map<number, number[]>();
   /** the neighbouring tracks' segments not (yet) within LINE_REACH of the rail: ax, az, bx, bz */
   private pending: number[] = [];
+  private addLine: ((pts: [number, number][], near: boolean) => void) | null = null;
+  /** More of the legs' tracks came in (streamed, docs/DESIGN.md, Loading): carved too. */
+  addPieces(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void {
+    for (const p of pieces) if (!p.tunnel && !p.bridge) this.addLine?.(p.points, false);
+  }
   /** More rail came in (a stretch streamed, within the box x0, z0, x1, z1): the neighbouring tracks now beside it carved too. */
   refresh(x0: number, z0: number, x1: number, z1: number): void {
     const p = this.pending, keep: number[] = [], R = LINE_REACH + 50;
@@ -170,11 +182,32 @@ export class Formation {
       // (src/render/tunnels.ts draws the bore, for tunnels BORE_MIN or longer)
       for (const id of runIds(leg)) {
         const r = runOf(leg, id), t = r.track; if (seen.has(t)) continue; seen.add(t);
-        addLine(t, false, (r.features ?? []).filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN).map(f => [f.from + BORE_IN, f.to - BORE_IN] as [number, number]));
+        // nor where a tram runs in the street (leg.street, along the default run): the street is at the rail's level, so
+        // the roads meeting it join it level (src/render/line.ts draws the street over it)
+        const street: [number, number][] = [];
+        if (t === leg.track && leg.street) leg.street.forEach(([at, on], k) => { if (on) street.push([at, leg.street![k + 1]?.[0] ?? Infinity]); });
+        addLine(t, false, [...(r.features ?? []).filter(f => f.kind === 'tunnel' && f.to - f.from >= BORE_MIN).map(f => [f.from + BORE_IN, f.to - BORE_IN] as [number, number]), ...street]);
       }
       for (const l of leg.lines ?? []) if (!l.tunnel) addLine(l.points, true);
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
       for (const p of leg.network?.pieces ?? []) if (!p.tunnel && !p.bridge) addLine(p.points, false);
+      this.addLine = addLine;
+      // the level crossings: the road across is filled to the rail's level, not cut (src/render/junctions.ts)
+      const cross = leg.features.filter(f => f.kind === 'crossing');
+      if (cross.length) {
+        const tr = new Track(leg.track, o);
+        for (const f of cross) {
+          const p = f.at ? xz([f.at.lat, f.at.lon]) : tr.at(f.from), q = tr.at(tr.nearest(p.x, p.z).s);
+          let rx = -q.dz, rz = q.dx;
+          if (f.path && f.path.length >= 2) { const a = xz(f.path[0]!), b = xz(f.path[f.path.length - 1]!), L = Math.hypot(b.x - a.x, b.z - a.z); if (L > 4 && Math.abs(q.dx * (b.z - a.z) / L - q.dz * (b.x - a.x) / L) >= 0.45) { rx = (b.x - a.x) / L; rz = (b.z - a.z) / L; } }
+          const hw = (typeof f.detail?.width === 'number' ? f.detail.width : f.detail?.crossing === 'crossing' ? 2.5 : 6.5) / 2 + CROSS_EDGE;
+          const id = this.xs.length / 5; this.xs.push(q.x, q.z, rx, rz, hw);
+          for (let i = Math.floor((q.x - CROSS_REACH) / FCELL); i <= Math.floor((q.x + CROSS_REACH) / FCELL); i++) for (let j = Math.floor((q.z - CROSS_REACH) / FCELL); j <= Math.floor((q.z + CROSS_REACH) / FCELL); j++) {
+            const key = (i + 50000) * 100000 + (j + 50000); let l = this.xcells.get(key); if (!l) { l = []; this.xcells.set(key, l); } l.push(id);
+          }
+          this.mark(q.x - CROSS_REACH, q.z - CROSS_REACH, q.x + CROSS_REACH, q.z + CROSS_REACH, CROSS_MARK);
+        }
+      }
     }
     for (const place of Object.values(route.places)) for (const pf of place.platforms ?? []) {
       if (!pf.outline || pf.outline.length < 3) continue;
@@ -201,11 +234,29 @@ export class Formation {
     for (let i = Math.floor(x0 / FCELL); i <= Math.floor(x1 / FCELL); i++) for (let j = Math.floor(z0 / FCELL); j <= Math.floor(z1 / FCELL); j++) if (this.cells.has((i + 50000) * 100000 + (j + 50000))) return true;
     return false;
   }
-  /** A ground height at (x, z) with the formation carved out of it. */
+  /** A ground height at (x, z) with the formation carved out of it, and the roads over level crossings at the rail's level. */
   cut(x: number, z: number, y: number): number {
-    const l = this.cells.get((Math.floor(x / FCELL) + 50000) * 100000 + (Math.floor(z / FCELL) + 50000)); if (!l) return y;
+    const key = (Math.floor(x / FCELL) + 50000) * 100000 + (Math.floor(z / FCELL) + 50000);
+    const v = this.carve(key, x, z, y), xl = this.xcells.get(key); if (!xl) return v;
+    // a level crossing's road: within CROSS_FLAT of the track along it, at the rail's level (just under the deck); eased
+    // back to the ground (as cut) by CROSS_REACH, and over CROSS_EDGE beyond the road's sides
+    let out = v;
+    for (const id of xl) {
+      const X = this.xs, cx = X[id * 5]!, cz = X[id * 5 + 1]!, rx = X[id * 5 + 2]!, rz = X[id * 5 + 3]!, hw = X[id * 5 + 4]!;
+      const u = Math.abs((x - cx) * rx + (z - cz) * rz), n = Math.abs((x - cx) * -rz + (z - cz) * rx);
+      if (u >= CROSS_REACH || n >= hw) continue;
+      const level = this.rail.level(x, z) - 0.06;
+      const tu = u <= CROSS_FLAT ? 0 : (u - CROSS_FLAT) / (CROSS_REACH - CROSS_FLAT), tn = n <= hw - CROSS_EDGE ? 0 : (n - hw + CROSS_EDGE) / CROSS_EDGE;
+      const t = Math.max(tu, tn), e = t * t * (3 - 2 * t);
+      out = level + (v - level) * e;
+    }
+    return out;
+  }
+  private carve(key: number, x: number, z: number, y: number): number {
+    const l = this.cells.get(key); if (!l) return y;
     let d = Infinity;
     for (const id of l) {
+      if (id === CROSS_MARK) continue;
       if (id >= 0) {
         const s = this.segs, ax = s[id * 4]!, az = s[id * 4 + 1]!, ex = s[id * 4 + 2]! - ax, ez = s[id * 4 + 3]! - az;
         const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)));

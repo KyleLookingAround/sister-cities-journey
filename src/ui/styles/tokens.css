@@ -23,11 +23,17 @@
   --map-bld-pot:#a5573b; --map-bld-lead:#5d636b; --map-bld-fascia:#2f3337; --map-bld-mullion:#39414a; --map-bld-spandrel:#47525d;
   --map-bld-clad-a:#cfcbc1; --map-bld-clad-b:#8e908c; --map-bld-clad-c:#a7653f; --map-bld-glass-sky:#b4c6d6; --map-bld-plant:#9a9a96; --map-bld-green-roof:#7f9a5c;
   --map-bld-window-lit:#ffc978; --map-bld-window-lit-cool:#e9eef2; --map-street-lamp:#5a5f63; --map-street-lamp-glow:#ffb85c; --map-viaduct-bounce:#c9a98a;
+  /* fences and walls (src/render/buildings.ts boundsMesh): dry-stone, mortared stone and their coping, close-board,
+     laths, posts, wire, mesh and railings */
+  --map-bound-drystone:#8b877c; --map-bound-stone:#a99c84; --map-bound-coping:#c4bdae; --map-bound-wood:#75583c;
+  --map-bound-lath:#a2865f; --map-bound-post:#6a5640; --map-bound-wire:#5c5f63; --map-bound-mesh:#6c766f; --map-bound-railing:#26292c;
   --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40;
   --map-trunk:#56473b; --map-branch:#4e443d;
   --map-cover-park:#5b7e44; --map-cover-pitch:#628b48; --map-cover-field:#76884b; --map-cover-wood:#36553a; --map-cover-scrub:#5c7142;
   --map-cover-water:#3c5464; --map-cover-yard:#827f77; --map-cover-car:#6c6b67; --map-cover-bare:#6b6c56; --map-cover-allot:#557940;
   --map-cover-street:#555552; --map-cover-pave:#8a877f; --map-cover-bank:#3c4a33; --map-cover-marking:#d8d6cc;
+  --map-bridge-brick:#7e4636; --map-bridge-stone:#9a9384; --map-bridge-concrete:#a3a199; --map-bridge-concrete-dark:#7f7e78; --map-bridge-steel:#4b5a63; --map-bridge-coping:#b7b0a0; --map-bridge-soffit:#5d5a55;
+  --map-crossing-steel:#5d6366; --map-crossing-white:#e9e7e0; --map-crossing-red:#b3261e; --map-crossing-lamp:#3a1010; --map-crossing-lamp-lit:#ff3a22; --map-crossing-boom:#ffffff;
   /* fields one from the next by a rule (src/render/buildings.ts): late-November leys, pale grazing, stubble and
      ploughland; the hedgerows along their edges seen from afar */
   --map-field-lush:#5f8240; --map-field-pale:#8a9459; --map-field-stubble:#a39a63; --map-field-plough:#6b5a44; --map-hedgerow:#34482c;
@@ -76,13 +82,23 @@
   /* the generic tram and metro (src/sim/units.ts, city), and the city operators' colours (from memory): Metrolink's yellow
      and silver, Nuremberg's VAG blue and white */
   --map-tram-paving:#77746f; --map-street-asphalt:#55575a; --map-street-pavement:#9b968c; --map-metro-wall:#d6d2c6; --map-metro-ceiling:#8f9396; --map-metro-light:#fff6dc;
+  /* metro halls by network (src/data/packs, metro): Paris's white bevelled tiles and navy enamel plates; the Tube's cream
+     tiles and a frieze, by reference, no roundel; the U-Bahn's enamel panels, from memory */
+  --map-metro-plate:#24356b; --map-metro-plate-text:#ffffff;
+  --map-hall-paris-tile:#f6f5f0; --map-hall-paris-ceiling:#e9e7df; --map-hall-paris-plate:#1d2b5e; --map-hall-paris-plate-text:#ffffff;
+  --map-hall-tube-tile:#e8dfc6; --map-hall-tube-ceiling:#5c6166; --map-hall-tube-band:#2b6e4f; --map-hall-tube-plate:#1b3a8c; --map-hall-tube-plate-text:#ffffff;
+  --map-hall-ubahn-panel:#d9dcdc; --map-hall-ubahn-ceiling:#6f7579; --map-hall-ubahn-band:#e0701e; --map-hall-ubahn-plate:#1a4f9c; --map-hall-ubahn-plate-text:#ffffff;
   --map-tram-body:#e4e6e8; --map-tram-lower:#3a3d42; --map-tram-band:#2f6db5; --map-tram-door:#2f6db5; --map-tram-seat:#3f4a5c;
   --map-metro-body:#d9dcdf; --map-metro-lower:#44484e; --map-metro-band:#1f5fa8; --map-metro-door:#1f5fa8; --map-metro-seat:#35425a;
   --map-metrolink-body:#c9cbce; --map-metrolink-lower:#3b3d41; --map-metrolink-band:#f6c400; --map-metrolink-door:#f2b800;
   --map-blackpool-body:#eceae6; --map-blackpool-lower:#4b2a6b; --map-blackpool-band:#6a3b93; --map-blackpool-door:#5a3283;
-  --map-supertram-body:#e9ecef; --map-supertram-lower:#1c4f9c; --map-supertram-band:#e2241a; --map-supertram-door:#1c4f9c;
+  --map-supertram-body:#1f5aa6; --map-supertram-lower:#163f7a; --map-supertram-band:#f08a1c; --map-supertram-door:#e2241a;
   --map-wmmetro-body:#e8eaed; --map-wmmetro-lower:#1f4e9c; --map-wmmetro-band:#2d6fd0; --map-wmmetro-door:#1f4e9c;
   --map-ratp-body:#e6e7e9; --map-ratp-lower:#2d6d6a; --map-ratp-band:#3aa69c; --map-ratp-door:#2d6d6a;
+  /* London's red bus, by reference (a red double-decker with a dark window band; no roundel, no fleet names) */
+  --map-londonbus-body:#c8102e; --map-londonbus-lower:#b00d27; --map-londonbus-band:#1d1d1f; --map-londonbus-door:#9e0b22;
+  /* a Mersey ferry, by reference: white saloon, a dark hull, a red band (no dazzle paint, no names) */
+  --map-merseyferry-body:#f1f1ee; --map-merseyferry-lower:#22252a; --map-merseyferry-band:#b3202a; --map-merseyferry-door:#3a3f47;
   --map-vag-body:#eef0f2; --map-vag-lower:#1d3f86; --map-vag-band:#2457b0; --map-vag-door:#1d3f86;
   --map-northern-body:#f4f5f7; --map-northern-lower:#262e6b; --map-northern-band:#7d3f98; --map-northern-door:#2f3a8c; --map-northern-seat:#444a7c;
   --map-avanti-body:#3b4048; --map-avanti-lower:#25292f; --map-avanti-band:#3fb3a5; --map-avanti-door:#2c3036; --map-avanti-seat:#4a5666;

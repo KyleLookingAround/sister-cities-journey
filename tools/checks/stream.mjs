@@ -13,7 +13,7 @@ import { FAST3G, measure, serve } from '../loadtime.mjs';
 const BUDGET_S = Number(process.env.STREAM_BUDGET_S) || 90;   // s to the start screen on Fast 3G (software WebGL here: most of it is the CPU)
 const BUDGET_KB = 8000;                                       // kB on the wire before the start screen (all of the journey's lines still, for the sim; their geometry streamed next)
 
-export default async function ({ open, ok, side, browser }) {
+export default async function ({ open, ok, side, browser, url }) {
   const b = await browser;
   // the times first, one page at a time with nothing else running (most of a time here is the CPU's), from a server
   // that gzips as GitHub Pages does
@@ -71,7 +71,8 @@ export default async function ({ open, ok, side, browser }) {
         const calls = await page.evaluate(() => window.__journey.events().filter(e => e.kind === 'call').map(e => e.id));
         await page.evaluate(id => window.__journey.jumpToEvent(id, -120), calls[1] ?? calls[0]);
         const t0 = await page.evaluate(() => window.__journey.t);
-        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: 90000, polling: 500 }).catch(() => {});
+        // (held at real time while the heights are tried and given up, so it may take a while)
+        await page.waitForFunction(t => window.__journey.t > t + 150, t0, { timeout: 240000, polling: 500 }).catch(() => {});
         const st = await page.evaluate(() => ({ t: window.__journey.t, loading: !document.getElementById('loading').classList.contains('gone'), w: window.__view.stats().world }));
         ok('stream: with the downloads failing the ride carries on past the next call', st.t > t0 + 150 && !st.loading, `t ${t0.toFixed(0)} → ${st.t.toFixed(0)}, ${JSON.stringify(st.w?.stretches)}`);
         ok('stream: and no errors', !errs.length, errs.slice(0, 2).join(' | '));
@@ -91,17 +92,16 @@ export default async function ({ open, ok, side, browser }) {
       } finally { await ctx.close(); }
     },
     async () => {
-      const { ctx, page } = await open({ width: 390, height: 844 }, { seed: 1, touch: true });
+      // (a page of its own with no service worker, which would serve the code from its cache past the failure)
+      const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
       try {
-        await ctx.addInitScript(() => { window.__sw = 0; });
-        // the page's own code (src/main.ts's chunk) failing, not its entry, which shares the name (vite.config.ts: the
-        // page's input is `main`)
-        const entry = await page.evaluate(() => document.querySelector('script[type="module"][src]')?.getAttribute('src')?.split('/').pop() ?? '');
-        await ctx.route(u => /\/assets\/main-[^/]*\.js$/.test(u.pathname) && !u.pathname.endsWith(`/${entry}`), r => r.abort('failed'));
-        // (in a tab of its own: the first one may already hold the page's code from opening, which no route stops)
-        const tab = await ctx.newPage();
-        await tab.goto(page.url().replace(/\?.*$/, '') + '?from=thusis&to=st-moritz');
-        const out = await tab.waitForFunction(() => { const o = document.querySelector('#loading .ld-out'); return o && !o.hidden && document.querySelector('#loading .ld-out-btn')?.textContent; }, null, { timeout: 60000, polling: 100 }).then(h => h.jsonValue(), () => null);
+        await ctx.addInitScript(() => { window.__seed = 1; window.__walkIn = false; });
+        // (the game's own code, not the page's entry script, which may share its name: the first asked for)
+        let entry = null;
+        await ctx.route(u => /\/assets\/main-[^/]*\.js$/.test(u.pathname), r => { if (!entry || entry === r.request().url()) { entry = r.request().url(); return r.continue(); } return r.abort('failed'); });
+        const page = await ctx.newPage();
+        await page.goto(`${url}?from=thusis&to=st-moritz&sw=0`);
+        const out = await page.waitForFunction(() => { const o = document.querySelector('#loading .ld-out'); return o && !o.hidden && document.querySelector('#loading .ld-out-btn')?.textContent; }, null, { timeout: 60000, polling: 100 }).then(h => h.jsonValue(), () => null);
         ok('stream: a failed load offers a way back too', out === 'Pick another journey', String(out));
       } finally { await ctx.close(); }
     },

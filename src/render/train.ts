@@ -289,7 +289,9 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   const cabWall = cab === 1 ? L / 2 - spec.cab : cab === -1 ? -L / 2 + spec.cab : NaN;
   // the saloon: the car between its end walls (or cab), or on a double-deck unit the deck between its stairs
   const stairEnd = dd ? Math.min(...spec.stairs.map(x => Math.abs(x.to))) : 0;
-  const ia = dd ? -stairEnd : cab === -1 ? cabWall : -L / 2 + g + 0.12, ib = dd ? stairEnd : cab === 1 ? cabWall : L / 2 - g - 0.12;
+  // (a bus's top deck runs from its stair at the back to the windscreen: src/sim/units.ts, busUnit)
+  const bus = spec.id === 'bus' || spec.id === 'ferry', boat = spec.id === 'ferry';
+  const ia = dd ? -stairEnd : cab === -1 ? cabWall : -L / 2 + g + 0.12, ib = bus ? L / 2 - 0.08 : dd ? stairEnd : cab === 1 ? cabWall : L / 2 - g - 0.12;
 
   for (const s of [-1, 1]) {
     // the shell's skin follows the section (src: sectionOf): tucked in at the skirt, leaning in above the waist
@@ -364,12 +366,32 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
       shell.box(0.4, 0.62, top + 1.4, top + 1.45, -0.7, 0.7, panC);                                                                      // the collector head
     }
   }
-  shell.box(xa + 0.3, xb - 0.3, Math.max(0.12, sec.bottom - 0.4), sec.bottom, -hw + 0.25, hw - 0.25, under);
+  // a ferry's hull: dark, from below the water up to the saloon, pointed at the bow and rounded off at the stern
+  if (boat) {
+    shell.box(-L / 2, L / 2, -0.7, sec.bottom, -hw - 0.3, hw + 0.3, lower);
+    for (let k = 1; k <= 6; k++) { const w = (hw + 0.3) * (1 - k / 7); shell.box(L / 2 + (k - 1) * 0.9, L / 2 + k * 0.9, -0.7 + k * 0.08, sec.bottom, -w, w, lower); }
+    for (let k = 1; k <= 2; k++) { const w = (hw + 0.3) * (1 - k / 4); shell.box(-L / 2 - k * 0.8, -L / 2 - (k - 1) * 0.8, -0.5, sec.bottom, -w, w, lower); }
+    // the band down each side, and the bow's foredeck grey
+    for (const z of [-1, 1]) shell.box(-L / 2, L / 2, sec.bottom - 0.25, sec.bottom - 0.1, z > 0 ? hw + 0.3 : -hw - 0.32, z > 0 ? hw + 0.32 : -hw - 0.3, band);
+    shell.box(L / 2, L / 2 + 5.4, sec.bottom, sec.bottom + 0.02, -hw * 0.9, hw * 0.9, roofC);
+  } else shell.box(xa + 0.3, xb - 0.3, Math.max(0.12, sec.bottom - 0.4), sec.bottom, -hw + 0.25, hw - 0.25, under);
   const outline = bodyProfile(spec);
-  for (const e of [-1, 1]) {
+  for (const e of boat ? [] : [-1, 1]) {
     const bx = e * (L / 2 - BOGIE_IN);
     shell.box(bx - 1.3, bx + 1.3, 0.25, 0.85, -1.05, 1.05, bogieC);
     for (const w of [-0.9, 0.9]) for (const z of [-0.78, 0.72]) shell.box(bx + w - 0.42, bx + w + 0.42, 0.02, 0.86, z, z + 0.06, under);
+    if (bus) {
+      // a bus's ends: the front a frame round a pane a deck (the windscreen below, the top deck's above), the back a
+      // plain wall with its upper pane
+      const ex = e * L / 2, w0 = e < 0 ? ex : ex - 0.05, w1 = e < 0 ? ex + 0.05 : ex, ys = [sec.bottom, ...rowsOut.flat(), cant];
+      for (let k = 0; k + 1 < ys.length; k++) {
+        const y0 = ys[k]!, y1 = ys[k + 1]!, glazed = k % 2 === 1 && (e > 0 || k === ys.length - 3);
+        if (!glazed) { shell.box(w0, w1, y0, y1, -hw, hw, livAt((y0 + y1) / 2)); continue; }
+        shell.box(w0, w1, y0, y1, -hw, -hw + 0.12, body); shell.box(w0, w1, y0, y1, hw - 0.12, hw, body);
+        glass.box(w0 + 0.01, w1 - 0.01, y0, y1, -hw + 0.12, hw - 0.12, body);
+      }
+      continue;
+    }
     if (e === -1 ? cab !== -1 : cab !== 1) {
       // a gangway end: the end wall, and half the gap to the next car: the dark bellows of the gangway (its folds a
       // little proud), and the coupler under it, meeting the next car's half at the pitch's end
@@ -392,6 +414,8 @@ export function carGeometry(spec: UnitSpec, cab: -1 | 0 | 1, front: boolean, pan
   for (const e of [-1, 1]) {
     const ex = e < 0 ? ia : ib, w0 = e < 0 ? ex - 0.06 : ex, w1 = e < 0 ? ex : ex + 0.06;
     const ze = lin(cIn), wTop = dd ? cIn + spec.ceilRise * 0.6 : cIn + 0.2;
+    // a bus's front, inside: only a ledge under the windscreen
+    if (bus && e > 0) { inside.box(w0, w1, fl, fl + spec.sill, -ze, ze, wall); inside.box(w0 - 0.25, w1, fl + spec.sill - 0.03, fl + spec.sill, -ze, ze, trim); continue; }
     inside.box(w0, w1, fl, wTop, -ze, -0.5, wall); inside.box(w0, w1, fl, wTop, 0.5, ze, wall); inside.box(w0, w1, fl + Math.min(2.0, spec.ceiling - 0.05), wTop, -0.5, 0.5, wall);
     if (dd) {
       // the opening to the stair: a frame, no door
@@ -570,7 +594,7 @@ export class TrainView {
     this.geos.push(leaf.leaf, leaf.pane);
     const nLeaves = spec.doors.length * 2 * spec.leaves;
     for (let k = 0; k < spec.cars; k++) {
-      const cab: -1 | 0 | 1 = spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
+      const cab: -1 | 0 | 1 = spec.id === 'bus' || spec.id === 'ferry' ? 0 : spec.cars === 1 ? 1 : k === 0 ? -1 : k === spec.cars - 1 ? 1 : 0;
       // a pantograph on the second car of a short unit, and on two cars of a long one (not the diesel Voyager)
       const pan = cab === 0 && !spec.diesel && (spec.cars <= 4 ? k === 1 : k === 2 || k === spec.cars - 3);
       const g = geoFor(cab, cab === 1, pan);

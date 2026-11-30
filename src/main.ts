@@ -40,7 +40,7 @@ import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks } from './app/network.ts';
 import { notice } from './ui/notice.ts';
 import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
@@ -63,9 +63,10 @@ import { Together, buildTogetherUi, loadMode } from './together.ts';
 import { perfReport } from './render/perf.ts';
 import { Culler } from './render/cull.ts';
 import { PACKS, contextFor, withMatch } from './app/packs.ts';
-import { buildStyleAt } from './sim/packs.ts';
+import { buildStyleAt, metroStyleAt } from './sim/packs.ts';
+import { updateCrossings, crossingsInScene } from './render/junctions.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
-import { dressStops } from './sim/stops.ts';
+import { dressHalls, dressStops } from './sim/stops.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
@@ -89,7 +90,7 @@ const journey = choice(), region = NET.regions[NET.places[journey.from]!.region]
 // ?tier=0 draws a built line so too, as the skeleton import would give it, to compare the look
 // a journey from tiled lines onto skeleton ones has its skeleton legs so, the rest from their tiles
 const tier0 = tier0Wanted(), forced = tier0Forced(), osmWanted = new URLSearchParams(location.search).get('osm') !== '0' && (window as { __osm?: number }).__osm !== 0;
-const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice(), prefs.season).date); return dressStops(forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r); };
+const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice(), prefs.season).date); return dressHalls(dressStops(forced ? dressStations(asSkeleton(r)) : tier0 ? dressStations(r) : r), (lat, lon) => metroStyleAt(PACKS, { lat, lon })); };
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
 CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
@@ -110,9 +111,9 @@ let kit: string[] | null = null;
 const saved = load<JourneySave>(SAVE_KEY);
 // the Daily journey (src/sim/daily.ts): one for everyone today; on it, With others gathers on its departures every ten
 // minutes, and riding it far enough keeps the streak (by local date, on the device)
-// (from the iconic journeys the whole network can plan: known once the skeleton is in, which may be just after the
-// start screen; till then no card, so it's never one journey and then another)
-let daily = hasSkeleton() ? dailyJourney() : null, onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
+// (from the iconic journeys the built network can plan, src/app/network.ts: known at once, its streak from prefs, and
+// the same once the skeleton is in)
+let daily = dailyJourney(), onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
 const localDay = () => dayOf(Date.now(), new Date().getTimezoneOffset());
 let dailyNoted = false;
 const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans, Date.now(), { every: onDaily ? DAILY_EVERY : 1 }) : null;
@@ -158,7 +159,7 @@ function makeEnv(): THREE.Texture | null {
 let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
-try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted }); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
+try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks }); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
 screen.progress('terrain', 1);
 if (world) { const w = world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
 const flat = 40;
@@ -175,11 +176,20 @@ const atlas = new DecalAtlas(prefs.quality);
 const worldDecals = new WorldDecals(route, decor, atlas, ground);
 scene.add(worldDecals.group); world?.dress(worldDecals);
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
+/** When each step of the start came (ms since the page began), for the checks and tools/loadtime.mjs. */
+const marks: Record<string, number> = ((window as unknown as { __marks?: Record<string, number> }).__marks = { world: Math.round(performance.now()) });
+const mark = (k: string) => {
+  if (marks[k] !== undefined) return; marks[k] = Math.round(performance.now());
+  // (tools/loadtime.mjs: a request marking the moment, so what was asked for before it can be counted exactly)
+  if ((window as { __markRequests?: boolean }).__markRequests) void fetch(`mark-${k}`).catch(() => null);
+};
+void world?.ready.then(() => mark('ready'));
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true); mark('line'); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
 /** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
  *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
 let lineRoot: THREE.Group | null = null, lineAcc = 1;
+const trainAt = { x: 0, z: 0, dx: 0, dz: 0 };
 function lineTick(x: number, z: number, dt: number, all = false): void {
   lineAcc += dt; if (!lineRoot || (lineAcc < 0.2 && !all)) return; lineAcc = 0;
   const w = window as unknown as { __lineWaiting?: number; __lineBuilt?: number };
@@ -191,7 +201,16 @@ function lineTick(x: number, z: number, dt: number, all = false): void {
 // the loading screen goes once the line is built and the first frame is drawn: the start screen is then over the live view
 let firstFrame!: () => void;
 const framed = new Promise<void>(r => { firstFrame = r; });
-void Promise.all([lineReady, framed]).then(() => { screen.progress('frame', 1); screen.hide(); afterStart(); });
+// behind the loading screen nothing is drawn after the first frame (each costs the building of the start its time on
+// a slow phone); once the line is in, one frame more (its materials made ready), then the start screen
+let covered = true, wantFrame: (() => void) | null = null;
+/** Whether to draw this frame: always once the loading screen has gone; behind it, the first frame and the one asked for. */
+function draw(): boolean {
+  if (!covered || !drawn) return true;
+  if (wantFrame) { const w = wantFrame; wantFrame = null; queueMicrotask(w); return true; }
+  return false;
+}
+void Promise.all([lineReady, framed]).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -203,10 +222,12 @@ const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
 /** Once the start screen is up (docs/DESIGN.md, Loading): the rest of the planner (the skeleton's stations and lines,
  *  for the picker and the Daily journey), then the files for the other times of day, in the background. */
 function afterStart(): void {
+  // (the picker and the Daily card made again once, when the skeleton and the transit runs are all in, the sheet left
+  // where it was; then the page says so, html[data-network="in"], for the checks)
   const more = hasSkeleton() ? Promise.resolve() : loadSkeleton().then(() => {
-    daily = dailyJourney(); onDaily = !!daily && daily.from === journey.from && daily.to === journey.to;
     start.setTrip(tripData());
   });
+  void more.finally(() => { document.documentElement.dataset.network = 'in'; });
   void more.then(() => prepareAll()).catch(e => console.warn('the other times of day could not be loaded', e));
 }
 
@@ -690,15 +711,17 @@ function frame(now: number): void {
     if (outside.active) world.update(outside.focus.x, outside.focus.z, along ? d.dx : rig.forward.x, along ? d.dz : rig.forward.z);
     else world.update(camera.position.x, camera.position.z, along ? d.dx : rig.forward.x, along ? d.dz : rig.forward.z);
   }
+  // the level crossings' barriers and lamps, by where the passenger's train is
+  j.track.at(Math.max(0, Math.min(j.track.length, snap.s)), trainAt); updateCrossings(trainAt.x, trainAt.z, real, now / 1000);
   // the subway: dark while out of sight
   hud.fade(p.fade, snap.caption);
   parts.resize();
   lineTick(camera.position.x, camera.position.z, real);
   culler.update(camera.position, real);
   together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
-  renderer.render(scene, camera);
+  if (draw()) renderer.render(scene, camera);
   aboard.afterRender();
-  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
+  if (!drawn) { drawn = true; mark('frame'); document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
   if (!started) return;
 
   // what's heard
@@ -766,8 +789,8 @@ function legsFrame(real: number, dt: number): void {
   parts.resize();
   lineTick(camera.position.x, camera.position.z, real);
   culler.update(camera.position, real);
-  renderer.render(scene, camera);
-  if (!drawn) { drawn = true; document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
+  if (draw()) renderer.render(scene, camera);
+  if (!drawn) { drawn = true; mark('frame'); document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }
   if (!started) return;
   hudAcc += real; if (hudAcc > 0.25) { hudAcc = 0; tick(); }
   saveAcc += real; if (saveAcc > 3) { saveAcc = 0; persist(); }
@@ -792,6 +815,8 @@ window.__journey = {
   skip, jumpTo: (t: number) => { jumpTo(t); if (onRail()) j.at(T, snap); tick(); },
   /** Jump to a few seconds before an event (by id or name), or `offset` seconds from it. */
   jumpToEvent: (key: string, offset?: number) => { const e = j.events.find(e => e.id === key || e.name === key); if (e) jumpTo(offset === undefined ? e.land : e.t + offset); return !!e; },
+  /** The journey's time when the train is nearest a point (lat, lon), plus `offset` seconds (the shots of a place by the line). */
+  timeNear: (lat: number, lon: number, offset = 0) => { const p = toXZ(lat, lon, route.origin); return j.timeAt(j.track.nearest(p.x, p.z).s) + offset; },
   setRate: (r: Rate) => { clock.rate = r; },
   pause: (v = true) => { clock.paused = v; },
   outside: (on: boolean, preset?: string, dist?: number) => { setOutside(on); if (preset) outside.preset(preset as Preset); if (dist) { outside.train = dist; outside.walk = dist; } },
@@ -860,6 +885,15 @@ window.__view = {
     const a = toXZ(at[0], at[1], route.origin), b = toXZ(look[0], look[1], route.origin);
     pose = [a.x, ground.railLevel(a.x, a.z) + at[2], a.z, b.x, ground.railLevel(b.x, b.z) + look[2], b.z];
   },
+  /** Hold the camera by a point on the line (lat, lon): `along` m along the track from it (negative behind), `across`
+   *  m to its right, `up` m over the rail, looking at the point `lookUp` m over the rail (the shots of meeting places). */
+  poseAt: (lat: number, lon: number, along: number, across: number, up: number, lookUp = 2) => {
+    const q = toXZ(lat, lon, route.origin), s = j.track.nearest(q.x, q.z).s, p = j.track.at(s);
+    const ex = p.x + p.dx * along - p.dz * across, ez = p.z + p.dz * along + p.dx * across;
+    pose = [ex, ground.railLevel(ex, ez) + up, ez, p.x, ground.railLevel(p.x, p.z) + lookUp, p.z];
+  },
+  /** The level crossings in the scene (src/render/junctions.ts), nearest the train first, in lat/lon. */
+  crossings: () => crossingsInScene().map(c => ({ ...toLatLon(c.x, c.z, route.origin), down: c.down, barrier: c.barrier, d: Math.hypot(c.x - trainAt.x, c.z - trainAt.z) })).sort((a, b) => a.d - b.d),
   /** Stand the camera a few metres in front of the nearest platform departure board, looking at it (for the shots). */
   boardPose: (dist = 4.5) => {
     let best: number[] | null = null, bd = Infinity;
