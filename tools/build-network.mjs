@@ -425,11 +425,13 @@ const opOf = (t, kind, cc) => {
   return OPERATOR_NOW[o] ?? o;
 };
 /** When a pattern's trains leave: a sleeper once a night, a night line hourly through the small hours, any other at set
- *  minutes past each hour through the day. */
+ *  minutes past each hour through the day, the last in by half past midnight. */
 const timesFor = (night, every, pid, run, kind) => {
   if (night === 'sleeper') return sleeperDep(run, pid);
   const off = hash(pid) % every, minutes = []; for (let m = off; m < 60; m += every) minutes.push(m);
-  return { minutes, hours: night === 'night' ? [0, 5] : kind === 'regional' ? [6, 23] : [7, 21] };
+  // (the last train of the day in by half past midnight, as real last trains are: the night is the sleepers')
+  const [h0, h1] = night === 'night' ? [0, 5] : kind === 'regional' ? [6, 23] : [7, 21];
+  return { minutes, hours: night === 'night' ? [h0, h1] : [h0, Math.max(h0, Math.min(h1, Math.floor((24 * 60 + 30 - (run || 0) - minutes[minutes.length - 1]) / 60)))] };
 };
 /** The generic sleeper's coaches, until a particular one is drawn (its running the country's intercity unit's). */
 const SLEEPER_UNIT = { unit: 'Sleeper coaches', cars: 12 };
