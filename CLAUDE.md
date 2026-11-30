@@ -12,6 +12,7 @@ These notes are the short core every session needs. The details live with their 
 | Where the map data comes from, its licences, and the tools | `docs/DATA.md` |
 | Why things are shaped this way | `docs/decisions/` |
 | The standing brief for every workstream: scale first, performance always | `docs/STREAM-BRIEF.md` |
+| Golden views, line strips on change, the daily digest | `docs/REVIEW-TOOLS.md` |
 
 Keep them true: a change to how something works updates its topic's file in the same commit.
 
@@ -39,6 +40,7 @@ Until the owner calls the first shareable release, speed wins and things may bre
 - `npm run build` refuses to run on a broken rule (`tools/rules.mjs`) or a type error (`tsc`, strict with `noUncheckedIndexedAccess` and `verbatimModuleSyntax`), then builds into `dist/` with Vite. `src/` and `test/` are TypeScript; `tools/` stays plain Node and loads the sim through `tsx`.
 - `npm test` runs the sim tests (`test/`, `node:test` through `tsx`, no browser). `npm run check` runs the rules, the tests, the build, then the browser check groups in `tools/checks/` (`node tools/check.mjs <group>` for one). Each group's opening comment ends with a `Covers:` line. Every page is seeded through `window.__seed`.
 - `npm run dev` for a live page. `npm run shots` after a build writes phone (portrait, landscape, 320 px), tablet and desktop screenshots to `build/shots/`. `node tools/linestrip.mjs --from <id> --to <id>` after a build writes contact sheets and slit-scan strips of a whole line to `build/strips/` (docs/DESIGN.md, Reading a whole line).
+- `node tools/golden.mjs` after a build renders the key views in `tools/golden.json` and compares each with its reference in `tools/golden/`, writing side-by-sides sorted by change to `build/golden/index.html` (`--quick` for a third of them, `--lines origin/main` adds contact sheets of lines the branch changes, `--accept` takes intended changes as the new references). `node tools/digest.mjs [--since YYYY-MM-DD] [--inline]` writes the owner's daily digest to `build/digest/index.html` (docs/REVIEW-TOOLS.md). Look at the golden report when you've touched the look or the world.
 - Chromium is at `/opt/pw-browsers/chromium` in web sessions; the session-start hook points the checks at it.
 
 ## What's new

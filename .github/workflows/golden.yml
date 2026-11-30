@@ -1,0 +1,63 @@
+name: Golden views
+
+# The review tools (docs/REVIEW-TOOLS.md): renders the golden views (tools/golden.json) of a stream's branch, compares
+# them with the references in tools/golden/, adds contact sheets of any line whose data or world tiles the branch
+# changes, and uploads build/golden/ as the golden-report artifact (open its index.html). Never blocks: a changed view
+# isn't a failure, it's for the coordinator and the stream to look at. The quick set on a branch, every view on main
+# and by hand.
+on:
+  push:
+    branches: ['stream/**', main]
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'public/**'
+      - 'vite.config.ts'
+      - 'tools/golden.json'
+      - 'tools/golden.mjs'
+      - 'tools/golden/**'
+      - '.github/workflows/golden.yml'
+  workflow_dispatch:
+    inputs:
+      views:
+        description: 'Which views: quick or all'
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: golden-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/build.mjs
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+      - name: Render and compare
+        run: |
+          set -- --jobs 3
+          if [ "${{ github.ref_name }}" != "main" ]; then set -- "$@" --lines origin/main; fi
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_name }}" != "main" ]; then set -- "$@" --quick; fi
+          if [ "${{ inputs.views }}" = "quick" ]; then set -- "$@" --quick; fi
+          node tools/golden.mjs "$@"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-report
+          path: build/golden/
+          retention-days: 14
