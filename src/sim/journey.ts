@@ -12,13 +12,15 @@
 import { rand } from './random.ts';
 import { Track, lineSpeed, sideOf } from './route.ts';
 import { Condensed, darkSpans } from './condense.ts';
-import { borderWords } from './borders.ts';
+import { borderWords, countryOfLang, langOf } from './borders.ts';
+import { timeChangeWords } from './zones.ts';
 import { toXZ } from './geo.ts';
 import { platformFit } from './platform.ts';
 import { choosable, runsOf, type Run } from './services.ts';
 import { Crowd } from './crowd.ts';
 import { walkInFor, type WalkIn } from './walkin.ts';
-import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, type Seat, type SeatPref, type UnitSpec } from './units.ts';
+import { fill, listIn, sayTime, sayingsFor } from './announce.ts';
+import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, lineFacts, type Seat, type SeatPref, type UnitSpec } from './units.ts';
 import type { CallDef, PlaceDef, RailLegDef, RouteDef } from './types.ts';
 import type { RunState } from './day.ts';
 
@@ -231,7 +233,7 @@ export class Journey {
     const roll = rand(g) < ALTER;
     const altered = variant !== null && (opts.alter ?? (state ? state.alter : roll));
     this.leg = altered ? variant!.leg : this.run.leg;
-    this.unit = unitFor(state ? { ...this.leg.service, cars: state.cars } : this.leg.service, opts.seat?.deck ?? DEFAULT_SEAT.deck);
+    this.unit = unitFor(state ? { ...this.leg.service, cars: state.cars } : this.leg.service, opts.seat?.deck ?? DEFAULT_SEAT.deck, lineFacts(this.leg));
     this.length = trainLength(this.unit);
     this.track = new Track(this.leg.track, route.origin);
     if (this.leg.condense) {
@@ -278,7 +280,8 @@ export class Journey {
     const runIn = this.runTo(first.at - APPROACH, Math.min(APPROACH_V, this.limitOver(first.at - APPROACH)), first.at);
     const lead = firstDep - RUN_IN - this.start;
     this.tSeen = lead + delay0 - runIn.s.length * DT;
-    sv.push(...runIn.s); vv.push(...runIn.v);
+    // appended a value at a time: a long run's timeline is too long to spread as arguments
+    for (const x of runIn.s) sv.push(x); for (const x of runIn.v) vv.push(x);
     const now = () => this.tSeen + sv.length * DT;
     for (let i = 0; i < this.stops.length; i++) {
       const st = this.stops[i]!;
@@ -303,7 +306,7 @@ export class Journey {
         leg = { s: [...a.s, ...new Array<number>(n).fill(holdS), ...b.s], v: [...a.v, ...new Array<number>(n).fill(0), ...b.v] };
         this.hold = { s: holdS, from, to: from + n * DT };
       }
-      sv.push(...leg.s); vv.push(...leg.v);
+      for (const x of leg.s) sv.push(x); for (const x of leg.v) vv.push(x);
     }
     const last = this.stops[this.stops.length - 1]!;
     for (let k = 0; k < 600; k++) { sv.push(last.at); vv.push(0); }
@@ -608,20 +611,19 @@ export class Journey {
   private makeAnnouncements(): void {
     const svc = this.leg.service, op = svc.operator, first = this.stops[0]!, last = this.stops[this.stops.length - 1]!;
     const names = this.stops.slice(1).map(s => s.name);
-    const list = (xs: string[]) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs[0] ?? '');
     const depHm = first.call.dep ? first.call.dep.slice(0, 5) : hhmm(this.start + first.dep);
     const plang = first.place.lang || svc.lang;
-    // the platform's, made from the timetable, in the first place's language
-    if (this.alteration) this.announcements.push({ t: this.alteration.t, lang: plang, where: 'platform', operator: op,
-      text: `Platform alteration. The ${depHm} ${op} service to ${svc.headsign} will now depart from platform ${this.alteration.to}.` });
-    const pf = first.platform ? `platform ${first.platform}` : 'this platform';
+    // the platform's, made from the timetable, in the first place's language and its way of saying things
+    // (src/data/countries/announce.json)
+    const P = sayingsFor(plang), T = sayingsFor(svc.lang), time = sayTime(depHm, P.say), base = { op, to: svc.headsign, time };
+    if (this.alteration) this.announcements.push({ t: this.alteration.t, lang: plang, where: 'platform', operator: op, text: fill(P.alter, { ...base, p: this.alteration.to }) });
+    const pf = first.platform ? fill(P.platform, { p: first.platform }) : P.here;
     const sayNext = Math.max(this.alteration ? this.alteration.walked + 5 : 3, first.arr - 75);
     const lateBy = Math.round((first.dep - first.ttDep) / 60);
     this.announcements.push({ t: sayNext, lang: plang, where: 'platform', operator: op,
-      text: `The next train to arrive at ${pf} is the ${depHm} ${op} service to ${svc.headsign}. ${names.length > 1 ? `Calling at ${list(names)}.` : `Non-stop to ${names[0]}.`}`
-        + (lateBy >= 2 ? ` This train is running approximately ${lateBy} minutes late.` : '') + (this.unit.cars !== this.leg.service.cars ? ` This train is formed of ${this.unit.cars} coaches only.` : '') });
-    if (this.hold) this.announcements.push({ t: this.hold.from + 12, lang: svc.lang, where: 'train', operator: op,
-      text: `We're being held at a red signal just outside ${last.name}, waiting for a train in front to clear the platform. We should be on the move again shortly.` });
+      text: fill(names.length > 1 ? P.arrive : P.arriveNonstop, { ...base, platform: pf, p: first.platform ?? '', calls: listIn(names, P.and) })
+        + (lateBy >= 2 ? ' ' + fill(P.late, { m: lateBy }) : '') + (this.unit.cars !== this.leg.service.cars ? ' ' + fill(P.short, { cars: this.unit.cars }) : '') });
+    if (this.hold) this.announcements.push({ t: this.hold.from + 12, lang: svc.lang, where: 'train', operator: op, text: fill(T.hold, { last: last.name }) });
     const given = this.leg.announcements ?? [];
     for (const a of given) {
       let t = NaN;
@@ -634,22 +636,39 @@ export class Journey {
     // crossing a border: the welcome in the country's language (and the train's own, if another), said once the train
     // is out in the open in the new country (borders.ts, the country packs)
     const dark = darkSpans(this.leg.features ?? []);
+    // and, into a country on other clocks, the local time now, once, after the welcome (src/sim/zones.ts)
+    let was = this.countryAt(first.at);
     for (const b of this.leg.borders ?? []) {
-      if (!(b.at > first.at && b.at < last.at)) continue;
+      if (!(b.at > first.at && b.at < last.at)) { if (b.at <= first.at) was = b.to; continue; }
       const under = dark.find(([x, y]) => b.at >= x && b.at <= y), t = this.timeAt(under ? under[1] : b.at) + (under ? 12 : 4);
-      for (const w of borderWords(b.to, svc.lang)) if (Number.isFinite(t) && t < last.arr - 60) this.announcements.push({ t, lang: w.lang, text: w.text, where: 'train', operator: op });
+      const words = borderWords(b.to, svc.lang);
+      for (const w of words) if (Number.isFinite(t) && t < last.arr - 60) this.announcements.push({ t, lang: w.lang, text: w.text, where: 'train', operator: op });
+      // in the train's language, then the new country's if it's another
+      const tc = t + 6 + words.length * 9, langs = [svc.lang, langOf(b.to, svc.lang)].filter((l, i, a) => a.findIndex(x => x.split('-')[0] === l.split('-')[0]) === i);
+      langs.forEach((l, i) => {
+        const change = timeChangeWords(was, b.to, this.route.date, this.start + tc, this.route.base ?? 'GB', l);
+        if (change && Number.isFinite(tc) && tc < last.arr - 60) this.announcements.push({ t: tc + i * 8, lang: change.lang, text: change.text, where: 'train', operator: op });
+      });
+      was = b.to;
     }
     // where the data says nothing, the usual words, from the data
     if (!given.some(a => 'board' in a.when)) this.announcements.push({ t: first.dep + 15, lang: svc.lang, where: 'train', operator: op,
-      text: `Welcome aboard this ${op} service to ${svc.headsign}. ${names.length > 1 ? `We will be calling at ${list(names)}.` : `Our next and final stop is ${names[0]}.`}` });
+      text: fill(names.length > 1 ? T.welcome : T.welcomeLast, { op, to: svc.headsign, calls: listIn(names, T.and), next: names[0] ?? '' }) });
     for (let i = 1; i < this.stops.length; i++) {
       const st = this.stops[i]!;
       if (given.some(a => 'approach' in a.when && a.when.approach === st.id)) continue;
       const end = st === last;
       this.announcements.push({ t: Math.max(st.arr - 50, this.prevDep(st) + 12), lang: svc.lang, where: 'train', operator: op,
-        text: end ? `We will shortly be arriving at ${st.name}, where this train terminates. Please remember to take all your belongings with you.` : `The next station is ${st.name}.` });
+        text: fill(end ? T.last : T.next, { next: st.name, op }) });
     }
     this.announcements.sort((a, b) => a.t - b.t);
+  }
+
+  /** The country the train is in at chainage s: the first stop's (from its language), then each border passed. */
+  countryAt(s: number): string {
+    let c = countryOfLang(this.stops[0]?.place.lang || this.leg.service.lang || 'en-GB');
+    for (const b of this.leg.borders ?? []) if (b.at <= s) c = b.to;
+    return c;
   }
 
   private prevDep(st: Stop): number { const i = this.stops.indexOf(st); return i > 0 ? this.stops[i - 1]!.dep : 0; }

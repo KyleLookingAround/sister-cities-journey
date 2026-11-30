@@ -57,6 +57,8 @@
 //             cutting's walls beyond the station), bridge (Heaton Moor Road bridge's fascia), hoardings (Stockport's
 //             poster boards along a platform), subway (Stockport's subway), paper (a newspaper on the seat
 //             opposite), heilbronn and heilbronn-bridge (Heilbronn Hbf's hoardings, the Karl-Wüst-Straße bridge)
+//   climate-<region>-<month>[-seat]  each region high over the line (or from the seat) halfway, at two dates, seeded;
+//             climate-albula-snow  the Albula in January in the rain (snow up there);  climate-paris-hud  the clock in France
 //   culture-cadolzburg, culture-zirndorf, culture-fuerth, culture-nuernberg  the Franconian packs' decals at the route's stations
 //   picker-from, picker-search, picker-to, picker-iconic, picker-filter, picker-saved  the journey picker on the start
 //             screen: the From sheet, "man" searched, the To sheet, the iconic journeys, Germany's stations, and Saved
@@ -220,12 +222,14 @@ Object.assign(MOMENTS, {
 });
 // the area review (docs/reviews/areas.md): the same six moments in every region, from its first station to its last:
 // review-<region>-platform (on the first platform as the train runs in), -seat (from the seat halfway, looking out),
-// -outside (alongside at two thirds), -high (Outside high at a third), -town (running in to the last station), -dusk (the
-// seat halfway at dusk). The bodies are strings because a moment's go is sent to the page as its source.
+// -outside (alongside at two thirds), -high (Outside high at a third), -town (running in to the last station), -board (the
+// departure board and clock on the first platform), -dusk (the seat halfway at dusk). The bodies are strings because a moment's go is sent to the page as its source.
 const REVIEW = { manchester: ['stockport', 'piccadilly'], heilbronn: ['neckarsulm', 'heilbronn-hbf'], beziers: ['beziers', 'agde'],
   channel: ['london-st-pancras-international', 'paris-gare-du-nord'], fuerth: ['cadolzburg', 'nurnberg-hauptbahnhof'], albula: ['thusis', 'st-moritz'],
   // skeleton lines (tier 0, the whole of Great Britain by rule): the West Highland, the Conwy Valley, London's suburbs, the St Ives branch
-  'gb-highland': ['fort-william', 'mallaig'], 'gb-wales': ['llandudno', 'blaenau-ffestiniog'], 'gb-london': ['london-waterloo', 'clapham-junction'], 'gb-cornwall': ['st-erth', 'st-ives'] };
+  'gb-highland': ['fort-william', 'mallaig'], 'gb-wales': ['llandudno', 'blaenau-ffestiniog'], 'gb-london': ['london-waterloo', 'clapham-junction'], 'gb-cornwall': ['st-erth', 'st-ives'],
+  // the backbone from Manchester, built in detail: the Hope Valley, the Pennines to Leeds, the West Coast into Euston, Liverpool
+  'hope-valley': ['hazel-grove', 'sheffield'], pennines: ['piccadilly', 'leeds'], euston: ['rugby', 'london-euston'], liverpool: ['oxford-road', 'liverpool-lime-street'] };
 const lookOut = "setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400);";
 for (const [r, [from, to]] of Object.entries(REVIEW)) {
   const init = { from, to }, only = ['phone'];
@@ -235,9 +239,30 @@ for (const [r, [from, to]] of Object.entries(REVIEW)) {
     [`review-${r}-outside`]: { only, init, wait: 3500, go: new Function('j', "j.jumpTo(j.duration * 0.66); j.outside(true, 'alongside', 55);") },
     [`review-${r}-high`]: { only, init, wait: 3500, go: new Function('j', "j.jumpTo(j.duration * 0.33); j.outside(true, 'high', 170);") },
     [`review-${r}-town`]: { only, init, wait: 3000, go: new Function('j', "j.jumpToEvent('end', -30);") },
+    // the departure board and clock on the first platform (src/render/boards.ts), the camera stood in front of the nearest
+    [`review-${r}-board`]: { only, init, wait: 4000, go: new Function('j', "j.jumpToEvent('arrive', -40); setTimeout(() => window.__view.boardPose(5.5), 1500);") },
     [`review-${r}-dusk`]: { only, init, when: 'dusk', wait: 3000, go: new Function('j', `j.jumpTo(j.duration * 0.5); ${lookOut}`) },
   });
 }
+// the Outside views with the train in a tunnel (the Albula line's Runplanas-Tunnel): Alongside and Behind should rise
+// clear of the hillside, not sit in its trees
+Object.assign(MOMENTS, {
+  'review-tunnel-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'alongside', 55); } },
+  'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
+});
+// the weather and the light by place and date (src/sim/climate.ts, src/sim/weather.ts, src/sim/sun.ts): each region on
+// the outside camera halfway (climate-<region>-<month>) in its region's November and in another month, seeded (seed 1);
+// climate-albula-snow the Albula in January with the weather fixed to Rain (it falls as snow up there); climate-paris-hud
+// the HUD's clock in France after the Channel Tunnel, an hour on (phone).
+const CLIMATE = { manchester: [['nov', '2026-11-28'], ['jul', '2026-07-15']], beziers: [['nov', '2026-11-28'], ['jul', '2026-07-15']],
+  fuerth: [['nov', '2026-11-10'], ['may', '2026-05-12']], albula: [['nov', '2026-11-28'], ['jan', '2027-01-20']], channel: [['nov', '2026-11-28'], ['mar', '2026-03-20']] };
+for (const [r, dates] of Object.entries(CLIMATE)) for (const [m, date] of dates) {
+  const [from, to] = REVIEW[r];
+  MOMENTS[`climate-${r}-${m}`] = { only: ['phone'], init: { from, to, date }, wait: 3500, go: new Function('j', "j.jumpTo(j.duration * 0.5); j.outside(true, 'high', 120);") };
+  MOMENTS[`climate-${r}-${m}-seat`] = { only: ['phone'], init: { from, to, date }, wait: 3000, go: new Function('j', `j.jumpTo(j.duration * 0.45); ${lookOut}`) };
+}
+MOMENTS['climate-albula-snow'] = { only: ['phone', 'desktop'], weather: 'rain', init: { from: 'thusis', to: 'st-moritz', date: '2027-01-20' }, wait: 4000, go: new Function('j', "j.jumpTo(j.duration * 0.8); j.outside(true, 'alongside', 55);") };
+MOMENTS['climate-paris-hud'] = { only: ['phone'], init: { from: 'london-st-pancras-international', to: 'paris-gare-du-nord' }, wait: 2500, go: new Function('j', "const a = j.announcements().find(a => /local time/.test(a.text)); j.jumpTo(a ? a.t + 20 : j.duration * 0.8);") };
 Object.assign(MOMENTS, {
   'outside-viaduct': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'alongside', 55); } },
   'outside-high': { only: ['phone', 'desktop'], wait: 3000, go: j => { const e = j.events().find(e => /mersey/i.test(e.name)) ?? j.events().find(e => /viaduct/i.test(e.id) && e.kind === 'feature'); j.jumpTo(e ? e.t : 200); j.outside(true, 'high', 170); } },
@@ -347,6 +372,7 @@ for (const [name, w, h, touch] of SIZES) {
       if (a.way) window.__way = a.way; if (a.to) window.__to = a.to; if (a.from) window.__from = a.from; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
       window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.to) window.__to = a.to; if (a.from) window.__from = a.from; if (a.tier !== undefined) window.__tier = a.tier; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
+      window.__date = a.date ?? '2026-11-28';
       try { localStorage.clear(); const pr = {}; if (a.seat || a.deck) pr.seat = { side: a.seat ?? 'auto', aisle: false, facing: 'forward', table: true, deck: a.deck ?? 'upper' }; if (a.quality) pr.quality = a.quality;
         if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));
         if (a.shared) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {}

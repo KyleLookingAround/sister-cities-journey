@@ -1,0 +1,95 @@
+// How long the page takes to reach the start screen, and how much it downloads before it, for a set of journeys, on
+// a throttled phone-like connection and unthrottled (docs/DESIGN.md, Loading). Serves the built page (dist/) gzipped,
+// as GitHub Pages does, and counts every response's bytes on the wire (the elevation tiles from the open data
+// registry too) up to the moment the start screen is up, then how much more comes in during the first minute of the
+// ride at 16x.
+//   node tools/loadtime.mjs                 every journey, both connections
+//   node tools/loadtime.mjs --fast          unthrottled only
+//   node tools/loadtime.mjs --only plymouth one journey (by a word in its from or to)
+//   node tools/loadtime.mjs --dist build/before/dist   another build (to compare)
+//   node tools/loadtime.mjs --list          the biggest files before the start screen
+//   node tools/loadtime.mjs --ride          also ride a minute at 16x and report what streams in then
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { gzipSync } from 'node:zlib';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2), dist = join(root, args.includes('--dist') ? args[args.indexOf('--dist') + 1] : 'dist'), only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null, ride = args.includes('--ride');
+export const JOURNEYS = [
+  ['stockport', 'piccadilly'], ['piccadilly', 'london-euston'], ['london-st-pancras-international', 'paris-gare-du-nord'],
+  ['thusis', 'st-moritz'], ['cadolzburg', 'nurnberg-hauptbahnhof'], ['plymouth', 'inverness'],
+];
+// Chrome DevTools' Fast 3G (as Lighthouse's mobile preset had it): 1.6 Mbit/s down, 750 kbit/s up, 150 ms round trip
+// (562.5 ms with DevTools' latency factor), so a phone on a middling signal
+export const FAST3G = { offline: false, latency: 562.5, downloadThroughput: 1.6e6 / 8 * 0.9, uploadThroughput: 750e3 / 8 * 0.9 };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.bin': 'application/octet-stream' };
+const ZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest']);
+
+/** The built page served from dist/ under its base path, gzipped where Pages would; returns its address. */
+export async function serve() {
+  const base = (readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/[^"]*?\/)assets\//) || [, '/'])[1], zipped = new Map();
+  const server = createServer((req, res) => {
+    try {
+      const path = decodeURIComponent(req.url.split('?')[0]);
+      if (!path.startsWith(base)) { res.writeHead(404); res.end(); return; }
+      let p = join(dist, normalize(path.slice(base.length).replace(/^\/+/, '') || 'index.html'));
+      if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
+      if (!p.startsWith(dist) || !existsSync(p) || !statSync(p).isFile()) { res.writeHead(404); res.end(); return; }
+      const ext = extname(p), gz = ZIP.has(ext) && /gzip/.test(req.headers['accept-encoding'] ?? '');
+      let body = readFileSync(p);
+      if (gz) { if (!zipped.has(p)) zipped.set(p, gzipSync(body)); body = zipped.get(p); }
+      res.writeHead(200, { 'content-type': TYPES[ext] || 'application/octet-stream', ...(gz ? { 'content-encoding': 'gzip' } : {}), 'cache-control': 'no-store' });
+      res.end(body);
+    } catch { res.writeHead(404); res.end(); }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  return { server, url: `http://127.0.0.1:${server.address().port}${base}` };
+}
+
+/** One journey's load: ms to the start screen, bytes and requests before it (and after it, riding, with ride). */
+export async function measure(browser, url, [from, to], { throttle = null, rideFor = 0, query = '' } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  await ctx.addInitScript(() => { window.__seed = 1; window.__walkIn = false; localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ shadows: false, sharp: false })); });
+  const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
+  await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  if (throttle) await cdp.send('Network.emulateNetworkConditions', throttle);
+  let bytes = 0, reqs = 0, failed = 0, phase = 'load'; const after = { bytes: 0, reqs: 0 }, big = new Map();
+  const sizes = [];
+  cdp.on('Network.loadingFinished', e => { if (phase === 'load') { bytes += e.encodedDataLength; reqs++; sizes.push([e.encodedDataLength, big.get(e.requestId) ?? '?']); } else { after.bytes += e.encodedDataLength; after.reqs++; } });
+  cdp.on('Network.responseReceived', e => { big.set(e.requestId, e.response.url.replace(/^.*\//, '')); });
+  cdp.on('Network.loadingFailed', () => { failed++; });
+  const errs = []; page.on('pageerror', e => errs.push(e.message));
+  const t0 = Date.now();
+  // (the cache on the device off: a service worker's fetches are another target's, uncounted)
+  await page.goto(`${url}?from=${from}&to=${to}&sw=0${query}`, { timeout: 0 });
+  const up = await page.waitForFunction(() => document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)'), null, { timeout: 600000, polling: 100 }).then(() => true, () => false);
+  const ms = Date.now() - t0, journey = await page.evaluate(() => document.querySelector('section.start h2, section.start .route')?.textContent ?? '');
+  const out = { from, to, ms, up, bytes, reqs, failed, errs: errs.slice(0, 2), journey, biggest: sizes.sort((a, b) => b[0] - a[0]).slice(0, 12) };
+  if (rideFor) {
+    phase = 'ride';
+    await page.evaluate(() => { document.querySelector('.start [data-act="start"], .start button.go')?.click(); });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { const b = [...document.querySelectorAll('[data-rate]')].find(x => x.getAttribute('data-rate') === '16'); b?.click(); });
+    let shown = false; const tEnd = Date.now() + rideFor;
+    while (Date.now() < tEnd) { shown ||= await page.evaluate(() => !document.getElementById('loading')?.classList.contains('gone')); await page.waitForTimeout(500); }
+    out.ride = { ...after, loadingShown: shown };
+  }
+  await ctx.close();
+  return out;
+}
+
+const kb = b => `${(b / 1024).toFixed(0)} kB`;
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { server, url } = await serve(), exe = process.env.CHROMIUM_PATH;
+  const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] });
+  const nets = args.includes('--fast') ? [['unthrottled', null]] : args.includes('--slow') ? [['Fast 3G', FAST3G]] : [['unthrottled', null], ['Fast 3G', FAST3G]];
+  for (const j of JOURNEYS.filter(j => !only || j.some(x => x.includes(only)))) for (const [name, t] of nets) {
+    const r = await measure(browser, url, j, { throttle: t, rideFor: ride ? 60000 : 0 }).catch(e => ({ up: false, ms: 0, bytes: 0, reqs: 0, failed: 0, errs: [String(e.message).split('\n')[0]] }));
+    console.log(`${j.join(' → ').padEnd(56)} ${name.padEnd(12)} ${r.up ? (r.ms / 1000).toFixed(1).padStart(6) + ' s' : '  never'}  ${kb(r.bytes).padStart(9)}  ${String(r.reqs).padStart(4)} req${r.failed ? `  ${r.failed} failed` : ''}${r.ride ? `  ride: ${kb(r.ride.bytes)} in ${r.ride.reqs} req${r.ride.loadingShown ? ', LOADING SHOWN' : ''}` : ''}${r.errs.length ? '  ' + r.errs.join(' | ') : ''}`);
+    if (args.includes('--list')) for (const [n, u] of r.biggest ?? []) console.log(`      ${kb(n).padStart(9)}  ${u}`);
+  }
+  await browser.close(); server.close();
+}

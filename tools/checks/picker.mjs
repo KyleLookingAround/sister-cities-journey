@@ -135,6 +135,8 @@ export default async function ({ open, ok, side }) {
       try {
         await ctx.addInitScript(() => { window.__today = '2026-12-01'; });
         await page.goto(page.url().replace(/\?.*$/, '')); await ready(page);
+        // (the card comes once the whole network is in, just after the start screen: docs/DESIGN.md, Loading)
+        await page.waitForSelector('.start [data-daily]', { timeout: 60000 }).catch(() => {});
         const card = () => page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c && { tag: c.tagName, here: c.classList.contains('here'), label: c.querySelector('.label')?.textContent, name: c.querySelector('b')?.textContent, streak: c.querySelector('[data-streak]')?.textContent ?? '', today: /Ridden today/.test(c.textContent), count: !c.querySelector('.daily-count')?.hidden }; });
         let c = await card(); const name = c?.name;
         // (the day's pick moves as lines are built: a day whose pick is the default journey would already be on it)

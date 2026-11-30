@@ -1,23 +1,1107 @@
 {
-  "note": "The weather's odds by month for the route's region: how often each kind of day comes up, and the temperature. From memory of the Met Office's 1991-2020 averages for Manchester (Ringway and Woodford): in November about 13 days with a millimetre of rain or more, about 55 hours of sunshine, highs near 10 C and lows near 4 C, air frost on a few nights, and fog on a few mornings. The split between overcast, drizzle and rain is a judgement, not a statistic: to check against the Met Office's station data before calling it real.",
-  "places": {
-    "manchester": {
-      "11": {
-        "kinds": { "clear": 0.11, "fair": 0.17, "overcast": 0.27, "drizzle": 0.17, "rain": 0.2, "fog": 0.08 },
-        "high": 10, "low": 4, "frost": 0.35
-      },
-      "12": {
-        "kinds": { "clear": 0.1, "fair": 0.15, "overcast": 0.28, "drizzle": 0.17, "rain": 0.22, "fog": 0.08 },
-        "high": 7.5, "low": 2, "frost": 0.45
-      }
+ "note": "The climate the seeded weather draws from (src/sim/climate.ts): a few anchors, each a region you'd know by its weather, with each season's odds of each kind of day, its mean high and low (C, at the anchor's height in m), the share of frosty nights, the share of wet days that are snow, and the wind (m/s). A place takes a blend of the anchors near it, weighted by distance against each one's reach (km), so the weather changes smoothly along a journey; anywhere far from all of them takes a blend of the nearest. The figures were read from ERA5 reanalysis (Copernicus Climate Change Service, through Open-Meteo, CC BY 4.0), mid-month fortnights of 2018 to 2020, on 30 November 2026, and kept to what makes each place recognisable; where an anchor's figures were tuned towards its highlight, its note says so.",
+ "anchors": {
+  "north-west-england": {
+   "name": "Manchester and the North West",
+   "at": [
+    53.48,
+    -2.24
+   ],
+   "km": 130,
+   "height": 283,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.04,
+      "fair": 0.23,
+      "overcast": 0.21,
+      "drizzle": 0.28,
+      "rain": 0.22,
+      "fog": 0.02
+     },
+     "high": 6.2,
+     "low": 1.8,
+     "frost": 0.31,
+     "snow": 0,
+     "wind": 5.9
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.15,
+      "fair": 0.26,
+      "overcast": 0.22,
+      "drizzle": 0.23,
+      "rain": 0.15,
+      "fog": 0
+     },
+     "high": 10.7,
+     "low": 3.6,
+     "frost": 0.15,
+     "snow": 0.02,
+     "wind": 4.8
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.08,
+      "fair": 0.29,
+      "overcast": 0.23,
+      "drizzle": 0.26,
+      "rain": 0.14,
+      "fog": 0
+     },
+     "high": 16.9,
+     "low": 10.6,
+     "frost": 0,
+     "snow": 0,
+     "wind": 4.3
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.13,
+      "fair": 0.2,
+      "overcast": 0.17,
+      "drizzle": 0.33,
+      "rain": 0.17,
+      "fog": 0
+     },
+     "high": 12,
+     "low": 6.5,
+     "frost": 0.04,
+     "snow": 0,
+     "wind": 5.1
     }
+   },
+   "note": "Manchester's drizzle: wet days brought to about the Met Office's 1991-2020 rain days (ERA5's three years read wetter), more of them drizzle than downpour."
   },
-  "kinds": {
-    "clear": { "cloud": 0.08, "rain": 0, "fog": 9000 },
-    "fair": { "cloud": 0.45, "rain": 0, "fog": 7000 },
-    "overcast": { "cloud": 0.9, "rain": 0, "fog": 4200 },
-    "drizzle": { "cloud": 0.97, "rain": 0.35, "fog": 2600 },
-    "rain": { "cloud": 1, "rain": 0.85, "fog": 1900 },
-    "fog": { "cloud": 0.85, "rain": 0, "fog": 380 }
+  "yorkshire": {
+   "name": "Yorkshire and the North East",
+   "at": [
+    54,
+    -1.3
+   ],
+   "km": 130,
+   "height": 263,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.05,
+      "fair": 0.19,
+      "overcast": 0.17,
+      "drizzle": 0.23,
+      "rain": 0.35,
+      "fog": 0.01
+     },
+     "high": 6.1,
+     "low": 1.7,
+     "frost": 0.29,
+     "snow": 0,
+     "wind": 6
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.16,
+      "fair": 0.27,
+      "overcast": 0.2,
+      "drizzle": 0.19,
+      "rain": 0.18,
+      "fog": 0
+     },
+     "high": 10.4,
+     "low": 3.7,
+     "frost": 0.14,
+     "snow": 0.02,
+     "wind": 5.1
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.06,
+      "fair": 0.21,
+      "overcast": 0.14,
+      "drizzle": 0.31,
+      "rain": 0.27,
+      "fog": 0.01
+     },
+     "high": 16.6,
+     "low": 10.6,
+     "frost": 0,
+     "snow": 0,
+     "wind": 4.4
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.09,
+      "fair": 0.2,
+      "overcast": 0.17,
+      "drizzle": 0.29,
+      "rain": 0.25,
+      "fog": 0
+     },
+     "high": 12,
+     "low": 6.7,
+     "frost": 0.04,
+     "snow": 0,
+     "wind": 5.2
+    }
+   }
+  },
+  "south-east-england": {
+   "name": "London and the South East",
+   "at": [
+    51.5,
+    -0.1
+   ],
+   "km": 170,
+   "height": 104,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.12,
+      "fair": 0.19,
+      "overcast": 0.16,
+      "drizzle": 0.21,
+      "rain": 0.31,
+      "fog": 0.01
+     },
+     "high": 8.8,
+     "low": 4.2,
+     "frost": 0.1,
+     "snow": 0,
+     "wind": 6.9
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.24,
+      "fair": 0.27,
+      "overcast": 0.15,
+      "drizzle": 0.22,
+      "rain": 0.12,
+      "fog": 0
+     },
+     "high": 13.1,
+     "low": 6.3,
+     "frost": 0.05,
+     "snow": 0.01,
+     "wind": 5.2
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.12,
+      "fair": 0.32,
+      "overcast": 0.15,
+      "drizzle": 0.23,
+      "rain": 0.18,
+      "fog": 0
+     },
+     "high": 19.8,
+     "low": 13.4,
+     "frost": 0,
+     "snow": 0,
+     "wind": 4.5
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.18,
+      "fair": 0.27,
+      "overcast": 0.17,
+      "drizzle": 0.22,
+      "rain": 0.16,
+      "fog": 0
+     },
+     "high": 15.2,
+     "low": 9.6,
+     "frost": 0.02,
+     "snow": 0,
+     "wind": 5.6
+    }
+   }
+  },
+  "south-west-england": {
+   "name": "Cornwall and the South West",
+   "at": [
+    50.4,
+    -4.6
+   ],
+   "km": 140,
+   "height": 27,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.07,
+      "fair": 0.15,
+      "overcast": 0.1,
+      "drizzle": 0.22,
+      "rain": 0.45,
+      "fog": 0.01
+     },
+     "high": 10.6,
+     "low": 8,
+     "frost": 0.02,
+     "snow": 0,
+     "wind": 9.8
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.18,
+      "fair": 0.27,
+      "overcast": 0.18,
+      "drizzle": 0.2,
+      "rain": 0.17,
+      "fog": 0.01
+     },
+     "high": 11.3,
+     "low": 8.7,
+     "frost": 0.01,
+     "snow": 0,
+     "wind": 7
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.18,
+      "fair": 0.26,
+      "overcast": 0.15,
+      "drizzle": 0.21,
+      "rain": 0.19,
+      "fog": 0.01
+     },
+     "high": 16.9,
+     "low": 14.7,
+     "frost": 0,
+     "snow": 0,
+     "wind": 5.8
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.15,
+      "fair": 0.24,
+      "overcast": 0.13,
+      "drizzle": 0.22,
+      "rain": 0.26,
+      "fog": 0.01
+     },
+     "high": 14.6,
+     "low": 12.3,
+     "frost": 0,
+     "snow": 0,
+     "wind": 7.9
+    }
+   }
+  },
+  "wales": {
+   "name": "Wales",
+   "at": [
+    52.6,
+    -3.7
+   ],
+   "km": 110,
+   "height": 138,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.04,
+      "fair": 0.13,
+      "overcast": 0.12,
+      "drizzle": 0.22,
+      "rain": 0.45,
+      "fog": 0.04
+     },
+     "high": 8.1,
+     "low": 3.9,
+     "frost": 0.13,
+     "snow": 0,
+     "wind": 6.4
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.14,
+      "fair": 0.26,
+      "overcast": 0.2,
+      "drizzle": 0.16,
+      "rain": 0.22,
+      "fog": 0.01
+     },
+     "high": 11.9,
+     "low": 5.3,
+     "frost": 0.05,
+     "snow": 0.01,
+     "wind": 4.7
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.07,
+      "fair": 0.21,
+      "overcast": 0.11,
+      "drizzle": 0.29,
+      "rain": 0.32,
+      "fog": 0
+     },
+     "high": 17.6,
+     "low": 12.1,
+     "frost": 0,
+     "snow": 0,
+     "wind": 4.3
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.12,
+      "fair": 0.19,
+      "overcast": 0.13,
+      "drizzle": 0.25,
+      "rain": 0.31,
+      "fog": 0.01
+     },
+     "high": 13.5,
+     "low": 8.5,
+     "frost": 0.02,
+     "snow": 0,
+     "wind": 5.4
+    }
+   }
+  },
+  "scotland": {
+   "name": "Scotland",
+   "at": [
+    56.6,
+    -4.4
+   ],
+   "km": 220,
+   "height": 148,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.03,
+      "fair": 0.12,
+      "overcast": 0.1,
+      "drizzle": 0.25,
+      "rain": 0.45,
+      "fog": 0.04
+     },
+     "high": 6.4,
+     "low": 2.2,
+     "frost": 0.21,
+     "snow": 0.02,
+     "wind": 5.3
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.08,
+      "fair": 0.25,
+      "overcast": 0.23,
+      "drizzle": 0.2,
+      "rain": 0.24,
+      "fog": 0.01
+     },
+     "high": 10.7,
+     "low": 3.8,
+     "frost": 0.13,
+     "snow": 0.01,
+     "wind": 4.5
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.03,
+      "fair": 0.13,
+      "overcast": 0.19,
+      "drizzle": 0.27,
+      "rain": 0.37,
+      "fog": 0
+     },
+     "high": 16.5,
+     "low": 10.6,
+     "frost": 0,
+     "snow": 0,
+     "wind": 3.8
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.06,
+      "fair": 0.18,
+      "overcast": 0.12,
+      "drizzle": 0.17,
+      "rain": 0.43,
+      "fog": 0.03
+     },
+     "high": 11.6,
+     "low": 6.7,
+     "frost": 0.06,
+     "snow": 0,
+     "wind": 4.6
+    }
+   }
+  },
+  "northern-france": {
+   "name": "Paris and the north of France",
+   "at": [
+    48.86,
+    2.35
+   ],
+   "km": 230,
+   "height": 122,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.13,
+      "fair": 0.17,
+      "overcast": 0.13,
+      "drizzle": 0.25,
+      "rain": 0.29,
+      "fog": 0.02
+     },
+     "high": 8.8,
+     "low": 3,
+     "frost": 0.22,
+     "snow": 0,
+     "wind": 4.7
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.29,
+      "fair": 0.23,
+      "overcast": 0.12,
+      "drizzle": 0.18,
+      "rain": 0.17,
+      "fog": 0
+     },
+     "high": 15.9,
+     "low": 6.6,
+     "frost": 0.05,
+     "snow": 0.01,
+     "wind": 3.8
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.18,
+      "fair": 0.4,
+      "overcast": 0.1,
+      "drizzle": 0.18,
+      "rain": 0.14,
+      "fog": 0
+     },
+     "high": 23.3,
+     "low": 14,
+     "frost": 0,
+     "snow": 0,
+     "wind": 3.1
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.27,
+      "fair": 0.27,
+      "overcast": 0.13,
+      "drizzle": 0.16,
+      "rain": 0.15,
+      "fog": 0.01
+     },
+     "high": 17.3,
+     "low": 9.2,
+     "frost": 0.03,
+     "snow": 0,
+     "wind": 3.6
+    }
+   },
+   "note": "Paris in spring: bright and mild."
+  },
+  "benelux": {
+   "name": "Belgium and the Netherlands",
+   "at": [
+    51,
+    4.5
+   ],
+   "km": 180,
+   "height": 124,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.11,
+      "fair": 0.19,
+      "overcast": 0.15,
+      "drizzle": 0.26,
+      "rain": 0.26,
+      "fog": 0.02
+     },
+     "high": 7.4,
+     "low": 2.7,
+     "frost": 0.23,
+     "snow": 0.02,
+     "wind": 5.7
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.29,
+      "fair": 0.24,
+      "overcast": 0.12,
+      "drizzle": 0.2,
+      "rain": 0.15,
+      "fog": 0
+     },
+     "high": 14.1,
+     "low": 5.9,
+     "frost": 0.06,
+     "snow": 0.01,
+     "wind": 4.5
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.12,
+      "fair": 0.31,
+      "overcast": 0.13,
+      "drizzle": 0.27,
+      "rain": 0.17,
+      "fog": 0
+     },
+     "high": 21.2,
+     "low": 13.9,
+     "frost": 0,
+     "snow": 0,
+     "wind": 3.7
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.23,
+      "fair": 0.27,
+      "overcast": 0.16,
+      "drizzle": 0.16,
+      "rain": 0.18,
+      "fog": 0.01
+     },
+     "high": 15.4,
+     "low": 8.8,
+     "frost": 0.03,
+     "snow": 0,
+     "wind": 4.4
+    }
+   }
+  },
+  "languedoc": {
+   "name": "The Languedoc",
+   "at": [
+    43.4,
+    3.3
+   ],
+   "km": 160,
+   "height": 215,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.25,
+      "fair": 0.26,
+      "overcast": 0.11,
+      "drizzle": 0.17,
+      "rain": 0.18,
+      "fog": 0.03
+     },
+     "high": 11.4,
+     "low": 4.3,
+     "frost": 0.19,
+     "snow": 0,
+     "wind": 3.8
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.34,
+      "fair": 0.2,
+      "overcast": 0.11,
+      "drizzle": 0.17,
+      "rain": 0.18,
+      "fog": 0
+     },
+     "high": 17.2,
+     "low": 8.5,
+     "frost": 0.01,
+     "snow": 0,
+     "wind": 3.7
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.51,
+      "fair": 0.23,
+      "overcast": 0.04,
+      "drizzle": 0.11,
+      "rain": 0.12,
+      "fog": 0
+     },
+     "high": 26.6,
+     "low": 17.1,
+     "frost": 0,
+     "snow": 0,
+     "wind": 3.4
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.3,
+      "fair": 0.27,
+      "overcast": 0.08,
+      "drizzle": 0.13,
+      "rain": 0.23,
+      "fog": 0.01
+     },
+     "high": 19.8,
+     "low": 11.9,
+     "frost": 0.02,
+     "snow": 0,
+     "wind": 3.3
+    }
+   },
+   "note": "Languedoc sun: half the summer days clear."
+  },
+  "neckar": {
+   "name": "The Neckar valley",
+   "at": [
+    49.14,
+    9.21
+   ],
+   "km": 110,
+   "height": 385,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.12,
+      "fair": 0.2,
+      "overcast": 0.17,
+      "drizzle": 0.19,
+      "rain": 0.24,
+      "fog": 0.08
+     },
+     "high": 5.9,
+     "low": -0.4,
+     "frost": 0.51,
+     "snow": 0.07,
+     "wind": 3.3
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.26,
+      "fair": 0.23,
+      "overcast": 0.11,
+      "drizzle": 0.18,
+      "rain": 0.22,
+      "fog": 0
+     },
+     "high": 14.7,
+     "low": 5.1,
+     "frost": 0.11,
+     "snow": 0.02,
+     "wind": 3.1
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.2,
+      "fair": 0.31,
+      "overcast": 0.07,
+      "drizzle": 0.19,
+      "rain": 0.23,
+      "fog": 0
+     },
+     "high": 23.4,
+     "low": 13.9,
+     "frost": 0,
+     "snow": 0,
+     "wind": 2.3
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.32,
+      "fair": 0.26,
+      "overcast": 0.14,
+      "drizzle": 0.13,
+      "rain": 0.1,
+      "fog": 0.05
+     },
+     "high": 15.9,
+     "low": 7,
+     "frost": 0.09,
+     "snow": 0,
+     "wind": 2.4
+    }
+   }
+  },
+  "franconia": {
+   "name": "Franconia",
+   "at": [
+    49.46,
+    10.9
+   ],
+   "km": 110,
+   "height": 531,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.07,
+      "fair": 0.17,
+      "overcast": 0.22,
+      "drizzle": 0.19,
+      "rain": 0.24,
+      "fog": 0.1
+     },
+     "high": 4.3,
+     "low": -1.7,
+     "frost": 0.67,
+     "snow": 0.15,
+     "wind": 3.7
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.25,
+      "fair": 0.23,
+      "overcast": 0.12,
+      "drizzle": 0.19,
+      "rain": 0.22,
+      "fog": 0
+     },
+     "high": 13.6,
+     "low": 3.9,
+     "frost": 0.19,
+     "snow": 0.03,
+     "wind": 3.4
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.17,
+      "fair": 0.33,
+      "overcast": 0.06,
+      "drizzle": 0.18,
+      "rain": 0.26,
+      "fog": 0
+     },
+     "high": 22.4,
+     "low": 13,
+     "frost": 0,
+     "snow": 0,
+     "wind": 2.4
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.24,
+      "fair": 0.25,
+      "overcast": 0.12,
+      "drizzle": 0.14,
+      "rain": 0.09,
+      "fog": 0.16
+     },
+     "high": 14.5,
+     "low": 6,
+     "frost": 0.12,
+     "snow": 0,
+     "wind": 2.7
+    }
+   },
+   "note": "Franconian fog: the Regnitz and Pegnitz valleys' autumn fog raised to about one day in six (ERA5's daily mean misses the morning fog that burns off)."
+  },
+  "alps": {
+   "name": "The Alps (Graubünden)",
+   "at": [
+    46.6,
+    9.6
+   ],
+   "km": 110,
+   "height": 1545,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.31,
+      "fair": 0.22,
+      "overcast": 0.07,
+      "drizzle": 0.21,
+      "rain": 0.16,
+      "fog": 0.02
+     },
+     "high": 0.4,
+     "low": -6.6,
+     "frost": 0.88,
+     "snow": 0.46,
+     "wind": 1.8
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.23,
+      "fair": 0.19,
+      "overcast": 0.08,
+      "drizzle": 0.18,
+      "rain": 0.32,
+      "fog": 0
+     },
+     "high": 7.5,
+     "low": -0.5,
+     "frost": 0.5,
+     "snow": 0.22,
+     "wind": 1.7
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.11,
+      "fair": 0.08,
+      "overcast": 0.02,
+      "drizzle": 0.28,
+      "rain": 0.51,
+      "fog": 0
+     },
+     "high": 16.9,
+     "low": 9.1,
+     "frost": 0.01,
+     "snow": 0,
+     "wind": 1.5
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.25,
+      "fair": 0.22,
+      "overcast": 0.08,
+      "drizzle": 0.21,
+      "rain": 0.2,
+      "fog": 0.04
+     },
+     "high": 10,
+     "low": 2.7,
+     "frost": 0.34,
+     "snow": 0.13,
+     "wind": 1.4
+    }
+   },
+   "note": "Alpine snow: half the wet days snow at the anchor's height in winter, more higher up (src/sim/climate.ts)."
+  },
+  "iberia": {
+   "name": "Spain",
+   "at": [
+    40.4,
+    -3.7
+   ],
+   "km": 380,
+   "height": 656,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.31,
+      "fair": 0.27,
+      "overcast": 0.19,
+      "drizzle": 0.12,
+      "rain": 0.08,
+      "fog": 0.02
+     },
+     "high": 11.5,
+     "low": 2.3,
+     "frost": 0.25,
+     "snow": 0.01,
+     "wind": 2.9
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.29,
+      "fair": 0.26,
+      "overcast": 0.07,
+      "drizzle": 0.18,
+      "rain": 0.2,
+      "fog": 0
+     },
+     "high": 18.6,
+     "low": 7.4,
+     "frost": 0.03,
+     "snow": 0,
+     "wind": 3.3
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.72,
+      "fair": 0.19,
+      "overcast": 0.02,
+      "drizzle": 0.04,
+      "rain": 0.03,
+      "fog": 0
+     },
+     "high": 30.2,
+     "low": 16.7,
+     "frost": 0,
+     "snow": 0,
+     "wind": 3
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.31,
+      "fair": 0.28,
+      "overcast": 0.08,
+      "drizzle": 0.18,
+      "rain": 0.13,
+      "fog": 0.01
+     },
+     "high": 20.5,
+     "low": 10.5,
+     "frost": 0.02,
+     "snow": 0,
+     "wind": 2.8
+    }
+   }
+  },
+  "italy": {
+   "name": "Italy",
+   "at": [
+    42.5,
+    12.5
+   ],
+   "km": 380,
+   "height": 263,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.37,
+      "fair": 0.21,
+      "overcast": 0.09,
+      "drizzle": 0.15,
+      "rain": 0.17,
+      "fog": 0.01
+     },
+     "high": 11.3,
+     "low": 4.1,
+     "frost": 0.2,
+     "snow": 0.06,
+     "wind": 3
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.29,
+      "fair": 0.21,
+      "overcast": 0.1,
+      "drizzle": 0.17,
+      "rain": 0.22,
+      "fog": 0
+     },
+     "high": 16.6,
+     "low": 8.8,
+     "frost": 0.05,
+     "snow": 0,
+     "wind": 2.8
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.68,
+      "fair": 0.11,
+      "overcast": 0,
+      "drizzle": 0.11,
+      "rain": 0.1,
+      "fog": 0
+     },
+     "high": 26.8,
+     "low": 18.4,
+     "frost": 0,
+     "snow": 0,
+     "wind": 2.4
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.43,
+      "fair": 0.17,
+      "overcast": 0.06,
+      "drizzle": 0.1,
+      "rain": 0.22,
+      "fog": 0.01
+     },
+     "high": 20.2,
+     "low": 13,
+     "frost": 0,
+     "snow": 0,
+     "wind": 2.5
+    }
+   }
+  },
+  "central-europe": {
+   "name": "Central Europe",
+   "at": [
+    51,
+    16
+   ],
+   "km": 450,
+   "height": 162,
+   "seasons": {
+    "winter": {
+     "kinds": {
+      "clear": 0.11,
+      "fair": 0.2,
+      "overcast": 0.33,
+      "drizzle": 0.2,
+      "rain": 0.14,
+      "fog": 0.03
+     },
+     "high": 5.4,
+     "low": -0.3,
+     "frost": 0.54,
+     "snow": 0.05,
+     "wind": 3.8
+    },
+    "spring": {
+     "kinds": {
+      "clear": 0.24,
+      "fair": 0.33,
+      "overcast": 0.1,
+      "drizzle": 0.19,
+      "rain": 0.14,
+      "fog": 0
+     },
+     "high": 15,
+     "low": 4.6,
+     "frost": 0.12,
+     "snow": 0.01,
+     "wind": 3.5
+    },
+    "summer": {
+     "kinds": {
+      "clear": 0.19,
+      "fair": 0.35,
+      "overcast": 0.09,
+      "drizzle": 0.14,
+      "rain": 0.22,
+      "fog": 0
+     },
+     "high": 25.1,
+     "low": 14.9,
+     "frost": 0,
+     "snow": 0,
+     "wind": 2.8
+    },
+    "autumn": {
+     "kinds": {
+      "clear": 0.27,
+      "fair": 0.28,
+      "overcast": 0.19,
+      "drizzle": 0.13,
+      "rain": 0.1,
+      "fog": 0.02
+     },
+     "high": 16,
+     "low": 7.6,
+     "frost": 0.05,
+     "snow": 0,
+     "wind": 3
+    }
+   }
   }
+ },
+ "kinds": {
+  "clear": {
+   "cloud": 0.08,
+   "rain": 0,
+   "fog": 9000
+  },
+  "fair": {
+   "cloud": 0.45,
+   "rain": 0,
+   "fog": 7000
+  },
+  "overcast": {
+   "cloud": 0.9,
+   "rain": 0,
+   "fog": 4200
+  },
+  "drizzle": {
+   "cloud": 0.97,
+   "rain": 0.35,
+   "fog": 2600
+  },
+  "rain": {
+   "cloud": 1,
+   "rain": 0.85,
+   "fog": 1900
+  },
+  "fog": {
+   "cloud": 0.85,
+   "rain": 0,
+   "fog": 380
+  }
+ }
 }

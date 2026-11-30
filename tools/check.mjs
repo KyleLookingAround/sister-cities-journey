@@ -53,17 +53,19 @@ const ignorable = m => /fonts\.(googleapis|gstatic)|ERR_TUNNEL|ERR_NAME_NOT_RESO
 
 // open the built page at a viewport. seed: the game's seed; save: a save's JSON text put in localStorage first; touch: a phone;
 // real: the player's real settings rather than the check mode (REAL's groups always); walkIn: start at the station's
-// entrance (the walk in) rather than on the platform;
+// entrance (the walk in) rather than on the platform; date: the day (window.__date), late November unless given, null
+// for the journey's own (the best time to visit, or the season chosen);
 // steady: the most milliseconds one frame may count for. A software-rendered page under load can take over a second a
 // frame, and the view eases by the real time between frames, so one slow frame finishes an ease that a check wants to
 // watch. With steady, each frame's time (requestAnimationFrame's argument, also window.__frameT) moves on by at most that
 // much, so an ease takes the same number of frames however slow the machine; the page simply runs slower. Wait on what a
 // check needs with page.waitForFunction rather than a fixed delay.
-async function open(vp = { width: 1280, height: 800 }, { save = null, touch = false, seed = 1, dsf = touch ? 2 : 1, steady = 0, real = REAL_ALL || REAL.has(running), walkIn = false } = {}) {
+async function open(vp = { width: 1280, height: 800 }, { save = null, touch = false, seed = 1, dsf = touch ? 2 : 1, steady = 0, real = REAL_ALL || REAL.has(running), walkIn = false, date = '2026-11-28' } = {}) {
   const b = await getBrowser();
   const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: dsf, hasTouch: touch, isMobile: touch });
-  // the journey starts on the platform unless a check asks for the walk in through the station (the walk-in group)
-  await ctx.addInitScript(([seed, walkIn]) => { window.__seed = seed; window.__walkIn = walkIn; }, [seed, walkIn]);
+  // the journey starts on the platform unless a check asks for the walk in through the station (the walk-in group);
+  // every page on one fixed day (late November) unless a check asks for the season's (date: null) or another
+  await ctx.addInitScript(([seed, walkIn, date]) => { window.__seed = seed; window.__walkIn = walkIn; if (date) window.__date = date; }, [seed, walkIn, date]);
   // the check mode: no shadows, and one pixel per CSS pixel (the player's own settings, as Low sets them but for the
   // figures), set once per tab before the page reads them, so a group that changes the settings keeps its change
   if (!real) await ctx.addInitScript(k => {
@@ -101,7 +103,7 @@ if (unknown.length) { console.log(`no check group "${unknown[0]}"; the groups ar
 // Shards are balanced by each group's minutes on a CI runner, heaviest first onto the lightest shard; a group not
 // listed counts as one minute.
 // Minutes per group as run here (a loaded 4-core machine, software WebGL); update when a group's time changes.
-const MINUTES = { aboard: 2, camera: 14, crowd: 1, layout: 8, life: 2, loading: 2, menus: 2.5, online: 1, long: 8, perf: 11, ride: 3.5, rules: 0.1, sound: 1, tier0: 2, whatsnew: 2.5 };
+const MINUTES = { aboard: 2, camera: 14, crowd: 1, layout: 8, life: 2, loading: 2, menus: 2.5, online: 1, long: 8, perf: 11, ride: 3.5, rules: 0.1, sound: 1, stream: 6, tier0: 2, whatsnew: 2.5 };
 const shardOf = new Map(), load = shard ? Array(shard[1]).fill(0) : [];
 if (shard) for (const g of [...groups].sort((a, b) => (MINUTES[b] ?? 1) - (MINUTES[a] ?? 1) || a.localeCompare(b))) {
   const i = load.indexOf(Math.min(...load)); shardOf.set(g, i); load[i] += MINUTES[g] ?? 1;

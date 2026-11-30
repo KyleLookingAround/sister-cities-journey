@@ -1,26 +1,44 @@
 # Ideas
 
-A list to pick from. Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
+A list to pick from, grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
 
-## Newest (30 November 2026)
+## Large ideas
 
-- **Every region's own weather**: the climate's odds (cloud, rain days, fog, snow) for each region and month from Copernicus ERA5 monthly averages (open, with attribution; to confirm), so the Alps and the Languedoc stop getting Manchester's November.
-- **The Daily journey by the calendar**: pick the day's journey by rule, favouring a line at its best that season (autumn colour, snow on the Albula in January) or with a festival or match in its packs that day, still one hash of the date for everyone.
-- **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
+Ideas that shape the whole network or change something fundamental. The owner likes all nine below (30 November 2026); they're in `docs/ROADMAP.md`, Large ideas, each to get a decision record before it's built. Licences are to be confirmed at source before use.
+
+- **The planet's skeleton in one run**: run the tier-0 builder once over the whole OpenStreetMap planet extract, every `route=train` relation in the world, so every mapped railway is rideable at once and the tiers fill in behind; the network stops growing country by country.
+- **The world built on the device**: generate tier 0 and 1 on the phone from open vector tiles (OpenFreeMap, already allowed) and open global terrain tiles (the AWS Terrain Tiles, Mapzen's), so only the network and packs are hosted; the 1 GB storage limit stops bounding coverage.
+- **One world archive**: if tiles stay hosted, pack them into a single archive read by HTTP range requests (the open PMTiles layout, read by a few lines of our own code, no dependency), so hosting the whole world is one file and a CDN, not millions of objects.
+- **A traveller who stays where they arrive**: your journeys chain; the next starts where the last ended, with a home station and a map of where you've been; a free pick stays one tap away, but the default is a life of travel across the network.
+- **One world clock**: every train in the network runs on UTC, seeded by the day, so every player everywhere sees the same trains at the same moment; riding with others works on any journey, not only shared departures and the Daily journey.
+- **The world as it is today**: real weather now at each place on the line from an open forecast (Open-Meteo, CC BY 4.0), seeded so the day replays the same; the climate's odds stay as the fallback and for other dates.
+- **The network through time**: the railways as they were in a chosen year, from OpenHistoricalMap and OSM's disused and abandoned tags, so you can ride the lines Beeching closed or a city before its trams went; the same builder, a date on every corridor.
+- **Fix it at the source**: the "looks wrong here" button points to the place in OpenStreetMap, so fixes go upstream and arrive at the next build for everyone, every app; the game improves as the map does.
+- **Open packs**: the culture packs and iconic journeys as a documented, checked file format anyone can add to (a pull request with a pack per town), so local knowledge everywhere scales beyond the team.
+
+## Building the world and network by rule
+
+Data and tools that make every place better at once (`docs/STREAM-BRIEF.md`).
+
+- ~~**Trees everywhere from a global canopy map**~~ Done for tier 1, 30 November 2026 (docs/DATA.md, Trees from the canopy height map). Still open: tier 0, if the map is ever served with CORS in tiles the page can read (a rehost of the squares along a line as the world tiles already are would do it).
+- **Ground cover where OSM is thin**: ESA WorldCover's 10 m land cover (CC BY 4.0, to confirm) fills unmapped fields, scrub, wetland and bare rock by rule, so far ground isn't one green outside well-mapped places.
+- **Every station in Europe as a place** (Great Britain's **built** 29 November as the skeleton, from OSM): the Trainline stations list (about 30,000 stops, UIC codes, names in several languages; ODbL, so changes are published back) seeds the places registry before each line is built.
+- **The train by rule** (**built** in part 29 November, with every operator's livery 30 November: the builder's diesel rule for lines under 90 per cent wired, German regional units and an ICE in DB colours): a generic unit for each country and kind of service, chosen from the corridor's `electrified` and line speed and the service pattern (diesel where there's no wire, double-deck where the country's regional trains are), until a real unit is drawn; no more Class 323s in France (France's TER units and the Alps' metre-gauge units by rule too, 29 November: a grey TER with a blue band, the RhB's red).
+- **Scenery scored by rule**: the builder scores each stretch (water in view, height above the land around from the terrain, viaducts, landmarks, open views) so Skip, condensed stretches, "Most scenic" and "sit on the left" all come from one score, never hand marking.
+- **Metros are cheap to build**: an underground line needs almost no world tiles (a tunnel, stations by rule from OSM's `railway=subway` and platforms), so U-Bahn, Métro and Underground lines can join big cities to their main stations at a fraction of a surface line's cost (Fürth Hbf's U1 stop is the first).
+- **Build order by value** (**built** 30 November: skeleton lines ranked by value per megabyte, `docs/ROADMAP.md`): a tool ranks unbuilt lines by places gained, scenery score and tile size per km, so the builder's next batch adds the most journeys per MB (branch lines like the Rangaubahn score well).
 - **Skeleton countries in order of the map's quality**: measure per country how many stations sit on an OSM `route=train` relation, and run the skeleton builder for the best-mapped first (Germany, Switzerland, the Netherlands likely).
 - **The area review as a sweep**: every newly built line gets the review's six moments shot by the tools at low resolution, with a contact sheet and the obvious faults flagged (British trains abroad, blank windows, wrong palette), before anyone looks.
-- **A ticket from the machine on the walk in**: tap the ticket machine in the concourse and the journey's ticket prints (no money shown), the ritual before the barriers.
-- **Time zones in the tunnel**: the clock, the boards and your phone's time jump an hour in the dark under the Channel, said once in the announcements.
-
-## Evening round (29 November 2026)
-
-- **Metros are cheap to build**: an underground line needs almost no world tiles (a tunnel, stations by rule from OSM's `railway=subway` and platforms), so U-Bahn, Métro and Underground lines can join big cities to their main stations at a fraction of a surface line's cost (Fürth Hbf's U1 stop is the first).
-- **Build order by value**: a tool ranks unbuilt lines by places gained, scenery score and tile size per km, so the builder's next batch adds the most journeys per MB (branch lines like the Rangaubahn score well).
 - **Pack drafts from Wikidata**: a tool drafts a region's pack (clubs and their official colours, recurring festivals with their dates, venues, local words with glosses) from Wikidata and OSM for a person to trim, so a new region starts from more than the country pack.
 - **Where packs run thin**: a report over every built line of the stretches that only the country pack covers, so pack writing goes where journeys are.
-- **Bells from the map**: church bells from OSM's churches near the line on Sunday mornings and on the hour where that's the custom, through the culture packs' bell hooks.
-- **Your own reflection**: the look you chose for your figure shows faintly in the dark window at night and in a passing train's glass.
 - **Lore for every place**: the loading screen's local lore and "What's that?" fall back to a place's Wikidata description where no pack has a line, so nowhere is blank.
+- **A storage meter on the Coverage page**: how much of the hosted 1 GB the built lines use, and what the next batch in the ranking would add.
+- **The route builder** (**built** 29 November; batches and trains running on across corridors **built** 29 November).
+- **Photo-checking**: shots from the same place as a geograph.org.uk photo, side by side.
+- **A data health page and tiers on a map** (the Coverage page **built** 29 November): guessed heights, features from memory, each region's tier *(roadmap: provenance)*.
+- **"This looks wrong here"**: a button that saves the place and a note on the device, so the worst places are fixed first.
+
+Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stations list, data.gouv.fr/datasets/trainline-libere-les-gares-europeennes (ODbL, semicolon-separated). Each licence to be confirmed at source and written into `docs/DATA.md` before use.
 
 ## Area review (round 1, 29 November 2026; docs/reviews/areas.md)
 
@@ -36,6 +54,13 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Channel route, low: Kent has only the country pack.** Rule: a `gb/south-east` pack (Kent: oast houses as a build note, hop festivals, the Garden of England), like the new `fr/hauts-de-france`.
 - **Every region, low: tall trees right beside the line in Germany.** A conifer can still stand 5 m from the track in Franconia, its trunk close to the window. Rule: grow the clearance with the tree's height (no trunk within its own height of a main line, as lineside vegetation rules do).
 
+## Area review (round 3, 30 November 2026; docs/reviews/areas.md)
+
+- **Euston, Leeds, Paris Nord, high: big termini as country halts.** Running into Euston shows a cream cottage on a grassy bank beside a brick-faced platform; Leeds and the Gare du Nord arrive in the open, with no roof over the platforms. Rule: a terminus or big station takes its trainshed and concourse from OSM (`building=train_station`, the roof over the platforms, `railway=platform` count), and the world tool keeps the station's own block rather than the houses OSM maps nearby.
+- **Every line, medium: the Outside camera behind buildings.** Alongside near Sankey on the way to Liverpool sat behind a block's wall. Rule: pull the camera in along its line to the subject until it's clear of the near buildings' boxes (the chunk's pieces are already in memory), or rise over them as the tunnel rule does.
+- **Every pack, low: landmark chatter anywhere.** "Lueg, de Landwasserviadukt!" is overheard at the Runplanas-Tunnel, long before the viaduct. Rule: a snippet that names a landmark carries its feature (`near`), and is said only within a few minutes of it; the rest stay timed by the seed.
+- **Northern France, low: lawn-green fields in late November.** The Picardy plain on the way into Paris is one bright green; in winter most of it is ploughed brown or pale stubble. Rule: farmland's colour by season and region (a pack value), so arable country goes brown in winter.
+
 ## Area review (round 2, 30 November 2026; docs/reviews/areas.md)
 
 - **Wales and Scotland, high: names in one language only.** Running-in boards show "Cardiff Central" alone, not "Caerdydd Canolog", and "Fort William" without "An Gearasdan"; `tools/build-network.mjs` folds `name:cy`, `name:gd`, `official_name` and `alt_name` into one untagged `alt` list. Rule: keep each language's name tagged (`names: { cy, gd }`), and draw boards bilingual by region (Welsh and English in Wales, Gaelic under English in Scotland).
@@ -44,22 +69,6 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Scotland, medium: lowland fields in the Highlands.** Even with the Scotland pack's dykes and plantations, the West Highland is moor, bog and bare mountain. Rule: ground cover by height and latitude for tier 0 (moor above the tree line, heather brown in winter), from the DEM, with OSM's `natural=heath`/`moor`/`bare_rock` where it has them.
 - **Every skeleton station, low: the passenger waits behind a shelter.** At Llandudno the first view is the inside of a glass shelter. Rule: choose the waiting spot clear of platform furniture by a metre or two.
 - **London, low: Clapham Junction arrives among semis.** The biggest junctions are drawn as a two-platform halt with houses round it. Rule: a station's platform count and size from OSM's platforms (or its route count) for tier 0, so a big junction has its many faces.
-
-## Earlier ideas round (29 November 2026)
-
-- **Trees everywhere from a global canopy map**: Meta and WRI's 1 m canopy height map (CC BY 4.0 on the AWS registry, to confirm at source) gives tier 1 a crown for every tree the satellite saw, closing the gap the route builder review called the biggest (gardens and street trees missing).
-- **Ground cover where OSM is thin**: ESA WorldCover's 10 m land cover (CC BY 4.0, to confirm) fills unmapped fields, scrub, wetland and bare rock by rule, so far ground isn't one green outside well-mapped places.
-- **Every station in Europe as a place** (Great Britain's **built** 29 November as the skeleton, from OSM): the Trainline stations list (about 30,000 stops, UIC codes, names in several languages; ODbL, so changes are published back) seeds the places registry before each line is built.
-- **The train by rule** (**built** in part 29 November: the builder's diesel rule for lines under 90 per cent wired, German regional units and an ICE in DB colours): a generic unit for each country and kind of service, chosen from the corridor's `electrified` and line speed and the service pattern (diesel where there's no wire, double-deck where the country's regional trains are), until a real unit is drawn; no more Class 323s in France (France's TER units and the Alps' metre-gauge units by rule too, 29 November: a grey TER with a blue band, the RhB's red).
-- **Scenery scored by rule**: the builder scores each stretch (water in view, height above the land around from the terrain, viaducts, landmarks, open views) so Skip, condensed stretches, "Most scenic" and "sit on the left" all come from one score, never hand marking.
-- **"Sit on the left for the viaduct"**: the seat choice says which side has more to see, from the landmarks' computed sides and the scenery score.
-- **Signals that respond**: OSM's signals (drawn) show aspects from the seeded block occupancy: red behind the train ahead, double yellow, then green as you pass; same seed, same aspects.
-- **Crossing a border, by rule** (**built** 29 November: the welcome from the country packs, signs by country; the roaming text still to do): where the plan crosses a country boundary, a phone buzz with a roaming text, the announcements switch language and the signs change; from OSM's boundaries, for every border at once.
-- **Ride offline**: before a journey, save its tiles on the device (a service worker, no dependency), with the size shown, so it plays on a real train through a tunnel with no signal.
-- **Now**: a start option that takes the device's date and time, so the light, the season and the trains match your own moment.
-- **Spoken view**: an accessibility mode that speaks "What's that?" labels for what's passing, as an audio description of the line.
-
-Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stations list, data.gouv.fr/datasets/trainline-libere-les-gares-europeennes (ODbL, semicolon-separated). Each licence to be confirmed at source and written into `docs/DATA.md` before use.
 
 ## Being there
 
@@ -72,6 +81,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **The platform as a place**: pigeons, a vending machine, the yellow line, the wind as an express runs through, a board that clicks over.
 - **Real station clocks**: the platform clock shows the game's time; hang around and watch the minute hand.
 - **Breathing scenery**: chimney smoke in winter, washing on Saturdays, floodlit matches, busy allotments on Sunday morning *(roadmap: places that feel alive)*.
+- **Your own reflection**: the look you chose for your figure shows faintly in the dark window at night and in a passing train's glass.
 
 ## The real line, closer up
 
@@ -82,6 +92,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **Gradient and curve you can feel**: the camera leans on curves, motors labour up banks, the brakes bite before the terminus.
 - **Points and crossings**: the clatter through junctions and throats, the rails visibly splitting under the window (**built** 29 November: every switch drawn from OSM).
 - **Real bridge names** on overbridges from OSM `name` and `bridge:name`, shown only if you look.
+- **Signals that respond**: OSM's signals (drawn) show aspects from the seeded block occupancy: red behind the train ahead, double yellow, then green as you pass; same seed, same aspects.
 
 ## Things to do from your seat
 
@@ -93,6 +104,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **Listen in** (**built** 29 November: overheard snippets in the local phrasing, from the packs).
 - **Read**: public-domain travel writing and Bradshaw's guides about the places you're passing.
 - **Headphones mode**: the train dims and a calm soundtrack built from the wheels' rhythm plays.
+- **"Sit on the left for the viaduct"**: the seat choice says which side has more to see, from the landmarks' computed sides and the scenery score.
 
 ## Time and conditions
 
@@ -102,14 +114,57 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **Seasons from the calendar**: blossom in April, autumn colour in October, snow on high lines in January, Christmas lights in December *(roadmap: calendars as data)*.
 - **Any day, any time** (**built** 28 November: the time of day at the start); pick the date too; late-night and dawn crowds differ.
 - **Disruption, gently** (**built** 28 November: seeded delays, alterations, rail replacement, missed connections); a signal check that holds you on a viaduct for a minute.
+- **Every region's own weather**: the climate's odds (cloud, rain days, fog, snow) for each region and month from Copernicus ERA5 monthly averages (open, with attribution; to confirm), so the Alps and the Languedoc stop getting Manchester's November.
+- **Weather that changes along the way**: on a long journey the sky follows each region's climate as the train crosses them (rain leaving Manchester, sun at Euston), joined smoothly through the condensed stretches.
+- **Now**: a start option that takes the device's date and time, so the light, the season and the trains match your own moment.
 
 ## Stations and connections
 
 - **Platform alterations and missable connections** (**built** 28 November); running for it (a quicker walk, heavier breathing) or relaxing.
 - **Station interiors** (**built** 28 November: Piccadilly's concourse); St Pancras's Betjeman statue, Gare de Lyon's Le Train Bleu clock.
-- **Departure boards and station signs in each country's style** (signs and platforms **built** 29 November by country); boards still British everywhere: UK dot matrix, French split-flap, DB white on blue.
+- **Departure boards and station signs in each country's style** (signs and platforms **built** 29 November by country, British signs by the region's manager 30 November); boards still British everywhere: UK dot matrix, French split-flap, DB white on blue.
 - **Buy a drink**: a coffee from the trolley or kiosk, the ritual with no money shown.
 - **Station pianos, dogs and buskers**: Piccadilly's and St Pancras's pianos.
+- **A ticket from the machine on the walk in**: tap the ticket machine in the concourse and the journey's ticket prints (no money shown), the ritual before the barriers.
+- **Crowds by real footfall**: each station's crowd and dwell sized from the ORR's open station usage estimates in Great Britain (and the country's equivalent elsewhere), so the skeleton's busy stations feel busy without hand tuning (new, 30 November).
+
+## Beyond the station and the track (30 November 2026)
+
+Ways to explore off the train that keep the owner's rules: first person, built by rule from open data, and cheap enough for a phone. Street-level detail only inside a walking bubble round where you are, streamed like the tiles; fixed-route rides (funiculars, cable cars, boats) through the same pipeline as rail; no roads to drive (buses stay parked).
+
+**On foot**
+- **Step out of the station**: every station gets its forecourt and a bubble of about 400 m to walk in: OSM's footways, streets and squares, buildings from OSM or OpenFreeMap with shopfronts named from OSM's `shop` tags and the packs; the bubble grows with the tier.
+- **Watch your train from the viewpoint**: walk from the station to OSM's `tourism=viewpoint` by a famous structure (Glenfinnan, Ribblehead, the Landwasser Viaduct, Stockport Viaduct from Mersey Square) and see the next train cross: the reverse of the window seat.
+- **Station to station walks**: from rural stations, follow footpaths (OSM's paths and England's open rights of way data) over stiles and fields to the next station or a pub, a real walkers' genre; open country is cheap to draw.
+- **Walk instead**: the planner offers a walk when two stations are near (Piccadilly to Oxford Road, St Pancras to Euston, Fürth's stations), through the streets between them.
+- **To the landmark**: from the station to the place it's known for (a cathedral, a castle, a pier, a stadium), the landmark hand-checked, the way by rule.
+- **Seafronts and piers**: from seaside stations (Blackpool, Llandudno, St Ives), the promenade, the pier (OSM `man_made=pier`), the beach, the tide in or out by the clock.
+- **Market day in the square**: the town round the station on its market day and festival days, from the calendars.
+- **A few doors to go through**: a café, a pub, a museum foyer by the station, as generic interiors by kind from the packs; buy a coffee as a ritual, no money shown.
+- **Old lines as paths**: walk or cycle a closed railway that's now a path (OSM's disused railways tagged as cycleways), a corridor as cheap as a live one, and a way into the network through time.
+
+**Other fixed-route rides** (they fit the railway pipeline)
+- **Funiculars and cliff railways** (OSM `railway=funicular`): Aberystwyth, Scarborough, Lynton and Lynmouth, Montmartre, Zürich, Budapest's Castle Hill.
+- **Cable cars and gondolas** (OSM `aerialway=*`): the Thames cable car, Barcelona's Montjuïc, Alpine lifts from mountain stations (on from the Albula and the Bernina).
+- **Heritage railways** (OSM's preserved lines): steam, slam doors and the window you can put your head out of.
+- **Seaside trams and little lines**: the Blackpool tram, Volk's Electric Railway at Brighton, pier trains.
+- **Boats on fixed routes**: the Mersey Ferry (a reference to the song is welcome), Thames river buses, canal trips, Swiss lake steamers, Lake District launches, harbour ferries; ferry legs, short.
+
+**Finding things to do**
+- **A map of what's near**: when you step out, the places worth walking to (viewpoints, museums, castles, parks, pubs, the beach) from OSM, with the distance and a line of lore.
+- **Famous photo spots**: where Wikimedia Commons has many geotagged photos near a station, a spot worth walking to (open metadata, counted by the tools), so the best views are found by data, not by hand.
+- **A day out**: plan a day of train, walk, tram, funicular and back, all in first person, the journal showing the day as one page.
+- **Get off anywhere**: step off at any call, with the bubble loading during the dwell, and pick up a later train.
+
+## Icons (the owner, 30 November 2026)
+
+The owner: "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Each place's icons go in its pack as `icons` (seen where they'd be, and at least one line to ride), with Wikidata and OSM to help find them (`route=bus` relations, `railway=funicular`, `aerialway`, notable bridges) and a person to choose. A list to start from, to check before each is built:
+
+- **Great Britain**: London's red double-decker (and black cabs, the Tube roundel at every entrance), the Blackpool tram and Tower, the Mersey Ferry, the Glasgow Subway, the Tyne bridges, the Forth Bridge (on the line itself), the Great Orme Tramway at Llandudno, the Isle of Man's steam and electric railways, the Snowdon Mountain Railway, Brighton's Volk's Electric Railway.
+- **Europe**: the Wuppertal Schwebebahn, Lisbon's tram 28 and the Santa Justa lift, Venice's vaporetti and gondolas, Amsterdam's canal boats and its bikes, Istanbul's Bosphorus ferries and the Tünel, Budapest's yellow trams and Chain Bridge, Prague's trams, the Paris Métro's Art Nouveau entrances, Swiss PostBus over the passes, Bergen's Fløibanen, Barcelona's Montjuïc cable car.
+- **Further**: San Francisco's cable cars, New York's yellow cabs and subway, Hong Kong's Star Ferry, Peak Tram and "ding ding" trams, Tokyo's Yamanote line, Sydney's ferries and Harbour Bridge, Wellington's cable car, Valparaíso's ascensores, Kolkata's trams.
+
+How it scales: an icon is a named exception in data on top of the rules (`docs/STREAM-BRIEF.md`): the vehicle a unit in the registry, its livery a token, its line a corridor (rail-like icons through the rail pipeline; a bus line as a short street corridor built only along its route), its look by reference where it can't be the real thing.
 
 ## Long journeys and borders
 
@@ -121,12 +176,127 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **Long-distance coach legs** on motorways where a route needs one (motorways behave like rail corridors).
 - **Arriving**: a short walk out of the station to a place that marks the end, and a stamp in the journal.
 - **Language as texture**: announcements in the local language with subtitles, signs in it, a phrasebook that fills as you hear words.
+- **Crossing a border, by rule** (**built** 29 November: the welcome from the country packs, signs by country; the roaming text still to do): where the plan crosses a country boundary, a phone buzz with a roaming text, the announcements switch language and the signs change; from OSM's boundaries, for every border at once.
+- **Time zones in the tunnel**: the clock, the boards and your phone's time jump an hour in the dark under the Channel, said once in the announcements.
+- **Reserved seats on long-distance trains**: seeded reservation tags above seats ("Reserved Stockport–Euston") on the Avanti, LNER and the like, so you look for an unreserved one as people do; the share by the hour and the operator, as data.
+- **Coach letters and platform zones**: on a long-distance train the ticket names a coach, and continental platforms show their sector letters (A to F) with the coach stopping by one, by rule from the unit's length and the platform's.
+- **Trains that divide and join**: where OSM's relations share a train's stops and then part, the train splits at that station ("the front four coaches go to..."), announced, and you must be in the right half.
+- **The train on the platform diagram**: the platform shows where the quiet coach, first class, the bike spaces and the wheelchair space will stop, from the unit's layout, so choosing a seat starts on the platform (new, 30 November).
 
 ## Local culture
 
 - **Local culture packs** (**built** 29 November, first slice: graffiti, murals, posters, phrases, newspapers, overheard lines and match-day colours, by tags; `docs/DESIGN.md`, Local culture).
 - **A loading screen with local lore** (**built** 29 November).
 - **Market days and festivals by date** from calendars as data *(roadmap)*.
+
+### More kinds of culture (30 November 2026)
+
+New item kinds for the packs, beyond today's posters, graffiti, murals, phrases, shops, bands, venues, newspapers, snippets, clubs, chimes, sirens and bells. Each is placed by the same resolver from tags, the map and the date, so a new region only adds pack entries. Props are instanced and decals go on the one atlas, within the budgets.
+
+**Out of the window**
+- **Flags and bunting**: flags on poles by the country's custom (everywhere in Switzerland and Scandinavia, the Welsh dragon, a Land's colours), bunting for fêtes and jubilees by the calendar (`flag`).
+- **Wayside shrines and crosses**: Bavarian Marterl, Breton calvaries, Alpine chapels, at OSM's `historic=wayside_cross` and `wayside_shrine` where mapped, by region density elsewhere (`wayside`).
+- **Gardens and allotments by country**: British sheds and cold frames, German Schrebergärten with flags and gnomes, French potagers (`garden`).
+- **Windows and balconies**: geraniums in Swiss and Bavarian window boxes, shutters closed against the midday sun in the Languedoc, washing on southern balconies, net curtains in British terraces (`window`).
+- **Ghost signs**: faded painted adverts on old brick walls facing the line, made-up firms in period lettering, on buildings the map or the build style says are old (`ghost-sign`).
+- **Pub signs**: a painted hanging sign for each pub the map names, its motif from the name by rule (a red lion, a crown, a ship), no real artwork copied (`pub-sign`).
+- **Street furniture by country**: post boxes (red pillars, yellow French and German boxes), phone boxes, bins, bollards and benches on platforms and streets (`furniture`).
+- **Road and crossing signs by country**: the level crossing's St Andrew's cross, British and continental road signs, as decals by the line (`roadsign`).
+- **Sports beyond football**: cricket whites on village greens in summer, rugby posts in Wales and Occitanie, pétanque in French squares, shinty in the Highlands, from OSM's `sport=*` pitches (`sport`).
+- **Animals by place**: sheep on British hills, Alpine cows (with their bells in the soundscape), storks' nests on Alsatian chimneys, horses in paddocks (`animal`).
+- **Seasonal decorations**: advent stars in German and Scandinavian windows, Franconia's Easter fountains, Bavarian maypoles, Halloween pumpkins, Christmas trees in windows (`decoration`, by the calendar).
+- **Fairs, markets and fireworks**: Christmas market stalls near city stations, car boot sales on Sunday fields, funfairs and Kirmes, Bonfire Night, Silvester and 14 July fireworks over the roofs at night (`event`, with their sounds).
+
+**On the platform and aboard**
+- **Manners**: how people queue, stand and sit by place: orderly queues or a crowd at the doors, standing right on escalators, the quiet coach kept quiet, feet off seats, as crowd parameters in the pack (`manner`).
+- **Snacks and drinks**: what passengers hold by place and hour: a meal deal, a sausage roll, a Brezel and coffee, a croissant, a can on Friday evening (`snack`).
+- **Station kiosks by country**: a bakery counter in a German station, a newsagent, a pasty stall, a crêpe stand, with made-up names (`kiosk`).
+- **Buskers and pianos by place**: bagpipes at Edinburgh Waverley, an accordion in Paris, a public piano at a big station, heard as you pass (`busker`).
+- **Costumes by the calendar**: Dirndl and Lederhosen at Kirchweih, carnival costumes in Cologne in February, hen and stag parties on Friday trains to Blackpool or Newcastle, school uniforms on weekday mornings (`costume`).
+- **Reading matter**: the books and magazines in passengers' hands in the local language, a crossword half done on a table (`reading`).
+- **The station's own phrases**: the PA's local habits as text and speech: "Mind the gap", "Bitte zurückbleiben", "Attention au départ" (`pa-phrase`).
+- **Dialect for everyday things**: barm, bap, cob or roll in the overheard lines by region, from the packs' phrasebook (`word`).
+
+**Calendars that drive it**: match days, markets, fairs, school terms, bank holidays, Christmas, carnival, harvest and the vendanges by place, one calendar per pack (roadmap: calendars as data).
+
+## The world alive (30 November 2026)
+
+Beyond the roadmap's Places that feel alive (traffic, people, things happening, lights, station life): life that reacts, remembers and joins up. All by rule from the map's tags, the hour, the date, the weather and hashes of place and time; instanced, near the camera only, thinner on Low.
+
+**Things that react to the train**
+- **Waves from bridges and gardens**: a child waving from a footbridge or a back garden fence, a parent lifting a toddler at a level crossing; more on weekends and in the holidays.
+- **Spotters**: a few people with cameras at the ends of big platforms, more when a rare train (a sleeper, a charter, the measurement train) is due.
+- **Animals that startle**: sheep trotting off, a pheasant bursting from a field edge, a heron lifting off a river, deer at a wood's edge at dawn and dusk.
+- **The wind of a passing train**: coats and hair flutter on the platform, litter lifts, the trees by the track sway as an express goes through.
+
+**A world that remembers**
+- **Regulars**: the same people at the same station at the same hour every day (a hash of place and time, not the journey's seed): the cyclist at Heaton Chapel at 08:12, the woman with the red umbrella; ride the same train twice and you'll know them.
+- **Things that change week by week**: a building site's scaffolding up, then the walls, then done; a garden through the seasons; a crane moved along, all by the week number.
+
+**The railway's own life**
+- **Depots and sidings filled by the hour**: trains stabled in OSM's depots and sidings, more at night and fewer at the peak, wagons in yards, a tamper parked up.
+- **Engineering works**: on weekends and at night, orange-clad workers on the other line, a lookout's horn and the driver's answering toot.
+- **Signal boxes lit**: a lamp on in each box OSM maps, a figure at the levers on the heritage lines.
+- **Dispatch by country**: the guard's whistle, the dispatcher's paddle in Britain, the Kelle in Germany, the buzzer in Switzerland.
+
+**Sky, water and weather**
+- **Planes on approach**: aircraft lining up beside the line near airports (OSM's runways and their headings), lights blinking at night, contrails on clear days.
+- **Boats that move**: narrowboats on canals, barges on the Rhine, rowing crews on rivers by clubs OSM maps, a ferry crossing the bay; locks filling.
+- **One wind for everything**: one wind from the weather that turns the turbines OSM maps, bends the smoke, flies the flags, sways the trees and slants the rain, all the same way.
+- **Cold you can see**: breath on the platform in frost, white fields in the shade melting where the sun reaches, snow lasting longer on north-facing roofs.
+
+**Sounds of a place**
+- **Life heard through the window**: a school playground at break time near OSM's schools, an ice cream van in summer, dogs barking as the train passes, a fox's scream at night.
+
+**Night**
+- **Night life**: silhouettes in pub windows, takeaways glowing, a taxi rank's queue (OSM's ranks), a fox crossing an empty platform.
+
+**Aboard**
+- **Passengers who react**: heads turn at an announcement, someone looks out at the viaduct, faces lit by phones in a tunnel, a late passenger asleep against the window, a child pointing at another train.
+
+## Rare moments (the owner, 30 November 2026)
+
+The owner: "random rare events, like a school trip boarding the train, or a celebrity, or even a guy trying to make coffee on a London train… we can make references". Things you happen to witness, not story cards: no choice, no consequence, nothing to win. Each is a pack item (`moment`) with where it can happen (tags, the hour, the day, the season), how rare it is (most journeys have none; a regular rider sees one every week or so), the people and props it brings (the crowd's figures with a costume, a held prop, a few overheard lines, maybe a sound), and drawn from the journey's seed on its own stream so nothing else moves. Seen ones go in the journal. References are nods to well-known viral moments, never a real person's name, face or voice.
+
+**Groups who board**
+- **A school trip**: hi-vis tabards, a teacher counting heads twice, packed lunches, a chant, all off at the museum's station; weekday term time only.
+- **A hen party** in sashes and a **stag do** in matching shirts, Friday and Saturday towards Blackpool, Newcastle or Prague.
+- **A brass band** with cased instruments on the way to a contest, a **choir** that starts singing, **morris dancers** with their bells.
+- **Festival-goers** with wellies and tents in June; **marathon runners** wrapped in foil with medals; **cosplayers** heading to a convention.
+- **Football fans** for an away game, singing (the packs' clubs; match days already bring colours).
+- **A wedding party** boarding in their finery on a Saturday; a **Santa run** in December.
+
+**Someone famous**
+- **A famous face**: someone in sunglasses at a table, a few passengers whispering and one asking for a selfie; never a real person, only the stir it makes.
+- **A creator filming a harmless stunt**: a vlogger presenting a mock award to the "passenger of the day", or a home-made welcome sign held up at a station (in the spirit of the "Welcome to Luton" sign prank), with a phone on a stick.
+
+**Viral nods** (inspired by real clips, made up and unnamed)
+- **The roaming café**: a student brewing coffee on a little cart in the carriage and handing cups to strangers (after the Tube coffee shop videos).
+- **The improvised grill**: a passenger making a steak sandwich with hair straighteners while everyone watches.
+- **The carriage crossword**: on a delayed train, one cheerful passenger gets the whole coach shouting out answers.
+- **The floor office**: a commuter on a packed train working on a laptop lying in the aisle.
+- **The chatty driver**: an announcement with banter about the weather, the football or the lack of a buffet.
+- **The excited spotters**: two people on the platform end beside themselves over a freight train.
+- **The first-class crab**: a lost crab sitting on a seat (or a pigeon riding one stop, as pigeons really do).
+- **A tap dancer** on a quiet platform, a magician doing card tricks for a bored child.
+
+**Moments on the line**
+- **A steam special** passing the other way, people with cameras on every bridge.
+- **A proposal** on a platform, a cheer through the window; **balloons** for a birthday carried aboard.
+- **Moving house**: a passenger with a standard lamp and a pot plant; a double bass taking a seat of its own; a surfboard on the way to Cornwall.
+- **Delay spirit**: on a long stop, strangers start talking, someone shares biscuits.
+
+Sources for the nods: the Tube coffee student (london-now.co.uk, "London Tube commuters surprised by onboard coffee shop"); the hair-straightener steak, the crossword, the laptop on the floor, the chatty Southern driver, the crab and the Doncaster spotters (news reports collected in BuzzFeed's "Funniest things to happen on British public transport" and elsewhere); the "Welcome to Luton" sign (Max Fosh, 2022, tubefilter.com).
+
+## References and the real thing (the owner, 30 November 2026)
+
+The owner: "everything should be a reference if we can't use the real thing. In the future we could reach out to local bands to see if they'd like to feature in the game as a poster or a celeb."
+
+- **References by default**: every band, paper, shop, famous face and viral moment the game can't use for real is a nod locals would recognise (a name that rhymes with the scene, a familiar look, a well-known moment retold), never a copy, a likeness or a logo; each pack item says what it nods to in its `note`.
+- **Featured by invitation**: local bands, venues, cafés, breweries, street artists and creators asked whether they'd like to appear for real: a band's gig poster on their own city's platforms, a mural by the artist who painted the real one, a musician as the rare-moment famous face or busker. Each comes in as a pack item marked with its permission (who agreed, when, what it covers, how to withdraw), placed by the same rules, and taken out if they ask.
+- **A simple way to ask**: a short page explaining the game, what featuring means (a poster, a mural, a cameo, a busker's tune), that it's free and can be withdrawn, and what we need (artwork or a photo, their words, their permission); starting with the bands and venues round the built lines (Stockport, Manchester, Nuremberg).
+- **Their sound too**: a featured band's track as the tinny phone music or a busker's tune near their home station, with their licence recorded.
+- **Credits**: everyone featured listed on the page's credits with a link, so featuring is worth it to them.
 
 ## Local secrets
 
@@ -144,6 +314,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **Stamps**: stations visited, viaducts and borders crossed, tunnels ridden.
 - **Ride log**: distance, tunnels, longest at speed; for curiosity, never a target.
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
+- **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
 
 ## Sound and language
 
@@ -153,6 +324,7 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **Wheel rhythm from data**: jointed track where the data says so, welded rail elsewhere (**built** 29 November: soft rare thuds on welded track).
 - **Licensed or recorded announcements**: a clip slot for each line (`docs/DESIGN.md`, Sound).
 - **A local radio feel**: a passenger's tinny phone playing something faint and regional.
+- **Bells from the map**: church bells from OSM's churches near the line on Sunday mornings and on the hour where that's the custom, through the culture packs' bell hooks.
 
 ## Calm, comfort and access
 
@@ -164,19 +336,14 @@ Sources: canopy heights, registry.opendata.aws/dataforgood-fb-forests; the stati
 - **Ambient window**: leave it running on a big screen, picking journeys round the world.
 - **Focus timer**: a 25-minute journey as a work timer, arriving when it's up.
 - **One thumb**: every control in reach at the bottom of a phone (**built** 29 November for a phone held sideways).
+- **Ride offline**: before a journey, save its tiles on the device (a service worker, no dependency), with the size shown, so it plays on a real train through a tunnel with no signal.
+- **Spoken view**: an accessibility mode that speaks "What's that?" labels for what's passing, as an audio description of the line.
 
 ## Making it look good on a phone
 
 - **Detail by distance**: full detail near the line, silhouettes beyond, a skyline at the horizon from building heights; far towns as baked imposters.
 - **A photo mode** that pauses and renders one frame at high quality.
 - **Portrait framing**: the window fills the screen and the HUD is one line.
-
-## Tools and data
-
-- **The route builder** (**built** 29 November, a line at a time); batches by region next *(roadmap)*.
-- **Photo-checking**: shots from the same place as a geograph.org.uk photo, side by side.
-- **A data health page and tiers on a map** (the Coverage page **built** 29 November): guessed heights, features from memory, each region's tier *(roadmap: provenance)*.
-- **"This looks wrong here"**: a button that saves the place and a note on the device, so the worst places are fixed first.
 
 ## Riding with others
 
@@ -185,6 +352,7 @@ The foundation is **built** (28 November; `docs/decisions/ADR-2026-11-28-shared-
 - **Ride a friend's journey**: replay someone's trip from its seed, delays and weather.
 - **A shared carriage for a famous route** (**built** 29 November as the Daily journey, with its shared departures and a friendly streak).
 - **Station channels**: players on different departures meet on a platform *(roadmap)*.
+- **The Daily journey by the calendar**: pick the day's journey by rule, favouring a line at its best that season (autumn colour, snow on the Albula in January) or with a festival or match in its packs that day, still one hash of the date for everyone.
 
 ## Later, maybe
 

@@ -4,12 +4,13 @@
 // or window.__from and __to for the checks), else the last one chosen, else Stockport to Manchester Piccadilly; its
 // files are loaded, and the page builds its route at the time of day chosen from them (routeAt).
 import netJson from '../data/network/network.json';
-import { destinations, morning, needs, plan, routeFor, starts, type Parts, type Way } from '../sim/network.ts';
+import { destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
 import { addSkeleton, corridorOf, placeOf } from '../sim/skeleton.ts';
 import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
+import { retrying } from './retry.ts';
 import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
 export const NET = netJson as unknown as NetworkDef;
@@ -22,18 +23,21 @@ const LINKS = import.meta.glob('../data/network/links/*.json', { import: 'defaul
 // is picked (every station and line, folded into NET), and each region's line bodies, fetched when a journey rides them
 const SKELETON = import.meta.glob('../data/network/skeleton/index.json', { import: 'default' }) as unknown as Loaders<SkeletonIndexDef>;
 const SKELETON_REGIONS = import.meta.glob('../data/network/skeleton/regions/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
-let skeletonLoaded: Promise<void> | null = null;
+let skeletonLoaded: Promise<void> | null = null, skeletonIn = false;
+/** Whether the skeleton is folded in (it loads only when a journey needs it, else after the start screen is up). */
+export const hasSkeleton = (): boolean => skeletonIn;
 /** Fold the skeleton into the network, once: await before picking the journey. */
 export function loadSkeleton(): Promise<void> {
   return skeletonLoaded ??= (async () => {
     const f = SKELETON['../data/network/skeleton/index.json'];
-    if (f) try { addSkeleton(NET, await f()); STATIONS = undefined; DESTS.clear(); } catch (e) { console.warn('the skeleton could not be loaded', e); }
+    const idx = f ? await retrying(f) : null;
+    if (idx) try { addSkeleton(NET, idx); skeletonIn = true; STATIONS = undefined; DESTS.clear(); } catch (e) { console.warn('the skeleton could not be loaded', e); }
   })();
 }
 const regionFiles = new Map<string, Promise<SkeletonRegionDef | undefined>>();
 const regionFile = (r: string): Promise<SkeletonRegionDef | undefined> => {
   let p = regionFiles.get(r);
-  if (!p) { const f = SKELETON_REGIONS[`../data/network/skeleton/regions/${r}.json`]; p = f ? f() : Promise.resolve(undefined); regionFiles.set(r, p); }
+  if (!p) { const f = SKELETON_REGIONS[`../data/network/skeleton/regions/${r}.json`]; p = f ? retrying(f).then(v => v ?? undefined) : Promise.resolve(undefined); regionFiles.set(r, p); }
   return p;
 };
 
@@ -42,30 +46,72 @@ export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
 declare global { interface Window { __from?: string; __to?: string; __tier?: number; __today?: string; __tier0?: string } }
 
-/** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
- *  with trains, a destination reachable from it), falling back to the default. */
-export function pickChoice(last: Partial<Choice> = {}): Choice {
+/** The journey asked for, before it's made good: the address's, the checks', else the last chosen. */
+function asked(last: Partial<Choice>): { from: string; to: string | undefined } {
   const q = new URLSearchParams(location.search);
   // ?route=heilbronn-approach: the old address of the journey abroad
   const legacy = q.get('route') === 'heilbronn-approach' ? { from: 'neckarsulm', to: 'heilbronn-hbf' } : null;
   const from = window.__from ?? q.get('from') ?? legacy?.from ?? last.from ?? DEFAULT_CHOICE.from;
-  const to = window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined);
+  return { from, to: window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined) };
+}
+/** Whether the journey asked for needs the skeleton to be planned (docs/DESIGN.md, Loading): a place only the skeleton
+ *  has, or a destination the built lines don't reach from the start. Built wins (docs/decisions/ADR-2026-11-29-tiers.md:
+ *  the planner never offers a skeleton train between places the built lines go between), so a journey on the built
+ *  lines plans the same without it, and the page starts without loading it. */
+export function needsSkeleton(last: Partial<Choice> = {}): boolean {
+  if (skeletonIn) return false;
+  const { from, to } = asked(last);
+  if (!starts(NET).includes(from)) return true;
+  if (to === undefined) return from !== DEFAULT_CHOICE.from;
+  return !destinationsFrom(from).includes(to);
+}
+
+/** The journey asked for: the address's, the checks', else the last chosen; made good against the network (a start
+ *  with trains, a destination reachable from it), falling back to the default. */
+export function pickChoice(last: Partial<Choice> = {}): Choice {
+  const { from, to } = asked(last);
   if (!starts(NET).includes(from)) return { ...DEFAULT_CHOICE };
   const can = destinationsFrom(from);
-  return { from, to: to && can.includes(to) ? to : from === DEFAULT_CHOICE.from ? DEFAULT_CHOICE.to : can[0]! };
+  const c = { from, to: to && can.includes(to) ? to : from === DEFAULT_CHOICE.from ? DEFAULT_CHOICE.to : can[0]! };
+  // a journey with no train at any time of day the start screen offers (one that can't be done within a day) would
+  // leave nothing to ride: the usual journey instead, so the start screen always comes up
+  return WHENS.some(w => waysAt(c, w.hours).length) ? c : { ...DEFAULT_CHOICE };
 }
+/** Whether a journey has a train at some time of day the start screen offers. */
+export const rideable = (from: string, to: string): boolean => WHENS.some(w => waysAt({ from, to }, w.hours).length);
 
 let chosen: Choice = { ...DEFAULT_CHOICE };
 const parts: Parts = { places: {}, corridors: {}, tracks: {}, links: {} };
-const waysAt = (c: Choice, hours: number): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1);
+/** The day asked for (?date=YYYY-MM-DD, or window.__date for the checks and the shots), else the region's own. */
+export function askedDate(): string | undefined {
+  const w = (globalThis as { __date?: string }).__date, q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('date') : null;
+  const d = w ?? q ?? undefined;
+  return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined;
+}
+const waysAt = (c: Choice, hours: number, date?: string): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1, zoneFrom(NET, c.from, date));
 
-/** Load the files for a journey, at every time of day the start screen offers, so changing it needs nothing more. */
-export async function prepare(c: Choice, onProgress?: (done: number, total: number) => void): Promise<void> {
+const prepared = new Map<number, Promise<void>>();
+/** Load the files for a journey at the times of day given (hours from its morning; the morning's too, for a time with
+ *  no train), all at once; a time already loaded costs nothing. The page loads the time chosen before the start screen
+ *  and the others after it (prepareAll), so the loading screen waits only for what the first view needs. */
+export async function prepare(c: Choice, hours: number[] = [0], onProgress?: (done: number, total: number) => void): Promise<void> {
   chosen = c;
-  const ways = WHENS.flatMap(w => waysAt(c, w.hours)), n = needs(NET, ways);
-  const total = n.places.length + n.corridors.length * 2 + n.links.length; let done = 0;
+  const want = [...new Set(hours.flatMap(h => (waysAt(c, h).length ? [h] : [h, 0])))].filter(h => !prepared.has(h));
+  const job = load(c, want, onProgress);
+  for (const h of want) prepared.set(h, job);
+  await Promise.all([...new Set(hours.flatMap(h => [prepared.get(h), prepared.get(0)]))]);
+}
+/** Load the files for every time of day the start screen offers, so changing it needs nothing more. */
+export const prepareAll = (): Promise<void> => prepare(chosen, WHENS.map(w => w.hours));
+/** Whether the files for a time of day are in. */
+export const preparedAt = (hours: number): boolean => prepared.has(hours);
+async function load(c: Choice, hours: number[], onProgress?: (done: number, total: number) => void): Promise<void> {
+  const ways = hours.flatMap(h => waysAt(c, h)), n = needs(NET, ways);
+  n.places = n.places.filter(id => !parts.places[id]); n.corridors = n.corridors.filter(id => !parts.corridors[id]); n.links = n.links.filter(id => !parts.links[id]);
+  const total = Math.max(1, n.places.length + n.corridors.length * 2 + n.links.length); let done = 0;
+  if (!n.places.length && !n.corridors.length && !n.links.length) { onProgress?.(1, 1); return; }
   const get = async <T>(g: Loaders<T>, dir: string, id: string): Promise<T | undefined> => {
-    const f = g[`../data/network/${dir}/${id}.json`], r = f ? await f() : undefined;
+    const f = g[`../data/network/${dir}/${id}.json`], r = f ? await retrying(f) ?? undefined : undefined;
     onProgress?.(++done, total); return r;
   };
   await Promise.all([
@@ -112,10 +158,11 @@ export const choice = (): Choice => ({ ...chosen });
 
 /** The route for the journey chosen, `hours` from its region's morning (the start screen's time of day); the
  *  morning's when there's no train at that time. */
-export function routeAt(hours: number): RouteDef {
-  let ways = waysAt(chosen, hours);
-  if (!ways.length) { hours = 0; ways = waysAt(chosen, 0); }
-  return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours) });
+export function routeAt(hours: number, day?: string): RouteDef {
+  const date = askedDate() ?? day;
+  let ways = waysAt(chosen, hours, date);
+  if (!ways.length) { hours = 0; ways = waysAt(chosen, 0, date); }
+  return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours), ...(date ? { date } : {}) });
 }
 
 /** The places a journey can start from, and the places reachable from one, for the start screen. */

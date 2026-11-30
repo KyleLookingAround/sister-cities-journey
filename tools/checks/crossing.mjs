@@ -3,8 +3,9 @@
 // Channel Tunnel among them, and the train never between a seam's ends; the play is under an hour against the real two
 // and a quarter); in a tunnel the bore is drawn round the train, it's dark and the world is put away, and out of it the
 // world is back; crossing into France the welcome is said in French then English, after the train is out of the tunnel;
+// and once in France the clock in the HUD shows French time, an hour on from London's, said once after the welcome;
 // and no errors. Screenshots of a failure go to build/check/.
-// Covers: src/sim/condense.ts src/sim/borders.ts src/render/tunnels.ts src/render/signs.ts src/data/countries/borders.json src/data/countries/signs.json src/data/network/corridors/london-st-pancras-international-paris-gare-du-nord.json src/data/network/corridors/paris-gare-du-nord-london-st-pancras-international.json src/data/regions/london-paris/** tools/build-line.mjs tools/line/core.mjs
+// Covers: src/sim/condense.ts src/sim/borders.ts src/sim/zones.ts src/data/countries/zones.json src/ui/hud.ts src/render/tunnels.ts src/render/signs.ts src/data/countries/borders.json src/data/countries/signs.json src/data/network/corridors/london-st-pancras-international-paris-gare-du-nord.json src/data/network/corridors/paris-gare-du-nord-london-st-pancras-international.json src/data/regions/london-paris/** tools/build-line.mjs tools/line/core.mjs
 const FROM = 'london-st-pancras-international', TO = 'paris-gare-du-nord';
 
 export default async function ({ open, ok, side }) {
@@ -43,6 +44,14 @@ export default async function ({ open, ok, side }) {
       await page.waitForTimeout(1500);
       const light = await page.evaluate(() => window.__view.tunnel());
       ok('crossing: out of the tunnel the world is back', light.dark === 0 && light.world === true, JSON.stringify(light));
+      // the clocks: London's time in the base, France's shown, an hour on, said once in English after the welcome
+      const said = await page.evaluate(() => window.__journey.announcements().filter(a => /local time/.test(a.text)));
+      ok('crossing: the hour on is said once, after the welcome', said.length === 1 && said[0].t > words[0].t, JSON.stringify(said));
+      await page.evaluate(t => window.__journey.jumpTo(t + 30), said[0]?.t ?? words[0]?.t ?? 0);
+      await page.waitForTimeout(1500);
+      const clocks = await page.evaluate(() => ({ base: window.__journey.snapshot().clock, shown: document.querySelector('.hud .time')?.textContent ?? '' }));
+      const [hh, mm] = clocks.shown.split(':').map(Number), shownS = hh * 3600 + mm * 60, want = (clocks.base + 3600) % 86400;
+      ok('crossing: in France the HUD shows French time, an hour on from London\'s', Math.abs(shownS - want) <= 90 || Math.abs(shownS - want) >= 86400 - 90, JSON.stringify(clocks));
       ok('crossing: no errors', !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
   });

@@ -22,6 +22,9 @@ export interface RouteDef {
   /** The day the journey is set on (ISO date) and the time the passenger arrives at the first stop ("HH:MM"). */
   date: string;
   start: string;
+  /** The country whose clock every time in the route is in (ISO 3166 alpha-2, the start's; src/sim/zones.ts): shown
+   *  in each place's local time. GB when absent. */
+  base?: string;
   places: Record<string, PlaceDef>;
   legs: LegDef[];
   /** Things people from the place would recognise, each found somewhere along the journey. */
@@ -178,6 +181,8 @@ export interface RailLegDef {
   announcements?: AnnouncementDef[];
   /** Whether the line is wired: [chainage m where it starts, wired], increasing chainage. */
   electrified?: [number, boolean][];
+  /** The track gauge, mm, where it isn't standard (the corridor's). */
+  gauge?: number;
   /** The trains the passenger can take: the first is the leg's own fields (only its id and service are given), the
    *  rest each have their own track and everything measured along it. */
   services?: ServiceRunDef[];
@@ -347,6 +352,9 @@ export interface WayDef {
   parked?: boolean;
 }
 
+/** The kinds of service a train can be (src/data/countries/trains.json). */
+export type ServiceKind = 'tram-train' | 'metre' | 'stopping' | 'regional' | 'intercity' | 'high-speed';
+
 export interface ServiceDef {
   operator: string;
   /** What the board shows, e.g. "Manchester Piccadilly". */
@@ -356,6 +364,8 @@ export interface ServiceDef {
   cars: number;
   /** Two decks (from the units registry when the pattern doesn't say; src/sim/network.ts). */
   decks?: 1 | 2;
+  /** Its kind of service where the route builder knows it (src/sim/units.ts, the train by rule); else by rule. */
+  kind?: ServiceKind;
   lang: string;
   /** Where the train started its journey, if not here (e.g. "London Euston"). */
   origin?: string;
@@ -614,6 +624,8 @@ export type SkeletonSettlement = [NonNullable<PlaceDef['settlement']>['kind'], n
 export type SkeletonPlace = [string, string, number, number, string, string] | [string, string, number, number, string, string, string[]] | [string, string, number, number, string, string, string[], SkeletonSettlement];
 export interface SkeletonPatternDef {
   id: string; corridor: string; operator: string; headsign: string; unit: string; cars: number;
+  /** Its kind of service for the train by rule (src/sim/units.ts), where the skeleton import wrote it. */
+  kind?: ServiceKind;
   calls: [number, number, number][];
   minutes?: number[]; every?: number; hours: [number, number];
   note?: string;
