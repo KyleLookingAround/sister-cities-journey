@@ -52,6 +52,9 @@ export interface TerrainData {
   tiles: Record<string, string>; near: Record<string, string>;
   /** the rail level along each leg: x, z (decimetres), level (centimetres) every `step` m */
   rail: { leg: string; step: number; xyz: number[] }[];
+  /** where the heights are from: a coarse model ('copernicus', the skeleton lines' 'dem' and 'flat', 'mixed') or a
+   *  survey (England's LIDAR 'ea', a German state's DGM1); absent for the first slice's (the LIDAR) */
+  source?: string;
 }
 export const BASE = baseJson as TerrainData;
 
@@ -136,6 +139,9 @@ const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 2
 const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
 /** m between the samples of a high bridge's track for its valley (Formation's gorges). */
 const GORGE_STEP = 5;
+/** On a coarse model (COARSE) the cut's face rises no steeper than CUT_SLOPE (40 degrees) from the formation's edge,
+ *  as far as CUT_REACH m from the track. */
+const CUT_SLOPE = Math.tan(40 * Math.PI / 180), CUT_REACH = 40, COARSE = new Set(['copernicus', 'dem', 'flat']);
 /** The railway's formation: every track of every run of the route's rail legs (out of its tunnels), the other tracks beside them (the leg's
  * `lines`, within LINE_REACH of a run), every track of the leg's network off bridges and out of tunnels (so a station's
  * junctions and sidings beyond the runs sit in the ground too), and every platform's outline. cut() lowers a ground height there, and sets a level crossing's road to the rail's level. */
@@ -167,7 +173,7 @@ export class Formation {
     }
     this.pending = keep;
   }
-  constructor(route: RouteDef, private rail: RailLine) {
+  constructor(route: RouteDef, private rail: RailLine, private coarse = false) {
     const o = route.origin, xz = (p: [number, number]) => toXZ(p[0], p[1], o);
     // a track's points, less those deep in a tunnel (chainage stretches): the hill stays whole over a bore, its mouth in
     // a cutting (src/render/tunnels.ts)
@@ -247,7 +253,7 @@ export class Formation {
     const id = this.segs.length / 4; this.segs.push(ax, az, bx, bz);
     // every cell within FORM_OUT of the segment (its box, padded; good enough at FCELL)
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / FCELL));
-    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; this.mark(x - FORM_OUT, z - FORM_OUT, x + FORM_OUT, z + FORM_OUT, id); }
+    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; const R = this.coarse ? CUT_REACH : FORM_OUT; this.mark(x - R, z - R, x + R, z + R, id); }
   }
   /** Whether anything is carved anywhere in a box (to skip a tile's samples quickly). */
   any(x0: number, z0: number, x1: number, z1: number): boolean {
@@ -304,6 +310,13 @@ export class Formation {
         d = Math.min(d, inside ? -1 : m * (FORM_OUT - FORM_IN) / PLAT_OUT);
       }
     }
+    if (this.coarse) {
+      // a coarse model: the cut's face no steeper than CUT_SLOPE from the formation's edge, out as far as it takes to meet
+      // the ground (a 30 m model's hillside, eased over a few metres, stood up as a cliff)
+      if (d >= CUT_REACH - FORM_IN) return y;
+      const floor = this.rail.level(x, z) - FORM_DEPTH;
+      return y <= floor ? y : Math.min(y, floor + Math.max(0, d) * CUT_SLOPE);
+    }
     if (d >= FORM_OUT - FORM_IN) return y;
     const floor = this.rail.level(x, z) - FORM_DEPTH;
     if (y <= floor) return y;
@@ -331,7 +344,7 @@ export class Heights {
     this.bounds = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
     this.rail = new RailLine([]);
     this.addBase(data);
-    if (route) this.formation = new Formation(route, this.rail);
+    if (route) this.formation = new Formation(route, this.rail, COARSE.has(data.source ?? ''));
   }
   /** More of the base: far tiles, blocks and rail (a stretch streamed in as the train nears it, docs/DESIGN.md,
    *  Loading); a tile or block already in from a set of the same or a lower rank stays as it is. Returns the blocks added. */

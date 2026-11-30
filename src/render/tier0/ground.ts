@@ -21,6 +21,7 @@ const FAR_REACH = 6000, NEAR_REACH = 1600, SQUARE_REACH = 1500; // m from the li
 const CELL = 32, TILE = 128, FAR_CELL = 128, BLOCK = 32, FINE_CELL = 2, FINE_BAND = 100;
 const FAR = CELL * TILE, NEAR = CELL * BLOCK, FINE = FINE_CELL * TILE;
 const FLAT = 40;                           // m above the datum: the rail with no heights and no profile
+const SLOPE = Math.tan(40 * Math.PI / 180);   // the formation's cut and fill faces at most this steep (40 degrees)
 export const BORE = 80;                    // m: a tunnel this long has a bore (src/render/tunnels.ts's BORE_MIN)
 
 // ---- the tiles' text encoding (decodeGrid in src/render/terrain.ts) ----
@@ -190,8 +191,12 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       const base = near.d < 40 ? near.y : levelFar(x, z), away = Math.max(0, Math.min(1, ((near.d < 40 ? near.d : 200) - 40) / 260));
       g = base - 0.6 + (noise(x / 420, z / 420) * 4 + noise(x / 130 + 9, z / 130) * 1.2) * away;
     }
-    if (near.d > 30 || near.inside === 1 || near.inside === 4) return g;
-    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t), h = f + (g - f) * e;
+    if (near.d > 30 + 40 || near.inside === 1 || near.inside === 4) return g;
+    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t);
+    // the cut's and the fill's faces no steeper than SLOPE (40 degrees) from the formation's edge: beyond the easing
+    // they run on until they meet the ground (a coarse model's hillside eased over 18 m stood up as a cliff)
+    const lim = Math.max(0, near.d - 12) * SLOPE, h = Math.max(f - lim, Math.min(f + lim, f + (g - f) * e));
+    if (near.d > 30 && Math.abs(g - f) <= lim) return g;
     return near.inside === 2 ? Math.min(g, h) : h;
   };
   const grid = (x0: number, z0: number, cell: number, n: number): string => {
@@ -217,7 +222,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     for (const [i, j] of within(NEAR, NEAR_REACH)) if (!opts.has?.(false, `${i},${j}`)) nearT[`${i},${j}`] = grid(i * NEAR, j * NEAR, CELL, BLOCK + 1);
   }
   const fineKeys = within(FINE, FINE_BAND).map(([i, j]) => `${i}_${j}`);
-  const data: TerrainData = { route: route.id, cell: CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND, fine: fineKeys, tiles, near: nearT, rail: railData };
+  const data: TerrainData = { source: flat ? 'flat' : 'dem', route: route.id, cell: CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND, fine: fineKeys, tiles, near: nearT, rail: railData };
   return {
     data, fineKeys, source: flat ? 'flat' : 'dem', groundAt, squares: within(1000, SQUARE_REACH).map(([i, j]) => `${i}_${j}`),
     fineTile: key => { const [i, j] = key.split('_').map(Number) as [number, number]; return grid(i * FINE, j * FINE, FINE_CELL, TILE + 1); },
