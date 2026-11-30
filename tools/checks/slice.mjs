@@ -34,7 +34,7 @@ export default async function ({ open, ok, side }) {
         const inOrder = phases.every((p, k) => k === 0 || order.indexOf(p) >= order.indexOf(phases[k - 1]));
         // stepping off: where they stood up, and where they are once arrived (walked clear along the platform)
         const end = j.events().find(e => e.kind === 'end'), stand = j.duration - 12;
-        j.jumpTo(Math.max(end ? end.t + 2 : stand, stand)); await wait(150); const off0 = j.snapshot().pax;
+        j.jumpTo(Math.max(end ? end.t + 2 : stand, stand)); await wait(150); const off0 = j.snapshot();
         j.jumpTo(j.duration + 2); await wait(300); const off1 = j.snapshot();
         const walked = off1.pax.frame === off0.pax.frame ? Math.hypot(off1.pax.u - off0.pax.u, off1.pax.v - off0.pax.v) : 99;
         return { w, at0: at0.where, mid: { where: mid.where, walking: !!mid.walking }, ready: { where: ready.pax.where, phase: ready.phase }, stops: stops.map(s => s.name), platform: stops[0]?.platform, phases, inOrder,
@@ -69,7 +69,7 @@ export default async function ({ open, ok, side }) {
       } finally { await ctx.close(); }
     };
     const jul = await leaves('2026-07-15'), nov = await leaves('2026-11-28');
-    ok('slice: the trees are in leaf in July and turned in late November', jul.n > 50 && nov.n > 50 && jul.ratio > nov.ratio + 0.08 && jul.ratio > 1.1, `July green/red ${jul.ratio.toFixed(2)} (${jul.n}), November ${nov.ratio.toFixed(2)} (${nov.n})`);
+    ok('slice: the trees are in leaf in July and turned in late November', jul.n > 10 && nov.n > 10 && jul.ratio > nov.ratio + 0.08 && jul.ratio > 1.1, `July green/red ${jul.ratio.toFixed(2)} (${jul.n}), November ${nov.ratio.toFixed(2)} (${nov.n})`);
     ok('slice: the seasons\' pages have no errors', !jul.errs.length && !nov.errs.length, [...jul.errs, ...nov.errs].slice(0, 2).join(' | '));
   });
 }

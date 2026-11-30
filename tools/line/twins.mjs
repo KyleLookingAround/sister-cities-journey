@@ -1,10 +1,12 @@
-// Each corridor and its twin, the corridor over the same track the other way (a-b and b-a), made equal: what one
-// carries that the other lacks (named landmarks, cuttings' walls, a depot drawn as a building, the secrets) is copied
-// across, placed on the other's track by where it stands, and what both have but one knows more of (a viaduct's arch
-// count, its height, when it was built) is filled in. A corridor built by hand first (the first slice's, from The
-// Commute's notes) and its twin built later by the route builder (tools/build-line.mjs) end up with the same world both
-// ways. Run after building either: node tools/line/twins.mjs [corridor ...] (every pair when none is named). Writes the
-// corridor files in place; prints what it copied.
+// Corridors over the same track made equal: a corridor and its twin (the same two places the other way: a-b and b-a),
+// and any other corridor whose trains run over the same rails for a stretch (a direct line to Oxford Road over
+// Stockport Viaduct, the airport line out of Piccadilly as far as Slade Lane). What one carries that another lacks
+// where both run (named landmarks someone described, cuttings' walls, a depot drawn as a building, the secrets) is
+// copied across, placed on the other's track by where it stands; what both have but one knows more of (a viaduct's
+// arch count, its height, when it was built) is filled in, matched by the OSM way. A corridor built by hand first
+// (the first slice's, from The Commute's notes) and those built later by the route builder (tools/build-line.mjs)
+// end up with the same world where they share it. Run after building any: node tools/line/twins.mjs [corridor ...]
+// (only the pairs with a corridor named, else every pair). Writes the corridor files in place; prints what it copied.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,13 +49,17 @@ const byChainage = id => /^(over|under|crossing|tunnel|cutting|embankment)-\d+$/
 const sameAs = (a, b) => (a.osm && a.osm === b.osm && a.kind === b.kind) || (a.id === b.id && !byChainage(a.id))
   || (a.name && a.name === b.name && a.kind === b.kind && !/^(a |an |the )?(road|footpath|railway|bridge)\b/i.test(a.name) && !/^(Bridge|Viaduct) over /.test(a.name));
 
-/** Fill `to` from `from` (both corridor files); returns what it did. */
+/** Where two tracks share the rails: within SHARE m of each other. */
+const SHARE = 25;
+/** Fill `to` from `from` (both corridor files) where `to` runs over the same rails; returns what it did. */
 export function twin(from, to) {
   const A = chain(from.paths[from.ref ?? 'main']?.track ?? Object.values(from.paths)[0].track);
   const B = chain(to.paths[to.ref ?? 'main']?.track ?? Object.values(to.paths)[0].track);
   const done = { features: [], filled: [], secrets: [] };
   /** A chainage on `from` as one on `to`, by the point there (null where `to` doesn't run near it). */
   const map = c => { const n = B.nearest(A.at(c)); return n.d < 60 ? n.s : null; };
+  /** Whether `to` runs over the same rails as `from` at chainage c (where a feature or secret of `from` is). */
+  const shared = c => B.nearest(A.at(c)).d < SHARE;
   for (const f of from.features) {
     const have = to.features.find(g => sameAs(f, g));
     if (have) {
@@ -62,7 +68,7 @@ export function twin(from, to) {
       if (add.length) { have.detail = { ...(have.detail ?? {}), ...Object.fromEntries(add) }; done.filled.push(`${have.id}: ${add.map(([k]) => k).join(', ')}`); }
       continue;
     }
-    if (!worth(f)) continue;
+    if (!worth(f) || !shared(f.from) || !shared(f.to)) continue;
     let a, b;
     if (f.at && f.from === f.to) { const n = B.nearest([f.at.lat, f.at.lon]); a = b = n.s; if (f.kind !== 'landmark' && n.d > 60) continue; }
     else { a = map(f.from); b = map(f.to); if (a === null || b === null) { if (f.kind !== 'landmark' || !f.at) continue; a = b = B.nearest([f.at.lat, f.at.lon]).s; } }
@@ -77,6 +83,8 @@ export function twin(from, to) {
   to.secrets ??= [];
   for (const s of from.secrets ?? []) {
     if (to.secrets.some(x => x.id === s.id)) continue;
+    const at0 = typeof s.at === 'number' ? s.at : s.feature ? from.features.find(x => x.id === s.feature)?.from : undefined;
+    if (at0 === undefined || !shared(at0)) continue;
     const t = { ...s };
     const f = s.feature ? to.features.find(x => x.id === s.feature) : null;
     if (f) t.at = f.from;
@@ -94,21 +102,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const files = readdirSync(dir).filter(f => f.endsWith('.json')), ids = new Set(files.map(f => f.slice(0, -5)));
   const want = process.argv.slice(2);
   const read = id => JSON.parse(readFileSync(join(dir, id + '.json'), 'utf8'));
-  const pairs = [];
-  for (const id of ids) {
-    const c = read(id), parts = c.name?.split(' to ');
-    // the twin: the corridor named for this one's two ends the other way round, of the same mode (a train's, not the
-    // metro's between the same two stations), its track starting where this one's ends; trams and metros are left to
-    // their own builder (tools/line/transit.mjs)
-    if (c.mode === 'tram' || c.mode === 'metro') continue;
-    const ends = cc => { const t = (cc.paths[cc.ref ?? 'main'] ?? Object.values(cc.paths)[0]).track; return [t[0], t[t.length - 1]]; };
-    const near = (p, q) => Math.hypot(...xy(p, q)) < 400;
-    const m = [...ids].find(o => { if (o === id) return false; const d = read(o); if (d.name !== (parts ? `${parts[1]} to ${parts[0]}` : '') || (d.mode ?? 'rail') !== (c.mode ?? 'rail')) return false; const [a0, a1] = ends(c), [b0, b1] = ends(d); return near(a0, b1) && near(a1, b0); });
-    if (m && (!want.length || want.includes(id) || want.includes(m))) pairs.push([id, m]);
+  const pairs = [], all = new Map();
+  // trams and metros are left to their own builder (tools/line/transit.mjs)
+  for (const id of ids) { const c = read(id); if (c.mode === 'tram' || c.mode === 'metro' || c.tier === 0) continue; const t = (c.paths[c.ref ?? 'main'] ?? Object.values(c.paths)[0]).track; all.set(id, { c, box: [Math.min(...t.map(p => p[0])), Math.min(...t.map(p => p[1])), Math.max(...t.map(p => p[0])), Math.max(...t.map(p => p[1]))] }); }
+  const meet = (a, b) => a[0] <= b[2] + 1e-3 && b[0] <= a[2] + 1e-3 && a[1] <= b[3] + 1e-3 && b[1] <= a[3] + 1e-3;
+  for (const [a, A] of all) for (const [b, B] of all) {
+    if (a === b || (A.c.mode ?? 'rail') !== (B.c.mode ?? 'rail') || !meet(A.box, B.box)) continue;
+    if (!want.length || want.includes(a) || want.includes(b)) pairs.push([a, b]);
   }
   const changed = new Map();
   for (const [a, b] of pairs) {
-    const A = changed.get(a) ?? read(a), B = changed.get(b) ?? read(b);
+    const A = all.get(a).c, B = all.get(b).c;
     const r = twin(A, B);
     if (r.features.length || r.filled.length || r.secrets.length) {
       changed.set(b, B);
