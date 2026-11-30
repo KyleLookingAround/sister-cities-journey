@@ -58,6 +58,18 @@ const SHOTS = {
   'night-picc-high': { init: { ...STK, when: 'night' }, secs: 4, go: `j.jumpToEvent('end', -50); j.outside(true, 'high', 170);` },
   'paris-metro': { init: { from: 'paris-gare-du-nord', to: 'chatelet', when: 'night' }, secs: 4, go: `j.jumpTo(j.duration * 0.5); ${LOOK(40, -4)}` },
   'dusk-viaduct-high': { init: { ...STK, when: 'dusk' }, secs: 5, go: `const e = j.events().find(e => /mersey/i.test(e.name)) ?? { t: 200 }; j.jumpTo(e.t - 2); j.outside(true, 'high', 220);` },
+  // more to choose from
+  'mersey-ferry': { init: { from: 'liverpool-james-street', to: 'seacombe', when: 'dusk' }, secs: 4, go: `j.jumpTo(j.duration * 0.5); j.outside(true, 'alongside', 60);` },
+  'mersey-ferry-seat': { init: { from: 'liverpool-james-street', to: 'seacombe', when: 'dusk' }, secs: 4, go: `j.jumpTo(j.duration * 0.5); ${LOOK(62, -4)}` },
+  'edale-high': { init: { from: 'hazel-grove', to: 'sheffield', when: 'midday' }, secs: 4.5, go: `j.jumpToEvent('call:edale', -60); j.outside(true, 'high', 220);` },
+  'edale-seat': { init: { from: 'hazel-grove', to: 'sheffield', when: 'midday' }, secs: 4, go: `j.jumpToEvent('call:edale', -90); ${LOOK(62, -6)}` },
+  'lime-street-night': { init: { from: 'oxford-road', to: 'liverpool-lime-street', when: 'night' }, secs: 4, go: `j.jumpToEvent('end', -30); setTimeout(() => j.eyes.preset('forward'), 400);` },
+  'albula-snowfall': { init: { ...ALBULA, date: '2027-01-20', when: 'midday', weather: 'rain' }, secs: 4.5, go: `j.jumpTo(j.duration * 0.8); j.outside(true, 'alongside', 55);` },
+  'albula-snowfall-seat': { init: { ...ALBULA, date: '2027-01-20', when: 'midday', weather: 'rain' }, secs: 4, go: `j.jumpTo(j.duration * 0.75); ${LOOK(62, -6)}` },
+  'sheffield-tram-dusk': { init: { from: 'sheffield', to: 'university-of-sheffield', when: 'dusk' }, secs: 4, go: `j.jumpTo(j.duration * 0.5); j.outside(true, 'alongside', 40);` },
+  'paris-arrive-night': { init: { from: 'london-st-pancras-international', to: 'paris-gare-du-nord', when: 'night' }, secs: 4.5, go: `j.jumpToEvent('end', -40); j.outside(true, 'high', 170);` },
+  'blackpool-high-dusk': { init: { from: 'blackpool-north', to: 'pleasure-beach', when: 'dusk' }, secs: 4.5, go: `j.jumpTo(j.duration * 0.5); j.outside(true, 'high', 170);` },
+  'picc-dusk-along': { init: { ...STK, when: 'dusk' }, secs: 4.5, go: `j.jumpToEvent('end', -35); j.outside(true, 'alongside', 45);` },
 };
 /** The cut, in order: a title card ([text lines], seconds) or a shot's name. */
 const CUT = [
