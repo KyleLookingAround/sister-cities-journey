@@ -1,0 +1,150 @@
+{
+ "id": "stockport-oxford-road",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Stockport",
+  "Heaton Chapel",
+  "Levenshulme",
+  "Manchester Piccadilly",
+  "Manchester Oxford Road"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "stockport-oxford-road"
+  },
+  "places": [],
+  "corridors": [
+   "stockport-oxford-road",
+   "oxford-road-stockport"
+  ],
+  "operators": [
+   "East Midlands Railway",
+   "Northern"
+  ],
+  "units": [
+   "Class 158",
+   "Class 323"
+  ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/stockport-oxford-road",
+ "sizes": {
+  "fine": 1,
+  "world": 0,
+  "bytes": 4232,
+  "gzip": 1274
+ },
+ "relations": [
+  {
+   "id": 6383954,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => Hazel Grove",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "Hazel Grove",
+   "stops": [
+    [
+     53.47405,
+     -2.250223,
+     "Deansgate"
+    ],
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.444886,
+     -2.192888,
+     "Levenshulme"
+    ],
+    [
+     53.426007,
+     -2.1792,
+     "Heaton Chapel"
+    ],
+    [
+     53.405246,
+     -2.162503,
+     "Stockport"
+    ]
+   ]
+  },
+  {
+   "id": 9498839,
+   "kind": "regional",
+   "operator": "East Midlands Railway",
+   "name": "East Midlands: Norwich → Liverpool",
+   "ref": "Liverpool - Norwich",
+   "from": "Norwich",
+   "to": "Liverpool Lime Street",
+   "stops": [
+    [
+     53.405869,
+     -2.163235,
+     "Stockport"
+    ],
+    [
+     53.476128,
+     -2.229677,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.473725,
+     -2.242477,
+     "Manchester Oxford Road"
+    ]
+   ]
+  },
+  {
+   "id": 9499296,
+   "kind": "regional",
+   "operator": "East Midlands Railway",
+   "name": "East Midlands: Liverpool => Norwich",
+   "ref": "Liverpool - Norwich",
+   "from": "Liverpool Lime Street",
+   "to": "Norwich",
+   "stops": [
+    [
+     53.473827,
+     -2.241531,
+     "Manchester Oxford Road"
+    ],
+    [
+     53.476385,
+     -2.227371,
+     "Manchester Piccadilly"
+    ],
+    [
+     53.405031,
+     -2.162839,
+     "Stockport"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "stockport-oxford-road": [
+   [
+    0,
+    11202.133025396311
+   ]
+  ],
+  "oxford-road-stockport": [
+   [
+    0,
+    11217.747385191191
+   ]
+  ]
+ }
+}

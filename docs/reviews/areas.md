@@ -155,3 +155,37 @@ stops drawn as railway platforms.
 ### Checks
 
 `npm run rules`, `npm test`, `npm run build` (only the shot tool changed).
+
+## Round 5 (30 November 2026): the whole line at once
+
+The owner asked for a continuous shot of a whole line that a person can read; built first, then used for this round:
+`tools/linestrip.mjs` (docs/DESIGN.md, Reading a whole line) makes contact sheets (a frame every N m from the seat and
+from Outside high, 24 to a labelled page) and a slit-scan strip of each side (rows of 2.5 km, km ticks, stations and
+features named, a tunnel's stretch dark). Sets so far in `build/strips/`: `stockport-piccadilly` (250 m frames; the
+strip at 300 m slices), `hazel-grove-sheffield` (750 m frames, 250 m slices, `--way direct`), `thusis-st-moritz`
+(1000 m frames, 300 m slices). Cadolzburg to Nürnberg, Béziers to Agde and Fort William to Mallaig (tier 0) were still
+rendering when this was written: each step jumps the ride, a few seconds in the software-rendered browser here, so a
+60 km line takes about an hour and a half at those spacings.
+
+### What the pages showed
+
+- **Stockport to Piccadilly** (`sheet-window-01.jpg`, `sheet-high-01.jpg`, `strip-left.jpg`): the viaduct over the
+  Mersey, Heaton Norris junction, the terraces and Ardwick's flats into the Piccadilly throat all read in order. The
+  new garden back fences (another stream's) stand as long brown slabs across the lineside fields from Heaton Lane to
+  Crossley Road, and a few panels stand askew on sloping ground (Clare Road, Crowcroft Road).
+- **The Hope Valley** (`sheet-window-01..04`, `sheet-high-01..04`, `strip-left.jpg`): Disley, Cowburn and Totley
+  tunnels as long dark runs (in the strip they showed white sky, the side camera inside the hill: fixed, below), sleet
+  from the new climate; the Edale valley one lawn green from high, no moor above it.
+- **The Albula line** (`sheet-window-02.jpg`, `sheet-high-02.jpg`, `strip-left.jpg`): snow lying by altitude above
+  Bergün; green broadleaf crowns and bushes standing in the snow; from high, olive-green bands along the line where the
+  ground beside the track is steeper than snow holds (over 45 degrees).
+
+### Fixed, by rule
+
+- **The strip in tunnels**: the side camera sat inside the hill and drew white sky; a tunnel's stretch is now drawn
+  dark and not rendered (`tools/linestrip.mjs`, the features' extents through `window.__view.strip.marks`).
+
+### Proposed (docs/IDEAS.md, Area review round 5)
+
+Garden back fences across lineside land; broadleaves bare where snow lies; the formation's steep slopes in the Alps;
+moor above the dales (the Highland proposal, for the Peak too).

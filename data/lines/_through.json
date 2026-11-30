@@ -17,12 +17,15 @@
    "avanti-west-coast-fast-london-euston-manchester-piccadilly",
    "avanti-west-coast-fast-london-euston-manchester-piccadilly-6345556",
    "avanti-west-coast-fast-london-euston-manchester-piccadilly-6345557",
+   "avanti-west-coast-fast-london-euston-birmingham-new-street",
    "avanti-west-coast-fast-preston-london-euston",
    "avanti-west-coast-fast-preston-london-euston-6346230",
    "transpennine-express-long-manchester-airport-edinburgh-waverley",
    "transpennine-express-long-manchester-airport-redcar-central",
    "transpennine-express-long-manchester-piccadilly-hull",
    "transpennine-express-long-york-manchester-piccadilly",
+   "northern-through-blackpool-north-manchester-airport",
+   "northern-through-blackpool-north-hazel-grove",
    "west-midlands-railway-through-london-euston-crewe",
    "transpennine-express-long-garforth-manchester-piccadilly",
    "northern-through-stoke-on-trent-manchester-piccadilly",
@@ -35,6 +38,7 @@
    "crosscountry-long-coventry-manchester-piccadilly",
    "crosscountry-long-birmingham-new-street-manchester-piccadilly",
    "crosscountry-long-manchester-piccadilly-bournemouth-13311799",
+   "northern-through-manchester-airport-blackpool-north",
    "transport-for-wales-through-birmingham-international-holyhead",
    "transport-for-wales-through-crewe-manchester-piccadilly",
    "transport-for-wales-through-manchester-piccadilly-cardiff-central",
@@ -48,6 +52,1291 @@
   ]
  },
  "aside": [
+  {
+   "id": "northern-semi-fast-preston-leyland-6",
+   "corridor": "preston-crewe",
+   "path": "main",
+   "relation": 6375712,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Airport",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "preston",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "leyland",
+     "platform": "4",
+     "arr": 4
+    }
+   ],
+   "minutes": [
+    58
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Leyland."
+    },
+    {
+     "when": {
+      "approach": "leyland"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Leyland. Doors will open on the right side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-manchester-oxford-road-manchester-piccadilly-3",
+   "corridor": "oxford-road-piccadilly",
+   "path": "main",
+   "relation": 6375712,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Airport",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "arr": 2
+    }
+   ],
+   "minutes": [
+    26
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-preston-manchester-oxford-road",
+   "corridor": "preston-oxford-road",
+   "path": "main",
+   "relation": 6375712,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Airport",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "preston",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "leyland",
+     "platform": "4",
+     "arr": 4,
+     "dep": 5
+    },
+    {
+     "place": "buckshaw-parkway",
+     "platform": "1",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "chorley",
+     "platform": "2",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "adlington",
+     "platform": "2",
+     "arr": 14,
+     "dep": 14
+    },
+    {
+     "place": "blackrod",
+     "platform": "2",
+     "arr": 17,
+     "dep": 17
+    },
+    {
+     "place": "lostock",
+     "platform": "1",
+     "arr": 21,
+     "dep": 21
+    },
+    {
+     "place": "bolton",
+     "platform": "3",
+     "arr": 25,
+     "dep": 26
+    },
+    {
+     "place": "salford-crescent",
+     "platform": "3",
+     "arr": 52,
+     "dep": 53
+    },
+    {
+     "place": "deansgate",
+     "platform": "1",
+     "arr": 57,
+     "dep": 57
+    },
+    {
+     "place": "oxford-road",
+     "platform": "5",
+     "arr": 58
+    }
+   ],
+   "minutes": [
+    6
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Leyland, Buckshaw Parkway, Chorley, Adlington, Blackrod, Lostock, Bolton, Salford Crescent, Deansgate and Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "leyland"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Leyland. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "buckshaw-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Buckshaw Parkway. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "chorley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chorley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "adlington"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Adlington. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "blackrod"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Blackrod. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "lostock"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Lostock. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "bolton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bolton. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "salford-crescent"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Salford Crescent. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "deansgate"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Deansgate. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-semi-fast-preston-manchester-oxford-road-2",
+   "corridor": "preston-oxford-road",
+   "path": "main",
+   "relation": 6383954,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Hazel Grove",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "preston",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "leyland",
+     "platform": "4",
+     "arr": 4,
+     "dep": 5
+    },
+    {
+     "place": "buckshaw-parkway",
+     "platform": "1",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "chorley",
+     "platform": "2",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "lostock",
+     "platform": "1",
+     "arr": 18,
+     "dep": 18
+    },
+    {
+     "place": "bolton",
+     "platform": "3",
+     "arr": 22,
+     "dep": 23
+    },
+    {
+     "place": "salford-crescent",
+     "platform": "3",
+     "arr": 50,
+     "dep": 51
+    },
+    {
+     "place": "deansgate",
+     "platform": "1",
+     "arr": 55,
+     "dep": 55
+    },
+    {
+     "place": "oxford-road",
+     "platform": "5",
+     "arr": 56
+    }
+   ],
+   "minutes": [
+    25
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Leyland, Buckshaw Parkway, Chorley, Lostock, Bolton, Salford Crescent, Deansgate and Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "leyland"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Leyland. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "buckshaw-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Buckshaw Parkway. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "chorley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chorley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "lostock"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Lostock. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "bolton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bolton. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "salford-crescent"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Salford Crescent. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "deansgate"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Deansgate. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-semi-fast-manchester-piccadilly-manchester-airport-3",
+   "corridor": "piccadilly-manchester-airport",
+   "path": "main",
+   "relation": 6375712,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Airport",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "piccadilly",
+     "dep": 0
+    },
+    {
+     "place": "manchester-airport",
+     "platform": "1b",
+     "arr": 12
+    }
+   ],
+   "minutes": [
+    22
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Manchester Airport."
+    },
+    {
+     "when": {
+      "approach": "manchester-airport"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Manchester Airport, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-blackpool-north-preston-2",
+   "corridor": "blackpool-north-preston",
+   "path": "main",
+   "relation": 6375712,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Manchester Airport",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6375712 (Blackpool North => Manchester Airport, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "blackpool-north",
+     "platform": "5",
+     "dep": 0
+    },
+    {
+     "place": "layton",
+     "platform": "2",
+     "arr": 3,
+     "dep": 3
+    },
+    {
+     "place": "poulton-le-fylde",
+     "platform": "2",
+     "arr": 6,
+     "dep": 6
+    },
+    {
+     "place": "kirkham-and-wesham",
+     "platform": "3",
+     "arr": 13,
+     "dep": 13
+    },
+    {
+     "place": "preston",
+     "platform": "1b",
+     "arr": 21
+    }
+   ],
+   "minutes": [
+    6
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Manchester Airport. This train will call at Layton, Poulton-le-Fylde, Kirkham and Wesham and Preston."
+    },
+    {
+     "when": {
+      "approach": "layton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Layton. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "poulton-le-fylde"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Poulton-le-Fylde. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "kirkham-and-wesham"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Kirkham and Wesham. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "preston"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Preston. Doors will open on the right side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-semi-fast-blackpool-north-preston-3",
+   "corridor": "blackpool-north-preston",
+   "path": "main",
+   "relation": 6383954,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Hazel Grove",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "blackpool-north",
+     "platform": "5",
+     "dep": 0
+    },
+    {
+     "place": "poulton-le-fylde",
+     "platform": "2",
+     "arr": 5,
+     "dep": 5
+    },
+    {
+     "place": "kirkham-and-wesham",
+     "platform": "3",
+     "arr": 12,
+     "dep": 12
+    },
+    {
+     "place": "preston",
+     "platform": "1b",
+     "arr": 20
+    }
+   ],
+   "minutes": [
+    17
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Poulton-le-Fylde, Kirkham and Wesham and Preston."
+    },
+    {
+     "when": {
+      "approach": "poulton-le-fylde"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Poulton-le-Fylde. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "kirkham-and-wesham"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Kirkham and Wesham. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "preston"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Preston. Doors will open on the right side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-manchester-oxford-road-stockport-2",
+   "corridor": "oxford-road-stockport",
+   "path": "main",
+   "relation": 6383954,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Hazel Grove",
+    "unit": "Class 323",
+    "cars": 3,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 6383954 (Blackpool North => Hazel Grove, ref NT, operator Arriva Trains North): who runs it (Northern now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "arr": 2,
+     "dep": 3
+    },
+    {
+     "place": "levenshulme",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "heaton-chapel",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 12
+    }
+   ],
+   "minutes": [
+    35
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Hazel Grove. This train will call at Manchester Piccadilly, Levenshulme, Heaton Chapel and Stockport."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "levenshulme"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Levenshulme."
+    },
+    {
+     "when": {
+      "approach": "heaton-chapel"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Heaton Chapel."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-manchester-oxford-road-preston-3",
+   "corridor": "oxford-road-preston",
+   "path": "main",
+   "relation": 14164228,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Blackpool North",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "deansgate",
+     "platform": "2",
+     "arr": 1,
+     "dep": 1
+    },
+    {
+     "place": "salford-crescent",
+     "platform": "2",
+     "arr": 5,
+     "dep": 6
+    },
+    {
+     "place": "bolton",
+     "platform": "4",
+     "arr": 13,
+     "dep": 14
+    },
+    {
+     "place": "lostock",
+     "platform": "2",
+     "arr": 17,
+     "dep": 17
+    },
+    {
+     "place": "blackrod",
+     "platform": "1",
+     "arr": 21,
+     "dep": 21
+    },
+    {
+     "place": "adlington",
+     "platform": "1",
+     "arr": 24,
+     "dep": 24
+    },
+    {
+     "place": "chorley",
+     "platform": "1",
+     "arr": 28,
+     "dep": 28
+    },
+    {
+     "place": "buckshaw-parkway",
+     "platform": "2",
+     "arr": 31,
+     "dep": 31
+    },
+    {
+     "place": "leyland",
+     "platform": "3",
+     "arr": 34,
+     "dep": 35
+    },
+    {
+     "place": "preston",
+     "platform": "5",
+     "arr": 38
+    }
+   ],
+   "minutes": [
+    26
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Blackpool North. This train will call at Deansgate, Salford Crescent, Bolton, Lostock, Blackrod, Adlington, Chorley, Buckshaw Parkway, Leyland and Preston."
+    },
+    {
+     "when": {
+      "approach": "deansgate"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Deansgate. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "salford-crescent"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Salford Crescent. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "bolton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bolton. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "lostock"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Lostock. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "blackrod"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Blackrod. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "adlington"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Adlington. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "chorley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chorley. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "buckshaw-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Buckshaw Parkway. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "leyland"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Leyland. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "preston"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Preston. Doors will open on the right side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-semi-fast-manchester-airport-manchester-piccadilly-5",
+   "corridor": "manchester-airport-piccadilly",
+   "path": "main",
+   "relation": 14164228,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Blackpool North",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "manchester-airport",
+     "platform": "4",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "arr": 11
+    }
+   ],
+   "minutes": [
+    48
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Blackpool North. This train will call at Manchester Piccadilly."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "northern-stopper-preston-blackpool-north",
+   "corridor": "preston-blackpool-north",
+   "path": "main",
+   "relation": 14164228,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Blackpool North",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Manchester Airport",
+    "note": "From OpenStreetMap's route relation 14164228 (Manchester Airport => Blackpool North, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "preston",
+     "platform": "1",
+     "dep": 0
+    },
+    {
+     "place": "kirkham-and-wesham",
+     "platform": "2",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "poulton-le-fylde",
+     "platform": "1",
+     "arr": 15,
+     "dep": 15
+    },
+    {
+     "place": "layton",
+     "platform": "1",
+     "arr": 18,
+     "dep": 18
+    },
+    {
+     "place": "blackpool-north",
+     "platform": "1",
+     "arr": 20
+    }
+   ],
+   "minutes": [
+    25
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Blackpool North. This train will call at Kirkham and Wesham, Poulton-le-Fylde, Layton and Blackpool North."
+    },
+    {
+     "when": {
+      "approach": "kirkham-and-wesham"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Kirkham and Wesham. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "poulton-le-fylde"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Poulton-le-Fylde. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "layton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Layton. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "blackpool-north"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Blackpool North, where this train terminates. Please take all your belongings with you. Thank you for travelling with Northern."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-railway-semi-fast-stockport-manchester-oxford-road",
+   "corridor": "stockport-oxford-road",
+   "path": "main",
+   "relation": 9498839,
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 158",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Norwich",
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "arr": 7,
+     "dep": 8
+    },
+    {
+     "place": "oxford-road",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    24,
+    54
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Liverpool - Norwich service to Liverpool Lime Street. This train will call at Manchester Piccadilly and Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-railway-semi-fast-manchester-oxford-road-stockport",
+   "corridor": "oxford-road-stockport",
+   "path": "main",
+   "relation": 9499296,
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Norwich",
+    "unit": "Class 158",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Liverpool Lime Street",
+    "note": "From OpenStreetMap's route relation 9499296 (East Midlands: Liverpool => Norwich, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "arr": 2,
+     "dep": 3
+    },
+    {
+     "place": "stockport",
+     "platform": "1;2",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    38
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Liverpool - Norwich service to Norwich. This train will call at Manchester Piccadilly and Stockport."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-railway-stopper-stockport-manchester-oxford-road",
+   "corridor": "stockport-oxford-road",
+   "path": "main",
+   "relation": 9498839,
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 158",
+    "cars": 2,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Norwich",
+    "note": "From OpenStreetMap's route relation 9498839 (East Midlands: Norwich → Liverpool, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stockport",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "14",
+     "arr": 7,
+     "dep": 8
+    },
+    {
+     "place": "oxford-road",
+     "arr": 9
+    }
+   ],
+   "minutes": [
+    4,
+    34
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Liverpool - Norwich service to Liverpool Lime Street. This train will call at Manchester Piccadilly and Manchester Oxford Road."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "oxford-road"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Oxford Road."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "east-midlands-railway-stopper-manchester-oxford-road-stockport-2",
+   "corridor": "oxford-road-stockport",
+   "path": "main",
+   "relation": 9499296,
+   "service": {
+    "operator": "East Midlands Railway",
+    "headsign": "Norwich",
+    "unit": "Class 158",
+    "cars": 2,
+    "kind": "stopping",
+    "lang": "en-GB",
+    "origin": "Liverpool Lime Street",
+    "note": "From OpenStreetMap's route relation 9499296 (East Midlands: Liverpool => Norwich, ref Liverpool - Norwich, operator East Midlands): who runs it (East Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "oxford-road",
+     "platform": "2;3",
+     "dep": 0
+    },
+    {
+     "place": "piccadilly",
+     "platform": "13",
+     "arr": 2,
+     "dep": 3
+    },
+    {
+     "place": "stockport",
+     "platform": "0",
+     "arr": 10
+    }
+   ],
+   "minutes": [
+    41
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Liverpool - Norwich service to Norwich. This train will call at Manchester Piccadilly and Stockport."
+    },
+    {
+     "when": {
+      "approach": "piccadilly"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Manchester Piccadilly. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "stockport"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stockport. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
   {
    "id": "avanti-west-coast-fast-birmingham-new-street-coventry",
    "corridor": "birmingham-new-street-rugby",

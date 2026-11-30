@@ -1,0 +1,1540 @@
+{
+ "id": "edinburgh-glasgow",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Edinburgh Waverley",
+  "Haymarket",
+  "Edinburgh Park",
+  "Linlithgow",
+  "Polmont",
+  "Falkirk High",
+  "Croy",
+  "Lenzie",
+  "Bishopbriggs",
+  "Glasgow Queen Street"
+ ],
+ "region": "scotland",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "region": "scotland",
+  "places": [
+   "edinburgh-waverley",
+   "haymarket",
+   "edinburgh-park",
+   "linlithgow",
+   "polmont",
+   "falkirk-high",
+   "croy",
+   "lenzie",
+   "bishopbriggs",
+   "glasgow-queen-street"
+  ],
+  "corridors": [
+   "edinburgh-waverley-glasgow-queen-street",
+   "glasgow-queen-street-edinburgh-waverley"
+  ],
+  "operators": [
+   "ScotRail",
+   "Lumo"
+  ],
+  "units": [
+   "Class 385",
+   "Class 803"
+  ]
+ },
+ "relations": [
+  {
+   "id": 300370,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh (platform 14) => Milngavie (platform 1)",
+   "ref": "North Clyde",
+   "from": "Edinburgh",
+   "to": "Milngavie",
+   "stops": [
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ],
+    [
+     55.927562,
+     -3.307551,
+     "Edinburgh Park"
+    ],
+    [
+     55.859482,
+     -4.240161,
+     "High Street"
+    ],
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ]
+   ]
+  },
+  {
+   "id": 3224913,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: London Euston => Fort William",
+   "ref": "CS H",
+   "from": "London Euston",
+   "to": "Fort William",
+   "stops": [
+    [
+     55.951695,
+     -3.189132,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 3224914,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: Fort William => London Euston",
+   "ref": "CS H",
+   "from": "Fort William",
+   "to": "London Euston",
+   "stops": [
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.951695,
+     -3.189132,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 6336332,
+   "kind": "long",
+   "operator": "LNER",
+   "name": "London King's Cross => Aberdeen",
+   "ref": "GR B",
+   "from": "London King's Cross",
+   "to": "Aberdeen",
+   "stops": [
+    [
+     55.951695,
+     -3.189132,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ]
+   ]
+  },
+  {
+   "id": 6345994,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "Edinburgh Waverley => London Euston (via Birmingham)",
+   "ref": "VT A",
+   "from": "Edinburgh Waverley",
+   "to": "London Euston",
+   "stops": [
+    [
+     55.9515,
+     -3.189705,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ]
+   ]
+  },
+  {
+   "id": 6346028,
+   "kind": "fast",
+   "operator": "Avanti West Coast",
+   "name": "London Euston => Edinburgh Waverley (via Birmingham)",
+   "ref": "VT A",
+   "from": "London Euston",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.9515,
+     -3.189705,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 6354618,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Edinburgh Waverley => Manchester Airport",
+   "ref": "TP NW",
+   "from": "Edinburgh Waverley",
+   "to": "Manchester Airport",
+   "stops": [
+    [
+     55.951695,
+     -3.189132,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ]
+   ]
+  },
+  {
+   "id": 6354620,
+   "kind": "long",
+   "operator": "TransPennine Express",
+   "name": "Transpennine Northwest: Manchester Airport => Edinburgh Waverley",
+   "ref": "TP NW",
+   "from": "Manchester Airport",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951695,
+     -3.189132,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 6363080,
+   "kind": "long",
+   "operator": "LNER",
+   "name": "Aberdeen => London King's Cross (fast)",
+   "ref": "GR B",
+   "from": "Aberdeen",
+   "to": "London King's Cross",
+   "stops": [
+    [
+     55.945333,
+     -3.219028,
+     "Haymarket"
+    ],
+    [
+     55.95272,
+     -3.187673,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 6394586,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Edinburgh (platform 13)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.858763,
+     -4.238816,
+     "High Street"
+    ],
+    [
+     55.927672,
+     -3.306874,
+     "Edinburgh Park"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951482,
+     -3.191406,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 6399087,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh Waverley → Helensburgh Central",
+   "from": "Edinburgh Waverley",
+   "to": "Helensburgh Central",
+   "stops": [
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ],
+    [
+     55.927562,
+     -3.307551,
+     "Edinburgh Park"
+    ],
+    [
+     55.859482,
+     -4.240161,
+     "High Street"
+    ],
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ]
+   ]
+  },
+  {
+   "id": 6399088,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Helensburgh Central → Edinburgh Waverley",
+   "from": "Helensburgh Central",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.858763,
+     -4.238816,
+     "High Street"
+    ],
+    [
+     55.927672,
+     -3.306874,
+     "Edinburgh Park"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 6413386,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "Perth => Edinburgh Waverley via Kirkcaldy",
+   "from": "Perth",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.940958,
+     -3.320129,
+     "Edinburgh Gateway"
+    ],
+    [
+     55.93654,
+     -3.299437,
+     "South Gyle"
+    ],
+    [
+     55.945333,
+     -3.219028,
+     "Haymarket"
+    ],
+    [
+     55.951863,
+     -3.19025,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 6413475,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Dunblane → Edinburgh Waverley",
+   "from": "Dunblane",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     56.006182,
+     -3.817664,
+     "Camelon"
+    ],
+    [
+     56.002367,
+     -3.785237,
+     "Falkirk Grahamston"
+    ],
+    [
+     55.98435,
+     -3.71369,
+     "Polmont"
+    ],
+    [
+     55.976517,
+     -3.595068,
+     "Linlithgow"
+    ],
+    [
+     55.927672,
+     -3.306874,
+     "Edinburgh Park"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951723,
+     -3.189698,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 6413476,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh Waverley → Dunblane",
+   "from": "Edinburgh Waverley",
+   "to": "Dunblane",
+   "stops": [
+    [
+     55.951723,
+     -3.189698,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ],
+    [
+     55.927562,
+     -3.307551,
+     "Edinburgh Park"
+    ],
+    [
+     55.976346,
+     -3.596029,
+     "Linlithgow"
+    ],
+    [
+     55.984614,
+     -3.715285,
+     "Polmont"
+    ],
+    [
+     56.002336,
+     -3.785242,
+     "Falkirk Grahamston"
+    ],
+    [
+     56.006282,
+     -3.818985,
+     "Camelon"
+    ]
+   ]
+  },
+  {
+   "id": 6415810,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh Waverley => Glasgow Central via Shotts (stopping)",
+   "from": "Edinburgh Waverley",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ],
+    [
+     55.859598,
+     -4.257827,
+     "Glasgow Central"
+    ]
+   ]
+  },
+  {
+   "id": 6415811,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Glasgow Central => Edinburgh Waverley via Shotts (stopping)",
+   "from": "Glasgow Central",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.859598,
+     -4.257827,
+     "Glasgow Central"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 6416291,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Alloa → Glasgow Queen Street",
+   "from": "Alloa",
+   "to": "Glasgow Queen Street",
+   "stops": [
+    [
+     55.95521,
+     -4.036921,
+     "Croy"
+    ],
+    [
+     55.92119,
+     -4.154498,
+     "Lenzie"
+    ],
+    [
+     55.903799,
+     -4.224908,
+     "Bishopbriggs"
+    ]
+   ]
+  },
+  {
+   "id": 6416292,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Glasgow Queen Street → Alloa",
+   "from": "Glasgow Queen Street",
+   "to": "Alloa",
+   "stops": [
+    [
+     55.862273,
+     -4.251249,
+     "Glasgow Queen Street (High Level)"
+    ],
+    [
+     55.904165,
+     -4.224046,
+     "Bishopbriggs"
+    ],
+    [
+     55.921492,
+     -4.153372,
+     "Lenzie"
+    ],
+    [
+     55.955665,
+     -4.036246,
+     "Croy"
+    ]
+   ]
+  },
+  {
+   "id": 6418437,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh Waverley → Glasgow Queen Street",
+   "from": "Edinburgh Waverley",
+   "to": "Glasgow Queen Street",
+   "stops": [
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ],
+    [
+     55.976346,
+     -3.596029,
+     "Linlithgow"
+    ],
+    [
+     55.984614,
+     -3.715285,
+     "Polmont"
+    ],
+    [
+     55.99184,
+     -3.792983,
+     "Falkirk High"
+    ],
+    [
+     55.95521,
+     -4.036921,
+     "Croy"
+    ],
+    [
+     55.862273,
+     -4.251249,
+     "Glasgow Queen Street (High Level)"
+    ]
+   ]
+  },
+  {
+   "id": 6418438,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Glasgow Queen Street → Edinburgh Waverley",
+   "from": "Glasgow Queen Street",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.862273,
+     -4.251249,
+     "Glasgow Queen Street (High Level)"
+    ],
+    [
+     55.955665,
+     -4.036246,
+     "Croy"
+    ],
+    [
+     55.991475,
+     -3.791676,
+     "Falkirk High"
+    ],
+    [
+     55.98435,
+     -3.71369,
+     "Polmont"
+    ],
+    [
+     55.976517,
+     -3.595068,
+     "Linlithgow"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 11142463,
+   "kind": "long",
+   "operator": "LNER",
+   "name": "The Northern Lights (London King's Cross => Aberdeen)",
+   "ref": "GR NL",
+   "from": "London King's Cross",
+   "to": "Aberdeen",
+   "stops": [
+    [
+     55.951695,
+     -3.189132,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ]
+   ]
+  },
+  {
+   "id": 19845895,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "Fife Circle Line: Leven => Edinburgh Waverley via Dunfermline",
+   "from": "Leven",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.940958,
+     -3.320129,
+     "Edinburgh Gateway"
+    ],
+    [
+     55.93654,
+     -3.299437,
+     "South Gyle"
+    ],
+    [
+     55.945333,
+     -3.219028,
+     "Haymarket"
+    ],
+    [
+     55.952006,
+     -3.19033,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 19845896,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "Fife Circle Line: Edinburgh Waverley => Leven via Dunfermline",
+   "from": "Edinburgh Waverley",
+   "to": "Leven",
+   "stops": [
+    [
+     55.952006,
+     -3.19033,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ],
+    [
+     55.936494,
+     -3.29934,
+     "South Gyle"
+    ],
+    [
+     55.940928,
+     -3.32015,
+     "Edinburgh Gateway"
+    ]
+   ]
+  },
+  {
+   "id": 19847626,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "Fife Circle Line: Leven => Edinburgh Waverley via Kirkcaldy",
+   "from": "Leven",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.940958,
+     -3.320129,
+     "Edinburgh Gateway"
+    ],
+    [
+     55.945333,
+     -3.219028,
+     "Haymarket"
+    ],
+    [
+     55.951955,
+     -3.19029,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 19847627,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "Fife Circle Line: Edinburgh Waverley => Leven via Kirkcaldy",
+   "from": "Edinburgh Waverley",
+   "to": "Leven",
+   "stops": [
+    [
+     55.951955,
+     -3.19029,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ],
+    [
+     55.940928,
+     -3.32015,
+     "Edinburgh Gateway"
+    ]
+   ]
+  },
+  {
+   "id": 19847638,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Dundee => Edinburgh Waverley",
+   "from": "Dundee",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.940958,
+     -3.320129,
+     "Edinburgh Gateway"
+    ],
+    [
+     55.945333,
+     -3.219028,
+     "Haymarket"
+    ],
+    [
+     55.951863,
+     -3.19025,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 19847641,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh Waverley => Dundee",
+   "from": "Edinburgh Waverley",
+   "to": "Dundee",
+   "stops": [
+    [
+     55.951863,
+     -3.19025,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ],
+    [
+     55.940928,
+     -3.32015,
+     "Edinburgh Gateway"
+    ]
+   ]
+  },
+  {
+   "id": 19847662,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "Edinburgh Waverley => Perth via Kirkcaldy",
+   "from": "Edinburgh Waverley",
+   "to": "Perth",
+   "stops": [
+    [
+     55.951863,
+     -3.19025,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ],
+    [
+     55.936494,
+     -3.29934,
+     "South Gyle"
+    ],
+    [
+     55.940928,
+     -3.32015,
+     "Edinburgh Gateway"
+    ]
+   ]
+  },
+  {
+   "id": 19874458,
+   "kind": "long",
+   "operator": "ScotRail",
+   "name": "ScotRail: Aberdeen → Edinburgh Waverley",
+   "from": "Aberdeen",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.945333,
+     -3.219028,
+     "Haymarket"
+    ],
+    [
+     55.952232,
+     -3.190908,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 19874459,
+   "kind": "long",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh Waverley → Aberdeen",
+   "from": "Edinburgh Waverley",
+   "to": "Aberdeen",
+   "stops": [
+    [
+     55.952232,
+     -3.190908,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ]
+   ]
+  },
+  {
+   "id": 19877972,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "Fife Circle Line: Cowdenbeath => Edinburgh Waverley",
+   "from": "Cowdenbeath",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.940958,
+     -3.320129,
+     "Edinburgh Gateway"
+    ],
+    [
+     55.945333,
+     -3.219028,
+     "Haymarket"
+    ],
+    [
+     55.952006,
+     -3.19033,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 19877973,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "Fife Circle Line: Edinburgh Waverley => Cowdenbeath",
+   "from": "Edinburgh Waverley",
+   "to": "Cowdenbeath",
+   "stops": [
+    [
+     55.952006,
+     -3.19033,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ],
+    [
+     55.940928,
+     -3.32015,
+     "Edinburgh Gateway"
+    ]
+   ]
+  },
+  {
+   "id": 20044083,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "Fife Circle Line: Edinburgh Waverley => Edinburgh Waverley via Dunfermline & Kirkcaldy",
+   "from": "Edinburgh Waverley",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.952006,
+     -3.19033,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ],
+    [
+     55.936494,
+     -3.29934,
+     "South Gyle"
+    ],
+    [
+     55.940928,
+     -3.32015,
+     "Edinburgh Gateway"
+    ],
+    [
+     55.940958,
+     -3.320129,
+     "Edinburgh Gateway"
+    ],
+    [
+     55.945333,
+     -3.219028,
+     "Haymarket"
+    ],
+    [
+     55.952006,
+     -3.19033,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 20056596,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Glasgow Central → Edinburgh Waverley via Carstairs",
+   "from": "Glasgow Central",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.859598,
+     -4.257827,
+     "Glasgow Central"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951482,
+     -3.191406,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 20063605,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh Waverley → Glasgow Central via Carstairs",
+   "from": "Edinburgh Waverley",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     55.951482,
+     -3.191406,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ],
+    [
+     55.859598,
+     -4.257827,
+     "Glasgow Central"
+    ]
+   ]
+  },
+  {
+   "id": 20149510,
+   "kind": "long",
+   "operator": "Lumo",
+   "name": "Lumo: Glasgow Queen Street => London King's Cross",
+   "from": "Glasgow Queen Street",
+   "to": "London King's Cross",
+   "stops": [
+    [
+     55.862268,
+     -4.251195,
+     "Glasgow Queen Street (High Level)"
+    ],
+    [
+     55.991475,
+     -3.791676,
+     "Falkirk High"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951746,
+     -3.187247,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 20149511,
+   "kind": "long",
+   "operator": "Lumo",
+   "name": "Lumo: London King's Cross => Glasgow Queen Street",
+   "from": "London King's Cross",
+   "to": "Glasgow Queen Street",
+   "stops": [
+    [
+     55.951347,
+     -3.18989,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ],
+    [
+     55.99184,
+     -3.792983,
+     "Falkirk High"
+    ],
+    [
+     55.862268,
+     -4.251195,
+     "Glasgow Queen Street (High Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20165349,
+   "kind": "long",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh Waverley → Inverness",
+   "from": "Edinburgh Waverley",
+   "to": "Inverness",
+   "stops": [
+    [
+     55.951955,
+     -3.19029,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ]
+   ]
+  },
+  {
+   "id": 20165350,
+   "kind": "long",
+   "operator": "ScotRail",
+   "name": "ScotRail: Inverness → Edinburgh Waverley",
+   "from": "Inverness",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 20224306,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 2) => Blairhill => Coatdyke => Edinburgh (platform 14)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.858763,
+     -4.238816,
+     "High Street"
+    ],
+    [
+     55.927672,
+     -3.306874,
+     "Edinburgh Park"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 20224307,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Edinburgh (platform 14)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.858763,
+     -4.238816,
+     "High Street"
+    ],
+    [
+     55.927672,
+     -3.306874,
+     "Edinburgh Park"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 20224308,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Blairhill => Coatdyke => Edinburgh (platform 16)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.858763,
+     -4.238816,
+     "High Street"
+    ],
+    [
+     55.927672,
+     -3.306874,
+     "Edinburgh Park"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951955,
+     -3.19029,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 20224309,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 2) => Blairhill => Edinburgh (platform 10)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.858763,
+     -4.238816,
+     "High Street"
+    ],
+    [
+     55.927672,
+     -3.306874,
+     "Edinburgh Park"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951521,
+     -3.190148,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 20224310,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh (platform 13) => Milngavie (platform 2)",
+   "ref": "North Clyde",
+   "from": "Edinburgh",
+   "to": "Milngavie",
+   "stops": [
+    [
+     55.951482,
+     -3.191406,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ],
+    [
+     55.927562,
+     -3.307551,
+     "Edinburgh Park"
+    ],
+    [
+     55.859482,
+     -4.240161,
+     "High Street"
+    ],
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ]
+   ]
+  },
+  {
+   "id": 20636243,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh Waverley => Glasgow Central via Shotts (fast)",
+   "from": "Edinburgh Waverley",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ],
+    [
+     55.859598,
+     -4.257827,
+     "Glasgow Central"
+    ]
+   ]
+  },
+  {
+   "id": 20636244,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Glasgow Central => Edinburgh Waverley via Shotts (fast)",
+   "from": "Glasgow Central",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     55.859598,
+     -4.257827,
+     "Glasgow Central"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.951802,
+     -3.190381,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 21116357,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Plymouth → Glasgow Central",
+   "ref": "PLY–GLC",
+   "from": "Plymouth",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     55.95189,
+     -3.187137,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945185,
+     -3.21888,
+     "Haymarket"
+    ],
+    [
+     55.859598,
+     -4.257595,
+     "Glasgow Central"
+    ]
+   ]
+  },
+  {
+   "id": 21116358,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Glasgow Central → Plymouth",
+   "ref": "GLC–PLY",
+   "from": "Glasgow Central",
+   "to": "Plymouth",
+   "stops": [
+    [
+     55.859598,
+     -4.257595,
+     "Glasgow Central"
+    ],
+    [
+     55.94521,
+     -3.218902,
+     "Haymarket"
+    ],
+    [
+     55.9515,
+     -3.189705,
+     "Edinburgh Waverley"
+    ]
+   ]
+  },
+  {
+   "id": 21118493,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Plymouth → Aberdeen",
+   "ref": "PLY–ABD",
+   "from": "Plymouth",
+   "to": "Aberdeen",
+   "stops": [
+    [
+     55.95272,
+     -3.187673,
+     "Edinburgh Waverley"
+    ],
+    [
+     55.945305,
+     -3.219012,
+     "Haymarket"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "edinburgh-waverley-glasgow-queen-street": [
+   [
+    0,
+    75948.08981918087
+   ]
+  ],
+  "glasgow-queen-street-edinburgh-waverley": [
+   [
+    0,
+    75889.91719328461
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 611,
+  "world": 216,
+  "bytes": 8088409,
+  "gzip": 3431845
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/edinburgh-glasgow"
+}
