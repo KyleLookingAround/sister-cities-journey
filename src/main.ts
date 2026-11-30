@@ -898,7 +898,7 @@ window.__view = {
    *  rail, looking square out from the line. */
   strip: {
     range: () => { const first = j.stops[0], last = j.stops[j.stops.length - 1]; return [first?.at ?? 0, last?.at ?? j.track.length]; },
-    marks: () => [...j.stops.map(st => ({ s: st.at, name: st.name, kind: 'station' })), ...(j.leg.features ?? []).filter(f => f.name).map(f => ({ s: (f.from + f.to) / 2, name: f.name!, kind: f.kind }))].sort((a, b) => a.s - b.s),
+    marks: () => [...j.stops.map(st => ({ s: st.at, name: st.name, kind: 'station' })), ...(j.leg.features ?? []).filter(f => f.name).map(f => ({ s: (f.from + f.to) / 2, name: f.name!, kind: f.kind, from: f.from, to: f.to }))].sort((a, b) => a.s - b.s),
     timeAt: (s: number) => j.timeAt(s),
     pose: (s: number, side: 'left' | 'right', across = 4, up = 2.6, out = 60) => {
       const p = j.track.at(Math.max(0, Math.min(j.track.length, s))), k = side === 'right' ? 1 : -1;

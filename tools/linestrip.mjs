@@ -8,7 +8,7 @@
 //   strip-left.jpg, strip-right.jpg  a slit-scan of each side of the line: a fixed camera 4 m beside the track looking
 //                       square out, a slice of the view every --strip-every m (100) as wide as that stretch is 40 m out,
 //                       joined at --ppm px a metre (1) into one panorama, cut into rows of --row-km (2.5) stacked like
-//                       lines of text, with km ticks and the stations and features under each row
+//                       lines of text, with km ticks and the stations and features under each row (a tunnel's stretch dark)
 //   index.html          the pages and strips, with their sizes
 // The ride is stepped by chainage (window.__view.strip, src/main.ts: each step jumps the journey to when the train's
 // middle is there and waits for the world round the camera), on Low quality, seed 1. Either direction, tier 0 too (it
@@ -103,8 +103,9 @@ async function strip(slices, marks, s0, title) {
     const g = c.getContext('2d'); g.fillStyle = '#16181b'; g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = '#f2f2ee'; g.font = 'bold 20px sans-serif'; g.fillText(title, 10, 25);
     let m = 0;
+    const dark = document.createElement('canvas'); dark.width = 4; dark.height = SH; { const d = dark.getContext('2d'); d.fillStyle = '#0c0d0f'; d.fillRect(0, 0, 4, SH); }
     for (const sl of slices) {
-      const im = new Image(); im.src = 'data:image/png;base64,' + sl.img; await im.decode();
+      let im = dark; if (sl.img) { im = new Image(); im.src = 'data:image/png;base64,' + sl.img; await im.decode(); }
       const w = sl.m * PPM; let left = m, drawn = 0;
       // a slice crossing a row's end is split between the rows
       while (drawn < w - 0.01) {
@@ -176,7 +177,10 @@ if (only !== 'sheets') {
   const cut = Math.max(2, Math.min(SW, Math.round(SLICE * ppmRef)));
   for (const side of ['left', 'right']) {
     const slices = [];
+    // in a tunnel the side camera would sit inside the hill: its stretch is drawn dark, and not rendered
+    const bores = info.marks.filter(m => m.kind === 'tunnel' && m.to - m.from > 20);
     for (let s = a; s < b; s += SLICE) {
+      if (bores.some(t => s + SLICE / 2 >= t.from && s + SLICE / 2 <= t.to)) { slices.push({ img: null, m: Math.min(SLICE, b - s) }); continue; }
       await page.evaluate(({ s, side }) => { window.__journey.jumpTo(window.__view.strip.timeAt(Math.min(s + 40, window.__view.strip.range()[1]))); window.__view.strip.pose(s, side); }, { s, side });
       // the world streams ahead of the train: wait for it only every 300 m, a frame otherwise
       if (slices.length % Math.max(1, Math.round(300 / SLICE)) === 0) await settle(page, 2500); else await page.waitForTimeout(60);
