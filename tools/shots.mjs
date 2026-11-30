@@ -69,6 +69,9 @@
 //             from the seat near Goostrey, on the West Coast Main Line at speed south of Rugby, running into Euston,
 //             leaving Liverpool Lime Street's cutting, past Edale in the Peak District, running into Leeds
 //   journal   the journal's page: the strip map, the photographs, the ticket, a secret found (phone and desktop)
+//   review-junction-<place>-seat|along|side|high (and -down at a level crossing)  where roads, rails and water meet
+//             (docs/DESIGN.md, Where things meet): overbridges, an underbridge, Stockport Viaduct over the streets and the
+//             Mersey, Bramhall Lane, level crossings in Germany, Switzerland and on a skeleton line (phone)
 // A moment with steps runs them one after another, the world settling between; window.__shot holds their helpers.
 // Every moment starts in first person (an earlier moment's Outside view on the same page doesn't carry over).
 // Uses CHROMIUM_PATH when set, and SwiftShader for WebGL. SHOTS_DIST serves another build, SHOTS_OUT writes elsewhere.
