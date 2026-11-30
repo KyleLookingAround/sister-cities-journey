@@ -6,7 +6,7 @@
  "from": "Charles de Gaulle-Étoile",
  "to": "Nation",
  "mode": "metro",
- "corridorWidth": 400,
+ "corridorWidth": 900,
  "region": "channel",
  "country": "FR",
  "both": true,
@@ -60,9 +60,9 @@
  "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/paris-metro-6",
  "sizes": {
   "fine": 66,
-  "world": 24,
-  "bytes": 2383547,
-  "gzip": 1158354
+  "world": 38,
+  "bytes": 3089190,
+  "gzip": 1641835
  },
  "relations": [],
  "kept": {
