@@ -8,6 +8,8 @@
 export function isChurch(t) {
   if (!t) return false;
   const religion = t.religion ?? '', b = t.building ?? '';
+  // a ruin or a church no longer used keeps the map's own block (St Luke's in Chorlton-on-Medlock is its tower alone)
+  if (t.ruins || t.historic === 'ruins' || b === 'ruins' || t.disused || t['disused:amenity'] || t['abandoned:amenity']) return false;
   if (religion && religion !== 'christian') return false;
   return /^(church|chapel|cathedral)$/.test(b) || (t.amenity === 'place_of_worship' && (religion === 'christian' || /^(church|chapel|cathedral|yes)$/.test(b)));
 }

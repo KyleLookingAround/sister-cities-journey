@@ -119,6 +119,16 @@ function clockTower(k: ShapeKit, pts: XZ[], ax: Axis, base: number, H: number, f
 
 function church(k: ShapeKit, pts: XZ[], ax: Axis, base: number, H: number, f: FeatureDef): void {
   const mat = /sandstone|red/.test(String(f.detail?.colour ?? '')) ? k.sand : k.stone;
+  // a footprint small and square is the tower alone (a church whose nave is gone, or mapped apart): drawn as its tower
+  if (ax.len < 14 && ax.wid < 14 && ax.len < ax.wid * 1.6) {
+    const top = base + Math.max(H, num(f.detail?.tower, 0), 18), U = { x: ax.dx, z: ax.dz }, s = Math.min(ax.len, ax.wid);
+    mat.box(ax.c.x, (base + top) / 2, ax.c.z, U.x, U.z, s, top - base, s, 1 / 3);
+    for (const [nx, nz] of [[U.x, U.z], [-U.x, -U.z], [-U.z, U.x], [U.z, -U.x]] as const) for (let i = 0; i < 4; i++) {
+      const t = (i + 0.5) / 4 - 0.5, wx = -nz, wz = nx;
+      mat.box(ax.c.x + nx * (s / 2 - 0.2) + wx * t * s, top + 0.55, ax.c.z + nz * (s / 2 - 0.2) + wz * t * s, wx, wz, s / 4 * 0.55, 1.1, 0.4, 1 / 3);
+    }
+    return;
+  }
   // the tower at the west end (the long axis's end with the smaller x): the footprint's end, set in by half its side
   const tw = Math.max(5.5, Math.min(9, ax.wid * 0.55));
   const west = ax.dx > 0 ? -1 : 1, end = { x: ax.c.x + ax.dx * west * (ax.len / 2 - tw / 2), z: ax.c.z + ax.dz * west * (ax.len / 2 - tw / 2) };
