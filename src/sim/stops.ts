@@ -12,7 +12,9 @@ import { EDGE } from './units.ts';
 import type { PlaceDef, PlatformDef, RailLegDef, RouteDef } from './types.ts';
 
 /** A stop's platform by rule: its length and width (m) by mode. */
-export const STOP = { tram: { length: 40, width: 3.0 }, metro: { length: 100, width: 4.0 }, bus: { length: 16, width: 2.6 } } as const;
+export const STOP = { tram: { length: 40, width: 3.0 }, metro: { length: 100, width: 4.0 }, bus: { length: 16, width: 2.6 }, ferry: { length: 40, width: 6 } } as const;
+/** A ferry's pier stands clear of its beam (src/sim/units.ts, ferryUnit): its edge this far from the course. */
+export const PIER_EDGE = 5.3;
 /** Under a bus (an icon's line, docs/DESIGN.md, Trams and metros) the road is this far above its line's rail level, so
  *  its stop, a platform by rule at the network's platform height (PLATFORM), is a kerb 0.15 m above the road. */
 export const ROAD = 0.765;
@@ -31,17 +33,17 @@ export function dressStops(route: RouteDef): RouteDef {
       // one of the place's platforms already beside this track at the stop
       const near = (pl.platforms ?? []).some(q => (q.edge ?? q.outline ?? []).some(([la, lo]) => { const e = toXZ(la, lo, o); return Math.hypot(e.x - p.x, e.z - p.z) < size.length / 2 && Math.abs(track.nearest(e.x, e.z).offset) < EDGE + 1.5; }));
       if (near) continue;
-      const side = st.side ?? 'left', sg = side === 'left' ? -1 : 1;
+      const side = st.side ?? 'left', sg = side === 'left' ? -1 : 1, edge0 = leg.mode === 'ferry' ? PIER_EDGE : EDGE;
       const s0 = Math.max(0, st.at - size.length / 2), s1 = Math.min(track.length, st.at + size.length / 2), n = Math.max(2, Math.ceil((s1 - s0) / STEP) + 1);
       const edge: [number, number][] = [], back: [number, number][] = [];
       for (let k = 0; k < n; k++) {
         const q = track.at(s0 + (s1 - s0) * k / (n - 1)), rx = -q.dz, rz = q.dx;
-        const a = toLatLon(q.x + rx * sg * EDGE, q.z + rz * sg * EDGE, o), b = toLatLon(q.x + rx * sg * (EDGE + size.width), q.z + rz * sg * (EDGE + size.width), o);
+        const a = toLatLon(q.x + rx * sg * edge0, q.z + rz * sg * edge0, o), b = toLatLon(q.x + rx * sg * (edge0 + size.width), q.z + rz * sg * (edge0 + size.width), o);
         edge.push([+a.lat.toFixed(7), +a.lon.toFixed(7)]); back.push([+b.lat.toFixed(7), +b.lon.toFixed(7)]);
       }
       const metro = leg.mode === 'metro';
       const platform: PlatformDef = { id: `${leg.mode}:${leg.corridor ?? leg.id}`, side, edge, outline: [...edge, ...back.reverse()], lit: true, bench: true,
-        ...(metro ? { covered: true } : { shelter: true, ...(leg.mode === 'tram' ? { machine: true } : {}) }),
+        ...(metro ? { covered: true } : leg.mode === 'ferry' ? {} : { shelter: true, ...(leg.mode === 'tram' ? { machine: true } : {}) }),
         note: `By rule (src/sim/stops.ts): the ${leg.mode} stop's platform, ${size.length} m by ${size.width} m beside the track on the ${side}${st.side ? ' (the side OpenStreetMap\'s platform is on)' : ' (no side in the data)'}.` };
       places[st.place] = { ...pl, platforms: [...(pl.platforms ?? []), platform] };
     }

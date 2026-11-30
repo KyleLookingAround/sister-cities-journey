@@ -217,11 +217,24 @@ function busUnit(service: Pick<ServiceDef, 'unit'>): UnitSpec {
     decks: 2, deck: 1, entry: lower, stairs: [{ from: -car / 2 + 1.0, to: -car / 2 + 2.4 }], windowRows, bottom: ROAD + 0.2, cant: ROAD + 4.2, cantIn: 1.7, ceilRise: 0.05, diesel: true };
 }
 
+/** A ferry (docs/DESIGN.md, Trams and metros): a passenger boat by reference (a Mersey ferry's shape, no one boat): a
+ *  saloon 36 m long and 9 m across on a dark hull, its deck 2 m over the water (its line's rail level is the water's),
+ *  a glazed front and big windows down each side, side doors amidships, rows of seats facing forwards across it, the
+ *  passenger's in the front row (pickSeat); the hull's pointed bow is drawn round it (src/render/train.ts). */
+function ferryUnit(service: Pick<ServiceDef, 'unit'>): UnitSpec {
+  const car = 36, floor = 2.0, rows: Row[] = [];
+  for (let u = car / 2 - 1.2; u > -car / 2 + 2; u -= 1.0) if (Math.abs(u) > 2.4) rows.push({ u, facing: 1, table: false });
+  return { id: 'ferry', name: service.unit || 'Ferry', cars: 1, car, gap: 0, halfW: 4.5, inW: 4.4, floor, ceiling: 2.5, sill: 0.8, head: 2.05, doors: [-1.2, 1.2], doorW: 1.4, doorH: 2.0, leaves: 2,
+    cab: 0, rows, seatV: [-3.7, -3.2, -2.7, -0.75, -0.25, 0.25, 0.75, 2.7, 3.2, 3.7], aisleV: 0, seatW: 0.45,
+    windows: evenWindows(-car / 2 + 1, car / 2 - 0.6, 1.8, 1.6), nose: 'round', livery: TRAM, note: 'A passenger ferry by reference (a Mersey ferry\'s shape), from memory, no one boat.',
+    ...single(floor, 0.8, 2.05), bottom: floor - 0.6, cant: floor + 2.65, diesel: true };
+}
+
 // ---- the train by rule (src/data/countries/trains.json; docs/DESIGN.md, The train by rule) ----
 
 export type { ServiceKind };
 /** The generic bodies by kind (built in shapeOf below). */
-export type Shape = 'suburban' | 'regional' | 'railcar' | 'intercity' | 'high-speed' | 'double-deck' | 'duplex' | 'kiss' | 'metre' | 'tram-train' | 'tram' | 'metro' | 'bus';
+export type Shape = 'suburban' | 'regional' | 'railcar' | 'intercity' | 'high-speed' | 'double-deck' | 'duplex' | 'kiss' | 'metre' | 'tram-train' | 'tram' | 'metro' | 'bus' | 'ferry';
 interface KindEntry { shape: Shape; livery: string; diesel?: Shape; double?: Shape; nose?: Nose; car?: number }
 interface TrainsFile {
   names: { re: string; kind: ServiceKind; firm?: boolean; diesel?: boolean; livery?: string }[];
@@ -279,7 +292,7 @@ export function trainRule(service: ServiceIn, line: LineFacts = {}): TrainRule {
   const shape: Shape = decks === 2 ? (entry.double ?? (kind === 'high-speed' ? 'duplex' : 'double-deck')) : diesel && entry.diesel ? entry.diesel : entry.shape;
   // the livery: the operator's own by exact name, else a brand the unit's name gives (a Railjet), else the operator's by pattern, else a private operator's by its name, else the kind's
   const exact = (LIVERIES.operators as Record<string, string>)[op], priv = RULES.private[country];
-  const own = exact ?? byName?.livery ?? byOp?.livery, isPriv = !own && !!op && !!priv && kind !== 'high-speed' && kind !== 'metre' && kind !== 'tram' && kind !== 'metro' && kind !== 'bus';
+  const own = exact ?? byName?.livery ?? byOp?.livery, isPriv = !own && !!op && !!priv && kind !== 'high-speed' && kind !== 'metre' && kind !== 'tram' && kind !== 'metro' && kind !== 'bus' && kind !== 'ferry';
   const livery = own ?? (isPriv ? priv.liveries[hashOf(op) % priv.liveries.length]! : entry.livery);
   return { country, kind, shape, livery, liveryFrom: own ? 'operator' : isPriv ? 'private' : 'country', diesel, ...(entry.nose ? { nose: entry.nose } : {}), ...(entry.car ? { car: entry.car } : {}), why };
 }
@@ -342,6 +355,7 @@ function shapeOf(rule: TrainRule, service: ServiceIn, deck: 'upper' | 'lower'): 
     case 'metre': return enlarge(thirds('metre', name || 'Metre-gauge unit', n || 4, 19.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'A stand-in for a metre-gauge Alpine unit (the Rhaetian Railway\'s Stadler Capricorn or Allegra): 2+2, doors a third of the way along, from memory.', 'alternate'));
     // a city line's (docs/DESIGN.md, Trams and metros): the generic tram or metro
     case 'bus': return busUnit(service);
+    case 'ferry': return ferryUnit(service);
     case 'tram': return cityUnit({ ...service, unit: 'Tram' });
     case 'metro': return cityUnit({ ...service, unit: 'Metro' });
     case 'tram-train': return enlarge(thirds('tram-train', name || 'Tram-train', n || 3, 14.0, [-0.95, -0.52, 0.52, 0.95], 0, nose('civity'), 'The generic tram-train: short cars, 2+2, doors a third of the way along, from memory of such trains (a Citylink, a Regio-Citadis).', 'alternate'));
@@ -392,7 +406,7 @@ export function pickSeat(spec: UnitSpec, seats: Seat[], want: SeatPref, side: 'l
     // a window in front of the face, and not far from the middle of the car
     const eye = s.u + 0.1 * s.facing, gap = Math.min(...spec.windows.map(w => Math.abs(w.c - eye)));
     // on a double-decker bus, the front seat upstairs: the view down the street
-    if (spec.id === 'bus') score += s.u * 20;
+    if (spec.id === 'bus' || spec.id === 'ferry') score += s.u * 20;
     score -= gap * 6 + Math.abs(s.u) * 0.3;
     if (score > bs) { bs = score; best = i; }
   });

@@ -85,6 +85,8 @@
   --map-ratp-body:#e6e7e9; --map-ratp-lower:#2d6d6a; --map-ratp-band:#3aa69c; --map-ratp-door:#2d6d6a;
   /* London's red bus, by reference (a red double-decker with a dark window band; no roundel, no fleet names) */
   --map-londonbus-body:#c8102e; --map-londonbus-lower:#b00d27; --map-londonbus-band:#1d1d1f; --map-londonbus-door:#9e0b22;
+  /* a Mersey ferry, by reference: white saloon, a dark hull, a red band (no dazzle paint, no names) */
+  --map-merseyferry-body:#f1f1ee; --map-merseyferry-lower:#22252a; --map-merseyferry-band:#b3202a; --map-merseyferry-door:#3a3f47;
   --map-vag-body:#eef0f2; --map-vag-lower:#1d3f86; --map-vag-band:#2457b0; --map-vag-door:#1d3f86;
   --map-northern-body:#f4f5f7; --map-northern-lower:#262e6b; --map-northern-band:#7d3f98; --map-northern-door:#2f3a8c; --map-northern-seat:#444a7c;
   --map-avanti-body:#3b4048; --map-avanti-lower:#25292f; --map-avanti-band:#3fb3a5; --map-avanti-door:#2c3036; --map-avanti-seat:#4a5666;

@@ -245,7 +245,7 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
     shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1, ...(street ? { street } : {}) };
 
   // (a bus runs on the road: no rails, sleepers or bed)
-  if (leg.mode !== 'bus') buildTracks(ctx);
+  if (leg.mode !== 'bus' && leg.mode !== 'ferry') buildTracks(ctx);
   buildStreet(ctx);
   buildBuffers(ctx);
   buildOle(ctx);

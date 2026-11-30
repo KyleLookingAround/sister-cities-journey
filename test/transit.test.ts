@@ -94,3 +94,17 @@ test('transit: London\'s red bus is an icon\'s line to ride: Stockport to Westmi
   const bus = unitFor({ unit: 'Bus', cars: 1, operator: 'London Buses', lang: 'en-GB' });
   assert.equal(bus.decks, 2); assert.equal(bus.deck, 1); assert.equal(bus.livery.body, 'londonbus-body');
 });
+
+test('transit: the Mersey Ferry sails from Pier Head (James Street) to Seacombe and Woodside, and back', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { addSkeleton } = await import('../src/sim/skeleton.ts');
+  const { unitFor } = await import('../src/sim/units.ts');
+  const d = new URL('../src/data/network/', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, d), 'utf8'));
+  const n = json('network.json');
+  addSkeleton(n, json('skeleton/index.json')); addSkeleton(n, json('skeleton/transit/gb.json')); addSkeleton(n, json('skeleton/transit/gb-mersey-ferry.json'));
+  const out = plan(n, 'liverpool-james-street', 'seacombe', morning(n, 'liverpool-james-street'), 1);
+  assert.ok(out.some(w => w.rides.length === 1 && n.corridors[w.rides[0]!.corridor]?.mode === 'ferry'), out.map(w => w.rides.map(r => r.corridor).join('+')).join(' '));
+  assert.ok(plan(n, 'hamilton-square', 'liverpool-james-street', morning(n, 'hamilton-square'), 1).length > 0, 'and back from Woodside');
+  const boat = unitFor({ unit: 'Ferry', cars: 1, operator: 'Mersey Ferry', lang: 'en-GB' });
+  assert.equal(boat.id, 'ferry'); assert.equal(boat.livery.body, 'merseyferry-body');
+});
