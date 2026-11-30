@@ -26,7 +26,7 @@ import { Sound } from './render/sound.ts';
 import { createWorld, type World } from './render/world.ts';
 import { TunnelDark, hallsOf } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
-import { buildLine, updateLine } from './render/line.ts';
+import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
@@ -184,14 +184,14 @@ const mark = (k: string) => {
 };
 void world?.ready.then(() => mark('ready'));
 const lineReady = Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true); mark('line'); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
 /** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
  *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
 let lineRoot: THREE.Group | null = null, lineAcc = 1;
-function lineTick(x: number, z: number, dt: number, all = false): void {
+function lineTick(x: number, z: number, dt: number, all = false, reach?: number): void {
   lineAcc += dt; if (!lineRoot || (lineAcc < 0.2 && !all)) return; lineAcc = 0;
   const w = window as unknown as { __lineWaiting?: number; __lineBuilt?: number };
-  w.__lineWaiting = updateLine(lineRoot, x, z, g => culler.scan(g), g => culler.forget(g), all);
+  w.__lineWaiting = updateLine(lineRoot, x, z, g => culler.scan(g), g => culler.forget(g), all, reach);
   // (the most built of any one leg: the ways overlap, a joined leg over its parts' track, each track drawn once)
   const per = new Map<unknown, number>(); for (const s of (lineRoot.userData.sections ?? []) as { group: unknown; parent: unknown }[]) if (s.group) per.set(s.parent, (per.get(s.parent) ?? 0) + 1);
   w.__lineBuilt = Math.max(0, ...per.values());
@@ -200,7 +200,7 @@ function lineTick(x: number, z: number, dt: number, all = false): void {
 let firstFrame!: () => void;
 const framed = new Promise<void>(r => { firstFrame = r; });
 // behind the loading screen nothing is drawn after the first frame (each costs the building of the start its time on
-// a slow phone); once the line is in, one frame more (its materials made ready), then the start screen
+// a slow phone); once the line is in, its materials compiled and one frame more, then the start screen
 let covered = true, wantFrame: (() => void) | null = null;
 /** Whether to draw this frame: always once the loading screen has gone; behind it, the first frame and the one asked for. */
 function draw(): boolean {
@@ -208,7 +208,8 @@ function draw(): boolean {
   if (wantFrame) { const w = wantFrame; wantFrame = null; queueMicrotask(w); return true; }
   return false;
 }
-void Promise.all([lineReady, framed]).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
+// (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
+void Promise.all([lineReady, framed]).then(() => renderer.compileAsync(scene, camera).catch(() => null)).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); afterStart(); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {

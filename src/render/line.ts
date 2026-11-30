@@ -82,8 +82,12 @@ function onceOnly(route: RouteDef, net: TrackNetDef): TrackNetDef {
 }
 
 /** A leg longer than LONG m is drawn in SECTION m sections of its chainage, each built when the camera comes within SHOW
- *  m of it and dropped beyond DROP (a long line's sleepers, masts and wires would be millions of things built at once). */
+ *  m of it and dropped beyond DROP (a long line's sleepers, masts and wires would be millions of things built at once).
+ *  A shorter leg is built whole: each section has its own meshes, so a short line in sections costs draw calls at its
+ *  stations (two halves of Stockport to Piccadilly cost 22 more at Stockport). */
 const LONG = 15000, SECTION = 2500, SHOW = 3200, DROP = 5500;
+/** m round the camera built at once before the start screen; the rest a section at a time behind it, nearest first. */
+export const FIRST_REACH = 1200;
 interface Section { route: RouteDef; leg: RailLegDef; ground: Ground; dress?: { decor: Decor; atlas: DecalAtlas }; parent: THREE.Group; a: number; b: number; box: [number, number, number, number]; group: THREE.Group | null; places: string[] }
 
 /** The track(s), OLE, stations and landmarks for every rail leg: a short one built now, a long one in sections as the
@@ -109,8 +113,8 @@ export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Deco
 }
 
 /** Build the long legs' sections near (x, z) and drop those far off: at most one built a call once started (a few tens
- *  of milliseconds each), all within reach on the first. Calls back with each group added or dropped (for the culler). */
-export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g: THREE.Object3D) => void, dropped: (g: THREE.Object3D) => void, all = false): number {
+ *  of milliseconds each), all within `reach` on the first. Calls back with each group added or dropped (for the culler). */
+export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g: THREE.Object3D) => void, dropped: (g: THREE.Object3D) => void, all = false, reach = SHOW): number {
   const sections = root.userData.sections as Section[] | undefined; if (!sections?.length) return 0;
   const d = (sc: Section) => Math.hypot(Math.max(sc.box[0] - x, 0, x - sc.box[2]), Math.max(sc.box[1] - z, 0, z - sc.box[3]));
   let built = 0, waiting = 0;
@@ -123,7 +127,7 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
   }
   for (const sc of [...sections].sort((p, q) => d(p) - d(q))) {
     if (sc.group || d(sc) > SHOW) continue;
-    if (built && !all) { waiting++; continue; }
+    if ((built && !all) || d(sc) > reach) { waiting++; continue; }
     const { leg, places } = clipLeg(sc.route, sc.leg, sc.a, sc.b);
     const drawn = stationsDrawn(sc.route), mine = places.filter(p => !drawn.has(p));
     const r: RouteDef = { ...sc.route, places: Object.fromEntries(mine.map(p => [p, sc.route.places[p]!])) };
