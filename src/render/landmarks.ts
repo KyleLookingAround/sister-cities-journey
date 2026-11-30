@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { FeatureDef } from '../sim/types.ts';
 import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, matte, shiny, type LineCtx } from './linekit.ts';
 import { mapColor } from './palette.ts';
+import { farLimit } from './cull.ts';
 import { NIGHT } from './scene.ts';
 import { addShapes, drawShape, flood, shapeKit } from './landmark-shapes.ts';
 
@@ -17,9 +18,19 @@ type V2 = [number, number];
 
 interface Kit { lit: Builder; brick: Builder; dark: Builder; stone: Builder; girder: Builder; deck: Builder; road: Builder; glass: Builder; tower: Builder }
 
+/** How far off the line's structures are drawn, by part (src/render/cull.ts): the brick of a viaduct or a bridge (its
+ *  bulk, what reads from far), its stone copings and string courses, and its deck, road and girders. Each structure is
+ *  built in the line's 500 m chunks, so a viaduct kilometres off (Stockport Viaduct and the arches into Piccadilly from
+ *  Levenshulme) costs nothing; the named landmarks seen from afar (the Pyramid, the shapes' kits) are always drawn. */
+const BRICK_FAR = 3000, STONE_FAR = 1500, DECK_FAR = 2000;
+const newKit = (): Kit => ({ lit: new Builder(), brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() });
+type KitAt = (x: number, z: number) => Kit;
+
 export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
-  const k: Kit = { lit: new Builder(), brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() };
+  // a kit for each chunk the structures stand in, and one for the landmarks drawn whole
+  const kits = new Map<THREE.Group, Kit>(), whole = newKit();
+  const kitAt: KitAt = (x, z) => { const c = ctx.chunk(x, z); let k = kits.get(c); if (!k) { k = newKit(); kits.set(c, k); } return k; };
   const sk = shapeKit(), drawn: string[] = [];
   // the named landmarks drawn, by feature id (for the checks: window.__view.landmarks())
   g.userData.drawn = drawn;
@@ -28,28 +39,45 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     // Stockport Viaduct, built after the line into Piccadilly)
     if (ctx.shared && [f.from, (f.from + f.to) / 2, f.to].every(s => ctx.shared!(s))) continue;
     // (a suspension railway's "bridge" is its beam, src/render/line.ts: no deck or arches under it)
-    if ((f.kind === 'viaduct' || f.kind === 'bridge') && ctx.leg.mode !== 'suspended') { underLine(ctx, f, k); if (f.name && f.kind === 'viaduct') drawn.push(f.id); }
-    else if (f.kind === 'overbridge') overLine(ctx, f, k);
-    else if (f.kind === 'cutting') cutting(ctx, f, k);
-    else if (f.detail?.shape === 'pyramid') { pyramid(ctx, f, k.glass, g); drawn.push(f.id); }
-    else if (f.kind === 'landmark' && drawShape(ctx, f, sk)) drawn.push(f.id);
+    if ((f.kind === 'viaduct' || f.kind === 'bridge') && ctx.leg.mode !== 'suspended') { underLine(ctx, f, kitAt); if (f.name && f.kind === 'viaduct') drawn.push(f.id); }
+    else if (f.kind === 'overbridge') overLine(ctx, f, kitAt);
+    else if (f.kind === 'cutting') cutting(ctx, f, kitAt);
+    else if (f.detail?.shape === 'pyramid') { pyramid(ctx, f, whole.glass, g); drawn.push(f.id); }
     // the other named landmarks by their shape's kit (src/render/landmark-shapes.ts: the clock tower, the church, the
     // mill, the glass tower, the old station), the world's own block for each left out
+    else if (f.kind === 'landmark' && drawShape(ctx, f, sk)) drawn.push(f.id);
   }
-  const add = (b: Builder, m: THREE.Material, name: string, to: THREE.Object3D = g) => { const mesh = b.mesh(m, name); if (mesh) to.add(mesh); };
-  add(k.brick, bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36'))), 'brick');
-  // a viaduct floodlit at night (its detail says lit): the same brick, warm light on its faces after dark
-  add(k.lit, litBrick ??= flood(bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36')), 'brick-bounce-lit'), 0.5), 'brick-lit');
+  const add = (b: Builder, m: THREE.Material, name: string, to: THREE.Object3D, far = 0) => { const mesh = b.mesh(m, name); if (mesh) to.add(far ? farLimit(mesh, far) : mesh); };
+  const mats = structureMaterials();
+  const put = (k: Kit, to: THREE.Object3D, chunked: boolean) => {
+    add(k.brick, mats.brick, 'brick', to, chunked ? BRICK_FAR : 0);
+    // a viaduct floodlit at night (its detail says lit): the same brick, warm light on its faces after dark
+    add(k.lit, mats.lit, 'brick-lit', to, chunked ? BRICK_FAR : 0);
+    add(k.dark, mats.dark, 'brick-dark', to, chunked ? BRICK_FAR : 0);
+    add(k.stone, mats.stone, 'stone', to, chunked ? STONE_FAR : 0);
+    add(k.girder, mats.girder, 'girders', to, chunked ? DECK_FAR : 0);
+    add(k.deck, mats.deck, 'deck', to, chunked ? DECK_FAR : 0);
+    add(k.road, mats.road, 'road', to, chunked ? DECK_FAR : 0);
+  };
+  for (const [c, k] of kits) put(k, c, true);
+  put(whole, g, false);
   addShapes(sk, g);
-  add(k.dark, bounced(matte('brick-dark', '#5e3a2e', brickTex('brick-dark', '#5e3a2e'))), 'brick-dark');
-  add(k.stone, matte('stone-coping', '#a9a090', copingTex()), 'stone');
-  add(k.girder, matte('girder', '#3e4a52'), 'girders');
-  add(k.deck, matte('ballast-shoulder', '#857d72', ballastTex()), 'deck');
-  add(k.road, matte('cover-street', '#555552'), 'road');
   return g;
 }
+let structMats: Record<'brick' | 'lit' | 'dark' | 'stone' | 'girder' | 'deck' | 'road', THREE.Material> | null = null;
+/** The structures' materials, made once for the page (shared by every chunk). */
+function structureMaterials(): NonNullable<typeof structMats> {
+  return structMats ??= {
+    brick: bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36'))),
+    lit: flood(bounced(matte('brick', '#8c4a36', brickTex('brick', '#8c4a36')), 'brick-bounce-lit'), 0.5),
+    dark: bounced(matte('brick-dark', '#5e3a2e', brickTex('brick-dark', '#5e3a2e'))),
+    stone: matte('stone-coping', '#a9a090', copingTex()),
+    girder: matte('girder', '#3e4a52'),
+    deck: matte('ballast-shoulder', '#857d72', ballastTex()),
+    road: matte('cover-street', '#555552'),
+  };
+}
 
-let litBrick: THREE.MeshLambertMaterial | null = null;
 /** The brick of the arches with the light that bounces up into them: an arch's soffit and the piers' inner faces see
  *  little of the sky and none of the sun, but the valley floor and the far pier throw light back, so they read as warm
  *  shaded brick, not black. A copy of the shared material, its brick texture kept; the bounce fades at night. */
@@ -112,7 +140,7 @@ function ring(b: Builder, loop: V2[], P: (u: number, v: number, w: number) => { 
   }
 }
 // ---- viaducts and underbridges ----
-function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
+function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   const { mainPath, ground } = ctx, len = f.to - f.from; if (len < 4) return;
   const via = f.kind === 'viaduct';
   const n = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / 10.5)) : 1;
@@ -122,6 +150,7 @@ function underLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
   const outline = f.path && f.path.length > 2 ? f.path.map(([lat, lon]) => ctx.xz(lat, lon)) : null;
   for (let i = 0; i < n; i++) {
     const s0 = f.from + i * span, s1 = s0 + span, sm = (s0 + s1) / 2, p = mainPath.at(sm), U = { x: p.dx, z: p.dz }, W = { x: -p.dz, z: p.dx };
+    const k = kitAt(p.x, p.z);
     let [l, r] = ctx.formation(sm); l -= 2.4; r += 2.4;
     if (outline) { const e = extentAcross(outline, p, W); if (e) { l = Math.min(l, e[0]); r = Math.max(r, e[1]); } }
     const rail = ctx.railY(p.x, p.z), deck = rail - 0.65;
@@ -226,8 +255,8 @@ export function bridgeFrame(ctx: LineCtx, f: FeatureDef): { C: XZ; R: XZ; T: XZ;
   const isArch = f.detail?.structure === 'arch' || (f.detail?.structure === undefined && /brick/.test(String(f.detail?.material ?? '')));
   return { C, R, T, across, inner: (r - l + 3.4) / sin, rail, top, soffit, deckW, isArch, l, r, sin };
 }
-function overLine(ctx: LineCtx, f: FeatureDef, k: Kit): void {
-  const { C, R, T, across, rail, top, soffit, deckW, isArch, l, r, sin } = bridgeFrame(ctx, f);
+function overLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
+  const { C, R, T, across, rail, top, soffit, deckW, isArch, l, r, sin } = bridgeFrame(ctx, f), k = kitAt(C.x, C.z);
   // a face across the line (along R) with its openings, extruded along the track by the deck's width
   const O = { x: C.x, y: 0, z: C.z }, base = rail - 1.2, half = across / 2;
   const contour: V2[] = [[-half, base], [half, base], [half, top], [-half, top]];
@@ -293,7 +322,7 @@ function approaches(ctx: LineCtx, k: Kit, C: XZ, R: XZ, T: XZ, from: number, top
 // ---- a cutting's walls ----
 /** Low brick retaining walls at the foot of a cutting, either side of the formation and behind any platform there,
  *  2.6 m over the rail with a stone coping (The Commute's Heaton Chapel kit, from photos); the terrain rises behind. */
-function cutting(ctx: LineCtx, f: FeatureDef, k: Kit): void {
+function cutting(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   const plats = Object.values(ctx.route.places).flatMap(p => (p.platforms ?? []).map(q => (q.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)))).filter(o => o.length > 2);
   const clear = (x: number, z: number) => !plats.some(o => inPoly({ x, z }, o));
   const step = 8;
@@ -302,7 +331,7 @@ function cutting(ctx: LineCtx, f: FeatureDef, k: Kit): void {
     for (const [o0, dir] of [[l - 3.4, -1], [r + 3.4, 1]] as const) {
       let o = o0; while (!clear(p.x + W.x * o, p.z + W.z * o) && Math.abs(o) < 40) o += dir * 0.5;
       if (o !== o0) o += dir * 0.8;
-      const x = p.x + W.x * o, z = p.z + W.z * o;
+      const x = p.x + W.x * o, z = p.z + W.z * o, k = kitAt(x, z);
       k.brick.box(x, rail + 1.0, z, p.dx, p.dz, step + 0.05, 3.2, 0.45, 1 / BRICK_W);
       k.stone.box(x, rail + 2.66, z, p.dx, p.dz, step + 0.05, 0.12, 0.55);
     }

@@ -362,7 +362,7 @@ export class BuildingsLayer {
     for (const q of pieces) {
       const cs = corners(q), R = Math.hypot(q.w, q.d) / 2;
       if (this.skip.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < R && inRing(cs, x, z))) { this.counts.left++; continue; }
-      if (h.rail.distance(q.x, q.z) < R + RAIL_CLEAR && this.onLine(q, cs)) { this.counts.left++; continue; }
+      if (h.rail.distance(q.x, q.z) < R + RAIL_CLEAR && this.onLine(q, cs) && !this.depotShed(q, cs)) { this.counts.left++; continue; }
       let lo = Infinity, sum = 0;
       for (let k = 0; k < cs.length; k += 2) {
         const y = h.heightAt(cs[k]!, cs[k + 1]!); lo = Math.min(lo, y); sum += y;
@@ -375,6 +375,32 @@ export class BuildingsLayer {
     }
     this.counts.pieces += out.length;
     return out;
+  }
+  /** The depots on the journey's legs (OSM's railway land and depots, the corridors' depot features) and the tracks the
+   *  trains run on (each leg's runs and the running lines beside them): a building inside a depot that stands clear of
+   *  every running track is its shed over the sidings (Longsight's), kept though it stands over rails. */
+  private depots: { poly: number[]; box: [number, number, number, number] }[] = [];
+  private running: Float32Array[] = [];
+  setDepots(depots: { x: number; z: number }[][], running: { x: number; z: number }[][]): void {
+    this.depots = depots.filter(d => d.length > 2).map(d => ({ poly: d.flatMap(p => [p.x, p.z]), box: [Math.min(...d.map(p => p.x)), Math.min(...d.map(p => p.z)), Math.max(...d.map(p => p.x)), Math.max(...d.map(p => p.z))] }));
+    this.running = running.filter(r => r.length > 1).map(r => new Float32Array(r.flatMap(p => [p.x, p.z])));
+  }
+  private depotShed(q: Piece, cs: number[]): boolean {
+    const d = this.depots.find(d => q.x >= d.box[0] && q.x <= d.box[2] && q.z >= d.box[1] && q.z <= d.box[3] && inRing(d.poly, q.x, q.z));
+    if (!d) return false;
+    const near = (x: number, z: number) => {
+      for (const r of this.running) for (let k = 2; k < r.length; k += 2) {
+        const ax = r[k - 2]!, az = r[k - 1]!, ex = r[k]! - ax, ez = r[k + 1]! - az, L = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L));
+        if (Math.hypot(ax + ex * t - x, az + ez * t - z) < RAIL_CLEAR) return true;
+      }
+      return false;
+    };
+    if (near(q.x, q.z)) return false;
+    for (let k = 0; k < cs.length; k += 2) {
+      const k2 = (k + 2) % cs.length, ex = cs[k2]! - cs[k]!, ez = cs[k2 + 1]! - cs[k + 1]!, n = Math.max(1, Math.ceil(Math.hypot(ex, ez) / 6));
+      for (let j = 0; j < n; j++) if (near(cs[k]! + ex * j / n, cs[k + 1]! + ez * j / n)) return false;
+    }
+    return true;
   }
   /** Whether a piece's footprint comes within RAIL_CLEAR of the line: its middle, corners, and points along its walls. */
   private onLine(q: Piece, cs: number[]): boolean {
