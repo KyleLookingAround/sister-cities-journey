@@ -6,6 +6,7 @@
 // Frame: u along a car from its middle (positive towards the front, the way the train runs), v across it (positive to
 // the right looking forwards), heights above the floor.
 import type { ServiceDef } from './types.ts';
+import LIVERIES from '../data/countries/liveries.json';
 
 export type Nose = 'round' | 'civity' | 'pointed' | 'voyager' | 'bullet';
 export interface Row { u: number; /** +1 facing forwards, -1 backwards */ facing: 1 | -1; table: boolean }
@@ -183,7 +184,14 @@ const withPower = (spec: UnitSpec, power: number): UnitSpec => ({ ...spec, power
 
 /** The unit a service runs, from its "Class nnn" and car count; an unknown class gets the 323's shape. A double-deck
  *  unit (the service's or registry's `decks`, else known by name) is built for the deck asked for, upstairs by default. */
+/** The unit for a service, in its operator's livery where src/data/countries/liveries.json names one (the seats stay
+ *  the unit's). */
 export function unitFor(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'> & { decks?: 1 | 2 }, deck: 'upper' | 'lower' = 'upper'): UnitSpec {
+  const spec = unitShape(service, deck), p = (LIVERIES.operators as Record<string, string>)[service.operator ?? ''];
+  if (p) spec.livery = { ...spec.livery, body: `${p}-body`, lower: `${p}-lower`, band: `${p}-band`, door: `${p}-door` };
+  return spec;
+}
+function unitShape(service: Pick<ServiceDef, 'unit' | 'cars' | 'operator'> & { decks?: 1 | 2 }, deck: 'upper' | 'lower'): UnitSpec {
   const name = service.unit ?? '';
   if ((service.decks ?? (DOUBLE_DECK.test(name) ? 2 : 1)) === 2) {
     const k: 0 | 1 = deck === 'lower' ? 0 : 1, n = Math.max(1, service.cars || 0);

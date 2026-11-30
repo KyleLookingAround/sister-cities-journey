@@ -1,0 +1,28 @@
+{
+  "note": "Each operator's livery by name (docs/decisions/ADR-2026-11-29-network-as-data.md): the token prefix for its body, lower, band and door colours (--map-<prefix>-body and so on, src/ui/styles/tokens.css), laid over whatever unit the line's rule chose (src/sim/units.ts), so a ScotRail or GWR train is in its own colours even while it's a stand-in shape. Colours from memory of each operator's current livery, no logos; an operator not listed keeps the unit's own.",
+  "operators": {
+    "ScotRail": "scotrail",
+    "Great Western Railway": "gwr",
+    "Transport for Wales": "tfw",
+    "Southern": "southern",
+    "Southeastern": "southeastern",
+    "South Western Railway": "swr",
+    "Thameslink": "thameslink",
+    "Greater Anglia": "anglia",
+    "LNER": "lner",
+    "c2c": "c2c",
+    "Chiltern Railways": "chiltern",
+    "West Midlands Railway": "wmr",
+    "Merseyrail": "merseyrail",
+    "Transport for London": "overground",
+    "Lumo": "lumo",
+    "Caledonian Sleeper": "sleeper",
+    "Grand Central": "grandcentral",
+    "TransPennine Express": "tpe",
+    "East Midlands Railway": "emr",
+    "Translink": "nir",
+    "Irish Rail": "irishrail",
+    "Eurostar": "eurostar",
+    "Go-Ahead Baden-Württemberg": "bwegt"
+  }
+}
