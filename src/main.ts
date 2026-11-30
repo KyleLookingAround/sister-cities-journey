@@ -214,7 +214,7 @@ function draw(): boolean {
 // (the materials compiled first, in the background where the browser can, so that frame doesn't stall on them)
 // the materials made ready in one pass behind the loading screen (compile, not compileAsync: the async one polls each
 // material's program on a timer, which throws if the scenery by rule swaps a material while it waits)
-void Promise.all([lineReady, framed]).then(() => { try { renderer.compile(scene, camera); } catch { /* drawn as they come */ } }).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterStart(); });
+void Promise.all([lineReady, framed]).then(() => { try { renderer.compile(scene, camera); } catch { /* drawn as they come */ } }).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
 /** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
  *  over, so only the first leg's are kept. */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
@@ -223,17 +223,21 @@ function oneSetOfStations(line: THREE.Group): THREE.Group {
   return line;
 }
 const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
+/** After the start screen has drawn a few frames and a moment more (the background's parsing would hold up its first). */
+function afterFrames(f: () => void, n = 3): void { if (n > 0) requestAnimationFrame(() => afterFrames(f, n - 1)); else setTimeout(f, 1000); }   // cosmetic: when, not what
 /** Once the start screen is up (docs/DESIGN.md, Loading): the rest of the planner (the skeleton's stations and lines,
  *  for the picker and the Daily journey), then the files for the other times of day, in the background. */
 function afterStart(): void {
   // (the picker and the Daily card made again once, when the skeleton and the transit runs are all in, the sheet left
   // where it was; then the page says so, html[data-network="in"], for the checks)
   const more = hasSkeleton() ? Promise.resolve() : loadSkeleton().then(() => {
-    start.setTrip(tripData());
+    start.setTrip(tripData);
   });
   void more.finally(() => { document.documentElement.dataset.network = 'in'; });
-  void more.then(() => prepareAll()).then(() => prefetchOthers()).catch(e => console.warn('the other times of day could not be loaded', e));
+  void more.then(() => prepareAll()).then(() => new Promise(r => setTimeout(r, LINGER))).then(() => { if (!started) return prefetchOthers(); }).catch(e => console.warn('the other times of day could not be loaded', e));
 }
+/** ms on the start screen before the next journeys' starts are fetched (a player who goes straight on needs none). */
+const LINGER = 8000;
 /** Then, while the player chooses, the starts of the journeys they're likeliest to pick next (the Daily journey, the one
  *  ridden before this), fetched an idle moment at a time into the device's cache (docs/DESIGN.md, Loading); not when
  *  the browser asks to save data. */
