@@ -919,9 +919,11 @@
       "name": "London's red double-decker bus",
       "kind": "bus",
       "where": "London's streets",
-      "ride": null,
+      "ride": [
+        "tier0:transit/gb-london-bus"
+      ],
       "seen": "in every London street",
-      "note": "To build: one central route past the landmarks from a terminus the network has (Euston or St Pancras), as a short street corridor; the one exception to buses being parked (docs/ROADMAP.md, Icons)."
+      "note": "Route 11 from Waterloo past Westminster Bridge, Parliament Square and the Abbey to Victoria, top deck front seat, at tier 0 with the map's real buildings round it (docs/DESIGN.md, Trams and metros). The one exception to buses being parked. More routes and the black cabs to come."
     },
     {
       "id": "london-underground",
