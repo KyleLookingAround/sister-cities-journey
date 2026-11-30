@@ -1,0 +1,338 @@
+{
+ "id": "leeds-skipton",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Leeds",
+  "Shipley",
+  "Keighley",
+  "Skipton"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "leeds-skipton"
+  },
+  "places": [
+   "shipley",
+   "keighley",
+   "skipton"
+  ],
+  "corridors": [
+   "leeds-skipton",
+   "skipton-leeds"
+  ],
+  "operators": [
+   "Northern",
+   "LNER"
+  ],
+  "units": [
+   "Class 323",
+   "Class 800 Azuma"
+  ]
+ },
+ "relations": [
+  {
+   "id": 9902815,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Train NR07: Carlisle → Leeds",
+   "ref": "NR 07",
+   "from": "Carlisle",
+   "to": "Leeds",
+   "stops": [
+    [
+     53.958408,
+     -2.025666,
+     "Skipton"
+    ],
+    [
+     53.867948,
+     -1.901347,
+     "Keighley"
+    ],
+    [
+     53.848727,
+     -1.837139,
+     "Bingley"
+    ],
+    [
+     53.834129,
+     -1.773762,
+     "Shipley"
+    ],
+    [
+     53.79436,
+     -1.549728,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 9902816,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Train NR07: Leeds → Carlisle",
+   "ref": "NR 07",
+   "from": "Leeds",
+   "to": "Carlisle",
+   "stops": [
+    [
+     53.79436,
+     -1.549728,
+     "Leeds"
+    ],
+    [
+     53.834097,
+     -1.773763,
+     "Shipley"
+    ],
+    [
+     53.848705,
+     -1.837188,
+     "Bingley"
+    ],
+    [
+     53.867917,
+     -1.90138,
+     "Keighley"
+    ],
+    [
+     53.958344,
+     -2.02628,
+     "Skipton"
+    ]
+   ]
+  },
+  {
+   "id": 9904690,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Train NR07: Leeds → Morecambe",
+   "ref": "NR 07",
+   "from": "Leeds",
+   "to": "Morecambe",
+   "stops": [
+    [
+     53.79436,
+     -1.549728,
+     "Leeds"
+    ],
+    [
+     53.834097,
+     -1.773763,
+     "Shipley"
+    ],
+    [
+     53.848705,
+     -1.837188,
+     "Bingley"
+    ],
+    [
+     53.867917,
+     -1.90138,
+     "Keighley"
+    ],
+    [
+     53.958344,
+     -2.02628,
+     "Skipton"
+    ]
+   ]
+  },
+  {
+   "id": 17903461,
+   "kind": "long",
+   "operator": "LNER",
+   "name": "Bradford Forster Square => London King's Cross",
+   "from": "Bradford Forster Square",
+   "to": "London King's Cross",
+   "stops": [
+    [
+     53.83304,
+     -1.773129,
+     "Shipley"
+    ],
+    [
+     53.794497,
+     -1.547839,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 17903462,
+   "kind": "long",
+   "operator": "LNER",
+   "name": "London King's Cross => Bradford Forster Square",
+   "from": "London King's Cross",
+   "to": "Bradford Forster Square",
+   "stops": [
+    [
+     53.794497,
+     -1.547839,
+     "Leeds"
+    ],
+    [
+     53.833025,
+     -1.773089,
+     "Shipley"
+    ]
+   ]
+  },
+  {
+   "id": 22174749,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Leeds => Skipton",
+   "from": "Leeds",
+   "to": "Skipton",
+   "stops": [
+    [
+     53.794453,
+     -1.549274,
+     "Leeds"
+    ],
+    [
+     53.825462,
+     -1.627437,
+     "Kirkstall Forge"
+    ],
+    [
+     53.841945,
+     -1.705972,
+     "Apperley Bridge"
+    ],
+    [
+     53.834097,
+     -1.773763,
+     "Shipley"
+    ],
+    [
+     53.838535,
+     -1.790774,
+     "Saltaire"
+    ],
+    [
+     53.848705,
+     -1.837188,
+     "Bingley"
+    ],
+    [
+     53.858685,
+     -1.845098,
+     "Crossflatts"
+    ],
+    [
+     53.867917,
+     -1.90138,
+     "Keighley"
+    ],
+    [
+     53.900284,
+     -1.945742,
+     "Steeton and Silsden"
+    ],
+    [
+     53.917493,
+     -2.012066,
+     "Cononley"
+    ],
+    [
+     53.958408,
+     -2.025666,
+     "Skipton"
+    ]
+   ]
+  },
+  {
+   "id": 22174750,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Skipton => Leeds",
+   "from": "Skipton",
+   "to": "Leeds",
+   "stops": [
+    [
+     53.958408,
+     -2.025666,
+     "Skipton"
+    ],
+    [
+     53.916897,
+     -2.011601,
+     "Cononley"
+    ],
+    [
+     53.899764,
+     -1.943782,
+     "Steeton and Silsden"
+    ],
+    [
+     53.867948,
+     -1.901347,
+     "Keighley"
+    ],
+    [
+     53.858308,
+     -1.844457,
+     "Crossflatts"
+    ],
+    [
+     53.848727,
+     -1.837139,
+     "Bingley"
+    ],
+    [
+     53.838566,
+     -1.790766,
+     "Saltaire"
+    ],
+    [
+     53.834129,
+     -1.773762,
+     "Shipley"
+    ],
+    [
+     53.84229,
+     -1.707792,
+     "Apperley Bridge"
+    ],
+    [
+     53.82512,
+     -1.626623,
+     "Kirkstall Forge"
+    ],
+    [
+     53.794795,
+     -1.548635,
+     "Leeds"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "leeds-skipton": [
+   [
+    0,
+    42786.736781726104
+   ]
+  ],
+  "skipton-leeds": [
+   [
+    0,
+    42777.04841451006
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 333,
+  "world": 102,
+  "bytes": 4363849,
+  "gzip": 2213284
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/leeds-skipton"
+}
