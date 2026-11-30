@@ -64,7 +64,7 @@ export default async function ({ open, ok, side }) {
         let n = {}; for (let k = 0; k < 24 && !(n['under-streets'] && n['under-water']); k++) { await new Promise(res => setTimeout(res, 1000)); n = count(); }
         return n;
       });
-      ok('slice: the roads and the river under Stockport Viaduct are drawn as road and water', r['under-streets'] > 100 && r['under-paint'] > 100 && r['under-water'] > 100, JSON.stringify(r));
+      ok('slice: the roads and the river under Stockport Viaduct are drawn as road and water', r['under-streets'] > 100 && r['under-water'] > 100, JSON.stringify(r));
       ok('slice: under the viaduct, no errors', !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
   },

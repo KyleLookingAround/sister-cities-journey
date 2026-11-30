@@ -1,13 +1,13 @@
 // What passes under the line, drawn as itself where the player sees it close (by rule, every line): the ground's cover
 // is painted at about a metre a pixel, enough from the window but a blur from Outside under a viaduct or beside a
 // bridge, where a road's lanes and a river's surface are right in view. So, in each world square, wherever a street
-// runs within REACH m of the line and the rail stands at least DROP m over it (under a viaduct or a bridge, or beside a
-// high embankment), the street is a surface of its own laid on the ground: its carriageway at its mapped width, the
+// passes under the line (within CROSS m of it, the rail at least DROP m over it: under a viaduct or a bridge), the street,
+// as far as REACH m either side, is a surface of its own laid on the ground: its carriageway at its mapped width, the
 // edge lines and the lane or centre lines dashed as Britain's are, kerbed pavements each side of an ordinary road (a
 // motorway's or a dual carriageway's width has none). And wherever water (OSM's river areas) lies there, a level
 // water surface at the river's lowest bank level, so a river reads as flat water between its banks, not the ground's
 // bumps painted blue. Laid once the square's fine ground is in (the buildings layer places a square then), a few
-// hundred triangles a square that has any, up to four meshes (the carriageways, the pavements, the paint, the water),
+// hundred triangles a square that has any, up to two meshes (the roads with their pavements and paint, the water),
 // none where there's nothing.
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
@@ -16,41 +16,47 @@ import type { Cover } from './tiles.ts';
 
 /** m from the line a street or water is drawn as itself, and how far the rail must stand over it. */
 const REACH = 70, DROP = 4.5;
+/** m from the line a street must come to count as passing under it (not one running beside an embankment). */
+const CROSS = 10;
 /** m between the samples along a street. */
 const STEP = 3;
 
 interface Ground { heightAt(x: number, z: number): number; rail: { distance(x: number, z: number): number; level(x: number, z: number): number } }
 
-let mats: { road: THREE.MeshLambertMaterial; pave: THREE.MeshLambertMaterial; paint: THREE.MeshLambertMaterial; water: THREE.MeshPhongMaterial } | null = null;
+let mats: { road: THREE.MeshLambertMaterial; water: THREE.MeshPhongMaterial; tint: { road: THREE.Color; pave: THREE.Color; paint: THREE.Color } } | null = null;
 function materials(): NonNullable<typeof mats> {
   if (mats) return mats;
   // (both sides: flat surfaces seen from above, and a kerb's face from either way)
   const off = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide };
   return mats = {
-    road: weathered(new THREE.MeshLambertMaterial({ color: mapColor('cover-street', '#555552'), map: asphaltTex(), ...off })),
-    pave: weathered(new THREE.MeshLambertMaterial({ color: mapColor('street-pavement', '#9b968c'), ...off })),
-    paint: weathered(new THREE.MeshLambertMaterial({ color: mapColor('cover-marking', '#d8d6cc'), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 })),
+    // the carriageways, the pavements and the paint in one draw: each its colour per vertex over the asphalt's speckle
+    road: weathered(new THREE.MeshLambertMaterial({ vertexColors: true, map: asphaltTex(), ...off })),
     water: new THREE.MeshPhongMaterial({ color: mapColor('cover-water', '#3c5464'), specular: mapColor('water-sky', '#7d93a8'), shininess: 60, ...off }),
+    tint: { road: mapColor('cover-street', '#555552'), pave: mapColor('street-pavement', '#9b968c'), paint: mapColor('cover-marking', '#d8d6cc') },
   };
 }
 
 /** The square's streets and water under the line, as meshes (none if it has none there). */
 export function underLine(cover: Cover[], h: Ground): THREE.Mesh[] {
   const under = (x: number, z: number) => h.rail.distance(x, z) < REACH && h.rail.level(x, z) - h.heightAt(x, z) > DROP;
-  const S = new Geo(), V = new Geo(), P = new Geo(), W = new Geo();
+  const m = materials(), S = new Geo(m.tint.road), V = S.as(m.tint.pave), P = S.as(m.tint.paint, 0.02), W = new Geo(m.tint.road);
   for (const c of cover) {
     if (c.cls === 'r') street(c, under, h, S, V, P);
     else if (c.cls === 'a') water(c, under, h, W);
   }
-  const m = materials(), out: THREE.Mesh[] = [];
+  const out: THREE.Mesh[] = [];
   const add = (g: Geo, mat: THREE.Material, name: string) => { const mesh = g.mesh(mat, name); if (mesh) out.push(mesh); };
-  add(S, m.road, 'under-streets'); add(V, m.pave, 'under-pavements'); add(P, m.paint, 'under-paint'); add(W, m.water, 'under-water');
+  add(S, m.road, 'under-streets'); add(W, m.water, 'under-water');
   return out;
 }
 
 /** A street's runs under the line: the carriageway (uv: across in m, along in m), its pavements, and its paint. */
 function street(c: Cover, under: (x: number, z: number) => boolean, h: Ground, S: Geo, V: Geo, P: Geo): void {
   const pts = resample(c.pts, STEP), n = pts.length / 2; if (n < 2) return;
+  // only a street that passes under the line (it comes within CROSS m of it with the rail well over it)
+  let crosses = false;
+  for (let i = 0; i < n && !crosses; i++) { const x = pts[i * 2]!, z = pts[i * 2 + 1]!; crosses = h.rail.distance(x, z) < CROSS && under(x, z); }
+  if (!crosses) return;
   const keep = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (under(pts[i * 2]!, pts[i * 2 + 1]!)) for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) keep[k] = 1;
   const w = Math.max(4, c.w), half = w / 2, wide = w >= 13, kerb = 0.12, pave = wide ? 0 : 2;
@@ -112,7 +118,7 @@ function water(c: Cover, under: (x: number, z: number) => boolean, h: Ground, W:
     if (h.rail.distance(cx, cz) > REACH + 30 || !inside(pts, cx, cz)) continue;
     cells.push([x, z]);
   }
-  if (!cells.length || !cells.some(([x, z]) => under(x + C / 2, z + C / 2))) return;
+  if (!cells.length || !cells.some(([x, z]) => h.rail.distance(x + C / 2, z + C / 2) < CROSS && under(x + C / 2, z + C / 2))) return;
   // the bank level: the ground on the outline's points near each cell
   const edge: [number, number, number][] = [];
   for (let q = 0; q < n; q++) { const x = pts[q * 2]!, z = pts[q * 2 + 1]!; if (h.rail.distance(x, z) < REACH + 60) edge.push([x, z, h.heightAt(x, z)]); }
@@ -143,7 +149,10 @@ function resample(p: Float32Array, step: number): Float32Array {
 
 /** Quads into one indexed geometry, normals up (all of these lie nearly flat, or face out at a kerb). */
 class Geo {
-  pos: number[] = []; uv: number[] = []; nor: number[] = []; idx: number[] = [];
+  pos: number[] = []; uv: number[] = []; nor: number[] = []; col: number[] = []; idx: number[] = []; lift = 0;
+  constructor(public colour: THREE.Color, private root?: Geo) { if (root) { this.pos = root.pos; this.uv = root.uv; this.nor = root.nor; this.col = root.col; this.idx = root.idx; } }
+  /** The same buffers in another colour (and lifted a little: paint over the road). */
+  as(colour: THREE.Color, lift = 0): Geo { const g = new Geo(colour, this); g.lift = lift; return g; }
   quad(a: number[], b: number[], c: number[], d: number[], ua: number[], ub: number[], uc: number[], ud: number[], flip = false): void {
     const i0 = this.pos.length / 3;
     // the normal from the corners, pointed up (a kerb's face, nearly upright: outward, `flip` saying which way)
@@ -151,14 +160,14 @@ class Geo {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
     const wound = nx, wy = ny, wz = nz;
     if (Math.abs(ny) >= 0.3 ? ny < 0 : flip) { nx = -nx; ny = -ny; nz = -nz; }
-    for (const [p, u] of [[a, ua], [b, ub], [c, uc], [d, ud]] as const) { this.pos.push(p[0]!, p[1]!, p[2]!); this.uv.push(u[0]! / 3.6, u[1]! / 9); this.nor.push(nx, ny, nz); }
+    for (const [p, u] of [[a, ua], [b, ub], [c, uc], [d, ud]] as const) { this.pos.push(p[0]!, p[1]! + this.lift, p[2]!); this.uv.push(u[0]! / 3.6, u[1]! / 9); this.nor.push(nx, ny, nz); this.col.push(this.colour.r, this.colour.g, this.colour.b); }
     // wound so the front face is the normal's side (a double-sided material lights a back face from behind)
     if (wound * nx + wy * ny + wz * nz >= 0) this.idx.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3); else this.idx.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
   }
   mesh(mat: THREE.Material, name: string): THREE.Mesh | null {
     if (!this.idx.length) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setIndex(this.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1)); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mat); m.name = name; m.receiveShadow = true; m.matrixAutoUpdate = false; return m;
   }
