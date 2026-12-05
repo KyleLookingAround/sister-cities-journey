@@ -40,6 +40,8 @@ export default async function ({ open, ok, side, slow }) {
       for (const f of AT) {
         await page.evaluate(([i, t]) => { const j = window.__journey; j.outside(false); j.jumpToStep(i, t); }, [legLen.i, legLen.end * f]);
         await page.waitForTimeout(600); await settle(page, 60000, slow); await page.waitForTimeout(1200);
+        // (the live heap: collected first, tools/check.mjs launches with gc exposed)
+        await page.evaluate(() => { window.gc?.(); window.gc?.(); });
         const r = await page.evaluate(() => ({ ...window.__view.perf(), waiting: window.__lineWaiting ?? 0, world: window.__view.stats().world,
           sections: window.__lineBuilt ?? 0,
           heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }));

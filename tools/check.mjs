@@ -105,7 +105,10 @@ function scale(page) {
   page.setDefaultTimeout(Math.round(30000 * k));
   return page;
 }
-let browser = null; const getBrowser = () => browser || (browser = chromium.launch(exe ? { executablePath: exe, args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] } : { args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] })
+// (--expose-gc and precise memory: a group measuring the heap collects first and reads the live heap, not whatever
+// garbage this run happens to hold, and unrounded)
+const ARGS = ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info'];
+let browser = null; const getBrowser = () => browser || (browser = chromium.launch(exe ? { executablePath: exe, args: ARGS } : { args: ARGS })
   .then(async b => { if (process.env.CHECK_SLOW === undefined || !Number(process.env.CHECK_SLOW)) await calibrate(b); return b; }));
 const results = []; const ok = (name, pass, info) => { results.push({ group: running, name, pass: !!pass, info: info === undefined ? '' : String(info) }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${info ? '  ' + info : ''}`); };
 // (a 429 is a free tile host asking the page to wait: the page asks again, src/render/world.ts, so it's no fault of ours)
