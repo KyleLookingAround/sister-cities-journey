@@ -111,7 +111,11 @@ Trains and ferries are the core. One exception, the owner's (30 November 2026): 
 
 ### Story mode (the owner, 5 December 2026)
 
-Opt-in stories on real journeys, apart from the simulator (`docs/IDEAS.md`, Story mode). *Suggested first:* a ten-minute original mystery on Stockport to Piccadilly as a pilot (the Story choice on the start screen, a story pack format read by the sim, the cast placed in the crowd, beats by chainage, clues in the journal, endings), then a longer one on the Caledonian Sleeper. Open questions 12 to 15.
+Opt-in stories on real journeys, apart from the simulator (`docs/IDEAS.md`, Story mode). *Suggested first:* a ten-minute original mystery on Stockport to Piccadilly as a pilot (the Story choice on the start screen, a story pack format read by the sim, the cast placed in the crowd, beats by chainage, clues in the journal, endings), then a longer one on the Caledonian Sleeper. Open questions 12 to 15. Stories needn't be about trains: any public-domain story retold on a fitting journey (the owner, 5 December: "doesn't have to be train stories. could be other stories adapted for the train").
+
+### Choices on the move (the owner, 5 December 2026; both modes)
+
+"Choices you can make on transport, like go to another carriage, or transfer or anything, for story mode and for regular mode." Real passengers' actions, never plot menus (`docs/IDEAS.md`, Choices on the move). *Suggested first:* **get off at any stop and re-plan** (a dwell's "get off here" and the planner from that station) and **change seat while riding**, which the planner and the crowd nearly support; then walking between carriages.
 
 ### Better artwork and more colour (the owner, 30 November 2026)
 
@@ -205,6 +209,8 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Icons** (30 November 2026): "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." The one exception to buses being parked (Icons, above).
 - **The date and the weather data** (30 November 2026): "the date for the journey should be around the best time to travel to that location as the default, and then the player can pick a season otherwise. we don't need all the data and weathers. just highlights." So the day is the destination's best time (by rule, or its pack's), Spring, Summer, Autumn or Winter on the start screen; and the climate is a few recognisable highlights rather than a full grid (which also answers how wet Manchester should be: drizzly, not a statistic).
 - **Artwork and colour** (30 November 2026): "better artwork, posters, graffiti, more colour in the world." (Better artwork and more colour, above).
+- **Choices on the move** (5 December 2026, relayed by the coordinator): "choices you can make on transport, like go to another carriage, or transfer or anything, for story mode and for regular mode."
+- **Any story on the train** (5 December 2026, relayed by the coordinator): "doesn't have to be train stories. could be other stories adapted for the train."
 - **Story mode** (5 December 2026, relayed by the coordinator): "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything." An opt-in mode beside the simulator, never mixed into ordinary journeys; public-domain novels adapted, the rest by reference (`docs/IDEAS.md`, Story mode).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 

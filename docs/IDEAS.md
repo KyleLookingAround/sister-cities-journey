@@ -331,6 +331,19 @@ Beyond the roadmap's Places that feel alive (traffic, people, things happening, 
 **Aboard**
 - **Passengers who react**: heads turn at an announcement, someone looks out at the viaduct, faces lit by phones in a tunnel, a late passenger asleep against the window, a child pointing at another train.
 
+## Choices on the move (the owner, 5 December 2026; both modes)
+
+The owner: "choices you can make on transport, like go to another carriage, or transfer or anything, for story mode and for regular mode." Choices are the actions a real passenger has, never menus of plot options. In the simulator they're freedoms: the planner re-plans from where you are, everything seeded as now. In story mode the same actions are how you choose (who you follow, where you sit, when you get off).
+
+- **Walk through the train** to another carriage: the quiet coach, first class, the buffet, the vestibule, the front or the back. Needs: walking inside a moving train (the walk legs and the seat walk exist; the aisle walk between cars doesn't yet), and the cars beyond your own drawn inside.
+- **Change seat or side, or stand at the door**: pick a new seat mid-journey. Exists: the seat choice at the start and the crowd's seat-taking; needs: choosing again while riding, the crowd re-planning round you (it already can for real players).
+- **Get off at any stop** and take a later train, or change there to another line, a tram or a bus. Exists: the planner and its changes; needs: a "get off here" during a dwell and a re-plan from that station (Get off anywhere, above).
+- **Break the journey and walk out of the station**: needs the walkable bubble round stations (Step out of the station, above) and choosing a place to walk to (the walkable data is ready; roadmap, Stations and connections).
+- **Stay on past your stop**: the train carries on along its pattern and you're re-planned from wherever you next get off. Needs: the journey to follow the train beyond its planned end.
+- **Miss a connection on purpose**: dawdle or wait for the next, the boards and announcements as for a late arrival (the missable connection exists).
+- **Choose the way round at a junction station**: offered both routes on the platform's board (the planner already finds more than one way), switch by walking to the other platform.
+- **On a ferry, go on deck or inside; on a bus, upstairs or down**: places to be on board (the best seat and double decks exist; a ferry's deck needs drawing).
+
 ## Story mode (the owner, 5 December 2026)
 
 The owner: "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything."
@@ -356,6 +369,17 @@ The owner: "to the ideas add story mode. a set of stories based off of novels bu
 - **Adaptable directly** (public domain in the UK and EU, and in the US for works published before 1930): Conan Doyle's "The Lost Special" and "The Man with the Watches" (1898, train mysteries) and Holmes's "The Bruce-Partington Plans" (1908, the Underground); Dickens's "The Signal-Man" (1866) and the "Mugby Junction" stories; Amelia B. Edwards's "The Four-Fifteen Express" (1866, a railway ghost story); Bram Stoker's "Dracula" (1897, its train journeys across Europe); Jules Verne's "Around the World in Eighty Days" (1872) and "Claudius Bombarnac" (1892, a mystery on a trans-Asian railway); John Buchan's "The Thirty-Nine Steps" (1915, the chase north by train); Edith Nesbit's "The Railway Children" (1906); Zola's "La Bête humaine" (1890, for older players); Victor Whitechurch's railway detective Thorpe Hazell (1912).
 - **Split by country**: Ethel Lina White's "The Wheel Spins" (1936, the source of "The Lady Vanishes") is public domain in the UK and EU but in copyright in the US until 2032; Freeman Wills Crofts (died 1957) is in copyright in the UK until 2028; Agatha Christie's "The Mystery of the Blue Train" (1928) is public domain in the US but not in the UK or EU.
 - **By reference only** (in copyright): Christie's "Murder on the Orient Express" and "4.50 from Paddington", Graham Greene's "Stamboul Train", Patricia Highsmith's "Strangers on a Train", Paula Hawkins's "The Girl on the Train". Per the owner's rule ("a reference if we can't use the real thing"): original stories that nod to the genre (a snowbound express, a detective on holiday, a stranger's bargain), never their plots, characters, names or titles.
+
+**Any story, retold on a journey** (the owner: "doesn't have to be train stories. could be other stories adapted for the train"): any public-domain story, not only railway fiction, mapped to a real journey whose stops and scenery fit its beats. Public domain only for adaptation (each to confirm by country); in-copyright works by reference only.
+- **Pride and Prejudice** (Austen, 1813) as a commute romance: a week of mornings on the same train, a first impression misjudged, letters left on a seat; Derbyshire by the Hope Valley line for Pemberley.
+- **A Christmas Carol** (Dickens, 1843) on a night train with three stops, a ghost boarding at each: the past, the present, what's to come; arriving on Christmas morning.
+- **Dracula's journey west** (Stoker, 1897): Harker's train across Europe reversed, the boxes in the guard's van, ending at Whitby (from the Esk Valley line).
+- **Jekyll and Hyde** (Stevenson, 1886) on the last tram through a foggy city, the same passenger changed between stops.
+- **The Odyssey** (Homer) as the long way home across Europe: changes, delays, a missed connection, a detour by ferry, each stop an episode, home at last.
+- **Around the World in Eighty Days** (Verne, 1872) as a real itinerary on the network: London to Paris and on, as far as the lines run, against the clock, condensed.
+- **Sherlock Holmes cases** (Conan Doyle, public domain): the railway ones first ("Silver Blaze", "The Bruce-Partington Plans"), then others moved onto trains.
+- **Frankenstein across the Alps** (Shelley, 1818): Geneva, the glaciers, a pursuit over the Albula and the Bernina.
+- **Fairy tales for children**: the Grimms' and Andersen's tales as gentle journeys (Hansel and Gretel finding the way home by the stations they marked, the Snow Queen on a northern line in winter), with the German and Danish lines where they belong.
 
 **How it plays, in first person**
 - **The cast among the passengers**: characters seated and walking like everyone else, with their own look from the packs, talking in overheard lines.
