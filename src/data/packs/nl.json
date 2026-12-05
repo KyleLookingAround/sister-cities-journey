@@ -160,7 +160,7 @@
       ]
     }
   },
-  "grade": {
+  "grade": { "sun": 0.97, "shadow": 0.95,
     "warmth": -0.1,
     "colour": 1.05
   },
