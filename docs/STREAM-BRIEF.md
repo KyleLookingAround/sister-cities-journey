@@ -13,7 +13,7 @@ The goal is anywhere to anywhere, covering as much of the world as quickly as po
 
 ## Performance always
 
-Phone first. Instancing, distance limits, no per-frame allocations, thinner on Low quality, and `node tools/check.mjs perf` must keep passing. Anything that adds life or detail must say what it costs in draw calls and triangles.
+Phone first. Instancing, distance limits, no per-frame allocations, thinner on Low quality, and `node tools/check.mjs perf perf-desktop` (the phone and the desktop) must keep passing. Anything that adds life or detail must say what it costs in draw calls and triangles.
 
 ## How to work
 
