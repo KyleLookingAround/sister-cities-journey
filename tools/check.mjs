@@ -29,7 +29,7 @@ const except = args[0] === '--except', named = except ? args.slice(1) : args;
 const SAVE_KEY = 'twin-towns-save-v1', PREFS_KEY = 'twin-towns-prefs-v1';
 // The groups that measure the look or the cost, or the settings themselves, keep the real settings; every other page a
 // group opens draws the cheaper way (open's `real`): the check mode
-const REAL = new Set(['perf']);
+const REAL = new Set(['perf', 'perf-desktop']);
 let running = '';
 const REAL_ALL = process.env.CHECK_REAL === '1';   // CHECK_REAL=1: every page with the real settings, to compare
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.map': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
@@ -89,10 +89,11 @@ async function calibrate(b) {
   } catch (e) { console.log('calibration: could not run (' + String(e.message || e).split('\n')[0] + '); timeouts as written'); }
   finally { await ctx.close(); }
 }
-// stretch a page's waits by SLOW; waitForTimeout (a sleep) also waits for the page to draw a frame for every 100 ms
+// stretch a page's waits by SLOW, and by SIDE too (pages side by side share the machine: two loading at once each take
+// about twice as long); waitForTimeout (a sleep) also waits for the page to draw a frame for every 100 ms
 // asked (window.__frames, counted from open's init script), so on a slow machine a sleep that means "let it draw" lets it
 function scale(page) {
-  const t = o => o && typeof o === 'object' && o.timeout ? { ...o, timeout: Math.round(o.timeout * SLOW) } : o;
+  const k = SLOW * SIDE, t = o => o && typeof o === 'object' && o.timeout ? { ...o, timeout: Math.round(o.timeout * k) } : o;
   const wf = page.waitForFunction.bind(page), ws = page.waitForSelector.bind(page), wt = page.waitForTimeout.bind(page);
   page.waitForFunction = (fn, arg, o) => wf(fn, arg, t(o));
   page.waitForSelector = (sel, o) => ws(sel, t(o));
@@ -101,13 +102,40 @@ function scale(page) {
     await wt(ms);
     if (f0 >= 0 && ms >= 100) await wf(n => (window.__frames ?? n) >= n, f0 + Math.ceil(ms / 100), { timeout: Math.round(ms * 2 * SLOW) + 5000, polling: 50 }).catch(() => {});
   };
-  page.setDefaultTimeout(Math.round(30000 * SLOW));
+  page.setDefaultTimeout(Math.round(30000 * k));
   return page;
 }
 let browser = null; const getBrowser = () => browser || (browser = chromium.launch(exe ? { executablePath: exe, args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] } : { args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] })
   .then(async b => { if (process.env.CHECK_SLOW === undefined || !Number(process.env.CHECK_SLOW)) await calibrate(b); return b; }));
 const results = []; const ok = (name, pass, info) => { results.push({ group: running, name, pass: !!pass, info: info === undefined ? '' : String(info) }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${info ? '  ' + info : ''}`); };
-const ignorable = m => /fonts\.(googleapis|gstatic)|ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|net::|WebGL|GPU stall/.test(m);
+// (a 429 is a free tile host asking the page to wait: the page asks again, src/render/world.ts, so it's no fault of ours)
+const ignorable = m => /fonts\.(googleapis|gstatic)|ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|net::|WebGL|GPU stall|status of 429/.test(m);
+
+// The tiles from the outside hosts (the lines' tiles on Supabase storage, OpenFreeMap's, the elevation tiles) are fetched
+// once a run and kept here for every page after, at most EXT_AT_ONCE at a time: eight CI shards each loading the same
+// tiles for every page otherwise get 429s from the free host, and it's fairer to the hosts. Only whole 200s are kept, up
+// to EXT_MAX bytes. CHECK_TILE_CACHE=0 to fetch them as the page would.
+const EXTERNAL = /supabase\.co\/storage\/|tiles\.openfreemap\.org|elevation-tiles-prod/, EXT_AT_ONCE = 4, EXT_MAX = 400 * 1024 * 1024;
+const extCache = new Map(); let extBytes = 0, extActive = 0; const extWaiting = [];
+const extAcquire = () => extActive < EXT_AT_ONCE ? (extActive++, Promise.resolve()) : new Promise(r => extWaiting.push(r));
+const extRelease = () => { const next = extWaiting.shift(); if (next) next(); else extActive--; };
+async function cacheExternal(ctx) {
+  if (process.env.CHECK_TILE_CACHE === '0') return;
+  await ctx.route(EXTERNAL, async route => {
+    const req = route.request(), u = req.url();
+    if (req.method() !== 'GET') return route.fallback();
+    let hit = extCache.get(u);
+    if (!hit) {
+      hit = (async () => { await extAcquire(); try { const r = await route.fetch(); return { status: r.status(), headers: r.headers(), body: await r.body() }; } finally { extRelease(); } })();
+      extCache.set(u, hit);
+    }
+    try {
+      const r = await hit;
+      if (r.status !== 200 || extBytes + r.body.length > EXT_MAX) extCache.delete(u); else if (!r.kept) { r.kept = true; extBytes += r.body.length; }
+      await route.fulfill({ status: r.status, headers: r.headers, body: r.body });
+    } catch { extCache.delete(u); await route.abort('failed').catch(() => {}); }
+  });
+}
 
 // open the built page at a viewport. seed: the game's seed; save: a save's JSON text put in localStorage first; touch: a phone;
 // real: the player's real settings rather than the check mode (REAL's groups always); walkIn: start at the station's
@@ -121,6 +149,7 @@ const ignorable = m => /fonts\.(googleapis|gstatic)|ERR_TUNNEL|ERR_NAME_NOT_RESO
 async function open(vp = { width: 1280, height: 800 }, { save = null, touch = false, seed = 1, dsf = touch ? 2 : 1, steady = 0, real = REAL_ALL || REAL.has(running), walkIn = false, date = '2026-11-28' } = {}) {
   const b = await getBrowser();
   const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: dsf, hasTouch: touch, isMobile: touch });
+  await cacheExternal(ctx);
   // the journey starts on the platform unless a check asks for the walk in through the station (the walk-in group);
   // every page on one fixed day (late November) unless a check asks for the season's (date: null) or another
   await ctx.addInitScript(([seed, walkIn, date]) => { window.__seed = seed; window.__walkIn = walkIn; if (date) window.__date = date; }, [seed, walkIn, date]);
@@ -162,8 +191,10 @@ const unknown = named.filter(g => !groups.includes(g));
 if (unknown.length) { console.log(`no check group "${unknown[0]}"; the groups are ${groups.join(', ')}`); process.exit(1); }
 // Shards are balanced by each group's minutes on a CI runner, heaviest first onto the lightest shard; a group not
 // listed counts as one minute.
-// Minutes per group as run here (a loaded 4-core machine, software WebGL); update when a group's time changes.
-const MINUTES = { picker: 5, aboard: 2, camera: 14, crowd: 1, layout: 8, life: 2, loading: 2, menus: 2.5, online: 1, long: 8, perf: 13, ride: 3.5, rules: 0.1, sound: 1, stream: 6, tier0: 2, whatsnew: 2.5 };
+// Minutes per group on the reference machine (an unloaded 4-core web session, SLOW 1), as the Check workflow's summary
+// measures them (its MINUTES, each group's minutes on a CI runner divided by that runner's SLOW); update from it when
+// the shards drift out of balance.
+const MINUTES = { aboard: 2.2, camera: 20.3, coverage: 0.6, crossing: 0.7, crowd: 0.6, europe: 5.1, junctions: 1.7, layout: 15.4, life: 2.1, loading: 1, long: 10.3, menus: 5.4, online: 0.4, perf: 16, 'perf-desktop': 16, picker: 7.8, ride: 8.6, rules: 0.1, slice: 5.2, sound: 0.4, start: 3.5, stream: 8.4, tier0: 4.5, transit: 6.1, 'walk-in': 2.1, whatsnew: 2.5 };
 const shardOf = new Map(), load = shard ? Array(shard[1]).fill(0) : [];
 if (shard) for (const g of [...groups].sort((a, b) => (MINUTES[b] ?? 1) - (MINUTES[a] ?? 1) || a.localeCompare(b))) {
   const i = load.indexOf(Math.min(...load)); shardOf.set(g, i); load[i] += MINUTES[g] ?? 1;
