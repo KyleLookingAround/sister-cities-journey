@@ -16,8 +16,10 @@ export interface SceneParts {
   /** How dark it is, 0 by day to 1 at night (the same object as the exported NIGHT): anything lit after dark (a
    *  building's windows, lamps, a train's glass) reads it as a shader uniform. src/render/weather.ts sets it. */
   night: { value: number };
-  /** The weather's cloud cover, 0 to 1, which the grade reads (src/render/weather.ts sets it). */
-  look: { cloud: number; warmth: number };
+  /** The weather's cloud cover, 0 to 1, which the grade reads (src/render/weather.ts sets it); the region's warmth and
+   *  haze (src/render/regionlook.ts: haze 1 as a British day, under 1 the Alps' clear air, over 1 a southern summer's,
+   *  which brings the fog in, src/render/weather.ts). */
+  look: { cloud: number; warmth: number; haze: number };
   /** Place the sun (unit vector towards it) and its shadow box round a point; daylight 0 to 1 from its height. */
   setSun(dir: THREE.Vector3, at: THREE.Vector3, daylight: number): void;
   resize(): void;
@@ -77,7 +79,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
   const low = mapColor('sun-light-low', '#ffb36b').clone(), high = mapColor('sun-light', '#ffe7c4').clone(), moon = mapColor('moon', '#b9c8e6').clone();
   const skyDay = mapColor('hemi-sky', '#cad8ec').clone(), groundDay = mapColor('hemi-ground', '#7a6f58').clone(), skyCloud = mapColor('hemi-cloud', '#c4cad1');
   const skyNight = mapColor('hemi-night-sky', '#5d6884'), groundNight = mapColor('hemi-night-ground', '#2c2e3a');
-  const look = { cloud: 0, warmth: 0 }, key = new THREE.Vector3();
+  const look = { cloud: 0, warmth: 0, haze: 1 }, key = new THREE.Vector3();
   const warmTint = mapColor('grade-warm', '#ffcf9a').clone(), coolTint = mapColor('grade-cool', '#dfe9f7').clone();
   const dayTint = mapColor('cabin-day', '#ffffff').clone(), nightTint = mapColor('cabin-night', '#fff0dc').clone(), skyIn = new THREE.Color();
 

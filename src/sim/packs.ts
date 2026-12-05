@@ -74,8 +74,9 @@ export interface PackDef {
   /** How its metro's underground stations look (src/render/tunnels.ts): deeper packs override it field by field. */
   metro?: MetroStyle;
   /** A nudge to the light (src/render/regionlook.ts): `warmth` -1 (the cool north) to 1 (the Languedoc's warm light),
-   *  `colour` 0.5 (muted) to 1.5 (vivid) on the crowd's clothes; the deepest pack's. */
-  grade?: { warmth?: number; colour?: number };
+   *  `colour` 0.5 (muted) to 1.5 (vivid) on the crowd's clothes, `haze` how far the air carries (1 a British day, 0.7
+   *  the Alps' clear air, 1.2 a hazy south: the fog's distances divided by it); the deepest pack's. */
+  grade?: { warmth?: number; colour?: number; haze?: number };
   /** The best time to travel there, where it isn't what the climate says (src/sim/season.ts): a month and why. */
   best?: { month: number; why: string };
   items: PackItem[];
@@ -148,8 +149,8 @@ export function metroStyleAt(packs: Packs, at: LatLon): MetroStyle {
   return out;
 }
 /** The grade at a point: the deepest pack's of its chain, field by field. */
-export function gradeAt(packs: Packs, at: LatLon): { warmth: number; colour: number } {
-  const out = { warmth: 0, colour: 1 };
+export function gradeAt(packs: Packs, at: LatLon): { warmth: number; colour: number; haze: number } {
+  const out = { warmth: 0, colour: 1, haze: 1 };
   for (const p of chainAt(packs, at)) { const g = packs[p]?.grade; if (g) Object.assign(out, g); }
   return out;
 }

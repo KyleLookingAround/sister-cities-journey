@@ -54,7 +54,8 @@ The ground is the lower half of most frames, so it carries the most weight.
 - **Exposure**: one exposure for the outside, opening under cloud and at dusk. The self-lit carriage is set against it:
   by day its walls sit a stop under the view, at night a little over, so neither blows out.
 - **Night**: a moon key and a blue sky-glow keep the ground readable; lamps and windows warm.
-- **Haze**: fog from 700 m; drier and hazier in a southern summer, clearer in the Alps and after rain.
+- **Haze**: fog from 700 m, its distances divided by the region's `grade.haze` (1 a British day, 0.6 to 0.8 the Alps' clear
+  air, 1.15 the hazy south), a third more in a hot dry summer and a little less in a cold spell (`src/render/regionlook.ts`).
 
 ## Water
 
@@ -66,7 +67,10 @@ Water sits at its own level (the junctions stream's tier-0 levelling); never pal
 
 From the region's pack and era: wall material and colour, roof material and tone, window size and rhythm, sills and
 lintels, doors (artwork's painted doors, shutters and window boxes), bays and chimneys where the pack says so. A
-street repeats its type but not its every detail: each house varies its door, its frame and its roof tone a little.
+street repeats its type but not its every detail (`src/render/world/facade.ts`): each house (along a terrace, each
+front) takes an era by its own hash, tall sashes with a meeting rail and a stone lintel (half), wide casements with a
+mullion, or a modern picture window, each a little larger or smaller than the next; its brick or render a shade off its
+neighbour's, and its roof a shade off the next building's. All in the façade shader: no geometry, no texture.
 
 ## Per-region colour script
 
