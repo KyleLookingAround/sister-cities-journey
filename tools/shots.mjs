@@ -22,7 +22,8 @@
 //   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
 //   rain      rain on the window at speed (weather fixed to Rain)
 //   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night;  levenshulme-night  at Levenshulme at night;  outside-night  Outside alongside, running in to Levenshulme at night
-//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name)
+//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name, and with SHOTS_LAND=1
+//   the ground's colours there, window.__view.land)
 //   camera    the viewfinder over the view from Stockport Viaduct (phone and desktop)
 //   guard     the guard at the row asking for tickets (phone and desktop)
 //   ticket    the ticket offered to them (phone and desktop)
@@ -241,7 +242,9 @@ const REVIEW = { manchester: ['stockport', 'piccadilly'], heilbronn: ['neckarsul
   // the backbone from Manchester, built in detail: the Hope Valley, the Pennines to Leeds, the West Coast into Euston, Liverpool
   'hope-valley': ['hazel-grove', 'sheffield'], pennines: ['piccadilly', 'leeds'], euston: ['rugby', 'london-euston'], liverpool: ['oxford-road', 'liverpool-lime-street'],
   // trams, metros and the bus: the Blackpool tram, the Paris Métro, the 11 from Waterloo, Sheffield's Supertram
-  'blackpool-tram': ['blackpool-north', 'pleasure-beach'], 'paris-metro': ['paris-gare-du-nord', 'chatelet'], 'london-bus': ['london-waterloo', 'westminster-abbey'], 'sheffield-tram': ['sheffield', 'university-of-sheffield'] };
+  'blackpool-tram': ['blackpool-north', 'pleasure-beach'], 'paris-metro': ['paris-gare-du-nord', 'chatelet'], 'london-bus': ['london-waterloo', 'westminster-abbey'], 'sheffield-tram': ['sheffield', 'university-of-sheffield'],
+  // the newer built lines: Dawlish's sea wall, Settle to Carlisle over Ribblehead
+  dawlish: ['exeter-st-davids', 'plymouth'], settle: ['settle', 'carlisle'] };
 const lookOut = "setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400);";
 for (const [r, [from, to]] of Object.entries(REVIEW)) {
   const init = { from, to }, only = ['phone'];
@@ -260,6 +263,9 @@ for (const [r, [from, to]] of Object.entries(REVIEW)) {
 // clear of the hillside, not sit in its trees
 Object.assign(MOMENTS, {
   'review-tunnel-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'alongside', 55); } },
+  // the Outside cameras over steep ground (the coordinator's: 25 s after Rugnux alongside, Behind at 80 per cent)
+  'review-albula-rugnux-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /rugnux/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 25 : j.duration * 0.6); j.outside(true, 'alongside', 55); } },
+  'review-albula-chase-80': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { j.jumpTo(j.duration * 0.8); j.outside(true, 'chase', 45); } },
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
 });
 // the meeting places (docs/DESIGN.md, Where things meet): roads over and under the line, level crossings, rivers and
@@ -545,7 +551,8 @@ for (const [name, w, h, touch] of SIZES) {
       await page.screenshot({ path: join(out, file), timeout: 180000 });
       if (process.env.AVATAR_DEBUG) console.log(JSON.stringify(await page.evaluate(() => window.__view.avatar())));
       const st = await page.evaluate(() => window.__view?.stats?.()).catch(() => null);
-      console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
+      const land = process.env.SHOTS_LAND ? await page.evaluate(() => window.__view?.land?.()).catch(() => null) : null;
+      console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '', land ? JSON.stringify(land) : '');
     }
     await ctx.close();
   }

@@ -210,3 +210,60 @@ and the Hope Valley strips again with the tunnels dark.
   even-odd was tried and didn't change it, and was left out.) Also: the skeleton timetable gives Morar to Mallaig no
   running time (Mallaig arrives when Morar departs).
 - **Béziers to Agde**: one lawn green across the plain from high, no vines; the vineyard proposal (round 1) stands.
+
+## Round 6 (30 November 2026)
+
+From the coordinator (the trailer session's notes): the Outside cameras on steep ground, Fürth's alongside view in the
+trees, January's snowfall, and the Cadolzburg journey. Shots: `review-albula-rugnux-alongside`,
+`review-albula-chase-80`, `review-fuerth-outside` (before in `build/shots/r6-before/`).
+
+### Fixed, by rule
+
+- **The Outside camera clear of the ground everywhere, not only in tunnels** (`src/render/outside.ts`): the floor is the
+  highest of the ground at the camera and 4 m round it (a steep slope's mesh stands over a single sample), and the line
+  of sight to the train is sampled at eight points: where the ground between would hide the train, the camera rises by
+  what the worst sample needs (up to 120 m), easing up quickly and down slowly.
+- **Snowfall, not a white-out** (`src/render/weather.ts`): flakes are drawn at 45 per cent of the rain's count and 1.5
+  times its brightness (they were the full count at twice), so a heavy fall reads as falling snow.
+- **A camera probe for the checks**: `window.__view.camera()` gives the camera's position and the ground under it.
+
+### Seen
+
+- Rugnux plus 25 s is inside the Rugnux spiral tunnel: round 3's tunnel rule already lifts the view over the hill
+  there (the shot looks down through the fog at the snowy hillside's firs), the same before and after.
+- Fürth's alongside view halfway now shows the train on its brick viaduct over the Rednitz meadows, clear of trees.
+
+### Reported, not fixed (sim, another stream's)
+
+- **Cadolzburg to Nürnberg**: the planner's default way takes the 10:38 semi-fast to Fürth (it leaves Cadolzburg at
+  38280 s), but the page's first step begins at 39299 s, 17 minutes after it has gone, so every call from Cadolzburg to
+  Fürth-Dambach falls before the journey starts and `jumpToEvent('call:zirndorf-kneippallee')` lands at 0. The direct
+  11:01 stopper (39660 s) builds correctly in the tests. The journey's start is likely the trip's `arriveAt`
+  (`src/sim/legs.ts`) or the destination's best time running past the chosen train's departure.
+
+## Round 7 (5 December 2026)
+
+The rounds scheduled from 1 to 5 December queued while this session was idle and ran as this one. New since round 6:
+ground by region and season, water reflecting the sky, house fronts by era and each region's air, the carriage
+exposed against the view, one foliage rule (leaves by season, snow on trees, moorland by height), road traffic,
+churches, and the Dawlish, West Yorkshire, Settle to Carlisle and West Highland batches. Shots at phone size: `dawlish`
+(Exeter St Davids to Plymouth) and `settle` (Settle to Carlisle), four moments each, and four of the trailer review's
+moments again (`review-beziers-seat`, `review-albula-high`, `review-manchester-dusk`, `review-gb-highland-seat`).
+
+### Seen
+
+- **The trailer's top two faults are much improved.** Béziers from the seat now sits on an olive, drier ground with
+  rendered houses under Roman tile; the Dawlish and Settle lines' ground is mottled rather than one lawn; Levenshulme at
+  dusk is the best it has looked (lit windows, warm sky, the terrace's chimneys against it).
+- **Dawlish**: GWR's green train, Devon terraces with stacks of pots, the Teign from high. The review's fixed moments
+  (halfway, two thirds) fall after Newton Abbot, so they miss the sea wall: next round, a moment at the wall itself.
+- **Settle to Carlisle**: Dandry Mire viaduct from high, field walls as lines across the fells; the Outside alongside
+  view at two thirds is filled by one huge dark-green face, a conifer's crown right at the camera.
+
+### Proposed (docs/IDEAS.md, Area review round 7)
+
+The Outside camera clear of tree crowns, as of the ground.
+
+### Checks
+
+`npm run rules`, `npm test` (284 pass), `npm run build`. No code changed this round (the shot tool's moments only).

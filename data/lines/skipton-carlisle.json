@@ -1,0 +1,283 @@
+{
+ "id": "skipton-carlisle",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Skipton",
+  "Gargrave",
+  "Hellifield",
+  "Long Preston",
+  "Settle",
+  "Horton-in-Ribblesdale",
+  "Ribblehead",
+  "Dent",
+  "Garsdale",
+  "Kirkby Stephen",
+  "Appleby",
+  "Langwathby",
+  "Lazonby & Kirkoswald",
+  "Armathwaite",
+  "Carlisle"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "skipton-carlisle"
+  },
+  "places": [
+   "gargrave",
+   "hellifield",
+   "long-preston",
+   "settle",
+   "horton-in-ribblesdale",
+   "ribblehead",
+   "dent",
+   "garsdale",
+   "kirkby-stephen",
+   "appleby",
+   "langwathby",
+   "lazonby-and-kirkoswald",
+   "armathwaite",
+   "carlisle"
+  ],
+  "corridors": [
+   "skipton-carlisle",
+   "carlisle-skipton"
+  ],
+  "operators": [
+   "Northern"
+  ],
+  "units": [
+   "Class 195"
+  ]
+ },
+ "relations": [
+  {
+   "id": 9902815,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Train NR07: Carlisle → Leeds",
+   "ref": "NR 07",
+   "from": "Carlisle",
+   "to": "Leeds",
+   "stops": [
+    [
+     54.890204,
+     -2.931991,
+     "Carlisle"
+    ],
+    [
+     54.809489,
+     -2.772004,
+     "Armathwaite"
+    ],
+    [
+     54.750883,
+     -2.70374,
+     "Lazonby and Kirkoswald"
+    ],
+    [
+     54.694426,
+     -2.663628,
+     "Langwathby"
+    ],
+    [
+     54.580418,
+     -2.4865,
+     "Appleby"
+    ],
+    [
+     54.454921,
+     -2.368689,
+     "Kirkby Stephen"
+    ],
+    [
+     54.32145,
+     -2.326355,
+     "Garsdale"
+    ],
+    [
+     54.282591,
+     -2.363624,
+     "Dent"
+    ],
+    [
+     54.20553,
+     -2.360375,
+     "Ribblehead"
+    ],
+    [
+     54.149247,
+     -2.302097,
+     "Horton-in-Ribblesdale"
+    ],
+    [
+     54.066961,
+     -2.280807,
+     "Settle"
+    ],
+    [
+     54.016659,
+     -2.255111,
+     "Long Preston"
+    ],
+    [
+     54.010674,
+     -2.22703,
+     "Hellifield"
+    ],
+    [
+     53.978272,
+     -2.105065,
+     "Gargrave"
+    ],
+    [
+     53.958408,
+     -2.025666,
+     "Skipton"
+    ]
+   ]
+  },
+  {
+   "id": 9902816,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Train NR07: Leeds → Carlisle",
+   "ref": "NR 07",
+   "from": "Leeds",
+   "to": "Carlisle",
+   "stops": [
+    [
+     53.958344,
+     -2.02628,
+     "Skipton"
+    ],
+    [
+     53.978265,
+     -2.105537,
+     "Gargrave"
+    ],
+    [
+     54.010531,
+     -2.227301,
+     "Hellifield"
+    ],
+    [
+     54.0169,
+     -2.25571,
+     "Long Preston"
+    ],
+    [
+     54.066974,
+     -2.280851,
+     "Settle"
+    ],
+    [
+     54.149245,
+     -2.302137,
+     "Horton-in-Ribblesdale"
+    ],
+    [
+     54.205276,
+     -2.359549,
+     "Ribblehead"
+    ],
+    [
+     54.282581,
+     -2.363679,
+     "Dent"
+    ],
+    [
+     54.321474,
+     -2.326387,
+     "Garsdale"
+    ],
+    [
+     54.454902,
+     -2.368729,
+     "Kirkby Stephen"
+    ],
+    [
+     54.580395,
+     -2.486544,
+     "Appleby"
+    ],
+    [
+     54.69441,
+     -2.663665,
+     "Langwathby"
+    ],
+    [
+     54.750853,
+     -2.703785,
+     "Lazonby and Kirkoswald"
+    ],
+    [
+     54.809502,
+     -2.772055,
+     "Armathwaite"
+    ],
+    [
+     54.890204,
+     -2.931991,
+     "Carlisle"
+    ]
+   ]
+  },
+  {
+   "id": 9904690,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Train NR07: Leeds → Morecambe",
+   "ref": "NR 07",
+   "from": "Leeds",
+   "to": "Morecambe",
+   "stops": [
+    [
+     53.958344,
+     -2.02628,
+     "Skipton"
+    ],
+    [
+     53.978265,
+     -2.105537,
+     "Gargrave"
+    ],
+    [
+     54.010531,
+     -2.227301,
+     "Hellifield"
+    ],
+    [
+     54.0169,
+     -2.25571,
+     "Long Preston"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "skipton-carlisle": [
+   [
+    0,
+    141765.0551881677
+   ]
+  ],
+  "carlisle-skipton": [
+   [
+    0,
+    141161.46240264867
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 1156,
+  "world": 382,
+  "bytes": 9537790,
+  "gzip": 4095665
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/skipton-carlisle"
+}

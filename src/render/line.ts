@@ -5,7 +5,7 @@
 // and the stations (src/render/stations.ts), landmarks (src/render/landmarks.ts) and lineside things (signals,
 // troughs, cabinets, scrub: src/render/lineside.ts) along it.
 // Everything is cut into 100 m cells, each its own group, so frustum culling stays local; within a cell a LOD keeps the
-// sleepers and the rails' full profile near the camera only (M.sleeperLod), the rails' heads to M.railLod, and beyond
+// sleepers and the rails' full profile near the camera only (M.sleeperLod); the rails' heads, merged per 1 km block, to M.railLod; beyond
 // that the track bed's painted sleepers and rails stand in, blurred smoothly by the mipmaps. Instanced and merged
 // throughout; nothing here allocates per frame or changes the journey.
 import * as THREE from 'three';
@@ -22,6 +22,7 @@ import { buildStations, stationsDrawn } from './stations.ts';
 import { ROAD } from '../sim/stops.ts';
 import { LOW_FLOOR, SUSPENDED_BEAM, lowFloor } from '../sim/units.ts';
 import { buildLandmarks } from './landmarks.ts';
+import { newSharedKits, type SharedKits } from './shared-kits.ts';
 import { buildCrossings } from './junctions.ts';
 import { buildStyleAt } from '../sim/packs.ts';
 import { buildLineside } from './lineside.ts';
@@ -37,6 +38,7 @@ const OLE_FAR = 900, INSULATOR_FAR = 300, WIRES_FAR = 1100;
 /** m beyond which a chunk's track bed isn't drawn: a strip a few pixels across at most, deep in the haze. */
 const BED_FAR = 2500;
 const BED_BLOCK = 1500;     // m: the bed and shoulders of every track in a block of this size are one pair of meshes
+const RAIL_BLOCK = 1000;    // m: the rails' heads beyond the sleepers (to M.railLod) of every track in a block of this size are one mesh
 
 /** Each track drawn once, whichever legs map it: a leg's pieces of track (and any stretch of one) within ONCE m of a track
  *  a leg or section before it drew are left out (the other direction's corridor, a line sharing the same rails into a
@@ -98,6 +100,8 @@ interface Section { route: RouteDef; leg: RailLegDef; ground: Ground; dress?: { 
  *  seals the atlas after). */
 export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';
+  // the structures and churches of every leg and section, merged per block (src/render/shared-kits.ts)
+  const kits = newSharedKits(route.legs); root.add(kits.group); root.userData.kits = kits;
   const sections: Section[] = [];
   for (const leg of route.legs) if (leg.kind === 'rail') {
     const main = new Track(leg.track, route.origin);
@@ -112,6 +116,7 @@ export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Deco
     }
   }
   root.userData.sections = sections;
+  kits.flush();
   return root;
 }
 
@@ -125,6 +130,7 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
     const dist = d(sc);
     if (sc.group && dist > DROP) {
       const drawn = stationsDrawn(sc.route); for (const p of sc.places) drawn.delete(p);
+      (root.userData.kits as SharedKits | undefined)?.drop(sc.group);
       dropped(sc.group); sc.group.removeFromParent(); sc.group.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); sc.group = null; sc.places = [];
     }
   }
@@ -138,6 +144,9 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
     sc.places = [...stationsDrawn(r)]; for (const p of sc.places) drawn.add(p);
     sc.parent.add(g); sc.group = g; added(g); built++;
   }
+  // the shared blocks merged again where a section came or went, and the culler told
+  const kits = root.userData.kits as SharedKits | undefined;
+  if (kits?.flush()) { dropped(kits.group); added(kits.group); }
   return waiting;
 }
 
@@ -284,12 +293,15 @@ interface CellParts { bed: Builder; shoulder: Builder; paving: Builder; head: Bu
 function buildTracks(ctx: LineCtx): void {
   // the bed and its shoulders merged per BED_BLOCK square (drawn out to BED_FAR, few draw calls: two a block, not two a chunk); the rails and sleepers per 100 m
   // cell, under a level of detail
-  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<string, { bed: Builder; shoulder: Builder; paving: Builder; home: THREE.Group }>();
+  // (the rails' heads beyond the sleepers merged per RAIL_BLOCK square, a call a block rather than one a cell: under the
+  // near rails' own heads where those are drawn, the same faces in the same colour)
+  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<string, { bed: Builder; shoulder: Builder; paving: Builder; home: THREE.Group }>(), rails = new Map<string, { head: Builder; home: THREE.Group }>();
   const partsAt = (x: number, z: number) => {
     const c = ctx.cell(x, z); let p = parts.get(c);
     if (!p) {
       const bk = `${Math.floor(x / BED_BLOCK)},${Math.floor(z / BED_BLOCK)}`; let b = beds.get(bk); if (!b) { b = { bed: new Builder(), shoulder: new Builder(), paving: new Builder(), home: ctx.chunk(x, z) }; beds.set(bk, b); }
-      p = { bed: b.bed, shoulder: b.shoulder, paving: b.paving, head: new Builder(), body: new Builder(), headMid: new Builder(), sleepers: [], centre: new THREE.Vector3(), n: 0 }; parts.set(c, p);
+      const rk = `${Math.floor(x / RAIL_BLOCK)},${Math.floor(z / RAIL_BLOCK)}`; let r = rails.get(rk); if (!r) { r = { head: new Builder(), home: ctx.chunk(x, z) }; rails.set(rk, r); }
+      p = { bed: b.bed, shoulder: b.shoulder, paving: b.paving, head: new Builder(), body: new Builder(), headMid: r.head, sleepers: [], centre: new THREE.Vector3(), n: 0 }; parts.set(c, p);
     }
     return p;
   };
@@ -343,13 +355,14 @@ function buildTracks(ctx: LineCtx): void {
     const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'), pv = b.paving.mesh(pavingMat, 'tram-paving');
     if (bed) b.home.add(farLimit(bed, bedFar)); if (sh) b.home.add(farLimit(sh, bedFar)); if (pv) b.home.add(farLimit(pv, bedFar));
   }
+  for (const r of rails.values()) { const hm = r.head.mesh(headMat, 'rail-far'); if (hm) r.home.add(farLimit(hm, M.railLod)); }
   for (const [c, p] of parts) {
     p.centre.divideScalar(Math.max(1, p.n));
     const lod = new THREE.LOD(); lod.name = 'track-lod'; lod.position.copy(p.centre); lod.updateMatrix();
     const near = new THREE.Group(), mid = new THREE.Group(), far = new THREE.Object3D();
     const shift = (b: Builder) => { for (let i = 0; i < b.pos.length; i += 3) { b.pos[i]! -= p.centre.x; b.pos[i + 1]! -= p.centre.y; b.pos[i + 2]! -= p.centre.z; } return b; };
-    const h = shift(p.head).mesh(headMat, 'rail-head'), bo = shift(p.body).mesh(bodyMat, 'rail'), hm = shift(p.headMid).mesh(headMat, 'rail-far');
-    if (h) near.add(h); if (bo) near.add(bo); if (hm) mid.add(hm);
+    const h = shift(p.head).mesh(headMat, 'rail-head'), bo = shift(p.body).mesh(bodyMat, 'rail');
+    if (h) near.add(h); if (bo) near.add(bo);
     if (p.sleepers.length) {
       const im = new THREE.InstancedMesh(sleeperGeo, sleeperMat, p.sleepers.length); im.name = 'sleepers';
       const off = new THREE.Matrix4().makeTranslation(-p.centre.x, -p.centre.y, -p.centre.z);

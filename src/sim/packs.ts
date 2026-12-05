@@ -16,6 +16,8 @@
 
 import type { MetroStyle } from './types.ts';
 
+import type { LandStyle } from './land.ts';
+
 export interface LatLon { lat: number; lon: number }
 /** Where a pack applies: network place ids (an exact match), circles [lat, lon, km], a box [south, west, north, east],
  *  or a coarse outline [lat, lon][] (a country's). */
@@ -72,8 +74,9 @@ export interface PackDef {
   /** How its metro's underground stations look (src/render/tunnels.ts): deeper packs override it field by field. */
   metro?: MetroStyle;
   /** A nudge to the light (src/render/regionlook.ts): `warmth` -1 (the cool north) to 1 (the Languedoc's warm light),
-   *  `colour` 0.5 (muted) to 1.5 (vivid) on the crowd's clothes; the deepest pack's. */
-  grade?: { warmth?: number; colour?: number };
+   *  `colour` 0.5 (muted) to 1.5 (vivid) on the crowd's clothes, `haze` how far the air carries (1 a British day, 0.7
+   *  the Alps' clear air, 1.2 a hazy south: the fog's distances divided by it); the deepest pack's. */
+  grade?: { warmth?: number; colour?: number; haze?: number };
   /** The best time to travel there, where it isn't what the climate says (src/sim/season.ts): a month and why. */
   best?: { month: number; why: string };
   items: PackItem[];
@@ -102,6 +105,12 @@ export interface BuildStyle {
    *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south). The canopy map and
    *  the LIDAR give where trees stand and how tall, not their kind. */
   trees?: { conifer?: number; evergreen?: number };
+  /** Moorland (src/render/terrain.ts): the open grass, heather and bracken that take over the ground above a height (m),
+   *  where it isn't paved, built on or water: the Pennines and the Peak, Wales, the Scottish uplands. */
+  moor?: { above: number };
+  /** The open land (src/sim/land.ts, docs/ART.md): the shares of its farmland that are arable, vines, orchards and hay
+   *  meadow (pasture the rest), and its grass's palette. */
+  land?: LandStyle;
   /** The boundaries by rule (src/render/world/bounds.ts BoundStyle): field edges by kind (and above a height), gardens'
    *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
    *  BoundKind's. */
@@ -140,8 +149,8 @@ export function metroStyleAt(packs: Packs, at: LatLon): MetroStyle {
   return out;
 }
 /** The grade at a point: the deepest pack's of its chain, field by field. */
-export function gradeAt(packs: Packs, at: LatLon): { warmth: number; colour: number } {
-  const out = { warmth: 0, colour: 1 };
+export function gradeAt(packs: Packs, at: LatLon): { warmth: number; colour: number; haze: number } {
+  const out = { warmth: 0, colour: 1, haze: 1 };
   for (const p of chainAt(packs, at)) { const g = packs[p]?.grade; if (g) Object.assign(out, g); }
   return out;
 }

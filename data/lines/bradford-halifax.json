@@ -1,0 +1,96 @@
+{
+ "id": "bradford-halifax",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Bradford Interchange",
+  "Low Moor",
+  "Halifax"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "bradford-halifax"
+  },
+  "places": [
+   "low-moor",
+   "halifax"
+  ],
+  "corridors": [
+   "bradford-interchange-halifax",
+   "halifax-bradford-interchange"
+  ],
+  "operators": [
+   "Northern"
+  ],
+  "units": [
+   "Class 195"
+  ]
+ },
+ "relations": [
+  {
+   "id": 6384191,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => York",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "York",
+   "stops": [
+    [
+     53.720866,
+     -1.853731,
+     "Halifax"
+    ],
+    [
+     53.790884,
+     -1.749432,
+     "Bradford Interchange"
+    ]
+   ]
+  },
+  {
+   "id": 6386361,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Manchester Victoria => Leeds (via Bradford)",
+   "ref": "NT",
+   "stops": [
+    [
+     53.720866,
+     -1.853731,
+     "Halifax"
+    ],
+    [
+     53.790884,
+     -1.749432,
+     "Bradford Interchange"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "bradford-interchange-halifax": [
+   [
+    0,
+    13413.460107942745
+   ]
+  ],
+  "halifax-bradford-interchange": [
+   [
+    0,
+    13487.464199179085
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 110,
+  "world": 38,
+  "bytes": 1337840,
+  "gzip": 663720
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/bradford-halifax"
+}

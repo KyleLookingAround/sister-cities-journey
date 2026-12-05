@@ -6,7 +6,7 @@
 //   node tools/coverage.mjs        writes src/data/coverage.json and prints the regions' percentages
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { inUnit, loadUnits } from './coverage-shapes.mjs';
+import { loadUnits, unitAt } from './coverage-shapes.mjs';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -338,7 +338,7 @@ function worldOf({ net, rubric, packs, within, regions, countries, corridors, un
     const us = units(iso); if (!us.length) continue;
     const tally = us.map(() => new Map());
     for (const x of st.values()) if (x.country === iso || (!x.country && areaMap.get(x.region)?.country === iso)) {
-      const i = us.findIndex(u => inUnit(u, x.lon, x.lat)); if (i < 0) continue;
+      const i = unitAt(us, x.lon, x.lat); if (i < 0) continue;
       tally[i].set(x.region, (tally[i].get(x.region) ?? 0) + 1);
     }
     cells[iso] = tally.map(t => { const best = [...t.entries()].sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0]))[0]; return best ? idx.get(best[0]) : -1; });
@@ -415,7 +415,7 @@ function scoreOf(rubric, parts) {
   return { overall, categories };
 }
 
-/** Writes the numbers (src/data/coverage.json, kept in git) and the stations and lines of each country
+/** Writes the numbers (src/data/coverage.json, git-ignored: made at every build) and the stations and lines of each country
  *  (src/data/coverage/<ISO>.json, git-ignored: bigger, and rebuilt every time). */
 export function write() {
   const { files, ...data } = build();

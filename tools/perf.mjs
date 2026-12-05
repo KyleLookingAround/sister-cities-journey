@@ -49,8 +49,9 @@ export const SIZES = [
 
 /** Wait till the world round the camera has loaded everything it wants there (nothing pending, three looks running,
  *  the tile count steady), at most `max` ms. A slow machine streams slowly: a steady count alone can stop too soon. */
-export async function settle(page, max = 90000) {
-  const t0 = Date.now(); let last = -1, steady = 0;
+// (max is on the reference machine: a check run passes its SLOW, tools/check.mjs, so a slow one waits as long as it takes)
+export async function settle(page, max = 90000, slow = 1) {
+  const t0 = Date.now(); max *= slow; let last = -1, steady = 0;
   while (Date.now() - t0 < max) {
     // the world's tiles, and a long leg's sections of track (src/render/line.ts) still to build
     const w = await page.evaluate(() => { const s = window.__view?.stats()?.world; return s ? { ...s, pending: (s.pending ?? 0) + (window.__lineWaiting ?? 0) } : null; }).catch(() => null);
@@ -61,10 +62,10 @@ export async function settle(page, max = 90000) {
   }
 }
 /** Go to a moment in an open page and measure it once the world has settled. */
-export async function measure(page, name) {
+export async function measure(page, name, slow = 1) {
   const mo = MOMENTS[name];
   await page.evaluate(go => { const j = window.__journey; window.__view?.pose?.(null); j.outside(false); j.begin(false); j.pause(true); (0, eval)(`(${go})`)(j); }, mo.go.toString());
-  await page.waitForTimeout(600); await settle(page); await page.waitForTimeout(1500);
+  await page.waitForTimeout(600); await settle(page, 90000, slow); await page.waitForTimeout(1500);
   return page.evaluate(() => window.__view.perf());
 }
 

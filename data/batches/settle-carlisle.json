@@ -1,0 +1,10 @@
+{
+ "id": "settle-carlisle",
+ "note": "Settle to Carlisle from Leeds (docs/ROADMAP.md, Skeleton lines upgraded: rank 8), one of the great routes: up Airedale by Shipley and Keighley to Skipton, then over the Pennines by Ribblehead Viaduct, Blea Moor and Dent, England's highest main-line station, to Carlisle. In Greater Manchester's frame with the backbone's Leeds, the world from the Yorkshire and the Humber and North West extracts.",
+ "region": "manchester",
+ "extracts": ["yorkshire_and_the_humber-latest.osm.pbf", "north_west-latest.osm.pbf"],
+ "lines": [
+  { "id": "leeds-skipton", "stations": ["Leeds", "Shipley", "Keighley", "Skipton"], "both": true },
+  { "id": "skipton-carlisle", "stations": ["Skipton", "Gargrave", "Hellifield", "Long Preston", "Settle", "Horton-in-Ribblesdale", "Ribblehead", "Dent", "Garsdale", "Kirkby Stephen", "Appleby", "Langwathby", "Lazonby & Kirkoswald", "Armathwaite", "Carlisle"], "both": true }
+ ]
+}

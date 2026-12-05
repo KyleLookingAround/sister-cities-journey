@@ -16,6 +16,9 @@
 //     the stations they stop at), else by the line's type; run times from the line speeds and the unit's acceleration.
 // Pure: the same elements and spec give the same output (test/builder.test.ts).
 import { crossingFeature } from './junctions.mjs';
+import { churchDetail, isChurch } from './church.mjs';
+/** Whether (x, z) is inside a ring of {x, z} points. */
+const inRingXZ = (ring, x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
 
 const r6 = v => +v.toFixed(6), r7 = v => +v.toFixed(7);
 export const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -102,12 +105,14 @@ export const OPERATOR_UNITS = {
   'Thameslink': { unit: 'Class 700 Desiro City', cars: 12, vmax: 100, accel: 0.75 },
   'ScotRail': { unit: 'Class 385', cars: 7, vmax: 100, accel: 0.8 },
   'Lumo': { unit: 'Class 803', cars: 5, vmax: 125, accel: 0.55 },
+  // (an operator with intercity and local trains: `regional` for its stopping and semi-fast services)
+  'Great Western Railway': { unit: 'Class 802 IET', cars: 5, vmax: 125, accel: 0.55, regional: { unit: 'Class 150 Sprinter', cars: 2, vmax: 75, accel: 0.6 } },
 };
 /** A route relation's kind of train: fast (high-speed), long (intercity) or regional. */
 export const kindOfRoute = t => /high_speed/.test(t.service ?? '') || /TGV|ICE|inOui|Pendolino|Avanti|Eurostar|Thalys/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'fast'
   : /long_distance|night/.test(t.service ?? '') || /Intercity|Intercités|IC\b|EC\b|CrossCountry|Cross Country|TransPennine|LNER|London North Eastern|Azuma|Grand Central/i.test(`${t.name} ${t.brand} ${t.operator}`) ? 'long' : 'regional';
 /** The unit a train is: its operator's, else by its kind and whether the line is wired. */
-export const unitOf = (country, op, kind, wired) => OPERATOR_UNITS[op] ?? (kind === 'fast' ? country.units.fast : wired ? country.units.electric : country.units.diesel);
+export const unitOf = (country, op, kind, wired) => (OPERATOR_UNITS[op] && (kind === 'regional' && OPERATOR_UNITS[op].regional || (({ regional: _, ...u }) => u)(OPERATOR_UNITS[op]))) ?? (kind === 'fast' ? country.units.fast : wired ? country.units.electric : country.units.diesel);
 /** A station's name as a train's front says it: without "railway station" and the like round it. */
 export const headsignOf = n => (n ?? '').replace(/\s*\((platform|bay|stand)[^)]*\)$/i, '').replace(/\s+(railway\s+|train\s+)?station$/i, '').replace(/^(gare de |gare d'|bahnhof )/i, '').trim();
 /** Operators OSM still names by an old franchise, as they are now (from memory). */
@@ -779,7 +784,13 @@ function featuresOf(c) {
         osm: `${e.type}/${e.id}`, note: `${src}: ${e.type} ${e.id} (wikidata ${t.wikidata}), picked by rule: it has a Wikidata link and is a ${t.amenity ?? t.historic ?? t.man_made ?? t.leisure ?? t.building ?? t.tourism ?? t.power} within 700 m of the line.` };
       if (!f.worth) delete f.worth;
       if (pts.length > 2) f.path = pts.map(p => ll(p.x, p.z));
-      if (f.detail.shape === 'church') delete f.detail.shape;   // the world draws its building; the shape is for hand-made landmarks
+      // a church drawn by the church kit (src/render/landmark-shapes.ts): its tower only where the map shows one
+      if (f.detail.shape === 'church') delete f.detail.shape;
+      if (e.type === 'way' && pts.length > 2 && isChurch(t)) {
+        const inside = [...ways.values(), ...nodes.values()].filter(x => x !== e && x.tags && (x.type === 'node' ? P(x.id) : null)).filter(x => { const p = P(x.id); return p && inRingXZ(pts, p.x, p.z); }).map(x => x.tags);
+        for (const w of ways.values()) if (w !== e && w.tags && (w.tags['building:part'] || w.tags.man_made === 'tower')) { const r = ringOf(w).filter(Boolean); if (r.length > 2) { const c = centroid(r); if (inRingXZ(pts, c.x, c.z)) inside.push(w.tags); } }
+        const ch = churchDetail(t, inside); Object.assign(f.detail, ch.detail); f.note += ` Drawn by the church kit: ${ch.why}.`;
+      }
       add(f);
     }
   }
@@ -924,7 +935,9 @@ function servicesOf(c) {
     routes.push({ r, t, calls: calls.map(x => x.i), cover: mw.length });
   }
   const spd = Math.max(...speeds.map(x => x[1]));
-  const kindOf = t => kindOfRoute(t);
+  // (a train between places more than 150 km apart is a long-distance one whatever OSM calls it: GWR's semi-fast
+  // Penzance and London Paddington trains)
+  const kindOf = t => { const k = kindOfRoute(t); return k === 'regional' && ctx.farApart?.(t.from, t.to) ? 'long' : k; };
   // who runs it: OSM's operator as it is now; a fast or long-distance train in France is SNCF Voyageurs's, a regional one
   // its TER network's
   const opOf = t => {

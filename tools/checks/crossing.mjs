@@ -33,7 +33,8 @@ export default async function ({ open, ok, side }) {
       }, channel);
       ok('crossing: the train is never between a seam\'s ends', across.out.every(x => x.s <= channel.from + 50 || x.s >= channel.to - 50), JSON.stringify(across.out));
       await page.evaluate(t => { window.__journey.jumpTo(t + 3); window.__journey.pause(false); }, across.t);
-      await page.waitForTimeout(1500);
+      // (the dark fades in over frames: wait for it, as long as a slow machine needs, rather than a fixed time)
+      await page.waitForFunction(() => { const d = window.__view.tunnel(); return d.drawn && d.dark > 0.9 && d.world === false; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
       const dark = await page.evaluate(() => window.__view.tunnel());
       ok('crossing: in the tunnel the bore is drawn, it\'s dark and the world is put away', dark.drawn && dark.dark > 0.9 && dark.world === false, JSON.stringify(dark));
       // the welcome to France: French then English, once out of the tunnel
@@ -41,13 +42,14 @@ export default async function ({ open, ok, side }) {
       ok('crossing: the welcome to France in French then English', words.length >= 2 && words[0].lang === 'fr-FR' && words[1].lang.startsWith('en'), JSON.stringify(words));
       ok('crossing: said after the tunnel', words.length > 0 && words[0].t > across.t, `${words[0]?.t} after ${across.t}`);
       await page.evaluate(t => window.__journey.jumpTo(t), words[0]?.t ?? across.t + 120);
-      await page.waitForTimeout(1500);
+      await page.waitForFunction(() => { const d = window.__view.tunnel(); return d.dark === 0 && d.world === true; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
       const light = await page.evaluate(() => window.__view.tunnel());
       ok('crossing: out of the tunnel the world is back', light.dark === 0 && light.world === true, JSON.stringify(light));
       // the clocks: London's time in the base, France's shown, an hour on, said once in English after the welcome
       const said = await page.evaluate(() => window.__journey.announcements().filter(a => /local time/.test(a.text)));
       ok('crossing: the hour on is said once, after the welcome', said.length === 1 && said[0].t > words[0].t, JSON.stringify(said));
       await page.evaluate(t => window.__journey.jumpTo(t + 30), said[0]?.t ?? words[0]?.t ?? 0);
+      // (the HUD's text refreshes on a timer: give it a few refreshes)
       await page.waitForTimeout(1500);
       const clocks = await page.evaluate(() => ({ base: window.__journey.snapshot().clock, shown: document.querySelector('.hud .time')?.textContent ?? '' }));
       const [hh, mm] = clocks.shown.split(':').map(Number), shownS = hh * 3600 + mm * 60, want = (clocks.base + 3600) % 86400;

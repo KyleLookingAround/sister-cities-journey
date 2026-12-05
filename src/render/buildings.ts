@@ -24,8 +24,11 @@ import skipJson from '../data/world/skip.json';
 import { toXZ } from '../sim/geo.ts';
 import type { LatLon } from '../sim/types.ts';
 import type { BuildStyle } from '../sim/packs.ts';
-import { foliage, type Foliage } from '../sim/season.ts';
 import { clumps, soften, weathered } from './materials.ts';
+import { FILL } from './scene.ts';
+import { foliageAt, type Foliage } from '../sim/foliage.ts';
+import { fieldPaint, groundColours, landLookup } from './land.ts';
+import type { FieldKind } from '../sim/land.ts';
 import { corners, decodeWorld, riseOf, SQUARE, type Cover, type Hedge, type Piece, type WorldSquare } from './world/tiles.ts';
 import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
@@ -34,7 +37,7 @@ import { Lamps } from './world/lamps.ts';
 import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
-import { BOUNDS_GB, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
+import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 export { corners, decodeWorld, riseOf, SQUARE };
 export type { Cover, Hedge, Piece, WorldSquare };
@@ -74,9 +77,13 @@ interface Chunk {
 }
 /** A quarter of a chunk, CELL m across from (x, z): its trees, and their meshes in full while the train's near. */
 interface TreeCell { x: number; z: number; trees: number[]; full: boolean; fine: boolean }
-/** A square: its chunks, its lamps, and its far trees (one set of meshes for the whole square, made again when its
- *  chunks' cells or distance bands change: farKey says what they were made for). */
-interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; crossings: CrossingKit | null; farTrees: THREE.Object3D[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
+/** A square: its chunks, its lamps, and its far trees (the list for the whole square, made again when its chunks'
+ *  cells or distance bands change: farKey says what it was made for; drawn with its FAR_GROUP's, farTreeGroups). */
+interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; crossings: CrossingKit | null; farList: number[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
+/** Squares a side whose far trees are one set of meshes (2 km across: a few draw calls for the far trees in view,
+ *  each set still small enough for the frustum to cull those behind). */
+const FAR_GROUP = 2;
+const farGroupOf = (key: string) => { const [i, j] = key.split('_').map(Number) as [number, number]; return `${Math.floor(i / FAR_GROUP)}_${Math.floor(j / FAR_GROUP)}`; };
 /** The trees as placed: x, ground y, z, height, spread, lightness, kind (TREE_BROAD, TREE_CONIFER or TREE_EVER). */
 const TREE = 7;
 const TREE_BROAD = 0, TREE_CONIFER = 1, TREE_EVER = 2;
@@ -88,12 +95,12 @@ export class BuildingsLayer {
   readonly group = new THREE.Group();
   readonly material = weathered(facadeMaterial());
   /** Leafy crowns, smooth and lit from above: a little darker underneath (crownMaterial). */
-  private leaves = soften(clumps(crownMaterial()), 0.5, 0.25);
-  private hedgeMat = soften(clumps(new THREE.MeshLambertMaterial({ vertexColors: true }), 1.6, 0.22), 0.3, 0.2);
+  private leaves = weathered(soften(clumps(crownMaterial()), 0.5, 0.25));
+  private hedgeMat = weathered(soften(clumps(new THREE.MeshLambertMaterial({ vertexColors: true }), 1.6, 0.22), 0.3, 0.2));
   /** A bare tree's crown: its branches near (branchGeometry), and round them a soft haze of twigs, see-through at its
    * edge and denser and darker to its middle (twigMaterial); far off only the haze, a soft blob. */
-  private twigs = twigMaterial();
-  private branch = new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') });
+  private twigs = weathered(twigMaterial());
+  private branch = weathered(new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') }));
   private branches = branchGeometry();
   private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
@@ -102,9 +109,7 @@ export class BuildingsLayer {
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
   private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
-  private leafSummer = mapColor('leaf-summer', '#4f6a36'); private leafFresh = mapColor('leaf-fresh', '#7b9a4a');
-  /** The broadleaves' leaves on the journey's date (src/sim/season.ts foliage): the shares bare, fresh, green, turned. */
-  private fol: Foliage;
+  private leafGold = mapColor('leaf-gold', '#9c8640'); private leafSpring = mapColor('leaf-spring', '#7a9446'); private leafSummer = mapColor('leaf-summer', '#4f6a36'); private leafMix = new THREE.Color();
   private col = palette();
   private squares = new Map<string, Square>();
   private skyline = new Map<string, THREE.Mesh | null>();
@@ -129,6 +134,11 @@ export class BuildingsLayer {
     if (!st) { const b = this.styleAt(x, z); st = { stacks: b.chimneys === 'stacks', bays: !!b.bays }; this.houseStyles.set(k, st); }
     return st;
   }
+  /** The leaves where a tree stands (src/sim/foliage.ts): by the date, its latitude and its height. */
+  private lat0 = 53.4;
+  /** The land at a point (src/render/land.ts): the region's grass and its fields this month, by 5 km square. */
+  private landAt: ReturnType<typeof landLookup>;
+  private foliage(z: number, y: number): Foliage { return foliageAt(this.date, this.lat0 - z / 111320, y); }
   /** The region's trees at a point (its style pack's `trees`: the lowland share of conifers and of broadleaves that keep
    *  their leaves in winter), by 5 km square. */
   private treeStyles = new Map<string, { conifer: number; evergreen: number }>();
@@ -137,12 +147,15 @@ export class BuildingsLayer {
     if (!st) { const t = this.styleAt?.(x, z).trees; st = { conifer: t?.conifer ?? CONIFER, evergreen: t?.evergreen ?? 0 }; this.treeStyles.set(k, st); }
     return st;
   }
-  constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }, private styleAt?: (x: number, z: number) => BuildStyle, fol?: Foliage) {
+  constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }, private styleAt?: (x: number, z: number) => BuildStyle, private date = '2026-11-28') {
+    this.lat0 = origin.lat;
+    this.landAt = landLookup(origin, date, styleAt);
     this.group.name = 'buildings';
-    this.fol = fol ?? foliage('2026-11-28', origin.lat);
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
     // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
     if (!low) this.crownFine = smooth(new THREE.IcosahedronGeometry(1, 2), 0.1);
+    // on Low a bare tree's limbs are three-sided: a winter of bare trees costs little more than one in leaf
+    else this.branches = branchGeometry(3);
     this.lamps = new Lamps(low ? LAMP_REACH.low : LAMP_REACH.high);
     this.skip = skipJson.skip.map(k => { const p = toXZ(k.lat, k.lon, origin); return [p.x, p.z] as [number, number]; });
 
@@ -172,10 +185,12 @@ export class BuildingsLayer {
     // the boundaries: OSM's mapped fences and walls (hedges with the hedges), and by rule the field edges nothing
     // follows and the gardens of the houses near the line (src/render/world/bounds.ts), with their sheds
     const reach = this.low ? BOUND_REACH.low : BOUND_REACH.high, bstyle = (x: number, z: number) => this.boundsAt(x, z);
-    const rule = ruleBounds(sq, { styleAt: bstyle, heightAt: (x, z) => this.h.heightAt(x, z), near: (x, z) => this.h.rail.distance(x, z) < reach });
+    const rule = ruleBounds(sq, { styleAt: bstyle, heightAt: (x, z) => this.h.heightAt(x, z), near: (x, z) => this.h.rail.distance(x, z) < reach, rail: (x, z) => this.h.rail.distance(x, z) });
     const hedgeList: Hedge[] = [...sq.hedges], walls: { kind: string; h: number; pts: Float32Array }[] = [];
     for (const b of [...(sq.bounds ?? []), ...rule.bounds]) {
-      const kind = resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
+      // a fence of no stated kind beside the line is the railway's (mesh or palisade), not a garden's close-board
+      const kind = b.kind === 'g' && this.h.rail.distance((b.pts[0]! + b.pts[b.pts.length - 2]!) / 2, (b.pts[1]! + b.pts[b.pts.length - 1]!) / 2) < RAIL_NEAR ? RAIL_FENCE
+        : resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
       if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
     }
     for (const q of this.placeBuildings([...sq.pieces, ...rule.sheds])) chunk(q.p.x, q.p.z).list.push(q);
@@ -200,9 +215,9 @@ export class BuildingsLayer {
     const lamps = this.lamps.build(sq.cover, this.h) ?? [];
     for (const m of lamps) this.group.add(m);
     const under = underLine(sq.cover, this.h); for (const m of under) this.group.add(m);
-    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq), crossings: this.crossingKit(sq), farTrees: [], farKey: '', farBuildings: null, farBKey: '' };
+    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
     this.squares.set(key, square);
-    this.farTrees(square, Infinity, Infinity); this.farBuildings(square);
+    this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
     if (square.crossings) this.group.add(square.crossings.group);
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.hedgeLines.set(key, sq.hedges);
@@ -237,11 +252,13 @@ export class BuildingsLayer {
   drop(key: string): void {
     const sq = this.squares.get(key); if (!sq) return;
     for (const c of sq.chunks) { c.far?.dispose(); for (const m of [...(c.full ?? []), ...c.nearTrees]) this.dispose(m); }
-    for (const m of [...sq.lamps, ...sq.farTrees, ...sq.under]) this.dispose(m);
+    for (const m of [...sq.lamps, ...sq.under]) this.dispose(m);
+    this.farDirty.add(farGroupOf(key));
     sq.bridges?.dispose();
     if (sq.crossings) { this.group.remove(sq.crossings.group); sq.crossings.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
     if (sq.farBuildings) this.dispose(sq.farBuildings);
     this.squares.delete(key);
+    this.drawFarTrees();
     const sky = this.skyline.get(key); if (sky) sky.visible = true;
   }
   /** Only the skyline of a square (its tall buildings as plain blocks), from its text, without placing the rest. */
@@ -307,6 +324,7 @@ export class BuildingsLayer {
       }
     }
     for (const sq of this.squares.values()) { this.farTrees(sq, x, z); this.farBuildings(sq); }
+    this.drawFarTrees();
     this.nearCover(x, z);
     for (const sq of this.squares.values()) {
       const [i, j] = sq.key.split('_').map(Number) as [number, number];
@@ -328,8 +346,24 @@ export class BuildingsLayer {
     const m = new THREE.Mesh(geo, this.material); m.name = 'buildings-far'; m.receiveShadow = true; m.matrixAutoUpdate = false;
     this.group.add(m); sq.farBuildings = m;
   }
-  /** A square's far trees, in one set of meshes: those of its chunks' cells not drawn in full; every one in a chunk
-   *  within the far trees' reach of (x, z) (on Low only in a chunk drawn in full), only the big ones beyond. */
+  /** The far trees' meshes, one set a FAR_GROUP of squares, made again for the groups a square of changed in. */
+  private farTreeGroups = new Map<string, THREE.Object3D[]>();
+  private farDirty = new Set<string>();
+  private drawFarTrees(): void {
+    if (!this.farDirty.size) return;
+    for (const g of this.farDirty) {
+      for (const m of this.farTreeGroups.get(g) ?? []) this.dispose(m);
+      const list: number[] = [];
+      for (const sq of this.squares.values()) if (farGroupOf(sq.key) === g) for (const v of sq.farList) list.push(v);
+      if (!list.length) { this.farTreeGroups.delete(g); continue; }
+      const ms = this.treeMeshes(list, true); for (const m of ms) this.group.add(m);
+      this.farTreeGroups.set(g, ms);
+    }
+    this.farDirty.clear();
+  }
+  /** A square's far trees (its list, drawn with its group's: drawFarTrees): those of its chunks' cells not drawn in
+   *  full; every one in a chunk within the far trees' reach of (x, z) (on Low only in a chunk drawn in full), only the
+   *  big ones beyond. */
   private farTrees(sq: Square, x: number, z: number): void {
     const allIn = (c: Chunk) => (this.low ? !!c.full : Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7 < FAR_TREES_ALL);
     const bigOf = (c: Chunk) => { const d = Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7; return d < FAR_TREES_MID ? BIG_TREE : d < FAR_TREES_END ? BIG_TREE * 3 : Infinity; };
@@ -337,7 +371,6 @@ export class BuildingsLayer {
     for (const c of sq.chunks) key += c.nearKey.replace(/f/g, 'n') + (allIn(c) ? 'a' : bigOf(c) === BIG_TREE ? 'b' : bigOf(c) === Infinity ? 'd' : 'c');
     if (key === sq.farKey) return;
     sq.farKey = key;
-    for (const m of sq.farTrees) this.dispose(m);
     // one list for the square: every tree of the chunks within reach, the big ones of the rest
     const list: number[] = [];
     for (const c of sq.chunks) {
@@ -347,8 +380,7 @@ export class BuildingsLayer {
         for (let k = 0; k < t.trees.length; k += TREE) if (every || t.trees[k + 4]! >= big) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
       });
     }
-    sq.farTrees = this.treeMeshes(list, true);
-    for (const m of sq.farTrees) this.group.add(m);
+    sq.farList = list; this.farDirty.add(farGroupOf(sq.key));
   }
 
   private dispose(m: THREE.Object3D): void {
@@ -362,7 +394,7 @@ export class BuildingsLayer {
     for (const q of pieces) {
       const cs = corners(q), R = Math.hypot(q.w, q.d) / 2;
       if (this.skip.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < R && inRing(cs, x, z))) { this.counts.left++; continue; }
-      if (h.rail.distance(q.x, q.z) < R + RAIL_CLEAR && this.onLine(q, cs)) { this.counts.left++; continue; }
+      if (h.rail.distance(q.x, q.z) < R + RAIL_CLEAR && this.onLine(q, cs) && !this.depotShed(q, cs)) { this.counts.left++; continue; }
       let lo = Infinity, sum = 0;
       for (let k = 0; k < cs.length; k += 2) {
         const y = h.heightAt(cs[k]!, cs[k + 1]!); lo = Math.min(lo, y); sum += y;
@@ -375,6 +407,32 @@ export class BuildingsLayer {
     }
     this.counts.pieces += out.length;
     return out;
+  }
+  /** The depots on the journey's legs (OSM's railway land and depots, the corridors' depot features) and the tracks the
+   *  trains run on (each leg's runs and the running lines beside them): a building inside a depot that stands clear of
+   *  every running track is its shed over the sidings (Longsight's), kept though it stands over rails. */
+  private depots: { poly: number[]; box: [number, number, number, number] }[] = [];
+  private running: Float32Array[] = [];
+  setDepots(depots: { x: number; z: number }[][], running: { x: number; z: number }[][]): void {
+    this.depots = depots.filter(d => d.length > 2).map(d => ({ poly: d.flatMap(p => [p.x, p.z]), box: [Math.min(...d.map(p => p.x)), Math.min(...d.map(p => p.z)), Math.max(...d.map(p => p.x)), Math.max(...d.map(p => p.z))] }));
+    this.running = running.filter(r => r.length > 1).map(r => new Float32Array(r.flatMap(p => [p.x, p.z])));
+  }
+  private depotShed(q: Piece, cs: number[]): boolean {
+    const d = this.depots.find(d => q.x >= d.box[0] && q.x <= d.box[2] && q.z >= d.box[1] && q.z <= d.box[3] && inRing(d.poly, q.x, q.z));
+    if (!d) return false;
+    const near = (x: number, z: number) => {
+      for (const r of this.running) for (let k = 2; k < r.length; k += 2) {
+        const ax = r[k - 2]!, az = r[k - 1]!, ex = r[k]! - ax, ez = r[k + 1]! - az, L = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L));
+        if (Math.hypot(ax + ex * t - x, az + ez * t - z) < RAIL_CLEAR) return true;
+      }
+      return false;
+    };
+    if (near(q.x, q.z)) return false;
+    for (let k = 0; k < cs.length; k += 2) {
+      const k2 = (k + 2) % cs.length, ex = cs[k2]! - cs[k]!, ez = cs[k2 + 1]! - cs[k + 1]!, n = Math.max(1, Math.ceil(Math.hypot(ex, ez) / 6));
+      for (let j = 0; j < n; j++) if (near(cs[k]! + ex * j / n, cs[k + 1]! + ez * j / n)) return false;
+    }
+    return true;
   }
   /** Whether a piece's footprint comes within RAIL_CLEAR of the line: its middle, corners, and points along its walls. */
   private onLine(q: Piece, cs: number[]): boolean {
@@ -444,29 +502,37 @@ export class BuildingsLayer {
   private boundsMesh(list: number[]): THREE.Mesh | null {
     if (!list.length) return null;
     const b = new Builder(), C = this.boundCol;
-    const slab = (ax: number, az: number, bx: number, bz: number, w: number, y0: number, y1: number, c: THREE.Color, top: THREE.Color | null) => {
-      const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2;
-      b.prism([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], y0, y1, c, top);
+    // a slab raked along the ground: from a0 to a1 at its start and b0 to b1 at its end (a fence on a slope follows it)
+    const slab = (ax: number, az: number, bx: number, bz: number, w: number, a0: number, a1: number, b0: number, b1: number, c: THREE.Color, top: THREE.Color | null) => {
+      const L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz * w / 2, nz = dx * w / 2;
+      const p = [b.v(ax + nx, a0, az + nz, c), b.v(bx + nx, b0, bz + nz, c), b.v(bx + nx, b1, bz + nz, c), b.v(ax + nx, a1, az + nz, c),
+        b.v(ax - nx, a0, az - nz, c), b.v(bx - nx, b0, bz - nz, c), b.v(bx - nx, b1, bz - nz, c), b.v(ax - nx, a1, az - nz, c)];
+      b.quad(p[0]!, p[1]!, p[2]!, p[3]!, nx, 0, nz); b.quad(p[4]!, p[5]!, p[6]!, p[7]!, -nx, 0, -nz);
+      b.quad(p[1]!, p[5]!, p[6]!, p[2]!, dx, 0, dz); b.quad(p[0]!, p[4]!, p[7]!, p[3]!, -dx, 0, -dz);
+      const t = top ?? c, q = [b.v(ax + nx, a1, az + nz, t), b.v(bx + nx, b1, bz + nz, t), b.v(bx - nx, b1, bz - nz, t), b.v(ax - nx, a1, az - nz, t)];
+      b.quad(q[0]!, q[1]!, q[2]!, q[3]!, 0, 1, 0);
     };
     for (let k = 0; k < list.length; k += BOUND) {
       const ax = list[k]!, az = list[k + 1]!, bx = list[k + 2]!, bz = list[k + 3]!, ya = list[k + 4]!, yb = list[k + 5]!, ht = list[k + 6]!, kind = BOUND_KINDS[list[k + 7]!]!;
-      const lo = Math.min(ya, yb) - 0.3, base = (ya + yb) / 2, L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bz - az, bx - ax);
+      const L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bz - az, bx - ax);
+      // a panel from just under the ground to its height above it, at each end
+      const full = (w: number, c: THREE.Color, top: THREE.Color | null, from = -0.3) => slab(ax, az, bx, bz, w, ya + from, ya + ht, yb + from, yb + ht, c, top);
       const tint = 0.9 + hash(ax * 0.13, az * 0.17) * 0.2;
       switch (kind) {
-        case 'd': slab(ax, az, bx, bz, 0.6, lo, base + ht, WALL.copy(C.dry).multiplyScalar(tint), TOP.copy(C.dry).multiplyScalar(tint * 1.08)); break;
-        case 's': case 'r': slab(ax, az, bx, bz, 0.45, lo, base + ht, WALL.copy(C.stone).multiplyScalar(tint), C.coping); break;
-        case 'b': slab(ax, az, bx, bz, 0.3, lo, base + ht, WALL.copy(C.brick).multiplyScalar(tint), C.coping); break;
-        case 'n': slab(ax, az, bx, bz, 0.3, lo, base + ht, WALL.copy(C.render).multiplyScalar(tint), C.coping); break;
-        case 'p': slab(ax, az, bx, bz, 0.06, lo, base + ht, WALL.copy(C.wood).multiplyScalar(tint), null); break;
-        case 'j': slab(ax, az, bx, bz, 0.05, base + 0.1, base + ht, WALL.copy(C.lath).multiplyScalar(tint), null); break;
-        case 'c': slab(ax, az, bx, bz, 0.03, lo, base + ht, C.mesh, null); break;
-        case 'i': slab(ax, az, bx, bz, 0.04, lo, base + ht, C.railing, null); break;
+        case 'd': full(0.6, WALL.copy(C.dry).multiplyScalar(tint), TOP.copy(C.dry).multiplyScalar(tint * 1.08)); break;
+        case 's': case 'r': full(0.45, WALL.copy(C.stone).multiplyScalar(tint), C.coping); break;
+        case 'b': full(0.3, WALL.copy(C.brick).multiplyScalar(tint), C.coping); break;
+        case 'n': full(0.3, WALL.copy(C.render).multiplyScalar(tint), C.coping); break;
+        case 'p': full(0.06, WALL.copy(C.wood).multiplyScalar(tint), null); break;
+        case 'j': full(0.05, WALL.copy(C.lath).multiplyScalar(tint), null, 0.1); break;
+        case 'c': full(0.03, C.mesh, null); break;
+        case 'i': full(0.04, C.railing, null); break;
         case 'l': case 'f': {
           // posts, and the rails (a post-and-rail fence) or strands of wire between them
           const step = kind === 'l' ? 2.5 : 3.5, n = Math.max(1, Math.round(L / step));
-          for (let q = 0; q < n; q++) { const t = q / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; b.box(x, z, lo, ya + (yb - ya) * t + ht + 0.05, 0.11, 0.11, yaw, C.post, null); }
+          for (let q = 0; q < n; q++) { const t = q / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = ya + (yb - ya) * t; b.box(x, z, y - 0.3, y + ht + 0.05, 0.11, 0.11, yaw, C.post, null); }
           const c = kind === 'l' ? C.post : C.wire, w = kind === 'l' ? 0.07 : 0.025, th = kind === 'l' ? 0.1 : 0.03;
-          for (const f of kind === 'l' ? [0.45, 0.92] : [0.55, 0.95]) slab(ax, az, bx, bz, w, base + ht * f - th, base + ht * f, c, null);
+          for (const f of kind === 'l' ? [0.45, 0.92] : [0.55, 0.95]) slab(ax, az, bx, bz, w, ya + ht * f - th, ya + ht * f, yb + ht * f - th, yb + ht * f, c, null);
           break;
         }
       }
@@ -489,13 +555,13 @@ export class BuildingsLayer {
   };
 
   /** Instanced crowns (broadleaves and conifers) and, near, trunks for a list of trees: in full, or plainer far off
-   * (on High the roundest broadleaf crowns for the trees from `fineFrom` on). Late November: most broadleaves bare or bronze, a few still green, the conifers dark. */
+   * (on High the roundest broadleaf crowns for the trees from `fineFrom` on). The broadleaves bare, budding, green or turned for the date and where each stands (src/sim/foliage.ts), the conifers dark. */
   private treeMeshes(list: number[], far: boolean, fineFrom = Infinity): THREE.InstancedMesh[] {
     const n = list.length / TREE, out: THREE.InstancedMesh[] = [];
     const broad: number[] = [], bare: number[] = [], conif: number[] = [];
     for (let k = 0; k < n; k++) {
       const x = list[k * TREE]!, z = list[k * TREE + 2]!, kind = list[k * TREE + 6]!;
-      (kind === TREE_CONIFER ? conif : kind === TREE_BROAD && hash(x * 0.37, z * 0.53) < this.fol.bare ? bare : broad).push(k);
+      (kind === TREE_CONIFER ? conif : kind === TREE_BROAD && hash(x * 0.37, z * 0.53) >= this.foliage(z, list[k * TREE + 1]!).leaf ? bare : broad).push(k);
     }
     const crowns = (pick: number[], geo: THREE.BufferGeometry, conifer: boolean, mat: THREE.Material = this.leaves, colour = true) => {
       if (!pick.length) return;
@@ -505,7 +571,7 @@ export class BuildingsLayer {
         const ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3), rr = conifer ? r * 0.75 : r * (0.9 + w * 0.25);
         V.set(x, list[b + 1]! + ht - (conifer ? ch * 0.5 : ch / 2), z); E.set(0, w * 6.28, 0); Q2.setFromEuler(E); S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
         M4.compose(V, Q2, S); im.setMatrixAt(j, M4);
-        if (colour) im.setColorAt(j, WALL.copy(conifer ? this.leafEver : list[b + 6] === TREE_EVER ? this.leafA : this.autumn(x, z)).multiplyScalar(list[b + 5]!));
+        if (colour) im.setColorAt(j, WALL.copy(conifer ? this.leafEver : list[b + 6] === TREE_EVER ? this.leafA : this.autumn(x, z, list[b + 1]!)).multiplyScalar(list[b + 5]!));
       });
       im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); out.push(im);
       if (mat === this.twigs) im.renderOrder = 1;
@@ -526,14 +592,14 @@ export class BuildingsLayer {
     }
     return out;
   }
-  /** A broadleaf's colour on the journey's date, by where it stands (the same hash picks the bare ones): bare twigs,
-   *  fresh spring leaf, full green (summer's deep green, a duller one once the autumn has begun), bronze or rust. */
-  private autumn(x: number, z: number): THREE.Color {
-    const w = hash(x * 0.37, z * 0.53), f = this.fol;
-    let c = f.bare; if (w < c) return this.leafBare;
-    c += f.fresh; if (w < c) return this.leafFresh;
-    c += f.green; if (w < c) return f.bronze + f.rust > 0.05 ? this.leafA : this.leafSummer;
-    c += f.bronze; return w < c ? this.leafBronze : this.leafRust;
+  /** A broadleaf's colour for the season where it stands (src/sim/foliage.ts): bare twigs; or in leaf, turned bronze,
+   *  rust or gold by the share turned, else green, fresher just after leaf-out. */
+  private autumn(x: number, z: number, y: number): THREE.Color {
+    const f = this.foliage(z, y), w = hash(x * 0.37, z * 0.53);
+    if (w >= f.leaf) return this.leafBare;
+    if (hash(z * 0.91, x * 0.47) < f.turn) { const t = hash(x * 0.13, z * 0.71); return t < 0.45 ? this.leafBronze : t < 0.75 ? this.leafRust : this.leafGold; }
+    // summer's deep green, duller once the autumn has begun, fresher just after leaf-out
+    return this.leafMix.copy(f.turn > 0.05 ? this.leafA : this.leafSummer).lerp(this.leafSpring, f.fresh * 0.8);
   }
   private hedgeMesh(list: number[]): THREE.Mesh | null {
     if (!list.length) return null;
@@ -541,9 +607,9 @@ export class BuildingsLayer {
     for (let k = 0; k < list.length; k += HEDGE) {
       const ax = list[k]!, az = list[k + 1]!, bx = list[k + 2]!, bz = list[k + 3]!, L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w, nz = (bx - ax) / L * w;
       const ya = list[k + 4]!, yb = list[k + 5]!;
-      // privet, holly and laurel stay green; hawthorn and beech hedges turn with the broadleaves, fresh in spring
-      const hw = hash(ax * 0.11, az * 0.13), f = this.fol, turned = 0.45 * (f.bronze + f.rust + f.bare), fresh = 0.45 * f.fresh;
-      const c = WALL.copy(hw < 0.55 ? this.leafHedge : hw < 0.55 + turned ? this.leafBronze : hw < 0.55 + turned + fresh ? this.leafFresh : this.leafHedge).multiplyScalar(0.85 + hash(az, ax) * 0.2);
+      // privet, holly and laurel stay green; hawthorn and beech go with the season (src/sim/foliage.ts)
+      const f = this.foliage(az, ya), ever = hash(ax * 0.11, az * 0.13) < 0.4, u = hash(az * 0.3, ax * 0.7);
+      const c = WALL.copy(ever ? this.leafHedge : u >= f.leaf ? this.leafBare : u < f.turn ? this.leafBronze : this.leafMix.copy(this.leafHedge).lerp(this.leafSpring, f.fresh * 0.6)).multiplyScalar(0.85 + hash(az, ax) * 0.2);
       b.prism([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], Math.min(ya, yb) - 0.3, (ya + yb) / 2 + list[k + 6]!, c, c);
     }
     const m = new THREE.Mesh(b.geometry(), this.hedgeMat); m.name = 'hedges'; m.matrixAutoUpdate = false; return m;
@@ -627,27 +693,44 @@ export class BuildingsLayer {
     // the areas, the big first; water with a bank of reeds and scrub round it, every area with a darker edge. Fields
     // differ one from the next by a rule (a hash of where each is): a green ley, pale grazing, stubble or ploughland,
     // with the drills or the mower's stripes across them at the field's own angle; parks and pitches get stripes too
+    // the land here (src/render/land.ts): the region's grass and what its fields hold this month
+    const land = this.landAt((i + 0.5) * SQUARE, (j + 0.5) * SQUARE), grass = groundColours(land).grass;
     for (const c of list) {
       if (c.cls === 'r') continue;
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts); g.closePath();
       if (c.cls === 'a') { g.strokeStyle = C.colours.k!; g.lineWidth = 7; g.stroke(); }
-      const field = c.cls === 'f' || c.cls === 'e', h1 = hash(Math.round(c.pts[0]! * 3), Math.round(c.pts[1]! * 3)), h2 = hash(Math.round(c.pts[1]! * 7), Math.round(c.pts[0]! * 5));
-      g.fillStyle = field ? FIELD_KINDS[Math.floor(h1 * FIELD_KINDS.length)]!(C.colours) : colour; g.fill();
+      const field = c.cls === 'f' || c.cls === 'e' || c.cls === 'V' || c.cls === 'O' || c.cls === 'M', h1 = hash(Math.round(c.pts[0]! * 3), Math.round(c.pts[1]! * 3)), h2 = hash(Math.round(c.pts[1]! * 7), Math.round(c.pts[0]! * 5));
+      // a field the map says the use of (vineyard, orchard, meadow) is that; any other by the region's and the month's rule
+      const paint = field ? fieldPaint(land, grass, h1, h2, MAPPED_FIELD[c.cls]) : null;
+      g.fillStyle = paint ? paint.fill : colour; g.fill();
       // grass, scrub and woods a shade lighter or darker one from the next (wetter, drier, shadier)
-      if (c.cls === 'p' || c.cls === 's' || c.cls === 'w' || c.cls === 'g') { g.fillStyle = h1 < 0.5 ? `rgba(0,0,0,${((0.5 - h1) * 0.2).toFixed(3)})` : `rgba(255,250,210,${((h1 - 0.5) * 0.14).toFixed(3)})`; g.fill(); }
+      if (c.cls === 'p' || c.cls === 's' || c.cls === 'w' || c.cls === 'g' || c.cls === 'H') { g.fillStyle = h1 < 0.5 ? `rgba(0,0,0,${((0.5 - h1) * 0.2).toFixed(3)})` : `rgba(255,250,210,${((h1 - 0.5) * 0.14).toFixed(3)})`; g.fill(); }
       if (field || c.cls === 'p' || c.cls === 'h') {
         g.save(); g.clip();
         let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
         for (let q = 0; q < c.pts.length; q += 2) { x0 = Math.min(x0, c.pts[q]!); x1 = Math.max(x1, c.pts[q]!); z0 = Math.min(z0, c.pts[q + 1]!); z1 = Math.max(z1, c.pts[q + 1]!); }
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.hypot(x1 - x0, z1 - z0) / 2 + 2, a = h2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
-        const pitch = field ? 5 + h2 * 7 : 9, plough = field && g.fillStyle === C.colours.fieldPlough;
-        g.lineWidth = pitch * (plough ? 0.35 : 0.5); g.strokeStyle = plough ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,230,0.07)';
+        // the drills, furrows, rows or mowing stripes across it at the field's own angle (finer than a texel blends to a tone)
+        const pitch = paint ? Math.max(paint.pitch, 1.6 / k2) : 9;
+        g.lineWidth = pitch * (paint ? paint.width : 0.5); g.strokeStyle = paint ? paint.ink : 'rgba(255,255,230,0.07)';
         g.beginPath();
         for (let o = -r; o <= r; o += pitch) { g.moveTo(cx + ca * -r - sa * o, cz + sa * -r + ca * o); g.lineTo(cx + ca * r - sa * o, cz + sa * r + ca * o); }
         g.stroke();
+        // tramlines: the sprayer's wheel tracks, pairs of pale lines 24 m apart across a crop
+        if (paint?.tramlines) {
+          g.strokeStyle = 'rgba(120,100,60,0.22)'; g.lineWidth = Math.max(0.5, 0.9 / k2); g.beginPath();
+          for (let o = -r + h1 * 24; o <= r; o += 24) for (const d of [-0.9, 0.9]) { g.moveTo(cx + ca * -r - sa * (o + d), cz + sa * -r + ca * (o + d)); g.lineTo(cx + ca * r - sa * (o + d), cz + sa * r + ca * (o + d)); }
+          g.stroke();
+        }
+        // an orchard's trees in rows
+        if (paint?.dots) {
+          const e = paint.dots.every; g.fillStyle = paint.dots.ink; g.beginPath();
+          for (let o = -r; o <= r; o += e) for (let t = -r; t <= r; t += e) { const x = cx + ca * t - sa * o, z = cz + sa * t + ca * o; g.moveTo(x + paint.dots.r, z); g.arc(x, z, paint.dots.r, 0, Math.PI * 2); }
+          g.fill();
+        }
         // a darker, rougher headland round a field's edge where the tractor turns
-        if (field) { trace(c.pts); g.closePath(); g.strokeStyle = 'rgba(30,40,20,0.14)'; g.lineWidth = 9; g.stroke(); }
+        if (paint?.headland) { trace(c.pts); g.closePath(); g.strokeStyle = 'rgba(30,40,20,0.14)'; g.lineWidth = 9; g.stroke(); }
         g.restore();
       }
       g.strokeStyle = c.cls === 'a' ? 'rgba(20,30,20,0.45)' : 'rgba(0,0,0,0.2)'; g.lineWidth = c.cls === 'a' ? 1.2 : 2; g.stroke();
@@ -711,11 +794,8 @@ function inRing(cs: number[], x: number, z: number): boolean {
 }
 
 // ---- the ground's cover, in the terrain's material ----
-/** What a field is sown with, picked by a hash of where it is (weights by repeats): in late November most are green
- * leys and grazing, some pale, a few stubble or ploughed. A season pack could weight these by month. */
-const FIELD_KINDS: ((c: Record<string, string>) => string)[] = [
-  c => c.f!, c => c.f!, c => c.fieldLush!, c => c.fieldLush!, c => c.fieldLush!, c => c.fieldPale!, c => c.fieldPale!, c => c.fieldStubble!, c => c.fieldPlough!,
-];
+/** The cover classes that are a field the map says the use of (src/render/land.ts). */
+const MAPPED_FIELD: Record<string, FieldKind> = { V: 'vines', O: 'orchard', M: 'meadow' };
 /** A near square's cover is painted this many pixels across (1 m each: sharp looking down off the viaduct), a far one's
  * FAR_PX (4 m each, mipmapped and filtered at a slant, so far fields and hedgerows stay crisp without shimmering). */
 const COVER_PX = 1024, FAR_PX = 256;
@@ -750,7 +830,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
   const uniforms = {
     uCover: { value: nearTex }, uCoverFar: { value: farTex }, uCoverIdx: { value: index }, uCoverGrid: { value: new THREE.Vector4(i0, j0, w, h) },
     uKeyWater: key('cover-water', '#3c5464'), uKeyYard: key('cover-yard', '#6d6b65'), uKeyCar: key('cover-car', '#5a5a57'), uKeyRoad: key('cover-street', '#4a4a48'), uKeyPave: key('cover-pave', '#7a7871'),
-    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') },
+    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') }, uFillW: FILL,
   };
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, r) => {
@@ -759,7 +839,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     shader.vertexShader = 'varying vec2 vCoverXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCoverXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     shader.fragmentShader = `varying vec2 vCoverXZ;
 uniform highp sampler2DArray uCover; uniform highp sampler2DArray uCoverFar; uniform sampler2D uCoverIdx; uniform vec4 uCoverGrid;
-uniform vec3 uWater; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
+uniform vec3 uWater; uniform vec3 uFillW; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
 float cKey(vec3 a, vec3 b) { return 1.0 - smoothstep(0.025, 0.07, distance(a, b)); }
 float cHash(vec2 p) { return fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453); }
 float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -776,7 +856,7 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       // instead of a metre-wide blur, eased back to the texture's own softness once a texel is under a pixel
       { float tw = length(fwidth(vCoverXZ)) * ${(COVER_PX / SQUARE).toFixed(3)}, k = clamp(tw * 0.5, 0.06, 0.5);
         cov.a = mix(smoothstep(0.5 - k, 0.5 + k, cov.a), cov.a, smoothstep(0.6, 1.2, tw)); }
-      diffuseColor.rgb = mix(diffuseColor.rgb, cov.rgb, cov.a * 0.92);
+      diffuseColor.rgb = mix(diffuseColor.rgb, cov.rgb, cov.a * 0.92); gCover = cov.a;
       // what the cover is, by its colour (soft at the edges, where the colours blend): each paved kind its own texture
       vec3 c = pow(cov.rgb, vec3(1.0 / 2.2));
       float wW = cKey(c, uKeyWater) * cov.a, wY = cKey(c, uKeyYard) * cov.a, wC = cKey(c, uKeyCar) * cov.a, wR = cKey(c, uKeyRoad) * cov.a, wP = cKey(c, uKeyPave) * cov.a;
@@ -789,17 +869,29 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       diffuseColor.rgb *= 1.0 + (wC + wR) * (cNoise(p / 3.0) - 0.5) * 0.22 * (0.5 + 0.5 * nearF) + wC * (cNoise(p / 11.0) - 0.5) * 0.2;
       // paving: slabs a touch lighter and darker
       diffuseColor.rgb *= 1.0 + wP * (cNoise(p / 1.2) - 0.5) * 0.18 * nearF;
-      // water: dark, and the sky in it (towards the horizon more than looking down), rippled
-      diffuseColor.rgb = mix(diffuseColor.rgb, uWater * 0.6, wW);
+      // water: a dark body that takes little light (the sky in it, below, does the work)
+      diffuseColor.rgb = mix(diffuseColor.rgb, uWater * 0.42, wW);
       gWater = wW; gPaved = clamp(wY + wC + wR + wP, 0.0, 1.0);
     }
   }
 }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (gWater > 0.01) {
+  // the sky in the water (docs/ART.md, Water): Schlick's fresnel for water (2% looking straight down, nearly all at a
+  // glance), so from high it's dark and from the bank it mirrors the horizon; the reflection is the sky as it is now
+  // (the horizon's colour, which the fog follows through the day and the night, and the sky's fill overhead), broken
+  // by ripples that tilt it towards the darker sky above and lighter horizon, faded with distance to a steady sheen
   vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), toEye = normalize(vViewPosition);
-  float ripple = cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4;
-  float fres = 0.12 + 0.75 * pow(1.0 - clamp(dot(up, toEye), 0.0, 1.0), 3.0);
-  totalEmissiveRadiance += uWaterSky * gWater * fres * (0.75 + 0.5 * ripple);
+  float fwW = length(fwidth(vCoverXZ));
+  float ripple = mix(cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4, 0.5, smoothstep(0.5, 4.0, fwW));
+  float cosT = clamp(dot(up, toEye) + (ripple - 0.5) * 0.18, 0.0, 1.0);
+  float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+#ifdef USE_FOG
+  vec3 horizonC = fogColor;
+#else
+  vec3 horizonC = uWaterSky;
+#endif
+  vec3 skyC = mix(uFillW * 0.55, horizonC, smoothstep(0.15, 0.85, 1.0 - cosT));
+  totalEmissiveRadiance += skyC * gWater * fres * 0.9;
 }`);
   };
   mat.customProgramCacheKey = () => prevKey() + '|cover';
@@ -811,8 +903,8 @@ if (gWater > 0.01) {
     p: hex(mapColor('cover-park', '#5b7e44')), h: hex(mapColor('cover-pitch', '#628b48')), f: hex(mapColor('cover-field', '#76884b')), w: hex(mapColor('cover-wood', '#36553a')),
     s: hex(mapColor('cover-scrub', '#5c7142')), a: hex(mapColor('cover-water', '#3c5464')), y: hex(mapColor('cover-yard', '#827f77')), c: hex(mapColor('cover-car', '#6c6b67')),
     b: hex(mapColor('cover-bare', '#6b6c56')), e: hex(mapColor('cover-field', '#76884b')),
-    fieldLush: hex(mapColor('field-lush', '#5f8240')), fieldPale: hex(mapColor('field-pale', '#8a9459')), fieldStubble: hex(mapColor('field-stubble', '#a39a63')),
-    fieldPlough: hex(mapColor('field-plough', '#6b5a44')), hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
+    V: hex(mapColor('soil-dry', '#a48d6c')), O: hex(mapColor('cover-park', '#5b7e44')), M: hex(mapColor('field-meadow', '#7f8a4e')), H: hex(mapColor('moor-heather', '#6a5650')),
+    hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
   };
   return { nearTex, farTex, far, nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }
@@ -844,11 +936,11 @@ function twigMaterial(): THREE.MeshLambertMaterial {
 }
 /** A bare tree's branches, in a crown's unit sphere: the trunk carried up, six limbs out and up, and a shorter one off
  * each; tapered, four-sided, open-ended. */
-function branchGeometry(): THREE.BufferGeometry {
+function branchGeometry(sides = 4): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [], up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), dir = new THREE.Vector3();
   const limb = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r0: number, r1: number) => {
     dir.set(x1 - x0, y1 - y0, z1 - z0); const L = dir.length(); dir.normalize();
-    const g = new THREE.CylinderGeometry(r1, r0, L, 4, 1, true); g.translate(0, L / 2, 0); q.setFromUnitVectors(up, dir); g.applyQuaternion(q); g.translate(x0, y0, z0);
+    const g = new THREE.CylinderGeometry(r1, r0, L, sides, 1, true); g.translate(0, L / 2, 0); q.setFromUnitVectors(up, dir); g.applyQuaternion(q); g.translate(x0, y0, z0);
     parts.push(g.toNonIndexed());
   };
   limb(0, -1.1, 0, 0, 0.55, 0, 0.09, 0.03);

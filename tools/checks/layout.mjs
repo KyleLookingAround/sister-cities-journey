@@ -132,14 +132,15 @@ export default async function ({ open, ok, side }) {
       await ctx.addInitScript(() => { window.__noFullscreen = true; });
       await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 });
       await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); });
-      await page.waitForTimeout(600);
       const hint = () => page.evaluate(() => { const e = document.querySelector('.chrome-hint'); return !!e && !e.hidden && /Home Screen/.test(e.textContent); });
+      // (waiting for the hint, not a fixed time: a slow machine takes longer to show it)
+      await page.waitForFunction(() => { const e = document.querySelector('.chrome-hint'); return !!e && !e.hidden && /Home Screen/.test(e.textContent); }, null, { timeout: 15000, polling: 100 }).catch(() => {});
       ok('layout: with no Fullscreen API the first ride offers the Add to Home Screen hint', await hint());
       ok('layout: the full screen button is still there, to show the hint again', await page.locator('[data-chrome="fullscreen"]').isVisible());
-      await press(page, '.chrome-hint .btn'); await page.waitForTimeout(200);
+      await press(page, '.chrome-hint .btn'); await page.waitForFunction(() => document.querySelector('.chrome-hint')?.hidden !== false, null, { timeout: 15000, polling: 100 }).catch(() => {});
       const gone = !(await hint()), seen = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').hintSeen === true, PREFS);
       ok('layout: the hint is dismissible and remembered', gone && seen);
-      await press(page, '[data-chrome="fullscreen"]'); await page.waitForTimeout(200);
+      await press(page, '[data-chrome="fullscreen"]'); await page.waitForFunction(() => document.querySelector('.chrome-hint')?.hidden === false, null, { timeout: 15000, polling: 100 }).catch(() => {});
       ok('layout: the button brings the hint back when asked', await hint());
       await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 });
       await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); }); await page.waitForTimeout(600);

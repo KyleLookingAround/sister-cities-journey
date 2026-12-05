@@ -32,6 +32,19 @@ async function networkFirst(req) {
   try { const res = await fetch(req); if (res.ok) await c.put(req, res.clone()); return res; }
   catch (e) { const hit = await c.match(req); if (hit) return hit; throw e; }
 }
+// the page's list of what it fetched before this worker was there (a first visit's start): each kept that isn't yet
+self.addEventListener('message', e => {
+  const urls = Array.isArray(e.data?.keep) ? e.data.keep : null; if (!urls) return;
+  e.waitUntil((async () => {
+    const files = await caches.open(FILES), tiles = await caches.open(TILES);
+    for (const href of urls) {
+      let u; try { u = new URL(href); } catch { continue; }
+      const c = u.origin === location.origin && /\/assets\//.test(u.pathname) ? files : tile(u) ? tiles : null;
+      if (!c || await c.match(href)) continue;
+      try { await keep(c, new Request(href), await fetch(href), c === files ? FILE_LIMIT : LIMIT); } catch { /* next time */ }
+    }
+  })());
+});
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const u = new URL(req.url);

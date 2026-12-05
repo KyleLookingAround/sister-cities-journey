@@ -12,7 +12,7 @@
   "tags": [
     "normandie"
   ],
-  "build": {
+  "build": { "land": {"arable": 0.35, "orchards": 0.06, "grass": "atlantic"},
     "note": "Normandy's bocage from memory: small fields behind high hedges on earth banks, orchards, timber-framed farms.",
     "bounds": {
       "field": {
