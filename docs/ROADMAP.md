@@ -1,6 +1,6 @@
 # Roadmap
 
-Where this is going. The owner decides what moves up; "suggested" items are proposals, not commitments. The details of what's built live in `docs/DESIGN.md`, `docs/DATA.md` and `docs/reviews/`.
+Where this is going. Only the ideas stream edits this file; other streams' status and suggestions arrive through `docs/streams/*.md` and are folded in here. The owner decides what moves up; "suggested" items are proposals, not commitments. The details of what's built live in `docs/DESIGN.md`, `docs/DATA.md` and `docs/reviews/`.
 
 ## The north star: anywhere to anywhere (the owner, 29 November 2026)
 
@@ -187,6 +187,10 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - Trams and ferries in the route builder; the hand-built routes moved over to it.
 
 **The Coverage page** (built 29 November; the map redesigned 30 November: real unit shapes by country, regions filled by score, pan and pinch, layers, a card per region, country and built line, the storage meter; docs/DESIGN.md, Coverage): real building numbers outside Britain and Germany from the hosted tiles' notes, finer scores for sound and secrets, units for countries the Europe skeleton adds (the shapes are ready for every country in Europe's box; regions appear as the skeleton does), a region's own outline where a unit is split across two regions, and cross-region links once journeys span them.
+
+**Checks and process** (from `docs/streams/process.md`, 5 December 2026): the Check workflow runs on every push to `stream/**`, the coordinator's branch and `main`, in ten balanced browser jobs; what's new is one file per entry, coverage is made at build time, packs and the network's index merge by key, `docs/OWNERS.md` lists who owns what, and only the ideas stream edits this file and `docs/IDEAS.md` (each stream writes `docs/streams/<stream>.md`). Next: rebalance the shards as their minutes drift; the golden views job as its own non-blocking workflow.
+- *Suggested:* at the first release, make the Pages publish wait for the Check run on `main`.
+- *Suggested:* if Actions minutes run short (the repository is private), run only the groups a push can break on `stream/**` (`tools/check.mjs --changed`) and everything on the coordinator's branch.
 
 ## The owner's answers
 
