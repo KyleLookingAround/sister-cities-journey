@@ -42,7 +42,7 @@ jobs:
       - run: node tools/rules.mjs && npm test && node tools/build.mjs
         env:
           # the network's data is large now: the build needs more than Node's usual 2 GB heap
-          NODE_OPTIONS: --max-old-space-size=6144
+          NODE_OPTIONS: --max-old-space-size=12288
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

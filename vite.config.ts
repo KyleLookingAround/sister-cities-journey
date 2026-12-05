@@ -94,14 +94,17 @@ function generated(): Plugin {
 
 // GitHub Pages serves the site under /sister-cities-journey/
 export default defineConfig({
+  // each JSON module as JSON.parse("…"), not an object literal: the bundler builds no syntax tree for 100 MB of data
+  // (a 7 GB build becomes 1.5 GB) and the page parses it faster
+  json: { stringify: true },
   base: process.env.GITHUB_ACTIONS ? '/sister-cities-journey/' : '/',
   build: {
-    target: 'es2020', sourcemap: false, chunkSizeWarningLimit: 800, reportCompressedSize: false,
+    reportCompressedSize: false,
+    target: 'es2020', sourcemap: false, chunkSizeWarningLimit: 800,
     // world and terrain tiles are fetched as the train comes near: never inline the small ones into the script
     assetsInlineLimit: file => (file.endsWith('.txt') ? false : undefined),
     // two pages: the game and the Coverage page, which has its own script and styles and adds nothing to the game's
     rollupOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), coverage: fileURLToPath(new URL('coverage.html', import.meta.url)) }, output: { manualChunks: id => (id.includes('/node_modules/three/') ? 'three' : undefined) } },
   },
-  json: { stringify: true },
   plugins: [generated(), chunkedBases(), dropNotes()],
 });
