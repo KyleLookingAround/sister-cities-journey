@@ -22,6 +22,7 @@ import { buildStations, stationsDrawn } from './stations.ts';
 import { ROAD } from '../sim/stops.ts';
 import { LOW_FLOOR, SUSPENDED_BEAM, lowFloor } from '../sim/units.ts';
 import { buildLandmarks } from './landmarks.ts';
+import { newSharedKits, type SharedKits } from './shared-kits.ts';
 import { buildCrossings } from './junctions.ts';
 import { buildStyleAt } from '../sim/packs.ts';
 import { buildLineside } from './lineside.ts';
@@ -99,6 +100,8 @@ interface Section { route: RouteDef; leg: RailLegDef; ground: Ground; dress?: { 
  *  seals the atlas after). */
 export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';
+  // the structures and churches of every leg and section, merged per block (src/render/shared-kits.ts)
+  const kits = newSharedKits(route.legs); root.add(kits.group); root.userData.kits = kits;
   const sections: Section[] = [];
   for (const leg of route.legs) if (leg.kind === 'rail') {
     const main = new Track(leg.track, route.origin);
@@ -113,6 +116,7 @@ export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Deco
     }
   }
   root.userData.sections = sections;
+  kits.flush();
   return root;
 }
 
@@ -126,6 +130,7 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
     const dist = d(sc);
     if (sc.group && dist > DROP) {
       const drawn = stationsDrawn(sc.route); for (const p of sc.places) drawn.delete(p);
+      (root.userData.kits as SharedKits | undefined)?.drop(sc.group);
       dropped(sc.group); sc.group.removeFromParent(); sc.group.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); sc.group = null; sc.places = [];
     }
   }
@@ -139,6 +144,9 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
     sc.places = [...stationsDrawn(r)]; for (const p of sc.places) drawn.add(p);
     sc.parent.add(g); sc.group = g; added(g); built++;
   }
+  // the shared blocks merged again where a section came or went, and the culler told
+  const kits = root.userData.kits as SharedKits | undefined;
+  if (kits?.flush()) { dropped(kits.group); added(kits.group); }
   return waiting;
 }
 

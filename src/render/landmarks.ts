@@ -11,7 +11,8 @@ import { BRICK_H, BRICK_W, Builder, ballastTex, brickTex, copingTex, matte, shin
 import { mapColor } from './palette.ts';
 import { farLimit } from './cull.ts';
 import { NIGHT } from './scene.ts';
-import { addShapes, drawShape, flood, shapeKit, type ShapeKit } from './landmark-shapes.ts';
+import { addShapes, drawShape, flood, shapeKit, shapeParts, type ShapeKit } from './landmark-shapes.ts';
+import { SHARED_BLOCK, sharedKitsOf } from './shared-kits.ts';
 
 type XZ = { x: number; z: number };
 type V2 = [number, number];
@@ -28,13 +29,15 @@ type KitAt = (x: number, z: number) => Kit;
 
 export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
-  // a kit for each chunk the structures stand in, and one for the landmarks drawn whole
-  const kits = new Map<THREE.Group, Kit>(), whole = newKit();
-  const kitAt: KitAt = (x, z) => { const c = ctx.chunk(x, z); let k = kits.get(c); if (!k) { k = newKit(); kits.set(c, k); } return k; };
+  // a kit for each block the structures stand in, and one for the landmarks drawn whole
+  // (merged with every other line's in the scene, per block: src/render/shared-kits.ts)
+  const block = (x: number, z: number) => `${Math.floor(x / SHARED_BLOCK)},${Math.floor(z / SHARED_BLOCK)}`;
+  const kits = new Map<string, { k: Kit; x: number; z: number }>(), whole = newKit();
+  const kitAt: KitAt = (x, z) => { const key = block(x, z); let b = kits.get(key); if (!b) { b = { k: newKit(), x, z }; kits.set(key, b); } return b.k; };
   // the shapes seen from afar (a clock tower, a glass tower, a mill's chimney, an old station) drawn whole; the churches,
-  // many and small, in the line's chunks, each hidden beyond CHURCH_FAR
-  const sk = shapeKit(), drawn: string[] = [], churches = new Map<THREE.Group, ShapeKit>();
-  const churchAt = (f: FeatureDef) => { const a = f.at ? ctx.xz(f.at.lat, f.at.lon) : f.path?.[0] ? ctx.xz(...f.path[0]) : { x: 0, z: 0 }; const c = ctx.chunk(a.x, a.z); let k = churches.get(c); if (!k) { k = shapeKit(); churches.set(c, k); } return k; };
+  // many and small, in the scene's shared blocks, each hidden beyond CHURCH_FAR
+  const sk = shapeKit(), drawn: string[] = [], churches = new Map<string, { k: ShapeKit; x: number; z: number }>();
+  const churchAt = (f: FeatureDef) => { const a = f.at ? ctx.xz(f.at.lat, f.at.lon) : f.path?.[0] ? ctx.xz(...f.path[0]) : { x: 0, z: 0 }, key = block(a.x, a.z); let b = churches.get(key); if (!b) { b = { k: shapeKit(), x: a.x, z: a.z }; churches.set(key, b); } return b.k; };
   // the named landmarks drawn, by feature id (for the checks: window.__view.landmarks())
   g.userData.drawn = drawn;
   for (const f of ctx.leg.features) {
@@ -63,10 +66,15 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     add(k.deck, mats.deck, 'deck', to, chunked ? DECK_FAR : 0);
     add(k.road, mats.road, 'road', to, chunked ? DECK_FAR : 0);
   };
-  for (const [c, k] of kits) put(k, c, true);
   put(whole, g, false);
   addShapes(sk, g);
-  for (const [c, k] of churches) addShapes(k, c, CHURCH_FAR);
+  // the structures' and churches' pieces into the scene's shared blocks, this group their owner
+  const store = sharedKitsOf(ctx.route.legs), give = (x: number, z: number, b: Builder, m: THREE.Material, name: string, far: number, shadow = false) => { const geo = b.geometry(); if (geo) store.add(g, x, z, geo, m, name, far, shadow); };
+  for (const { k, x, z } of kits.values()) {
+    give(x, z, k.brick, mats.brick, 'brick', BRICK_FAR); give(x, z, k.lit, mats.lit, 'brick-lit', BRICK_FAR); give(x, z, k.dark, mats.dark, 'brick-dark', BRICK_FAR);
+    give(x, z, k.stone, mats.stone, 'stone', STONE_FAR); give(x, z, k.girder, mats.girder, 'girders', DECK_FAR); give(x, z, k.deck, mats.deck, 'deck', DECK_FAR); give(x, z, k.road, mats.road, 'road', DECK_FAR);
+  }
+  for (const { k, x, z } of churches.values()) for (const [b, m, name] of shapeParts(k)) give(x, z, b, m, name, CHURCH_FAR, true);
   return g;
 }
 let structMats: Record<'brick' | 'lit' | 'dark' | 'stone' | 'girder' | 'deck' | 'road', THREE.Material> | null = null;
