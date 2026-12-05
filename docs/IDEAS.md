@@ -55,6 +55,10 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Channel route, low: Kent has only the country pack.** Rule: a `gb/south-east` pack (Kent: oast houses as a build note, hop festivals, the Garden of England), like the new `fr/hauts-de-france`.
 - **Every region, low: tall trees right beside the line in Germany.** A conifer can still stand 5 m from the track in Franconia, its trunk close to the window. Rule: grow the clearance with the tree's height (no trunk within its own height of a main line, as lineside vegetation rules do).
 
+## Area review (round 7, 5 December 2026; docs/reviews/areas.md)
+
+- **Every line, medium: the Outside camera inside a tree.** On Settle to Carlisle, alongside at two thirds, a conifer's crown fills the view. Rule: the camera keeps clear of tree crowns as it does of the ground (the near trees are already placed by chunk in src/render/buildings.ts; a query of the crowns within a few metres of the camera, then pull in along the line to the train or rise over them). Owner: the camera's stream (or this one).
+
 ## Area review: the trailer (30 November 2026; docs/reviews/trailer-2026-11-30.md)
 
 The top five changes that would most lift how the whole game looks, from the first trailer, each with the stream that should own it:
