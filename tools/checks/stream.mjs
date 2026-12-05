@@ -28,10 +28,10 @@ export default async function ({ open, ok, side, browser, url, slow }) {
     ok(`stream: Stockport to Piccadilly on Fast 3G reaches the start screen within ${BUDGET_S} s`, d.up && d.ms < BUDGET_S * 1000, `${(d.ms / 1000).toFixed(1)} s, ${Math.round(d.bytes / 1024)} kB`);
     // a returning player (the device's cache on): the same journey again comes from the cache, and so does the one
     // fetched ahead while the first visit sat on the start screen (the Daily journey, or the one ridden before)
-    const a = await again(b, url, ['stockport', 'piccadilly'], { throttle: FAST3G });
+    const a = await again(b, url, ['stockport', 'piccadilly'], { slow, throttle: FAST3G });
     ok('stream: a second visit on Fast 3G takes its start from the device', a.up && a.bytes < 60 * 1024 && a.cached > 20, `${(a.ms / 1000).toFixed(1)} s, ${Math.round(a.bytes / 1024)} kB from the network, ${a.cached} files from the cache`);
     ok(`stream: and reaches the start screen within ${BUDGET_S} s`, a.up && a.ms < BUDGET_S * 1000, `${(a.ms / 1000).toFixed(1)} s`);
-    const n = await again(b, url, ['stockport', 'piccadilly'], { throttle: FAST3G, other: 'prefetched' });
+    const n = await again(b, url, ['stockport', 'piccadilly'], { slow, throttle: FAST3G, other: 'prefetched' });
     ok('stream: the journey fetched ahead starts from the device too', n.up && !(n.from === 'stockport' && n.to === 'piccadilly') && n.bytes < 60 * 1024, `${n.from} → ${n.to}: ${(n.ms / 1000).toFixed(1)} s, ${Math.round(n.bytes / 1024)} kB from the network, ${n.cached} from the cache`);
     server.close();
   }
