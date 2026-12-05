@@ -77,9 +77,13 @@ interface Chunk {
 }
 /** A quarter of a chunk, CELL m across from (x, z): its trees, and their meshes in full while the train's near. */
 interface TreeCell { x: number; z: number; trees: number[]; full: boolean; fine: boolean }
-/** A square: its chunks, its lamps, and its far trees (one set of meshes for the whole square, made again when its
- *  chunks' cells or distance bands change: farKey says what they were made for). */
-interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; crossings: CrossingKit | null; farTrees: THREE.Object3D[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
+/** A square: its chunks, its lamps, and its far trees (the list for the whole square, made again when its chunks'
+ *  cells or distance bands change: farKey says what it was made for; drawn with its FAR_GROUP's, farTreeGroups). */
+interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; under: THREE.Mesh[]; bridges: THREE.BufferGeometry | null; crossings: CrossingKit | null; farList: number[]; farKey: string; farBuildings: THREE.Mesh | null; farBKey: string }
+/** Squares a side whose far trees are one set of meshes (2 km across: a few draw calls for the far trees in view,
+ *  each set still small enough for the frustum to cull those behind). */
+const FAR_GROUP = 2;
+const farGroupOf = (key: string) => { const [i, j] = key.split('_').map(Number) as [number, number]; return `${Math.floor(i / FAR_GROUP)}_${Math.floor(j / FAR_GROUP)}`; };
 /** The trees as placed: x, ground y, z, height, spread, lightness, kind (TREE_BROAD, TREE_CONIFER or TREE_EVER). */
 const TREE = 7;
 const TREE_BROAD = 0, TREE_CONIFER = 1, TREE_EVER = 2;
@@ -211,9 +215,9 @@ export class BuildingsLayer {
     const lamps = this.lamps.build(sq.cover, this.h) ?? [];
     for (const m of lamps) this.group.add(m);
     const under = underLine(sq.cover, this.h); for (const m of under) this.group.add(m);
-    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq), crossings: this.crossingKit(sq), farTrees: [], farKey: '', farBuildings: null, farBKey: '' };
+    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
     this.squares.set(key, square);
-    this.farTrees(square, Infinity, Infinity); this.farBuildings(square);
+    this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
     if (square.crossings) this.group.add(square.crossings.group);
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.hedgeLines.set(key, sq.hedges);
@@ -248,11 +252,13 @@ export class BuildingsLayer {
   drop(key: string): void {
     const sq = this.squares.get(key); if (!sq) return;
     for (const c of sq.chunks) { c.far?.dispose(); for (const m of [...(c.full ?? []), ...c.nearTrees]) this.dispose(m); }
-    for (const m of [...sq.lamps, ...sq.farTrees, ...sq.under]) this.dispose(m);
+    for (const m of [...sq.lamps, ...sq.under]) this.dispose(m);
+    this.farDirty.add(farGroupOf(key));
     sq.bridges?.dispose();
     if (sq.crossings) { this.group.remove(sq.crossings.group); sq.crossings.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
     if (sq.farBuildings) this.dispose(sq.farBuildings);
     this.squares.delete(key);
+    this.drawFarTrees();
     const sky = this.skyline.get(key); if (sky) sky.visible = true;
   }
   /** Only the skyline of a square (its tall buildings as plain blocks), from its text, without placing the rest. */
@@ -318,6 +324,7 @@ export class BuildingsLayer {
       }
     }
     for (const sq of this.squares.values()) { this.farTrees(sq, x, z); this.farBuildings(sq); }
+    this.drawFarTrees();
     this.nearCover(x, z);
     for (const sq of this.squares.values()) {
       const [i, j] = sq.key.split('_').map(Number) as [number, number];
@@ -339,8 +346,24 @@ export class BuildingsLayer {
     const m = new THREE.Mesh(geo, this.material); m.name = 'buildings-far'; m.receiveShadow = true; m.matrixAutoUpdate = false;
     this.group.add(m); sq.farBuildings = m;
   }
-  /** A square's far trees, in one set of meshes: those of its chunks' cells not drawn in full; every one in a chunk
-   *  within the far trees' reach of (x, z) (on Low only in a chunk drawn in full), only the big ones beyond. */
+  /** The far trees' meshes, one set a FAR_GROUP of squares, made again for the groups a square of changed in. */
+  private farTreeGroups = new Map<string, THREE.Object3D[]>();
+  private farDirty = new Set<string>();
+  private drawFarTrees(): void {
+    if (!this.farDirty.size) return;
+    for (const g of this.farDirty) {
+      for (const m of this.farTreeGroups.get(g) ?? []) this.dispose(m);
+      const list: number[] = [];
+      for (const sq of this.squares.values()) if (farGroupOf(sq.key) === g) for (const v of sq.farList) list.push(v);
+      if (!list.length) { this.farTreeGroups.delete(g); continue; }
+      const ms = this.treeMeshes(list, true); for (const m of ms) this.group.add(m);
+      this.farTreeGroups.set(g, ms);
+    }
+    this.farDirty.clear();
+  }
+  /** A square's far trees (its list, drawn with its group's: drawFarTrees): those of its chunks' cells not drawn in
+   *  full; every one in a chunk within the far trees' reach of (x, z) (on Low only in a chunk drawn in full), only the
+   *  big ones beyond. */
   private farTrees(sq: Square, x: number, z: number): void {
     const allIn = (c: Chunk) => (this.low ? !!c.full : Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7 < FAR_TREES_ALL);
     const bigOf = (c: Chunk) => { const d = Math.hypot(c.x - x, c.z - z) - CHUNK * 0.7; return d < FAR_TREES_MID ? BIG_TREE : d < FAR_TREES_END ? BIG_TREE * 3 : Infinity; };
@@ -348,7 +371,6 @@ export class BuildingsLayer {
     for (const c of sq.chunks) key += c.nearKey.replace(/f/g, 'n') + (allIn(c) ? 'a' : bigOf(c) === BIG_TREE ? 'b' : bigOf(c) === Infinity ? 'd' : 'c');
     if (key === sq.farKey) return;
     sq.farKey = key;
-    for (const m of sq.farTrees) this.dispose(m);
     // one list for the square: every tree of the chunks within reach, the big ones of the rest
     const list: number[] = [];
     for (const c of sq.chunks) {
@@ -358,8 +380,7 @@ export class BuildingsLayer {
         for (let k = 0; k < t.trees.length; k += TREE) if (every || t.trees[k + 4]! >= big) for (let j = 0; j < TREE; j++) list.push(t.trees[k + j]!);
       });
     }
-    sq.farTrees = this.treeMeshes(list, true);
-    for (const m of sq.farTrees) this.group.add(m);
+    sq.farList = list; this.farDirty.add(farGroupOf(sq.key));
   }
 
   private dispose(m: THREE.Object3D): void {
