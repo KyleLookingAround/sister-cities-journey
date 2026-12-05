@@ -43,6 +43,14 @@ export const FILL = { value: new THREE.Color(1, 1, 1) };
 /** What a self-lit interior (a carriage, a bus, the concourse: unlit materials, src/render/materials.ts selfLit)
  *  is scaled by so the exposure opening up under cloud and at night doesn't blow it out: it keeps its own light. */
 export const SELF_LIT = { value: 1 };
+/** The colour of the light inside a self-lit interior: some of the sky's daylight through the windows by day, the warm
+ *  lamps after dark (setSun). */
+export const SELF_TINT = { value: new THREE.Color(1, 1, 1) };
+/** How bright a self-lit interior is drawn against the view, as the exposure it gets (docs/ART.md, Light): by day a
+ *  little under the outside's (the eye exposes for the bright view, so the carriage sits darker than the fields and
+ *  its cream walls and ceiling don't blow out), more under cloud (the view darker, the lamps telling), and at night a
+ *  little over (the eye adapted to the lit carriage, the dark outside). */
+const INSIDE_DAY = 1.1, INSIDE_CLOUD = 0.22, INSIDE_NIGHT = 1.4;
 /** The exposure in clear daylight; it opens up under cloud and after dark (setSun). */
 const EXPOSURE = 1.45;
 /** How much of the sun a shadow keeps: the light bounced in from round it. */
@@ -71,6 +79,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
   const skyNight = mapColor('hemi-night-sky', '#5d6884'), groundNight = mapColor('hemi-night-ground', '#2c2e3a');
   const look = { cloud: 0, warmth: 0 }, key = new THREE.Vector3();
   const warmTint = mapColor('grade-warm', '#ffcf9a').clone(), coolTint = mapColor('grade-cool', '#dfe9f7').clone();
+  const dayTint = mapColor('cabin-day', '#ffffff').clone(), nightTint = mapColor('cabin-night', '#fff0dc').clone(), skyIn = new THREE.Color();
 
   function setQuality(o: SceneOpts): void {
     renderer.setPixelRatio(Math.min(o.pixelCap, window.devicePixelRatio || 1));
@@ -102,7 +111,10 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
     const deep = Math.max(0, (night - 0.9) / 0.1);
     const open = (1 + 0.22 * cloud) * Math.max(1 + 0.15 * night, adapt * (1 - 0.45 * deep));
     renderer.toneMappingExposure = EXPOSURE * open;
-    SELF_LIT.value = (1 + 0.08 * night) / open;
+    const inside = (INSIDE_DAY + INSIDE_CLOUD * cloud) * (1 - night) + INSIDE_NIGHT * night;
+    SELF_LIT.value = inside / renderer.toneMappingExposure;
+    skyIn.copy(FILL.value).multiplyScalar(1 / Math.max(1e-3, FILL.value.r, FILL.value.g, FILL.value.b));
+    SELF_TINT.value.copy(dayTint).lerp(skyIn, 0.16 * (1 - night)).lerp(nightTint, night);
     // the shadow box follows the camera, in whole texels so its edges don't crawl
     const texel = (2 * SHADOW_BOX) / sun.shadow.mapSize.x;
     const tx = Math.round(at.x / texel) * texel, tz = Math.round(at.z / texel) * texel;
