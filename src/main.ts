@@ -74,6 +74,7 @@ import { RoadTraffic } from './render/roads.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
 import { RegionLook, crowdBright } from './render/regionlook.ts';
+import { GROUND, landLookup } from './render/land.ts';
 import { newspaperFor, snippetsFor, unit } from './sim/packs.ts';
 import type { CrowdEntry } from './sim/crowd.ts';
 import { buildOverheard } from './ui/overheard.ts';
@@ -279,7 +280,7 @@ const weatherView = new WeatherView(scene, parts, route, ground, weather, env, p
 // colour by region (src/render/regionlook.ts): the façades' doors, shutters and window boxes, and the light's grade
 const xzStyle = (x: number, z: number) => { const p = toLatLon(x, z, route.origin); return buildStyleAt(PACKS, p); };
 const xzGrade = (x: number, z: number) => gradeAt(PACKS, toLatLon(x, z, route.origin));
-const regionLook = new RegionLook(xzStyle, xzGrade, Number(route.date.slice(5, 7)), parts.look);
+const regionLook = new RegionLook(xzStyle, xzGrade, Number(route.date.slice(5, 7)), parts.look, landLookup(route.origin, route.date, xzStyle));
 let trains: TrafficTrain[] = [];
 const dayOpts = () => ({ seat: prefs.seat, walkIn, ...(forceAlter !== undefined ? { alter: forceAlter } : {}), ...together?.dayOpts() });
 let day = planDay(route, seed, dayOpts());
@@ -749,7 +750,7 @@ function frame(now: number): void {
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(snap.clock); }
   tickBoards(snap.clock);
   sky.update(camera, real);
-  regionLook.update(camera.position.x, camera.position.z, performance.now(), real);   // cosmetic: when to look
+  regionLook.update(camera.position.x, camera.position.z, performance.now(), real, ground.heightAt(camera.position.x, camera.position.z));   // cosmetic: when to look
   parts.setSun(sky.dir, camera.position, sky.daylight * (1 - dark));
   parts.fog.color.copy(sky.horizon).lerp(TUNNEL_DARK, dark); (scene.background as THREE.Color).copy(parts.fog.color);
   // the weather and the night over that, and the other trains
@@ -907,6 +908,8 @@ window.__view = {
   /** (how many of them stand where the passenger's train is: none, they wait behind it) */
   roadClash: () => roads.clashes(),
   ready: lineReady,
+  /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
+  land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),
   /** The player's own figure and whether it was drawn (for the checks). */
   avatar: () => ({ drawn: !!people?.me && people.group.visible, where: avatar.entry.where, u: avatar.entry.u, v: avatar.entry.v, y: avatar.entry.y ?? null, sit: avatar.entry.sit, seat: avatar.entry.seat, cam: camera.position.toArray(), h: onRail() ? snap.pax.h : legs.pax.h, count: people?.drawn ?? 0 }),
   /** The tunnel round the train (src/render/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */

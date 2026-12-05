@@ -173,7 +173,9 @@ export class WeatherView {
     p.look.cloud = cloud;
     // the fog: as far as you can see today
     const vis = w.fog;
-    p.fog.far = Math.min(this.fogFar, vis * 1.1); p.fog.near = Math.min(this.fogNear, vis * (vis < 1000 ? 0.04 : 0.3));
+    // (the region's air: clearer in the Alps, hazier in a southern summer, src/render/regionlook.ts)
+    const hz = Math.max(0.5, Math.min(2, p.look.haze));
+    p.fog.far = Math.min(this.fogFar / Math.sqrt(hz), vis * 1.1); p.fog.near = Math.min(this.fogNear / hz, vis * (vis < 1000 ? 0.04 : 0.3));
     // the rain, round the camera
     const rain = rainAt(w, o.clock); this.rain = rain;
     this.rainLines.visible = rain > 0.01;

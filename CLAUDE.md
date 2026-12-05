@@ -8,6 +8,7 @@ These notes are the short core every session needs. The details live with their 
 | --- | --- |
 | What the game is, the network, the frame, the journey | `docs/DESIGN.md` |
 | Where this is going, what's next, and the owner's open questions | `docs/ROADMAP.md` |
+| The target look: palette, light, ground, water, materials | `docs/ART.md` |
 | Ideas to pick from | `docs/IDEAS.md` |
 | Where the map data comes from, its licences, and the tools | `docs/DATA.md` |
 | Why things are shaped this way | `docs/decisions/` |

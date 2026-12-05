@@ -18,7 +18,8 @@ const TILEJSON = 'https://tiles.openfreemap.org/planet';
 const Z = 14, AT_ONCE = 4, KEEP = 24, WAIT = 15000;   // WAIT: ms a tile's request may take once sent
 const LAYERS = ['building', 'water', 'waterway', 'landcover', 'landuse', 'park', 'transportation'];
 const STREET: Record<string, number> = { motorway: 22, trunk: 16, primary: 14, secondary: 12, tertiary: 10, minor: 8, service: 5, track: 3.5, raceway: 8 };
-const LANDCOVER: Record<string, string> = { wood: 'w', forest: 'w', grass: 'p', farmland: 'f', wetland: 's', scrub: 's', sand: 'b', rock: 'b' };
+// (the subclass first, where it says what a field holds: src/render/land.ts)
+const LANDCOVER: Record<string, string> = { wood: 'w', forest: 'w', grass: 'p', farmland: 'f', wetland: 's', scrub: 's', sand: 'b', rock: 'b', vineyard: 'V', orchard: 'O', meadow: 'M', heath: 'H', fell: 'H' };
 const LANDUSE: Record<string, string> = { industrial: 'y', commercial: 'y', retail: 'y', railway: 'y', garages: 'y', quarry: 'b', cemetery: 'g', allotments: 'g', pitch: 'h', playground: 'p', stadium: 'h', farmyard: 'y' };
 const RIVER: Record<string, number> = { river: 14, canal: 9, stream: 3, drain: 2, ditch: 1.5 };
 
@@ -98,7 +99,7 @@ export class OsmSource {
             }
           } else if (f.type === 3) {
             const t = f.tags, cls = String(t.class ?? ''), sub = String(t.subclass ?? '');
-            const c = layer.name === 'water' ? (t.brunnel === 'tunnel' ? null : 'a') : layer.name === 'landcover' ? LANDCOVER[cls] ?? LANDCOVER[sub] ?? null
+            const c = layer.name === 'water' ? (t.brunnel === 'tunnel' ? null : 'a') : layer.name === 'landcover' ? LANDCOVER[sub] ?? LANDCOVER[cls] ?? null
               : layer.name === 'landuse' ? LANDUSE[cls] ?? null : layer.name === 'park' ? 'p' : null;
             if (!c) continue;
             for (const r of f.geom) {

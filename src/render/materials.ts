@@ -9,7 +9,7 @@
 // Drawn only: nothing here changes the journey.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { FILL, NIGHT, SELF_LIT, SURFACE } from './scene.ts';
+import { FILL, NIGHT, SELF_LIT, SELF_TINT, SURFACE } from './scene.ts';
 
 /** The scene's light, shared by every material that adopts the look (src/render/scene.ts sets it each frame). */
 export const LOOK = {
@@ -97,13 +97,14 @@ if (uSnow + uWet + uFrost > 0.0) {
   return mat;
 }
 
-/** An interior lit by its own lamps (an unlit material): kept at its own brightness whatever the exposure outside. */
+/** An interior lit by its own lamps (an unlit material): drawn at the brightness the exposure model gives it against the
+ *  view (src/render/scene.ts SELF_LIT, docs/ART.md), tinted by the daylight in it or the lamps at night. */
 export function selfLit<T extends THREE.MeshBasicMaterial>(mat: T): T {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
-    s.uniforms.uSelfLit = SELF_LIT;
-    s.fragmentShader = 'uniform float uSelfLit;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= uSelfLit;');
+    s.uniforms.uSelfLit = SELF_LIT; s.uniforms.uSelfTint = SELF_TINT;
+    s.fragmentShader = 'uniform float uSelfLit; uniform vec3 uSelfTint;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= uSelfLit * uSelfTint;');
   };
   mat.customProgramCacheKey = () => prevKey() + '|selflit';
   mat.needsUpdate = true;

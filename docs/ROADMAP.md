@@ -29,13 +29,13 @@ Done from this list: **Fürth and Nuremberg** (the owner's ask, done 29 November
 ### From the slice's review (30 November 2026, `docs/reviews/slice-2026-11-30.md`, Lessons for everywhere)
 
 - Done (the owner approved, 30 November 2026): **churches with their towers on every line** (the route builder keeps the church kit's shape, a tower only where OSM maps one), **depots' sheds back** (kept inside a mapped depot when clear of the running lines; no tile rebuild needed), **fields by the month**.
-- *Suggested, a stream of its own:* **road traffic** by rule on motorways and trunk roads in view (the M60 under Stockport Viaduct), instanced.
+- Done (1 December 2026): **road traffic** by rule: cars, vans and buses on the streets beside the line, queuing at level crossings while the barriers are down, in one draw call.
 
 ### Suggested from the ideas (`docs/IDEAS.md`)
 
 Each a rule that helps every line, chosen because the reviews keep finding its absence:
 
-- *Suggested:* **the sea, moor and big junctions for tier 0**: no sea at St Ives, lowland fields in the Highlands, Clapham Junction as a two-platform halt (area review round 2); every skeleton line shows them.
+- *Suggested:* **the sea and big junctions for tier 0** (moor by height done 1 December): no sea at St Ives, lowland fields in the Highlands, Clapham Junction as a two-platform halt (area review round 2); every skeleton line shows them.
 - *Suggested:* **bilingual names and announcements** in Wales and Scotland and anywhere a country's data has two languages (area review round 2).
 - *Suggested:* **scenery scored by rule**, which condensed long stretches need, and which also feeds Skip, "Most scenic" and the Daily journey.
 - *Suggested:* **the area review as a sweep** on every newly built line, so faults found by eye are caught by the tools as the network grows. *(In part: `tools/linestrip.mjs`, a whole line as contact sheets and slit-scan strips, 30 November; the automatic flagging is still to do.)*
@@ -71,7 +71,7 @@ Licences (OpenFreeMap is allowed; the terrain tiles, Open-Meteo, PMTiles' layout
 
 Skeleton lines (tier 0) are raised to built detail (tier 1) by the route builder in batches (`data/batches/`), the most valuable first, within the 1 GB of hosted storage (about 0.1 MB a kilometre, 0.06 to 0.07 in open country). The world is cut from bulk OpenStreetMap extracts (`tools/osm-extract.mjs`).
 
-Done: the backbone (29 November); the faster ways to London (batch `london-lines`, 30 November: Stockport to Euston in 124 minutes on the Avanti via Stoke; 167 km, 13.3 MB at 0.080 MB/km, tiles built); the North West batch (batch `north-west`, 30 November: Piccadilly to the airport in 12 minutes, Crewe to Preston, Oxford Road by Bolton to Preston and on to Blackpool North; 178 km, 16.4 MB at 0.092 MB/km).
+Done: the backbone (29 November); Exeter to Plymouth by Dawlish, Leeds to Bradford and Halifax, and Leeds by Skipton over the Settle–Carlisle (1 to 4 December); the West Highland batch added; the faster ways to London (batch `london-lines`, 30 November: Stockport to Euston in 124 minutes on the Avanti via Stoke; 167 km, 13.3 MB at 0.080 MB/km, tiles built); the North West batch (batch `north-west`, 30 November: Piccadilly to the airport in 12 minutes, Crewe to Preston, Oxford Road by Bolton to Preston and on to Blackpool North; 178 km, 16.4 MB at 0.092 MB/km).
 
 Next, by value per megabyte (trains an hour calling at two or more stations, the people of the towns served, capped at a million each, a bonus for great routes, over the estimated size; lines joining the built network first within a near score):
 
@@ -108,6 +108,14 @@ The owner, 28 November 2026: ferries open up more ways to go. A ferry leg is its
 Trains and ferries are the core. One exception, the owner's (30 November 2026): an iconic bus, like London's red double-decker, is in, with at least one line to ride (Icons, below). Otherwise buses are parked: a street-level world costs far more per kilometre and needs its own traffic. The 192 built on 28 November stays in the code, not offered; rail replacement stays as a short faded transfer; long-distance coaches on motorways stay possible if a route needs one. **Trams are the way to explore cities**: rail on fixed routes (OSM `railway=tram`), so they fit the pipeline, with street detail only along a few city-centre corridors. First Manchester Metrolink from Piccadilly's undercroft through Piccadilly Gardens to St Peter's Square; then Heilbronn's Stadtbahn, Montpellier, Cologne, Strasbourg, Lyon, Nantes, Kraków, Nottingham, Edinburgh, Sheffield.
 
 **Done (30 November 2026, branch `stream/trams`):** trams and metros ride by the network's data and rules (docs/DESIGN.md, Trams and metros). The route builder makes a city line from OSM's tram and subway relations (`tools/line/transit.mjs`); the planner changes on foot between trains and trams (Stockport to St Peter's Square, Cadolzburg to Plärrer). Built: Metrolink from Piccadilly to Victoria and to Deansgate-Castlefield, Nuremberg's U1 from Fürth Hbf to Nürnberg Hbf, Supertram from Sheffield Station to the University, the West Midlands Metro from Grand Central to Edgbaston Village, Paris Métro 4 from Gare du Nord to Châtelet; and every tram and metro in Great Britain at tier 0 (`tools/build-transit.mjs`). Still to do: the transit run for Germany and France, the rest of Metrolink out from Victoria in detail, road traffic beside the trams, and the city's own signs and boards.
+
+### Story mode (the owner, 5 December 2026)
+
+Opt-in stories on real journeys, apart from the simulator (`docs/IDEAS.md`, Story mode). *Suggested first:* a ten-minute original mystery on Stockport to Piccadilly as a pilot (the Story choice on the start screen, a story pack format read by the sim, the cast placed in the crowd, beats by chainage, clues in the journal, endings), then a longer one on the Caledonian Sleeper. Open questions 12 to 15. Stories needn't be about trains: any public-domain story retold on a fitting journey (the owner, 5 December: "doesn't have to be train stories. could be other stories adapted for the train").
+
+### Choices on the move (the owner, 5 December 2026; both modes)
+
+"Choices you can make on transport, like go to another carriage, or transfer or anything, for story mode and for regular mode." Real passengers' actions, never plot menus (`docs/IDEAS.md`, Choices on the move). *Suggested first:* **get off at any stop and re-plan** (a dwell's "get off here" and the planner from that station) and **change seat while riding**, which the planner and the crowd nearly support; then walking between carriages.
 
 ### Better artwork and more colour (the owner, 30 November 2026)
 
@@ -201,6 +209,9 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Icons** (30 November 2026): "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." The one exception to buses being parked (Icons, above).
 - **The date and the weather data** (30 November 2026): "the date for the journey should be around the best time to travel to that location as the default, and then the player can pick a season otherwise. we don't need all the data and weathers. just highlights." So the day is the destination's best time (by rule, or its pack's), Spring, Summer, Autumn or Winter on the start screen; and the climate is a few recognisable highlights rather than a full grid (which also answers how wet Manchester should be: drizzly, not a statistic).
 - **Artwork and colour** (30 November 2026): "better artwork, posters, graffiti, more colour in the world." (Better artwork and more colour, above).
+- **Choices on the move** (5 December 2026, relayed by the coordinator): "choices you can make on transport, like go to another carriage, or transfer or anything, for story mode and for regular mode."
+- **Any story on the train** (5 December 2026, relayed by the coordinator): "doesn't have to be train stories. could be other stories adapted for the train."
+- **Story mode** (5 December 2026, relayed by the coordinator): "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything." An opt-in mode beside the simulator, never mixed into ordinary journeys; public-domain novels adapted, the rest by reference (`docs/IDEAS.md`, Story mode).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Streaming the journey (the owner, 30 November 2026)
@@ -222,3 +233,7 @@ Until answered, the work takes the default given.
 9. **Which large idea first?** Default: the suggested order under Large ideas, starting with the world archive and building on the device.
 10. **Featuring people for real.** When should we start asking local bands and venues to feature, and who sends the asks (you, or a page in the game they can reply to)? Default: after the first shareable release, asked by you.
 11. **Open fonts.** May the posters and signs use a few open-licence typefaces (SIL Open Font Licence), embedded as data like the map tiles? Default: yes, as assets, not a code dependency.
+12. **Story mode's tone and age rating.** Family-friendly by default with darker stories marked and opt-in, or aimed at adults? Default: family-friendly by default, darker ones marked.
+13. **Text or voiced.** Stories told in written lines (like the overheard snippets) or spoken by the device's voice, or recorded later? Default: written, with the device's voice for announcements only.
+14. **How much choice.** Endings shaped only by where you sit, watch and get off (no dialogue choices), or some dialogue choices too? Default: no dialogue choices.
+15. **Free-standing or a series.** One-off stories, or a series with a recurring detective across journeys and countries? Default: one-offs first, a recurring character later.

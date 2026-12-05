@@ -17,6 +17,7 @@ import baseJson from '../data/terrain/base.json';
 import { mapColor } from './palette.ts';
 import { weathered } from './materials.ts';
 import { SURFACE } from './scene.ts';
+import { GROUND, groundDefaults } from './land.ts';
 import { BORE_MIN } from './tunnels.ts';
 import { toXZ } from '../sim/geo.ts';
 import { Track } from '../sim/route.ts';
@@ -386,38 +387,68 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
 }
 const COL = new THREE.Color();
 
-/** The ground's own detail, in the shader from where it is: a patchwork of plots, broad patches of lusher and drier
- * grass and a finer mottle, the finer fading where it would be under a pixel, so the ground is never one flat green and
- * never shimmers. */
+/** The ground's own detail, in the shader from where it is (docs/ART.md, Ground): broad patches of lusher and drier
+ * grass and a patchwork of plots (some of them the season's arable crops, by the region's share, src/render/land.ts),
+ * every green retinted to the region's and the season's grass (GROUND, eased by src/render/regionlook.ts) keeping its
+ * light and shade, and close up the texture of grass and soil: blades in tufts, bare earth showing where it's thin
+ * or dry, each finer octave fading where it would be under a pixel, so the ground is never one flat green and never
+ * shimmers. A few instructions a pixel, no texture, no draw. */
 function groundDetail(mat: THREE.MeshLambertMaterial): void {
-  const uniforms = { uDry: { value: mapColor('ground-dry', '#838255') }, uLush: { value: mapColor('ground-lush', '#52703e') } };
+  groundDefaults();
+  const uniforms = { ...GROUND };
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = 'varying vec2 vGroundXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     shader.fragmentShader = `varying vec2 vGroundXZ;
-uniform vec3 uDry; uniform vec3 uLush;
-// how much of a fragment the ground's cover says is paved or water (the cover's patch sets them, src/render/buildings.ts)
-float gPaved = 0.0; float gWater = 0.0;
+uniform vec3 uGrass; uniform vec3 uGrassLush; uniform vec3 uGrassDry; uniform vec3 uSoil; uniform vec3 uPlot; uniform float uArable; uniform float uRetint; uniform float uVines; uniform vec3 uVineLeaf;
+// how much of a fragment the ground's cover says is paved or water, and how much it painted at all (the cover's patch
+// sets them, src/render/buildings.ts)
+float gPaved = 0.0; float gWater = 0.0; float gCover = 0.0;
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 ` + shader.fragmentShader.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
 {
   vec2 p = vGroundXZ;
-  float broad = gNoise(p / 61.0) * 0.6 + gNoise(p / 17.0) * 0.4;
   float fw = length(fwidth(p));
-  // three finer octaves (tussocks, clumps, blades), each fading out before it's under a pixel
-  float fine = mix(gNoise(p / 6.0) - 0.5, 0.0, smoothstep(1.5, 6.0, fw)) * 0.9
-             + mix(gNoise(p / 1.9) - 0.5, 0.0, smoothstep(0.5, 2.0, fw)) * 0.7
-             + mix(gNoise(p / 0.45) - 0.5, 0.0, smoothstep(0.12, 0.5, fw)) * 0.55;
-  vec3 tint = broad < 0.5 ? mix(uLush, diffuseColor.rgb, broad * 2.0) : mix(diffuseColor.rgb, uDry, (broad - 0.5) * 1.1);
-  // a patchwork of plots a hundred metres or so across, their edges wandering, each lusher or drier than the next, so
-  // the open ground far off isn't one even green
+  float grass = 1.0 - clamp(gPaved + gWater, 0.0, 1.0), open = grass * (1.0 - 0.75 * gCover);
+  // broad patches, lusher and drier, on the open ground (fields and parks the cover painted keep most of their own)
+  float broad = gNoise(p / 61.0) * 0.6 + gNoise(p / 17.0) * 0.4;
+  vec3 tint = broad < 0.5 ? mix(uGrassLush, diffuseColor.rgb, broad * 2.0) : mix(diffuseColor.rgb, uGrassDry, (broad - 0.5) * 1.1);
+  // a patchwork of plots a hundred metres or so across, their edges wandering: lusher or drier grass, and by the
+  // region's share of arable the season's crops (ploughland in winter, gold in July)
   vec2 cellP = (p + (vec2(gNoise(p / 37.0), gNoise(p / 41.0 + 7.3)) - 0.5) * 46.0) / 115.0;
-  float plot = gHash(floor(cellP));
-  tint = mix(tint, plot < 0.5 ? uLush : uDry, abs(plot - 0.5) * 0.7);
-  float grass = 1.0 - clamp(gPaved + gWater, 0.0, 1.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.45 * grass) * (1.0 + fine * (0.08 + 0.16 * grass));
+  float plot = gHash(floor(cellP)), plot2 = gHash(floor(cellP) + 17.0);
+  tint = mix(tint, plot < 0.5 ? uGrassLush : uGrassDry, abs(plot - 0.5) * 0.7);
+  tint = mix(tint, uPlot * (0.9 + 0.2 * plot), step(plot2, uArable * 0.6) * 0.85);
+  // vineyards by the region's share: rows 2.4 m apart across the plot at its own angle, the leaves on pale soil, eased
+  // to their mix far off
+  if (plot2 > 0.99 - uVines * 0.75) {
+    float va = gHash(floor(cellP) + 3.0) * 3.1416; vec2 vd = vec2(cos(va), sin(va));
+    float row = abs(fract(dot(p, vd) / 2.4) - 0.5) * 2.0, rowW = fwidth(dot(p, vd) / 2.4) * 2.0;
+    float leaf = mix(1.0 - smoothstep(0.35 - rowW, 0.35 + rowW, row), 0.4, smoothstep(0.25, 0.6, rowW));
+    tint = mix(uSoil * 1.05, uVineLeaf, leaf);
+  }
+  diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.5 * open);
+  // every green to the region's grass: its hue and saturation, keeping its light and shade (a striped ley, a shaded
+  // bank, a lush plot), so the whole ground is one grass by place and season; browns, golds and greys untouched
+  { vec3 c = diffuseColor.rgb; float l = gLum(c);
+    float g = smoothstep(0.02, 0.22, (c.g - max(c.r, c.b)) / max(c.g, 1e-4));
+    diffuseColor.rgb = mix(c, uGrass * (l / max(gLum(uGrass), 1e-4)), g * uRetint * grass); }
+  // close up: tufts and blades (streaks along a wandering grain), the soil showing through where the grass is thin
+  // or dry; each octave gone before it's under a pixel
+  float nearT = 1.0 - smoothstep(0.03, 0.14, fw), midT = 1.0 - smoothstep(0.4, 2.5, fw);
+  float tuft = gNoise(p / 0.9) - 0.5;
+  float ang = gNoise(p / 7.0) * 6.2832; vec2 dir = vec2(cos(ang), sin(ang));
+  float blade = gNoise(vec2(dot(p, dir) * 1.6, dot(p, vec2(-dir.y, dir.x)) * 14.0)) - 0.5;
+  float fine = mix(gNoise(p / 6.0) - 0.5, 0.0, smoothstep(1.5, 6.0, fw)) * 0.9 + tuft * midT * 0.8 + blade * nearT * 0.9;
+  // the tufts lusher and drier one from the next, not only lighter and darker
+  diffuseColor.rgb = mix(diffuseColor.rgb, tuft < 0.0 ? uGrassLush : uGrassDry, min(1.0, abs(tuft) * 1.6) * midT * 0.45 * grass * (1.0 - 0.5 * gCover));
+  float thin = smoothstep(0.62, 0.8, gNoise(p / 2.3 + 5.0)) * midT;
+  float bare = thin * grass * (1.0 - gCover * 0.5) * (0.35 + 0.65 * smoothstep(0.0, 0.25, distance(uGrass, uGrassDry)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * (0.85 + 0.3 * gNoise(p * 3.1)), bare * 0.55);
+  diffuseColor.rgb *= 1.0 + fine * (0.08 + 0.3 * grass);
 }`);
   };
   mat.customProgramCacheKey = () => 'ground';
