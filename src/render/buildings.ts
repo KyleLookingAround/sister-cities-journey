@@ -24,8 +24,9 @@ import skipJson from '../data/world/skip.json';
 import { toXZ } from '../sim/geo.ts';
 import type { LatLon } from '../sim/types.ts';
 import type { BuildStyle } from '../sim/packs.ts';
-import { fields, foliage, type FieldKind, type Foliage } from '../sim/season.ts';
+import { fields, type FieldKind } from '../sim/season.ts';
 import { clumps, soften, weathered } from './materials.ts';
+import { foliageAt, type Foliage } from '../sim/foliage.ts';
 import { corners, decodeWorld, riseOf, SQUARE, type Cover, type Hedge, type Piece, type WorldSquare } from './world/tiles.ts';
 import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
@@ -88,12 +89,12 @@ export class BuildingsLayer {
   readonly group = new THREE.Group();
   readonly material = weathered(facadeMaterial());
   /** Leafy crowns, smooth and lit from above: a little darker underneath (crownMaterial). */
-  private leaves = soften(clumps(crownMaterial()), 0.5, 0.25);
-  private hedgeMat = soften(clumps(new THREE.MeshLambertMaterial({ vertexColors: true }), 1.6, 0.22), 0.3, 0.2);
+  private leaves = weathered(soften(clumps(crownMaterial()), 0.5, 0.25));
+  private hedgeMat = weathered(soften(clumps(new THREE.MeshLambertMaterial({ vertexColors: true }), 1.6, 0.22), 0.3, 0.2));
   /** A bare tree's crown: its branches near (branchGeometry), and round them a soft haze of twigs, see-through at its
    * edge and denser and darker to its middle (twigMaterial); far off only the haze, a soft blob. */
-  private twigs = twigMaterial();
-  private branch = new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') });
+  private twigs = weathered(twigMaterial());
+  private branch = weathered(new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') }));
   private branches = branchGeometry();
   private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
@@ -102,9 +103,7 @@ export class BuildingsLayer {
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
   private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
-  private leafSummer = mapColor('leaf-summer', '#4f6a36'); private leafFresh = mapColor('leaf-fresh', '#7b9a4a');
-  /** The broadleaves' leaves on the journey's date (src/sim/season.ts foliage): the shares bare, fresh, green, turned. */
-  private fol: Foliage;
+  private leafGold = mapColor('leaf-gold', '#9c8640'); private leafSpring = mapColor('leaf-spring', '#7a9446'); private leafSummer = mapColor('leaf-summer', '#4f6a36'); private leafMix = new THREE.Color();
   /** The month's mix of the kinds of field (src/sim/season.ts fields). */
   private fieldMix: Record<FieldKind, number>;
   private col = palette();
@@ -131,6 +130,9 @@ export class BuildingsLayer {
     if (!st) { const b = this.styleAt(x, z); st = { stacks: b.chimneys === 'stacks', bays: !!b.bays }; this.houseStyles.set(k, st); }
     return st;
   }
+  /** The leaves where a tree stands (src/sim/foliage.ts): by the date, its latitude and its height. */
+  private lat0 = 53.4;
+  private foliage(z: number, y: number): Foliage { return foliageAt(this.date, this.lat0 - z / 111320, y); }
   /** The region's trees at a point (its style pack's `trees`: the lowland share of conifers and of broadleaves that keep
    *  their leaves in winter), by 5 km square. */
   private treeStyles = new Map<string, { conifer: number; evergreen: number }>();
@@ -139,13 +141,15 @@ export class BuildingsLayer {
     if (!st) { const t = this.styleAt?.(x, z).trees; st = { conifer: t?.conifer ?? CONIFER, evergreen: t?.evergreen ?? 0 }; this.treeStyles.set(k, st); }
     return st;
   }
-  constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }, private styleAt?: (x: number, z: number) => BuildStyle, fol?: Foliage, date?: string) {
+  constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }, private styleAt?: (x: number, z: number) => BuildStyle, private date = '2026-11-28') {
+    this.lat0 = origin.lat;
     this.group.name = 'buildings';
-    this.fol = fol ?? foliage('2026-11-28', origin.lat);
-    this.fieldMix = fields(date ?? '2026-11-28', origin.lat);
+    this.fieldMix = fields(this.date, origin.lat);
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
     // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
     if (!low) this.crownFine = smooth(new THREE.IcosahedronGeometry(1, 2), 0.1);
+    // on Low a bare tree's limbs are three-sided: a winter of bare trees costs little more than one in leaf
+    else this.branches = branchGeometry(3);
     this.lamps = new Lamps(low ? LAMP_REACH.low : LAMP_REACH.high);
     this.skip = skipJson.skip.map(k => { const p = toXZ(k.lat, k.lon, origin); return [p.x, p.z] as [number, number]; });
 
@@ -528,13 +532,13 @@ export class BuildingsLayer {
   };
 
   /** Instanced crowns (broadleaves and conifers) and, near, trunks for a list of trees: in full, or plainer far off
-   * (on High the roundest broadleaf crowns for the trees from `fineFrom` on). Late November: most broadleaves bare or bronze, a few still green, the conifers dark. */
+   * (on High the roundest broadleaf crowns for the trees from `fineFrom` on). The broadleaves bare, budding, green or turned for the date and where each stands (src/sim/foliage.ts), the conifers dark. */
   private treeMeshes(list: number[], far: boolean, fineFrom = Infinity): THREE.InstancedMesh[] {
     const n = list.length / TREE, out: THREE.InstancedMesh[] = [];
     const broad: number[] = [], bare: number[] = [], conif: number[] = [];
     for (let k = 0; k < n; k++) {
       const x = list[k * TREE]!, z = list[k * TREE + 2]!, kind = list[k * TREE + 6]!;
-      (kind === TREE_CONIFER ? conif : kind === TREE_BROAD && hash(x * 0.37, z * 0.53) < this.fol.bare ? bare : broad).push(k);
+      (kind === TREE_CONIFER ? conif : kind === TREE_BROAD && hash(x * 0.37, z * 0.53) >= this.foliage(z, list[k * TREE + 1]!).leaf ? bare : broad).push(k);
     }
     const crowns = (pick: number[], geo: THREE.BufferGeometry, conifer: boolean, mat: THREE.Material = this.leaves, colour = true) => {
       if (!pick.length) return;
@@ -544,7 +548,7 @@ export class BuildingsLayer {
         const ch = conifer ? Math.min(ht * 0.85, r * 3.2) : Math.min(ht * 0.8, r * 2.3), rr = conifer ? r * 0.75 : r * (0.9 + w * 0.25);
         V.set(x, list[b + 1]! + ht - (conifer ? ch * 0.5 : ch / 2), z); E.set(0, w * 6.28, 0); Q2.setFromEuler(E); S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
         M4.compose(V, Q2, S); im.setMatrixAt(j, M4);
-        if (colour) im.setColorAt(j, WALL.copy(conifer ? this.leafEver : list[b + 6] === TREE_EVER ? this.leafA : this.autumn(x, z)).multiplyScalar(list[b + 5]!));
+        if (colour) im.setColorAt(j, WALL.copy(conifer ? this.leafEver : list[b + 6] === TREE_EVER ? this.leafA : this.autumn(x, z, list[b + 1]!)).multiplyScalar(list[b + 5]!));
       });
       im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); out.push(im);
       if (mat === this.twigs) im.renderOrder = 1;
@@ -565,14 +569,14 @@ export class BuildingsLayer {
     }
     return out;
   }
-  /** A broadleaf's colour on the journey's date, by where it stands (the same hash picks the bare ones): bare twigs,
-   *  fresh spring leaf, full green (summer's deep green, a duller one once the autumn has begun), bronze or rust. */
-  private autumn(x: number, z: number): THREE.Color {
-    const w = hash(x * 0.37, z * 0.53), f = this.fol;
-    let c = f.bare; if (w < c) return this.leafBare;
-    c += f.fresh; if (w < c) return this.leafFresh;
-    c += f.green; if (w < c) return f.bronze + f.rust > 0.05 ? this.leafA : this.leafSummer;
-    c += f.bronze; return w < c ? this.leafBronze : this.leafRust;
+  /** A broadleaf's colour for the season where it stands (src/sim/foliage.ts): bare twigs; or in leaf, turned bronze,
+   *  rust or gold by the share turned, else green, fresher just after leaf-out. */
+  private autumn(x: number, z: number, y: number): THREE.Color {
+    const f = this.foliage(z, y), w = hash(x * 0.37, z * 0.53);
+    if (w >= f.leaf) return this.leafBare;
+    if (hash(z * 0.91, x * 0.47) < f.turn) { const t = hash(x * 0.13, z * 0.71); return t < 0.45 ? this.leafBronze : t < 0.75 ? this.leafRust : this.leafGold; }
+    // summer's deep green, duller once the autumn has begun, fresher just after leaf-out
+    return this.leafMix.copy(f.turn > 0.05 ? this.leafA : this.leafSummer).lerp(this.leafSpring, f.fresh * 0.8);
   }
   private hedgeMesh(list: number[]): THREE.Mesh | null {
     if (!list.length) return null;
@@ -580,9 +584,9 @@ export class BuildingsLayer {
     for (let k = 0; k < list.length; k += HEDGE) {
       const ax = list[k]!, az = list[k + 1]!, bx = list[k + 2]!, bz = list[k + 3]!, L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w, nz = (bx - ax) / L * w;
       const ya = list[k + 4]!, yb = list[k + 5]!;
-      // privet, holly and laurel stay green; hawthorn and beech hedges turn with the broadleaves, fresh in spring
-      const hw = hash(ax * 0.11, az * 0.13), f = this.fol, turned = 0.45 * (f.bronze + f.rust + f.bare), fresh = 0.45 * f.fresh;
-      const c = WALL.copy(hw < 0.55 ? this.leafHedge : hw < 0.55 + turned ? this.leafBronze : hw < 0.55 + turned + fresh ? this.leafFresh : this.leafHedge).multiplyScalar(0.85 + hash(az, ax) * 0.2);
+      // privet, holly and laurel stay green; hawthorn and beech go with the season (src/sim/foliage.ts)
+      const f = this.foliage(az, ya), ever = hash(ax * 0.11, az * 0.13) < 0.4, u = hash(az * 0.3, ax * 0.7);
+      const c = WALL.copy(ever ? this.leafHedge : u >= f.leaf ? this.leafBare : u < f.turn ? this.leafBronze : this.leafMix.copy(this.leafHedge).lerp(this.leafSpring, f.fresh * 0.6)).multiplyScalar(0.85 + hash(az, ax) * 0.2);
       b.prism([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], Math.min(ya, yb) - 0.3, (ya + yb) / 2 + list[k + 6]!, c, c);
     }
     const m = new THREE.Mesh(b.geometry(), this.hedgeMat); m.name = 'hedges'; m.matrixAutoUpdate = false; return m;
@@ -887,11 +891,11 @@ function twigMaterial(): THREE.MeshLambertMaterial {
 }
 /** A bare tree's branches, in a crown's unit sphere: the trunk carried up, six limbs out and up, and a shorter one off
  * each; tapered, four-sided, open-ended. */
-function branchGeometry(): THREE.BufferGeometry {
+function branchGeometry(sides = 4): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [], up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), dir = new THREE.Vector3();
   const limb = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r0: number, r1: number) => {
     dir.set(x1 - x0, y1 - y0, z1 - z0); const L = dir.length(); dir.normalize();
-    const g = new THREE.CylinderGeometry(r1, r0, L, 4, 1, true); g.translate(0, L / 2, 0); q.setFromUnitVectors(up, dir); g.applyQuaternion(q); g.translate(x0, y0, z0);
+    const g = new THREE.CylinderGeometry(r1, r0, L, sides, 1, true); g.translate(0, L / 2, 0); q.setFromUnitVectors(up, dir); g.applyQuaternion(q); g.translate(x0, y0, z0);
     parts.push(g.toNonIndexed());
   };
   limb(0, -1.1, 0, 0, 0.55, 0, 0.09, 0.03);
