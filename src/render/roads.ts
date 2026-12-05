@@ -11,6 +11,9 @@
 //     take a sixth; a bus now and then on the main roads, vans among the cars
 //   - at a level crossing whose barriers are down (src/render/junctions.ts) the traffic coming to it queues back from
 //     its stop line, 6.5 m a vehicle, and goes on when they lift
+//   - where the passenger's train shares the street (a tram running along it, or a train over a crossing), the
+//     vehicles in a lane it fills (within half its width and a car's of the lane's middle) wait behind it, queued 6.5 m
+//     a vehicle back from its end, and those coming the other way in a lane clear of it pass
 // One instanced mesh (one draw call): the car's shape, a van and a bus it scaled, the body in the vehicle's colour and
 // the glass dark; matrices written in place, nothing made in the frame loop, hidden when none is near.
 import * as THREE from 'three';
@@ -62,6 +65,9 @@ export class RoadTraffic {
   private side: 1 | -1;
   private thin: number;
   private queue = new Float32Array(64); private gap = new Float32Array(64); private order = new Int16Array(64);
+  /** The passenger's train: points along it (x, z) from end to end, how many (0 when none), and their box. */
+  private tr = new Float32Array(TRAIN_PTS * 2); private trN = 0; private trBox = [0, 0, 0, 0];
+  private trAt = { x: 0, z: 0, dx: 0, dz: 0 };
 
   /** `left` where the country drives on the left; `low` the Low setting (a third of the traffic). */
   constructor(private ground: { heightAt(x: number, z: number): number }, opts: { left: boolean; low: boolean }) {
@@ -94,6 +100,53 @@ export class RoadTraffic {
     this.streets.set(key, list);
   }
   drop(key: string): void { this.streets.delete(key); }
+
+  /** Where the passenger's train is (its middle at s along the track, `len` long), each frame it's on the rails; none
+   *  (null) on a walk or a coach. */
+  setTrain(track: { length: number; at(s: number, out: { x: number; z: number; dx: number; dz: number }): unknown } | null, s = 0, len = 0): void {
+    if (!track) { this.trN = 0; return; }
+    const b = this.trBox; b[0] = b[2] = Infinity; b[1] = b[3] = -Infinity;
+    for (let i = 0; i < TRAIN_PTS; i++) {
+      track.at(Math.max(0, Math.min(track.length, s - len / 2 + len * i / (TRAIN_PTS - 1))), this.trAt);
+      const x = this.trAt.x, z = this.trAt.z; this.tr[i * 2] = x; this.tr[i * 2 + 1] = z;
+      b[0] = Math.min(b[0]!, x); b[1] = Math.max(b[1]!, x); b[2] = Math.min(b[2]!, z); b[3] = Math.max(b[3]!, z);
+    }
+    this.trN = TRAIN_PTS;
+  }
+
+  /** The stretch of a street's lane (sg: the way) the train fills, into span ([from, to] chainage); false when none:
+   *  each point along the train covers the lane within REACH_T of it, so a tram across the street at a slant fills
+   *  the stretch it crosses as well as one along it. */
+  private span = [0, 0];
+  private trainOn(st: Street, sg: number): boolean {
+    const b = this.trBox; if (!this.trN || b[0]! > st.maxX + 10 || b[1]! < st.minX - 10 || b[2]! > st.maxZ + 10 || b[3]! < st.minZ - 10) return false;
+    const lane = st.w * 0.25 * this.side * sg; let lo = Infinity, hi = -Infinity;
+    for (let p = 0; p < this.trN; p++) {
+      const px = this.tr[p * 2]!, pz = this.tr[p * 2 + 1]!; let best = Infinity, bs = 0, off = 0;
+      for (let i = 1; i < st.cum.length; i++) {
+        const ax = st.pts[i * 2 - 2]!, az = st.pts[i * 2 - 1]!, ex = st.pts[i * 2]! - ax, ez = st.pts[i * 2 + 1]! - az, L2 = ex * ex + ez * ez || 1, l = Math.sqrt(L2);
+        const u = ((px - ax) * ex + (pz - az) * ez) / L2, uc = Math.max(0, Math.min(1, u));
+        // how far the point is from the lane's middle: across the street (+ to the side `at` puts + offsets), and past
+        // its end when it's beyond one (a tram crossing the end of a side street)
+        const d = ((px - ax) * -ez + (pz - az) * ex) / l, o = Math.hypot(d - lane, (u - uc) * l);
+        if (o < best) { best = o; bs = st.cum[i - 1]! + uc * l; off = o; }
+      }
+      // the lane within REACH_T of this point of the train: either side of where it's nearest, as far as that reaches
+      if (off >= REACH_T) continue;
+      const h = Math.sqrt(REACH_T * REACH_T - off * off); lo = Math.min(lo, bs - h); hi = Math.max(hi, bs + h);
+    }
+    if (lo > hi) return false;
+    this.span[0] = lo; this.span[1] = hi; return true;
+  }
+
+  /** Holds the vehicles of a lane coming to a stop line at `line` (going sg), within `back` m past it and 150 m before
+   *  it, nearest first, queued back from it: the first `lead` m short of it, then 6.5 m a vehicle. */
+  private hold(n: number, line: number, sg: number, back: number, lead: number): void {
+    let m = 0;
+    for (let k = 0; k < n; k++) { const g = (line - this.queue[k]!) * sg; if (g > -back && g < 150) { this.gap[m] = g; this.order[m] = k; m++; } }
+    for (let a = 1; a < m; a++) { const g = this.gap[a]!, o = this.order[a]!; let b = a - 1; while (b >= 0 && this.gap[b]! > g) { this.gap[b + 1] = this.gap[b]!; this.order[b + 1] = this.order[b]!; b--; } this.gap[b + 1] = g; this.order[b + 1] = o; }
+    for (let r = 0; r < m; r++) this.queue[this.order[r]!] = line - sg * (lead + r * 6.5);
+  }
 
   /** Where the vehicle is at chainage s along a street, on its side (sg: +1 the way the street runs, -1 back), into v;
    *  its heading's yaw returned. */
@@ -138,19 +191,18 @@ export class RoadTraffic {
         }
         // held back from each crossing whose barriers are down: those coming to it within 150 m, nearest first, queued
         // back from its stop line 6.5 m a vehicle
-        for (const stop of st.stops) {
-          if (!stop.kit.isDown(stop.i)) continue;
-          let m = 0;
-          for (let k = 0; k < n; k++) { const g = (stop.s - this.queue[k]!) * sg; if (g > -3 && g < 150) { this.gap[m] = g; this.order[m] = k; m++; } }
-          for (let a = 1; a < m; a++) { const g = this.gap[a]!, o = this.order[a]!; let b = a - 1; while (b >= 0 && this.gap[b]! > g) { this.gap[b + 1] = this.gap[b]!; this.order[b + 1] = this.order[b]!; b--; } this.gap[b + 1] = g; this.order[b + 1] = o; }
-          for (let r = 0; r < m; r++) this.queue[this.order[r]!] = stop.s - sg * (8 + r * 6.5);
-        }
+        for (const stop of st.stops) if (stop.kit.isDown(stop.i)) this.hold(n, stop.s, sg, 3, 8);
+        // and behind the passenger's train where it fills the lane: its near end the stop line, those under it moved
+        // back behind it
+        if (this.trainOn(st, sg)) { const near = sg > 0 ? this.span[0]! : this.span[1]!; this.hold(n, near, sg, this.span[1]! - this.span[0]! + 3, 3.5); }
         for (let k = 0; k < n; k++) {
-          const yaw = this.at(st, Math.max(0, Math.min(st.L, this.queue[k]!)), sg);
+          // (one queued back past the street's end is on the street before it: not drawn)
+          const qs = this.queue[k]!; if (qs < 0 || qs > st.L) continue;
+          const yaw = this.at(st, qs, sg);
           if (Math.abs(this.v.x - camX) > REACH || Math.abs(this.v.z - camZ) > REACH) continue;
           const r = hash(st.id + 999, k * 5 + way), kind: keyof typeof MAX = st.w >= 12 && r < 0.05 ? 'bus' : r < 0.2 ? 'van' : 'car';
           if (count[kind] >= MAX[kind]) continue;
-          count[kind]++; const im = this.mesh, i = this.total++;
+          count[kind]++; const im = this.mesh, i = this.total++; this.xz[i * 2] = this.v.x; this.xz[i * 2 + 1] = this.v.z;
           this.q.setFromAxisAngle(this.up, yaw); this.m.compose(this.v, this.q, SCALE[kind]); im.setMatrixAt(i, this.m);
           im.setColorAt(i, kind === 'bus' ? this.colours[3]! : this.colours[Math.floor(hash(st.id + 31, k * 7 + way) * this.colours.length)]!);
         }
@@ -159,9 +211,27 @@ export class RoadTraffic {
     const im = this.mesh; im.count = this.total; im.visible = this.total > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
   }
   private count = { car: 0, van: 0, bus: 0 }; private total = 0;
+  private xz = new Float32Array((MAX.car + MAX.van + MAX.bus) * 2);
   /** How many are drawn now (for the checks). */
   get drawn(): number { return this.mesh.count; }
+  /** How many drawn now stand where the passenger's train is (inside its width and a car's), for the checks. */
+  clashes(): number {
+    let n = 0; const lim = TRAIN_HALF + CAR_HALF - 0.4;
+    for (let i = 0; i < this.mesh.count; i++) {
+      const x = this.xz[i * 2]!, z = this.xz[i * 2 + 1]!;
+      for (let p = 1; p < this.trN; p++) {
+        const ax = this.tr[p * 2 - 2]!, az = this.tr[p * 2 - 1]!, ex = this.tr[p * 2]! - ax, ez = this.tr[p * 2 + 1]! - az, L2 = ex * ex + ez * ez || 1;
+        const u = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2));
+        if (Math.hypot(ax + ex * u - x, az + ez * u - z) < lim) { n++; break; }
+      }
+    }
+    return n;
+  }
 }
 
+/** Points along the passenger's train; its half width and a car's, m. */
+const TRAIN_PTS = 17, TRAIN_HALF = 1.35, CAR_HALF = 0.9;
+/** How near a lane's middle may come to the train's (its half width, a car's, and a little), m. */
+const REACH_T = TRAIN_HALF + CAR_HALF + 0.4;
 /** A van and a bus as the car's shape scaled: longer, wider, taller. */
 const SCALE = { car: new THREE.Vector3(1, 1, 1), van: new THREE.Vector3(1.23, 1.45, 1.1), bus: new THREE.Vector3(2.7, 2.05, 1.38) };

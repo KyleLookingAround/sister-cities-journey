@@ -240,3 +240,30 @@ trees, January's snowfall, and the Cadolzburg journey. Shots: `review-albula-rug
   Fürth-Dambach falls before the journey starts and `jumpToEvent('call:zirndorf-kneippallee')` lands at 0. The direct
   11:01 stopper (39660 s) builds correctly in the tests. The journey's start is likely the trip's `arriveAt`
   (`src/sim/legs.ts`) or the destination's best time running past the chosen train's departure.
+
+## Round 7 (5 December 2026)
+
+The rounds scheduled from 1 to 5 December queued while this session was idle and ran as this one. New since round 6:
+ground by region and season, water reflecting the sky, house fronts by era and each region's air, the carriage
+exposed against the view, one foliage rule (leaves by season, snow on trees, moorland by height), road traffic,
+churches, and the Dawlish, West Yorkshire, Settle to Carlisle and West Highland batches. Shots at phone size: `dawlish`
+(Exeter St Davids to Plymouth) and `settle` (Settle to Carlisle), four moments each, and four of the trailer review's
+moments again (`review-beziers-seat`, `review-albula-high`, `review-manchester-dusk`, `review-gb-highland-seat`).
+
+### Seen
+
+- **The trailer's top two faults are much improved.** Béziers from the seat now sits on an olive, drier ground with
+  rendered houses under Roman tile; the Dawlish and Settle lines' ground is mottled rather than one lawn; Levenshulme at
+  dusk is the best it has looked (lit windows, warm sky, the terrace's chimneys against it).
+- **Dawlish**: GWR's green train, Devon terraces with stacks of pots, the Teign from high. The review's fixed moments
+  (halfway, two thirds) fall after Newton Abbot, so they miss the sea wall: next round, a moment at the wall itself.
+- **Settle to Carlisle**: Dandry Mire viaduct from high, field walls as lines across the fells; the Outside alongside
+  view at two thirds is filled by one huge dark-green face, a conifer's crown right at the camera.
+
+### Proposed (docs/IDEAS.md, Area review round 7)
+
+The Outside camera clear of tree crowns, as of the ground.
+
+### Checks
+
+`npm run rules`, `npm test` (284 pass), `npm run build`. No code changed this round (the shot tool's moments only).

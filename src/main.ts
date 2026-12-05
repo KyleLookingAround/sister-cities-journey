@@ -689,10 +689,9 @@ function frame(now: number): void {
   const dt = started ? clock.sim(real) : 0;
   if (together && !together.canSpeed() && clock.rate !== 1) clock.rate = 1;   // the public world runs at true pace
   holdForWorld();
-  roads.update(camera.position.x, camera.position.z, snap.clock);
   T = together ? together.t(j, advance(T + dt)) : advance(T + dt);
   if (together?.takeJump()) { sound.stopSpeech(); skipSays(); }
-  if (!onRail()) { legsFrame(real, dt); return; }
+  if (!onRail()) { roads.setTrain(null); roads.update(camera.position.x, camera.position.z, snap.clock); legsFrame(real, dt); return; }
   // (a walk's or a coach's fade and its card, cleared once the train's step begins: the hidden walk to a platform hands
   // over faded out, and nothing else would lift it)
   if (legs.fade || legs.caption) { legs.fade = 0; legs.caption = ''; hud.fade(0, ''); }
@@ -701,6 +700,8 @@ function frame(now: number): void {
   // the train, its doors and who's aboard
   tv.group.visible = snap.visible;
   tv.place(j.track, snap.s, ground, camera.position);
+  // the road traffic, after the train is placed: it waits behind it where they share a street
+  roads.setTrain(j.track, snap.s, j.length); roads.update(camera.position.x, camera.position.z, snap.clock);
   tv.setDoors(snap.doors, snap.doorSide);
   // how dark it is where the passenger's car is, in a tunnel (src/render/tunnels.ts): where the camera is, so the outside
   // views keep the daylight and the hillside the train has gone into
@@ -904,6 +905,8 @@ window.__journey = {
 window.__view = {
   // (the road traffic drawn now: src/render/roads.ts)
   roads: () => roads.drawn,
+  /** (how many of them stand where the passenger's train is: none, they wait behind it) */
+  roadClash: () => roads.clashes(),
   ready: lineReady,
   /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
   land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),

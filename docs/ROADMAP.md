@@ -177,7 +177,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - Deansgate as a destination; the Castlefield leg's rail level from LIDAR; the streets round the replacement coach's stop.
 
 **Where things meet**
-- Road traffic, so cars wait at the barriers; street-running trams' crossings; roads under the line where OSM doesn't tag the track as a bridge (the junctions check lists them); arches on brick and stone road bridges; the skeleton lines' bridges over the line as overbridges; a skeleton bridge cut at a map tile's edge joined into one.
+- Road traffic, so cars wait at the barriers (done 30 November) and behind street-running trams (done 5 December); street-running trams' crossings; roads under the line where OSM doesn't tag the track as a bridge (the junctions check lists them); arches on brick and stone road bridges; the skeleton lines' bridges over the line as overbridges; a skeleton bridge cut at a map tile's edge joined into one.
 
 **The network**
 - **The seams between frames** (docs/DESIGN.md, The frame), so long journeys and far regions are each in their own frame: needed by items 2 and 3 above.
