@@ -15,7 +15,7 @@
   --field:48px; --text-input:16px; --card:150px; --picker-w:520px; --picker-h:760px;
 
   /* the world: terrain, buildings, trees, streets */
-  --map-ground:#66804a; --map-ground-bank:#6f6648; --map-ground-dry:#838255; --map-ground-lush:#52703e;
+  --map-ground:#66804a; --map-ground-bank:#6f6648;
   --map-bld-brick:#a4553d; --map-bld-brick-dark:#7c4334; --map-bld-buff:#cdb488; --map-bld-render:#e6dfcf; --map-bld-stone:#bfa983;
   --map-bld-concrete:#b9b4aa; --map-bld-glass:#7f9fb8; --map-bld-shed:#9aa7b3; --map-bld-slate:#545b69; --map-bld-tile:#93503f;
   --map-bld-felt:#7c7a80; --map-bld-metal:#8693a0; --map-bld-window:#2a323c; --map-bld-window-sky:#8ea3b5; --map-bld-frame:#e4e0d6;
@@ -41,6 +41,14 @@
      ploughland; the hedgerows along their edges seen from afar */
   --map-field-lush:#5f8240; --map-field-pale:#8a9459; --map-field-stubble:#a39a63; --map-field-plough:#6b5a44; --map-field-rape:#c9b83a; --map-field-hay:#a3a362; --map-field-corn:#b4a159; --map-hedgerow:#34482c;
   --map-water-sky:#7d93a8;
+  /* the land by region and season (src/sim/land.ts, docs/ART.md, Ground): each region's grass (Atlantic a cool damp
+     green, continental a yellower one, Mediterranean olive, Alpine a clear meadow green), the grass fresh in spring,
+     burnt in a dry summer and straw in a cold winter; the field crops through the year; the soil */
+  --map-grass-atlantic:#64714a; --map-grass-continental:#6e7546; --map-grass-mediterranean:#717849; --map-grass-alpine:#617a40;
+  --map-grass-fresh:#7a9142; --map-grass-dry:#a89870; --map-grass-dormant:#8c8566;
+  --map-field-cereal:#6c8a3a; --map-field-maize:#5a7034; --map-field-meadow:#7f8a4e;
+  --map-field-vine:#4c6a2c; --map-field-vine-turn:#a5702e; --map-field-vine-bare:#6e5a48; --map-field-orchard:#3d5631;
+  --map-soil:#6b5a44; --map-soil-dry:#a48d6c; --map-soil-fleck:#4f4334;
 
   /* the line: track, stations, landmarks */
   --map-ballast:#9b968d; --map-ballast-shoulder:#8f897f; --map-sleeper:#9e9a91; --map-rail-head:#d7dade; --map-rail-web:#4d3b30; --map-tunnel-lining:#3b3631;
@@ -128,7 +136,7 @@
   --map-traffic-glass:#1e2833; --map-window-lit:#ffd9a0;
   --map-sky-zenith-grey:#8d97a3; --map-sky-horizon-grey:#b9bec3; --map-sky-zenith-night:#0a1022; --map-sky-horizon-night:#1c2232;
   --map-sky-glow-dusk:#ff9a5a; --map-cloud-grey:#a9b0b8; --map-rain:#c9d3dc; --map-puddle:#55606b; --map-lamp-glow:#ffcf8a; --map-frost:#e6edf2; --map-snow:#eef2f6;
-  --map-seat-head:#cfc9d8; --map-cabin-wall:#ddd5c6; --map-cabin-ceiling:#ebe5d9; --map-cabin-floor:#4a4f5c; --map-cabin-aisle:#5a5f6b; --map-cabin-step:#6b707c;
+  --map-cabin-day:#ffffff; --map-cabin-night:#fff0dc; --map-seat-head:#cfc9d8; --map-cabin-wall:#ddd5c6; --map-cabin-ceiling:#ebe5d9; --map-cabin-floor:#4a4f5c; --map-cabin-aisle:#5a5f6b; --map-cabin-step:#6b707c;
   --map-cabin-trim:#8f8c86; --map-cabin-rubber:#2a2c30; --map-cabin-table:#b9bcc2; --map-cabin-pole:#e8c33a; --map-cabin-light:#fff3d9;
   --map-cabin-rack:#a9b0b8; --map-cabin-warm:#fff1dc;
   --map-coat-1:#3b4a63; --map-coat-2:#6e4a3f; --map-coat-3:#4c5a46; --map-coat-4:#6a6c70; --map-coat-5:#9a7a4e; --map-coat-6:#2b2d31;

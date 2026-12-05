@@ -113,7 +113,7 @@ Regenerate with `node tools/lidar-to-terrain.mjs [--route stockport-piccadilly]`
 
 ### World: `src/data/world/`
 
-`<i>_<j>.txt`, one per kilometre square of the frame (x from 1000 i, z from 1000 j): a JSON header (sources, counts, what's filled in), then the buildings (rectangles and outlines, walls' height, roof shape, wall and roof colours, flags saying what was guessed, each building's kind and the side its front door is on; raised parts with the height they start at and their roof's), the trees and clumps the LIDAR shows, OSM's mill and works chimneys, OSM's ground cover and streets, and hedges (format v2; v3 adds the roads on bridges and the waterways mapped as lines, below). The encoding is described at the top of `tools/osm-to-world.mjs` and read by `decodeWorld` in `src/render/world/tiles.ts`.
+`<i>_<j>.txt`, one per kilometre square of the frame (x from 1000 i, z from 1000 j): a JSON header (sources, counts, what's filled in), then the buildings (rectangles and outlines, walls' height, roof shape, wall and roof colours, flags saying what was guessed, each building's kind and the side its front door is on; raised parts with the height they start at and their roof's), the trees and clumps the LIDAR shows, OSM's mill and works chimneys, OSM's ground cover (by class; vineyards, orchards, meadows and heath have their own, V, O, M and H, from 30 November 2026, and squares built before then draw them by the region's rule) and streets, and hedges (format v2; v3 adds the roads on bridges and the waterways mapped as lines, below). The encoding is described at the top of `tools/osm-to-world.mjs` and read by `decodeWorld` in `src/render/world/tiles.ts`.
 
 What's real and what's filled in:
 
