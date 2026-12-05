@@ -55,6 +55,18 @@ Findings from the region-by-region review too big for a small fix: region, findi
 - **Channel route, low: Kent has only the country pack.** Rule: a `gb/south-east` pack (Kent: oast houses as a build note, hop festivals, the Garden of England), like the new `fr/hauts-de-france`.
 - **Every region, low: tall trees right beside the line in Germany.** A conifer can still stand 5 m from the track in Franconia, its trunk close to the window. Rule: grow the clearance with the tree's height (no trunk within its own height of a main line, as lineside vegetation rules do).
 
+## Area review: the trailer (30 November 2026; docs/reviews/trailer-2026-11-30.md)
+
+The top five changes that would most lift how the whole game looks, from the first trailer, each with the stream that should own it:
+
+1. **Ground cover with variety** (world/terrain): fields by season and region (ploughland, stubble, pale grazing, vines, moor and heather by height, dry grass in a Mediterranean summer), a close-up texture on grass, and the green toned down; the lower half of most daytime frames is one lawn.
+2. **Trees that read as trees** (canopy/foliage): crowns by kind (broadleaf, conifer, poplar, olive), woods with edges rather than even dots, bare or bronze by season and snow, a snow cap on conifers rather than white wedges.
+3. **Light by place and season, exposure matched inside and out** (lighting/climate): stronger, warmer sun in the south and in summer, real shadows at midday, the carriage interior's exposure held to the view so the window isn't a dull hole in a white frame, a little ambient on night ground.
+4. **Water as water** (world/terrain): darker, reflecting the sky, at its own level with a shoreline, so the Mersey, lochs and the sea stop reading as pale tiles or blue walls.
+5. **House fronts with variety close up** (world/buildings): window size and rhythm, sills, doors and roof tones by the region's pack, so a street seen from the seat isn't one box repeated.
+
+Also: life between towns (traffic, people, gates and animals; the life stream), falling rain that reads as streaks outside (climate).
+
 ## Area review (round 5, 30 November 2026; docs/reviews/areas.md, the line strips)
 
 - **Greater Manchester, high: garden fences across the lineside.** From the seat between Heaton Lane and Crossley Road, long close-board slabs run across the grass between the line and the houses, and some panels stand askew on slopes. Rule: a back fence stops at the railway's own boundary (the line's fence or the formation's edge), and a panel follows the ground's slope rather than standing level on a corner.

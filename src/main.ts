@@ -655,11 +655,15 @@ function tunnelsFor(jj: Journey): TunnelDark {
   tunnels = new TunnelDark(jj.leg.features ?? [], hallsOf(jj.leg)); tunnelsOf = jj;
   return tunnels;
 }
+let moorKey = '';
 /** Now and then: the sun and the weather for where the passenger is and the clock (src/sim/sun.ts, src/sim/weather.ts). */
 function follow(clock: number): void {
   const at = toLatLon(camera.position.x, camera.position.z, origin);
   sky.setPlace(at.lat, at.lon); sky.setClock(clock);
   weather = weatherAt(clock, { lat: at.lat, lon: at.lon, height: camera.position.y }); weatherView.setWeather(weather); sky.setCloud(cloudOf());
+  // the moorland's height where the camera is (the style packs' `moor`), by 5 km square
+  const mk = `${Math.round(at.lat * 20)}_${Math.round(at.lon * 20)}`;
+  if (mk !== moorKey) { moorKey = mk; SURFACE.moor.value = buildStyleAt(PACKS, at).moor?.above ?? 1e5; }
 }
 const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
 /** A fixed camera for screenshots (window.__view.pose): x, y, z, then the point looked at; null in normal play. */
@@ -903,6 +907,8 @@ window.__view = {
   tunnel: () => ({ drawn: !!tunnels && onRail() && tunnels.inside(snap.s) && scene.getObjectByName('tunnel') !== undefined, dark: tunnels && onRail() ? tunnels.dark(snap.s + (train?.cars[j.car]?.mid ?? 0)) * (1 - outside.blend) : 0, world: world?.group.visible ?? null }),
   /** Streaming (docs/DESIGN.md, Loading): whether the world is behind the train, and the rate it's held from. */
   streaming: () => ({ behind: world?.behind() ?? false, held: heldRate }),
+  /** Where the camera is and the ground's height under it (for the checks of the Outside view's clearance). */
+  camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z, ground: ground.heightAt(camera.position.x, camera.position.z), rail: ground.railLevel(camera.position.x, camera.position.z) }),
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
   /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
   perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),

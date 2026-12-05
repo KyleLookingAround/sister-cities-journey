@@ -16,6 +16,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import baseJson from '../data/terrain/base.json';
 import { mapColor } from './palette.ts';
 import { weathered } from './materials.ts';
+import { SURFACE } from './scene.ts';
 import { BORE_MIN } from './tunnels.ts';
 import { toXZ } from '../sim/geo.ts';
 import { Track } from '../sim/route.ts';
@@ -422,6 +423,31 @@ float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
   mat.customProgramCacheKey = () => 'ground';
 }
 
+/** Moorland, by rule from the style packs (`moor.above`, src/sim/packs.ts; SURFACE.moor where the camera is): above
+ *  that height the open ground turns to moor grass, heather and bracken in drifts, its edge wandering with a noise
+ *  tens of metres up and down, never on what's paved, built or water. Drawn before the snow, so snow lies over it. */
+function moorland(mat: THREE.MeshLambertMaterial): void {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  const uniforms = { uMoorAbove: SURFACE.moor, uMoorGrass: { value: mapColor('moor-grass', '#93895d') }, uMoorHeather: { value: mapColor('moor-heather', '#6a5650') }, uMoorBracken: { value: mapColor('moor-bracken', '#86603d') } };
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    Object.assign(s.uniforms, uniforms);
+    s.vertexShader = 'varying float vMoorY;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMoorY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    s.fragmentShader = 'varying float vMoorY;\nuniform float uMoorAbove; uniform vec3 uMoorGrass; uniform vec3 uMoorHeather; uniform vec3 uMoorBracken;\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `{
+  vec2 mp = vGroundXZ;
+  float m = smoothstep(uMoorAbove, uMoorAbove + 70.0, vMoorY + (gNoise(mp / 140.0) - 0.5) * 70.0);
+  if (m > 0.0) {
+    vec3 moor = mix(uMoorGrass, uMoorHeather, smoothstep(0.35, 0.7, gNoise(mp / 55.0)));
+    moor = mix(moor, uMoorBracken, smoothstep(0.62, 0.85, gNoise(mp / 27.0 + 3.1)) * 0.75);
+    float open = 1.0 - clamp(gPaved + gWater, 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, moor * (0.9 + 0.2 * gNoise(mp / 4.0)), m * open * 0.85);
+  }
+}
+#include <specularmap_fragment>`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + '|moor';
+}
+
 /** A block as drawn: its mesh, and its vertices' own heights, to sink and raise again. */
 interface Block { i: number; j: number; mesh: THREE.Mesh; y: Float32Array; m: number; off: number }
 /** Blocks merged into one mesh, this many each way. */
@@ -445,7 +471,7 @@ export class TerrainLayer {
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
-    groundDetail(this.material); weathered(this.material);
+    groundDetail(this.material); moorland(this.material); weathered(this.material, { steep: true });
     this.addBlocks([...h.near.keys()]);
     h.onAdd = (far, near) => { for (const k of far) if (this.farMeshes.has(k)) this.farDirty.add(k); this.addBlocks(near); };
   }

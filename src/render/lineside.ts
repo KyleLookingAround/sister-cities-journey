@@ -9,6 +9,8 @@ import type { FeatureDef, SignalDef } from '../sim/types.ts';
 import { mapColor } from './palette.ts';
 import { Builder, concreteTex, matte, palesTex, type LineCtx } from './linekit.ts';
 import { farLimit } from './cull.ts';
+import { weathered } from './materials.ts';
+import { foliageAt } from '../sim/foliage.ts';
 
 type XZ = { x: number; z: number };
 /** A repeatable value in [0, 1) for an integer: the stand-ins' places never change between loads. */
@@ -56,6 +58,9 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
   const bushes: THREE.Matrix4[] = [], trunks: THREE.Matrix4[] = [], crowns: THREE.Matrix4[] = [], tint: THREE.Color[] = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
   const greens = ['scrub', 'scrub-2', 'scrub-3'].map((t, i) => mapColor(t, ['#55663a', '#6b7a3e', '#7a6a3a'][i]!));
+  // the season (src/sim/foliage.ts): a share of the scrub and saplings bare, in winter's browns, the rest green or turned
+  const browns = [mapColor('leaf-bare', '#7d7168'), mapColor('leaf-bronze', '#88714f'), mapColor('leaf-rust', '#7d5a40')];
+  const foliage = (z: number, y: number) => foliageAt(ctx.route.date, ctx.route.origin.lat - z / 111320, y);
   for (let s = 3, i = 0; s < L - 3; s += 4.5, i++) {
     if (!offDeck(s) || !mine(s)) continue;
     const p = ctx.mainPath.at(s), [l, r] = ctx.formation(s), rail = ctx.railY(p.x, p.z);
@@ -68,13 +73,15 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
       const gy = ctx.ground.heightAt(x, z); if (gy < rail - 6) continue;   // a deep drop: leave it to the world's trees
       const kind = hash(i + 3301), size = 0.6 + hash(i + 1201) * 0.75;
       q.setFromEuler(e.set(0, hash(i + 77) * 6.28, 0));
+      const f = foliage(z, gy), leafy = hash(i + 6113) < f.leaf, turned = hash(i + 6211) < f.turn;
       if (kind < 0.18) {
         const tall = 2.2 + hash(i + 2203) * 2.5;
         trunks.push(new THREE.Matrix4().compose(v.set(x, gy + tall / 2, z), q, sc.set(0.12, tall, 0.12)));
-        crowns.push(new THREE.Matrix4().compose(v.set(x, gy + tall + size * 0.6, z), q, sc.set(size * 1.4, size * 1.8, size * 1.4)));
+        if (leafy) crowns.push(new THREE.Matrix4().compose(v.set(x, gy + tall + size * 0.6, z), q, sc.set(size * 1.4, size * 1.8, size * 1.4)));
       } else {
-        bushes.push(m4.compose(v.set(x, gy + size * 0.35, z), q, sc.set(size * 1.3, size * 0.8, size * 1.1)).clone());
-        tint.push(greens[Math.floor(hash(i + 4409) * greens.length)]!);
+        bushes.push(m4.compose(v.set(x, gy + size * 0.35, z), q, sc.set(size * 1.3, size * 0.8, size * (leafy ? 1.1 : 0.8))).clone());
+        // bramble and gorse keep some green; the rest bare in winter's browns, or turned
+        tint.push(!leafy && hash(i + 6301) > 0.25 ? browns[Math.floor(hash(i + 4409) * browns.length)]! : turned ? browns[1 + (i % 2)]! : greens[Math.floor(hash(i + 4409) * greens.length)]!);
       }
     }
   }
@@ -88,9 +95,9 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
       list.forEach((i, j) => { im.setMatrixAt(j, ms[i]!); if (colours) im.setColorAt(j, colours[i]!); }); im.computeBoundingSphere(); k.add(farLimit(im, SCRUB_FAR));
     }
   };
-  inst(leaf, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), bushes, 'scrub', tint);
+  inst(leaf, weathered(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })), bushes, 'scrub', tint);
   inst(new THREE.BoxGeometry(1, 1, 1), matte('sapling-trunk', '#5a4636'), trunks, 'saplings');
-  inst(leaf, matte('scrub-2', '#6b7a3e', undefined, { flatShading: true }), crowns, 'sapling-crowns');
+  inst(leaf, weathered(matte('scrub-2', '#6b7a3e', undefined, { flatShading: true })), crowns, 'sapling-crowns');
 
   // a palisade along the top of each cutting: where the ground has climbed most of the way to the cutting's top
   for (const f of cuttings) cuttingFence(ctx, f, pales, steel);

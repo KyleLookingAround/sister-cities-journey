@@ -1,0 +1,29 @@
+{
+ "id": "west-yorkshire",
+ "note": "Leeds to Bradford and Halifax (docs/ROADMAP.md, Skeleton lines upgraded: rank 7): the Calder Valley line out of Leeds by New Pudsey to Bradford Interchange, and from there (a terminus: the trains reverse, and here a passenger changes, the builder laying no path that reverses) on to Halifax, on the backbone's Leeds. In Greater Manchester's frame with the rest of the North, the world from the Yorkshire and the Humber extract.",
+ "region": "manchester",
+ "extracts": [
+  "yorkshire_and_the_humber-latest.osm.pbf"
+ ],
+ "lines": [
+  {
+   "id": "leeds-bradford",
+   "stations": [
+    "Leeds",
+    "Bramley",
+    "New Pudsey",
+    "Bradford Interchange"
+   ],
+   "both": true
+  },
+  {
+   "id": "bradford-halifax",
+   "stations": [
+    "Bradford Interchange",
+    "Low Moor",
+    "Halifax"
+   ],
+   "both": true
+  }
+ ]
+}

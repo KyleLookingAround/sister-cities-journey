@@ -277,9 +277,11 @@ const idle = (): Promise<void> => new Promise(r => { const ric = (globalThis as 
  *  (docs/DESIGN.md, Loading). Nothing is kept here; the files are only fetched. Returns the start's (lat, lon) and the
  *  corridors, for the terrain's own prefetch. */
 export async function prefetchStart(c: Choice): Promise<{ at: [number, number]; corridors: string[] } | null> {
+  if (!NET.places[c.from]) return null;
+  // (a journey on skeleton lines: its countries' places and lines first, so it can be planned; kept for later too)
+  await idle(); await loadLinesFor(c.from, c.to).catch(() => null);
   const p0 = NET.places[c.from]; if (!p0) return null;
   const ways = waysAt(c, 0); if (!ways.length) return null;
-  await idle();
   const n = needs(NET, ways), jobs: (() => Promise<unknown>)[] = [];
   const one = (f: (() => Promise<unknown>) | undefined) => { if (f) jobs.push(() => retrying(f, 2)); };
   for (const id of n.places) one(PLACES[`../data/network/places/${id}.json`]);

@@ -28,7 +28,7 @@
      laths, posts, wire, mesh and railings */
   --map-bound-drystone:#8b877c; --map-bound-stone:#a99c84; --map-bound-coping:#c4bdae; --map-bound-wood:#75583c;
   --map-bound-lath:#a2865f; --map-bound-post:#6a5640; --map-bound-wire:#5c5f63; --map-bound-mesh:#6c766f; --map-bound-railing:#26292c;
-  --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40; --map-leaf-summer:#4f6a36; --map-leaf-fresh:#7b9a4a;
+  --map-leaf:#646f45; --map-leaf-ever:#2f4532; --map-leaf-hedge:#3f5a36; --map-leaf-bare:#7d7168; --map-leaf-bronze:#88714f; --map-leaf-rust:#7d5a40; --map-leaf-gold:#9c8640; --map-leaf-spring:#7a9446; --map-leaf-summer:#4f6a36; --map-moor-grass:#93895d; --map-moor-heather:#6a5650; --map-moor-bracken:#86603d; --map-winter-rock:#6f6a5f;
   /* the named landmarks drawn by shape (src/render/landmark-shapes.ts) */
   --map-lm-stone:#ddd6c6; --map-lm-sandstone:#9b5a46; --map-lm-brick:#8e4d38; --map-lm-mill:#8a4a35; --map-lm-slate:#50565c; --map-lm-copper:#7fa595; --map-lm-terracotta:#c07a55; --map-lm-glass:#7f97a8; --map-lm-clock-face:#efeadb; --map-lm-clock-glow:#ffe9b0; --map-lm-floodlight:#ffd9a0; --map-concourse-roof:#5d6268;
   --map-trunk:#56473b; --map-branch:#4e443d;
@@ -39,7 +39,7 @@
   --map-crossing-steel:#5d6366; --map-crossing-white:#e9e7e0; --map-crossing-red:#b3261e; --map-crossing-lamp:#3a1010; --map-crossing-lamp-lit:#ff3a22; --map-crossing-boom:#ffffff;
   /* fields one from the next by a rule (src/render/buildings.ts): late-November leys, pale grazing, stubble and
      ploughland; the hedgerows along their edges seen from afar */
-  --map-field-lush:#5f8240; --map-field-pale:#8a9459; --map-field-stubble:#a39a63; --map-field-plough:#6b5a44; --map-hedgerow:#34482c;
+  --map-field-lush:#5f8240; --map-field-pale:#8a9459; --map-field-stubble:#a39a63; --map-field-plough:#6b5a44; --map-field-rape:#c9b83a; --map-field-hay:#a3a362; --map-field-corn:#b4a159; --map-hedgerow:#34482c;
   --map-water-sky:#7d93a8;
 
   /* the line: track, stations, landmarks */

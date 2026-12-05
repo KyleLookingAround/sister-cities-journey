@@ -260,6 +260,9 @@ for (const [r, [from, to]] of Object.entries(REVIEW)) {
 // clear of the hillside, not sit in its trees
 Object.assign(MOMENTS, {
   'review-tunnel-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'alongside', 55); } },
+  // the Outside cameras over steep ground (the coordinator's: 25 s after Rugnux alongside, Behind at 80 per cent)
+  'review-albula-rugnux-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /rugnux/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 25 : j.duration * 0.6); j.outside(true, 'alongside', 55); } },
+  'review-albula-chase-80': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { j.jumpTo(j.duration * 0.8); j.outside(true, 'chase', 45); } },
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
 });
 // the meeting places (docs/DESIGN.md, Where things meet): roads over and under the line, level crossings, rivers and
