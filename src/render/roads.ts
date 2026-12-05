@@ -58,7 +58,6 @@ function vehicle(len: number, wid: number, low: number, high: number, cabin: [nu
 export class RoadTraffic {
   readonly group = new THREE.Group();
   private streets = new Map<string, Street[]>();
-  private nextId = 1;
   private mesh: THREE.InstancedMesh;
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1); private up = new THREE.Vector3(0, 1, 0);
   private colours: THREE.Color[];
@@ -95,7 +94,9 @@ export class RoadTraffic {
         if (i) L += Math.hypot(x - c.pts[i * 2 - 2]!, z - c.pts[i * 2 - 1]!); cum[i] = L;
       }
       if (L < 30) continue;
-      list.push({ id: this.nextId++, pts: c.pts, cum, L, w: c.w, per: k[1], speed: k[2], minX, maxX, minZ, maxZ, stops: [], stopsV: -1 });
+      // (its number from where it runs, never the order the squares came in: the same street the same traffic)
+      const id = (Math.imul(Math.round(c.pts[0]! * 2), 73856093) ^ Math.imul(Math.round(c.pts[1]! * 2), 19349663) ^ Math.imul(Math.round(c.pts[c.pts.length - 2]! * 2), 83492791) ^ Math.imul(Math.round(L * 4), 2654435761 | 0)) & 0x3fffffff;
+      list.push({ id, pts: c.pts, cum, L, w: c.w, per: k[1], speed: k[2], minX, maxX, minZ, maxZ, stops: [], stopsV: -1 });
     }
     this.streets.set(key, list);
   }

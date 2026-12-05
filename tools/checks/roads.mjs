@@ -12,8 +12,8 @@ export default async function ({ open, ok, side, out }) {
     if (low) { await page.evaluate(() => { const k = 'twin-towns-prefs-v1', p = JSON.parse(localStorage.getItem(k) || '{}'); p.quality = 'low'; localStorage.setItem(k, JSON.stringify(p)); }); await page.reload(); }
     await ready(page);
     await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('feature:stockport-viaduct', -5); });
-    // (the squares round it streamed in, then two counts a moment apart at the same journey time)
-    await page.waitForTimeout(8000);
+    // (the squares round it streamed in: none still wanted, a moment apart; then two counts at the same journey time)
+    await page.waitForFunction(() => { const w = window.__view.stats().world; const ok = w && w.pending === 0; window.__settle = ok ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 6; }, null, { timeout: 90000, polling: 500 });
     const a = await page.evaluate(() => window.__view.roads()); await page.waitForTimeout(500);
     const b = await page.evaluate(() => window.__view.roads());
     return { a, b };
