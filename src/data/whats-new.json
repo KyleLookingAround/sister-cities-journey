@@ -1,6 +1,14 @@
 [
   {
     "date": "2026-12-05",
+    "id": "2026-12-05-connections",
+    "items": [
+      "Fixed a journey getting stuck on a black screen after a change, waiting for a train that had already gone: you now always take the next one.",
+      "From London Euston to Paris you now walk to St Pancras for the Eurostar instead of riding two Tube trains."
+    ]
+  },
+  {
+    "date": "2026-12-05",
     "id": "2026-12-05-roads",
     "items": [
       "Cars, vans and buses now move on the streets beside the line, busiest at the rush hours, and queue at level crossings while the barriers are down."

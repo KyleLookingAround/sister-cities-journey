@@ -10,6 +10,9 @@
 // the same trip.
 import { rand } from './random.ts';
 import { Journey, frameXZ, secs, hhmm, railLeg, type Pax, type PlatformFrame } from './journey.ts';
+
+/** Seconds after midnight to the timetable's "HH:MM[:SS]" (past midnight the hours run on). */
+const clockOf = (t: number): string => { const r = Math.round(t), h = Math.floor(r / 3600), m = Math.floor(r / 60) % 60, x = r % 60; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + (x ? ':' + String(x).padStart(2, '0') : ''); };
 import { choosable, runsOf } from './services.ts';
 import { Walk, type WalkPoint } from './walk.ts';
 import { BusRide } from './bus.ts';
@@ -74,12 +77,14 @@ export class Trip {
     const rep = this.way.replace;
     if (this.blocked.blocked && rep) { const i = ids.indexOf(rep.legs[0]!); if (i >= 0) ids = [...ids.slice(0, i), ...rep.with, ...ids.slice(i + rep.legs.length)]; }
     const legs = ids.map(id => route.legs.find(l => l.id === id)).filter((l): l is LegDef => !!l);
-    let clock = first ? first.start : secs(route.start);
+    // (a way that starts on foot, out of sight, to the station of the first train: the walk's minutes before that train)
+    const firstRail = legs.findIndex(l => l.kind === 'rail'), lead = legs.slice(0, Math.max(0, firstRail)).reduce((m, l) => m + (l.kind === 'walk' && l.hidden ? (l.minutes ?? 3) * 60 : 0), 0);
+    let clock = first ? first.start - lead : secs(route.start);
     let where: Spot | null = null;
     for (let k = 0; k < legs.length; k++) {
       const leg = legs[k]!, next = legs[k + 1];
       if (leg.kind === 'rail') {
-        const at = clock, j = k === 0 && first && leg.id === first.leg.id ? first : this.connect(leg, () => at, opts);
+        const at = clock, j = k === firstRail && first && leg.id === first.leg.id ? first : this.connect(leg, () => at, opts);
         this.steps.push({ kind: 'rail', leg, journey: j, start: j.start, end: j.tArrived });
         const p = j.at(j.tArrived).pax, f = j.frames[p.frame] ?? j.frames[0]!, q = frameXZ(f, p.u, p.v), last = j.stops[j.stops.length - 1]!;
         where = { x: q.x, z: q.z, place: last.id, platform: last.platform, frame: f, v: p.v };
@@ -128,7 +133,8 @@ export class Trip {
   private connect(leg: RailLegDef, reach: (platform: string) => number, opts: TripOptions): Journey {
     const runs = choosable(runsOf(leg)).map(r => ({ r, dep: secs(r.leg.calls[0]?.dep ?? '0') })).sort((a, b) => a.dep - b.dep);
     const place = leg.from, mct = this.route.places[place]?.mct ?? MCT_DEFAULT;
-    const fj = this.firstJourney;
+    // (straight off a train, the one just before: its timetabled arrival; after a walk or a coach, when they get there)
+    const before = this.steps[this.steps.length - 1], fj = before?.kind === 'rail' ? before.journey : null;
     const ttArr = fj ? (() => { const l = fj.stops[fj.stops.length - 1]!; return Number.isNaN(l.ttArr) ? fj.start + l.arr : fj.start + l.ttArr; })() : reach('');
     const deps: Departure[] = runs.map(({ r, dep }) => ({ id: r.id, dep: hhmm(dep), platform: r.leg.calls[0]?.platform ?? '', operator: r.leg.service.operator, headsign: r.leg.service.headsign, depAt: dep }));
     const journeyFor = (i: number) => { const d = deps[i]!; return new Journey(this.route, this.seedFor(d.id), { leg: leg.id, run: d.id, seat: opts.seat ?? {}, alter: false, arriveAt: reach(d.platform) }); };
@@ -144,9 +150,37 @@ export class Trip {
     }
     let takenI = opts.miss ? plannedI + 1 : plannedI, j: Journey | null = null;
     for (; takenI < deps.length; takenI++) { j = made(takenI); if (j) break; }
-    if (!j) { takenI = deps.length - 1; j = journeyFor(takenI); }
+    // none of those offered can be made (the trains before ran late, or the walks took longer than planned): never a
+    // train that has gone, but the next of the same service, at its interval, till one can be
+    if (!j) {
+      const more = this.later(leg, reach);
+      if (more) { deps.push(...more.deps); for (takenI = deps.length - more.deps.length; takenI < deps.length; takenI++) { j = made(takenI); if (j) break; } }
+      if (!j) { takenI = deps.length - 1; j = journeyFor(takenI); }
+    }
     if (!this.connection) (this as { connection: Connection | null }).connection = { place, mct, departures: deps, planned: deps[plannedI]!, taken: deps[takenI]!, missed: takenI !== plannedI, reach: j.start };
     return j;
+  }
+
+  /** More departures of a leg beyond those the route offers: its last run again every interval (the gap between its
+   *  last two, else 10 minutes), every time shifted, until one leaves after the passenger can reach it; the leg in the
+   *  route given them (a new route: the old one is left as it was). */
+  private later(leg: RailLegDef, reach: (platform: string) => number): { deps: Departure[] } | null {
+    const list = leg.services ?? [], own = list.filter(r => !r.alt);
+    const base = own[own.length - 1]; if (!base) return null;
+    const depOf = (r: typeof base) => secs((r.calls ?? leg.calls)[0]?.dep ?? '0');
+    const gap = own.length > 1 ? Math.max(120, depOf(base) - depOf(own[own.length - 2]!)) : 600;
+    const shift = (hm: string | undefined, by: number) => (hm === undefined ? undefined : clockOf(secs(hm) + by));
+    const out: RailLegDef['services'] = [], deps: Departure[] = [];
+    for (let n = 1; n <= 40; n++) {
+      const by = gap * n, calls = (base.calls ?? leg.calls).map(c => ({ ...c, ...(c.arr !== undefined ? { arr: shift(c.arr, by)! } : {}), ...(c.dep !== undefined ? { dep: shift(c.dep, by)! } : {}) }));
+      const id = `${base.id}+${n}`, dep = secs(calls[0]?.dep ?? '0');
+      out!.push({ ...base, id, calls });
+      deps.push({ id, dep: hhmm(dep), platform: calls[0]?.platform ?? '', operator: (base.service ?? leg.service).operator, headsign: (base.service ?? leg.service).headsign, depAt: dep });
+      if (dep >= reach(calls[0]?.platform ?? '') + 2 * CATCH + 120) break;
+    }
+    const legX: RailLegDef = { ...leg, services: [...list, ...out!] };
+    (this as { route: RouteDef }).route = { ...this.route, legs: this.route.legs.map(l => (l.id === leg.id ? legX : l)) };
+    return { deps };
   }
 
   /** A walk leg's way: out of sight, the place's paths between two platforms, or the leg's own path. */

@@ -692,6 +692,9 @@ function frame(now: number): void {
   T = together ? together.t(j, advance(T + dt)) : advance(T + dt);
   if (together?.takeJump()) { sound.stopSpeech(); skipSays(); }
   if (!onRail()) { legsFrame(real, dt); return; }
+  // (a walk's or a coach's fade and its card, cleared once the train's step begins: the hidden walk to a platform hands
+  // over faded out, and nothing else would lift it)
+  if (legs.fade || legs.caption) { legs.fade = 0; legs.caption = ''; hud.fade(0, ''); }
   j.at(T, snap);
   const tv = train!;
   // the train, its doors and who's aboard
