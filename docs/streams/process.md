@@ -2,7 +2,7 @@
 
 ## Status
 
-5 December 2026: the Check workflow runs on every push to `stream/**`, the coordinator's branch and `main` (rules, tests and the build once, then 26 browser groups in eight jobs balanced by time, about 40 minutes a shard on a 2-core runner; a job summary with failures, perf numbers and measured minutes; `fresh` fails a stream branch more than five `src/` commits behind the coordinator's). Timeouts stretch by a calibration at the start of each run, times the pages side by side. What's new is one file per entry; coverage is generated at build time; the packs and the network's index merge by key and id; `docs/OWNERS.md` lists who owns what.
+5 December 2026: the Check workflow runs on every push to `stream/**`, the coordinator's branch and `main` (rules, tests and the build once, then 26 browser groups in ten jobs balanced by time, about 40 minutes a shard on a 2-core runner; a job summary with failures, perf numbers and measured minutes; `fresh` fails a stream branch more than five `src/` commits behind the coordinator's). Timeouts stretch by a calibration at the start of each run, times the pages side by side. What's new is one file per entry; coverage is generated at build time; the packs and the network's index merge by key and id; `docs/OWNERS.md` lists who owns what.
 
 ## Next
 
@@ -20,4 +20,4 @@ Rebalance the shards (MINUTES in tools/check.mjs) when the summary's measured mi
 ## Suggestions
 
 - At the first release, make the Pages publish wait for the Check run on `main`.
-- The repository is private, so every Check run spends Actions minutes (the build plus eight browser jobs per push); if minutes run short, run only the groups a push can break on `stream/**` (`tools/check.mjs --changed <merge-base>`) and everything on the coordinator's branch.
+- The repository is private, so every Check run spends Actions minutes (the build plus ten browser jobs per push); if minutes run short, run only the groups a push can break on `stream/**` (`tools/check.mjs --changed <merge-base>`) and everything on the coordinator's branch.

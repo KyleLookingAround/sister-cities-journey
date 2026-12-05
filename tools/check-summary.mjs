@@ -25,7 +25,7 @@ out.push('');
 out.push(Object.entries(jobs).filter(([, v]) => v).map(([k, v]) => `${k}: **${v}**`).join(' · '));
 // a shard with no results crashed or timed out before it could write them
 const shards = new Set(runs.map(r => r.shard?.split('/')[0]));
-const missing = [1, 2, 3, 4, 5, 6, 7, 8].filter(i => !shards.has(String(i)) && files.includes(`shard-${i}.log`));
+const missing = Array.from({ length: Math.max(10, ...runs.map(r => +(r.shard?.split('/')[1] ?? 0))) }, (_, i) => i + 1).filter(i => !shards.has(String(i)) && files.includes(`shard-${i}.log`));
 if (missing.length) out.push('', `Shards with no results (stopped before the end; see their logs): ${missing.join(', ')}`);
 if (existsSync(join(dir, 'build.log'))) {
   const b = readFileSync(join(dir, 'build.log'), 'utf8').split('\n').filter(l => /^(FAIL|not ok|build:)|error TS\d+|# fail [1-9]/.test(l.trim()));
@@ -59,6 +59,10 @@ if (groups.length) {
     const slow = runs.find(r => (r.shard ?? '') === g.shard)?.slow || 1;
     return [g.group, Math.max(0.1, Math.round(g.minutes / slow * 10) / 10)];
   }));
+  // groups with no minutes in tools/check.mjs are balanced as a guess: add them
+  let listed = null; try { listed = new Set([...(readFileSync(new URL('./check.mjs', import.meta.url), 'utf8').match(/const MINUTES = \{([^}]*)\}/)?.[1] ?? '').matchAll(/'?([\w-]+)'?:/g)].map(m => m[1])); } catch { /* not there */ }
+  const unlisted = listed ? [...new Set(groups.map(g => g.group))].filter(g => !listed.has(g)) : [];
+  if (unlisted.length) out.push('', `**Groups with no minutes in tools/check.mjs** (balanced as a guess; add them from below): ${unlisted.join(', ')}`);
   out.push('', '<details><summary>MINUTES as measured (for tools/check.mjs)</summary>', '', '```js', `const MINUTES = ${JSON.stringify(per).replace(/"(\w+)":/g, (_, k) => /^[a-z]\w*$/.test(k) ? `${k}: ` : `'${k}': `).replace(/"([\w-]+)":/g, "'$1': ").replace(/,/g, ', ')};`, '```', '', '</details>');
 }
 console.log(out.join('\n'));

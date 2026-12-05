@@ -112,7 +112,7 @@ const results = []; const ok = (name, pass, info) => { results.push({ group: run
 const ignorable = m => /fonts\.(googleapis|gstatic)|ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|net::|WebGL|GPU stall|status of 429/.test(m);
 
 // The tiles from the outside hosts (the lines' tiles on Supabase storage, OpenFreeMap's, the elevation tiles) are fetched
-// once a run and kept here for every page after, at most EXT_AT_ONCE at a time: eight CI shards each loading the same
+// once a run and kept here for every page after, at most EXT_AT_ONCE at a time: the CI shards each loading the same
 // tiles for every page otherwise get 429s from the free host, and it's fairer to the hosts. Only whole 200s are kept, up
 // to EXT_MAX bytes. CHECK_TILE_CACHE=0 to fetch them as the page would.
 const EXTERNAL = /supabase\.co\/storage\/|tiles\.openfreemap\.org|elevation-tiles-prod/, EXT_AT_ONCE = 4, EXT_MAX = 400 * 1024 * 1024;
@@ -190,14 +190,16 @@ const groups = readdirSync(join(root, 'tools/checks')).filter(f => f.endsWith('.
 const unknown = named.filter(g => !groups.includes(g));
 if (unknown.length) { console.log(`no check group "${unknown[0]}"; the groups are ${groups.join(', ')}`); process.exit(1); }
 // Shards are balanced by each group's minutes on a CI runner, heaviest first onto the lightest shard; a group not
-// listed counts as one minute.
+// listed counts as UNLISTED minutes (a new group is often a heavy one, and one counted light can sink a shard: roads did)
+// until its measured minutes are added from the Check summary.
 // Minutes per group on the reference machine (an unloaded 4-core web session, SLOW 1), as the Check workflow's summary
 // measures them (its MINUTES, each group's minutes on a CI runner divided by that runner's SLOW); update from it when
 // the shards drift out of balance.
-const MINUTES = { aboard: 2.2, camera: 20.3, coverage: 0.6, crossing: 0.7, crowd: 0.6, europe: 5.1, junctions: 1.7, layout: 15.4, life: 2.1, loading: 1, long: 10.3, menus: 5.4, online: 0.4, perf: 16, 'perf-desktop': 16, picker: 7.8, ride: 8.6, rules: 0.1, slice: 5.2, sound: 0.4, start: 3.5, stream: 8.4, tier0: 4.5, transit: 6.1, 'walk-in': 2.1, whatsnew: 2.5 };
+const MINUTES = { aboard: 2.2, camera: 20.3, chain: 0.5, coverage: 0.6, crossing: 0.7, crowd: 0.6, europe: 5.1, junctions: 1.7, layout: 15.4, life: 2.1, loading: 1, long: 10.3, menus: 5.4, online: 0.4, perf: 16, 'perf-desktop': 16, picker: 7.8, ride: 8.6, roads: 9.5, rules: 0.1, slice: 5.2, sound: 0.4, start: 3.5, stream: 8.4, tier0: 4.5, transit: 6.1, 'walk-in': 2.1, whatsnew: 2.5 };
+const UNLISTED = 8;
 const shardOf = new Map(), load = shard ? Array(shard[1]).fill(0) : [];
-if (shard) for (const g of [...groups].sort((a, b) => (MINUTES[b] ?? 1) - (MINUTES[a] ?? 1) || a.localeCompare(b))) {
-  const i = load.indexOf(Math.min(...load)); shardOf.set(g, i); load[i] += MINUTES[g] ?? 1;
+if (shard) for (const g of [...groups].sort((a, b) => (MINUTES[b] ?? UNLISTED) - (MINUTES[a] ?? UNLISTED) || a.localeCompare(b))) {
+  const i = load.indexOf(Math.min(...load)); shardOf.set(g, i); load[i] += MINUTES[g] ?? UNLISTED;
 }
 // --changed <commit>: only the groups whose opening comment's "Covers:" line matches a file changed since that commit
 // (globs, with @page for what every page loads and @sim for the game), plus ALWAYS, plus any group whose own file
@@ -233,7 +235,7 @@ for (const g of groups) if (wanted(g)) {
   const t0 = Date.now(); running = g;
   // a group that hangs fails by name after LIMIT (three times its minutes, ten at least) rather than holding the shard
   // until the job's own limit, which reports nothing
-  const limit = Math.round(Math.max(10, 3 * (MINUTES[g] ?? 1)) * 60000 * SLOW);
+  const limit = Math.round(Math.max(10, 3 * (MINUTES[g] ?? UNLISTED)) * 60000 * SLOW);
   let timer; const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`it took longer than ${limit / 60000} min`)), limit); });
   try { await Promise.race([late, (await import(pathToFileURL(join(root, 'tools/checks', g + '.mjs')).href)).default({ open, ok, side, root, out, url, SAVE_KEY, scale, get slow() { return SLOW; }, get browser() { return getBrowser(); } })]); }
   catch (e) { const msg = String(e && e.message || e).split('\n')[0].slice(0, 200); ok(`${g}: *`, false, 'the group stopped: ' + msg); }

@@ -1,7 +1,7 @@
 name: Check
 
 # Every push to a stream branch, the coordinator's branch and main: the rules, the sim tests and the build once, then
-# every browser check group (tools/checks/) as eight parallel jobs balanced by time (tools/check.mjs --shard, MINUTES),
+# every browser check group (tools/checks/) as ten parallel jobs balanced by time (tools/check.mjs --shard, MINUTES),
 # and a summary of the lot as the run's job summary (tools/check-summary.mjs): the groups, what passed and failed, the
 # perf numbers and the machine's speed (the checks stretch their timeouts by it, tools/check.mjs calibrate).
 # A stream branch also fails `fresh` when it's more than a few commits that touch src/ behind the coordinator's branch:
@@ -84,8 +84,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
-    timeout-minutes: 90
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -118,11 +118,11 @@ jobs:
         with:
           name: dist
           path: dist
-      - name: Browser checks, shard ${{ matrix.shard }} of 8
+      - name: Browser checks, shard ${{ matrix.shard }} of 10
         run: |
           mkdir -p build/check
           set -o pipefail
-          node tools/check.mjs --shard ${{ matrix.shard }}/8 2>&1 | tee build/check/shard-${{ matrix.shard }}.log
+          node tools/check.mjs --shard ${{ matrix.shard }}/10 2>&1 | tee build/check/shard-${{ matrix.shard }}.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
