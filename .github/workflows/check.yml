@@ -1,0 +1,157 @@
+name: Check
+
+# Every push to a stream branch, the coordinator's branch and main: the rules, the sim tests and the build once, then
+# every browser check group (tools/checks/) as ten parallel jobs balanced by time (tools/check.mjs --shard, MINUTES),
+# and a summary of the lot as the run's job summary (tools/check-summary.mjs): the groups, what passed and failed, the
+# perf numbers and the machine's speed (the checks stretch their timeouts by it, tools/check.mjs calibrate).
+# A stream branch also fails `fresh` when it's more than a few commits that touch src/ behind the coordinator's branch:
+# merge that in first. A session pushes, waits for this run on its branch, fixes what fails and reports only when it's
+# green, with the run's URL (docs/STREAM-BRIEF.md).
+on:
+  push:
+    branches: ['stream/**', 'ccr-6f60bd2f-tyh2n9', 'main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a newer push to the same branch replaces a run still going (main's always finish)
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Ubuntu 24.04, not ubuntu-latest: Playwright's Chromium won't install on 26.04 yet
+env:
+  COORDINATOR: ccr-6f60bd2f-tyh2n9
+  # how many of the coordinator's commits that touch src/ a stream branch may lack
+  FRESH_MAX: 5
+
+jobs:
+  fresh:
+    if: startsWith(github.ref, 'refs/heads/stream/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Behind the coordinator's branch?
+        run: |
+          git fetch -q --filter=blob:none origin "$COORDINATOR"
+          behind=$(git rev-list --count HEAD..FETCH_HEAD -- src/)
+          echo "### Base" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$behind" -gt "$FRESH_MAX" ]; then
+            msg="This branch is $behind commits that touch src/ behind $COORDINATOR (at most $FRESH_MAX). Merge it in first: git fetch origin $COORDINATOR && git merge origin/$COORDINATOR, run the checks, push again."
+            echo "::error title=Branch is behind $COORDINATOR::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "$behind commits that touch src/ behind $COORDINATOR (at most $FRESH_MAX): fine." >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Rules, tests and the build
+        run: |
+          mkdir -p build/check
+          set -o pipefail
+          (node tools/rules.mjs && npm test && node tools/build.mjs) 2>&1 | tee build/check/build.log
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check-build
+          path: build/check
+          if-no-files-found: ignore
+
+  browser:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - id: pw-version
+        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      - run: npx playwright install --with-deps chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+      - run: npx playwright install-deps chromium
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 10
+      # the web sessions' fonts (Inter for system-ui), so a layout measures the same here as there
+      - name: Fonts
+        run: |
+          sudo apt-get install -y -q fonts-inter
+          sudo cp .github/fonts/56-prefer-inter.conf /etc/fonts/conf.d/
+          fc-cache -f >/dev/null
+          fc-match system-ui
+        timeout-minutes: 5
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Browser checks, shard ${{ matrix.shard }} of 10
+        run: |
+          mkdir -p build/check
+          set -o pipefail
+          node tools/check.mjs --shard ${{ matrix.shard }}/10 2>&1 | tee build/check/shard-${{ matrix.shard }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check-${{ matrix.shard }}
+          path: build/check
+          if-no-files-found: ignore
+
+  summary:
+    needs: [fresh, build, browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: check-*
+          path: build/check
+          merge-multiple: true
+      - name: Summary
+        env:
+          FRESH: ${{ needs.fresh.result }}
+          BUILD: ${{ needs.build.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: node tools/check-summary.mjs build/check >> "$GITHUB_STEP_SUMMARY"
+      - name: All green?
+        run: |
+          for r in "${{ needs.fresh.result }}" "${{ needs.build.result }}" "${{ needs.browser.result }}"; do
+            case "$r" in success|skipped) ;; *) echo "::error::a job ended $r: see the summary"; exit 1;; esac
+          done

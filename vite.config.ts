@@ -82,6 +82,16 @@ function chunkedBases(): Plugin {
   };
 }
 
+// The generated data (tools/generate.mjs: the coverage numbers, What's new combined) for npm run dev; a build has written
+// it already (tools/build.mjs)
+function generated(): Plugin {
+  const tool = './tools/generate.mjs';
+  return {
+    name: 'twin-towns-generated',
+    async configResolved(c) { if (c.command === 'serve') ((await import(/* @vite-ignore */ tool)) as { generate: () => void }).generate(); },
+  };
+}
+
 // GitHub Pages serves the site under /sister-cities-journey/
 export default defineConfig({
   // each JSON module as JSON.parse("…"), not an object literal: the bundler builds no syntax tree for 100 MB of data
@@ -96,5 +106,5 @@ export default defineConfig({
     // two pages: the game and the Coverage page, which has its own script and styles and adds nothing to the game's
     rollupOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), coverage: fileURLToPath(new URL('coverage.html', import.meta.url)) }, output: { manualChunks: id => (id.includes('/node_modules/three/') ? 'three' : undefined) } },
   },
-  plugins: [chunkedBases(), dropNotes()],
+  plugins: [generated(), chunkedBases(), dropNotes()],
 });

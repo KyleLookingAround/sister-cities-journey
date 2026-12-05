@@ -1,8 +1,8 @@
 name: Publish to GitHub Pages
 
 # Prototype phase: builds and deploys on every push to main that can change the page. The rules, the sim tests and
-# the type check run first (seconds); the browser checks are run locally with npm run check until a Check main
-# workflow joins them.
+# the type check run first (seconds); the browser checks run alongside in the Check workflow (check.yml), which doesn't
+# hold the deploy back yet (at the first release, make it).
 on:
   push:
     branches: [main]
@@ -13,6 +13,9 @@ on:
       - 'vite.config.ts'
       - 'tsconfig.json'
       - 'tools/build.mjs'
+      - 'tools/generate.mjs'
+      - 'tools/whats-new.mjs'
+      - 'tools/coverage.mjs'
       - 'tools/rules.mjs'
       - 'test/**'
       - 'package.json'

@@ -89,7 +89,8 @@ export async function measure(browser, url, [from, to], { throttle = null, rideF
 /** A returning player's start: a first visit with the device's cache on (public/sw.js), left on the start screen until
  *  its idle prefetching is done, then the page again; ms to the second start screen and the bytes it still fetched from
  *  the network (not from the cache). With `other`, the second visit is to that journey instead (one prefetched). */
-export async function again(browser, url, [from, to], { throttle = null, other = null, settle = 60000 } = {}) {
+// slow: the check run's SLOW (tools/check.mjs), stretching the waits for the first visit's fetching ahead
+export async function again(browser, url, [from, to], { throttle = null, other = null, settle = 60000, slow = 1 } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => { window.__seed = 1; window.__walkIn = false; window.__markRequests = true; if (!localStorage.getItem('twin-towns-prefs-v1')) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ shadows: false, sharp: false })); });
   const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
@@ -97,8 +98,8 @@ export async function again(browser, url, [from, to], { throttle = null, other =
   if (throttle) await cdp.send('Network.emulateNetworkConditions', throttle);
   const startUp = () => page.waitForFunction(() => document.getElementById('loading')?.classList.contains('gone') && document.querySelector('section.start:not(.gone)'), null, { timeout: 600000, polling: 100 }).then(() => true, () => false);
   await page.goto(`${url}?from=${from}&to=${to}`, { timeout: 0 }); await startUp();
-  await page.waitForFunction(() => window.__prefetched && navigator.serviceWorker?.controller, null, { timeout: settle, polling: 500 }).catch(() => {});
-  await page.waitForTimeout(5000);   // the worker's keeping done
+  await page.waitForFunction(() => window.__prefetched && navigator.serviceWorker?.controller, null, { timeout: Math.round(settle * slow), polling: 500 }).catch(() => {});
+  await page.waitForTimeout(Math.round(5000 * slow));   // the worker's keeping done
   let marked = false, bytes = 0, reqs = 0, cached = 0; const seen = new Map();
   cdp.on('Network.requestWillBeSent', e => { if (/\/mark-start$/.test(e.request.url)) marked = true; else if (!marked) seen.set(e.requestId, false); });
   cdp.on('Network.responseReceived', e => { if (seen.has(e.requestId) && e.response.fromServiceWorker) seen.set(e.requestId, true); });

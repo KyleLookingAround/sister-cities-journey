@@ -1,0 +1,4 @@
+# The JSON files many branches edit at once merge by key and by id (tools/json-merge.mjs), not by line. The driver is
+# registered per clone (.claude/hooks/session-start.sh); without it git merges these by line as usual.
+src/data/packs/**/*.json merge=json-by-id
+src/data/network/network.json merge=json-by-id
