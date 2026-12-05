@@ -44,7 +44,7 @@
   /* the land by region and season (src/sim/land.ts, docs/ART.md, Ground): each region's grass (Atlantic a cool damp
      green, continental a yellower one, Mediterranean olive, Alpine a clear meadow green), the grass fresh in spring,
      burnt in a dry summer and straw in a cold winter; the field crops through the year; the soil */
-  --map-grass-atlantic:#64714a; --map-grass-continental:#6e7546; --map-grass-mediterranean:#7c7852; --map-grass-alpine:#617a40;
+  --map-grass-atlantic:#64714a; --map-grass-continental:#6e7546; --map-grass-mediterranean:#717849; --map-grass-alpine:#617a40;
   --map-grass-fresh:#7a9142; --map-grass-dry:#a89870; --map-grass-dormant:#8c8566;
   --map-field-cereal:#6c8a3a; --map-field-maize:#5a7034; --map-field-meadow:#7f8a4e;
   --map-field-vine:#4c6a2c; --map-field-vine-turn:#a5702e; --map-field-vine-bare:#6e5a48; --map-field-orchard:#3d5631;

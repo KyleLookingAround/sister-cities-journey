@@ -32,7 +32,7 @@ outside; the carriage a little darker than the view by day and brighter than it 
 The ground is the lower half of most frames, so it carries the most weight.
 
 - **Grass by palette** (pack `build.land.grass`): Atlantic `#64714a` (Britain, the Low Countries, Brittany and
-  Normandy), continental `#6e7546` (northern France to Bavaria), Mediterranean `#7c7852` (the Languedoc, Italy),
+  Normandy), continental `#6e7546` (northern France to Bavaria), Mediterranean `#717849` (the Languedoc, Italy),
   Alpine `#617a40` (Switzerland, Austria). Pulled towards fresh `#7a9142` in the spring flush, burnt `#a89870` in a
   hot dry summer and dormant straw `#8c8566` after a cold or frosty spell (`src/sim/land.ts`, from the climate's month).
 - **Every green retinted** in the terrain's shader: a green-dominant colour takes the region's grass hue and saturation
