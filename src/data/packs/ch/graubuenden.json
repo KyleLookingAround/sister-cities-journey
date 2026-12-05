@@ -3,7 +3,7 @@
   "note": "The regional pack for Graubünden (Grisons), the canton of the Albula line: Romansh greetings on the walls beside the German (Allegra, bun di, grazcha fitg: common usage, from memory), the Rhaetian Railway's red trains, Capuns and Nusstorte, the ski season. Glosses in English; bands and shops made up, the paper's masthead a real one's.",
   "where": { "box": [46.17, 8.65, 47.07, 10.5] },
   "tags": ["graubuenden", "romansh", "ski"],
-  "build": { "colour": {"paint": 0.7, "paints": ["#f4f1ea", "#ece6da", "#efe3cc"], "shutters": 0.7},"note": "From memory: Graubünden's valleys are spruce and larch woods, a few broadleaves low down.", "trees": {"conifer": 0.6}},
+  "build": { "land": {"arable": 0.03, "meadow": 0.55}, "colour": {"paint": 0.7, "paints": ["#f4f1ea", "#ece6da", "#efe3cc"], "shutters": 0.7},"note": "From memory: Graubünden's valleys are spruce and larch woods, a few broadleaves low down.", "trees": {"conifer": 0.6}},
   "best": { "month": 2, "why": "February, for the snow: the valleys white and the passes deep in it" },
   "grade": {"warmth": -0.05},
   "items": [

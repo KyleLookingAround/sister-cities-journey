@@ -163,7 +163,7 @@
     "wine": 0.75,
     "quiet": 0.55
   },
-  "build": {
+  "build": { "land": {"arable": 0.4, "vines": 0.15, "orchards": 0.12, "grass": "mediterranean"},
     "colour": {
       "doors": [
         "#4a3424",

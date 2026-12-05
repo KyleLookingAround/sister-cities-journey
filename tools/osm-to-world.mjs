@@ -922,7 +922,8 @@ function lidarTrees(key, R, extra) {
 // The ground's cover, from OSM's areas and streets: each area's class and outline (clipped to the square and 20 m round
 // it), each street's class, width and line. Classes (the --map-cover-* tokens): p park and grass, h pitches, f fields,
 // w woods, s scrub, a water, y paved yards (industry, retail, commerce), c car parks, b brownfield and building sites,
-// e greenfield, g cemeteries and allotments; r streets.
+// e greenfield, g cemeteries and allotments, and where the map says what a field holds (src/render/land.ts): V vineyards,
+// O orchards, M hay meadows, H heath and moor; r streets.
 const AREA = [
   [t => t.amenity === 'parking' || t.parking === 'surface', 'c'],
   [t => t.natural === 'water' || t.waterway === 'riverbank' || ['reservoir', 'basin'].includes(t.landuse) || t.leisure === 'swimming_pool', 'a'],
@@ -930,7 +931,11 @@ const AREA = [
   [t => ['brownfield', 'construction', 'landfill'].includes(t.landuse), 'b'],
   [t => t.landuse === 'greenfield', 'e'],
   [t => ['forest'].includes(t.landuse) || t.natural === 'wood', 'w'],
-  [t => t.natural === 'scrub' || t.natural === 'heath', 's'],
+  [t => t.landuse === 'vineyard', 'V'],
+  [t => t.landuse === 'orchard', 'O'],
+  [t => t.landuse === 'meadow', 'M'],
+  [t => t.natural === 'heath' || t.natural === 'moor' || t.natural === 'fell', 'H'],
+  [t => t.natural === 'scrub', 's'],
   [t => ['cemetery', 'allotments'].includes(t.landuse) || t.amenity === 'grave_yard', 'g'],
   [t => ['farmland', 'meadow', 'farmyard', 'orchard'].includes(t.landuse) || t.natural === 'grassland', 'f'],
   [t => ['park', 'garden', 'recreation_ground', 'golf_course', 'common', 'nature_reserve', 'playground'].includes(t.leisure) || ['grass', 'village_green', 'recreation_ground'].includes(t.landuse), 'p'],

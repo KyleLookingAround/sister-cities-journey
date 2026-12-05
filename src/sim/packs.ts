@@ -16,6 +16,8 @@
 
 import type { MetroStyle } from './types.ts';
 
+import type { LandStyle } from './land.ts';
+
 export interface LatLon { lat: number; lon: number }
 /** Where a pack applies: network place ids (an exact match), circles [lat, lon, km], a box [south, west, north, east],
  *  or a coarse outline [lat, lon][] (a country's). */
@@ -105,6 +107,9 @@ export interface BuildStyle {
   /** Moorland (src/render/terrain.ts): the open grass, heather and bracken that take over the ground above a height (m),
    *  where it isn't paved, built on or water: the Pennines and the Peak, Wales, the Scottish uplands. */
   moor?: { above: number };
+  /** The open land (src/sim/land.ts, docs/ART.md): the shares of its farmland that are arable, vines, orchards and hay
+   *  meadow (pasture the rest), and its grass's palette. */
+  land?: LandStyle;
   /** The boundaries by rule (src/render/world/bounds.ts BoundStyle): field edges by kind (and above a height), gardens'
    *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
    *  BoundKind's. */

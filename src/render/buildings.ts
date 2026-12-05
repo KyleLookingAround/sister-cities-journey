@@ -24,9 +24,11 @@ import skipJson from '../data/world/skip.json';
 import { toXZ } from '../sim/geo.ts';
 import type { LatLon } from '../sim/types.ts';
 import type { BuildStyle } from '../sim/packs.ts';
-import { fields, type FieldKind } from '../sim/season.ts';
 import { clumps, soften, weathered } from './materials.ts';
+import { FILL } from './scene.ts';
 import { foliageAt, type Foliage } from '../sim/foliage.ts';
+import { fieldPaint, groundColours, landLookup } from './land.ts';
+import type { FieldKind } from '../sim/land.ts';
 import { corners, decodeWorld, riseOf, SQUARE, type Cover, type Hedge, type Piece, type WorldSquare } from './world/tiles.ts';
 import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
@@ -104,8 +106,6 @@ export class BuildingsLayer {
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
   private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
   private leafGold = mapColor('leaf-gold', '#9c8640'); private leafSpring = mapColor('leaf-spring', '#7a9446'); private leafSummer = mapColor('leaf-summer', '#4f6a36'); private leafMix = new THREE.Color();
-  /** The month's mix of the kinds of field (src/sim/season.ts fields). */
-  private fieldMix: Record<FieldKind, number>;
   private col = palette();
   private squares = new Map<string, Square>();
   private skyline = new Map<string, THREE.Mesh | null>();
@@ -132,6 +132,8 @@ export class BuildingsLayer {
   }
   /** The leaves where a tree stands (src/sim/foliage.ts): by the date, its latitude and its height. */
   private lat0 = 53.4;
+  /** The land at a point (src/render/land.ts): the region's grass and its fields this month, by 5 km square. */
+  private landAt: ReturnType<typeof landLookup>;
   private foliage(z: number, y: number): Foliage { return foliageAt(this.date, this.lat0 - z / 111320, y); }
   /** The region's trees at a point (its style pack's `trees`: the lowland share of conifers and of broadleaves that keep
    *  their leaves in winter), by 5 km square. */
@@ -143,8 +145,8 @@ export class BuildingsLayer {
   }
   constructor(private h: Heights, readonly keys: string[], terrainMaterial: THREE.MeshLambertMaterial | null, private low: boolean, origin: LatLon = { lat: 53.40545, lon: -2.163044 }, private styleAt?: (x: number, z: number) => BuildStyle, private date = '2026-11-28') {
     this.lat0 = origin.lat;
+    this.landAt = landLookup(origin, date, styleAt);
     this.group.name = 'buildings';
-    this.fieldMix = fields(this.date, origin.lat);
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
     // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
     if (!low) this.crownFine = smooth(new THREE.IcosahedronGeometry(1, 2), 0.1);
@@ -670,27 +672,44 @@ export class BuildingsLayer {
     // the areas, the big first; water with a bank of reeds and scrub round it, every area with a darker edge. Fields
     // differ one from the next by a rule (a hash of where each is): a green ley, pale grazing, stubble or ploughland,
     // with the drills or the mower's stripes across them at the field's own angle; parks and pitches get stripes too
+    // the land here (src/render/land.ts): the region's grass and what its fields hold this month
+    const land = this.landAt((i + 0.5) * SQUARE, (j + 0.5) * SQUARE), grass = groundColours(land).grass;
     for (const c of list) {
       if (c.cls === 'r') continue;
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts); g.closePath();
       if (c.cls === 'a') { g.strokeStyle = C.colours.k!; g.lineWidth = 7; g.stroke(); }
-      const field = c.cls === 'f' || c.cls === 'e', h1 = hash(Math.round(c.pts[0]! * 3), Math.round(c.pts[1]! * 3)), h2 = hash(Math.round(c.pts[1]! * 7), Math.round(c.pts[0]! * 5));
-      g.fillStyle = field ? FIELD_COLOUR[fieldKind(this.fieldMix, h1)](C.colours) : colour; g.fill();
+      const field = c.cls === 'f' || c.cls === 'e' || c.cls === 'V' || c.cls === 'O' || c.cls === 'M', h1 = hash(Math.round(c.pts[0]! * 3), Math.round(c.pts[1]! * 3)), h2 = hash(Math.round(c.pts[1]! * 7), Math.round(c.pts[0]! * 5));
+      // a field the map says the use of (vineyard, orchard, meadow) is that; any other by the region's and the month's rule
+      const paint = field ? fieldPaint(land, grass, h1, h2, MAPPED_FIELD[c.cls]) : null;
+      g.fillStyle = paint ? paint.fill : colour; g.fill();
       // grass, scrub and woods a shade lighter or darker one from the next (wetter, drier, shadier)
-      if (c.cls === 'p' || c.cls === 's' || c.cls === 'w' || c.cls === 'g') { g.fillStyle = h1 < 0.5 ? `rgba(0,0,0,${((0.5 - h1) * 0.2).toFixed(3)})` : `rgba(255,250,210,${((h1 - 0.5) * 0.14).toFixed(3)})`; g.fill(); }
+      if (c.cls === 'p' || c.cls === 's' || c.cls === 'w' || c.cls === 'g' || c.cls === 'H') { g.fillStyle = h1 < 0.5 ? `rgba(0,0,0,${((0.5 - h1) * 0.2).toFixed(3)})` : `rgba(255,250,210,${((h1 - 0.5) * 0.14).toFixed(3)})`; g.fill(); }
       if (field || c.cls === 'p' || c.cls === 'h') {
         g.save(); g.clip();
         let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
         for (let q = 0; q < c.pts.length; q += 2) { x0 = Math.min(x0, c.pts[q]!); x1 = Math.max(x1, c.pts[q]!); z0 = Math.min(z0, c.pts[q + 1]!); z1 = Math.max(z1, c.pts[q + 1]!); }
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.hypot(x1 - x0, z1 - z0) / 2 + 2, a = h2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
-        const pitch = field ? 5 + h2 * 7 : 9, plough = field && g.fillStyle === C.colours.fieldPlough;
-        g.lineWidth = pitch * (plough ? 0.35 : 0.5); g.strokeStyle = plough ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,230,0.07)';
+        // the drills, furrows, rows or mowing stripes across it at the field's own angle (finer than a texel blends to a tone)
+        const pitch = paint ? Math.max(paint.pitch, 1.6 / k2) : 9;
+        g.lineWidth = pitch * (paint ? paint.width : 0.5); g.strokeStyle = paint ? paint.ink : 'rgba(255,255,230,0.07)';
         g.beginPath();
         for (let o = -r; o <= r; o += pitch) { g.moveTo(cx + ca * -r - sa * o, cz + sa * -r + ca * o); g.lineTo(cx + ca * r - sa * o, cz + sa * r + ca * o); }
         g.stroke();
+        // tramlines: the sprayer's wheel tracks, pairs of pale lines 24 m apart across a crop
+        if (paint?.tramlines) {
+          g.strokeStyle = 'rgba(120,100,60,0.22)'; g.lineWidth = Math.max(0.5, 0.9 / k2); g.beginPath();
+          for (let o = -r + h1 * 24; o <= r; o += 24) for (const d of [-0.9, 0.9]) { g.moveTo(cx + ca * -r - sa * (o + d), cz + sa * -r + ca * (o + d)); g.lineTo(cx + ca * r - sa * (o + d), cz + sa * r + ca * (o + d)); }
+          g.stroke();
+        }
+        // an orchard's trees in rows
+        if (paint?.dots) {
+          const e = paint.dots.every; g.fillStyle = paint.dots.ink; g.beginPath();
+          for (let o = -r; o <= r; o += e) for (let t = -r; t <= r; t += e) { const x = cx + ca * t - sa * o, z = cz + sa * t + ca * o; g.moveTo(x + paint.dots.r, z); g.arc(x, z, paint.dots.r, 0, Math.PI * 2); }
+          g.fill();
+        }
         // a darker, rougher headland round a field's edge where the tractor turns
-        if (field) { trace(c.pts); g.closePath(); g.strokeStyle = 'rgba(30,40,20,0.14)'; g.lineWidth = 9; g.stroke(); }
+        if (paint?.headland) { trace(c.pts); g.closePath(); g.strokeStyle = 'rgba(30,40,20,0.14)'; g.lineWidth = 9; g.stroke(); }
         g.restore();
       }
       g.strokeStyle = c.cls === 'a' ? 'rgba(20,30,20,0.45)' : 'rgba(0,0,0,0.2)'; g.lineWidth = c.cls === 'a' ? 1.2 : 2; g.stroke();
@@ -754,15 +773,8 @@ function inRing(cs: number[], x: number, z: number): boolean {
 }
 
 // ---- the ground's cover, in the terrain's material ----
-/** What a field is sown with on the journey's date (src/sim/season.ts fields: the month's shares of grazing, leys,
- *  rape, hay, corn, stubble and ploughland), picked by a hash of where it is. */
-const FIELD_COLOUR: Record<FieldKind, (c: Record<string, string>) => string> = {
-  grass: c => c.f!, lush: c => c.fieldLush!, pale: c => c.fieldPale!, rape: c => c.fieldRape!, hay: c => c.fieldHay!, corn: c => c.fieldCorn!, stubble: c => c.fieldStubble!, plough: c => c.fieldPlough!,
-};
-function fieldKind(mix: Record<FieldKind, number>, h: number): FieldKind {
-  let acc = 0; for (const [k, v] of Object.entries(mix) as [FieldKind, number][]) { acc += v; if (h < acc) return k; }
-  return 'grass';
-}
+/** The cover classes that are a field the map says the use of (src/render/land.ts). */
+const MAPPED_FIELD: Record<string, FieldKind> = { V: 'vines', O: 'orchard', M: 'meadow' };
 /** A near square's cover is painted this many pixels across (1 m each: sharp looking down off the viaduct), a far one's
  * FAR_PX (4 m each, mipmapped and filtered at a slant, so far fields and hedgerows stay crisp without shimmering). */
 const COVER_PX = 1024, FAR_PX = 256;
@@ -797,7 +809,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
   const uniforms = {
     uCover: { value: nearTex }, uCoverFar: { value: farTex }, uCoverIdx: { value: index }, uCoverGrid: { value: new THREE.Vector4(i0, j0, w, h) },
     uKeyWater: key('cover-water', '#3c5464'), uKeyYard: key('cover-yard', '#6d6b65'), uKeyCar: key('cover-car', '#5a5a57'), uKeyRoad: key('cover-street', '#4a4a48'), uKeyPave: key('cover-pave', '#7a7871'),
-    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') },
+    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') }, uFillW: FILL,
   };
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, r) => {
@@ -806,7 +818,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     shader.vertexShader = 'varying vec2 vCoverXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCoverXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     shader.fragmentShader = `varying vec2 vCoverXZ;
 uniform highp sampler2DArray uCover; uniform highp sampler2DArray uCoverFar; uniform sampler2D uCoverIdx; uniform vec4 uCoverGrid;
-uniform vec3 uWater; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
+uniform vec3 uWater; uniform vec3 uFillW; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
 float cKey(vec3 a, vec3 b) { return 1.0 - smoothstep(0.025, 0.07, distance(a, b)); }
 float cHash(vec2 p) { return fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453); }
 float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -823,7 +835,7 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       // instead of a metre-wide blur, eased back to the texture's own softness once a texel is under a pixel
       { float tw = length(fwidth(vCoverXZ)) * ${(COVER_PX / SQUARE).toFixed(3)}, k = clamp(tw * 0.5, 0.06, 0.5);
         cov.a = mix(smoothstep(0.5 - k, 0.5 + k, cov.a), cov.a, smoothstep(0.6, 1.2, tw)); }
-      diffuseColor.rgb = mix(diffuseColor.rgb, cov.rgb, cov.a * 0.92);
+      diffuseColor.rgb = mix(diffuseColor.rgb, cov.rgb, cov.a * 0.92); gCover = cov.a;
       // what the cover is, by its colour (soft at the edges, where the colours blend): each paved kind its own texture
       vec3 c = pow(cov.rgb, vec3(1.0 / 2.2));
       float wW = cKey(c, uKeyWater) * cov.a, wY = cKey(c, uKeyYard) * cov.a, wC = cKey(c, uKeyCar) * cov.a, wR = cKey(c, uKeyRoad) * cov.a, wP = cKey(c, uKeyPave) * cov.a;
@@ -836,17 +848,29 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       diffuseColor.rgb *= 1.0 + (wC + wR) * (cNoise(p / 3.0) - 0.5) * 0.22 * (0.5 + 0.5 * nearF) + wC * (cNoise(p / 11.0) - 0.5) * 0.2;
       // paving: slabs a touch lighter and darker
       diffuseColor.rgb *= 1.0 + wP * (cNoise(p / 1.2) - 0.5) * 0.18 * nearF;
-      // water: dark, and the sky in it (towards the horizon more than looking down), rippled
-      diffuseColor.rgb = mix(diffuseColor.rgb, uWater * 0.6, wW);
+      // water: a dark body that takes little light (the sky in it, below, does the work)
+      diffuseColor.rgb = mix(diffuseColor.rgb, uWater * 0.42, wW);
       gWater = wW; gPaved = clamp(wY + wC + wR + wP, 0.0, 1.0);
     }
   }
 }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (gWater > 0.01) {
+  // the sky in the water (docs/ART.md, Water): Schlick's fresnel for water (2% looking straight down, nearly all at a
+  // glance), so from high it's dark and from the bank it mirrors the horizon; the reflection is the sky as it is now
+  // (the horizon's colour, which the fog follows through the day and the night, and the sky's fill overhead), broken
+  // by ripples that tilt it towards the darker sky above and lighter horizon, faded with distance to a steady sheen
   vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), toEye = normalize(vViewPosition);
-  float ripple = cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4;
-  float fres = 0.12 + 0.75 * pow(1.0 - clamp(dot(up, toEye), 0.0, 1.0), 3.0);
-  totalEmissiveRadiance += uWaterSky * gWater * fres * (0.75 + 0.5 * ripple);
+  float fwW = length(fwidth(vCoverXZ));
+  float ripple = mix(cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4, 0.5, smoothstep(0.5, 4.0, fwW));
+  float cosT = clamp(dot(up, toEye) + (ripple - 0.5) * 0.18, 0.0, 1.0);
+  float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+#ifdef USE_FOG
+  vec3 horizonC = fogColor;
+#else
+  vec3 horizonC = uWaterSky;
+#endif
+  vec3 skyC = mix(uFillW * 0.55, horizonC, smoothstep(0.15, 0.85, 1.0 - cosT));
+  totalEmissiveRadiance += skyC * gWater * fres * 0.9;
 }`);
   };
   mat.customProgramCacheKey = () => prevKey() + '|cover';
@@ -858,8 +882,8 @@ if (gWater > 0.01) {
     p: hex(mapColor('cover-park', '#5b7e44')), h: hex(mapColor('cover-pitch', '#628b48')), f: hex(mapColor('cover-field', '#76884b')), w: hex(mapColor('cover-wood', '#36553a')),
     s: hex(mapColor('cover-scrub', '#5c7142')), a: hex(mapColor('cover-water', '#3c5464')), y: hex(mapColor('cover-yard', '#827f77')), c: hex(mapColor('cover-car', '#6c6b67')),
     b: hex(mapColor('cover-bare', '#6b6c56')), e: hex(mapColor('cover-field', '#76884b')),
-    fieldLush: hex(mapColor('field-lush', '#5f8240')), fieldPale: hex(mapColor('field-pale', '#8a9459')), fieldStubble: hex(mapColor('field-stubble', '#a39a63')), fieldRape: hex(mapColor('field-rape', '#c9b83a')), fieldHay: hex(mapColor('field-hay', '#a3a362')), fieldCorn: hex(mapColor('field-corn', '#b4a159')),
-    fieldPlough: hex(mapColor('field-plough', '#6b5a44')), hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
+    V: hex(mapColor('soil-dry', '#a48d6c')), O: hex(mapColor('cover-park', '#5b7e44')), M: hex(mapColor('field-meadow', '#7f8a4e')), H: hex(mapColor('moor-heather', '#6a5650')),
+    hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
   };
   return { nearTex, farTex, far, nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }

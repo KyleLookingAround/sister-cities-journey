@@ -22,7 +22,8 @@
 //   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
 //   rain      rain on the window at speed (weather fixed to Rain)
 //   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night;  levenshulme-night  at Levenshulme at night;  outside-night  Outside alongside, running in to Levenshulme at night
-//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name)
+//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name, and with SHOTS_LAND=1
+//   the ground's colours there, window.__view.land)
 //   camera    the viewfinder over the view from Stockport Viaduct (phone and desktop)
 //   guard     the guard at the row asking for tickets (phone and desktop)
 //   ticket    the ticket offered to them (phone and desktop)
@@ -540,7 +541,8 @@ for (const [name, w, h, touch] of SIZES) {
       await page.screenshot({ path: join(out, file), timeout: 180000 });
       if (process.env.AVATAR_DEBUG) console.log(JSON.stringify(await page.evaluate(() => window.__view.avatar())));
       const st = await page.evaluate(() => window.__view?.stats?.()).catch(() => null);
-      console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
+      const land = process.env.SHOTS_LAND ? await page.evaluate(() => window.__view?.land?.()).catch(() => null) : null;
+      console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '', land ? JSON.stringify(land) : '');
     }
     await ctx.close();
   }
