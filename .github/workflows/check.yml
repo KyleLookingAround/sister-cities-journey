@@ -106,6 +106,14 @@ jobs:
       - run: npx playwright install-deps chromium
         if: steps.pw-cache.outputs.cache-hit == 'true'
         timeout-minutes: 10
+      # the web sessions' fonts (Inter for system-ui), so a layout measures the same here as there
+      - name: Fonts
+        run: |
+          sudo apt-get install -y -q fonts-inter
+          sudo cp .github/fonts/56-prefer-inter.conf /etc/fonts/conf.d/
+          fc-cache -f >/dev/null
+          fc-match system-ui
+        timeout-minutes: 5
       - uses: actions/download-artifact@v4
         with:
           name: dist
