@@ -314,10 +314,11 @@ export class Formation {
     }
     if (this.coarse) {
       // a coarse model: the cut's face no steeper than CUT_SLOPE from the formation's edge, out as far as it takes to meet
-      // the ground (a 30 m model's hillside, eased over a few metres, stood up as a cliff)
-      if (d >= CUT_REACH - FORM_IN) return y;
+      // the ground (a 30 m model's hillside, eased over a few metres, stood up as a cliff); on a hillside too high for that
+      // face to meet within CUT_REACH, as steep as it takes to meet it there, so the face never ends in a step
+      const D = CUT_REACH - FORM_IN; if (d >= D) return y;
       const floor = this.rail.level(x, z) - FORM_DEPTH;
-      return y <= floor ? y : Math.min(y, floor + Math.max(0, d) * CUT_SLOPE);
+      return y <= floor ? y : Math.min(y, floor + Math.max(0, d) * Math.max(CUT_SLOPE, (y - floor) / D));
     }
     if (d >= FORM_OUT - FORM_IN) return y;
     const floor = this.rail.level(x, z) - FORM_DEPTH;

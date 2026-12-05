@@ -195,8 +195,9 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     if (near.d > 30 + 40 || near.inside === 1 || near.inside === 4) return g;
     const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t);
     // the cut's and the fill's faces no steeper than SLOPE (40 degrees) from the formation's edge: beyond the easing
-    // they run on until they meet the ground (a coarse model's hillside eased over 18 m stood up as a cliff)
-    const lim = Math.max(0, near.d - 12) * SLOPE, h = Math.max(f - lim, Math.min(f + lim, f + (g - f) * e));
+    // they run on until they meet the ground (a coarse model's hillside eased over 18 m stood up as a cliff); on a
+    // hillside too high for that within the 70 m reach, as steep as it takes to meet it there, so it never ends in a step
+    const lim = Math.max(0, near.d - 12) * Math.max(SLOPE, Math.abs(g - f) / 58), h = Math.max(f - lim, Math.min(f + lim, f + (g - f) * e));
     if (near.d > 30 && Math.abs(g - f) <= lim) return g;
     return near.inside === 2 ? Math.min(g, h) : h;
   };
