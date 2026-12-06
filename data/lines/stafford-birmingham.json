@@ -37,14 +37,25 @@
   ],
   "operators": [
    "Avanti West Coast",
+   "CrossCountry",
+   "London Northwestern Railway",
    "West Midlands Railway",
-   "CrossCountry"
+   "Transport for Wales"
   ],
   "units": [
    "Class 390 Pendolino",
-   "Class 323",
-   "Class 220 Voyager"
+   "Class 220 Voyager",
+   "Class 350 Desiro",
+   "Class 730 Aventra",
+   "Class 197"
   ]
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/stafford-birmingham",
+ "sizes": {
+  "fine": 353,
+  "world": 126,
+  "bytes": 6351450,
+  "gzip": 3156601
  },
  "relations": [
   {
@@ -76,7 +87,7 @@
   {
    "id": 285277,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "West Midlands Railway",
    "name": "Chase Line: Walsall => Wolverhampton",
    "ref": "Chase",
    "from": "Walsall",
@@ -380,7 +391,7 @@
   {
    "id": 20188633,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "West Midlands Railway",
    "name": "Chase Line: Wolverhampton => Walsall",
    "ref": "Chase",
    "from": "Wolverhampton",
@@ -431,7 +442,7 @@
   {
    "id": 20189877,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "West Midlands Railway",
    "name": "Birmingham – Shrewsbury Line: Shrewsbury => Birmingham New Street via Tame Bridge Parkway",
    "ref": "Birmingham – Shrewsbury",
    "from": "Shrewsbury",
@@ -452,7 +463,7 @@
   {
    "id": 20189878,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "West Midlands Railway",
    "name": "Birmingham – Shrewsbury Line: Shrewsbury => Birmingham New Street via Smethwick",
    "ref": "Birmingham – Shrewsbury",
    "from": "Shrewsbury",
@@ -478,7 +489,7 @@
   {
    "id": 20189881,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "West Midlands Railway",
    "name": "Birmingham – Shrewsbury Line: Birmingham New Street => Shrewsbury via Tame Bridge Parkway",
    "ref": "Birmingham – Shrewsbury",
    "from": "Birmingham New Street",
@@ -499,7 +510,7 @@
   {
    "id": 20189882,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "West Midlands Railway",
    "name": "Birmingham – Shrewsbury Line: Birmingham New Street => Shrewsbury via Smethwick",
    "ref": "Birmingham – Shrewsbury",
    "from": "Birmingham New Street",
@@ -600,7 +611,7 @@
   {
    "id": 20686441,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Liverpool Lime Street → Birmingham New Street (stopping)",
    "from": "Liverpool Lime Street",
    "to": "Birmingham New Street",
@@ -635,7 +646,7 @@
   {
    "id": 20686442,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Birmingham New Street → Liverpool Lime Street (stopping)",
    "from": "Birmingham New Street",
    "to": "Liverpool Lime Street",
@@ -670,7 +681,7 @@
   {
    "id": 20686443,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Liverpool Lime Street → Birmingham New Street (fast)",
    "from": "Liverpool Lime Street",
    "to": "Birmingham New Street",
@@ -705,7 +716,7 @@
   {
    "id": 20686451,
    "kind": "regional",
-   "operator": "West Midlands Trains",
+   "operator": "London Northwestern Railway",
    "name": "LNWR: Birmingham New Street → Liverpool Lime Street (fast)",
    "from": "Birmingham New Street",
    "to": "Liverpool Lime Street",
@@ -738,11 +749,18 @@
    ]
   }
  ],
- "sizes": {
-  "fine": 353,
-  "world": 126,
-  "bytes": 6351450,
-  "gzip": 3156601
- },
- "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/stafford-birmingham"
+ "kept": {
+  "stafford-birmingham-new-street": [
+   [
+    0,
+    46238.391224485466
+   ]
+  ],
+  "birmingham-new-street-stafford": [
+   [
+    0,
+    46193.69330572789
+   ]
+  ]
+ }
 }

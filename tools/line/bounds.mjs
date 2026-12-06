@@ -12,8 +12,9 @@
 //                                                                    manifest pointed there (the folder before left)
 //    node tools/line/bounds.mjs --all [--upload]                     every line in data/lines/, and the bundled sets
 //    node tools/line/bounds.mjs --bundled                            the bundled sets (src/data/world, src/data/regions/*/world)
+import { RAW, rawKeep, rawPull } from '../rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { register } from 'tsx/esm/api';
@@ -39,6 +40,7 @@ async function blockWays(region, F, bi, bj) {
   const key = `${region}:${bi}_${bj}`; if (blocks.has(key)) return blocks.get(key);
   const p = (async () => {
     const dir = join(root, 'data/raw', `bounds-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
+    await rawPull(relative(RAW, file));   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
     let data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
     if (!data) {
       const m = 30, [n, w] = F.toLatLon(bi * BLOCK * SQ - m, bj * BLOCK * SQ - m), [s, e] = F.toLatLon((bi + 1) * BLOCK * SQ + m, (bj + 1) * BLOCK * SQ + m);
@@ -51,7 +53,7 @@ async function blockWays(region, F, bi, bj) {
         if (tries >= 5) throw new Error(`Overpass: ${r?.status} for block ${bi}_${bj}`);
         await new Promise(res => setTimeout(res, 5000 * (tries + 1)));
       }
-      writeFileSync(file, JSON.stringify(data));
+      writeFileSync(file, JSON.stringify(data)); await rawKeep(relative(RAW, file));
     }
     return data.elements.filter(e => e.type === 'way' && e.geometry).map(e => ({ tags: e.tags ?? {}, pts: e.geometry.map(g => F.toGame(g.lat, g.lon)) }));
   })();
