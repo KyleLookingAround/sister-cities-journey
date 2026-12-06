@@ -38,6 +38,37 @@ The owner: "what can we use to generate money from it to invest back into it", a
 - **Measured**: privacy-friendly page analytics (no cookies, no personal data) and a `?from=` tag on each post's link, counting who arrives and who rides a journey, not just who visits.
 - **A weekly review**: keep the kinds of post that bring riders, change the rest, written up so it improves continuously.
 
+## Making it a platform (the owner, 6 December 2026: "come up with ideas to make this a platform")
+
+How the platform idea above could be built, in pieces that each help Window Seat on its own. Not decided; each would want a decision record.
+
+**The shape of the code**
+- **Base and modes**: the world, network, sim, transport and packs move under a base (`src/base/`), each game or use under `src/modes/<mode>/` (Window Seat first, story mode second); the rules check enforces that the base imports no mode and modes don't import each other, as it enforces the four layers today.
+- **One mode interface**: a mode is a manifest plus a module: what the player is (a seat, a walker, a cab, a free camera), its camera rig, its panels, its goals if any, its slice of the save, and the rules it keeps (Window Seat: no money, no score); the start screen lists the modes.
+- **Journey beats as events**: the sim publishes a typed stream of what's happening (departed, approaching, in a tunnel, at a call, a delay, a view worth seeing, a border); story anchors, the cast's one-liners, marketing clips and any mode subscribe to the same stream.
+- **Camera rigs as parts**: the seat, the walk, the outside orbit, a cab, a drone, a fixed lineside camera, each reusable by any mode.
+- **Shared services**: the save on the device (a slice per mode), the journal, the standing cast, localisation tables, riding with others, all offered by the base so a mode gets them free.
+- **Budgets per mode**: each mode declares its draw-call and triangle budget, and the perf checks run per mode.
+- **Versions**: the base has an API version and each mode says which it works with; data files (packs, stories, modes) carry schema versions, as the save does.
+
+**Ways in and out**
+- **Deep links to any moment**: `?mode=&from=&to=&seed=&t=` opens any mode at any moment of any journey; the golden views, marketing posts, previews and bug reports all use the same links.
+- **An embeddable window**: a web component or iframe (`<window-seat from="…" to="…">`) that a blog, a tourism board or a heritage railway puts on its own page.
+- **A headless runner**: the sim and network already run in Node for the tests; a small CLI runs any mode's journey as text (playthroughs for stories, checks for modes, data for videos).
+- **The tools as a kit**: the route builder, the line strips, the golden views and the trailer tools documented for mode makers, so they can build a line, preview it and film it.
+
+**Data and community**
+- **The data as an open dataset**: the network (the skeleton and built lines), the packs and the tiles published with versions under their licences (ODbL's share-alike asks for this anyway), so others can build on them outside the game.
+- **Schemas and a validator**: JSON schemas for packs, stories, the cast and mode manifests, with a validator anyone can run, and a template repository ("make a mode in an afternoon").
+- **Data first, code later**: outside contributors add data (stories, packs, cast, lines) from the start; code modes from outside only after review, never loaded from elsewhere at runtime.
+- **A mode gallery**: the start screen shows the modes with who made them, the first party's first.
+
+**First steps, in order**
+1. A decision record for the base and mode boundary and the mode interface.
+2. Move Window Seat behind that interface with no change a player can see (the golden views prove it).
+3. Build story mode as the second mode through it.
+4. Deep links to any moment, then the embeddable window.
+
 ## Building the world and network by rule
 
 Data and tools that make every place better at once (`docs/STREAM-BRIEF.md`).
