@@ -24,7 +24,7 @@
 //    (src/data/regions/<set>/), and with --upload to Supabase Storage (tools/line/tiles.mjs), the page fetching them
 //    from there (src/render/world.ts).
 import { register } from 'tsx/esm/api';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fetchBox, boxesAlong, boxAt, merge, root } from './osm-fetch.mjs';
@@ -39,7 +39,18 @@ const { Condensed } = await import('../src/sim/condense.ts');
 const { idsOf } = await import('../src/sim/skeleton.ts');
 /** The skeleton's index with every place's id filled in (an index of version 2 leaves most to be made from the name, as
  *  the page makes them: src/sim/skeleton.ts, idsOf). */
-const withIds = idx => { if (idx?.places) { const ids = idsOf(idx); idx.places.forEach((p, k) => { p[0] = ids[k]; }); } return idx; };
+const withIds = idx => {
+  // version 3: every station in brief ([id, name, region's place in regionIds, lat, lon to 0.01 degrees, other names]),
+  // the exact positions and codes in places/<country>.json ([its place in stations, lat, lon, code, settlement]): made
+  // into the places' shape the tools read, [id, name, lat, lon, region, code, other names]
+  if (idx?.stations && !idx.places) {
+    const exact = new Map(), dir = join(root, 'src/data/network/skeleton/places');
+    if (existsSync(dir)) for (const f of readdirSync(dir).filter(f => f.endsWith('.json'))) for (const q of JSON.parse(readFileSync(join(dir, f), 'utf8')).places ?? []) exact.set(q[0], q);
+    idx.places = idx.stations.map((st, k) => { const q = exact.get(k); return [st[0], st[1], q?.[1] ?? st[3], q?.[2] ?? st[4], idx.regionIds?.[st[2]] ?? '', q?.[3] ?? '', st[5] ?? [], q?.[4]]; });
+  }
+  if (idx?.places) { const ids = idsOf(idx); idx.places.forEach((p, k) => { p[0] = ids[k]; }); }
+  return idx;
+};
 
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; }, has = n => args.includes(n);
 const UA = 'window-seat route builder (a passenger journey simulator; polite, cached)';
