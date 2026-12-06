@@ -12,13 +12,10 @@ import { LIMIT, callsByPath, checkPath } from '../tools/line/stopping.mjs';
 
 const R = join(fileURLToPath(new URL('.', import.meta.url)), '../src/data/network');
 const net = JSON.parse(readFileSync(join(R, 'network.json'), 'utf8'));
-/** Corridors with calls off their platforms, still to be put right (6 December 2026: mostly station chainages that
- *  drifted from the platforms, some fast-line paths). */
-const KNOWN = new Set(('birmingham-new-street-rugby birmingham-new-street-stafford blackpool-north-preston bradford-interchange-leeds brighton-london-victoria carlisle-skipton crewe-stafford ' +
-  'edinburgh-waverley-glasgow-queen-street exeter-st-davids-plymouth hazel-grove-sheffield leeds-bradford-interchange leeds-piccadilly leeds-skipton leeds-york liverpool-lime-street-oxford-road ' +
-  'london-euston-rugby london-st-pancras-international-paris-gare-du-nord london-victoria-brighton oxford-road-preston paris-gare-du-nord-london-st-pancras-international piccadilly-leeds ' +
-  'plymouth-exeter-st-davids preston-blackpool-north preston-crewe rugby-birmingham-new-street rugby-london-euston rugby-stafford rugeley-trent-valley-stoke-on-trent skipton-carlisle skipton-leeds ' +
-  'stafford-birmingham-new-street stafford-crewe stafford-rugby stoke-on-trent-rugeley-trent-valley thusis-st-moritz york-leeds').split(' '));
+/** Corridors with calls off their platforms, still to be put right (6 December 2026, measured in the region's frame:
+ *  the route builder's lines at Euxton Balshaw Lane, Stone, Atherstone, New Street and Sheffield; the Channel line at
+ *  Paris Gare du Nord). */
+const KNOWN = new Set('birmingham-new-street-stafford preston-crewe stafford-rugby hazel-grove-sheffield paris-gare-du-nord-london-st-pancras-international stoke-on-trent-rugeley-trent-valley stafford-birmingham-new-street'.split(' '));
 
 const far: string[] = [], fixed: string[] = [];
 const offBy = new Map<string, boolean>();

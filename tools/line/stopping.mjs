@@ -27,6 +27,11 @@ const R = join(root, 'src/data/network');
 const cache = new Map();
 const read = (dir, id) => { const f = join(R, dir, id + '.json'); if (!cache.has(f)) cache.set(f, existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null); return cache.get(f); };
 const kLat = 111320;
+// chainages (a station's `at`, the track's s) are measured in the region's frame, one east-west scale at its origin's
+// latitude (src/sim/geo.ts toXZ, Track): laid out at another latitude, a line far from its region's origin drifts by
+// a few per cent
+const NETW = JSON.parse(readFileSync(join(R, 'network.json'), 'utf8'));
+const latOf = (c, fallback) => NETW.regions?.[c.region]?.origin?.lat ?? fallback;
 const frame = lat0 => { const kLon = kLat * Math.cos(lat0 * Math.PI / 180); return { xy: (la, lo) => ({ x: lo * kLon, z: -la * kLat }), ll: p => [+(-p.z / kLat).toFixed(6), +(p.x / kLon).toFixed(6)] }; };
 const segD = (p, a, b) => { const ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.z - a.z) * ez) / L2)); return Math.hypot(a.x + ex * t - p.x, a.z + ez * t - p.z); };
 const inPoly = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
@@ -53,7 +58,7 @@ export function checkPath(c, pid, calls) {
   for (const st of P.stations ?? []) {
     if (!calls.has(st.place) || typeof st.at !== 'number') continue;
     const pl = read('places', st.place), plats = (pl?.platforms ?? []).filter(q => q.outline?.length > 2); if (!plats.length) continue;
-    const { xy } = frame(pl.lat), tr = P.track.map(([la, lo]) => xy(la, lo)), run = runOf(tr), stop = pointAt(tr, run, st.at);
+    const { xy } = frame(latOf(c, pl.lat)), tr = P.track.map(([la, lo]) => xy(la, lo)), run = runOf(tr), stop = pointAt(tr, run, st.at);
     let d = Infinity, nearest = null;
     for (const q of plats) { const e = polyD(stop, q.outline.map(([la, lo]) => xy(la, lo))); if (e < d) { d = e; nearest = q; } }
     out.push({ place: st.place, at: st.at, asked: calls.get(st.place), d, nearest: nearest.id, platforms: plats });
@@ -91,7 +96,7 @@ if (process.argv[1]?.endsWith('stopping.mjs')) {
 
 /** The path's stopping twin: OSM's running lines from its start to its end, beside each calling platform in turn. */
 async function stoppingPath(c, pid, sid, res) {
-  const P = c.paths[pid], lat0 = P.track[0][0], { xy, ll } = frame(lat0);
+  const P = c.paths[pid], lat0 = latOf(c, P.track[0][0]), { xy, ll } = frame(lat0);
   const els = merge(await Promise.all(boxesAlong(P.track, 360, 260).map(async b => fetchBox(b, 'osm-route'))));
   const O = indexOsm(els, { lat: lat0, lon: 0 }, (la, lo) => xy(la, lo)), graph = railGraph(O);
   const old = P.track.map(([la, lo]) => xy(la, lo)), oldRun = runOf(old);
