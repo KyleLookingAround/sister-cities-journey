@@ -1,0 +1,36 @@
+{
+ "id": "dawlish",
+ "lines": {
+  "exeter-plymouth": {
+   "seconds": 1210,
+   "at": "2026-11-30T17:47"
+  }
+ },
+ "summary": {
+  "km": 84.4,
+  "places": 10,
+  "through": 46,
+  "hostedMb": 7.6,
+  "gzipMb": 3.7,
+  "mbPerKm": 0.09,
+  "baseMb": 0.9,
+  "minutes": 20,
+  "lines": [
+   {
+    "id": "exeter-plymouth",
+    "km": 84.4,
+    "corridors": 2,
+    "places": 10,
+    "patterns": 6,
+    "fine": 683,
+    "world": 228,
+    "mb": 7.57,
+    "gzipMb": 3.7,
+    "baseKb": 954,
+    "mbPerKm": 0.09,
+    "uploaded": true,
+    "seconds": 1210
+   }
+  ]
+ }
+}

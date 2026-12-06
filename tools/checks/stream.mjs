@@ -11,11 +11,11 @@
 // Covers: src/boot.ts src/app/network.ts src/app/retry.ts src/render/world.ts src/render/ahead.ts src/render/terrain.ts src/render/tier0/** src/main.ts vite.config.ts public/sw.js tools/loadtime.mjs
 import { FAST3G, again, measure, serve } from '../loadtime.mjs';
 
-const BUDGET_S = Number(process.env.STREAM_BUDGET_S) || 90;   // s to the start screen on Fast 3G (software WebGL here: most of it is the CPU)
+const BUDGET = Number(process.env.STREAM_BUDGET_S) || 90;     // s to the start screen on Fast 3G on the reference machine (software WebGL: most of it is the CPU), times the run's SLOW
 const BUDGET_KB = 8000;                                       // kB on the wire before the start screen (all of the journey's lines still, for the sim; their geometry streamed next)
 
-export default async function ({ open, ok, side, browser, url }) {
-  const b = await browser;
+export default async function ({ open, ok, side, browser, url, slow }) {
+  const b = await browser, BUDGET_S = Math.round(BUDGET * slow);
   // the times first, one page at a time with nothing else running (most of a time here is the CPU's), from a server
   // that gzips as GitHub Pages does
   {
@@ -28,11 +28,13 @@ export default async function ({ open, ok, side, browser, url }) {
     ok(`stream: Stockport to Piccadilly on Fast 3G reaches the start screen within ${BUDGET_S} s`, d.up && d.ms < BUDGET_S * 1000, `${(d.ms / 1000).toFixed(1)} s, ${Math.round(d.bytes / 1024)} kB`);
     // a returning player (the device's cache on): the same journey again comes from the cache, and so does the one
     // fetched ahead while the first visit sat on the start screen (the Daily journey, or the one ridden before)
-    const a = await again(b, url, ['stockport', 'piccadilly'], { throttle: FAST3G });
+    const a = await again(b, url, ['stockport', 'piccadilly'], { slow, throttle: FAST3G });
     ok('stream: a second visit on Fast 3G takes its start from the device', a.up && a.bytes < 60 * 1024 && a.cached > 20, `${(a.ms / 1000).toFixed(1)} s, ${Math.round(a.bytes / 1024)} kB from the network, ${a.cached} files from the cache`);
     ok(`stream: and reaches the start screen within ${BUDGET_S} s`, a.up && a.ms < BUDGET_S * 1000, `${(a.ms / 1000).toFixed(1)} s`);
-    const n = await again(b, url, ['stockport', 'piccadilly'], { throttle: FAST3G, other: 'prefetched' });
-    ok('stream: the journey fetched ahead starts from the device too', n.up && !(n.from === 'stockport' && n.to === 'piccadilly') && n.bytes < 60 * 1024, `${n.from} → ${n.to}: ${(n.ms / 1000).toFixed(1)} s, ${Math.round(n.bytes / 1024)} kB from the network, ${n.cached} from the cache`);
+    const n = await again(b, url, ['stockport', 'piccadilly'], { slow, throttle: FAST3G, other: 'prefetched' });
+    // (counted: the bytes from the network and the files from the cache, not seconds)
+    ok('stream: the journey fetched ahead starts from the device too', n.prefetched && n.up && !(n.from === 'stockport' && n.to === 'piccadilly') && n.bytes < 60 * 1024 && n.cached > 20,
+      n.prefetched ? `${n.from} → ${n.to}: ${Math.round(n.bytes / 1024)} kB from the network, ${n.cached} files from the cache` : 'nothing was fetched ahead');
     server.close();
   }
   await side(

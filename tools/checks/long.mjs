@@ -19,7 +19,7 @@ const HEAP_MB = { 'phone-low': 700, 'desktop-high': 900 };
 const PENDING = { 'phone-low': 16, 'desktop-high': 24 };
 const SIZES = [['phone-low', { width: 390, height: 844 }, true, 'low'], ['desktop-high', { width: 1440, height: 900 }, false, 'high']];
 
-export default async function ({ open, ok, side }) {
+export default async function ({ open, ok, side, slow }) {
   await side(...SIZES.map(([name, vp, touch, quality]) => async () => {
     const { ctx, page, errs } = await open(vp, { touch, dsf: 1, seed: 1, real: true });
     try {
@@ -39,7 +39,9 @@ export default async function ({ open, ok, side }) {
       const heaps = [];
       for (const f of AT) {
         await page.evaluate(([i, t]) => { const j = window.__journey; j.outside(false); j.jumpToStep(i, t); }, [legLen.i, legLen.end * f]);
-        await page.waitForTimeout(600); await settle(page, 60000); await page.waitForTimeout(1200);
+        await page.waitForTimeout(600); await settle(page, 60000, slow); await page.waitForTimeout(1200);
+        // (the live heap: collected first, tools/check.mjs launches with gc exposed)
+        await page.evaluate(() => { window.gc?.(); window.gc?.(); });
         const r = await page.evaluate(() => ({ ...window.__view.perf(), waiting: window.__lineWaiting ?? 0, world: window.__view.stats().world,
           sections: window.__lineBuilt ?? 0,
           heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }));

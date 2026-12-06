@@ -46,6 +46,8 @@ export interface WorldSquare {
   bounds?: Bound[];
   /** The roads on bridges and the waterways mapped as lines (format v3), where the square has them. */
   bridges?: Bridged[]; waterways?: Waterway[]; others?: OtherBridge[];
+  /** The coast's lines (tools/line/coast.mjs): w a sea wall or dyke, b a breakwater or groyne, c a cliff. */
+  coast?: Waterway[];
   /** Level crossings by rule (a skeleton line's map streets where they cross the track at its level, src/render/tier0/
    *  scenery.ts): the point on the track, the road's direction and width. */
   crossings?: { x: number; z: number; rx: number; rz: number; w: number }[];
@@ -55,7 +57,7 @@ export interface WorldSquare {
 export function decodeWorld(key: string, text: string): WorldSquare {
   const [i, j] = key.split('_').map(Number) as [number, number], X = i * SQUARE - 500, Z = j * SQUARE - 500;
   const lines = text.split('\n'), head = JSON.parse(lines[0]!) as Record<string, unknown>, pieces: Piece[] = [];
-  let trees = new Float32Array(0), chimneys = new Float32Array(0); const cover: Cover[] = [], hedges: Hedge[] = [], bounds: Bound[] = [], bridges: Bridged[] = [], waterways: Waterway[] = [], others: OtherBridge[] = [];
+  let trees = new Float32Array(0), chimneys = new Float32Array(0); const cover: Cover[] = [], hedges: Hedge[] = [], bounds: Bound[] = [], bridges: Bridged[] = [], waterways: Waterway[] = [], others: OtherBridge[] = [], coast: Waterway[] = [];
   // an area's or street's points from p: the first in full, then steps of whole metres ('~' and in full for a long one)
   const points = (l: string, p: number, n: number): Float32Array => {
     const out = new Float32Array(n * 2); let qx = 0, qz = 0;
@@ -90,6 +92,7 @@ export function decodeWorld(key: string, text: string): WorldSquare {
     else if (l[0] === 'Q') bridges.push({ w: num(l, 1, 1) / 2, layer: num(l, 2, 1) - 10, pts: points(l, 5, num(l, 3, 2)) });
     else if (l[0] === 'J') others.push({ kind: l[1]!, w: num(l, 2, 1) / 2, layer: num(l, 3, 1) - 10, pts: points(l, 6, num(l, 4, 2)) });
     else if (l[0] === 'W') waterways.push({ kind: l[1]!, w: num(l, 2, 1) / 2, pts: points(l, 5, num(l, 3, 2)) });
+    else if (l[0] === 'K') coast.push({ kind: l[1]!, w: num(l, 2, 1) / 2, pts: points(l, 5, num(l, 3, 2)) });
     else if (l[0] === 'B') bounds.push({ kind: l[1]!, h: num(l, 2, 1) / 10, pts: points(l, 5, num(l, 3, 2)) });
     else if (l[0] === 'C') {
       const n = (l.length - 1) / 7; chimneys = new Float32Array(n * 4);
@@ -99,7 +102,7 @@ export function decodeWorld(key: string, text: string): WorldSquare {
       for (let q = 0; q < n; q++) { const p = 1 + q * 5, xz = num(l, p, 3); trees[q * 4] = X + 480 + Math.floor(xz / 832) * 1.25; trees[q * 4 + 1] = Z + 480 + (xz % 832) * 1.25; trees[q * 4 + 2] = num(l, p + 3, 1) / 2; trees[q * 4 + 3] = num(l, p + 4, 1) / 5; }
     }
   }
-  return { head, pieces, trees, chimneys, cover, hedges, bounds, bridges, waterways, others };
+  return { head, pieces, trees, chimneys, cover, hedges, bounds, bridges, waterways, others, coast };
 }
 
 /** A roof's rise over its walls: as the data gives it, else by kind (a church's steep, a 1930s hip a little steeper than

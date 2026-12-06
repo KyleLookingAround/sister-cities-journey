@@ -7,3 +7,6 @@ build/
 .claude/worktrees/
 data/tiles/
 src/data/coverage/
+# generated at build time (tools/generate.mjs)
+src/data/coverage.json
+src/data/whats-new.json

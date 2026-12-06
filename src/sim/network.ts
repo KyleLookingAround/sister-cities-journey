@@ -308,8 +308,9 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
       const L = open.pop();
       if ((done.get(L.place) ?? Infinity) < L.cost) continue;
       if (L.place === to && !L.walk) { end = L; break; }
-      // off a train, a walk to a station near by that no train joins to this one
-      if (L.trip && !L.walk) for (const [n, mins] of near.get(L.place) ?? []) {
+      // off a train, a walk to a station near by that no train joins to this one; and from the start, the walk there when
+      // it's quicker than the trains (Euston to St Pancras: a kilometre on foot, not two Tube rides)
+      if ((L.trip && !L.walk) || !L.prev) for (const [n, mins] of near.get(L.place) ?? []) {
         if (n === to || n === from) continue;
         const arr = L.arr + mins * 60, cost = city ? L.cost + mins * 60 : arr + penalty * L.rides;
         if (cost < (done.get(n) ?? Infinity)) { done.set(n, cost); open.push({ place: n, arr, cost, rides: L.rides, prev: L, trip: null, t0: 0, i: 0, walk: true }); }
@@ -410,7 +411,8 @@ export function needs(net: NetworkDef, ways: Way[]): Needs {
 }
 
 const FIRST_WINDOW = 20 * 60;   // s: the trains offered from the start, leaving within this of the passenger getting there
-const ON_WINDOW = 60 * 60;      // s: the trains offered for a connection, from the first that could be made
+const ON_WINDOW = 2 * 60 * 60;  // s: the trains offered for a connection, from the first that could be made (two hours: a
+//                                  late train before still finds its connection among them, src/sim/legs.ts)
 
 /** A rail leg over a corridor between two places, offering these departures (in order of leaving): the reference
  *  path's track and what's along it; each train its own path's track, calls and announcements, and its platform
@@ -519,7 +521,10 @@ export interface RouteOptions { from: string; to: string; clock: number; seed?: 
  *  parked ways from the start. The route's frame is the start's region's. */
 export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: RouteOptions): RouteDef {
   const p0 = net.places[opts.from]; if (!p0) throw new Error(`no place ${opts.from}`);
-  const region = net.regions[p0.region]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date), zone = zoneFrom(net, opts.from, date);
+  // (the frame: the start's region; but where the way starts on foot to another station, the first train's, so a walk from
+  // Euston to St Pancras rides the Eurostar in its own frame, not Manchester's 300 km away)
+  const r0 = ways[0]?.rides[0], walkFirst = !!r0 && r0.from !== opts.from, frameOf = walkFirst ? net.corridors[r0.corridor]?.region : undefined;
+  const regionId = frameOf && net.regions[frameOf] ? frameOf : p0.region, region = net.regions[regionId]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date), zone = zoneFrom(net, opts.from, date);
   const [t0, t1] = spanOf(net, opts.clock, SPAN + ON_WINDOW), deps = timetable(net, t0, t1, seed, new Set(corridorsFor(net, ways)), zone);
   // and the trains the ways ride that start on a corridor outside the route (a Sheffield train through Stockport on to
   // Oxford Road, for a journey from Stockport): the planner rode them, so the legs must offer them
@@ -568,6 +573,16 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     let changeWalk: string | null = null;
     for (let k = 0; k < w.rides.length; k++) {
       const r = w.rides[k]!;
+      // a way that starts on foot (to a station near by, quicker than the trains): out of sight there, its connection time
+      // on top
+      if (k === 0 && r.from !== w.from) {
+        const a = net.places[w.from], b = net.places[r.from], mct = net.places[r.from]?.mct ?? MCT;
+        if (a && b) {
+          const walk: WalkLegDef = { kind: 'walk', id: `${w.from}-${r.from}-walk`, from: w.from, to: r.from, path: [], hidden: true, minutes: Math.max(3, Math.ceil(Math.hypot((b.lat - a.lat) * 111320, (b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180)) / 70)) + mct, target: 'platform' };
+          if (!legs.some(l => l.id === walk.id)) legs.push(walk);
+          ids.push(walk.id);
+        }
+      }
       if (k > 0) {
         // the walk at the change: the station's own between its platforms, or out of sight; to or from a tram or metro,
         // out of sight to its stop or platform; to a station near by, out of sight too
@@ -612,7 +627,8 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     const { from: _, ...way } = pw; wayDefs.push(way);
   }
   // ridden legs first: the first rail leg is the one the morning's board offers
-  const order = new Map(wayDefs.flatMap(w => w.legs).map((id, i) => [id, i] as [string, number]));
+  // (a leg in several ways keeps its first place: the first way's first rail leg is the route's first)
+  const order = new Map<string, number>(); wayDefs.flatMap(w => w.legs).forEach((id, i) => { if (!order.has(id)) order.set(id, i); });
   legs.sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9));
   // the places along the legs, and the secrets found at them and along the corridors
   const wanted = new Set<string>();
@@ -627,7 +643,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     for (const s of corridorOf(l.corridor!)?.secrets ?? []) if (!secrets.some(x => x.id === s.id)) secrets.push({ ...s, leg: l.id });
   }
   // the tile sets of the corridors drawn round the journey (each a line's), not every set the region has
-  const inRegion = Object.values(net.corridors).filter(c => c.region === p0.region), drawn = new Set(legs.flatMap(l => l.kind === 'rail' ? corridorsOf(l.corridor ?? '') : []));
+  const inRegion = Object.values(net.corridors).filter(c => c.region === regionId), drawn = new Set(legs.flatMap(l => l.kind === 'rail' ? corridorsOf(l.corridor ?? '') : []));
   const sets = inRegion.some(c => c.tiles) ? [...new Set([...drawn].flatMap(id => [net.corridors[id]?.tiles, ...(net.corridors[id]?.shows ?? [])]).filter((x): x is string => !!x))].filter(x => region.more?.includes(x)) : region.more ?? [];
   const route: RouteDef = {
     id: `${opts.from}-${opts.to}`, name: `${nameOf(net, opts.from)} to ${nameOf(net, opts.to)}`,

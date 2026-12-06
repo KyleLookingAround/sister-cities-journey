@@ -16,6 +16,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import baseJson from '../data/terrain/base.json';
 import { mapColor } from './palette.ts';
 import { weathered } from './materials.ts';
+import { SURFACE } from './scene.ts';
+import { GROUND, groundDefaults } from './land.ts';
 import { BORE_MIN } from './tunnels.ts';
 import { toXZ } from '../sim/geo.ts';
 import { Track } from '../sim/route.ts';
@@ -52,6 +54,9 @@ export interface TerrainData {
   tiles: Record<string, string>; near: Record<string, string>;
   /** the rail level along each leg: x, z (decimetres), level (centimetres) every `step` m */
   rail: { leg: string; step: number; xyz: number[] }[];
+  /** where the heights are from: a coarse model ('copernicus', the skeleton lines' 'dem' and 'flat', 'mixed') or a
+   *  survey (England's LIDAR 'ea', a German state's DGM1); absent for the first slice's (the LIDAR) */
+  source?: string;
 }
 export const BASE = baseJson as TerrainData;
 
@@ -134,6 +139,11 @@ const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 2
 /** A level crossing's road (m): at the rail's level within CROSS_FLAT of its middle along the road, eased to the ground
  *  by CROSS_REACH, and over CROSS_EDGE beyond its sides; marked in the cells so any() sees it. */
 const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
+/** m between the samples of a high bridge's track for its valley (Formation's gorges). */
+const GORGE_STEP = 5;
+/** On a coarse model (COARSE) the cut's face rises no steeper than CUT_SLOPE (40 degrees) from the formation's edge,
+ *  as far as CUT_REACH m from the track. */
+const CUT_SLOPE = Math.tan(40 * Math.PI / 180), CUT_REACH = 40, COARSE = new Set(['copernicus', 'dem', 'flat']);
 /** The railway's formation: every track of every run of the route's rail legs (out of its tunnels), the other tracks beside them (the leg's
  * `lines`, within LINE_REACH of a run), every track of the leg's network off bridges and out of tunnels (so a station's
  * junctions and sidings beyond the runs sit in the ground too), and every platform's outline. cut() lowers a ground height there, and sets a level crossing's road to the rail's level. */
@@ -144,6 +154,10 @@ export class Formation {
   /** The level crossings: x, z, the road's direction (rx, rz), its half width; and per FCELL cell, which are near. */
   private xs: number[] = [];
   private xcells = new Map<number, number[]>();
+  /** The high bridges whose height the data gives (a viaduct's detail.height: OSM's, or a named landmark's): their track
+   *  sampled every GORGE_STEP m (x, z each), half length and height; and per FCELL cell, which are near. */
+  private gorges: { pts: number[]; half: number; h: number; wide: number }[] = [];
+  private gcells = new Map<number, number[]>();
   /** the neighbouring tracks' segments not (yet) within LINE_REACH of the rail: ax, az, bx, bz */
   private pending: number[] = [];
   private addLine: ((pts: [number, number][], near: boolean) => void) | null = null;
@@ -161,7 +175,7 @@ export class Formation {
     }
     this.pending = keep;
   }
-  constructor(route: RouteDef, private rail: RailLine) {
+  constructor(route: RouteDef, private rail: RailLine, private coarse = false) {
     const o = route.origin, xz = (p: [number, number]) => toXZ(p[0], p[1], o);
     // a track's points, less those deep in a tunnel (chainage stretches): the hill stays whole over a bore, its mouth in
     // a cutting (src/render/tunnels.ts)
@@ -192,6 +206,20 @@ export class Formation {
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
       for (const p of leg.network?.pieces ?? []) if (!p.tunnel && !p.bridge) addLine(p.points, false);
       this.addLine = addLine;
+      // the valleys under the high bridges whose height the data gives: the terrain models fill a narrow gorge (a 30 m
+      // model can't see one), so the ground under the span is carved down to the valley floor that height below
+      for (const f of leg.features) {
+        const hgt = typeof f.detail?.height === 'number' ? f.detail.height : NaN;
+        if (!((f.kind === 'viaduct' || f.kind === 'bridge') && hgt > 4 && f.to - f.from > 20)) continue;
+        const tr = new Track(leg.track, o), pts: number[] = [];
+        for (let s = f.from; s <= f.to + 0.01; s += GORGE_STEP) { const p = tr.at(Math.min(f.to, s)); pts.push(p.x, p.z); }
+        const half = (f.to - f.from) / 2, wide = Math.max(25, half * 0.7), id = this.gorges.length;
+        this.gorges.push({ pts, half, h: hgt, wide });
+        for (let k = 0; k < pts.length; k += 2) for (let i = Math.floor((pts[k]! - wide) / FCELL); i <= Math.floor((pts[k]! + wide) / FCELL); i++) for (let j = Math.floor((pts[k + 1]! - wide) / FCELL); j <= Math.floor((pts[k + 1]! + wide) / FCELL); j++) {
+          const key = (i + 50000) * 100000 + (j + 50000); let l = this.gcells.get(key); if (!l) { l = []; this.gcells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
+        }
+        for (let k = 0; k < pts.length; k += 2) this.mark(pts[k]! - wide, pts[k + 1]! - wide, pts[k]! + wide, pts[k + 1]! + wide, CROSS_MARK);
+      }
       // the level crossings: the road across is filled to the rail's level, not cut (src/render/junctions.ts)
       const cross = leg.features.filter(f => f.kind === 'crossing');
       if (cross.length) {
@@ -227,7 +255,7 @@ export class Formation {
     const id = this.segs.length / 4; this.segs.push(ax, az, bx, bz);
     // every cell within FORM_OUT of the segment (its box, padded; good enough at FCELL)
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / FCELL));
-    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; this.mark(x - FORM_OUT, z - FORM_OUT, x + FORM_OUT, z + FORM_OUT, id); }
+    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; const R = this.coarse ? CUT_REACH : FORM_OUT; this.mark(x - R, z - R, x + R, z + R, id); }
   }
   /** Whether anything is carved anywhere in a box (to skip a tile's samples quickly). */
   any(x0: number, z0: number, x1: number, z1: number): boolean {
@@ -237,7 +265,18 @@ export class Formation {
   /** A ground height at (x, z) with the formation carved out of it, and the roads over level crossings at the rail's level. */
   cut(x: number, z: number, y: number): number {
     const key = (Math.floor(x / FCELL) + 50000) * 100000 + (Math.floor(z / FCELL) + 50000);
-    const v = this.carve(key, x, z, y), xl = this.xcells.get(key); if (!xl) return v;
+    let v = this.carve(key, x, z, y);
+    // a high bridge's valley: a bowl from its floor (the bridge's height below the rail) up to the rail at the span's
+    // ends and `wide` m to each side; only ever lowers the ground
+    const gl = this.gcells.get(key);
+    if (gl) for (const id of gl) {
+      const G = this.gorges[id]!, P = G.pts; let best = Infinity, bk = 0;
+      for (let k = 0; k < P.length; k += 2) { const d = (P[k]! - x) ** 2 + (P[k + 1]! - z) ** 2; if (d < best) { best = d; bk = k; } }
+      const o = Math.sqrt(best), u = Math.abs(bk / 2 * GORGE_STEP - G.half) / G.half; if (o >= G.wide || u >= 1) continue;
+      const rail = this.rail.level(x, z), floor = rail - G.h, shape = Math.max(u ** 3, (o / G.wide) ** 2);
+      v = Math.min(v, floor + (rail - floor) * shape);
+    }
+    const xl = this.xcells.get(key); if (!xl) return v;
     // a level crossing's road: within CROSS_FLAT of the track along it, at the rail's level (just under the deck); eased
     // back to the ground (as cut) by CROSS_REACH, and over CROSS_EDGE beyond the road's sides
     let out = v;
@@ -273,6 +312,14 @@ export class Formation {
         d = Math.min(d, inside ? -1 : m * (FORM_OUT - FORM_IN) / PLAT_OUT);
       }
     }
+    if (this.coarse) {
+      // a coarse model: the cut's face no steeper than CUT_SLOPE from the formation's edge, out as far as it takes to meet
+      // the ground (a 30 m model's hillside, eased over a few metres, stood up as a cliff); on a hillside too high for that
+      // face to meet within CUT_REACH, as steep as it takes to meet it there, so the face never ends in a step
+      const D = CUT_REACH - FORM_IN; if (d >= D) return y;
+      const floor = this.rail.level(x, z) - FORM_DEPTH;
+      return y <= floor ? y : Math.min(y, floor + Math.max(0, d) * Math.max(CUT_SLOPE, (y - floor) / D));
+    }
     if (d >= FORM_OUT - FORM_IN) return y;
     const floor = this.rail.level(x, z) - FORM_DEPTH;
     if (y <= floor) return y;
@@ -300,7 +347,7 @@ export class Heights {
     this.bounds = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
     this.rail = new RailLine([]);
     this.addBase(data);
-    if (route) this.formation = new Formation(route, this.rail);
+    if (route) this.formation = new Formation(route, this.rail, COARSE.has(data.source ?? ''));
   }
   /** More of the base: far tiles, blocks and rail (a stretch streamed in as the train nears it, docs/DESIGN.md,
    *  Loading); a tile or block already in from a set of the same or a lower rank stays as it is. Returns the blocks added. */
@@ -355,6 +402,8 @@ export class Heights {
 // ---- drawing ----
 const SINK = 60;          // how far a block's vertex under fine ground sinks out of sight
 const FAR_DROP = 0.5;     // the far mesh sits this far under the blocks, so their edges never flicker against it
+/** m over which the ground's slope is read for its colour (gridGeometry). */
+const SLOPE_BASE = 6;
 /** The ground's colour at a vertex: grass, browner the steeper it is (a cutting's or embankment's side). */
 function shade(out: THREE.Color, slope: number, grass: THREE.Color, bank: THREE.Color): THREE.Color {
   return out.copy(grass).lerp(bank, Math.max(0, Math.min(1, (slope - 0.35) * 1.6)));
@@ -362,13 +411,15 @@ function shade(out: THREE.Color, slope: number, grass: THREE.Color, bank: THREE.
 
 /** A grid mesh: n by n vertices `step` samples apart from a grid's samples, with each quad left out where `skip` says. */
 function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Color, dy = 0, skip?: (a: number, b: number) => boolean): THREE.BufferGeometry {
-  const m = Math.floor((g.n - 1) / step) + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 3), c = COL, cell = g.cell * step;
+  const m = Math.floor((g.n - 1) / step) + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 3), c = COL, cell = g.cell * step, r = Math.max(1, Math.round(SLOPE_BASE / 2 / cell));
   const at = (a: number, b: number) => g.v[Math.min(g.n - 1, b * step) * g.n + Math.min(g.n - 1, a * step)]!;
   for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) {
     const k = b * m + a, y = at(a, b);
     pos[k * 3] = g.x0 + a * cell; pos[k * 3 + 1] = y + dy; pos[k * 3 + 2] = g.z0 + b * cell;
-    const sx = (at(Math.min(m - 1, a + 1), b) - at(Math.max(0, a - 1), b)) / (cell * (a > 0 && a < m - 1 ? 2 : 1));
-    const sz = (at(a, Math.min(m - 1, b + 1)) - at(a, Math.max(0, b - 1))) / (cell * (b > 0 && b < m - 1 ? 2 : 1));
+    // the slope over about 6 m (SLOPE_BASE), so a short step (the track bed's 0.6 m cut, a kerb) isn't shaded as a bank
+    // and only a real cutting's or embankment's side, metres high, goes brown
+    const a0 = Math.max(0, a - r), a1 = Math.min(m - 1, a + r), b0 = Math.max(0, b - r), b1 = Math.min(m - 1, b + r);
+    const sx = (at(a1, b) - at(a0, b)) / (cell * Math.max(1, a1 - a0)), sz = (at(a, b1) - at(a, b0)) / (cell * Math.max(1, b1 - b0));
     shade(c, Math.hypot(sx, sz), grass, bank); col[k * 3] = c.r * 255; col[k * 3 + 1] = c.g * 255; col[k * 3 + 2] = c.b * 255;
   }
   const idx: number[] = [];
@@ -385,41 +436,125 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
 }
 const COL = new THREE.Color();
 
-/** The ground's own detail, in the shader from where it is: a patchwork of plots, broad patches of lusher and drier
- * grass and a finer mottle, the finer fading where it would be under a pixel, so the ground is never one flat green and
- * never shimmers. */
+/** The ground's own detail, in the shader from where it is (docs/ART.md, Ground): broad patches of lusher and drier
+ * grass and a patchwork of plots (some of them the season's arable crops, by the region's share, src/render/land.ts),
+ * every green retinted to the region's and the season's grass (GROUND, eased by src/render/regionlook.ts) keeping its
+ * light and shade, and close up the texture of grass and soil: blades in tufts, bare earth showing where it's thin
+ * or dry, each finer octave fading where it would be under a pixel, so the ground is never one flat green and never
+ * shimmers. A few instructions a pixel, no texture, no draw. */
 function groundDetail(mat: THREE.MeshLambertMaterial): void {
-  const uniforms = { uDry: { value: mapColor('ground-dry', '#838255') }, uLush: { value: mapColor('ground-lush', '#52703e') } };
+  groundDefaults();
+  const uniforms = { ...GROUND };
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = 'varying vec2 vGroundXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     shader.fragmentShader = `varying vec2 vGroundXZ;
-uniform vec3 uDry; uniform vec3 uLush;
-// how much of a fragment the ground's cover says is paved or water (the cover's patch sets them, src/render/buildings.ts)
-float gPaved = 0.0; float gWater = 0.0;
-float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+uniform vec3 uGrass; uniform vec3 uGrassLush; uniform vec3 uGrassDry; uniform vec3 uSoil; uniform vec3 uPlot; uniform float uArable; uniform float uRetint; uniform float uVines; uniform vec3 uVineLeaf;
+// how much of a fragment the ground's cover says is paved or water, and how much it painted at all (the cover's patch
+// sets them, src/render/buildings.ts)
+float gPaved = 0.0; float gWater = 0.0; float gCover = 0.0;
+float gHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 ` + shader.fragmentShader.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
 {
   vec2 p = vGroundXZ;
-  float broad = gNoise(p / 61.0) * 0.6 + gNoise(p / 17.0) * 0.4;
   float fw = length(fwidth(p));
-  // three finer octaves (tussocks, clumps, blades), each fading out before it's under a pixel
-  float fine = mix(gNoise(p / 6.0) - 0.5, 0.0, smoothstep(1.5, 6.0, fw)) * 0.9
-             + mix(gNoise(p / 1.9) - 0.5, 0.0, smoothstep(0.5, 2.0, fw)) * 0.7
-             + mix(gNoise(p / 0.45) - 0.5, 0.0, smoothstep(0.12, 0.5, fw)) * 0.55;
-  vec3 tint = broad < 0.5 ? mix(uLush, diffuseColor.rgb, broad * 2.0) : mix(diffuseColor.rgb, uDry, (broad - 0.5) * 1.1);
-  // a patchwork of plots a hundred metres or so across, their edges wandering, each lusher or drier than the next, so
-  // the open ground far off isn't one even green
+  float grass = 1.0 - clamp(gPaved + gWater, 0.0, 1.0), open = grass * (1.0 - 0.75 * gCover);
+  // broad patches, lusher and drier, on the open ground (fields and parks the cover painted keep most of their own)
+  // (each octave of noise eased to its mean before a pixel covers a fifth of its cell, and gone by a half: a noise
+  // sampled more coarsely than that aliases into a lattice of lines across the far ground)
+  float broad = mix(gNoise(p / 61.0), 0.5, smoothstep(12.0, 30.0, fw)) * 0.6 + mix(gNoise(p / 17.0), 0.5, smoothstep(3.4, 8.5, fw)) * 0.4;
+  vec3 tint = broad < 0.5 ? mix(uGrassLush, diffuseColor.rgb, broad * 2.0) : mix(diffuseColor.rgb, uGrassDry, (broad - 0.5) * 1.1);
+  // a patchwork of plots a hundred metres or so across, their edges wandering: lusher or drier grass, and by the
+  // region's share of arable the season's crops (ploughland in winter, gold in July)
   vec2 cellP = (p + (vec2(gNoise(p / 37.0), gNoise(p / 41.0 + 7.3)) - 0.5) * 46.0) / 115.0;
-  float plot = gHash(floor(cellP));
-  tint = mix(tint, plot < 0.5 ? uLush : uDry, abs(plot - 0.5) * 0.7);
-  float grass = 1.0 - clamp(gPaved + gWater, 0.0, 1.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.45 * grass) * (1.0 + fine * (0.08 + 0.16 * grass));
+  float plot = gHash(floor(cellP)), plot2 = gHash(floor(cellP) + 17.0);
+  tint = mix(tint, plot < 0.5 ? uGrassLush : uGrassDry, abs(plot - 0.5) * 0.7);
+  tint = mix(tint, uPlot * (0.9 + 0.2 * plot), step(plot2, uArable * 0.6) * 0.85);
+  // vineyards by the region's share: rows 2.4 m apart across the plot at its own angle, the leaves on pale soil, eased
+  // to their mix far off
+  if (plot2 > 0.99 - uVines * 0.75) {
+    float va = gHash(floor(cellP) + 3.0) * 3.1416; vec2 vd = vec2(cos(va), sin(va));
+    float row = abs(fract(dot(p, vd) / 2.4) - 0.5) * 2.0, rowW = fwidth(dot(p, vd) / 2.4) * 2.0;
+    float leaf = mix(1.0 - smoothstep(0.35 - rowW, 0.35 + rowW, row), 0.4, smoothstep(0.25, 0.6, rowW));
+    tint = mix(uSoil * 1.05, uVineLeaf, leaf);
+  }
+  diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.5 * open);
+  // every green to the region's grass: its hue and saturation, keeping its light and shade (a striped ley, a shaded
+  // bank, a lush plot), so the whole ground is one grass by place and season; browns, golds and greys untouched
+  { vec3 c = diffuseColor.rgb; float l = gLum(c);
+    float g = smoothstep(0.02, 0.22, (c.g - max(c.r, c.b)) / max(c.g, 1e-4));
+    diffuseColor.rgb = mix(c, uGrass * (l / max(gLum(uGrass), 1e-4)), g * uRetint * grass); }
+  // close up: tufts and blades (streaks along a wandering grain), the soil showing through where the grass is thin
+  // or dry; each octave gone before it's under a pixel
+  float nearT = 1.0 - smoothstep(0.012, 0.035, fw), midT = 1.0 - smoothstep(0.18, 0.45, fw);
+  float tuft = gNoise(p / 0.9) - 0.5;
+  float ang = gNoise(p / 7.0) * 6.2832; vec2 dir = vec2(cos(ang), sin(ang));
+  float blade = gNoise(vec2(dot(p, dir) * 1.6, dot(p, vec2(-dir.y, dir.x)) * 14.0)) - 0.5;
+  float fine = mix(gNoise(p / 6.0) - 0.5, 0.0, smoothstep(1.2, 3.0, fw)) * 0.9 + tuft * midT * 0.8 + blade * nearT * 0.9;
+  // the tufts lusher and drier one from the next, not only lighter and darker
+  diffuseColor.rgb = mix(diffuseColor.rgb, tuft < 0.0 ? uGrassLush : uGrassDry, min(1.0, abs(tuft) * 1.6) * midT * 0.45 * grass * (1.0 - 0.5 * gCover));
+  float thin = smoothstep(0.62, 0.8, gNoise(p / 2.3 + 5.0)) * (1.0 - smoothstep(0.46, 1.15, fw));
+  float bare = thin * grass * (1.0 - gCover * 0.5) * (0.35 + 0.65 * smoothstep(0.0, 0.25, distance(uGrass, uGrassDry)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * (0.85 + 0.3 * mix(gNoise(p * 3.1), 0.5, smoothstep(0.06, 0.16, fw))), bare * 0.55);
+  diffuseColor.rgb *= 1.0 + fine * (0.08 + 0.3 * grass);
 }`);
   };
   mat.customProgramCacheKey = () => 'ground';
+}
+
+/** Crags, by rule everywhere: ground steeper than about 50 degrees (a gorge's walls carved to a viaduct's height, an
+ *  Alpine face, a sea cliff, the steepest cut) is bare rock, not grass: the cover is painted from above, so on a face
+ *  that steep it would be stretched into streaks. Grey-brown rock in strata along the face, with darker cracks, over
+ *  the cover and under the snow (which can't lie there). A few instructions a pixel on the ground, no texture, no draw;
+ *  the world normal and position are weathered()'s varyings. */
+function crags(mat: THREE.MeshLambertMaterial): void {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  const uniforms = { uCrag: { value: mapColor('cover-rock', '#77705f') } };
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    Object.assign(s.uniforms, uniforms);
+    s.fragmentShader = 'uniform vec3 uCrag;\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
+{
+  float st = smoothstep(0.3, 0.48, 1.0 - normalize(vWxN).y) * (1.0 - clamp(gWater, 0.0, 1.0));
+  if (st > 0.0) {
+    vec2 sp = vec2(dot(vWxP.xz, vec2(0.6, 0.8)), vWxP.y);
+    float band = wxNoise(vec2(sp.x / 23.0, sp.y / 1.3)), grain = wxNoise(sp / vec2(1.6, 0.7));
+    vec3 rock = uCrag * (0.8 + 0.3 * band + 0.14 * (grain - 0.5));
+    rock *= 1.0 - 0.35 * smoothstep(0.8, 0.92, wxNoise(sp / vec2(2.5, 0.35)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, rock, st);
+  }
+}`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + '|crags';
+  mat.needsUpdate = true;
+}
+
+/** Moorland, by rule from the style packs (`moor.above`, src/sim/packs.ts; SURFACE.moor where the camera is): above
+ *  that height the open ground turns to moor grass, heather and bracken in drifts, its edge wandering with a noise
+ *  tens of metres up and down, never on what's paved, built or water. Drawn before the snow, so snow lies over it. */
+function moorland(mat: THREE.MeshLambertMaterial): void {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  const uniforms = { uMoorAbove: SURFACE.moor, uMoorGrass: { value: mapColor('moor-grass', '#93895d') }, uMoorHeather: { value: mapColor('moor-heather', '#6a5650') }, uMoorBracken: { value: mapColor('moor-bracken', '#86603d') } };
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    Object.assign(s.uniforms, uniforms);
+    s.vertexShader = 'varying float vMoorY;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMoorY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    s.fragmentShader = 'varying float vMoorY;\nuniform float uMoorAbove; uniform vec3 uMoorGrass; uniform vec3 uMoorHeather; uniform vec3 uMoorBracken;\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `{
+  vec2 mp = vGroundXZ;
+  float m = smoothstep(uMoorAbove, uMoorAbove + 70.0, vMoorY + (gNoise(mp / 140.0) - 0.5) * 70.0);
+  if (m > 0.0) {
+    vec3 moor = mix(uMoorGrass, uMoorHeather, smoothstep(0.35, 0.7, gNoise(mp / 55.0)));
+    moor = mix(moor, uMoorBracken, smoothstep(0.62, 0.85, gNoise(mp / 27.0 + 3.1)) * 0.75);
+    float open = 1.0 - clamp(gPaved + gWater, 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, moor * (0.9 + 0.2 * mix(gNoise(mp / 4.0), 0.5, smoothstep(0.8, 2.0, length(fwidth(mp))))), m * open * 0.85);
+  }
+}
+#include <specularmap_fragment>`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + '|moor';
 }
 
 /** A block as drawn: its mesh, and its vertices' own heights, to sink and raise again. */
@@ -445,7 +580,7 @@ export class TerrainLayer {
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
-    groundDetail(this.material); weathered(this.material);
+    groundDetail(this.material); moorland(this.material); weathered(this.material, { steep: true }); crags(this.material);
     this.addBlocks([...h.near.keys()]);
     h.onAdd = (far, near) => { for (const k of far) if (this.farMeshes.has(k)) this.farDirty.add(k); this.addBlocks(near); };
   }
