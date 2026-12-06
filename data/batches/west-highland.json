@@ -1,0 +1,11 @@
+{
+ "id": "west-highland",
+ "note": "The West Highland Line (docs/ROADMAP.md, Skeleton lines upgraded: rank 9), one of the great routes: from Glasgow Queen Street by the Clyde and Loch Long, Loch Lomond, Rannoch Moor and Corrour to Fort William, and from there (a terminus: the trains reverse, and here a passenger changes, the builder laying no path that reverses) over Glenfinnan Viaduct to Mallaig. In Central Scotland's region with Edinburgh to Glasgow; the world from the Scotland part cut from OpenStreetMap France's United Kingdom extract (no Scotland-wide extract was reachable from the build session).",
+ "region": "scotland",
+ "regionName": "Central Scotland",
+ "extracts": ["scotland-cut.osm.pbf"],
+ "lines": [
+  { "id": "glasgow-fort-william", "stations": ["Glasgow Queen Street", "Westerton", "Dalmuir", "Dumbarton Central", "Helensburgh Upper", "Garelochhead", "Arrochar and Tarbet", "Ardlui", "Crianlarich", "Tyndrum Upper", "Bridge of Orchy", "Rannoch", "Corrour", "Tulloch", "Roy Bridge", "Spean Bridge", "Fort William"], "both": true },
+  { "id": "fort-william-mallaig", "stations": ["Fort William", "Banavie", "Corpach", "Locheilside", "Glenfinnan", "Lochailort", "Beasdale", "Arisaig", "Morar", "Mallaig"], "both": true }
+ ]
+}

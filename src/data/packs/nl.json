@@ -134,7 +134,7 @@
     "church": 0.85,
     "quiet": 0.55
   },
-  "build": {
+  "build": { "land": {"arable": 0.3, "meadow": 0.04, "orchards": 0.02, "grass": "atlantic"},
     "colour": {
       "doors": [
         "#1f4a33",
@@ -160,7 +160,7 @@
       ]
     }
   },
-  "grade": {
+  "grade": { "sun": 0.97, "shadow": 0.95,
     "warmth": -0.1,
     "colour": 1.05
   },

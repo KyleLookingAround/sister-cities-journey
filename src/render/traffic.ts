@@ -119,11 +119,14 @@ function wagon(kind: string, v: number): THREE.BufferGeometry {
 
 /** A kind of car: its meshes, how many are placed this frame, half its bogie spacing, and the box round them this
  *  frame (x0, y0, z0, x1, y1, z1), for its bounds. */
-interface Kind { meshes: THREE.InstancedMesh[]; n: number; half: number; box: Float64Array }
+interface Kind { meshes: THREE.InstancedMesh[]; n: number; half: number; box: Float64Array; lamps: THREE.InstancedMesh | null }
 /** m from a car's middle to its farthest point (half a 26 m car, and its height): the bounds' margin. */
 const CAR_REACH = 15;
 interface Model { kinds: Map<string, Kind>; offsets(cars: number): number[]; kindOf(k: number, cars: number, id: string): string; length(cars: number): number }
 
+/** A cab's lamps as drawn (the headlights' colour in the geometry), and turned to tail lights: red over the headlights'. */
+const HEAD = new THREE.Color(1, 1, 1);
+const TAIL = (() => { const h = mapColor('headlight', '#fff6dd'), t = mapColor('tail', '#ff3b2f'); return new THREE.Color(t.r / Math.max(h.r, 0.01), t.g / Math.max(h.g, 0.01), t.b / Math.max(h.b, 0.01)); })();
 /** All the other trains, drawn. */
 const UNBUILT = 500;   // m: longer than any train, for one whose model isn't built yet
 export class TrafficView {
@@ -161,8 +164,10 @@ export class TrafficView {
       if (!g.getAttribute('position')?.count) return;
       const im = new THREE.InstancedMesh(g, mat, cap); im.count = 0; im.visible = false; im.boundingSphere = new THREE.Sphere(); this.group.add(im); meshes.push(im);
     };
-    add(shell, this.shellMat); if (glass) add(glass, this.glassMat); if (lamps) add(lamps, this.lampMat);
-    return { meshes, n: 0, half, box: new Float64Array(6) };
+    add(shell, this.shellMat); if (glass) add(glass, this.glassMat);
+    let lm: THREE.InstancedMesh | null = null;
+    if (lamps) { add(lamps, this.lampMat); lm = meshes[meshes.length - 1] ?? null; if (lm) { lm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); } }
+    return { meshes, n: 0, half, box: new Float64Array(6), lamps: lm };
   }
 
   /** The model for a key ('unit|livery'), built on first use. */
@@ -189,15 +194,17 @@ export class TrafficView {
         return out;
       };
       const strip = (g: THREE.BufferGeometry) => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'uv'].includes(k)) g.deleteAttribute(k); return g; };
-      for (const [name, cab, front] of [['rear', -1, false], ['mid', 0, false], ['front', 1, true]] as const) {
+      // (the cab car at the back is the front's turned round, its lamps red: one set of meshes for both ends, so a model
+      // costs five draw calls, not eight)
+      for (const [name, cab, front] of [['mid', 0, false], ['front', 1, true]] as const) {
         const cg = carGeometry(spec, cab, front);
         const shell = mergeGeometries(shut(cg.shell, false).map(strip)) ?? cg.shell, glass = mergeGeometries(shut(cg.glass, true).map(strip)) ?? cg.glass;
         cg.inside.dispose(); cg.seats.dispose();
-        kinds.set(name, this.kind(shell, glass, cg.lamps, name === 'mid' ? CAP_TRAINS * 10 : CAP_TRAINS, spec.car / 2 - BOGIE_IN));
+        kinds.set(name, this.kind(shell, glass, cg.lamps, name === 'mid' ? CAP_TRAINS * 10 : CAP_TRAINS * 2, spec.car / 2 - BOGIE_IN));
       }
       md = { kinds, length: c => c * spec.car,
         offsets: c => Array.from({ length: c }, (_, k) => (c - 1 - k - (c - 1) / 2) * spec.car),
-        kindOf: (k, c) => (c === 1 ? 'front' : k === 0 ? 'front' : k === c - 1 ? 'rear' : 'mid') };
+        kindOf: (k, c) => (c === 1 || k === 0 ? 'front' : k === c - 1 ? 'rear' : 'mid') };
     }
     this.models.set(key, md); return md;
   }
@@ -230,7 +237,7 @@ export class TrafficView {
       const offs = md.offsets(mv.cars);
       let best = Infinity, bx = 0, bz = 0;
       for (let k = 0; k < offs.length; k++) {
-        const kd = md.kinds.get(md.kindOf(k, mv.cars, mv.id))!;
+        const kn = md.kindOf(k, mv.cars, mv.id), turn = kn === 'rear' && !md.kinds.has('rear'), kd = md.kinds.get(turn ? 'front' : kn)!;
         const cc = c0 + mv.dir * offs[k]!;
         const a = poseAt(tr, cc + mv.dir * kd.half, this.tp), b = poseAt(tr, cc - mv.dir * kd.half, this.tq);
         const ya = ground.railLevel(a.x, a.z), yb = ground.railLevel(b.x, b.z);
@@ -239,9 +246,12 @@ export class TrafficView {
         const d = Math.hypot(this.p.x - cam.x, this.p.z - cam.z);
         if (d < best) { best = d; bx = this.p.x; bz = this.p.z; }
         if (kd.n >= kd.meshes[0]!.instanceMatrix.count) continue;
-        this.e.set(0, Math.atan2(-dz, dx), Math.atan2(ya - yb, len), 'YZX'); this.q.setFromEuler(this.e);
+        // (the back car turned round: half a turn about the vertical, its slope the other way)
+        const slope = Math.atan2(ya - yb, len);
+        this.e.set(0, Math.atan2(-dz, dx) + (turn ? Math.PI : 0), turn ? -slope : slope, 'YZX'); this.q.setFromEuler(this.e);
         this.m.compose(this.p, this.q, this.one);
         for (const im of kd.meshes) im.setMatrixAt(kd.n, this.m);
+        if (kd.lamps) kd.lamps.setColorAt(kd.n, turn ? TAIL : HEAD);
         const kb = kd.box; kb[0] = Math.min(kb[0]!, this.p.x); kb[1] = Math.min(kb[1]!, this.p.y); kb[2] = Math.min(kb[2]!, this.p.z); kb[3] = Math.max(kb[3]!, this.p.x); kb[4] = Math.max(kb[4]!, this.p.y); kb[5] = Math.max(kb[5]!, this.p.z);
         kd.n++;
       }
@@ -260,7 +270,7 @@ export class TrafficView {
         // the bounds: round the cars' middles, out by a car's half length and height, so the frustum culls those out of view
         const b = k.box, bs = im.boundingSphere!;
         bs.center.set((b[0]! + b[3]!) / 2, (b[1]! + b[4]!) / 2, (b[2]! + b[5]!) / 2); bs.radius = Math.hypot(b[3]! - b[0]!, b[4]! - b[1]!, b[5]! - b[2]!) / 2 + CAR_REACH;
-        im.instanceMatrix.needsUpdate = true; calls++; tris += k.n * im.geometry.getAttribute('position').count / 3;
+        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; calls++; tris += k.n * im.geometry.getAttribute('position').count / 3;
       }
     }
     this.drawn = calls; this.tris = tris;

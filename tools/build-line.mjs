@@ -160,7 +160,8 @@ if (rec.relation && !rec.stations) {
     // OSM), the nearest to the one before (an Adlington in Cheshire, not Lancashire's): its id, so built and skeleton are
     // one station from the start
     const sk = skeletonByName(name, prev);
-    if (sk) { specs.push({ id: sk[0], name: sk[1], at: { lat: sk[2], lon: sk[3] }, country: SKELETON.regions[sk[4]]?.country }); prev = { lat: sk[2], lon: sk[3] }; continue; }
+    // (the index leaves out an id that is the name's own: src/sim/skeleton.ts, idsOf)
+    if (sk) { specs.push({ id: sk[0] || slug(sk[1]), name: sk[1], at: { lat: sk[2], lon: sk[3] }, country: SKELETON.regions[sk[4]]?.country }); prev = { lat: sk[2], lon: sk[3] }; continue; }
     // a station node first, else a public transport station, else the station's building (OSM sometimes has only that
     // in Nominatim's index); the station node itself is found again in the OSM fetched (stationsOf)
     // failing those, anything Nominatim finds by the name (a tram stop, the station's bus stops, a cafe on the
@@ -264,8 +265,27 @@ async function transitLine() {
   const lists = [];
   for (const b of boxes) lists.push(await fetchBox(b, 'osm-line'));
   const els = merge([...lists, relEls, ...(backEls ? [backEls] : [])]), highways = highwaysOf(els);
+  // the landmarks within 700 m of the open stretches (the boxes are narrower): what OSM links to Wikidata, with the nodes of
+  // their outlines, from Overpass (the public mirror), cached
+  const lmFile = join(rawDir, 'osm-line', `landmarks-${slug(rec.id ?? String(rec.relation))}.json`);
+  let lmEls = [];
+  if (existsSync(lmFile)) lmEls = JSON.parse(readFileSync(lmFile, 'utf8')).elements ?? [];
+  else {
+    const pts = []; for (const b of first) for (const [a, z] of b.kept) { const P = b.corridor.paths.main.track; for (let i = 0; i < P.length; i += 25) { const s = i * 8; if (s >= a - 50 && s <= z + 50) pts.push(P[i]); } }
+    if (pts.length > 1) {
+      const line = pts.map(([la, lo]) => `${la.toFixed(5)},${lo.toFixed(5)}`).join(',');
+      const q = `[out:json][timeout:120];nwr(around:700,${line})[wikidata][name];out body;>;out skel qt;`;
+      const r = await fetch(process.env.OVERPASS_URL ?? 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'user-agent': UA } }).catch(() => null);
+      const t = r?.ok ? await r.text() : '';
+      if (t.startsWith('{')) { writeFileSync(lmFile, t); lmEls = JSON.parse(t).elements ?? []; }
+      else console.log('  (no landmarks: Overpass answered ' + (r?.status ?? 'nothing') + ')');
+    }
+  }
+  // (an element twice, its body and then bare as a member of another: one, its tags kept)
+  const lmOne = new Map(); for (const e of lmEls) { const k = `${e.type}/${e.id}`; lmOne.set(k, { ...lmOne.get(k), ...e, ...(lmOne.get(k)?.tags && !e.tags ? { tags: lmOne.get(k).tags } : {}) }); }
+  const around = merge([els, [...lmOne.values()]]);
   chosen.clear();
-  const built = dirs.map(d => { const b0 = buildTransit({ ...base, ...d, id: 'probe', highways }), ids = b0.stops; return buildTransit({ ...base, ...d, id: `${ids[0].place}-${ids[ids.length - 1].place}-${slug(/^\d+$/.test(b0.ref) ? `${b0.mode}-${b0.ref}` : b0.ref || b0.mode)}`, highways }); });
+  const built = dirs.map(d => { const b0 = buildTransit({ ...base, ...d, id: 'probe', highways }), ids = b0.stops; return buildTransit({ ...base, ...d, id: `${ids[0].place}-${ids[ids.length - 1].place}-${slug(/^\d+$/.test(b0.ref) ? `${b0.mode}-${b0.ref}` : b0.ref || b0.mode)}`, highways, around }); });
   for (const b of built) {
     const P = b.corridor.paths.main;
     console.log(`${b.corridor.id}: ${(b.L / 1000).toFixed(2)} km, ${b.mode}; stops ${P.stations.map(s => `${s.place} ${s.at}${s.side ? ' ' + s.side[0] : ''}`).join(', ')}`);
@@ -384,7 +404,9 @@ const placeName = n => Object.values(net.places).find(p => p.kind === 'station' 
 // the places a corridor already built (not this line's own) serves in this order, on one of its paths
 const ownCorridors = new Set(ownRec?.owns?.corridors ?? []);
 const servedTogether = ids => Object.entries(net.corridors).some(([cid, c]) => !ownCorridors.has(cid) && Object.values(c.paths ?? {}).some(P => { let k = -1; return ids.every(id => (k = (P.stations ?? []).indexOf(id, k + 1)) >= 0); }));
-const ctx = { servedTogether, placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
+// whether two places a relation names (its from and to) are more than 150 km apart, by the skeleton's stations
+const farApart = (a, b) => { const p = a && skeletonByName(a), q = b && skeletonByName(b); return !!(p && q) && Math.hypot((p[2] - q[2]) * 111.32, (p[3] - q[3]) * 111.32 * Math.cos(p[2] * Math.PI / 180)) > 150; };
+const ctx = { servedTogether, farApart, placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
 const dirs = [stations, ...(rec.both ? [[...stations].reverse()] : [])];
 // each direction on its own relation's ways where there's one (a double-track line's other track for the way back);
 // the new stations' files are made once, by the first direction (platforms OSM doesn't number are numbered across the

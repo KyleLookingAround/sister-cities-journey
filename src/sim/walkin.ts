@@ -18,6 +18,8 @@ import type { RouteDef, WalkableDef } from './types.ts';
 /** The longest the walk in takes before its long level stretches are quickened, s; and the most they're quickened. */
 export const WALK_IN_MAX = 100;
 const BRISK_MAX = 1.8;
+/** m in from the exit the walk starts (inside the way, clear of its end). */
+const START_IN = 2.5;
 /** The farthest along the platform the walk starts from where the passenger waits, m (where it starts at its end). */
 const ALONG_MAX = 60;
 
@@ -67,6 +69,22 @@ export function walkInFor(route: RouteDef, f: WalkInFrame, uWait: number): WalkI
         const s = xz(ex.at), r = shortest(net, ex.area, target, s); if (!r) continue;
         const pts: WalkPoint[] = [{ x: s.x, z: s.z, dy: ex.level }];
         for (let k = 0; k + 1 < r.length; k++) { const p = net.portals.get(r[k] + '|' + r[k + 1]); if (p) pts.push({ x: p.x, z: p.z, dy: p.dy }); }
+        // start a little way in from the exit, along the first stretch (the exit is the way's end, where its end wall
+        // stands: src/render/underpass.ts), so the walk begins inside, facing along it
+        if (pts.length > 1) { const a = pts[0]!, b = pts[1]!, L = Math.hypot(b.x - a.x, b.z - a.z), d = Math.min(START_IN, L * 0.4); if (L > 0.5) { a.x += (b.x - a.x) * d / L; a.z += (b.z - a.z) * d / L; } }
+        // below the platforms, each point on the centre line of the way it's in (the subway or flight the station draws
+        // round its line, src/render/underpass.ts), so the walk keeps clear of both walls at every corner
+        const lines = w.areas.filter(a => a.along && Array.isArray(a.level) && Math.min(a.level[0], a.level[1]) <= -1 && /^(subway|stairs|ramp|walkway)$/.test(a.kind))
+          .map(a => { const A = xz(a.along![0]), B = xz(a.along![1]); return { A, B, half: (a.kind === 'stairs' ? 2.8 : 3.6) / 2 + 0.6 }; });
+        for (let k = 0; k < pts.length; k++) {
+          const p = pts[k]!; let best: XZ | null = null, bd = Infinity;
+          for (const { A, B, half } of lines) {
+            const ex = B.x - A.x, ez = B.z - A.z, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((p.x - A.x) * ex + (p.z - A.z) * ez) / L2));
+            const q = { x: A.x + ex * t, z: A.z + ez * t }, d = Math.hypot(q.x - p.x, q.z - p.z);
+            if (d < half && d < bd) { bd = d; best = q; }
+          }
+          if (best) { p.x = best.x; p.z = best.z; }
+        }
         let len = 0; for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k]!.x - pts[k - 1]!.x, pts[k]!.z - pts[k - 1]!.z);
         const good = tickets.has(ex.area) || kindOf.get(ex.area) === 'concourse', seen = passed(pts);
         // by the ticket office or on a concourse first, then past the most (in fours, so a step's difference doesn't

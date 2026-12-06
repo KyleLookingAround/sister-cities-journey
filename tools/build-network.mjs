@@ -59,7 +59,9 @@ const raw = join(root, 'data/raw'), EXTRACTS = 'https://download.openstreetmap.f
 
 // ---------------------------------------------------------------------------------------------------------------
 // the rules by country: the extract, the boundaries its regions are (the first level that holds a station, by
-// admin_level), its other languages (the names searched by), and what language each region speaks where it differs
+// admin_level), its other languages (the names searched by), the language its station signs lead with where a name carries
+// two (`local`: Bodø - Bådåddjo is shown as Bodø, the whole kept to search by), and what language each region speaks where
+// it differs
 const RULES = {
   GB: { pbf: 'united_kingdom', levels: ['4', '5', '6'], ceremonial: true, names: ['name:cy', 'name:gd', 'name:ga', 'official_name', 'alt_name'] },
   FR: { pbf: 'france', levels: ['6'], names: ['name:en', 'name:br', 'name:eu', 'name:ca', 'name:oc'] },
@@ -75,8 +77,8 @@ const RULES = {
   PT: { pbf: 'portugal', levels: ['6'], names: ['name:en', 'name:mwl'] },
   CZ: { pbf: 'czech_republic', levels: ['6'], names: ['name:en', 'name:de', 'name:pl'] },
   PL: { pbf: 'poland', levels: ['4'], names: ['name:en', 'name:de', 'name:csb', 'name:szl'] },
-  SE: { pbf: 'sweden', levels: ['4'], names: ['name:en', 'name:se', 'name:fi'] },
-  NO: { pbf: 'norway', levels: ['4'], names: ['name:en', 'name:se', 'name:nn', 'name:nb'] },
+  SE: { pbf: 'sweden', levels: ['4'], local: ['name:sv'], names: ['name:en', 'name:se', 'name:fi'] },
+  NO: { pbf: 'norway', levels: ['4'], local: ['name:no', 'name:nb'], names: ['name:en', 'name:se', 'name:smj', 'name:nn', 'name:nb'] },
 };
 for (const cc of CCS) if (!RULES[cc] || !COUNTRIES[cc]) { console.error(`no skeleton rules for ${cc} yet`); process.exit(1); }
 /** The skeleton's announcements by language: {op}, {to}, {calls} and {next} filled in (from memory of each country's). */
@@ -98,6 +100,8 @@ const ANNOUNCE = {
 };
 for (const [a, b] of [['fr-BE', 'fr-FR'], ['fr-CH', 'fr-FR'], ['fr-LU', 'fr-FR'], ['nl-BE', 'nl-NL'], ['it-CH', 'it-IT']]) ANNOUNCE[a] = ANNOUNCE[b];
 /** An operator OSM names in long or several languages, as passengers know it (from memory, 2026). */
+/** The national and regional operators, whose tourist services run to a timetable like any other. */
+const KNOWN_OPS = /(?<!\p{L})(SBB|RhB|Rhätische|MGB|Matterhorn|BLS|Vy|NSB|SJ|ÖBB|DB|SNCF|Renfe|FGC|Ferrocarrils|Trenitalia|CP|České dráhy|PKP|DSB|NS|SNCB|NMBS|CFL)(?!\p{L})/u;
 const OPERATORS = { 'NMBS/SNCB': 'SNCB', 'SNCB/NMBS': 'SNCB', 'NMBS': 'SNCB', 'Nederlandse Spoorwegen': 'NS', 'Société Nationale des Chemins de fer Luxembourgeois': 'CFL',
   'Thalys': 'Eurostar', 'Thalys International': 'Eurostar', 'Trenitalia S.p.A.': 'Trenitalia', 'Renfe Viajeros': 'Renfe', 'Renfe Operadora': 'Renfe', 'Danske Statsbaner': 'DSB',
   'Schweizerische Bundesbahnen SBB': 'SBB', 'Comboios de Portugal': 'CP', 'CP - Comboios de Portugal': 'CP', 'České dráhy, a.s.': 'České dráhy', 'ČD': 'České dráhy', 'PKP Intercity S.A.': 'PKP Intercity', 'Statens järnvägar': 'SJ', 'Vy Tog': 'Vy', 'NSB': 'Vy', 'Norges Statsbaner': 'Vy', 'SBB CFF FFS': 'SBB', 'ÖBB-Personenverkehr AG': 'ÖBB', 'ÖBB Personenverkehr': 'ÖBB', 'Österreichische Bundesbahnen': 'ÖBB',
@@ -201,7 +205,10 @@ for (const cc of CCS) {
     if (nation.length ? !nation.some(p => inPoly(p, c[0], c[1])) : !regional.some(p => inPoly(p, c[0], c[1]))) continue;
     mine.push([key, t, c]);
   }
-  for (const [key, t, [lat, lon]] of mine.sort((a, b) => a[0].localeCompare(b[0]))) {
+  for (const [key, t0, [lat, lon]] of mine.sort((a, b) => a[0].localeCompare(b[0]))) {
+    // a name in two languages (Norwegian and Sámi, "Bodø - Bådåddjo") shown in the one the signs lead with
+    const lead = (R.local ?? []).map(k => t0[k]).find(n => n && n !== t0.name && t0.name.startsWith(n) && /^\s*[-–/]\s*\S/.test(t0.name.slice(n.length)));
+    const t = lead ? { ...t0, name: lead, whole: t0.name } : t0;
     const rname = regionName(lat, lon) ?? (cc === 'GB' ? 'England' : country && cc);
     const region = builtRegionByName.get(rname) ?? (cc === 'GB' ? slug(rname) : `${cc.toLowerCase()}-${regionSlug(rname)}`);
     countryOfRegion.set(region, cc);
@@ -216,7 +223,7 @@ for (const cc of CCS) {
       usedIds.add(id);
     }
     if (byId.has(id)) continue;
-    const alt = [...new Set(R.names.map(k => t[k]).filter(nm => nm && nm !== t.name).flatMap(nm => nm.split(';').map(x => x.trim())))];
+    const alt = [...new Set([...R.names, 'whole'].map(k => t[k]).filter(nm => nm && nm !== t.name).flatMap(nm => nm.split(';').map(x => x.trim())))];
     const ele = Number.parseFloat(String(t.ele ?? '').replace(',', '.'));
     const s = { id, built: !!b, name: b ? b[1].name : t.name, lat: r5(lat), lon: r5(lon), region: b ? b[1].region : region, regionName: b ? net.regions[b[1].region].name : rname, cc, area: region, areaName: rname,
       code: t['ref:crs'] ?? '', alt, osm: key, keyName: sn, ...(Number.isFinite(ele) && ele > -500 && ele < 5000 ? { ele: Math.round(ele) } : {}),
@@ -395,6 +402,14 @@ const kindOf = t => {
   if (/long_distance|night/.test(t.service ?? '') || /Intercity|InterCity|Intercités|EuroCity|EuroNight|Nightjet|CrossCountry|Caledonian Sleeper|Night Riviera|TransPennine|\bI[CR]N?\b|\bE[CN]\b|InterRegio|Frecciabianca|Alvia|Euromed|Snälltåget/i.test(s)) return 'long';
   return 'regional';
 };
+// a sleeper (a night train over a long way: the Caledonian Sleeper, a Nightjet or EuroNight, the Intercités de nuit, the
+// night train to Narvik), by its tags or its name; it runs once a night, its times true, to arrive in the morning. A
+// short night line (the Dutch Nachtnet) runs through the small hours instead.
+const SLEEPER = /Sleeper|Nightjet|EuroNight|Night Riviera|Intercités de nuit|Nattåg|Nattog|Nachtzug|nocny|Juna PYO|^(?:NJ|EN|ICN)\b/i;
+const nightOf = (t, total) => (t.by_night === 'only' || SLEEPER.test(`${t.name ?? ''}|${t.description ?? ''}|${t.brand ?? ''}|${t.operator ?? ''}`) || SLEEPER.test(t.ref ?? '')
+  || /night/.test(t.service ?? '') ? (total >= 250_000 || !/night/.test(t.service ?? '') || t.by_night === 'only' ? 'sleeper' : 'night') : null);
+/** A sleeper leaves once a night to arrive about half past seven (between 18:00 and 23:45), a little either side by its id. */
+const sleeperDep = (run, pid) => { const d = (((7 * 60 + 30 - run) % 1440) + 1440) % 1440, t = d < 12 * 60 ? 23 * 60 + 45 : Math.min(23 * 60 + 45, Math.max(18 * 60, d)), m = Math.max(18 * 60, t - (hash(pid) % 25)); return { hours: [Math.floor(m / 60), Math.floor(m / 60)], minutes: [m % 60] }; };
 // who runs it: OSM's operator as it is now (an infrastructure manager named as operator gives way to the brand); a
 // national operator's fast and intercity trains under their own names (SNCF's TGV INOUI, OUIGO and Intercités, DB's
 // Fernverkehr)
@@ -409,6 +424,17 @@ const opOf = (t, kind, cc) => {
   if (kind === 'regional' && /^SNCF$/i.test(o)) return 'TER';
   return OPERATOR_NOW[o] ?? o;
 };
+/** When a pattern's trains leave: a sleeper once a night, a night line hourly through the small hours, any other at set
+ *  minutes past each hour through the day, the last in by half past midnight. */
+const timesFor = (night, every, pid, run, kind) => {
+  if (night === 'sleeper') return sleeperDep(run, pid);
+  const off = hash(pid) % every, minutes = []; for (let m = off; m < 60; m += every) minutes.push(m);
+  // (the last train of the day in by half past midnight, as real last trains are: the night is the sleepers')
+  const [h0, h1] = night === 'night' ? [0, 5] : kind === 'regional' ? [6, 23] : [7, 21];
+  return { minutes, hours: night === 'night' ? [h0, h1] : [h0, Math.max(h0, Math.min(h1, Math.floor((24 * 60 + 30 - (run || 0) - minutes[minutes.length - 1]) / 60)))] };
+};
+/** The generic sleeper's coaches, until a particular one is drawn (its running the country's intercity unit's). */
+const SLEEPER_UNIT = { unit: 'Sleeper coaches', cars: 12 };
 const intervalOf = t => { const v = t.interval; if (!v) return null; const m = String(v).match(/^(?:(\d+):)?(\d+)/); if (!m) return null; const n = m[1] !== undefined ? +m[1] * 60 + +m[2] : +m[2]; return n >= 10 && n <= 120 ? n : null; };
 
 const lines = new Map(), patterns = [], operators = {}, units = {}, skipped = { stops: 0, built: 0, tourism: 0, track: 0 };
@@ -418,9 +444,12 @@ let gaps = 0, lineRels = 0, done = 0;
 for (const rel of rels2) {
   if (++done % 500 === 0) console.log(`relations ${done}/${rels2.length}`);
   const t = rel.tags ?? {};
-  // (a heritage line, by its service, or a steam or museum railway by its name or operator)
-  if (t.disused || t.state === 'proposed' || /tourism|heritage/.test(t.service ?? '') || t['railway:preserved'] === 'yes'
-    || /Stoomtrein|Stoomtram|Museum|Dampf|historique|touristique|Heritage|Steam/i.test(`${t.name ?? ''} ${t.operator ?? ''} ${t.network ?? ''}`)) { skipped.tourism++; continue; }
+  // (a heritage line, by its service, or a steam, museum or park railway by its name or operator; a tourist service that
+  // runs to a timetable, with a line number or by a national or regional operator, stays: the Flåm line, the Bernina Express)
+  const named = `${t.name ?? ''} ${t.operator ?? ''} ${t.network ?? ''}`;
+  const timetabled = /^[A-Z]{1,3} ?\d{1,3}$/.test(t.ref ?? '') || KNOWN_OPS.test(t.operator ?? '');
+  if (t.disused || t.state === 'proposed' || /heritage/.test(t.service ?? '') || (/tourism/.test(t.service ?? '') && !timetabled) || t['railway:preserved'] === 'yes'
+    || /Stoomtrein|Stoomtram|Museum|Muze|Dampf|historique|touristique|Heritage|Steam|Parkeisenbahn|Liliput|Park-?Express|Feldbahn/i.test(named)) { skipped.tourism++; continue; }
   // the stops, as stations, in order
   const stopM = rel.members.filter(m => /^stop/.test(m.role ?? '') && m.type === 'node');
   const platM = rel.members.filter(m => /^platform/.test(m.role ?? ''));
@@ -474,7 +503,8 @@ for (const rel of rels2) {
   // the line's type from its relation, else from the line itself: a quarter of it at 155 mph (250 km/h) or more is
   // high speed, a long line with its stops far apart (20 km on average) intercity
   const fastLen = spd.reduce((a, v, i) => a + (v && v >= 155 ? ss[i] - ss[i - 1] : 0), 0), kind0 = kindOf(t);
-  const kind = kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
+  const night = nightOf(t, total);
+  const kind = night === 'sleeper' ? 'long' : kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
   const isWired = wiredLen > 0.6 * total;
   const dflt = known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length / 5) * 5 : (isWired ? 75 : 60);
   if (spd[1] === null) spd[1] = dflt;
@@ -507,26 +537,29 @@ for (const rel of rels2) {
   }
   // the train: the country it starts in for its unit, the region it starts in for its language
   const cc = stops[0].cc, country = COUNTRIES[cc], op = opOf(t, kind, cc);
-  const u = kind === 'fast' ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'long' && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
+  const u0 = kind === 'fast' ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'long' && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
+  // (a sleeper runs as the country's intercity would, in sleeper coaches)
+  const u = night === 'sleeper' ? { ...(country.units.long ?? (isWired ? country.units.electric : country.units.diesel)), ...SLEEPER_UNIT } : u0;
   const callIdx = stops.map(s => line.ids.indexOf(s.id));
   const callStops = callIdx.map((i, k) => ({ at: line.stations[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 }));
-  const cond = condensedFor(line.stations, line.body.features ?? [], callIdx), times = runTimes(callStops, speeds, u, cond);
+  // (a sleeper's times true and its calls longer, set down and picked up)
+  const cond = night === 'sleeper' ? null : condensedFor(line.stations, line.body.features ?? [], callIdx), times = runTimes(callStops, speeds, u, cond);
   const calls = []; let prevDep = 0;
   callStops.forEach((_, k) => {
     if (k === 0) { calls.push([callIdx[0], -1, 0]); return; }
-    const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (k % 3 === 0 ? 1 : 0) : -1;
+    const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (night === 'sleeper' ? 3 : k % 3 === 0 ? 1 : 0) : -1;
     calls.push([callIdx[k], arr, dep]); prevDep = dep;
   });
   // (at most hourly: a pattern's trains are at set minutes past each hour, the same for the planner and the route)
-  const every = Math.min(60, intervalOf(t) ?? (kind === 'regional' ? (isWired ? 30 : 60) : 60));
+  const every = night === 'sleeper' ? 1440 : Math.min(60, intervalOf(t) ?? (kind === 'regional' ? (isWired ? 30 : 60) : 60));
   const pid0 = slug(`${op}-${stops[0].name}-${stops[stops.length - 1].name}`);
   if (patterns.some(p => p.key === `${key}|${op}`)) continue;
   let pid = pid0; for (let n = 2; patterns.some(p => p.id === pid); n++) pid = `${pid0}-${n}`;
-  const off = hash(pid) % every, minutes = []; for (let m = off; m < 60; m += every) minutes.push(m);
+  const when = timesFor(night, every, pid, calls[calls.length - 1][1], kind);
   const head = stops[stops.length - 1].name, lang = regionLang.get(stops[0].region) ?? country.lang;
-  patterns.push({ key: `${key}|${op}`, line, u, every, rel: rel.id, cc, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, kind: kind === 'regional' ? 'regional' : 'intercity', calls,
-    minutes, hours: kind === 'regional' ? [6, 23] : [7, 21], ...(lang !== country.lang ? { lang } : {}), ...(cond ? { condense: true } : {}),
-    note: `From OpenStreetMap's route relation ${rel.id}${t.name ? ` (${t.name})` : ''}: who runs it, its stops and where it goes. The unit is by rule from the country and the wires (${isWired ? 'electrified' : 'not electrified'}${kind === 'fast' ? ', a fast train' : kind === 'long' ? ', an intercity' : ''}), not checked for this line.` });
+  patterns.push({ key: `${key}|${op}`, line, u, every, night, rel: rel.id, cc, id: pid, operator: op, headsign: stops.find(s => slug(s.name) === slug(head))?.name ?? head, unit: u.unit, cars: u.cars, kind: kind === 'regional' ? 'regional' : 'intercity', calls,
+    ...when, ...(lang !== country.lang ? { lang } : {}), ...(cond ? { condense: true } : {}),
+    note: `From OpenStreetMap's route relation ${rel.id}${t.name ? ` (${t.name})` : ''}: who runs it, its stops and where it goes. ${night === 'sleeper' ? ' A sleeper: once a night, timed to arrive in the morning, by rule; its coaches generic.' : `The unit is by rule from the country and the wires (${isWired ? 'electrified' : 'not electrified'}${kind === 'fast' ? ', a fast train' : kind === 'long' ? ', an intercity' : ''}), not checked for this line.`}` });
   units[u.unit] ??= { cars: u.cars, ...(u.decks ? { decks: u.decks } : {}), note: 'By rule from the country, the line\'s type and the wires (tools/line/core.mjs, COUNTRIES), from memory.' };
   }
 }
@@ -560,14 +593,14 @@ for (const l of [...lines.values()]) {
   lines.set(rkey, r); reversed++;
   for (const p of patterns.filter(x => x.line === l)) {
     const n = l.ids.length, callIdx = p.calls.map(c => n - 1 - c[0]).reverse();
-    const featsRev = (l.body.features ?? []).map(([k, nm, f, t]) => [k, nm, L - t, L - f]).reverse(), cond = condensedFor(st, featsRev, callIdx);
+    const featsRev = (l.body.features ?? []).map(([k, nm, f, t]) => [k, nm, L - t, L - f]).reverse(), cond = p.night === 'sleeper' ? null : condensedFor(st, featsRev, callIdx);
     const callStops = callIdx.map((i, k) => ({ at: st[i].at, dwell: k === callIdx.length - 1 ? 0 : 40 })), times = runTimes(callStops, r.speedsRev, p.u, cond);
     const calls = []; let prevDep = 0;
-    callStops.forEach((_, k) => { if (k === 0) { calls.push([callIdx[0], -1, 0]); return; } const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (k % 3 === 0 ? 1 : 0) : -1; calls.push([callIdx[k], arr, dep]); prevDep = dep; });
+    callStops.forEach((_, k) => { if (k === 0) { calls.push([callIdx[0], -1, 0]); return; } const arr = Math.max(Math.ceil((times[k] - 10) / 60), prevDep + 1), dep = k < callStops.length - 1 ? arr + (p.night === 'sleeper' ? 3 : k % 3 === 0 ? 1 : 0) : -1; calls.push([callIdx[k], arr, dep]); prevDep = dep; });
     const pid0 = slug(`${p.operator}-${r.first.name}-${r.last.name}`); let pid = pid0; for (let k = 2; patterns.some(x => x.id === pid); k++) pid = `${pid0}-${k}`;
-    const off = hash(pid) % p.every, minutes = []; for (let m = off; m < 60; m += p.every) minutes.push(m);
+    const when = timesFor(p.night, p.every, pid, calls[calls.length - 1][1], p.kind === 'regional' ? 'regional' : 'long');
     const lang = regionLang.get(r.first.region) ?? COUNTRIES[r.first.cc].lang, { lang: _l, condense: _c, ...rest } = p;
-    patterns.push({ ...rest, ...(lang !== COUNTRIES[r.first.cc].lang ? { lang } : {}), ...(cond ? { condense: true } : {}), cc: r.first.cc, key: `${rkey}|${p.operator}`, line: r, id: pid, headsign: r.last.name, calls, minutes, note: `${p.note} OSM has this line one way only (relation ${p.rel}): this is the other way, by rule.` });
+    patterns.push({ ...rest, ...(lang !== COUNTRIES[r.first.cc].lang ? { lang } : {}), ...(cond ? { condense: true } : {}), cc: r.first.cc, key: `${rkey}|${p.operator}`, line: r, id: pid, headsign: r.last.name, calls, ...when, note: `${p.note} OSM has this line one way only (relation ${p.rel}): this is the other way, by rule.` });
   }
 }
 console.log(`${reversed} lines OSM maps one way only, run the other way too`);
@@ -671,7 +704,7 @@ for (const cc of CCS) {
   const file = {
     country: cc,
     corridors: Object.fromEntries(mine.map(l => [l.id, { region: l.region, ...(fileOf.get(l.id) !== l.region ? { file: fileOf.get(l.id) } : {}), ...(l.twin && l.id > l.twin && byId2.get(l.twin)?.ids.join('>') === [...l.ids].reverse().join('>') ? {} : { stations: l.ids.map(id => placeIx.get(id) ?? id) }), km: l.km, osm: l.osm, ...(l.twin ? { twin: l.twin } : {}) }])),
-    patterns: pats.filter(p => ids.has(p.line.id)).map(({ key, line, u, every, rel, cc: _c, ...p }) => ({ id: p.id, corridor: line.id, ...p })),
+    patterns: pats.filter(p => ids.has(p.line.id)).map(({ key, line, u, every, night: _n, rel, cc: _c, ...p }) => ({ id: p.id, corridor: line.id, ...p })),
   };
   const t = JSON.stringify(file) + '\n'; lineBytes[cc] = t.length;
   writeFileSync(join(out, 'lines', `${cc}.json`), t);

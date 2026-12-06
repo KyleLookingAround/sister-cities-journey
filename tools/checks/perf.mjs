@@ -1,4 +1,4 @@
-// The frame's cost at the journey's heaviest moments stays within budget: draw calls and triangles (the renderer's own
+// The frame's cost at the journey's heaviest moments stays within budget (the phone here, the desktop in perf-desktop): draw calls and triangles (the renderer's own
 // count, shadow pass included) on a phone on Low (390x844, touch; one pixel per CSS pixel, which changes neither) and a
 // desktop on High with its shadows (1440x900), at Stockport's platform as the train runs in, under its canopy, over the
 // viaduct, at Levenshulme, looking ahead along the car from the seat (desktop), the CrossCountry running in, on
@@ -38,8 +38,11 @@ const SIZES = [
   ['desktop-high', { width: 1440, height: 900 }, false, 'high'],
 ];
 
-export default async function ({ open, ok, side }) {
-  await side(...SIZES.map(([name, vp, touch, quality]) => async () => {
+// the phone here; the desktop is its own group (perf-desktop.mjs), so each fits a CI shard
+export default async function (h) { await run(h, ['phone-low']); }
+
+export async function run({ open, ok, side, slow }, names) {
+  await side(...SIZES.filter(([name]) => names.includes(name)).map(([name, vp, touch, quality]) => async () => {
     const budget = BUDGET[name], list = Object.keys(budget);
     // the moments that need page flags (the 192, another journey) on a page of their own
     const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
@@ -54,7 +57,7 @@ export default async function ({ open, ok, side }) {
         await page.waitForSelector('html[data-sim="ready"]', { timeout: 90000 });
         await page.evaluate(() => window.__view.ready);
         for (const m of here) {
-          const r = await measure(page, m), [calls, tris] = budget[m];
+          const r = await measure(page, m, slow), [calls, tris] = budget[m];
           const top = r.rows.slice(0, 3).map(x => `${x.key} ${x.calls}/${x.triangles}`).join(', ');
           ok(`perf: ${name} ${m} within ${calls} calls and ${(tris / 1e6).toFixed(2)}M triangles`, r.info.calls <= calls && r.info.triangles <= tris,
             `${r.info.calls} calls, ${r.info.triangles} triangles (shadow ${r.shadow.calls}); most: ${top}`);

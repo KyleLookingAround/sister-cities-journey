@@ -57,7 +57,7 @@ export class Lamps {
     this.poolMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
       uniforms: { uGlow: uGlow, uNight: NIGHT },
-      vertexShader: 'varying vec2 vP; void main(){ vP = position.xz / ${POOL.toFixed(1)}; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+      vertexShader: `varying vec2 vP; void main(){ vP = position.xz / ${POOL.toFixed(1)}; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform vec3 uGlow; uniform float uNight; varying vec2 vP;
         void main(){ float r2 = dot(vP, vP); float a = (1.0 / (1.0 + 9.0 * r2) - 0.1) / 0.9 * (1.0 - smoothstep(0.55, 1.0, r2));
           if (a <= 0.002) discard; gl_FragColor = vec4(uGlow * a * 0.32 * uNight, 1.0);
