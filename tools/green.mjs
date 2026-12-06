@@ -21,8 +21,10 @@ export function checkRuns(sha) {
 /** The verdict for a commit: { state: 'green' | 'red' | 'running' | 'none', run, line }. */
 export function verdict(sha) {
   const runs = checkRuns(sha), short = sha.slice(0, 7);
-  // a run that finished green counts even if a later one is still going (a rerun by hand, a dispatch after landing)
-  const run = runs.find(r => r.conclusion === 'success') ?? runs[0];
+  // the same commit can be on several branches: a green run wins, then one still going, then one that finished, and a
+  // cancelled run (replaced by a newer push, often on another branch) only when there's nothing else
+  const run = runs.find(r => r.conclusion === 'success') ?? runs.find(r => r.status !== 'completed')
+    ?? runs.find(r => r.conclusion !== 'cancelled') ?? runs[0];
   if (!run) return { state: 'none', run: null, line: `none: no Check run for ${short} yet (pushed? runs start a few seconds after a push)` };
   const where = `${run.head_branch} ${short}, ${run.html_url}`;
   if (run.status !== 'completed') return { state: 'running', run, line: `running: Check on ${where}` };
