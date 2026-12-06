@@ -862,7 +862,7 @@ function walkInBoards(): void {
   if (!legs.hasConcourse) return;
   const clockNow = j.start + T;
   legs.departures(plans.filter(pl => secs(pl.state.dep) + boardStatus(pl.state, clockNow).delay > clockNow - 30).sort((a, b) => secs(a.state.dep) - secs(b.state.dep)).slice(0, 8)
-    .map(pl => { const s = boardStatus(pl.state, clockNow); return { time: pl.state.dep.slice(0, 5), dest: pl.state.headsign, plat: pl.journey?.frames[pl.journey.alteration && clockNow < pl.journey.start + pl.journey.alteration.t ? pl.journey.frames.length - 1 : 0]?.platform ?? '', exp: s.text, late: s.late }; }));
+    .map(pl => { const s = boardStatus(pl.state, clockNow); return { time: hhmm(secs(pl.state.dep)), dest: pl.state.headsign, plat: pl.journey?.frames[pl.journey.alteration && clockNow < pl.journey.start + pl.journey.alteration.t ? pl.journey.frames.length - 1 : 0]?.platform ?? '', exp: s.text, late: s.late }; }));
 }
 /** A frame of a walk or a bus step: the legs view places the eyes and the bus; the sky, the world and the HUD as for a train. */
 function legsFrame(real: number, dt: number): void {
@@ -950,6 +950,10 @@ window.__view = {
   roads: () => roads.drawn,
   /** (how many of them stand where the passenger's train is: none, they wait behind it) */
   roadClash: () => roads.clashes(),
+  /** (the level crossings down near the camera, each with the vehicles queued on either side of the line) */
+  roadQueues: () => roads.queues(),
+  /** (the parked cars drawn now: in the car parks and at the kerbs) */
+  parked: () => roads.parkedDrawn,
   ready: lineReady,
   /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
   land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),

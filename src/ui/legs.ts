@@ -7,7 +7,9 @@ import './styles/legs.css';
 import type { Trip, Connection } from '../sim/legs.ts';
 import type { BusSnap } from '../sim/bus.ts';
 import { shortName } from '../sim/bus.ts';
-import { hhmm } from '../sim/journey.ts';
+import { hhmm, secs } from '../sim/journey.ts';
+/** A timetable's time on the 24-hour clock (31:09, the next morning's, is 07:09). */
+const at = (t: string): string => hhmm(secs(t));
 import type { Snapshot } from '../sim/journey.ts';
 import type { WayDef } from '../sim/types.ts';
 import { h, text } from './dom.ts';
@@ -45,12 +47,12 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 export interface LegWords { line1: string; line2: string; status: { text: string; late: boolean } | null; notice: string; board: boolean }
 
 /** A connection's train as a board says it: "09:44 Liverpool Lime Street". */
-const depWords = (c: Connection, which: 'planned' | 'taken') => `${c[which].dep} ${c[which].headsign}`;
+const depWords = (c: Connection, which: 'planned' | 'taken') => `${at(c[which].dep)} ${c[which].headsign}`;
 
 /** The notice for a missed connection, from when the passenger knows (on arriving at the station). */
 export function missedNotice(c: Connection | null): string {
   if (!c || !c.missed) return '';
-  return `<b>Your connection has gone</b> · the next is ${c.taken.dep} from platform ${c.taken.platform}`;
+  return `<b>Your connection has gone</b> · the next is ${at(c.taken.dep)} from platform ${c.taken.platform}`;
 }
 
 /** The HUD on a walk. */
@@ -93,7 +95,7 @@ export function connectionWords(trip: Trip, snap: Snapshot, onPlatform: boolean)
   const j = trip.steps.find(s => s.kind === 'rail' && s.journey.leg.id !== trip.firstJourney?.leg.id && s.journey.leg.from === c.place);
   if (!j || j.kind !== 'rail') return {};
   const first = j.journey.stops[0]!, late = Math.max(0, first.dep - first.ttDep);
-  return { line1: `${c.taken.dep} ${c.taken.headsign}`, line2: `Plat ${c.taken.platform} · ${j.journey.unit.cars} coaches · calling at ${j.journey.stops.slice(1).map(s => s.name).join(', ')}`,
+  return { line1: `${at(c.taken.dep)} ${c.taken.headsign}`, line2: `Plat ${c.taken.platform} · ${j.journey.unit.cars} coaches · calling at ${j.journey.stops.slice(1).map(s => s.name).join(', ')}`,
     status: late >= 60 ? { text: `Exp ${hhmm(j.journey.start + first.dep)}`, late: true } : { text: 'On time', late: false },
     notice: snap.phase === 'waiting' ? missedNotice(c) : '' };
 }
