@@ -220,13 +220,14 @@ float wsNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 
   float ripple = mix(wsNoise(vWaterXZ * vec2(0.35, 1.4)) * 0.6 + wsNoise(vWaterXZ * vec2(1.6, 0.5)) * 0.4, 0.5, smoothstep(0.12, 0.35, fwW));
   float swell = mix(wsNoise(vWaterXZ * vec2(0.012, 0.03)) * 0.6 + wsNoise(vWaterXZ * vec2(0.05, 0.025) + 4.0) * 0.4, 0.5, smoothstep(4.0, 10.0, fwW));
   float cosT = clamp(dot(up, toEye) + (ripple - 0.5) * 0.18, 0.0, 1.0);
-  float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+  // (water isn't a mirror: its waves tilt it towards the higher, bluer sky and cap what it reflects even at a glance)
+  float fres = min(0.6, 0.02 + 0.98 * pow(1.0 - cosT, 5.0));
 #ifdef USE_FOG
   vec3 horizonC = fogColor;
 #else
   vec3 horizonC = uWaterSky;
 #endif
-  totalEmissiveRadiance += mix(horizonC * uUnexpose, uFillW * 0.4, smoothstep(0.05, 0.5, cosT)) * fres * 0.9 * (0.82 + 0.36 * swell);
+  totalEmissiveRadiance += mix(horizonC * uUnexpose, uFillW * 0.4, smoothstep(0.0, 0.4, cosT + 0.1)) * fres * 0.9 * (0.82 + 0.36 * swell);
 }`);
   };
   mat.customProgramCacheKey = () => 'water-surface';

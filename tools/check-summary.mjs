@@ -1,7 +1,7 @@
 // The Check workflow's job summary (.github/workflows/check.yml), in Markdown on stdout: from the shards' results
 // (build/check/results-<i>.json, written by tools/check.mjs) and logs: whether it's green, each group with its shard,
 // minutes and passes, every failure with its detail, the perf numbers (the perf and long groups' draw calls and
-// triangles), the machine's speed per shard, and MINUTES as measured, to paste into tools/check.mjs when the shards
+// triangles), the machine's speed per shard, and MINUTES as measured, to paste into tools/check-plan.mjs when the shards
 // drift out of balance. The jobs' results come in FRESH, BUILD and BROWSER.
 //   node tools/check-summary.mjs [dir]    (dir: build/check)
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -54,15 +54,15 @@ if (groups.length) {
   for (const g of groups) load.set(g.shard, (load.get(g.shard) ?? 0) + g.minutes);
   out.push('', 'Minutes per shard: ' + [...load].sort().map(([s, m]) => `${s} ${m.toFixed(1)}`).join(' · '));
   out.push('', 'Machine speed per shard (timeouts stretched by): ' + runs.map(r => `${r.shard ?? 'all'} x${r.slow}${r.calibrationMs ? ` (${r.calibrationMs} ms)` : ''}`).join(' · '));
-  // as measured, divided by the shard's speed, for MINUTES in tools/check.mjs
+  // as measured, divided by the shard's speed, for MINUTES in tools/check-plan.mjs
   const per = Object.fromEntries([...groups].sort((a, b) => a.group.localeCompare(b.group)).map(g => {
     const slow = runs.find(r => (r.shard ?? '') === g.shard)?.slow || 1;
     return [g.group, Math.max(0.1, Math.round(g.minutes / slow * 10) / 10)];
   }));
-  // groups with no minutes in tools/check.mjs are balanced as a guess: add them
-  let listed = null; try { listed = new Set([...(readFileSync(new URL('./check.mjs', import.meta.url), 'utf8').match(/const MINUTES = \{([^}]*)\}/)?.[1] ?? '').matchAll(/'?([\w-]+)'?:/g)].map(m => m[1])); } catch { /* not there */ }
+  // groups with no minutes in tools/check-plan.mjs are balanced as a guess: add them
+  let listed = null; try { listed = new Set([...(readFileSync(new URL('./check-plan.mjs', import.meta.url), 'utf8').match(/const MINUTES = \{([^}]*)\}/)?.[1] ?? '').matchAll(/'?([\w-]+)'?:/g)].map(m => m[1])); } catch { /* not there */ }
   const unlisted = listed ? [...new Set(groups.map(g => g.group))].filter(g => !listed.has(g)) : [];
-  if (unlisted.length) out.push('', `**Groups with no minutes in tools/check.mjs** (balanced as a guess; add them from below): ${unlisted.join(', ')}`);
-  out.push('', '<details><summary>MINUTES as measured (for tools/check.mjs)</summary>', '', '```js', `const MINUTES = ${JSON.stringify(per).replace(/"(\w+)":/g, (_, k) => /^[a-z]\w*$/.test(k) ? `${k}: ` : `'${k}': `).replace(/"([\w-]+)":/g, "'$1': ").replace(/,/g, ', ')};`, '```', '', '</details>');
+  if (unlisted.length) out.push('', `**Groups with no minutes in tools/check-plan.mjs** (balanced as a guess; add them from below): ${unlisted.join(', ')}`);
+  out.push('', '<details><summary>MINUTES as measured (for tools/check-plan.mjs)</summary>', '', '```js', `const MINUTES = ${JSON.stringify(per).replace(/"(\w+)":/g, (_, k) => /^[a-z]\w*$/.test(k) ? `${k}: ` : `'${k}': `).replace(/"([\w-]+)":/g, "'$1': ").replace(/,/g, ', ')};`, '```', '', '</details>');
 }
 console.log(out.join('\n'));

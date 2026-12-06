@@ -42,6 +42,9 @@ export interface World {
   stats(): { tiles: number; drawCalls: number; pending: number; tier0?: string; stretches?: { made: number; total: number; heights: number }; chunks?: { in: number; asked: number }; osm?: { tiles: number; failed: number; squares: number } };
   /** Something else that dresses each square as it loads and drops (the decals by the line). */
   dress(d: { add(key: string, sq: WorldSquare): void; drop(key: string): void }): void;
+  /** Everything it made freed (geometries, materials, textures) and its fetches' answers ignored, for a world made again in
+   *  another frame at a seam (docs/decisions/ADR-2026-12-06-frame-seams.md). Take its group out of the scene first. */
+  dispose(): void;
 }
 
 const FINE_URLS = import.meta.glob<string>('../data/terrain/fine/*.txt', { query: '?url', import: 'default', eager: true });
@@ -141,6 +144,18 @@ const fetchText = (url: string): Promise<string | null> => hostedText(url);
 type Source<T> = Map<string, () => Promise<T | null>>;
 const fetched = (urls: Map<string, string>): Source<string> => new Map([...urls].map(([k, u]) => [k, () => fetchText(u)]));
 /** A frame later, so making several tiles doesn't hold up one frame (cosmetic: when, not what). */
+/** Every geometry, material and texture under a group, once each. */
+function disposeAll(root: THREE.Object3D): void {
+  const mats = new Set<THREE.Material>(), texs = new Set<THREE.Texture>();
+  root.traverse(o => {
+    const m = o as THREE.Mesh; if (!m.geometry) return;
+    m.geometry.dispose();
+    for (const x of Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) mats.add(x);
+    if (o instanceof THREE.InstancedMesh) o.dispose();
+  });
+  for (const m of mats) { for (const v of Object.values(m)) if (v instanceof THREE.Texture) texs.add(v); const u = (m as THREE.ShaderMaterial).uniforms; if (u) for (const x of Object.values(u)) if (x?.value instanceof THREE.Texture) texs.add(x.value); m.dispose(); }
+  for (const t of texs) t.dispose();
+}
 const soon = <T>(f: () => T): Promise<T> => new Promise(r => setTimeout(() => r(f()), 0));
 /** How far (x, z) is from a chunk "i_j" `size` m a side. */
 const boxDistKey = (k: string, size: number, x: number, z: number) => { const [i, j] = k.split('_').map(Number) as [number, number]; return boxDist(x, z, i * size, j * size, size); };
@@ -159,6 +174,7 @@ export const ruleLegs = (route: RouteDef): RailLegDef[] => route.legs.filter((l)
 
 export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const ruleMade = new Set<string>();
+  let dead = false;   // disposed: answers still on their way are dropped
   // a skeleton route is drawn by rule throughout; a journey from tiled lines onto skeleton ones has each leg by its tier:
   // the tiles where they are, the rule-made ground and world round the skeleton legs beyond them
   const whole = route.tier === 0 || !!route.bare, legs0 = ruleLegs(route);
@@ -215,7 +231,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   const want = new Map<string, number>();   // "set|chunk" asked for: the rank it goes in at
   const addPart = (set: string, key: string, rank: number) => {
     const id = `${set}|${key}`; if (want.has(id)) return; want.set(id, rank);
-    void basePart(set, key).then(part => { if (part) { heights.addBase(part, rank); inBase.add(id); } else want.delete(id); });
+    void basePart(set, key).then(part => { if (dead) return; if (part) { heights.addBase(part, rank); inBase.add(id); } else want.delete(id); });
   };
   const inBase = new Set<string>();
   streamed.forEach((set, rank) => { for (const k of PARTS.get(set)?.keys() ?? []) addPart(set, k, rank); });
@@ -254,7 +270,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     let p = fineData.get(key);
     if (!p) {
       const load = fineUrls.get(key);
-      p = load ? load().then(t => { if (t === null || !fineData.has(key)) { fineData.delete(key); return false; } heights.addFine(key, t); return true; }) : Promise.resolve(false);
+      p = load ? load().then(t => { if (dead) return false; if (t === null || !fineData.has(key)) { fineData.delete(key); return false; } heights.addFine(key, t); return true; }) : Promise.resolve(false);
       fineData.set(key, p);
     }
     return p;
@@ -271,8 +287,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       const [i, j] = key.split('_').map(Number) as [number, number];
       const under: string[] = [];
       for (let a = Math.floor(i * SQUARE / F); a <= Math.floor(((i + 1) * SQUARE - 0.01) / F); a++) for (let b = Math.floor(j * SQUARE / F); b <= Math.floor(((j + 1) * SQUARE - 0.01) / F); b++) if (fineUrls.has(`${a}_${b}`)) under.push(`${a}_${b}`);
-      p = Promise.all(under.map(loadFine)).then(() => worldUrls.get(key)!()).then(t => {
-        if (!squares.has(key)) return;
+      p = Promise.all(under.map(loadFine)).then(() => (dead ? null : worldUrls.get(key)!())).then(t => {
+        if (dead || !squares.has(key)) return;
         if (t === null) { squares.delete(key); return; }
         const sq = buildings.add(key, t); if (sq) for (const d of dressers) d.add(key, sq);
       });
@@ -296,7 +312,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     }
     const key = skyQueue.find(k => !buildings.hasSkyline(k) && sqDist(k) < SKY_REACH); if (!key) return;
     skyBusy = true;
-    void worldUrls.get(key)!().then(t => { skyBusy = false; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } buildings.addSkyline(key, typeof t === 'string' ? decodeWorld(key, t) : t); });
+    void worldUrls.get(key)!().then(t => { skyBusy = false; if (dead) return; if (t === null) { skyQueue = skyQueue?.filter(k => k !== key) ?? null; return; } buildings.addSkyline(key, typeof t === 'string' ? decodeWorld(key, t) : t); });
   };
 
   // ---- the base ahead (streamed chunks; the rule-made ground's stretches) ----
@@ -383,6 +399,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     heightAt: (x, z) => heights.heightAt(x, z),
     railLevel: (x, z) => heights.rail.level(x, z),
     update(camX, camZ, dirX, dirZ) {
+      if (dead) return;
       cam.x = camX; cam.z = camZ;
       const L = Math.hypot(dirX, dirZ); if (L > 1e-6) { cam.dx = dirX / L; cam.dz = dirZ / L; }
       const now = performance.now(); if (now - last < LOOK) return; last = now;   // cosmetic: when to look again
@@ -408,6 +425,14 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     addTracks(pieces) { heights.formation?.addPieces(pieces); },
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },
     dress(d) { dressers.push(d); },
+    dispose() {
+      if (dead) return; dead = true;
+      for (const k of [...squares.keys()]) dropSquare(k);
+      buildings.disposeAll();
+      group.removeFromParent();
+      disposeAll(group); terrain.dispose();
+      dressers.length = 0; squares.clear(); fineData.clear(); skyQueue = null;
+    },
     stats() {
       // the meshes switched on in the world (before the camera's frustum culls those out of view: about half are drawn)
       let drawCalls = 0;
