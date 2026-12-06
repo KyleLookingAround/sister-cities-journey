@@ -21,11 +21,12 @@ export const FACADE = {
   SHOP: 8,       // a shopfront and fascia below, windows above
   CLAD: 9,       // newer flats: cladding panels in two or three tones, windows set in them
   BAY: 10,       // a bay window's face: one wide window
+  BLANK: 11,     // a long blank wall (12 m or more): piers every bay, a plinth and a coping, brick courses close up
 } as const;
 export const LAYOUT: Record<number, { across: number; storey: number }> = {
   1: { across: 3.4, storey: 2.8 }, 2: { across: 2.4, storey: 3.4 }, 3: { across: 1.5, storey: 3.6 }, 4: { across: 0.9, storey: 99 },
   5: { across: 2.6, storey: 3.5 }, 6: { across: 4.2, storey: 99 }, 7: { across: 2.4, storey: 2.8 }, 8: { across: 3.0, storey: 3.2 },
-  9: { across: 2.0, storey: 3.0 }, 10: { across: 99, storey: 99 },
+  9: { across: 2.0, storey: 3.0 }, 10: { across: 99, storey: 99 }, 11: { across: 4.5, storey: 99 },
 };
 
 /** The region's colours on the façades (src/render/regionlook.ts sets them from the style packs as the train moves:
@@ -90,6 +91,21 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
   diffuseColor.rgb *= 1.0 + mottle * 0.14;
   // a roof (no façade) a shade lighter or darker than the next building's: slates and tiles weather apart
   if (kind < 0.5 && seed > 0.5) diffuseColor.rgb *= mix(0.9, 1.08, fHash2(vec2(seed, 31.0)));
+  // a pitched roof's courses close up: slates or tiles in rows up the slope (a row every 13 cm of rise), each a touch
+  // lighter or darker, their joints staggered row to row; gone before a pixel covers a course
+  if (kind < 0.5) {
+    vec3 nV = normalize(vNormal), upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    float ny = dot(nV, upV), pitched = smoothstep(0.35, 0.55, ny) * (1.0 - smoothstep(0.93, 0.98, ny));
+    float fwY = length(fwidth(vFacadeW.y)), roofN = (1.0 - smoothstep(0.03, 0.065, fwY)) * pitched;
+    if (roofN > 0.0) {
+      vec3 nW = normalize((vec4(nV, 0.0) * viewMatrix).xyz);
+      vec2 along = normalize(vec2(-nW.z, nW.x) + 1e-5);
+      float row = vFacadeW.y / 0.13, t = dot(vFacadeW.xz, along) / 0.3 + 0.5 * mod(floor(row), 2.0);
+      float course = smoothstep(0.82, 0.95, fract(row)), joint = smoothstep(0.9, 0.97, fract(t)) * (1.0 - course);
+      float tone = fHash2(vec2(floor(t), floor(row)) + seed) - 0.5;
+      diffuseColor.rgb *= 1.0 + roofN * (tone * 0.12 - course * 0.22 - joint * 0.12);
+    }
+  }
   if (kind > 0.5) {
     vec2 c = vFacade.xy, f = fract(c), id = floor(c), fw = fwidth(c);
     // darker towards the foot of the wall (the ground's shade, the grime); a bay window's own face less so
@@ -126,6 +142,7 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
     else if (kind < 7.5) { lo = vec2(0.2, 0.3); hi = vec2(0.8, 0.82); }
     else if (kind < 8.5) { if (storey0 > 0.5) { lo = vec2(0.05, 0.04); hi = vec2(0.95, 0.7); } else { lo = vec2(0.28, 0.3); hi = vec2(0.72, 0.8); } }
     else if (kind < 9.5) { lo = vec2(0.16, 0.24); hi = vec2(0.66, 0.86); }
+    else if (kind > 10.5) { lo = vec2(2.0); hi = vec2(2.0); }
     else { lo = vec2(0.1, 0.18); hi = vec2(0.9, 0.86); }
     vec2 inside = fBox(f, lo, hi, e);
     float win = inside.x * inside.y;
@@ -229,6 +246,19 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
       vec2 rq = (f - 0.5 * (lo + hi)) / max(hi - lo, vec2(0.05));
       float room = (1.0 - 0.6 * smoothstep(0.1, 0.62, length(rq * vec2(1.0, 0.85)))) * (0.8 + 0.4 * clamp(rq.y + 0.5, 0.0, 1.0));
       gLit = litC * mix(area * 0.9 * share, isLit * paneIn * pane * room, near);
+      // a long blank wall: a pier at each bay's edge (lit one side, shaded the other), a darker plinth, a lighter coping,
+      // and close up the brick courses; each eased out with distance so none shimmers
+      if (kind > 10.5) {
+        float pw = 0.07, pier = fBox(f, vec2(-pw, -1.0), vec2(pw, 2.0), e).x + fBox(f, vec2(1.0 - pw, -1.0), vec2(1.0 + pw, 2.0), e).x;
+        float pierN = 1.0 - smoothstep(0.08, 0.25, fw.x);
+        vec3 bw = wall * mix(1.0, mix(1.08, 0.86, step(0.5, f.x)), pier * pierN);
+        float plinth = 1.0 - smoothstep(0.06 - e.y, 0.06 + e.y, f.y), coping = smoothstep(0.95 - e.y, 0.95 + e.y, f.y);
+        bw = mix(bw, wall * 0.78, plinth); bw = mix(bw, uLintel * 0.95, coping);
+        float fwY = length(fwidth(vFacadeW.y));
+        float course = (1.0 - smoothstep(0.02, 0.045, fwY)) * smoothstep(0.78, 0.9, fract(vFacadeW.y / 0.075));
+        bw *= 1.0 - 0.12 * course;
+        diffuseColor.rgb = bw;
+      }
     }
   }
 }`)
@@ -241,6 +271,6 @@ if (gGlass > 0.01) {
 }
 totalEmissiveRadiance += gLit * uNight * 1.5;`);
   };
-  mat.customProgramCacheKey = () => 'facade6';
+  mat.customProgramCacheKey = () => 'facade7';
   return mat;
 }

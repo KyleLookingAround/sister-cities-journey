@@ -969,7 +969,8 @@ if (gWater > 0.01) {
   // (gone before its finest ripples, 1.6 a metre, are under two pixels: no moiré far off)
   float ripple = mix(cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4, 0.5, smoothstep(0.12, 0.35, fwW));
   float cosT = clamp(dot(up, toEye) + (ripple - 0.5) * 0.18, 0.0, 1.0);
-  float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+  // (water isn't a mirror: its waves tilt it towards the higher, bluer sky and cap what it reflects even at a glance)
+  float fres = min(0.6, 0.02 + 0.98 * pow(1.0 - cosT, 5.0));
 #ifdef USE_FOG
   vec3 horizonC = fogColor;
 #else
@@ -977,7 +978,7 @@ if (gWater > 0.01) {
 #endif
   // (the sky the reflected ray meets: the horizon's colour at a glance, the fill higher up; the horizon's colour is the
   // background's, which isn't exposed, so it's taken back out of the exposure: a river never outshines its sky)
-  vec3 skyC = mix(horizonC * uUnexpose, uFillW * 0.4, smoothstep(0.05, 0.5, cosT));
+  vec3 skyC = mix(horizonC * uUnexpose, uFillW * 0.4, smoothstep(0.0, 0.4, cosT + 0.1));
   // a slow swell: the reflection brighter and darker in long patches, eased out before a pixel covers a fifth of them
   float swell = mix(cNoise(vCoverXZ * vec2(0.012, 0.03)) * 0.6 + cNoise(vCoverXZ * vec2(0.05, 0.025) + 4.0) * 0.4, 0.5, smoothstep(4.0, 10.0, fwW));
   totalEmissiveRadiance += skyC * gWater * fres * 0.9 * (0.82 + 0.36 * swell) * (1.0 - 0.5 * gShallow);

@@ -67,7 +67,9 @@ Darker than the land and reflecting the sky: a deep body colour (`--map-cover-wa
 (little looking down, most at a glance), ripples breaking the reflection, a darker bank of reeds and scrub at the edge and inside it a margin of wet mud and
 stones (`--map-cover-shore`, painted into the cover round every mapped water and waterway). At the sea, shallows a few metres
 out from beaches and sea walls (paler and greener, `--map-water-shallow`) and a line of foam where the sea meets them
-(`--map-foam`); a slow swell in the reflection, faded out far off, and the horizon's reflection meeting the sky.
+(`--map-foam`); a slow swell in the reflection, faded out far off, and the horizon's reflection meeting the sky. Never
+a mirror: the reflection is capped at 60% even at a glance (waves tilt it towards the higher, bluer sky), and never
+brighter than the sky it shows (the exposure taken back out of it).
 Water sits at its own level (the junctions stream's tier-0 levelling); never pale or tiled.
 
 ## Buildings close up
@@ -77,7 +79,10 @@ lintels, doors (artwork's painted doors, shutters and window boxes), bays and ch
 street repeats its type but not its every detail (`src/render/world/facade.ts`): each house (along a terrace, each
 front) takes an era by its own hash, tall sashes with a meeting rail and a stone lintel (half), wide casements with a
 mullion, or a modern picture window, each a little larger or smaller than the next; its brick or render a shade off its
-neighbour's, and its roof a shade off the next building's. All in the façade shader: no geometry, no texture.
+neighbour's, and its roof a shade off the next building's. Close up a pitched roof shows its courses (a row of
+slates or tiles every 13 cm of rise, joints staggered, each a touch lighter or darker), and a blank wall 12 m long or
+more has piers every 4.5 m, a plinth, a coping and, close up, brick courses. All in the façade shader: no geometry, no
+texture, each detail gone before it's under a pixel.
 
 ## Coherence
 
