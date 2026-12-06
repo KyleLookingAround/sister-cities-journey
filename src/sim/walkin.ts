@@ -56,6 +56,12 @@ export function walkInFor(route: RouteDef, f: WalkInFrame, uWait: number): WalkI
     // the platform's area: the platform the passenger waits on, in the map
     let target: string | null = null, td = 3.5;
     for (const a of w.areas) { if (a.kind !== 'platform') continue; const d = polyDist(probe, a.outline.map(xz)); if (d < td) { td = d; target = a.id; } }
+    // none that close (the train's track and the mapped platform's edge apart, a small station's outline short of the
+    // track): the platform the train is shown at, by its number, if it's within reach
+    if (!target && f.platform) {
+      const nums = f.platform.split(';');
+      for (const pl of w.places) if (pl.kind === 'platform' && pl.area && nums.some(n => pl.name === `Platform ${n}`)) { const a = w.areas.find(x => x.id === pl.area); const d = a ? polyDist(probe, a.outline.map(xz)) : Infinity; if (d < 15 && d < td + 15) { td = d; target = pl.area; } }
+    }
     if (target) {
       const net = netOf(w, o), kindOf = new Map(w.areas.map(a => [a.id, a.kind]));
       const tickets = new Set(w.places.filter(p => p.kind === 'tickets' && p.area).map(p => p.area!));
