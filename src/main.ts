@@ -166,7 +166,11 @@ function makeEnv(): THREE.Texture | null {
 let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
-try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks }); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
+try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks }); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) {
+  // (never silent: the error the checks count, and the loading screen's way out, src/boot.ts; a world that failed to build
+  // once rode unseen, a long route's ground cover more than the GPU held)
+  console.error('the world could not be built', e); globalThis.reportError?.(e);
+}
 screen.progress('terrain', 1);
 if (world) { const w = world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
 const flat = 40;
@@ -251,11 +255,12 @@ const compiled = (): Promise<void> => new Promise<void>(done => {
   check();
 });
 void Promise.all([lineReady, framed]).then(() => compiled()).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
-/** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
- *  over, so only the first leg's are kept. */
+/** Each station is drawn once a route, by the first rail leg whose tracks reach it (src/render/stations.ts,
+ *  stationsDrawn), so every leg's set is its own stations: an empty set is all that goes (keeping only the first leg's
+ *  set lost the journey's own stations whenever another line's leg came first: Piccadilly to Stockport had none). */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
   const sets = line.children.flatMap(leg => leg.children.filter(c => c.name === 'stations'));
-  for (const extra of sets.slice(1)) { extra.removeFromParent(); extra.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); }
+  for (const s of sets) if (!s.children.length) s.removeFromParent();
   return line;
 }
 const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);

@@ -1,0 +1,55 @@
+{
+ "id": "west-highland",
+ "lines": {
+  "glasgow-fort-william": {
+   "seconds": 4428,
+   "at": "2026-11-30T21:10"
+  },
+  "fort-william-mallaig": {
+   "seconds": 789,
+   "at": "2026-11-30T21:23"
+  }
+ },
+ "summary": {
+  "km": 262.8,
+  "places": 25,
+  "through": 46,
+  "hostedMb": 17.7,
+  "gzipMb": 6.8,
+  "mbPerKm": 0.067,
+  "baseMb": 3,
+  "minutes": 87,
+  "lines": [
+   {
+    "id": "glasgow-fort-william",
+    "km": 196.3,
+    "corridors": 2,
+    "places": 16,
+    "patterns": 8,
+    "fine": 1604,
+    "world": 507,
+    "mb": 13.55,
+    "gzipMb": 5.47,
+    "baseKb": 2284,
+    "mbPerKm": 0.069,
+    "uploaded": true,
+    "seconds": 4428
+   },
+   {
+    "id": "fort-william-mallaig",
+    "km": 66.5,
+    "corridors": 2,
+    "places": 9,
+    "patterns": 4,
+    "fine": 528,
+    "world": 169,
+    "mb": 4.12,
+    "gzipMb": 1.37,
+    "baseKb": 785,
+    "mbPerKm": 0.062,
+    "uploaded": true,
+    "seconds": 789
+   }
+  ]
+ }
+}

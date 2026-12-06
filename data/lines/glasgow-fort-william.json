@@ -1,0 +1,1852 @@
+{
+ "id": "glasgow-fort-william",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Glasgow Queen Street",
+  "Westerton",
+  "Dalmuir",
+  "Dumbarton Central",
+  "Helensburgh Upper",
+  "Garelochhead",
+  "Arrochar and Tarbet",
+  "Ardlui",
+  "Crianlarich",
+  "Tyndrum Upper",
+  "Bridge of Orchy",
+  "Rannoch",
+  "Corrour",
+  "Tulloch",
+  "Roy Bridge",
+  "Spean Bridge",
+  "Fort William"
+ ],
+ "region": "scotland",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "scotland": "glasgow-fort-william"
+  },
+  "places": [
+   "westerton",
+   "dalmuir",
+   "dumbarton-central",
+   "helensburgh-upper",
+   "garelochhead",
+   "arrochar-and-tarbet",
+   "ardlui",
+   "crianlarich",
+   "upper-tyndrum",
+   "bridge-of-orchy",
+   "rannoch",
+   "corrour",
+   "tulloch",
+   "roy-bridge",
+   "spean-bridge",
+   "fort-william"
+  ],
+  "corridors": [
+   "glasgow-queen-street-fort-william",
+   "fort-william-glasgow-queen-street"
+  ],
+  "operators": [
+   "Caledonian Sleeper",
+   "ScotRail"
+  ],
+  "units": [
+   "Class 195",
+   "Class 385"
+  ]
+ },
+ "relations": [
+  {
+   "id": 300370,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh (platform 14) => Milngavie (platform 1)",
+   "ref": "North Clyde",
+   "from": "Edinburgh",
+   "to": "Milngavie",
+   "stops": [
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.870222,
+     -4.309908,
+     "Partick"
+    ],
+    [
+     55.879905,
+     -4.314858,
+     "Hyndland"
+    ],
+    [
+     55.890173,
+     -4.321444,
+     "Anniesland"
+    ],
+    [
+     55.905011,
+     -4.335663,
+     "Westerton"
+    ]
+   ]
+  },
+  {
+   "id": 1830562,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "West Highland Line: Glasgow Queen Street => Oban",
+   "from": "Glasgow Queen Street",
+   "to": "Oban",
+   "stops": [
+    [
+     55.862273,
+     -4.251249,
+     "Glasgow Queen Street (High Level)"
+    ],
+    [
+     55.91189,
+     -4.42694,
+     "Dalmuir"
+    ],
+    [
+     55.946559,
+     -4.568136,
+     "Dumbarton Central"
+    ],
+    [
+     56.012468,
+     -4.730979,
+     "Helensburgh Upper"
+    ],
+    [
+     56.080458,
+     -4.825298,
+     "Garelochhead"
+    ],
+    [
+     56.203588,
+     -4.722454,
+     "Arrochar and Tarbet"
+    ],
+    [
+     56.302126,
+     -4.721897,
+     "Ardlui"
+    ],
+    [
+     56.39035,
+     -4.61855,
+     "Crianlarich"
+    ],
+    [
+     56.433691,
+     -4.71377,
+     "Tyndrum Lower"
+    ]
+   ]
+  },
+  {
+   "id": 3224913,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: London Euston => Fort William",
+   "ref": "CS H",
+   "from": "London Euston",
+   "to": "Fort William",
+   "stops": [
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.91189,
+     -4.42694,
+     "Dalmuir"
+    ],
+    [
+     55.946559,
+     -4.568136,
+     "Dumbarton Central"
+    ],
+    [
+     56.012468,
+     -4.730979,
+     "Helensburgh Upper"
+    ],
+    [
+     56.080458,
+     -4.825298,
+     "Garelochhead"
+    ],
+    [
+     56.203588,
+     -4.722454,
+     "Arrochar and Tarbet"
+    ],
+    [
+     56.302126,
+     -4.721897,
+     "Ardlui"
+    ],
+    [
+     56.39035,
+     -4.61855,
+     "Crianlarich"
+    ],
+    [
+     56.434749,
+     -4.70399,
+     "Upper Tyndrum"
+    ],
+    [
+     56.516193,
+     -4.764343,
+     "Bridge of Orchy"
+    ],
+    [
+     56.760173,
+     -4.690708,
+     "Corrour"
+    ],
+    [
+     56.884057,
+     -4.701715,
+     "Tulloch"
+    ],
+    [
+     56.88844,
+     -4.837622,
+     "Roy Bridge"
+    ],
+    [
+     56.88981,
+     -4.922338,
+     "Spean Bridge"
+    ],
+    [
+     56.820428,
+     -5.105691,
+     "Fort William"
+    ]
+   ]
+  },
+  {
+   "id": 3224914,
+   "kind": "long",
+   "operator": "Caledonian Sleeper",
+   "name": "Highland Sleeper: Fort William => London Euston",
+   "ref": "CS H",
+   "from": "Fort William",
+   "to": "London Euston",
+   "stops": [
+    [
+     56.820428,
+     -5.105691,
+     "Fort William"
+    ],
+    [
+     56.889981,
+     -4.920442,
+     "Spean Bridge"
+    ],
+    [
+     56.88844,
+     -4.837622,
+     "Roy Bridge"
+    ],
+    [
+     56.884103,
+     -4.700705,
+     "Tulloch"
+    ],
+    [
+     56.760173,
+     -4.690708,
+     "Corrour"
+    ],
+    [
+     56.685901,
+     -4.576924,
+     "Rannoch"
+    ],
+    [
+     56.516262,
+     -4.76413,
+     "Bridge of Orchy"
+    ],
+    [
+     56.434823,
+     -4.703805,
+     "Upper Tyndrum"
+    ],
+    [
+     56.390355,
+     -4.618316,
+     "Crianlarich"
+    ],
+    [
+     56.30145,
+     -4.721149,
+     "Ardlui"
+    ],
+    [
+     56.203029,
+     -4.723738,
+     "Arrochar and Tarbet"
+    ],
+    [
+     56.07959,
+     -4.825484,
+     "Garelochhead"
+    ],
+    [
+     56.012468,
+     -4.730979,
+     "Helensburgh Upper"
+    ],
+    [
+     55.946581,
+     -4.566589,
+     "Dumbarton Central"
+    ],
+    [
+     55.911666,
+     -4.426069,
+     "Dalmuir"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 3224918,
+   "kind": "long",
+   "operator": "ScotRail",
+   "name": "West Highland Line: Glasgow Queen Street => Mallaig",
+   "from": "Glasgow Queen Street",
+   "to": "Mallaig",
+   "stops": [
+    [
+     55.862381,
+     -4.250963,
+     "Glasgow Queen Street (High Level)"
+    ],
+    [
+     55.91189,
+     -4.42694,
+     "Dalmuir"
+    ],
+    [
+     55.946559,
+     -4.568136,
+     "Dumbarton Central"
+    ],
+    [
+     56.012468,
+     -4.730979,
+     "Helensburgh Upper"
+    ],
+    [
+     56.080458,
+     -4.825298,
+     "Garelochhead"
+    ],
+    [
+     56.203588,
+     -4.722454,
+     "Arrochar and Tarbet"
+    ],
+    [
+     56.302126,
+     -4.721897,
+     "Ardlui"
+    ],
+    [
+     56.39035,
+     -4.61855,
+     "Crianlarich"
+    ],
+    [
+     56.434749,
+     -4.70399,
+     "Upper Tyndrum"
+    ],
+    [
+     56.516193,
+     -4.764343,
+     "Bridge of Orchy"
+    ],
+    [
+     56.686026,
+     -4.577112,
+     "Rannoch"
+    ],
+    [
+     56.760173,
+     -4.690708,
+     "Corrour"
+    ],
+    [
+     56.884057,
+     -4.701715,
+     "Tulloch"
+    ],
+    [
+     56.88844,
+     -4.837622,
+     "Roy Bridge"
+    ],
+    [
+     56.88981,
+     -4.922338,
+     "Spean Bridge"
+    ],
+    [
+     56.820428,
+     -5.105691,
+     "Fort William"
+    ]
+   ]
+  },
+  {
+   "id": 3224919,
+   "kind": "long",
+   "operator": "ScotRail",
+   "name": "West Highland Line: Mallaig => Glasgow Queen Street",
+   "from": "Mallaig",
+   "to": "Glasgow Queen Street",
+   "stops": [
+    [
+     56.820428,
+     -5.105691,
+     "Fort William"
+    ],
+    [
+     56.889981,
+     -4.920442,
+     "Spean Bridge"
+    ],
+    [
+     56.88844,
+     -4.837622,
+     "Roy Bridge"
+    ],
+    [
+     56.884103,
+     -4.700705,
+     "Tulloch"
+    ],
+    [
+     56.760316,
+     -4.690709,
+     "Corrour"
+    ],
+    [
+     56.685901,
+     -4.576924,
+     "Rannoch"
+    ],
+    [
+     56.516262,
+     -4.76413,
+     "Bridge of Orchy"
+    ],
+    [
+     56.434823,
+     -4.703805,
+     "Upper Tyndrum"
+    ],
+    [
+     56.390355,
+     -4.618316,
+     "Crianlarich"
+    ],
+    [
+     56.30145,
+     -4.721149,
+     "Ardlui"
+    ],
+    [
+     56.203029,
+     -4.723738,
+     "Arrochar and Tarbet"
+    ],
+    [
+     56.07959,
+     -4.825484,
+     "Garelochhead"
+    ],
+    [
+     56.012468,
+     -4.730979,
+     "Helensburgh Upper"
+    ],
+    [
+     55.946581,
+     -4.566589,
+     "Dumbarton Central"
+    ],
+    [
+     55.911666,
+     -4.426069,
+     "Dalmuir"
+    ],
+    [
+     55.862381,
+     -4.250963,
+     "Glasgow Queen Street (High Level)"
+    ]
+   ]
+  },
+  {
+   "id": 6394586,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Edinburgh (platform 13)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 6399087,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh Waverley → Helensburgh Central",
+   "from": "Edinburgh Waverley",
+   "to": "Helensburgh Central",
+   "stops": [
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.870222,
+     -4.309908,
+     "Partick"
+    ],
+    [
+     55.879905,
+     -4.314858,
+     "Hyndland"
+    ],
+    [
+     55.912248,
+     -4.427607,
+     "Dalmuir"
+    ],
+    [
+     55.942632,
+     -4.554309,
+     "Dumbarton East"
+    ],
+    [
+     55.946559,
+     -4.568136,
+     "Dumbarton Central"
+    ],
+    [
+     55.947461,
+     -4.577821,
+     "Dalreoch"
+    ],
+    [
+     55.960109,
+     -4.652687,
+     "Cardross"
+    ],
+    [
+     55.994753,
+     -4.711752,
+     "Craigendoran"
+    ],
+    [
+     56.003976,
+     -4.732455,
+     "Helensburgh Central"
+    ]
+   ]
+  },
+  {
+   "id": 6399088,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Helensburgh Central → Edinburgh Waverley",
+   "from": "Helensburgh Central",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     56.003976,
+     -4.732455,
+     "Helensburgh Central"
+    ],
+    [
+     55.994753,
+     -4.711752,
+     "Craigendoran"
+    ],
+    [
+     55.959911,
+     -4.652142,
+     "Cardross"
+    ],
+    [
+     55.947051,
+     -4.576274,
+     "Dalreoch"
+    ],
+    [
+     55.946581,
+     -4.566589,
+     "Dumbarton Central"
+    ],
+    [
+     55.942646,
+     -4.554072,
+     "Dumbarton East"
+    ],
+    [
+     55.912032,
+     -4.426351,
+     "Dalmuir"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 16388122,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Springburn (platform 3) => Milngavie (platform 2)",
+   "ref": "North Clyde",
+   "from": "Springburn",
+   "to": "Milngavie",
+   "stops": [
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.870222,
+     -4.309908,
+     "Partick"
+    ],
+    [
+     55.879905,
+     -4.314858,
+     "Hyndland"
+    ],
+    [
+     55.890173,
+     -4.321444,
+     "Anniesland"
+    ],
+    [
+     55.905011,
+     -4.335663,
+     "Westerton"
+    ]
+   ]
+  },
+  {
+   "id": 16388123,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 2) => Springburn (platform 4)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Springburn",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 16501906,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "West Highland Line: Oban => Glasgow Queen Street",
+   "from": "Oban",
+   "to": "Glasgow Queen Street",
+   "stops": [
+    [
+     56.433691,
+     -4.71377,
+     "Tyndrum Lower"
+    ],
+    [
+     56.390355,
+     -4.618316,
+     "Crianlarich"
+    ],
+    [
+     56.30145,
+     -4.721149,
+     "Ardlui"
+    ],
+    [
+     56.203029,
+     -4.723738,
+     "Arrochar and Tarbet"
+    ],
+    [
+     56.07959,
+     -4.825484,
+     "Garelochhead"
+    ],
+    [
+     56.012468,
+     -4.730979,
+     "Helensburgh Upper"
+    ],
+    [
+     55.946581,
+     -4.566589,
+     "Dumbarton Central"
+    ],
+    [
+     55.911666,
+     -4.426069,
+     "Dalmuir"
+    ],
+    [
+     55.862273,
+     -4.251249,
+     "Glasgow Queen Street (High Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20045673,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Motherwell => Dalmuir via Hamilton Central",
+   "from": "Motherwell",
+   "to": "Dalmuir",
+   "stops": [
+    [
+     55.857653,
+     -4.251386,
+     "Argyle Street"
+    ],
+    [
+     55.85856,
+     -4.259814,
+     "Glasgow Central"
+    ],
+    [
+     55.859715,
+     -4.270596,
+     "Anderston"
+    ],
+    [
+     55.861332,
+     -4.283405,
+     "Exhibition Centre"
+    ],
+    [
+     55.870222,
+     -4.309908,
+     "Partick"
+    ],
+    [
+     55.879905,
+     -4.314858,
+     "Hyndland"
+    ],
+    [
+     55.890173,
+     -4.321444,
+     "Anniesland"
+    ],
+    [
+     55.905011,
+     -4.335663,
+     "Westerton"
+    ],
+    [
+     55.904821,
+     -4.363856,
+     "Drumchapel"
+    ],
+    [
+     55.904493,
+     -4.386081,
+     "Drumry"
+    ],
+    [
+     55.9076,
+     -4.406044,
+     "Singer"
+    ],
+    [
+     55.91189,
+     -4.42694,
+     "Dalmuir"
+    ]
+   ]
+  },
+  {
+   "id": 20046908,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Dalmuir => Larkhall",
+   "from": "Dalmuir",
+   "to": "Larkhall",
+   "stops": [
+    [
+     55.911666,
+     -4.426069,
+     "Dalmuir"
+    ],
+    [
+     55.90733,
+     -4.404763,
+     "Singer"
+    ],
+    [
+     55.904728,
+     -4.38478,
+     "Drumry"
+    ],
+    [
+     55.904685,
+     -4.3624,
+     "Drumchapel"
+    ],
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.861479,
+     -4.283055,
+     "Exhibition Centre"
+    ],
+    [
+     55.859788,
+     -4.270057,
+     "Anderston"
+    ],
+    [
+     55.858634,
+     -4.259592,
+     "Glasgow Central"
+    ],
+    [
+     55.857622,
+     -4.250319,
+     "Argyle Street"
+    ]
+   ]
+  },
+  {
+   "id": 20141141,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Airdrie → Balloch",
+   "from": "Airdrie",
+   "to": "Balloch",
+   "stops": [
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.870222,
+     -4.309908,
+     "Partick"
+    ],
+    [
+     55.879905,
+     -4.314858,
+     "Hyndland"
+    ],
+    [
+     55.890173,
+     -4.321444,
+     "Anniesland"
+    ],
+    [
+     55.905011,
+     -4.335663,
+     "Westerton"
+    ],
+    [
+     55.904821,
+     -4.363856,
+     "Drumchapel"
+    ],
+    [
+     55.904493,
+     -4.386081,
+     "Drumry"
+    ],
+    [
+     55.9076,
+     -4.406044,
+     "Singer"
+    ],
+    [
+     55.91189,
+     -4.42694,
+     "Dalmuir"
+    ],
+    [
+     55.924253,
+     -4.453079,
+     "Kilpatrick"
+    ],
+    [
+     55.931042,
+     -4.492916,
+     "Bowling"
+    ],
+    [
+     55.942632,
+     -4.554309,
+     "Dumbarton East"
+    ],
+    [
+     55.946559,
+     -4.568136,
+     "Dumbarton Central"
+    ],
+    [
+     55.947461,
+     -4.577821,
+     "Dalreoch"
+    ],
+    [
+     55.970326,
+     -4.586335,
+     "Renton"
+    ]
+   ]
+  },
+  {
+   "id": 20141142,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Balloch → Airdrie",
+   "from": "Balloch",
+   "to": "Airdrie",
+   "stops": [
+    [
+     55.970326,
+     -4.586335,
+     "Renton"
+    ],
+    [
+     55.947051,
+     -4.576274,
+     "Dalreoch"
+    ],
+    [
+     55.946581,
+     -4.566589,
+     "Dumbarton Central"
+    ],
+    [
+     55.942646,
+     -4.554072,
+     "Dumbarton East"
+    ],
+    [
+     55.931074,
+     -4.492861,
+     "Bowling"
+    ],
+    [
+     55.923711,
+     -4.452219,
+     "Kilpatrick"
+    ],
+    [
+     55.911666,
+     -4.426069,
+     "Dalmuir"
+    ],
+    [
+     55.90733,
+     -4.404763,
+     "Singer"
+    ],
+    [
+     55.904728,
+     -4.38478,
+     "Drumry"
+    ],
+    [
+     55.904685,
+     -4.3624,
+     "Drumchapel"
+    ],
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20145247,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Cumbernauld => Dalmuir via Hamilton Central",
+   "from": "Cumbernauld",
+   "to": "Dalmuir",
+   "stops": [
+    [
+     55.857653,
+     -4.251386,
+     "Argyle Street"
+    ],
+    [
+     55.85856,
+     -4.259814,
+     "Glasgow Central"
+    ],
+    [
+     55.859715,
+     -4.270596,
+     "Anderston"
+    ],
+    [
+     55.861332,
+     -4.283405,
+     "Exhibition Centre"
+    ],
+    [
+     55.870222,
+     -4.309908,
+     "Partick"
+    ],
+    [
+     55.879905,
+     -4.314858,
+     "Hyndland"
+    ],
+    [
+     55.890173,
+     -4.321444,
+     "Anniesland"
+    ],
+    [
+     55.905011,
+     -4.335663,
+     "Westerton"
+    ],
+    [
+     55.904821,
+     -4.363856,
+     "Drumchapel"
+    ],
+    [
+     55.904493,
+     -4.386081,
+     "Drumry"
+    ],
+    [
+     55.9076,
+     -4.406044,
+     "Singer"
+    ],
+    [
+     55.91189,
+     -4.42694,
+     "Dalmuir"
+    ]
+   ]
+  },
+  {
+   "id": 20223925,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Springburn (platform 4) => Milngavie (platform 1)",
+   "ref": "North Clyde",
+   "from": "Springburn",
+   "to": "Milngavie",
+   "stops": [
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.870222,
+     -4.309908,
+     "Partick"
+    ],
+    [
+     55.879905,
+     -4.314858,
+     "Hyndland"
+    ],
+    [
+     55.890173,
+     -4.321444,
+     "Anniesland"
+    ],
+    [
+     55.905011,
+     -4.335663,
+     "Westerton"
+    ]
+   ]
+  },
+  {
+   "id": 20223926,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Springburn (platform 4) => Milngavie (platform 2)",
+   "ref": "North Clyde",
+   "from": "Springburn",
+   "to": "Milngavie",
+   "stops": [
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.870222,
+     -4.309908,
+     "Partick"
+    ],
+    [
+     55.879905,
+     -4.314858,
+     "Hyndland"
+    ],
+    [
+     55.890173,
+     -4.321444,
+     "Anniesland"
+    ],
+    [
+     55.905011,
+     -4.335663,
+     "Westerton"
+    ]
+   ]
+  },
+  {
+   "id": 20223927,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 2) => Springburn (platform 3)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Springburn",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20223928,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Springburn (platform 4)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Springburn",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20223929,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Springburn (platform 3) => Milngavie (platform 1)",
+   "ref": "North Clyde",
+   "from": "Springburn",
+   "to": "Milngavie",
+   "stops": [
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.870222,
+     -4.309908,
+     "Partick"
+    ],
+    [
+     55.879905,
+     -4.314858,
+     "Hyndland"
+    ],
+    [
+     55.890173,
+     -4.321444,
+     "Anniesland"
+    ],
+    [
+     55.905011,
+     -4.335663,
+     "Westerton"
+    ]
+   ]
+  },
+  {
+   "id": 20223930,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Springburn (platform 3)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Springburn",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20224306,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 2) => Blairhill => Coatdyke => Edinburgh (platform 14)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20224307,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Edinburgh (platform 14)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20224308,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Blairhill => Coatdyke => Edinburgh (platform 16)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20224309,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 2) => Blairhill => Edinburgh (platform 10)",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20224310,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Edinburgh (platform 13) => Milngavie (platform 2)",
+   "ref": "North Clyde",
+   "from": "Edinburgh",
+   "to": "Milngavie",
+   "stops": [
+    [
+     55.862459,
+     -4.251619,
+     "Glasgow Queen Street (Low Level)"
+    ],
+    [
+     55.86463,
+     -4.26966,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.870222,
+     -4.309908,
+     "Partick"
+    ],
+    [
+     55.879905,
+     -4.314858,
+     "Hyndland"
+    ],
+    [
+     55.890173,
+     -4.321444,
+     "Anniesland"
+    ],
+    [
+     55.905011,
+     -4.335663,
+     "Westerton"
+    ]
+   ]
+  },
+  {
+   "id": 20226013,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Bathgate",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20226014,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Bathgate",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20226015,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 2) => Airdrie",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  },
+  {
+   "id": 20226016,
+   "kind": "regional",
+   "operator": "ScotRail",
+   "name": "ScotRail: Milngavie (platform 1) => Airdrie",
+   "ref": "North Clyde",
+   "from": "Milngavie",
+   "to": "Edinburgh",
+   "stops": [
+    [
+     55.904515,
+     -4.33436,
+     "Westerton"
+    ],
+    [
+     55.889562,
+     -4.321783,
+     "Anniesland"
+    ],
+    [
+     55.879219,
+     -4.314142,
+     "Hyndland"
+    ],
+    [
+     55.86969,
+     -4.308943,
+     "Partick"
+    ],
+    [
+     55.864666,
+     -4.269648,
+     "Charing Cross (Glasgow)"
+    ],
+    [
+     55.862457,
+     -4.250103,
+     "Glasgow Queen Street (Low Level)"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "glasgow-queen-street-fort-william": [
+   [
+    0,
+    197652.78201568278
+   ]
+  ],
+  "fort-william-glasgow-queen-street": [
+   [
+    0,
+    197582.69783490087
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 1604,
+  "world": 507,
+  "bytes": 14206210,
+  "gzip": 5735387
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/glasgow-fort-william"
+}
