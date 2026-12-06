@@ -92,7 +92,8 @@ export async function measure(browser, url, [from, to], { throttle = null, rideF
 // slow: the check run's SLOW (tools/check.mjs), stretching the waits for the first visit's fetching ahead
 export async function again(browser, url, [from, to], { throttle = null, other = null, settle = 60000, slow = 1 } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-  await ctx.addInitScript(() => { window.__seed = 1; window.__walkIn = false; window.__markRequests = true; if (!localStorage.getItem('twin-towns-prefs-v1')) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ shadows: false, sharp: false })); });
+  await ctx.addInitScript(() => { window.__seed = 1; window.__walkIn = false; window.__markRequests = true; // (a journey ridden before, so there's always one to fetch ahead: on a day whose Daily journey is this one, the Daily gives none)
+    if (!localStorage.getItem('twin-towns-prefs-v1')) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ shadows: false, sharp: false, recent: [{ from: 'stockport', to: 'hazel-grove' }] })); });
   const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   if (throttle) await cdp.send('Network.emulateNetworkConditions', throttle);
