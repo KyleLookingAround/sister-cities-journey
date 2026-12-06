@@ -283,3 +283,40 @@ high).
   coastline) has land where the sea is. Rule: close each world square's coastline ways against the square's edge into
   sea polygons (the land on the left), drawn as water cover at sea level, and the same for tier 0 (round 2's
   proposal). Owner: junctions (world tiles), and skeleton-europe for tier 0. Sent to the coordinator to pass on.
+
+## Round 9 (6 December 2026)
+
+New since round 8 (the junctions stream): skeleton lines' lochs, lakes and the sea laid at their level under
+OpenFreeMap's water with banks eased up over 120 m, the formation's cut and fill held to 40 degrees, the gorge under a
+high viaduct carved to its height, and Alpine viaducts in stone. Shots: `review-loch-eil-seat` and `-high` (12.5 km out
+of Fort William), `albula-viaduct-outside` (the Landwasser Viaduct), `review-albula-high`, `review-dawlish-wall-left`.
+
+### Seen
+
+- **Loch Eil, fixed** (round 5's blue walls): from high the loch is dark water lying below a grassy shore, the line
+  along its edge.
+- **Albula from high**: the line along the valley side with no green bands through it (round 5's steep formation
+  faces, now held to 40 degrees).
+- **Dawlish**: unchanged, no sea (round 8's finding is for built lines; the new water is for tier 0).
+
+### Found
+
+- **The Landwasser Viaduct from alongside** (high): the train crosses a gorge whose sides drop as sheer faces in
+  smeared green and yellow, and no pier or arch of the viaduct shows. The new gorge carving seems to cut the ground away
+  under the viaduct without the stone viaduct standing in it, or its piers stand below the camera's view. Owner:
+  junctions (the gorge and the Alpine viaducts). Sent to the coordinator to pass on.
+
+## Round 10 (6 December 2026)
+
+The coordinator gave this stream the Outside camera (`src/render/outside.ts`, now in docs/OWNERS.md) and round 7's
+finding to fix: the camera inside a tree crown.
+
+### Fixed, by rule
+
+- **The Outside camera clear of crowns and roofs** (`src/render/clearance.ts`, `src/render/outside.ts`): a grid of the
+  loaded squares' tree crowns (circles) and buildings (boxes, with their roofs), filled from the same squares the world
+  draws through `World.dress`. The camera stays over any crown or roof within 2 m of it, and the line of sight to the
+  train counts crowns and buildings as well as the ground (leaving out the fifth nearest the train, its own lineside
+  trees). A few cell lookups a frame, no meshes. `review-settle-outside` before (`build/shots/r10-before/`): a conifer's
+  crown filling the frame; after: the train against the fells. Fürth from alongside now rises over a block's roof to see
+  the train.

@@ -4,13 +4,17 @@
 // behind. The orbit is held relative to the train's heading; that heading and the point looked at are smoothed, so the
 // view follows the train round a curve and keeps it framed. Free look stops the following: the camera stays where it
 // is in the scene and you can look round it (the train drives off). The camera never goes below the ground (the
-// height round its spot plus a clearance, and higher where the ground between it and the train would hide the train), and while the train is in a tunnel the view eases up over the hill, clear of its
+// height round its spot plus a clearance, over any tree crown or roof there, and higher where the ground, crowns or
+// buildings between it and the train would hide the train), and while the train is in a tunnel the view eases up over the hill, clear of its
 // trees, and back down when it comes out. Switching eases the camera between the eyes and here. It only moves the
 // camera: nothing here changes the journey.
 import * as THREE from 'three';
 import type { Ground } from './train.ts';
 import { DEG, Flick, clamp, ease, glide, smooth, wrap, zoomShift } from './look.ts';
 import type { OutsideLike } from './camera.ts';
+
+/** What stands over the ground near a point (src/render/clearance.ts): m above the ground, within `pad` m. */
+export interface Above { above(x: number, z: number, pad?: number): number }
 
 export type Preset = 'alongside' | 'high' | 'chase';
 export const PRESETS: [Preset, string][] = [['alongside', 'Alongside'], ['high', 'High'], ['chase', 'Behind']];
@@ -20,6 +24,9 @@ const CLEARANCE = 2.5, EASE = 1.2;
 // the ground, and the camera this much clear of the ground besides (over the crowns of the hillside's trees)
 // the line of sight to the train: samples along it, the clearance each keeps over the ground, the most the camera rises for it
 const SIGHT_STEPS = 8, SIGHT_CLEAR = 1.5, SIGHT_MAX = 120;
+// crowns and roofs (src/render/clearance.ts): how near one counts at the camera, how far over it the camera keeps, and
+// the share of the sight line nearest the train left out (the lineside trees the train passes under its own crowns)
+const CROWN_PAD = 2, CROWN_CLEAR = 1.5, SIGHT_NEAR = 0.2;
 const BORE_PITCH = 40 * DEG, BORE_DIST = 110, BORE_LIFT = 4, BORE_CLEAR = 24, BORE_DEPTH = 3;
 const POSES: Record<Preset, { rel: number; pitch: number; dist: number; walk: number }> = {
   alongside: { rel: 90 * DEG, pitch: 7 * DEG, dist: 48, walk: 8 },
@@ -101,7 +108,7 @@ export class OutsideRig implements OutsideLike {
 
   /** After the eyes have placed the camera: blend it towards the outside view. `subject` is the train's middle car (or
    *  the passenger's feet) and (headX, headZ) the way it faces in the ground plane. */
-  apply(camera: THREE.PerspectiveCamera, subject: THREE.Vector3, headX: number, headZ: number, inTrain: boolean, ground: Ground, dt: number): void {
+  apply(camera: THREE.PerspectiveCamera, subject: THREE.Vector3, headX: number, headZ: number, inTrain: boolean, ground: Ground, dt: number, clear?: Above): void {
     const goal = this.on ? 1 : 0;
     if (this.blend !== goal) { const k = dt / EASE; this.blend = goal > this.blend ? Math.min(goal, this.blend + k) : Math.max(goal, this.blend - k); }
     if (this.blend <= 0) { this.seeded = false; this.dragging = false; this.sight = 0; return; }
@@ -141,12 +148,15 @@ export class OutsideRig implements OutsideLike {
     // kept below the line of sight: sampled along the line, the camera rises by what the worst sample needs (a
     // shortfall at a fraction t of the way needs 1/t of it at the camera), easing up quickly and back down slowly
     const gx = this.v.x, gz = this.v.z, R = 4;
-    const floor = Math.max(ground.heightAt(gx, gz), ground.heightAt(gx + R, gz), ground.heightAt(gx - R, gz), ground.heightAt(gx, gz + R), ground.heightAt(gx, gz - R)) + CLEARANCE + BORE_CLEAR * u;
+    // and over any crown or roof within a couple of metres of the camera (src/render/clearance.ts), not inside it
+    const gy0 = Math.max(ground.heightAt(gx, gz), ground.heightAt(gx + R, gz), ground.heightAt(gx - R, gz), ground.heightAt(gx, gz + R), ground.heightAt(gx, gz - R));
+    const over = clear ? clear.above(gx, gz, CROWN_PAD) : 0;
+    const floor = gy0 + Math.max(CLEARANCE + BORE_CLEAR * u, over > 0 ? over + CROWN_CLEAR : 0);
     if (this.v.y < floor) this.v.y = floor;
     let need = 0;
     if (!this.free) for (let k = 1; k < SIGHT_STEPS; k++) {
       const t = k / SIGHT_STEPS, px = this.tgt.x + (this.v.x - this.tgt.x) * t, pz = this.tgt.z + (this.v.z - this.tgt.z) * t, py = this.tgt.y + (this.v.y - this.tgt.y) * t;
-      const short = ground.heightAt(px, pz) + SIGHT_CLEAR - py; if (short > 0) need = Math.max(need, short / t);
+      const gp = ground.heightAt(px, pz), short = gp + (clear && t > SIGHT_NEAR ? clear.above(px, pz) : 0) + SIGHT_CLEAR - py; if (short > 0) need = Math.max(need, short / t);
     }
     need = Math.min(need, SIGHT_MAX);
     this.sight += (need - this.sight) * ease(need > this.sight ? 8 : 1.5, dt);
