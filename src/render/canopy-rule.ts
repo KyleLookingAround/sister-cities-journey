@@ -11,7 +11,7 @@
 // - A garden tree behind about half the houses.
 // Nothing within `CLEAR` m of a track (by `clear`), and only what falls in the square. Every choice a hash of where it
 // is, so a square looks the same every journey. Plain data: nothing here draws (src/render/buildings.ts does).
-import type { Cover, Hedge, Piece } from './tiles.ts';
+import type { Cover, Hedge, Piece } from './world/tiles.ts';
 
 /** The pack's fields (BuildStyle.fields, src/sim/packs.ts) as this reads them. */
 export interface CanopyStyle { size?: number; hedges?: number; treeEvery?: number }

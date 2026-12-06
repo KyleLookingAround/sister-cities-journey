@@ -1,9 +1,9 @@
-// Trees and hedges by rule from the map's areas (src/render/world/canopy-rule.ts): a wood filled with stands of trees inside
+// Trees and hedges by rule from the map's areas (src/render/canopy-rule.ts): a wood filled with stands of trees inside
 // it; the same square the same every time; a big field split by hedges, a small one hedged round; no hedge on a wood's
 // edge and nothing near the track; nothing outside the square.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canopyRule, CLEAR } from '../src/render/world/canopy-rule.ts';
+import { canopyRule, CLEAR } from '../src/render/canopy-rule.ts';
 import type { Cover } from '../src/render/world/tiles.ts';
 
 const ring = (x0: number, z0: number, x1: number, z1: number): Float32Array => Float32Array.of(x0, z0, x1, z0, x1, z1, x0, z1);
