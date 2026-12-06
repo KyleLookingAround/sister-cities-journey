@@ -418,7 +418,8 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
           addPart(set, k, rank); if (!inBase.has(`${set}|${k}`)) all = false;
         }
       });
-      return all;
+      // and the rule-made stretches under it (a skeleton leg's rail level comes with its stretch)
+      return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
     },
     addTracks(pieces) { heights.formation?.addPieces(pieces); },
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },

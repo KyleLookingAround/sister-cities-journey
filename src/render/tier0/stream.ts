@@ -73,6 +73,12 @@ export class Tier0Stream {
     h?.addBase(g.data, RANK);
     return g;
   }
+  /** Whether every stretch whose box comes within `pad` m of a box (x0, z0, x1, z1) is made: a line's section waits for
+   *  them, or it takes its level from the nearest rail made so far, which may be kilometres off (docs/DESIGN.md, Loading). */
+  madeIn(x0: number, z0: number, x1: number, z1: number, pad = 0): boolean {
+    for (const p of this.pieces) if (!p.made && p.x0 < x1 + pad && p.x1 > x0 - pad && p.z0 < z1 + pad && p.z1 > z0 - pad) return false;
+    return true;
+  }
   /** Make every stretch within `reach` m of a point now (round the start, before the first frame). */
   makeNear(x: number, z: number, reach: number): void { this.pieces.forEach((p, i) => { if (this.dist(p, x, z) < reach) this.make(i); }); }
   /** The stretch nearest a point (by the samples of each). */
