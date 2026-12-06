@@ -129,6 +129,8 @@ export class BuildingsLayer {
   private skyline = new Map<string, THREE.Mesh | null>();
   private cover: Cover2 | null;
   private covers = new Map<string, Cover[]>();
+  /** Where the train was when the near cover was last chosen (a far layer is given up by the square farthest from it). */
+  private coverAt: [number, number] = [0, 0];
   private hedgeLines = new Map<string, Hedge[]>();
   /** Each square's building footprints (x, z rings), for the contact shade painted into the cover round them. */
   private footprints = new Map<string, number[][]>();
@@ -818,8 +820,20 @@ export class BuildingsLayer {
   // ---- the ground's cover ----
   /** Paint a square's cover as it comes in: its far layer, and its near layer if it has one. */
   private paint(key: string, list: Cover[]): void {
-    const C = this.cover, far = C?.far.get(key); if (!C || far === undefined) return;
+    const C = this.cover; if (!C || !C.has(key)) return;
     this.covers.set(key, list);
+    // its far layer: its own, a free one, or the one of a square gone from the world (else the farthest from the train)
+    let far = C.far.get(key);
+    if (far === undefined) {
+      far = C.farOwner.indexOf(null);
+      if (far < 0) {
+        const [x, z] = this.coverAt, cost = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return (this.squares.has(k) ? 0 : 1e9) + Math.hypot((i + 0.5) * SQUARE - x, (j + 0.5) * SQUARE - z); };
+        let worst = 0, d = -1; C.farOwner.forEach((k, l) => { const c = k ? cost(k) : 0; if (c > d) { d = c; worst = l; } });
+        const old = C.farOwner[worst]; if (old) { C.far.delete(old); C.mark(old, 'far', -1); }
+        far = worst;
+      }
+      C.farOwner[far] = key; C.far.set(key, far);
+    }
     // the far layer painted at its own size, its patterns judged at its own pixels (shrinking the near layer's fine
     // stripes to it made a moiré: a lattice of false lines across the far fields and water)
     const small = this.drawCover(key, list, FAR_PX); if (!small) return;
@@ -833,6 +847,7 @@ export class BuildingsLayer {
    * painted a call. */
   private nearCover(x: number, z: number, budget = 3): void {
     const C = this.cover; if (!C) return;
+    this.coverAt = [x, z];
     const dist = (k: string) => { const [i, j] = k.split('_').map(Number) as [number, number]; return Math.hypot((i + 0.5) * SQUARE - x, (j + 0.5) * SQUARE - z); };
     const want = [...this.covers.keys()].filter(k => this.squares.has(k)).map(k => [k, dist(k)] as const).filter(([, d]) => d < COVER_REACH).sort((a, b) => a[1] - b[1]).slice(0, COVER_NEAR).map(([k]) => k);
     const wanted = new Set(want);
@@ -1016,8 +1031,13 @@ const MAPPED_FIELD: Record<string, FieldKind> = { V: 'vines', O: 'orchard', M: '
 const COVER_PX = 1024, FAR_PX = 256;
 /** How many squares have their cover at COVER_PX at once (the nearest, within COVER_REACH of the train). */
 const COVER_NEAR = 6, COVER_REACH = 1600;
+/** How many squares have a far layer at once, whatever the route's length: a layer is 256 KB (a third more mipmapped),
+ * so a long route's every square (thousands from Plymouth to Inverness) was more than a GPU holds in one array and the
+ * world wasn't built; and the index keeps a layer's number in a byte. A square gives its layer up when it has gone from
+ * the world, else the farthest from the train. */
+const COVER_FAR = 96;
 interface Cover2 {
-  nearTex: THREE.DataArrayTexture; farTex: THREE.DataArrayTexture; far: Map<string, number>; nearOf: Map<string, number>; owner: (string | null)[];
+  nearTex: THREE.DataArrayTexture; farTex: THREE.DataArrayTexture; far: Map<string, number>; farOwner: (string | null)[]; has: (key: string) => boolean; nearOf: Map<string, number>; owner: (string | null)[];
   mark: (key: string, tier: 'near' | 'far', layer: number) => void; canvas: HTMLCanvasElement; small: HTMLCanvasElement; colours: Record<string, string>;
 }
 /** Give the terrain's material the ground's cover: two texture arrays (every square's far layer, and COVER_NEAR near
@@ -1029,16 +1049,16 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     // painted in sRGB, read back linear like every other colour
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
   };
-  const nearTex = layers(COVER_PX, COVER_NEAR), farTex = layers(FAR_PX, n);
+  const nearTex = layers(COVER_PX, COVER_NEAR), farTex = layers(FAR_PX, Math.min(n, COVER_FAR));
   farTex.generateMipmaps = true; farTex.minFilter = THREE.LinearMipmapLinearFilter; farTex.anisotropy = 4;
   const ij = keys.map(k => k.split('_').map(Number) as [number, number]);
   const i0 = Math.min(...ij.map(p => p[0])), j0 = Math.min(...ij.map(p => p[1])), w = Math.max(...ij.map(p => p[0])) - i0 + 1, h = Math.max(...ij.map(p => p[1])) - j0 + 1;
   const idx = new Uint8Array(w * h * 4), far = new Map<string, number>(), cell = new Map<string, number>();
-  ij.forEach(([i, j], k) => { cell.set(keys[k]!, ((j - j0) * w + (i - i0)) * 4); far.set(keys[k]!, k); });
+  ij.forEach(([i, j], k) => { cell.set(keys[k]!, ((j - j0) * w + (i - i0)) * 4); });
   const index = new THREE.DataTexture(idx, w, h); index.needsUpdate = true;
   const mark = (key: string, tier: 'near' | 'far', layer: number) => {
     const a = cell.get(key); if (a === undefined) return;
-    if (tier === 'far') { idx[a + 1] = layer; idx[a + 2] = 255; } else { idx[a] = Math.max(0, layer); idx[a + 3] = layer < 0 ? 0 : 255; }
+    if (tier === 'far') { idx[a + 1] = Math.max(0, layer); idx[a + 2] = layer < 0 ? 0 : 255; } else { idx[a] = Math.max(0, layer); idx[a + 3] = layer < 0 ? 0 : 255; }
     index.needsUpdate = true;
   };
   const key = (name: string, fallback: string) => ({ value: mapColor(name, fallback).clone().convertLinearToSRGB() });
@@ -1142,7 +1162,7 @@ if (gWater > 0.01) {
     hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
     u: hex(mapColor('cover-water', '#3c5464')), n: hex(mapColor('cover-sand', '#c2b28a')), stone: hex(mapColor('cover-seawall', '#a39c8c')), rock: hex(mapColor('cover-rock', '#77705f')),
   };
-  return { nearTex, farTex, far, nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
+  return { nearTex, farTex, far, farOwner: new Array<string | null>(Math.min(n, COVER_FAR)).fill(null), has: k => cell.has(k), nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }
 
 const E = new THREE.Euler(), Q2 = new THREE.Quaternion();

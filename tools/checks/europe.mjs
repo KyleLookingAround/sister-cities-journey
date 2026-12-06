@@ -44,6 +44,8 @@ export default async function ({ open, ok, side }) {
       });
       const rails = s?.steps.filter(x => x.kind === 'rail') ?? [];
       ok(`europe: ${from} to ${to} plans and loads`, !!s && rails.length >= 1 && fromName.test(s.from ?? '') && toName.test(s.to ?? ''), JSON.stringify(s && { from: s.from, to: s.to, steps: s.steps.map(x => `${x.kind}:${x.from ?? ''}>${x.to ?? ''}`), countries: s.countries }));
+      // (a world that failed to build once rode unseen: the train in empty space)
+      ok(`europe: ${from} to ${to} builds its world`, await page.evaluate(() => !!window.__view?.stats().world), '');
       if (s?.countries) ok(`europe: ${from} to ${to} loads the lines of ${ccs.join(', ')} only`, JSON.stringify(s.countries) === JSON.stringify(ccs), JSON.stringify(s.countries));
       // what it fetched of the skeleton: the chunks made from its JSON (the index, lines and region files)
       let raw = 0, gz = 0; const names = [];
