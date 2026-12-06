@@ -601,8 +601,8 @@
   },
   "wolverhampton": {
    "name": "Wolverhampton",
-   "lat": 52.587496,
-   "lon": -2.120345,
+   "lat": 52.587988,
+   "lon": -2.120242,
    "lang": "en-GB",
    "region": "manchester",
    "kind": "station"
@@ -3492,19 +3492,6 @@
       "smethwick-rolfe-street",
       "birmingham-new-street"
      ]
-    },
-    "stopping": {
-     "stations": [
-      "stafford",
-      "penkridge",
-      "wolverhampton",
-      "coseley",
-      "tipton",
-      "dudley-port",
-      "sandwell-dudley",
-      "smethwick-rolfe-street",
-      "birmingham-new-street"
-     ]
     }
    },
    "twin": "birmingham-new-street-stafford",
@@ -5536,10 +5523,6 @@
     "stafford-rugby"
    ],
    "through": [
-    [
-     "birmingham-new-street-stafford",
-     "stafford-crewe"
-    ],
     [
      "crewe-stafford",
      "stafford-birmingham-new-street"
@@ -24917,7 +24900,7 @@
     },
     {
      "corridor": "stafford-birmingham-new-street",
-     "path": "stopping",
+     "path": "main",
      "from": "stafford",
      "call": 3
     },
@@ -27589,515 +27572,16 @@
    "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
   },
   {
-   "id": "west-midlands-trains-semi-fast-stafford-birmingham-new-street-2",
-   "corridor": "stafford-birmingham-new-street",
-   "path": "stopping",
-   "relation": 20686441,
-   "service": {
-    "operator": "West Midlands Railway",
-    "headsign": "Birmingham New Street",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Liverpool Lime Street",
-    "note": "From OpenStreetMap's route relation 20686441 (LNWR: Liverpool Lime Street → Birmingham New Street (stopping), operator West Midlands Trains): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "stafford",
-     "platform": "4",
-     "dep": 0
-    },
-    {
-     "place": "penkridge",
-     "platform": "2",
-     "arr": 5,
-     "dep": 5
-    },
-    {
-     "place": "wolverhampton",
-     "platform": "4",
-     "arr": 13,
-     "dep": 14
-    },
-    {
-     "place": "birmingham-new-street",
-     "arr": 28
-    }
-   ],
-   "minutes": [
-    20
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Railway service to Birmingham New Street. This train will call at Penkridge, Wolverhampton and Birmingham New Street."
-    },
-    {
-     "when": {
-      "approach": "penkridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Penkridge. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "wolverhampton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wolverhampton. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "birmingham-new-street"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Birmingham New Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Railway."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "west-midlands-trains-semi-fast-stafford-birmingham-new-street-3",
-   "corridor": "stafford-birmingham-new-street",
-   "path": "stopping",
-   "relation": 20686443,
-   "service": {
-    "operator": "West Midlands Railway",
-    "headsign": "Birmingham New Street",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Liverpool Lime Street",
-    "note": "From OpenStreetMap's route relation 20686443 (LNWR: Liverpool Lime Street → Birmingham New Street (fast), operator West Midlands Trains): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "stafford",
-     "platform": "4",
-     "dep": 0
-    },
-    {
-     "place": "penkridge",
-     "platform": "2",
-     "arr": 5,
-     "dep": 5
-    },
-    {
-     "place": "wolverhampton",
-     "platform": "4",
-     "arr": 13,
-     "dep": 14
-    },
-    {
-     "place": "coseley",
-     "platform": "2",
-     "arr": 19,
-     "dep": 19
-    },
-    {
-     "place": "birmingham-new-street",
-     "arr": 29
-    }
-   ],
-   "minutes": [
-    19
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Railway service to Birmingham New Street. This train will call at Penkridge, Wolverhampton, Coseley and Birmingham New Street."
-    },
-    {
-     "when": {
-      "approach": "penkridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Penkridge. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "wolverhampton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wolverhampton. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "coseley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Coseley. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "birmingham-new-street"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Birmingham New Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Railway."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "west-midlands-trains-semi-fast-birmingham-new-street-stafford-2",
-   "corridor": "birmingham-new-street-stafford",
-   "path": "main",
-   "relation": 20686442,
-   "service": {
-    "operator": "West Midlands Railway",
-    "headsign": "Liverpool Lime Street",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 20686442 (LNWR: Birmingham New Street → Liverpool Lime Street (stopping), operator West Midlands Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "birmingham-new-street",
-     "dep": 0
-    },
-    {
-     "place": "wolverhampton",
-     "platform": "2a",
-     "arr": 14,
-     "dep": 15
-    },
-    {
-     "place": "penkridge",
-     "platform": "1",
-     "arr": 23,
-     "dep": 23
-    },
-    {
-     "place": "stafford",
-     "platform": "6",
-     "arr": 28
-    }
-   ],
-   "minutes": [
-    44
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Railway service to Liverpool Lime Street. This train will call at Wolverhampton, Penkridge and Stafford."
-    },
-    {
-     "when": {
-      "approach": "wolverhampton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wolverhampton. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "penkridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Penkridge. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "stafford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stafford. Doors will open on the right side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "west-midlands-trains-semi-fast-birmingham-new-street-stafford-3",
-   "corridor": "birmingham-new-street-stafford",
-   "path": "main",
-   "relation": 20686451,
-   "service": {
-    "operator": "West Midlands Railway",
-    "headsign": "Liverpool Lime Street",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 20686451 (LNWR: Birmingham New Street → Liverpool Lime Street (fast), operator West Midlands Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
-   },
-   "calls": [
-    {
-     "place": "birmingham-new-street",
-     "dep": 0
-    },
-    {
-     "place": "coseley",
-     "platform": "2",
-     "arr": 11,
-     "dep": 11
-    },
-    {
-     "place": "wolverhampton",
-     "platform": "2a",
-     "arr": 15,
-     "dep": 16
-    },
-    {
-     "place": "penkridge",
-     "platform": "1",
-     "arr": 24,
-     "dep": 24
-    },
-    {
-     "place": "stafford",
-     "platform": "6",
-     "arr": 29
-    }
-   ],
-   "minutes": [
-    43
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Railway service to Liverpool Lime Street. This train will call at Coseley, Wolverhampton, Penkridge and Stafford."
-    },
-    {
-     "when": {
-      "approach": "coseley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Coseley. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "wolverhampton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wolverhampton. Doors will open on the left side."
-    },
-    {
-     "when": {
-      "approach": "penkridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Penkridge. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "stafford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stafford. Doors will open on the right side."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
-  },
-  {
-   "id": "transport-for-wales-through-wolverhampton-birmingham-international",
-   "corridor": "stafford-birmingham-new-street",
-   "path": "stopping",
-   "then": [
-    {
-     "corridor": "birmingham-new-street-rugby",
-     "path": "main",
-     "from": "birmingham-new-street",
-     "call": 2,
-     "cross": true
-    }
-   ],
-   "relation": 454579,
-   "service": {
-    "operator": "Transport for Wales",
-    "headsign": "Birmingham International",
-    "unit": "Class 197",
-    "cars": 2,
-    "lang": "en-GB",
-    "origin": "Aberystwyth",
-    "note": "From OpenStreetMap's route relation 454579 (TfW: Aberystwyth => Birmingham International), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from stafford-birmingham-new-street to birmingham-new-street-rugby. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "wolverhampton",
-     "platform": "4",
-     "dep": 0
-    },
-    {
-     "place": "sandwell-dudley",
-     "platform": "2",
-     "arr": 8,
-     "dep": 9
-    },
-    {
-     "place": "birmingham-new-street",
-     "platform": "1a",
-     "arr": 16,
-     "dep": 16
-    },
-    {
-     "place": "birmingham-international",
-     "platform": "4",
-     "arr": 23
-    }
-   ],
-   "minutes": [
-    42
-   ],
-   "hours": [
-    6,
-    23
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this Transport for Wales service to Birmingham International. This train will call at Sandwell & Dudley, Birmingham New Street and Birmingham International."
-    },
-    {
-     "when": {
-      "approach": "sandwell-dudley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Sandwell & Dudley."
-    },
-    {
-     "when": {
-      "approach": "birmingham-new-street"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Birmingham New Street."
-    },
-    {
-     "when": {
-      "approach": "birmingham-international"
-     },
-     "lang": "en-GB",
-     "text": "We will shortly be arriving at Birmingham International, where this train terminates. Please take all your belongings with you. Thank you for travelling with Transport for Wales."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
-   "id": "crosscountry-long-birmingham-new-street-manchester-piccadilly",
-   "corridor": "birmingham-new-street-stafford",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "stafford-crewe",
-     "path": "main",
-     "from": "stafford",
-     "call": 2
-    }
-   ],
-   "relation": 13311798,
-   "service": {
-    "operator": "CrossCountry",
-    "headsign": "Manchester Piccadilly",
-    "unit": "Class 220 Voyager",
-    "cars": 4,
-    "lang": "en-GB",
-    "origin": "Bournemouth",
-    "note": "From OpenStreetMap's route relation 13311798 (CrossCountry: Birmingham => Manchester (via Crewe), ref XC), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from birmingham-new-street-stafford to stafford-crewe. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "birmingham-new-street",
-     "dep": 0
-    },
-    {
-     "place": "wolverhampton",
-     "platform": "2a",
-     "arr": 14,
-     "dep": 15
-    },
-    {
-     "place": "stafford",
-     "platform": "6",
-     "arr": 25,
-     "dep": 25
-    },
-    {
-     "place": "crewe",
-     "platform": "8",
-     "arr": 42
-    }
-   ],
-   "minutes": [
-    6
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this XC service to Manchester Piccadilly. This train will call at Wolverhampton, Stafford and Crewe."
-    },
-    {
-     "when": {
-      "approach": "wolverhampton"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wolverhampton."
-    },
-    {
-     "when": {
-      "approach": "stafford"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Stafford."
-    },
-    {
-     "when": {
-      "approach": "crewe"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crewe."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
-  },
-  {
    "id": "avanti-west-coast-fast-stafford-birmingham-new-street",
    "corridor": "stafford-birmingham-new-street",
-   "path": "stopping",
+   "path": "main",
    "relation": 6345994,
    "service": {
     "operator": "Avanti West Coast",
     "headsign": "London Euston",
     "unit": "Class 390 Pendolino",
     "cars": 9,
+    "kind": "intercity",
     "lang": "en-GB",
     "origin": "Edinburgh Waverley",
     "note": "From OpenStreetMap's route relation 6345994 (Edinburgh Waverley => London Euston (via Birmingham), ref VT A, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -28122,6 +27606,7 @@
     },
     {
      "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
      "arr": 27
     }
    ],
@@ -28159,10 +27644,862 @@
       "approach": "birmingham-new-street"
      },
      "lang": "en-GB",
-     "text": "The next station is Birmingham New Street."
+     "text": "The next station is Birmingham New Street. Doors will open on the right side."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "crosscountry-long-stafford-birmingham-new-street-2",
+   "corridor": "stafford-birmingham-new-street",
+   "path": "main",
+   "relation": 9818982,
+   "service": {
+    "operator": "CrossCountry",
+    "headsign": "Bournemouth",
+    "unit": "Class 220 Voyager",
+    "cars": 4,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Manchester Piccadilly",
+    "note": "From OpenStreetMap's route relation 9818982 (CrossCountry: Manchester Piccadilly → Bournemouth, ref MAN–BMH, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stafford",
+     "platform": "4",
+     "dep": 0
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "4",
+     "arr": 11,
+     "dep": 12
+    },
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "arr": 25
+    }
+   ],
+   "minutes": [
+    59
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this MAN–BMH service to Bournemouth. This train will call at Wolverhampton and Birmingham New Street."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "birmingham-new-street"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Birmingham New Street. Doors will open on the right side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "london-northwestern-railway-semi-fast-stafford-birmingham-new-street-3",
+   "corridor": "stafford-birmingham-new-street",
+   "path": "main",
+   "relation": 20686441,
+   "service": {
+    "operator": "London Northwestern Railway",
+    "headsign": "Birmingham New Street",
+    "unit": "Class 350 Desiro",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Liverpool Lime Street",
+    "note": "From OpenStreetMap's route relation 20686441 (LNWR: Liverpool Lime Street → Birmingham New Street (stopping), operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stafford",
+     "platform": "4",
+     "dep": 0
+    },
+    {
+     "place": "penkridge",
+     "platform": "2",
+     "arr": 5,
+     "dep": 5
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "4",
+     "arr": 13,
+     "dep": 14
+    },
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "arr": 27
+    }
+   ],
+   "minutes": [
+    55
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this London Northwestern Railway service to Birmingham New Street. This train will call at Penkridge, Wolverhampton and Birmingham New Street."
+    },
+    {
+     "when": {
+      "approach": "penkridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Penkridge. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "birmingham-new-street"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Birmingham New Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with London Northwestern Railway."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "london-northwestern-railway-semi-fast-stafford-birmingham-new-street-4",
+   "corridor": "stafford-birmingham-new-street",
+   "path": "main",
+   "relation": 20686443,
+   "service": {
+    "operator": "London Northwestern Railway",
+    "headsign": "Birmingham New Street",
+    "unit": "Class 350 Desiro",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Liverpool Lime Street",
+    "note": "From OpenStreetMap's route relation 20686443 (LNWR: Liverpool Lime Street → Birmingham New Street (fast), operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "stafford",
+     "platform": "4",
+     "dep": 0
+    },
+    {
+     "place": "penkridge",
+     "platform": "2",
+     "arr": 5,
+     "dep": 5
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "4",
+     "arr": 13,
+     "dep": 14
+    },
+    {
+     "place": "coseley",
+     "platform": "2",
+     "arr": 18,
+     "dep": 18
+    },
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "arr": 29
+    }
+   ],
+   "minutes": [
+    50
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this London Northwestern Railway service to Birmingham New Street. This train will call at Penkridge, Wolverhampton, Coseley and Birmingham New Street."
+    },
+    {
+     "when": {
+      "approach": "penkridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Penkridge. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "coseley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Coseley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "birmingham-new-street"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Birmingham New Street, where this train terminates. Please take all your belongings with you. Thank you for travelling with London Northwestern Railway."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "london-northwestern-railway-semi-fast-birmingham-new-street-stafford",
+   "corridor": "birmingham-new-street-stafford",
+   "path": "main",
+   "relation": 20686442,
+   "service": {
+    "operator": "London Northwestern Railway",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 350 Desiro",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Birmingham New Street",
+    "note": "From OpenStreetMap's route relation 20686442 (LNWR: Birmingham New Street → Liverpool Lime Street (stopping), operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "dep": 0
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "1",
+     "arr": 14,
+     "dep": 15
+    },
+    {
+     "place": "penkridge",
+     "platform": "1",
+     "arr": 23,
+     "dep": 23
+    },
+    {
+     "place": "stafford",
+     "platform": "2",
+     "arr": 27
+    }
+   ],
+   "minutes": [
+    51
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this London Northwestern Railway service to Liverpool Lime Street. This train will call at Wolverhampton, Penkridge and Stafford."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "penkridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Penkridge. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "stafford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stafford. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "london-northwestern-railway-semi-fast-birmingham-new-street-stafford-2",
+   "corridor": "birmingham-new-street-stafford",
+   "path": "main",
+   "relation": 20686451,
+   "service": {
+    "operator": "London Northwestern Railway",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 350 Desiro",
+    "cars": 4,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Birmingham New Street",
+    "note": "From OpenStreetMap's route relation 20686451 (LNWR: Birmingham New Street → Liverpool Lime Street (fast), operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "dep": 0
+    },
+    {
+     "place": "coseley",
+     "platform": "2",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "1",
+     "arr": 15,
+     "dep": 16
+    },
+    {
+     "place": "penkridge",
+     "platform": "1",
+     "arr": 24,
+     "dep": 24
+    },
+    {
+     "place": "stafford",
+     "platform": "2",
+     "arr": 29
+    }
+   ],
+   "minutes": [
+    52
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this London Northwestern Railway service to Liverpool Lime Street. This train will call at Coseley, Wolverhampton, Penkridge and Stafford."
+    },
+    {
+     "when": {
+      "approach": "coseley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Coseley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "penkridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Penkridge. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "stafford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stafford. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "crosscountry-long-birmingham-new-street-stafford-3",
+   "corridor": "birmingham-new-street-stafford",
+   "path": "main",
+   "relation": 165602,
+   "service": {
+    "operator": "CrossCountry",
+    "headsign": "Manchester Piccadilly",
+    "unit": "Class 220 Voyager",
+    "cars": 4,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Bristol Temple Meads",
+    "note": "From OpenStreetMap's route relation 165602 (CrossCountry: Bristol Temple Meads → Manchester Piccadilly, ref BRI–MAN, operator CrossCountry): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "dep": 0
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "1",
+     "arr": 14,
+     "dep": 15
+    },
+    {
+     "place": "stafford",
+     "platform": "2",
+     "arr": 25
+    }
+   ],
+   "minutes": [
+    20
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this BRI–MAN service to Manchester Piccadilly. This train will call at Wolverhampton and Stafford."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "stafford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stafford. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "avanti-west-coast-fast-birmingham-new-street-stafford-4",
+   "corridor": "birmingham-new-street-stafford",
+   "path": "main",
+   "relation": 6346028,
+   "service": {
+    "operator": "Avanti West Coast",
+    "headsign": "Edinburgh Waverley",
+    "unit": "Class 390 Pendolino",
+    "cars": 9,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "London Euston",
+    "note": "From OpenStreetMap's route relation 6346028 (London Euston => Edinburgh Waverley (via Birmingham), ref VT A, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "dep": 0
+    },
+    {
+     "place": "sandwell-dudley",
+     "platform": "2",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "1",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "stafford",
+     "platform": "2",
+     "arr": 27
+    }
+   ],
+   "minutes": [
+    11
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this VT A service to Edinburgh Waverley. This train will call at Sandwell & Dudley, Wolverhampton and Stafford."
+    },
+    {
+     "when": {
+      "approach": "sandwell-dudley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Sandwell & Dudley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "stafford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stafford. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "west-midlands-railway-semi-fast-birmingham-new-street-wolverhampton-5",
+   "corridor": "birmingham-new-street-stafford",
+   "path": "main",
+   "relation": 20189882,
+   "service": {
+    "operator": "West Midlands Railway",
+    "headsign": "Shrewsbury",
+    "unit": "Class 730 Aventra",
+    "cars": 5,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Birmingham New Street",
+    "note": "From OpenStreetMap's route relation 20189882 (Birmingham – Shrewsbury Line: Birmingham New Street => Shrewsbury via Smethwick, ref Birmingham – Shrewsbury, operator West Midlands Trains): who runs it (West Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "dep": 0
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "1",
+     "arr": 14
+    }
+   ],
+   "minutes": [
+    58
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Birmingham – Shrewsbury service to Shrewsbury. This train will call at Wolverhampton."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton. Doors will open on the right side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "transport-for-wales-semi-fast-birmingham-new-street-wolverhampton-6",
+   "corridor": "birmingham-new-street-stafford",
+   "path": "main",
+   "relation": 20588743,
+   "service": {
+    "operator": "Transport for Wales",
+    "headsign": "Holyhead",
+    "unit": "Class 197",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Birmingham International",
+    "note": "From OpenStreetMap's route relation 20588743 (TfW: Birmingham International => Holyhead, operator Transport for Wales): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "dep": 0
+    },
+    {
+     "place": "sandwell-dudley",
+     "platform": "2",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "1",
+     "arr": 15
+    }
+   ],
+   "minutes": [
+    45
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Transport for Wales service to Holyhead. This train will call at Sandwell & Dudley and Wolverhampton."
+    },
+    {
+     "when": {
+      "approach": "sandwell-dudley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Sandwell & Dudley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton. Doors will open on the right side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "transport-for-wales-semi-fast-birmingham-new-street-wolverhampton-7",
+   "corridor": "birmingham-new-street-stafford",
+   "path": "main",
+   "relation": 20626997,
+   "service": {
+    "operator": "Transport for Wales",
+    "headsign": "Aberystwyth",
+    "unit": "Class 197",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Birmingham International",
+    "note": "From OpenStreetMap's route relation 20626997 (TfW: Birmingham International => Aberystwyth, operator Trafnidiaeth Cymru): who runs it (Transport for Wales now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "dep": 0
+    },
+    {
+     "place": "sandwell-dudley",
+     "platform": "2",
+     "arr": 7,
+     "dep": 7
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "1",
+     "arr": 15
+    }
+   ],
+   "minutes": [
+    46
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Transport for Wales service to Aberystwyth. This train will call at Sandwell & Dudley and Wolverhampton."
+    },
+    {
+     "when": {
+      "approach": "sandwell-dudley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Sandwell & Dudley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wolverhampton. Doors will open on the right side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "west-midlands-railway-semi-fast-birmingham-new-street-wolverhampton-8",
+   "corridor": "birmingham-new-street-stafford",
+   "path": "main",
+   "relation": 285277,
+   "service": {
+    "operator": "West Midlands Railway",
+    "headsign": "Wolverhampton",
+    "unit": "Class 730 Aventra",
+    "cars": 5,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Walsall",
+    "note": "From OpenStreetMap's route relation 285277 (Chase Line: Walsall => Wolverhampton, ref Chase, operator West Midlands Trains): who runs it (West Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "birmingham-new-street",
+     "platform": "2a;2b;3a;3b",
+     "dep": 0
+    },
+    {
+     "place": "smethwick-rolfe-street",
+     "platform": "2",
+     "arr": 5,
+     "dep": 5
+    },
+    {
+     "place": "sandwell-dudley",
+     "platform": "2",
+     "arr": 8,
+     "dep": 8
+    },
+    {
+     "place": "dudley-port",
+     "platform": "2",
+     "arr": 11,
+     "dep": 11
+    },
+    {
+     "place": "tipton",
+     "platform": "2",
+     "arr": 13,
+     "dep": 13
+    },
+    {
+     "place": "coseley",
+     "platform": "2",
+     "arr": 15,
+     "dep": 15
+    },
+    {
+     "place": "wolverhampton",
+     "platform": "1",
+     "arr": 20
+    }
+   ],
+   "minutes": [
+    45
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Chase service to Wolverhampton. This train will call at Smethwick Rolfe Street, Sandwell & Dudley, Dudley Port, Tipton, Coseley and Wolverhampton."
+    },
+    {
+     "when": {
+      "approach": "smethwick-rolfe-street"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Smethwick Rolfe Street. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "sandwell-dudley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Sandwell & Dudley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "dudley-port"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dudley Port. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "tipton"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Tipton. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "coseley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Coseley. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "wolverhampton"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Wolverhampton, where this train terminates. Please take all your belongings with you. Thank you for travelling with West Midlands Railway."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "transport-for-wales-through-crewe-manchester-piccadilly",
