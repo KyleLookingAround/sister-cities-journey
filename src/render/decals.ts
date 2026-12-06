@@ -438,6 +438,8 @@ function hoardings(ctx: LineCtx, id: string, pl: PlaceDef, decor: Decor, atlas: 
     let rect = d ? atlas.rect(d, v) : null;
     // the atlas's paper share spent: a poster already up at this station
     if (d && !rect && posted.length) { const p = posted[Math.floor(unit(gk + ':again') * posted.length)]!; d = p.d; v = p.v; rect = atlas.rect(d, v); }
+    // (none up here yet: any painted poster, so a board is never left out)
+    if (d && !rect) { const got = atlas.rectOr(d, v, gk); if (got) { d = got.d; rect = got.r; } }
     if (!d || !rect) return;
     if (PAPER.includes(d.kind)) posted.push({ d, v });
     const [w, h] = fit(d, 1.2, 1.7);
