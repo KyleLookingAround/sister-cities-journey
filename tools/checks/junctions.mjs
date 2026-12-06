@@ -3,9 +3,11 @@
 // corridor has (OSM's railway=level_crossing, tools/line/junctions.mjs), never through the rails at their level with
 // nothing there; every level crossing has its point and the road's line where OSM maps it; the squares carry the roads on
 // bridges and the waterways mapped as lines (format v3, tools/line/junctions.mjs), and each road bridge decodes with a
-// width and two ends; and the bridge rule draws a deck between its ends, never under the ground it crosses. No browser
+// width and two ends; the squares by the coast carry the sea closed from OSM's coastline (tools/line/coast.mjs): open
+// water within 120 m of the line at Dawlish's sea wall, Teignmouth and Blackpool's promenade, none at Stockport; and the
+// bridge rule draws a deck between its ends, never under the ground it crosses. No browser
 // (the hosted squares are fetched, and cached in data/raw/junction-tiles/).
-// Covers: src/render/junctions.ts src/render/world/bridges.ts src/render/world/tiles.ts src/render/terrain.ts src/render/landmarks.ts src/render/tier0/osm.ts src/render/tier0/scenery.ts tools/line/junctions.mjs tools/osm-to-world.mjs tools/line/core.mjs src/data/network/corridors/*.json src/data/world/*.txt src/data/regions/*/tiles.json
+// Covers: tools/line/coast.mjs src/render/junctions.ts src/render/world/bridges.ts src/render/world/tiles.ts src/render/terrain.ts src/render/landmarks.ts src/render/tier0/osm.ts src/render/tier0/scenery.ts tools/line/junctions.mjs tools/osm-to-world.mjs tools/line/core.mjs src/data/network/corridors/*.json src/data/world/*.txt src/data/regions/*/tiles.json
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { register } from 'tsx/esm/api';
@@ -22,6 +24,9 @@ const { Builder } = await import('../../src/render/world/builder.ts');
 // across the tracks), so a new gap or a lost crossing fails
 const SAMPLE = { 'stockport-piccadilly': 0, 'stockport-hazel-grove': 1, 'hazel-grove-sheffield': 3, 'cadolzburg-nurnberg-hauptbahnhof': 2, 'beziers-agde': 3, 'thusis-st-moritz': 10 };
 const STRUCT = ['viaduct', 'bridge', 'tunnel', 'overbridge'];
+// where the sea should (and shouldn't) be within 120 m of the line: a corridor and a point on it
+const SEA = [['exeter-st-davids-plymouth', 50.580696, -3.464305, 'Dawlish', true], ['exeter-st-davids-plymouth', 50.548157, -3.49468, 'Teignmouth', true],
+  ['blackpool-north-pleasure-beach-t1', 53.814513, -3.055882, 'Blackpool Tower', true], ['stockport-piccadilly', 53.4054, -2.1635, 'Stockport', false]];
 
 export default async function ({ ok, root }) {
   const R = join(root, 'src/data'), net = JSON.parse(readFileSync(join(R, 'network/network.json'), 'utf8'));
@@ -75,6 +80,29 @@ export default async function ({ ok, root }) {
       }
     }
     ok(`junctions: on ${id} no street crosses the rails with no bridge or level crossing (${n} crossings, ${crossings.length} level crossings)`, bad.length <= allowed, `${bad.length} unexplained (${allowed} allowed): ${bad.slice(0, 12).join('; ')}`);
+  }
+  // the sea by the line: the squares round each point, their sea areas (A u), the nearest edge or inside within 120 m
+  for (const [id, lat, lon, name, want] of SEA) {
+    const file = join(R, 'network/corridors', id + '.json'); if (!existsSync(file)) { ok(`junctions: ${id} is in the network`, false, 'no corridor'); continue; }
+    const c = JSON.parse(readFileSync(file, 'utf8')), O = net.regions[c.region]?.origin, kLon = 111320 * Math.cos(O.lat * Math.PI / 180);
+    const x = (lon - O.lon) * kLon, z = (O.lat - lat) * 111320, all = await tiles(c.region);
+    let near = Infinity;
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const k = `${Math.floor(x / 1000) + di}_${Math.floor(z / 1000) + dj}`, t = all.get(k); if (!t) continue;
+      const s = await text(t); if (!s) continue;
+      for (const cv of decodeWorld(k, s).cover) {
+        if (cv.cls !== 'u') continue;
+        const P = cv.pts, n = P.length / 2; let inside = false;
+        for (let a = 0, b = n - 1; a < n; b = a++) {
+          const ax = P[a * 2], az = P[a * 2 + 1], bx = P[b * 2], bz = P[b * 2 + 1];
+          if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside;
+          const ex = bx - ax, ez = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)));
+          near = Math.min(near, Math.hypot(ax + ex * u - x, az + ez * u - z));
+        }
+        if (inside) near = 0;
+      }
+    }
+    ok(`junctions: ${want ? 'the sea within 120 m of the line' : 'no sea by the line'} at ${name}`, want ? near <= 120 : near > 120, near === Infinity ? 'no sea in the squares round it' : `nearest sea ${Math.round(near)} m`);
   }
   ok('junctions: the squares carry the roads on bridges and waterways (format v3)', v3 > 0, `${v3} squares in v3`);
   ok('junctions: every road on a bridge has a width and two ends', bridges > 0 && badBridges === 0, `${bridges} bridges, ${badBridges} bad`);
