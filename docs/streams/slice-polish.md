@@ -16,11 +16,14 @@ Stage 3: Stockport's subway closed in, the walk starting inside, viaduct piers k
 
 ## Next
 
-- Piccadilly 13/14 once junctions' rail-level fix lands. Then walk the concourse and the platforms both ways.
-- Heaton Chapel's walk is short and steep (the exits are near), and the ramp's foot comes down beside the cutting wall. Levenshulme's first frame faces a white wall close up. Both need looking at by eye again.
-- Levenshulme's exits are named Albert Road (the nearest street in OSM within 60 m). Stockport Road is the station's front.
+- **Piccadilly**, waiting on junctions' rebuilt terrain for the Oxford Road line. The walk to 13/14, and the golden views stk-concourse (the walk drops 6 m under the concourse onto grass) and rev-picc-platform (the walkway to 13/14 hangs over a platform drawn 9 m lower), all come from railLevel reading 38.8 m at 13/14 against 48.1 m in the shed. Re-walk once it's up, then walk the concourse and the platforms both ways.
+- **Heaton Chapel's track**: the corridor's main path runs about 13 m from platform 1's mapped edge, between the platforms. The stoppers run on the fast line there, so the passenger waits beside the fast track about 10 m from OSM's platform and its steps. The fix is a stopping path on the platform roads (asked the coordinator who takes it). A way in now never crosses the train's own track at less than 2.5 m above or below it.
+- **Longsight's long blank wall** (golden stk-longsight-ahead) is the depot shed this stream's depot rule keeps, seen at far detail with plain walls. A general rule for long blank walls (piers, courses, the shed cladding at far detail, the decal hook) is proposed to junctions, who own dress.ts.
 
 ## Found
+
+- Levenshulme's exits are named Albert Road because OSM puts both entrances there, 8 and 11 m away (Stockport Road is 52 m off).
+- A hidden mesh can't be found by setting `visible` while the distance culler runs, nor by a material shared with the buildings: compare shots with one thing changed at a time, and check the far versions.
 
 - What showed or poked into a subway from outside (the station building's wall down to the street, the track's bed over a ceiling at rail level) is best kept out by a camera layer of its own while inside, not by hiding parts: the distance culler resets visibility as it looks.
 - An open side on a flight of stairs came from counting the platform beside the opening as a floor the flight "carries on" into. A flight's sides now ignore platforms; only its ends carry on.
