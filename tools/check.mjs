@@ -200,7 +200,7 @@ if (unknown.length) { console.log(`no check group "${unknown[0]}"; the groups ar
 // Minutes per group on the reference machine (an unloaded 4-core web session, SLOW 1), as the Check workflow's summary
 // measures them (its MINUTES, each group's minutes on a CI runner divided by that runner's SLOW); update from it when
 // the shards drift out of balance.
-const MINUTES = { aboard: 2.2, camera: 20.3, chain: 0.5, coverage: 0.6, crossing: 0.7, crowd: 0.6, europe: 5.1, junctions: 1.7, layout: 8, 'layout-chrome': 3, 'layout-portrait': 5, life: 2.1, loading: 1, long: 10.3, menus: 5.4, online: 0.4, perf: 16, 'perf-desktop': 16, picker: 7.8, ride: 8.6, roads: 9.5, rules: 0.1, slice: 5.2, sound: 0.4, start: 3.5, stream: 8.4, tier0: 4.5, transit: 6.1, 'walk-in': 2.1, whatsnew: 2.5 };
+const MINUTES = { aboard: 2.2, camera: 20.3, chain: 0.5, coverage: 0.6, crossing: 0.7, crowd: 0.6, europe: 5.1, junctions: 1.7, layout: 8, 'layout-chrome': 3, 'layout-portrait': 5, life: 2.1, loading: 1, long: 10.3, menus: 5.4, online: 0.4, perf: 16, 'perf-desktop': 16, picker: 7.8, ride: 8.6, roads: 3, rules: 0.1, slice: 5.2, sound: 0.4, start: 3.5, stream: 8.4, tier0: 4.5, transit: 6.1, 'walk-in': 2.1, whatsnew: 2.5 };
 const UNLISTED = 8;
 const shardOf = new Map(), load = shard ? Array(shard[1]).fill(0) : [];
 if (shard) for (const g of [...groups].sort((a, b) => (MINUTES[b] ?? UNLISTED) - (MINUTES[a] ?? UNLISTED) || a.localeCompare(b))) {
