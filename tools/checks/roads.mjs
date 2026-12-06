@@ -51,8 +51,11 @@ export default async function ({ open, ok, side, out }) {
       await page.reload({ waitUntil: 'load' });
       await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && window.__journey && window.__from === 'cadolzburg', null, { timeout: 90000, polling: 250 });
       await page.evaluate(() => window.__view.ready);
+      // (jumped there held, the world round it streamed in first: nothing pending three looks running, a bounded wait)
+      await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.setRate(1); j.jumpTo(j.timeNear(49.450988, 10.943649, -25)); });
+      await page.waitForFunction(() => { const w = window.__view.stats().world; window.__settle = w && w.pending === 0 ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
       await page.evaluate(() => {
-        const j = window.__journey, w = window; j.begin(false); j.setRate(1); j.jumpTo(j.timeNear(49.450988, 10.943649, -25));
+        const j = window.__journey, w = window;
         const t0 = j.snapshot().clock; w.__crossLook = { frames: 0, best: null, parked: 0, done: false };
         const look = () => {
           const r = w.__crossLook; if (r.done) return; r.frames++; r.parked = Math.max(r.parked, w.__view.parked());
@@ -61,9 +64,10 @@ export default async function ({ open, ok, side, out }) {
         };
         j.pause(false); requestAnimationFrame(look);
       });
-      await page.waitForFunction(() => window.__crossLook.done, null, { timeout: 120000, polling: 500 }).catch(() => {});
+      // (to the half minute's end, or as soon as both sides of a crossing near are queued)
+      await page.waitForFunction(() => window.__crossLook.done || (window.__crossLook.best && Math.min(window.__crossLook.best.a, window.__crossLook.best.b) >= 2), null, { timeout: 120000, polling: 250 }).catch(() => {});
       const cross = await page.evaluate(() => window.__crossLook);
-      ok('roads: at a level crossing with its barriers down, vehicles wait on both sides', cross.done && !!cross.best && cross.best.a >= 2 && cross.best.b >= 2, JSON.stringify(cross));
+      ok('roads: at a level crossing with its barriers down, vehicles wait on both sides', !!cross.best && cross.best.a >= 2 && cross.best.b >= 2, JSON.stringify(cross));
       // and the park-and-ride by the crossing (a mapped car park) and the kerbs round it have cars parked
       ok('roads: parked cars in the car parks and at the kerbs', cross.parked >= 20, `${cross.parked} parked`);
       await page.screenshot({ path: join(out, 'roads-crossing.png') });
