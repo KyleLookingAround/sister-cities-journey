@@ -9,7 +9,8 @@
 // project is touched). Each file is gzipped (a float raster's bytes split into planes first, exactly reversible, as
 // noisy floats compress poorly otherwise), read through the public address (no key needed) and written with the
 // project's service key (from the Management API through the session's proxy; with none, nothing is written). A file
-// over its source's maxKB (under the bucket's 2 MB a file), or one that would take raw/ past BUDGET_MB, is kept locally
+// over its source's maxKB (under the bucket's 2 MB a file), or one that would take its source past its capMB or raw/
+// past BUDGET_MB, is kept locally
 // only. (The bucket takes only text/plain, a setting left as it is: the gzipped bytes go up labelled so, and come back
 // as they went.) Fetching from a source
 // stays the tools' own, sequential and polite with backoff: the store is so we ask sources less, never to get round a
@@ -30,22 +31,24 @@ const PREFIX = 'raw/';
 export const BUDGET_MB = Number(process.env.RAW_STORE_BUDGET_MB) || 50;
 
 /** The sources mirrored, by their folder under data/raw/ (a name, or a prefix ending in -): the store's id and version
- *  for them, the licence that lets them be passed on, the credit it asks for, and the largest file kept (KB gzipped). */
+ *  for them, the most raw/ keeps of each (capMB: what's dearest to fetch again gets the most, so one source can't take
+ *  the whole budget: the EA's chunks, which the service rations, and OSM's boxes, relations and cuts, which its API
+ *  does), the largest file kept (KB gzipped), the licence that lets them be passed on and the credit it asks for. */
 export const SOURCES = [
-  { dir: 'dtm', id: 'ea-lidar-dtm-1m', version: '1', maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DTM 1 m.' },
-  { dir: 'dsm', id: 'ea-lidar-dsm-1m', version: '1', maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (first return).' },
-  { dir: 'dsm-last', id: 'ea-lidar-dsm-last-1m', version: '1', maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (last return).' },
-  { dir: 'canopy', id: 'meta-wri-chm', version: '1', maxKB: 1200, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar. Tile headers as fetched.' },
-  { dir: 'canopy-', id: 'meta-wri-chm-squares', version: '1', maxKB: 600, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar. Cut a kilometre square at a time in each region\'s frame.' },
-  { dir: 'bayern-lod2', id: 'bayern-lod2', version: '1', maxKB: 600, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2 buildings), as read by tools/line/lod2.mjs.' },
-  { dir: 'bayern-dgm1', id: 'bayern-dgm1', version: '1', maxKB: 1900, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1).' },
-  { dir: 'bounds-', id: 'osm-overpass-bounds', version: '1', maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for boundaries, as fetched by tools/line/bounds.mjs.' },
-  { dir: 'junctions2-', id: 'osm-overpass-junctions', version: '2', maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for bridges, crossings and waterways, as fetched by tools/line/junctions.mjs.' },
-  { dir: 'coast-', id: 'osm-overpass-coast', version: '1', maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for the coastline, beaches and sea walls, as fetched by tools/line/junctions.mjs.' },
-  { dir: 'piers-', id: 'osm-overpass-piers', version: '1', maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for piers, as fetched by tools/line/junctions.mjs.' },
-  { dir: 'transit', id: 'osm-overpass-transit', version: '1', maxKB: 1900, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for tram and metro routes, as fetched by tools/build-transit.mjs.' },
-  { dir: 'osm', id: 'osm-manchester', version: '1', maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes round Stockport and Manchester.' },
-  { dir: 'osm-', id: 'osm', version: '1', maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes and per-square cuts of the extracts.' },
+  { dir: 'dtm', id: 'ea-lidar-dtm-1m', version: '1', capMB: 40, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DTM 1 m.' },
+  { dir: 'dsm', id: 'ea-lidar-dsm-1m', version: '1', capMB: 10, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (first return).' },
+  { dir: 'dsm-last', id: 'ea-lidar-dsm-last-1m', version: '1', capMB: 5, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (last return).' },
+  { dir: 'canopy', id: 'meta-wri-chm', version: '1', capMB: 10, maxKB: 1200, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar. Tile headers as fetched.' },
+  { dir: 'canopy-', id: 'meta-wri-chm-squares', version: '1', capMB: 10, maxKB: 600, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar. Cut a kilometre square at a time in each region\'s frame.' },
+  { dir: 'bayern-lod2', id: 'bayern-lod2', version: '1', capMB: 5, maxKB: 600, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2 buildings), as read by tools/line/lod2.mjs.' },
+  { dir: 'bayern-dgm1', id: 'bayern-dgm1', version: '1', capMB: 10, maxKB: 1900, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1).' },
+  { dir: 'bounds-', id: 'osm-overpass-bounds', version: '1', capMB: 5, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for boundaries, as fetched by tools/line/bounds.mjs.' },
+  { dir: 'junctions2-', id: 'osm-overpass-junctions', version: '2', capMB: 5, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for bridges, crossings and waterways, as fetched by tools/line/junctions.mjs.' },
+  { dir: 'coast-', id: 'osm-overpass-coast', version: '1', capMB: 3, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for the coastline, beaches and sea walls, as fetched by tools/line/junctions.mjs.' },
+  { dir: 'piers-', id: 'osm-overpass-piers', version: '1', capMB: 2, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for piers, as fetched by tools/line/junctions.mjs.' },
+  { dir: 'transit', id: 'osm-overpass-transit', version: '1', capMB: 5, maxKB: 1900, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for tram and metro routes, as fetched by tools/build-transit.mjs.' },
+  { dir: 'osm', id: 'osm-manchester', version: '1', capMB: 5, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes round Stockport and Manchester.' },
+  { dir: 'osm-', id: 'osm', version: '1', capMB: 35, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes and per-square cuts of the extracts.' },
 ];
 /** The source a data/raw/ path belongs to, and its key in the store; null when it isn't mirrored. */
 export function storeKey(rel) {
@@ -102,6 +105,8 @@ export async function listing() {
   await walk(PREFIX);
   return (listed = out);
 }
+/** What raw/ holds of one source, bytes. */
+export const usedBy = async id => { let n = 0; for (const [k, v] of await listing()) if (k.startsWith(`${PREFIX}${id}/`)) n += v; return n; };
 /** raw/'s size in bytes. */
 export const used = async () => [...(await listing()).values()].reduce((s, v) => s + v, 0);
 let writes = Promise.resolve();
@@ -114,6 +119,7 @@ async function upload(rel, bytes, s, k) {
     const all = await listing();
     if (all.has(k)) return true;
     if ((await used()) + gz.length > BUDGET_MB * 1048576) { console.log(`raw store: ${BUDGET_MB} MB budget reached; ${rel} kept locally only`); return false; }
+    if ((await usedBy(s.id)) + gz.length > s.capMB * 1048576) { console.log(`raw store: ${s.id}'s ${s.capMB} MB reached; ${rel} kept locally only`); return false; }
     const { STORAGE, BUCKET } = await bucket();
     for (let tries = 0; ; tries++) {
       const r = await fetch(`${STORAGE}/object/${BUCKET}/${k}`, { method: 'POST', headers: { Authorization: `Bearer ${sk}`, apikey: sk, 'content-type': 'text/plain', 'x-upsert': 'true', 'cache-control': 'max-age=31536000' }, body: gz }).catch(() => null);
@@ -184,7 +190,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (cmd === 'size') {
     const all = await listing(), by = new Map();
     for (const [k, n] of all) { const id = k.split('/')[1] ?? '?'; const v = by.get(id) ?? [0, 0]; by.set(id, [v[0] + 1, v[1] + n]); }
-    for (const [id, [c, n]] of [...by].sort()) console.log(`${id.padEnd(28)} ${String(c).padStart(6)} files  ${mb(n).padStart(10)}`);
+    for (const [id, [c, n]] of [...by].sort()) { const cap = SOURCES.find(x => x.id === id)?.capMB; console.log(`${id.padEnd(28)} ${String(c).padStart(6)} files  ${mb(n).padStart(10)}${cap ? ` of ${cap} MB` : ''}`); }
     console.log(`raw/ in all: ${all.size} files, ${mb(await used())} of the ${BUDGET_MB} MB budget`);
   } else if (cmd === 'seed') {
     const all = await listing(); let up = 0, skipped = 0, bytes = 0, there = 0;
