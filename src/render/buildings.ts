@@ -318,6 +318,14 @@ export class BuildingsLayer {
   }
   hasSkyline(key: string): boolean { return this.skyline.has(key); }
   /** Forget a square's skyline (far behind on a long line); fetched again if it's ever wanted. */
+  /** Every square and skyline dropped, and what the layer itself holds freed: its shared geometries and materials and
+   *  the ground cover's layers (the world's dispose, at a seam). */
+  disposeAll(): void {
+    for (const k of [...this.squares.keys()]) this.drop(k);
+    for (const k of [...this.skyline.keys()]) this.dropSkyline(k);
+    const C = this.cover; if (C) { C.nearTex.dispose(); C.farTex.dispose(); C.index.dispose(); this.cover = null; }
+    for (const v of Object.values(this)) if (v instanceof THREE.BufferGeometry || v instanceof THREE.Material || v instanceof THREE.Texture) v.dispose();
+  }
   dropSkyline(key: string): void {
     const m = this.skyline.get(key); if (m === undefined || this.squares.has(key)) return;
     if (m) { this.group.remove(m); m.geometry.dispose(); }
@@ -1052,7 +1060,7 @@ const COVER_NEAR = 6, COVER_REACH = 1600;
  * the world, else the farthest from the train. */
 const COVER_FAR = 96;
 interface Cover2 {
-  nearTex: THREE.DataArrayTexture; farTex: THREE.DataArrayTexture; far: Map<string, number>; farOwner: (string | null)[]; has: (key: string) => boolean; nearOf: Map<string, number>; owner: (string | null)[];
+  nearTex: THREE.DataArrayTexture; farTex: THREE.DataArrayTexture; index: THREE.DataTexture; far: Map<string, number>; farOwner: (string | null)[]; has: (key: string) => boolean; nearOf: Map<string, number>; owner: (string | null)[];
   mark: (key: string, tier: 'near' | 'far', layer: number) => void; canvas: HTMLCanvasElement; small: HTMLCanvasElement; colours: Record<string, string>;
 }
 /** Give the terrain's material the ground's cover: two texture arrays (every square's far layer, and COVER_NEAR near
@@ -1177,7 +1185,7 @@ if (gWater > 0.01) {
     hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
     u: hex(mapColor('cover-water', '#3c5464')), n: hex(mapColor('cover-sand', '#c2b28a')), stone: hex(mapColor('cover-seawall', '#a39c8c')), rock: hex(mapColor('cover-rock', '#77705f')),
   };
-  return { nearTex, farTex, far, farOwner: new Array<string | null>(Math.min(n, COVER_FAR)).fill(null), has: k => cell.has(k), nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
+  return { nearTex, farTex, index, far, farOwner: new Array<string | null>(Math.min(n, COVER_FAR)).fill(null), has: k => cell.has(k), nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }
 
 const E = new THREE.Euler(), Q2 = new THREE.Quaternion();

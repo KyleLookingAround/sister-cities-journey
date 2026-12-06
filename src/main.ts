@@ -8,6 +8,7 @@ import { Clearance } from './render/clearance.ts';
 import './ui/styles/tokens.css';
 import './ui/styles/ride.css';
 import * as THREE from 'three';
+import type { RouteDef } from './sim/types.ts';
 import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
 import { planDay, boardStatus, dayAnnouncements, type Plan } from './sim/day.ts';
 import { freshSeed } from './sim/random.ts';
@@ -166,7 +167,8 @@ function makeEnv(): THREE.Texture | null {
 let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
-try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks }); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) {
+const makeWorld = (r: RouteDef): World => createWorld(r, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks });
+try { world = makeWorld(route); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) {
   // (never silent: the error the checks count, and the loading screen's way out, src/boot.ts; a world that failed to build
   // once rode unseen, a long route's ground cover more than the GPU held)
   console.error('the world could not be built', e); globalThis.reportError?.(e);
@@ -192,6 +194,13 @@ const clearance = new Clearance(); world?.dress(clearance);
 // the road traffic on the streets round the line (src/render/roads.ts), on the side of the road the country drives on
 const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPlace(journey.from)), low: prefs.quality === 'low' });
 scene.add(roads.group); world?.dress(roads);
+/** The world made again for a route (another region's frame at a seam, docs/decisions/ADR-2026-12-06-frame-seams.md):
+ *  the old one's squares dropped from the dressers and everything it made freed, the dressers given the new one. */
+function remakeWorld(r: RouteDef): Promise<void> {
+  world?.dispose(); world = null;
+  try { world = makeWorld(r); scene.add(world.group); for (const d of [worldDecals, clearance, roads]) world.dress(d); } catch (e) { console.error('the world could not be built', e); globalThis.reportError?.(e); }
+  return world?.ready ?? Promise.resolve();
+}
 /** Inside a subway's shell the camera draws only what's in it (src/render/underpass.ts SHELL_LAYER): the subway and its
  *  stairs, the people, their posters and the lights. Nothing outside can show through or poke in (the track's bed over
  *  the ceiling, the station building's walls down to the street), whatever the distance culler shows or hides. */
@@ -952,6 +961,10 @@ window.__view = {
   streaming: () => ({ behind: world?.behind() ?? false, held: heldRate }),
   /** Where the camera is and the ground's height under it (for the checks of the Outside view's clearance). */
   camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z, ground: ground.heightAt(camera.position.x, camera.position.z), rail: ground.railLevel(camera.position.x, camera.position.z) }),
+  /** The renderer's live geometries and textures and the last frame's draw calls (the seams check's baseline). */
+  memory: () => ({ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, programs: renderer.info.programs?.length ?? 0 }),
+  /** The world disposed of and made again in the route's frame (the seams check: memory and draw calls back to where they were). */
+  remakeWorld: () => remakeWorld(route),
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
   /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
   perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),
