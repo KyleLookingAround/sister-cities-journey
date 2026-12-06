@@ -18,6 +18,9 @@ import { toXZ } from '../sim/geo.ts';
 import { PLATFORM } from '../sim/units.ts';
 import type { RouteDef } from '../sim/types.ts';
 
+/** Snowfall against rain: how much brighter each flake is, and the share of the rain's count drawn as flakes. */
+const SNOW_ALPHA = 1.5, SNOW_SHARE = 0.45;
+
 const BOX = 34;                        // m: the box of rain round the camera
 const SCAN = 2;                        // s between looks for new lamps and platforms in the scene
 const LIT = new Set(['platform-top', 'coping', 'tactile', 'yellow-line', 'white-line', 'canopy-soffit', 'gratings', 'canopy']);
@@ -170,7 +173,9 @@ export class WeatherView {
     p.look.cloud = cloud;
     // the fog: as far as you can see today
     const vis = w.fog;
-    p.fog.far = Math.min(this.fogFar, vis * 1.1); p.fog.near = Math.min(this.fogNear, vis * (vis < 1000 ? 0.04 : 0.3));
+    // (the region's air: clearer in the Alps, hazier in a southern summer, src/render/regionlook.ts)
+    const hz = Math.max(0.5, Math.min(2, p.look.haze));
+    p.fog.far = Math.min(this.fogFar / Math.sqrt(hz), vis * 1.1); p.fog.near = Math.min(this.fogNear / hz, vis * (vis < 1000 ? 0.04 : 0.3));
     // the rain, round the camera
     const rain = rainAt(w, o.clock); this.rain = rain;
     this.rainLines.visible = rain > 0.01;
@@ -184,8 +189,9 @@ export class WeatherView {
       (u['uTrain']!.value as THREE.Vector3).set(o.dirX * o.speed, 0, o.dirZ * o.speed);
       if (o.car) { o.car.updateMatrixWorld(); this.carInv.copy(o.car.matrixWorld).invert(); (u['uCarInv']!.value as THREE.Matrix4).copy(this.carInv); (u['uCarHalf']!.value as THREE.Vector3).copy(o.carHalf); }
       else (u['uCarHalf']!.value as THREE.Vector3).set(0, -1e5, 0);
-      u['uAlpha']!.value = (0.18 + 0.2 * (1 - night)) * (sn ? 2 : 1);
-      this.rainLines.geometry.setDrawRange(0, Math.round(this.nRain * rain) * 2);
+      // snow brighter than rain but fewer: flakes at a heavy fall's full count read as a white-out, not a snowfall
+      u['uAlpha']!.value = (0.18 + 0.2 * (1 - night)) * (sn ? SNOW_ALPHA : 1);
+      this.rainLines.geometry.setDrawRange(0, Math.round(this.nRain * rain * (sn ? SNOW_SHARE : 1)) * 2);
     }
     // the windows: the rain on them, and their night
     this.glassU.uRain.value = Math.max(rain * (w.snow > 0.5 ? 0.4 : 1), w.wet >= 0.5 ? w.wet * 0.15 : 0); this.glassU.uRainT.value = o.t; this.glassU.uRainV.value = o.speed; this.glassU.uNight.value = night;

@@ -9,9 +9,10 @@
     "build": "node tools/build.mjs",
     "preview": "vite preview",
     "test": "node --import tsx --test test/*.test.ts",
-    "types": "tsc",
+    "types": "node tools/generate.mjs && tsc",
     "rules": "node tools/rules.mjs",
     "coverage": "node tools/coverage.mjs",
+    "generate": "node tools/generate.mjs",
     "check": "node tools/rules.mjs && npm test && node tools/build.mjs && node tools/check.mjs",
     "shots": "node tools/shots.mjs"
   },

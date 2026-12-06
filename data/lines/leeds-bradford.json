@@ -1,0 +1,113 @@
+{
+ "id": "leeds-bradford",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Leeds",
+  "Bramley",
+  "New Pudsey",
+  "Bradford Interchange"
+ ],
+ "region": "manchester",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "manchester": "leeds-bradford"
+  },
+  "places": [
+   "bramley",
+   "new-pudsey",
+   "bradford-interchange"
+  ],
+  "corridors": [
+   "leeds-bradford-interchange",
+   "bradford-interchange-leeds"
+  ],
+  "operators": [
+   "Northern"
+  ],
+  "units": [
+   "Class 195"
+  ]
+ },
+ "relations": [
+  {
+   "id": 6384191,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Blackpool North => York",
+   "ref": "NT",
+   "from": "Blackpool North",
+   "to": "York",
+   "stops": [
+    [
+     53.790884,
+     -1.749432,
+     "Bradford Interchange"
+    ],
+    [
+     53.804743,
+     -1.680088,
+     "New Pudsey"
+    ],
+    [
+     53.794332,
+     -1.547831,
+     "Leeds"
+    ]
+   ]
+  },
+  {
+   "id": 6386361,
+   "kind": "regional",
+   "operator": "Northern",
+   "name": "Manchester Victoria => Leeds (via Bradford)",
+   "ref": "NT",
+   "stops": [
+    [
+     53.790884,
+     -1.749432,
+     "Bradford Interchange"
+    ],
+    [
+     53.804743,
+     -1.680088,
+     "New Pudsey"
+    ],
+    [
+     53.805438,
+     -1.637485,
+     "Bramley"
+    ],
+    [
+     53.794202,
+     -1.548943,
+     "Leeds"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "leeds-bradford-interchange": [
+   [
+    0,
+    15384.633535799665
+   ]
+  ],
+  "bradford-interchange-leeds": [
+   [
+    0,
+    15374.202646375741
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 117,
+  "world": 42,
+  "bytes": 2165006,
+  "gzip": 1076417
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/leeds-bradford"
+}

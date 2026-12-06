@@ -8,19 +8,22 @@ These notes are the short core every session needs. The details live with their 
 | --- | --- |
 | What the game is, the network, the frame, the journey | `docs/DESIGN.md` |
 | Where this is going, what's next, and the owner's open questions | `docs/ROADMAP.md` |
+| The target look: palette, light, ground, water, materials | `docs/ART.md` |
 | Ideas to pick from | `docs/IDEAS.md` |
 | Where the map data comes from, its licences, and the tools | `docs/DATA.md` |
 | Why things are shaped this way | `docs/decisions/` |
-| The standing brief for every workstream: scale first, performance always | `docs/STREAM-BRIEF.md` |
+| The standing brief for every workstream: scale first, performance always, CI, shared files | `docs/STREAM-BRIEF.md` |
+| Which stream owns which area | `docs/OWNERS.md` |
+| Each stream's status, findings and suggestions (the ideas stream folds them into the roadmap) | `docs/streams/` |
 
-Keep them true: a change to how something works updates its topic's file in the same commit.
+Keep them true: a change to how something works updates its topic's file in the same commit. Only the ideas stream edits `docs/ROADMAP.md` and `docs/IDEAS.md`; every other stream writes to `docs/streams/<stream>.md`.
 
 ## Phase: prototype (now)
 
 Until the owner calls the first shareable release, speed wins and things may break:
 
 - **Push straight to `main`** (the owner, 28 November 2026). No PR needed. One commit per change, plain message, no attribution lines.
-- **Before a push:** `npm run rules` and `npm test` (seconds). Run `npm run check` when you've touched the page; look at `npm run shots` when you've touched the look.
+- **Before a push:** `npm run rules` and `npm test` (seconds), and the check groups your change touches (`node tools/check.mjs <group>`); look at `npm run shots` when you've touched the look. After it, the Check workflow runs everything on the branch in CI; report only when that run is green (docs/STREAM-BRIEF.md).
 - **Reshape anything**: route data, saved state, the sim. Raise `SAVE_VERSION` when the save's shape changes.
 - **Still keep:** the four layers and the seeded sim (the build refuses otherwise), the network as data, real places, the owner's preferences, UK English, tokens for colours.
 
@@ -37,13 +40,15 @@ Until the owner calls the first shareable release, speed wins and things may bre
 ## Build and test
 
 - `npm run build` refuses to run on a broken rule (`tools/rules.mjs`) or a type error (`tsc`, strict with `noUncheckedIndexedAccess` and `verbatimModuleSyntax`), then builds into `dist/` with Vite. `src/` and `test/` are TypeScript; `tools/` stays plain Node and loads the sim through `tsx`.
-- `npm test` runs the sim tests (`test/`, `node:test` through `tsx`, no browser). `npm run check` runs the rules, the tests, the build, then the browser check groups in `tools/checks/` (`node tools/check.mjs <group>` for one). Each group's opening comment ends with a `Covers:` line. Every page is seeded through `window.__seed`.
+- `npm test` runs the sim tests (`test/`, `node:test` through `tsx`, no browser). `npm run check` runs the rules, the tests, the build, then the browser check groups in `tools/checks/` (`node tools/check.mjs <group>` for one, `--shard i/n` for a share balanced by time). Each group's opening comment ends with a `Covers:` line. Every page is seeded through `window.__seed`. A run times a reference scene first and stretches its timeouts by the machine's slowness, so count rather than time where you can.
+- CI (`.github/workflows/check.yml`) runs all of it on every push to `stream/**`, the coordinator's branch and `main`: one build, the browser groups in ten parallel jobs, a summary on the run's page, and a failure when a stream branch is more than five `src/` commits behind the coordinator's branch.
+- Generated, never committed: `src/data/coverage.json` and `src/data/whats-new.json` (`tools/generate.mjs`, run by the build, `npm run types`, `npm run dev` and the checks).
 - `npm run dev` for a live page. `npm run shots` after a build writes phone (portrait, landscape, 320 px), tablet and desktop screenshots to `build/shots/`. `node tools/linestrip.mjs --from <id> --to <id>` after a build writes contact sheets and slit-scan strips of a whole line to `build/strips/` (docs/DESIGN.md, Reading a whole line).
 - Chromium is at `/opt/pw-browsers/chromium` in web sessions; the session-start hook points the checks at it.
 
 ## What's new
 
-A change a player can see or hear adds a line to `src/data/whats-new.json` (newest entry first: `date`, `id`, `items`, short UK English for players, no jargon) when it reaches `main`. The card shows once per device when the newest `id` is one it hasn't seen (never on a first visit), and from Settings any time.
+A change a player can see or hear adds a file, `src/data/whats-new/<date>-<name>.json` (`date`, `id` (the file's name), `order` (HHMM in UTC when written: newer is higher within a day), `items`: short UK English for players, no jargon), when it reaches `main`. Never edit `src/data/whats-new.json`: the build combines the files into it, newest first (`tools/whats-new.mjs`), and it isn't committed. The card shows once per device when the newest `id` is one it hasn't seen (never on a first visit), and from Settings any time.
 
 ## Rules every change keeps
 

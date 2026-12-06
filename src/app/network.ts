@@ -269,6 +269,35 @@ function holdTracks(route: RouteDef): RouteDef {
   return route;
 }
 
+// ---- another journey's start, fetched ahead ----
+/** In an idle moment (cosmetic: when, not what). */
+const idle = (): Promise<void> => new Promise(r => { const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback; if (ric) ric(() => r(), { timeout: 400 }); else setTimeout(r, 100); });
+/** Fetch what another journey's start needs (its network files at its morning, and its tracks' chunks round the start),
+ *  a few at a time once the page is idle, so the device's cache (public/sw.js) has them and choosing it later starts at once
+ *  (docs/DESIGN.md, Loading). Nothing is kept here; the files are only fetched. Returns the start's (lat, lon) and the
+ *  corridors, for the terrain's own prefetch. */
+export async function prefetchStart(c: Choice): Promise<{ at: [number, number]; corridors: string[] } | null> {
+  if (!NET.places[c.from]) return null;
+  // (a journey on skeleton lines: its countries' places and lines first, so it can be planned; kept for later too)
+  await idle(); await loadLinesFor(c.from, c.to).catch(() => null);
+  const p0 = NET.places[c.from]; if (!p0) return null;
+  const ways = waysAt(c, 0); if (!ways.length) return null;
+  const n = needs(NET, ways), jobs: (() => Promise<unknown>)[] = [];
+  const one = (f: (() => Promise<unknown>) | undefined) => { if (f) jobs.push(() => retrying(f, 2)); };
+  for (const id of n.places) one(PLACES[`../data/network/places/${id}.json`]);
+  for (const id of n.links) one(LINKS[`../data/network/links/${id}.json`]);
+  for (const id of n.corridors) {
+    const ix = NET.corridors[id];
+    if (ix?.tier === 0) { jobs.push(() => regionFile(ix.region)); continue; }
+    one(CORRIDORS[`../data/network/corridors/${id}.json`]);
+    const f = TRACKS[`../data/network/tracks/${id}.json`];
+    if (f) jobs.push(async () => { const t = await retrying(f, 2); if (t) await Promise.all(Object.entries(t.chunks).filter(([k]) => chunkAway(t, k, p0.lat, p0.lon) < START_TRACKS).map(([, u]) => retrying<unknown>(typeof u === 'string' ? () => fetch(u) : u, 2))); });
+  }
+  // a few at a time (the network's work, not the page's)
+  await Promise.all(Array.from({ length: 3 }, async () => { for (let j = jobs.shift(); j; j = jobs.shift()) await j(); }));
+  return { at: [p0.lat, p0.lon], corridors: n.corridors };
+}
+
 const tierAsked = (): string | null => new URLSearchParams(location.search).get('tier') ?? (typeof window.__tier === 'number' ? String(window.__tier) : null);
 /** Whether the address asks for a built line drawn by rule as a skeleton line (?tier=0; ?tier=1 keeps the tiles). */
 export const tier0Forced = (): boolean => tierAsked() === '0';

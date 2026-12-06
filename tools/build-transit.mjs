@@ -20,7 +20,7 @@
 //    is the country's code (and the area's), lower case. Regenerated, never edited by hand.
 // Overpass is reached through a public mirror (OVERPASS_URL to change it); answers are cached in data/raw/transit/.
 import { register } from 'tsx/esm/api';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { root } from './osm-fetch.mjs';
 import { COUNTRIES, slug } from './line/core.mjs';
@@ -87,7 +87,10 @@ for (const e of rEls) { if (e.type === 'node') nodes.set(e.id, { ...nodes.get(e.
 console.log(`${rels.size} relations, ${ways.size} ways, ${nodes.size} nodes`);
 
 // ---- 2. each relation as a line ----
-const places = new Map(), regions = {}, usedIds = new Set(known.map(k => k.id));
+// (and every other run's stops, so a stop named as one in another country, Temple in Paris and in London, gets its own id)
+const otherRuns = readdirSync(join(root, 'src/data/network/skeleton/transit')).filter(f => f.endsWith('.json') && f !== `${KEY}.json`)
+  .flatMap(f => { try { return JSON.parse(readFileSync(join(root, 'src/data/network/skeleton/transit', f), 'utf8')).places?.map(p => p[0]).filter(Boolean) ?? []; } catch { return []; } });
+const places = new Map(), regions = {}, usedIds = new Set([...known.map(k => k.id), ...otherRuns]);
 /** A stop's place: the network's there, a stop this run made, or a new one. */
 const placeFor = (s, mode) => {
   // (a ferry's pier: a station within 500 m is the place, the walk between them out of sight: Pier Head, James Street)

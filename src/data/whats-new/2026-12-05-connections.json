@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-05",
+  "id": "2026-12-05-connections",
+  "order": 2100,
+  "items": [
+    "Fixed a journey getting stuck on a black screen after a change, waiting for a train that had already gone: you now always take the next one.",
+    "From London Euston to Paris you now walk to St Pancras for the Eurostar instead of riding two Tube trains."
+  ]
+}
