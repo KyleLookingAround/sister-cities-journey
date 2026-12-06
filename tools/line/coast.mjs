@@ -153,3 +153,41 @@ export function squarePiers(ways, x0, z0, x1, z1) {
   }
   return out;
 }
+
+// ---- the sea on a terrain base's far tiles and blocks (beyond the world squares) ----
+
+/** The sea and islands in a box from the coastline's chains, a box no coast crosses all sea or all land by its middle's
+ *  side of the nearest (within `reach`); as each world square's (tools/line/junctions.mjs, squareCoast). */
+export function boxSea(coast, x0, z0, x1, z1, reach = 6000) {
+  let { sea, land } = seaAreas(coast, x0, z0, x1, z1);
+  const box = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+  if (!sea.length && !land.length) { if (inSea(coast, (x0 + x1) / 2, (z0 + z1) / 2, reach)) sea = [box]; }
+  else if (!sea.length && land.length) sea = [box];
+  return { sea, land };
+}
+const inside = (r, x, z) => { let c = false; for (let a = 0, b = r.length - 1; a < r.length; b = a++) { const [ax, az] = r[a], [bx, bz] = r[b]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; };
+
+/** Which of a grid's n × n samples (from x0, z0, `cell` m apart) are at sea: 1, else 0. */
+export function seaMask(coast, x0, z0, cell, n, reach = 6000) {
+  const pad = cell, { sea, land } = boxSea(coast, x0 - pad, z0 - pad, x0 + cell * (n - 1) + pad, z0 + cell * (n - 1) + pad, reach);
+  const m = new Uint8Array(n * n); if (!sea.length) return m;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + i * cell, z = z0 + j * cell; if (sea.some(r => inside(r, x, z)) && !land.some(r => inside(r, x, z))) m[j * n + i] = 1; }
+  return m;
+}
+
+/** A mask as runs, alternately land and sea from land, in base 36 joined by dots ("" when none is sea); and back. */
+export function maskRuns(m) {
+  if (!m.some(v => v)) return '';
+  const out = []; let cur = 0, run = 0;
+  for (const v of m) { if (v === cur) run++; else { out.push(run.toString(36)); cur = v; run = 1; } }
+  out.push(run.toString(36)); return out.join('.');
+}
+export function runsMask(s, len) {
+  const m = new Uint8Array(len); let k = 0, v = 0;
+  for (const r of s.split('.')) { const n = parseInt(r, 36); if (v) m.fill(1, k, Math.min(len, k + n)); k += n; v ^= 1; }
+  return m;
+}
+/** Only the chains with a point within `reach` of a box (the rest can't touch it or be its nearest coast). */
+export function chainsNear(list, x0, z0, x1, z1, reach) {
+  return list.filter(c => c.pts.some(([x, z]) => x > x0 - reach && x < x1 + reach && z > z0 - reach && z < z1 + reach));
+}

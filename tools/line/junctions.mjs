@@ -24,7 +24,8 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { BUCKET, PUBLIC, put } from './storage.mjs';
 import { clipLine, simplify, pointsCode } from './barriers.mjs';
-import { chains, clipRing, coastKind, coastQuery, inSea, pierQuery, seaAreas, squarePiers } from './coast.mjs';
+import { chains, chainsNear, clipRing, coastKind, coastQuery, inSea, maskRuns, pierQuery, seaAreas, seaMask, squarePiers } from './coast.mjs';
+import { decodeGrid, encodeGrid } from './grid.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2), opts = n => args.flatMap((a, i) => a === n ? [args[i + 1]] : []);
@@ -226,6 +227,49 @@ async function remake(key, text, region, F) {
   return { text: [JSON.stringify(head), ...out].join('\n') + '\n', bridges: bridges.length, waters: waters.length, sea: co.sea.length };
 }
 
+/** The sea on a line's terrain base (src/data/regions/<line>/terrain/base.json), beyond its world squares: each far tile
+ *  and block a mask of its samples at sea from OSM's coastline (the chains closed against the grid's box, as a square's
+ *  are), its runs in the base's `sea` (src/render/terrain.ts paints them the water's colour), and those samples set to
+ *  one level, the sea's: the median of the base's own sea samples within a few metres of the datum (a terrain model's
+ *  sea bed, or a tile's fill, is no surface). The coastline a half degree cell a query, cached in data/raw/coastline/. */
+async function seaBase(line) {
+  const rec = JSON.parse(readFileSync(join(root, 'data/lines', line + '.json'), 'utf8')), file = join(root, 'src/data/regions', line, 'terrain/base.json');
+  if (!existsSync(file)) { console.log(`${line}: no terrain base`); return; }
+  const O = net.regions[rec.region]?.origin; if (!O) throw new Error(`no region ${rec.region}`);
+  const F = frame(O), d = JSON.parse(readFileSync(file, 'utf8')), FT = d.cell * d.tile, NB = d.cell * d.block, nF = FT / d.farCell + 1, nN = d.block + 1;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const k of Object.keys(d.tiles)) { const [i, j] = k.split(',').map(Number); x0 = Math.min(x0, i * FT); z0 = Math.min(z0, j * FT); x1 = Math.max(x1, (i + 1) * FT); z1 = Math.max(z1, (j + 1) * FT); }
+  const R = 20000, [n, w] = F.toLatLon(x0 - R, z0 - R), [s, e] = F.toLatLon(x1 + R, z1 + R), ways = new Map();
+  const dir = join(root, 'data/raw/coastline'); mkdirSync(dir, { recursive: true });
+  for (let la = Math.floor(s * 2) / 2; la < n; la += 0.5) for (let lo = Math.floor(w * 2) / 2; lo < e; lo += 0.5) {
+    const cf = join(dir, `${la.toFixed(1)}_${lo.toFixed(1)}.json`);
+    let data = existsSync(cf) ? JSON.parse(readFileSync(cf, 'utf8')) : null;
+    if (!data) { data = await overpass(`[out:json][timeout:300];way["natural"="coastline"](${la},${lo},${la + 0.5},${lo + 0.5});out geom;`); writeFileSync(cf, JSON.stringify(data)); }
+    for (const el of data.elements) if (el.type === 'way' && el.geometry?.length >= 2 && !ways.has(el.id)) {
+      const k = q => `${q.lat.toFixed(7)},${q.lon.toFixed(7)}`;
+      ways.set(el.id, { id: `w${el.id}`, pts: simplify(el.geometry.map(q => F.toGame(q.lat, q.lon)), 4), a: k(el.geometry[0]), b: k(el.geometry[el.geometry.length - 1]) });
+    }
+  }
+  const coast = chains([...ways.values()]);
+  const sea = { far: {}, near: {} }, masks = [];
+  const each = (grids, size, cell, nn, out) => { for (const [key, text] of Object.entries(grids)) {
+    const [i, j] = key.split(',').map(Number), gx = i * size, gz = j * size, near = chainsNear(coast, gx, gz, gx + size, gz + size, R);
+    if (!near.length) continue;
+    const m = seaMask(near, gx, gz, cell, nn, R); if (!m.some(v => v)) continue;
+    out[key] = maskRuns(m); masks.push({ grids, key, m, nn });
+  } };
+  each(d.tiles, FT, d.farCell, nF, sea.far); each(d.near, NB, d.cell, nN, sea.near);
+  // the sea's level: the median of its samples within 6 m of the datum, else the datum
+  const lv = []; for (const { grids, key, m, nn } of masks) { const v = decodeGrid(grids[key], nn, nn); for (let k = 0; k < m.length; k++) if (m[k] && v[k] !== null && Math.abs(v[k]) <= 60) lv.push(v[k]); }
+  lv.sort((a, b) => a - b); const level = lv.length ? lv[Math.floor(lv.length / 2)] : 0;
+  for (const { grids, key, m, nn } of masks) { const v = decodeGrid(grids[key], nn, nn); for (let k = 0; k < m.length; k++) if (m[k]) v[k] = level; grids[key] = encodeGrid(v, nn, nn); }
+  const nf = Object.keys(sea.far).length, nn2 = Object.keys(sea.near).length;
+  if (!nf && !nn2) { console.log(`${line}: no sea within reach`); return; }
+  d.sea = { ...sea, level: level / 10, note: `The sea from OSM's coastline (OpenStreetMap contributors, ODbL), by tools/line/junctions.mjs --sea: ${nf} far tiles and ${nn2} blocks, each a mask of its samples at sea as runs (land first, base 36), those samples at the sea's level, ${(level / 10).toFixed(1)} m.` };
+  writeFileSync(file, JSON.stringify(d));
+  console.log(`${line}: the sea on ${nf} far tiles and ${nn2} blocks, at ${(level / 10).toFixed(1)} m (${coast.length} coastline chains)`);
+}
+
 async function pool(items, fn) { let i = 0; await Promise.all(Array.from({ length: POOL }, async () => { while (i < items.length) { const k = items[i++]; await fn(k); } })); }
 const byBlock = keys => [...keys].sort((a, b) => { const [ai, aj] = a.split('_').map(Number), [bi, bj] = b.split('_').map(Number); return Math.floor(ai / BLOCK) - Math.floor(bi / BLOCK) || Math.floor(aj / BLOCK) - Math.floor(bj / BLOCK); });
 
@@ -326,6 +370,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let lines = opts('--line');
   if (args.includes('--all')) lines = readdirSync(join(root, 'data/lines')).filter(f => f.endsWith('.json') && !f.startsWith('_')).map(f => f.slice(0, -5));
   if (!lines.length && !args.includes('--bundled') && !args.includes('--all') && !args.includes('--crossings')) { console.error('usage: node tools/line/junctions.mjs --line <id> [--upload] | --all [--upload] | --bundled | --crossings'); process.exit(1); }
+  if (args.includes('--sea')) { for (const l of lines) await seaBase(l); process.exit(0); }
   for (const l of lines) await runLine(l, upload);
   if (args.includes('--bundled') || args.includes('--all')) await runBundled();
   if (args.includes('--crossings') || args.includes('--all')) for (const r of opts('--region').length ? opts('--region') : Object.keys(net.regions)) await crossings(r);

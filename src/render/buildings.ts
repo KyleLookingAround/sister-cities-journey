@@ -123,7 +123,8 @@ export class BuildingsLayer {
   private footprints = new Map<string, number[][]>();
   /** The piers known so far (every square a pier touches carries it), by where it starts: its outline and, once worked
    *  out on the ground, its deck's level (src/render/world/piers.ts). */
-  private piers = new Map<string, { ring: number[]; deck: number }>();
+  private piers = new Map<string, { ring: number[]; deck: number; owner?: string }>();
+  private keySet: Set<string> | null = null;
   /** What was read and what was left out, for the checks. */
   readonly counts = { pieces: 0, left: 0, trees: 0, treesLeft: 0 };
   /** The street lamps (one mesh a square for the columns, one for their pools of light at night). */
@@ -242,12 +243,11 @@ export class BuildingsLayer {
     const piers = (sq.coast ?? []).filter(c => c.kind === 'p' || c.kind === 'q');
     if (!sq.bridges?.length && !sq.others?.length && !piers.length) return null;
     const b = new Builder(), h = this.h, skip = (x: number, z: number) => h.rail.distance(x, z) < 15;
-    // the piers whose middle is in this square (each square it touches knows it; one draws it)
-    const [si, sj] = key.split('_').map(Number) as [number, number];
+    // the piers this square owns: each square it touches knows it, and the first of those the line has (by key) draws it,
+    // so a pier reaching out into a square the line hasn't got (North Pier's sea end) is still drawn from the shore's
     for (const c of piers) {
       const pier = this.pierOf(c); if (!pier) continue;
-      let mx = 0, mz = 0; const n = pier.ring.length / 2; for (let k = 0; k < n; k++) { mx += pier.ring[k * 2]! / n; mz += pier.ring[k * 2 + 1]! / n; }
-      if (Math.floor(mx / SQUARE) === si && Math.floor(mz / SQUARE) === sj) drawPier(b, pier.ring, pier.deck, (x, z) => h.heightAt(x, z));
+      if ((pier.owner ??= this.pierOwner(pier.ring)) === key) drawPier(b, pier.ring, pier.deck, (x, z) => h.heightAt(x, z));
     }
     for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip, 'road', this.onRoads);
     for (const br of sq.others ?? []) { const st = this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges; drawBridge(b, br, (x, z) => h.heightAt(x, z), br.kind === 'w' ? st?.water ?? 'stone' : st?.rail ?? 'steel', skip, br.kind === 'w' ? 'water' : 'ballast'); }
@@ -407,8 +407,18 @@ export class BuildingsLayer {
     if (m instanceof THREE.InstancedMesh) m.dispose(); else if (m instanceof THREE.Mesh) m.geometry.dispose();
   }
 
+  /** The square that draws a pier: of the squares its outline touches (its corners and every 20 m along its edges),
+   *  the first the line has by key. */
+  private pierOwner(ring: number[]): string {
+    const set = this.keySet ??= new Set(this.keys), touched = new Set<string>();
+    for (let k = 0; k < ring.length; k += 2) {
+      const q = (k + 2) % ring.length, ex = ring[q]! - ring[k]!, ez = ring[q + 1]! - ring[k + 1]!, m = Math.max(1, Math.ceil(Math.hypot(ex, ez) / 20));
+      for (let j = 0; j < m; j++) touched.add(`${Math.floor((ring[k]! + ex * j / m) / SQUARE)}_${Math.floor((ring[k + 1]! + ez * j / m) / SQUARE)}`);
+    }
+    return [...touched].filter(t => set.has(t)).sort()[0] ?? '';
+  }
   /** A square's pier (K p or K q), its deck's level worked out on the ground the first time it's asked for. */
-  private pierOf(c: { kind: string; w: number; pts: Float32Array }): { ring: number[]; deck: number } | null {
+  private pierOf(c: { kind: string; w: number; pts: Float32Array }): { ring: number[]; deck: number; owner?: string } | null {
     const k = `${Math.round(c.pts[0]!)},${Math.round(c.pts[1]!)}`; let p = this.piers.get(k);
     if (!p) { p = { ring: pierRing(c), deck: NaN }; this.piers.set(k, p); }
     if (p.ring.length < 6) return null;
@@ -979,6 +989,14 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       gWater = wW; gPaved = clamp(wY + wC + wR + wP, 0.0, 1.0);
     }
   }
+#ifdef USE_COLOR
+  // the sea beyond the squares: the ground's own vertices in the water's colour (src/render/terrain.ts, from the base's
+  // sea), water as the cover's is, where no square's cover is painted
+  if (gCover < 0.01) {
+    float wV = cKey(pow(max(vColor.rgb, vec3(0.0)), vec3(1.0 / 2.2)), uKeyWater);
+    if (wV > 0.0) { diffuseColor.rgb = mix(diffuseColor.rgb, uWater * 0.42, wV); gWater = max(gWater, wV); }
+  }
+#endif
 }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 if (gWater > 0.01) {
   // the sky in the water (docs/ART.md, Water): Schlick's fresnel for water (2% looking straight down, nearly all at a
