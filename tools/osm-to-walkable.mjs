@@ -188,7 +188,7 @@ for (const [id, radius] of Object.entries(STATIONS)) {
       // reaches a platform (a small station's ramp or stairs from the street); the pavements join them below
       const onPlat = ps.some(q => { const p = xz(q.lat, q.lon); return plats.some(pp => polyD(p, ring(pp.outline)) < 2); });
       const strict = !!(t.indoor || t.tunnel || t.level !== undefined || t.layer);
-      (strict ? fways : spare).push({ strict, onPlat, lvl: t.level !== undefined, span: t.highway === 'steps' && /^-?[\d.]+[;,]-?[\d.]+$/.test(String(t.level ?? '')) ? String(t.level).split(/[;,]/).map(lv).filter(v => v !== undefined) : null, id: e.id, nodes: e.nodes, steps: t.highway === 'steps', side: /sidewalk|crossing/.test(t.footway ?? ''), fixed: t.highway !== 'steps' && t.level !== undefined && !/[;,]/.test(t.level) ? lv(t.level) : undefined });
+      (strict ? fways : spare).push({ strict, onPlat, lvl: t.level !== undefined, cov: !!(t.indoor && t.indoor !== 'no') || !!(t.tunnel && t.tunnel !== 'no') || t.covered === 'yes' || Number(t.layer) < 0, span: t.highway === 'steps' && /^-?[\d.]+[;,]-?[\d.]+$/.test(String(t.level ?? '')) ? String(t.level).split(/[;,]/).map(lv).filter(v => v !== undefined) : null, id: e.id, nodes: e.nodes, steps: t.highway === 'steps', side: /sidewalk|crossing/.test(t.footway ?? ''), fixed: t.highway !== 'steps' && t.level !== undefined && !/[;,]/.test(t.level) ? lv(t.level) : undefined });
     }
     // where the map gives none of a station's footways a level (a small station: Heaton Chapel, Levenshulme), its flights
     // of steps and the paths reaching its platforms are its own; and a path joined to those (not a pavement or a
@@ -235,12 +235,12 @@ for (const [id, radius] of Object.entries(STATIONS)) {
   const floors = [...(concPoly ? [{ poly: concPoly, level: 0 }] : []), ...plats.map(p => ({ poly: ring(p.outline), level: 0 })), ...areas.filter(a => a.id.startsWith('platform-ends')).map(a => ({ poly: ring(a.outline), level: 0 }))];
   const floored = (p, dy) => floors.some(f => Math.abs(dy - f.level) < 1 && inPoly(p, f.poly));
   const seen = new Set(); let w = 0;
-  const corridor = (a, b, d0, d1, kind0) => {
+  const corridor = (a, b, d0, d1, kind0, open = false) => {
     const L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 0.3) return;
     if (floored(a, d0) && floored(b, d1)) return;
     const ux = (b.x - a.x) / L, uz = (b.z - a.z) / L, nx = -uz, nz = ux, hw = 2.1, A = { x: a.x - ux * 1.2, z: a.z - uz * 1.2 }, B = { x: b.x + ux * 1.2, z: b.z + uz * 1.2 };
     const kind = kind0 ?? (Math.abs(d1 - d0) > 0.3 ? 'ramp' : (d0 >= 1 ? 'bridge' : d0 <= -1 ? 'subway' : 'walkway'));
-    areas.push({ id: `walk-${++w}`, kind, outline: [{ x: A.x + nx * hw, z: A.z + nz * hw }, { x: B.x + nx * hw, z: B.z + nz * hw }, { x: B.x - nx * hw, z: B.z - nz * hw }, { x: A.x - nx * hw, z: A.z - nz * hw }].map(ll), level: [r2(d0), r2(d1)], along: [ll(a), ll(b)] });
+    areas.push({ id: `walk-${++w}`, kind, outline: [{ x: A.x + nx * hw, z: A.z + nz * hw }, { x: B.x + nx * hw, z: B.z + nz * hw }, { x: B.x - nx * hw, z: B.z - nz * hw }, { x: A.x - nx * hw, z: A.z - nz * hw }].map(ll), level: [r2(d0), r2(d1)], along: [ll(a), ll(b)], ...(open ? { open: true } : {}) });
   };
   const segKey = (la0, lo0, la1, lo1) => [la0, lo0, la1, lo1].map(v => v.toFixed(6)).sort().join();
   for (const path of pl.paths ?? []) for (let i = 1; i < path.points.length; i++) {
@@ -268,11 +268,14 @@ for (const [id, radius] of Object.entries(STATIONS)) {
       }
       return list;
     };
+    // open to the sky: a way OSM doesn't map as indoor, in a tunnel, covered or under ground, unless it comes up into a
+    // platform (a flight up through one is in its stairwell however it's tagged): the steps up from the street outside
+    const open = !fw.cov && !plats.some(q => { const poly = ring(q.outline); return [pts[0].p, pts[pts.length - 1].p].some(e => inPoly(e, poly)); });
     if (len > 4 && pts[0].ent && goesOn(fw, pts[pts.length - 1].id)) pts = split(pts, 0);
     if (len > 4 && pts[pts.length - 1].ent && goesOn(fw, pts[0].id)) pts = split(pts.reverse(), 1).reverse();
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1], b = pts[i], la = ll(a.p), lb = ll(b.p), key = segKey(la[0], la[1], lb[0], lb[1]); if (seen.has(key)) continue; seen.add(key);
-      corridor(a.p, b.p, a.h, b.h, fw.steps ? 'stairs' : undefined);
+      corridor(a.p, b.p, a.h, b.h, fw.steps ? 'stairs' : undefined, open);
     }
   }
   // a path at platform level that stops short of the platform (OSM's platform a line, the route's outline shorter than

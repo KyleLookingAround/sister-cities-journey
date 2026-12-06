@@ -5,8 +5,9 @@
 // Tower); the weather and the hour as chosen; arriving, stepping off and walking clear on the far platform; the trees
 // in leaf in July and turned in November; the M60, Heaton Lane and the Mersey under the viaduct drawn as road and
 // water; Stockport's subway a closed shell the walk starts inside, with nothing of the world seen from it and the
-// camera clear of its walls; Heaton Chapel and Levenshulme walked into by their own mapped ways; and no errors anywhere.
-// Covers: tools/osm-to-walkable.mjs src/data/network/places/heaton-chapel.json src/data/network/places/levenshulme.json src/render/underpass.ts src/render/world/under.ts src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts
+// camera clear of its walls; Heaton Chapel and Levenshulme walked into by their own mapped ways; the train beside a drawn
+// platform at every call both ways; and no errors anywhere.
+// Covers: tools/line/stopping.mjs src/data/network/network.json tools/osm-to-walkable.mjs src/data/network/places/heaton-chapel.json src/data/network/places/levenshulme.json src/render/underpass.ts src/render/world/under.ts src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts
 const LANDMARKS = ['stockport-viaduct', 'pyramid', 'town-hall', 'st-marys', 'hat-works', 'mayfield', 'beetham'];
 const WAYS = [
   { from: 'stockport', to: 'piccadilly', first: 'Stockport', last: 'Manchester Piccadilly', calls: ['Heaton Chapel', 'Levenshulme'] },
@@ -80,6 +81,45 @@ export default async function ({ open, ok, side }) {
       ok('slice: in Stockport\'s subway the camera keeps 0.5 m from the walls', r.inside > 5 && !r.tight.length, r.tight.slice(0, 6).join(' ') || 'clear');
       ok('slice: the subway walk has no errors', !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
+  },
+  // at every call, both ways, the train stands beside a drawn platform (tools/line/stopping.mjs puts calling trains on the
+  // platform roads; every leg's stations are kept, src/main.ts oneSetOfStations)
+  async () => {
+    for (const [from, to] of [['stockport', 'piccadilly'], ['piccadilly', 'stockport']]) {
+      const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, date: '2026-07-15' });
+      try {
+        await ctx.addInitScript(a => { window.__from = a[0]; window.__to = a[1]; }, [from, to]);
+        await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 60000 });
+        await page.evaluate(() => window.__view?.ready).catch(() => {});
+        const r = await page.evaluate(async () => {
+          const j = window.__journey, wait = ms => new Promise(res => setTimeout(res, ms)); j.begin(false); j.pause(true);
+          const out = {};
+          for (const st of j.stops().slice(1, -1)) {
+            j.jumpToEvent('call:' + st.id, 6); let d = Infinity;
+            for (let k = 0; k < 20 && d > 12; k++) {
+              await wait(500); const c = window.__view.camera();
+              // (the least distance in plan to any of the platforms' triangles)
+              const seg = (px, pz, ax, az, bx, bz) => { const ex = bx - ax, ez = bz - az, L = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / L)); return Math.hypot(ax + ex * t - px, az + ez * t - pz); };
+              window.__view.scene().traverse(o => {
+                if (!o.isMesh || o.name !== 'platform-top' || !o.geometry) return;
+                const a = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : a.count, at = k => ix ? ix.getX(k) : k;
+                for (let t = 0; t + 2 < n; t += 3) {
+                  const p = [0, 1, 2].map(q => [a.getX(at(t + q)), a.getZ(at(t + q))]);
+                  const sgn = (u, v, w) => (u[0] - w[0]) * (v[1] - w[1]) - (v[0] - w[0]) * (u[1] - w[1]), P = [c.x, c.z];
+                  const d1 = sgn(P, p[0], p[1]), d2 = sgn(P, p[1], p[2]), d3 = sgn(P, p[2], p[0]);
+                  if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) { d = 0; return; }
+                  for (let q = 0; q < 3; q++) d = Math.min(d, seg(c.x, c.z, p[q][0], p[q][1], p[(q + 1) % 3][0], p[(q + 1) % 3][1]));
+                }
+              });
+            }
+            out[st.name] = Math.round(d);
+          }
+          return out;
+        });
+        ok(`slice: ${from} to ${to} stands beside a drawn platform at every call`, Object.keys(r).length >= 2 && Object.values(r).every(d => d <= 12), JSON.stringify(r));
+        ok(`slice: ${from} to ${to} platforms, no errors`, !errs.length, errs.slice(0, 2).join(' | '));
+      } finally { await ctx.close(); }
+    }
   },
   // the small stations on the way walk in by their own mapped ways too (tools/osm-to-walkable.mjs: their steps and
   // paths from the street, heights from the ground): Heaton Chapel down from Heaton Moor Road, Levenshulme up from

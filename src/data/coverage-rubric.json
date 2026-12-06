@@ -201,6 +201,12 @@
     "SI": "Slovenia",
     "HR": "Croatia",
     "GR": "Greece",
+    "RO": "Romania",
+    "BG": "Bulgaria",
+    "RS": "Serbia",
+    "EE": "Estonia",
+    "LV": "Latvia",
+    "LT": "Lithuania",
     "SE": "Sweden",
     "NO": "Norway"
   },
