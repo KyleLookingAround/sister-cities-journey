@@ -2,7 +2,16 @@
 
 ## Status
 
-Stage 2 of 3, the decision record, written: `docs/decisions/ADR-2026-12-06-world-on-device.md` (proposed, 6 December 2026), waiting on the coordinator and the owner's summary before anything is built. `src/render/tier0/**` is this stream's from 6 December (from artwork). Stage 1, the gap, below.
+Stage A of the decision record (`docs/decisions/ADR-2026-12-06-world-on-device.md`, proposed; stage A approved by the coordinator 6 December 2026): tier 0's streaming brought towards the gate. `src/render/tier0/**` is this stream's from 6 December (from artwork). Stage B onward (Mapterhorn) waits for the owner.
+
+The `fetch` check group (tools/checks/fetch.mjs), each run, the Hope Valley and Dawlish, built against tier 0, cache cold:
+
+| | Built | Tier 0 before (6 Dec) | Tier 0 now |
+| --- | --- | --- | --- |
+| Hope Valley (Edale) | 1.0 MB, settles in 19–21 s | 5.5 MB, never settled (100 s) | 2.8 MB, 11–12 s |
+| Dawlish | 1.5 MB, 16–18 s | 5.0 MB, never settled | 3.2 MB, 13–14 s |
+
+Settling is met (tier 0 now faster than the built tiles). Bytes are not: about 2.1 to 2.8 times. What's left of it is grain, not waste: an OpenFreeMap tile is 1.5 km and about 50 KB, so a square at a tile's corner pulls four; an AWS zoom-12 tile is 6 km and about 110 KB for a 1.6 km band. The group holds tier 0 to 3.5 times (no worse) until the gate's last steps land (B's terrain, or the gate redefined per kilometre ridden: a decision for the coordinator).
 
 How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadilly ×10, the Hope Valley ×2, Dawlish ×2) rendered as the golden tool does (640 × 360, Low, the phone's way), once from the built tiles and once with the same journeys forced to tier 0 (`tier: 0`, as the skeleton import gives a line: the world by rule from OpenFreeMap and the AWS terrain), each tier-0 shot compared with its built one by the golden tool's block SSIM; the bytes each journey fetched, by host; and the terrain sources sampled against the built 2 m LIDAR fine tiles and rail levels at the same points.
 

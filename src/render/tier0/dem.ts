@@ -6,27 +6,26 @@
 // the train (DemStream), the ground made a stretch at a time once its tiles are in (src/render/tier0/ground.ts).
 // No tiles (offline, ?dem=0, or a tile given up after its tries) leaves the ground there flat by rule.
 
+import { OFM_Z, ofmTile } from './ofm.ts';
+
 const URL0 = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium';
 export const TERRAIN_CREDIT = 'Terrain round skeleton lines: Terrain Tiles on the Registry of Open Data on AWS (Mapzen, tilezen/joerd): United Kingdom terrain data © Environment Agency copyright and/or database right 2015, all rights reserved; Europe terrain data produced using Copernicus data and information funded by the European Union, EU-DEM layers; Austria © offene Daten Österreichs, Digitales Geländemodell Österreich; Norway © Kartverket; SRTM, GMTED2010 and 3DEP courtesy of the U.S. Geological Survey; ETOPO1 U.S. National Oceanic and Atmospheric Administration.';
-const NEAR = 2500, FAR = 6000;   // m from the track: zoom 12 within NEAR, zoom 10 within FAR
+const NEAR = 1600, FAR = 4500;   // m from the track: zoom 12 within NEAR (the blocks' reach), zoom 10 within FAR
 const ZN = 12, ZF = 10, TIMEOUT = 9000, AT_ONCE = 4;
-const START = 9000, START_WAIT = 6000;
-// the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), at zoom WZ (about
-// 10 m a pixel at 56 degrees north) within WATER_NEAR m of the line, each tile's polygons drawn into a mask of which
-// water each pixel is in: the ground under it is laid level at the water's level (src/render/tier0/ground.ts)
-const WZ = 13, WATER_NEAR = 1200, WATER_BANK = 120;
-const TILEJSON = 'https://tiles.openfreemap.org/planet';
+const START = 3000, START_WAIT = 6000;
+// the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), from the same
+// zoom-14 tiles the world's squares read (src/render/tier0/ofm.ts: one set, each fetched once; about 5 m a pixel at 56
+// degrees north) within WATER_NEAR m of the line, each tile's polygons drawn into a mask of which water each pixel is
+// in: the ground under it is laid level at the water's level (src/render/tier0/ground.ts)
+const WZ = OFM_Z, WATER_NEAR = 1000, WATER_BANK = 120;
 const waterWanted = (): boolean => typeof location === 'undefined' || (new URLSearchParams(location.search).get('osm') !== '0' && (globalThis as { __osm?: number }).__osm !== 0);
-let template: Promise<string | null> | null = null;
-const tileTemplate = (): Promise<string | null> => template ??= fetch(TILEJSON).then(r => (r.ok ? r.json() : null)).then((j: { tiles?: string[] } | null) => j?.tiles?.[0] ?? null).catch(() => null);
 /** One water tile: each pixel's water (0 none, else 1 + its index), and each water's class and a few of its outline's points. */
 interface WaterTile { mask: Uint16Array; /** each pixel's distance to the nearest water (pixels) and which water that is */ dist: Float32Array; nid: Uint16Array; waters: { cls: string; pts: [number, number][]; level?: number }[] }
-async function fetchWater(x: number, y: number, signal: AbortSignal): Promise<WaterTile | null> {
+async function fetchWater(x: number, y: number): Promise<WaterTile | null> {
   try {
-    const t = await tileTemplate(); if (!t) return null;
-    const res = await fetch(t.replace('{z}', String(WZ)).replace('{x}', String(x)).replace('{y}', String(y)), { signal }); if (!res.ok) return null;
+    const bytes = await ofmTile(x, y); if (!bytes) return null;
     const { readTile } = await import('./mvt.ts');
-    const layers = readTile(new Uint8Array(await res.arrayBuffer()), ['water']), mask = new Uint16Array(256 * 256), waters: WaterTile['waters'] = [];
+    const layers = readTile(bytes, ['water']), mask = new Uint16Array(256 * 256), waters: WaterTile['waters'] = [];
     for (const layer of layers) for (const f of layer.features) {
       if (f.type !== 3 || f.tags.brunnel === 'tunnel' || waters.length > 60000) continue;
       const id = waters.length + 1, E = layer.extent, k = 256 / E, rings = f.geom;
@@ -106,8 +105,10 @@ export class DemStream implements Dem {
       for (const key of this.keys(lat, lon)) if (!seen.has(key)) { seen.add(key); this.queue.push({ key, lat, lon }); }
     }
   }
-  /** Tiles still to come. */
-  get waiting(): number { return this.queue.length + this.busy; }
+  /** Tiles still to come within the horizon (those beyond wait till the ride nears them: the settled signal is these). */
+  get waiting(): number { let n = this.busy; for (const q of this.queue) if (!this.focus.length || this.away(q) <= this.horizon) n++; return n; }
+  /** Every tile not yet in, along the whole journey. */
+  get queued(): number { return this.queue.length + this.busy; }
   /** Fetch those nearest these points (lat, lon pairs) next, and only those within `horizon` m of them. */
   prioritise(pts: [number, number][], horizon = this.horizon): void {
     if (!pts.length) return;
@@ -142,13 +143,7 @@ export class DemStream implements Dem {
   }
   private async fetchWet(key: string): Promise<WaterTile | null> {
     const [x, y] = key.slice(1).split('/').slice(1).map(Number) as [number, number];
-    for (let k = 0; k < TRIES; k++) {
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT);   // cosmetic: one fetch's time limit
-      const v = await fetchWater(x, y, ctl.signal); clearTimeout(timer);
-      if (v) return v;
-      if (k < TRIES - 1) await new Promise(r => setTimeout(r, BACKOFF * 2 ** k));   // cosmetic: when to try again
-    }
-    return null;
+    return fetchWater(x, y);   // (the shared set tries again itself)
   }
   /** The tiles round a point: the heights', and the water's where the map's water is wanted. */
   private keys(lat: number, lon: number): string[] { return this.withWater ? [...keysNear(lat, lon), ...waterKeysNear(lat, lon)] : keysNear(lat, lon); }

@@ -13,10 +13,14 @@ import type { Heights, TerrainData } from '../terrain.ts';
 import { tier0Ground, type Tier0Ground } from './ground.ts';
 import type { DemStream } from './dem.ts';
 
-const PIECE = 6000, MARGIN = 1500;   // m: a stretch's length, and how much wider its leg is cut for the rules' filters
+const PIECE = 2000, MARGIN = 800;    // m: a stretch's length, and how much wider its leg is cut for the rules' filters
 const SAMPLE = 400;                  // m between the points a stretch checks its heights at
 const RANK = 99;                     // the rule-made ground goes in after any tiles' base (Heights.addBase)
-const MAKE = 11000;                  // m from the camera: a stretch is made now, its heights in or not
+const MAKE = 2500;                   // m from the camera: a stretch is made now, its heights in or not
+/** m round the points whose heights are fetched: the camera, the way ahead and the sample points of the stretches due
+ *  (those within MAKE), so the stretches the camera needs have theirs and nothing further is asked for (the gate in
+ *  docs/decisions/ADR-2026-12-06-world-on-device.md: no more bytes than the built tiles). */
+const HORIZON = 600;
 
 interface Piece { leg: number; a: number; b: number; made: Tier0Ground | null; pts: [number, number][]; x0: number; z0: number; x1: number; z1: number }
 
@@ -53,6 +57,13 @@ export class Tier0Stream {
     });
   }
   get made(): number { return this.pieces.filter(p => p.made).length; }
+  /** Make every stretch whose box meets this one (x0, z0, x1, z1, m, padded by MARGIN) now, with whatever heights are
+   *  in (as a fine tile or a square asked for early does), so a line's section built there takes the rail level the
+   *  ground is made with, never a stand-in under it. Always true once done. */
+  madeIn(x0: number, z0: number, x1: number, z1: number): boolean {
+    this.pieces.forEach((p, i) => { if (!p.made && p.x0 <= x1 + MARGIN && p.x1 >= x0 - MARGIN && p.z0 <= z1 + MARGIN && p.z1 >= z0 - MARGIN) this.make(i); });
+    return true;
+  }
   get total(): number { return this.pieces.length; }
   /** How far (x, z) is from a stretch's box. */
   private dist(p: Piece, x: number, z: number): number { return Math.hypot(Math.max(p.x0 - x, 0, x - p.x1), Math.max(p.z0 - z, 0, z - p.z1)); }
@@ -84,15 +95,16 @@ export class Tier0Stream {
   /** Make what's due: the stretches within MAKE m of the camera now (their heights in or not, holding a while for
    *  them first), and one a call of those near the points ahead whose heights are in. Returns whether the camera's
    *  stretches are waiting on their heights (the page holds the fast-forward). */
-  update(x: number, z: number, ahead: Float64Array, n: number, now: number, reach = 0): boolean {
+  update(x: number, z: number, ahead: Float64Array, n: number, now: number): boolean {
     let waiting = false, didAhead = false;
     // fetch the heights round the camera and ahead first
-    if (this.dem && this.dem.waiting && now - this.lastAsk > 1500) {
+    if (this.dem && this.dem.queued && now - this.lastAsk > 1500) {
       this.lastAsk = now;
       const c = toLatLon(x, z, this.route.origin), pts: [number, number][] = [[c.lat, c.lon]];
       for (let k = 0; k < n; k += 4) { const q = toLatLon(ahead[k * 2]!, ahead[k * 2 + 1]!, this.route.origin); pts.push([q.lat, q.lon]); }
-      // as far as the way ahead goes, and the stretch round the camera
-      this.dem.prioritise(pts, reach + MAKE);
+      // and the stretches due: those round the camera first, then ahead
+      for (const p of this.pieces) if (!p.made && this.dist(p, x, z) <= MAKE) pts.push(...p.pts);
+      this.dem.prioritise(pts, HORIZON);
     }
     for (let i = 0; i < this.pieces.length; i++) {
       const p = this.pieces[i]!; if (p.made || this.dist(p, x, z) > MAKE) continue;

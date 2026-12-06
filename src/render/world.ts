@@ -196,7 +196,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     base = built ? mergeTerrain(built, shape) : shape;
     info = demLoaded() ? 'dem' : 'flat';
     if (opts.osm !== false && typeof fetch !== 'undefined') { osm = new OsmSource(o, styleAt); info += '+osm'; }
-    const ctx = { towns, track: g.trackDistance, road: g.besideRoad, styleAt }, src = osm;
+    const ctx = { towns, track: g.trackDistance, road: g.besideRoad, underBridge: g.underBridge, styleAt }, src = osm;
     const st = stream, F0 = base.fineCell * base.tile;
     for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => soon(() => {
       const [i, j] = k.split('_').map(Number) as [number, number];
@@ -306,7 +306,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     let ok = !streamed.length || baseNear(cam.x, cam.z, BASE_REACH, BASE_HOLD);
     const n = way.along(cam.x, cam.z, cam.dx, cam.dz, aheadM);
     if (streamed.length) for (let k = 0; k < n; k++) ok = baseNear(way.pts[k * 2]!, way.pts[k * 2 + 1]!, BASE_AHEAD, 0) && ok;
-    if (stream && stream.update(cam.x, cam.z, way.pts, n, performance.now(), 6000)) ok = false;
+    if (stream && stream.update(cam.x, cam.z, way.pts, n, performance.now())) ok = false;
     if (opts.tracks) {
       const c = toLatLon(cam.x, cam.z, o), pts: [number, number][] = [[c.lat, c.lon]];
       for (let k = 0; k < n; k += 4) { const q = toLatLon(way.pts[k * 2]!, way.pts[k * 2 + 1]!, o); pts.push([q.lat, q.lon]); }
@@ -401,7 +401,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
           addPart(set, k, rank); if (!inBase.has(`${set}|${k}`)) all = false;
         }
       });
-      return all;
+      // and a skeleton line's: not till the rule-made ground's stretches under it are made (their rail level), so a
+      // section never takes a stand-in level and sits under the ground made after it
+      return all && (!stream || stream.madeIn(x0, z0, x1, z1));
     },
     addTracks(pieces) { heights.formation?.addPieces(pieces); },
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },
