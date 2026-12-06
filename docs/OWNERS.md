@@ -19,6 +19,6 @@ Small fixes that a check or a merge needs (a typo, a type error, a broken import
 | Loading and the service worker | streaming (closed: the coordinator) | `src/boot.ts`, `src/ui/loading.ts`, `src/app/retry.ts`, `src/render/ahead.ts`, `public/sw.js`, `tools/loadtime.mjs`, the chunking in `vite.config.ts` |
 | Checks, CI and process | process | `tools/check.mjs`, `tools/check-summary.mjs`, `tools/rules.mjs`, `tools/generate.mjs`, `tools/whats-new.mjs`, `tools/json-merge.mjs`, `.github/**`, `.gitattributes`, `.githooks/**`, editor settings, `docs/STREAM-BRIEF.md`, `docs/OWNERS.md` (a check group's assertions belong to the area it covers; its harness to process) |
 | The roadmap and ideas | ideas | `docs/ROADMAP.md`, `docs/IDEAS.md`, folding in `docs/streams/*.md` |
-| Area review findings | area-review | `docs/reviews/**` |
+| Area review findings, the review tools and the Outside camera | area-review | `docs/reviews/**`, `tools/linestrip.mjs`, the `review-*` moments in `tools/shots.mjs`, `src/render/outside.ts`, `src/render/clearance.ts` |
 
 A stream not listed here (a one-off feature) owns the files it adds, and asks before editing anyone else's.

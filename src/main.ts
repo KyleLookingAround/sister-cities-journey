@@ -4,6 +4,7 @@
 // and the HUD are told. The start screen sits over the live platform until Start. A reload carries on where it was
 // (twin-towns-save-v1). For the checks and shots: window.__seed seeds it, window.__alter (or ?alter=1) forces the
 // platform alteration, and window.__journey moves it about; data-sim="ready" goes on once the first frame is drawn.
+import { Clearance } from './render/clearance.ts';
 import './ui/styles/tokens.css';
 import './ui/styles/ride.css';
 import * as THREE from 'three';
@@ -180,6 +181,8 @@ const decor: Decor = { packs: PACKS, quality: prefs.quality, at: (p, o) => conte
 const atlas = new DecalAtlas(prefs.quality);
 const worldDecals = new WorldDecals(route, decor, atlas, ground);
 scene.add(worldDecals.group); world?.dress(worldDecals);
+// the crowns and roofs the Outside camera keeps clear of (src/render/clearance.ts), from the same squares
+const clearance = new Clearance(); world?.dress(clearance);
 // the road traffic on the streets round the line (src/render/roads.ts), on the side of the road the country drives on
 const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPlace(journey.from)), low: prefs.quality === 'low' });
 scene.add(roads.group); world?.dress(roads);
@@ -734,8 +737,8 @@ function frame(now: number): void {
   // the outside view: round the train (or the passenger) instead of the eyes
   const heading0 = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
   if (outside.on || outside.active) {
-    if (p.where === 'train') { outsideAt.copy(car.group.position); outside.apply(camera, outsideAt, heading0.dx, heading0.dz, true, ground, real); }
-    else { outsideAt.copy(camera.position); outsideAt.y -= 0.5; outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, ground, real); }
+    if (p.where === 'train') { outsideAt.copy(car.group.position); outside.apply(camera, outsideAt, heading0.dx, heading0.dz, true, ground, real, clearance); }
+    else { outsideAt.copy(camera.position); outsideAt.y -= 0.5; outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, ground, real, clearance); }
   }
   if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
   aboard.frame(T, snap, real, car.group);
