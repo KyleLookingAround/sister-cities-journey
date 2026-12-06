@@ -177,7 +177,7 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 - **Station to station walks**: from rural stations, follow footpaths (OSM's paths and England's open rights of way data) over stiles and fields to the next station or a pub, a real walkers' genre; open country is cheap to draw.
 - **Walk instead**: the planner offers a walk when two stations are near (Piccadilly to Oxford Road, St Pancras to Euston, Fürth's stations), through the streets between them.
 - **To the landmark**: from the station to the place it's known for (a cathedral, a castle, a pier, a stadium), the landmark hand-checked, the way by rule.
-- **Seafronts and piers**: from seaside stations (Blackpool, Llandudno, St Ives), the promenade, the pier (OSM `man_made=pier`), the beach, the tide in or out by the clock.
+- **Seafronts and piers** (the sea, beaches and piers drawn from the map **built** 6 December; walking them still to do): from seaside stations (Blackpool, Llandudno, St Ives), the promenade, the pier (OSM `man_made=pier`), the beach, the tide in or out by the clock.
 - **Market day in the square**: the town round the station on its market day and festival days, from the calendars.
 - **A few doors to go through**: a café, a pub, a museum foyer by the station, as generic interiors by kind from the packs; buy a coffee as a ritual, no money shown.
 - **Old lines as paths**: walk or cycle a closed railway that's now a path (OSM's disused railways tagged as cycleways), a corridor as cheap as a live one, and a way into the network through time.
