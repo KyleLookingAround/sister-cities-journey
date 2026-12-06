@@ -38,10 +38,12 @@ export class Builder {
     }
     const inward = parapet < 0, n = cs.length / 2;
     let mx = 0, mz = 0; for (let k = 0; k < n; k++) { mx += cs[k * 2]! / n; mz += cs[k * 2 + 1]! / n; }
+    // (a big building's blank sides are long walls even where its outline splits them into short edges)
+    let perimeter = 0; for (let k = 0; k < n; k++) { const q = (k + 1) % n; perimeter += Math.hypot(cs[q * 2]! - cs[k * 2]!, cs[q * 2 + 1]! - cs[k * 2 + 1]!); }
     for (let k = 0; k < n; k++) {
       const q = (k + 1) % n, ex = cs[q * 2]! - cs[k * 2]!, ez = cs[q * 2 + 1]! - cs[k * 2 + 1]!, L = Math.hypot(ex, ez);
-      // (a blank wall 12 m long or more is laid out as a long blank wall: piers every bay, src/render/world/facade.ts)
-      const face = faces?.[k], kdRaw = face ? face.kind : kind, kd0 = kdRaw === 0 && L >= 12 ? 11 : kdRaw, F = LAYOUT[kd0];
+      // (a blank wall 12 m long or more, or any of a building 60 m round, is a long blank wall: piers, src/render/world/facade.ts)
+      const face = faces?.[k], kdRaw = face ? face.kind : kind, kd0 = kdRaw === 0 && (L >= 12 || perimeter >= 60) ? 11 : kdRaw, F = LAYOUT[kd0];
       const storeys = F ? Math.max(1, Math.round((fTop - base) / F.storey)) : 0, fv = (y: number) => F ? (y - base) / Math.max(0.1, fTop - base) * storeys : 0;
       const across = F && L > 2 ? face?.across ?? Math.max(1, Math.round(L / F.across)) : 0, kd = across ? kd0 : 0;
       const a = this.v(cs[k * 2]!, y0, cs[k * 2 + 1]!, wall, 0, fv(y0), kd), b = this.v(cs[q * 2]!, y0, cs[q * 2 + 1]!, wall, across, fv(y0), kd);

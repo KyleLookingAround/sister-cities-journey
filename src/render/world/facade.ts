@@ -153,12 +153,14 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
       // what reads from the line when the ribs are gone (a depot's or a warehouse's long side): a stanchion every
       // seventh rib (about 6 m), a brick dado along the foot and an eaves band, each kept till it's under a pixel
       float bay = c.x / 7.0, bw = max(fwidth(bay), 0.002), sF = fract(bay);
-      float post = (1.0 - smoothstep(0.03, 0.03 + bw * 1.5, sF)) + smoothstep(0.97 - bw * 1.5, 0.97, sF);
+      float post = (1.0 - smoothstep(0.045, 0.045 + bw * 1.5, sF)) + smoothstep(0.955 - bw * 1.5, 0.955, sF);
       float postN = 1.0 - smoothstep(0.08, 0.3, bw);
-      float dado = 1.0 - smoothstep(0.08 - e.y * 0.2, 0.08 + e.y * 0.2, fract(c.y) * step(c.y, 1.0));
-      clad = mix(clad, wall * 0.72, post * postN * 0.8);
+      float dado = 1.0 - smoothstep(0.14 - e.y * 0.2, 0.14 + e.y * 0.2, c.y);
+      clad = mix(clad, wall * 0.6, post * postN);
+      // the panels between a touch lighter at their middle (the light across a slightly bowed sheet)
+      clad *= 1.0 + 0.05 * (1.0 - abs(sF - 0.5) * 2.0) * postN;
       clad = mix(clad, mix(wall, vec3(0.42, 0.25, 0.19), 0.7), dado * 0.85);
-      clad = mix(clad, wall * 0.62, smoothstep(0.94, 0.97, c.y) * step(c.y, 1.0));
+      clad = mix(clad, wall * 0.5, smoothstep(0.9, 0.93, c.y));
       diffuseColor.rgb = clad;
     } else if (kind > 2.5 && kind < 3.5) {
       // a curtain wall: each panel a touch different, a spandrel at each floor, the mullions
@@ -259,9 +261,12 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
       // a long blank wall: a pier at each bay's edge (lit one side, shaded the other), a darker plinth, a lighter coping,
       // and close up the brick courses; each eased out with distance so none shimmers
       if (kind > 10.5) {
-        float pw = 0.07, pier = fBox(f, vec2(-pw, -1.0), vec2(pw, 2.0), e).x + fBox(f, vec2(1.0 - pw, -1.0), vec2(1.0 + pw, 2.0), e).x;
-        float pierN = 1.0 - smoothstep(0.08, 0.25, fw.x);
-        vec3 bw = wall * mix(1.0, mix(1.08, 0.86, step(0.5, f.x)), pier * pierN);
+        // (the piers by where the wall is in the world, 4.5 m apart along it, so they run on across an outline's short edges)
+        vec3 nWb = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz);
+        float tb = dot(vFacadeW.xz, normalize(vec2(-nWb.z, nWb.x) + 1e-5)) / 4.5, fb = fract(tb), eb = max(fwidth(tb), 0.002);
+        float pw = 0.07, pier = (1.0 - smoothstep(pw - eb, pw + eb, fb)) + smoothstep(1.0 - pw - eb, 1.0 - pw + eb, fb);
+        float pierN = 1.0 - smoothstep(0.08, 0.25, eb);
+        vec3 bw = wall * mix(1.0, mix(1.08, 0.86, step(0.5, fb)), pier * pierN);
         float plinth = 1.0 - smoothstep(0.06 - e.y, 0.06 + e.y, f.y), coping = smoothstep(0.95 - e.y, 0.95 + e.y, f.y);
         bw = mix(bw, wall * 0.78, plinth); bw = mix(bw, uLintel * 0.95, coping);
         float fwY = length(fwidth(vFacadeW.y));
