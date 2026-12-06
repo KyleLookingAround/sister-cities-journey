@@ -214,10 +214,10 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     if (opts.osm !== false && typeof fetch !== 'undefined') { osm = new OsmSource(o, styleAt); info += '+osm'; }
     const ctx = { towns, track: g.trackDistance, road: g.besideRoad, underBridge: g.underBridge, styleAt }, src = osm;
     const st = stream, F0 = base.fineCell * base.tile;
-    for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => soon(() => {
+    for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => {
       const [i, j] = k.split('_').map(Number) as [number, number];
-      return st.make(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0))?.fineTile(k) ?? null;
-    }));
+      return st.whenMade(st.pieceAt((i + 0.5) * F0, (j + 0.5) * F0)).then(m => m?.fineTile(k) ?? null);
+    });
     for (const k of g.squares) if (!worldUrls.has(k)) {
       worldUrls.set(k, src ? () => src.square(k).catch(() => null).then(real => sceneryFor(k, ctx, real)) : () => soon(() => sceneryFor(k, ctx)));
       ruleMade.add(k);

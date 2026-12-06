@@ -12,12 +12,12 @@ const URL0 = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium';
 export const TERRAIN_CREDIT = 'Terrain round skeleton lines: Terrain Tiles on the Registry of Open Data on AWS (Mapzen, tilezen/joerd): United Kingdom terrain data © Environment Agency copyright and/or database right 2015, all rights reserved; Europe terrain data produced using Copernicus data and information funded by the European Union, EU-DEM layers; Austria © offene Daten Österreichs, Digitales Geländemodell Österreich; Norway © Kartverket; SRTM, GMTED2010 and 3DEP courtesy of the U.S. Geological Survey; ETOPO1 U.S. National Oceanic and Atmospheric Administration.';
 const NEAR = 1600, FAR = 4500;   // m from the track: zoom 12 within NEAR (the blocks' reach), zoom 10 within FAR
 const ZN = 12, ZF = 10, TIMEOUT = 9000, AT_ONCE = 4;
-const START = 3000, START_WAIT = 6000;
+const START = 3000, START_WAIT = 6000, START_REACH = 600;   // (START_REACH: m round each of the start's points whose tiles it waits for)
 // the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), from the same
 // zoom-14 tiles the world's squares read (src/render/tier0/ofm.ts: one set, each fetched once; about 5 m a pixel at 56
 // degrees north) within WATER_NEAR m of the line, each tile's polygons drawn into a mask of which water each pixel is
 // in: the ground under it is laid level at the water's level (src/render/tier0/ground.ts)
-const WZ = OFM_Z, WATER_NEAR = 1000, WATER_BANK = 120;
+const WZ = OFM_Z, WATER_NEAR = 1000, WATER_BANK = 120, WATER_SLACK = 400;
 const waterWanted = (): boolean => typeof location === 'undefined' || (new URLSearchParams(location.search).get('osm') !== '0' && (globalThis as { __osm?: number }).__osm !== 0);
 /** One water tile: each pixel's water (0 none, else 1 + its index), and each water's class and a few of its outline's points. */
 interface WaterTile { mask: Uint16Array; /** each pixel's distance to the nearest water (pixels) and which water that is */ dist: Float32Array; nid: Uint16Array; waters: { cls: string; pts: [number, number][]; level?: number }[] }
@@ -93,7 +93,7 @@ export class DemStream implements Dem {
   private wet = new Map<string, WaterTile>();
   private withWater = waterWanted();
   private settled = new Set<string>();
-  private queue: { key: string; lat: number; lon: number }[] = [];
+  private queue: Queued[] = [];
   private busy = 0; private stopped = false;
   /** Fetched only within `horizon` m of these points (lat, lon): the start, then the train and the way ahead. */
   private focus: [number, number][] = []; private horizon = Infinity;
@@ -102,7 +102,7 @@ export class DemStream implements Dem {
     const seen = new Set<string>();
     for (const t of tracks) for (let k = 0; k < t.length; k += 20) {
       const [lat, lon] = t[k]!;
-      for (const key of this.keys(lat, lon)) if (!seen.has(key)) { seen.add(key); this.queue.push({ key, lat, lon }); }
+      for (const key of this.keys(lat, lon)) if (!seen.has(key)) { seen.add(key); this.queue.push(queued(key)); }
     }
   }
   /** Tiles still to come within the horizon (those beyond wait till the ride nears them: the settled signal is these). */
@@ -116,11 +116,8 @@ export class DemStream implements Dem {
     if (this.queue.length > 1) this.queue.sort((a, b) => this.away(a) - this.away(b));
     this.run();
   }
-  /** How far a queued tile's point is from the nearest focus, m. */
-  private away(q: { lat: number; lon: number }): number {
-    let m = Infinity; for (const [la, lo] of this.focus) m = Math.min(m, (q.lat - la) ** 2 + ((q.lon - lo) * Math.cos(la * Math.PI / 180)) ** 2);
-    return Math.sqrt(m) * 111320;
-  }
+  /** How far a queued tile is from the nearest focus, m (0 for a tile a focus is in). */
+  private away(q: Queued): number { let m = Infinity; for (const [la, lo] of this.focus) m = Math.min(m, dist(q, la, lo)); return m; }
   /** Start (or carry on) fetching in the background (what's within the horizon). */
   run(): void {
     this.stopped = false;
@@ -147,8 +144,12 @@ export class DemStream implements Dem {
   }
   /** The tiles round a point: the heights', and the water's where the map's water is wanted. */
   private keys(lat: number, lon: number): string[] { return this.withWater ? [...keysNear(lat, lon), ...waterKeysNear(lat, lon)] : keysNear(lat, lon); }
-  /** Whether every tile round a point is in or given up. */
-  settledNear(lat: number, lon: number): boolean { for (const k of this.keys(lat, lon)) if (!this.settled.has(k)) return false; return true; }
+  /** Whether every tile round a point, those within `reach` m of it, is in or given up (the ground's stretches ask
+   *  within the horizon their heights are fetched in: a tile beyond is never fetched for them). */
+  settledNear(lat: number, lon: number, reach = Infinity): boolean {
+    for (const k of this.keys(lat, lon)) if (!this.settled.has(k) && (reach === Infinity || dist(extent(k), lat, lon) <= reach)) return false;
+    return true;
+  }
   /** The map's water at a point: its level (the sea's 0; a loch's, a lake's or a river's the lowest of the heights
    *  along its outline), and how far the point is from it (0 inside), within WATER_BANK m; NaN level for none. */
   water(lat: number, lon: number, out: WaterAt): WaterAt {
@@ -187,6 +188,25 @@ export class DemStream implements Dem {
     return (v[k]! * (1 - u) + v[k + 1]! * u) * (1 - w) + (v[k + 256]! * (1 - u) + v[k + 257]! * u) * w;
   }
 }
+/** A tile waiting to be fetched, with its extent (degrees). */
+interface Queued { key: string; s: number; n: number; w: number; e: number }
+const EXTENTS = new Map<string, Queued>();
+/** A tile's extent, once. */
+function extent(key: string): Queued { let q = EXTENTS.get(key); if (!q) { q = queued(key); EXTENTS.set(key, q); } return q; }
+/** How far a point (lat, lon) is from a tile's extent, m (0 inside), as the queue counts it: a water tile (zoom 14,
+ *  about 1.5 km across, where the heights' are 6 km) WATER_SLACK m further, so only those close by are asked for: the
+ *  water near the track, not every tile that reaches within the horizon (the gate's bytes). */
+function dist(q: Queued, la: number, lo: number): number {
+  return reachOf(q, la, lo) + (q.key.startsWith('w') ? WATER_SLACK : 0);
+}
+function reachOf(q: Queued, la: number, lo: number): number {
+  const dy = Math.max(q.s - la, 0, la - q.n), dx = Math.max(q.w - lo, 0, lo - q.e) * Math.cos(la * Math.PI / 180);
+  return Math.hypot(dx, dy) * 111320;
+}
+function queued(key: string): Queued {
+  const [z, x, y] = key.replace(/^w/, '').split('/').map(Number) as [number, number, number];
+  return { key, s: latOf(y + 1, z), n: latOf(y, z), w: lonOf(x, z), e: lonOf(x + 1, z) };
+}
 /** The tiles round a point: at zoom ZN within NEAR, at ZF within FAR. */
 function keysNear(lat: number, lon: number): string[] {
   const out: string[] = [];
@@ -213,13 +233,13 @@ export async function loadDem(tracks: [number, number][][], from?: [number, numb
   if (!d.waiting) { loaded = null; return null; }
   loaded = d;
   // (only round the start till the ride asks for more, so the start's tiles have the connection to themselves)
-  if (from) d.prioritise([from], START + NEAR); else d.run();
+  if (from) d.prioritise([from], START); else d.run();
   const first = new Set<string>(); if (from) { const pts = tracks.flatMap(t => t.filter((_, k) => k % 20 === 0)).filter(([la, lo]) => Math.hypot((la - from[0]) * 111320, (lo - from[1]) * 111320 * Math.cos(la * Math.PI / 180)) < START); for (const [la, lo] of pts) first.add(`${la},${lo}`); }
   const pts = [...first].map(s => s.split(',').map(Number) as [number, number]);
   const t0 = performance.now();
   await new Promise<void>(res => {
     const poll = () => {
-      const done = pts.filter(([la, lo]) => d.settledNear(la, lo)).length;
+      const done = pts.filter(([la, lo]) => d.settledNear(la, lo, START_REACH)).length;
       onProgress?.(pts.length ? done / pts.length : 1);
       if (done === pts.length || performance.now() - t0 > START_WAIT) res(); else setTimeout(poll, 100);   // cosmetic: when to look again
     };

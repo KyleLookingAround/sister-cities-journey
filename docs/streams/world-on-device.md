@@ -8,14 +8,17 @@ The `fetch` check group (tools/checks/fetch.mjs), each run, the Hope Valley and 
 
 | | Built | Tier 0 before (6 Dec) | Tier 0 now |
 | --- | --- | --- | --- |
-| Hope Valley (Edale) | 1.0 MB, settles in 19–21 s | 5.5 MB, never settled (100 s) | 2.8 MB, 11–12 s |
-| Dawlish | 1.5 MB, 16–18 s | 5.0 MB, never settled | 3.2 MB, 13–14 s |
+| Hope Valley (Edale) | 1.0 MB, settles in 19–21 s | 5.5 MB, never settled (100 s) | 2.7 MB, 15–17 s |
+| Dawlish | 1.5 MB, 16–18 s | 5.0 MB, never settled | 3.9 MB, 16–17 s |
 
 Settling is met (tier 0 now faster than the built tiles). Bytes are not: about 2.1 to 2.8 times. What's left of it is grain, not waste: an OpenFreeMap tile is 1.5 km and about 50 KB, so a square at a tile's corner pulls four; an AWS zoom-12 tile is 6 km and about 110 KB for a 1.6 km band. The group holds tier 0 to 3.5 times (no worse) until the gate's last steps land (B's terrain, or the gate redefined per kilometre ridden: a decision for the coordinator).
 
 How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadilly ×10, the Hope Valley ×2, Dawlish ×2) rendered as the golden tool does (640 × 360, Low, the phone's way), once from the built tiles and once with the same journeys forced to tier 0 (`tier: 0`, as the skeleton import gives a line: the world by rule from OpenFreeMap and the AWS terrain), each tier-0 shot compared with its built one by the golden tool's block SSIM; the bytes each journey fetched, by host; and the terrain sources sampled against the built 2 m LIDAR fine tiles and rail levels at the same points.
 
 ## Found
+
+**Rails at the flat level, and the far sea (6 December, fixed).** A stretch waited for "every tile round its points", but the heights' queue measured each tile from the track point that first queued it, not from the tile: a 6 km zoom-12 tile right under a stretch could count as 6 km away and never be fetched, so no stretch was ever ready, and each was made at the end of its wait, or at once where a line's section or a fine tile asked for it, at the flat rule's level (40 m). That was the moor's missing sleepers (the track laid under the ground), its missing hills, and Dawlish's islands of land out at sea (the water tiles never fetched). Now a tile is measured by its extent, a stretch waits for the tiles within 600 m of its track (the horizon they're fetched in), and every way a stretch is asked for waits the same (at most 20 s). The rail at Edale is 248 m (built 246), Dawlish 58 m. Tier 0 now fetches the heights it needs where before it skipped them, so Dawlish's bytes rose (3.2 to 3.9 MB, 2.6 times built); both lines settle within the built time.
+
 
 **The two looks.** Every tier-0 view was "changed" against its built twin (10% to 88% of the blocks; Longsight least, Heaton Chapel most), but much of that is three things: the station parts the forced run strips (platform outlines, shelters, name boards: these live in the network's place files, not the tiles, so a retired line keeps them), tier 0 not settling (below), and rule-made trees placed differently. What the built tiles show and tier 0 doesn't, view by view: the road under the bridge at Levenshulme and the A6 at Longsight (tier 0 runs the road up to the line), Piccadilly's arches and the car park's cars, the tower by Stockport Viaduct the wrong colour and height, the dry-stone walls on the Hope Valley's moor and the trees along its stream, Dawlish's beach, groynes and foam (tier 0 draws grass to the water), and the lie of the land (tier 0's 24 m ground is lumpy on the Dawlish slope and smooth where the LIDAR has banks).
 

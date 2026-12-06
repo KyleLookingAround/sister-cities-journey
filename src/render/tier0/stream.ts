@@ -22,7 +22,7 @@ const MAKE = 2500;                   // m from the camera: a stretch is made now
  *  docs/decisions/ADR-2026-12-06-world-on-device.md: no more bytes than the built tiles). */
 const HORIZON = 600;
 
-interface Piece { leg: number; a: number; b: number; made: Tier0Ground | null; pts: [number, number][]; x0: number; z0: number; x1: number; z1: number }
+interface Piece { leg: number; a: number; b: number; made: Tier0Ground | null; asked: number; seen: number; pts: [number, number][]; x0: number; z0: number; x1: number; z1: number }
 
 /** A leg cut to the chainage from a to b (m): its track, features and profile measured from a. */
 function clip(leg: RailLegDef, t: Track, a: number, b: number): { leg: RailLegDef; from: number } {
@@ -52,24 +52,46 @@ export class Tier0Stream {
           const p = t.at(Math.min(s, L)), q = toLatLon(p.x, p.z, route.origin); pts.push([q.lat, q.lon]);
           x0 = Math.min(x0, p.x); z0 = Math.min(z0, p.z); x1 = Math.max(x1, p.x); z1 = Math.max(z1, p.z);
         }
-        this.pieces.push({ leg: li, a, b, made: null, pts, x0, z0, x1, z1 });
+        this.pieces.push({ leg: li, a, b, made: null, asked: 0, seen: -Infinity, pts, x0, z0, x1, z1 });
       }
     });
   }
   get made(): number { return this.pieces.filter(p => p.made).length; }
-  /** Whether every stretch whose box comes within `pad` m of a box (x0, z0, x1, z1) is made: one that isn't is made now,
-   *  with whatever heights are in (as a fine tile or a square asked for early is), so a line's section waiting on it
-   *  never waits for a stretch nothing else would make (outside MAKE and the way ahead), and never takes a stand-in
-   *  level under the ground made after it (docs/DESIGN.md, Loading). True once they're made. */
-  madeIn(x0: number, z0: number, x1: number, z1: number, pad = MARGIN): boolean {
-    this.pieces.forEach((p, i) => { if (!p.made && p.x0 <= x1 + pad && p.x1 >= x0 - pad && p.z0 <= z1 + pad && p.z1 >= z0 - pad) this.make(i); });
-    return this.pieces.every(p => p.made || p.x0 > x1 + pad || p.x1 < x0 - pad || p.z0 > z1 + pad || p.z1 < z0 - pad);
+  /** Whether every stretch whose box comes within `pad` m of a box (x0, z0, x1, z1) is made: one that isn't is made
+   *  once its heights are in, or HOLD_MAX ms after it was first asked for here (its heights fetched first meanwhile,
+   *  update), so a line's section waiting on it never waits for a stretch nothing else would make (outside MAKE and the
+   *  way ahead), never takes a stand-in level under the ground made after it, and is never laid at the flat rule's
+   *  level where the heights were only a moment away (docs/DESIGN.md, Loading). True once they're made. */
+  madeIn(x0: number, z0: number, x1: number, z1: number, pad = 0): boolean {
+    const now = performance.now(); let all = true;
+    this.pieces.forEach((p, i) => {
+      if (p.made || p.x0 > x1 + pad || p.x1 < x0 - pad || p.z0 > z1 + pad || p.z1 < z0 - pad) return;
+      if (now - p.seen > ASKING) p.asked = now;   // (a hold starts afresh once a line stops asking a while)
+      p.seen = now;
+      if (this.ready(p) || now - p.asked > HOLD_MAX) this.make(i); else all = false;
+    });
+    return all;
+  }
+  /** A stretch's ground once it's made: made once its heights are in, or HOLD_MAX ms after it was first wanted (its
+   *  heights fetched first meanwhile), as madeIn does (a fine tile asked for before its stretch is made). */
+  whenMade(i: number): Promise<Tier0Ground | null> {
+    const p = this.pieces[i]; if (!p) return Promise.resolve(null);
+    return new Promise(res => {
+      const look = (): void => {
+        if (p.made) { res(p.made); return; }
+        const now = performance.now();
+        if (now - p.seen > ASKING) p.asked = now;
+        p.seen = now;
+        if (this.ready(p) || now - p.asked > HOLD_MAX) res(this.make(i)); else setTimeout(look, 250);   // cosmetic: when to look again
+      };
+      look();
+    });
   }
   get total(): number { return this.pieces.length; }
   /** How far (x, z) is from a stretch's box. */
   private dist(p: Piece, x: number, z: number): number { return Math.hypot(Math.max(p.x0 - x, 0, x - p.x1), Math.max(p.z0 - z, 0, z - p.z1)); }
   /** Whether a stretch's heights are all in (or given up, or there are none to come). */
-  private ready(p: Piece): boolean { return !this.dem || p.pts.every(([la, lo]) => this.dem!.settledNear(la, lo)); }
+  private ready(p: Piece): boolean { return !this.dem || p.pts.every(([la, lo]) => this.dem!.settledNear(la, lo, HORIZON)); }
   /** Make a stretch's ground and add it to the heights. */
   make(i: number): Tier0Ground | null {
     const p = this.pieces[i]; if (!p) return null; if (p.made) return p.made;
@@ -103,8 +125,8 @@ export class Tier0Stream {
       this.lastAsk = now;
       const c = toLatLon(x, z, this.route.origin), pts: [number, number][] = [[c.lat, c.lon]];
       for (let k = 0; k < n; k += 4) { const q = toLatLon(ahead[k * 2]!, ahead[k * 2 + 1]!, this.route.origin); pts.push([q.lat, q.lon]); }
-      // and the stretches due: those round the camera first, then ahead
-      for (const p of this.pieces) if (!p.made && this.dist(p, x, z) <= MAKE) pts.push(...p.pts);
+      // and the stretches due: those round the camera, and those a line's section waits on (madeIn)
+      for (const p of this.pieces) if (!p.made && (now - p.seen < ASKING || this.dist(p, x, z) <= MAKE)) pts.push(...p.pts);
       this.dem.prioritise(pts, HORIZON);
     }
     for (let i = 0; i < this.pieces.length; i++) {
@@ -128,4 +150,5 @@ function boxOf(r: TerrainData['rail'][number]): [number, number, number, number]
   if (!b) { b = [Infinity, Infinity, -Infinity, -Infinity]; for (let q = 0; q < r.xyz.length; q += 3) { const x = r.xyz[q]! / 10, z = r.xyz[q + 1]! / 10; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); } BOXES.set(r, b); }
   return b;
 }
+const ASKING = 3000;      // ms: a stretch a line's section asked for within this long is still wanted (its heights fetched)
 const HOLD_MAX = 20000;   // ms the camera's stretch waits for its heights before it's made with what's in (flat by rule elsewhere)
