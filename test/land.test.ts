@@ -49,5 +49,17 @@ test('landing a stream branch, refusing what is behind or moved, and moving main
     assert.equal(git(work, 'rev-parse', 'origin/main'), ccr2);
     git(work, 'checkout', '-q', base); commit('stray'); git(work, 'push', '-q', '-f', 'origin', 'HEAD:refs/heads/main');
     assert.equal(land.landMain(ccr2, { checked: true }), false, 'main that has diverged is left alone');
+    // a round: two branches holding the coordinator head land together, the third conflicts with the first and waits
+    git(work, 'fetch', '-q', 'origin');
+    const top = git(work, 'rev-parse', `origin/${C}`);
+    const branch = (name: string, file: string, text: string) => { git(work, 'checkout', '-q', top); writeFileSync(join(work, file), text); git(work, 'add', file); git(work, 'commit', '-qm', name); const sha = git(work, 'rev-parse', 'HEAD'); git(work, 'push', '-q', 'origin', `HEAD:refs/heads/stream/${name}`); return sha; };
+    const c = branch('c', 'c', 'c'), d = branch('d', 'd', 'd'), e = branch('e', 'c', 'not c');
+    assert.deepEqual(land.landRound(top, [['stream/c', c], ['stream/d', d], ['stream/e', e]]), ['stream/c', 'stream/d'], 'two land in one round, the conflicting one waits');
+    const round = git(work, 'rev-parse', `origin/${C}`);
+    assert.equal(git(work, 'log', '-1', '--format=%s', round), `Land stream/d (${d.slice(0, 7)})`);
+    assert.deepEqual(git(work, 'log', '-1', '--format=%P', round).split(' ')[1], d);
+    assert.equal(git(work, 'show', `${round}:c`), 'c', 'both branches\' files are in');
+    assert.equal(git(work, 'show', `${round}:d`), 'd');
+    assert.equal(git(work, 'rev-list', '--count', '--first-parent', `${top}..${round}`), '2', 'one landing commit each, first-parent');
   } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
 });
