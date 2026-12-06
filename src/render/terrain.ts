@@ -499,6 +499,33 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
   mat.customProgramCacheKey = () => 'ground';
 }
 
+/** Crags, by rule everywhere: ground steeper than about 50 degrees (a gorge's walls carved to a viaduct's height, an
+ *  Alpine face, a sea cliff, the steepest cut) is bare rock, not grass: the cover is painted from above, so on a face
+ *  that steep it would be stretched into streaks. Grey-brown rock in strata along the face, with darker cracks, over
+ *  the cover and under the snow (which can't lie there). A few instructions a pixel on the ground, no texture, no draw;
+ *  the world normal and position are weathered()'s varyings. */
+function crags(mat: THREE.MeshLambertMaterial): void {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  const uniforms = { uCrag: { value: mapColor('cover-rock', '#77705f') } };
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    Object.assign(s.uniforms, uniforms);
+    s.fragmentShader = 'uniform vec3 uCrag;\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
+{
+  float st = smoothstep(0.3, 0.48, 1.0 - normalize(vWxN).y) * (1.0 - clamp(gWater, 0.0, 1.0));
+  if (st > 0.0) {
+    vec2 sp = vec2(dot(vWxP.xz, vec2(0.6, 0.8)), vWxP.y);
+    float band = wxNoise(vec2(sp.x / 23.0, sp.y / 1.3)), grain = wxNoise(sp / vec2(1.6, 0.7));
+    vec3 rock = uCrag * (0.8 + 0.3 * band + 0.14 * (grain - 0.5));
+    rock *= 1.0 - 0.35 * smoothstep(0.8, 0.92, wxNoise(sp / vec2(2.5, 0.35)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, rock, st);
+  }
+}`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + '|crags';
+  mat.needsUpdate = true;
+}
+
 /** Moorland, by rule from the style packs (`moor.above`, src/sim/packs.ts; SURFACE.moor where the camera is): above
  *  that height the open ground turns to moor grass, heather and bracken in drifts, its edge wandering with a noise
  *  tens of metres up and down, never on what's paved, built or water. Drawn before the snow, so snow lies over it. */
@@ -547,7 +574,7 @@ export class TerrainLayer {
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
-    groundDetail(this.material); moorland(this.material); weathered(this.material, { steep: true });
+    groundDetail(this.material); moorland(this.material); weathered(this.material, { steep: true }); crags(this.material);
     this.addBlocks([...h.near.keys()]);
     h.onAdd = (far, near) => { for (const k of far) if (this.farMeshes.has(k)) this.farDirty.add(k); this.addBlocks(near); };
   }
