@@ -233,6 +233,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Complex stories, checked** (6 December 2026, relayed by the coordinator): "but still allow complex stories and a way to know if there's plot holes or if it makes sense" (`docs/IDEAS.md`, Story mode).
 - **A standing cast** (6 December 2026, relayed by the coordinator): "there could be characters that show up regardless of the story" (`docs/IDEAS.md`, Story mode).
 - **Funny one-liners** (6 December 2026, relayed by the coordinator): "some of them should be really funny and say some offhand one liners", so some of the standing cast speak in ordinary journeys (answers question 26 in part).
+- **Wit and rivalries** (6 December 2026, relayed by the coordinator): "or witty, or maybe some of the characters don't like each other and that can have interactions" (`docs/IDEAS.md`, Story mode, the standing cast).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Streaming the journey (the owner, 30 November 2026)
