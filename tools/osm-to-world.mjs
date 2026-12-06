@@ -57,10 +57,11 @@
 //    is from the LIDAR (OSM has no building there), 16 and 32 the front's side; 1 and 2 together: newer than the LIDAR (OSM has
 //    the building, the surface model shows none: its height is from its levels or by what it is). Kind v is a roof on posts
 //    (building=roof or canopy), top g a green roof (a roof garden over 15 per cent of it).
+import { RAW, rawGet, rawPull } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { prepareSquares, readSquare } from './osm-extract.mjs';
+import { prepareSquares, pullSquare, readSquare } from './osm-extract.mjs';
 import { canopyGrid, canopyTrees, blockedCells, crowns, treeLine, MARGIN, CHM_SRC, CHM_CREDIT } from './line/chm.mjs';
 import { squareBarriers, canopyHedges, boundLine } from './line/barriers.mjs';
 import { squareJunctions, bridgeLine, waterwayLine } from './line/junctions.mjs';
@@ -245,27 +246,28 @@ async function get(url, kind) {
 }
 /** OSM's elements in a square, from its quarters' boxes (cached). */
 async function osmSquare(key) {
-  if (extracts.length) return readSquare(extractDir, key);
+  // (a square some session cut from an extract, from the shared raw store, is read so even with no extract here)
+  if (extracts.length || await pullSquare(extractDir, key)) return readSquare(extractDir, key);
   const [i, j] = key.split('_').map(Number), out = [], q = SQ / OSM_SPLIT;
   // the whole square in one request where the API allows it (most squares outside the cities), else its quarters
-  const all = join(rawOsm, `${key}_all.json`);
-  if (!fresh && existsSync(all)) return JSON.parse(readFileSync(all, 'utf8'));
-  if (fresh || !existsSync(join(rawOsm, `${key}_00.json`))) {
+  // (each from data/raw/, else the shared raw store, else the API: tools/rawstore.mjs)
+  const dirRel = relative(RAW, rawOsm), allRel = `${dirRel}/${key}_all.json`;
+  if (!fresh) { const b = await rawGet(allRel, null); if (b) return JSON.parse(b.toString('utf8')); }
+  if (fresh || !(await rawPull(`${dirRel}/${key}_00.json`))) {
     const [n, w] = toLatLon(i * SQ, j * SQ), [s, e] = toLatLon((i + 1) * SQ, (j + 1) * SQ);
     try {
       const res = await fetch(`${OSM}?bbox=${w.toFixed(6)},${s.toFixed(6)},${e.toFixed(6)},${n.toFixed(6)}`, { headers: { 'User-Agent': 'twin-towns-express world tool' } });
-      if (res.ok) { const data = await res.json(); writeFileSync(all, JSON.stringify(data.elements)); process.stdout.write('O'); await sleep(1000); return data.elements; }
+      if (res.ok) { const data = await res.json(); await rawGet(allRel, async () => JSON.stringify(data.elements), { fresh: true }); process.stdout.write('O'); await sleep(1000); return data.elements; }
       await sleep(1000);
     } catch { await sleep(2000); }
   }
   for (let a = 0; a < OSM_SPLIT; a++) for (let b = 0; b < OSM_SPLIT; b++) {
-    const file = join(rawOsm, `${key}_${a}${b}.json`);
-    if (fresh || !existsSync(file)) {
+    const got = await rawGet(`${dirRel}/${key}_${a}${b}.json`, async () => {
       const x0 = i * SQ + a * q, z0 = j * SQ + b * q, [n, w] = toLatLon(x0, z0), [s, e] = toLatLon(x0 + q, z0 + q);
       const data = await get(`${OSM}?bbox=${w.toFixed(6)},${s.toFixed(6)},${e.toFixed(6)},${n.toFixed(6)}`, 'json');
-      writeFileSync(file, JSON.stringify(data.elements)); process.stdout.write('o'); await sleep(1000);
-    }
-    out.push(...JSON.parse(readFileSync(file, 'utf8')));
+      process.stdout.write('o'); await sleep(1000); return JSON.stringify(data.elements);
+    }, { fresh });
+    out.push(...JSON.parse(got.toString('utf8')));
   }
   return out;
 }
@@ -273,18 +275,19 @@ async function osmSquare(key) {
 const chunks = new Map();
 async function chunk(kind, e0, n0) {
   const key = `${kind}${e0},${n0}`; if (chunks.has(key)) return chunks.get(key);
-  const file = join(kind === 'dsm' ? rawDsm : kind === 'lst' ? rawLst : rawDtm, `fine-${e0}-${n0}.f32`);
-  let data;
-  if (!fresh && existsSync(file)) data = new Float32Array(readFileSync(file).buffer.slice(0));
-  else {
+  const rel = `${kind === 'dsm' ? 'dsm' : kind === 'lst' ? 'dsm-last' : 'dtm'}/fine-${e0}-${n0}.f32`;
+  // (data/raw/, else the shared raw store, else the WCS: tools/rawstore.mjs)
+  const b = await rawGet(rel, async () => {
     const [url, cov] = WCS[kind];
     const text = await get(`${url}?service=WCS&version=2.0.1&request=GetCoverage&coverageId=${cov}&subset=E(${e0},${e0 + CHUNK})&subset=N(${n0},${n0 + CHUNK})&format=text/plain&scalesize=i(${CHUNK}),j(${CHUNK})`, 'text');
     const at = text.indexOf('Band 0:'); if (at < 0) throw new Error('no band in the answer: ' + text.slice(0, 200));
     const vals = text.slice(at + 7).trim().split(/\s+/).map(Number);
     if (vals.length !== CHUNK * CHUNK) throw new Error(`${vals.length} values for a ${CHUNK} m chunk`);
-    data = Float32Array.from(vals, v => Number.isFinite(v) && v > -100 && v < 2000 ? v : NaN);
-    writeFileSync(file, Buffer.from(data.buffer)); process.stdout.write(kind === 'dsm' ? 's' : kind === 'lst' ? 'l' : 't');
-  }
+    const d = Float32Array.from(vals, v => Number.isFinite(v) && v > -100 && v < 2000 ? v : NaN);
+    process.stdout.write(kind === 'dsm' ? 's' : kind === 'lst' ? 'l' : 't');
+    return Buffer.from(d.buffer);
+  }, { fresh });
+  const data = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   chunks.set(key, data); return data;
 }
 async function loadRasters(key) {

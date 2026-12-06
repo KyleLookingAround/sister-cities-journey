@@ -6,7 +6,8 @@
 //
 // The main API returns every node and way touching a box, with all the nodes of those ways, so boxes overlap freely.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { rawKeep, rawPull } from './rawstore.mjs';
 import { fileURLToPath } from 'node:url';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,10 +18,11 @@ const UA = 'twin-towns-express osm tools (a passenger journey on the real line)'
 export async function fetchBox(bb, dir = 'osm-route') {
   const raw = join(root, 'data/raw', dir); mkdirSync(raw, { recursive: true });
   const key = bb.map(v => v.toFixed(5)).join(','), path = join(raw, key.replace(/,/g, '_') + '.json');
+  await rawPull(`${dir}/${basename(path)}`);   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
   if (existsSync(path)) return JSON.parse(readFileSync(path, 'utf8')).elements;
   for (let tries = 0; ; tries++) {
     const r = await fetch(`${OSM}?bbox=${key}`, { headers: { 'user-agent': UA } });
-    if (r.ok) { const text = await r.text(); writeFileSync(path, text); await new Promise(res => setTimeout(res, 1000)); return JSON.parse(text).elements; }
+    if (r.ok) { const text = await r.text(); writeFileSync(path, text); await rawKeep(`${dir}/${basename(path)}`); await new Promise(res => setTimeout(res, 1000)); return JSON.parse(text).elements; }
     if (tries > 3) throw new Error(`OSM ${r.status} for ${key}`);
     await new Promise(res => setTimeout(res, 5000 * (tries + 1)));
   }
