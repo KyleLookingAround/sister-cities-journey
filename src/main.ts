@@ -73,7 +73,7 @@ import { bestWords } from './sim/units.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { RoadTraffic } from './render/roads.ts';
-import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
+import { DecalAtlas, WorldDecals, paperSheet, shelterAdverts, type Decor } from './render/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
 import { RegionLook, crowdBright } from './render/regionlook.ts';
 import { GROUND, landLookup } from './render/land.ts';
@@ -166,15 +166,20 @@ function makeEnv(): THREE.Texture | null {
 let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
-try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks }); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
+try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks }); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) {
+  // (never silent: the error the checks count, and the loading screen's way out, src/boot.ts; a world that failed to build
+  // once rode unseen, a long route's ground cover more than the GPU held)
+  console.error('the world could not be built', e); globalThis.reportError?.(e);
+}
 screen.progress('terrain', 1);
 if (world) { const w = world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
 const flat = 40;
 // small static things hidden far off (src/render/cull.ts)
 const culler = new Culler();
-const ground: Ground = {
+const ground: Ground & { railIn(x0: number, z0: number, x1: number, z1: number): boolean } = {
   heightAt: (x, z) => (world ? world.heightAt(x, z) : flat),
   railLevel: (x, z) => { const y = world ? world.railLevel(x, z) : flat; return Number.isFinite(y) ? y : flat; },
+  railIn: (x0, z0, x1, z1) => world?.railIn(x0, z0, x1, z1) ?? true,
 };
 // local culture on the walls (src/render/decals.ts): the packs' posters, graffiti and murals along the line and on the
 // buildings by it, each from its place's context (its packs, the map round it, the date and the day's weather)
@@ -210,7 +215,9 @@ const mark = (k: string) => {
 void world?.ready.then(() => mark('ready'));
 // (and for the posters' and graffiti's typefaces, src/render/art/fonts.ts, a few seconds at most)
 const lineReady = Promise.all([Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))]), loadFonts()])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  // the buildings' and the line's walls' paint is painted ahead first (a share of the atlas the line's own decals can't
+  // crowd out; they fall back to what's painted once it's full), then the line
+  .then(() => { worldDecals.prepaint(); try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
 /** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
  *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
 let lineRoot: THREE.Group | null = null, lineAcc = 1;
@@ -248,14 +255,17 @@ const compiled = (): Promise<void> => new Promise<void>(done => {
   check();
 });
 void Promise.all([lineReady, framed]).then(() => compiled()).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
-/** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
- *  over, so only the first leg's are kept. */
+/** Each station is drawn once a route, by the first rail leg whose tracks reach it (src/render/stations.ts,
+ *  stationsDrawn), so every leg's set is its own stations: an empty set is all that goes (keeping only the first leg's
+ *  set lost the journey's own stations whenever another line's leg came first: Piccadilly to Stockport had none). */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
   const sets = line.children.flatMap(leg => leg.children.filter(c => c.name === 'stations'));
-  for (const extra of sets.slice(1)) { extra.removeFromParent(); extra.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); }
+  for (const s of sets) if (!s.children.length) s.removeFromParent();
   return line;
 }
 const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
+// adshel posters on the bus legs' shelters (src/render/decals.ts), in the decals' atlas
+legs.dressStops = stops => { try { shelterAdverts(stops, decor, atlas, route.origin); } catch (e) { console.warn('the shelters could not be dressed', e); } };
 /** After the start screen has drawn a few frames and a moment more (the background's parsing would hold up its first). */
 function afterFrames(f: () => void, n = 3): void { if (n > 0) requestAnimationFrame(() => afterFrames(f, n - 1)); else setTimeout(f, 1000); }   // cosmetic: when, not what
 /** Once the start screen is up (docs/DESIGN.md, Loading): the rest of the planner (the skeleton's stations and lines,
@@ -783,6 +793,8 @@ function frame(now: number): void {
   // down to the street the subway runs under)
   const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z);
   if (world) world.group.visible = dark < 0.98 && !(inHall && outside.blend < 0.5) && !inShell;
+  // (the sky too, deep in a tunnel and inside the subway: its background shows through the windows and the ends)
+  sky.shown = dark < 0.98 && !inShell;
   showOverShell(!inShell); if (inShell) (scene.background as THREE.Color).copy(SHELL_BG);
   worldDecals.update(camera.position);
   if (world) {
@@ -841,7 +853,7 @@ function walkInBoards(): void {
   if (!legs.hasConcourse) return;
   const clockNow = j.start + T;
   legs.departures(plans.filter(pl => secs(pl.state.dep) + boardStatus(pl.state, clockNow).delay > clockNow - 30).sort((a, b) => secs(a.state.dep) - secs(b.state.dep)).slice(0, 8)
-    .map(pl => { const s = boardStatus(pl.state, clockNow); return { time: pl.state.dep.slice(0, 5), dest: pl.state.headsign, plat: pl.journey?.frames[pl.journey.alteration && clockNow < pl.journey.start + pl.journey.alteration.t ? pl.journey.frames.length - 1 : 0]?.platform ?? '', exp: s.text, late: s.late }; }));
+    .map(pl => { const s = boardStatus(pl.state, clockNow); return { time: hhmm(secs(pl.state.dep)), dest: pl.state.headsign, plat: pl.journey?.frames[pl.journey.alteration && clockNow < pl.journey.start + pl.journey.alteration.t ? pl.journey.frames.length - 1 : 0]?.platform ?? '', exp: s.text, late: s.late }; }));
 }
 /** A frame of a walk or a bus step: the legs view places the eyes and the bus; the sky, the world and the HUD as for a train. */
 function legsFrame(real: number, dt: number): void {
@@ -861,7 +873,7 @@ function legsFrame(real: number, dt: number): void {
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(clockNow); }
   tickBoards(clockNow);
-  sky.update(camera, real);
+  sky.update(camera, real); sky.shown = true;
   parts.setSun(sky.dir, camera.position, sky.daylight);
   parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
   if (world) { const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z); world.group.visible = !inShell; showOverShell(!inShell); if (inShell) (scene.background as THREE.Color).copy(SHELL_BG); const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
@@ -929,6 +941,10 @@ window.__view = {
   roads: () => roads.drawn,
   /** (how many of them stand where the passenger's train is: none, they wait behind it) */
   roadClash: () => roads.clashes(),
+  /** (the level crossings down near the camera, each with the vehicles queued on either side of the line) */
+  roadQueues: () => roads.queues(),
+  /** (the parked cars drawn now: in the car parks and at the kerbs) */
+  parked: () => roads.parkedDrawn,
   ready: lineReady,
   /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
   land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),

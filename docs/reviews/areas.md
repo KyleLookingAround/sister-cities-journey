@@ -395,3 +395,122 @@ Looked at while hunting for it, and left with junctions (the world squares, `too
   deck (low, painted, light roofs) would fix it everywhere. Owner: junctions.
 - **Blackpool tram's front seat** (round 11, still): looking out sideways at Central Pier shows the solid side panel.
   Owner: trams.
+
+## Round 13 (6 December 2026)
+
+Asked by the coordinator from the first golden-view run (`node tools/golden.mjs`, docs/REVIEW-TOOLS.md): the Albula's
+January white-out, a grey slab in a field after Edale, the Kneippallee crossing, and Westminster Bridge's bare deck.
+Every golden view rendered on this branch before and after.
+
+### Fixed
+
+- **A long tunnel's windows showed daylight** (the Albula's January views). Both views were inside the 5.9 km Albula
+  tunnel: golden plays the journey without the walk-in, so `frac 0.75` and `0.8` fall 20 s and 4 min into it. In a
+  tunnel the world is hidden and the fog turns dark, but the sky dome and clouds are drawn without fog and stayed lit,
+  so the seat window filled with a bright sky. Now the sky goes whenever the world does (`Sky.shown`), and a tunnel is
+  dark through the glass on every line. From alongside, the train 675 m under the mountain showed only the snowy
+  hillside above in falling snow, which is right. Both views moved into open snow (`albula-winter-seat` at Preda + 25 s,
+  `albula-winter-along` on Albula Viaduct III), and their new references accepted: the red train on its viaduct in the
+  snow, and snowfields and conifers from the seat.
+- **The grey slab after Edale** is a mapped dry-stone wall (OSM, 1.2 m, `bounds` d) drawn as a smooth flat-topped box.
+  Dry-stone walls are now drawn as they're built, by rule everywhere: battered from 0.7 m at the foot to 0.45 m under
+  the cope, darker at the foot, and a row of darker upright cope stones on top, their line rising and falling a little
+  from length to length (`src/render/buildings.ts`, boundsMesh). Reference accepted.
+- **Westminster Bridge's bare deck**. The map's road bridges are left out within 15 m of the passenger's line, so as not
+  to double the line's own overbridges, which also left out the bridge the 11 runs along. On a line that runs on the
+  roads (a bus or a tram), a bridge most of whose length is near the line is now drawn with its parapets. Railways keep
+  the old rule: the first try, for every line, put road decks over Piccadilly's platforms and along Stockport Viaduct,
+  and the golden run caught it. Reference accepted: a wide deck with a parapet each side and the river beyond.
+
+### Found
+
+- **Kneippallee: the dark sheet** (medium): the ground itself (the rays hit the fine ground; no mapped area there), a
+  blue-grey that isn't the ploughed field's brown (`--map-field-plough`), reading as tarmac or still water. And no road
+  traffic waits at the barriers. Owners: junctions (the ground), and road traffic's owner.
+- **Golden views changed by other streams' work, not taken here**: the posters and boards at Stockport's subway and
+  concourse, Piccadilly's shed and Heaton Chapel, and Dawlish's water. For the coordinator's retake.
+
+## Round 14 (6 December 2026)
+
+New since round 13 (slice-polish): the walk in at Heaton Chapel and Levenshulme by their mapped ways, only the subway
+drawn from inside it, and the waiting crowd kept clear of the passenger. Nothing else changed how a region looks, so
+the other regions are skipped. New moments: `review-walkin-heaton-chapel-*` and `review-walkin-levenshulme-*` (from the
+street, halfway, onto the platform); with `slice-subway-first`, `-along` and `-stairs` again. The merge joined this
+stream's sky in tunnels with the subway's own background: the sky now goes inside the subway as well, so its background
+is what shows past its ends.
+
+### Seen
+
+- **Heaton Chapel's walk in**: along the platform's railings past the running-in board and the poster boards, the
+  canopy and the houses beyond. It reads as the station.
+- **Levenshulme's walk in**: up to the platform, the people waiting, the line and the terraces beyond.
+- **Stockport's subway**: as round 12, tiles, teal band, people, stairs.
+
+### Found
+
+- **Heaton Chapel, the last steps** (medium): near the end of the walk (`review-walkin-heaton-chapel-platform`) the eye
+  passes through a dark column, which fills a band of the frame: the mapped way runs through a lamp post or a canopy
+  column. Owner: slice-polish.
+- **Levenshulme, the first steps** (low): the walk starts up an enclosed stair in Stockport's subway tiles (cream, the
+  teal band); Levenshulme's real steps up from Stockport Road are open to the air. Owner: slice-polish.
+
+### After the second merge (the same round)
+
+The first push of this round was behind the coordinator's branch by more than five `src/` commits, so the coordinator's
+branch was merged again: trees by kind (lobed crowns by species, spruce and larch in tiers, Scots pines stacked, winter
+trees quiet), close-board fences with bays and posts, the sea beyond the built squares from OSM's coastline, a line's
+sections held till the rail under them is in, a high bridge's river carved as a gorge, adshel posters on bus stops, and
+street art. Every golden view rendered on this branch (29 changed, 19 slight, 5 the same against their references, all
+from that work; none taken here, for the coordinator's retake):
+
+- **Brighton's sea, fixed** (round 12's finding): from over the beach the water runs out to the horizon past the pier.
+- **The Hope Valley from high**: the track is now under the train on the moor (before, the train ran over bare grass).
+- **The Landwasser**: the gorge under the viaduct cut deeper along the river.
+- **Trees by kind**: spruce in tiers and pines with stacked crowns on the Albula's spirals and at the Rangaubahn's
+  crossing; they read as trees, not cones. No tree stood in a view's way.
+- **`albula-winter-seat`**: the train now still stands at Preda 25 s after arriving, so the view is the platform's
+  shelter and the snow beyond it, not the open snow; worth moving to 60 s when the reference is retaken.
+
+## Round 15 (6 December 2026)
+
+Asked by the coordinator: confirm junctions' fixes for round 12's Blackpool findings by eye, and review Europe's new
+work. A small tour script (a seat frame and a high frame at a few points along a journey, one page load each, seed 1,
+Low quality) rode Stockport to Paris (both rail legs), the Caledonian Sleeper from Euston to Inverness by night, Dublin
+Heuston to Cork Kent, Vienna to Budapest-Keleti and Athens to Thessaloniki. New moments `review-float-*` for the
+Blackpool floaters, near and far.
+
+### Blackpool
+
+- **Bloomfield Road**: the house that stood 12 m up stands on the ground (`review-float-bloomfield`).
+- **North Pier and Talbot Road**: nothing in the air from near or far (`review-float-north-pier-*`,
+  `review-float-talbot-*`); the canopies' posts not clearly in frame, so not confirmed by eye.
+- **Central Pier's buildings**: still three and four storey brick blocks at first (their height came from the LIDAR,
+  which the first fix didn't reach). Junctions widened the rule the same afternoon (43cc772: on a pier's deck a height
+  not stated by the map is capped at 6 m, brick turns to white render); to see once it reaches this branch.
+
+### Europe
+
+- **Stockport to Paris**: the Avanti to Euston through the Cheshire and Midlands fields, Milton Keynes' cutting walls and
+  the London terraces; the walk to St Pancras; the Eurostar waiting at platform 12, out through London, in past French
+  houses, white render under red tile. St Pancras is still a plain platform (cities' big termini, open).
+- **The Caledonian Sleeper**: dark from Crewe through Preston to Edinburgh, then Stirling, Dunblane, Gleneagles, Perth
+  and Pitlochry as the real Highland sleeper calls, day coming up before Inverness. That light at 06:27 looked wrong,
+  but the journey's date is the best time to visit Inverness (April, src/app/season.ts), when 06:27 is after sunrise;
+  the sky's sun is right for its date.
+- **Dublin to Cork, Vienna to Budapest, Athens to Thessaloniki**: the lines, stations and fields read. But every town
+  was built in northern English red brick under slate: Athens and Thessaloniki as Manchester terraces.
+
+### Fixed
+
+- **Towns in countries with no style pack**: the drawing's fallbacks for walls, roofs and the mix of homes were
+  Britain's (brick, slate, terraces), so every country without a pack (Ireland, Greece, Hungary, Spain, Portugal,
+  Poland, the Nordic countries, Italy, the Netherlands...) was built as Lancashire. `buildStyleAt` now starts from a
+  neutral base, rendered walls and tiled roofs and mostly detached houses, which any pack overrides; Britain's pack
+  already gives its brick and slate, and the Netherlands' now gives its brick terraces. Athens is cream render under
+  terracotta, Dublin rendered houses. The quick golden views show nothing new from it.
+
+### Found
+
+- **Countries still to get their own packs** (low): the base is a neutral Europe; Greece's flat roofs and concrete
+  blocks of flats, Ireland's pebble-dash and slate, Scandinavia's painted timber need packs of their own. Owner: the
+  culture stream.

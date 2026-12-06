@@ -103,9 +103,13 @@ export interface BuildStyle {
    *  windows ('stacks', bays true), else a plain chimney and flat fronts, as most of the world builds. */
   chimneys?: 'stacks' | 'plain'; bays?: boolean;
   /** The trees (src/render/buildings.ts): the share that are conifers in the lowlands (more by rule higher up), and the
-   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south). The canopy map and
+   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south), and the mix of
+   *  species in each. The canopy map and
    *  the LIDAR give where trees stand and how tall, not their kind. */
-  trees?: { conifer?: number; evergreen?: number };
+  trees?: { conifer?: number; evergreen?: number;
+    /** The broadleaves' mix (oak, beech, ash, birch, poplar: weights; willow comes by water) and the conifers' (pine,
+     *  spruce, larch), src/render/trees.ts. */
+    broad?: Record<string, number>; conifers?: Record<string, number> };
   /** Moorland (src/render/terrain.ts): the open grass, heather and bracken that take over the ground above a height (m),
    *  where it isn't paved, built on or water: the Pennines and the Peak, Wales, the Scottish uplands. */
   moor?: { above: number };
@@ -131,9 +135,19 @@ export interface BuildStyle {
   note?: string;
 }
 
-/** The style pack at a point: every pack in its chain with one, merged broadest first (the deepest wins field by field). */
+/** Where no pack says otherwise, how a town is built: rendered walls and tiled roofs, mostly detached houses, as most of
+ *  Europe builds (Britain's pack gives its brick and slate terraces, the Netherlands' its brick). Without it a country
+ *  with no pack yet (Ireland, Greece, Hungary, Spain...) took the drawing's fallbacks, which were Britain's. */
+const BASE_BUILD: BuildStyle = {
+  homes: { terrace: 0.2, semi: 0.15, detached: 0.65 },
+  walls: { home: { r: 70, u: 15, s: 10, b: 5 }, shop: { r: 65, u: 20, c: 15 }, flats: { r: 50, c: 45, u: 5 }, church: { s: 55, r: 45 }, shed: { m: 80, r: 20 }, farm: { r: 50, s: 40, b: 10 } },
+  roofs: { home: { t: 85, l: 15 }, shop: { t: 75, l: 25 }, church: { t: 60, l: 40 }, farm: { t: 90, l: 10 } },
+  hip: 0.4,
+};
+/** The style pack at a point: every pack in its chain with one, merged broadest first (the deepest wins field by field),
+ *  over BASE_BUILD's homes, walls and roofs. */
 export function buildStyleAt(packs: Packs, at: LatLon): BuildStyle {
-  const out: BuildStyle = {};
+  const out: BuildStyle = { homes: { ...BASE_BUILD.homes! }, walls: { ...BASE_BUILD.walls }, roofs: { ...BASE_BUILD.roofs }, hip: BASE_BUILD.hip };
   for (const p of chainAt(packs, at)) {
     const b = packs[p]?.build; if (!b) continue;
     for (const [k, v] of Object.entries(b) as [keyof BuildStyle, unknown][]) {
@@ -444,9 +458,12 @@ const SIZES: Record<string, [number, number]> = { poster: [1.0, 1.5], graffiti: 
 /** A decal for a surface: `use` is the kind of surface (cutting, bridge, terrace, wall, hoarding, subway), whose
  *  pack settings say how likely a slot is to have one (density) and which kinds it draws (uses); `key` is the slot's
  *  own (where it stands, and for posters the week). Null where the slot stays bare. */
-export function decalFor(packs: Packs, ctx: Context, use: string, key: string): Decal | null {
+export function decalFor(packs: Packs, ctx: Context, use: string, key: string, near = 1): Decal | null {
   const paint = PAINTED.includes(use);
-  const density = (setting(packs, ctx, 'density', use) ?? 0) * (paint ? busyness(packs, ctx) : 1);
+  // `near`: how much likelier a slot close to the line is to carry something (the view's rule: what's seen up close
+  // carries the art), kept under 0.85
+  const base = (setting(packs, ctx, 'density', use) ?? 0) * (paint ? busyness(packs, ctx) : 1);
+  const density = near > 1 ? Math.max(base, Math.min(0.85, base * near)) : base;
   if (unit(key + ':on') >= density) return null;
   const kind = pickKey(setting(packs, ctx, 'uses', use), key + ':kind'); if (!kind) return null;
   // paint changes with time: about a third of painted slots are repainted each quarter (their choice keyed by it), and

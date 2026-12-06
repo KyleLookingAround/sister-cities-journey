@@ -11,7 +11,7 @@
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
 import { toXZ } from './geo.ts';
 import type { PlaceDef,
-  AnnouncementDef, LatLon, CorridorDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonRegionDef,
+  AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonRegionDef,
 } from './types.ts';
 
 /** A Google encoded polyline to [lat, lon] points (1e-5 degrees). */
@@ -52,7 +52,13 @@ const SKEL_REGIONS = new WeakMap<NetworkDef, Set<string>>();
 const aliasOf = (net: NetworkDef, id: string): string => ALIAS.get(net)?.get(id) ?? id;
 const slugOf = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '');
 /** The letters a name's accents can't be taken off, spelt out (København, Kobenhavn; Gießen, Giessen). */
-export const translit = (s: string): string => s.replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th');
+/** Greek spelt in Latin letters for an id (ELOT 743, simplified: Αθήνα, athina; Θεσσαλονίκη, thessaloniki). */
+const GREEK: Record<string, string> = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'y', φ: 'f', χ: 'ch', ψ: 'ps', ω: 'o' };
+const greek = (s: string): string => (/[\u0370-\u03ff]/.test(s) ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ου/g, 'ou').replace(/[α-ως]/g, c => GREEK[c] ?? c) : s);
+/** Cyrillic spelt in Latin letters for an id (Bulgarian and Serbian, streamlined: София, sofia; Београд, beograd). */
+const CYRILLIC: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ђ: 'dj', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', ј: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ћ: 'c', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', џ: 'dz', ш: 'sh', щ: 'sht', ъ: 'a', ы: 'y', ь: 'y', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
+const cyrillic = (s: string): string => (/[\u0400-\u04ff]/.test(s) ? s.toLowerCase().replace(/[\u0400-\u04ff]/g, c => CYRILLIC[c] ?? '') : s);
+export const translit = (s: string): string => cyrillic(greek(s)).replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th');
 /** A name's id, as the skeleton builder makes it (tools/line/core.mjs, slug, after translit): Köln Hauptbahnhof,
  *  koln-hauptbahnhof. */
 export const slugId = (s: string): string => translit(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -206,7 +212,7 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
       ...calls.slice(1).map(c => ({ when: { approach: c.place }, lang, text: fill(c.place === last ? T.last : T.next, { next: net.places[c.place]!.name, op: p.operator }) })),
     ] : [];
     net.patterns.push({ id: p.id, corridor: p.corridor, path: 'main', service: { operator: p.operator, headsign: p.headsign, unit: p.unit, cars: p.cars, ...(p.kind ? { kind: p.kind } : {}), lang, ...(p.note ? { note: p.note } : {}) },
-      calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements, ...(p.condense ? { condense: true } : {}),
+      calls, ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.every ? { every: p.every } : {}), hours: p.hours, announcements, ...(p.condense ? { condense: true } : {}), ...(p.minRide ? { minRide: p.minRide } : {}),
       timesNote: `Made up but realistic, by rule (tools/build-network.mjs): run times from the line speeds and the unit, the trains an hour from the route relation or the line\'s type${p.condense ? '; its long runs condensed as the sim plays them (src/sim/condense.ts), so the times are the game\'s, shorter than the real ones' : ''}. Not a published timetable.` });
     have.add(p.id);
   }
@@ -287,6 +293,36 @@ export function clipSkeleton(c: CorridorDef, from: string, to: string, origin: L
       stations: P.stations.filter(x => (x.at >= lo && x.at <= hi) || x.place === from || x.place === to).map(x => ({ ...x, at: map(x.at) })) } },
     features: c.features.filter(x => x.to > lo && x.from < hi).map(x => ({ ...x, from: map(x.from), to: map(x.to) })),
   };
+}
+
+/** A built corridor from another region, measured in the route's frame (docs/DESIGN.md, The frame): every chainage
+ *  along each path's track mapped from its own frame's (`own`, its region's origin) to the route's (`origin`), so a
+ *  journey from Manchester rides the Eurostar, built in the Channel's frame, with its calls, speeds and features where its
+ *  track is in Manchester's. Its tiles are in its own frame and can't be laid in the route's, so it is drawn by rule like a
+ *  skeleton line (tier 0), its neighbouring lines and signals left out; what its world's region builds isn't seen until
+ *  the view moves between frames at a seam. */
+export function reframe(c: CorridorDef, own: LatLon, origin: LatLon): CorridorDef {
+  const along = (tr: [number, number][], o: LatLon): number[] => { const g = [0]; for (let i = 1; i < tr.length; i++) { const p = toXZ(tr[i - 1]![0], tr[i - 1]![1], o), q = toXZ(tr[i]![0], tr[i]![1], o); g.push(g[i - 1]! + Math.hypot(q.x - p.x, q.z - p.z)); } return g; };
+  const mapper = (tr: [number, number][]) => {
+    const g = along(tr, own), f = along(tr, origin), hi = g[g.length - 1] ?? 0;
+    return (s: number): number => {
+      if (g.length < 2) return s; if (s <= 0) return s; if (s >= hi) return (f[f.length - 1] ?? 0) + (s - hi);
+      let l = 0, h = g.length - 1; while (h - l > 1) { const m = (l + h) >> 1; if (g[m]! <= s) l = m; else h = m; }
+      return f[l]! + (f[h]! - f[l]!) * ((s - g[l]!) / ((g[h]! - g[l]!) || 1));
+    };
+  };
+  const runs = <T>(rs: [number, T][] | undefined, m: (s: number) => number): [number, T][] | undefined => rs?.map(([s, v]): [number, T] => [m(s), v]);
+  const paths: Record<string, CorridorPathDef> = {};
+  let ref = (s: number) => s;
+  for (const [k, P] of Object.entries(c.paths)) {
+    const m = mapper(P.track); if (k === c.ref) ref = m;
+    paths[k] = { ...P, speeds: runs(P.speeds, m)!, ...(P.electrified ? { electrified: runs(P.electrified, m)! } : {}), ...(P.street ? { street: runs(P.street, m)! } : {}),
+      ...(P.profile ? { profile: runs(P.profile, m)! } : {}), stations: P.stations.map(x => ({ ...x, at: m(x.at) })),
+      ...(P.featureAt ? { featureAt: Object.fromEntries(Object.entries(P.featureAt).map(([id, [a, b]]) => [id, [m(a), m(b)] as [number, number]])) } : {}),
+      ...(P.borders ? { borders: P.borders.map(b => ({ ...b, at: m(b.at) })) } : {}) };
+  }
+  const { lines: _l, signals: _s, ...rest } = c;
+  return { ...rest, tier: 0, reframed: true, paths, features: c.features.map(x => ({ ...x, from: ref(x.from), to: ref(x.to) })), ...(c.secrets ? { secrets: c.secrets.map(x => (x.at === undefined ? x : { ...x, at: ref(x.at) })) } : {}) };
 }
 
 /** A skeleton station's file: its name, position, language and settlement, nothing more until it's built. */

@@ -15,6 +15,88 @@ Ideas that shape the whole network or change something fundamental. The owner li
 - **The network through time**: the railways as they were in a chosen year, from OpenHistoricalMap and OSM's disused and abandoned tags, so you can ride the lines Beeching closed or a city before its trams went; the same builder, a date on every corridor.
 - **Fix it at the source**: the "looks wrong here" button points to the place in OpenStreetMap, so fixes go upstream and arrive at the next build for everyone, every app; the game improves as the map does.
 - **Open packs**: the culture packs and iconic journeys as a documented, checked file format anyone can add to (a pull request with a pack per town), so local knowledge everywhere scales beyond the team.
+- **Contributing** (the owner, 6 December 2026: "also I guess for people to contribute if they have their own ideas they will have to a pull request or they can submit an idea or bug too"; the repository is public; a sketch, not decided). Three ways in: an Idea issue form and a Bug issue form (plain questions: what, where and on which journey, the device, a screenshot), with a "report a problem" link in the game's menu that opens the bug form filled in with the journey and seed; and pull requests. A CONTRIBUTING page says what's welcome without code (story files, cast and one-liners, culture packs, fixes to place data, with map fixes sent upstream to OpenStreetMap) and the rules a pull request keeps; the Check workflow runs on pull requests from forks with no secrets; the owner or the coordinator merges. A licence for the code and for contributed writing has to be chosen first: the repository has none (no LICENSE file, no `license` in package.json). Pushing straight to `main` in the prototype phase is for the owner's sessions, not outside contributors.
+- **A platform for other games** (the owner, 6 December 2026: "idea: this game becomes a platform for other different types of games that can build on top of what we've already built"). What's built is a reusable base: the real world from open data (terrain, buildings, track, stations), the network and planner, the seeded sim, the transport modes, packs and tags, streaming tiles. Window Seat is the first game on it and story mode would be the second; others could be a driver's cab game, a spotting or geography guessing game, a timetable or dispatcher puzzle, a walking or cycling explorer, The Commute's tycoon on the same world. It asks for a clear boundary between the world and network base and a "game mode" layer (what the player is, the camera, the goals, the panels), modes as data plus a module behind one interface, and the no-money, no-score preference as a rule of the Window Seat mode rather than of the base. First step when picked up: write that boundary down as a decision record and build story mode as the first mode through it, before splitting any repository. Not only games (the owner, 6 December: "it doesn't explicitly have to be a game either. it could be used for other things"): journey previews for people planning or anxious about a trip (see the station, the platform, the change, the step-free route); geography and history teaching along real lines; relaxation and sleep rides, a screensaver or ambient window; slow-TV films and trailers made by the tools; previews for tourism boards, heritage railways and operators; a what-if viewer for new or reopened lines and stations; rehearsing a station walk for accessibility.
+
+## Funding and marketing (the owner, 6 December 2026)
+
+**On hold: the owner's permission first** (the owner, 6 December 2026: "don't do anything on funding without my permission"). Nothing on funding is built, set up, linked, asked or published by any session without the owner's explicit permission; everything below stays an idea only. Marketing that touches the outside world (accounts, posting, analytics on the page) waits for the owner's permission in the same way.
+
+The owner: "what can we use to generate money from it to invest back into it", and "you could easily automate marketing too and then review what works and keep improving continuously." The game's own rule of no money stays: none of this puts money, prices or pay-to-progress inside a journey. Options, not decided:
+
+**Funding**
+- **A supporter link** (Ko-fi, Patreon or GitHub Sponsors): supporters named in the credits, and a vote on the next line to build.
+- **Commissions and grants**: heritage railways, tourism boards, community rail partnerships and operators paying for their line built to a high standard; accessibility journey previews funded as a public good.
+- **Packaged editions** beside the free site: itch.io, Steam and the app stores, the same game offline and installable.
+- **Real posters in the poster slots**: local businesses and bands paying for their real poster on their own city's platforms (Featured by invitation, with payment), clearly marked as real.
+- **Prints of whole-line strips**: a line's slit-scan strip as a print, made by the tools.
+- **Slow-TV video**: whole journeys rendered by the tools as long videos.
+- **Avoid**: banner adverts, and anything that sells progress or advantage.
+- **Checks before taking money**: every data and asset licence allows commercial use (OSM's ODbL and the CC BY sources do, with attribution; each to confirm); operators' names, liveries and logos as trademarks (liveries as colour only, never logos); fonts' licences.
+
+**A marketing loop**
+- **A daily post pack**, made by a scheduled session from the Daily journey with the trailer and golden-view tools: a short clip, a still, the line's strip and a caption.
+- **Posted through accounts the owner owns**, approved by the owner at first, automatic later if wanted.
+- **Measured**: privacy-friendly page analytics (no cookies, no personal data) and a `?from=` tag on each post's link, counting who arrives and who rides a journey, not just who visits.
+- **A weekly review**: keep the kinds of post that bring riders, change the rest, written up so it improves continuously.
+
+## Making it a platform (the owner, 6 December 2026: "come up with ideas to make this a platform")
+
+How the platform idea above could be built, in pieces that each help Window Seat on its own. Not decided; each would want a decision record.
+
+**The shape of the code**
+- **Base and modes**: the world, network, sim, transport and packs move under a base (`src/base/`), each game or use under `src/modes/<mode>/` (Window Seat first, story mode second); the rules check enforces that the base imports no mode and modes don't import each other, as it enforces the four layers today.
+- **One mode interface**: a mode is a manifest plus a module: what the player is (a seat, a walker, a cab, a free camera), its camera rig, its panels, its goals if any, its slice of the save, and the rules it keeps (Window Seat: no money, no score); the start screen lists the modes.
+- **Journey beats as events**: the sim publishes a typed stream of what's happening (departed, approaching, in a tunnel, at a call, a delay, a view worth seeing, a border); story anchors, the cast's one-liners, marketing clips and any mode subscribe to the same stream.
+- **Camera rigs as parts**: the seat, the walk, the outside orbit, a cab, a drone, a fixed lineside camera, each reusable by any mode.
+- **Shared services**: the save on the device (a slice per mode), the journal, the standing cast, localisation tables, riding with others, all offered by the base so a mode gets them free.
+- **Budgets per mode**: each mode declares its draw-call and triangle budget, and the perf checks run per mode.
+- **Versions**: the base has an API version and each mode says which it works with; data files (packs, stories, modes) carry schema versions, as the save does.
+
+**Ways in and out**
+- **Deep links to any moment**: `?mode=&from=&to=&seed=&t=` opens any mode at any moment of any journey; the golden views, marketing posts, previews and bug reports all use the same links.
+- **An embeddable window**: a web component or iframe (`<window-seat from="…" to="…">`) that a blog, a tourism board or a heritage railway puts on its own page.
+- **A headless runner**: the sim and network already run in Node for the tests; a small CLI runs any mode's journey as text (playthroughs for stories, checks for modes, data for videos).
+- **The tools as a kit**: the route builder, the line strips, the golden views and the trailer tools documented for mode makers, so they can build a line, preview it and film it.
+
+**Data and community**
+- **The data as an open dataset**: the network (the skeleton and built lines), the packs and the tiles published with versions under their licences (ODbL's share-alike asks for this anyway), so others can build on them outside the game.
+- **Schemas and a validator**: JSON schemas for packs, stories, the cast and mode manifests, with a validator anyone can run, and a template repository ("make a mode in an afternoon").
+- **Data first, code later**: outside contributors add data (stories, packs, cast, lines) from the start; code modes from outside only after review, never loaded from elsewhere at runtime.
+- **A mode gallery**: the start screen shows the modes with who made them, the first party's first.
+
+**Uses beyond games** (the owner, 6 December 2026: "what else could the platform be used for (not just a game)"). Beyond the ones already listed (journey previews, teaching, relaxation and sleep rides, slow TV, previews for tourism and operators, a what-if viewer for new lines, accessibility rehearsal):
+
+- *Travel and access*
+  - **Travel training**: councils and charities teach people with learning disabilities, autism or dementia to make a journey on their own; rehearsing the real route first, station by station, at their own pace.
+  - **"How to get to us"**: a hotel, venue, hospital or stadium sends visitors a ride from the nearest station to its door; match days and festivals send fans the way in.
+  - **Disruption explained**: where to find the replacement coach, which platform the diverted train leaves from, shown on the real station.
+  - **The commute from a house**: estate agents and people moving see the daily journey from a street before they buy or rent.
+- *Work and planning*
+  - **Route learning for drivers**: drivers learn a route's signals, speed boards, gradients and stations from a cab view built from the map (operators use filmed cab rides for this today).
+  - **Planning consultations**: a proposed building, wind farm, bridge or reopened station shown in place, seen from the train and the platform, for the people who'll live with it.
+  - **Station drills**: staff rehearse evacuation routes and crowd flows through a station's mapped ways.
+  - **Location scouting**: film and TV crews preview a line's views and stations before a shoot.
+- *Map and data*
+  - **A quality viewer for mappers**: OpenStreetMap volunteers see their railway, stations and buildings in 3D and find what's wrong (Fix it at the source).
+  - **Step-free audits**: each station's step-free routes from OSM's wheelchair and lift tags, shown and checked, gaps sent back to the map.
+  - **Synthetic views for research**: labelled views along real lines for research on rail vision, under the data's licences.
+- *Media and wellbeing*
+  - **Lofi window streams**: a 24-hour live stream of a journey with calm sound, a hugely popular genre, made by the tools.
+  - **A virtual window**: a live journey as a video-call background or a screen in a windowless room.
+  - **Audiobook rides**: a book read aloud while the journey it describes plays (public domain texts first).
+  - **Exercise rides**: a treadmill or exercise bike paired with a journey or an old railway path, the speed set by your pace.
+  - **Reminiscence**: the lines people remember, as they were (the network through time), for dementia care and family history: the journey a grandparent made.
+  - **Relive a trip**: replay a journey you took, on its date, with its season.
+- *Learning*
+  - **Language learning on real journeys**: announcements, signs and overheard lines in the language you're learning, with the phrasebook.
+  - **How railways work**: signals, junctions, gradients, electrification and timetables explained along a real line.
+
+**First steps, in order**
+1. A decision record for the base and mode boundary and the mode interface.
+2. Move Window Seat behind that interface with no change a player can see (the golden views prove it).
+3. Build story mode as the second mode through it.
+4. Deep links to any moment, then the embeddable window.
 
 ## Building the world and network by rule
 
@@ -177,7 +259,7 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 - **Station to station walks**: from rural stations, follow footpaths (OSM's paths and England's open rights of way data) over stiles and fields to the next station or a pub, a real walkers' genre; open country is cheap to draw.
 - **Walk instead**: the planner offers a walk when two stations are near (Piccadilly to Oxford Road, St Pancras to Euston, Fürth's stations), through the streets between them.
 - **To the landmark**: from the station to the place it's known for (a cathedral, a castle, a pier, a stadium), the landmark hand-checked, the way by rule.
-- **Seafronts and piers**: from seaside stations (Blackpool, Llandudno, St Ives), the promenade, the pier (OSM `man_made=pier`), the beach, the tide in or out by the clock.
+- **Seafronts and piers** (the sea, beaches and piers drawn from the map **built** 6 December; walking them still to do): from seaside stations (Blackpool, Llandudno, St Ives), the promenade, the pier (OSM `man_made=pier`), the beach, the tide in or out by the clock.
 - **Market day in the square**: the town round the station on its market day and festival days, from the calendars.
 - **A few doors to go through**: a café, a pub, a museum foyer by the station, as generic interiors by kind from the packs; buy a coffee as a ritual, no money shown.
 - **Old lines as paths**: walk or cycle a closed railway that's now a path (OSM's disused railways tagged as cycleways), a corridor as cheap as a live one, and a way into the network through time.
@@ -396,6 +478,25 @@ The owner: "to the ideas add story mode. a set of stories based off of novels bu
 - **Written as data**: a story pack per story (the line and service, the cast and their seats, beats tied to chainage, stops or times, their lines in each language, the clues, the endings), read by the sim like any pack, so a writer adds a story without code.
 - **Gentle by default**: an age rating per story, the darker ones (murder, La Bête humaine) marked and off unless chosen.
 
+**Written as a template** (the owner, 6 December: "it should be easy to write stories as a template, there's essentially a script with some choices"). A story is one data file (a story pack), never code. A sketch of the format, not decided:
+- **Header**: title, age rating, length, and either the journey it runs on or the tags a journey must have (a sleeper, two hours or more, a tunnel, a border).
+- **Cast**: each character's name, look from the packs and where they sit or board.
+- **Scenes as script lines** (who, text), each anchored to the journey rather than a clock: after departing a station, approaching one, in a tunnel, at a call, so many minutes in, in a given carriage.
+- **Choices**: a short list of options that set flags or jump to a scene, including the transport choices (move carriage, get off at the next stop, change trains; Choices on the move).
+- **Conditions** on flags, and **endings**.
+- **Portable by tags**: a story anchored to tags (not stations) runs on any matching journey, so one script plays on many lines.
+- **Tooling**: a validator in the rules check (every jump lands, every ending is reachable, every anchor exists on the journey), a text playthrough in a test with a seed, and a one-page writer's guide with a blank template, so a story can be written in a text editor. Seeded like everything else.
+- **Complex stories too** (the owner: "but still allow complex stories and a way to know if there's plot holes or if it makes sense"). The simple script is the floor, not the ceiling: the same file can add variables and counters, clues and an inventory, what each character knows and where they are on the train, timed events that happen whether or not you're there, parallel threads, reusable sub-scenes and many endings.
+- **Checking a story makes sense**, at three levels (a sketch, not decided):
+  - *Structure*, automatic in the rules check: every jump lands, no dead ends, every scene and ending reachable, every anchor exists on the journey.
+  - *Logic*, automatic: the story declares its facts (who was where when, who knows what, which clue proves what), and a tool walks every path flagging a line that relies on a fact you can't have met on that path, a character in two places at once, a clue used before it's found, an ending whose facts can't all be true, a mystery whose answer can't be deduced from clues reachable before the accusation, and scenes that can't fit between two stations on the shortest matching journey.
+  - *Sense*, by review: every path (or a sample for big stories) printed as a readable transcript, read cold by a review session for motive, tone and continuity, each hole reported with the path that shows it.
+  - **A story map** for the writer: the scenes, choices and endings as a graph, with how many paths reach each.
+- **A standing cast** (the owner: "there could be characters that show up regardless of the story"; a sketch, not decided): recurring people kept as data outside any one story, in the packs so they can be regional: a guard or conductor, the trolley attendant, a regular commuter, a station's busker, a spotter at the platform end, a dog. Each has a look, a voice, habits and where they turn up by tags (operator, country, line, time of day, mode). They appear in ordinary journeys too, seeded, so you come to know them (like Regulars, in The world alive); a story can cast one in a role, the checker treating their fixed facts (job, where they can be) as constraints; they can remember you across journeys through the save on the device, carry running threads between stories and cameo across them.
+  - **All of them in ordinary journeys** (the owner: "yeah they can all be on the regular, not just the funny ones"): every member of the standing cast can appear and speak in ordinary journeys, each in their own temperament.
+  - **The funny ones** (the owner: "some of them should be really funny and say some offhand one liners"): a few of the cast speak in ordinary journeys too, with pools of one-liners in their pack data tagged by trigger (a delay, rain, a tunnel, a long wait, a famous view, the quiet coach, the trolley running out, the hour, a station's name) so a line fits the moment; dry local humour by region and language; overheard rather than said to you, a brief caption and spoken where voices exist; rare enough to surprise (seeded, a cooldown per journey, no line repeated on a device until its pool is used up, tracked in the save); a setting turns chatter down or off. Lines are written, not generated, and reviewed for tone.
+  - **Temperaments and relationships** (the owner: "or witty, or maybe some of the characters don't like each other and that can have interactions"): each character has a temperament (funny, witty, dry, grumpy, cheerful, shy) that picks their lines, and relationships between them are data too (rivals, old friends, exes, a guard and a commuter with a long-running feud, the spotter nobody listens to). When two with a relationship share a train or platform (seeded), a short overheard exchange of two to four lines can play; relationships move slowly over many journeys on the device (a feud thaws, a rivalry sharpens), running threads outside any story; stories can use or strain them, the checker treating them as facts. The same limits as the one-liners: rare, written not generated, reviewed for tone, never cruel, the chatter setting applies.
+
 **A first slice**
 - A short original mystery, about ten minutes, on Stockport to Piccadilly (the line the game does best): a passenger's case swapped on the viaduct, three suspects, clues on the train and the platform at Piccadilly, two endings. Needs: the Story choice on the start screen, a story pack format and its reader in the sim, cast placed in the crowd, beats by chainage, clues in the journal, an ending card.
 - Then a longer one on the Caledonian Sleeper once the sleeper's berth and night are built, adapted from "The Lost Special" or written new.
@@ -490,6 +591,7 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 
 ## Making it look good on a phone
 
+- **Tree species from forestry inventories** (from the canopy stream): Germany's Bundeswaldinventur, France's IGN forest map and the UK's National Forest Inventory setting each region's tree mix by data where open.
 - **Grass from aerial photos** (from the art direction stream): a colour sample per region from open aerial imagery sets the grass and field palettes from data, not memory.
 - **Rain streaks outside** (from the trailer review): rain seen falling across the view beyond the glass, not only on it, thicker against dark backgrounds.
 - **Life between towns** (from the trailer review): the empty stretches between settlements given farm traffic, walkers, livestock and isolated farms by rule.

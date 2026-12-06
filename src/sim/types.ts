@@ -84,6 +84,9 @@ export interface WalkAreaDef {
   /** Its height, or a corridor's at its first and last end (along). */
   level: number | [number, number];
   along?: [[number, number], [number, number]];
+  /** A corridor open to the sky (OSM maps it as none of indoor, tunnel, covered or under ground, and it doesn't come up
+   *  into a platform): steps up from the street, drawn without walls or a ceiling. */
+  open?: boolean;
   osm?: string; note?: string;
 }
 /** A line of ticket barriers: its line, height, and the gates along it (metres from its first point). */
@@ -565,6 +568,8 @@ export interface CorridorDef {
   /** 0 for a skeleton line (track, stations, speeds, wires, tunnels and viaducts, nothing built round it; expanded
    *  from its compact form by src/sim/skeleton.ts): a journey on it is drawn by rule (RouteDef.tier). */
   tier?: number;
+  /** Measured in the route's frame from another region's (src/sim/skeleton.ts, reframe): drawn by rule, not cut again. */
+  reframed?: boolean;
   paths: Record<string, CorridorPathDef>;
   /** Measured along the reference path; each path says where they fall on its own track (featureAt). */
   features: FeatureDef[];
@@ -631,6 +636,8 @@ export interface PatternDef {
   announcements?: AnnouncementDef[];
   /** Its times were worked out with its dull stretches condensed (src/sim/condense.ts), so the sim condenses them too. */
   condense?: boolean;
+  /** The least a passenger rides it, minutes: a sleeper sells no short hops, so the planner never takes one a stop or two. */
+  minRide?: number;
   timesNote?: string;
 }
 
@@ -709,6 +716,8 @@ export interface SkeletonPatternDef {
   lang?: string;
   /** Its times were worked out with its long stretches condensed (src/sim/condense.ts), so the sim condenses them too. */
   condense?: boolean;
+  /** The least a passenger rides it, minutes (a sleeper's). */
+  minRide?: number;
   note?: string;
 }
 

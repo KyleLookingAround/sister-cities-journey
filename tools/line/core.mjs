@@ -80,6 +80,15 @@ export const COUNTRIES = {
   NO: { running: 'left', lang: 'nb-NO', currency: 'kr ', fare: { base: 40, perKm: 1.4 },
     operator: 'Vy', staff: 'konduktør',
     units: { electric: { unit: 'Stadler FLIRT (Type 75)', cars: 5, vmax: 100, accel: 0.9 }, diesel: { unit: 'Type 93', cars: 2, vmax: 87, accel: 0.7 }, fast: { unit: 'Type 73', cars: 4, vmax: 130, accel: 0.6 }, long: { unit: 'Type 73', cars: 4, vmax: 130, accel: 0.6 } } },
+  IE: { running: 'left', lang: 'en-IE', currency: '€', fare: { base: 2.5, perKm: 0.15 },
+    operator: 'Iarnród Éireann', staff: 'conductor',
+    units: { electric: { unit: 'DART 8500 Class', cars: 4, vmax: 62, accel: 0.9 }, diesel: { unit: '22000 Class', cars: 3, vmax: 100, accel: 0.6 }, fast: { unit: '22000 Class', cars: 5, vmax: 100, accel: 0.6 }, long: { unit: '22000 Class', cars: 5, vmax: 100, accel: 0.6 } } },
+  FI: { running: 'left', lang: 'fi-FI', currency: '€', fare: { base: 3, perKm: 0.1 },
+    operator: 'VR', staff: 'konduktööri',
+    units: { electric: { unit: 'Sm5 FLIRT', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'Dm12', cars: 1, vmax: 75, accel: 0.6 }, fast: { unit: 'Sm3 Pendolino', cars: 6, vmax: 137, accel: 0.45 }, long: { unit: 'InterCity double-deck carriages', cars: 6, vmax: 124, accel: 0.4, decks: 2 } } },
+  SK: { running: 'right', lang: 'sk-SK', currency: '€', fare: { base: 1.5, perKm: 0.06 },
+    operator: 'ZSSK', staff: 'sprievodca',
+    units: { electric: { unit: 'Škoda 671', cars: 3, vmax: 100, accel: 0.8 }, diesel: { unit: 'Stadler GTW', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'Railjet', cars: 7, vmax: 143, accel: 0.45 }, long: { unit: 'ZSSK InterCity carriages', cars: 6, vmax: 100, accel: 0.4 } } },
   // Austria: ÖBB's lines are signalled for the left on most double track (from memory; railway:preferred_direction
   // overrides where tagged)
   AT: { running: 'left', lang: 'de-AT', currency: '€', fare: { base: 1.8, perKm: 0.16 },
@@ -318,7 +327,10 @@ export function stationsOf(O, specs) {
     }
     if (!node && !want) throw new Error(`no station ${s.name} in OpenStreetMap's data`);
     const at = node ? P(node.id) : O.toXZ(want.lat, want.lon);
-    const platforms = [...ways.values()].filter(w => isPlatform(w) && w.nodes.length >= 2 && w.nodes.every(id => P(id)) && dist(centroid(w.nodes.map(P)), at) < (s.radius ?? 260));
+    // within reach by its nearest point, not its middle: a long terminus's platforms (Paris Nord's, 400 m) have their
+    // middles further off than a short one underground (the RER's 41 to 44, which the Eurostar was laid into)
+    const reachOf = w => { const pts = w.nodes.map(P); let m = dist(pts[0], at); for (let i = 1; i < pts.length; i++) m = Math.min(m, dist(at, toSeg(at, pts[i - 1], pts[i]))); return m; };
+    const platforms = [...ways.values()].filter(w => isPlatform(w) && w.nodes.length >= 2 && w.nodes.every(id => P(id)) && reachOf(w) < (s.radius ?? 260));
     return { ...s, node, p: at, platforms, lat: node ? node.lat : want.lat, lon: node ? node.lon : want.lon };
   });
 }
@@ -371,7 +383,7 @@ export function buildDirection(ctx, stations, dir) {
   };
   let pathNodes = [], pathWays = [];
   const marks = [];   // the path's length before each leg, to go back to
-  const legTo = (k, onlyRing) => {
+  const legTo = (k, onlyRing, nearToo = true) => {
     const bg = beside(stations[k + 1], onlyRing), goalNodes = near(stations[k + 1]);
     const goal = bg ? Object.assign(new Set(), { edges: bg.edges }) : new Set(goalNodes.keys());
     if (!bg && !goalNodes.size) throw new Error(`no track near ${stations[k + 1].name}`);
@@ -380,24 +392,28 @@ export function buildDirection(ctx, stations, dir) {
     else start = [pathNodes[pathNodes.length - 2], pathNodes[pathNodes.length - 1]];
     let leg = shortest(O, graph, start, goal, running, members);
     // a platform no train can reach from here (a bay facing the other way): the track near the station instead
-    if (!leg && bg && onlyRing === undefined) leg = shortest(O, graph, start, new Set(goalNodes.keys()), running, members);
+    if (!leg && bg && onlyRing === undefined && nearToo) leg = shortest(O, graph, start, new Set(goalNodes.keys()), running, members);
     return leg;
   };
   const add = leg => { if (!pathNodes.length) { pathNodes = leg.nodes; pathWays = leg.ways; } else { pathNodes.push(...leg.nodes.slice(2)); pathWays.push(...leg.ways.slice(1)); } };
   for (let k = 0; k + 1 < stations.length; k++) {
     marks[k] = [pathNodes.length, pathWays.length];
-    let leg = legTo(k);
-    // the station before was reached by a platform on another line (a junction station, as Cheadle Hulme): back to it
-    // by each of its platforms in turn, until one goes on
+    // a platform of the next station first; only failing that (and the turn back below), the track near it
+    let leg = legTo(k, undefined, false);
+    // the station before was reached by a platform on another line (a junction station, as Cheadle Hulme; Leyland's
+    // fast-line platform 4, from which no crossover reaches Euxton Balshaw Lane's slow-line platforms): back to it by
+    // each of its platforms in turn, until one goes on to a platform of the next
     const keep = [[...pathNodes], [...pathWays]];
     if (!leg && k > 0) {
       const rings = ringsOf(stations[k]);
       for (let r = 0; r < rings && !leg; r++) {
         pathNodes.length = marks[k - 1][0]; pathWays.length = marks[k - 1][1];
         const back = legTo(k - 1, r); if (!back) continue;
-        add(back); leg = legTo(k);
+        add(back); leg = legTo(k, undefined, false);
       }
+      if (!leg) { pathNodes = [...keep[0]]; pathWays = [...keep[1]]; }
     }
+    if (!leg) leg = legTo(k);
     // the station before reached on a track that doesn't go on: the two stretches as one, from the stop before that,
     // through this station's platforms, to the next
     if (!leg && k > 0) {

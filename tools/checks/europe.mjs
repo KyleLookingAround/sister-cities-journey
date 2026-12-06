@@ -1,7 +1,7 @@
 // Europe on the skeleton (tier 0, docs/decisions/ADR-2026-11-29-tiers.md): journeys across the countries plan with
 // sensible changes and ride end to end on the page, long stretches condensed: Manchester Piccadilly to Fürth, Stockport
 // to Zirndorf (onto the built Fürth line), London to Zürich, Paris to Béziers (onto the built Béziers line) and Brussels
-// to Amsterdam, and on the later stages' lines Zürich to Milan, Madrid to Barcelona and Prague to Vienna. Each loads only the skeleton lines of the countries it goes through, and what it fetches of the
+// to Amsterdam, and on the later stages' lines Zürich to Milan, Madrid to Barcelona, Prague to Vienna, Dublin to Cork, Bratislava to Košice, Helsinki to Tampere, Vienna to Budapest, Zagreb to Split, Athens to Thessaloniki, Tallinn to Tartu and Vilnius to Kaunas. Each loads only the skeleton lines of the countries it goes through, and what it fetches of the
 // skeleton (the index, those countries' lines, the regions' line bodies it rides) stays within budget, gzipped as
 // GitHub Pages serves it.
 // Covers: tools/build-network.mjs tools/line/skeleton-osm.mjs src/sim/skeleton.ts src/sim/network.ts src/sim/condense.ts src/app/network.ts src/boot.ts src/data/network/skeleton/**
@@ -18,6 +18,14 @@ const JOURNEYS = [
   ['zurich-hauptbahnhof', 'milano-centrale', /Z.rich/, /Milano Centrale/, ['CH', 'IT']],
   ['madrid-puerta-de-atocha-almudena-grandes', 'barcelona-sants', /Madrid/, /Barcelona/, ['ES']],
   ['praha-hlavni-nadrazi', 'wien-hauptbahnhof', /Praha/, /Wien/, ['AT', 'CZ']],
+  ['dublin-heuston', 'cork-kent', /Heuston/, /Cork/, ['IE']],
+  ['bratislava-hlavna-stanica', 'kosice', /Bratislava/, /Ko.ice/, ['SK']],
+  ['helsinki', 'tampere', /Helsinki/, /Tampere/, ['FI']],
+  ['wien-hauptbahnhof', 'budapest-keleti', /Wien/, /Budapest/, ['AT', 'HU']],
+  ['zagreb-glavni-kolodvor', 'split', /Zagreb/, /Split/, ['HR']],
+  ['athina', 'thessaloniki', /Αθήνα/, /Θεσσαλονίκη/, ['GR']],
+  ['tallinn', 'tartu', /Tallinn/, /Tartu/, ['EE']],
+  ['vilnius', 'kaunas', /Vilnius/, /Kaunas/, ['LT']],
 ];
 // the most of the skeleton one journey fetches, gzipped (the index, its countries' lines, its regions' bodies)
 const BUDGET_KB = 1600;
@@ -38,6 +46,8 @@ export default async function ({ open, ok, side }) {
       });
       const rails = s?.steps.filter(x => x.kind === 'rail') ?? [];
       ok(`europe: ${from} to ${to} plans and loads`, !!s && rails.length >= 1 && fromName.test(s.from ?? '') && toName.test(s.to ?? ''), JSON.stringify(s && { from: s.from, to: s.to, steps: s.steps.map(x => `${x.kind}:${x.from ?? ''}>${x.to ?? ''}`), countries: s.countries }));
+      // (a world that failed to build once rode unseen: the train in empty space)
+      ok(`europe: ${from} to ${to} builds its world`, await page.evaluate(() => !!window.__view?.stats().world), '');
       if (s?.countries) ok(`europe: ${from} to ${to} loads the lines of ${ccs.join(', ')} only`, JSON.stringify(s.countries) === JSON.stringify(ccs), JSON.stringify(s.countries));
       // what it fetched of the skeleton: the chunks made from its JSON (the index, lines and region files)
       let raw = 0, gz = 0; const names = [];
