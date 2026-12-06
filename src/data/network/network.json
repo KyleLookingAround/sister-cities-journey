@@ -3804,6 +3804,18 @@
       "tgv-haute-picardie",
       "paris-gare-du-nord"
      ]
+    },
+    "stopping": {
+     "stations": [
+      "london-st-pancras-international",
+      "stratford-international",
+      "ebbsfleet-international",
+      "ashford-international",
+      "calais-frethun",
+      "lille-europe",
+      "tgv-haute-picardie",
+      "paris-gare-du-nord"
+     ]
     }
    },
    "twin": "paris-gare-du-nord-london-st-pancras-international"
@@ -19961,7 +19973,7 @@
   {
    "id": "southeastern-semi-fast-london-st-pancras-international-ashford-international-5",
    "corridor": "london-st-pancras-international-paris-gare-du-nord",
-   "path": "main",
+   "path": "stopping",
    "relation": 22432042,
    "service": {
     "operator": "Southeastern",
