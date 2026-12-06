@@ -138,3 +138,18 @@ export function coastKind(t) {
 }
 /** The Overpass query for a box's coast (bb: south, west, north, east). */
 export const coastQuery = bb => `[out:json][timeout:180];(way["natural"~"^(coastline|beach|sand|shingle|cliff)$"](${bb});relation["natural"~"^(beach|sand|shingle)$"](${bb});way["man_made"~"^(sea_wall|seawall|dyke|breakwater|groyne)$"](${bb});way["wall"~"sea"](${bb}););out tags geom;`;
+
+/** The Overpass query for a box's piers (man_made=pier: lines and outlines, multipolygons). */
+export const pierQuery = bb => `[out:json][timeout:180];(way["man_made"="pier"](${bb});relation["man_made"="pier"](${bb}););out tags geom;`;
+/** A square's piers from the map's pier ways ({ tags, pts, closed }): each whole (the page needs all of it for the deck's
+ *  level), in every square it touches (a building on it is lifted onto the deck wherever its square is): `p` a centre
+ *  line with its width (OSM's, else 6 m), `q` an outline. */
+export function squarePiers(ways, x0, z0, x1, z1) {
+  const out = [];
+  for (const w of ways) {
+    if (!w.pts.some(([x, z]) => x >= x0 - 20 && x <= x1 + 20 && z >= z0 - 20 && z <= z1 + 20)) continue;
+    const t = w.tags ?? {}, v = parseFloat(t.width ?? ''), area = w.closed || t.area === 'yes';
+    out.push(area ? { kind: 'q', w: 0, pts: w.pts } : { kind: 'p', w: v > 1 && v < 60 ? v : 6, pts: w.pts });
+  }
+  return out;
+}

@@ -36,6 +36,7 @@ import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type P
 import { Lamps } from './world/lamps.ts';
 import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
+import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
 import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
 import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
@@ -118,6 +119,9 @@ export class BuildingsLayer {
   private hedgeLines = new Map<string, Hedge[]>();
   /** Each square's building footprints (x, z rings), for the contact shade painted into the cover round them. */
   private footprints = new Map<string, number[][]>();
+  /** The piers known so far (every square a pier touches carries it), by where it starts: its outline and, once worked
+   *  out on the ground, its deck's level (src/render/world/piers.ts). */
+  private piers = new Map<string, { ring: number[]; deck: number }>();
   /** What was read and what was left out, for the checks. */
   readonly counts = { pieces: 0, left: 0, trees: 0, treesLeft: 0 };
   /** The street lamps (one mesh a square for the columns, one for their pools of light at night). */
@@ -195,6 +199,7 @@ export class BuildingsLayer {
         : resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
       if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
     }
+    for (const c of sq.coast ?? []) if (c.kind === 'p' || c.kind === 'q') { const k = `${Math.round(c.pts[0]!)},${Math.round(c.pts[1]!)}`; if (!this.piers.has(k)) this.piers.set(k, { ring: pierRing(c), deck: NaN }); }
     for (const q of this.placeBuildings([...sq.pieces, ...rule.sheds])) chunk(q.p.x, q.p.z).list.push(q);
     for (let k = 0; k < sq.chimneys.length; k += 4) {
       const x = sq.chimneys[k]!, z = sq.chimneys[k + 1]!;
@@ -217,7 +222,7 @@ export class BuildingsLayer {
     const lamps = this.lamps.build(sq.cover, this.h) ?? [];
     for (const m of lamps) this.group.add(m);
     const under = underLine(sq.cover, this.h); for (const m of under) this.group.add(m);
-    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
+    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
     this.squares.set(key, square);
     this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
     if (square.crossings) this.group.add(square.crossings.group);
@@ -231,9 +236,17 @@ export class BuildingsLayer {
   }
   /** A square's roads on bridges (src/render/world/bridges.ts), one geometry merged into the square's far buildings
    *  (no draw call of its own): each in its region's style, none over the railway (the line draws its own overbridges). */
-  private bridgeMesh(sq: WorldSquare): THREE.BufferGeometry | null {
-    if (!sq.bridges?.length && !sq.others?.length) return null;
+  private bridgeMesh(sq: WorldSquare, key: string): THREE.BufferGeometry | null {
+    const piers = (sq.coast ?? []).filter(c => c.kind === 'p' || c.kind === 'q');
+    if (!sq.bridges?.length && !sq.others?.length && !piers.length) return null;
     const b = new Builder(), h = this.h, skip = (x: number, z: number) => h.rail.distance(x, z) < 15;
+    // the piers whose middle is in this square (each square it touches knows it; one draws it)
+    const [si, sj] = key.split('_').map(Number) as [number, number];
+    for (const c of piers) {
+      const pier = this.pierOf(c); if (!pier) continue;
+      let mx = 0, mz = 0; const n = pier.ring.length / 2; for (let k = 0; k < n; k++) { mx += pier.ring[k * 2]! / n; mz += pier.ring[k * 2 + 1]! / n; }
+      if (Math.floor(mx / SQUARE) === si && Math.floor(mz / SQUARE) === sj) drawPier(b, pier.ring, pier.deck, (x, z) => h.heightAt(x, z));
+    }
     for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip);
     for (const br of sq.others ?? []) { const st = this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges; drawBridge(b, br, (x, z) => h.heightAt(x, z), br.kind === 'w' ? st?.water ?? 'stone' : st?.rail ?? 'steel', skip, br.kind === 'w' ? 'water' : 'ballast'); }
     return b.empty ? null : b.geometry();
@@ -392,6 +405,23 @@ export class BuildingsLayer {
     if (m instanceof THREE.InstancedMesh) m.dispose(); else if (m instanceof THREE.Mesh) m.geometry.dispose();
   }
 
+  /** A square's pier (K p or K q), its deck's level worked out on the ground the first time it's asked for. */
+  private pierOf(c: { kind: string; w: number; pts: Float32Array }): { ring: number[]; deck: number } | null {
+    const k = `${Math.round(c.pts[0]!)},${Math.round(c.pts[1]!)}`; let p = this.piers.get(k);
+    if (!p) { p = { ring: pierRing(c), deck: NaN }; this.piers.set(k, p); }
+    if (p.ring.length < 6) return null;
+    if (p.deck !== p.deck) p.deck = deckLevel(p.ring, (x, z) => this.h.heightAt(x, z));
+    return p;
+  }
+  /** The deck's level under (x, z) if a known pier is there, else NaN. */
+  private deckUnder(x: number, z: number): number {
+    for (const p of this.piers.values()) {
+      if (!inPierRing(p.ring, x, z)) continue;
+      if (p.deck !== p.deck) p.deck = deckLevel(p.ring, (a, b) => this.h.heightAt(a, b));
+      return p.deck;
+    }
+    return NaN;
+  }
   /** A square's pieces, kept off the line, on their ground. */
   private placeBuildings(pieces: Piece[]): Placed[] {
     const h = this.h, out: Placed[] = [];
@@ -406,6 +436,9 @@ export class BuildingsLayer {
         const k2 = (k + 2) % cs.length, ex = cs[k2]! - cs[k]!, ez = cs[k2 + 1]! - cs[k + 1]!, n = Math.floor(Math.hypot(ex, ez) / WALL_STEP);
         for (let j = 1; j <= n; j++) lo = Math.min(lo, h.heightAt(cs[k]! + ex * j / (n + 1), cs[k + 1]! + ez * j / (n + 1)));
       }
+      // a building on a pier stands on its deck (src/render/world/piers.ts), not on the beach under it
+      const on = this.deckUnder(q.x, q.z);
+      if (on === on) { out.push({ p: q, cs, y0: on - 0.3, base: on, y1: on + q.lift + q.h, near: h.rail.distance(q.x, q.z) < LINE_NEAR }); continue; }
       const base = (sum / (cs.length / 2) + h.heightAt(q.x, q.z)) / 2;
       out.push({ p: q, cs, y0: lo - 0.6, base, y1: base + q.lift + q.h, near: h.rail.distance(q.x, q.z) < LINE_NEAR });
     }
@@ -705,7 +738,8 @@ export class BuildingsLayer {
       // the sea (tools/line/coast.mjs: closed from OSM's coastline) the water's colour, open to the sky, no reed bank; an
       // island cut back out of it to the bare ground; sand, shingle and beaches over its edge
       if (c.cls === 'l') { trace(c.pts); g.closePath(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; continue; }
-      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours[c.cls]!; g.fill(); continue; }
+      // (the sea's edge carried 1.5 m landward, so no seam of bare ground opens between it and a beach drawn over it)
+      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours[c.cls]!; g.fill(); if (c.cls === 'u') { g.strokeStyle = C.colours.u!; g.lineWidth = 3; g.stroke(); } continue; }
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts); g.closePath();
       // water: a bank of reeds and scrub round it, then a margin of wet mud and stones at the water's edge (the fill
@@ -759,7 +793,7 @@ export class BuildingsLayer {
     }
     // the coast's lines: a sea wall's or a breakwater's stone at its width, a cliff's face a band of rock
     for (const c of list) {
-      if (c.cls[0] !== 'K') continue;
+      if (c.cls[0] !== 'K' || c.cls === 'Kp' || c.cls === 'Kq') continue;   // (piers are built, not painted)
       trace(c.pts); g.strokeStyle = c.cls === 'Kc' ? C.colours.rock! : C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke();
     }
     // the sea's edge (docs/ART.md, Water): shallow water a few metres out from the beaches and the sea walls, and a line
