@@ -2,7 +2,8 @@
 // the sea on the right as an area bounded by the coast and the box's edge with the right corners; the same coast the
 // other way round gives the other half; a bay entering and leaving by one edge; an island wholly in the box is land
 // (wound with the land on its left); a box with no coastline in it is sea or land by the nearest coast's side; ways
-// joined end to end into one chain, and a closed ring found closed.
+// joined end to end into one chain, and a closed ring found closed. A terrain grid's samples at sea (the base's sea,
+// beyond the squares) as a mask, and the mask as runs and back, the page's reading the same.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -52,4 +53,19 @@ test('ways joined end to end into chains', () => {
   const open = ch.find((c: any) => !c.closed);
   assert.deepEqual(open.pts, [[0, 0], [1, 0], [2, 0]]);
   assert.ok(ch.some((c: any) => c.closed));
+});
+
+test('the samples of a grid at sea, as runs and back', async () => {
+  const { seaRuns } = await import('../src/render/terrain.ts');
+  // the coast west to east along z = 100: samples every 32 m from z 0, 9 a side; rows at z 128 and on are at sea
+  const line = [{ pts: [[-500, 100], [1000, 100]], closed: false }];
+  const m: Uint8Array = coast.seaMask(line, 0, 0, 32, 9);
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) assert.equal(m[j * 9 + i], j * 32 > 100 ? 1 : 0, `${i},${j}`);
+  const runs: string = coast.maskRuns(m);
+  assert.deepEqual([...coast.runsMask(runs, 81)], [...m]);
+  assert.deepEqual([...seaRuns(runs, 81)], [...m]);
+  // none at sea: no runs; far out at sea (no coast crosses the grid, the nearest's sea side): all of it
+  assert.equal(coast.maskRuns(new Uint8Array(81)), '');
+  assert.ok(coast.seaMask(line, 0, 2000, 32, 9).every((v: number) => v === 1));
+  assert.ok(coast.seaMask(line, 0, -2000, 32, 9).every((v: number) => v === 0));
 });

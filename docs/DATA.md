@@ -101,7 +101,7 @@ What it can't do yet: draw a line's own gauge (the Albula line's metre gauge is 
 
 ### Terrain: `src/data/terrain/`
 
-- `base.json` is bundled with the page: the ground every 128 m over the whole area (the line, 1.2 km beyond each end, and 3.5 km round that, for the horizon), every 32 m in 1 km blocks within 1.6 km of the line, and the rail's real level along each rail leg (`rail`: x and z in decimetres and the level in centimetres, every 10 m).
+- `base.json` is bundled with the page: the ground every 128 m over the whole area (the line, 1.2 km beyond each end, and 3.5 km round that, for the horizon), every 32 m in 1 km blocks within 1.6 km of the line, and the rail's real level along each rail leg (`rail`: x and z in decimetres and the level in centimetres, every 10 m). Where OSM's coastline is within 20 km, `sea` marks the samples at sea (`node tools/line/junctions.mjs --line <id> --sea`, after the base is made: each far tile and block whose samples reach the sea, its runs alternately land and sea from land in base 36 joined by dots, those samples set to the sea's one level, the median of the base's own sea samples within 6 m of the datum, in `sea.level`); the coastline is fetched a half-degree cell at a time and cached in `data/raw/coastline/`. The build carries each tile's and block's sea in its chunk.
 - `fine/<i>_<j>.txt`: the ground every 2 m over a 256 m square, for every square within 100 m of the line, fetched as the train comes near.
 - `spans.json` is the tool's input: the long bridges, where the rail level is taken straight across because the terrain model has no bridges (Stockport Viaduct, and the arches into Piccadilly with its platforms' level from memory). Each says where its numbers came from.
 

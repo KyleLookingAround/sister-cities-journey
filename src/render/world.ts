@@ -56,7 +56,7 @@ const REGION_WORLD = import.meta.glob<string>('../data/regions/*/world/*.txt', {
 // each set's terrain base is streamed (docs/DESIGN.md, Loading): a small index of its own (vite.config.ts, chunkedBases)
 // and a chunk per 8 km square of the frame, those round the start loaded before the world is made (loadTerrain), the
 // rest as the train nears them (createWorld's look); so the main script carries only the Stockport tiles'
-type BasePart = Pick<TerrainData, 'tiles' | 'near' | 'rail'>;
+type BasePart = Pick<TerrainData, 'tiles' | 'near' | 'rail' | 'sea'>;
 interface ChunkedBase { meta: TerrainData; size: number; chunks: Record<string, string | (() => Promise<BasePart>)> }
 const REGION_BASE = import.meta.glob('../data/regions/*/terrain/base.json', { query: '?chunked', import: 'default' }) as Record<string, () => Promise<ChunkedBase>>;
 const BASES = new Map<string, ChunkedBase>();

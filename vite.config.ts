@@ -30,16 +30,19 @@ function splitTracks(t: Tracks): Map<string, { pieces: Tracks['pieces']; nodes: 
   for (const n of t.nodes) at(trackKey(n.at[0], n.at[1])).nodes.push(n);
   return out;
 }
-type Base = { tiles?: Record<string, string>; near?: Record<string, string>; rail?: { leg: string; step: number; xyz: number[] }[]; cell: number; tile: number; block: number; [k: string]: unknown };
+type Base = { tiles?: Record<string, string>; near?: Record<string, string>; sea?: { far?: Record<string, string>; near?: Record<string, string>; level?: number; note?: string }; rail?: { leg: string; step: number; xyz: number[] }[]; cell: number; tile: number; block: number; [k: string]: unknown };
 function chunkedBases(): Plugin {
-  const PREFIX = '\0chunked:', parsed = new Map<string, Map<string, { tiles: Record<string, string>; near: Record<string, string>; rail: NonNullable<Base['rail']> }>>();
+  const PREFIX = '\0chunked:', parsed = new Map<string, Map<string, unknown>>();
   const notes = (k: string) => /note$/i.test(k);
   const split = (file: string, b: Base) => {
-    const out = new Map<string, { tiles: Record<string, string>; near: Record<string, string>; rail: NonNullable<Base['rail']> }>();
+    type Chunk = { tiles: Record<string, string>; near: Record<string, string>; rail: NonNullable<Base['rail']>; sea?: { far: Record<string, string>; near: Record<string, string> } };
+    const out = new Map<string, Chunk>();
     const at = (x: number, z: number) => { const k = `${Math.floor(x / CHUNK)}_${Math.floor(z / CHUNK)}`; let c = out.get(k); if (!c) { c = { tiles: {}, near: {}, rail: [] }; out.set(k, c); } return c; };
+    // (a tile's or block's sea, tools/line/junctions.mjs --sea, goes with it)
+    const seaOf = (c: Chunk) => c.sea ??= { far: {}, near: {} };
     const far = b.cell * b.tile, near = b.cell * b.block;
-    for (const [key, t] of Object.entries(b.tiles ?? {})) { const [i, j] = key.split(',').map(Number) as [number, number]; at(i * far + 1, j * far + 1).tiles[key] = t; }
-    for (const [key, t] of Object.entries(b.near ?? {})) { const [i, j] = key.split(',').map(Number) as [number, number]; at(i * near + 1, j * near + 1).near[key] = t; }
+    for (const [key, t] of Object.entries(b.tiles ?? {})) { const [i, j] = key.split(',').map(Number) as [number, number]; const c = at(i * far + 1, j * far + 1); c.tiles[key] = t; const sf = b.sea?.far?.[key]; if (sf) seaOf(c).far[key] = sf; }
+    for (const [key, t] of Object.entries(b.near ?? {})) { const [i, j] = key.split(',').map(Number) as [number, number]; const c = at(i * near + 1, j * near + 1); c.near[key] = t; const sn = b.sea?.near?.[key]; if (sn) seaOf(c).near[key] = sn; }
     // each leg's rail cut where it crosses into another chunk, the point before carried over so no segment is lost
     for (const r of b.rail ?? []) {
       let cur: number[] | null = null, ck = '';
@@ -69,7 +72,7 @@ function chunkedBases(): Plugin {
       const chunks: Map<string, unknown> = tracks ? splitTracks(b as unknown as Tracks) : parsed.get(file) ?? split(file, b);
       const empty = tracks ? { pieces: [], nodes: [] } : { tiles: {}, near: {}, rail: [] };
       if (part !== 'index') return `export default ${JSON.stringify(chunks.get(part) ?? empty)};`;
-      const meta = Object.fromEntries(Object.entries(b).filter(([k]) => !notes(k) && !(k in empty)));
+      const meta = Object.fromEntries(Object.entries(b).filter(([k]) => !notes(k) && !(k in empty) && k !== 'sea'));
       // built: each chunk a JSON file fetched (so a failed fetch can be tried again); served live: a module
       const strip = (o: unknown): unknown => Array.isArray(o) ? o.map(strip) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => !notes(k)).map(([k, v]) => [k, strip(v)])) : o;
       const list = [...chunks.entries()].map(([k, c]) => {

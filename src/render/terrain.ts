@@ -57,11 +57,20 @@ export interface TerrainData {
   /** where the heights are from: a coarse model ('copernicus', the skeleton lines' 'dem' and 'flat', 'mixed') or a
    *  survey (England's LIDAR 'ea', a German state's DGM1); absent for the first slice's (the LIDAR) */
   source?: string;
+  /** the sea beyond the world squares (tools/line/junctions.mjs --sea): per far tile and block ("i,j") its samples at
+   *  sea as runs, alternately land and sea from land, in base 36 joined by dots; drawn the water's colour */
+  sea?: { far?: Record<string, string>; near?: Record<string, string>; level?: number; note?: string };
+}
+/** A grid's samples at sea (1) from its runs (TerrainData's sea). */
+export function seaRuns(s: string, len: number): Uint8Array {
+  const m = new Uint8Array(len); let k = 0, v = 0;
+  for (const r of s.split('.')) { const n = parseInt(r, 36); if (v) m.fill(1, k, Math.min(len, k + n)); k += n; v ^= 1; }
+  return m;
 }
 export const BASE = baseJson as TerrainData;
 
 /** A square grid of samples: its corner, cell and samples a side. */
-interface Grid { x0: number; z0: number; cell: number; n: number; v: Float32Array }
+interface Grid { x0: number; z0: number; cell: number; n: number; v: Float32Array; sea?: Uint8Array }
 /** Bilinear in whichever grid of a map (keyed by its index "i,j" or "i_j", `size` m a side) holds the point; NaN if none. */
 function sample(map: Map<string, Grid>, size: number, sep: string, x: number, z: number): number {
   const i = Math.floor(x / size), j = Math.floor(z / size), g = map.get(i + sep + j); if (!g) return NaN;
@@ -402,19 +411,19 @@ export class Heights {
   }
   /** More of the base: far tiles, blocks and rail (a stretch streamed in as the train nears it, docs/DESIGN.md,
    *  Loading); a tile or block already in from a set of the same or a lower rank stays as it is. Returns the blocks added. */
-  addBase(part: Partial<Pick<TerrainData, 'tiles' | 'near' | 'rail'>>, rank = 0): string[] {
+  addBase(part: Partial<Pick<TerrainData, 'tiles' | 'near' | 'rail' | 'sea'>>, rank = 0): string[] {
     const data = this.data, n = this.farSize / data.farCell + 1, b = this.bounds, added: string[] = [], far: string[] = [];
     const take = (key: string): boolean => { const r = this.ranks.get(key); if (r !== undefined && r <= rank) return false; this.ranks.set(key, rank); return true; };
     for (const [key, text] of Object.entries(part.tiles ?? {})) {
       if (!take('f' + key)) continue;
       far.push(key);
-      const [i, j] = key.split(',').map(Number) as [number, number], g = { x0: i * this.farSize, z0: j * this.farSize, cell: data.farCell, n, v: decodeGrid(text, n, n) };
+      const [i, j] = key.split(',').map(Number) as [number, number], sf = part.sea?.far?.[key], g: Grid = { x0: i * this.farSize, z0: j * this.farSize, cell: data.farCell, n, v: decodeGrid(text, n, n), ...(sf ? { sea: seaRuns(sf, n * n) } : {}) };
       this.far.set(key, g); b.x0 = Math.min(b.x0, g.x0); b.z0 = Math.min(b.z0, g.z0); b.x1 = Math.max(b.x1, g.x0 + this.farSize); b.z1 = Math.max(b.z1, g.z0 + this.farSize);
     }
     for (const [key, text] of Object.entries(part.near ?? {})) {
       if (!take('n' + key)) continue;
-      const [i, j] = key.split(',').map(Number) as [number, number], m = data.block + 1;
-      this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m) }); added.push(key);
+      const [i, j] = key.split(',').map(Number) as [number, number], m = data.block + 1, sn = part.sea?.near?.[key];
+      this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m), ...(sn ? { sea: seaRuns(sn, m * m) } : {}) }); added.push(key);
     }
     if (part.rail?.length) { this.rail.add(part.rail); this.railData.push(...part.rail); this.formation?.refresh(...this.rail.box); }
     if (added.length || far.length) this.onAdd?.(far, added);
@@ -471,7 +480,10 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
     // and only a real cutting's or embankment's side, metres high, goes brown
     const a0 = Math.max(0, a - r), a1 = Math.min(m - 1, a + r), b0 = Math.max(0, b - r), b1 = Math.min(m - 1, b + r);
     const sx = (at(a1, b) - at(a0, b)) / (cell * Math.max(1, a1 - a0)), sz = (at(a, b1) - at(a, b0)) / (cell * Math.max(1, b1 - b0));
-    shade(c, Math.hypot(sx, sz), grass, bank); col[k * 3] = c.r * 255; col[k * 3 + 1] = c.g * 255; col[k * 3 + 2] = c.b * 255;
+    shade(c, Math.hypot(sx, sz), grass, bank);
+    // the sea beyond the world squares: the cover's water colour, which the ground's shader takes as water
+    if (g.sea?.[Math.min(g.n - 1, b * step) * g.n + Math.min(g.n - 1, a * step)]) c.copy(seaColour());
+    col[k * 3] = c.r * 255; col[k * 3 + 1] = c.g * 255; col[k * 3 + 2] = c.b * 255;
   }
   const idx: number[] = [];
   for (let b = 0; b < m - 1; b++) for (let a = 0; a < m - 1; a++) {
@@ -486,6 +498,8 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
   return geo;
 }
 const COL = new THREE.Color();
+let SEA: THREE.Color | null = null;
+const seaColour = () => SEA ??= mapColor('cover-water', '#3c5464');
 
 /** The ground's own detail, in the shader from where it is (docs/ART.md, Ground): broad patches of lusher and drier
  * grass and a patchwork of plots (some of them the season's arable crops, by the region's share, src/render/land.ts),
