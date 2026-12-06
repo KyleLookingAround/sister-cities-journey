@@ -94,10 +94,16 @@ if (process.argv[1]?.endsWith('stopping.mjs')) {
   console.log(`${far} of ${all} calling points stand more than ${LIMIT} m from a mapped platform${write ? `; ${made} stopping paths written` : ''}`);
 }
 
+/** Boxes fetched together. */
+const FETCH_AT_ONCE = 4;
+
 /** The path's stopping twin: OSM's running lines from its start to its end, beside each calling platform in turn. */
 async function stoppingPath(c, pid, sid, res) {
   const P = c.paths[pid], lat0 = latOf(c, P.track[0][0]), { xy, ll } = frame(lat0);
-  const els = merge(await Promise.all(boxesAlong(P.track, 360, 260).map(async b => fetchBox(b, 'osm-route'))));
+  // (a few boxes at a time: a long line has thousands, and all at once they time out)
+  const boxes = boxesAlong(P.track, 360, 260), got = [];
+  for (let i = 0; i < boxes.length; i += FETCH_AT_ONCE) got.push(...await Promise.all(boxes.slice(i, i + FETCH_AT_ONCE).map(b => fetchBox(b, 'osm-route'))));
+  const els = merge(got);
   const O = indexOsm(els, { lat: lat0, lon: 0 }, (la, lo) => xy(la, lo)), graph = railGraph(O);
   const old = P.track.map(([la, lo]) => xy(la, lo)), oldRun = runOf(old);
   // the old path's ways, kept to elsewhere; the ends: the graph's nodes at the old path's first and last points
