@@ -18,16 +18,21 @@ night, a muddy margin round water, and contact shade round building feet painted
 - A sharper look at night ground from the golden views once they land.
 - Shallow water near the edge (lighter, greener) in the cover shader.
 - Roof courses (slates and tiles) close up in the façade shader.
-- Field pattern aliasing: one Albula hayfield shows a coarse lattice from high (a pattern pitch near the texel).
 
 ## Found
 
 - Building in other streams' areas, done as the minimum and noted here: junctions' `src/render/buildings.ts` (the
   cover painting: field kinds, shore margin, contact shade; the water shader), `src/render/terrain.ts` (`groundDetail`:
   the grass retint and close-up texture; moorland left as it was) and `src/render/world/facade.ts` (house window eras).
-  The owner was messaged on 5 December before stage 2 and hadn't answered.
-- Three desktop-High perf moments (walk-in-concourse, levenshulme, decals-cutting) were a few draw calls over their
-  budgets on the coordinator's branch on 5 December (e1e5e50), the same as before these changes.
+  The owner was messaged on 5 December before stage 2 and agreed (keep the bank under the water; the sea 'u' and
+  beaches 'n' get no extra margin).
+- The comb of dark straight lines over far fields and water (Exeter to Plymouth, found by junctions, 6 December) was the
+  cover painting: each field's edge stroke drew the canvas's last path, its stripes, unclipped across the whole square
+  (restore() doesn't put the path back). Fixed by tracing the outline again. Fixed on the way: the far cover layer is
+  painted at its own size instead of shrunk from the near one (a moiré of fine stripes); the shaders' sin hashes are
+  now sin-free and wrapped (exact far from the origin); every noise octave in the ground, cover and weather shaders
+  fades before a pixel covers a fifth of its cell; field patterns are never drawn finer than 4 px.
+- Junctions' coast at Dawlish Warren leaves a strip of no cover between the sand and the sea (passed on).
 
 ## Suggestions
 

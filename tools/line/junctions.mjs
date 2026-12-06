@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { BUCKET, PUBLIC, put } from './storage.mjs';
 import { clipLine, simplify, pointsCode } from './barriers.mjs';
-import { chains, clipRing, coastKind, coastQuery, inSea, seaAreas } from './coast.mjs';
+import { chains, clipRing, coastKind, coastQuery, inSea, pierQuery, seaAreas, squarePiers } from './coast.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2), opts = n => args.flatMap((a, i) => a === n ? [args[i + 1]] : []);
@@ -160,6 +160,27 @@ async function coastData(region, F, bi, bj) {
 /** A line simplified, a closed one (its last point its first) as a ring, closed again (simplify alone would take its
  *  two ends as one point and keep nothing between). */
 const simplifyAny = (pts, tol) => { const n = pts.length; if (n > 3 && pts[0][0] === pts[n - 1][0] && pts[0][1] === pts[n - 1][1]) { const r = simplify(pts.slice(0, -1), tol); return [...r, r[0]]; } return simplify(pts, tol); };
+// the piers, a block a query, cached in data/raw/piers-<region>/
+const pierBlocks = new Map();
+async function pierData(region, F, bi, bj) {
+  const key = `${region}:${bi}_${bj}`; if (pierBlocks.has(key)) return pierBlocks.get(key);
+  const p = (async () => {
+    const dir = join(root, 'data/raw', `piers-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
+    let data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+    if (!data) {
+      const m = 60, [n, w] = F.toLatLon(bi * BLOCK * SQ - m, bj * BLOCK * SQ - m), [s, e] = F.toLatLon((bi + 1) * BLOCK * SQ + m, (bj + 1) * BLOCK * SQ + m);
+      data = await overpass(pierQuery(`${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}`));
+      writeFileSync(file, JSON.stringify(data));
+    }
+    const out = [], g = geom => geom.map(q => F.toGame(q.lat, q.lon)), same = (a, b) => a.lat === b.lat && a.lon === b.lon;
+    for (const e of data.elements) {
+      if (e.type === 'way' && e.geometry?.length >= 2) out.push({ id: `w${e.id}`, tags: e.tags ?? {}, pts: simplifyAny(g(e.geometry), 0.4), closed: e.geometry.length > 3 && same(e.geometry[0], e.geometry[e.geometry.length - 1]) });
+      else if (e.type === 'relation') for (const m of e.members ?? []) if (m.type === 'way' && m.role === 'outer' && m.geometry?.length >= 4) out.push({ id: `r${e.id}w${m.ref}`, tags: e.tags ?? {}, pts: simplifyAny(g(m.geometry), 0.4), closed: true });
+    }
+    return out;
+  })();
+  pierBlocks.set(key, p); return p;
+}
 /** A square's sea (and islands), beaches and coast lines from the coast's ways round it. */
 export function squareCoast(ways, si, sj) {
   const x0 = si * SQ - 20, z0 = sj * SQ - 20, x1 = (si + 1) * SQ + 20, z1 = (sj + 1) * SQ + 20;
@@ -190,6 +211,10 @@ async function remake(key, text, region, F) {
   // the neighbours give the nearest coast for a square no coast crosses)
   const cw = new Map(); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const w of await coastData(region, F, Math.floor(si / BLOCK) + di, Math.floor(sj / BLOCK) + dj)) cw.set(w.id, w);
   const co = squareCoast([...cw.values()], si, sj);
+  // the piers touching the square (its block's answer has every pier crossing the block; the neighbours' for one that
+  // starts in the next block and reaches this square)
+  const pw = new Map(); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const w of await pierData(region, F, Math.floor(si / BLOCK) + di, Math.floor(sj / BLOCK) + dj)) pw.set(w.id, w);
+  co.lines.push(...squarePiers([...pw.values()], si * SQ, sj * SQ, (si + 1) * SQ, (sj + 1) * SQ));
   const keep = lines.slice(1).filter(l => l && l[0] !== 'Q' && l[0] !== 'W' && l[0] !== 'J' && l[0] !== 'K' && !/^A[uln]/.test(l));
   // the sea first and the islands cut out of it (the land's own cover paints over), the beaches after the rest
   const out = [...co.sea.map(r => areaLine('u', r, si, sj)), ...co.land.map(r => areaLine('l', r, si, sj)), ...keep, ...co.sand.map(r => areaLine('n', r, si, sj)), ...co.lines.map(c => coastLine(c, si, sj)),

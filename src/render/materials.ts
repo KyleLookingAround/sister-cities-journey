@@ -74,13 +74,15 @@ export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStanda
 }`);
     s.fragmentShader = `varying vec3 vWxN; varying vec3 vWxP;
 uniform float uSnow; uniform float uWet; uniform float uFrost; uniform vec3 uSnowCol; uniform vec3 uRime; uniform vec3 uRock;
-float wxHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+float wxHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float wxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(wxHash(i), wxHash(i + vec2(1.0, 0.0)), f.x), mix(wxHash(i + vec2(0.0, 1.0)), wxHash(i + vec2(1.0, 1.0)), f.x), f.y); }
 ` + s.fragmentShader.replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
 if (uSnow + uWet + uFrost > 0.0) {
   float up = smoothstep(0.45, 0.85, normalize(vWxN).y);
-  float n = wxNoise(vWxP.xz / 7.0) * 0.6 + wxNoise(vWxP.xz / 1.7) * 0.4;
+  // (eased to its mean before a pixel covers a fifth of a cell, so wet or snowy ground far off has no lattice)
+  float wfw = length(fwidth(vWxP.xz));
+  float n = mix(wxNoise(vWxP.xz / 7.0), 0.5, smoothstep(1.4, 3.5, wfw)) * 0.6 + mix(wxNoise(vWxP.xz / 1.7), 0.5, smoothstep(0.34, 0.85, wfw)) * 0.4;
   diffuseColor.rgb *= 1.0 - 0.3 * uWet * up;
   diffuseColor.rgb = mix(diffuseColor.rgb, uRime, uFrost * up * (0.25 + 0.2 * n));
   // snow holds on slopes up to about 60 degrees (the railway's cut and filled banks among them), thinning to the
@@ -123,7 +125,7 @@ vClumpW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
 vClumpW = (modelMatrix * vec4(transformed, 1.0)).xyz;
 #endif`);
     s.fragmentShader = `varying vec3 vClumpW;
-float kHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float kHash(vec3 p) { vec3 p3 = fract(mod(p, 4096.0) * 0.1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 float kNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(kHash(i), kHash(i + vec3(1,0,0)), f.x), mix(kHash(i + vec3(0,1,0)), kHash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(kHash(i + vec3(0,0,1)), kHash(i + vec3(1,0,1)), f.x), mix(kHash(i + vec3(0,1,1)), kHash(i + vec3(1,1,1)), f.x), f.y), f.z); }

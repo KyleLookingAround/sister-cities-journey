@@ -36,6 +36,7 @@ import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type P
 import { Lamps } from './world/lamps.ts';
 import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
+import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
 import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
 import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
@@ -118,6 +119,9 @@ export class BuildingsLayer {
   private hedgeLines = new Map<string, Hedge[]>();
   /** Each square's building footprints (x, z rings), for the contact shade painted into the cover round them. */
   private footprints = new Map<string, number[][]>();
+  /** The piers known so far (every square a pier touches carries it), by where it starts: its outline and, once worked
+   *  out on the ground, its deck's level (src/render/world/piers.ts). */
+  private piers = new Map<string, { ring: number[]; deck: number }>();
   /** What was read and what was left out, for the checks. */
   readonly counts = { pieces: 0, left: 0, trees: 0, treesLeft: 0 };
   /** The street lamps (one mesh a square for the columns, one for their pools of light at night). */
@@ -195,6 +199,7 @@ export class BuildingsLayer {
         : resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
       if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
     }
+    for (const c of sq.coast ?? []) if (c.kind === 'p' || c.kind === 'q') { const k = `${Math.round(c.pts[0]!)},${Math.round(c.pts[1]!)}`; if (!this.piers.has(k)) this.piers.set(k, { ring: pierRing(c), deck: NaN }); }
     for (const q of this.placeBuildings([...sq.pieces, ...rule.sheds])) chunk(q.p.x, q.p.z).list.push(q);
     for (let k = 0; k < sq.chimneys.length; k += 4) {
       const x = sq.chimneys[k]!, z = sq.chimneys[k + 1]!;
@@ -217,7 +222,7 @@ export class BuildingsLayer {
     const lamps = this.lamps.build(sq.cover, this.h) ?? [];
     for (const m of lamps) this.group.add(m);
     const under = underLine(sq.cover, this.h); for (const m of under) this.group.add(m);
-    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
+    const square: Square = { key, chunks, lamps, under, bridges: this.bridgeMesh(sq, key), crossings: this.crossingKit(sq), farList: [], farKey: '', farBuildings: null, farBKey: '' };
     this.squares.set(key, square);
     this.farTrees(square, Infinity, Infinity); this.drawFarTrees(); this.farBuildings(square);
     if (square.crossings) this.group.add(square.crossings.group);
@@ -231,9 +236,17 @@ export class BuildingsLayer {
   }
   /** A square's roads on bridges (src/render/world/bridges.ts), one geometry merged into the square's far buildings
    *  (no draw call of its own): each in its region's style, none over the railway (the line draws its own overbridges). */
-  private bridgeMesh(sq: WorldSquare): THREE.BufferGeometry | null {
-    if (!sq.bridges?.length && !sq.others?.length) return null;
+  private bridgeMesh(sq: WorldSquare, key: string): THREE.BufferGeometry | null {
+    const piers = (sq.coast ?? []).filter(c => c.kind === 'p' || c.kind === 'q');
+    if (!sq.bridges?.length && !sq.others?.length && !piers.length) return null;
     const b = new Builder(), h = this.h, skip = (x: number, z: number) => h.rail.distance(x, z) < 15;
+    // the piers whose middle is in this square (each square it touches knows it; one draws it)
+    const [si, sj] = key.split('_').map(Number) as [number, number];
+    for (const c of piers) {
+      const pier = this.pierOf(c); if (!pier) continue;
+      let mx = 0, mz = 0; const n = pier.ring.length / 2; for (let k = 0; k < n; k++) { mx += pier.ring[k * 2]! / n; mz += pier.ring[k * 2 + 1]! / n; }
+      if (Math.floor(mx / SQUARE) === si && Math.floor(mz / SQUARE) === sj) drawPier(b, pier.ring, pier.deck, (x, z) => h.heightAt(x, z));
+    }
     for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip);
     for (const br of sq.others ?? []) { const st = this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges; drawBridge(b, br, (x, z) => h.heightAt(x, z), br.kind === 'w' ? st?.water ?? 'stone' : st?.rail ?? 'steel', skip, br.kind === 'w' ? 'water' : 'ballast'); }
     return b.empty ? null : b.geometry();
@@ -392,6 +405,23 @@ export class BuildingsLayer {
     if (m instanceof THREE.InstancedMesh) m.dispose(); else if (m instanceof THREE.Mesh) m.geometry.dispose();
   }
 
+  /** A square's pier (K p or K q), its deck's level worked out on the ground the first time it's asked for. */
+  private pierOf(c: { kind: string; w: number; pts: Float32Array }): { ring: number[]; deck: number } | null {
+    const k = `${Math.round(c.pts[0]!)},${Math.round(c.pts[1]!)}`; let p = this.piers.get(k);
+    if (!p) { p = { ring: pierRing(c), deck: NaN }; this.piers.set(k, p); }
+    if (p.ring.length < 6) return null;
+    if (p.deck !== p.deck) p.deck = deckLevel(p.ring, (x, z) => this.h.heightAt(x, z));
+    return p;
+  }
+  /** The deck's level under (x, z) if a known pier is there, else NaN. */
+  private deckUnder(x: number, z: number): number {
+    for (const p of this.piers.values()) {
+      if (!inPierRing(p.ring, x, z)) continue;
+      if (p.deck !== p.deck) p.deck = deckLevel(p.ring, (a, b) => this.h.heightAt(a, b));
+      return p.deck;
+    }
+    return NaN;
+  }
   /** A square's pieces, kept off the line, on their ground. */
   private placeBuildings(pieces: Piece[]): Placed[] {
     const h = this.h, out: Placed[] = [];
@@ -406,6 +436,9 @@ export class BuildingsLayer {
         const k2 = (k + 2) % cs.length, ex = cs[k2]! - cs[k]!, ez = cs[k2 + 1]! - cs[k + 1]!, n = Math.floor(Math.hypot(ex, ez) / WALL_STEP);
         for (let j = 1; j <= n; j++) lo = Math.min(lo, h.heightAt(cs[k]! + ex * j / (n + 1), cs[k + 1]! + ez * j / (n + 1)));
       }
+      // a building on a pier stands on its deck (src/render/world/piers.ts), not on the beach under it
+      const on = this.deckUnder(q.x, q.z);
+      if (on === on) { out.push({ p: q, cs, y0: on - 0.3, base: on, y1: on + q.lift + q.h, near: h.rail.distance(q.x, q.z) < LINE_NEAR }); continue; }
       const base = (sum / (cs.length / 2) + h.heightAt(q.x, q.z)) / 2;
       out.push({ p: q, cs, y0: lo - 0.6, base, y1: base + q.lift + q.h, near: h.rail.distance(q.x, q.z) < LINE_NEAR });
     }
@@ -652,13 +685,14 @@ export class BuildingsLayer {
   private paint(key: string, list: Cover[]): void {
     const C = this.cover, far = C?.far.get(key); if (!C || far === undefined) return;
     this.covers.set(key, list);
-    const big = this.drawCover(key, list); if (!big) return;
-    const g = C.small.getContext('2d', { willReadFrequently: true }); if (!g) return;
-    g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, FAR_PX, FAR_PX); g.drawImage(C.canvas, 0, 0, FAR_PX, FAR_PX);
-    (C.farTex.image.data as Uint8Array).set(g.getImageData(0, 0, FAR_PX, FAR_PX).data, far * FAR_PX * FAR_PX * 4);
+    // the far layer painted at its own size, its patterns judged at its own pixels (shrinking the near layer's fine
+    // stripes to it made a moiré: a lattice of false lines across the far fields and water)
+    const small = this.drawCover(key, list, FAR_PX); if (!small) return;
+    (C.farTex.image.data as Uint8Array).set(small.data, far * FAR_PX * FAR_PX * 4);
     // only this layer sent again (not the whole array)
     C.farTex.addLayerUpdate(far); C.farTex.needsUpdate = true; C.mark(key, 'far', far);
-    const near = C.nearOf.get(key); if (near !== undefined) this.toNear(key, near, big);
+    const near = C.nearOf.get(key);
+    if (near !== undefined) { const big = this.drawCover(key, list); if (big) this.toNear(key, near, big); }
   }
   /** The squares nearest the train get a near layer, the farthest of those that have one giving it up; up to `budget`
    * painted a call. */
@@ -687,10 +721,10 @@ export class BuildingsLayer {
     C.nearTex.addLayerUpdate(layer); C.nearTex.needsUpdate = true; C.mark(key, 'near', layer);
   }
   /** A square's cover drawn at COVER_PX across: each area, then each street. */
-  private drawCover(key: string, list: Cover[]): ImageData | null {
-    const C = this.cover!, g = C.canvas.getContext('2d', { willReadFrequently: true }); if (!g) return null;
-    const [i, j] = key.split('_').map(Number) as [number, number], X = i * SQUARE, Z = j * SQUARE, k = COVER_PX / SQUARE;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, COVER_PX, COVER_PX); g.setTransform(k, 0, 0, k, -X * k, -Z * k);
+  private drawCover(key: string, list: Cover[], px = COVER_PX): ImageData | null {
+    const C = this.cover!, g = (px === COVER_PX ? C.canvas : C.small).getContext('2d', { willReadFrequently: true }); if (!g) return null;
+    const [i, j] = key.split('_').map(Number) as [number, number], X = i * SQUARE, Z = j * SQUARE, k = px / SQUARE;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px); g.setTransform(k, 0, 0, k, -X * k, -Z * k);
     g.lineCap = 'round'; g.lineJoin = 'round';
     const trace = (pts: Float32Array) => { g.beginPath(); for (let q = 0; q < pts.length; q += 2) { const x = pts[q]!, z = pts[q + 1]!; if (q) g.lineTo(x, z); else g.moveTo(x, z); } };
     const k2 = k;
@@ -704,7 +738,8 @@ export class BuildingsLayer {
       // the sea (tools/line/coast.mjs: closed from OSM's coastline) the water's colour, open to the sky, no reed bank; an
       // island cut back out of it to the bare ground; sand, shingle and beaches over its edge
       if (c.cls === 'l') { trace(c.pts); g.closePath(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; continue; }
-      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours[c.cls]!; g.fill(); continue; }
+      // (the sea's edge carried 1.5 m landward, so no seam of bare ground opens between it and a beach drawn over it)
+      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours[c.cls]!; g.fill(); if (c.cls === 'u') { g.strokeStyle = C.colours.u!; g.lineWidth = 3; g.stroke(); } continue; }
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts); g.closePath();
       // water: a bank of reeds and scrub round it, then a margin of wet mud and stones at the water's edge (the fill
@@ -721,8 +756,10 @@ export class BuildingsLayer {
         let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
         for (let q = 0; q < c.pts.length; q += 2) { x0 = Math.min(x0, c.pts[q]!); x1 = Math.max(x1, c.pts[q]!); z0 = Math.min(z0, c.pts[q + 1]!); z1 = Math.max(z1, c.pts[q + 1]!); }
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.hypot(x1 - x0, z1 - z0) / 2 + 2, a = h2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
-        // the drills, furrows, rows or mowing stripes across it at the field's own angle (finer than a texel blends to a tone)
-        const pitch = paint ? Math.max(paint.pitch, 1.6 / k2) : 9;
+        // the drills, furrows, rows or mowing stripes across it at the field's own angle; never closer than 4 px (a pattern
+        // finer than that beats against the cover's pixels into broad false stripes, a moiré), so fine rows are drawn as
+        // every second or third row, the right number of them, and the rest left to the tone
+        const fine = paint ? paint.pitch : 9, pitch = fine * Math.ceil(4 / k2 / fine - 1e-6);
         g.lineWidth = pitch * (paint ? paint.width : 0.5); g.strokeStyle = paint ? paint.ink : 'rgba(255,255,230,0.07)';
         g.beginPath();
         for (let o = -r; o <= r; o += pitch) { g.moveTo(cx + ca * -r - sa * o, cz + sa * -r + ca * o); g.lineTo(cx + ca * r - sa * o, cz + sa * r + ca * o); }
@@ -734,7 +771,7 @@ export class BuildingsLayer {
           g.stroke();
         }
         // an orchard's trees in rows
-        if (paint?.dots) {
+        if (paint?.dots && paint.dots.every * k2 >= 4) {
           const e = paint.dots.every; g.fillStyle = paint.dots.ink; g.beginPath();
           for (let o = -r; o <= r; o += e) for (let t = -r; t <= r; t += e) { const x = cx + ca * t - sa * o, z = cz + sa * t + ca * o; g.moveTo(x + paint.dots.r, z); g.arc(x, z, paint.dots.r, 0, Math.PI * 2); }
           g.fill();
@@ -743,6 +780,9 @@ export class BuildingsLayer {
         if (paint?.headland) { trace(c.pts); g.closePath(); g.strokeStyle = 'rgba(30,40,20,0.14)'; g.lineWidth = 9; g.stroke(); }
         g.restore();
       }
+      // its edge: the outline traced again (the stripes above left their own lines as the canvas's path, and restore()
+      // doesn't put the path back, so stroking it unclipped drew every field's stripes across the whole square)
+      trace(c.pts); g.closePath();
       g.strokeStyle = c.cls === 'a' ? 'rgba(20,30,20,0.45)' : 'rgba(0,0,0,0.2)'; g.lineWidth = c.cls === 'a' ? 1.2 : 2; g.stroke();
     }
     // the waterways mapped only as lines: a bank of reeds and scrub, then the water, a stream at least 1.5 m across
@@ -753,8 +793,25 @@ export class BuildingsLayer {
     }
     // the coast's lines: a sea wall's or a breakwater's stone at its width, a cliff's face a band of rock
     for (const c of list) {
-      if (c.cls[0] !== 'K') continue;
+      if (c.cls[0] !== 'K' || c.cls === 'Kp' || c.cls === 'Kq') continue;   // (piers are built, not painted)
       trace(c.pts); g.strokeStyle = c.cls === 'Kc' ? C.colours.rock! : C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke();
+    }
+    // the sea's edge (docs/ART.md, Water): shallow water a few metres out from the beaches and the sea walls, and a line
+    // of foam where the sea meets them, clipped to the sea so only its side is painted; the beaches painted again over
+    // it. The shallows are the water's own key colour a few levels greener (so the shader still takes them as water and
+    // tints them paler by how far off the key they are, src/render/buildings.ts coverPatch)
+    const seas = list.filter(c => c.cls === 'u'), shores = list.filter(c => c.cls === 'n' || c.cls === 'Kw' || c.cls === 'Kb');
+    if (seas.length && shores.length) {
+      g.save(); g.beginPath();
+      for (const c of seas) { for (let q = 0; q < c.pts.length; q += 2) { if (q) g.lineTo(c.pts[q]!, c.pts[q + 1]!); else g.moveTo(c.pts[q]!, c.pts[q + 1]!); } g.closePath(); }
+      g.clip();
+      for (const [style, wd] of [[C.colours.shallow!, 20], ['rgba(230,236,236,0.28)', 8], [C.colours.foam!, 3.6]] as const) {
+        g.strokeStyle = style;
+        for (const c of shores) { trace(c.pts); if (c.cls === 'n') g.closePath(); g.lineWidth = wd + (c.cls === 'n' ? 0 : Math.max(1.5, c.w)); g.stroke(); }
+      }
+      g.restore();
+      for (const c of shores) if (c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours.n!; g.fill(); }
+      for (const c of shores) if (c.cls !== 'n') { trace(c.pts); g.strokeStyle = C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke(); }
     }
     // the shade at the buildings' feet (docs/ART.md, Coherence): a soft dark band a metre or two round each footprint,
     // where the walls keep the sky's light off the ground, so a building sits in the ground instead of on it
@@ -792,7 +849,7 @@ export class BuildingsLayer {
     }
     g.setLineDash([]); g.globalAlpha = 1;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    return g.getImageData(0, 0, COVER_PX, COVER_PX);
+    return g.getImageData(0, 0, px, px);
   }
 
   /** Every placed piece in the loaded squares (the checks and tests). */
@@ -853,7 +910,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
   const uniforms = {
     uCover: { value: nearTex }, uCoverFar: { value: farTex }, uCoverIdx: { value: index }, uCoverGrid: { value: new THREE.Vector4(i0, j0, w, h) },
     uKeyWater: key('cover-water', '#3c5464'), uKeyYard: key('cover-yard', '#6d6b65'), uKeyCar: key('cover-car', '#5a5a57'), uKeyRoad: key('cover-street', '#4a4a48'), uKeyPave: key('cover-pave', '#7a7871'),
-    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') }, uFillW: FILL,
+    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') }, uFillW: FILL, uShallow: { value: mapColor('water-shallow', '#5f7e78') },
   };
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, r) => {
@@ -862,9 +919,10 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     shader.vertexShader = 'varying vec2 vCoverXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCoverXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     shader.fragmentShader = `varying vec2 vCoverXZ;
 uniform highp sampler2DArray uCover; uniform highp sampler2DArray uCoverFar; uniform sampler2D uCoverIdx; uniform vec4 uCoverGrid;
-uniform vec3 uWater; uniform vec3 uFillW; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
+float gShallow = 0.0;
+uniform vec3 uWater; uniform vec3 uShallow; uniform vec3 uFillW; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
 float cKey(vec3 a, vec3 b) { return 1.0 - smoothstep(0.025, 0.07, distance(a, b)); }
-float cHash(vec2 p) { return fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453); }
+float cHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(cHash(i), cHash(i + vec2(1.0, 0.0)), f.x), mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), f.x), f.y); }
 ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -887,13 +945,16 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       // yards: a patchwork of concrete and tarmac, and the joints between slabs
       vec2 sl = abs(fract(p / 4.0) - 0.5);
       float joint = smoothstep(0.44, 0.49, max(sl.x, sl.y)) * (1.0 - smoothstep(0.15, 0.5, fw));
-      diffuseColor.rgb *= 1.0 + wY * (cNoise(p / 9.0) - 0.5) * 0.35 - wY * joint * 0.12;
+      // (each noise eased out before a pixel covers a fifth of its cell: no lattice far off)
+      diffuseColor.rgb *= 1.0 + wY * (cNoise(p / 9.0) - 0.5) * 0.35 * (1.0 - smoothstep(1.8, 4.5, fw)) - wY * joint * 0.12;
       // car parks and roads: tarmac, patched and stained
-      diffuseColor.rgb *= 1.0 + (wC + wR) * (cNoise(p / 3.0) - 0.5) * 0.22 * (0.5 + 0.5 * nearF) + wC * (cNoise(p / 11.0) - 0.5) * 0.2;
+      diffuseColor.rgb *= 1.0 + (wC + wR) * (cNoise(p / 3.0) - 0.5) * 0.22 * (1.0 - smoothstep(0.6, 1.5, fw)) + wC * (cNoise(p / 11.0) - 0.5) * 0.2 * (1.0 - smoothstep(2.2, 5.5, fw));
       // paving: slabs a touch lighter and darker
-      diffuseColor.rgb *= 1.0 + wP * (cNoise(p / 1.2) - 0.5) * 0.18 * nearF;
+      diffuseColor.rgb *= 1.0 + wP * (cNoise(p / 1.2) - 0.5) * 0.18 * (1.0 - smoothstep(0.24, 0.6, fw));
       // water: a dark body that takes little light (the sky in it, below, does the work)
-      diffuseColor.rgb = mix(diffuseColor.rgb, uWater * 0.42, wW);
+      // (the shallows, painted a few levels greener than the key: paler and greener, the bed showing through)
+      gShallow = clamp((c.g - uKeyWater.g) * 50.0, 0.0, 1.0) * wW;
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(uWater * 0.42, uShallow, gShallow * 0.7), wW);
       gWater = wW; gPaved = clamp(wY + wC + wR + wP, 0.0, 1.0);
     }
   }
@@ -905,7 +966,8 @@ if (gWater > 0.01) {
   // by ripples that tilt it towards the darker sky above and lighter horizon, faded with distance to a steady sheen
   vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), toEye = normalize(vViewPosition);
   float fwW = length(fwidth(vCoverXZ));
-  float ripple = mix(cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4, 0.5, smoothstep(0.5, 4.0, fwW));
+  // (gone before its finest ripples, 1.6 a metre, are under two pixels: no moiré far off)
+  float ripple = mix(cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4, 0.5, smoothstep(0.12, 0.35, fwW));
   float cosT = clamp(dot(up, toEye) + (ripple - 0.5) * 0.18, 0.0, 1.0);
   float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
 #ifdef USE_FOG
@@ -914,7 +976,9 @@ if (gWater > 0.01) {
   vec3 horizonC = uWaterSky;
 #endif
   vec3 skyC = mix(uFillW * 0.55, horizonC, smoothstep(0.15, 0.85, 1.0 - cosT));
-  totalEmissiveRadiance += skyC * gWater * fres * 0.9;
+  // a slow swell: the reflection brighter and darker in long patches, eased out before a pixel covers a fifth of them
+  float swell = mix(cNoise(vCoverXZ * vec2(0.012, 0.03)) * 0.6 + cNoise(vCoverXZ * vec2(0.05, 0.025) + 4.0) * 0.4, 0.5, smoothstep(4.0, 10.0, fwW));
+  totalEmissiveRadiance += skyC * gWater * fres * 0.9 * (0.82 + 0.36 * swell) * (1.0 - 0.5 * gShallow);
 }`);
   };
   mat.customProgramCacheKey = () => prevKey() + '|cover';
@@ -928,6 +992,8 @@ if (gWater > 0.01) {
     b: hex(mapColor('cover-bare', '#6b6c56')), e: hex(mapColor('cover-field', '#76884b')),
     V: hex(mapColor('soil-dry', '#a48d6c')), O: hex(mapColor('cover-park', '#5b7e44')), M: hex(mapColor('field-meadow', '#7f8a4e')), H: hex(mapColor('moor-heather', '#6a5650')),
     shore: hex(mapColor('cover-shore', '#5a5444')),
+    shallow: (() => { const w = mapColor('cover-water', '#3c5464'), r = Math.round(w.clone().convertLinearToSRGB().r * 255) + 2, gg = Math.round(w.clone().convertLinearToSRGB().g * 255) + 5, b = Math.round(w.clone().convertLinearToSRGB().b * 255) + 2; return `rgb(${r},${gg},${b})`; })(),
+    foam: hex(mapColor('foam', '#e6ecec')),
     hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
     u: hex(mapColor('cover-water', '#3c5464')), n: hex(mapColor('cover-sand', '#c2b28a')), stone: hex(mapColor('cover-seawall', '#a39c8c')), rock: hex(mapColor('cover-rock', '#77705f')),
   };
