@@ -378,8 +378,16 @@ function buildTracks(ctx: LineCtx): void {
 
 interface Frame { s: number; x: number; z: number; dx: number; dz: number; y: number; rx: number; rz: number }
 /** One piece of a track: the bed (painted), its shoulders down to the ground, and both rails near and far. */
+/** Every COARSE-th frame of a piece and its last: the bed, its shoulders and the rails' far heads follow these, the
+ *  near rails and sleepers every frame (a gentle curve's chord over 12 m is a few cm off its arc, unseen in the
+ *  ballast; it costs a third of the triangles). */
+const COARSE = 3;
+function coarse(fr: Frame[]): Frame[] { if (fr.length <= 2) return fr; const out: Frame[] = []; for (let i = 0; i < fr.length - 1; i += COARSE) out.push(fr[i]!); out.push(fr[fr.length - 1]!); return out; }
+/** m the rails' far heads sit under the near ones' faces, so where both are drawn (the far heads follow coarser frames)
+ *  the near ones always show. */
+const FAR_SINK = 0.004;
 function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx, street = false): void {
-  const half = BED / 2, top = M.ballastDrop + t.sink, sh = 1.4;
+  const half = BED / 2, top = M.ballastDrop + t.sink, sh = 1.4, co = coarse(fr);
   if (street) {
     // in the street: the rails set flush in the paving, 1.7 m either side of the track's centre, a few mm under the heads
     const pi: number[] = [], w = 1.7;
@@ -387,41 +395,41 @@ function ribbon(cp: CellParts, fr: Frame[], t: DrawnTrack, ctx: LineCtx, street 
     for (let i = 0; i + 1 < fr.length; i++) cp.paving.quad(pi[2 * i]!, pi[2 * i + 1]!, pi[2 * i + 3]!, pi[2 * i + 2]!);
     for (const side of [-1, 1]) {
       const c = side * (M.gauge / 2 + M.railHead / 2);
-      for (const b of [cp.head, cp.headMid]) {
+      for (const [b, fs, dy] of [[cp.head, fr, 0], [cp.headMid, co, FAR_SINK]] as const) {
         const hi: number[] = [];
-        for (const f of fr) for (const [a] of HEAD) { const o = c + a; hi.push(b.v(f.x + f.rx * o, f.y, f.z + f.rz * o, 0, 1, 0, 0, f.s)); }
-        for (let i = 0; i + 1 < fr.length; i++) b.quad(hi[2 * i]!, hi[2 * i + 1]!, hi[2 * i + 3]!, hi[2 * i + 2]!);
+        for (const f of fs) for (const [a] of HEAD) { const o = c + a; hi.push(b.v(f.x + f.rx * o, f.y - dy, f.z + f.rz * o, 0, 1, 0, 0, f.s)); }
+        for (let i = 0; i + 1 < fs.length; i++) b.quad(hi[2 * i]!, hi[2 * i + 1]!, hi[2 * i + 3]!, hi[2 * i + 2]!);
       }
     }
     return;
   }
   // the bed: across [-half, half] at top
   const bi: number[] = [];
-  for (const f of fr) {
+  for (const f of co) {
     const y = f.y - top, v = f.s / BED_ALONG;
     bi.push(cp.bed.v(f.x - f.rx * half, y, f.z - f.rz * half, 0, 1, 0, 0, v), cp.bed.v(f.x + f.rx * half, y, f.z + f.rz * half, 0, 1, 0, 1, v));
   }
-  for (let i = 0; i + 1 < fr.length; i++) cp.bed.quad(bi[2 * i]!, bi[2 * i + 1]!, bi[2 * i + 3]!, bi[2 * i + 2]!);
+  for (let i = 0; i + 1 < co.length; i++) cp.bed.quad(bi[2 * i]!, bi[2 * i + 1]!, bi[2 * i + 3]!, bi[2 * i + 2]!);
   // shoulders: from the bed's edge down and out to the ground (or 0.5 m below the bed, whichever is lower, so no gap)
   for (const side of [-1, 1]) {
     const si: number[] = [];
-    for (const f of fr) {
+    for (const f of co) {
       const ex = f.x + f.rx * half * side, ez = f.z + f.rz * half * side, ox = f.x + f.rx * (half + sh) * side, oz = f.z + f.rz * (half + sh) * side;
       // a gentle cess, so between neighbouring tracks the ballast reads as one bed
       const gy = Math.max(f.y - top - 0.6, Math.min(f.y - top - 0.3, ctx.ground.heightAt(ox, oz) - 0.05));
       const nx = f.rx * side * 0.5, nz = f.rz * side * 0.5;
       si.push(cp.shoulder.v(ex, f.y - top, ez, nx, 0.85, nz, f.s / 1.2, 0), cp.shoulder.v(ox, gy, oz, nx, 0.85, nz, f.s / 1.2, 0.9));
     }
-    for (let i = 0; i + 1 < fr.length; i++) side > 0 ? cp.shoulder.quad(si[2 * i]!, si[2 * i + 1]!, si[2 * i + 3]!, si[2 * i + 2]!) : cp.shoulder.quad(si[2 * i]!, si[2 * i + 2]!, si[2 * i + 3]!, si[2 * i + 1]!);
+    for (let i = 0; i + 1 < co.length; i++) side > 0 ? cp.shoulder.quad(si[2 * i]!, si[2 * i + 1]!, si[2 * i + 3]!, si[2 * i + 2]!) : cp.shoulder.quad(si[2 * i]!, si[2 * i + 2]!, si[2 * i + 3]!, si[2 * i + 1]!);
   }
   // the rails: each centred gauge/2 + half a head out from the track's centre
   for (const side of [-1, 1]) {
     const c = side * (M.gauge / 2 + M.railHead / 2);
     // the head's top (shiny) near and far
-    for (const b of [cp.head, cp.headMid]) {
+    for (const [b, fs, dy] of [[cp.head, fr, 0], [cp.headMid, co, FAR_SINK]] as const) {
       const hi: number[] = [];
-      for (const f of fr) for (const [a] of HEAD) { const o = c + a; hi.push(b.v(f.x + f.rx * o, f.y, f.z + f.rz * o, 0, 1, 0, 0, f.s)); }
-      for (let i = 0; i + 1 < fr.length; i++) b.quad(hi[2 * i]!, hi[2 * i + 1]!, hi[2 * i + 3]!, hi[2 * i + 2]!);
+      for (const f of fs) for (const [a] of HEAD) { const o = c + a; hi.push(b.v(f.x + f.rx * o, f.y - dy, f.z + f.rz * o, 0, 1, 0, 0, f.s)); }
+      for (let i = 0; i + 1 < fs.length; i++) b.quad(hi[2 * i]!, hi[2 * i + 1]!, hi[2 * i + 3]!, hi[2 * i + 2]!);
     }
     // the body near: each side of the profile (the right one as given, the left mirrored), normals out of the rail
     for (const face of [1, -1]) {

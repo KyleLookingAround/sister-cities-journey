@@ -9,9 +9,11 @@
 // time with a horizontal predictor. A square takes one range request for the rows it spans (about 2 MB), each row
 // inflated whole and the square's columns kept; the tile's header (its rows' offsets, about 1 MB) is fetched once.
 // Everything fetched is cached in the git-ignored data/raw/canopy/ (headers) and data/raw/canopy-<frame>/ (each
-// square's heights, a metre a cell, gzipped), so a rerun reads nothing from the network.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+// square's heights, a metre a cell, gzipped), and in the shared raw store (tools/rawstore.mjs), so a rerun, or another
+// session, reads nothing from the map.
+import { mkdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { RAW, rawGet } from '../rawstore.mjs';
 import { gunzipSync, gzipSync, inflateSync } from 'node:zlib';
 
 export const CHM_BASE = 'https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/';
@@ -60,10 +62,11 @@ const heads = new Map();
 async function header(qk, cache) {
   if (heads.has(qk)) return heads.get(qk);
   const p = (async () => {
-    const f = join(cache, `${qk}.head`), none = join(cache, `${qk}.none`);
-    if (existsSync(none)) return null;
-    let b = existsSync(f) ? readFileSync(f) : null;
-    if (!b) { b = await get(CHM_BASE + qk + '.tif', [0, HEAD_BYTES - 1]); if (!b) { writeFileSync(none, ''); return null; } writeFileSync(f, b); }
+    // (each from the cache folder, else the shared raw store, else the map: tools/rawstore.mjs; a tile the map hasn't, noted)
+    const rel = relative(RAW, join(cache, qk));
+    if (await rawGet(`${rel}.none`, null)) return null;
+    const b = await rawGet(`${rel}.head`, () => get(CHM_BASE + qk + '.tif', [0, HEAD_BYTES - 1]));
+    if (!b) { await rawGet(`${rel}.none`, async () => Buffer.alloc(0), { fresh: true }); return null; }
     return parseTiff(b);
   })();
   heads.set(qk, p); return p;
@@ -75,8 +78,9 @@ async function header(qk, cache) {
  * in `squareCache` under `name` when given.
  */
 export async function canopyGrid({ x0, z0, n, toLatLon, cache, squareCache, name }) {
-  const file = squareCache && name ? join(squareCache, `${name}.u8.gz`) : null;
-  if (file && existsSync(file)) { const b = gunzipSync(readFileSync(file)); return b.length ? new Uint8Array(b.buffer, b.byteOffset, b.length) : null; }
+  const file = squareCache && name ? join(squareCache, `${name}.u8.gz`) : null, rel = file ? relative(RAW, file) : null;
+  const had = rel ? await rawGet(rel, null) : null;
+  if (had) { const b = gunzipSync(had); return b.length ? new Uint8Array(b.buffer, b.byteOffset, b.length) : null; }
   mkdirSync(cache, { recursive: true }); if (squareCache) mkdirSync(squareCache, { recursive: true });
   // each cell's pixel, by the tile it's in
   const out = new Uint8Array(n * n), qks = new Map();
@@ -115,7 +119,7 @@ export async function canopyGrid({ x0, z0, n, toLatLon, cache, squareCache, name
     }
     any = true;
   }
-  if (file) writeFileSync(file, gzipSync(any ? out : new Uint8Array(0)));
+  if (rel) await rawGet(rel, async () => gzipSync(any ? out : new Uint8Array(0)), { fresh: true });
   return any ? out : null;
 }
 

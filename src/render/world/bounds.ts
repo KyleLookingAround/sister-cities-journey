@@ -10,9 +10,9 @@ import type { Bound, Hedge, Piece, WorldSquare } from './tiles.ts';
 /** A boundary's kind (the B lines' letters, tools/line/bounds.mjs, and the packs'): h a hedge, e a hedge on a bank
  *  (bocage), d a dry-stone wall, s a mortared stone wall, b a brick wall, n a rendered wall, r a retaining wall, w a wall
  *  of the region's usual kind, p a close-board fence, j a Jägerzaun (crossed laths), l post-and-rail, f post-and-wire, c
- *  chain-link or mesh, i iron railings, k a concrete wall (a railway's), g a fence of the region's usual kind; '-'
- *  none. */
-export type BoundKind = 'h' | 'e' | 'd' | 's' | 'b' | 'n' | 'r' | 'w' | 'p' | 'j' | 'l' | 'f' | 'c' | 'i' | 'k' | 'g';
+ *  chain-link or mesh, i iron railings, k a concrete wall (a railway's), t a field's five-bar gate, g a fence of the
+ *  region's usual kind; '-' none. */
+export type BoundKind = 'h' | 'e' | 'd' | 's' | 'b' | 'n' | 'r' | 'w' | 'p' | 'j' | 'l' | 'f' | 'c' | 'i' | 'k' | 't' | 'g';
 /** Each kind's usual height, m (a front wall is lower: FRONT_H). */
 export const BOUND_H: Record<string, number> = { h: 1.8, e: 2.6, d: 1.2, s: 1.3, b: 1.6, n: 1.7, r: 1.2, w: 1.5, p: 1.8, j: 1.0, l: 1.2, f: 1.2, c: 1.8, i: 1.2, k: 1.8, g: 1.4 };
 const FRONT_H: Record<string, number> = { b: 0.9, n: 1.0, s: 0.9, d: 1.0, h: 1.2, i: 1.1, p: 1.0, j: 0.9, l: 1.0, w: 0.9 };
@@ -30,6 +30,8 @@ export interface BoundStyle {
   garden?: { back?: Weights; divide?: Weights; front?: Weights; shed?: number };
   /** What a mapped fence or wall of no stated kind is here (g and w). */
   fence?: string; wall?: string;
+  /** A hedgerow tree every so many metres along a hedge laid by rule (the pack's fields.treeEvery, set by the caller). */
+  treeEvery?: number;
 }
 /** Lowland Britain's, where no pack says. */
 export const BOUNDS_GB: BoundStyle = { field: { f: 6, l: 1, '-': 3 }, upland: { from: 200, field: { d: 7, f: 2, '-': 1 }, wall: 'd' }, garden: { back: { p: 8, b: 1, h: 1 }, front: { b: 5, h: 3, i: 2, '-': 2 }, shed: 0.25 }, fence: 'p', wall: 'b' };
@@ -72,6 +74,8 @@ export interface BoundsCtx { styleAt(x: number, z: number): BoundStyle; heightAt
   rail(x: number, z: number): number }
 /** m from the nearest track: the railway's land (the formation, its ditches and lineside), which no garden crosses. */
 export const RAIL_EDGE = 10;
+/** A field's gate: its width (m), and how near a street its edge must be to have one. */
+const GATE = 3.6, GATE_ROAD = 15;
 /** m from the nearest track: a fence of no stated kind this near is the railway's own (RAIL_FENCE), not a garden's. */
 export const RAIL_NEAR = 25, RAIL_FENCE = 'c';
 /** Open land a garden doesn't run into (mapped grass, woods, scrub, water, pitches, cemeteries: the cover classes). */
@@ -80,8 +84,8 @@ const OPEN = new Set(['p', 'w', 's', 'a', 'h', 'g']);
 const line = (...p: number[]) => Float32Array.from(p);
 
 /** The square's boundaries by rule, and the sheds in its gardens. */
-export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; sheds: Piece[] } {
-  const out: Bound[] = [], sheds: Piece[] = [];
+export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; sheds: Piece[]; trees: number[] } {
+  const out: Bound[] = [], sheds: Piece[] = [], trees: number[] = [];
   // what's there already: hedges, mapped barriers, streets
   const have = new SegGrid(20), streets = new SegGrid(25);
   const addLine = (g: SegGrid, pts: Float32Array, w = 0) => { for (let k = 2; k < pts.length; k += 2) g.add(pts[k - 2]!, pts[k - 1]!, pts[k]!, pts[k + 1]!, w); };
@@ -104,6 +108,13 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
   for (const c of sq.cover) {
     if (c.cls !== 'f') continue;
     const p = c.pts, n = p.length / 2;
+    // the field's gate: in its edge whose middle is nearest a street (within GATE_ROAD m), if it's 8 m or longer
+    let gateAt = -1, gd = GATE_ROAD;
+    for (let k = 0; k < n; k++) {
+      const ax = p[k * 2]!, az = p[k * 2 + 1]!, bx = p[((k + 1) % n) * 2]!, bz = p[((k + 1) % n) * 2 + 1]!;
+      if (Math.hypot(bx - ax, bz - az) < 8) continue;
+      const d = streets.near((ax + bx) / 2, (az + bz) / 2, GATE_ROAD); if (d < gd) { gd = d; gateAt = k; }
+    }
     for (let k = 0; k < n; k++) {
       const ax = p[k * 2]!, az = p[k * 2 + 1]!, bx = p[((k + 1) % n) * 2]!, bz = p[((k + 1) % n) * 2 + 1]!, L = Math.hypot(bx - ax, bz - az);
       if (L < 8) continue;
@@ -118,7 +129,20 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
       const st = ctx.styleAt(mx, mz), up = st.upland && ctx.heightAt(mx, mz) >= st.upland.from;
       const r = hash(Math.round(mx), Math.round(mz), 3), kind = resolveKind(pick(up ? st.upland!.field : st.field, r), st);
       if (kind === '-') continue;
-      out.push({ kind, h: (BOUND_H[kind] ?? 1.2) * (0.9 + hash(Math.round(mz), Math.round(mx), 4) * 0.2), pts: line(ax, az, bx, bz) });
+      const bh = (BOUND_H[kind] ?? 1.2) * (0.9 + hash(Math.round(mz), Math.round(mx), 4) * 0.2);
+      if (k === gateAt) {
+        // a five-bar gate (GATE m) in the middle of the edge, the boundary either side of it
+        const t0 = 0.5 - GATE / 2 / L, t1 = 0.5 + GATE / 2 / L, gx0 = ax + (bx - ax) * t0, gz0 = az + (bz - az) * t0, gx1 = ax + (bx - ax) * t1, gz1 = az + (bz - az) * t1;
+        out.push({ kind, h: bh, pts: line(ax, az, gx0, gz0) }, { kind, h: bh, pts: line(gx1, gz1, bx, bz) }, { kind: 't', h: 1.15, pts: line(gx0, gz0, gx1, gz1) });
+      } else out.push({ kind, h: bh, pts: line(ax, az, bx, bz) });
+      // a hedgerow's trees, every so many metres along it (the pack's fields.treeEvery), each its own height and spread
+      if (kind === 'h' || kind === 'e') {
+        const every = st.treeEvery ?? 50;
+        for (let q = every * (0.3 + hash(Math.round(ax), Math.round(az), 9) * 0.6); q < L; q += every * (0.7 + hash(Math.round(q), Math.round(ax + az), 10) * 0.6)) {
+          const x = ax + (bx - ax) * q / L, z = az + (bz - az) * q / L, u = hash(Math.round(x * 3), Math.round(z * 3), 11);
+          trees.push(x, z, 9 + u * 7, 3 + hash(Math.round(z * 3), Math.round(x * 3), 12) * 2);
+        }
+      }
     }
   }
   // ---- gardens ----
@@ -182,5 +206,5 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
       }
     }
   });
-  return { bounds: out, sheds };
+  return { bounds: out, sheds, trees };
 }

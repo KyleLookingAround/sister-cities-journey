@@ -1,0 +1,232 @@
+// The shared store of fetched source data (docs/DATA.md, The raw store): a read-through cache in front of every data
+// tool's data/raw/, so a file is fetched from its source once, ever, not once per session (each session's data/raw/
+// goes with its container). A tool asks for a file by its path under data/raw/ (rawGet): it's read from data/raw/ if
+// there, else from the store, else fetched from its source and saved to both. Only the sources in SOURCES are mirrored,
+// each open-licensed (the bucket is public; raw/ATTRIBUTION.txt names each one and its licence), each under its own id
+// and version, so a newer version is never mixed with an older one; anything else stays in data/raw/ only.
+//
+// The store is the public bucket window-seat-tiles, under raw/ only (tools/line/storage.mjs; nothing else in that
+// project is touched). Each file is gzipped (a float raster's bytes split into planes first, exactly reversible, as
+// noisy floats compress poorly otherwise), read through the public address (no key needed) and written with the
+// project's service key (from the Management API through the session's proxy; with none, nothing is written). A file
+// over its source's maxKB (under the bucket's 2 MB a file), or one that would take its source past its capMB or raw/
+// past BUDGET_MB, is kept locally
+// only. (The bucket takes only text/plain, a setting left as it is: the gzipped bytes go up labelled so, and come back
+// as they went.) Fetching from a source
+// stays the tools' own, sequential and polite with backoff: the store is so we ask sources less, never to get round a
+// limit.
+//
+//    node tools/rawstore.mjs seed [--dry]     put what's in data/raw/ that the store lacks into it (and the attribution)
+//    node tools/rawstore.mjs size             what raw/ holds, by source
+//    node tools/rawstore.mjs pull <dir>       fetch the store's copies of a data/raw/ folder (dtm, canopy-manchester...)
+//    node tools/rawstore.mjs trim <id> [--dry] a source down to its share (only under raw/<id>/)
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gunzipSync, gzipSync } from 'node:zlib';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const RAW = join(root, 'data/raw');
+const PREFIX = 'raw/';
+/** The most raw/ may hold, MB (compressed): the sources' shares together (150 MB, agreed 6 December 2026 once the
+ *  first seed's sizes were reported). */
+export const BUDGET_MB = Number(process.env.RAW_STORE_BUDGET_MB) || 150;
+
+/** The sources mirrored, by their folder under data/raw/ (a name, or a prefix ending in -): the store's id and version
+ *  for them, the most raw/ keeps of each (capMB: what's dearest to fetch again gets the most, so one source can't take
+ *  the whole budget: the EA's chunks, which the service rations, and OSM's boxes, relations and cuts, which its API
+ *  does), the largest file kept (KB gzipped), the licence that lets them be passed on and the credit it asks for. */
+export const SOURCES = [
+  { dir: 'dtm', id: 'ea-lidar-dtm-1m', version: '1', capMB: 40, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DTM 1 m.' },
+  { dir: 'dsm', id: 'ea-lidar-dsm-1m', version: '1', capMB: 10, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (first return).' },
+  { dir: 'dsm-last', id: 'ea-lidar-dsm-last-1m', version: '1', capMB: 5, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (last return).' },
+  { dir: 'canopy', id: 'meta-wri-chm', version: '1', capMB: 10, maxKB: 1200, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar. Tile headers as fetched.' },
+  { dir: 'canopy-', id: 'meta-wri-chm-squares', version: '1', capMB: 10, maxKB: 600, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar. Cut a kilometre square at a time in each region\'s frame.' },
+  { dir: 'bayern-lod2', id: 'bayern-lod2', version: '1', capMB: 5, maxKB: 600, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2 buildings), as read by tools/line/lod2.mjs.' },
+  { dir: 'bayern-dgm1', id: 'bayern-dgm1', version: '1', capMB: 10, maxKB: 1900, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1).' },
+  { dir: 'bounds-', id: 'osm-overpass-bounds', version: '1', capMB: 5, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for boundaries, as fetched by tools/line/bounds.mjs.' },
+  { dir: 'junctions2-', id: 'osm-overpass-junctions', version: '2', capMB: 5, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for bridges, crossings and waterways, as fetched by tools/line/junctions.mjs.' },
+  { dir: 'coast-', id: 'osm-overpass-coast', version: '1', capMB: 3, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for the coastline, beaches and sea walls, as fetched by tools/line/junctions.mjs.' },
+  { dir: 'piers-', id: 'osm-overpass-piers', version: '1', capMB: 2, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for piers, as fetched by tools/line/junctions.mjs.' },
+  { dir: 'transit', id: 'osm-overpass-transit', version: '1', capMB: 5, maxKB: 1900, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for tram and metro routes, as fetched by tools/build-transit.mjs.' },
+  { dir: 'osm', id: 'osm-manchester', version: '1', capMB: 5, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes round Stockport and Manchester.' },
+  { dir: 'osm-', id: 'osm', version: '1', capMB: 35, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes and per-square cuts of the extracts.' },
+];
+/** The source a data/raw/ path belongs to, and its key in the store; null when it isn't mirrored. */
+export function storeKey(rel) {
+  rel = rel.split(sep).join('/');
+  const [dir, ...rest] = rel.split('/'); if (!rest.length) return null;
+  const s = SOURCES.find(x => (x.dir.endsWith('-') ? dir.startsWith(x.dir) && dir.length > x.dir.length : dir === x.dir)); if (!s) return null;
+  // (a prefix's folder name is part of the key: canopy-manchester's squares are in Manchester's frame)
+  return { source: s, key: `${PREFIX}${s.id}/v${s.version}/${s.dir.endsWith('-') ? dir + '/' : ''}${rest.join('/')}.gz` };
+}
+
+// ---- the bytes as stored ----
+/** A float raster's bytes in four planes (every first byte, then every second...), so gzip finds the runs. */
+const planes = (b, n = 4) => { if (b.length % n) return b; const out = Buffer.alloc(b.length), m = b.length / n; for (let i = 0; i < m; i++) for (let k = 0; k < n; k++) out[k * m + i] = b[i * n + k]; return out; };
+const unplanes = (b, n = 4) => { if (b.length % n) return b; const out = Buffer.alloc(b.length), m = b.length / n; for (let i = 0; i < m; i++) for (let k = 0; k < n; k++) out[i * n + k] = b[k * m + i]; return out; };
+const floaty = rel => /\.f32$/.test(rel);
+export const pack = (rel, b) => gzipSync(floaty(rel) ? planes(b) : b, { level: 9 });
+export const unpack = (rel, b) => { const raw = gunzipSync(b); return floaty(rel) ? unplanes(raw) : raw; };
+
+// ---- the bucket ----
+let storage = null;
+async function bucket() { return (storage ??= await import('./line/storage.mjs')); }
+let keyless = false;
+/** The service key, or null (then nothing is written; reading needs none). */
+async function key() {
+  if (keyless) return null;
+  try { return (await bucket()).serviceKey(); } catch { keyless = true; console.log('raw store: no service key here, so nothing is written to it'); return null; }
+}
+/** The store's copy of a key, or null. */
+async function download(k) {
+  const { PUBLIC } = await bucket();
+  for (let tries = 0; tries < 3; tries++) {
+    const r = await fetch(`${PUBLIC}/${k}`).catch(() => null);
+    if (r?.ok) return Buffer.from(await r.arrayBuffer());
+    if (r && (r.status === 400 || r.status === 404)) return null;   // not there (Supabase answers 400 for a missing object)
+    await new Promise(res => setTimeout(res, 1000 * 2 ** tries));
+  }
+  return null;
+}
+let listed = null;
+/** Everything under raw/: key to its size in bytes (listed once a process, kept up to date as files are written). */
+export async function listing() {
+  if (listed) return listed;
+  const { STORAGE, BUCKET } = await bucket(), k = await key(), out = new Map();
+  if (!k) return (listed = out);
+  const walk = async prefix => {
+    for (let offset = 0; ; offset += 1000) {
+      const r = await fetch(`${STORAGE}/object/list/${BUCKET}`, { method: 'POST', headers: { Authorization: `Bearer ${k}`, apikey: k, 'content-type': 'application/json' }, body: JSON.stringify({ prefix, limit: 1000, offset }) });
+      if (!r.ok) throw new Error(`raw store: listing ${prefix}: ${r.status}`);
+      const items = await r.json();
+      for (const it of items) { if (it.id === null) await walk(`${prefix}${it.name}/`); else out.set(prefix + it.name, it.metadata?.size ?? 0); }
+      if (items.length < 1000) break;
+    }
+  };
+  await walk(PREFIX);
+  return (listed = out);
+}
+/** What raw/ holds of one source, bytes. */
+export const usedBy = async id => { let n = 0; for (const [k, v] of await listing()) if (k.startsWith(`${PREFIX}${id}/`)) n += v; return n; };
+/** raw/'s size in bytes. */
+export const used = async () => [...(await listing()).values()].reduce((s, v) => s + v, 0);
+let writes = Promise.resolve();
+/** Put a file in the store, one write at a time; false when it isn't (no key, too big, or over the budget). */
+async function upload(rel, bytes, s, k) {
+  const gz = pack(rel, bytes);
+  if (gz.length > s.maxKB * 1024) return false;
+  const p = writes.then(async () => {
+    const sk = await key(); if (!sk) return false;
+    const all = await listing();
+    if (all.has(k)) return true;
+    if ((await used()) + gz.length > BUDGET_MB * 1048576) { console.log(`raw store: ${BUDGET_MB} MB budget reached; ${rel} kept locally only`); return false; }
+    if ((await usedBy(s.id)) + gz.length > s.capMB * 1048576) { console.log(`raw store: ${s.id}'s ${s.capMB} MB reached; ${rel} kept locally only`); return false; }
+    const { STORAGE, BUCKET } = await bucket();
+    for (let tries = 0; ; tries++) {
+      const r = await fetch(`${STORAGE}/object/${BUCKET}/${k}`, { method: 'POST', headers: { Authorization: `Bearer ${sk}`, apikey: sk, 'content-type': 'text/plain', 'x-upsert': 'true', 'cache-control': 'max-age=31536000' }, body: gz }).catch(() => null);
+      if (r?.ok) { all.set(k, gz.length); return true; }
+      if (tries >= 3) { console.log(`raw store: couldn't write ${k}: ${r?.status}`); return false; }
+      await new Promise(res => setTimeout(res, 1500 * (tries + 1)));
+    }
+  });
+  writes = p.catch(() => false);
+  return p;
+}
+
+// ---- for the tools ----
+/** A file under data/raw/ (its path relative to it, as the tool names it): from data/raw/, else the store, else from
+ *  `fetcher` (the tool's own polite fetch from the source, returning the bytes, or null when the source has nothing
+ *  there), saved to data/raw/ and, for a mirrored source, to the store. With `fresh`, the source is asked again (and the
+ *  store's copy replaced). Null when nobody has it. */
+export async function rawGet(rel, fetcher, { fresh = false } = {}) {
+  const file = join(RAW, rel), sk = storeKey(rel);
+  if (!fresh && existsSync(file)) return readFileSync(file);
+  if (!fresh && sk) {
+    const got = await download(sk.key);
+    if (got) { const b = unpack(rel, got); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, b); return b; }
+  }
+  if (!fetcher) return null;
+  const v = await fetcher(); if (v === null || v === undefined) return null;
+  const b = Buffer.isBuffer(v) ? v : typeof v === 'string' ? Buffer.from(v) : Buffer.from(v.buffer, v.byteOffset, v.byteLength);
+  mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, b);
+  if (sk) { if (fresh) (await listing()).delete(sk.key); await upload(rel, b, sk.source, sk.key); }
+  return b;
+}
+/** Whether a file is in data/raw/, fetching the store's copy there if it has one (for a tool that reads its files
+ *  itself, e.g. a folder of cut squares). */
+export async function rawPull(rel) { return (await rawGet(rel, null)) !== null; }
+/** The files the store has in a data/raw/ folder whose names start with `start` (names only, as under data/raw/). */
+export async function storeNames(dirRel, start = '') {
+  const sk = storeKey(`${dirRel}/x`); if (!sk) return [];
+  const pre = sk.key.slice(0, -'x.gz'.length), out = [];
+  for (const k of (await listing()).keys()) if (k.startsWith(pre + start) && k.endsWith('.gz')) out.push(k.slice(pre.length, -3));
+  return out;
+}
+/** Put a file a tool has just written to data/raw/ into the store too (for one written in a tool's own way, e.g. a
+ *  square cut from an extract). */
+export async function rawKeep(rel) {
+  const sk = storeKey(rel), file = join(RAW, rel); if (!sk || !existsSync(file)) return false;
+  return upload(rel, readFileSync(file), sk.source, sk.key);
+}
+
+// ---- the attribution ----
+export function attribution() {
+  return ['Window Seat: source data fetched by its tools, kept so each file is fetched from its source once.',
+    'Every file here is the source\'s own data as fetched (gzipped; a float raster\'s bytes split into four planes first), under its source\'s licence:', '',
+    ...SOURCES.flatMap(s => [`raw/${s.id}/ (data/raw/${s.dir}${s.dir.endsWith('-') ? '<region>' : ''}/)`, `  ${s.credit}`, `  Licence: ${s.licence}, ${s.url}`, '']),
+    'More in docs/DATA.md of https://github.com/KyleLookingAround/sister-cities-journey.'].join('\n') + '\n';
+}
+async function putAttribution() {
+  const sk = await key(); if (!sk) return false;
+  const { STORAGE, BUCKET } = await bucket();
+  const r = await fetch(`${STORAGE}/object/${BUCKET}/${PREFIX}ATTRIBUTION.txt`, { method: 'POST', headers: { Authorization: `Bearer ${sk}`, apikey: sk, 'content-type': 'text/plain; charset=utf-8', 'x-upsert': 'true' }, body: attribution() });
+  return r.ok;
+}
+
+// ---- the command ----
+const files = dir => { const out = []; const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f), st = statSync(p); if (st.isDirectory()) walk(p); else out.push(p); } }; if (existsSync(dir)) walk(dir); return out; };
+const mb = n => `${(n / 1048576).toFixed(1)} MB`;
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [cmd, arg] = process.argv.slice(2), dry = process.argv.includes('--dry');
+  if (cmd === 'size') {
+    const all = await listing(), by = new Map();
+    for (const [k, n] of all) { const id = k.split('/')[1] ?? '?'; const v = by.get(id) ?? [0, 0]; by.set(id, [v[0] + 1, v[1] + n]); }
+    for (const [id, [c, n]] of [...by].sort()) { const cap = SOURCES.find(x => x.id === id)?.capMB; console.log(`${id.padEnd(28)} ${String(c).padStart(6)} files  ${mb(n).padStart(10)}${cap ? ` of ${cap} MB` : ''}`); }
+    console.log(`raw/ in all: ${all.size} files, ${mb(await used())} of the ${BUDGET_MB} MB budget`);
+  } else if (cmd === 'seed') {
+    const all = await listing(); let up = 0, skipped = 0, bytes = 0, there = 0;
+    for (const f of files(RAW)) {
+      const rel = relative(RAW, f), sk = storeKey(rel); if (!sk) continue;
+      if (all.has(sk.key)) { there++; continue; }
+      if (dry) { const n = pack(rel, readFileSync(f)).length; if (n <= sk.source.maxKB * 1024) { up++; bytes += n; } else skipped++; continue; }
+      if (await upload(rel, readFileSync(f), sk.source, sk.key)) { up++; bytes += all.get(sk.key) ?? 0; } else skipped++;
+    }
+    if (!dry) await putAttribution();
+    console.log(`raw store: ${dry ? 'would put' : 'put'} ${up} files (${mb(bytes)}), ${there} already there, ${skipped} kept locally only (too big or over budget); raw/ now ${mb(await used())} of ${BUDGET_MB} MB`);
+  } else if (cmd === 'trim' && arg) {
+    // one source down to its share: only files under raw/<its id>/ are removed, the newest-named kept
+    const s = SOURCES.find(x => x.id === arg); if (!s) { console.log(`no source ${arg}`); process.exit(1); }
+    const all = await listing(), mine = [...all].filter(([k]) => k.startsWith(`${PREFIX}${s.id}/`)).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    let total = mine.reduce((t, [, n]) => t + n, 0); const gone = [];
+    while (total > s.capMB * 1048576 && mine.length) { const [k, n] = mine.pop(); gone.push(k); total -= n; }
+    const k = await key(), { STORAGE, BUCKET } = await bucket(); let freed = 0;
+    for (let i = 0; i < gone.length; i += 100) {
+      const batch = gone.slice(i, i + 100).filter(x => x.startsWith(`${PREFIX}${s.id}/`));
+      if (dry) { freed += batch.reduce((t, x) => t + all.get(x), 0); continue; }
+      const r = await fetch(`${STORAGE}/object/${BUCKET}`, { method: 'DELETE', headers: { Authorization: `Bearer ${k}`, apikey: k, 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: batch }) });
+      if (!r.ok) { console.log(`raw store: removing failed: ${r.status}`); break; }
+      for (const x of batch) { freed += all.get(x); all.delete(x); }
+    }
+    console.log(`raw store: ${dry ? 'would remove' : 'removed'} ${gone.length} files (${mb(freed)}) from raw/${s.id}/; it ${dry ? 'would hold' : 'holds'} ${mb(total)} of its ${s.capMB} MB`);
+  } else if (cmd === 'pull' && arg) {
+    const all = await listing(); let got = 0;
+    for (const k of all.keys()) {
+      const s = SOURCES.find(x => k.startsWith(`${PREFIX}${x.id}/v${x.version}/`)); if (!s) continue;
+      const rest = k.slice(`${PREFIX}${s.id}/v${s.version}/`.length, -3), rel = s.dir.endsWith('-') ? rest : `${s.dir}/${rest}`;
+      if (!rel.startsWith(arg + '/') || existsSync(join(RAW, rel))) continue;
+      if (await rawPull(rel)) got++;
+    }
+    console.log(`raw store: ${got} files into data/raw/${arg}/`);
+  } else { console.log('usage: node tools/rawstore.mjs seed [--dry] | size | pull <dir> | trim <id> [--dry]'); process.exit(1); }
+}

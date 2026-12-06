@@ -23,6 +23,7 @@
 //    (tools/osm-to-world.mjs, with the LIDAR in England, by rule elsewhere) as a tile set of the region
 //    (src/data/regions/<set>/), and with --upload to Supabase Storage (tools/line/tiles.mjs), the page fetching them
 //    from there (src/render/world.ts).
+import { rawKeep, rawPull } from './rawstore.mjs';
 import { register } from 'tsx/esm/api';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -96,7 +97,8 @@ async function nominatim(q, near, cc) {
 }
 async function fetchRelation(id) {
   const file = join(rawDir, 'osm-line', `relation-${id}.json`); mkdirSync(join(rawDir, 'osm-line'), { recursive: true });
-  if (!existsSync(file)) { const r = await fetch(`https://api.openstreetmap.org/api/0.6/relation/${id}/full.json`, { headers: { 'user-agent': UA } }); if (!r.ok) throw new Error(`OSM ${r.status} for relation ${id}`); writeFileSync(file, await r.text()); await sleep(1000); }
+  await rawPull(`osm-line/relation-${id}.json`);   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
+  if (!existsSync(file)) { const r = await fetch(`https://api.openstreetmap.org/api/0.6/relation/${id}/full.json`, { headers: { 'user-agent': UA } }); if (!r.ok) throw new Error(`OSM ${r.status} for relation ${id}`); writeFileSync(file, await r.text()); await rawKeep(`osm-line/relation-${id}.json`); await sleep(1000); }
   return JSON.parse(readFileSync(file, 'utf8')).elements;
 }
 // the line's own record, if it was built before: the places it owns are built again, not taken as already there

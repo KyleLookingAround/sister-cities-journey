@@ -1,13 +1,15 @@
 name: Check
 
-# Every push to a stream branch and the coordinator's branch (main is only ever that branch fast-forwarded, already
-# checked, so it isn't run again: each full run costs about 400 runner-minutes): the rules, the sim tests and the build once, then
-# every browser check group (tools/checks/) as ten parallel jobs balanced by time (tools/check.mjs --shard, MINUTES),
+# Every push to a stream branch and the coordinator's branch (main is only ever that branch fast-forwarded once its full
+# run here is green, by the Land workflow, so it isn't run again). The rules, the sim tests and the build once; then the
+# browser check groups (tools/checks/) as parallel jobs balanced by time (tools/check-plan.mjs, tools/check.mjs --shard),
 # and a summary of the lot as the run's job summary (tools/check-summary.mjs): the groups, what passed and failed, the
 # perf numbers and the machine's speed (the checks stretch their timeouts by it, tools/check.mjs calibrate).
-# A stream branch also fails `fresh` when it's more than a few commits that touch src/ behind the coordinator's branch:
-# merge that in first. A session pushes, waits for this run on its branch, fixes what fails and reports only when it's
-# green, with the run's URL (docs/STREAM-BRIEF.md).
+# On a stream branch only the groups its changes since the coordinator's branch can break run (each group's Covers:
+# line; perf, perf-desktop, ride, slice and start always; none for docs alone), in as few jobs as they need; on the
+# coordinator's branch, and on any branch run by hand, every group. A stream branch also fails `fresh` when it's more
+# than a few commits that touch src/ behind the coordinator's branch. A green run on a stream branch whose head already
+# holds the coordinator's head lands by itself (.github/workflows/land.yml, docs/STREAM-BRIEF.md).
 on:
   push:
     branches: ['stream/**', 'ccr-6f60bd2f-tyh2n9']
@@ -16,10 +18,11 @@ on:
 permissions:
   contents: read
 
-# a newer push to the same branch replaces a run still going (main's always finish)
+# a newer push to a stream branch replaces its run still going; the coordinator's branch's runs are never cancelled or
+# replaced (each its own group): landing waits on them
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: check-${{ github.ref }}${{ github.ref == 'refs/heads/ccr-6f60bd2f-tyh2n9' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/stream/') }}
 
 # Ubuntu 24.04, not ubuntu-latest: Playwright's Chromium won't install on 26.04 yet
 env:
@@ -49,6 +52,34 @@ jobs:
             exit 1
           fi
           echo "$behind commits that touch src/ behind $COORDINATOR (at most $FRESH_MAX): fine." >> "$GITHUB_STEP_SUMMARY"
+
+  # which groups to run and in how many jobs (tools/check-plan.mjs): on a push to a stream branch, those its changes since
+  # it last met the coordinator's branch can break; otherwise every group
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      groups: ${{ steps.plan.outputs.groups }}
+      shards: ${{ steps.plan.outputs.shards }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: plan
+        run: |
+          since=""
+          if [ "${{ github.event_name }}" = push ] && [[ "$GITHUB_REF" == refs/heads/stream/* ]]; then
+            git fetch -q --filter=blob:none origin "$COORDINATOR"
+            since=$(git merge-base HEAD FETCH_HEAD || true)
+          fi
+          node tools/check-plan.mjs ${since:+--changed $since} 2> plan.txt >> "$GITHUB_OUTPUT"
+          cat plan.txt
+          { echo "### Plan"; echo; cat plan.txt; } >> "$GITHUB_STEP_SUMMARY"
 
   build:
     runs-on: ubuntu-24.04
@@ -80,12 +111,13 @@ jobs:
           if-no-files-found: ignore
 
   browser:
-    needs: build
+    needs: [plan, build]
+    if: needs.plan.outputs.shards != '0'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -119,11 +151,13 @@ jobs:
         with:
           name: dist
           path: dist
-      - name: Browser checks, shard ${{ matrix.shard }} of 10
+      - name: Browser checks, shard ${{ matrix.shard }} of ${{ needs.plan.outputs.shards }}
+        env:
+          GROUPS: ${{ needs.plan.outputs.groups }}
         run: |
           mkdir -p build/check
           set -o pipefail
-          node tools/check.mjs --shard ${{ matrix.shard }}/10 2>&1 | tee build/check/shard-${{ matrix.shard }}.log
+          node tools/check.mjs --shard ${{ matrix.shard }}/${{ needs.plan.outputs.shards }} $GROUPS 2>&1 | tee build/check/shard-${{ matrix.shard }}.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -132,7 +166,7 @@ jobs:
           if-no-files-found: ignore
 
   summary:
-    needs: [fresh, build, browser]
+    needs: [fresh, plan, build, browser]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -153,6 +187,6 @@ jobs:
         run: node tools/check-summary.mjs build/check >> "$GITHUB_STEP_SUMMARY"
       - name: All green?
         run: |
-          for r in "${{ needs.fresh.result }}" "${{ needs.build.result }}" "${{ needs.browser.result }}"; do
+          for r in "${{ needs.fresh.result }}" "${{ needs.plan.result }}" "${{ needs.build.result }}" "${{ needs.browser.result }}"; do
             case "$r" in success|skipped) ;; *) echo "::error::a job ended $r: see the summary"; exit 1;; esac
           done
