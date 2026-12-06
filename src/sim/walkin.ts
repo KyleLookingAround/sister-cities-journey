@@ -15,6 +15,8 @@ import { EDGE } from './units.ts';
 import type { Track } from './route.ts';
 import type { RouteDef, WalkableDef } from './types.ts';
 
+/** m over or under the platforms a way must be to cross the train's track (a footbridge's deck, a subway's floor). */
+const CLEAR_OVER = 2.5;
 /** The longest the walk in takes before its long level stretches are quickened, s; and the most they're quickened. */
 export const WALK_IN_MAX = 100;
 const BRISK_MAX = 1.8;
@@ -56,6 +58,12 @@ export function walkInFor(route: RouteDef, f: WalkInFrame, uWait: number): WalkI
     // the platform's area: the platform the passenger waits on, in the map
     let target: string | null = null, td = 3.5;
     for (const a of w.areas) { if (a.kind !== 'platform') continue; const d = polyDist(probe, a.outline.map(xz)); if (d < td) { td = d; target = a.id; } }
+    // none that close (the train's track and the mapped platform's edge apart, a small station's outline short of the
+    // track): the platform the train is shown at, by its number, if it's within reach
+    if (!target && f.platform) {
+      const nums = f.platform.split(';');
+      for (const pl of w.places) if (pl.kind === 'platform' && pl.area && nums.some(n => pl.name === `Platform ${n}`)) { const a = w.areas.find(x => x.id === pl.area); const d = a ? polyDist(probe, a.outline.map(xz)) : Infinity; if (d < 15 && d < td + 15) { td = d; target = pl.area; } }
+    }
     if (target) {
       const net = netOf(w, o), kindOf = new Map(w.areas.map(a => [a.id, a.kind]));
       const tickets = new Set(w.places.filter(p => p.kind === 'tickets' && p.area).map(p => p.area!));
@@ -86,6 +94,14 @@ export function walkInFor(route: RouteDef, f: WalkInFrame, uWait: number): WalkI
           if (best) { p.x = best.x; p.z = best.z; }
         }
         let len = 0; for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k]!.x - pts[k - 1]!.x, pts[k]!.z - pts[k - 1]!.z);
+        // never across the train's own track on the level (a way under it or over it is below or above it there): a
+        // way that would be is the map's, a footway beside a road bridge or a crossing this walk can't take
+        let across = false;
+        for (let k = 1; k < pts.length && !across; k++) {
+          const a = pts[k - 1]!, b = pts[k]!, na = f.track.nearest(a.x, a.z), nb = f.track.nearest(b.x, b.z);
+          if (Math.sign(na.offset) !== Math.sign(nb.offset) && Math.abs(na.offset) + Math.abs(nb.offset) > 0.5 && Math.abs(na.s - nb.s) < 60 && Math.max(Math.abs(a.dy), Math.abs(b.dy)) < CLEAR_OVER) across = true;
+        }
+        if (across) continue;
         const good = tickets.has(ex.area) || kindOf.get(ex.area) === 'concourse', seen = passed(pts);
         // by the ticket office or on a concourse first, then past the most (in fours, so a step's difference doesn't
         // count), then the shortest

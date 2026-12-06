@@ -11,7 +11,7 @@
 // none where there's nothing.
 import * as THREE from 'three';
 import { mapColor } from '../palette.ts';
-import { weathered } from '../materials.ts';
+import { waterSurface, weathered } from '../materials.ts';
 import type { Cover } from './tiles.ts';
 
 /** m from the line a street or water is drawn as itself, and how far the rail must stand over it. */
@@ -23,7 +23,7 @@ const STEP = 3;
 
 interface Ground { heightAt(x: number, z: number): number; rail: { distance(x: number, z: number): number; level(x: number, z: number): number } }
 
-let mats: { road: THREE.MeshLambertMaterial; water: THREE.MeshPhongMaterial; tint: { road: THREE.Color; pave: THREE.Color; paint: THREE.Color } } | null = null;
+let mats: { road: THREE.MeshLambertMaterial; water: THREE.MeshLambertMaterial; tint: { road: THREE.Color; pave: THREE.Color; paint: THREE.Color } } | null = null;
 function materials(): NonNullable<typeof mats> {
   if (mats) return mats;
   // (both sides: flat surfaces seen from above, and a kerb's face from either way)
@@ -31,7 +31,8 @@ function materials(): NonNullable<typeof mats> {
   return mats = {
     // the carriageways, the pavements and the paint in one draw: each its colour per vertex over the asphalt's speckle
     road: weathered(new THREE.MeshLambertMaterial({ vertexColors: true, map: asphaltTex(), ...off })),
-    water: new THREE.MeshPhongMaterial({ color: mapColor('cover-water', '#3c5464'), specular: mapColor('water-sky', '#7d93a8'), shininess: 60, ...off }),
+    // (the cover's water look, docs/ART.md: no sun's highlight, which washed the Mersey white at a low sun)
+    water: waterSurface(off),
     tint: { road: mapColor('cover-street', '#555552'), pave: mapColor('street-pavement', '#9b968c'), paint: mapColor('cover-marking', '#d8d6cc') },
   };
 }

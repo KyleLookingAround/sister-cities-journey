@@ -30,7 +30,7 @@ import { buildTunnels } from './tunnels.ts';
 import { farByName, farLimit } from './cull.ts';
 import { buildDecals, type DecalAtlas, type Decor } from './decals.ts';
 
-export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
+export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number; railIn?(x0: number, z0: number, x1: number, z1: number): boolean }
 
 const CELL = 100, CHUNK = 1250;
 /** m from the camera beyond which a chunk's masts and booms, its insulators, and its faint far wires aren't drawn. */
@@ -137,6 +137,8 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
   for (const sc of [...sections].sort((p, q) => d(p) - d(q))) {
     if (sc.group || d(sc) > SHOW) continue;
     if ((built && !all) || d(sc) > reach) { waiting++; continue; }
+    // not till the rail's level under it has streamed in (its viaducts would stand at a stand-in level)
+    if (sc.ground.railIn && !sc.ground.railIn(...sc.box)) { waiting++; continue; }
     const { leg, places } = clipLeg(sc.route, sc.leg, sc.a, sc.b);
     const drawn = stationsDrawn(sc.route), mine = places.filter(p => !drawn.has(p));
     const r: RouteDef = { ...sc.route, places: Object.fromEntries(mine.map(p => [p, sc.route.places[p]!])) };

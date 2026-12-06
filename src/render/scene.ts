@@ -45,6 +45,10 @@ export const FILL = { value: new THREE.Color(1, 1, 1) };
 /** What a self-lit interior (a carriage, a bus, the concourse: unlit materials, src/render/materials.ts selfLit)
  *  is scaled by so the exposure opening up under cloud and at night doesn't blow it out: it keeps its own light. */
 export const SELF_LIT = { value: 1 };
+/** One over the exposure: the sky's colour as the background shows it (the background isn't exposed), for what reflects
+ *  the sky (water, src/render/materials.ts waterSurface and the cover's water) so a reflection is never brighter than the
+ *  sky it mirrors when the exposure opens up at dusk. */
+export const UNEXPOSE = { value: 1 / 1.45 };
 /** The colour of the light inside a self-lit interior: some of the sky's daylight through the windows by day, the warm
  *  lamps after dark (setSun). */
 export const SELF_TINT = { value: new THREE.Color(1, 1, 1) };
@@ -115,6 +119,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
     const deep = Math.max(0, (night - 0.9) / 0.1);
     const open = (1 + 0.22 * cloud) * Math.max(1 + 0.15 * night, adapt * (1 - 0.45 * deep));
     renderer.toneMappingExposure = EXPOSURE * open;
+    UNEXPOSE.value = 1 / renderer.toneMappingExposure;
     const inside = (INSIDE_DAY + INSIDE_CLOUD * cloud) * (1 - night) + INSIDE_NIGHT * night;
     SELF_LIT.value = inside / renderer.toneMappingExposure;
     skyIn.copy(FILL.value).multiplyScalar(1 / Math.max(1e-3, FILL.value.r, FILL.value.g, FILL.value.b));

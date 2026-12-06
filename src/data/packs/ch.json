@@ -217,7 +217,18 @@
       "wall": "s"
     },
     "trees": {
-      "conifer": 0.45
+      "conifer": 0.45,
+      "broad": {
+        "beech": 3,
+        "ash": 2,
+        "oak": 1,
+        "birch": 1
+      },
+      "conifers": {
+        "spruce": 7,
+        "larch": 2.5,
+        "pine": 1
+      }
     },
     "note": "From memory of Swiss villages and towns: detached chalets and houses, blocks of flats, render and timber, tiled and slated roofs; meadows, woods on the slopes, few hedges. Boundaries from memory: post-and-rail and wire fences on the pastures, wooden fences and hedges round gardens. Bridges and level crossings from memory: stone road bridges in the old villages and valleys, concrete on the main roads; half barriers, red lamps and the St Andrew's cross.",
     "homes": {

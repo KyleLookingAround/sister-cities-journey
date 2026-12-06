@@ -15,6 +15,7 @@ These notes are the short core every session needs. The details live with their 
 | The standing brief for every workstream: scale first, performance always, CI, shared files | `docs/STREAM-BRIEF.md` |
 | Which stream owns which area | `docs/OWNERS.md` |
 | Each stream's status, findings and suggestions (the ideas stream folds them into the roadmap) | `docs/streams/` |
+| Golden views, line strips on change, the daily digest | `docs/REVIEW-TOOLS.md` |
 
 Keep them true: a change to how something works updates its topic's file in the same commit. Only the ideas stream edits `docs/ROADMAP.md` and `docs/IDEAS.md`; every other stream writes to `docs/streams/<stream>.md`.
 
@@ -44,6 +45,7 @@ Until the owner calls the first shareable release, speed wins and things may bre
 - CI (`.github/workflows/check.yml`) runs all of it on every push to `stream/**`, the coordinator's branch and `main`: one build, the browser groups in ten parallel jobs, a summary on the run's page, and a failure when a stream branch is more than five `src/` commits behind the coordinator's branch.
 - Generated, never committed: `src/data/coverage.json` and `src/data/whats-new.json` (`tools/generate.mjs`, run by the build, `npm run types`, `npm run dev` and the checks).
 - `npm run dev` for a live page. `npm run shots` after a build writes phone (portrait, landscape, 320 px), tablet and desktop screenshots to `build/shots/`. `node tools/linestrip.mjs --from <id> --to <id>` after a build writes contact sheets and slit-scan strips of a whole line to `build/strips/` (docs/DESIGN.md, Reading a whole line).
+- `node tools/golden.mjs` after a build renders the key views in `tools/golden.json` and compares each with its reference in `tools/golden/`, writing side-by-sides sorted by change to `build/golden/index.html` (`--quick` for a third of them, `--lines origin/main` adds contact sheets of lines the branch changes, `--accept` takes intended changes as the new references). `node tools/digest.mjs [--since YYYY-MM-DD] [--inline]` writes the owner's daily digest to `build/digest/index.html` (docs/REVIEW-TOOLS.md). Look at the golden report when you've touched the look or the world.
 - Chromium is at `/opt/pw-browsers/chromium` in web sessions; the session-start hook points the checks at it.
 
 ## What's new

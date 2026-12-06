@@ -2,6 +2,8 @@
 
 ## Status
 
+6 December 2026, the review's Landwasser view: a long line's sections now wait for the terrain base's chunks under them (`railIn`), since a section built before its chunk took a stand-in rail level and the viaduct stood 33 m under the train after a jump; a high bridge's river gets a steep-walled channel along its OSM course, so the gorge opens below the seat; the crags' strata run along each face. The seat view was 13 m short of the span at 2 s (now 6 s), and the winter seat view was inside the Albula tunnel (now 40 s before it, at Preda).
+
 6 December 2026: built lines draw the sea, closed from OSM's coastline in each world square (tools/line/coast.mjs, run by tools/line/junctions.mjs), with beaches, sand and shingle, sea walls, breakwaters, groynes and cliffs; skeleton lines already had it from OpenFreeMap's ocean, laid flat at sea level. Served from each line's `world-coast/` folder: Exeter–Plymouth (Dawlish's sea wall), Preston–Blackpool, the Blackpool tram and Victoria–Brighton so far; London–Paris (Calais and Folkestone) is still being made (1,361 squares through a slow Overpass mirror). Ground steeper than about 50 degrees is rock by rule (`crags`, src/render/terrain.ts), so the Landwasser's carved gorge reads as rock walls round its stone piers. Before that: level crossings, bridges of every kind, waterways, high viaducts' gorges, the formation's 40 degree faces on coarse terrain, and the skeleton lines' water levels.
 
 ## Next

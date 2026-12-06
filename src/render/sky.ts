@@ -123,6 +123,10 @@ export class Sky {
     this.clouds.count = Math.round(this.puffs.length * (0.3 + 0.7 * c));
   }
 
+  /** Shown or not: deep in a tunnel, where the world is hidden too, the dome and the clouds go and the tunnel's dark
+   *  background shows through the windows (they're drawn without fog, so they'd otherwise fill a window with daylight). */
+  set shown(v: boolean) { this.dome.visible = v; this.clouds.visible = v; }
+
   /** Follow the camera; the clouds drift east a few metres a second. */
   update(camera: THREE.Camera, dt: number): void {
     this.dome.position.copy(camera.position);
