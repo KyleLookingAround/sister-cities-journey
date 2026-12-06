@@ -7,8 +7,8 @@
 //   - the golden views (tools/golden.mjs) whose references were taken again on main since then, before and after, from
 //     git; and, with a report from a run (--golden, build/golden/report.json if there is one), the views that run found
 //     changed and not yet taken
-//   - each stream's status and what it does next: docs/streams/*.md on the ref (its first heading, and the sections
-//     whose headings say Status and Next), else the roadmap's Next, in order
+//   - each stream's status and what it does next: docs/streams/*.md on the ref (its first heading, the opening of the section
+//     whose heading says Status, and the list under Next), else the roadmap's Next, in order
 //   - the owner's open questions (docs/ROADMAP.md, Open questions for the owner)
 // --inline puts the pictures in the page itself, one file to publish anywhere.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -95,12 +95,13 @@ const itemsOf = body => {
   if (cur) items.push(cur);
   return items.length ? items : body.split(/\n\s*\n/).map(p => p.replace(/\n/g, ' ').trim()).filter(Boolean);
 };
-const firstSentences = (s, n = 2) => { const parts = s.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [s]; const t = parts.slice(0, n).join('').trim(); return t.length < s.length ? t + ' …' : t; };
+/** The first n sentences (a sentence ends at a stop followed by a space and a capital, so file names keep their dots). */
+const firstSentences = (s, n = 2) => { const parts = s.split(/(?<=[.!?])\s+(?=[A-Z(*`"'“])/); return parts.length > n ? parts.slice(0, n).join(' ') + ' …' : s; };
 const streamFiles = (git('ls-tree', '--name-only', ref, 'docs/streams/') ?? '').split('\n').filter(f => f.endsWith('.md') && !/README|TEMPLATE/i.test(f));
 const streams = streamFiles.map(f => {
   const text = atRef(f) ?? '', name = (text.match(/^#\s+(.+)$/m) ?? [, f.replace(/^.*\/|\.md$/g, '')])[1];
   const next = sectionOf(text, /next/i), status = sectionOf(text, /status/i);
-  return { name, file: f, status: status ? itemsOf(status).slice(0, 3).map(i => firstSentences(i, 2)) : [], next: next ? itemsOf(next).slice(0, 5).map(i => firstSentences(i, 3)) : [] };
+  return { name, file: f, status: status ? [firstSentences(status.split(/\n\s*\n/)[0].replace(/\n\s*(?:[-*]|\d+\.)\s+/g, ' ').replace(/\s*\n\s*/g, ' ').trim(), 2)] : [], next: next ? itemsOf(next).slice(0, 5).map(i => firstSentences(i, 3)) : [] };
 });
 const roadmap = atRef('docs/ROADMAP.md') ?? '';
 const roadmapNext = streams.length ? [] : itemsOf(sectionOf(roadmap, /^##\s+Next/) ?? '').map(s => firstSentences(s));
