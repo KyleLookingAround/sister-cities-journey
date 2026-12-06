@@ -4,20 +4,22 @@ The planner, the timetable and the tier-0 skeleton: every station and passenger 
 
 ## Status
 
-- The skeleton covers Great Britain, France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Spain, Denmark, Portugal, Czechia, Poland, Sweden, Norway, Ireland, Finland and Slovakia: 27,268 stations, the index about 410 KB gzipped, each country's lines loaded only for a journey through it.
+- The skeleton covers Great Britain, France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Spain, Denmark, Portugal, Czechia, Poland, Sweden, Norway, Ireland, Finland, Slovakia, Hungary, Slovenia, Croatia and Greece: 29,406 stations, the index about 450 KB gzipped (Hungary, Slovenia, Croatia and Greece from geo2day's extracts), each country's lines loaded only for a journey through it.
 - Sleepers are their own trains (the Caledonian, Nightjets, EuroNights, the Intercités de nuit, the Nattåg): once a night, true times, leaving to arrive about 07:30, a short one spread to about seven hours (Prague to Vienna 23:22 to 06:41), never sold for a hop under two hours. Day trains are in by half past midnight.
 - The planner counts a wait at a change between 23:00 and 06:00 twice, so a night in a berth beats one on a platform.
 - Timetabled tourist lines kept (the Flåm line, the Bernina Express); two-language station names shown in the signs' lead language (Bodø).
-- Play lengths at true pace, morning: Manchester to Fürth 449 min, London to Zürich 223, Paris to Lisbon 777 (7 changes), Oslo to Bodø 775, Stockholm to Narvik 718, Dublin to Cork 81, Bratislava to Košice 242.
+- Play lengths at true pace, morning: Manchester to Fürth 449 min, London to Zürich 223, Paris to Lisbon 777 (7 changes), Oslo to Bodø 775, Stockholm to Narvik 718, Dublin to Cork 81, Bratislava to Košice 242, Vienna to Budapest 119, Athens to Thessaloniki 123, Zagreb to Split 356.
+- A line built in another region's frame is measured in the route's (src/sim/skeleton.ts, reframe) and drawn by rule: Stockport to Paris and Manchester to Fürth ride end to end (the chain tests and check, the europe check).
 
 ## Next
 
-- Hungary, Slovenia, Croatia and Greece: OpenStreetMap France serves no extract for them, and download.geofabrik.de and overpass-api.de are refused by this container's egress proxy (30 November); they wait for a source.
-- The frame across hundreds of kilometres: legs measured in their own frame, so Stockport to Paris and Manchester to Fürth ride on built lines end to end.
+- The seams between frames, so a built region's tiles are seen on a journey from another (the view moving to the leg's frame at a station or tunnel); with the world's owner.
+- Eastern Europe beyond (Romania, Bulgaria, Serbia, the Baltic states) from geo2day the same way.
 
 ## Found
 
-- Finland has few route relations in OpenStreetMap (60): Helsinki to Rovaniemi has only the night train.
+- Finland has few route relations in OpenStreetMap (60): Helsinki to Rovaniemi has only the night train. Slovenia's main lines (to Maribor, Villach, Zagreb, Koper) have none at all, so only Ljubljana's local lines run.
+- Croatia's ICN is a tilting day train, not a night one: the ICN rule is France's only.
 - The train look by country (src/data/countries/trains.json) covers seven countries; Italy, Spain, Poland, the Nordic countries, Ireland and Slovakia fall back to Britain's.
 
 ## Suggestions
