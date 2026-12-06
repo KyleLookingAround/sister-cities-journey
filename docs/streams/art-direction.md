@@ -15,11 +15,14 @@ night, a muddy margin round water, and contact shade round building feet painted
 
 ## Next
 
-- A sharper look at night ground from the golden views once they land.
-- Shallow water near the edge (lighter, greener) in the cover shader.
-- Roof courses (slates and tiles) close up in the façade shader.
+- Night ground and the dusk grade from the golden views (stk-levenshulme-dusk, stk-night-along, rev-stockport-night).
+- The coast's sand, sea-wall and rock shades by region (Dawlish's red sand and cliffs as a local pack's colour).
+- Shallow water at lakes' edges, not only at the sea's.
 
 ## Found
+
+- Longsight's long plain brown wall (golden stk-longsight-ahead) isn't a building: it's a lineside boundary (its colour
+  is --map-bound-wood), so the façade's blank-wall piers don't reach it; passed to canopy (src/render/world/bounds.ts).
 
 - Building in other streams' areas, done as the minimum and noted here: junctions' `src/render/buildings.ts` (the
   cover painting: field kinds, shore margin, contact shade; the water shader), `src/render/terrain.ts` (`groundDetail`:

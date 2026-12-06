@@ -548,3 +548,30 @@ Chapel, Stockport's subway and the concourse's boards, the light at dusk. Left u
 - **The landmark views at Heaton Chapel and Levenshulme** (`slice-lm-heaton-chapel`, `slice-lm-levenshulme`) now stand
   the camera against a brick wall or a roof: the small stations' new buildings and mapped ways are where the fixed
   cameras were. Owner: slice-polish (the views are theirs).
+
+## Round 17 (6 December 2026)
+
+New since round 16: every skeleton country's trains in its national operator's colours (skeleton-europe, 4fc22f4), and
+times past midnight on the 24-hour clock. Junctions' wider pier rule (43cc772) hasn't reached the coordinator's branch
+yet: Central Pier again next round. One alongside frame of the train at 30% of a journey in each of sixteen countries.
+
+### Liveries
+
+They read as their operators: VR's white and green, Renfe's white and purple, SNCB's yellow and blue, DSB's red fronts,
+SJ's dark blue, ZSSK's red, ČD's red, SŽ's and HŽ's blue and white, Irish Rail's grey with green, Hellenic Train's blue,
+PKP Intercity's blue, CP's green. Nothing in Britain's colours abroad.
+
+### Fixed
+
+- **The Outside camera behind a pitched roof** (this stream): from alongside in Slovak and Slovenian towns a roof filled
+  the foreground and hid the train. The clearance grid counted a building's top as its walls and the roof rise the data
+  gives, which is none for most roofs: the drawing gives them one by rule (`riseOf`), so a pitched roof stood up to 5 m
+  higher than the camera knew. It now counts each roof as drawn; the camera rises over it and keeps the train in sight.
+  The quick golden views show nothing new from it.
+
+### Found
+
+- **Trains on grass beside the rails on skeleton lines** (medium): at 30% of Dublin to Cork, Athens to Thessaloniki and
+  Zagreb to Split, twice each, the train runs on grass with the map's rails 30 m off or none under it; Lisbon to Porto
+  and golden `channel-portal` showed it once and not on a second try, so part of it is rails coming in after the world
+  reads as settled. Owner: junctions (sent).
