@@ -168,6 +168,18 @@ Where a square has no surface model (England's LIDAR round the big stations, Bad
 - **Kinds** are the page's (`src/render/buildings.ts`, species in `src/render/trees.ts`), from the region's style pack (`build.trees`, `src/sim/packs.ts`; its `broad` and `conifers` weights pick each tree's species, from memory: oak and ash in England, birch in Scotland, beech in Germany and Switzerland, poplars in France, pine in Franconia and the Languedoc, spruce and larch in the Alps; willow by mapped water): the lowland share of conifers (Britain 0.12, Scotland 0.35, Germany 0.4, Franconia 0.55, Switzerland and Austria 0.45, Graubünden 0.6, France 0.12, Hauts-de-France 0.06, Occitanie 0.22; from memory), rising by rule to 0.85 by 1,400 m, and the share of broadleaves that stay green through the winter (Occitanie 0.45: holm oak and olive). Neither the map nor the LIDAR tells them apart.
 - **The squares already built** were made again by `node tools/line/canopy.mjs --all --upload` on 30 November 2026, from their tiles as hosted (OSM isn't fetched again): 2,466 squares across every hosted line (the rest have the LIDAR), 1.72 million trees by rule before, 2.08 million from the map now; the world squares 45.8 MB in all before, 48.0 MB after (+5 per cent: England's lines by rule gain most, where OSM mapped few woods; the Albula line lost a fifth, OSM's grid having filled its whole forests). Uploaded to each line's `world-canopy/` folder and the manifest pointed there (`worldDir`), the first `world/` left as it was (about 46 MB in the bucket that can go once this is on `main`). New lines take the map's trees as they're built (`tools/osm-to-world.mjs`, `--canopy none` for OSM's by rule).
 
+### Trees and hedges by rule
+
+Where a line has no built squares (tier 0), the open map tiles give woods, scrub, parks and fields as outlines but no single trees, tree rows or hedges (OpenMapTiles has no barrier layer and no point vegetation). `src/render/world/canopy-rule.ts` (`canopyRule`) makes them by rule from the areas and the region's pack (`build.fields`):
+- Woods get a jittered 9 m grid, each stand a height of its own (a smooth noise over 150 m), each tree a little off it.
+- Scrub gets bushes on an 11 m grid, about two in three places filled.
+- Parks and gardens get a tree every 26 m or so.
+- Each field edge is hedged in the pack's share (`fields.hedges`), never along a wood. A field bigger than three of the pack's fields (`fields.size`) is split by hedges on a lattice square to its longest side, since OSM often maps several fields as one.
+- Every hedge gets a tree every `fields.treeEvery` m or so.
+- About half the houses get a garden tree.
+
+Nothing grows within 9 m of a track. Every choice is a hash of where it is. The tier-0 scenery calls it (`src/render/tier0/scenery.ts`, the world-on-device stream's).
+
 ### Fences, walls and hedges
 
 Every field and garden boundary near the line, by data first and rule after (`tools/line/barriers.mjs`, `tools/line/bounds.mjs`, `src/render/world/bounds.ts`):
