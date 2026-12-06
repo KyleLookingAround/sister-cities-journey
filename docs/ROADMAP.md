@@ -71,6 +71,7 @@ Ideas that shape the whole network (`docs/IDEAS.md`, Large ideas). Wanted, not y
 5. **The world as it is today**: the real forecast at each place (Open-Meteo), the climate's odds as the fallback; fits with every region's own weather.
 6. **Fix it at the source** and **open packs**: the "looks wrong here" button sending fixes to OpenStreetMap, and the packs as a documented format anyone can add to.
 7. **The network through time**: the railways as they were in a chosen year, from OpenHistoricalMap and OSM's disused lines.
+8. **A platform for other games** (the owner, 6 December 2026): the world, network, sim, modes and packs as a base other games build on, Window Seat the first and story mode the second (`docs/IDEAS.md`, Large ideas). *Suggested first:* a decision record for the boundary between the base and a game-mode layer, with story mode built through it.
 
 Licences (OpenFreeMap is allowed; the terrain tiles, Open-Meteo, PMTiles' layout and OpenHistoricalMap) to confirm at source and credit in `docs/DATA.md` before use.
 
@@ -225,6 +226,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Choices on the move** (5 December 2026, relayed by the coordinator): "choices you can make on transport, like go to another carriage, or transfer or anything, for story mode and for regular mode."
 - **Any story on the train** (5 December 2026, relayed by the coordinator): "doesn't have to be train stories. could be other stories adapted for the train."
 - **Story mode** (5 December 2026, relayed by the coordinator): "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything." An opt-in mode beside the simulator, never mixed into ordinary journeys; public-domain novels adapted, the rest by reference (`docs/IDEAS.md`, Story mode).
+- **A platform for other games** (6 December 2026, relayed by the coordinator): "idea: this game becomes a platform for other different types of games that can build on top of what we've already built" (Large ideas, above).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Streaming the journey (the owner, 30 November 2026)
@@ -250,3 +252,6 @@ Until answered, the work takes the default given.
 13. **Text or voiced.** Stories told in written lines (like the overheard snippets) or spoken by the device's voice, or recorded later? Default: written, with the device's voice for announcements only.
 14. **How much choice.** Endings shaped only by where you sit, watch and get off (no dialogue choices), or some dialogue choices too? Default: no dialogue choices.
 15. **Free-standing or a series.** One-off stories, or a series with a recurring detective across journeys and countries? Default: one-offs first, a recurring character later.
+16. **The platform: which second game first?** Story mode (already wanted), or another on the same base (a cab ride, a spotting or geography game, a dispatcher puzzle, a walking explorer, The Commute's tycoon)? Default: story mode first, built as the first mode through the boundary.
+17. **One site or several?** One site with a mode picker, or separate sites on a shared base? Default: one site with a mode picker until a game needs its own.
+18. **Modes from outside?** May others outside the project build modes on the base? Default: not until the boundary and the packs' format are documented.
