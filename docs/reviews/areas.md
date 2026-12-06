@@ -320,3 +320,27 @@ finding to fix: the camera inside a tree crown.
   trees). A few cell lookups a frame, no meshes. `review-settle-outside` before (`build/shots/r10-before/`): a conifer's
   crown filling the frame; after: the train against the fells. Fürth from alongside now rises over a block's roof to see
   the train.
+
+## Round 11 (6 December 2026)
+
+New since round 10 (the junctions stream, from rounds 8 and 9): the coastline closed into the sea in the world squares
+with beaches, sea walls, cliffs, shallows, foam and a slow swell (Exeter to Plymouth, Blackpool, Victoria to Brighton),
+piers from the map, steep ground drawn as rock, and steadier `chain` and `stream` checks. Shots:
+`review-dawlish-sea-left`, `-right`, `-high` (at the junctions check's own point by Dawlish station),
+`review-dawlish-wall-*` again, `albula-viaduct-outside`, `review-blackpool-tram-seat`, `review-blackpool-seat-ahead`
+and `-high`.
+
+### Seen
+
+- **The sea at Dawlish, fixed** (round 8): beyond the platform's railings the beach and the sea to the horizon; from
+  high the line along the sea wall with the sand and water beside it. (The round 8 moment, 25 s before Dawlish Water, is
+  just inland at the Orangery and shows the town either side, as it should.)
+- **The Landwasser Viaduct, fixed** (round 9): stone piers and arches standing in a rock gorge.
+
+### Found
+
+- **Blackpool tram, the front seat's window** (medium): looking out sideways from the best seat at the front shows a
+  solid beige side panel, no glass (looking ahead is fine). Like the 11 bus's top deck (round 4): the seats and the
+  glazing aren't from one window list. Owner: trams.
+- **Blackpool tram, the tram itself** (medium, already round 4's): from high it is a two-car railway-style unit on
+  ballasted track under railway overhead gantries beside the Promenade, not a Flexity on the tramway. Owner: trams.

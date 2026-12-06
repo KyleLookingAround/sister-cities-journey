@@ -273,6 +273,12 @@ Object.assign(MOMENTS, {
   // Loch Eil on the West Highland (tier 0): the shore from the seat and from high, 12.5 km out of Fort William
   'review-loch-eil-seat': { only: ['phone'], wait: 4000, init: { from: 'fort-william', to: 'mallaig' }, go: j => { j.jumpTo(window.__view.strip.timeAt(window.__view.strip.range()[0] + 12500)); setTimeout(() => j.look(-70, -6), 400); } },
   'review-loch-eil-high': { only: ['phone'], wait: 4000, init: { from: 'fort-william', to: 'mallaig' }, go: j => { j.jumpTo(window.__view.strip.timeAt(window.__view.strip.range()[0] + 12500)); j.outside(true, 'high', 170); } },
+  // the sea at Dawlish, where the junctions check finds it (50.5807, -3.4643): from the seat each way, and from high
+  'review-dawlish-sea-left': { only: ['phone'], wait: 4000, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { j.jumpTo(j.timeNear(50.580696, -3.464305, -2)); setTimeout(() => j.look(-70, -8), 400); } },
+  'review-dawlish-sea-right': { only: ['phone'], wait: 4000, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { j.jumpTo(j.timeNear(50.580696, -3.464305, -2)); setTimeout(() => j.look(70, -8), 400); } },
+  'review-dawlish-sea-high': { only: ['phone'], wait: 4500, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { j.jumpTo(j.timeNear(50.580696, -3.464305, -2)); j.outside(true, 'high', 170); } },
+  'review-blackpool-seat-high': { only: ['phone'], wait: 4000, init: { from: 'blackpool-north', to: 'pleasure-beach' }, go: j => { j.jumpTo(j.duration * 0.5); j.outside(true, 'high', 90); } },
+  'review-blackpool-seat-ahead': { only: ['phone'], wait: 4000, init: { from: 'blackpool-north', to: 'pleasure-beach' }, go: j => { j.jumpTo(j.duration * 0.5); setTimeout(() => j.eyes.preset('forward'), 400); } },
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
 });
 // the meeting places (docs/DESIGN.md, Where things meet): roads over and under the line, level crossings, rivers and
