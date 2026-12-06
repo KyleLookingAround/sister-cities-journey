@@ -102,7 +102,9 @@ export class BuildingsLayer {
   private hedgeMat = weathered(soften(clumps(new THREE.MeshLambertMaterial({ vertexColors: true }), 1.6, 0.22), 0.3, 0.2));
   /** A bare tree's crown: its branches near (branchGeometry), and round them a soft haze of twigs, see-through at its
    * edge and denser and darker to its middle (twigMaterial); far off only the haze, a soft blob. */
-  private twigs = weathered(twigMaterial());
+  // the twigs' haze stays out of the weather: snow lies on the branches (their material is weathered), and a bare crown
+  // in snow stays a warm grey-brown haze rather than going white over its whole face
+  private twigs = twigMaterial();
   private branch = weathered(new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') }));
   private branches = branchGeometry();
   private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
@@ -531,7 +533,7 @@ export class BuildingsLayer {
       // a wood's clump has an understorey at its edge: a shrub or young tree under the canopy (hazel, holly, a sapling)
       if (!this.low && r >= UNDER) {
         const a = hash(z * 0.37, x * 0.71) * 6.283, ux = x + Math.cos(a) * r * 0.78, uz = z + Math.sin(a) * r * 0.78, du = h.rail.distance(ux, uz);
-        if (du > TREE_CLEAR + 2) all.push(ux, h.heightAt(ux, uz), uz, 3 + hash(ux, uz) * 3, 1.8 + hash(uz, ux) * 1.2, 0.75 + hash(uz * 0.3, ux) * 0.2, sp === SP.spruce || sp === SP.pine ? sp : hash(ux * 0.4, uz) < 0.3 ? SP.holm : SP.ash);
+        if (du > TREE_CLEAR + 2) all.push(ux, h.heightAt(ux, uz), uz, 3 + hash(ux, uz) * 3, 1.8 + hash(uz, ux) * 1.2, 0.75 + hash(uz * 0.3, ux) * 0.2, sp === SP.spruce || sp === SP.pine ? sp : this.treeAt(ux, uz).evergreen > 0 && hash(ux * 0.4, uz) < 0.3 ? SP.holm : SP.ash);
       }
     }
     this.counts.trees += all.length / TREE;
@@ -687,8 +689,8 @@ export class BuildingsLayer {
   }
   /** The greens of the crowns at a point, from the region's grass there (src/render/land.ts, docs/ART.md: trees and
    *  ground read as one picture), by 5 km square: a broadleaf in leaf about 0.72 of the grass's brightness and no more
-   *  saturated (a little cooler in the north), a duller one once the autumn has begun, a spruce half the grass and
-   *  bluer, a pine 0.6 and bluer, holm oak and olive a grey-green, fresh spring leaf near the grass itself. */
+   *  saturated (a little cooler in the north), a duller one once the autumn has begun, a spruce 0.45 of the grass and
+   *  bluer, a pine darker still (its flat lobes face the sun: about half the grass as seen) and bluer, holm oak and olive a grey-green, fresh spring leaf near the grass itself. */
   private greens = new Map<string, { summer: THREE.Color; dull: THREE.Color; fresh: THREE.Color; spruce: THREE.Color; pine: THREE.Color; holm: THREE.Color }>();
   private crownGreens(x: number, z: number) {
     const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let g = this.greens.get(k);
@@ -697,8 +699,12 @@ export class BuildingsLayer {
       // and a summer crown only a little dusty where the grass is burnt
       const land = this.landAt(x, z), grass = groundColours({ ...land, fresh: 0, dormant: 0, dry: land.dry * 0.35 }).grass, north = Math.max(0, Math.min(1, (this.lat0 - z / 111320 - 50) / 8));
       const summer = grass.clone().multiplyScalar(0.72).offsetHSL(0.012 * north, -0.04, 0);
+      // a conifer by the grass's lightness and saturation, both cut, and its hue turned bluer: a winter conifer sits dark and
+      // quiet against snow or straw whatever the grass's own green
+      const gh = { h: 0, s: 0, l: 0 }; grass.getHSL(gh);
+      const conifer = (l: number, sat: number, blue: number) => new THREE.Color().setHSL(gh.h + blue, gh.s * sat, gh.l * l);
       g = { summer, dull: summer.clone().offsetHSL(-0.01, -0.06, 0.01), fresh: grass.clone().multiplyScalar(0.95).lerp(this.leafSpring, 0.35),
-        spruce: grass.clone().multiplyScalar(0.5).offsetHSL(0.04, -0.06, 0), pine: grass.clone().multiplyScalar(0.6).offsetHSL(0.03, -0.1, 0),
+        spruce: conifer(0.45, 0.55, 0.06), pine: conifer(0.38, 0.45, 0.05),
         holm: grass.clone().multiplyScalar(0.7).offsetHSL(0, -0.18, 0.01) };
       this.greens.set(k, g);
     }
