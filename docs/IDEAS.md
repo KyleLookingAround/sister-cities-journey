@@ -417,6 +417,15 @@ The owner: "to the ideas add story mode. a set of stories based off of novels bu
 - **Written as data**: a story pack per story (the line and service, the cast and their seats, beats tied to chainage, stops or times, their lines in each language, the clues, the endings), read by the sim like any pack, so a writer adds a story without code.
 - **Gentle by default**: an age rating per story, the darker ones (murder, La Bête humaine) marked and off unless chosen.
 
+**Written as a template** (the owner, 6 December: "it should be easy to write stories as a template, there's essentially a script with some choices"). A story is one data file (a story pack), never code. A sketch of the format, not decided:
+- **Header**: title, age rating, length, and either the journey it runs on or the tags a journey must have (a sleeper, two hours or more, a tunnel, a border).
+- **Cast**: each character's name, look from the packs and where they sit or board.
+- **Scenes as script lines** (who, text), each anchored to the journey rather than a clock: after departing a station, approaching one, in a tunnel, at a call, so many minutes in, in a given carriage.
+- **Choices**: a short list of options that set flags or jump to a scene, including the transport choices (move carriage, get off at the next stop, change trains; Choices on the move).
+- **Conditions** on flags, and **endings**.
+- **Portable by tags**: a story anchored to tags (not stations) runs on any matching journey, so one script plays on many lines.
+- **Tooling**: a validator in the rules check (every jump lands, every ending is reachable, every anchor exists on the journey), a text playthrough in a test with a seed, and a one-page writer's guide with a blank template, so a story can be written in a text editor. Seeded like everything else.
+
 **A first slice**
 - A short original mystery, about ten minutes, on Stockport to Piccadilly (the line the game does best): a passenger's case swapped on the viaduct, three suspects, clues on the train and the platform at Piccadilly, two endings. Needs: the Story choice on the start screen, a story pack format and its reader in the sim, cast placed in the crowd, beats by chainage, clues in the journal, an ending card.
 - Then a longer one on the Caledonian Sleeper once the sleeper's berth and night are built, adapted from "The Lost Special" or written new.
