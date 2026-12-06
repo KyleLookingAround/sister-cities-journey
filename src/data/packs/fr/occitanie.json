@@ -70,7 +70,16 @@
     },
     "trees": {
       "conifer": 0.22,
-      "evergreen": 0.45
+      "evergreen": 0.45,
+      "broad": {
+        "oak": 3,
+        "poplar": 2,
+        "ash": 1
+      },
+      "conifers": {
+        "pine": 8,
+        "spruce": 0.5
+      }
     },
     "note": "Languedoc from memory: old towns in rows of rendered houses, villas with hipped tile roofs beyond, few hedges, vines rather than woods. Boundaries from memory: open vineyards with low dry-laid stone walls, rendered garden walls.",
     "homes": {

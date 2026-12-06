@@ -40,10 +40,11 @@ const STEP = 8;   // m between the deck's sections (a curve's bend shows little 
 /**
  * One road bridge into `b`: its line resampled every STEP m, the deck's top straight between the ground just beyond each
  * end (a crest of up to 1.2 m over a long span), never under the ground it passes over; parapets, abutments, and piers
- * every so often where it stands 3 m or more over a span of 30 m or more. `skip(x, z)` says where it isn't drawn (over
- * the passenger's railway: the line's own overbridge). Returns the triangles added.
+ * every so often where it stands 3 m or more over a span of 30 m or more. `skip(x, z)` says where the passenger's line
+ * is: a bridge near it isn't drawn (the line's own overbridge), unless the line runs on the roads (`onRoads`) and the
+ * bridge carries it (most of it near). Returns the triangles added.
  */
-export function drawBridge(b: Builder, br: BridgeLine, heightAt: (x: number, z: number) => number, kind: BridgeKind, skip?: (x: number, z: number) => boolean, surface: 'road' | 'ballast' | 'water' = 'road'): number {
+export function drawBridge(b: Builder, br: BridgeLine, heightAt: (x: number, z: number) => number, kind: BridgeKind, skip?: (x: number, z: number) => boolean, surface: 'road' | 'ballast' | 'water' = 'road', onRoads = false): number {
   const P = br.pts, n = P.length / 2; if (n < 2) return 0;
   // the line, resampled
   const xs: number[] = [], zs: number[] = [];
@@ -57,7 +58,10 @@ export function drawBridge(b: Builder, br: BridgeLine, heightAt: (x: number, z: 
       const t = segL > 0 ? Math.min(1, (s - acc) / segL) : 0;
       xs.push(P[k * 2 - 2]! + (P[k * 2]! - P[k * 2 - 2]!) * t); zs.push(P[k * 2 - 1]! + (P[k * 2 + 1]! - P[k * 2 - 1]!) * t);
     } }
-  for (let q = 0; q <= m; q++) if (skip?.(xs[q]!, zs[q]!)) return 0;
+  // left out where it's near the passenger's line (the line draws its own overbridge); but on a line that runs on the
+  // roads (`onRoads`: a bus, a tram), one it runs along, most of it near the line (over a river on the map's road bridge),
+  // is drawn, its parapets either side
+  if (skip) { let near = 0; for (let q = 0; q <= m; q++) if (skip(xs[q]!, zs[q]!)) near++; if (near > 0 && (!onRoads || near < (m + 1) * 0.6 || len < 20)) return 0; }
   // the ground just beyond each end, where the road meets the bank or the embankment
   const dir = (a: number, c: number) => { const dx = xs[c]! - xs[a]!, dz = zs[c]! - zs[a]!, L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L] as const; };
   const [d0x, d0z] = dir(1, 0), [d1x, d1z] = dir(m - 1, m);

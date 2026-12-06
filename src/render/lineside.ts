@@ -60,6 +60,7 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
   const greens = ['scrub', 'scrub-2', 'scrub-3'].map((t, i) => mapColor(t, ['#55663a', '#6b7a3e', '#7a6a3a'][i]!));
   // the season (src/sim/foliage.ts): a share of the scrub and saplings bare, in winter's browns, the rest green or turned
   const browns = [mapColor('leaf-bare', '#7d7168'), mapColor('leaf-bronze', '#88714f'), mapColor('leaf-rust', '#7d5a40')];
+  const winterGreen = mapColor('leaf-ever', '#2f4532').clone().lerp(browns[0]!, 0.25);
   const foliage = (z: number, y: number) => foliageAt(ctx.route.date, ctx.route.origin.lat - z / 111320, y);
   for (let s = 3, i = 0; s < L - 3; s += 4.5, i++) {
     if (!offDeck(s) || !mine(s)) continue;
@@ -80,8 +81,9 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
         if (leafy) crowns.push(new THREE.Matrix4().compose(v.set(x, gy + tall + size * 0.6, z), q, sc.set(size * 1.4, size * 1.8, size * 1.4)));
       } else {
         bushes.push(m4.compose(v.set(x, gy + size * 0.35, z), q, sc.set(size * 1.3, size * 0.8, size * (leafy ? 1.1 : 0.8))).clone());
-        // bramble and gorse keep some green; the rest bare in winter's browns, or turned
-        tint.push(!leafy && hash(i + 6301) > 0.25 ? browns[Math.floor(hash(i + 4409) * browns.length)]! : turned ? browns[1 + (i % 2)]! : greens[Math.floor(hash(i + 4409) * greens.length)]!);
+        // out of leaf, bare in winter's browns, but for the odd holly, bramble or gorse that keeps a dark, dull green (not
+        // a summer one: a bright bush stands out against snow or straw); in leaf green, or turned
+        tint.push(!leafy ? (hash(i + 6301) > 0.12 ? browns[Math.floor(hash(i + 4409) * browns.length)]! : winterGreen) : turned ? browns[1 + (i % 2)]! : greens[Math.floor(hash(i + 4409) * greens.length)]!);
       }
     }
   }
