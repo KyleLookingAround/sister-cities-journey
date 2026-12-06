@@ -3,7 +3,7 @@
   "note": "The suburbs along the A6 between Stockport and the city: Levenshulme ('Levy'), its Saturday market and antiques shops, the terraces backing on to the line; Heaton Chapel and the Heatons. From memory, as text; bands, papers and shops made up.",
   "where": { "places": ["levenshulme", "heaton-chapel"], "around": [[53.4449, -2.1930, 1.3], [53.4260, -2.1793, 1.2]] },
   "tags": ["suburb", "terrace", "a6"],
-  "density": { "cutting": 0.34, "terrace": 0.3 },
+  "density": { "cutting": 0.46, "terrace": 0.4 },
   "uses": {
     "cutting": { "graffiti": 6, "phrase": 2.2, "mural": 1 }
   },

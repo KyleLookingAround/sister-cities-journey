@@ -348,6 +348,36 @@ for (const [name, sp] of Object.entries(JUNCTIONS)) {
     [`review-junction-${name}-high`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-55, -40, 38, 0)}`) },
   });
 }
+// the art where it should read (docs/DESIGN.md, Local culture: posters, graffiti, murals, shopfronts), close up: art-cutting-l
+// and -r across Heaton Chapel cutting to each wall, art-bridge Heaton Moor Road bridge's face, art-viaduct Stockport
+// Viaduct's piers from the Mersey's bank, art-subway-l and -r along Stockport's subway walls, art-platform along
+// Stockport's platform to its boards; from beside the train looking across to each side, art-levenshulme-l/-r (the cutting
+// and the terrace backs), art-approach-l/-r (running in to Piccadilly), art-blackpool-l/-r (the Promenade from the tram);
+// art-metro a Paris Métro hall's wall (phone)
+{
+  const cut = [53.427288, -2.180469], ar = JUNCTIONS.arch.at, me = JUNCTIONS.mersey.at;
+  const posed = (P, along, across, up, lookUp, lookAcross, jump) => new Function('j', `j.outside(false); ${jump}; setTimeout(() => window.__view.poseAt(${P[0]}, ${P[1]}, ${along}, ${across}, ${up}, ${lookUp}, ${lookAcross}), 300);`);
+  const fixed = (from, to) => new Function('j', `j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([${from}], [${to}]);`);
+  const other = "setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 62, -4); }, 400);";
+  Object.assign(MOMENTS, {
+    'art-cutting-l': { only: ['phone'], wait: 3500, go: posed(cut, -6, -2.5, 2.2, 1.4, 6, "j.jumpToEvent('call:heaton-chapel', -30)") },
+    'art-cutting-r': { only: ['phone'], wait: 3500, go: posed(cut, -6, 2.5, 2.2, 1.4, -6, "j.jumpToEvent('call:heaton-chapel', -30)") },
+    ...(ar ? { 'art-bridge': { only: ['phone'], wait: 3500, go: posed(ar, -24, 1.5, 2.4, 3.2, 0, "j.jumpToEvent('call:heaton-chapel', -30)") } } : {}),
+    ...(me ? { 'art-viaduct': { only: ['phone'], wait: 4000, go: posed(me, -10, -48, -16, -22, 0, 'j.jumpTo(j.duration * 0.1)') } } : {}),
+    'art-subway-l': { only: ['phone'], go: fixed('53.405531, -2.163255, -2.0', '53.4055697, -2.1632173, -2.0') },
+    'art-subway-r': { only: ['phone'], go: fixed('53.405531, -2.163255, -2.0', '53.405531, -2.1631796, -2.0') },
+    'art-platform': { only: ['phone'], wait: 3000, go: fixed('53.405120, -2.163400, 1.9', '53.4051589, -2.1633623, 1.9') },
+    // from beside the train (a camera where the train is, a little off its side, looking across): the line's walls and
+    // the buildings by it, either side
+    'art-levenshulme-l': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, 4.2, 3.2, 4, 30, "j.jumpToEvent('call:levenshulme', -40)") },
+    'art-levenshulme-r': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3.2, 4, -30, "j.jumpToEvent('call:levenshulme', -40)") },
+    'art-approach-l': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, 4.2, 3.2, 3, 30, "j.jumpToEvent('end', -70)") },
+    'art-approach-r': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3.2, 3, -30, "j.jumpToEvent('end', -70)") },
+    'art-metro': { only: ['phone'], init: { from: 'paris-gare-du-nord', to: 'chatelet' }, wait: 3500, go: posed([NaN, NaN], 0, -2.5, 2.4, 2.2, 7, "j.jumpToEvent('arrive', -30)") },
+    'art-blackpool-l': { only: ['phone'], init: { from: 'blackpool-north', to: 'pleasure-beach' }, wait: 3500, go: posed([NaN, NaN], 0, 4.2, 3, 3, 25, 'j.jumpTo(j.duration * 0.5)') },
+    'art-blackpool-r': { only: ['phone'], init: { from: 'blackpool-north', to: 'pleasure-beach' }, wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3, 3, -25, 'j.jumpTo(j.duration * 0.5)') },
+  });
+}
 // the weather and the light by place and date (src/sim/climate.ts, src/sim/weather.ts, src/sim/sun.ts): each region on
 // the outside camera halfway (climate-<region>-<month>) in its region's November and in another month, seeded (seed 1);
 // climate-albula-snow the Albula in January with the weather fixed to Rain (it falls as snow up there); climate-paris-hud
