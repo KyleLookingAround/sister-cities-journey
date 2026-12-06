@@ -474,10 +474,11 @@ export class BuildingsLayer {
       }
       // a building on a pier stands on its deck (src/render/world/piers.ts), not on the beach under it
       const on = this.deckUnder(q.x, q.z);
-      // (a pier's pavilions are low and painted: one whose height is guessed (flags 1 without 2: no levels in the map, no
-      // LIDAR) stands PIER_HOUSE m at most, and a brick one by default is white render)
+      // (a pier's pavilions are low and painted: one whose height the map doesn't state (flags 1, guessed, or 2, the LIDAR's
+      // surface, which over a pier meets its rides and frames as much as its roofs) stands PIER_HOUSE m at most, and brick
+      // is white render whatever the height's source)
       if (on === on) {
-        const guessed = (q.flags & 3) === 1, p2 = guessed ? { ...q, h: Math.min(q.h, PIER_HOUSE), wall: q.wall === 'b' || q.wall === 'd' ? 'r' : q.wall } : q;
+        const stated = (q.flags & 3) === 0, wall = q.wall === 'b' || q.wall === 'd' ? 'r' : q.wall, p2 = { ...q, h: stated ? q.h : Math.min(q.h, PIER_HOUSE), wall };
         out.push({ p: p2, cs, y0: on - 0.3, base: on, y1: on + p2.lift + p2.h, near: h.rail.distance(q.x, q.z) < LINE_NEAR }); continue;
       }
       const base = (sum / (cs.length / 2) + h.heightAt(q.x, q.z)) / 2;
