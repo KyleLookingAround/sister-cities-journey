@@ -3,7 +3,8 @@
 // the clock, not chance); on Low there's a third as much; and no errors. And on the Metrolink in the street from
 // Piccadilly to St Peter's Square, traffic round the tram but none where the tram is (it waits behind it). And at the
 // Kneippallee level crossing on the Rangaubahn, vehicles waiting on both sides while the barriers are down, and cars
-// parked in its park-and-ride and at the kerbs.
+// parked in its park-and-ride and at the kerbs; and the same with the line forced to tier 0 (its streets, crossings
+// and kerbs from the open map tiles alone).
 // Shots in build/check/.
 // Covers: src/render/roads.ts src/render/junctions.ts
 import { join } from 'node:path';
@@ -29,29 +30,16 @@ export default async function ({ open, ok, side, out }) {
     }
     return { a, b };
   };
-  await side(async () => {
-    const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
-    try {
-      const high = await at(page, false);
-      ok('roads: cars, vans and buses on the streets round the line in the morning rush', high.a >= 30, JSON.stringify(high));
-      ok('roads: the same moment draws the same traffic', high.a === high.b, JSON.stringify(high));
-      // parked cars round Stockport: at the kerbs of its residential streets as well as in its car parks, and none on the
-      // railway (a car park's mapped outline can reach over the track)
-      const pk = await page.evaluate(() => window.__view.parkedStats());
-      ok('roads: cars parked at the kerbs and in the car parks, none on the track', pk.kerb >= 20 && pk.lot >= 1 && pk.onTrack === 0, JSON.stringify(pk));
-      await page.screenshot({ path: join(out, 'roads-viaduct.png') });
-      const low = await at(page, true);
-      ok('roads: on Low there is less of it', low.a > 0 && low.a < high.a * 0.6, JSON.stringify({ high: high.a, low: low.a }));
-      ok('roads: no errors', !errs.length, errs.slice(0, 3).join(' | '));
-    } finally { await ctx.close(); }
-  }, async () => {
-    // every level crossing, by rule: while its barriers are down, vehicles wait behind them on both sides of the line
-    // (the Kneippallee crossing on the Rangaubahn, whose short pieces of street carry little traffic of their own);
-    // counted in the page every frame of the half minute up to it and past, by the journey's clock
+  // every level crossing, by rule: while its barriers are down, vehicles wait behind them on both sides of the line
+  // (the Kneippallee crossing on the Rangaubahn, whose short pieces of street carry little traffic of their own); and
+  // the same line forced to tier 0 (tier 0: its streets, crossings and kerbs from the open map tiles alone, no built
+  // squares), by the same rules
+  const crossing = async tier => {
+    const what = tier === 0 ? ' (tier 0, from the map tiles)' : '';
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     try {
       await ready(page).catch(() => {});
-      await ctx.addInitScript(() => { window.__from = 'cadolzburg'; window.__to = 'nurnberg-hauptbahnhof'; });
+      await ctx.addInitScript(t => { window.__from = 'cadolzburg'; window.__to = 'nurnberg-hauptbahnhof'; if (t !== null) window.__tier = t; }, tier);
       await page.reload({ waitUntil: 'load' });
       await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && window.__journey && window.__from === 'cadolzburg', null, { timeout: 90000, polling: 250 });
       await page.evaluate(() => window.__view.ready);
@@ -73,13 +61,29 @@ export default async function ({ open, ok, side, out }) {
       });
       await page.waitForFunction(() => window.__crossLook.done, null, { timeout: 180000, polling: 250 }).catch(() => {});
       const cross = await page.evaluate(() => window.__crossLook);
-      ok('roads: at the Kneippallee level crossing with its barriers down, vehicles wait on both sides', !!cross.best && cross.best.a >= 2 && cross.best.b >= 2, JSON.stringify(cross));
+      ok(`roads${what}: at the Kneippallee level crossing with its barriers down, vehicles wait on both sides`, !!cross.best && cross.best.a >= 2 && cross.best.b >= 2, JSON.stringify(cross));
       // and the park-and-ride by the crossing (a mapped car park) and the kerbs round it have cars parked
-      ok('roads: parked cars in the car parks and at the kerbs', cross.parked >= 20, `${cross.parked} parked`);
-      await page.screenshot({ path: join(out, 'roads-crossing.png') });
-      ok('roads: no errors at the crossing', !errs.length, errs.slice(0, 3).join(' | '));
+      ok(`roads${what}: parked cars round it`, cross.parked >= 20, `${cross.parked} parked`);
+      await page.screenshot({ path: join(out, `roads-crossing${tier === 0 ? '-tier0' : ''}.png`) });
+      ok(`roads${what}: no errors at the crossing`, !errs.length, errs.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }
-  }, async () => {
+  };
+  await side(async () => {
+    const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
+    try {
+      const high = await at(page, false);
+      ok('roads: cars, vans and buses on the streets round the line in the morning rush', high.a >= 30, JSON.stringify(high));
+      ok('roads: the same moment draws the same traffic', high.a === high.b, JSON.stringify(high));
+      // parked cars round Stockport: at the kerbs of its residential streets as well as in its car parks, and none on the
+      // railway (a car park's mapped outline can reach over the track)
+      const pk = await page.evaluate(() => window.__view.parkedStats());
+      ok('roads: cars parked at the kerbs and in the car parks, none on the track', pk.kerb >= 20 && pk.lot >= 1 && pk.onTrack === 0, JSON.stringify(pk));
+      await page.screenshot({ path: join(out, 'roads-viaduct.png') });
+      const low = await at(page, true);
+      ok('roads: on Low there is less of it', low.a > 0 && low.a < high.a * 0.6, JSON.stringify({ high: high.a, low: low.a }));
+      ok('roads: no errors', !errs.length, errs.slice(0, 3).join(' | '));
+    } finally { await ctx.close(); }
+  }, () => crossing(null), () => crossing(0), async () => {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     try {
       // (the first page's start finished before the reload, then the tram's journey loaded and its sim ready)
