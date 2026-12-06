@@ -298,6 +298,12 @@ const JUNCTIONS = {
   'sea-dawlish': { init: { from: 'exeter-st-davids', to: 'plymouth' }, at: [50.580696, -3.464305], dt: 0 },
   'sea-blackpool': { init: { from: 'north-pier', to: 'pleasure-beach' }, at: [53.814513, -3.055882], dt: 0 },
 };
+// piers by rule (src/render/world/piers.ts): Blackpool's Central Pier from over the beach to its south-west, and from
+// the promenade by the tram
+Object.assign(MOMENTS, {
+  'review-pier-blackpool-high': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8085, -3.0625, 45], [53.81093, -3.05849, 2]), 300); } },
+  'review-pier-blackpool-prom': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8104, -3.0551, 6], [53.81093, -3.05849, 4]), 300); } },
+});
 // a feature's place: its point, else the middle of its line or outline (the corridor's file, read here)
 for (const sp of Object.values(JUNCTIONS)) if (sp.feat) {
   const c = JSON.parse(readFileSync(join(root, 'src/data/network/corridors', sp.feat[0] + '.json'), 'utf8')), f = c.features.find(x => x.id === sp.feat[1]);
