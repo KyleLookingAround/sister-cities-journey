@@ -56,7 +56,7 @@ const LINE_NEAR = 420;    // m: buildings this near the line keep their real roo
 const BOUND_REACH = { high: 360, low: 160 };   // m from the line: fences, walls and gardens drawn this near (by rule and mapped)
 /** The kinds of boundary a chunk draws (BoundKind, src/render/world/bounds.ts), by their place here; on Low only the
  *  solid ones (no posts). */
-const BOUND_KINDS = 'dsbnrpjlfci', BOUND_LOW = 'dsbnrpji';
+const BOUND_KINDS = 'dsbnrpjlfcik', BOUND_LOW = 'dsbnrpjik';
 const BAYS_NEAR = 20;      // m from the line: a close-board fence this near is drawn bay by bay with its posts (on High)
 const BOUND = 8;          // numbers a placed boundary segment: x, z at each end, ground y at each end, height, kind
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
@@ -207,10 +207,18 @@ export class BuildingsLayer {
     const reach = this.low ? BOUND_REACH.low : BOUND_REACH.high, bstyle = (x: number, z: number) => this.boundsAt(x, z);
     const rule = ruleBounds(sq, { styleAt: bstyle, heightAt: (x, z) => this.h.heightAt(x, z), near: (x, z) => this.h.rail.distance(x, z) < reach, rail: (x, z) => this.h.rail.distance(x, z) });
     const hedgeList: Hedge[] = [...sq.hedges], walls: { kind: string; h: number; pts: Float32Array }[] = [];
+    // where the buildings are (25 m cells), to tell a garden's or a street's wall from one out in the fields
+    const built = new Set<string>(); for (const q of sq.pieces) built.add(`${Math.floor(q.x / 25)},${Math.floor(q.z / 25)}`);
+    const nearBuilt = (x: number, z: number) => { const a = Math.floor(x / 25), c = Math.floor(z / 25); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (built.has(`${a + i},${c + j}`)) return true; return false; };
     for (const b of [...(sq.bounds ?? []), ...rule.bounds]) {
-      // a fence of no stated kind beside the line is the railway's (mesh or palisade), not a garden's close-board
-      const kind = b.kind === 'g' && this.h.rail.distance((b.pts[0]! + b.pts[b.pts.length - 2]!) / 2, (b.pts[1]! + b.pts[b.pts.length - 1]!) / 2) < RAIL_NEAR ? RAIL_FENCE
-        : resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
+      // a fence or wall of no stated kind by its place, never a bright continuous wall where it isn't one: beside the
+      // line the railway's (a mesh fence, a concrete wall); out in the fields, away from any building, a fence is wire
+      // and a wall stone (dry-stone on the uplands); among houses the region's usual (a garden's close-board, its brick)
+      const mx = (b.pts[0]! + b.pts[b.pts.length - 2]!) / 2, mz = (b.pts[1]! + b.pts[b.pts.length - 1]!) / 2, st = bstyle(b.pts[0]!, b.pts[1]!);
+      const generic = b.kind === 'g' || b.kind === 'w', byLine = generic && this.h.rail.distance(mx, mz) < RAIL_NEAR, open = generic && !byLine && !nearBuilt(mx, mz);
+      const kind = byLine ? (b.kind === 'g' ? RAIL_FENCE : 'k')
+        : open ? (b.kind === 'g' ? 'f' : st.upland?.wall && this.h.heightAt(mx, mz) >= st.upland.from ? st.upland.wall : 's')
+        : resolveKind(b.kind, st, b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
       if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
     }
     for (const c of sq.coast ?? []) if (c.kind === 'p' || c.kind === 'q') { const k = `${Math.round(c.pts[0]!)},${Math.round(c.pts[1]!)}`; if (!this.piers.has(k)) this.piers.set(k, { ring: pierRing(c), deck: NaN }); }
@@ -448,7 +456,12 @@ export class BuildingsLayer {
   /** A square's pieces, kept off the line, on their ground. */
   private placeBuildings(pieces: Piece[]): Placed[] {
     const h = this.h, out: Placed[] = [];
-    for (const q of pieces) {
+    for (const q0 of pieces) {
+      // a piece raised off the ground (a building part with a minimum height) with nothing under it reaching up to it
+      // stands on the ground instead of floating: the part under it isn't mapped (a roof on posts keeps its posts)
+      // (held by any piece under its middle or a corner: a skyway between two buildings stands on them)
+      const held = (): boolean => { const qc = corners(q0); return pieces.some(o => { if (o === q0 || o.lift + o.h < q0.lift - 1.5) return false; const oc = corners(o); if (inRing(oc, q0.x, q0.z)) return true; for (let k = 0; k < qc.length; k += 2) if (inRing(oc, qc[k]!, qc[k + 1]!)) return true; return false; }); };
+      const q = q0.lift > LIFT_ALONE && q0.kind !== 'v' && !held() ? { ...q0, lift: 0 } : q0;
       const cs = corners(q), R = Math.hypot(q.w, q.d) / 2;
       if (this.skip.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < R && inRing(cs, x, z))) { this.counts.left++; continue; }
       if (h.rail.distance(q.x, q.z) < R + RAIL_CLEAR && this.onLine(q, cs) && !this.depotShed(q, cs)) { this.counts.left++; continue; }
@@ -461,7 +474,12 @@ export class BuildingsLayer {
       }
       // a building on a pier stands on its deck (src/render/world/piers.ts), not on the beach under it
       const on = this.deckUnder(q.x, q.z);
-      if (on === on) { out.push({ p: q, cs, y0: on - 0.3, base: on, y1: on + q.lift + q.h, near: h.rail.distance(q.x, q.z) < LINE_NEAR }); continue; }
+      // (a pier's pavilions are low and painted: one whose height is guessed (flags 1 without 2: no levels in the map, no
+      // LIDAR) stands PIER_HOUSE m at most, and a brick one by default is white render)
+      if (on === on) {
+        const guessed = (q.flags & 3) === 1, p2 = guessed ? { ...q, h: Math.min(q.h, PIER_HOUSE), wall: q.wall === 'b' || q.wall === 'd' ? 'r' : q.wall } : q;
+        out.push({ p: p2, cs, y0: on - 0.3, base: on, y1: on + p2.lift + p2.h, near: h.rail.distance(q.x, q.z) < LINE_NEAR }); continue;
+      }
       const base = (sum / (cs.length / 2) + h.heightAt(q.x, q.z)) / 2;
       out.push({ p: q, cs, y0: lo - 0.6, base, y1: base + q.lift + q.h, near: h.rail.distance(q.x, q.z) < LINE_NEAR });
     }
@@ -629,6 +647,7 @@ export class BuildingsLayer {
         case 's': case 'r': full(0.45, WALL.copy(C.stone).multiplyScalar(tint), C.coping); break;
         case 'b': full(0.3, WALL.copy(C.brick).multiplyScalar(tint), C.coping); break;
         case 'n': full(0.3, WALL.copy(C.render).multiplyScalar(tint), C.coping); break;
+        case 'k': full(0.3, WALL.copy(C.concrete).multiplyScalar(tint * 0.85), C.coping); break;
         case 'p': {
           // close-board: on High and within BAYS_NEAR of the line bay by bay (2.4 m, each board's tone wandering a little)
           // with a darker post between, else one panel; its top darker either way (the capping rail), so a long run has a
@@ -666,7 +685,7 @@ export class BuildingsLayer {
     return st;
   }
   private boundCol = {
-    dry: mapColor('bound-drystone', '#8b877c'), stone: mapColor('bound-stone', '#a99c84'), brick: mapColor('bld-brick', '#a4553d'), render: mapColor('bld-render', '#e6dfcf'),
+    dry: mapColor('bound-drystone', '#8b877c'), stone: mapColor('bound-stone', '#a99c84'), brick: mapColor('bld-brick', '#a4553d'), render: mapColor('bld-render', '#e6dfcf'), concrete: mapColor('bld-concrete', '#b9b4aa'),
     coping: mapColor('bound-coping', '#c4bdae'), wood: mapColor('bound-wood', '#75583c'), lath: mapColor('bound-lath', '#a2865f'), post: mapColor('bound-post', '#6a5640'),
     wire: mapColor('bound-wire', '#5c5f63'), mesh: mapColor('bound-mesh', '#6c766f'), railing: mapColor('bound-railing', '#26292c'),
   };
@@ -1005,6 +1024,10 @@ const MAPPED_FIELD: Record<string, FieldKind> = { V: 'vines', O: 'orchard', M: '
 /** A near square's cover is painted this many pixels across (1 m each: sharp looking down off the viaduct), a far one's
  * FAR_PX (4 m each, mipmapped and filtered at a slant, so far fields and hedgerows stay crisp without shimmering). */
 const COVER_PX = 1024, FAR_PX = 256;
+/** m: the most a pier's pavilion stands whose height the map doesn't give (one or two storeys). */
+const PIER_HOUSE = 6;
+/** m: a piece raised more than this with nothing under it is stood on the ground (placeBuildings). */
+const LIFT_ALONE = 2.5;
 /** How many squares have their cover at COVER_PX at once (the nearest, within COVER_REACH of the train). */
 const COVER_NEAR = 6, COVER_REACH = 1600;
 interface Cover2 {

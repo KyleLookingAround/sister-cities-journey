@@ -14,7 +14,7 @@ import type {
   SecretDef, ServiceDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
   TransitMode,
 } from './types.ts';
-import { clipSkeleton } from './skeleton.ts';
+import { clipSkeleton, reframe } from './skeleton.ts';
 import { countryOfLang } from './borders.ts';
 import { shiftTo } from './zones.ts';
 
@@ -266,7 +266,14 @@ const PENALTIES: [number, Way['best'][number]][] = [[0, 'fastest'], [1e6, 'fewes
 /** On the way by tram (the third way, offered where it rides a tram or metro): a minute on a train costs this many. */
 const TRAIN_WEIGHT = 3;
 
-interface Label { place: string; arr: number; cost: number; rides: number; prev: Label | null; trip: PatternDef | null; t0: number; i: number; walk?: boolean }
+interface Label { place: string; arr: number; cost: number; rides: number; prev: Label | null; trip: PatternDef | null; t0: number; i: number; walk?: boolean; night?: number }
+/** How much of a wait at a change from a to b (s) falls in the night (23:00 to 06:00), which the planner counts twice: a
+ *  night on a platform loses to a night in a berth (Prague to Vienna on the sleeper, not a change at Holešovice at two). */
+function nightIn(a: number, b: number): number {
+  let n = 0;
+  for (let k = Math.floor(a / DAY) - 1; k <= Math.floor(b / DAY); k++) { const lo = k * DAY + 23 * 3600, hi = (k + 1) * DAY + 6 * 3600; n += Math.max(0, Math.min(b, hi) - Math.max(a, lo)); }
+  return n;
+}
 
 /** A binary heap of labels, cheapest first. */
 class Heap {
@@ -312,8 +319,8 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
       // it's quicker than the trains (Euston to St Pancras: a kilometre on foot, not two Tube rides)
       if ((L.trip && !L.walk) || !L.prev) for (const [n, mins] of near.get(L.place) ?? []) {
         if (n === to || n === from) continue;
-        const arr = L.arr + mins * 60, cost = city ? L.cost + mins * 60 : arr + penalty * L.rides;
-        if (cost < (done.get(n) ?? Infinity)) { done.set(n, cost); open.push({ place: n, arr, cost, rides: L.rides, prev: L, trip: null, t0: 0, i: 0, walk: true }); }
+        const arr = L.arr + mins * 60, cost = city ? L.cost + mins * 60 : arr + penalty * L.rides + (L.night ?? 0);
+        if (cost < (done.get(n) ?? Infinity)) { done.set(n, cost); open.push({ place: n, arr, cost, rides: L.rides, prev: L, trip: null, t0: 0, i: 0, walk: true, night: L.night ?? 0 }); }
       }
       const mct = (net.places[L.place]?.mct ?? MCT) * 60, cityIn = !!L.trip && !L.walk && !!net.corridors[L.trip.corridor]?.mode;
       for (const { p, k, i } of ix.at.get(L.place) ?? []) {
@@ -327,11 +334,14 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
         const t0 = ts[lo]; if (t0 === undefined || t0 > end0 || (p === L.trip && t0 === L.t0)) continue;
         const key = `${k}@${t0}`, was = boarded.get(key) ?? Infinity; if (i >= was) continue;
         boarded.set(key, i);
+        const night = (L.night ?? 0) + (L.rides ? nightIn(L.arr, t0 + off) : 0);
         const tier0 = net.corridors[p.corridor]?.tier === 0, cityLine = !!net.corridors[p.corridor]?.mode;
         for (let j = i + 1; j < Math.min(p.calls.length, was + 1); j++) {
           const q = p.calls[j]!; if (tier0 && builtServes(net, ix, L.place, q.place, cityLine)) continue;
-          const arr = t0 + (q.arr ?? q.dep ?? 0) * 60, cost = city ? L.cost + (arr - L.arr) * (net.corridors[p.corridor]?.mode ? 1 : TRAIN_WEIGHT) : arr + penalty * L.rides;
-          if (cost < (done.get(q.place) ?? Infinity)) { done.set(q.place, cost); open.push({ place: q.place, arr, cost, rides: L.rides + 1, prev: L, trip: p, t0, i }); }
+          // (a sleeper sells no short hops: off no sooner than its least ride)
+          if (p.minRide && (q.arr ?? q.dep ?? 0) - c.dep < p.minRide) continue;
+          const arr = t0 + (q.arr ?? q.dep ?? 0) * 60, cost = city ? L.cost + (arr - L.arr) * (net.corridors[p.corridor]?.mode ? 1 : TRAIN_WEIGHT) : arr + penalty * L.rides + night;
+          if (cost < (done.get(q.place) ?? Infinity)) { done.set(q.place, cost); open.push({ place: q.place, arr, cost, rides: L.rides + 1, prev: L, trip: p, t0, i, night }); }
         }
       }
     }
@@ -525,6 +535,18 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   // Euston to St Pancras rides the Eurostar in its own frame, not Manchester's 300 km away)
   const r0 = ways[0]?.rides[0], walkFirst = !!r0 && r0.from !== opts.from, frameOf = walkFirst ? net.corridors[r0.corridor]?.region : undefined;
   const regionId = frameOf && net.regions[frameOf] ? frameOf : p0.region, region = net.regions[regionId]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date), zone = zoneFrom(net, opts.from, date);
+  // (a built line from a region in another frame, measured in this one's and drawn by rule: Stockport to Paris rides the
+  // Eurostar, built in the Channel's frame, in Manchester's; src/sim/skeleton.ts, reframe)
+  // (only those ridden: a line from another frame that would only be drawn round the journey is left out, as its tiles
+  // can't be laid here and drawing it by rule would add squares along all of it)
+  parts = { ...parts, corridors: { ...parts.corridors }, tracks: { ...parts.tracks } };
+  const riddenLines = new Set(ways.flatMap(w => w.rides.flatMap(r => corridorsOf(r.corridor))));
+  for (const [id, c] of Object.entries(parts.corridors)) {
+    const o = net.regions[c.region]?.origin;
+    if (c.tier === 0 || !o || (o.lat === region.origin.lat && o.lon === region.origin.lon)) continue;
+    if (riddenLines.has(id)) parts.corridors[id] = reframe(c, o, region.origin); else delete parts.corridors[id];
+    delete parts.tracks[id];
+  }
   const [t0, t1] = spanOf(net, opts.clock, SPAN + ON_WINDOW), deps = timetable(net, t0, t1, seed, new Set(corridorsFor(net, ways)), zone);
   // and the trains the ways ride that start on a corridor outside the route (a Sheffield train through Stockport on to
   // Oxford Road, for a journey from Stockport): the planner rode them, so the legs must offer them
@@ -558,7 +580,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     }
     const c0 = corridorOf(corridor); if (!c0) return null;
     // a skeleton line can run the length of the country: the leg is the stretch ridden, measured in the route's frame
-    const c = c0.tier === 0 ? clipSkeleton(c0, a, b, region.origin) : c0;
+    const c = c0.tier === 0 && !c0.reframed ? clipSkeleton(c0, a, b, region.origin) : c0;
     const used = [...seen.values()].filter(l => l.corridor === corridor).length;
     const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor] ?? joinedTracks.get(corridor));
     if (leg) fillPlatforms(leg, parts.places);

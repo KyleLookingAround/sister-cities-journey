@@ -1,0 +1,143 @@
+// A calling train stands at its platform (docs/DESIGN.md, The network): every pattern's call is checked against the
+// station's mapped platforms, where the train stands (its path's track at the station's chainage) to the nearest
+// platform's outline, and a path whose calls stand more than LIMIT m from one is a path through the fast lines (Heaton
+// Chapel's stoppers, before this). For such a path the tool finds the way along OpenStreetMap's running lines from the
+// path's start to its end that runs beside each calling platform in turn (tools/line/core.mjs's shortest, through each
+// platform's edges, on the country's side, keeping to the old path elsewhere), and writes it as the path's stopping
+// twin (`<path>-stopping`, `stopping` for the main path): its track, speeds and electrification carried over by
+// chainage, its stations re-measured, the corridor's features measured along it (featureAt); and moves the patterns that
+// call there onto it. By rule, for every rail corridor; nothing about a particular line here.
+//
+//    node tools/line/stopping.mjs [corridor ...]          reports each calling point that stands off its platform
+//    node tools/line/stopping.mjs --write [corridor ...]  and writes the stopping paths (corridor files, network.json)
+//
+// OSM's data along each path comes from the main API in small boxes, cached in data/raw/osm-route/ (tools/osm-fetch.mjs).
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fetchBox, boxesAlong, merge, root } from '../osm-fetch.mjs';
+import { indexOsm, railGraph, shortest } from './core.mjs';
+
+/** m from where a calling train stands to its mapped platform's outline, past which it's on the wrong track. */
+export const LIMIT = 4;
+/** m from a platform's outline a running line's segment must be to count as beside it (the edge is ~1.6 m from the
+ *  track's middle). */
+const BESIDE = 3.2;
+
+const R = join(root, 'src/data/network');
+const cache = new Map();
+const read = (dir, id) => { const f = join(R, dir, id + '.json'); if (!cache.has(f)) cache.set(f, existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null); return cache.get(f); };
+const kLat = 111320;
+// chainages (a station's `at`, the track's s) are measured in the region's frame, one east-west scale at its origin's
+// latitude (src/sim/geo.ts toXZ, Track): laid out at another latitude, a line far from its region's origin drifts by
+// a few per cent
+const NETW = JSON.parse(readFileSync(join(R, 'network.json'), 'utf8'));
+const latOf = (c, fallback) => NETW.regions?.[c.region]?.origin?.lat ?? fallback;
+const frame = lat0 => { const kLon = kLat * Math.cos(lat0 * Math.PI / 180); return { xy: (la, lo) => ({ x: lo * kLon, z: -la * kLat }), ll: p => [+(-p.z / kLat).toFixed(6), +(p.x / kLon).toFixed(6)] }; };
+const segD = (p, a, b) => { const ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.z - a.z) * ez) / L2)); return Math.hypot(a.x + ex * t - p.x, a.z + ez * t - p.z); };
+const inPoly = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
+const polyD = (p, poly) => { if (inPoly(p, poly)) return 0; let d = Infinity; for (let i = 0; i < poly.length; i++) d = Math.min(d, segD(p, poly[i], poly[(i + 1) % poly.length])); return d; };
+/** A polyline's running chainage, and the point at a chainage, and a point's chainage on it (its nearest). */
+const runOf = pts => { const s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)); return s; };
+const pointAt = (pts, run, at) => { for (let i = 1; i < pts.length; i++) if (run[i] >= at) { const t = (at - run[i - 1]) / ((run[i] - run[i - 1]) || 1); return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, z: pts[i - 1].z + (pts[i].z - pts[i - 1].z) * t }; } return pts[pts.length - 1]; };
+const chainOf = (pts, run, p) => { let best = Infinity, at = 0; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.z - a.z) * ez) / L2)), d = Math.hypot(a.x + ex * t - p.x, a.z + ez * t - p.z); if (d < best) { best = d; at = run[i - 1] + t * (run[i] - run[i - 1]); } } return at; };
+
+/** Each pattern's calls on each corridor path it runs: corridor|path -> Map(place -> platform asked). */
+export function callsByPath(net) {
+  const out = new Map();
+  for (const pat of net.patterns) for (const sg of [{ corridor: pat.corridor, path: pat.path }, ...(pat.then ?? []).map(t => ({ corridor: t.corridor, path: t.path }))]) {
+    const key = `${sg.corridor}|${sg.path ?? ''}`, m = out.get(key) ?? new Map(); out.set(key, m);
+    for (const c of pat.calls) if (!m.has(c.place)) m.set(c.place, c.platform ?? '');
+  }
+  return out;
+}
+
+/** The calling points of a corridor's path and how far each stands from its nearest mapped platform. */
+export function checkPath(c, pid, calls) {
+  const P = c.paths[pid]; if (!P) return [];
+  const out = [];
+  for (const st of P.stations ?? []) {
+    if (!calls.has(st.place) || typeof st.at !== 'number') continue;
+    const pl = read('places', st.place), plats = (pl?.platforms ?? []).filter(q => q.outline?.length > 2); if (!plats.length) continue;
+    const { xy } = frame(latOf(c, pl.lat)), tr = P.track.map(([la, lo]) => xy(la, lo)), run = runOf(tr), stop = pointAt(tr, run, st.at);
+    let d = Infinity, nearest = null;
+    for (const q of plats) { const e = polyD(stop, q.outline.map(([la, lo]) => xy(la, lo))); if (e < d) { d = e; nearest = q; } }
+    out.push({ place: st.place, at: st.at, asked: calls.get(st.place), d, nearest: nearest.id, platforms: plats });
+  }
+  return out;
+}
+
+const want = process.argv.slice(2).filter(a => !a.startsWith('--')), write = process.argv.includes('--write');
+if (process.argv[1]?.endsWith('stopping.mjs')) {
+  const net = JSON.parse(readFileSync(join(R, 'network.json'), 'utf8')), calls = callsByPath(net);
+  let far = 0, all = 0, made = 0;
+  for (const [key, m] of calls) {
+    const [cid, pid0] = key.split('|'); if (want.length && !want.includes(cid)) continue;
+    const c = read('corridors', cid); if (!c || c.mode || c.tier === 0) continue;
+    const pid = pid0 || c.ref || 'main', res = checkPath(c, pid, m); all += res.length;
+    const bad = res.filter(r => r.d > LIMIT); far += bad.length;
+    for (const r of bad) console.log(`FAR ${r.d.toFixed(1).padStart(6)} m  ${cid} [${pid}] ${r.place} (platform ${r.asked || '?'}, nearest mapped ${r.nearest})`);
+    if (!bad.length || !write) continue;
+    const sid = pid === (c.ref || 'main') ? 'stopping' : `${pid}-stopping`;
+    const made1 = await stoppingPath(c, pid, sid, res);
+    if (!made1) { console.log(`  ${cid} [${pid}]: no way beside every calling platform in OSM's running lines; left as it is`); continue; }
+    // the patterns that call at one of the stations it now stands at move onto it
+    const fixed = new Set(bad.map(r => r.place));
+    for (const pat of net.patterns) {
+      if (pat.corridor === cid && (pat.path ?? c.ref ?? 'main') === pid && pat.calls.some(x => fixed.has(x.place))) pat.path = sid;
+      for (const t of pat.then ?? []) if (t.corridor === cid && (t.path ?? 'main') === pid && pat.calls.some(x => fixed.has(x.place))) t.path = sid;
+    }
+    net.corridors[cid].paths[sid] = { stations: c.paths[sid].stations.map(s => s.place) };
+    writeFileSync(join(R, 'corridors', cid + '.json'), JSON.stringify(c) + '\n');
+    made++; console.log(`  wrote ${cid} [${sid}]`);
+  }
+  if (made) writeFileSync(join(R, 'network.json'), JSON.stringify(net, null, 1) + '\n');
+  console.log(`${far} of ${all} calling points stand more than ${LIMIT} m from a mapped platform${write ? `; ${made} stopping paths written` : ''}`);
+}
+
+/** The path's stopping twin: OSM's running lines from its start to its end, beside each calling platform in turn. */
+async function stoppingPath(c, pid, sid, res) {
+  const P = c.paths[pid], lat0 = latOf(c, P.track[0][0]), { xy, ll } = frame(lat0);
+  const els = merge(await Promise.all(boxesAlong(P.track, 360, 260).map(async b => fetchBox(b, 'osm-route'))));
+  const O = indexOsm(els, { lat: lat0, lon: 0 }, (la, lo) => xy(la, lo)), graph = railGraph(O);
+  const old = P.track.map(([la, lo]) => xy(la, lo)), oldRun = runOf(old);
+  // the old path's ways, kept to elsewhere; the ends: the graph's nodes at the old path's first and last points
+  const members = new Set();
+  for (const w of O.ways.values()) { const ps = w.nodes.map(O.P).filter(Boolean); if (ps.length > 1 && ps.filter(p => { let d = Infinity; for (let i = 1; i < old.length; i++) d = Math.min(d, segD(p, old[i - 1], old[i])); return d < 1.5; }).length >= ps.length * 0.6) members.add(w.id); }
+  const near = (p, r) => { const m = new Map(); for (const id of graph.adj.keys()) { const q = O.P(id), d = Math.hypot(q.x - p.x, q.z - p.z); if (d < r) m.set(id, d); } return m; };
+    // (the nodes within 6 m, else both ends of the nearest running line's segment within 10 m: a resampled track's end can
+  // fall between OSM's nodes, far apart on a long straight viaduct)
+  const ends = p => {
+    const m = near(p, 6); if (m.size) return m;
+    let best = null, bd = 10;
+    for (const [a, es] of graph.adj) for (const e of es) { const d = segD(p, O.P(a), O.P(e.to)); if (d < bd) { bd = d; best = [a, e.to]; } }
+    return new Map(best ? best.map(id => [id, Math.hypot(O.P(id).x - p.x, O.P(id).z - p.z)]) : []);
+  };
+  const start = ends(old[0]), goalM = ends(old[old.length - 1]); if (!start.size || !goalM.size) { if (process.env.DEBUG) console.log('  no ends', start.size, goalM.size); return false; }
+  // each calling platform in turn: the running lines' segments beside it (the nearest mapped platform to where the
+  // train stood, or the one asked for)
+  const vias = [];
+  // (a station at the path's start or end is where it starts or ends: no way past it to look for)
+  for (const r of [...res].sort((a, b) => a.at - b.at).filter(r => r.at > 60 && r.at < oldRun[oldRun.length - 1] - 60)) {
+    // (a call that already stands at a platform keeps to that one; one that doesn't goes to the one asked for, else the nearest)
+    const q = (r.d <= LIMIT ? null : r.platforms.find(x => r.asked && String(x.id).split(';').some(n => String(r.asked).split(';').includes(n)))) ?? r.platforms.find(x => x.id === r.nearest);
+    const poly = q.outline.map(([la, lo]) => xy(la, lo)), set = new Set();
+    for (const [a, es] of graph.adj) for (const e of es) { const pa = O.P(a), pb = O.P(e.to), m = { x: (pa.x + pb.x) / 2, z: (pa.z + pb.z) / 2 }; if (!e.w.tags.service && polyD(m, poly) > 0.2 && polyD(m, poly) < BESIDE) set.add(`${a}>${e.to}`); }
+    if (!set.size) { if (process.env.DEBUG) console.log("  nothing beside", r.place, q.id); return false; }
+    vias.push(set);
+  }
+  const running = c.drive === 'right' ? 'right' : 'left';
+  const way = shortest(O, graph, start, goalM, running, members, 0.5, vias); if (!way) { if (process.env.DEBUG) console.log("  no way", vias.map(v => v.size)); return false; }
+  const pts = way.nodes.map(O.P), run = runOf(pts), L = run[run.length - 1], scale = L / oldRun[oldRun.length - 1];
+  const carry = list => list?.map(([s, v]) => [Math.round(s * scale), v]);
+  const stations = P.stations.map(st => {
+    const at = Math.round(chainOf(pts, run, pointAt(old, oldRun, st.at))), r = res.find(x => x.place === st.place);
+    const fixed = r && r.d > LIMIT ? { platform: String(r.platforms.reduce((b, q) => { const d = polyD(pointAt(pts, run, at), q.outline.map(([la, lo]) => xy(la, lo))); return d < b.d ? { d, id: q.id } : b; }, { d: Infinity, id: r.nearest }).id) } : {};
+    return { ...st, at, ...fixed };
+  });
+  // the corridor's features along it: each one's ends on the reference path, found on this one
+  const ref = c.paths[c.ref || 'main'], refPts = ref.track.map(([la, lo]) => xy(la, lo)), refRun = runOf(refPts), featureAt = {};
+  for (const f of c.features ?? []) { if (typeof f.from !== 'number') continue; const a = Math.round(chainOf(pts, run, pointAt(refPts, refRun, f.from))), b = Math.round(chainOf(pts, run, pointAt(refPts, refRun, f.to ?? f.from))); featureAt[f.id] = [Math.min(a, b), Math.max(a, b)]; }
+  c.paths[sid] = { track: pts.map(ll), speeds: carry(P.speeds), ...(P.electrified ? { electrified: carry(P.electrified) } : {}), stations, featureAt,
+    notes: { ...(P.notes ?? {}), stopping: `The stopping path (tools/line/stopping.mjs): OpenStreetMap's running lines beside each calling platform (OpenStreetMap contributors, ODbL); speeds and electrification carried over from ${pid} by chainage.` } };
+  return true;
+}

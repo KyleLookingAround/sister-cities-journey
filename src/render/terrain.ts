@@ -417,12 +417,15 @@ export class Heights {
     for (const [key, text] of Object.entries(part.tiles ?? {})) {
       if (!take('f' + key)) continue;
       far.push(key);
-      const [i, j] = key.split(',').map(Number) as [number, number], sf = part.sea?.far?.[key], g: Grid = { x0: i * this.farSize, z0: j * this.farSize, cell: data.farCell, n, v: decodeGrid(text, n, n), ...(sf ? { sea: seaRuns(sf, n * n) } : {}) };
+      const [i, j] = key.split(',').map(Number) as [number, number], sf = part.sea?.far?.[key];
+      if (sf) this.anySea = true;
+      const g: Grid = { x0: i * this.farSize, z0: j * this.farSize, cell: data.farCell, n, v: decodeGrid(text, n, n), ...(sf ? { sea: seaRuns(sf, n * n) } : {}) };
       this.far.set(key, g); b.x0 = Math.min(b.x0, g.x0); b.z0 = Math.min(b.z0, g.z0); b.x1 = Math.max(b.x1, g.x0 + this.farSize); b.z1 = Math.max(b.z1, g.z0 + this.farSize);
     }
     for (const [key, text] of Object.entries(part.near ?? {})) {
       if (!take('n' + key)) continue;
       const [i, j] = key.split(',').map(Number) as [number, number], m = data.block + 1, sn = part.sea?.near?.[key];
+      if (sn) this.anySea = true;
       this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m), ...(sn ? { sea: seaRuns(sn, m * m) } : {}) }); added.push(key);
     }
     if (part.rail?.length) { this.rail.add(part.rail); this.railData.push(...part.rail); this.formation?.refresh(...this.rail.box); }
@@ -435,11 +438,24 @@ export class Heights {
     const [i, j] = key.split('_').map(Number) as [number, number];
     let n = this.fineN, body = text;
     if (text.charCodeAt(0) === 34) { const end = text.indexOf('"', 1); n = Number(text.slice(1, end)) || n; body = text.slice(end + 1); }
-    const g = { x0: i * this.fineSize, z0: j * this.fineSize, cell: this.fineSize / (n - 1), n, v: decodeGrid(body, n, n) }, F = this.formation;
+    const g: Grid = { x0: i * this.fineSize, z0: j * this.fineSize, cell: this.fineSize / (n - 1), n, v: decodeGrid(body, n, n) }, F = this.formation;
     if (F && F.any(g.x0, g.z0, g.x0 + this.fineSize, g.z0 + this.fineSize)) for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
       const k = b * n + a; g.v[k] = F.cut(g.x0 + a * g.cell, g.z0 + b * g.cell, g.v[k]!);
     }
+    // the sea on it from the base's under it (a tile reaching out past the world squares' cover)
+    if (this.anySea) { const m = new Uint8Array(n * n); let any = false; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) if (this.seaAt(g.x0 + a * g.cell, g.z0 + b * g.cell)) { m[b * n + a] = 1; any = true; } if (any) g.sea = m; }
     this.fine.set(key, g); return g;
+  }
+  /** Whether any of the base is marked sea (TerrainData's sea). */
+  private anySea = false;
+  /** Whether the base marks (x, z) as sea: its block's nearest sample, else its far tile's. */
+  seaAt(x: number, z: number): boolean {
+    const near = (map: Map<string, Grid>, size: number): boolean | null => {
+      const g = map.get(`${Math.floor(x / size)},${Math.floor(z / size)}`); if (!g) return null; if (!g.sea) return false;
+      const a = Math.min(g.n - 1, Math.max(0, Math.round((x - g.x0) / g.cell))), b = Math.min(g.n - 1, Math.max(0, Math.round((z - g.z0) / g.cell)));
+      return g.sea[b * g.n + a] === 1;
+    };
+    return near(this.near, this.nearSize) ?? near(this.far, this.farSize) ?? false;
   }
   dropFine(key: string): void { this.fine.delete(key); }
   /** The ground (m above Ordnance Datum) at a point, from the best data in. */
