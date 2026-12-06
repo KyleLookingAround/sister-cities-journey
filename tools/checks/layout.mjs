@@ -130,22 +130,31 @@ export default async function ({ open, ok, side }) {
     await b.ctx.close();
     const { ctx, page, errs } = await open({ width: 844, height: 390 }, { seed: 1, touch: true });
     try {
-      await ctx.addInitScript(() => { window.__noFullscreen = true; });
+      // The hint hides itself after 14 s of the clock, and on a slow runner starting the ride can hold the page longer than
+      // that, so the hint can come and go before a check looks: every time it's shown is counted as it happens
+      // (window.__hintShows) and the checks read the count.
+      await ctx.addInitScript(() => {
+        window.__noFullscreen = true; window.__hintShows = 0;
+        addEventListener('DOMContentLoaded', () => new MutationObserver(ms => {
+          for (const m of ms) if (m.target.matches?.('.chrome-hint') && !m.target.hidden && /Home Screen/.test(m.target.textContent)) window.__hintShows++;
+        }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['hidden'] }));
+      });
       await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 });
-      await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); });
+      const shows = () => page.evaluate(() => window.__hintShows ?? 0);
+      const shown = n => page.waitForFunction(n => (window.__hintShows ?? 0) > n, n, { timeout: 30000, polling: 100 }).then(() => true, () => false);
       const hint = () => page.evaluate(() => { const e = document.querySelector('.chrome-hint'); return !!e && !e.hidden && /Home Screen/.test(e.textContent); });
-      // (waiting for the hint, not a fixed time: a slow machine takes longer to show it)
-      await page.waitForFunction(() => { const e = document.querySelector('.chrome-hint'); return !!e && !e.hidden && /Home Screen/.test(e.textContent); }, null, { timeout: 15000, polling: 100 }).catch(() => {});
-      ok('layout: with no Fullscreen API the first ride offers the Add to Home Screen hint', await hint());
+      await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); });
+      ok('layout: with no Fullscreen API the first ride offers the Add to Home Screen hint', await shown(0), `shown ${await shows()} times`);
       ok('layout: the full screen button is still there, to show the hint again', await page.locator('[data-chrome="fullscreen"]').isVisible());
       await press(page, '.chrome-hint .btn'); await page.waitForFunction(() => document.querySelector('.chrome-hint')?.hidden !== false, null, { timeout: 15000, polling: 100 }).catch(() => {});
       const gone = !(await hint()), seen = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').hintSeen === true, PREFS);
       ok('layout: the hint is dismissible and remembered', gone && seen);
-      await press(page, '[data-chrome="fullscreen"]'); await page.waitForFunction(() => document.querySelector('.chrome-hint')?.hidden === false, null, { timeout: 15000, polling: 100 }).catch(() => {});
-      ok('layout: the button brings the hint back when asked', await hint());
+      const before = await shows();
+      await press(page, '[data-chrome="fullscreen"]');
+      ok('layout: the button brings the hint back when asked', await shown(before), `shown ${await shows()} times`);
       await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 });
       await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); }); await page.waitForTimeout(600);
-      ok('layout: the hint does not come again by itself', !(await hint()));
+      ok('layout: the hint does not come again by itself', await shows() === 0 && !(await hint()));
       const m = await page.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); if (!l) return null; const r = await fetch(l.href); const j = await r.json(); const icons = await Promise.all(j.icons.map(i => fetch(new URL(i.src, l.href)).then(r => r.ok))); return { j, icons, apple: !!document.querySelector('link[rel="apple-touch-icon"]'), cap: !!document.querySelector('meta[name="apple-mobile-web-app-capable"]') }; });
       ok('layout: the web app manifest is linked, with a standalone or full screen display, icons and a theme colour', !!m && /standalone|fullscreen/.test(m.j.display) && m.j.icons.length >= 2 && m.icons.every(Boolean) && !!m.j.theme_color && m.j.start_url && m.apple && m.cap, JSON.stringify(m?.j?.display));
       ok('layout: no errors on the home-screen page', errs.length === 0, errs.join(' | '));
