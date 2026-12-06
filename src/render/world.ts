@@ -33,6 +33,9 @@ export interface World {
   setAhead(m: number): void;
   /** Whether what the ground round the camera needs is still on its way (the page holds the fast-forward till it's in). */
   behind(): boolean;
+  /** Whether the rail's level in a box (x0, z0, x1, z1) is in, every streamed base chunk under it (asked for if not): a
+   *  line's section waits for it, or its viaducts and bridges stand at a level the rail streamed in later moves off. */
+  railIn(x0: number, z0: number, x1: number, z1: number): boolean;
   /** More of the legs' tracks streamed in: carved into the ground as they are. */
   addTracks(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void;
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
@@ -73,6 +76,8 @@ function basePart(set: string, key: string): Promise<BasePart | null> {
 }
 const START_BASE = 12000;   // m round the start: the base's chunks loaded before the world is made
 const TRACK_REACH = 6000, TRACK_HOLD = 4000;   // m: the tracks asked for round each point ahead, and those the camera must have (the line's sections build within 3.2 km)
+/** m round a line's section whose base chunks it waits for (the rail's nearest point can lie a little beyond it). */
+const RAIL_PAD = 300;
 const BASE_REACH = 12000, BASE_HOLD = 7000, BASE_AHEAD = 4500;   // m: chunks asked for round the camera, those it must have, and round each point ahead
 /** The chunks of a set within `reach` m of (x, z). */
 const chunksNear = (b: ChunkedBase, x: number, z: number, reach: number): string[] => Object.keys(b.chunks).filter(k => {
@@ -385,6 +390,18 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     ready,
     setAhead(m) { aheadM = Math.max(4000, m); },
     behind: () => held,
+    railIn(x0, z0, x1, z1) {
+      let all = true;
+      streamed.forEach((set, rank) => {
+        const b = BASES.get(set)!, S = b.size;
+        for (const k of Object.keys(b.chunks)) {
+          const [i, j] = k.split('_').map(Number) as [number, number];
+          if (i * S > x1 + RAIL_PAD || (i + 1) * S < x0 - RAIL_PAD || j * S > z1 + RAIL_PAD || (j + 1) * S < z0 - RAIL_PAD) continue;
+          addPart(set, k, rank); if (!inBase.has(`${set}|${k}`)) all = false;
+        }
+      });
+      return all;
+    },
     addTracks(pieces) { heights.formation?.addPieces(pieces); },
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },
     dress(d) { dressers.push(d); },

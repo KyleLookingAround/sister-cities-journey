@@ -172,9 +172,10 @@ if (world) { const w = world; const poll = setInterval(() => screen.progress('ti
 const flat = 40;
 // small static things hidden far off (src/render/cull.ts)
 const culler = new Culler();
-const ground: Ground = {
+const ground: Ground & { railIn(x0: number, z0: number, x1: number, z1: number): boolean } = {
   heightAt: (x, z) => (world ? world.heightAt(x, z) : flat),
   railLevel: (x, z) => { const y = world ? world.railLevel(x, z) : flat; return Number.isFinite(y) ? y : flat; },
+  railIn: (x0, z0, x1, z1) => world?.railIn(x0, z0, x1, z1) ?? true,
 };
 // local culture on the walls (src/render/decals.ts): the packs' posters, graffiti and murals along the line and on the
 // buildings by it, each from its place's context (its packs, the map round it, the date and the day's weather)
