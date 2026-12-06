@@ -4,8 +4,9 @@
 // of the line drawn both ways (Stockport Viaduct, the Pyramid, the Town Hall, St Mary's, Hat Works, Mayfield, Beetham
 // Tower); the weather and the hour as chosen; arriving, stepping off and walking clear on the far platform; the trees
 // in leaf in July and turned in November; the M60, Heaton Lane and the Mersey under the viaduct drawn as road and
-// water; and no errors anywhere.
-// Covers: src/render/world/under.ts src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts
+// water; Stockport's subway a closed shell the walk starts inside, with nothing of the world seen from it and the
+// camera clear of its walls; and no errors anywhere.
+// Covers: src/render/underpass.ts src/render/world/under.ts src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts
 const LANDMARKS = ['stockport-viaduct', 'pyramid', 'town-hall', 'st-marys', 'hat-works', 'mayfield', 'beetham'];
 const WAYS = [
   { from: 'stockport', to: 'piccadilly', first: 'Stockport', last: 'Manchester Piccadilly', calls: ['Heaton Chapel', 'Levenshulme'] },
@@ -52,6 +53,34 @@ export default async function ({ open, ok, side }) {
       ok(`slice: ${tag} no errors`, !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
   }),
+  // Stockport's subway a closed shell (src/render/underpass.ts): the walk starts inside it, the world and the station
+  // buildings over it hidden whenever the camera is in it, and the camera never within 0.5 m of a wall
+  async () => {
+    const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, walkIn: true, date: '2026-07-15' });
+    try {
+      await page.evaluate(() => window.__view?.ready).catch(() => {});
+      const r = await page.evaluate(async () => {
+        const j = window.__journey, wait = ms => new Promise(res => setTimeout(res, ms));
+        j.begin(false); j.pause(true);
+        const w = j.walkIn(), out = { first: null, inside: 0, seen: [], tight: [] };
+        for (let k = 0; k <= 60; k++) {
+          const t = Math.max(0.05, w.tPlatform * k / 60); j.jumpTo(t);
+          await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); await wait(30);
+          const s = window.__view.subway();
+          if (k === 0) out.first = s.inside;
+          if (!s.inside) continue;
+          out.inside++;
+          if (s.world || s.over) out.seen.push(t.toFixed(1));
+          if (s.clear !== null && s.clear < 0.5) out.tight.push(`${t.toFixed(1)}:${s.clear.toFixed(2)}`);
+        }
+        return out;
+      });
+      ok('slice: the walk in at Stockport starts inside the subway', r.first === true && r.inside > 5, JSON.stringify({ first: r.first, inside: r.inside }));
+      ok('slice: from inside Stockport\'s subway no world mesh is drawn', r.inside > 5 && !r.seen.length, `seen at ${r.seen.join(', ') || 'none'}`);
+      ok('slice: in Stockport\'s subway the camera keeps 0.5 m from the walls', r.inside > 5 && !r.tight.length, r.tight.slice(0, 6).join(' ') || 'clear');
+      ok('slice: the subway walk has no errors', !errs.length, errs.slice(0, 2).join(' | '));
+    } finally { await ctx.close(); }
+  },
   // what passes under the viaduct drawn as itself (src/render/world/under.ts): the M60 and Heaton Lane as road
   // surfaces with their paint, the Mersey as level water
   async () => {

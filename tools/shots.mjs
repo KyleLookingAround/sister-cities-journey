@@ -298,6 +298,12 @@ const JUNCTIONS = {
   'sea-dawlish': { init: { from: 'exeter-st-davids', to: 'plymouth' }, at: [50.580696, -3.464305], dt: 0 },
   'sea-blackpool': { init: { from: 'north-pier', to: 'pleasure-beach' }, at: [53.814513, -3.055882], dt: 0 },
 };
+// piers by rule (src/render/world/piers.ts): Blackpool's Central Pier from over the beach to its south-west, and from
+// the promenade by the tram
+Object.assign(MOMENTS, {
+  'review-pier-blackpool-high': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8085, -3.0625, 45], [53.81093, -3.05849, 2]), 300); } },
+  'review-pier-blackpool-prom': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8104, -3.0551, 6], [53.81093, -3.05849, 4]), 300); } },
+});
 // a feature's place: its point, else the middle of its line or outline (the corridor's file, read here)
 for (const sp of Object.values(JUNCTIONS)) if (sp.feat) {
   const c = JSON.parse(readFileSync(join(root, 'src/data/network/corridors', sp.feat[0] + '.json'), 'utf8')), f = c.features.find(x => x.id === sp.feat[1]);
@@ -452,6 +458,13 @@ for (const [way, wi] of Object.entries(SLICE_WAYS)) {
     [`slice-${way}-fast`]: { only: ['phone', 'desktop'], init, wait: 2500, go: new Function('j', `const r = j.runs().find(x => /avanti|crosscountry|express|transpennine/i.test(x.id) && !x.cancelled); if (r) { j.choose(r.id); j.begin(false); j.pause(true); } j.jumpTo(j.timeNear(53.409374, -2.165779, 0)); ${lookOut}`) },
   });
 }
+// Stockport's subway (src/render/underpass.ts), the walk's first frame inside it, along it, each opening (the stairs off
+// it) and up the flight to the platform; and the viaduct from high over the M60 (one arch over its lanes)
+Object.assign(MOMENTS, {
+  ...Object.fromEntries([['first', 0], ['along', 0.15], ['opening', 0.6], ['stairs', 0.7], ['top', 0.78]].map(([n, f]) =>
+    [`slice-subway-${n}`, { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'piccadilly', date: '2026-07-15', walkIn: true }, wait: 2500, go: new Function('j', `j.jumpTo(Math.max(0.05, j.walkIn().tPlatform * ${f}));`) }])),
+  'slice-viaduct-high': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'piccadilly', date: '2026-07-15' }, wait: 3500, go: j => { j.jumpTo(j.timeNear(53.410662, -2.166847, 0)); j.outside(true, 'high', 170); } },
+});
 // the named landmarks close to (fixed cameras: lat, lon and height of the eye, then of what it looks at)
 const SLICE_LANDMARKS = {
   'viaduct-side': [[53.40885, -2.1688, 12], [53.4098, -2.1654, 18]], 'viaduct-under': [[53.40965, -2.16455, 2], [53.40935, -2.16585, 20]],

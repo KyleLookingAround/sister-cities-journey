@@ -28,6 +28,7 @@ import { createWorld, prefetchTerrain, type World } from './render/world.ts';
 import { TunnelDark, hallsOf } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
 import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
+import { insideUnderpass, underpassClearance, underpassShells } from './render/underpass.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
@@ -186,6 +187,13 @@ const clearance = new Clearance(); world?.dress(clearance);
 // the road traffic on the streets round the line (src/render/roads.ts), on the side of the road the country drives on
 const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPlace(journey.from)), low: prefs.quality === 'low' });
 scene.add(roads.group); world?.dress(roads);
+/** The station buildings (their walls reach down to the street a subway runs under): shown or hidden with the world
+ *  when the camera goes into or out of a subway's shell. */
+let overShown = true;
+function showOverShell(on: boolean): void {
+  if (on === overShown || !lineRoot) return;   // (only on going in or out: found afresh, a long line's sections come and go)
+  lineRoot.traverse(o => { if (o.name === 'station-buildings') o.visible = on; }); overShown = on;
+}
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 /** When each step of the start came (ms since the page began), for the checks and tools/loadtime.mjs. */
 const marks: Record<string, number> = ((window as unknown as { __marks?: Record<string, number> }).__marks = { world: Math.round(performance.now()) });
@@ -764,7 +772,11 @@ function frame(now: number): void {
   if (people) people.group.visible = true;
   people?.update({ t: T, real, cam: camera.position, frames: j.frames, cars: tv.cars, train: tv.group, rain: weatherView.rain });
   traffic.update(snap.clock, camera.position, ground, real);
-  if (world) world.group.visible = dark < 0.98 && !(inHall && outside.blend < 0.5);
+  // (and not inside a station's subway, src/render/underpass.ts: nor the station buildings over it, whose walls come
+  // down to the street the subway runs under)
+  const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z);
+  if (world) world.group.visible = dark < 0.98 && !(inHall && outside.blend < 0.5) && !inShell;
+  showOverShell(!inShell);
   worldDecals.update(camera.position);
   if (world) {
     const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
@@ -845,7 +857,7 @@ function legsFrame(real: number, dt: number): void {
   sky.update(camera, real);
   parts.setSun(sky.dir, camera.position, sky.daylight);
   parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
-  if (world) { world.group.visible = true; const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
+  if (world) { const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z); world.group.visible = !inShell; showOverShell(!inShell); const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
   hud.fade(legs.fade, legs.caption);
   parts.resize();
   lineTick(camera.position.x, camera.position.z, real);
@@ -988,6 +1000,8 @@ window.__view = {
   /** The level crossings in the scene (src/render/junctions.ts), nearest the train first, in lat/lon. */
   /** The scene, for the checks that look at what's drawn (read only). */
   scene: () => scene,
+  /** Inside a station's subway (src/render/underpass.ts): whether the camera is, and the shells drawn. */
+  subway: () => ({ inside: insideUnderpass(camera.position.x, camera.position.y, camera.position.z), clear: underpassClearance(camera.position.x, camera.position.y, camera.position.z), world: world?.group.visible ?? null, over: overShown, shells: underpassShells() }),
   /** The named landmarks drawn on the journey's legs (src/render/landmarks.ts), by feature id. */
   landmarks: () => { const out: string[] = []; scene.traverse(o => { if (o.name === 'landmarks' && Array.isArray(o.userData.drawn)) out.push(...(o.userData.drawn as string[])); }); return [...new Set(out)]; },
   crossings: () => crossingsInScene().map(c => ({ ...toLatLon(c.x, c.z, route.origin), down: c.down, barrier: c.barrier, d: Math.hypot(c.x - trainAt.x, c.z - trainAt.z) })).sort((a, b) => a.d - b.d),
