@@ -1,0 +1,485 @@
+{
+ "id": "exeter-plymouth",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Exeter St Davids",
+  "Exeter St Thomas",
+  "Starcross",
+  "Dawlish Warren",
+  "Dawlish",
+  "Teignmouth",
+  "Newton Abbot",
+  "Totnes",
+  "Ivybridge",
+  "Plymouth"
+ ],
+ "region": "south-west",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "region": "south-west",
+  "places": [
+   "exeter-st-davids",
+   "exeter-st-thomas",
+   "starcross",
+   "dawlish-warren",
+   "dawlish",
+   "teignmouth",
+   "newton-abbot",
+   "totnes",
+   "ivybridge",
+   "plymouth"
+  ],
+  "corridors": [
+   "exeter-st-davids-plymouth",
+   "plymouth-exeter-st-davids"
+  ],
+  "operators": [
+   "Great Western Railway",
+   "CrossCountry"
+  ],
+  "units": [
+   "Class 802 IET",
+   "Class 220 Voyager",
+   "Class 150 Sprinter"
+  ]
+ },
+ "relations": [
+  {
+   "id": 124041,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Exmouth → Exeter St Davids → Paignton (stopping)",
+   "from": "Exmouth",
+   "to": "Paignton",
+   "stops": [
+    [
+     50.729217,
+     -3.543604,
+     "Exeter St Davids"
+    ],
+    [
+     50.717153,
+     -3.53896,
+     "Exeter St Thomas"
+    ],
+    [
+     50.70437,
+     -3.521434,
+     "Marsh Barton"
+    ],
+    [
+     50.627631,
+     -3.447551,
+     "Starcross"
+    ],
+    [
+     50.598481,
+     -3.443436,
+     "Dawlish Warren"
+    ],
+    [
+     50.580661,
+     -3.464356,
+     "Dawlish"
+    ],
+    [
+     50.548204,
+     -3.494737,
+     "Teignmouth"
+    ],
+    [
+     50.530564,
+     -3.598874,
+     "Newton Abbot"
+    ]
+   ]
+  },
+  {
+   "id": 125414,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Penzance",
+   "ref": "PAD–PNZ",
+   "from": "London Paddington",
+   "to": "Penzance",
+   "stops": [
+    [
+     50.729202,
+     -3.543801,
+     "Exeter St Davids"
+    ],
+    [
+     50.53013,
+     -3.599095,
+     "Newton Abbot"
+    ],
+    [
+     50.435849,
+     -3.688728,
+     "Totnes"
+    ],
+    [
+     50.377924,
+     -4.143776,
+     "Plymouth"
+    ]
+   ]
+  },
+  {
+   "id": 6396488,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Edinburgh → Plymouth",
+   "ref": "EDB–PLY",
+   "from": "Edinburgh Waverley",
+   "to": "Plymouth",
+   "stops": [
+    [
+     50.729202,
+     -3.543801,
+     "Exeter St Davids"
+    ],
+    [
+     50.53013,
+     -3.599095,
+     "Newton Abbot"
+    ],
+    [
+     50.435849,
+     -3.688728,
+     "Totnes"
+    ],
+    [
+     50.378549,
+     -4.142068,
+     "Plymouth"
+    ]
+   ]
+  },
+  {
+   "id": 6396489,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Plymouth → Edinburgh",
+   "ref": "PLY–EDB",
+   "from": "Plymouth",
+   "to": "Edinburgh Waverley",
+   "stops": [
+    [
+     50.378624,
+     -4.142148,
+     "Plymouth"
+    ],
+    [
+     50.436176,
+     -3.688492,
+     "Totnes"
+    ],
+    [
+     50.530653,
+     -3.599099,
+     "Newton Abbot"
+    ],
+    [
+     50.729202,
+     -3.543836,
+     "Exeter St Davids"
+    ]
+   ]
+  },
+  {
+   "id": 9774000,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Penzance → London Paddington",
+   "ref": "PNZ–PAD",
+   "from": "Penzance",
+   "to": "London Paddington",
+   "stops": [
+    [
+     50.378637,
+     -4.142229,
+     "Plymouth"
+    ],
+    [
+     50.436176,
+     -3.688492,
+     "Totnes"
+    ],
+    [
+     50.530653,
+     -3.599099,
+     "Newton Abbot"
+    ],
+    [
+     50.729202,
+     -3.543836,
+     "Exeter St Davids"
+    ]
+   ]
+  },
+  {
+   "id": 15419216,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Paignton → Exeter St Davids → Exmouth (stopping)",
+   "from": "Paignton",
+   "to": "Exmouth",
+   "stops": [
+    [
+     50.530564,
+     -3.598874,
+     "Newton Abbot"
+    ],
+    [
+     50.548333,
+     -3.494123,
+     "Teignmouth"
+    ],
+    [
+     50.581495,
+     -3.463194,
+     "Dawlish"
+    ],
+    [
+     50.59943,
+     -3.443723,
+     "Dawlish Warren"
+    ],
+    [
+     50.627619,
+     -3.447593,
+     "Starcross"
+    ],
+    [
+     50.704389,
+     -3.52152,
+     "Marsh Barton"
+    ],
+    [
+     50.717137,
+     -3.539003,
+     "Exeter St Thomas"
+    ],
+    [
+     50.729657,
+     -3.54352,
+     "Exeter St Davids"
+    ]
+   ]
+  },
+  {
+   "id": 21116357,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Plymouth → Glasgow Central",
+   "ref": "PLY–GLC",
+   "from": "Plymouth",
+   "to": "Glasgow Central",
+   "stops": [
+    [
+     50.378624,
+     -4.142148,
+     "Plymouth"
+    ],
+    [
+     50.436176,
+     -3.688492,
+     "Totnes"
+    ],
+    [
+     50.530653,
+     -3.599099,
+     "Newton Abbot"
+    ],
+    [
+     50.729202,
+     -3.543836,
+     "Exeter St Davids"
+    ]
+   ]
+  },
+  {
+   "id": 21116358,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Glasgow Central → Plymouth",
+   "ref": "GLC–PLY",
+   "from": "Glasgow Central",
+   "to": "Plymouth",
+   "stops": [
+    [
+     50.729202,
+     -3.543801,
+     "Exeter St Davids"
+    ],
+    [
+     50.53013,
+     -3.599095,
+     "Newton Abbot"
+    ],
+    [
+     50.435849,
+     -3.688728,
+     "Totnes"
+    ],
+    [
+     50.378549,
+     -4.142068,
+     "Plymouth"
+    ]
+   ]
+  },
+  {
+   "id": 21118493,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Plymouth → Aberdeen",
+   "ref": "PLY–ABD",
+   "from": "Plymouth",
+   "to": "Aberdeen",
+   "stops": [
+    [
+     50.378624,
+     -4.142148,
+     "Plymouth"
+    ],
+    [
+     50.436176,
+     -3.688492,
+     "Totnes"
+    ],
+    [
+     50.530653,
+     -3.599099,
+     "Newton Abbot"
+    ],
+    [
+     50.729202,
+     -3.543836,
+     "Exeter St Davids"
+    ]
+   ]
+  },
+  {
+   "id": 21118494,
+   "kind": "long",
+   "operator": "CrossCountry",
+   "name": "CrossCountry: Aberdeen → Plymouth",
+   "ref": "ABD–PLY",
+   "from": "Aberdeen",
+   "to": "Plymouth",
+   "stops": [
+    [
+     50.729202,
+     -3.543801,
+     "Exeter St Davids"
+    ],
+    [
+     50.53013,
+     -3.599095,
+     "Newton Abbot"
+    ],
+    [
+     50.435849,
+     -3.688728,
+     "Totnes"
+    ],
+    [
+     50.378549,
+     -4.142068,
+     "Plymouth"
+    ]
+   ]
+  },
+  {
+   "id": 21300453,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Exmouth → Exeter St Davids → Paignton (fast)",
+   "from": "Exmouth",
+   "to": "Paignton",
+   "stops": [
+    [
+     50.729217,
+     -3.543604,
+     "Exeter St Davids"
+    ],
+    [
+     50.580661,
+     -3.464356,
+     "Dawlish"
+    ],
+    [
+     50.548204,
+     -3.494737,
+     "Teignmouth"
+    ],
+    [
+     50.530564,
+     -3.598874,
+     "Newton Abbot"
+    ]
+   ]
+  },
+  {
+   "id": 21300454,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Paignton → Exeter St Davids → Exmouth (fast)",
+   "from": "Paignton",
+   "to": "Exmouth",
+   "stops": [
+    [
+     50.530564,
+     -3.598874,
+     "Newton Abbot"
+    ],
+    [
+     50.548333,
+     -3.494123,
+     "Teignmouth"
+    ],
+    [
+     50.581495,
+     -3.463194,
+     "Dawlish"
+    ],
+    [
+     50.704389,
+     -3.52152,
+     "Marsh Barton"
+    ],
+    [
+     50.729657,
+     -3.54352,
+     "Exeter St Davids"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "exeter-st-davids-plymouth": [
+   [
+    0,
+    84258.57595769141
+   ]
+  ],
+  "plymouth-exeter-st-davids": [
+   [
+    0,
+    84293.08574869059
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 683,
+  "world": 228,
+  "bytes": 7939486,
+  "gzip": 3884387
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/exeter-plymouth"
+}

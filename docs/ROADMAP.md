@@ -1,6 +1,6 @@
 # Roadmap
 
-Where this is going. The owner decides what moves up; "suggested" items are proposals, not commitments. The details of what's built live in `docs/DESIGN.md`, `docs/DATA.md` and `docs/reviews/`.
+Where this is going. Only the ideas stream edits this file; other streams' status and suggestions arrive through `docs/streams/*.md` and are folded in here. The owner decides what moves up; "suggested" items are proposals, not commitments. The details of what's built live in `docs/DESIGN.md`, `docs/DATA.md` and `docs/reviews/`.
 
 ## The north star: anywhere to anywhere (the owner, 29 November 2026)
 
@@ -26,18 +26,22 @@ Eventually any place to any place (docs/decisions/ADR-2026-11-29-any-journey-any
 
 Done from this list: **Fürth and Nuremberg** (the owner's ask, done 29 November 2026; docs/DESIGN.md and docs/DATA.md): the Rangaubahn from Cadolzburg to Fürth Hbf, most trains ending there as the owner remembers, and the trunk on to Nürnberg Hbf as its own line, tier 3 from Bavaria's open terrain and LoD2. Still to do there: Nuremberg to the rest of Germany as the cities work reaches it, the S-Bahn and the U1 as a city link, German departure boards, the Franconian sound hooks.
 
-### Suggested from the slice's review (30 November 2026, `docs/reviews/slice-2026-11-30.md`, Lessons for everywhere)
+### From the slice's review (30 November 2026, `docs/reviews/slice-2026-11-30.md`, Lessons for everywhere)
 
-- *Suggested:* **churches with their towers on every line**: the route builder keeps `shape: church` where OSM shows a tower within the footprint, so the church kit draws the 389 places of worship it finds (today it drops the shape).
-- *Suggested:* **depots' sheds back**: the world keeps buildings 8 m clear of every railway, so sheds over sidings vanish (Longsight); the rule wants the running lines only, which needs the tiles to mark them.
-- *Suggested:* **road traffic** by rule on motorways and trunk roads in view (the M60 under Stockport Viaduct), instanced.
-- *Suggested:* **fields by the month** from the climate, beside the trees' foliage.
+- Done (the owner approved, 30 November 2026): **churches with their towers on every line** (the route builder keeps the church kit's shape, a tower only where OSM maps one), **depots' sheds back** (kept inside a mapped depot when clear of the running lines; no tile rebuild needed), **fields by the month**.
+- Done (1 December 2026): **road traffic** by rule: cars, vans and buses on the streets beside the line, queuing at level crossings while the barriers are down, in one draw call.
+
+### From the streams' notes (`docs/streams/`, 6 December 2026)
+
+- **Area review** (eight rounds; `docs/streams/area-review.md`, `docs/reviews/areas.md`). Open findings and their owners: no sea on built lines (junctions; skeleton-europe for tier 0); the Outside camera inside a tree crown (no owner listed: suggested for the camera's area); Cadolzburg to Nürnberg starting after its train has left (skeleton-europe, to check against the "train that has gone" fix); tier-0 shores as sheer walls at Loch Eil (skeleton-europe); garden fences across lineside land (canopy); formation slopes too steep for snow on the Albula (junctions); big termini as small halts (cities); bilingual names and Welsh announcements (skeleton-europe, cities); the 11's top-deck seat, Métro stations, Supertram's livery and tram stops (trams); zero-length last runs in the skeleton timetable (skeleton-europe). *Suggested next for the look* (from the trailer review): life between towns, rain streaks outside, and the Outside camera clear of trees.
+- **Art direction** (`docs/streams/art-direction.md`, `docs/ART.md`). Live: ground cover by region and season, water reflecting the sky, the carriage exposed against the view, house fronts by era, each region's air; in stage 2, each region's sun and shadow, more moon at night, muddy margins round water, contact shade round buildings. Next: shallow water lighter near the edge, roof courses close up, a field pattern's aliasing from high. *Suggested:* **grass palettes from aerial photos**, a colour sample per region from open aerial imagery rather than from memory. Noted: three desktop-High perf moments (walk-in-concourse, levenshulme, decals-cutting) a few draw calls over budget on the coordinator's branch on 5 December, before these changes.
+- **Process** (`docs/streams/process.md`): under Checks and process, below.
 
 ### Suggested from the ideas (`docs/IDEAS.md`)
 
 Each a rule that helps every line, chosen because the reviews keep finding its absence:
 
-- *Suggested:* **the sea, moor and big junctions for tier 0**: no sea at St Ives, lowland fields in the Highlands, Clapham Junction as a two-platform halt (area review round 2); every skeleton line shows them.
+- *Suggested:* **the sea on built lines and big junctions** (tier 0's moor done 1 December and its lochs, lakes and sea level under OpenFreeMap's water done 5 December; built lines still read no `natural=coastline`, so Dawlish's sea wall runs between grass and town, area review round 8): no sea at St Ives, lowland fields in the Highlands, Clapham Junction as a two-platform halt (area review round 2); every skeleton line shows them.
 - *Suggested:* **bilingual names and announcements** in Wales and Scotland and anywhere a country's data has two languages (area review round 2).
 - *Suggested:* **scenery scored by rule**, which condensed long stretches need, and which also feeds Skip, "Most scenic" and the Daily journey.
 - *Suggested:* **the area review as a sweep** on every newly built line, so faults found by eye are caught by the tools as the network grows. *(In part: `tools/linestrip.mjs`, a whole line as contact sheets and slit-scan strips, 30 November; the automatic flagging is still to do.)*
@@ -49,7 +53,7 @@ Done from these suggestions (30 November 2026):
 - **The best seat, by rule**, done (30 November 2026): offered on the start screen where the unit has one.
 - Done (the owner's ask, 30 November 2026, branch `stream/canopy`): **hedgerows, fences, walls and gardens** for every line: OSM's barriers and the canopy's hedges in the tiles, the rest by rule from the style packs, gardens by rule round the houses (docs/DATA.md, Fences, walls and hedges). Still open: gates and stiles, garden kinds by the houses' age, and the boundaries in the far views' painted fields.
 - Done: **trees for tier 1 from the global canopy height map** (30 November 2026, branch `stream/canopy`): every built square without a surface model takes its trees from Meta and WRI's 1 m map (`tools/line/canopy.mjs` for the squares already built, `tools/osm-to-world.mjs` from now on), their kinds from the style packs; tier 0 keeps OSM's woods by rule, as the page can't read the map (docs/DATA.md).
-- **Every region's own weather, done (30 November 2026)**: the climate as a few highlight anchors (`src/data/climate.json`: Manchester's drizzle, the Languedoc's sun, Franconia's autumn fog, the Alps' snow, Paris in spring, and broad anchors for the rest), blended by distance so the seeded weather changes smoothly along a journey; snow lying by altitude and month on the ground and the roofs; wet and frost on the world's surfaces; the sun where the train is; local time across borders. The day is the best time to visit the destination, or a season chosen on the start screen. Still to do: snow on trees and platforms, leaves falling. *(The leaves turn with the season by rule from 30 November 2026: fresh in spring, full in summer, bronze in autumn, bare in winter, by latitude and height.)*
+- **Every region's own weather, done (30 November 2026)**: the climate as a few highlight anchors (`src/data/climate.json`: Manchester's drizzle, the Languedoc's sun, Franconia's autumn fog, the Alps' snow, Paris in spring, and broad anchors for the rest), blended by distance so the seeded weather changes smoothly along a journey; snow lying by altitude and month on the ground and the roofs; wet and frost on the world's surfaces; the sun where the train is; local time across borders. The day is the best time to visit the destination, or a season chosen on the start screen. Since then: the leaves through the year by latitude and height, snow on treetops, branches and banks, and moorland above a height from the style packs. Still to do: snow on platforms, alpine pasture above the treeline.
 - **The train by rule** and **boards and announcements by country**, done (30 November 2026, branch `stream/by-country`; docs/DESIGN.md): a unit and livery for any service from its country, operator, kind of service, wires, line speed and gauge (France, Belgium, the Netherlands, Switzerland, Austria, Germany and Britain, skeleton lines included); departure boards and station clocks in each country's style on every platform and Piccadilly's concourse, the platform word, the times format, and announcement wording and chimes per country. Still to do: each unit family drawn as itself, real metre-gauge track, live delays on the platform boards.
 - **Metros as cheap city links** (an underground line needs almost no world tiles), starting with Fürth's U1 into Nuremberg. *(In: the U1 from Fürth Hbf to Nürnberg Hbf and Paris Métro 4, 30 November 2026; any metro relation builds with one command.)*
 
@@ -73,7 +77,7 @@ Licences (OpenFreeMap is allowed; the terrain tiles, Open-Meteo, PMTiles' layout
 
 Skeleton lines (tier 0) are raised to built detail (tier 1) by the route builder in batches (`data/batches/`), the most valuable first, within the 1 GB of hosted storage (about 0.1 MB a kilometre, 0.06 to 0.07 in open country). The world is cut from bulk OpenStreetMap extracts (`tools/osm-extract.mjs`).
 
-Done: the backbone (29 November); the faster ways to London (batch `london-lines`, 30 November: Stockport to Euston in 124 minutes on the Avanti via Stoke; 167 km, 13.3 MB at 0.080 MB/km, tiles built); the North West batch (batch `north-west`, 30 November: Piccadilly to the airport in 12 minutes, Crewe to Preston, Oxford Road by Bolton to Preston and on to Blackpool North; 178 km, 16.4 MB at 0.092 MB/km).
+Done: the backbone (29 November); Exeter to Plymouth by Dawlish, Leeds to Bradford and Halifax, and Leeds by Skipton over the Settle–Carlisle (1 to 4 December); the West Highland batch added; the faster ways to London (batch `london-lines`, 30 November: Stockport to Euston in 124 minutes on the Avanti via Stoke; 167 km, 13.3 MB at 0.080 MB/km, tiles built); the North West batch (batch `north-west`, 30 November: Piccadilly to the airport in 12 minutes, Crewe to Preston, Oxford Road by Bolton to Preston and on to Blackpool North; 178 km, 16.4 MB at 0.092 MB/km).
 
 Next, by value per megabyte (trains an hour calling at two or more stations, the people of the towns served, capped at a million each, a bonus for great routes, over the estimated size; lines joining the built network first within a near score):
 
@@ -110,6 +114,14 @@ The owner, 28 November 2026: ferries open up more ways to go. A ferry leg is its
 Trains and ferries are the core. One exception, the owner's (30 November 2026): an iconic bus, like London's red double-decker, is in, with at least one line to ride (Icons, below). Otherwise buses are parked: a street-level world costs far more per kilometre and needs its own traffic. The 192 built on 28 November stays in the code, not offered; rail replacement stays as a short faded transfer; long-distance coaches on motorways stay possible if a route needs one. **Trams are the way to explore cities**: rail on fixed routes (OSM `railway=tram`), so they fit the pipeline, with street detail only along a few city-centre corridors. First Manchester Metrolink from Piccadilly's undercroft through Piccadilly Gardens to St Peter's Square; then Heilbronn's Stadtbahn, Montpellier, Cologne, Strasbourg, Lyon, Nantes, Kraków, Nottingham, Edinburgh, Sheffield.
 
 **Done (30 November 2026, branch `stream/trams`):** trams and metros ride by the network's data and rules (docs/DESIGN.md, Trams and metros). The route builder makes a city line from OSM's tram and subway relations (`tools/line/transit.mjs`); the planner changes on foot between trains and trams (Stockport to St Peter's Square, Cadolzburg to Plärrer). Built: Metrolink from Piccadilly to Victoria and to Deansgate-Castlefield, Nuremberg's U1 from Fürth Hbf to Nürnberg Hbf, Supertram from Sheffield Station to the University, the West Midlands Metro from Grand Central to Edgbaston Village, Paris Métro 4 from Gare du Nord to Châtelet; and every tram and metro in Great Britain at tier 0 (`tools/build-transit.mjs`). Still to do: the transit run for Germany and France, the rest of Metrolink out from Victoria in detail, road traffic beside the trams, and the city's own signs and boards.
+
+### Story mode (the owner, 5 December 2026)
+
+Opt-in stories on real journeys, apart from the simulator (`docs/IDEAS.md`, Story mode). *Suggested first:* a ten-minute original mystery on Stockport to Piccadilly as a pilot (the Story choice on the start screen, a story pack format read by the sim, the cast placed in the crowd, beats by chainage, clues in the journal, endings), then a longer one on the Caledonian Sleeper. Open questions 12 to 15. Stories needn't be about trains: any public-domain story retold on a fitting journey (the owner, 5 December: "doesn't have to be train stories. could be other stories adapted for the train").
+
+### Choices on the move (the owner, 5 December 2026; both modes)
+
+"Choices you can make on transport, like go to another carriage, or transfer or anything, for story mode and for regular mode." Real passengers' actions, never plot menus (`docs/IDEAS.md`, Choices on the move). *Suggested first:* **get off at any stop and re-plan** (a dwell's "get off here" and the planner from that station) and **change seat while riding**, which the planner and the crowd nearly support; then walking between carriages.
 
 ### Better artwork and more colour (the owner, 30 November 2026)
 
@@ -171,7 +183,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - Deansgate as a destination; the Castlefield leg's rail level from LIDAR; the streets round the replacement coach's stop.
 
 **Where things meet**
-- Road traffic, so cars wait at the barriers; street-running trams' crossings; roads under the line where OSM doesn't tag the track as a bridge (the junctions check lists them); arches on brick and stone road bridges; the skeleton lines' bridges over the line as overbridges; a skeleton bridge cut at a map tile's edge joined into one.
+- Road traffic, so cars wait at the barriers (done 30 November) and behind street-running trams (done 5 December); street-running trams' crossings; roads under the line where OSM doesn't tag the track as a bridge (the junctions check lists them); arches on brick and stone road bridges; the skeleton lines' bridges over the line as overbridges; a skeleton bridge cut at a map tile's edge joined into one.
 
 **The network**
 - **The seams between frames** (docs/DESIGN.md, The frame), so long journeys and far regions are each in their own frame: needed by items 2 and 3 above.
@@ -181,6 +193,10 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - Trams and ferries in the route builder; the hand-built routes moved over to it.
 
 **The Coverage page** (built 29 November; the map redesigned 30 November: real unit shapes by country, regions filled by score, pan and pinch, layers, a card per region, country and built line, the storage meter; docs/DESIGN.md, Coverage): real building numbers outside Britain and Germany from the hosted tiles' notes, finer scores for sound and secrets, units for countries the Europe skeleton adds (the shapes are ready for every country in Europe's box; regions appear as the skeleton does), a region's own outline where a unit is split across two regions, and cross-region links once journeys span them.
+
+**Checks and process** (from `docs/streams/process.md`, 5 December 2026): the Check workflow runs on every push to `stream/**`, the coordinator's branch and `main`, in ten balanced browser jobs; what's new is one file per entry, coverage is made at build time, packs and the network's index merge by key, `docs/OWNERS.md` lists who owns what, and only the ideas stream edits this file and `docs/IDEAS.md` (each stream writes `docs/streams/<stream>.md`). Next: rebalance the shards as their minutes drift; the golden views job as its own non-blocking workflow.
+- *Suggested:* at the first release, make the Pages publish wait for the Check run on `main`.
+- *Suggested:* if Actions minutes run short (the repository is private), run only the groups a push can break on `stream/**` (`tools/check.mjs --changed`) and everything on the coordinator's branch.
 
 ## The owner's answers
 
@@ -203,6 +219,9 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Icons** (30 November 2026): "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." The one exception to buses being parked (Icons, above).
 - **The date and the weather data** (30 November 2026): "the date for the journey should be around the best time to travel to that location as the default, and then the player can pick a season otherwise. we don't need all the data and weathers. just highlights." So the day is the destination's best time (by rule, or its pack's), Spring, Summer, Autumn or Winter on the start screen; and the climate is a few recognisable highlights rather than a full grid (which also answers how wet Manchester should be: drizzly, not a statistic).
 - **Artwork and colour** (30 November 2026): "better artwork, posters, graffiti, more colour in the world." (Better artwork and more colour, above).
+- **Choices on the move** (5 December 2026, relayed by the coordinator): "choices you can make on transport, like go to another carriage, or transfer or anything, for story mode and for regular mode."
+- **Any story on the train** (5 December 2026, relayed by the coordinator): "doesn't have to be train stories. could be other stories adapted for the train."
+- **Story mode** (5 December 2026, relayed by the coordinator): "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything." An opt-in mode beside the simulator, never mixed into ordinary journeys; public-domain novels adapted, the rest by reference (`docs/IDEAS.md`, Story mode).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Streaming the journey (the owner, 30 November 2026)
@@ -224,3 +243,7 @@ Until answered, the work takes the default given.
 9. **Which large idea first?** Default: the suggested order under Large ideas, starting with the world archive and building on the device.
 10. **Featuring people for real.** When should we start asking local bands and venues to feature, and who sends the asks (you, or a page in the game they can reply to)? Default: after the first shareable release, asked by you.
 11. **Open fonts.** May the posters and signs use a few open-licence typefaces (SIL Open Font Licence), embedded as data like the map tiles? Default: yes, as assets, not a code dependency.
+12. **Story mode's tone and age rating.** Family-friendly by default with darker stories marked and opt-in, or aimed at adults? Default: family-friendly by default, darker ones marked.
+13. **Text or voiced.** Stories told in written lines (like the overheard snippets) or spoken by the device's voice, or recorded later? Default: written, with the device's voice for announcements only.
+14. **How much choice.** Endings shaped only by where you sit, watch and get off (no dialogue choices), or some dialogue choices too? Default: no dialogue choices.
+15. **Free-standing or a series.** One-off stories, or a series with a recurring detective across journeys and countries? Default: one-offs first, a recurring character later.

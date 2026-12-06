@@ -154,7 +154,7 @@
    "notice": 0.5
   }
  },
- "build": { "colour": {"doors": ["#2b3a4a", "#5d2a2a", "#2f4a3a", "#7a6a55"], "frame": "#efe9df", "shutters": 0.35, "shutterColours": ["#8fa9b8", "#6f8f72"], "boxes": 0.25, "flowers": ["#d93a4a", "#f2f0e6"], "paint": 0.3, "paints": ["#ece3d0", "#e6d9bf", "#efe8da"]},
+ "build": { "land": {"arable": 0.55, "meadow": 0.06, "orchards": 0.02, "grass": "continental"}, "colour": {"doors": ["#2b3a4a", "#5d2a2a", "#2f4a3a", "#7a6a55"], "frame": "#efe9df", "shutters": 0.35, "shutterColours": ["#8fa9b8", "#6f8f72"], "boxes": 0.25, "flowers": ["#d93a4a", "#f2f0e6"], "paint": 0.3, "paints": ["#ece3d0", "#e6d9bf", "#efe8da"]},
   "bridges": {"road": "stone", "main": "concrete", "foot": "steel", "rail": "stone", "water": "stone"}, "crossing": {"barrier": "half", "lights": "single", "cross": false},
   "bounds": {
    "field": {

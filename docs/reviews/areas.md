@@ -240,3 +240,83 @@ trees, January's snowfall, and the Cadolzburg journey. Shots: `review-albula-rug
   Fürth-Dambach falls before the journey starts and `jumpToEvent('call:zirndorf-kneippallee')` lands at 0. The direct
   11:01 stopper (39660 s) builds correctly in the tests. The journey's start is likely the trip's `arriveAt`
   (`src/sim/legs.ts`) or the destination's best time running past the chosen train's departure.
+
+## Round 7 (5 December 2026)
+
+The rounds scheduled from 1 to 5 December queued while this session was idle and ran as this one. New since round 6:
+ground by region and season, water reflecting the sky, house fronts by era and each region's air, the carriage
+exposed against the view, one foliage rule (leaves by season, snow on trees, moorland by height), road traffic,
+churches, and the Dawlish, West Yorkshire, Settle to Carlisle and West Highland batches. Shots at phone size: `dawlish`
+(Exeter St Davids to Plymouth) and `settle` (Settle to Carlisle), four moments each, and four of the trailer review's
+moments again (`review-beziers-seat`, `review-albula-high`, `review-manchester-dusk`, `review-gb-highland-seat`).
+
+### Seen
+
+- **The trailer's top two faults are much improved.** Béziers from the seat now sits on an olive, drier ground with
+  rendered houses under Roman tile; the Dawlish and Settle lines' ground is mottled rather than one lawn; Levenshulme at
+  dusk is the best it has looked (lit windows, warm sky, the terrace's chimneys against it).
+- **Dawlish**: GWR's green train, Devon terraces with stacks of pots, the Teign from high. The review's fixed moments
+  (halfway, two thirds) fall after Newton Abbot, so they miss the sea wall: next round, a moment at the wall itself.
+- **Settle to Carlisle**: Dandry Mire viaduct from high, field walls as lines across the fells; the Outside alongside
+  view at two thirds is filled by one huge dark-green face, a conifer's crown right at the camera.
+
+### Proposed (docs/IDEAS.md, Area review round 7)
+
+The Outside camera clear of tree crowns, as of the ground.
+
+### Checks
+
+`npm run rules`, `npm test` (284 pass), `npm run build`. No code changed this round (the shot tool's moments only).
+
+## Round 8 (6 December 2026)
+
+Nothing new on the coordinator's branch since round 7, so this round took the planned look at the Dawlish sea wall:
+`review-dawlish-wall-left`, `-right` and `-outside` (25 s before Dawlish Water, from the seat looking each way and from
+high).
+
+### Found
+
+- **Built lines draw no sea** (high). At Dawlish, where the line runs on the sea wall, both windows show grass and the
+  town, and from high there is no water at all. Nothing in `tools/osm-to-world.mjs` or the renderer reads OSM's
+  `natural=coastline`: OSM maps the sea only as coastline ways (land on their left), never as a water polygon, so every
+  built line by the sea (Dawlish, the Cumbrian and Fife coasts, Calais, the Languedoc's lagoon shores where they're
+  coastline) has land where the sea is. Rule: close each world square's coastline ways against the square's edge into
+  sea polygons (the land on the left), drawn as water cover at sea level, and the same for tier 0 (round 2's
+  proposal). Owner: junctions (world tiles), and skeleton-europe for tier 0. Sent to the coordinator to pass on.
+
+## Round 9 (6 December 2026)
+
+New since round 8 (the junctions stream): skeleton lines' lochs, lakes and the sea laid at their level under
+OpenFreeMap's water with banks eased up over 120 m, the formation's cut and fill held to 40 degrees, the gorge under a
+high viaduct carved to its height, and Alpine viaducts in stone. Shots: `review-loch-eil-seat` and `-high` (12.5 km out
+of Fort William), `albula-viaduct-outside` (the Landwasser Viaduct), `review-albula-high`, `review-dawlish-wall-left`.
+
+### Seen
+
+- **Loch Eil, fixed** (round 5's blue walls): from high the loch is dark water lying below a grassy shore, the line
+  along its edge.
+- **Albula from high**: the line along the valley side with no green bands through it (round 5's steep formation
+  faces, now held to 40 degrees).
+- **Dawlish**: unchanged, no sea (round 8's finding is for built lines; the new water is for tier 0).
+
+### Found
+
+- **The Landwasser Viaduct from alongside** (high): the train crosses a gorge whose sides drop as sheer faces in
+  smeared green and yellow, and no pier or arch of the viaduct shows. The new gorge carving seems to cut the ground away
+  under the viaduct without the stone viaduct standing in it, or its piers stand below the camera's view. Owner:
+  junctions (the gorge and the Alpine viaducts). Sent to the coordinator to pass on.
+
+## Round 10 (6 December 2026)
+
+The coordinator gave this stream the Outside camera (`src/render/outside.ts`, now in docs/OWNERS.md) and round 7's
+finding to fix: the camera inside a tree crown.
+
+### Fixed, by rule
+
+- **The Outside camera clear of crowns and roofs** (`src/render/clearance.ts`, `src/render/outside.ts`): a grid of the
+  loaded squares' tree crowns (circles) and buildings (boxes, with their roofs), filled from the same squares the world
+  draws through `World.dress`. The camera stays over any crown or roof within 2 m of it, and the line of sight to the
+  train counts crowns and buildings as well as the ground (leaving out the fifth nearest the train, its own lineside
+  trees). A few cell lookups a frame, no meshes. `review-settle-outside` before (`build/shots/r10-before/`): a conifer's
+  crown filling the frame; after: the train against the fells. Fürth from alongside now rises over a block's roof to see
+  the train.

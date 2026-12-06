@@ -48,15 +48,16 @@ export default async function ({ open, ok, side }) {
         ok('transit: the U1 calls at the stations between', u.stops.includes('gostenhof') && u.stops[u.stops.length - 1] === 'plarrer', u.stops.join(' '));
         // underground between Bärenschanze and Gostenhof, at Gostenhof, then in the open before Muggenhof
         await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpToEvent('call:gostenhof', -28); });
-        await page.waitForTimeout(1500);
+        // (the dark and the light fade over frames: wait for the state, as long as a slow machine needs)
+        await page.waitForFunction(() => { const d = window.__view.tunnel(); return d.dark > 0.5 && d.world === false; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
         const dark = await page.evaluate(() => window.__view.tunnel());
         ok('transit: between stations underground it is dark and the world is hidden', dark.dark > 0.5 && dark.world === false, JSON.stringify(dark));
         await page.screenshot({ path: join(out, 'transit-metro-tunnel.png') });
-        await page.evaluate(() => window.__journey.jumpToEvent('call:gostenhof', 6)); await page.waitForTimeout(1500);
+        await page.evaluate(() => window.__journey.jumpToEvent('call:gostenhof', 6)); await page.waitForFunction(() => { const d = window.__view.tunnel(); return d.dark < 0.6; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
         const lit = await page.evaluate(() => window.__view.tunnel());
         ok('transit: at an underground station the platform is lit', lit.dark < 0.6, JSON.stringify(lit));
         await page.screenshot({ path: join(out, 'transit-metro-station.png') });
-        await page.evaluate(() => window.__journey.jumpToEvent('call:muggenhof', -30)); await page.waitForTimeout(1500);
+        await page.evaluate(() => window.__journey.jumpToEvent('call:muggenhof', -30)); await page.waitForFunction(() => { const d = window.__view.tunnel(); return d.dark === 0 && d.world !== false; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
         const open1 = await page.evaluate(() => window.__view.tunnel());
         ok('transit: in the open stretch the world is back', open1.dark === 0 && open1.world !== false, JSON.stringify(open1));
         await page.screenshot({ path: join(out, 'transit-metro-open.png') });

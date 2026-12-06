@@ -9,7 +9,7 @@
 // Drawn only: nothing here changes the journey.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { FILL, NIGHT, SELF_LIT, SURFACE } from './scene.ts';
+import { FILL, NIGHT, SELF_LIT, SELF_TINT, SURFACE } from './scene.ts';
 
 /** The scene's light, shared by every material that adopts the look (src/render/scene.ts sets it each frame). */
 export const LOOK = {
@@ -53,12 +53,14 @@ export function soften<T extends THREE.MeshLambertMaterial | THREE.MeshStandardM
 }
 
 /** The weather on a surface, by rule for every place (src/render/scene.ts SURFACE, set from src/sim/weather.ts): snow
- *  settles on what faces the sky (the ground, roofs, flat tops), thinnest on slopes and in patches as it starts, whole
+ *  settles on what faces the sky (the ground, roofs, banks to about 60 degrees, treetops), in patches as it starts, whole
  *  once it lies deep; rain darkens the ground and the roofs; a frost greys them pale. A few instructions in the
  *  fragment shader and two varyings: no draw calls, no textures. */
-export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStandardMaterial>(mat: T): T {
+export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStandardMaterial>(mat: T, o: { steep?: boolean } = {}): T {
+  if (mat.userData.weathered) return mat;
+  mat.userData.weathered = true;
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
-  const uniforms = { uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') } };
+  const uniforms = { uSnow: SURFACE.snow, uWet: SURFACE.wet, uFrost: SURFACE.frost, uSnowCol: { value: mapColor('snow', '#eef2f6') }, uRime: { value: mapColor('frost', '#e6edf2') }, uRock: { value: mapColor('winter-rock', '#6f6a5f') } };
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     Object.assign(s.uniforms, uniforms);
@@ -71,34 +73,40 @@ export function weathered<T extends THREE.MeshLambertMaterial | THREE.MeshStanda
 #endif
 }`);
     s.fragmentShader = `varying vec3 vWxN; varying vec3 vWxP;
-uniform float uSnow; uniform float uWet; uniform float uFrost; uniform vec3 uSnowCol; uniform vec3 uRime;
-float wxHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+uniform float uSnow; uniform float uWet; uniform float uFrost; uniform vec3 uSnowCol; uniform vec3 uRime; uniform vec3 uRock;
+float wxHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float wxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(wxHash(i), wxHash(i + vec2(1.0, 0.0)), f.x), mix(wxHash(i + vec2(0.0, 1.0)), wxHash(i + vec2(1.0, 1.0)), f.x), f.y); }
 ` + s.fragmentShader.replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
 if (uSnow + uWet + uFrost > 0.0) {
   float up = smoothstep(0.45, 0.85, normalize(vWxN).y);
-  float n = wxNoise(vWxP.xz / 7.0) * 0.6 + wxNoise(vWxP.xz / 1.7) * 0.4;
+  // (eased to its mean before a pixel covers a fifth of a cell, so wet or snowy ground far off has no lattice)
+  float wfw = length(fwidth(vWxP.xz));
+  float n = mix(wxNoise(vWxP.xz / 7.0), 0.5, smoothstep(1.4, 3.5, wfw)) * 0.6 + mix(wxNoise(vWxP.xz / 1.7), 0.5, smoothstep(0.34, 0.85, wfw)) * 0.4;
   diffuseColor.rgb *= 1.0 - 0.3 * uWet * up;
   diffuseColor.rgb = mix(diffuseColor.rgb, uRime, uFrost * up * (0.25 + 0.2 * n));
-  // snow holds on slopes up to about 35 degrees, thinning to the steepest
-  float upS = smoothstep(0.3, 0.7, normalize(vWxN).y);
+  // snow holds on slopes up to about 60 degrees (the railway's cut and filled banks among them), thinning to the
+  // steepest crags
+  float upS = smoothstep(0.22, 0.55, normalize(vWxN).y);
   float lie = clamp((uSnow * 1.5 - (1.0 - upS) * 1.2) * 1.4 - (1.0 - n) * (1.0 - uSnow) * 1.2, 0.0, 1.0) * upS;
-  diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, lie * 0.92);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, lie * 0.92);${o.steep ? `
+  // the ground too steep to hold the snow (crags, the railway's steepest cut faces): winter rock and dead grass, not green
+  diffuseColor.rgb = mix(diffuseColor.rgb, uRock * (0.85 + 0.3 * n), uSnow * (1.0 - upS) * 0.75);` : ''}
 }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + '|weathered';
+  mat.customProgramCacheKey = () => prevKey() + (o.steep ? '|weathered-steep' : '|weathered');
   mat.needsUpdate = true;
   return mat;
 }
 
-/** An interior lit by its own lamps (an unlit material): kept at its own brightness whatever the exposure outside. */
+/** An interior lit by its own lamps (an unlit material): drawn at the brightness the exposure model gives it against the
+ *  view (src/render/scene.ts SELF_LIT, docs/ART.md), tinted by the daylight in it or the lamps at night. */
 export function selfLit<T extends THREE.MeshBasicMaterial>(mat: T): T {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
-    s.uniforms.uSelfLit = SELF_LIT;
-    s.fragmentShader = 'uniform float uSelfLit;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= uSelfLit;');
+    s.uniforms.uSelfLit = SELF_LIT; s.uniforms.uSelfTint = SELF_TINT;
+    s.fragmentShader = 'uniform float uSelfLit; uniform vec3 uSelfTint;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= uSelfLit * uSelfTint;');
   };
   mat.customProgramCacheKey = () => prevKey() + '|selflit';
   mat.needsUpdate = true;
@@ -117,7 +125,7 @@ vClumpW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
 vClumpW = (modelMatrix * vec4(transformed, 1.0)).xyz;
 #endif`);
     s.fragmentShader = `varying vec3 vClumpW;
-float kHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float kHash(vec3 p) { vec3 p3 = fract(mod(p, 4096.0) * 0.1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 float kNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(kHash(i), kHash(i + vec3(1,0,0)), f.x), mix(kHash(i + vec3(0,1,0)), kHash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(kHash(i + vec3(0,0,1)), kHash(i + vec3(1,0,1)), f.x), mix(kHash(i + vec3(0,1,1)), kHash(i + vec3(1,1,1)), f.x), f.y), f.z); }

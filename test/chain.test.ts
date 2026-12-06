@@ -1,0 +1,69 @@
+// A journey's legs one after another (src/sim/legs.ts, Trip; src/sim/network.ts): on journeys across the skeleton and
+// the transit run (London Euston to Paris Gare du Nord, Stockport to Westminster Abbey by train, Tube and bus), at
+// several times of day and seeds, each leg starts when the one before ends, every train leaves after the passenger
+// reaches it (never one that has gone), and the journey arrives in hours, not a day. And Euston to St Pancras is a walk,
+// not two Tube rides. The page folds the skeleton and the transit run in the same way (src/app/network.ts). (A route in
+// one frame riding a line hundreds of kilometres off, Stockport to Paris, is still to do: docs/ROADMAP.md.)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { addSkeleton, addSkeletonLines, corridorOf, placeOf } from '../src/sim/skeleton.ts';
+import { plan, morning, routeFor, needs, type Parts } from '../src/sim/network.ts';
+import { Trip } from '../src/sim/legs.ts';
+import { hhmm } from '../src/sim/journey.ts';
+import type { NetworkDef, RouteDef } from '../src/sim/types.ts';
+
+const d = new URL('../src/data/network/', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, d), 'utf8'));
+const has = (p: string) => existsSync(new URL(p, d));
+const net = json('network.json') as NetworkDef, idx = json('skeleton/index.json');
+addSkeleton(net, idx);
+for (const cc of ['GB', 'FR']) if (has(`skeleton/lines/${cc}.json`)) addSkeletonLines(net, idx, json(`skeleton/lines/${cc}.json`));
+for (const key of ['gb', 'gb-london-bus', 'fr']) {
+  const ti = json(`skeleton/transit/${key}.json`); addSkeleton(net, ti);
+  for (const f of readdirSync(new URL(`skeleton/transit/lines/${key}/`, d))) addSkeletonLines(net, ti, json(`skeleton/transit/lines/${key}/${f}`));
+}
+
+function routeAt(from: string, to: string, hours: number): RouteDef {
+  const clock = morning(net, from, hours), ways = plan(net, from, to, clock, 1);
+  const n = needs(net, ways), parts: Parts = { places: {}, corridors: {}, tracks: {}, links: {} };
+  for (const p of n.places) { if (has(`places/${p}.json`)) parts.places[p] = json(`places/${p}.json`); else { const q = placeOf(net, p); if (q) parts.places[p] = q; } }
+  for (const c of n.corridors) {
+    if (has(`corridors/${c}.json`)) { parts.corridors[c] = json(`corridors/${c}.json`); continue; }
+    const cd = net.corridors[c]!, body = cd.body ? `skeleton/${cd.body}/${cd.file ?? cd.region}.json` : `skeleton/regions/${cd.file ?? cd.region}.json`;
+    const k = has(body) && corridorOf(net, c, json(body)); if (k) parts.corridors[c] = k;
+  }
+  for (const l of n.links) parts.links[l] = json(`links/${l}.json`);
+  return routeFor(net, parts, ways, { from, to, clock });
+}
+
+for (const [from, to] of [['london-euston', 'paris-gare-du-nord'], ['stockport', 'westminster-abbey'], ['london-euston', 'london-waterloo']] as const) {
+  test(`chain: ${from} to ${to}: each leg after the last, every train after the passenger reaches it`, () => {
+    for (const hours of [0, 2.5, 6, 9]) for (const seed of [1, 2, 3]) {
+      const route = routeAt(from, to, hours), trip = new Trip(route, undefined, seed, null), at = `${hours} h, seed ${seed}`;
+      assert.ok(trip.steps.length > 0, `${at}: a journey`);
+      for (let i = 0; i < trip.steps.length; i++) {
+        const s = trip.steps[i]!, end = s.start + s.end;
+        if (i) assert.ok(s.start >= trip.endOf(i - 1) - 1, `${at}: step ${i} (${s.kind}) starts ${hhmm(s.start)}, the one before ends ${hhmm(trip.endOf(i - 1))}`);
+        if (s.kind === 'rail') {
+          const dep = s.journey.stops[0]!.dep;
+          assert.ok(dep >= 0, `${at}: step ${i}'s train (${s.leg.from} to ${s.leg.to}) leaves ${Math.round(-dep)} s before the passenger reaches it`);
+          assert.ok(s.end < 6 * 3600, `${at}: step ${i}'s train takes ${Math.round(s.end / 60)} minutes`);
+        }
+        assert.ok(Number.isFinite(end), `${at}: step ${i} ends`);
+      }
+      assert.ok(trip.arrives - trip.startClock < 8 * 3600, `${at}: the journey takes ${Math.round((trip.arrives - trip.startClock) / 60)} minutes`);
+    }
+  });
+}
+
+test('chain: London Euston to St Pancras for the Eurostar is a walk, not two Tube rides', () => {
+  const route = routeAt('london-euston', 'paris-gare-du-nord', 0), legs = route.ways![0]!.legs.map(id => route.legs.find(l => l.id === id)!);
+  assert.equal(legs[0]!.kind, 'walk', legs.map(l => l.id).join(' '));
+  assert.equal(legs.filter(l => l.kind === 'rail').length, 1, legs.map(l => l.id).join(' '));
+});
+
+test('chain: two stops of one name in two countries are two places (Temple in London and in Paris)', () => {
+  const london = Object.entries(net.places).filter(([, p]) => p.name === 'Temple');
+  assert.ok(london.length >= 2, JSON.stringify(london.map(([id, p]) => [id, p.lat, p.lon])));
+  assert.notEqual(london[0]![0], london[1]![0]);
+});

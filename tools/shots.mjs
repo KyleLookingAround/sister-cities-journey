@@ -22,7 +22,8 @@
 //   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
 //   rain      rain on the window at speed (weather fixed to Rain)
 //   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night;  levenshulme-night  at Levenshulme at night;  outside-night  Outside alongside, running in to Levenshulme at night
-//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name)
+//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name, and with SHOTS_LAND=1
+//   the ground's colours there, window.__view.land)
 //   camera    the viewfinder over the view from Stockport Viaduct (phone and desktop)
 //   guard     the guard at the row asking for tickets (phone and desktop)
 //   ticket    the ticket offered to them (phone and desktop)
@@ -241,7 +242,9 @@ const REVIEW = { manchester: ['stockport', 'piccadilly'], heilbronn: ['neckarsul
   // the backbone from Manchester, built in detail: the Hope Valley, the Pennines to Leeds, the West Coast into Euston, Liverpool
   'hope-valley': ['hazel-grove', 'sheffield'], pennines: ['piccadilly', 'leeds'], euston: ['rugby', 'london-euston'], liverpool: ['oxford-road', 'liverpool-lime-street'],
   // trams, metros and the bus: the Blackpool tram, the Paris Métro, the 11 from Waterloo, Sheffield's Supertram
-  'blackpool-tram': ['blackpool-north', 'pleasure-beach'], 'paris-metro': ['paris-gare-du-nord', 'chatelet'], 'london-bus': ['london-waterloo', 'westminster-abbey'], 'sheffield-tram': ['sheffield', 'university-of-sheffield'] };
+  'blackpool-tram': ['blackpool-north', 'pleasure-beach'], 'paris-metro': ['paris-gare-du-nord', 'chatelet'], 'london-bus': ['london-waterloo', 'westminster-abbey'], 'sheffield-tram': ['sheffield', 'university-of-sheffield'],
+  // the newer built lines: Dawlish's sea wall, Settle to Carlisle over Ribblehead
+  dawlish: ['exeter-st-davids', 'plymouth'], settle: ['settle', 'carlisle'] };
 const lookOut = "setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400);";
 for (const [r, [from, to]] of Object.entries(REVIEW)) {
   const init = { from, to }, only = ['phone'];
@@ -263,6 +266,13 @@ Object.assign(MOMENTS, {
   // the Outside cameras over steep ground (the coordinator's: 25 s after Rugnux alongside, Behind at 80 per cent)
   'review-albula-rugnux-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /rugnux/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 25 : j.duration * 0.6); j.outside(true, 'alongside', 55); } },
   'review-albula-chase-80': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { j.jumpTo(j.duration * 0.8); j.outside(true, 'chase', 45); } },
+  // the Dawlish sea wall, a little before Dawlish Water: from the seat looking each way, and from alongside
+  'review-dawlish-wall-left': { only: ['phone'], wait: 3500, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); setTimeout(() => j.look(-70, -6), 400); } },
+  'review-dawlish-wall-right': { only: ['phone'], wait: 3500, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); setTimeout(() => j.look(70, -6), 400); } },
+  'review-dawlish-wall-outside': { only: ['phone'], wait: 4000, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); j.outside(true, 'high', 120); } },
+  // Loch Eil on the West Highland (tier 0): the shore from the seat and from high, 12.5 km out of Fort William
+  'review-loch-eil-seat': { only: ['phone'], wait: 4000, init: { from: 'fort-william', to: 'mallaig' }, go: j => { j.jumpTo(window.__view.strip.timeAt(window.__view.strip.range()[0] + 12500)); setTimeout(() => j.look(-70, -6), 400); } },
+  'review-loch-eil-high': { only: ['phone'], wait: 4000, init: { from: 'fort-william', to: 'mallaig' }, go: j => { j.jumpTo(window.__view.strip.timeAt(window.__view.strip.range()[0] + 12500)); j.outside(true, 'high', 170); } },
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
 });
 // the meeting places (docs/DESIGN.md, Where things meet): roads over and under the line, level crossings, rivers and
@@ -280,13 +290,30 @@ const JUNCTIONS = {
   // skeleton line, Banavie's on the map's road (Britain's full barriers)
   'crossing-de': { init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, feat: ['cadolzburg-nurnberg-hauptbahnhof', 'crossing-6585'] },
   'crossing-ch': { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'crossing-20052'] },   // Badnerstrasse, on the Albula
+  // high viaducts: the Landwasser (its gorge carved to its 65 m) and the Rugnux on the Albula
+  landwasser: { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'landwasserviadukt'] },
+  rugnux: { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'rugnux-viadukt'] },
   'crossing-tier0': { init: { from: 'fort-william', to: 'mallaig' }, near: 0.06 },
+  // the sea closed from the coastline (tools/line/coast.mjs): Dawlish's sea wall, and Blackpool's promenade by tram
+  'sea-dawlish': { init: { from: 'exeter-st-davids', to: 'plymouth' }, at: [50.580696, -3.464305], dt: 0 },
+  'sea-blackpool': { init: { from: 'north-pier', to: 'pleasure-beach' }, at: [53.814513, -3.055882], dt: 0 },
 };
+// piers by rule (src/render/world/piers.ts): Blackpool's Central Pier from over the beach to its south-west, and from
+// the promenade by the tram
+Object.assign(MOMENTS, {
+  'review-pier-blackpool-high': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8085, -3.0625, 45], [53.81093, -3.05849, 2]), 300); } },
+  'review-pier-blackpool-prom': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8104, -3.0551, 6], [53.81093, -3.05849, 4]), 300); } },
+});
 // a feature's place: its point, else the middle of its line or outline (the corridor's file, read here)
 for (const sp of Object.values(JUNCTIONS)) if (sp.feat) {
   const c = JSON.parse(readFileSync(join(root, 'src/data/network/corridors', sp.feat[0] + '.json'), 'utf8')), f = c.features.find(x => x.id === sp.feat[1]);
   const pts = f?.at ? [[f.at.lat, f.at.lon]] : f?.path ?? f?.outline ?? null;
   if (pts?.length) sp.at = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+  else if (f) {
+    // no point or outline: the track at the middle of its stretch
+    const tr = c.paths.main.track, mid = (f.from + f.to) / 2, kLat = 111320, kLon = kLat * Math.cos(tr[0][0] * Math.PI / 180); let s = 0;
+    for (let i = 1; i < tr.length; i++) { const d = Math.hypot((tr[i][0] - tr[i - 1][0]) * kLat, (tr[i][1] - tr[i - 1][1]) * kLon); if (s + d >= mid) { const t = (mid - s) / d; sp.at = [tr[i - 1][0] + (tr[i][0] - tr[i - 1][0]) * t, tr[i - 1][1] + (tr[i][1] - tr[i - 1][1]) * t]; break; } s += d; }
+  }
 }
 const jxFind = (sp) => sp.near ? `j.jumpTo(j.duration * ${sp.near}); await new Promise(r => setTimeout(r, 6000)); const cx = window.__view.crossings()[0]; const t = j.duration * ${sp.near} + 25; const at = cx ? [cx.lat, cx.lon] : null;`
   : sp.at ? `const t = j.timeNear(${sp.at[0]}, ${sp.at[1]}, ${sp.dt ?? -3});`
@@ -304,6 +331,7 @@ for (const [name, sp] of Object.entries(JUNCTIONS)) {
     [`review-junction-${name}-along`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-45, 3.5, 5, 3)}`) },
     [`review-junction-${name}-side`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-12, 38, 9, 1)}`) },
     ...(name.startsWith('crossing') ? { [`review-junction-${name}-down`]: { only, init, wait: 4000 + extra, go: go(`j.jumpTo(t - 7); ${pose(-38, -6, 4, 2)}`) } } : {}),
+    ...(name.startsWith('sea') ? { [`review-junction-${name}-left`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t); setTimeout(() => j.look(-70, -6), 400);`) }, [`review-junction-${name}-right`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t); setTimeout(() => j.look(70, -6), 400);`) } } : {}),
     [`review-junction-${name}-high`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-55, -40, 38, 0)}`) },
   });
 }
@@ -540,7 +568,8 @@ for (const [name, w, h, touch] of SIZES) {
       await page.screenshot({ path: join(out, file), timeout: 180000 });
       if (process.env.AVATAR_DEBUG) console.log(JSON.stringify(await page.evaluate(() => window.__view.avatar())));
       const st = await page.evaluate(() => window.__view?.stats?.()).catch(() => null);
-      console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
+      const land = process.env.SHOTS_LAND ? await page.evaluate(() => window.__view?.land?.()).catch(() => null) : null;
+      console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '', land ? JSON.stringify(land) : '');
     }
     await ctx.close();
   }

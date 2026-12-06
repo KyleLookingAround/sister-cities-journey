@@ -1,28 +1,252 @@
 {
   "name": "Graubünden",
   "note": "The regional pack for Graubünden (Grisons), the canton of the Albula line: Romansh greetings on the walls beside the German (Allegra, bun di, grazcha fitg: common usage, from memory), the Rhaetian Railway's red trains, Capuns and Nusstorte, the ski season. Glosses in English; bands and shops made up, the paper's masthead a real one's.",
-  "where": { "box": [46.17, 8.65, 47.07, 10.5] },
-  "tags": ["graubuenden", "romansh", "ski"],
-  "build": { "colour": {"paint": 0.7, "paints": ["#f4f1ea", "#ece6da", "#efe3cc"], "shutters": 0.7},"note": "From memory: Graubünden's valleys are spruce and larch woods, a few broadleaves low down.", "trees": {"conifer": 0.6, "broad": {"birch": 2, "ash": 2, "beech": 1}, "conifers": {"spruce": 5, "larch": 4, "pine": 1}}},
-  "best": { "month": 2, "why": "February, for the snow: the valleys white and the passes deep in it" },
-  "grade": {"warmth": -0.05},
+  "where": {
+    "box": [
+      46.17,
+      8.65,
+      47.07,
+      10.5
+    ]
+  },
+  "tags": [
+    "graubuenden",
+    "romansh",
+    "ski"
+  ],
+  "build": {
+    "land": {
+      "arable": 0.03,
+      "meadow": 0.55
+    },
+    "colour": {
+      "paint": 0.7,
+      "paints": [
+        "#f4f1ea",
+        "#ece6da",
+        "#efe3cc"
+      ],
+      "shutters": 0.7
+    },
+    "note": "From memory: Graubünden's valleys are spruce and larch woods, a few broadleaves low down.",
+    "trees": {
+      "conifer": 0.6,
+      "broad": {
+        "birch": 2,
+        "ash": 2,
+        "beech": 1
+      },
+      "conifers": {
+        "spruce": 5,
+        "larch": 4,
+        "pine": 1
+      }
+    }
+  },
+  "best": {
+    "month": 2,
+    "why": "February, for the snow: the valleys white and the passes deep in it"
+  },
+  "grade": {
+    "sun": 1.08,
+    "shadow": 1.2,
+    "haze": 0.62,
+    "warmth": -0.05
+  },
   "items": [
-    {"kind": "travel", "name": "Albula", "motif": "viaduct", "palette": ["#eef0e6", "#7a3b2e", "#1d2a35", "#9cc3e6"], "text": "über die Viadukte", "note": "The Albula line's viaducts as plain arches."},
-    {"kind": "travel", "name": "St. Moritz", "motif": "mountain", "palette": ["#eef2f5", "#2f6690", "#1d2a35", "#bcd8f0"], "text": "Engadin", "note": "The Engadine as text."},
-    { "kind": "phrase", "style": "painted", "text": "ALLEGRA", "palette": ["#f2f2f2"], "gloss": "hello (Romansh)", "weight": 2 },
-    { "kind": "phrase", "style": "painted", "text": "BUN DI", "palette": ["#f2ece0"], "gloss": "good day (Romansh)", "weight": 1.2 },
-    { "kind": "phrase", "style": "painted", "text": "GRAZCHA FITG", "palette": ["#c7d4e0"], "gloss": "thank you very much (Romansh)" },
-    { "kind": "mural", "style": "mural", "text": "", "motif": "mountain", "palette": ["#f2f2f2", "#3d5f86", "#9cc3e4"], "weight": 2 },
-    { "kind": "poster", "style": "event", "title": "Chalandamarz", "lines": ["Umzug mit Glocken", "1. März"], "palette": ["#2a3b8f", "#f2d23c", "#f2ece0"], "months": [2, 3], "weight": 3, "gloss": "the children's spring procession with bells, on 1 March" },
-    { "kind": "poster", "style": "event", "title": "Capuns-Abend", "lines": ["im Gasthaus", "jeden Freitag"], "palette": ["#2e7d32", "#f2ece0", "#1b1b1b"], "gloss": "Capuns night (chard parcels, the canton's dish)" },
-    { "kind": "poster", "style": "advert", "title": "Engadiner Nusstorte", "lines": ["frisch vom Beck"], "palette": ["#7a4a1d", "#f2ece0", "#1b1b1b"], "gloss": "Engadine walnut tart, fresh from the baker" },
-    { "kind": "poster", "style": "advert", "title": "Schlitteln Preda–Bergün", "lines": ["Schlittelbahn offen", "Abend bis 23 Uhr"], "palette": ["#1d4e89", "#ffffff", "#e8f1f8"], "months": [12, 3], "weight": 2, "note": "The real sledging run on the old pass road beside the line, as text.", "gloss": "sledging Preda to Bergün: run open, evenings until 11 pm" },
-    { "kind": "newspaper", "name": "La Posta Ladina", "palette": ["#1b1b1b", "#f2ece0"], "headlines": ["Bun di! Neue Loipe im Tal", "Viadukt wird saniert", "Lawinengefahr: mässig", "Steinbock-Zählung abgeschlossen"], "note": "The Engadine's Romansh paper (real, its masthead as text, from memory); the headlines made up." },
-    { "kind": "snippet", "text": "Allegra! Gahsch au uf St. Moritz?", "gloss": "Hello! Are you going to St. Moritz too?" },
-    { "kind": "snippet", "text": "Lueg, de Landwasserviadukt!", "gloss": "Look, the Landwasser Viaduct!" },
-    { "kind": "snippet", "text": "Jetzt chunnt de Kehrtunnel.", "gloss": "Here comes the spiral tunnel." },
-    { "kind": "shop", "style": "deli", "name": "Bergkäserei Albula", "palette": ["#f2d23c", "#3a2a1d"], "font": "serif", "gloss": "Albula mountain cheese dairy" },
-    { "kind": "shop", "style": "cafe", "name": "Ustaria Alpina", "palette": ["#7a1730", "#f2ece0"], "font": "serif", "gloss": "the alpine inn (Romansh)" },
-    { "kind": "chime", "name": "rhb-gong", "note": "The Rhaetian Railway's gong before an announcement: a hook for the sound layer." }
+    {
+      "kind": "travel",
+      "name": "Albula",
+      "motif": "viaduct",
+      "palette": [
+        "#eef0e6",
+        "#7a3b2e",
+        "#1d2a35",
+        "#9cc3e6"
+      ],
+      "text": "über die Viadukte",
+      "note": "The Albula line's viaducts as plain arches."
+    },
+    {
+      "kind": "travel",
+      "name": "St. Moritz",
+      "motif": "mountain",
+      "palette": [
+        "#eef2f5",
+        "#2f6690",
+        "#1d2a35",
+        "#bcd8f0"
+      ],
+      "text": "Engadin",
+      "note": "The Engadine as text."
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "ALLEGRA",
+      "palette": [
+        "#f2f2f2"
+      ],
+      "gloss": "hello (Romansh)",
+      "weight": 2
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "BUN DI",
+      "palette": [
+        "#f2ece0"
+      ],
+      "gloss": "good day (Romansh)",
+      "weight": 1.2
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "GRAZCHA FITG",
+      "palette": [
+        "#c7d4e0"
+      ],
+      "gloss": "thank you very much (Romansh)"
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "mountain",
+      "palette": [
+        "#f2f2f2",
+        "#3d5f86",
+        "#9cc3e4"
+      ],
+      "weight": 2
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Chalandamarz",
+      "lines": [
+        "Umzug mit Glocken",
+        "1. März"
+      ],
+      "palette": [
+        "#2a3b8f",
+        "#f2d23c",
+        "#f2ece0"
+      ],
+      "months": [
+        2,
+        3
+      ],
+      "weight": 3,
+      "gloss": "the children's spring procession with bells, on 1 March"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Capuns-Abend",
+      "lines": [
+        "im Gasthaus",
+        "jeden Freitag"
+      ],
+      "palette": [
+        "#2e7d32",
+        "#f2ece0",
+        "#1b1b1b"
+      ],
+      "gloss": "Capuns night (chard parcels, the canton's dish)"
+    },
+    {
+      "kind": "poster",
+      "style": "advert",
+      "title": "Engadiner Nusstorte",
+      "lines": [
+        "frisch vom Beck"
+      ],
+      "palette": [
+        "#7a4a1d",
+        "#f2ece0",
+        "#1b1b1b"
+      ],
+      "gloss": "Engadine walnut tart, fresh from the baker"
+    },
+    {
+      "kind": "poster",
+      "style": "advert",
+      "title": "Schlitteln Preda–Bergün",
+      "lines": [
+        "Schlittelbahn offen",
+        "Abend bis 23 Uhr"
+      ],
+      "palette": [
+        "#1d4e89",
+        "#ffffff",
+        "#e8f1f8"
+      ],
+      "months": [
+        12,
+        3
+      ],
+      "weight": 2,
+      "note": "The real sledging run on the old pass road beside the line, as text.",
+      "gloss": "sledging Preda to Bergün: run open, evenings until 11 pm"
+    },
+    {
+      "kind": "newspaper",
+      "name": "La Posta Ladina",
+      "palette": [
+        "#1b1b1b",
+        "#f2ece0"
+      ],
+      "headlines": [
+        "Bun di! Neue Loipe im Tal",
+        "Viadukt wird saniert",
+        "Lawinengefahr: mässig",
+        "Steinbock-Zählung abgeschlossen"
+      ],
+      "note": "The Engadine's Romansh paper (real, its masthead as text, from memory); the headlines made up."
+    },
+    {
+      "kind": "snippet",
+      "text": "Allegra! Gahsch au uf St. Moritz?",
+      "gloss": "Hello! Are you going to St. Moritz too?"
+    },
+    {
+      "kind": "snippet",
+      "text": "Lueg, de Landwasserviadukt!",
+      "gloss": "Look, the Landwasser Viaduct!"
+    },
+    {
+      "kind": "snippet",
+      "text": "Jetzt chunnt de Kehrtunnel.",
+      "gloss": "Here comes the spiral tunnel."
+    },
+    {
+      "kind": "shop",
+      "style": "deli",
+      "name": "Bergkäserei Albula",
+      "palette": [
+        "#f2d23c",
+        "#3a2a1d"
+      ],
+      "font": "serif",
+      "gloss": "Albula mountain cheese dairy"
+    },
+    {
+      "kind": "shop",
+      "style": "cafe",
+      "name": "Ustaria Alpina",
+      "palette": [
+        "#7a1730",
+        "#f2ece0"
+      ],
+      "font": "serif",
+      "gloss": "the alpine inn (Romansh)"
+    },
+    {
+      "kind": "chime",
+      "name": "rhb-gong",
+      "note": "The Rhaetian Railway's gong before an announcement: a hook for the sound layer."
+    }
   ]
 }

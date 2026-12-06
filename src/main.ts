@@ -4,6 +4,7 @@
 // and the HUD are told. The start screen sits over the live platform until Start. A reload carries on where it was
 // (twin-towns-save-v1). For the checks and shots: window.__seed seeds it, window.__alter (or ?alter=1) forces the
 // platform alteration, and window.__journey moves it about; data-sim="ready" goes on once the first frame is drawn.
+import { Clearance } from './render/clearance.ts';
 import './ui/styles/tokens.css';
 import './ui/styles/ride.css';
 import * as THREE from 'three';
@@ -70,9 +71,11 @@ import { dressHalls, dressStops } from './sim/stops.ts';
 import { bestWords } from './sim/units.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
+import { RoadTraffic } from './render/roads.ts';
 import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
 import { RegionLook, crowdBright } from './render/regionlook.ts';
+import { GROUND, landLookup } from './render/land.ts';
 import { newspaperFor, snippetsFor, unit } from './sim/packs.ts';
 import type { CrowdEntry } from './sim/crowd.ts';
 import { buildOverheard } from './ui/overheard.ts';
@@ -178,6 +181,11 @@ const decor: Decor = { packs: PACKS, quality: prefs.quality, at: (p, o) => conte
 const atlas = new DecalAtlas(prefs.quality);
 const worldDecals = new WorldDecals(route, decor, atlas, ground);
 scene.add(worldDecals.group); world?.dress(worldDecals);
+// the crowns and roofs the Outside camera keeps clear of (src/render/clearance.ts), from the same squares
+const clearance = new Clearance(); world?.dress(clearance);
+// the road traffic on the streets round the line (src/render/roads.ts), on the side of the road the country drives on
+const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPlace(journey.from)), low: prefs.quality === 'low' });
+scene.add(roads.group); world?.dress(roads);
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 /** When each step of the start came (ms since the page began), for the checks and tools/loadtime.mjs. */
 const marks: Record<string, number> = ((window as unknown as { __marks?: Record<string, number> }).__marks = { world: Math.round(performance.now()) });
@@ -275,7 +283,7 @@ const weatherView = new WeatherView(scene, parts, route, ground, weather, env, p
 // colour by region (src/render/regionlook.ts): the façades' doors, shutters and window boxes, and the light's grade
 const xzStyle = (x: number, z: number) => { const p = toLatLon(x, z, route.origin); return buildStyleAt(PACKS, p); };
 const xzGrade = (x: number, z: number) => gradeAt(PACKS, toLatLon(x, z, route.origin));
-const regionLook = new RegionLook(xzStyle, xzGrade, Number(route.date.slice(5, 7)), parts.look);
+const regionLook = new RegionLook(xzStyle, xzGrade, Number(route.date.slice(5, 7)), parts.look, landLookup(route.origin, route.date, xzStyle));
 let trains: TrafficTrain[] = [];
 const dayOpts = () => ({ seat: prefs.seat, walkIn, ...(forceAlter !== undefined ? { alter: forceAlter } : {}), ...together?.dayOpts() });
 let day = planDay(route, seed, dayOpts());
@@ -651,11 +659,15 @@ function tunnelsFor(jj: Journey): TunnelDark {
   tunnels = new TunnelDark(jj.leg.features ?? [], hallsOf(jj.leg)); tunnelsOf = jj;
   return tunnels;
 }
+let moorKey = '';
 /** Now and then: the sun and the weather for where the passenger is and the clock (src/sim/sun.ts, src/sim/weather.ts). */
 function follow(clock: number): void {
   const at = toLatLon(camera.position.x, camera.position.z, origin);
   sky.setPlace(at.lat, at.lon); sky.setClock(clock);
   weather = weatherAt(clock, { lat: at.lat, lon: at.lon, height: camera.position.y }); weatherView.setWeather(weather); sky.setCloud(cloudOf());
+  // the moorland's height where the camera is (the style packs' `moor`), by 5 km square
+  const mk = `${Math.round(at.lat * 20)}_${Math.round(at.lon * 20)}`;
+  if (mk !== moorKey) { moorKey = mk; SURFACE.moor.value = buildStyleAt(PACKS, at).moor?.above ?? 1e5; }
 }
 const outsideAt = new THREE.Vector3(), tmpV = new THREE.Vector3(), camDir = new THREE.Vector3(), carHalf = new THREE.Vector3(), DEG = Math.PI / 180;
 /** A fixed camera for screenshots (window.__view.pose): x, y, z, then the point looked at; null in normal play. */
@@ -682,12 +694,17 @@ function frame(now: number): void {
   holdForWorld();
   T = together ? together.t(j, advance(T + dt)) : advance(T + dt);
   if (together?.takeJump()) { sound.stopSpeech(); skipSays(); }
-  if (!onRail()) { legsFrame(real, dt); return; }
+  if (!onRail()) { roads.setTrain(null); roads.update(camera.position.x, camera.position.z, snap.clock); legsFrame(real, dt); return; }
+  // (a walk's or a coach's fade and its card, cleared once the train's step begins: the hidden walk to a platform hands
+  // over faded out, and nothing else would lift it)
+  if (legs.fade || legs.caption) { legs.fade = 0; legs.caption = ''; hud.fade(0, ''); }
   j.at(T, snap);
   const tv = train!;
   // the train, its doors and who's aboard
   tv.group.visible = snap.visible;
   tv.place(j.track, snap.s, ground, camera.position);
+  // the road traffic, after the train is placed: it waits behind it where they share a street
+  roads.setTrain(j.track, snap.s, j.length); roads.update(camera.position.x, camera.position.z, snap.clock);
   tv.setDoors(snap.doors, snap.doorSide);
   // how dark it is where the passenger's car is, in a tunnel (src/render/tunnels.ts): where the camera is, so the outside
   // views keep the daylight and the hillside the train has gone into
@@ -720,8 +737,8 @@ function frame(now: number): void {
   // the outside view: round the train (or the passenger) instead of the eyes
   const heading0 = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
   if (outside.on || outside.active) {
-    if (p.where === 'train') { outsideAt.copy(car.group.position); outside.apply(camera, outsideAt, heading0.dx, heading0.dz, true, ground, real); }
-    else { outsideAt.copy(camera.position); outsideAt.y -= 0.5; outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, ground, real); }
+    if (p.where === 'train') { outsideAt.copy(car.group.position); outside.apply(camera, outsideAt, heading0.dx, heading0.dz, true, ground, real, clearance); }
+    else { outsideAt.copy(camera.position); outsideAt.y -= 0.5; outside.apply(camera, outsideAt, rig.forward.x, rig.forward.z, false, ground, real, clearance); }
   }
   if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
   aboard.frame(T, snap, real, car.group);
@@ -736,7 +753,7 @@ function frame(now: number): void {
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(snap.clock); }
   tickBoards(snap.clock);
   sky.update(camera, real);
-  regionLook.update(camera.position.x, camera.position.z, performance.now(), real);   // cosmetic: when to look
+  regionLook.update(camera.position.x, camera.position.z, performance.now(), real, ground.heightAt(camera.position.x, camera.position.z));   // cosmetic: when to look
   parts.setSun(sky.dir, camera.position, sky.daylight * (1 - dark));
   parts.fog.color.copy(sky.horizon).lerp(TUNNEL_DARK, dark); (scene.background as THREE.Color).copy(parts.fog.color);
   // the weather and the night over that, and the other trains
@@ -889,7 +906,13 @@ window.__journey = {
   legs: () => ({ bus: { ...legs.bus, pax: { ...legs.bus.pax } }, pax: { ...legs.pax }, fade: legs.fade, caption: legs.caption }),
 };
 window.__view = {
+  // (the road traffic drawn now: src/render/roads.ts)
+  roads: () => roads.drawn,
+  /** (how many of them stand where the passenger's train is: none, they wait behind it) */
+  roadClash: () => roads.clashes(),
   ready: lineReady,
+  /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
+  land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),
   /** The player's own figure and whether it was drawn (for the checks). */
   avatar: () => ({ drawn: !!people?.me && people.group.visible, where: avatar.entry.where, u: avatar.entry.u, v: avatar.entry.v, y: avatar.entry.y ?? null, sit: avatar.entry.sit, seat: avatar.entry.seat, cam: camera.position.toArray(), h: onRail() ? snap.pax.h : legs.pax.h, count: people?.drawn ?? 0 }),
   /** The tunnel round the train (src/render/tunnels.ts): drawn or not, how dark it is, and whether the world is hidden. */

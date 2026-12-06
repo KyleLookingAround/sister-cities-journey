@@ -1,43 +1,502 @@
 {
   "name": "Scotland",
   "note": "The regional pack for Scotland: Scots and Gaelic on the walls (Slàinte, Ceud mìle fàilte, dreich, baltic: common usage, from memory), ceilidhs, Burns Night, Hogmanay and the Highland Games, and how the country builds. Building by rule: harled (roughcast) houses in white and grey, stone in the older towns, slate roofs nearly everywhere, tenements in the towns; fields walled by stone dykes rather than hedged, conifer plantations on the hills (from memory). Glosses in English; bands, papers and shops made up (any likeness is chance).",
-  "where": { "ring": [[54.95, -3.05], [55.0, -3.06], [55.17, -2.65], [55.35, -2.4], [55.6, -2.05], [55.81, -2.03], [56.1, -1.9], [58.7, -1.5], [61.0, -0.5], [60.9, -2.2], [58.6, -7.9], [56.0, -8.0], [55.3, -6.2], [54.6, -5.0], [54.85, -3.6]] },
-  "tags": ["scotland", "gaelic"],
-  "build": { "colour": {"paint": 0.3, "paints": ["#efe8dc", "#e6dccb", "#d9e2e6", "#f2e2b6"]},"bounds": {"field": {"f": 7, "d": 2, "-": 1}, "upland": {"from": 150, "field": {"d": 5, "f": 4, "-": 1}, "wall": "d"}, "garden": {"back": {"p": 5, "n": 3, "h": 2}, "front": {"n": 3, "s": 3, "h": 3, "i": 1}, "shed": 0.2}, "wall": "s"}, "trees": {"conifer": 0.35, "broad": {"birch": 4, "oak": 2, "ash": 2, "beech": 1}, "conifers": {"pine": 4, "spruce": 5, "larch": 1}}, 
-    "note": "Scotland from memory: harled walls in white and grey, sandstone in the old towns, slate roofs, tenements of four storeys in the towns, few hedges, stone dykes and woods of conifers. Boundaries from memory: wire fences and dry-stone dykes, more dykes above 150 m; harled and stone garden walls.",
-    "homes": { "terrace": 0.35, "semi": 0.3, "detached": 0.35 },
-    "walls": { "home": { "r": 55, "s": 30, "u": 10, "b": 5 }, "shop": { "s": 55, "r": 35, "u": 10 }, "flats": { "s": 45, "r": 30, "c": 25 }, "church": { "s": 95, "r": 5 }, "farm": { "r": 55, "s": 45 } },
-    "roofs": { "home": { "l": 95, "t": 5 }, "shop": { "l": 95, "t": 5 }, "church": { "l": 100 }, "farm": { "l": 85, "t": 15 } },
-    "storeys": { "home": 2, "shop": 3, "flats": 4 },
-    "hip": 0.1, "flats": 0.12,
-    "fields": { "hedges": 0.15, "wood": 0.22, "treeEvery": 140, "size": 300 }
+  "where": {
+    "ring": [
+      [
+        54.95,
+        -3.05
+      ],
+      [
+        55,
+        -3.06
+      ],
+      [
+        55.17,
+        -2.65
+      ],
+      [
+        55.35,
+        -2.4
+      ],
+      [
+        55.6,
+        -2.05
+      ],
+      [
+        55.81,
+        -2.03
+      ],
+      [
+        56.1,
+        -1.9
+      ],
+      [
+        58.7,
+        -1.5
+      ],
+      [
+        61,
+        -0.5
+      ],
+      [
+        60.9,
+        -2.2
+      ],
+      [
+        58.6,
+        -7.9
+      ],
+      [
+        56,
+        -8
+      ],
+      [
+        55.3,
+        -6.2
+      ],
+      [
+        54.6,
+        -5
+      ],
+      [
+        54.85,
+        -3.6
+      ]
+    ]
   },
-  "grade": {"warmth": -0.35},
+  "tags": [
+    "scotland",
+    "gaelic"
+  ],
+  "build": {
+    "land": {
+      "arable": 0.12,
+      "meadow": 0.04
+    },
+    "moor": {
+      "above": 250
+    },
+    "colour": {
+      "paint": 0.3,
+      "paints": [
+        "#efe8dc",
+        "#e6dccb",
+        "#d9e2e6",
+        "#f2e2b6"
+      ]
+    },
+    "bounds": {
+      "field": {
+        "f": 7,
+        "d": 2,
+        "-": 1
+      },
+      "upland": {
+        "from": 150,
+        "field": {
+          "d": 5,
+          "f": 4,
+          "-": 1
+        },
+        "wall": "d"
+      },
+      "garden": {
+        "back": {
+          "p": 5,
+          "n": 3,
+          "h": 2
+        },
+        "front": {
+          "n": 3,
+          "s": 3,
+          "h": 3,
+          "i": 1
+        },
+        "shed": 0.2
+      },
+      "wall": "s"
+    },
+    "trees": {
+      "conifer": 0.35,
+      "broad": {
+        "birch": 4,
+        "oak": 2,
+        "ash": 2,
+        "beech": 1
+      },
+      "conifers": {
+        "pine": 4,
+        "spruce": 5,
+        "larch": 1
+      }
+    },
+    "note": "Scotland from memory: harled walls in white and grey, sandstone in the old towns, slate roofs, tenements of four storeys in the towns, few hedges, stone dykes and woods of conifers. Boundaries from memory: wire fences and dry-stone dykes, more dykes above 150 m; harled and stone garden walls.",
+    "homes": {
+      "terrace": 0.35,
+      "semi": 0.3,
+      "detached": 0.35
+    },
+    "walls": {
+      "home": {
+        "r": 55,
+        "s": 30,
+        "u": 10,
+        "b": 5
+      },
+      "shop": {
+        "s": 55,
+        "r": 35,
+        "u": 10
+      },
+      "flats": {
+        "s": 45,
+        "r": 30,
+        "c": 25
+      },
+      "church": {
+        "s": 95,
+        "r": 5
+      },
+      "farm": {
+        "r": 55,
+        "s": 45
+      }
+    },
+    "roofs": {
+      "home": {
+        "l": 95,
+        "t": 5
+      },
+      "shop": {
+        "l": 95,
+        "t": 5
+      },
+      "church": {
+        "l": 100
+      },
+      "farm": {
+        "l": 85,
+        "t": 15
+      }
+    },
+    "storeys": {
+      "home": 2,
+      "shop": 3,
+      "flats": 4
+    },
+    "hip": 0.1,
+    "flats": 0.12,
+    "fields": {
+      "hedges": 0.15,
+      "wood": 0.22,
+      "treeEvery": 140,
+      "size": 300
+    }
+  },
+  "grade": {
+    "sun": 0.95,
+    "shadow": 0.92,
+    "haze": 0.88,
+    "warmth": -0.35
+  },
   "items": [
-    {"kind": "travel", "name": "The Highlands", "motif": "mountain", "palette": ["#ece4d0", "#6b8f71", "#1f2a30", "#9fb8d0"], "text": "Fort William to Mallaig", "note": "The West Highland Line as text."},
-    {"kind": "travel", "name": "Edinburgh", "motif": "castle", "palette": ["#ece4d0", "#7d4e57", "#1f2a30", "#9fb8d0"], "text": "the old town", "note": "A castle on its rock as a plain shape."},
-    {"kind": "crew", "name": "DRK", "writers": ["HAAR", "DREICH", "SMIRR"], "palette": ["#c7d4e0", "#141414", "#1d2a6b", "#ffffff"], "hand": "round", "note": "Scots weather words as writers' names: made up."},
-    {"kind": "mural", "style": "mural", "text": "", "motif": "thistle", "palette": ["#7b3f8c", "#2e6b2e", "#dfe8e2"], "weight": 1.5, "note": "The thistle, Scotland's emblem."},
-    { "kind": "phrase", "style": "painted", "text": "SLÀINTE", "lang": "gd", "palette": ["#f2ece0"], "gloss": "cheers / good health (Gaelic)", "weight": 1.4 },
-    { "kind": "phrase", "style": "painted", "text": "CEUD MÌLE FÀILTE", "lang": "gd", "palette": ["#c7d4e0"], "gloss": "a hundred thousand welcomes (Gaelic)", "weight": 1.2 },
-    { "kind": "phrase", "style": "painted", "text": "HAUD YER WHEESHT", "palette": ["#f2d23c"], "gloss": "be quiet (Scots)" },
-    { "kind": "phrase", "style": "painted", "text": "GONNAE NO", "palette": ["#f2f2f2"], "gloss": "please don't (Scots)" },
-    { "kind": "graffiti", "style": "tag", "text": "DREICH", "palette": ["#1d2a6b"], "gloss": "grey, damp and dismal weather (Scots)" },
-    { "kind": "graffiti", "style": "throwup", "text": "BALTIC", "palette": ["#9cc3e4", "#111418"], "gloss": "freezing (Scots slang)" },
-    { "kind": "mural", "style": "mural", "text": "", "motif": "mountain", "palette": ["#f2f2f2", "#3d5f86", "#9cc3e4"], "weight": 1.6 },
-    { "kind": "mural", "style": "mural", "text": "", "motif": "star", "palette": ["#0065bd", "#ffffff", "#0065bd"] },
-    { "kind": "poster", "style": "event", "title": "Ceilidh", "lines": ["Village hall, 8 pm", "All welcome"], "palette": ["#0065bd", "#f2ece0", "#1b1b1b"], "weight": 2.4, "gloss": "an evening of folk music and dancing" },
-    { "kind": "poster", "style": "event", "title": "Burns Supper", "lines": ["Haggis, neeps and tatties", "25 January"], "palette": ["#7a1730", "#f2ece0", "#1b1b1b"], "months": [1, 1], "weight": 3 },
-    { "kind": "poster", "style": "event", "title": "Hogmanay", "lines": ["Fireworks at midnight", "First-footing after"], "palette": ["#1d2a6b", "#f2d23c", "#f2ece0"], "months": [12, 12], "weight": 3, "gloss": "New Year's Eve" },
-    { "kind": "poster", "style": "event", "title": "Highland Games", "lines": ["Caber, pipe bands, Highland dancing", "Saturday from 10"], "palette": ["#2e7d32", "#f2ece0", "#1b1b1b"], "months": [5, 8], "weight": 2.4 },
-    { "kind": "poster", "style": "advert", "title": "Munro bagging?", "lines": ["Maps, boots and midge spray"], "palette": ["#3d5f86", "#f2ece0", "#1b1b1b"], "months": [4, 9], "gloss": "climbing Scotland's 3,000-foot hills" },
-    { "kind": "newspaper", "name": "The Northern Thistle", "palette": ["#1b1b1b", "#f2ece0"], "headlines": ["Snow gates shut on the A9", "Ferry cancelled again: islanders fume", "Pipe band wins at Cowal", "Midges: worst summer in years", "Dreich week ahead, says forecaster"], "note": "A made-up Scottish paper." },
-    { "kind": "snippet", "text": "It's pure baltic the day.", "gloss": "It's freezing today." },
-    { "kind": "snippet", "text": "Aye, a right dreich morning.", "gloss": "Yes, a grey, damp morning." },
-    { "kind": "snippet", "text": "Are ye gaun tae the match the morra?", "gloss": "Are you going to the match tomorrow?" },
-    { "kind": "snippet", "text": "Mind and get aff at the next stop.", "gloss": "Remember to get off at the next stop." },
-    { "kind": "shop", "style": "chippy", "name": "The Thistle Chippy", "palette": ["#0065bd", "#ffffff"], "font": "sans-serif" },
-    { "kind": "shop", "style": "bakery", "name": "Morag's Bakery", "palette": ["#f2ece0", "#3a2a1d"], "font": "serif" },
-    { "kind": "shop", "style": "cafe", "name": "The Bothy Café", "palette": ["#2e7d32", "#f2ece0"], "font": "serif", "gloss": "a bothy is a mountain shelter" }
+    {
+      "kind": "travel",
+      "name": "The Highlands",
+      "motif": "mountain",
+      "palette": [
+        "#ece4d0",
+        "#6b8f71",
+        "#1f2a30",
+        "#9fb8d0"
+      ],
+      "text": "Fort William to Mallaig",
+      "note": "The West Highland Line as text."
+    },
+    {
+      "kind": "travel",
+      "name": "Edinburgh",
+      "motif": "castle",
+      "palette": [
+        "#ece4d0",
+        "#7d4e57",
+        "#1f2a30",
+        "#9fb8d0"
+      ],
+      "text": "the old town",
+      "note": "A castle on its rock as a plain shape."
+    },
+    {
+      "kind": "crew",
+      "name": "DRK",
+      "writers": [
+        "HAAR",
+        "DREICH",
+        "SMIRR"
+      ],
+      "palette": [
+        "#c7d4e0",
+        "#141414",
+        "#1d2a6b",
+        "#ffffff"
+      ],
+      "hand": "round",
+      "note": "Scots weather words as writers' names: made up."
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "thistle",
+      "palette": [
+        "#7b3f8c",
+        "#2e6b2e",
+        "#dfe8e2"
+      ],
+      "weight": 1.5,
+      "note": "The thistle, Scotland's emblem."
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "SLÀINTE",
+      "lang": "gd",
+      "palette": [
+        "#f2ece0"
+      ],
+      "gloss": "cheers / good health (Gaelic)",
+      "weight": 1.4
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "CEUD MÌLE FÀILTE",
+      "lang": "gd",
+      "palette": [
+        "#c7d4e0"
+      ],
+      "gloss": "a hundred thousand welcomes (Gaelic)",
+      "weight": 1.2
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "HAUD YER WHEESHT",
+      "palette": [
+        "#f2d23c"
+      ],
+      "gloss": "be quiet (Scots)"
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "GONNAE NO",
+      "palette": [
+        "#f2f2f2"
+      ],
+      "gloss": "please don't (Scots)"
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "DREICH",
+      "palette": [
+        "#1d2a6b"
+      ],
+      "gloss": "grey, damp and dismal weather (Scots)"
+    },
+    {
+      "kind": "graffiti",
+      "style": "throwup",
+      "text": "BALTIC",
+      "palette": [
+        "#9cc3e4",
+        "#111418"
+      ],
+      "gloss": "freezing (Scots slang)"
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "mountain",
+      "palette": [
+        "#f2f2f2",
+        "#3d5f86",
+        "#9cc3e4"
+      ],
+      "weight": 1.6
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "star",
+      "palette": [
+        "#0065bd",
+        "#ffffff",
+        "#0065bd"
+      ]
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Ceilidh",
+      "lines": [
+        "Village hall, 8 pm",
+        "All welcome"
+      ],
+      "palette": [
+        "#0065bd",
+        "#f2ece0",
+        "#1b1b1b"
+      ],
+      "weight": 2.4,
+      "gloss": "an evening of folk music and dancing"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Burns Supper",
+      "lines": [
+        "Haggis, neeps and tatties",
+        "25 January"
+      ],
+      "palette": [
+        "#7a1730",
+        "#f2ece0",
+        "#1b1b1b"
+      ],
+      "months": [
+        1,
+        1
+      ],
+      "weight": 3
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Hogmanay",
+      "lines": [
+        "Fireworks at midnight",
+        "First-footing after"
+      ],
+      "palette": [
+        "#1d2a6b",
+        "#f2d23c",
+        "#f2ece0"
+      ],
+      "months": [
+        12,
+        12
+      ],
+      "weight": 3,
+      "gloss": "New Year's Eve"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Highland Games",
+      "lines": [
+        "Caber, pipe bands, Highland dancing",
+        "Saturday from 10"
+      ],
+      "palette": [
+        "#2e7d32",
+        "#f2ece0",
+        "#1b1b1b"
+      ],
+      "months": [
+        5,
+        8
+      ],
+      "weight": 2.4
+    },
+    {
+      "kind": "poster",
+      "style": "advert",
+      "title": "Munro bagging?",
+      "lines": [
+        "Maps, boots and midge spray"
+      ],
+      "palette": [
+        "#3d5f86",
+        "#f2ece0",
+        "#1b1b1b"
+      ],
+      "months": [
+        4,
+        9
+      ],
+      "gloss": "climbing Scotland's 3,000-foot hills"
+    },
+    {
+      "kind": "newspaper",
+      "name": "The Northern Thistle",
+      "palette": [
+        "#1b1b1b",
+        "#f2ece0"
+      ],
+      "headlines": [
+        "Snow gates shut on the A9",
+        "Ferry cancelled again: islanders fume",
+        "Pipe band wins at Cowal",
+        "Midges: worst summer in years",
+        "Dreich week ahead, says forecaster"
+      ],
+      "note": "A made-up Scottish paper."
+    },
+    {
+      "kind": "snippet",
+      "text": "It's pure baltic the day.",
+      "gloss": "It's freezing today."
+    },
+    {
+      "kind": "snippet",
+      "text": "Aye, a right dreich morning.",
+      "gloss": "Yes, a grey, damp morning."
+    },
+    {
+      "kind": "snippet",
+      "text": "Are ye gaun tae the match the morra?",
+      "gloss": "Are you going to the match tomorrow?"
+    },
+    {
+      "kind": "snippet",
+      "text": "Mind and get aff at the next stop.",
+      "gloss": "Remember to get off at the next stop."
+    },
+    {
+      "kind": "shop",
+      "style": "chippy",
+      "name": "The Thistle Chippy",
+      "palette": [
+        "#0065bd",
+        "#ffffff"
+      ],
+      "font": "sans-serif"
+    },
+    {
+      "kind": "shop",
+      "style": "bakery",
+      "name": "Morag's Bakery",
+      "palette": [
+        "#f2ece0",
+        "#3a2a1d"
+      ],
+      "font": "serif"
+    },
+    {
+      "kind": "shop",
+      "style": "cafe",
+      "name": "The Bothy Café",
+      "palette": [
+        "#2e7d32",
+        "#f2ece0"
+      ],
+      "font": "serif",
+      "gloss": "a bothy is a mountain shelter"
+    }
   ]
 }
