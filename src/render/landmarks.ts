@@ -20,19 +20,26 @@ interface Kit { lit: Builder; brick: Builder; dark: Builder; stone: Builder; gir
 
 /** How far off the line's structures are drawn, by part (src/render/cull.ts): the brick of a viaduct or a bridge (its
  *  bulk, what reads from far), its stone copings and string courses, and its deck, road and girders. Each structure is
- *  built in the line's 500 m chunks, so a viaduct kilometres off (Stockport Viaduct and the arches into Piccadilly from
+ *  built in 1 km cells, so a viaduct kilometres off (Stockport Viaduct and the arches into Piccadilly from
  *  Levenshulme) costs nothing; the named landmarks seen from afar (the Pyramid, the shapes' kits) are always drawn. */
 const BRICK_FAR = 3000, STONE_FAR = 1500, DECK_FAR = 2000, CHURCH_FAR = 1200;
+/** m: the cells the structures are merged in (each cell's meshes hidden on their own by distance). */
+const CELL = 1000;
 const newKit = (): Kit => ({ lit: new Builder(), brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() });
 type KitAt = (x: number, z: number) => Kit;
+/** The named landmarks already drawn on a journey (by its legs), by OSM way or id. */
+const LANDMARKS_DRAWN = new WeakMap<object, Map<string, string>>();
 
 export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
   // a kit for each chunk the structures stand in, and one for the landmarks drawn whole
-  const kits = new Map<THREE.Group, Kit>(), whole = newKit();
-  const kitAt: KitAt = (x, z) => { const c = ctx.chunk(x, z); let k = kits.get(c); if (!k) { k = newKit(); kits.set(c, k); } return k; };
+  const kits = new Map<string, Kit>(), whole = newKit();
+  const kitAt: KitAt = (x, z) => { const c = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`; let k = kits.get(c); if (!k) { k = newKit(); kits.set(c, k); } return k; };
   // the shapes seen from afar (a clock tower, a glass tower, a mill's chimney, an old station) drawn whole; the churches,
   // many and small, in the line's chunks, each hidden beyond CHURCH_FAR
+  // each named landmark owned by the first leg that names it (kept, so a long leg's section rebuilt draws it again)
+  let owner = LANDMARKS_DRAWN.get(ctx.route.legs); if (!owner) { owner = new Map(); LANDMARKS_DRAWN.set(ctx.route.legs, owner); }
+  const once = (f: FeatureDef): boolean => { if (!f.detail?.shape) return false; const key = f.osm ?? f.id, o = owner!.get(key); if (o === undefined) { owner!.set(key, ctx.leg.id); return false; } return o !== ctx.leg.id; };
   const sk = shapeKit(), drawn: string[] = [], churches = new Map<THREE.Group, ShapeKit>();
   const churchAt = (f: FeatureDef) => { const a = f.at ? ctx.xz(f.at.lat, f.at.lon) : f.path?.[0] ? ctx.xz(...f.path[0]) : { x: 0, z: 0 }; const c = ctx.chunk(a.x, a.z); let k = churches.get(c); if (!k) { k = shapeKit(); churches.set(c, k); } return k; };
   // the named landmarks drawn, by feature id (for the checks: window.__view.landmarks())
@@ -45,6 +52,8 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     if ((f.kind === 'viaduct' || f.kind === 'bridge') && ctx.leg.mode !== 'suspended') { underLine(ctx, f, kitAt); if (f.name && f.kind === 'viaduct') drawn.push(f.id); }
     else if (f.kind === 'overbridge') overLine(ctx, f, kitAt);
     else if (f.kind === 'cutting') cutting(ctx, f, kitAt);
+    // a named landmark once a journey, whichever of its legs names it (the skyline from every line into Piccadilly)
+    else if ((f.kind === 'landmark' || f.detail?.shape === 'pyramid') && once(f)) { drawn.push(f.id); }
     else if (f.detail?.shape === 'pyramid') { pyramid(ctx, f, whole.glass, g); drawn.push(f.id); }
     // the other named landmarks by their shape's kit (src/render/landmark-shapes.ts: the clock tower, the church, the
     // mill, the glass tower, the old station), the world's own block for each left out
@@ -62,7 +71,7 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     add(k.deck, mats.deck, 'deck', to, chunked ? DECK_FAR : 0);
     add(k.road, mats.road, 'road', to, chunked ? DECK_FAR : 0);
   };
-  for (const [c, k] of kits) put(k, c, true);
+  for (const k of kits.values()) put(k, g, true);
   put(whole, g, false);
   addShapes(sk, g);
   for (const [c, k] of churches) addShapes(k, c, CHURCH_FAR);

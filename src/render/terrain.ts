@@ -355,6 +355,8 @@ export class Heights {
 // ---- drawing ----
 const SINK = 60;          // how far a block's vertex under fine ground sinks out of sight
 const FAR_DROP = 0.5;     // the far mesh sits this far under the blocks, so their edges never flicker against it
+/** m over which the ground's slope is read for its colour (gridGeometry). */
+const SLOPE_BASE = 6;
 /** The ground's colour at a vertex: grass, browner the steeper it is (a cutting's or embankment's side). */
 function shade(out: THREE.Color, slope: number, grass: THREE.Color, bank: THREE.Color): THREE.Color {
   return out.copy(grass).lerp(bank, Math.max(0, Math.min(1, (slope - 0.35) * 1.6)));
@@ -362,13 +364,15 @@ function shade(out: THREE.Color, slope: number, grass: THREE.Color, bank: THREE.
 
 /** A grid mesh: n by n vertices `step` samples apart from a grid's samples, with each quad left out where `skip` says. */
 function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Color, dy = 0, skip?: (a: number, b: number) => boolean): THREE.BufferGeometry {
-  const m = Math.floor((g.n - 1) / step) + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 3), c = COL, cell = g.cell * step;
+  const m = Math.floor((g.n - 1) / step) + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 3), c = COL, cell = g.cell * step, r = Math.max(1, Math.round(SLOPE_BASE / 2 / cell));
   const at = (a: number, b: number) => g.v[Math.min(g.n - 1, b * step) * g.n + Math.min(g.n - 1, a * step)]!;
   for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) {
     const k = b * m + a, y = at(a, b);
     pos[k * 3] = g.x0 + a * cell; pos[k * 3 + 1] = y + dy; pos[k * 3 + 2] = g.z0 + b * cell;
-    const sx = (at(Math.min(m - 1, a + 1), b) - at(Math.max(0, a - 1), b)) / (cell * (a > 0 && a < m - 1 ? 2 : 1));
-    const sz = (at(a, Math.min(m - 1, b + 1)) - at(a, Math.max(0, b - 1))) / (cell * (b > 0 && b < m - 1 ? 2 : 1));
+    // the slope over about 6 m (SLOPE_BASE), so a short step (the track bed's 0.6 m cut, a kerb) isn't shaded as a bank
+    // and only a real cutting's or embankment's side, metres high, goes brown
+    const a0 = Math.max(0, a - r), a1 = Math.min(m - 1, a + r), b0 = Math.max(0, b - r), b1 = Math.min(m - 1, b + r);
+    const sx = (at(a1, b) - at(a0, b)) / (cell * Math.max(1, a1 - a0)), sz = (at(a, b1) - at(a, b0)) / (cell * Math.max(1, b1 - b0));
     shade(c, Math.hypot(sx, sz), grass, bank); col[k * 3] = c.r * 255; col[k * 3 + 1] = c.g * 255; col[k * 3 + 2] = c.b * 255;
   }
   const idx: number[] = [];
