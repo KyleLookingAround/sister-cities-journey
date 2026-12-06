@@ -15,7 +15,8 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { basename, join } from 'node:path';
+import { basename, join, relative } from 'node:path';
+import { RAW, rawKeep, rawPull, storeNames } from './rawstore.mjs';
 
 /** An extract's bounds [west, south, east, north] (osmium fileinfo, from its data: the headers often have none). */
 function boundsOf(pbf) {
@@ -35,9 +36,12 @@ const tagOf = pbf => createHash('sha1').update(pbf).digest('hex').slice(0, 8);
 export async function prepareSquares({ pbfs, squares, bbox, squareOf, dir }) {
   mkdirSync(dir, { recursive: true });
   const all = [...squares].sort();
+  // the squares another session has cut already, from the shared raw store (tools/rawstore.mjs): not cut again
+  const local = new Set(readdirSync(dir).filter(f => f.endsWith('.opl')).map(f => f.slice(0, f.indexOf('~'))));
+  for (const k of all) if (!local.has(k) && await pullSquare(dir, k)) local.add(k);
   for (const pbf of pbfs) {
     const tag = tagOf(pbf);
-    const todo = all.filter(k => !existsSync(join(dir, `${k}~${tag}.opl`)) && !existsSync(join(dir, `${k}~${tag}.none`)));
+    const todo = all.filter(k => !local.has(k) && !existsSync(join(dir, `${k}~${tag}.opl`)) && !existsSync(join(dir, `${k}~${tag}.none`)));
     if (!todo.length) continue;
     const box = boundsOf(pbf), mine = todo.filter(k => box && overlaps(box, bbox(k)));
     for (const k of todo) if (!mine.includes(k)) writeFileSync(join(dir, `${k}~${tag}.none`), '');
@@ -49,6 +53,7 @@ export async function prepareSquares({ pbfs, squares, bbox, squareOf, dir }) {
     execFileSync('osmium', ['extract', '-p', poly, '-s', 'complete_ways', '-f', 'opl,add_metadata=false', '-O', '-o', cut, pbf], { stdio: 'inherit' });
     await split(cut, new Set(mine), squareOf, dir, tag);
     rmSync(cut); rmSync(poly);
+    for (const k of mine) await rawKeep(relative(RAW, join(dir, `${k}~${tag}.opl`)));   // for the next session
   }
 }
 
@@ -110,6 +115,14 @@ const tagsOf = t => {
 const TYPE = { n: 'node', w: 'way', r: 'relation' };
 let pieces = null;
 
+/** Fetch a square's pieces from the shared raw store into dir (each extract's piece another session cut); whether
+ *  there were any. For a session with no extract, a square another has cut is read as if this one had cut it. */
+export async function pullSquare(dir, key) {
+  const rel = relative(RAW, dir); let any = false;
+  for (const n of await storeNames(rel, `${key}~`)) if (n.endsWith('.opl') && await rawPull(`${rel}/${n}`)) any = true;
+  if (any) pieces = null;
+  return any;
+}
 /** A square's elements, as the API's map call gives them (nodes with lat and lon, ways with their node ids, relations
  *  with their members), from its cut OPL file. */
 export function readSquare(dir, key) {
