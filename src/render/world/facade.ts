@@ -149,7 +149,17 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
     if (kind > 3.5 && kind < 4.5) {
       // cladding: a rib each bay, lit one side and shaded the other
       float rib = smoothstep(0.0, 0.18, f.x) * (1.0 - smoothstep(0.82, 1.0, f.x));
-      diffuseColor.rgb = mix(wall * 0.93, wall * mix(0.8, 1.08, rib), near);
+      vec3 clad = mix(wall * 0.93, wall * mix(0.8, 1.08, rib), near);
+      // what reads from the line when the ribs are gone (a depot's or a warehouse's long side): a stanchion every
+      // seventh rib (about 6 m), a brick dado along the foot and an eaves band, each kept till it's under a pixel
+      float bay = c.x / 7.0, bw = max(fwidth(bay), 0.002), sF = fract(bay);
+      float post = (1.0 - smoothstep(0.03, 0.03 + bw * 1.5, sF)) + smoothstep(0.97 - bw * 1.5, 0.97, sF);
+      float postN = 1.0 - smoothstep(0.08, 0.3, bw);
+      float dado = 1.0 - smoothstep(0.08 - e.y * 0.2, 0.08 + e.y * 0.2, fract(c.y) * step(c.y, 1.0));
+      clad = mix(clad, wall * 0.72, post * postN * 0.8);
+      clad = mix(clad, mix(wall, vec3(0.42, 0.25, 0.19), 0.7), dado * 0.85);
+      clad = mix(clad, wall * 0.62, smoothstep(0.94, 0.97, c.y) * step(c.y, 1.0));
+      diffuseColor.rgb = clad;
     } else if (kind > 2.5 && kind < 3.5) {
       // a curtain wall: each panel a touch different, a spandrel at each floor, the mullions
       float span = 1.0 - smoothstep(0.13 - e.y, 0.13 + e.y, f.y);

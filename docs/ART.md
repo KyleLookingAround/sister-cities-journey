@@ -81,7 +81,8 @@ front) takes an era by its own hash, tall sashes with a meeting rail and a stone
 mullion, or a modern picture window, each a little larger or smaller than the next; its brick or render a shade off its
 neighbour's, and its roof a shade off the next building's. Close up a pitched roof shows its courses (a row of
 slates or tiles every 13 cm of rise, joints staggered, each a touch lighter or darker), and a blank wall 12 m long or
-more has piers every 4.5 m, a plinth, a coping and, close up, brick courses. All in the façade shader: no geometry, no
+more has piers every 4.5 m, a plinth, a coping and, close up, brick courses. A clad shed's long side (a depot, a warehouse)
+keeps a stanchion every seventh rib, a brick dado and an eaves band once its ribs are too fine to draw. All in the façade shader: no geometry, no
 texture, each detail gone before it's under a pixel.
 
 ## Coherence
