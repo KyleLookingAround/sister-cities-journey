@@ -305,3 +305,18 @@ of Fort William), `albula-viaduct-outside` (the Landwasser Viaduct), `review-alb
   smeared green and yellow, and no pier or arch of the viaduct shows. The new gorge carving seems to cut the ground away
   under the viaduct without the stone viaduct standing in it, or its piers stand below the camera's view. Owner:
   junctions (the gorge and the Alpine viaducts). Sent to the coordinator to pass on.
+
+## Round 10 (6 December 2026)
+
+The coordinator gave this stream the Outside camera (`src/render/outside.ts`, now in docs/OWNERS.md) and round 7's
+finding to fix: the camera inside a tree crown.
+
+### Fixed, by rule
+
+- **The Outside camera clear of crowns and roofs** (`src/render/clearance.ts`, `src/render/outside.ts`): a grid of the
+  loaded squares' tree crowns (circles) and buildings (boxes, with their roofs), filled from the same squares the world
+  draws through `World.dress`. The camera stays over any crown or roof within 2 m of it, and the line of sight to the
+  train counts crowns and buildings as well as the ground (leaving out the fifth nearest the train, its own lineside
+  trees). A few cell lookups a frame, no meshes. `review-settle-outside` before (`build/shots/r10-before/`): a conifer's
+  crown filling the frame; after: the train against the fells. Fürth from alongside now rises over a block's roof to see
+  the train.
