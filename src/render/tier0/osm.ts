@@ -114,7 +114,12 @@ export class OsmSource {
             for (const l of f.geom) {
               const pts: number[] = []; for (let k = 0; k + 1 < l.length; k += 2) { const q = xz(l[k]!, l[k + 1]!); pts.push(q.x, q.z); }
               for (const piece of clipLine(pts, X0, Z0, S)) {
-                if (layer.name === 'transportation') cover.push({ cls: 'r', w, pts: Float32Array.from(piece), a: 0 });
+                if (layer.name === 'transportation') {
+                  cover.push({ cls: 'r', w, pts: Float32Array.from(piece), a: 0 });
+                  // a car park's aisle (OpenMapTiles has no car park areas): again as its own line, P, which road traffic
+                  // lines with bays both sides (src/render/traffic.ts); the r line above is what's painted
+                  if (cls === 'service' && t.service === 'parking_aisle') cover.push({ cls: 'P', w, pts: Float32Array.from(piece), a: 0 });
+                }
                 else for (let k = 0; k + 3 < piece.length; k += 2) {
                   // a river or stream as a strip of water along its line
                   const ax = piece[k]!, az = piece[k + 1]!, bx = piece[k + 2]!, bz = piece[k + 3]!, L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2;
