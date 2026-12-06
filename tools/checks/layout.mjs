@@ -1,4 +1,5 @@
-// The HUD's layout at every size, and getting the chrome out of the way. In a phone held sideways (844x390, 932x430, and a
+// The HUD's layout at every size, and getting the chrome out of the way (this group runs the phone held sideways; upright is
+// layout-portrait, the chrome layout-chrome). In a phone held sideways (844x390, 932x430, and a
 // short 740x360) with Ride with others off and on, on the platform (with its departure board open), seated and on the
 // outside camera: no HUD element overlaps another, none sits over the centre third of the view, all are inside the
 // screen, touch targets are 40 px or more and text 12 px or more. Upright (390x844 and 320x640) nothing overlaps either.
@@ -33,7 +34,11 @@ const MEASURE = ({ landscape, name }) => {
   return { n: items.length, bad: [...new Set(bad)] };
 };
 
-export default async function ({ open, ok, side }) {
+// Split three ways so each fits a CI shard: this group the phone held sideways, layout-portrait upright, layout-chrome
+// the hiding, full screen and home-screen parts (LAYOUT_PART=sideways|upright|chrome picks one here by hand).
+export default async function (h) { await run(h, process.env.LAYOUT_PART || 'sideways'); }
+
+export async function run({ open, ok, side }, part) {
   const press = (page, sel) => page.evaluate(sel => { const b = document.querySelector(sel); if (!b) return false; b.click(); return true; }, sel);
   // a made-up rider in the chip (the page's own refresh would put "Sign in to see others" back, signed out)
   const online = page => page.evaluate(() => { const f = () => { const p = document.querySelector('.others-pill'); if (!p) return; p.classList.remove('solo'); p.querySelector('.pill-words span').textContent = 'No one else yet'; const w = p.querySelector('.pill-words .muted'); w.hidden = false; w.textContent = 'Travelling with denise'; }; f(); setInterval(f, 100); });
@@ -42,7 +47,7 @@ export default async function ({ open, ok, side }) {
   const settle = async page => { await page.waitForTimeout(400); await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getTiming?.().iterations === Infinity), null, { timeout: 20000, polling: 100 }).catch(() => {}); };
   const sizes = [[844, 390, true], [932, 430, true], [740, 360, true], [390, 844, false], [320, 640, false]];
 
-  const run = (w, h, landscape, shared) => async () => {
+  const one = (w, h, landscape, shared) => async () => {
     const tag = `layout: ${w}x${h}${shared ? ' with others' : ''}`;
     const { ctx, page, errs } = await open({ width: w, height: h }, { seed: 1, touch: true });
     try {
@@ -66,8 +71,7 @@ export default async function ({ open, ok, side }) {
       ok(`${tag}: no errors`, errs.length === 0, errs.join(' | '));
     } finally { await ctx.close(); }
   };
-  const only = process.env.LAYOUT_PART;   // LAYOUT_PART=chrome: just the hiding and full screen parts
-  if (!only) await side(...sizes.flatMap(([w, h, l]) => [run(w, h, l, false), run(w, h, l, true)]));
+  if (part === 'sideways' || part === 'upright') { await side(...sizes.filter(([, , l]) => l === (part === 'sideways')).flatMap(([w, h, l]) => [one(w, h, l, false), one(w, h, l, true)])); return; }
 
   // hide buttons, show them again, hide after idle, full screen
   await side(async () => {
