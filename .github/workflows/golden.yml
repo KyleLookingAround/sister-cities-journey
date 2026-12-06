@@ -1,13 +1,13 @@
 name: Golden views
 
-# The review tools (docs/REVIEW-TOOLS.md): renders the golden views (tools/golden.json) of a stream's branch, compares
-# them with the references in tools/golden/, adds contact sheets of any line whose data or world tiles the branch
-# changes, and uploads build/golden/ as the golden-report artifact (open its index.html). Never blocks: a changed view
-# isn't a failure, it's for the coordinator and the stream to look at. The quick set on a branch, every view on main
-# and by hand.
+# The review tools (docs/REVIEW-TOOLS.md): renders the golden views (tools/golden.json) of a branch, compares them with
+# the references in tools/golden/, adds coarse contact sheets of any line whose data or world tiles the branch changes
+# against the coordinator's branch, and uploads build/golden/ as the golden-report artifact (open its index.html).
+# Never blocks: a changed view isn't a failure, it's for the coordinator and the stream to look at. The quick set on a
+# stream branch, every view on the coordinator's branch and by hand.
 on:
   push:
-    branches: ['stream/**', main]
+    branches: ['stream/**', 'ccr-6f60bd2f-tyh2n9']
     paths:
       - 'src/**'
       - 'index.html'
@@ -30,9 +30,13 @@ concurrency:
   group: golden-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  COORDINATOR: ccr-6f60bd2f-tyh2n9
+
 jobs:
   golden:
-    runs-on: ubuntu-latest
+    # Ubuntu 24.04, not ubuntu-latest: Playwright's Chromium won't install on 26.04 yet
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     continue-on-error: true
     steps:
@@ -44,15 +48,25 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - id: pw-version
+        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
       - run: npx playwright install --with-deps chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+      - run: npx playwright install-deps chromium
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 10
       - run: node tools/build.mjs
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
       - name: Render and compare
         run: |
-          set -- --jobs 3
-          if [ "${{ github.ref_name }}" != "main" ]; then set -- "$@" --lines origin/main; fi
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_name }}" != "main" ]; then set -- "$@" --quick; fi
+          set -- --jobs 2
+          if [ "${{ github.ref_name }}" != "$COORDINATOR" ]; then git fetch -q origin "$COORDINATOR" && set -- "$@" --lines "origin/$COORDINATOR"; fi
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_name }}" != "$COORDINATOR" ]; then set -- "$@" --quick; fi
           if [ "${{ inputs.views }}" = "quick" ]; then set -- "$@" --quick; fi
           node tools/golden.mjs "$@"
       - if: always()

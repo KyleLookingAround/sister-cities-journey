@@ -3,12 +3,12 @@
 // Reads git and the docs only (no build needed) and writes build/digest/index.html (and its pictures in img/), in the
 // game's page colours (src/ui/styles/tokens.css), with:
 //   - what reached main since --since (yesterday by default): the commits on --ref (origin/main, else main), merges left
-//     out, grouped by the part of the game they touch most, and the What's new lines (src/data/whats-new.json) since then
+//     out, grouped by the part of the game they touch most, and the What's new lines (src/data/whats-new/) since then
 //   - the golden views (tools/golden.mjs) whose references were taken again on main since then, before and after, from
 //     git; and, with a report from a run (--golden, build/golden/report.json if there is one), the views that run found
 //     changed and not yet taken
-//   - what each stream is doing next: docs/streams/*.md on the ref (its first heading, and the section whose heading
-//     says Next), else the roadmap's Next, in order
+//   - each stream's status and what it does next: docs/streams/*.md on the ref (its first heading, and the sections
+//     whose headings say Status and Next), else the roadmap's Next, in order
 //   - the owner's open questions (docs/ROADMAP.md, Open questions for the owner)
 // --inline puts the pictures in the page itself, one file to publish anywhere.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -52,7 +52,10 @@ const commits = log.split('\x1e').map(s => s.trim()).filter(Boolean).map(s => { 
   .filter(c => !/^(merge|revert "merge)/i.test(c.subject));
 const byArea = new Map(); for (const c of commits) { const a = areaOf(c.files); byArea.set(a, [...(byArea.get(a) ?? []), c]); }
 const areaOrder = [...AREAS.map(a => a[0]), 'Other'].filter(a => byArea.has(a));
-const whatsNew = JSON.parse(atRef('src/data/whats-new.json') ?? '[]').filter(e => e.date >= since);
+// one file an entry in src/data/whats-new/ (the build joins them), else the joined file of older commits
+const newsFiles = (git('ls-tree', '--name-only', ref, 'src/data/whats-new/') ?? '').split('\n').filter(f => f.endsWith('.json'));
+const news = newsFiles.length ? newsFiles.map(f => { try { return JSON.parse(atRef(f)); } catch { return null; } }).filter(Boolean) : JSON.parse(atRef('src/data/whats-new.json') ?? '[]');
+const whatsNew = news.filter(e => e.date >= since).sort((a, b) => b.date.localeCompare(a.date) || (b.order ?? 0) - (a.order ?? 0));
 
 // ---- golden views: references taken again on main since then, and the last run's changes ----
 const G = JSON.parse(atRef('tools/golden.json') ?? readFileSync(join(root, 'tools/golden.json'), 'utf8'));
@@ -96,8 +99,8 @@ const firstSentences = (s, n = 2) => { const parts = s.match(/[^.!?]+[.!?]+(\s|$
 const streamFiles = (git('ls-tree', '--name-only', ref, 'docs/streams/') ?? '').split('\n').filter(f => f.endsWith('.md') && !/README|TEMPLATE/i.test(f));
 const streams = streamFiles.map(f => {
   const text = atRef(f) ?? '', name = (text.match(/^#\s+(.+)$/m) ?? [, f.replace(/^.*\/|\.md$/g, '')])[1];
-  const next = sectionOf(text, /next/i);
-  return { name, file: f, next: next ? itemsOf(next).slice(0, 5) : [] };
+  const next = sectionOf(text, /next/i), status = sectionOf(text, /status/i);
+  return { name, file: f, status: status ? itemsOf(status).slice(0, 3).map(i => firstSentences(i, 2)) : [], next: next ? itemsOf(next).slice(0, 5).map(i => firstSentences(i, 3)) : [] };
 });
 const roadmap = atRef('docs/ROADMAP.md') ?? '';
 const roadmapNext = streams.length ? [] : itemsOf(sectionOf(roadmap, /^##\s+Next/) ?? '').map(s => firstSentences(s));
@@ -135,8 +138,8 @@ ${retaken.length ? `<p class="soft">Views whose reference was taken again on mai
 ${run?.shown.length ? `<p class="soft">From the golden views run on ${esc(run.branch)} at ${esc(run.commit)} (${esc(run.made.slice(0, 10))}): changed and not yet taken as the reference${run.counts ? ` (${run.counts.changed ?? 0} changed, ${run.counts.slight ?? 0} slightly, ${run.counts.same ?? 0} the same)` : ''}.</p>${run.shown.map(v => `<h3>${esc(v.title)} <span class="count">${v.status}${v.share !== null ? `, ${v.share}% changed` : ''}</span></h3>${pair(v.before, v.after, 'Now')}`).join('')}` : ''}
 </section>` : ''}
 
-<section><h2>What's next</h2>
-${streams.length ? streams.map(s => `<h3>${md(s.name)}</h3>${s.next.length ? `<ul>${s.next.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : '<p class="soft">No next steps written yet.</p>'}`).join('')
+<section><h2>The streams: where they are, what's next</h2>
+${streams.length ? streams.map(s => `<h3>${md(s.name)}</h3>${s.status.length ? `<p class="soft">${s.status.map(md).join(' ')}</p>` : ''}${s.next.length ? `<ul>${s.next.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : '<p class="soft">No next steps written yet.</p>'}`).join('')
   : `<p class="soft">From the roadmap's Next, in order (docs/ROADMAP.md).</p><ol>${roadmapNext.map(i => `<li>${md(i)}</li>`).join('')}</ol>`}
 </section>
 

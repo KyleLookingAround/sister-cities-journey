@@ -13,8 +13,10 @@
 //                picture changed) and status: changed (5% of the picture or more), slight, same, new (no reference),
 //                failed (the page broke, or its moment wasn't found: the shot is still taken, flagged)
 //   report.json  the same as data, for tools/digest.mjs and CI
-//   lines/<corridor>/  with --lines: contact sheets (tools/linestrip.mjs, a frame every km, from the seat and from high)
-//                of each line whose data or world tiles this branch changes against base (origin/main), --max-lines at most
+//   lines/<corridor>/  with --lines: contact sheets (tools/linestrip.mjs, a frame every km, or about 25 on a longer line,
+//                from the seat and from high)
+//                of each line whose data or world tiles this branch changes against base (the coordinator's branch, else origin/main),
+//                --max-lines at most
 // A changed view isn't a failure: the exit code is 0 unless the tool itself breaks. --accept takes the shots made (or,
 // with --no-render, those already in build/golden/current) as the new references, when a change is intended, and drops
 // references no view names any more. --quick renders only the views marked quick (about a third). --jobs: pages at once.
@@ -28,7 +30,7 @@ import { esc, git, pageTokens, root, serveDist } from './review/common.mjs';
 const dist = process.env.SHOTS_DIST ?? join(root, 'dist'), out = process.env.GOLDEN_OUT ?? join(root, 'build/golden'), refDir = join(root, 'tools/golden');
 const argv = process.argv.slice(2), has = k => argv.includes('--' + k);
 const valueOf = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const linesBase = has('lines') ? valueOf('lines', 'origin/main') : null, maxLines = +valueOf('max-lines', 3), jobs = +valueOf('jobs', 1);
+const linesBase = has('lines') ? valueOf('lines', git('rev-parse', '--verify', '--quiet', 'origin/ccr-6f60bd2f-tyh2n9') ? 'origin/ccr-6f60bd2f-tyh2n9' : 'origin/main') : null, maxLines = +valueOf('max-lines', 3), jobs = +valueOf('jobs', 1);
 const named = argv.filter((a, i) => !a.startsWith('--') && !['--lines', '--max-lines', '--jobs'].includes(argv[i - 1]));
 const G = JSON.parse(readFileSync(join(root, 'tools/golden.json'), 'utf8'));
 const [W, H] = G.size ?? [640, 360];
@@ -235,10 +237,11 @@ if (linesBase) {
   for (const f of files) {
     let m;
     if ((m = f.match(/^src\/data\/network\/(?:corridors|tracks)\/([^/]+?)(?:\.[a-z]+)+$/)) && net.corridors[m[1]]) ids.add(m[1]);
-    else if ((m = f.match(/^src\/data\/regions\/([^/]+)\//))) {
-      // a tile set made for one line is named after it; else every line of the region whose tiles it is
-      if (net.corridors[m[1]]) ids.add(m[1]);
-      else for (const [id, c] of Object.entries(net.corridors)) { const reg = net.regions[c.region]; if (reg && (reg.tiles === m[1] || (reg.more ?? []).includes(m[1]))) ids.add(id); }
+    else if ((m = f.match(/^src\/data\/regions\/([^/]+)\//) ?? f.match(/^data\/lines\/([^/_][^/]*)\.json$/))) {
+      // a tile set is a line the route builder built (data/lines/<set>.json): the corridors it owns, else one named after it
+      const rec = existsSync(join(root, 'data/lines', m[1] + '.json')) ? JSON.parse(readFileSync(join(root, 'data/lines', m[1] + '.json'), 'utf8')) : null;
+      const owned = [...(rec?.owns?.corridors ?? []), ...Object.keys(rec?.kept ?? {})].filter(id => net.corridors[id]);
+      for (const id of owned.length ? owned : net.corridors[m[1]] ? [m[1]] : []) ids.add(id);
     } else if (/^src\/data\/(world|terrain)\//.test(f)) ids.add('stockport-piccadilly');
   }
   // one way of each line (a line and its twin are the same track)
@@ -248,7 +251,10 @@ if (linesBase) {
   for (const id of chosen.slice(0, maxLines)) {
     const c = net.corridors[id], st = (c.paths.main ?? Object.values(c.paths)[0]).stations, dir = join(out, 'lines', id);
     console.log(`line strips: ${c.name} (${st[0]} → ${st.at(-1)})`);
-    const run = spawnSync(process.execPath, [join(root, 'tools/linestrip.mjs'), '--from', st[0], '--to', st.at(-1), '--every', '1000', '--only', 'sheets', '--out', dir], { cwd: root, stdio: 'inherit', env: process.env });
+    // coarse: a frame a km, or about 25 a view on a longer line (the corridor's track length, from its file)
+    let km = 0; try { const cf = JSON.parse(readFileSync(join(root, 'src/data/network/corridors', id + '.json'), 'utf8')), tr = (cf.paths.main ?? Object.values(cf.paths)[0]).track; for (let i = 1; i < tr.length; i++) { const [a, b] = [tr[i - 1], tr[i]], dy = (b[0] - a[0]) * 111.2, dx = (b[1] - a[1]) * 111.2 * Math.cos(a[0] * Math.PI / 180); km += Math.hypot(dx, dy); } } catch {}
+    const every = Math.max(1000, Math.ceil(km / 25) * 1000);
+    const run = spawnSync(process.execPath, [join(root, 'tools/linestrip.mjs'), '--from', st[0], '--to', st.at(-1), '--every', String(every), '--only', 'sheets', '--out', dir], { cwd: root, stdio: 'inherit', env: process.env });
     const sheets = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.jpg')).sort() : [];
     lines.push({ id, name: c.name, from: st[0], to: st.at(-1), ok: run.status === 0, sheets: sheets.map(f => `lines/${id}/${f}`) });
   }
