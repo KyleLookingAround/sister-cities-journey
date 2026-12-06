@@ -2,7 +2,7 @@
 
 ## Status
 
-6 December 2026, the review's lows: a pier's buildings whose height the map doesn't give stand as low white pavilions (6 m at most); a roof on posts (building=roof, canopies) keeps a post at each corner at far detail, where it lost them all and floated (Talbot Road, and the orange-roofed pieces 12 m up by North Pier). Kneippallee's dark sheet is a mapped park-and-ride car park (amenity=parking) drawn as plain tarmac: bays painted on the 1 m cover smear into blobs, so it wants parked cars by rule, not paint.
+6 December 2026, the review's lows: a pier's buildings whose height the map doesn't give stand as low white pavilions (6 m at most); a roof on posts (building=roof, canopies) keeps a post at each corner at far detail, where it lost them all and floated (Talbot Road, and the roofs 12 m up by North Pier); a raised piece with nothing under its middle or any corner (Bloomfield Road's tiled roof, 12 m up) stands on the ground. Kneippallee's dark sheet is a mapped park-and-ride car park (amenity=parking) drawn as plain tarmac: bays painted on the 1 m cover smear into blobs, so it wants parked cars by rule, not paint.
 
 6 December 2026, the review's Channel portal: the bore and its mouth were there at the foot of Castle Hill all along. London–Paris is condensed there (the train runs at about three times its speed, 133 m/s), so 12 s before the tunnel the train was 1.6 km short of it, and the alongside camera looks square at the train; the view now follows from behind and above, a second before. The orange strips along the line were boundary walls in the buildings layer (gone when it was hidden), now grey with canopy's rule for walls by the railway.
 

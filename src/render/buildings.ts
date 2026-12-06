@@ -456,7 +456,12 @@ export class BuildingsLayer {
   /** A square's pieces, kept off the line, on their ground. */
   private placeBuildings(pieces: Piece[]): Placed[] {
     const h = this.h, out: Placed[] = [];
-    for (const q of pieces) {
+    for (const q0 of pieces) {
+      // a piece raised off the ground (a building part with a minimum height) with nothing under it reaching up to it
+      // stands on the ground instead of floating: the part under it isn't mapped (a roof on posts keeps its posts)
+      // (held by any piece under its middle or a corner: a skyway between two buildings stands on them)
+      const held = (): boolean => { const qc = corners(q0); return pieces.some(o => { if (o === q0 || o.lift + o.h < q0.lift - 1.5) return false; const oc = corners(o); if (inRing(oc, q0.x, q0.z)) return true; for (let k = 0; k < qc.length; k += 2) if (inRing(oc, qc[k]!, qc[k + 1]!)) return true; return false; }); };
+      const q = q0.lift > LIFT_ALONE && q0.kind !== 'v' && !held() ? { ...q0, lift: 0 } : q0;
       const cs = corners(q), R = Math.hypot(q.w, q.d) / 2;
       if (this.skip.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < R && inRing(cs, x, z))) { this.counts.left++; continue; }
       if (h.rail.distance(q.x, q.z) < R + RAIL_CLEAR && this.onLine(q, cs) && !this.depotShed(q, cs)) { this.counts.left++; continue; }
@@ -1021,6 +1026,8 @@ const MAPPED_FIELD: Record<string, FieldKind> = { V: 'vines', O: 'orchard', M: '
 const COVER_PX = 1024, FAR_PX = 256;
 /** m: the most a pier's pavilion stands whose height the map doesn't give (one or two storeys). */
 const PIER_HOUSE = 6;
+/** m: a piece raised more than this with nothing under it is stood on the ground (placeBuildings). */
+const LIFT_ALONE = 2.5;
 /** How many squares have their cover at COVER_PX at once (the nearest, within COVER_REACH of the train). */
 const COVER_NEAR = 6, COVER_REACH = 1600;
 interface Cover2 {
