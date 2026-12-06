@@ -402,6 +402,8 @@ export class Heights {
 // ---- drawing ----
 const SINK = 60;          // how far a block's vertex under fine ground sinks out of sight
 const FAR_DROP = 0.5;     // the far mesh sits this far under the blocks, so their edges never flicker against it
+/** m over which the ground's slope is read for its colour (gridGeometry). */
+const SLOPE_BASE = 6;
 /** The ground's colour at a vertex: grass, browner the steeper it is (a cutting's or embankment's side). */
 function shade(out: THREE.Color, slope: number, grass: THREE.Color, bank: THREE.Color): THREE.Color {
   return out.copy(grass).lerp(bank, Math.max(0, Math.min(1, (slope - 0.35) * 1.6)));
@@ -409,13 +411,15 @@ function shade(out: THREE.Color, slope: number, grass: THREE.Color, bank: THREE.
 
 /** A grid mesh: n by n vertices `step` samples apart from a grid's samples, with each quad left out where `skip` says. */
 function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Color, dy = 0, skip?: (a: number, b: number) => boolean): THREE.BufferGeometry {
-  const m = Math.floor((g.n - 1) / step) + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 3), c = COL, cell = g.cell * step;
+  const m = Math.floor((g.n - 1) / step) + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 3), c = COL, cell = g.cell * step, r = Math.max(1, Math.round(SLOPE_BASE / 2 / cell));
   const at = (a: number, b: number) => g.v[Math.min(g.n - 1, b * step) * g.n + Math.min(g.n - 1, a * step)]!;
   for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) {
     const k = b * m + a, y = at(a, b);
     pos[k * 3] = g.x0 + a * cell; pos[k * 3 + 1] = y + dy; pos[k * 3 + 2] = g.z0 + b * cell;
-    const sx = (at(Math.min(m - 1, a + 1), b) - at(Math.max(0, a - 1), b)) / (cell * (a > 0 && a < m - 1 ? 2 : 1));
-    const sz = (at(a, Math.min(m - 1, b + 1)) - at(a, Math.max(0, b - 1))) / (cell * (b > 0 && b < m - 1 ? 2 : 1));
+    // the slope over about 6 m (SLOPE_BASE), so a short step (the track bed's 0.6 m cut, a kerb) isn't shaded as a bank
+    // and only a real cutting's or embankment's side, metres high, goes brown
+    const a0 = Math.max(0, a - r), a1 = Math.min(m - 1, a + r), b0 = Math.max(0, b - r), b1 = Math.min(m - 1, b + r);
+    const sx = (at(a1, b) - at(a0, b)) / (cell * Math.max(1, a1 - a0)), sz = (at(a, b1) - at(a, b0)) / (cell * Math.max(1, b1 - b0));
     shade(c, Math.hypot(sx, sz), grass, bank); col[k * 3] = c.r * 255; col[k * 3 + 1] = c.g * 255; col[k * 3 + 2] = c.b * 255;
   }
   const idx: number[] = [];
@@ -449,7 +453,7 @@ uniform vec3 uGrass; uniform vec3 uGrassLush; uniform vec3 uGrassDry; uniform ve
 // how much of a fragment the ground's cover says is paved or water, and how much it painted at all (the cover's patch
 // sets them, src/render/buildings.ts)
 float gPaved = 0.0; float gWater = 0.0; float gCover = 0.0;
-float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y); }
 float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -459,7 +463,9 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
   float fw = length(fwidth(p));
   float grass = 1.0 - clamp(gPaved + gWater, 0.0, 1.0), open = grass * (1.0 - 0.75 * gCover);
   // broad patches, lusher and drier, on the open ground (fields and parks the cover painted keep most of their own)
-  float broad = gNoise(p / 61.0) * 0.6 + gNoise(p / 17.0) * 0.4;
+  // (each octave of noise eased to its mean before a pixel covers a fifth of its cell, and gone by a half: a noise
+  // sampled more coarsely than that aliases into a lattice of lines across the far ground)
+  float broad = mix(gNoise(p / 61.0), 0.5, smoothstep(12.0, 30.0, fw)) * 0.6 + mix(gNoise(p / 17.0), 0.5, smoothstep(3.4, 8.5, fw)) * 0.4;
   vec3 tint = broad < 0.5 ? mix(uGrassLush, diffuseColor.rgb, broad * 2.0) : mix(diffuseColor.rgb, uGrassDry, (broad - 0.5) * 1.1);
   // a patchwork of plots a hundred metres or so across, their edges wandering: lusher or drier grass, and by the
   // region's share of arable the season's crops (ploughland in winter, gold in July)
@@ -483,16 +489,16 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
     diffuseColor.rgb = mix(c, uGrass * (l / max(gLum(uGrass), 1e-4)), g * uRetint * grass); }
   // close up: tufts and blades (streaks along a wandering grain), the soil showing through where the grass is thin
   // or dry; each octave gone before it's under a pixel
-  float nearT = 1.0 - smoothstep(0.03, 0.14, fw), midT = 1.0 - smoothstep(0.4, 2.5, fw);
+  float nearT = 1.0 - smoothstep(0.012, 0.035, fw), midT = 1.0 - smoothstep(0.18, 0.45, fw);
   float tuft = gNoise(p / 0.9) - 0.5;
   float ang = gNoise(p / 7.0) * 6.2832; vec2 dir = vec2(cos(ang), sin(ang));
   float blade = gNoise(vec2(dot(p, dir) * 1.6, dot(p, vec2(-dir.y, dir.x)) * 14.0)) - 0.5;
-  float fine = mix(gNoise(p / 6.0) - 0.5, 0.0, smoothstep(1.5, 6.0, fw)) * 0.9 + tuft * midT * 0.8 + blade * nearT * 0.9;
+  float fine = mix(gNoise(p / 6.0) - 0.5, 0.0, smoothstep(1.2, 3.0, fw)) * 0.9 + tuft * midT * 0.8 + blade * nearT * 0.9;
   // the tufts lusher and drier one from the next, not only lighter and darker
   diffuseColor.rgb = mix(diffuseColor.rgb, tuft < 0.0 ? uGrassLush : uGrassDry, min(1.0, abs(tuft) * 1.6) * midT * 0.45 * grass * (1.0 - 0.5 * gCover));
-  float thin = smoothstep(0.62, 0.8, gNoise(p / 2.3 + 5.0)) * midT;
+  float thin = smoothstep(0.62, 0.8, gNoise(p / 2.3 + 5.0)) * (1.0 - smoothstep(0.46, 1.15, fw));
   float bare = thin * grass * (1.0 - gCover * 0.5) * (0.35 + 0.65 * smoothstep(0.0, 0.25, distance(uGrass, uGrassDry)));
-  diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * (0.85 + 0.3 * gNoise(p * 3.1)), bare * 0.55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * (0.85 + 0.3 * mix(gNoise(p * 3.1), 0.5, smoothstep(0.06, 0.16, fw))), bare * 0.55);
   diffuseColor.rgb *= 1.0 + fine * (0.08 + 0.3 * grass);
 }`);
   };
@@ -543,7 +549,7 @@ function moorland(mat: THREE.MeshLambertMaterial): void {
     vec3 moor = mix(uMoorGrass, uMoorHeather, smoothstep(0.35, 0.7, gNoise(mp / 55.0)));
     moor = mix(moor, uMoorBracken, smoothstep(0.62, 0.85, gNoise(mp / 27.0 + 3.1)) * 0.75);
     float open = 1.0 - clamp(gPaved + gWater, 0.0, 1.0);
-    diffuseColor.rgb = mix(diffuseColor.rgb, moor * (0.9 + 0.2 * gNoise(mp / 4.0)), m * open * 0.85);
+    diffuseColor.rgb = mix(diffuseColor.rgb, moor * (0.9 + 0.2 * mix(gNoise(mp / 4.0), 0.5, smoothstep(0.8, 2.0, length(fwidth(mp))))), m * open * 0.85);
   }
 }
 #include <specularmap_fragment>`);

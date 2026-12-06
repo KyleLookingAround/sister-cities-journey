@@ -65,7 +65,9 @@ The ground is the lower half of most frames, so it carries the most weight.
 
 Darker than the land and reflecting the sky: a deep body colour (`--map-cover-water`), the sky's colour by a fresnel
 (little looking down, most at a glance), ripples breaking the reflection, a darker bank of reeds and scrub at the edge and inside it a margin of wet mud and
-stones (`--map-cover-shore`, painted into the cover round every mapped water and waterway).
+stones (`--map-cover-shore`, painted into the cover round every mapped water and waterway). At the sea, shallows a few metres
+out from beaches and sea walls (paler and greener, `--map-water-shallow`) and a line of foam where the sea meets them
+(`--map-foam`); a slow swell in the reflection, faded out far off, and the horizon's reflection meeting the sky.
 Water sits at its own level (the junctions stream's tier-0 levelling); never pale or tiled.
 
 ## Buildings close up
@@ -96,4 +98,7 @@ façades darken towards their feet.
 ## Budgets
 
 Phone Low first: `node tools/check.mjs perf` must pass. Colour and ground changes add no draw calls and no textures;
-each shader piece is a handful of noise lookups, its finest octave skipped where it would be under a pixel.
+each shader piece is a handful of noise lookups, every octave eased to its mean before a pixel covers a fifth of its
+cell (a noise sampled more coarsely aliases into a lattice of lines), hashed without sin so it stays exact far from
+the route's origin. Patterns painted into the cover are never finer than 4 px at the layer's own size; the far layer
+is painted at its own size, not shrunk from the near one.
