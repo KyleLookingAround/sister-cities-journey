@@ -68,6 +68,19 @@ export function insideUnderpass(x: number, y: number, z: number): boolean {
   return false;
 }
 
+/** How far (x, z) is from the side walls of the subway or flight it stands in (the roomiest where ways meet), or null
+ *  outside every shell: the walk keeps the camera clear of them (the checks: window.__view.subway()). */
+export function underpassClearance(x: number, y: number, z: number): number | null {
+  let best: number | null = null;
+  for (const list of SHELLS.values()) for (const s of list) {
+    const vx = x - s.ax, vz = z - s.az, t = vx * s.ux + vz * s.uz; if (t < -0.3 || t > s.L + 0.3) continue;
+    const r = Math.abs(vx * -s.uz + vz * s.ux); if (r > s.hw + 0.3) continue;
+    const f = s.y0a + (s.y0b - s.y0a) * Math.max(0, Math.min(1, t / s.L)); if (y < f - 0.5 || y > f + HEAD + 0.2) continue;
+    best = Math.max(best ?? -Infinity, s.hw - r);
+  }
+  return best;
+}
+
 /** The station's subways and stairs, merged per material, in one group. */
 export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE.Group | null {
   const ways = waysOf(ctx, pl); if (!ways.length) return null;

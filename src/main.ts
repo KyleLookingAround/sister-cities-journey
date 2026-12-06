@@ -28,7 +28,7 @@ import { createWorld, prefetchTerrain, type World } from './render/world.ts';
 import { TunnelDark, hallsOf } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
 import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
-import { insideUnderpass, underpassShells } from './render/underpass.ts';
+import { insideUnderpass, underpassClearance, underpassShells } from './render/underpass.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
@@ -1001,7 +1001,7 @@ window.__view = {
   /** The scene, for the checks that look at what's drawn (read only). */
   scene: () => scene,
   /** Inside a station's subway (src/render/underpass.ts): whether the camera is, and the shells drawn. */
-  subway: () => ({ inside: insideUnderpass(camera.position.x, camera.position.y, camera.position.z), world: world?.group.visible ?? null, shells: underpassShells() }),
+  subway: () => ({ inside: insideUnderpass(camera.position.x, camera.position.y, camera.position.z), clear: underpassClearance(camera.position.x, camera.position.y, camera.position.z), world: world?.group.visible ?? null, over: overShown, shells: underpassShells() }),
   /** The named landmarks drawn on the journey's legs (src/render/landmarks.ts), by feature id. */
   landmarks: () => { const out: string[] = []; scene.traverse(o => { if (o.name === 'landmarks' && Array.isArray(o.userData.drawn)) out.push(...(o.userData.drawn as string[])); }); return [...new Set(out)]; },
   crossings: () => crossingsInScene().map(c => ({ ...toLatLon(c.x, c.z, route.origin), down: c.down, barrier: c.barrier, d: Math.hypot(c.x - trainAt.x, c.z - trainAt.z) })).sort((a, b) => a.d - b.d),

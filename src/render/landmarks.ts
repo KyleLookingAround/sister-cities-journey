@@ -167,8 +167,8 @@ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   const via = f.kind === 'viaduct';
   // a steel viaduct: OSM's material where it gives one, else a metro's elevated line by rule (Paris's, Berlin's, New York's)
   const mat = String(f.detail?.material ?? ''), steel = via && (/steel|iron|metal/.test(mat) || (!mat && ctx.leg.mode === 'metro'));
-  const n = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / (steel ? 20 : 10.5))) : 1;
-  const span = len / n;
+  const n0 = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / (steel ? 20 : 10.5))) : 1;
+  const bounds = via ? bays(ctx, f, n0) : [f.from, f.to], n = bounds.length - 1, pierW = Math.max(1.6, (len / n0) * (f.id === 'stockport-viaduct' ? 0.2 : 0.16));
   const named = f.id === 'stockport-viaduct';
   // its walls in the region's material for a railway's bridges (the style pack's build.bridges.rail): dressed stone in
   // the Alps and France, brick in Britain; steel girders where the pack says steel stay brick-abutted girders below
@@ -176,7 +176,7 @@ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   // its width: OSM's outline of the bridge where it has one, else the formation and 2.2 m each side
   const outline = f.path && f.path.length > 2 ? f.path.map(([lat, lon]) => ctx.xz(lat, lon)) : null;
   for (let i = 0; i < n; i++) {
-    const s0 = f.from + i * span, s1 = s0 + span, sm = (s0 + s1) / 2, p = mainPath.at(sm), U = { x: p.dx, z: p.dz }, W = { x: -p.dz, z: p.dx };
+    const s0 = bounds[i]!, s1 = bounds[i + 1]!, span = s1 - s0, sm = (s0 + s1) / 2, p = mainPath.at(sm), U = { x: p.dx, z: p.dz }, W = { x: -p.dz, z: p.dx };
     const k = kitAt(p.x, p.z), wall = style === 'stone' ? k.masonry : k.brick, kw: Kit = { ...k, brick: wall };
     let [l, r] = ctx.formation(sm); l -= 2.4; r += 2.4;
     if (outline) { const e = extentAcross(outline, p, W); if (e) { l = Math.min(l, e[0]); r = Math.max(r, e[1]); } }
@@ -207,7 +207,7 @@ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
     }
     if (via) {
       // piers about a sixth of the span (Stockport's are stout), the arch semicircular where there's height for it
-      const pier = Math.max(1.6, span * (named ? 0.2 : 0.16)), r0 = (span - pier) / 2, crownGap = named ? 2.6 : 1.4;
+      const pier = pierW, r0 = (span - pier) / 2, crownGap = named ? 2.6 : 1.4;
       const crown = deck - crownGap, room = crown - (gmax + 0.3);
       if (room > 1.5) { const rise = Math.min(r0, room * 0.8), spring = crown - rise; holes.push(arch(u0 + pier / 2, u1 - pier / 2, foot + 0.5, spring, rise)); }
       pierced(f.detail?.lit ? k.lit : wall, O, U, W, contour, holes, l, r);
@@ -253,6 +253,24 @@ function parapets(k: Kit, p: XZ, U: XZ, W: XZ, span: number, deck: number, rail:
       k.brick.box(c3.x, c3.y + 0.0, c3.z, U.x, U.z, 2.1, 0.3, t + 0.02, 1 / BRICK_W);
     }
   }
+}
+/** m either side of a road's centre line kept clear of piers, by its class (carriageway and pavements). */
+const ROAD_CLEAR: Record<string, number> = { motorway: 17, trunk: 10, primary: 8, secondary: 7, tertiary: 6 };
+/** A viaduct's bay ends along the line: n equal bays, except that no pier stands in a road the line's data says passes
+ *  under it (a `road` feature with detail.under): a pier in one moves to the road's nearer kerb, or, where that leaves a
+ *  bay too short, goes, so one wider arch spans the road. By rule, every viaduct. */
+function bays(ctx: LineCtx, f: FeatureDef, n: number): number[] {
+  const span = (f.to - f.from) / n, pier = Math.max(1.6, span * 0.2);
+  let b = Array.from({ length: n + 1 }, (_, i) => f.from + i * span);
+  for (const r of ctx.leg.features) {
+    if (r.kind !== 'road' || !r.detail?.under || r.from <= f.from || r.from >= f.to) continue;
+    const half = (ROAD_CLEAR[String(r.detail.highway ?? '')] ?? 5) + pier / 2, lo = r.from - half, hi = r.from + half;
+    const inner = b.slice(1, -1), keep = inner.filter(x => x <= lo || x >= hi);
+    if (keep.length === inner.length) continue;
+    const edges = [lo, hi].filter(e => e > f.from + span * 0.4 && e < f.to - span * 0.4 && keep.every(x => Math.abs(x - e) > span * 0.4));
+    b = [f.from, ...[...keep, ...edges].sort((x, y) => x - y), f.to];
+  }
+  return b;
 }
 /** A segmental or semicircular arch opening. */
 function arch(u0: number, u1: number, foot: number, spring: number, rise: number): V2[] {

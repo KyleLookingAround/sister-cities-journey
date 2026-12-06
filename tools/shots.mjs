@@ -452,6 +452,13 @@ for (const [way, wi] of Object.entries(SLICE_WAYS)) {
     [`slice-${way}-fast`]: { only: ['phone', 'desktop'], init, wait: 2500, go: new Function('j', `const r = j.runs().find(x => /avanti|crosscountry|express|transpennine/i.test(x.id) && !x.cancelled); if (r) { j.choose(r.id); j.begin(false); j.pause(true); } j.jumpTo(j.timeNear(53.409374, -2.165779, 0)); ${lookOut}`) },
   });
 }
+// Stockport's subway (src/render/underpass.ts), the walk's first frame inside it, along it, each opening (the stairs off
+// it) and up the flight to the platform; and the viaduct from high over the M60 (one arch over its lanes)
+Object.assign(MOMENTS, {
+  ...Object.fromEntries([['first', 0], ['along', 0.15], ['opening', 0.6], ['stairs', 0.7], ['top', 0.78]].map(([n, f]) =>
+    [`slice-subway-${n}`, { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'piccadilly', date: '2026-07-15', walkIn: true }, wait: 2500, go: new Function('j', `j.jumpTo(Math.max(0.05, j.walkIn().tPlatform * ${f}));`) }])),
+  'slice-viaduct-high': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'piccadilly', date: '2026-07-15' }, wait: 3500, go: j => { j.jumpTo(j.timeNear(53.410662, -2.166847, 0)); j.outside(true, 'high', 170); } },
+});
 // the named landmarks close to (fixed cameras: lat, lon and height of the eye, then of what it looks at)
 const SLICE_LANDMARKS = {
   'viaduct-side': [[53.40885, -2.1688, 12], [53.4098, -2.1654, 18]], 'viaduct-under': [[53.40965, -2.16455, 2], [53.40935, -2.16585, 20]],
