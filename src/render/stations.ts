@@ -41,7 +41,14 @@ export function buildStations(ctx: LineCtx): THREE.Group {
 
 interface Kit { top: Builder; wall: Builder; coping: Builder; tactile: Builder; paint: Builder; white: Builder; steel: Builder; dark: Builder; glass: Builder; lamp: Builder; canopy: Builder; valance: Builder; shedGlass: Builder; rib: Builder; board: Builder; boardBack: Builder; bench: Builder; frame: Builder; fence: Builder; pales: Builder; building: Builder; roof: Builder; soffit: Builder; base: Builder; grate: Builder; facade: Builder; mullion: Builder; sign: Builder; slate: Builder; fascia: Builder; depBoard: Builder; clock: Builder }
 
+/** Each glass shelter's frame as a bus stop's is (src/render/bus.ts, its group's userData.stops): x, z, its angle along
+ *  the platform, its foot's height and which side its back is, the shelter running 4 m back along it from the frame and
+ *  out from 0.1 to 1.05 m, so what dresses a bus stop's shelters (the decals' adshel posters) dresses these the same. */
+export interface ShelterFrame { x: number; z: number; ang: number; y: number; side: number }
+let shelterFrames: ShelterFrame[] | null = null;
 function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): void {
+  // (the station's glass shelters' frames, on its group for what dresses them: userData.stops)
+  const frames: ShelterFrame[] = []; shelterFrames = frames; sg.userData.stops = frames;
   const k: Kit = { top: new Builder(), wall: new Builder(), coping: new Builder(), tactile: new Builder(), paint: new Builder(), white: new Builder(), steel: new Builder(), dark: new Builder(), glass: new Builder(), lamp: new Builder(), canopy: new Builder(), valance: new Builder(), shedGlass: new Builder(), rib: new Builder(), board: new Builder(), boardBack: new Builder(), bench: new Builder(), frame: new Builder(), fence: new Builder(), pales: new Builder(), building: new Builder(), roof: new Builder(), soffit: new Builder(), base: new Builder(), grate: new Builder(), facade: new Builder(), mullion: new Builder(), sign: new Builder(), slate: new Builder(), fascia: new Builder(), depBoard: new Builder(), clock: new Builder() };
   // a canopy is a platform's only where it's over one (OSM's building=roof also maps porches and carports nearby)
   const plPolys = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon))).filter(o => o.length > 2);
@@ -375,6 +382,10 @@ function signAt(k: Kit, x: number, y: number, z: number, dx: number, dz: number,
 /** A glass shelter 4.2 m long and 1.5 m deep with a flat roof, its open front to the track. */
 function shelterAt(k: Kit, x: number, y: number, z: number, dx: number, dz: number, n: readonly [number, number]): void {
   const L = 4.2, D = 1.5, Hh = 2.3;
+  // its frame, as a bus stop's: 1.9 m on along the platform from its middle (so its far end is 4 m back), and 0.55 m to
+  // the track from its middle (half way out across it), its back the side out
+  const side = Math.sign(n[0] * -dz + n[1] * dx) || 1;
+  shelterFrames?.push({ x: x + dx * (4.0 - L / 2) - n[0] * 0.55, z: z + dz * (4.0 - L / 2) - n[1] * 0.55, ang: Math.atan2(-dz, dx), y, side });
   k.dark.box(x, y + Hh + 0.06, z, dx, dz, L + 0.3, 0.12, D + 0.4);
   for (const [a, b] of [[-L / 2, -D / 2], [L / 2, -D / 2], [-L / 2, D / 2], [L / 2, D / 2]] as const) k.steel.box(x + dx * a + n[0] * b, y + Hh / 2, z + dz * a + n[1] * b, dx, dz, 0.08, Hh, 0.08);
   // the back (away from the track) and the two ends, glazed

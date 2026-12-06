@@ -2,11 +2,11 @@
 
 ## Status
 
-5 December 2026: the Check workflow runs on every push to `stream/**`, the coordinator's branch and `main` (rules, tests and the build once, then 26 browser groups in ten jobs balanced by time, about 40 minutes a shard on a 2-core runner; a job summary with failures, perf numbers and measured minutes; `fresh` fails a stream branch more than five `src/` commits behind the coordinator's). Timeouts stretch by a calibration at the start of each run, times the pages side by side. What's new is one file per entry; coverage is generated at build time; the packs and the network's index merge by key and id; `docs/OWNERS.md` lists who owns what.
+6 December 2026: landing by rule (`.github/workflows/land.yml`, `tools/land.mjs`): a stream branch green at its head that holds the coordinator's head is merged into the coordinator branch, a full Check runs there, and main follows when that's green; the off switch is the repository variable `LAND=off`. Stream branches run only the groups their changes can break (`tools/check-plan.mjs`, from each group's Covers: line), in as few jobs as they need; the coordinator's branch runs everything. `node tools/green.mjs [sha]` prints the Check verdict for an exact commit. Before that: the Check workflow, timeouts calibrated to the machine (and `CHECK_THROTTLE` to reproduce a slow one), generated coverage and What's new, the JSON merge driver, `docs/OWNERS.md`.
 
 ## Next
 
-Rebalance the shards (MINUTES in tools/check.mjs) when the summary's measured minutes drift; fold in the golden views job (stream/review-tools) as its own non-blocking workflow.
+Splitting `src/main.ts` into per-concern modules, when the coordinator says (many branches are in flight). Watching the first landings: that a landing's dispatched Check on the coordinator branch starts, and that a Land run follows it to move main.
 
 ## Found
 
