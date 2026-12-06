@@ -319,7 +319,8 @@ export function stationsOf(O, specs) {
   const norm = s => slug(s ?? '');
   return specs.map(s => {
     const want = s.at ? { lat: s.at.lat, lon: s.at.lon } : null;
-    let node = s.osm ? nodes.get(s.osm) : null;
+    // a node given only if it's a station (a search can name the bus stop outside, Stratford International Station's)
+    let node = s.osm && cands.includes(nodes.get(s.osm)) ? nodes.get(s.osm) : null;
     if (!node) {
       const named = cands.filter(n => norm(n.tags.name) === norm(s.name) || norm(n.tags['name:en']) === norm(s.name) || (s.osmName && n.tags.name === s.osmName));
       const near = (n) => want ? Math.hypot((n.lat - want.lat) * 111320, (n.lon - want.lon) * 111320 * Math.cos(want.lat * Math.PI / 180)) : 0;

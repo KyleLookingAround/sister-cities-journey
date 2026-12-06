@@ -1,0 +1,19 @@
+# data-cache
+
+## Status
+
+6 December 2026: the shared raw store is in (`tools/rawstore.mjs`, docs/DATA.md, The raw store). A tool's fetch looks in `data/raw/`, then in the store (the bucket `window-seat-tiles`, under `raw/` only), then the source, and saves a fetched file to both, keyed by source, version and tile. Wired into every fetcher that caches in `data/raw/`: the EA LIDAR chunks (terrain, lidar-to-terrain, osm-to-world), DGM1 and LoD2, the canopy map's headers and square cuts, the Overpass answers (bounds, junctions, coast, piers, transit), the main API's boxes and relations, and the extract's square cuts (a session with no extract reads squares another cut). `raw/ATTRIBUTION.txt` is up. Store empty until sessions seed it: 0 MB of a 50 MB budget.
+
+## Next
+
+- Every session with a full `data/raw/` runs `node tools/rawstore.mjs seed` once (junctions' Piccadilly height chunks, cities' and Europe's cuts), then `node tools/rawstore.mjs size` to report; the budget goes past 50 MB only after the coordinator has the sizes.
+- The skeleton's country cuts (`data/raw/skeleton/<cc>/`, several MB each) in parts under the bucket's 2 MB a file, if a session that lacks an extract needs them.
+
+## Found
+
+- The bucket takes only `text/plain` and 2 MB a file: the gzipped bytes go up labelled `text/plain` (they come back as they went); settings left alone.
+- A 1 MB float32 height chunk gzips to about 820 KB, but to about 450 KB with its bytes split into four planes first (exactly reversible).
+
+## Suggestions
+
+- A daily `node tools/rawstore.mjs size` in the digest, so the store's growth is seen.

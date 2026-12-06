@@ -22,6 +22,7 @@
 // (within 20 m of it, the same railway), that level, so a shared station has one.
 //
 //    node tools/line/terrain.mjs --line <id> --region <id> [--source ea|copernicus] [--fresh]
+import { rawGet } from '../rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -147,9 +148,10 @@ if (source === 'ea' || source === 'mixed') {
   const KINDS = { fine: [500, 1], mid: [2000, 4], coarse: [4000, 8], far: [16000, 32] };
   const rasters = { fine: [], mid: [], coarse: [], far: [] }, rawDir = join(root, 'data/raw/dtm'); mkdirSync(rawDir, { recursive: true });
   const load = async (kind, e0, n0) => {
-    const [size, res] = KINDS[kind], file = join(rawDir, `${kind}-${e0}-${n0}${kind !== 'fine' ? `-${size}-${res}` : ''}.f32`), w = size / res;
-    let data; if (!fresh && existsSync(file)) data = new Float32Array(readFileSync(file).buffer.slice(0));
-    else { data = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); writeFileSync(file, Buffer.from(data.buffer)); process.stdout.write('.'); await sleep(300); }
+    const [size, res] = KINDS[kind], name = `${kind}-${e0}-${n0}${kind !== 'fine' ? `-${size}-${res}` : ''}.f32`, w = size / res;
+    // (data/raw/dtm/, else the shared raw store, else the WCS: tools/rawstore.mjs)
+    const b = await rawGet(`dtm/${name}`, async () => { const d = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); process.stdout.write('.'); await sleep(300); return Buffer.from(d.buffer); }, { fresh });
+    const data = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
     rasters[kind].push({ e0, n0, size, res, w, data });
   };
   const bng = (x0, z0, x1, z1) => { let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity; for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { const [E, N] = toBNG(...toLatLon(x, z)); e0 = Math.min(e0, E); e1 = Math.max(e1, E); n0 = Math.min(n0, N); n1 = Math.max(n1, N); } return [e0, n0, e1, n1]; };
@@ -181,9 +183,9 @@ if (source === 'ea' || source === 'mixed') {
     for (const { line, structures } of legs) for (const f of structures) if (f.kind === 'viaduct') for (let s = f.from; s <= f.to + 25; s += 25) {
       const [x, z] = line.at(Math.min(s, f.to)); if (!inEA(x, z)) continue; const [E, N] = toBNG(...toLatLon(x, z)); keys.add(`${Math.floor(E / C) * C},${Math.floor(N / C) * C}`); }
     for (const k of keys) {
-      const [e0, n0] = k.split(',').map(Number), file = join(dsmDir, `fine-${e0}-${n0}.f32`);
-      let data; if (!fresh && existsSync(file)) data = new Float32Array(readFileSync(file).buffer.slice(0));
-      else { data = await eaGrid(e0, n0, e0 + C, n0 + C, C, C, 'dsm'); writeFileSync(file, Buffer.from(data.buffer)); process.stdout.write('s'); await sleep(300); }
+      const [e0, n0] = k.split(',').map(Number);
+      const b = await rawGet(`dsm/fine-${e0}-${n0}.f32`, async () => { const d = await eaGrid(e0, n0, e0 + C, n0 + C, C, C, 'dsm'); process.stdout.write('s'); await sleep(300); return Buffer.from(d.buffer); }, { fresh });
+      const data = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
       got.set(k, data);
     }
     if (keys.size) console.log(`the EA LIDAR's surface along the viaducts: ${keys.size} chunks`);
@@ -241,13 +243,12 @@ if (source === 'bayern') {
   console.log(`DGM1: ${want.size} tiles of 1 km wanted`);
   let got = 0, missing = 0;
   for (const key of [...want].sort()) {
-    const file = join(dgmDir, key + '.tif');
-    if (fresh || !existsSync(file)) {
-      const r = await fetch(`https://download1.bayernwolke.de/a/dgm/dgm1/${key}.tif`);
-      if (!r.ok) { missing++; await sleep(300); continue; }
-      writeFileSync(file, Buffer.from(await r.arrayBuffer())); await sleep(300);
-    }
-    const t = readTiff(readFileSync(file)); tiles1.set(key, t); got++;
+    const b = await rawGet(`bayern-dgm1/${key}.tif`, async () => {
+      const r = await fetch(`https://download1.bayernwolke.de/a/dgm/dgm1/${key}.tif`); await sleep(300);
+      return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+    }, { fresh });
+    if (!b) { missing++; continue; }
+    const t = readTiff(b); tiles1.set(key, t); got++;
   }
   console.log(`DGM1: ${got} tiles read, ${missing} not there (Copernicus fills in)`);
   if (got) {   // the credit CC BY asks for, on the region (kept when the line is built again: the region file keeps credits it has)
