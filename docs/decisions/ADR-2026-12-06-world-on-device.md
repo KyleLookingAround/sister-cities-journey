@@ -39,10 +39,13 @@ The world is built on the device from open tiled sources, in stages, each shippa
 
 ### 3. The gate: as fast, and no more bytes
 
-No line's hosted tiles are retired, and no stage below counts as done, until for that line's golden views the device-built world:
+The gate has two halves (the coordinator, 6 December 2026, after stage A's measurement):
+
+- **For a line with no build** (the scale case: there's no built alternative to compare with), the device-built world settles within 1.25 × the built time on the same machine for the measured lines, and its bytes are held by the `fetch` group's regression ceiling (3 × the built tiles' data for the same golden moments, from 3.5 × after stage A), lowered whenever a change earns it. Stage A met this.
+- **For retiring a built line's hosted tiles** (stages D and F), no line's tiles are retired until, for that line, the device-built world:
 
 - **settles as fast**: each view settles (the golden tool's own test: nothing pending, no section or heights waiting, the tile count steady) within 1.25 × its built time on the same machine (no fixed number of seconds: a CI runner takes three or four times a desk machine's, built tiles as much as tier 0);
-- **fetches no more**: the bytes fetched over the line's golden journeys, from every host, are no more than the built tiles' for the same journeys (counted in the browser, cache cold);
+- **fetches no more**: the bytes fetched from every host per kilometre ridden over a whole journey on the line, cache cold, are no more than the built tiles' (a golden view pays the open tiles' grain once, a ride spreads it: so not per view);
 - **costs the same to draw**: the perf budgets hold (`node tools/check.mjs perf perf-desktop`; Levenshulme desktop-high has 23k triangles in hand), since the same building generator draws it.
 
 Today tier 0 fails all three on every line measured. The plan to pass (in `src/render/tier0/`, this stream's):

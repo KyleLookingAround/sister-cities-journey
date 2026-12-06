@@ -6,15 +6,16 @@
 // Tier 0 must settle within 1.25 times the built time on the same machine (no fixed number of seconds: a CI runner
 // takes three or four times this machine's, for the built tiles as much as for tier 0). The bytes gate (no more data than the built
 // tiles) isn't met yet: tier 0 fetches about 2.8 times as much (6 December 2026), the open tiles being coarser grained
-// than the built squares, so for now the group holds it to RATIO (no worse) and prints the ratio each run; RATIO comes
-// down to 1 as the gate's plan lands. The figures go in the stream's status (docs/streams/world-on-device.md). With no network to the
+// than the built squares. For a line with no build (the scale case) that's accepted, held to RATIO as a ceiling, lowered
+// whenever a change earns it; retiring a built line's tiles is measured per kilometre over a whole ride instead
+// (docs/decisions/ADR-2026-12-06-world-on-device.md, 3). The figures go in the stream's status (docs/streams/world-on-device.md). With no network to the
 // open hosts (OpenFreeMap or the AWS terrain answering nothing), the line is reported, not failed: that's the fallback.
 // Covers: src/render/tier0/** src/render/world.ts src/render/terrain.ts src/boot.ts tools/checks/fetch.mjs
 const LINES = [
   { name: 'the Hope Valley', from: 'hazel-grove', to: 'sheffield', at: ['call:edale', -30] },
   { name: 'Dawlish', from: 'exeter-st-davids', to: 'plymouth', at: ['call:dawlish', -20] },
 ];
-const RATIO = 3.5;   // the most tier 0 may fetch, as a share of the built tiles' data, until the gate is met
+const RATIO = 3;   // the most tier 0 may fetch, as a share of the built tiles' data, until the gate is met
 const CODE = /\.(js|css|html|woff2?|svg|webmanifest|png)(\?|$)/;   // the page's own files (its icons too), not the world's data
 
 export default async function ({ open, ok, side, slow = 1 }) {
