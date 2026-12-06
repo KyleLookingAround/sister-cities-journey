@@ -4,7 +4,7 @@
 // nothing there; every level crossing has its point and the road's line where OSM maps it; the squares carry the roads on
 // bridges and the waterways mapped as lines (format v3, tools/line/junctions.mjs), and each road bridge decodes with a
 // width and two ends; the squares by the coast carry the sea closed from OSM's coastline (tools/line/coast.mjs): open
-// water within 120 m of the line at Dawlish's sea wall, Teignmouth and Blackpool's promenade, none at Stockport; and the
+// water within 120 m of the line at Dawlish, the sea wall before Teignmouth and Blackpool's promenade, none at Stockport; and the
 // bridge rule draws a deck between its ends, never under the ground it crosses. No browser
 // (the hosted squares are fetched, and cached in data/raw/junction-tiles/).
 // Covers: tools/line/coast.mjs src/render/junctions.ts src/render/world/bridges.ts src/render/world/tiles.ts src/render/terrain.ts src/render/landmarks.ts src/render/tier0/osm.ts src/render/tier0/scenery.ts tools/line/junctions.mjs tools/osm-to-world.mjs tools/line/core.mjs src/data/network/corridors/*.json src/data/world/*.txt src/data/regions/*/tiles.json
@@ -25,7 +25,7 @@ const { Builder } = await import('../../src/render/world/builder.ts');
 const SAMPLE = { 'stockport-piccadilly': 0, 'stockport-hazel-grove': 1, 'hazel-grove-sheffield': 3, 'cadolzburg-nurnberg-hauptbahnhof': 2, 'beziers-agde': 3, 'thusis-st-moritz': 10 };
 const STRUCT = ['viaduct', 'bridge', 'tunnel', 'overbridge'];
 // where the sea should (and shouldn't) be within 120 m of the line: a corridor and a point on it
-const SEA = [['exeter-st-davids-plymouth', 50.580696, -3.464305, 'Dawlish', true], ['exeter-st-davids-plymouth', 50.548157, -3.49468, 'Teignmouth', true],
+const SEA = [['exeter-st-davids-plymouth', 50.580696, -3.464305, 'Dawlish', true], ['exeter-st-davids-plymouth', 50.557439, -3.480934, 'the sea wall before Teignmouth', true],
   ['blackpool-north-pleasure-beach-t1', 53.814513, -3.055882, 'Blackpool Tower', true], ['stockport-piccadilly', 53.4054, -2.1635, 'Stockport', false]];
 
 export default async function ({ ok, root }) {
