@@ -90,7 +90,8 @@ export function tieredCone(sides: number, far = false): THREE.BufferGeometry {
   for (let v = 0; v < p.count; v++) {
     const x = p.getX(v), z = p.getZ(v), L = Math.hypot(x, z);
     if (n.getY(v) < -0.9 || L < 1e-4) continue;   // a tier's underside, or its tip
-    const ny = n.getY(v), k = Math.sqrt(Math.max(0, 1 - ny * ny)) / L; n.setXYZ(v, x * k, ny, z * k);
+    // tipped up less than the slope, so a snowfall whitens each tier's top and the boughs under it stay dark
+    const ny = n.getY(v) * 0.55, k = Math.sqrt(Math.max(0, 1 - ny * ny)) / L; n.setXYZ(v, x * k, ny, z * k);
   }
   return g;
 }
