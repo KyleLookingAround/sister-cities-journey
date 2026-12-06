@@ -113,8 +113,8 @@
   "tags": [
     "italy"
   ],
-  "density": { "awning": 0.5, "neon": 0.3,
-    "cutting": 0.26,
+  "density": { "basket": 0.2, "big": 0.85, "awning": 0.5, "neon": 0.3,
+    "cutting": 0.36,
     "bridge": 0.72,
     "terrace": 0.18,
     "wall": 0.14,
@@ -122,7 +122,7 @@
     "subway": 0.6,
     "shop": 0.8
   },
-  "uses": { "awning": {"awning": 1}, "neon": {"neon": 1},
+  "uses": { "basket": {"basket": 1}, "big": {"billboard": 1}, "awning": {"awning": 1}, "neon": {"neon": 1},
     "cutting": {
       "graffiti": 7,
       "phrase": 0.6,
@@ -154,7 +154,7 @@
       "notice": 0.5
     }
   },
-  "densityBy": {
+  "densityBy": { "legalwall": 2, "streetart": 1.6,
     "student": 1.35,
     "venue": 1.25,
     "market": 1.1,
@@ -197,6 +197,11 @@
     "colour": 1.15
   },
   "items": [
+    {"kind": "graffiti", "style": "piece", "title": "{writer}", "lines": ["{crew}"], "size": [3.4, 1.4], "tags": ["legalwall"], "weight": 8, "note": "A legal wall or hall of fame mapped in OSM: pieces, wall to wall."},
+    {"kind": "graffiti", "style": "piece", "title": "{crew}", "lines": ["{writer}"], "size": [3.4, 1.4], "tags": ["streetart"], "weight": 3, "note": "Near mapped street art."},
+    {"kind": "basket", "months": [5, 9], "palette": ["#d2232a", "#f25c9a", "#3f7a3a"], "note": "Geraniums."},
+    {"kind": "basket", "months": [10, 4], "palette": ["#7a3fb5", "#f2f0e6", "#2f5e2c"]},
+    {"kind": "billboard", "genre": "travel", "lines": ["in treno"], "tags": ["station"], "weight": 2.5, "note": "A 48-sheet travel poster on a platform for somewhere else on the network."},
     {"kind": "awning", "palette": ["#1f4a33", "#f2efe6"], "weight": 1, "note": "A shop's striped awning."},
     {"kind": "awning", "palette": ["#c8102e", "#f2efe6"], "weight": 1},
     {"kind": "awning", "palette": ["#e2a02a", "#f2efe6"], "weight": 1},

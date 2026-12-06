@@ -114,7 +114,7 @@ test('packs: the same key gives the same choice; different keys vary', () => {
   assert.deepEqual(decalFor(packs, s, 'cutting', 'k:1'), decalFor(packs, s, 'cutting', 'k:1'));
   const seen = new Set<string>(); let on = 0;
   for (let i = 0; i < 400; i++) { const d = decalFor(packs, s, 'cutting', `cut:${i}`); if (d) { on++; seen.add(d.id); } }
-  assert.ok(on > 80 && on < 200, `about a third of a cutting's slots painted (${on})`);
+  assert.ok(on > 120 && on < 300, `about two fifths of a cutting's slots painted (${on})`);
   assert.ok(seen.size > 15, `variety (${seen.size})`);
   assert.deepEqual(pickFrom(poolOf(packs, s, 'band'), 'x'), pickFrom(poolOf(packs, s, 'band'), 'x'));
 });
