@@ -120,10 +120,11 @@ export async function run({ open, ok, side }, part) {
       const fsBtn = page.locator('[data-chrome="fullscreen"]');
       ok('layout: there is a Full screen button', await fsBtn.count() === 1 && await fsBtn.isVisible());
       await page.bringToFront(); const box = await fsBtn.boundingBox(); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      const went = await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 8000 }).then(() => true, () => false);
+      // (the choice is kept a moment after the page goes full screen: wait for both, not just the first)
+      const went = await page.waitForFunction(k => !!document.fullscreenElement && JSON.parse(localStorage.getItem(k) || '{}').fullscreen === true, PREFS, { timeout: 8000, polling: 100 }).then(() => true, () => false);
       ok('layout: Full screen goes full screen and the choice is kept on the device', went && await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').fullscreen === true, PREFS), `went ${went} ${JSON.stringify(await page.evaluate(() => ({ fs: !!document.fullscreenElement, focus: document.hasFocus(), vis: document.visibilityState, en: document.fullscreenEnabled })))}`);
       await page.bringToFront(); const box2 = await fsBtn.boundingBox(); await page.mouse.click(box2.x + box2.width / 2, box2.y + box2.height / 2);
-      const left = await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 8000 }).then(() => true, () => false);
+      const left = await page.waitForFunction(k => !document.fullscreenElement && JSON.parse(localStorage.getItem(k) || '{}').fullscreen === false, PREFS, { timeout: 8000, polling: 100 }).then(() => true, () => false);
       ok('layout: it leaves full screen again, and that is kept too', left && await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').fullscreen === false, PREFS));
       ok('layout: no errors', errs.length === 0, errs.join(' | '));
     } finally { await ctx.close(); }
