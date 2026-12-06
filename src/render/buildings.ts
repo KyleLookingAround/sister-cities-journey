@@ -25,7 +25,7 @@ import { toXZ } from '../sim/geo.ts';
 import type { LatLon } from '../sim/types.ts';
 import type { BuildStyle } from '../sim/packs.ts';
 import { clumps, soften, weathered } from './materials.ts';
-import { FILL } from './scene.ts';
+import { FILL, UNEXPOSE } from './scene.ts';
 import { foliageAt, type Foliage } from '../sim/foliage.ts';
 import { fieldPaint, groundColours, landLookup } from './land.ts';
 import type { FieldKind } from '../sim/land.ts';
@@ -910,7 +910,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
   const uniforms = {
     uCover: { value: nearTex }, uCoverFar: { value: farTex }, uCoverIdx: { value: index }, uCoverGrid: { value: new THREE.Vector4(i0, j0, w, h) },
     uKeyWater: key('cover-water', '#3c5464'), uKeyYard: key('cover-yard', '#6d6b65'), uKeyCar: key('cover-car', '#5a5a57'), uKeyRoad: key('cover-street', '#4a4a48'), uKeyPave: key('cover-pave', '#7a7871'),
-    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') }, uFillW: FILL, uShallow: { value: mapColor('water-shallow', '#5f7e78') },
+    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') }, uFillW: FILL, uUnexpose: UNEXPOSE, uShallow: { value: mapColor('water-shallow', '#5f7e78') },
   };
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, r) => {
@@ -920,7 +920,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     shader.fragmentShader = `varying vec2 vCoverXZ;
 uniform highp sampler2DArray uCover; uniform highp sampler2DArray uCoverFar; uniform sampler2D uCoverIdx; uniform vec4 uCoverGrid;
 float gShallow = 0.0;
-uniform vec3 uWater; uniform vec3 uShallow; uniform vec3 uFillW; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
+uniform vec3 uWater; uniform vec3 uShallow; uniform vec3 uFillW; uniform float uUnexpose; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
 float cKey(vec3 a, vec3 b) { return 1.0 - smoothstep(0.025, 0.07, distance(a, b)); }
 float cHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -975,7 +975,9 @@ if (gWater > 0.01) {
 #else
   vec3 horizonC = uWaterSky;
 #endif
-  vec3 skyC = mix(uFillW * 0.55, horizonC, smoothstep(0.15, 0.85, 1.0 - cosT));
+  // (the sky the reflected ray meets: the horizon's colour at a glance, the fill higher up; the horizon's colour is the
+  // background's, which isn't exposed, so it's taken back out of the exposure: a river never outshines its sky)
+  vec3 skyC = mix(horizonC * uUnexpose, uFillW * 0.4, smoothstep(0.05, 0.5, cosT));
   // a slow swell: the reflection brighter and darker in long patches, eased out before a pixel covers a fifth of them
   float swell = mix(cNoise(vCoverXZ * vec2(0.012, 0.03)) * 0.6 + cNoise(vCoverXZ * vec2(0.05, 0.025) + 4.0) * 0.4, 0.5, smoothstep(4.0, 10.0, fwW));
   totalEmissiveRadiance += skyC * gWater * fres * 0.9 * (0.82 + 0.36 * swell) * (1.0 - 0.5 * gShallow);
