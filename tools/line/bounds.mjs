@@ -20,7 +20,7 @@ import { gzipSync } from 'node:zlib';
 import { register } from 'tsx/esm/api';
 import { BUCKET, PUBLIC, put } from './storage.mjs';
 import { canopyGrid, blockedCells, MARGIN } from './chm.mjs';
-import { squareBarriers, canopyHedges, boundLine, hedgeLine } from './barriers.mjs';
+import { squareBarriers, canopyHedges, boundLine, hedgeLine, squareAccess, gateLine } from './barriers.mjs';
 
 register();
 const { decodeWorld, corners } = await import('../../src/render/world/tiles.ts');
@@ -36,29 +36,41 @@ const frame = O => { const kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.
 // ---- OSM's barriers, a block of BLOCK squares each way a query, one at a time ----
 let lastQuery = 0;
 const blocks = new Map();
-async function blockWays(region, F, bi, bj) {
-  const key = `${region}:${bi}_${bj}`; if (blocks.has(key)) return blocks.get(key);
+/** One Overpass query's elements for a block, cached in data/raw/<what>-<region>/ (and the shared raw store). */
+async function blockQuery(what, select, region, F, bi, bj) {
+  const key = `${what}:${region}:${bi}_${bj}`; if (blocks.has(key)) return blocks.get(key);
   const p = (async () => {
-    const dir = join(root, 'data/raw', `bounds-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
+    const dir = join(root, 'data/raw', `${what}-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
     await rawPull(relative(RAW, file));   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
     let data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
     if (!data) {
       const m = 30, [n, w] = F.toLatLon(bi * BLOCK * SQ - m, bj * BLOCK * SQ - m), [s, e] = F.toLatLon((bi + 1) * BLOCK * SQ + m, (bj + 1) * BLOCK * SQ + m);
-      const q = `[out:json][timeout:180];way["barrier"~"^(hedge|hedge_bank|fence|wall|retaining_wall|city_wall)$"](${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)});out tags geom;`;
+      const q = `[out:json][timeout:180];${select(`(${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)})`)}out tags geom;`;
       for (let tries = 0; ; tries++) {
         const wait = lastQuery + 1500 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
         lastQuery = Date.now();
         const r = await fetch(OVERPASS, { method: 'POST', headers: { 'user-agent': UA, 'content-type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) }).catch(() => null);
         if (r?.ok) { const t = await r.text(); try { data = JSON.parse(t); break; } catch { /* a timeout page: try again */ } }
-        if (tries >= 5) throw new Error(`Overpass: ${r?.status} for block ${bi}_${bj}`);
+        if (tries >= 5) throw new Error(`Overpass: ${r?.status} for ${what} block ${bi}_${bj}`);
         await new Promise(res => setTimeout(res, 5000 * (tries + 1)));
       }
       writeFileSync(file, JSON.stringify(data)); await rawKeep(relative(RAW, file));
     }
-    return data.elements.filter(e => e.type === 'way' && e.geometry).map(e => ({ tags: e.tags ?? {}, pts: e.geometry.map(g => F.toGame(g.lat, g.lon)) }));
+    return data.elements;
   })();
   blocks.set(key, p); return p;
 }
+// OSM's barriers (ways), a block of BLOCK squares each way a query
+const blockWays = async (region, F, bi, bj) => (await blockQuery('bounds', b => `way["barrier"~"^(hedge|hedge_bank|fence|wall|retaining_wall|city_wall)$"]${b};`, region, F, bi, bj))
+  .filter(e => e.type === 'way' && e.geometry).map(e => ({ tags: e.tags ?? {}, pts: e.geometry.map(g => F.toGame(g.lat, g.lon)) }));
+// its gates and stiles (nodes) and paths across country (ways)
+const blockAccess = async (region, F, bi, bj) => {
+  const els = await blockQuery('access', b => `(node["barrier"~"^(gate|lift_gate|stile|kissing_gate|swing_gate)$"]${b};way["highway"~"^(footway|path|bridleway)$"]${b};);`, region, F, bi, bj);
+  return {
+    nodes: els.filter(e => e.type === 'node').map(e => { const [x, z] = F.toGame(e.lat, e.lon); return { tags: e.tags ?? {}, x, z }; }),
+    paths: els.filter(e => e.type === 'way' && e.geometry).map(e => ({ tags: e.tags ?? {}, pts: e.geometry.map(g => F.toGame(g.lat, g.lon)) })),
+  };
+};
 
 /** One square's text with its fences, walls and (without LIDAR) hedges from data, and what was added. */
 async function remake(key, text, region, F) {
@@ -78,25 +90,31 @@ async function remake(key, text, region, F) {
     const kept = fromCanopy.filter(d => !near(d, osmHedges));
     grown = kept.length; hedges = [...osmHedges, ...kept];
   }
-  const keep = lines.slice(1).filter(l => l && l[0] !== 'B' && (lidar || l[0] !== 'H'));
-  const out = [...keep, ...(hedges ?? []).map(d => hedgeLine(d, si, sj)), ...bounds.map(b => boundLine(b, si, sj))];
-  head.bounds = `${bounds.length} fences and walls from OSM (barrier=*, through Overpass) by tools/line/bounds.mjs${lidar ? '; hedges as built' : `; hedges: ${osmHedges.length} OSM's, ${grown} along field edges where the canopy height map shows them growing (no more by rule)`}`;
-  return { text: [JSON.stringify(head), ...out].join('\n') + '\n', bounds: bounds.length, hedges: hedges?.length ?? null };
+  const keep = lines.slice(1).filter(l => l && l[0] !== 'B' && l[0] !== 'G' && (lidar || l[0] !== 'H'));
+  // the gates and stiles on them: OSM's, and an x where a path crosses one with none mapped
+  const ptsOf = f => { const o = []; for (let k = 0; k < f.length; k += 2) o.push([f[k], f[k + 1]]); return o; };
+  const allHedges = hedges ?? decodeWorld(key, text).hedges.map(h => ({ pts: ptsOf(h.pts) }));
+  const acc = await blockAccess(region, F, Math.floor(si / BLOCK), Math.floor(sj / BLOCK));
+  const { gates, mapped, crossings } = squareAccess(acc.nodes, acc.paths, [...bounds.map(b => b.pts), ...allHedges.map(h => h.pts)], si, sj);
+  const out = [...keep, ...(hedges ?? []).map(d => hedgeLine(d, si, sj)), ...bounds.map(b => boundLine(b, si, sj)), ...gates.map(g => gateLine(g, si, sj))];
+  if (gates.length) head.v = Math.max(+(head.v ?? 2), 4);
+  head.bounds = `${bounds.length} fences and walls from OSM (barrier=*, through Overpass) by tools/line/bounds.mjs; ${mapped} gates and stiles from OSM and ${crossings} paths' crossings${lidar ? '; hedges as built' : `; hedges: ${osmHedges.length} OSM's, ${grown} along field edges where the canopy height map shows them growing (no more by rule)`}`;
+  return { text: [JSON.stringify(head), ...out].join('\n') + '\n', bounds: bounds.length, hedges: hedges?.length ?? null, gates: gates.length };
 }
 
 async function pool(items, fn) { let i = 0; await Promise.all(Array.from({ length: POOL }, async () => { while (i < items.length) { const k = items[i++]; await fn(k); } })); }
 
 async function runSet(name, region, keys, read, write) {
   const O = net.regions[region]?.origin; if (!O) throw new Error(`no region ${region}`);
-  const F = frame(O); let done = 0, nb = 0, nh = 0, rehedged = 0; const t0 = Date.now();
+  const F = frame(O); let done = 0, nb = 0, nh = 0, ng = 0, rehedged = 0; const t0 = Date.now();
   // the blocks in order, so the queries run one after another as the squares want them
   keys = [...keys].sort((a, b) => { const [ai, aj] = a.split('_').map(Number), [bi, bj] = b.split('_').map(Number); return Math.floor(ai / BLOCK) - Math.floor(bi / BLOCK) || Math.floor(aj / BLOCK) - Math.floor(bj / BLOCK); });
   await pool(keys, async key => {
     const text = await read(key); if (text == null) return;
-    const r = await remake(key, text, region, F); write(key, r.text); nb += r.bounds; if (r.hedges != null) { nh += r.hedges; rehedged++; }
+    const r = await remake(key, text, region, F); write(key, r.text); nb += r.bounds; ng += r.gates; if (r.hedges != null) { nh += r.hedges; rehedged++; }
     if (++done % 25 === 0) process.stdout.write(` ${done}/${keys.length}`);
   });
-  console.log(`\n${name}: ${nb} fences and walls from OSM; ${rehedged} squares' hedges from OSM and the canopy (${nh}); ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  console.log(`\n${name}: ${nb} fences and walls from OSM; ${ng} gates, stiles and paths' crossings; ${rehedged} squares' hedges from OSM and the canopy (${nh}); ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
 
 async function runLine(line, upload) {

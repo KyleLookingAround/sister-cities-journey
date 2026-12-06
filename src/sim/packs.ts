@@ -117,9 +117,9 @@ export interface BuildStyle {
    *  meadow (pasture the rest), and its grass's palette. */
   land?: LandStyle;
   /** The boundaries by rule (src/render/world/bounds.ts BoundStyle): field edges by kind (and above a height), gardens'
-   *  back fences, dividers and fronts, sheds (and those again by the houses' era: old, between), and what a mapped
+   *  back fences, dividers and fronts, sheds (and those again by the houses' era: old, between), what a path crossing a boundary with nothing mapped gets (a stile, a kissing gate, a gate or a gap), and what a mapped
    *  fence or wall of no stated kind is. Letters are BoundKind's. */
-  bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number>; wall?: string }; garden?: GardenStyle & { eras?: { old?: GardenStyle; between?: GardenStyle } }; fence?: string; wall?: string };
+  bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number>; wall?: string }; garden?: GardenStyle & { eras?: { old?: GardenStyle; between?: GardenStyle } }; crossing?: Record<string, number>; fence?: string; wall?: string };
   /** Bridges (src/render/world/bridges.ts): what a road bridge, a main road's, a footbridge, another railway's and an
    *  aqueduct are built of. */
   bridges?: { road?: BridgeMat; main?: BridgeMat; foot?: BridgeMat; rail?: BridgeMat; water?: BridgeMat };

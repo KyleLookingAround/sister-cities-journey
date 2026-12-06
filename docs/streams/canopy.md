@@ -10,10 +10,11 @@
 
 - **Gardens by the houses' era** (6 December 2026): the garden kinds by the house's era where the pack gives one (`build.bounds.garden.eras`), the era read from its form (`eraOf` in `src/render/world/bounds.ts`): a terrace old (brick yard walls and dividers, low walls and railings in front), a pair of semis or a hipped house between the wars (close-board and privet). Other houses keep the garden's mix: of the slice's 25,800 houses 18,300 are outlines OSM hasn't told apart, median 84 m², as often a pair of semis drawn as one as a detached house, so nothing says they're newer. Britain's and the Nord's packs carry eras.
 - **Trees and hedges by rule for lines with no built scenery** (6 December 2026): `canopyRule` (`src/render/canopy-rule.ts`; docs/DATA.md, Trees and hedges by rule) from the open map tiles' areas: woods in stands of their own height, scrub, parks, mapped fields hedged in the pack's share and big ones split into fields, hedgerow trees, garden trees. The world-on-device stream wires it into the tier-0 scenery. Measured wired in, phone-low: Davenport (tier0-osm) 626,090 triangles against 626,376 before, the Hope Valley near Hope 496,610 against 503,872, with the same calls; desktop-high there +2 calls for the hedges.
+- **Gates and stiles from the map** (6 December 2026): OSM's gates, stiles and kissing gates on the mapped hedges and walls, and where a footpath crosses one with none mapped, a stile, kissing gate, gate or gap by the pack (`tools/line/barriers.mjs` squareAccess, G lines; docs/DATA.md, Fences, walls and hedges). 577 in the bundled squares (449 gates, 7 kissing gates, 2 swing gates, 119 paths' crossings); the hosted lines with the junctions stream's next upload.
 
 ## Next
 
-- Stiles, and gates in mapped hedges and walls: both need OSM's nodes (barrier=gate, stile) and footpaths in the tiles, a re-upload with the junctions stream.
+- The hosted lines' gates and stiles: `node tools/line/bounds.mjs --line <id> --upload`, with the junctions stream.
 - Far crowns as impostors: at Levenshulme the far trees are about 32k triangles of 1.47M, so they'd give back 20k at most; not worth it yet.
 - A newer era for gardens (open-plan fronts) once the tiles carry OSM's `start_date` or `building:age`, or a house's age by its street's.
 

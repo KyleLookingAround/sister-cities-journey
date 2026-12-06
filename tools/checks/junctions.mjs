@@ -2,12 +2,13 @@
 // does so on a bridge or viaduct carrying the line, under an overbridge, over a tunnel, or at a level crossing the
 // corridor has (OSM's railway=level_crossing, tools/line/junctions.mjs), never through the rails at their level with
 // nothing there; every level crossing has its point and the road's line where OSM maps it; the squares carry the roads on
-// bridges and the waterways mapped as lines (format v3, tools/line/junctions.mjs), and each road bridge decodes with a
+// bridges and the waterways mapped as lines (format v3, tools/line/junctions.mjs), the gates and stiles (v4, tools/line/
+// bounds.mjs) in their squares with a kind and a direction, and each road bridge decodes with a
 // width and two ends; the squares by the coast carry the sea closed from OSM's coastline (tools/line/coast.mjs): open
 // water within 120 m of the line at Dawlish, the sea wall before Teignmouth and Blackpool's promenade, none at Stockport; and the
 // bridge rule draws a deck between its ends, never under the ground it crosses. No browser
 // (the hosted squares are fetched, and cached in data/raw/junction-tiles/).
-// Covers: tools/line/coast.mjs src/render/junctions.ts src/render/world/bridges.ts src/render/world/tiles.ts src/render/terrain.ts src/render/landmarks.ts src/render/tier0/osm.ts src/render/tier0/scenery.ts tools/line/junctions.mjs tools/osm-to-world.mjs tools/line/core.mjs src/data/network/corridors/*.json src/data/world/*.txt src/data/regions/*/tiles.json
+// Covers: tools/line/coast.mjs tools/line/bounds.mjs tools/line/barriers.mjs src/render/junctions.ts src/render/world/bridges.ts src/render/world/tiles.ts src/render/terrain.ts src/render/landmarks.ts src/render/tier0/osm.ts src/render/tier0/scenery.ts tools/line/junctions.mjs tools/osm-to-world.mjs tools/line/core.mjs src/data/network/corridors/*.json src/data/world/*.txt src/data/regions/*/tiles.json
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { register } from 'tsx/esm/api';
@@ -51,7 +52,7 @@ export default async function ({ ok, root }) {
   }
   const seg = (ax, az, bx, bz, cx, cz, dx, dz) => { const r1 = bx - ax, r2 = bz - az, s1 = dx - cx, s2 = dz - cz, den = r1 * s2 - r2 * s1; if (Math.abs(den) < 1e-9) return null; const t = ((cx - ax) * s2 - (cz - az) * s1) / den, u = ((cx - ax) * r2 - (cz - az) * r1) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? { t, x: ax + r1 * t, z: az + r2 * t } : null; };
 
-  let v3 = 0, bridges = 0, badBridges = 0;
+  let v3 = 0, bridges = 0, badBridges = 0, gates = 0; const badGates = [];
   for (const [id, allowed] of Object.entries(SAMPLE)) {
     const file = join(R, 'network/corridors', id + '.json'); if (!existsSync(file)) { ok(`junctions: ${id} is in the network`, false, 'no corridor'); continue; }
     const c = JSON.parse(readFileSync(file, 'utf8')), O = net.regions[c.region]?.origin, kLon = 111320 * Math.cos(O.lat * Math.PI / 180);
@@ -65,6 +66,8 @@ export default async function ({ ok, root }) {
       const t = all.get(k); if (!t) continue;
       const s = await text(t); if (!s) continue;
       const sq = decodeWorld(k, s); if (+(sq.head.v ?? 2) >= 3) v3++;
+      const [gi, gj] = k.split('_').map(Number);
+      for (const g of sq.gates ?? []) { gates++; if (!'gwksx'.includes(g.kind) || g.x < gi * 1000 - 1 || g.x > gi * 1000 + 1001 || g.z < gj * 1000 - 1 || g.z > gj * 1000 + 1001 || !(g.yaw >= 0 && g.yaw < Math.PI)) badGates.push(`${k} ${g.kind}`); }
       for (const b of sq.bridges ?? []) { bridges++; if (!(b.w > 0 && b.pts.length >= 4)) badBridges++; }
       for (const cv of sq.cover) {
         if (cv.cls !== 'r') continue;
@@ -105,6 +108,7 @@ export default async function ({ ok, root }) {
     ok(`junctions: ${want ? 'the sea within 120 m of the line' : 'no sea by the line'} at ${name}`, want ? near <= 120 : near > 120, near === Infinity ? 'no sea in the squares round it' : `nearest sea ${Math.round(near)} m`);
   }
   ok('junctions: the squares carry the roads on bridges and waterways (format v3)', v3 > 0, `${v3} squares in v3`);
+  ok('junctions: the squares\' gates and stiles (G lines, v4) decode in their squares with a kind and a direction', badGates.length === 0, `${gates} gates; ${badGates.slice(0, 6).join(', ')}`);
   ok('junctions: every road on a bridge has a width and two ends', bridges > 0 && badBridges === 0, `${bridges} bridges, ${badBridges} bad`);
   // the rule: a deck straight between its ends over a dip (a river 4 m down), never under the ground at the ends
   const b = new Builder(), ground = (x) => (Math.abs(x) < 10 ? -4 : 0), tris = drawBridge(b, { w: 8, pts: [-14, 0, 14, 0] }, (x) => ground(x), 'brick');
