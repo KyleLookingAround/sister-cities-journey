@@ -15,7 +15,7 @@ const net = JSON.parse(readFileSync(join(R, 'network.json'), 'utf8'));
 /** Corridors with calls off their platforms, still to be put right (6 December 2026, measured in the region's frame:
  *  the route builder's lines at Euxton Balshaw Lane, Stone, Atherstone, New Street and Sheffield; the Channel line at
  *  Paris Gare du Nord). */
-const KNOWN = new Set('birmingham-new-street-stafford preston-crewe stafford-rugby hazel-grove-sheffield paris-gare-du-nord-london-st-pancras-international stoke-on-trent-rugeley-trent-valley stafford-birmingham-new-street'.split(' '));
+const KNOWN = new Set('birmingham-new-street-stafford hazel-grove-sheffield paris-gare-du-nord-london-st-pancras-international stoke-on-trent-rugeley-trent-valley'.split(' '));
 
 const far: string[] = [], fixed: string[] = [];
 const offBy = new Map<string, boolean>();
