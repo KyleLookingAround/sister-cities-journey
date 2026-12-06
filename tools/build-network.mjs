@@ -37,7 +37,18 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync 
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { root } from './osm-fetch.mjs';
-import { COUNTRIES, OPERATOR_NOW, runTimes, slug as coreSlug, hash } from './line/core.mjs';
+import { COUNTRIES as CORE_COUNTRIES, OPERATOR_NOW, runTimes, slug as coreSlug, hash } from './line/core.mjs';
+/** The countries only the skeleton has (the built lines' are tools/line/core.mjs's): which side trains run, the language,
+ *  fares, the usual operator and staff, and the units by kind, from memory. */
+const COUNTRIES = { ...CORE_COUNTRIES,
+  HU: { running: 'right', lang: 'hu-HU', currency: 'Ft ', fare: { base: 300, perKm: 25 }, operator: 'MÁV-START', staff: 'jegyvizsgáló',
+    units: { electric: { unit: 'Stadler FLIRT', cars: 5, vmax: 100, accel: 0.9 }, diesel: { unit: 'Bz motor car', cars: 1, vmax: 50, accel: 0.5 }, fast: { unit: 'Railjet', cars: 7, vmax: 143, accel: 0.45 }, long: { unit: 'MÁV InterCity carriages', cars: 7, vmax: 100, accel: 0.4 } } },
+  SI: { running: 'right', lang: 'sl-SI', currency: '€', fare: { base: 1.5, perKm: 0.08 }, operator: 'Slovenske železnice', staff: 'sprevodnik',
+    units: { electric: { unit: 'Stadler FLIRT (SŽ 510)', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'Stadler FLIRT (SŽ 610)', cars: 3, vmax: 87, accel: 0.8 }, fast: { unit: 'SŽ 310 Pendolino', cars: 3, vmax: 124, accel: 0.5 }, long: { unit: 'SŽ InterCity carriages', cars: 5, vmax: 100, accel: 0.4 } } },
+  HR: { running: 'right', lang: 'hr-HR', currency: '€', fare: { base: 1.5, perKm: 0.07 }, operator: 'HŽ Putnički prijevoz', staff: 'kondukter',
+    units: { electric: { unit: 'HŽ 6112', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'HŽ 7023', cars: 3, vmax: 75, accel: 0.7 }, fast: { unit: 'HŽ 7123 tilting', cars: 3, vmax: 100, accel: 0.6 }, long: { unit: 'HŽ InterCity carriages', cars: 5, vmax: 100, accel: 0.4 } } },
+  GR: { running: 'left', lang: 'el-GR', currency: '€', fare: { base: 1.8, perKm: 0.08 }, operator: 'Hellenic Train', staff: 'ελεγκτής',
+    units: { electric: { unit: 'Siemens Desiro (460)', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'Stadler GTW (560)', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'ETR 470', cars: 9, vmax: 124, accel: 0.45 }, long: { unit: 'Hellenic Train carriages', cars: 6, vmax: 100, accel: 0.4 } } } };
 import { prepareCountry, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
 
 register();
@@ -82,6 +93,12 @@ const RULES = {
   IE: { pbf: 'ireland', levels: ['6'], names: ['name:en', 'name:ga'] },
   FI: { pbf: 'finland', levels: ['6', '4'], local: ['name:fi'], names: ['name:en', 'name:sv', 'name:se'] },
   SK: { pbf: 'slovakia', levels: ['4'], names: ['name:en', 'name:hu', 'name:de'] },
+  // (OpenStreetMap France serves no extract of these four, and Geofabrik is out of this container's reach: geo2day's daily
+  // country extracts, the same OpenStreetMap data)
+  HU: { pbf: 'hungary', url: 'https://geo2day.com/europe/hungary.pbf', levels: ['6'], names: ['name:en', 'name:de', 'name:sk', 'name:ro', 'name:hr'] },
+  SI: { pbf: 'slovenia', url: 'https://geo2day.com/europe/slovenia.pbf', levels: ['5', '6', '4'], names: ['name:en', 'name:it', 'name:hu', 'name:de'] },
+  HR: { pbf: 'croatia', url: 'https://geo2day.com/europe/croatia.pbf', levels: ['6'], names: ['name:en', 'name:it', 'name:hu', 'name:sr'] },
+  GR: { pbf: 'greece', url: 'https://geo2day.com/europe/greece.pbf', levels: ['5', '4'], names: ['name:en', 'name:el-Latn', 'int_name'] },
 };
 for (const cc of CCS) if (!RULES[cc] || !COUNTRIES[cc]) { console.error(`no skeleton rules for ${cc} yet`); process.exit(1); }
 /** The skeleton's announcements by language: {op}, {to}, {calls} and {next} filled in (from memory of each country's). */
@@ -99,6 +116,10 @@ const ANNOUNCE = {
   'pl-PL': { board: 'Witamy w pociągu {op} do stacji {to}. Pociąg zatrzymuje się na stacjach {calls}.', next: 'Następna stacja: {next}.', last: 'Następna stacja: {next}, stacja końcowa. Prosimy o zabranie bagażu. Dziękujemy za podróż z {op}.', and: ' i ' },
   'en-IE': { board: 'Welcome aboard this {op} service to {to}. This train will call at {calls}.', next: 'The next station is {next}.', last: 'We will shortly be arriving at {next}, where this train terminates. Please remember to take all your belongings with you. Thank you for travelling with {op}.', and: ' and ' },
   'fi-FI': { board: 'Tervetuloa {op}:n junaan, määränpää {to}. Juna pysähtyy asemilla {calls}.', next: 'Seuraava asema: {next}.', last: 'Seuraava asema: {next}, pääteasema. Muistathan ottaa matkatavarasi mukaan. Kiitos, että matkustit {op}:n kanssa.', and: ' ja ' },
+  'hu-HU': { board: 'Üdvözöljük a(z) {op} {to} felé közlekedő vonatán. A vonat megáll: {calls}.', next: 'Következő állomás: {next}.', last: 'Következő állomás: {next}, a vonat végállomása. Kérjük, ne hagyják csomagjaikat a vonaton. Köszönjük, hogy a(z) {op} szolgáltatását választották.', and: ' és ' },
+  'sl-SI': { board: 'Dobrodošli na vlaku {op} proti {to}. Vlak ustavlja na postajah {calls}.', next: 'Naslednja postaja: {next}.', last: 'Naslednja postaja: {next}, končna postaja. Ne pozabite svoje prtljage. Hvala, da potujete z {op}.', and: ' in ' },
+  'hr-HR': { board: 'Dobro došli u vlak {op} za {to}. Vlak staje na kolodvorima {calls}.', next: 'Sljedeći kolodvor: {next}.', last: 'Sljedeći kolodvor: {next}, završni kolodvor. Ne zaboravite svoju prtljagu. Hvala što putujete s {op}.', and: ' i ' },
+  'el-GR': { board: 'Καλώς ήρθατε στο τρένο της {op} για {to}. Το τρένο σταματά στους σταθμούς {calls}.', next: 'Επόμενος σταθμός: {next}.', last: 'Επόμενος σταθμός: {next}, τέρμα διαδρομής. Μην ξεχνάτε τις αποσκευές σας. Ευχαριστούμε που ταξιδέψατε με την {op}.', and: ' και ' },
   'sk-SK': { board: 'Vitajte vo vlaku {op} do stanice {to}. Vlak zastavuje v staniciach {calls}.', next: 'Nasledujúca stanica: {next}.', last: 'Nasledujúca stanica: {next}, konečná stanica. Nezabudnite si svoju batožinu. Ďakujeme, že cestujete s {op}.', and: ' a ' },
   'sv-SE': { board: 'Välkommen ombord på {op}s tåg mot {to}. Tåget stannar i {calls}.', next: 'Nästa station: {next}.', last: 'Nästa station: {next}, där tåget slutar. Glöm inte ditt bagage. Tack för att du reser med {op}.', and: ' och ' },
   'nb-NO': { board: 'Velkommen om bord på {op}s tog til {to}. Toget stopper på {calls}.', next: 'Neste stasjon: {next}.', last: 'Neste stasjon: {next}, endestasjon. Husk bagasjen din. Takk for at du reiste med {op}.', and: ' og ' },
@@ -107,10 +128,10 @@ const ANNOUNCE = {
 for (const [a, b] of [['fr-BE', 'fr-FR'], ['fr-CH', 'fr-FR'], ['fr-LU', 'fr-FR'], ['nl-BE', 'nl-NL'], ['it-CH', 'it-IT']]) ANNOUNCE[a] = ANNOUNCE[b];
 /** An operator OSM names in long or several languages, as passengers know it (from memory, 2026). */
 /** The national and regional operators, whose tourist services run to a timetable like any other. */
-const KNOWN_OPS = /(?<!\p{L})(SBB|RhB|Rhätische|MGB|Matterhorn|BLS|Vy|NSB|SJ|ÖBB|DB|SNCF|Renfe|FGC|Ferrocarrils|Trenitalia|CP|České dráhy|PKP|DSB|NS|SNCB|NMBS|CFL|VR|ZSSK|Iarnród Éireann|Irish Rail)(?!\p{L})/u;
+const KNOWN_OPS = /(?<!\p{L})(SBB|RhB|Rhätische|MGB|Matterhorn|BLS|Vy|NSB|SJ|ÖBB|DB|SNCF|Renfe|FGC|Ferrocarrils|Trenitalia|CP|České dráhy|PKP|DSB|NS|SNCB|NMBS|CFL|VR|ZSSK|Iarnród Éireann|Irish Rail|MÁV|GYSEV|SŽ|HŽ|Hellenic Train)(?!\p{L})/u;
 const OPERATORS = { 'NMBS/SNCB': 'SNCB', 'SNCB/NMBS': 'SNCB', 'NMBS': 'SNCB', 'Nederlandse Spoorwegen': 'NS', 'Société Nationale des Chemins de fer Luxembourgeois': 'CFL',
   'Thalys': 'Eurostar', 'Thalys International': 'Eurostar', 'Trenitalia S.p.A.': 'Trenitalia', 'Renfe Viajeros': 'Renfe', 'Renfe Operadora': 'Renfe', 'Danske Statsbaner': 'DSB',
-  'Schweizerische Bundesbahnen SBB': 'SBB', 'Comboios de Portugal': 'CP', 'CP - Comboios de Portugal': 'CP', 'České dráhy, a.s.': 'České dráhy', 'ČD': 'České dráhy', 'PKP Intercity S.A.': 'PKP Intercity', 'Statens järnvägar': 'SJ', 'Vy Tog': 'Vy', 'Irish Rail': 'Iarnród Éireann', 'Iarnrod Eireann': 'Iarnród Éireann', 'VR-Yhtymä Oy': 'VR', 'VR Group': 'VR', 'Železničná spoločnosť Slovensko': 'ZSSK', 'Železničná spoločnosť Slovensko, a.s.': 'ZSSK', 'NSB': 'Vy', 'Norges Statsbaner': 'Vy', 'SBB CFF FFS': 'SBB', 'ÖBB-Personenverkehr AG': 'ÖBB', 'ÖBB Personenverkehr': 'ÖBB', 'Österreichische Bundesbahnen': 'ÖBB',
+  'Schweizerische Bundesbahnen SBB': 'SBB', 'Comboios de Portugal': 'CP', 'CP - Comboios de Portugal': 'CP', 'České dráhy, a.s.': 'České dráhy', 'ČD': 'České dráhy', 'PKP Intercity S.A.': 'PKP Intercity', 'Statens järnvägar': 'SJ', 'Vy Tog': 'Vy', 'Irish Rail': 'Iarnród Éireann', 'Iarnrod Eireann': 'Iarnród Éireann', 'VR-Yhtymä Oy': 'VR', 'VR Group': 'VR', 'Železničná spoločnosť Slovensko': 'ZSSK', 'Železničná spoločnosť Slovensko, a.s.': 'ZSSK', 'MÁV-START Zrt.': 'MÁV-START', 'MÁV Személyszállítási Zrt.': 'MÁV-START', 'Slovenske železnice, d.o.o.': 'Slovenske železnice', 'HŽ Putnički prijevoz d.o.o.': 'HŽ Putnički prijevoz', 'TRAINOSE': 'Hellenic Train', 'ΤΡΑΙΝΟΣΕ': 'Hellenic Train', 'NSB': 'Vy', 'Norges Statsbaner': 'Vy', 'SBB CFF FFS': 'SBB', 'ÖBB-Personenverkehr AG': 'ÖBB', 'ÖBB Personenverkehr': 'ÖBB', 'Österreichische Bundesbahnen': 'ÖBB',
   'DB Regio AG': 'DB Regio', 'DB Fernverkehr AG': 'DB Fernverkehr', 'SNCF Voyageurs': 'SNCF', 'Rhätische Bahn': 'RhB', 'Rhaetian Railway': 'RhB', 'Matterhorn Gotthard Bahn': 'MGB' };
 /** Those that run the track, never the trains: the brand, or the country's operator, instead. */
 const INFRA = /^(Infraestruturas de Portugal|Správa železnic|PKP Polskie Linie Kolejowe( S\.A\.)?|PKP PLK|Trafikverket|Bane NOR|Network Rail|DB (InfraGO|Netz)( AG)?|DB InfraGO AG|SNCF Réseau|Infrabel|ProRail|RFI|Rete Ferroviaria Italiana|Adif|Banedanmark|ÖBB-Infrastruktur( AG)?|CFL Infrastructure)$/i;
@@ -122,7 +143,7 @@ for (const cc of CCS) {
   if (!existsSync(pbf) || args.includes('--fetch')) {
     mkdirSync(join(raw, 'pbf'), { recursive: true });
     console.log(`${cc}: downloading ${RULES[cc].pbf}-latest.osm.pbf`);
-    execFileSync('curl', ['-s', '-f', '--retry', '4', '-o', `${pbf}.part`, `${EXTRACTS}/${RULES[cc].pbf}-latest.osm.pbf`], { stdio: 'inherit' }); renameSync(`${pbf}.part`, pbf);
+    execFileSync('curl', ['-s', '-f', '-L', '--retry', '4', '-o', `${pbf}.part`, RULES[cc].url ?? `${EXTRACTS}/${RULES[cc].pbf}-latest.osm.pbf`], { stdio: 'inherit' }); renameSync(`${pbf}.part`, pbf);
   }
   const R = RULES[cc];
   prepareCountry(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), t => (t.admin_level === '2' && t['ISO3166-1'] === cc) || R.levels.includes(t.admin_level) || (R.ceremonial && t.boundary === 'ceremonial') || (R.one && t.admin_level === '6'), args.includes('--fetch'));

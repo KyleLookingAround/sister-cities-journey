@@ -52,7 +52,10 @@ const SKEL_REGIONS = new WeakMap<NetworkDef, Set<string>>();
 const aliasOf = (net: NetworkDef, id: string): string => ALIAS.get(net)?.get(id) ?? id;
 const slugOf = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '');
 /** The letters a name's accents can't be taken off, spelt out (København, Kobenhavn; Gießen, Giessen). */
-export const translit = (s: string): string => s.replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th');
+/** Greek spelt in Latin letters for an id (ELOT 743, simplified: Αθήνα, athina; Θεσσαλονίκη, thessaloniki). */
+const GREEK: Record<string, string> = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'y', φ: 'f', χ: 'ch', ψ: 'ps', ω: 'o' };
+const greek = (s: string): string => (/[\u0370-\u03ff]/.test(s) ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ου/g, 'ou').replace(/[α-ως]/g, c => GREEK[c] ?? c) : s);
+export const translit = (s: string): string => greek(s).replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th');
 /** A name's id, as the skeleton builder makes it (tools/line/core.mjs, slug, after translit): Köln Hauptbahnhof,
  *  koln-hauptbahnhof. */
 export const slugId = (s: string): string => translit(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
