@@ -104,15 +104,10 @@
     "perKm": 0.31
    },
    "credits": [
-    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.",
-    "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
+    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
    ],
    "note": "Built by tools/build-line.mjs for london-paris: its origin the one asked for, its tiles the line's set (src/data/regions/london-paris/). The morning: the passenger at the first station at 10:00.",
-   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
-   "more": [
-    "paris-metro-4",
-    "paris-metro-6"
-   ]
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
   },
   "fuerth": {
    "name": "Fürth and Nuremberg",
@@ -8876,6 +8871,12 @@
    "lang": "en-GB",
    "staff": "conductor",
    "note": "From OpenStreetMap's route relation 20686442."
+  },
+  "TER": {
+   "country": "GB",
+   "lang": "fr-FR",
+   "staff": "conductor",
+   "note": "From OpenStreetMap's route relation 5926451."
   }
  },
  "units": {
@@ -19918,11 +19919,13 @@
    "id": "eurostar-fast-london-st-pancras-international-paris-gare-du-nord",
    "corridor": "london-st-pancras-international-paris-gare-du-nord",
    "path": "main",
+   "relation": 2905896,
    "service": {
     "operator": "Eurostar",
     "headsign": "Paris Gare du Nord",
     "unit": "High-speed train",
     "cars": 8,
+    "kind": "high-speed",
     "lang": "en-GB",
     "origin": "London St. Pancras",
     "note": "From OpenStreetMap's route relation 2905896 (Eurostar : London → Paris, ref ES, operator Eurostar International Ltd): who runs it (Eurostar now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -19935,8 +19938,8 @@
     },
     {
      "place": "paris-gare-du-nord",
-     "platform": "41;43",
-     "arr": 53
+     "platform": "10",
+     "arr": 52
     }
    ],
    "minutes": [
@@ -19973,14 +19976,93 @@
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
+   "id": "southeastern-semi-fast-london-st-pancras-international-ashford-international-5",
+   "corridor": "london-st-pancras-international-paris-gare-du-nord",
+   "path": "main",
+   "relation": 22432042,
+   "service": {
+    "operator": "Southeastern",
+    "headsign": "Margate",
+    "unit": "Class 323",
+    "cars": 3,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London St Pancras",
+    "note": "From OpenStreetMap's route relation 22432042 (London St Pancras - Margate, operator Southeastern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-st-pancras-international",
+     "platform": "12",
+     "dep": 0
+    },
+    {
+     "place": "stratford-international",
+     "arr": 6,
+     "dep": 7
+    },
+    {
+     "place": "ebbsfleet-international",
+     "platform": "1",
+     "arr": 17,
+     "dep": 18
+    },
+    {
+     "place": "ashford-international",
+     "arr": 33
+    }
+   ],
+   "minutes": [
+    10
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Southeastern service to Margate. This train will call at Stratford International, Ebbsfleet International and Ashford International."
+    },
+    {
+     "when": {
+      "approach": "stratford-international"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Stratford International."
+    },
+    {
+     "when": {
+      "approach": "ebbsfleet-international"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Ebbsfleet International."
+    },
+    {
+     "when": {
+      "approach": "ashford-international"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Ashford International."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
    "id": "eurostar-fast-paris-gare-du-nord-london-st-pancras-international",
    "corridor": "paris-gare-du-nord-london-st-pancras-international",
    "path": "main",
+   "relation": 2905798,
    "service": {
     "operator": "Eurostar",
     "headsign": "London St Pancras",
     "unit": "High-speed train",
     "cars": 8,
+    "kind": "high-speed",
     "lang": "fr-FR",
     "origin": "Paris Gare du Nord",
     "note": "From OpenStreetMap's route relation 2905798 (Eurostar : Paris → London, ref ES, operator Eurostar International Ltd): who runs it (Eurostar now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -19988,12 +20070,13 @@
    "calls": [
     {
      "place": "paris-gare-du-nord",
+     "platform": "5;6",
      "dep": 0
     },
     {
      "place": "london-st-pancras-international",
      "platform": "11",
-     "arr": 52
+     "arr": 51
     }
    ],
    "minutes": [
@@ -20016,14 +20099,80 @@
       "approach": "london-st-pancras-international"
      },
      "lang": "en-GB",
-     "text": "The next station is London St. Pancras International. Doors will open on the left side."
+     "text": "The next station is London St. Pancras International. Doors will open on the right side."
     },
     {
      "when": {
       "approach": "london-st-pancras-international"
      },
      "lang": "fr-FR",
-     "text": "Prochain arrêt : London St. Pancras International. Descente côté gauche."
+     "text": "Prochain arrêt : London St. Pancras International. Descente côté droit."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "ter-fast-paris-gare-du-nord-calais-frethun-2",
+   "corridor": "paris-gare-du-nord-london-st-pancras-international",
+   "path": "main",
+   "relation": 5926451,
+   "service": {
+    "operator": "TER",
+    "headsign": "Rang-du-Fliers - Verton - Berck",
+    "unit": "High-speed train",
+    "cars": 8,
+    "kind": "high-speed",
+    "lang": "fr-FR",
+    "origin": "Paris Gare du Nord",
+    "note": "From OpenStreetMap's route relation 5926451 (TGV InOui 261E : Paris Gare du Nord → Lille Europe → Calais - Fréthun → Boulogne-Ville → Rang-du-Fliers - Verton - Berck, ref 261E, operator SNCF Voyageurs): who runs it (TER now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "paris-gare-du-nord",
+     "platform": "5;6",
+     "dep": 0
+    },
+    {
+     "place": "lille-europe",
+     "platform": "43",
+     "arr": 24,
+     "dep": 25
+    },
+    {
+     "place": "calais-frethun",
+     "platform": "3",
+     "arr": 38
+    }
+   ],
+   "minutes": [
+    5
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "fr-FR",
+     "text": "Welcome aboard this 261E service to Rang-du-Fliers - Verton - Berck. This train will call at Lille-Europe and Calais - Fréthun."
+    },
+    {
+     "when": {
+      "approach": "lille-europe"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Lille-Europe. Descente côté gauche."
+    },
+    {
+     "when": {
+      "approach": "calais-frethun"
+     },
+     "lang": "fr-FR",
+     "text": "Prochain arrêt : Calais - Fréthun. Descente côté droit."
     }
    ],
    "condense": true,

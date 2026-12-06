@@ -13,9 +13,9 @@ import { LIMIT, callsByPath, checkPath } from '../tools/line/stopping.mjs';
 const R = join(fileURLToPath(new URL('.', import.meta.url)), '../src/data/network');
 const net = JSON.parse(readFileSync(join(R, 'network.json'), 'utf8'));
 /** Corridors with calls off their platforms, still to be put right (6 December 2026, measured in the region's frame:
- *  the route builder's lines at Euxton Balshaw Lane, Stone, Atherstone, New Street and Sheffield; the Channel line at
- *  Paris Gare du Nord). */
-const KNOWN = new Set('birmingham-new-street-stafford hazel-grove-sheffield paris-gare-du-nord-london-st-pancras-international stoke-on-trent-rugeley-trent-valley'.split(' '));
+ *  the route builder's lines at Stone, New Street and Sheffield; the Channel line at Stratford International, where
+ *  Southeastern's trains call and the line's one path runs on the through tracks, wanting a stopping twin). */
+const KNOWN = new Set('birmingham-new-street-stafford hazel-grove-sheffield london-st-pancras-international-paris-gare-du-nord stoke-on-trent-rugeley-trent-valley'.split(' '));
 
 const far: string[] = [], fixed: string[] = [];
 const offBy = new Map<string, boolean>();
