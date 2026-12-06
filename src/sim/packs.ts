@@ -135,9 +135,19 @@ export interface BuildStyle {
   note?: string;
 }
 
-/** The style pack at a point: every pack in its chain with one, merged broadest first (the deepest wins field by field). */
+/** Where no pack says otherwise, how a town is built: rendered walls and tiled roofs, mostly detached houses, as most of
+ *  Europe builds (Britain's pack gives its brick and slate terraces, the Netherlands' its brick). Without it a country
+ *  with no pack yet (Ireland, Greece, Hungary, Spain...) took the drawing's fallbacks, which were Britain's. */
+const BASE_BUILD: BuildStyle = {
+  homes: { terrace: 0.2, semi: 0.15, detached: 0.65 },
+  walls: { home: { r: 70, u: 15, s: 10, b: 5 }, shop: { r: 65, u: 20, c: 15 }, flats: { r: 50, c: 45, u: 5 }, church: { s: 55, r: 45 }, shed: { m: 80, r: 20 }, farm: { r: 50, s: 40, b: 10 } },
+  roofs: { home: { t: 85, l: 15 }, shop: { t: 75, l: 25 }, church: { t: 60, l: 40 }, farm: { t: 90, l: 10 } },
+  hip: 0.4,
+};
+/** The style pack at a point: every pack in its chain with one, merged broadest first (the deepest wins field by field),
+ *  over BASE_BUILD's homes, walls and roofs. */
 export function buildStyleAt(packs: Packs, at: LatLon): BuildStyle {
-  const out: BuildStyle = {};
+  const out: BuildStyle = { homes: { ...BASE_BUILD.homes! }, walls: { ...BASE_BUILD.walls }, roofs: { ...BASE_BUILD.roofs }, hip: BASE_BUILD.hip };
   for (const p of chainAt(packs, at)) {
     const b = packs[p]?.build; if (!b) continue;
     for (const [k, v] of Object.entries(b) as [keyof BuildStyle, unknown][]) {
