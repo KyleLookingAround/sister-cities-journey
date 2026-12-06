@@ -64,7 +64,7 @@ import { WeatherView } from './render/weather.ts';
 import { Together, buildTogetherUi, loadMode } from './together.ts';
 import { perfReport } from './render/perf.ts';
 import { Culler } from './render/cull.ts';
-import { PACKS, contextFor, withMatch } from './app/packs.ts';
+import { PACKS, contextFor, spotsFor, withMatch } from './app/packs.ts';
 import { buildStyleAt, gradeAt, metroStyleAt } from './sim/packs.ts';
 import { updateCrossings, crossingsInScene } from './render/junctions.ts';
 import { asSkeleton, dressStations } from './sim/tier0.ts';
@@ -178,7 +178,7 @@ const ground: Ground = {
 };
 // local culture on the walls (src/render/decals.ts): the packs' posters, graffiti and murals along the line and on the
 // buildings by it, each from its place's context (its packs, the map round it, the date and the day's weather)
-const decor: Decor = { packs: PACKS, quality: prefs.quality, at: (p, o) => contextFor(route, p, { ...o, weather }) };
+const decor: Decor = { packs: PACKS, quality: prefs.quality, at: (p, o) => contextFor(route, p, { ...o, weather }), spots: spotsFor(route) };
 const atlas = new DecalAtlas(prefs.quality);
 const worldDecals = new WorldDecals(route, decor, atlas, ground);
 scene.add(worldDecals.group); world?.dress(worldDecals);
@@ -975,10 +975,12 @@ window.__view = {
   },
   /** Hold the camera by a point on the line (lat, lon): `along` m along the track from it (negative behind), `across`
    *  m to its right, `up` m over the rail, looking at the point `lookUp` m over the rail (the shots of meeting places). */
-  poseAt: (lat: number, lon: number, along: number, across: number, up: number, lookUp = 2) => {
-    const q = toXZ(lat, lon, route.origin), s = j.track.nearest(q.x, q.z).s, p = j.track.at(s);
+  poseAt: (lat: number, lon: number, along: number, across: number, up: number, lookUp = 2, lookAcross = 0) => {
+    // (NaN for lat: where the train is now)
+    const q = Number.isFinite(lat) ? toXZ(lat, lon, route.origin) : { x: trainAt.x, z: trainAt.z }, s = j.track.nearest(q.x, q.z).s, p = j.track.at(s);
     const ex = p.x + p.dx * along - p.dz * across, ez = p.z + p.dz * along + p.dx * across;
-    pose = [ex, ground.railLevel(ex, ez) + up, ez, p.x, ground.railLevel(p.x, p.z) + lookUp, p.z];
+    const lx = p.x - p.dz * lookAcross, lz = p.z + p.dx * lookAcross;
+    pose = [ex, ground.railLevel(ex, ez) + up, ez, lx, ground.railLevel(p.x, p.z) + lookUp, lz];
   },
   /** For tools/linestrip.mjs, the whole line read in one go: the rail leg's chainages from the first call to the last,
    *  its stations and named features by chainage, the time the train's middle reaches a chainage, and a fixed camera
