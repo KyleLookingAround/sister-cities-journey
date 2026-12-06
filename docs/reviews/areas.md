@@ -470,3 +470,47 @@ from that work; none taken here, for the coordinator's retake):
   crossing; they read as trees, not cones. No tree stood in a view's way.
 - **`albula-winter-seat`**: the train now still stands at Preda 25 s after arriving, so the view is the platform's
   shelter and the snow beyond it, not the open snow; worth moving to 60 s when the reference is retaken.
+
+## Round 15 (6 December 2026)
+
+Asked by the coordinator: confirm junctions' fixes for round 12's Blackpool findings by eye, and review Europe's new
+work. A small tour script (a seat frame and a high frame at a few points along a journey, one page load each, seed 1,
+Low quality) rode Stockport to Paris (both rail legs), the Caledonian Sleeper from Euston to Inverness by night, Dublin
+Heuston to Cork Kent, Vienna to Budapest-Keleti and Athens to Thessaloniki. New moments `review-float-*` for the
+Blackpool floaters, near and far.
+
+### Blackpool
+
+- **Bloomfield Road**: the house that stood 12 m up stands on the ground (`review-float-bloomfield`).
+- **North Pier and Talbot Road**: nothing in the air from near or far (`review-float-north-pier-*`,
+  `review-float-talbot-*`); the canopies' posts not clearly in frame, so not confirmed by eye.
+- **Central Pier's buildings**: still three and four storey brick blocks at first (their height came from the LIDAR,
+  which the first fix didn't reach). Junctions widened the rule the same afternoon (43cc772: on a pier's deck a height
+  not stated by the map is capped at 6 m, brick turns to white render); to see once it reaches this branch.
+
+### Europe
+
+- **Stockport to Paris**: the Avanti to Euston through the Cheshire and Midlands fields, Milton Keynes' cutting walls and
+  the London terraces; the walk to St Pancras; the Eurostar waiting at platform 12, out through London, in past French
+  houses, white render under red tile. St Pancras is still a plain platform (cities' big termini, open).
+- **The Caledonian Sleeper**: dark from Crewe through Preston to Edinburgh, then Stirling, Dunblane, Gleneagles, Perth
+  and Pitlochry as the real Highland sleeper calls, day coming up before Inverness. That light at 06:27 looked wrong,
+  but the journey's date is the best time to visit Inverness (April, src/app/season.ts), when 06:27 is after sunrise;
+  the sky's sun is right for its date.
+- **Dublin to Cork, Vienna to Budapest, Athens to Thessaloniki**: the lines, stations and fields read. But every town
+  was built in northern English red brick under slate: Athens and Thessaloniki as Manchester terraces.
+
+### Fixed
+
+- **Towns in countries with no style pack**: the drawing's fallbacks for walls, roofs and the mix of homes were
+  Britain's (brick, slate, terraces), so every country without a pack (Ireland, Greece, Hungary, Spain, Portugal,
+  Poland, the Nordic countries, Italy, the Netherlands...) was built as Lancashire. `buildStyleAt` now starts from a
+  neutral base, rendered walls and tiled roofs and mostly detached houses, which any pack overrides; Britain's pack
+  already gives its brick and slate, and the Netherlands' now gives its brick terraces. Athens is cream render under
+  terracotta, Dublin rendered houses. The quick golden views show nothing new from it.
+
+### Found
+
+- **Countries still to get their own packs** (low): the base is a neutral Europe; Greece's flat roofs and concrete
+  blocks of flats, Ireland's pebble-dash and slate, Scandinavia's painted timber need packs of their own. Owner: the
+  culture stream.
