@@ -6,7 +6,8 @@
 //
 // The main API returns every node and way touching a box, with all the nodes of those ways, so boxes overlap freely.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { rawKeep, rawPull } from './rawstore.mjs';
 import { fileURLToPath } from 'node:url';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,10 +18,19 @@ const UA = 'twin-towns-express osm tools (a passenger journey on the real line)'
 export async function fetchBox(bb, dir = 'osm-route') {
   const raw = join(root, 'data/raw', dir); mkdirSync(raw, { recursive: true });
   const key = bb.map(v => v.toFixed(5)).join(','), path = join(raw, key.replace(/,/g, '_') + '.json');
+  await rawPull(`${dir}/${basename(path)}`);   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
   if (existsSync(path)) return JSON.parse(readFileSync(path, 'utf8')).elements;
   for (let tries = 0; ; tries++) {
     const r = await fetch(`${OSM}?bbox=${key}`, { headers: { 'user-agent': UA } });
-    if (r.ok) { const text = await r.text(); writeFileSync(path, text); await new Promise(res => setTimeout(res, 1000)); return JSON.parse(text).elements; }
+    if (r.ok) { const text = await r.text(); writeFileSync(path, text); await rawKeep(`${dir}/${basename(path)}`); await new Promise(res => setTimeout(res, 1000)); return JSON.parse(text).elements; }
+    // too many nodes for one answer (a city's middle; the API's limit is 50,000): the box as four quarters, each element
+    // once, cached as the whole box
+    if (r.status === 400 && bb[2] - bb[0] > 0.002) {
+      const [w, s, e, n] = bb, mx = (w + e) / 2, my = (s + n) / 2, seen = new Set(), elements = [];
+      for (const q of [[w, s, mx, my], [mx, s, e, my], [w, my, mx, n], [mx, my, e, n]])
+        for (const el of await fetchBox(q, dir)) { const k = el.type + el.id; if (!seen.has(k)) { seen.add(k); elements.push(el); } }
+      writeFileSync(path, JSON.stringify({ elements })); await rawKeep(`${dir}/${basename(path)}`); return elements;
+    }
     if (tries > 3) throw new Error(`OSM ${r.status} for ${key}`);
     await new Promise(res => setTimeout(res, 5000 * (tries + 1)));
   }
