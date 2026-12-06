@@ -5,5 +5,11 @@
   "tags": ["paris"],
   "best": { "month": 5, "why": "May, Paris in spring: bright and mild, the chestnuts in flower" },
   "metro": {"tiles": "bevel", "wall": "hall-paris-tile", "ceiling": "hall-paris-ceiling", "plate": "hall-paris-plate", "plateText": "hall-paris-plate-text", "frame": true, "note": "The Paris Métro's stations by reference: white bevelled tiles, the station's name on navy enamel plates with a white rule, from memory (the vault isn't drawn: the hall is a box)."},
-  "items": []
+  "build": {"colour": {"doors": ["#1f2a36", "#3b2a22", "#2a3b2e", "#5a1f24"], "shutters": 0.1, "shutterColours": ["#9aa3a8", "#7d8a8f"], "paint": 0.65, "paints": ["#e9e0cf", "#e3d8c4", "#ece6da"]}},
+  "grade": {"warmth": 0.1},
+  "density": {"column": 0.4},
+  "items": [
+    {"kind": "travel", "name": "Paris", "motif": "eiffel", "palette": ["#f2e8dc", "#1d4e89", "#1c1c1c", "#e2b4bd"], "text": "la ville lumière", "note": "The tower as a plain lattice shape."},
+    {"kind": "crew", "name": "PNK", "writers": ["PIGALL", "ZONE", "METRIX"], "palette": ["#ff5fa2", "#141414", "#2a3b8f", "#ffffff"], "hand": "wild", "note": "A made-up crew; its writers' names are made up."}
+  ]
 }

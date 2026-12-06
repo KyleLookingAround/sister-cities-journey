@@ -1,0 +1,34 @@
+# slice-polish
+
+## Status
+
+6 December 2026 (stage 4):
+- **Walk-ins at the two small stations.** Heaton Chapel and Levenshulme now walk in from the street by their mapped ways, by rules in tools/osm-to-walkable.mjs that apply to any station:
+  - Levels count from each station's platforms. Where the entrances are on another level, the levels between are spread from the street's ground (the LIDAR) to the platforms.
+  - A station with no level-tagged footways walks by its steps and the paths reaching its platforms, with heights from the ground.
+  - A platform-level path stopping short of the platform is joined on to it.
+  - In src/sim/walkin.ts, the train's platform is matched by its number when the mapped outline sits a few metres from the track.
+- **Cutting walls** leave a gap where a station's way passes through them (landmarks.ts).
+- **Subway shell.** Inside a shell the camera draws only what's in it (`SHELL_LAYER`: the subway, the people, posters, lights), so the track bed over the ceiling and the station building's walls no longer poke in. The background there is the tiles' colour, so a chink where two ways meet at an angle reads as wall.
+- **Crowd.** No one waiting stands within 1.6 m along of the passenger's spot, those waiting for other trains included (src/sim/crowd.ts; crowd placement was unowned and is now this stream's, by the coordinator's word).
+
+Stage 3: Stockport's subway closed in, the walk starting inside, viaduct piers kept out of the roads, slice checks for the subway. Before that: both directions equal, landmark kits, churches, fields and trees by month, depots, roads and water under viaducts (docs/reviews/slice-2026-11-30.md).
+
+## Next
+
+- **Piccadilly**, waiting on junctions' rebuilt terrain for the Oxford Road line. The walk to 13/14, and the golden views stk-concourse (the walk drops 6 m under the concourse onto grass) and rev-picc-platform (the walkway to 13/14 hangs over a platform drawn 9 m lower), all come from railLevel reading 38.8 m at 13/14 against 48.1 m in the shed. Re-walk once it's up, then walk the concourse and the platforms both ways.
+- **Heaton Chapel's track**: the corridor's main path runs about 13 m from platform 1's mapped edge, between the platforms. The stoppers run on the fast line there, so the passenger waits beside the fast track about 10 m from OSM's platform and its steps. The fix is a stopping path on the platform roads (asked the coordinator who takes it). A way in now never crosses the train's own track at less than 2.5 m above or below it.
+- **Longsight's long blank wall** (golden stk-longsight-ahead) is the depot shed this stream's depot rule keeps, seen at far detail with plain walls. A general rule for long blank walls (piers, courses, the shed cladding at far detail, the decal hook) is proposed to junctions, who own dress.ts.
+
+## Found
+
+- Levenshulme's exits are named Albert Road because OSM puts both entrances there, 8 and 11 m away (Stockport Road is 52 m off).
+- A hidden mesh can't be found by setting `visible` while the distance culler runs, nor by a material shared with the buildings: compare shots with one thing changed at a time, and check the far versions.
+
+- What showed or poked into a subway from outside (the station building's wall down to the street, the track's bed over a ceiling at rail level) is best kept out by a camera layer of its own while inside, not by hiding parts: the distance culler resets visibility as it looks.
+- An open side on a flight of stairs came from counting the platform beside the opening as a floor the flight "carries on" into. A flight's sides now ignore platforms; only its ends carry on.
+- Brown slabs along the line on every route were the ground's bank shading reading the formation's 0.6 m step as a steep bank. The slope is now read over 6 m (src/render/terrain.ts, told to junctions).
+
+## Suggestions
+
+- Walk levels follow the local rail level at each point. Where two lines at a station sit at different heights, a walkway between them jumps. A walk could take its levels from the target platform's rail instead, once rail levels at stations are trustworthy.

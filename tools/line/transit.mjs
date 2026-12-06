@@ -21,10 +21,11 @@
 //     speeds with 20 s at each stop, announcements in the local language (ANNOUNCE_TRANSIT).
 import { slug, hash, runTimes, OPERATOR_NOW } from './core.mjs';
 
-export const MODE_OF = { tram: 'tram', light_rail: 'tram', subway: 'metro', bus: 'bus', ferry: 'ferry' };
+// (a monorail: a suspension railway, the car hanging under its beam, as Wuppertal's Schwebebahn: docs/DESIGN.md, Trams and metros)
+export const MODE_OF = { tram: 'tram', light_rail: 'tram', subway: 'metro', bus: 'bus', ferry: 'ferry', monorail: 'suspended' };
 /** A relation's mode, or null for a train. */
 export const modeOf = t => MODE_OF[t?.route] ?? null;
-const TRANSIT_RAILS = new Set(['tram', 'light_rail', 'subway', 'rail', 'narrow_gauge']);
+const TRANSIT_RAILS = new Set(['tram', 'light_rail', 'subway', 'rail', 'narrow_gauge', 'monorail']);
 /** A way a city line's relation runs along: a railway's, or a road for a bus. */
 const runsOn = t => TRANSIT_RAILS.has(t?.railway) || !!t?.highway || t?.route === 'ferry';
 
@@ -35,17 +36,18 @@ export const TRANSIT_UNITS = {
   metro: { unit: 'Metro', cars: 4, vmax: 50, accel: 1.1 },
   bus: { unit: 'Bus', cars: 1, vmax: 30, accel: 0.9 },
   ferry: { unit: 'Ferry', cars: 1, vmax: 12, accel: 0.12 },
+  suspended: { unit: 'Suspended car', cars: 2, vmax: 37, accel: 1.0 },
 };
 /** How often by rule where OSM gives no interval (minutes). */
-const EVERY = { tram: 12, metro: 5, bus: 8, ferry: 30 };
+const EVERY = { tram: 12, metro: 5, bus: 8, ferry: 30, suspended: 4 };
 /** Line speeds by rule where OSM gives none (mph). */
-const SPEED = { street: 20, tram: 35, metro: 50, bus: 14, ferry: 12 };
+const SPEED = { street: 20, tram: 35, metro: 50, bus: 14, ferry: 12, suspended: 37 };
 
 /** What's said on board a tram or metro, by language (from memory of each country's style, not recordings). */
 export const ANNOUNCE_TRANSIT = {
-  'en-GB': { board: (op, to, bus) => bus ? `This is the ${op} to ${to}.` : `This is a ${op} service to ${to}.`, next: x => `The next stop is ${x}.`, last: x => `The next stop is ${x}, where this ${'{v}'} terminates. Please take all your belongings with you.`, change: x => `Change here for ${x}.`, v: { tram: 'tram', metro: 'train', bus: 'bus', ferry: 'ferry' } },
-  'de-DE': { board: (op, to) => `${op} Richtung ${to}.`, next: x => `Nächster Halt: ${x}.`, last: x => `Nächster Halt: ${x}. Endstation. Bitte alle aussteigen.`, change: x => `Umsteigen zu ${x}.`, v: { tram: 'Straßenbahn', metro: 'U-Bahn', bus: 'Bus', ferry: 'Fähre' } },
-  'fr-FR': { board: (op, to) => `${op}, direction ${to}.`, next: x => `Prochain arrêt : ${x}.`, last: x => `${x}, terminus. Tout le monde descend.`, change: x => `Correspondance : ${x}.`, v: { tram: 'tram', metro: 'métro', bus: 'bus', ferry: 'bac' } },
+  'en-GB': { board: (op, to, bus) => bus ? `This is the ${op} to ${to}.` : `This is a ${op} service to ${to}.`, next: x => `The next stop is ${x}.`, last: x => `The next stop is ${x}, where this ${'{v}'} terminates. Please take all your belongings with you.`, change: x => `Change here for ${x}.`, v: { tram: 'tram', metro: 'train', bus: 'bus', ferry: 'ferry', suspended: 'train' } },
+  'de-DE': { board: (op, to) => `${op} Richtung ${to}.`, next: x => `Nächster Halt: ${x}.`, last: x => `Nächster Halt: ${x}. Endstation. Bitte alle aussteigen.`, change: x => `Umsteigen zu ${x}.`, v: { tram: 'Straßenbahn', metro: 'U-Bahn', bus: 'Bus', ferry: 'Fähre', suspended: 'Schwebebahn' } },
+  'fr-FR': { board: (op, to) => `${op}, direction ${to}.`, next: x => `Prochain arrêt : ${x}.`, last: x => `${x}, terminus. Tout le monde descend.`, change: x => `Correspondance : ${x}.`, v: { tram: 'tram', metro: 'métro', bus: 'bus', ferry: 'bac', suspended: 'monorail' } },
 };
 const announceOf = lang => ANNOUNCE_TRANSIT[lang] ?? ANNOUNCE_TRANSIT[lang.split('-')[0] + '-' + lang.split('-')[0].toUpperCase()] ?? ANNOUNCE_TRANSIT['en-GB'];
 
@@ -56,6 +58,7 @@ export const TRANSIT_OPERATORS = {
   'South Yorkshire Supertram': 'Supertram', 'Stagecoach Supertram': 'Supertram', 'Sheffield Supertram': 'Supertram',
   'West Midlands Metro': 'West Midlands Metro', 'Midland Metro': 'West Midlands Metro', 'West Midland Metro': 'West Midlands Metro',
   'Travel South Yorkshire': 'Supertram', 'South Yorkshire Future Trams': 'Supertram', 'Métro de Paris': 'RATP',
+  'WSW mobil GmbH': 'WSW', 'WSW mobil': 'WSW', 'Wuppertaler Stadtwerke': 'WSW', 'WSW': 'WSW',
   'London Buses': 'London Buses', 'Transport for London': 'London Buses', 'RATP': 'RATP', 'Régie autonome des transports parisiens': 'RATP',
 };
 export const transitOperator = t => {
@@ -274,13 +277,13 @@ export function buildTransit(ctx) {
   const near = mode === 'tram' ? streetFlags(T, ctx.highways ?? []) : T.map(() => false);
   const tunnelAt = i => { const v = tagAt(i).tunnel; return !!v && v !== 'no'; };
   // (a bus is in the street throughout)
-  const street = T.map((_, i) => mode === 'bus' || (!tunnelAt(i) && (embedded[i] ?? near[i])));
+  const street = T.map((_, i) => mode === 'bus' || (mode !== 'suspended' && !tunnelAt(i) && (embedded[i] ?? near[i])));
   const streetRuns = runsOf(street, ss, 40);
   // line speeds (mph): OSM's, else by rule
   // (a bus in a city's traffic: never more than 14 mph, as its average in central London is less)
-  const spd = T.map((_, i) => mode === 'ferry' ? SPEED.ferry : mode === 'bus' ? Math.min(SPEED.bus, mph(tagAt(i).maxspeed) ?? SPEED.bus) : mph(tagAt(i).maxspeed) ?? (mode === 'metro' ? SPEED.metro : street[i] ? SPEED.street : SPEED.tram));
+  const spd = T.map((_, i) => mode === 'ferry' ? SPEED.ferry : mode === 'bus' ? Math.min(SPEED.bus, mph(tagAt(i).maxspeed) ?? SPEED.bus) : mph(tagAt(i).maxspeed) ?? (mode === 'metro' ? SPEED.metro : mode === 'suspended' ? SPEED.suspended : street[i] ? SPEED.street : SPEED.tram));
   const speeds = runsOf(spd.map(v => Math.max(5, Math.round(v / 5) * 5)), ss, 60);
-  const wired = T.map((_, i) => { if (mode === 'bus' || mode === 'ferry') return false; const e = tagAt(i).electrified; return e === undefined ? mode === 'tram' : e === 'contact_line' || e === 'yes'; });
+  const wired = T.map((_, i) => { if (mode === 'bus' || mode === 'ferry' || mode === 'suspended') return false; const e = tagAt(i).electrified; return e === undefined ? mode === 'tram' : e === 'contact_line' || e === 'yes'; });
   const electrified = runsOf(wired, ss, 60);
   // tunnels and viaducts
   const features = []; let open = null;
@@ -288,12 +291,12 @@ export function buildTransit(ctx) {
     const tg = tagAt(i), k = tunnelAt(i) ? 'tunnel' : tg.bridge && tg.bridge !== 'no' ? 'viaduct' : null;
     const name = k === 'tunnel' ? (tg['tunnel:name'] ?? '') : k ? (tg['bridge:name'] ?? (/viaduct|bridge|brücke/i.test(tg.name ?? '') ? tg.name : '')) : '';
     if (open && (open.kind !== k)) { features.push(open); open = null; }
-    if (k && !open) open = { kind: k, name, from: ss[i - 1], to: ss[i] };
+    if (k && !open) open = { kind: k, name, from: ss[i - 1], to: ss[i], material: tg['bridge:material'] ?? tg.material };
     else if (k) { open.to = ss[i]; open.name ||= name; }
   }
   if (open) features.push(open);
   const feats = features.filter(f => f.to - f.from >= (f.kind === 'tunnel' ? 50 : 30)).map((f, k) => ({
-    id: `${f.kind}-${k + 1}`, kind: f.kind, name: f.name || (f.kind === 'tunnel' ? (mode === 'metro' ? 'Tunnel' : 'Tunnel') : 'Viaduct'), from: Math.round(f.from), to: Math.round(f.to),
+    id: `${f.kind}-${k + 1}`, kind: f.kind, name: f.name || (f.kind === 'tunnel' ? (mode === 'metro' ? 'Tunnel' : 'Tunnel') : 'Viaduct'), from: Math.round(f.from), to: Math.round(f.to), ...(f.material ? { detail: { material: f.material } } : {}),
   }));
   // the stops along it: the network's station there or a new stop; the side of the platform across the track
   const Tk = Math.cos(T[0][0] * Math.PI / 180), xyOf = ([la, lo]) => [lo * M * Tk, la * M];
@@ -319,6 +322,37 @@ export function buildTransit(ctx) {
   }
   // stations at one chainage (two stop positions close together): moved on a metre
   for (let i = 1; i < stations.length; i++) if (stations[i].at <= stations[i - 1].at) stations[i].at = stations[i - 1].at + 1;
+  // landmarks by rule, as a railway's (tools/line/core.mjs): what OpenStreetMap links to Wikidata and stands out within
+  // 700 m of the line, from the map round it (ctx.around); a lattice tower (man_made=tower, tower:construction=lattice:
+  // the Eiffel Tower) drawn as one by src/render/landmarks.ts, the rest the world's
+  if (ctx.around) {
+    const nodes = new Map(ctx.around.filter(e => e.type === 'node').map(e => [e.id, e]));
+    const STANDS = t => t.amenity === 'place_of_worship' || ['castle', 'tower', 'monument', 'fort', 'city_gate', 'aqueduct'].includes(t.historic) || ['tower', 'lighthouse', 'windmill', 'water_tower'].includes(t.man_made) || t.leisure === 'stadium' || ['cathedral', 'church'].includes(t.building) || t.tourism === 'attraction';
+    const near = (lat, lon) => { const p = ctx.xz ? ctx.xz(lat, lon) : { x: lon * M * Math.cos(lat * Math.PI / 180), z: -lat * M }; let best = Infinity, bs = 0;
+      for (let i = 1; i < XY.length; i++) { const a = XY[i - 1], b = XY[i], ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.z - a.z) * ez) / L2)), d = Math.hypot(a.x + ex * u - p.x, a.z + ez * u - p.z); if (d < best) { best = d; bs = ss[i - 1] + u * Math.sqrt(L2); } }
+      return { d: best, s: bs }; };
+    const seen = new Set(), cands = [];
+    for (const e of ctx.around) {
+      const t = e.tags; if (!t?.wikidata || !t.name || !STANDS(t) || seen.has(e.type + e.id)) continue; seen.add(e.type + e.id);
+      const pts = e.type === 'way' ? (e.nodes ?? []).map(id => nodes.get(id)).filter(Boolean).map(n => [n.lat, n.lon]) : e.type === 'node' ? [[e.lat, e.lon]] : [];
+      if (!pts.length) continue;
+      const c = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length], q = near(c[0], c[1]);
+      if (q.d < 700 && q.s > 0 && q.s < L) cands.push({ e, t, pts, c, q });
+    }
+    // the most famous first (OSM's importance, then a tall one), then the nearest
+    const rank = c => (c.t.importance === 'international' ? -2000 : c.t.importance === 'national' ? -1000 : 0) + (parseFloat(c.t.height) >= 100 ? -500 : 0) + c.q.d;
+    cands.sort((a, b) => rank(a) - rank(b) || (a.e.type + a.e.id).localeCompare(b.e.type + b.e.id));
+    const wd = new Set();
+    for (const { e, t, pts, c, q } of cands.slice(0, 12)) {
+      if (wd.has(t.wikidata)) continue; wd.add(t.wikidata);
+      const lattice = t.man_made === 'tower' && t['tower:construction'] === 'lattice', h = parseFloat(t.height);
+      feats.push({ id: slug(t.name), kind: 'landmark', name: t.name, from: Math.round(q.s), to: Math.round(q.s), at: { lat: r6(c[0]), lon: r6(c[1]) },
+        ...(q.d < 450 ? { worth: true } : {}), detail: { ...(Number.isFinite(h) ? { height: h } : {}), ...(lattice ? { shape: 'lattice' } : {}) },
+        ...(pts.length > 2 ? { path: pts.map(([a, b]) => [r6(a), r6(b)]) } : {}), osm: `${e.type}/${e.id}`,
+        note: `${ctx.src}: ${e.type} ${e.id} (wikidata ${t.wikidata}), picked by rule: it has a Wikidata link and stands out, within 700 m of the line${lattice ? '; a lattice tower, drawn as one by rule (src/render/landmarks.ts), its 3D parts left out of the world (tools/osm-to-world.mjs)' : ''}.` });
+    }
+    feats.sort((a, b) => a.from - b.from || a.to - b.to || a.id.localeCompare(b.id));
+  }
   const op = transitOperator(t), lname = lineName(t, op), unit = TRANSIT_UNITS[mode];
   const id = ctx.id;
   const corridor = {

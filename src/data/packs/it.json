@@ -1,0 +1,545 @@
+{
+  "name": "Italy",
+  "lang": "it-IT",
+  "note": "The country pack for Italy, broad, for the posters, the paint and the colours of its streets (docs/decisions/ADR-2026-11-29-packs-and-tags.md); its regions' packs to come. Bands, crews and adverts are made up; places only as text.",
+  "where": {
+    "ring": [
+      [
+        43.8,
+        7.5
+      ],
+      [
+        44.4,
+        8.8
+      ],
+      [
+        44.1,
+        9.8
+      ],
+      [
+        42.4,
+        11.2
+      ],
+      [
+        41.2,
+        13.0
+      ],
+      [
+        40.0,
+        15.6
+      ],
+      [
+        38.9,
+        16.1
+      ],
+      [
+        37.9,
+        15.6
+      ],
+      [
+        38.2,
+        16.6
+      ],
+      [
+        39.5,
+        17.1
+      ],
+      [
+        40.4,
+        17.2
+      ],
+      [
+        40.6,
+        18.5
+      ],
+      [
+        41.9,
+        16.0
+      ],
+      [
+        43.6,
+        13.5
+      ],
+      [
+        44.9,
+        12.4
+      ],
+      [
+        45.7,
+        13.8
+      ],
+      [
+        46.6,
+        13.7
+      ],
+      [
+        47.1,
+        12.2
+      ],
+      [
+        46.5,
+        10.4
+      ],
+      [
+        46.4,
+        8.4
+      ],
+      [
+        45.9,
+        7.0
+      ],
+      [
+        45.1,
+        6.6
+      ],
+      [
+        44.1,
+        7.0
+      ]
+    ],
+    "around": [
+      [
+        37.6,
+        14.1,
+        150
+      ],
+      [
+        40.1,
+        9.0,
+        140
+      ]
+    ]
+  },
+  "tags": [
+    "italy"
+  ],
+  "density": { "basket": 0.2, "big": 0.85, "awning": 0.5, "neon": 0.3,
+    "cutting": 0.36,
+    "bridge": 0.72,
+    "terrace": 0.18,
+    "wall": 0.14,
+    "hoarding": 0.85,
+    "subway": 0.6,
+    "shop": 0.8
+  },
+  "uses": { "basket": {"basket": 1}, "big": {"billboard": 1}, "awning": {"awning": 1}, "neon": {"neon": 1},
+    "cutting": {
+      "graffiti": 7,
+      "phrase": 0.6,
+      "mural": 0.5
+    },
+    "bridge": {
+      "graffiti": 6,
+      "phrase": 0.6,
+      "mural": 0.8
+    },
+    "terrace": {
+      "graffiti": 3,
+      "mural": 1,
+      "phrase": 0.4
+    },
+    "wall": {
+      "billboard": 0.5,
+      "graffiti": 4,
+      "poster": 1.6,
+      "phrase": 0.4
+    },
+    "hoarding": {
+      "poster": 9,
+      "notice": 1
+    },
+    "subway": {
+      "poster": 3,
+      "graffiti": 2.5,
+      "notice": 0.5
+    }
+  },
+  "densityBy": { "legalwall": 2, "streetart": 1.6,
+    "student": 1.35,
+    "venue": 1.25,
+    "market": 1.1,
+    "heritage": 0.7,
+    "church": 0.85,
+    "wine": 0.75,
+    "quiet": 0.55
+  },
+  "build": { "land": {"arable": 0.4, "vines": 0.15, "orchards": 0.12, "grass": "mediterranean"},
+    "colour": {
+      "doors": [
+        "#4a3424",
+        "#2f3d4a",
+        "#5a2a24",
+        "#3d5a3a"
+      ],
+      "frame": "#efe8da",
+      "shutters": 0.8,
+      "shutterColours": [
+        "#3f6b4a",
+        "#6b5a3a"
+      ],
+      "boxes": 0.35,
+      "flowers": [
+        "#d2232a",
+        "#f25c9a"
+      ],
+      "paint": 0.6,
+      "paints": [
+        "#e9c99a",
+        "#e8b48c",
+        "#f0d9a8",
+        "#dcb59a",
+        "#efe2c8"
+      ]
+    }
+  },
+  "grade": { "sun": 1.1, "shadow": 0.95, "haze": 1.15,
+    "warmth": 0.5,
+    "colour": 1.15
+  },
+  "items": [
+    {"kind": "graffiti", "style": "piece", "title": "{writer}", "lines": ["{crew}"], "size": [3.4, 1.4], "tags": ["legalwall"], "weight": 8, "note": "A legal wall or hall of fame mapped in OSM: pieces, wall to wall."},
+    {"kind": "graffiti", "style": "piece", "title": "{crew}", "lines": ["{writer}"], "size": [3.4, 1.4], "tags": ["streetart"], "weight": 3, "note": "Near mapped street art."},
+    {"kind": "basket", "months": [5, 9], "palette": ["#d2232a", "#f25c9a", "#3f7a3a"], "note": "Geraniums."},
+    {"kind": "basket", "months": [10, 4], "palette": ["#7a3fb5", "#f2f0e6", "#2f5e2c"]},
+    {"kind": "billboard", "genre": "travel", "lines": ["in treno"], "tags": ["station"], "weight": 2.5, "note": "A 48-sheet travel poster on a platform for somewhere else on the network."},
+    {"kind": "awning", "palette": ["#1f4a33", "#f2efe6"], "weight": 1, "note": "A shop's striped awning."},
+    {"kind": "awning", "palette": ["#c8102e", "#f2efe6"], "weight": 1},
+    {"kind": "awning", "palette": ["#e2a02a", "#f2efe6"], "weight": 1},
+    {"kind": "awning", "palette": ["#1d4e89", "#f2efe6"], "weight": 1},
+    {"kind": "neon", "style": "sans", "text": "APERTO", "palette": ["#ff3b6b"], "weight": 1},
+    {"kind": "neon", "style": "sans", "text": "", "palette": ["#3bff6b"], "weight": 0.6, "motif": "cross-plus", "note": "A pharmacy's green cross, lit (the continent's sign for one)."},
+    {"kind": "neon", "style": "script", "text": "Bar", "palette": ["#ffd23f"], "weight": 1},
+    {"kind": "neon", "style": "script", "text": "Pizzeria", "palette": ["#ff6a2b"], "weight": 1},
+    {"kind": "neon", "style": "script", "text": "Gelateria", "palette": ["#5de0ff"], "weight": 1},
+    {
+      "kind": "poster-style",
+      "id": "it-manifesto",
+      "era": "1950s",
+      "fonts": [
+        "grotesk",
+        "script"
+      ],
+      "case": "upper",
+      "align": "left",
+      "shapes": [
+        "triangle",
+        "circle",
+        "columns",
+        "sunburst"
+      ],
+      "motifs": [
+        "sun",
+        "star",
+        "note"
+      ],
+      "palettes": [
+        [
+          "#f3e6c8",
+          "#c8102e",
+          "#1c1c1c",
+          "#2e6b4f"
+        ],
+        [
+          "#f2e8d5",
+          "#1d4e89",
+          "#1c1c1c",
+          "#e6a91a"
+        ],
+        [
+          "#1c1c1c",
+          "#f2c14e",
+          "#f3e6c8",
+          "#c8102e"
+        ]
+      ],
+      "genres": [
+        "gig",
+        "theatre",
+        "circus",
+        "fair",
+        "market",
+        "exhibition",
+        "film",
+        "event",
+        "advert",
+        "comedy"
+      ],
+      "texture": "grain",
+      "weight": 3,
+      "note": "Mid-century Italian posters by reference: bold diagonals, a figure, heavy capitals and a script; drawn for the game."
+    },
+    {
+      "kind": "poster-style",
+      "id": "it-viaggio",
+      "era": "1930s",
+      "fonts": [
+        "grotesk",
+        "script"
+      ],
+      "case": "upper",
+      "align": "centre",
+      "genres": [
+        "travel"
+      ],
+      "texture": "grain",
+      "weight": 3,
+      "note": "Italian travel posters by reference: the coast in flat colour, the name in heavy capitals; drawn for the game."
+    },
+    {
+      "kind": "poster-style",
+      "id": "it-flat",
+      "era": "modern",
+      "fonts": [
+        "grotesk",
+        "sans"
+      ],
+      "case": "title",
+      "align": "left",
+      "shapes": [
+        "circle",
+        "blob",
+        "columns",
+        "triangle",
+        "dots",
+        "arc"
+      ],
+      "palettes": [
+        [
+          "#f4efe6",
+          "#ff5a36",
+          "#1d1d1b",
+          "#3b5bdb"
+        ],
+        [
+          "#ffe9d6",
+          "#2b59c3",
+          "#1d1d1b",
+          "#ff8fab"
+        ],
+        [
+          "#1d1d1b",
+          "#ffd23f",
+          "#f4efe6",
+          "#ee4266"
+        ],
+        [
+          "#e6f2ec",
+          "#0f8b6d",
+          "#1d1d1b",
+          "#f7b32b"
+        ]
+      ],
+      "genres": [
+        "gig",
+        "exhibition",
+        "market",
+        "advert",
+        "comedy",
+        "event",
+        "film",
+        "quiz",
+        "sport"
+      ],
+      "texture": "paper",
+      "weight": 2,
+      "note": "Drawn for the game by reference: no real poster, artist's work or brand copied."
+    },
+    {
+      "kind": "poster",
+      "genre": "travel",
+      "lines": [
+        "in treno"
+      ],
+      "tags": [
+        "station"
+      ],
+      "weight": 2.5,
+      "note": "A travel poster for a place elsewhere on the network (src/sim/packs.ts, travelFor)."
+    },
+    {
+      "kind": "poster",
+      "style": "gig",
+      "title": "{band}",
+      "lines": [
+        "in concerto",
+        "{venue}",
+        "{date}"
+      ],
+      "palette": [
+        "#141414",
+        "#f2c14e",
+        "#f3e6c8"
+      ],
+      "weight": 3
+    },
+    {
+      "kind": "poster",
+      "genre": "fair",
+      "title": "Sagra del pesce",
+      "lines": [
+        "{date}",
+        "musica · ballo · fritto misto"
+      ],
+      "weight": 1.5,
+      "note": "A village food festival, made up."
+    },
+    {
+      "kind": "poster",
+      "genre": "market",
+      "title": "Mercato",
+      "lines": [
+        "ogni {day}",
+        "frutta · verdura · fiori"
+      ],
+      "weight": 1.2
+    },
+    {
+      "kind": "poster",
+      "genre": "circus",
+      "title": "Circo Stellare",
+      "lines": [
+        "sotto il tendone",
+        "{date}"
+      ],
+      "weight": 0.6,
+      "note": "Made up."
+    },
+    {
+      "kind": "poster",
+      "genre": "lostcat",
+      "title": "Gatto smarrito",
+      "lines": [
+        "Avete visto Micio?",
+        "rosso, molto buono",
+        "ricompensa",
+        "333 000 0421"
+      ],
+      "weight": 0.5,
+      "note": "A lost-cat notice; the number is made up."
+    },
+    {
+      "kind": "notice",
+      "style": "notice",
+      "title": "Vietato fumare",
+      "lines": [
+        "in tutta la stazione"
+      ],
+      "palette": [
+        "#ffffff",
+        "#c8102e",
+        "#1b1b1b"
+      ],
+      "fixed": true
+    },
+    {
+      "kind": "billboard",
+      "genre": "advert",
+      "title": "Il gusto del sole",
+      "lines": [
+        "Limonata Riviera"
+      ],
+      "motif": "sun",
+      "weight": 1,
+      "note": "A made-up lemonade."
+    },
+    {
+      "kind": "band",
+      "name": "I Gabbiani Blu",
+      "note": "Made up."
+    },
+    {
+      "kind": "band",
+      "name": "Vespa Notturna",
+      "note": "Made up."
+    },
+    {
+      "kind": "band",
+      "name": "Le Onde",
+      "note": "Made up."
+    },
+    {
+      "kind": "venue",
+      "name": "Teatro Comunale",
+      "note": "A generic name."
+    },
+    {
+      "kind": "crew",
+      "name": "LGR",
+      "writers": [
+        "MAESTRAL",
+        "SCOGLIO",
+        "FOCACC"
+      ],
+      "palette": [
+        "#f2c14e",
+        "#141414",
+        "#1d4e89",
+        "#ffffff"
+      ],
+      "hand": "round",
+      "note": "Italian words as writers' names: made up."
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "{writer}",
+      "weight": 6,
+      "note": "A crew's writer (src/sim/packs.ts, crewFor)."
+    },
+    {
+      "kind": "graffiti",
+      "style": "throwup",
+      "text": "{writer}",
+      "weight": 4
+    },
+    {
+      "kind": "graffiti",
+      "style": "piece",
+      "title": "{writer}",
+      "lines": [
+        "{crew}"
+      ],
+      "size": [
+        3.4,
+        1.4
+      ],
+      "weight": 1.6
+    },
+    {
+      "kind": "graffiti",
+      "style": "stickers",
+      "lines": [
+        "{writer}",
+        "{crew}",
+        "{writer}"
+      ],
+      "palette": [
+        "#f2d23c",
+        "#ff5fa2",
+        "#2fb5a8",
+        "#f4f4ee",
+        "#e2553a"
+      ],
+      "size": [
+        0.9,
+        0.7
+      ],
+      "weight": 1,
+      "note": "Stickers slapped on a pipe or a sign."
+    },
+    {
+      "kind": "graffiti",
+      "style": "pasteup",
+      "motif": "eye",
+      "palette": [
+        "#141414"
+      ],
+      "size": [
+        0.9,
+        1.2
+      ],
+      "weight": 0.5,
+      "note": "A paste-up: a printed figure on paper."
+    }
+  ]
+}

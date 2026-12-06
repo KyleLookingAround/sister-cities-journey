@@ -1,0 +1,424 @@
+{
+  "name": "Netherlands",
+  "lang": "nl-NL",
+  "note": "The country pack for the Netherlands, broad: posters, paint and the streets' colours (the green doors and shutters of Dutch towns, window boxes); its regions to come. Made-up names; places only as text.",
+  "where": {
+    "ring": [
+      [
+        51.37,
+        3.36
+      ],
+      [
+        51.2,
+        3.8
+      ],
+      [
+        51.25,
+        4.4
+      ],
+      [
+        51.45,
+        5.0
+      ],
+      [
+        51.2,
+        5.8
+      ],
+      [
+        50.75,
+        5.65
+      ],
+      [
+        50.8,
+        6.0
+      ],
+      [
+        51.1,
+        6.1
+      ],
+      [
+        51.85,
+        5.95
+      ],
+      [
+        51.9,
+        6.8
+      ],
+      [
+        52.3,
+        7.05
+      ],
+      [
+        53.2,
+        7.2
+      ],
+      [
+        53.55,
+        6.9
+      ],
+      [
+        53.5,
+        6.0
+      ],
+      [
+        53.45,
+        5.0
+      ],
+      [
+        53.0,
+        4.7
+      ],
+      [
+        52.4,
+        4.5
+      ],
+      [
+        51.9,
+        4.0
+      ],
+      [
+        51.6,
+        3.6
+      ]
+    ]
+  },
+  "tags": [
+    "netherlands"
+  ],
+  "density": { "basket": 0.3, "big": 0.85, "awning": 0.25, "neon": 0.3,
+    "cutting": 0.36,
+    "bridge": 0.72,
+    "terrace": 0.18,
+    "wall": 0.14,
+    "hoarding": 0.85,
+    "subway": 0.6,
+    "shop": 0.8
+  },
+  "uses": { "basket": {"basket": 1}, "big": {"billboard": 1}, "awning": {"awning": 1}, "neon": {"neon": 1},
+    "cutting": {
+      "graffiti": 7,
+      "phrase": 0.6,
+      "mural": 0.5
+    },
+    "bridge": {
+      "graffiti": 6,
+      "phrase": 0.6,
+      "mural": 0.8
+    },
+    "terrace": {
+      "graffiti": 3,
+      "mural": 1,
+      "phrase": 0.4
+    },
+    "wall": {
+      "billboard": 0.5,
+      "graffiti": 4,
+      "poster": 1.6,
+      "phrase": 0.4
+    },
+    "hoarding": {
+      "poster": 9,
+      "notice": 1
+    },
+    "subway": {
+      "poster": 3,
+      "graffiti": 2.5,
+      "notice": 0.5
+    }
+  },
+  "densityBy": { "legalwall": 2, "streetart": 1.6,
+    "student": 1.35,
+    "canal": 1.2,
+    "venue": 1.25,
+    "heritage": 0.7,
+    "church": 0.85,
+    "quiet": 0.55
+  },
+  "build": { "land": {"arable": 0.3, "meadow": 0.04, "orchards": 0.02, "grass": "atlantic"},
+    "colour": {
+      "doors": [
+        "#1f4a33",
+        "#2b2f33",
+        "#1f3a5f",
+        "#6b2b2b"
+      ],
+      "frame": "#f2f0ea",
+      "shutters": 0.35,
+      "shutterColours": [
+        "#1f4a33",
+        "#f2f0ea"
+      ],
+      "boxes": 0.4,
+      "flowers": [
+        "#d2232a",
+        "#f2a33c"
+      ],
+      "paint": 0.15,
+      "paints": [
+        "#f2efe6",
+        "#e9e4d8"
+      ]
+    }
+  },
+  "grade": { "sun": 0.97, "shadow": 0.95,
+    "warmth": -0.1,
+    "colour": 1.05
+  },
+  "items": [
+    {"kind": "graffiti", "style": "piece", "title": "{writer}", "lines": ["{crew}"], "size": [3.4, 1.4], "tags": ["legalwall"], "weight": 8, "note": "A legal wall or hall of fame mapped in OSM: pieces, wall to wall."},
+    {"kind": "graffiti", "style": "piece", "title": "{crew}", "lines": ["{writer}"], "size": [3.4, 1.4], "tags": ["streetart"], "weight": 3, "note": "Near mapped street art."},
+    {"kind": "basket", "months": [5, 9], "palette": ["#d2232a", "#f25c9a", "#3f7a3a"], "note": "Geraniums."},
+    {"kind": "basket", "months": [10, 4], "palette": ["#7a3fb5", "#f2f0e6", "#2f5e2c"]},
+    {"kind": "billboard", "genre": "travel", "lines": ["met de trein"], "tags": ["station"], "weight": 2.5, "note": "A 48-sheet travel poster on a platform for somewhere else on the network."},
+    {"kind": "awning", "palette": ["#1f4a33", "#f2efe6"], "weight": 1, "note": "A shop's striped awning."},
+    {"kind": "awning", "palette": ["#ff6f00", "#f2efe6"], "weight": 1},
+    {"kind": "neon", "style": "sans", "text": "OPEN", "palette": ["#ff3b6b"], "weight": 1},
+    {"kind": "neon", "style": "script", "text": "Snackbar", "palette": ["#ffd23f"], "weight": 1},
+    {"kind": "neon", "style": "script", "text": "Café", "palette": ["#ff3bd4"], "weight": 1},
+    {
+      "kind": "poster-style",
+      "id": "nl-flat",
+      "era": "modern",
+      "fonts": [
+        "grotesk",
+        "sans"
+      ],
+      "case": "title",
+      "align": "left",
+      "shapes": [
+        "circle",
+        "blob",
+        "columns",
+        "triangle",
+        "dots",
+        "arc"
+      ],
+      "palettes": [
+        [
+          "#f4efe6",
+          "#ff5a36",
+          "#1d1d1b",
+          "#3b5bdb"
+        ],
+        [
+          "#ffe9d6",
+          "#2b59c3",
+          "#1d1d1b",
+          "#ff8fab"
+        ],
+        [
+          "#1d1d1b",
+          "#ffd23f",
+          "#f4efe6",
+          "#ee4266"
+        ],
+        [
+          "#e6f2ec",
+          "#0f8b6d",
+          "#1d1d1b",
+          "#f7b32b"
+        ]
+      ],
+      "genres": [
+        "gig",
+        "exhibition",
+        "market",
+        "advert",
+        "comedy",
+        "event",
+        "film",
+        "quiz",
+        "sport"
+      ],
+      "texture": "paper",
+      "weight": 3,
+      "note": "Dutch graphic design by reference: flat colour, a grotesque ranged left; drawn for the game."
+    },
+    {
+      "kind": "poster-style",
+      "id": "nl-reis",
+      "era": "1930s",
+      "fonts": [
+        "grotesk",
+        "sans"
+      ],
+      "case": "upper",
+      "align": "centre",
+      "genres": [
+        "travel"
+      ],
+      "texture": "grain",
+      "weight": 3,
+      "note": "Dutch travel posters by reference; drawn for the game."
+    },
+    {
+      "kind": "poster",
+      "genre": "travel",
+      "lines": [
+        "met de trein"
+      ],
+      "tags": [
+        "station"
+      ],
+      "weight": 2.5,
+      "note": "A travel poster for a place elsewhere on the network (src/sim/packs.ts, travelFor)."
+    },
+    {
+      "kind": "poster",
+      "style": "gig",
+      "title": "{band}",
+      "lines": [
+        "live",
+        "{venue}",
+        "{date}"
+      ],
+      "palette": [
+        "#141414",
+        "#ff6f00",
+        "#f2f2f2"
+      ],
+      "weight": 3
+    },
+    {
+      "kind": "poster",
+      "genre": "market",
+      "title": "Weekmarkt",
+      "lines": [
+        "elke {day}",
+        "kaas · vis · bloemen"
+      ],
+      "weight": 1.2
+    },
+    {
+      "kind": "poster",
+      "genre": "lostcat",
+      "title": "Kat vermist",
+      "lines": [
+        "Wie heeft Poes gezien?",
+        "zwart-wit, schuw",
+        "beloning",
+        "06 0000 0421"
+      ],
+      "weight": 0.5,
+      "note": "A lost-cat notice; the number is made up."
+    },
+    {
+      "kind": "notice",
+      "style": "notice",
+      "title": "Niet roken",
+      "lines": [
+        "op het hele station"
+      ],
+      "palette": [
+        "#ffffff",
+        "#1d4e89",
+        "#1b1b1b"
+      ],
+      "fixed": true
+    },
+    {
+      "kind": "billboard",
+      "genre": "advert",
+      "title": "Lekker fietsen",
+      "lines": [
+        "Trapper fietsen"
+      ],
+      "weight": 1,
+      "note": "A made-up bicycle maker."
+    },
+    {
+      "kind": "band",
+      "name": "De Dijkwerkers",
+      "note": "Made up."
+    },
+    {
+      "kind": "band",
+      "name": "Polderlicht",
+      "note": "Made up."
+    },
+    {
+      "kind": "venue",
+      "name": "Het Paard",
+      "note": "A generic name."
+    },
+    {
+      "kind": "crew",
+      "name": "DKS",
+      "writers": [
+        "DIJK",
+        "GRACHT",
+        "STROOP"
+      ],
+      "palette": [
+        "#ff6f00",
+        "#141414",
+        "#1d4e89",
+        "#ffffff"
+      ],
+      "hand": "sharp",
+      "note": "Dutch words as writers' names: made up."
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "{writer}",
+      "weight": 6,
+      "note": "A crew's writer (src/sim/packs.ts, crewFor)."
+    },
+    {
+      "kind": "graffiti",
+      "style": "throwup",
+      "text": "{writer}",
+      "weight": 4
+    },
+    {
+      "kind": "graffiti",
+      "style": "piece",
+      "title": "{writer}",
+      "lines": [
+        "{crew}"
+      ],
+      "size": [
+        3.4,
+        1.4
+      ],
+      "weight": 1.6
+    },
+    {
+      "kind": "graffiti",
+      "style": "stickers",
+      "lines": [
+        "{writer}",
+        "{crew}",
+        "{writer}"
+      ],
+      "palette": [
+        "#f2d23c",
+        "#ff5fa2",
+        "#2fb5a8",
+        "#f4f4ee",
+        "#e2553a"
+      ],
+      "size": [
+        0.9,
+        0.7
+      ],
+      "weight": 1,
+      "note": "Stickers slapped on a pipe or a sign."
+    },
+    {
+      "kind": "graffiti",
+      "style": "pasteup",
+      "motif": "eye",
+      "palette": [
+        "#141414"
+      ],
+      "size": [
+        0.9,
+        1.2
+      ],
+      "weight": 0.5,
+      "note": "A paste-up: a printed figure on paper."
+    }
+  ]
+}

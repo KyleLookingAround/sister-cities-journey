@@ -10,10 +10,11 @@ import type { Bound, Hedge, Piece, WorldSquare } from './tiles.ts';
 /** A boundary's kind (the B lines' letters, tools/line/bounds.mjs, and the packs'): h a hedge, e a hedge on a bank
  *  (bocage), d a dry-stone wall, s a mortared stone wall, b a brick wall, n a rendered wall, r a retaining wall, w a wall
  *  of the region's usual kind, p a close-board fence, j a Jägerzaun (crossed laths), l post-and-rail, f post-and-wire, c
- *  chain-link or mesh, i iron railings, g a fence of the region's usual kind; '-' none. */
-export type BoundKind = 'h' | 'e' | 'd' | 's' | 'b' | 'n' | 'r' | 'w' | 'p' | 'j' | 'l' | 'f' | 'c' | 'i' | 'g';
+ *  chain-link or mesh, i iron railings, k a concrete wall (a railway's), g a fence of the region's usual kind; '-'
+ *  none. */
+export type BoundKind = 'h' | 'e' | 'd' | 's' | 'b' | 'n' | 'r' | 'w' | 'p' | 'j' | 'l' | 'f' | 'c' | 'i' | 'k' | 'g';
 /** Each kind's usual height, m (a front wall is lower: FRONT_H). */
-export const BOUND_H: Record<string, number> = { h: 1.8, e: 2.6, d: 1.2, s: 1.3, b: 1.6, n: 1.7, r: 1.2, w: 1.5, p: 1.8, j: 1.0, l: 1.2, f: 1.2, c: 1.8, i: 1.2, g: 1.4 };
+export const BOUND_H: Record<string, number> = { h: 1.8, e: 2.6, d: 1.2, s: 1.3, b: 1.6, n: 1.7, r: 1.2, w: 1.5, p: 1.8, j: 1.0, l: 1.2, f: 1.2, c: 1.8, i: 1.2, k: 1.8, g: 1.4 };
 const FRONT_H: Record<string, number> = { b: 0.9, n: 1.0, s: 0.9, d: 1.0, h: 1.2, i: 1.1, p: 1.0, j: 0.9, l: 1.0, w: 0.9 };
 
 type Weights = Record<string, number>;
@@ -66,7 +67,15 @@ class SegGrid {
 
 /** What's needed to lay them: the region's style at a point, the ground's height, and whether a point is near enough
  *  the line to be worth it. */
-export interface BoundsCtx { styleAt(x: number, z: number): BoundStyle; heightAt(x: number, z: number): number; near(x: number, z: number): boolean }
+export interface BoundsCtx { styleAt(x: number, z: number): BoundStyle; heightAt(x: number, z: number): number; near(x: number, z: number): boolean;
+  /** How far a point is from the line's nearest track, m: a garden stops at the railway's edge (RAIL_EDGE). */
+  rail(x: number, z: number): number }
+/** m from the nearest track: the railway's land (the formation, its ditches and lineside), which no garden crosses. */
+export const RAIL_EDGE = 10;
+/** m from the nearest track: a fence of no stated kind this near is the railway's own (RAIL_FENCE), not a garden's. */
+export const RAIL_NEAR = 25, RAIL_FENCE = 'c';
+/** Open land a garden doesn't run into (mapped grass, woods, scrub, water, pitches, cemeteries: the cover classes). */
+const OPEN = new Set(['p', 'w', 's', 'a', 'h', 'g']);
 
 const line = (...p: number[]) => Float32Array.from(p);
 
@@ -79,6 +88,17 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
   for (const h of sq.hedges as Hedge[]) addLine(have, h.pts);
   for (const b of sq.bounds ?? []) addLine(have, b.pts);
   for (const c of sq.cover) if (c.cls === 'r') addLine(streets, c.pts, c.w);
+  // the open land mapped round the houses (a railway's lineside is often mapped as grass or scrub)
+  const open = sq.cover.filter(c => OPEN.has(c.cls)).map(c => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < c.pts.length; k += 2) { x0 = Math.min(x0, c.pts[k]!); x1 = Math.max(x1, c.pts[k]!); z0 = Math.min(z0, c.pts[k + 1]!); z1 = Math.max(z1, c.pts[k + 1]!); } return { pts: c.pts, x0, x1, z0, z1 }; });
+  const inOpen = (x: number, z: number): boolean => {
+    for (const o of open) {
+      if (x < o.x0 || x > o.x1 || z < o.z0 || z > o.z1) continue;
+      let ins = false; const p = o.pts;
+      for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const zi = p[i + 1]!, zj = p[j + 1]!; if ((zi > z) !== (zj > z) && x < (p[j]! - p[i]!) * (z - zi) / (zj - zi) + p[i]!) ins = !ins; }
+      if (ins) return true;
+    }
+    return false;
+  };
   // ---- field edges ----
   const seen = new Set<string>(), q = (v: number) => Math.round(v * 2);
   for (const c of sq.cover) {
@@ -133,7 +153,9 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
     let D = 0;
     for (let s = 1; s <= dmax; s++) {
       let stop = false;
-      for (const a of [-hw + 0.6, 0, hw - 0.6]) { const x = mx + bx * s + ux * a, z = mz + bz * s + uz * a; if (inBuilding(x, z, i) || streets.near(x, z, 10) < 1) { stop = true; break; } }
+      // a building, a street, the railway's edge, a boundary already mapped or grown there (the railway's own fence), or
+      // mapped open land (the lineside's grass and scrub, a park)
+      for (const a of [-hw + 0.6, 0, hw - 0.6]) { const x = mx + bx * s + ux * a, z = mz + bz * s + uz * a; if (inBuilding(x, z, i) || streets.near(x, z, 10) < 1 || ctx.rail(x, z) < RAIL_EDGE || have.near(x, z, 3) < 0.8 || inOpen(x, z)) { stop = true; break; } }
       if (stop) break; D = s;
     }
     D -= 1;
@@ -151,7 +173,7 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
     }
     // the front: at the pavement, if the house stands back from it, a gate's gap in each plot's
     const fx = p.x + nx * f * p.d / 2, fz = p.z + nz * f * p.d / 2, Df = streets.near(fx + nx * f * 0.5, fz + nz * f * 0.5, 14) + 0.5 - 0.6;
-    if (Df >= 1.2 && Df <= 12) {
+    if (Df >= 1.2 && Df <= 12 && ctx.rail(fx + nx * f * Df, fz + nz * f * Df) >= RAIL_EDGE) {
       const kind = resolveKind(pick(g.front, hash(Math.round(p.z * 3), Math.round(p.x * 3), 8)), st);
       if (kind !== '-') for (let k = 0; k < plots; k++) {
         const a0 = -hw + p.w * k / plots + 0.15, a1 = -hw + p.w * (k + 1) / plots - 1.1; if (a1 - a0 < 1.5) continue;

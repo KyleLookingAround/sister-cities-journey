@@ -8,7 +8,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Packs } from '../src/sim/packs.ts';
-import { journeyDate } from '../src/sim/season.ts';
+import { fields, journeyDate } from '../src/sim/season.ts';
+import { foliageAt } from '../src/sim/foliage.ts';
 
 const root = fileURLToPath(new URL('../src/data/packs/', import.meta.url));
 const packs: Packs = {};
@@ -47,4 +48,27 @@ test('season: the same date for the same journey and day, the next time the mont
   const d = journeyDate(packs, o), y = Number(d.date.slice(0, 4));
   assert.equal(y, month(d.date) >= 11 ? 2026 : 2027, d.date);
   const day = Number(d.date.slice(8, 10)); assert.ok(day >= 1 && day <= 31);
+});
+
+test('season: the leaves by the date and the place (src/sim/foliage.ts)', () => {
+  // Manchester: bare in winter, fresh in May, full green in July, turning in October, about half bare in late November
+  assert.ok(foliageAt('2026-01-20', 53.4).leaf < 0.15);
+  assert.ok(foliageAt('2026-05-10', 53.4).fresh > 0.4);
+  const jul = foliageAt('2026-07-15', 53.4); assert.ok(jul.leaf === 1 && jul.turn === 0);
+  const oct = foliageAt('2026-10-20', 53.4); assert.ok(oct.turn > 0.1 && oct.leaf > 0.5, JSON.stringify(oct));
+  const nov = foliageAt('2026-11-28', 53.4); assert.ok(nov.leaf > 0.3 && nov.leaf < 0.7 && nov.turn > 0.9, JSON.stringify(nov));
+  // the far north later into leaf, the hills later still, the south of the world half a year on, the tropics always green
+  assert.ok(foliageAt('2026-05-01', 60).leaf < foliageAt('2026-05-01', 53.4).leaf);
+  assert.ok(foliageAt('2026-05-01', 53.4, 400).leaf <= foliageAt('2026-05-01', 53.4).leaf);
+  assert.ok(foliageAt('2026-01-15', -37.8).leaf === 1 && foliageAt('2026-07-15', -37.8).leaf < 0.15);
+  assert.equal(foliageAt('2026-01-15', 5).leaf, 1);
+});
+
+test('season: the fields by the month, by rule (fields)', () => {
+  for (const m of ['01', '04', '05', '07', '08', '09', '11']) { const f = fields(`2026-${m}-15`, 53.4); assert.ok(Math.abs(Object.values(f).reduce((a, b) => a + b, 0) - 1) < 1e-9, m); }
+  assert.ok(fields('2026-05-15', 53.4).rape > 0 && fields('2026-11-15', 53.4).rape === 0, 'rape flowers in May');
+  assert.ok(fields('2026-07-15', 53.4).corn > 0.1 && fields('2026-07-15', 53.4).hay > 0.1, 'corn and hay in July');
+  assert.ok(fields('2026-09-15', 53.4).stubble > 0.2, 'stubble after the harvest');
+  assert.ok(fields('2026-01-15', 53.4).plough > fields('2026-07-15', 53.4).plough, 'ploughland in winter');
+  assert.deepEqual(fields('2026-01-15', -37.8), fields('2026-07-15', 53.4), 'the south half a year on');
 });

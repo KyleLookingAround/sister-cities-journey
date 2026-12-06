@@ -4,17 +4,17 @@
 // src/data/coverage.json; a tap on the map opens a built region's card (its score) and a skeleton region's (no score);
 // the wheel zooms and a drag pans; the layer toggles and the storage meter work; and it is a page of its own: the
 // game's page doesn't load its script.
-// Covers: coverage.html src/coverage.ts src/ui/coverage-map.ts src/ui/coverage-types.ts src/ui/styles/coverage.css src/data/coverage.json src/data/coverage-map.json src/data/coverage-map/** src/data/coverage-rubric.json tools/coverage.mjs tools/coverage-shapes.mjs tools/natural-earth.mjs src/ui/sheets.ts
+// Covers: coverage.html src/coverage.ts src/ui/coverage-map.ts src/ui/coverage-types.ts src/ui/styles/coverage.css src/data/network/network.json src/data/coverage-map.json src/data/coverage-map/** src/data/coverage-rubric.json tools/coverage.mjs tools/coverage-shapes.mjs tools/natural-earth.mjs src/ui/sheets.ts
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-export default async function ({ ok, side, root, url, browser }) {
+export default async function ({ ok, side, root, url, browser, scale }) {
   const cov = JSON.parse(readFileSync(join(root, 'src/data/coverage.json'), 'utf8'));
   const net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
   const layers = {}; const ld = join(root, 'src/data/coverage');
   if (existsSync(ld)) for (const f of readdirSync(ld)) if (f.endsWith('.json')) layers[f.slice(0, -5)] = JSON.parse(readFileSync(join(ld, f), 'utf8'));
   const page = async (vp, touch, scheme, fn) => {
-    const b = await browser, ctx = await b.newContext({ viewport: vp, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch, colorScheme: scheme }), p = await ctx.newPage(), errs = [];
+    const b = await browser, ctx = await b.newContext({ viewport: vp, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch, colorScheme: scheme }), p = scale(await ctx.newPage()), errs = [];
     p.on('pageerror', e => errs.push(e.message)); p.on('console', c => { if (c.type() === 'error' && !/net::|ERR_/.test(c.text())) errs.push(c.text()); });
     try { await p.goto(url + 'coverage.html'); await p.waitForSelector('.card', { timeout: 30000 }); await fn(p, errs); } finally { await ctx.close(); }
   };

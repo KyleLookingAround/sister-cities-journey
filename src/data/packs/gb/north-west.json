@@ -13,10 +13,14 @@
     "north"
   ],
   "density": {
-    "cutting": 0.26,
+    "cutting": 0.36,
     "bridge": 0.75
   },
   "items": [
+    {"kind": "travel", "name": "Blackpool", "motif": "tower", "palette": ["#f6e7c1", "#d1495b", "#1b2a41", "#7fb7e6"], "text": "the Promenade and the trams", "note": "Blackpool Tower as a simple lattice shape and the Promenade as text."},
+    {"kind": "travel", "name": "Liverpool", "motif": "ship", "palette": ["#f1e9da", "#2a6f97", "#14213d", "#9ccfe8"], "text": "the waterfront", "note": "The Mersey waterfront as text, a ship as a plain shape."},
+    {"kind": "travel", "name": "The Lakes", "motif": "mountain", "palette": ["#efe6c8", "#5f8d4e", "#20302a", "#a7c7e7"], "text": "fells and water", "note": "The Lake District as text."},
+    {"kind": "mural", "style": "mural", "text": "", "motif": "rose", "palette": ["#c8102e", "#2e6b2e", "#f2e6d0"], "weight": 0.8, "note": "The red rose of Lancashire, a heraldic emblem."},
     {
       "kind": "phrase",
       "style": "painted",

@@ -15,7 +15,7 @@ import { h, ICON } from './dom.ts';
 import './styles/picker.css';
 
 /** A station's city lines in a word or two before where its trains go: a tram or metro stop, or a station they call at. */
-const modeWords = (s: Station): string => !s.modes.length ? '' : s.stop ? (s.modes.includes('metro') ? 'Metro · ' : s.modes.includes('tram') ? 'Tram · ' : s.modes.includes('ferry') ? 'Ferry · ' : 'Bus · ') : s.modes.includes('metro') ? 'Trains and metro · ' : s.modes.includes('tram') ? 'Trains and trams · ' : s.modes.includes('ferry') ? 'Trains and ferries · ' : 'Trains and buses · ';
+const modeWords = (s: Station): string => !s.modes.length ? '' : s.stop ? (s.modes.includes('metro') ? 'Metro · ' : s.modes.includes('tram') ? 'Tram · ' : s.modes.includes('ferry') ? 'Ferry · ' : s.modes.includes('suspended') ? 'Schwebebahn · ' : 'Bus · ') : s.modes.includes('metro') ? 'Trains and metro · ' : s.modes.includes('tram') ? 'Trains and trams · ' : s.modes.includes('ferry') ? 'Trains and ferries · ' : s.modes.includes('suspended') ? 'Trains and the Schwebebahn · ' : 'Trains and buses · ';
 
 export interface Journey { from: string; to: string }
 export interface SavedJourney extends Journey { name: string }

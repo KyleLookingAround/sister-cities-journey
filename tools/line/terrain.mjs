@@ -50,8 +50,10 @@ const ENGLAND = ([lat, lon]) => lat > 49.9 && lat < 55.8 && lon > -5.8 && lon < 
 // the source: the EA LIDAR in England, Bavaria's DGM1 in Germany, Copernicus elsewhere; a line that's in England and
 // beyond (crossing the border) takes each where it covers, point by point: the LIDAR for the fine ground and the rail
 // level in England, Copernicus for the rest
+// (Bavaria's: a line with a point in Bavaria's box; the rest of Germany is Copernicus's, a surface model)
+const BAYERN = ([la, lo]) => la > 47.2 && la < 50.6 && lo > 8.95 && lo < 13.9;
 const allPts = corridors.flatMap(c => c.paths.main.track), inEngland = allPts.filter(ENGLAND).length;
-const source = opt('--source', inEngland === allPts.length && rec.country === 'GB' ? 'ea' : inEngland > 0 ? 'mixed' : rec.country === 'DE' ? 'bayern' : 'copernicus');
+const source = opt('--source', inEngland === allPts.length && rec.country === 'GB' ? 'ea' : inEngland > 0 ? 'mixed' : rec.country === 'DE' && allPts.some(BAYERN) ? 'bayern' : 'copernicus');
 const isEA = (lat, lon) => source === 'ea' || (source === 'mixed' && ENGLAND([lat, lon]));
 console.log(`terrain for ${lineId} in ${regionId}'s frame from ${source === 'ea' ? 'the EA LIDAR DTM 1 m' : source === 'mixed' ? 'the EA LIDAR DTM 1 m in England and Copernicus GLO-30 elsewhere' : source === 'bayern' ? "Bavaria's DGM1 where it covers, else Copernicus GLO-30" : 'Copernicus GLO-30'}`);
 
@@ -68,6 +70,7 @@ function polyline(pts) {
 // LOW_FLOOR over its rail level, so they lie on the ground; the formation beside it the street's
 const LOW_FLOOR = 0.6, HIGH = JSON.parse(readFileSync(join(root, 'src/data/countries/trains.json'), 'utf8')).highFloor.operators.map(re => new RegExp(re, 'i'));
 const lowFloor = new Set(corridors.filter(c => c.mode === 'tram' && !net.patterns.some(p => p.corridor === c.id && HIGH.some(rx => rx.test(p.service?.operator ?? '')))).map(c => c.id));
+const SUSPENDED_RISE = 9, hung = new Set(corridors.filter(c => c.mode === 'suspended').map(c => c.id));
 if (lowFloor.size) console.log(`low-floor tram corridors (rail level ${LOW_FLOOR} m under the street): ${[...lowFloor].join(' ')}`);
 const legs = corridors.map(c => ({ id: c.id, line: polyline(c.paths.main.track.map(([la, lo]) => toGame(la, lo))), structures: c.features.filter(f => (f.kind === 'tunnel' || f.kind === 'viaduct') && f.to > f.from), kept: rec.kept?.[c.id] ?? null }));
 // the area: each corridor's track where a train is seen on it (the line's record: what condensing leaves out needs no
@@ -133,6 +136,9 @@ console.log(`area: ${farTiles.length} far tiles, ${nearBlocks.length} near block
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let elev, fineElev, midElev, farElev, coarseElev;
 let dtm = null;
+/** The LIDAR's first-return surface on the track where it runs on a viaduct (the deck, where the DTM has the street
+ *  under it), nearest sample; null without the LIDAR. */
+let deckAt = null;
 if (source === 'ea' || source === 'mixed') {
   const { toBNG, eaGrid } = await import('./ea.mjs');
   // four rasters, each a 500 by 500 grid a request (the WCS takes about as long whatever the size): every 1 m in 500 m
@@ -170,6 +176,19 @@ if (source === 'ea' || source === 'mixed') {
     }
     return NaN;
   };
+  // the surface along the viaducts, in 500 m chunks every 1 m (data/raw/dsm/, shared with tools/osm-to-world.mjs)
+  { const C = 500, dsmDir = join(root, 'data/raw/dsm'), got = new Map(), keys = new Set(); mkdirSync(dsmDir, { recursive: true });
+    for (const { line, structures } of legs) for (const f of structures) if (f.kind === 'viaduct') for (let s = f.from; s <= f.to + 25; s += 25) {
+      const [x, z] = line.at(Math.min(s, f.to)); if (!inEA(x, z)) continue; const [E, N] = toBNG(...toLatLon(x, z)); keys.add(`${Math.floor(E / C) * C},${Math.floor(N / C) * C}`); }
+    for (const k of keys) {
+      const [e0, n0] = k.split(',').map(Number), file = join(dsmDir, `fine-${e0}-${n0}.f32`);
+      let data; if (!fresh && existsSync(file)) data = new Float32Array(readFileSync(file).buffer.slice(0));
+      else { data = await eaGrid(e0, n0, e0 + C, n0 + C, C, C, 'dsm'); writeFileSync(file, Buffer.from(data.buffer)); process.stdout.write('s'); await sleep(300); }
+      got.set(k, data);
+    }
+    if (keys.size) console.log(`the EA LIDAR's surface along the viaducts: ${keys.size} chunks`);
+    deckAt = (x, z) => { const [E, N] = toBNG(...toLatLon(x, z)), e0 = Math.floor(E / C) * C, n0 = Math.floor(N / C) * C, d = got.get(`${e0},${n0}`); if (!d) return NaN; const i = Math.min(C - 1, Math.floor(E - e0)), j = Math.min(C - 1, Math.floor(n0 + C - N)); return d[j * C + i]; };
+  }
   elev = (lat, lon) => dtm(...toBNG(lat, lon), ['fine', 'mid', 'coarse', 'far']);
   fineElev = (lat, lon) => dtm(...toBNG(lat, lon), ['fine']);
   midElev = (lat, lon) => dtm(...toBNG(lat, lon), ['mid', 'coarse', 'far']);
@@ -244,8 +263,13 @@ if (source === 'bayern') {
   elev = (lat, lon) => { const v = dgm(lat, lon); return Number.isFinite(v) ? v : base(lat, lon); };
   fineElev = midElev = farElev = coarseElev = elev;
 }
-const ground = (x, z, size, fineOnly = false) => {
+// (Copernicus is a surface model: in a town its roofs read as hills beside the line, so there the ground is its lower
+// envelope, the second lowest of nine samples over 120 m: the streets between the buildings; elsewhere as it is; not
+// for the rail level, whose own rule is the model's lower envelope along the track)
+const envelope = (f, x, z) => { const vs = []; for (const a of [-60, 0, 60]) for (const b of [-60, 0, 60]) { const v = f(...toLatLon(x + a, z + b)); if (Number.isFinite(v)) vs.push(v); } vs.sort((p, q) => p - q); return vs.length ? vs[Math.min(1, vs.length - 1)] : NaN; };
+const ground = (x, z, size, fineOnly = false, env = true) => {
   const f = fineOnly === true ? fineElev : fineOnly || elev, k = size <= 2 ? 1 : Math.min(4, Math.round(size / 4)), out = [];
+  if (env && source === 'copernicus' && inTown(x, z, x, z)) return envelope(f, x, z);
   for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) { const px = x + (k === 1 ? 0 : ((a + 0.5) / k - 0.5) * size), pz = z + (k === 1 ? 0 : ((b + 0.5) / k - 0.5) * size); const v = f(...toLatLon(px, pz)); if (Number.isFinite(v)) out.push(v); }
   return out.length ? out.reduce((s, q) => s + q, 0) / out.length : NaN;
 };
@@ -279,7 +303,7 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   // only where a train is seen (and a kilometre beyond): the rest is never ridden
   // (a line under the ground end to end, a metro's, is seen nowhere outside: its level from the ground over it throughout)
   const wanted = s => !kept?.length || kept.some(([a, b]) => s > a - 1000 && s < b + 1000);
-  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), ll = toLatLon(x, z); ea[k] = source === 'bayern' || isEA(...ll) ? 1 : 0; under[k] = wanted(k * RAIL_STEP) ? ground(x, z, 2, source === 'mixed') : NaN; }
+  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), ll = toLatLon(x, z); ea[k] = source === 'bayern' || isEA(...ll) ? 1 : 0; under[k] = wanted(k * RAIL_STEP) ? ground(x, z, 2, source === 'mixed', false) : NaN; }
   // no ground read anywhere (a line under the ground end to end, whose open stretches fetched none): the level of the
   // railway already levelled nearest its first point (Gare du Nord's for the Métro), else the datum
   const nearestLevel = () => { const [x, z] = line.at(0), o = levelled(x, z); return o.d < 3000 && Number.isFinite(o.y) ? o.y : 0; };
@@ -289,12 +313,27 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   const env = source === 'ea' || source === 'bayern' ? null : filter(under, 30, w => w.sort((a, b) => a - b)[Math.floor(w.length * 0.2)]);
   const med = source === 'copernicus' ? null : (() => { const m = filter(under, 3, w => w.sort((a, b) => a - b)[w.length >> 1]); return filter(filter(m, 8, w => Math.max(...w)), 8, w => Math.min(...w)); })();
   let r = Float64Array.from(under, (_, k) => (ea[k] ? med : env)?.[k] ?? (env ?? med)[k]);
-  for (const f of structures) {
+  for (const f of hung.has(id) ? [] : structures) {
     const k0 = Math.max(0, Math.floor((f.from - 10) / RAIL_STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / RAIL_STEP));
     // a tunnel running to the end of the line (a metro's, from one underground station to the next) is level with its
     // one open mouth: there's no ground beyond its other end to read
     const atStart = k0 - 2 < 0, atEnd = k1 + 2 > n - 1, ya0 = r[Math.max(0, k0 - 2)], yb0 = r[Math.min(n - 1, k1 + 2)];
     const ya = atStart && !atEnd ? yb0 : ya0, yb = atEnd && !atStart ? ya0 : yb0;
+    // a viaduct the LIDAR's surface sees: its deck as the surface shows it along the track (the lowest fifth over 400 m,
+    // so a train on it, a canopy over a station on it or a bridge over it doesn't lift it), where it stands clear of the
+    // ground under it; so one running to the line's end (a station on a viaduct, Piccadilly's 13 and 14, Oxford Road)
+    // keeps its deck's height instead of taking the ground's beyond its far end
+    const kin0 = Math.max(0, Math.ceil(f.from / RAIL_STEP)), kin1 = Math.min(n - 1, Math.floor(f.to / RAIL_STEP));
+    if (f.kind === 'viaduct' && deckAt && kin1 > kin0) {
+      const top = new Float64Array(kin1 - kin0 + 1); let seen = 0, clear = 0;
+      for (let k = kin0; k <= kin1; k++) { const [x, z] = line.at(k * RAIL_STEP), v = deckAt(x, z); top[k - kin0] = v; if (Number.isFinite(v)) { seen++; if (v > under[k] + 2) clear++; } }
+      if (seen > top.length * 0.6 && clear > seen * 0.5) {
+        const W = Math.round(200 / RAIL_STEP);
+        for (let k = kin0; k <= kin1; k++) { const w = []; for (let q = Math.max(kin0, k - W); q <= Math.min(kin1, k + W); q++) { const v = top[q - kin0]; if (Number.isFinite(v)) w.push(v); } if (w.length) { w.sort((a, b) => a - b); r[k] = w[Math.floor(w.length * 0.2)]; } }
+        console.log(`${id}: ${f.name} (viaduct) from ${f.from} to ${f.to} m on its deck as the LIDAR's surface shows it, ${r[kin0].toFixed(1)} to ${r[kin1].toFixed(1)} m`);
+        continue;
+      }
+    }
     if (f.kind === 'viaduct') { const edge = Math.round(EDGE / RAIL_STEP), hb0 = Math.max(...r.subarray(k1, Math.min(n, k1 + edge + 1))), hi0 = k0 - edge < 0 ? hb0 : Math.max(...r.subarray(Math.max(0, k0 - edge), k0 + 1)), hi = k1 + edge >= n ? hi0 : hi0, hb = k1 + edge >= n ? hi0 : hb0; for (let k = k0; k <= k1; k++) r[k] = hi + (hb - hi) * (k - k0) / (k1 - k0 || 1); }
     else for (let k = k0; k <= k1; k++) r[k] = ya + (yb - ya) * (k - k0) / (k1 - k0 || 1);
     console.log(`${id}: ${f.name} (${f.kind}) from ${f.from} to ${f.to} m straight across`);
@@ -303,15 +342,18 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   // a low-floor tram's: under its street (before another corridor's level is taken, so its other way's matches)
   const low = lowFloor.has(id) ? LOW_FLOOR : 0;
   if (low) for (let k = 0; k < n; k++) r[k] -= low;
+  // a suspension railway's (its car's level, src/sim/units.ts, SUSPENDED_RISE): over the ground under it, which stays
+  if (hung.has(id)) for (let k = 0; k < n; k++) r[k] += SUSPENDED_RISE;
   // what the rail is in at each sample, for the formation: 1 in a tunnel of 80 m or more (the hill stays over it, as
   // src/render/tunnels.ts's BORE_MIN), 2 on a viaduct (the ground under it is never raised)
   const inside = new Uint8Array(n);
+  if (hung.has(id)) inside.fill(2);
   for (const f of structures) { if (f.kind === 'tunnel' && f.to - f.from < 80) continue; const k0 = Math.max(0, Math.ceil((f.from + (f.kind === 'tunnel' ? 6 : 0)) / RAIL_STEP)), k1 = Math.min(n - 1, Math.floor((f.to - (f.kind === 'tunnel' ? 6 : 0)) / RAIL_STEP)); for (let k = k0; k <= k1; k++) inside[k] = f.kind === 'tunnel' ? 1 : 2; }
   // where it runs beside a track already levelled (another corridor's, within 20 m: the same railway), that level, eased
   // in over 50 m
   let took = 0;
   const own = Float64Array.from(r);
-  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), o = levelled(x, z, low ? fromSets : 0); if (o.d < 20) { own[k] = NaN; r[k] = o.y; took++; } }
+  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), o = levelled(x, z, low || hung.has(id) ? fromSets : 0); if (o.d < 20) { own[k] = NaN; r[k] = o.y; took++; } }
   if (took) for (let k = 0; k < n; k++) if (Number.isFinite(own[k])) {
     let dn = Infinity, yn = 0; for (let q = Math.max(0, k - 10); q <= Math.min(n - 1, k + 10); q++) if (!Number.isFinite(own[q]) && Math.abs(q - k) < dn) { dn = Math.abs(q - k); yn = r[q]; }
     if (dn <= 10) { const t = dn / 10; r[k] = yn * (1 - t) + own[k] * t; }

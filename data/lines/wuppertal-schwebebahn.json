@@ -1,0 +1,70 @@
+{
+ "id": "wuppertal-schwebebahn",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "relation": 146380,
+ "back": 2973510,
+ "mode": "suspended",
+ "corridorWidth": 400,
+ "region": "wuppertal",
+ "country": "DE",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "region": "wuppertal",
+  "places": [
+   "vohwinkel-schwebebahn",
+   "bruch",
+   "hammerstein",
+   "sonnborner-strasse",
+   "zoo-stadion",
+   "varresbecker-strasse",
+   "westende",
+   "pestalozzistrasse",
+   "robert-daum-platz",
+   "ohligsmuhle",
+   "wuppertal-hauptbahnhof",
+   "kluse",
+   "landgericht",
+   "volklinger-strasse",
+   "loher-brucke",
+   "adlerbrucke",
+   "alter-markt",
+   "werther-brucke",
+   "wupperfeld",
+   "wuppertal-oberbarmen"
+  ],
+  "corridors": [
+   "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60",
+   "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60"
+  ],
+  "operators": [
+   "WSW"
+  ],
+  "units": [
+   "Suspended car"
+  ]
+ },
+ "relations": [],
+ "kept": {
+  "vohwinkel-schwebebahn-wuppertal-oberbarmen-suspended-60": [
+   [
+    0,
+    13280
+   ]
+  ],
+  "wuppertal-oberbarmen-vohwinkel-schwebebahn-suspended-60": [
+   [
+    0,
+    13283
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 117,
+  "world": 30,
+  "bytes": 2935096,
+  "gzip": 1166923
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/wuppertal-schwebebahn"
+}

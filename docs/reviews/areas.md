@@ -189,3 +189,284 @@ rendering when this was written: each step jumps the ride, a few seconds in the 
 
 Garden back fences across lineside land; broadleaves bare where snow lies; the formation's steep slopes in the Alps;
 moor above the dales (the Highland proposal, for the Peak too).
+
+### Round 5, the rest of the lines (later the same day)
+
+Sets: `cadolzburg-nurnberg-hauptbahnhof` (500 m frames, 200 m slices), `beziers-agde` (500 m, 200 m),
+`fort-william-mallaig` (tier 0, 1500 m frames, 400 m slices; before shot of its first run in `build/strips/r5-before/`),
+and the Hope Valley strips again with the tunnels dark.
+
+- **The tool on skeleton lines, fixed**: on Fort William to Mallaig the strip read a range of -1.5 km and then every
+  frame stood at the same place. A skeleton line's stops carry no chainage, the snapshot's chainage drops to 0 once the
+  train has arrived, and Journey.timeAt reads a table a condensed skeleton run doesn't fill. `window.__view.strip` now
+  reads the range and the stations from the train's own timeline (a second before arrival) and finds a chainage's time
+  by halving on it, which holds on every tier.
+- **Cadolzburg to Nürnberg, a bug (not fixed here)**: the train's calls from Cadolzburg to Fürth-Dambach all fall before
+  the journey's start (Cadolzburg departs at -1017 s), so the ride opens with the passenger on Cadolzburg's platform
+  while the train is already 10.4 km down the line, and the first 10 km can't be reached. Round 1's shots there worked.
+- **Fort William to Mallaig, a bug (not fixed here)**: along Loch Eil (9 to 16.5 km) the shore stands up as sheer
+  cliffs, drawn in the water's colour from the seat, so the loch looks like a blue wall. The terrain tiles load here, so
+  it's the tier-0 ground or its painted water on a near-vertical face. (A change painting water polygons' holes
+  even-odd was tried and didn't change it, and was left out.) Also: the skeleton timetable gives Morar to Mallaig no
+  running time (Mallaig arrives when Morar departs).
+- **Béziers to Agde**: one lawn green across the plain from high, no vines; the vineyard proposal (round 1) stands.
+
+## Round 6 (30 November 2026)
+
+From the coordinator (the trailer session's notes): the Outside cameras on steep ground, Fürth's alongside view in the
+trees, January's snowfall, and the Cadolzburg journey. Shots: `review-albula-rugnux-alongside`,
+`review-albula-chase-80`, `review-fuerth-outside` (before in `build/shots/r6-before/`).
+
+### Fixed, by rule
+
+- **The Outside camera clear of the ground everywhere, not only in tunnels** (`src/render/outside.ts`): the floor is the
+  highest of the ground at the camera and 4 m round it (a steep slope's mesh stands over a single sample), and the line
+  of sight to the train is sampled at eight points: where the ground between would hide the train, the camera rises by
+  what the worst sample needs (up to 120 m), easing up quickly and down slowly.
+- **Snowfall, not a white-out** (`src/render/weather.ts`): flakes are drawn at 45 per cent of the rain's count and 1.5
+  times its brightness (they were the full count at twice), so a heavy fall reads as falling snow.
+- **A camera probe for the checks**: `window.__view.camera()` gives the camera's position and the ground under it.
+
+### Seen
+
+- Rugnux plus 25 s is inside the Rugnux spiral tunnel: round 3's tunnel rule already lifts the view over the hill
+  there (the shot looks down through the fog at the snowy hillside's firs), the same before and after.
+- Fürth's alongside view halfway now shows the train on its brick viaduct over the Rednitz meadows, clear of trees.
+
+### Reported, not fixed (sim, another stream's)
+
+- **Cadolzburg to Nürnberg**: the planner's default way takes the 10:38 semi-fast to Fürth (it leaves Cadolzburg at
+  38280 s), but the page's first step begins at 39299 s, 17 minutes after it has gone, so every call from Cadolzburg to
+  Fürth-Dambach falls before the journey starts and `jumpToEvent('call:zirndorf-kneippallee')` lands at 0. The direct
+  11:01 stopper (39660 s) builds correctly in the tests. The journey's start is likely the trip's `arriveAt`
+  (`src/sim/legs.ts`) or the destination's best time running past the chosen train's departure.
+
+## Round 7 (5 December 2026)
+
+The rounds scheduled from 1 to 5 December queued while this session was idle and ran as this one. New since round 6:
+ground by region and season, water reflecting the sky, house fronts by era and each region's air, the carriage
+exposed against the view, one foliage rule (leaves by season, snow on trees, moorland by height), road traffic,
+churches, and the Dawlish, West Yorkshire, Settle to Carlisle and West Highland batches. Shots at phone size: `dawlish`
+(Exeter St Davids to Plymouth) and `settle` (Settle to Carlisle), four moments each, and four of the trailer review's
+moments again (`review-beziers-seat`, `review-albula-high`, `review-manchester-dusk`, `review-gb-highland-seat`).
+
+### Seen
+
+- **The trailer's top two faults are much improved.** Béziers from the seat now sits on an olive, drier ground with
+  rendered houses under Roman tile; the Dawlish and Settle lines' ground is mottled rather than one lawn; Levenshulme at
+  dusk is the best it has looked (lit windows, warm sky, the terrace's chimneys against it).
+- **Dawlish**: GWR's green train, Devon terraces with stacks of pots, the Teign from high. The review's fixed moments
+  (halfway, two thirds) fall after Newton Abbot, so they miss the sea wall: next round, a moment at the wall itself.
+- **Settle to Carlisle**: Dandry Mire viaduct from high, field walls as lines across the fells; the Outside alongside
+  view at two thirds is filled by one huge dark-green face, a conifer's crown right at the camera.
+
+### Proposed (docs/IDEAS.md, Area review round 7)
+
+The Outside camera clear of tree crowns, as of the ground.
+
+### Checks
+
+`npm run rules`, `npm test` (284 pass), `npm run build`. No code changed this round (the shot tool's moments only).
+
+## Round 8 (6 December 2026)
+
+Nothing new on the coordinator's branch since round 7, so this round took the planned look at the Dawlish sea wall:
+`review-dawlish-wall-left`, `-right` and `-outside` (25 s before Dawlish Water, from the seat looking each way and from
+high).
+
+### Found
+
+- **Built lines draw no sea** (high). At Dawlish, where the line runs on the sea wall, both windows show grass and the
+  town, and from high there is no water at all. Nothing in `tools/osm-to-world.mjs` or the renderer reads OSM's
+  `natural=coastline`: OSM maps the sea only as coastline ways (land on their left), never as a water polygon, so every
+  built line by the sea (Dawlish, the Cumbrian and Fife coasts, Calais, the Languedoc's lagoon shores where they're
+  coastline) has land where the sea is. Rule: close each world square's coastline ways against the square's edge into
+  sea polygons (the land on the left), drawn as water cover at sea level, and the same for tier 0 (round 2's
+  proposal). Owner: junctions (world tiles), and skeleton-europe for tier 0. Sent to the coordinator to pass on.
+
+## Round 9 (6 December 2026)
+
+New since round 8 (the junctions stream): skeleton lines' lochs, lakes and the sea laid at their level under
+OpenFreeMap's water with banks eased up over 120 m, the formation's cut and fill held to 40 degrees, the gorge under a
+high viaduct carved to its height, and Alpine viaducts in stone. Shots: `review-loch-eil-seat` and `-high` (12.5 km out
+of Fort William), `albula-viaduct-outside` (the Landwasser Viaduct), `review-albula-high`, `review-dawlish-wall-left`.
+
+### Seen
+
+- **Loch Eil, fixed** (round 5's blue walls): from high the loch is dark water lying below a grassy shore, the line
+  along its edge.
+- **Albula from high**: the line along the valley side with no green bands through it (round 5's steep formation
+  faces, now held to 40 degrees).
+- **Dawlish**: unchanged, no sea (round 8's finding is for built lines; the new water is for tier 0).
+
+### Found
+
+- **The Landwasser Viaduct from alongside** (high): the train crosses a gorge whose sides drop as sheer faces in
+  smeared green and yellow, and no pier or arch of the viaduct shows. The new gorge carving seems to cut the ground away
+  under the viaduct without the stone viaduct standing in it, or its piers stand below the camera's view. Owner:
+  junctions (the gorge and the Alpine viaducts). Sent to the coordinator to pass on.
+
+## Round 10 (6 December 2026)
+
+The coordinator gave this stream the Outside camera (`src/render/outside.ts`, now in docs/OWNERS.md) and round 7's
+finding to fix: the camera inside a tree crown.
+
+### Fixed, by rule
+
+- **The Outside camera clear of crowns and roofs** (`src/render/clearance.ts`, `src/render/outside.ts`): a grid of the
+  loaded squares' tree crowns (circles) and buildings (boxes, with their roofs), filled from the same squares the world
+  draws through `World.dress`. The camera stays over any crown or roof within 2 m of it, and the line of sight to the
+  train counts crowns and buildings as well as the ground (leaving out the fifth nearest the train, its own lineside
+  trees). A few cell lookups a frame, no meshes. `review-settle-outside` before (`build/shots/r10-before/`): a conifer's
+  crown filling the frame; after: the train against the fells. Fürth from alongside now rises over a block's roof to see
+  the train.
+
+## Round 11 (6 December 2026)
+
+New since round 10 (the junctions stream, from rounds 8 and 9): the coastline closed into the sea in the world squares
+with beaches, sea walls, cliffs, shallows, foam and a slow swell (Exeter to Plymouth, Blackpool, Victoria to Brighton),
+piers from the map, steep ground drawn as rock, and steadier `chain` and `stream` checks. Shots:
+`review-dawlish-sea-left`, `-right`, `-high` (at the junctions check's own point by Dawlish station),
+`review-dawlish-wall-*` again, `albula-viaduct-outside`, `review-blackpool-tram-seat`, `review-blackpool-seat-ahead`
+and `-high`.
+
+### Seen
+
+- **The sea at Dawlish, fixed** (round 8): beyond the platform's railings the beach and the sea to the horizon; from
+  high the line along the sea wall with the sand and water beside it. (The round 8 moment, 25 s before Dawlish Water, is
+  just inland at the Orangery and shows the town either side, as it should.)
+- **The Landwasser Viaduct, fixed** (round 9): stone piers and arches standing in a rock gorge.
+
+### Found
+
+- **Blackpool tram, the front seat's window** (medium): looking out sideways from the best seat at the front shows a
+  solid beige side panel, no glass (looking ahead is fine). Like the 11 bus's top deck (round 4): the seats and the
+  glazing aren't from one window list. Owner: trams.
+- **Blackpool tram, the tram itself** (medium, already round 4's): from high it is a two-car railway-style unit on
+  ballasted track under railway overhead gantries beside the Promenade, not a Flexity on the tramway. Owner: trams.
+
+## Round 12 (6 December 2026)
+
+Asked by the coordinator: the orange slab the junctions session saw in the sky near Blackpool Central Pier, and the
+piers at Blackpool and Brighton, the sea at Dawlish with its foam and shallows, Stockport's subway and the M60 under the
+viaduct, all at phone size. New moments: `review-pier-blackpool-seat` (Central Pier from the tram's seat),
+`review-pier-north`, `review-pier-brighton-high` and `-prom`; with `review-pier-blackpool-high` and `-prom`,
+`review-dawlish-sea-*`, `slice-subway-*`, `slice-viaduct-high` and `slice-lm-viaduct-under`.
+
+### The orange slab: a camera inside a building, not a stray mesh
+
+A ray through the slab in `review-pier-blackpool-prom` hits the merged buildings mesh 20.5 m up, at the west face of a
+44 by 26 m, 12 m block on the Promenade's land side (the arcades opposite Central Pier). The moment's camera
+(53.8104, -3.0551) stands about 15 m inside that block. Its walls are drawn from outside only, so what shows is the far
+edge of its roof, seen from below, as an orange band across the sky. Turning the piers off leaves it, as the junctions
+session found. Fixed in the moment: the camera now stands over the Promenade (-3.0563), and the shot shows Central Pier
+on its piles over the sand with no slab. `review-pier-north` had the same fault in its first draft and is placed the
+same way.
+
+Looked at while hunting for it, and left with junctions (the world squares, `tools/osm-to-world.mjs`), all low:
+- Two orange-roofed pieces stand exactly 12 m up with nothing under them in their square: a 21.6 by 2.4 m part on North
+  Pier (53.8190, -3.0576, preston-blackpool's square -60_-47) and a house near Bloomfield Road (53.8016, -3.0507,
+  blackpool-tram's -59_-45, where a 12 m block's bounding box covers it: `standOn` may have put it on that roof). Neither
+  showed in a shot.
+- Roofs on posts (kind v) lose their posts at the far detail level (`canopy` in `src/render/world/dress.ts` draws them
+  only at detail 1 and 2), so a tall one floats from a distance: the two Talbot Road canopies are 12.4 m up.
+
+### Seen
+
+- **Blackpool's piers** (`review-pier-blackpool-high`, `-prom`, `review-pier-north`): decks level from the Promenade
+  out over the sand on rows of iron piles, balustrades, the map's buildings on the deck. They read as piers.
+- **Brighton Palace Pier** (`review-pier-brighton-high`, `-prom`): the pier on its piles out over the water with its
+  buildings, the beach and the promenade in front.
+- **Dawlish** (`review-dawlish-sea-left`, `-right`, `-high`): over the railings the sea to the horizon; from high, the
+  line along the wall, the sand, and the foam line on the shallows.
+- **Stockport's subway** (`slice-subway-*`): white tiles with the teal band, ceiling lights, people walking through, the
+  stairs with yellow nosings up to the platform. It reads as the real one.
+- **The M60 under the viaduct** (`slice-viaduct-high`, `slice-lm-viaduct-under`): a Northern unit on the viaduct, cars on
+  the motorway lanes through one arch, the brick arches from below.
+
+### Found
+
+- **Brighton, the sea ends offshore** (medium): from 40 m over the beach the water stops in a straight edge about a
+  kilometre out, with flat green ground beyond to the horizon; from the promenade the same green band sits on the
+  horizon. The sea is closed only inside the loaded world squares, and past them the base ground is land. Dawlish and
+  Blackpool show the sea to the horizon. Owner: junctions.
+- **Pier buildings as town blocks** (low): Central Pier's buildings are three and four storey brick blocks with window
+  grids, where the real ones are low white and cream pavilions, and there's no big wheel. A rule for buildings on a pier
+  deck (low, painted, light roofs) would fix it everywhere. Owner: junctions.
+- **Blackpool tram's front seat** (round 11, still): looking out sideways at Central Pier shows the solid side panel.
+  Owner: trams.
+
+## Round 13 (6 December 2026)
+
+Asked by the coordinator from the first golden-view run (`node tools/golden.mjs`, docs/REVIEW-TOOLS.md): the Albula's
+January white-out, a grey slab in a field after Edale, the Kneippallee crossing, and Westminster Bridge's bare deck.
+Every golden view rendered on this branch before and after.
+
+### Fixed
+
+- **A long tunnel's windows showed daylight** (the Albula's January views). Both views were inside the 5.9 km Albula
+  tunnel: golden plays the journey without the walk-in, so `frac 0.75` and `0.8` fall 20 s and 4 min into it. In a
+  tunnel the world is hidden and the fog turns dark, but the sky dome and clouds are drawn without fog and stayed lit,
+  so the seat window filled with a bright sky. Now the sky goes whenever the world does (`Sky.shown`), and a tunnel is
+  dark through the glass on every line. From alongside, the train 675 m under the mountain showed only the snowy
+  hillside above in falling snow, which is right. Both views moved into open snow (`albula-winter-seat` at Preda + 25 s,
+  `albula-winter-along` on Albula Viaduct III), and their new references accepted: the red train on its viaduct in the
+  snow, and snowfields and conifers from the seat.
+- **The grey slab after Edale** is a mapped dry-stone wall (OSM, 1.2 m, `bounds` d) drawn as a smooth flat-topped box.
+  Dry-stone walls are now drawn as they're built, by rule everywhere: battered from 0.7 m at the foot to 0.45 m under
+  the cope, darker at the foot, and a row of darker upright cope stones on top, their line rising and falling a little
+  from length to length (`src/render/buildings.ts`, boundsMesh). Reference accepted.
+- **Westminster Bridge's bare deck**. The map's road bridges are left out within 15 m of the passenger's line, so as not
+  to double the line's own overbridges, which also left out the bridge the 11 runs along. On a line that runs on the
+  roads (a bus or a tram), a bridge most of whose length is near the line is now drawn with its parapets. Railways keep
+  the old rule: the first try, for every line, put road decks over Piccadilly's platforms and along Stockport Viaduct,
+  and the golden run caught it. Reference accepted: a wide deck with a parapet each side and the river beyond.
+
+### Found
+
+- **Kneippallee: the dark sheet** (medium): the ground itself (the rays hit the fine ground; no mapped area there), a
+  blue-grey that isn't the ploughed field's brown (`--map-field-plough`), reading as tarmac or still water. And no road
+  traffic waits at the barriers. Owners: junctions (the ground), and road traffic's owner.
+- **Golden views changed by other streams' work, not taken here**: the posters and boards at Stockport's subway and
+  concourse, Piccadilly's shed and Heaton Chapel, and Dawlish's water. For the coordinator's retake.
+
+## Round 14 (6 December 2026)
+
+New since round 13 (slice-polish): the walk in at Heaton Chapel and Levenshulme by their mapped ways, only the subway
+drawn from inside it, and the waiting crowd kept clear of the passenger. Nothing else changed how a region looks, so
+the other regions are skipped. New moments: `review-walkin-heaton-chapel-*` and `review-walkin-levenshulme-*` (from the
+street, halfway, onto the platform); with `slice-subway-first`, `-along` and `-stairs` again. The merge joined this
+stream's sky in tunnels with the subway's own background: the sky now goes inside the subway as well, so its background
+is what shows past its ends.
+
+### Seen
+
+- **Heaton Chapel's walk in**: along the platform's railings past the running-in board and the poster boards, the
+  canopy and the houses beyond. It reads as the station.
+- **Levenshulme's walk in**: up to the platform, the people waiting, the line and the terraces beyond.
+- **Stockport's subway**: as round 12, tiles, teal band, people, stairs.
+
+### Found
+
+- **Heaton Chapel, the last steps** (medium): near the end of the walk (`review-walkin-heaton-chapel-platform`) the eye
+  passes through a dark column, which fills a band of the frame: the mapped way runs through a lamp post or a canopy
+  column. Owner: slice-polish.
+- **Levenshulme, the first steps** (low): the walk starts up an enclosed stair in Stockport's subway tiles (cream, the
+  teal band); Levenshulme's real steps up from Stockport Road are open to the air. Owner: slice-polish.
+
+### After the second merge (the same round)
+
+The first push of this round was behind the coordinator's branch by more than five `src/` commits, so the coordinator's
+branch was merged again: trees by kind (lobed crowns by species, spruce and larch in tiers, Scots pines stacked, winter
+trees quiet), close-board fences with bays and posts, the sea beyond the built squares from OSM's coastline, a line's
+sections held till the rail under them is in, a high bridge's river carved as a gorge, adshel posters on bus stops, and
+street art. Every golden view rendered on this branch (29 changed, 19 slight, 5 the same against their references, all
+from that work; none taken here, for the coordinator's retake):
+
+- **Brighton's sea, fixed** (round 12's finding): from over the beach the water runs out to the horizon past the pier.
+- **The Hope Valley from high**: the track is now under the train on the moor (before, the train ran over bare grass).
+- **The Landwasser**: the gorge under the viaduct cut deeper along the river.
+- **Trees by kind**: spruce in tiers and pines with stacked crowns on the Albula's spirals and at the Rangaubahn's
+  crossing; they read as trees, not cones. No tree stood in a view's way.
+- **`albula-winter-seat`**: the train now still stands at Preda 25 s after arriving, so the view is the platform's
+  shelter and the snow beyond it, not the open snow; worth moving to 60 s when the reference is retaken.

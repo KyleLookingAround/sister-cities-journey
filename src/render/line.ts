@@ -5,7 +5,7 @@
 // and the stations (src/render/stations.ts), landmarks (src/render/landmarks.ts) and lineside things (signals,
 // troughs, cabinets, scrub: src/render/lineside.ts) along it.
 // Everything is cut into 100 m cells, each its own group, so frustum culling stays local; within a cell a LOD keeps the
-// sleepers and the rails' full profile near the camera only (M.sleeperLod), the rails' heads to M.railLod, and beyond
+// sleepers and the rails' full profile near the camera only (M.sleeperLod); the rails' heads, merged per 1 km block, to M.railLod; beyond
 // that the track bed's painted sleepers and rails stand in, blurred smoothly by the mipmaps. Instanced and merged
 // throughout; nothing here allocates per frame or changes the journey.
 import * as THREE from 'three';
@@ -20,8 +20,9 @@ import { mapColor } from './palette.ts';
 import { BED, BED_ALONG, Builder, M, Path2, ballastTex, bedTex, concreteTex, matte, shiny, TrackIndex, type DrawnTrack, type LineCtx } from './linekit.ts';
 import { buildStations, stationsDrawn } from './stations.ts';
 import { ROAD } from '../sim/stops.ts';
-import { LOW_FLOOR, lowFloor } from '../sim/units.ts';
+import { LOW_FLOOR, SUSPENDED_BEAM, lowFloor } from '../sim/units.ts';
 import { buildLandmarks } from './landmarks.ts';
+import { newSharedKits, type SharedKits } from './shared-kits.ts';
 import { buildCrossings } from './junctions.ts';
 import { buildStyleAt } from '../sim/packs.ts';
 import { buildLineside } from './lineside.ts';
@@ -29,7 +30,7 @@ import { buildTunnels } from './tunnels.ts';
 import { farByName, farLimit } from './cull.ts';
 import { buildDecals, type DecalAtlas, type Decor } from './decals.ts';
 
-export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number }
+export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number; railIn?(x0: number, z0: number, x1: number, z1: number): boolean }
 
 const CELL = 100, CHUNK = 1250;
 /** m from the camera beyond which a chunk's masts and booms, its insulators, and its faint far wires aren't drawn. */
@@ -37,6 +38,7 @@ const OLE_FAR = 900, INSULATOR_FAR = 300, WIRES_FAR = 1100;
 /** m beyond which a chunk's track bed isn't drawn: a strip a few pixels across at most, deep in the haze. */
 const BED_FAR = 2500;
 const BED_BLOCK = 1500;     // m: the bed and shoulders of every track in a block of this size are one pair of meshes
+const RAIL_BLOCK = 1000;    // m: the rails' heads beyond the sleepers (to M.railLod) of every track in a block of this size are one mesh
 
 /** Each track drawn once, whichever legs map it: a leg's pieces of track (and any stretch of one) within ONCE m of a track
  *  a leg or section before it drew are left out (the other direction's corridor, a line sharing the same rails into a
@@ -98,6 +100,8 @@ interface Section { route: RouteDef; leg: RailLegDef; ground: Ground; dress?: { 
  *  seals the atlas after). */
 export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';
+  // the structures and churches of every leg and section, merged per block (src/render/shared-kits.ts)
+  const kits = newSharedKits(route.legs); root.add(kits.group); root.userData.kits = kits;
   const sections: Section[] = [];
   for (const leg of route.legs) if (leg.kind === 'rail') {
     const main = new Track(leg.track, route.origin);
@@ -112,6 +116,7 @@ export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Deco
     }
   }
   root.userData.sections = sections;
+  kits.flush();
   return root;
 }
 
@@ -125,12 +130,15 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
     const dist = d(sc);
     if (sc.group && dist > DROP) {
       const drawn = stationsDrawn(sc.route); for (const p of sc.places) drawn.delete(p);
+      (root.userData.kits as SharedKits | undefined)?.drop(sc.group);
       dropped(sc.group); sc.group.removeFromParent(); sc.group.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); sc.group = null; sc.places = [];
     }
   }
   for (const sc of [...sections].sort((p, q) => d(p) - d(q))) {
     if (sc.group || d(sc) > SHOW) continue;
     if ((built && !all) || d(sc) > reach) { waiting++; continue; }
+    // not till the rail's level under it has streamed in (its viaducts would stand at a stand-in level)
+    if (sc.ground.railIn && !sc.ground.railIn(...sc.box)) { waiting++; continue; }
     const { leg, places } = clipLeg(sc.route, sc.leg, sc.a, sc.b);
     const drawn = stationsDrawn(sc.route), mine = places.filter(p => !drawn.has(p));
     const r: RouteDef = { ...sc.route, places: Object.fromEntries(mine.map(p => [p, sc.route.places[p]!])) };
@@ -138,6 +146,9 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
     sc.places = [...stationsDrawn(r)]; for (const p of sc.places) drawn.add(p);
     sc.parent.add(g); sc.group = g; added(g); built++;
   }
+  // the shared blocks merged again where a section came or went, and the culler told
+  const kits = root.userData.kits as SharedKits | undefined;
+  if (kits?.flush()) { dropped(kits.group); added(kits.group); }
   return waiting;
 }
 
@@ -250,7 +261,8 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
     const q = main.nearest(x, z); if (Math.abs(q.offset) > 8) return false;
     let v = false; for (const [s0, on] of runs) { if (s0 <= q.s) v = on; else break; } return v;
   } : undefined;
-  const ctx: LineCtx = { route, leg, ground, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk,
+  const packs = dress?.decor.packs, styleAt = packs ? (x: number, z: number) => buildStyleAt(packs, toLatLon(x, z, route.origin)) : undefined;
+  const ctx: LineCtx = { route, leg, ground, styleAt, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk,
     shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1, ...(street ? { street } : {}) };
   // a low-floor tram's rails, street, buffers and wires drawn LOW_FLOOR above its rail level (src/sim/units.ts), so its
   // stops, drawn as ever over the rail level, are low kerbs
@@ -258,15 +270,17 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
   const raised: LineCtx = lift ? { ...ctx, railY: (x, z) => ground.railLevel(x, z) + lift } : ctx;
 
   // (a bus runs on the road: no rails, sleepers or bed)
-  if (leg.mode !== 'bus' && leg.mode !== 'ferry') buildTracks(raised);
+  // (a suspension railway's car hangs under its beam: no rails, sleepers, bed or wires, the beam and its frames instead)
+  if (leg.mode !== 'bus' && leg.mode !== 'ferry' && leg.mode !== 'suspended') buildTracks(raised);
+  if (leg.mode === 'suspended') buildBeam(ctx);
   buildStreet(raised);
   buildBuffers(raised);
-  buildOle(raised);
+  if (leg.mode !== 'suspended') buildOle(raised);
   g.add(buildStations(ctx));
   g.add(buildLandmarks(ctx));
   g.add(buildLineside(ctx));
   g.add(buildTunnels(ctx));
-  { const packs = dress?.decor.packs; buildCrossings(ctx, packs ? (x, z) => buildStyleAt(packs, toLatLon(x, z, route.origin)) : undefined); }
+  buildCrossings(ctx, styleAt);
   if (dress) { try { g.add(buildDecals(ctx, dress.decor, dress.atlas)); } catch (e) { console.warn('the decals could not be built', e); } }
   return g;
 }
@@ -281,12 +295,15 @@ interface CellParts { bed: Builder; shoulder: Builder; paving: Builder; head: Bu
 function buildTracks(ctx: LineCtx): void {
   // the bed and its shoulders merged per BED_BLOCK square (drawn out to BED_FAR, few draw calls: two a block, not two a chunk); the rails and sleepers per 100 m
   // cell, under a level of detail
-  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<string, { bed: Builder; shoulder: Builder; paving: Builder; home: THREE.Group }>();
+  // (the rails' heads beyond the sleepers merged per RAIL_BLOCK square, a call a block rather than one a cell: under the
+  // near rails' own heads where those are drawn, the same faces in the same colour)
+  const parts = new Map<THREE.Group, CellParts>(), beds = new Map<string, { bed: Builder; shoulder: Builder; paving: Builder; home: THREE.Group }>(), rails = new Map<string, { head: Builder; home: THREE.Group }>();
   const partsAt = (x: number, z: number) => {
     const c = ctx.cell(x, z); let p = parts.get(c);
     if (!p) {
       const bk = `${Math.floor(x / BED_BLOCK)},${Math.floor(z / BED_BLOCK)}`; let b = beds.get(bk); if (!b) { b = { bed: new Builder(), shoulder: new Builder(), paving: new Builder(), home: ctx.chunk(x, z) }; beds.set(bk, b); }
-      p = { bed: b.bed, shoulder: b.shoulder, paving: b.paving, head: new Builder(), body: new Builder(), headMid: new Builder(), sleepers: [], centre: new THREE.Vector3(), n: 0 }; parts.set(c, p);
+      const rk = `${Math.floor(x / RAIL_BLOCK)},${Math.floor(z / RAIL_BLOCK)}`; let r = rails.get(rk); if (!r) { r = { head: new Builder(), home: ctx.chunk(x, z) }; rails.set(rk, r); }
+      p = { bed: b.bed, shoulder: b.shoulder, paving: b.paving, head: new Builder(), body: new Builder(), headMid: r.head, sleepers: [], centre: new THREE.Vector3(), n: 0 }; parts.set(c, p);
     }
     return p;
   };
@@ -340,13 +357,14 @@ function buildTracks(ctx: LineCtx): void {
     const bed = b.bed.mesh(bedMat, 'bed'), sh = b.shoulder.mesh(shoulderMat, 'ballast'), pv = b.paving.mesh(pavingMat, 'tram-paving');
     if (bed) b.home.add(farLimit(bed, bedFar)); if (sh) b.home.add(farLimit(sh, bedFar)); if (pv) b.home.add(farLimit(pv, bedFar));
   }
+  for (const r of rails.values()) { const hm = r.head.mesh(headMat, 'rail-far'); if (hm) r.home.add(farLimit(hm, M.railLod)); }
   for (const [c, p] of parts) {
     p.centre.divideScalar(Math.max(1, p.n));
     const lod = new THREE.LOD(); lod.name = 'track-lod'; lod.position.copy(p.centre); lod.updateMatrix();
     const near = new THREE.Group(), mid = new THREE.Group(), far = new THREE.Object3D();
     const shift = (b: Builder) => { for (let i = 0; i < b.pos.length; i += 3) { b.pos[i]! -= p.centre.x; b.pos[i + 1]! -= p.centre.y; b.pos[i + 2]! -= p.centre.z; } return b; };
-    const h = shift(p.head).mesh(headMat, 'rail-head'), bo = shift(p.body).mesh(bodyMat, 'rail'), hm = shift(p.headMid).mesh(headMat, 'rail-far');
-    if (h) near.add(h); if (bo) near.add(bo); if (hm) mid.add(hm);
+    const h = shift(p.head).mesh(headMat, 'rail-head'), bo = shift(p.body).mesh(bodyMat, 'rail');
+    if (h) near.add(h); if (bo) near.add(bo);
     if (p.sleepers.length) {
       const im = new THREE.InstancedMesh(sleeperGeo, sleeperMat, p.sleepers.length); im.name = 'sleepers';
       const off = new THREE.Matrix4().makeTranslation(-p.centre.x, -p.centre.y, -p.centre.z);
@@ -476,6 +494,31 @@ function buildBuffers(ctx: LineCtx): void {
   put(frame, matte('buffer-stop', '#b3261e'), 'buffer-stops');
   put(dark, matte('station-steel', '#3d4650'), 'buffer-heads');
   put(lamp, matte('buffer-lamp', '#ff3b2f', undefined, { emissive: mapColor('buffer-lamp', '#ff3b2f'), emissiveIntensity: 0.8 }), 'buffer-lamps');
+}
+
+// ---- a suspension railway's beam ----
+/** The beam a suspension railway's car hangs from (Wuppertal's Schwebebahn by reference, from memory, not surveyed):
+ *  a box girder SUSPENDED_BEAM over the line's rail level (the car's), and every FRAME_EVERY m a frame of raked legs
+ *  from it out to the ground either side (over the river, to its banks); pale green steel, merged per chunk. */
+const FRAME_EVERY = 30, FRAME_SPREAD = 8.5;
+function buildBeam(ctx: LineCtx): void {
+  const P = ctx.mainPath, L = P.length, STEP = 6, steel = new Map<THREE.Group, Builder>();
+  const bOf = (x: number, z: number) => { const c = ctx.chunk(x, z); let b = steel.get(c); if (!b) { b = new Builder(); steel.set(c, b); } return b; };
+  for (let s = 0; s < L; s += STEP) {
+    const len = Math.min(STEP, L - s), p = P.at(s + len / 2), y = ctx.railY(p.x, p.z) + SUSPENDED_BEAM;
+    bOf(p.x, p.z).box(p.x, y + 0.45, p.z, p.dx, p.dz, len + 0.02, 0.9, 0.8);
+  }
+  for (let s = FRAME_EVERY / 2; s < L; s += FRAME_EVERY) {
+    const p = P.at(s), rx = -p.dz, rz = p.dx, y = ctx.railY(p.x, p.z) + SUSPENDED_BEAM + 0.9, b = bOf(p.x, p.z);
+    // the crosshead over the beam, and a leg from each end raked out to the ground (never below the car's floor less 30 m)
+    b.box(p.x, y + 0.25, p.z, rx, rz, 4.2, 0.5, 0.5);
+    for (const sg of [-1, 1]) {
+      const fx = p.x + rx * sg * FRAME_SPREAD, fz = p.z + rz * sg * FRAME_SPREAD, gy = Math.max(ctx.ground.heightAt(fx, fz), y - 30);
+      b.beam({ x: p.x + rx * sg * 2.0, y: y + 0.4, z: p.z + rz * sg * 2.0 }, { x: fx, y: gy - 0.5, z: fz }, 0.45, p.dx, p.dz);
+    }
+  }
+  const mat = matte('schwebebahn-steel', '#8fa597');
+  for (const [c, b] of steel) { const m = b.mesh(mat, 'suspension-beam'); if (m) c.add(farLimit(m, BED_FAR)); }
 }
 
 // ---- the overhead line equipment ----

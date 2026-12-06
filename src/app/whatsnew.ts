@@ -1,4 +1,4 @@
-// What's new: the entries of src/data/whats-new.json (newest first) and which one this device last saw, kept on the
+// What's new: the entries of src/data/whats-new.json (combined from src/data/whats-new/ at build time by tools/whats-new.mjs, newest first) and which one this device last saw, kept on the
 // device (localStorage 'window-seat-whatsnew-v1', guarded: nothing kept when storage is blocked). A device with no
 // saved prefs yet is on its very first visit: it has seen nothing older, so it is just marked up to date.
 import entries from '../data/whats-new.json';

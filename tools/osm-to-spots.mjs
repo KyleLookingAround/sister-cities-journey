@@ -68,6 +68,10 @@ function classify(t) {
   if (t.leisure === 'park' && name) out.push(['park', 'middle']);
   if (t.shop === 'mall' || t.shop === 'department_store') out.push(['shopping', 'middle']);
   if (['fast_food', 'restaurant', 'cafe'].includes(t.amenity) && /fish|chip|chippy/i.test(`${name} ${t.cuisine ?? ''}`)) out.push(['chippy', 'point']);
+  // street art: mapped murals and graffiti (tourism=artwork), and walls where painting is allowed (a legal wall, a hall of
+  // fame: graffiti=yes or permitted on a wall, or one named so)
+  if (t.tourism === 'artwork' && /mural|graffiti|street_art/.test(t.artwork_type ?? '')) out.push(['streetart', 'point']);
+  if (['yes', 'permitted', 'legal'].includes(t.graffiti ?? '') || /\b(legal wall|hall of fame|graffiti wall)\b/i.test(name)) out.push(['legalwall', 'middle']);
   return out;
 }
 

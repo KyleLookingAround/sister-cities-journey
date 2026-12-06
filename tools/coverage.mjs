@@ -6,7 +6,7 @@
 //   node tools/coverage.mjs        writes src/data/coverage.json and prints the regions' percentages
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { inUnit, loadUnits } from './coverage-shapes.mjs';
+import { loadUnits, unitAt } from './coverage-shapes.mjs';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -220,6 +220,12 @@ function worldOf({ net, rubric, packs, within, regions, countries, corridors, un
   // ids left out are the name's own, a line's stations by their place in the index, or its twin's the other way round
   if (sk) {
     const slugId = x => x.replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    // (a version 3 index has every station in brief, each country's places in full in places/<country>.json)
+    if (sk.stations) {
+      const exact = new Map();
+      for (const cc of Object.keys(sk.countries)) { const pf = `${SK}/places/${cc}.json`; if (has(pf)) for (const [i, lat, lon] of rd(pf).places) exact.set(i, [lat, lon]); }
+      sk.places = sk.stations.map(([id, name, ri, lat, lon, alt], i) => [id, name, ...(exact.get(i) ?? [lat, lon]), sk.regionIds[ri], '', alt ?? []]);
+    }
     const ids = sk.places.map(p => p[0] || slugId(p[1]));
     sk.places = sk.places.map((p, i) => [ids[i], ...p.slice(1)]);
     sk.corridors = { ...(sk.corridors ?? {}) }; sk.patterns = [...(sk.patterns ?? [])];
@@ -231,7 +237,14 @@ function worldOf({ net, rubric, packs, within, regions, countries, corridors, un
       for (const p of l.patterns) if (!seen.has(p.id)) { seen.add(p.id); sk.patterns.push(p); }
     }
   }
-  const transit = list(SK + '/transit', f => f.endsWith('.json')).map(f => ({ f: f.slice(0, -5), t: rd(`${SK}/transit/${f}`) }));
+  // (a run's index, its stops, and its lines by region, `lines/<key>/<region>.json`, a line in each region it stops in;
+  // an older run kept its lines in the index)
+  const transit = list(SK + '/transit', f => f.endsWith('.json')).map(f => {
+    const t = rd(`${SK}/transit/${f}`), key = f.slice(0, -5), ld = `${SK}/transit/lines/${key}`;
+    if (t.corridors || !has(ld)) return { f: key, t };
+    const corridors = {}; for (const r of list(ld, x => x.endsWith('.json'))) Object.assign(corridors, rd(`${ld}/${r}`).corridors);
+    return { f: key, t: { ...t, corridors } };
+  });
   const countryOfLang = lang => String(lang || '').split('-')[1]?.toUpperCase() ?? '';
   const areaMap = new Map(), areaOf = (id, name, country) => { let a = areaMap.get(id); if (!a) areaMap.set(id, a = { id, name, country, built: false, stations: 0, builtStations: 0, tramStops: 0, lines: 0, km: 0, builtLines: 0, builtKm: 0, tramLines: 0, tramKm: 0, patterns: 0, n: 0, lat: 0, lon: 0 }); if (!a.country && country) a.country = country; return a; };
   const regionCountry = new Map(regions.map(r => [r.id, r.country]));
@@ -325,7 +338,7 @@ function worldOf({ net, rubric, packs, within, regions, countries, corridors, un
     const us = units(iso); if (!us.length) continue;
     const tally = us.map(() => new Map());
     for (const x of st.values()) if (x.country === iso || (!x.country && areaMap.get(x.region)?.country === iso)) {
-      const i = us.findIndex(u => inUnit(u, x.lon, x.lat)); if (i < 0) continue;
+      const i = unitAt(us, x.lon, x.lat); if (i < 0) continue;
       tally[i].set(x.region, (tally[i].get(x.region) ?? 0) + 1);
     }
     cells[iso] = tally.map(t => { const best = [...t.entries()].sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0]))[0]; return best ? idx.get(best[0]) : -1; });
@@ -402,7 +415,7 @@ function scoreOf(rubric, parts) {
   return { overall, categories };
 }
 
-/** Writes the numbers (src/data/coverage.json, kept in git) and the stations and lines of each country
+/** Writes the numbers (src/data/coverage.json, git-ignored: made at every build) and the stations and lines of each country
  *  (src/data/coverage/<ISO>.json, git-ignored: bigger, and rebuilt every time). */
 export function write() {
   const { files, ...data } = build();

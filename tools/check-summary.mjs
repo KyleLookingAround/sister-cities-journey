@@ -1,0 +1,68 @@
+// The Check workflow's job summary (.github/workflows/check.yml), in Markdown on stdout: from the shards' results
+// (build/check/results-<i>.json, written by tools/check.mjs) and logs: whether it's green, each group with its shard,
+// minutes and passes, every failure with its detail, the perf numbers (the perf and long groups' draw calls and
+// triangles), the machine's speed per shard, and MINUTES as measured, to paste into tools/check.mjs when the shards
+// drift out of balance. The jobs' results come in FRESH, BUILD and BROWSER.
+//   node tools/check-summary.mjs [dir]    (dir: build/check)
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const dir = process.argv[2] || 'build/check';
+const files = existsSync(dir) ? readdirSync(dir) : [];
+const runs = files.filter(f => /^results(-\d+)?\.json$/.test(f)).sort((a, b) => (+(a.match(/\d+/) ?? [0])[0]) - (+(b.match(/\d+/) ?? [0])[0]))
+  .map(f => { try { return JSON.parse(readFileSync(join(dir, f), 'utf8')); } catch { return null; } }).filter(Boolean);
+const groups = runs.flatMap(r => r.groups.map(g => ({ ...g, shard: r.shard ?? '' })));
+const checks = runs.flatMap(r => r.checks);
+const failed = checks.filter(c => !c.pass);
+const jobs = { fresh: process.env.FRESH, build: process.env.BUILD, browser: process.env.BROWSER };
+const bad = Object.entries(jobs).filter(([, v]) => v && v !== 'success' && v !== 'skipped');
+const green = !bad.length && !failed.length && runs.length > 0;
+const esc = s => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ').slice(0, 300);
+const out = [];
+
+out.push(`## ${green ? 'Green' : 'Red'}: ${checks.length - failed.length} of ${checks.length} checks passed in ${groups.length} groups`);
+out.push('');
+out.push(Object.entries(jobs).filter(([, v]) => v).map(([k, v]) => `${k}: **${v}**`).join(' · '));
+// a shard with no results crashed or timed out before it could write them
+const shards = new Set(runs.map(r => r.shard?.split('/')[0]));
+const missing = Array.from({ length: Math.max(10, ...runs.map(r => +(r.shard?.split('/')[1] ?? 0))) }, (_, i) => i + 1).filter(i => !shards.has(String(i)) && files.includes(`shard-${i}.log`));
+if (missing.length) out.push('', `Shards with no results (stopped before the end; see their logs): ${missing.join(', ')}`);
+if (existsSync(join(dir, 'build.log'))) {
+  const b = readFileSync(join(dir, 'build.log'), 'utf8').split('\n').filter(l => /^(FAIL|not ok|build:)|error TS\d+|# fail [1-9]/.test(l.trim()));
+  if (b.length) out.push('', '### Rules, tests and build', '', ...b.slice(0, 20).map(l => '- `' + esc(l.trim()) + '`'));
+}
+
+if (failed.length) {
+  out.push('', '### Failures', '');
+  for (const c of failed.slice(0, 40)) out.push(`- **${esc(c.name)}**${c.info ? ' — ' + esc(c.info) : ''}`);
+  if (failed.length > 40) out.push(`- and ${failed.length - 40} more`);
+}
+
+const perf = checks.filter(c => c.group === 'perf' || c.group === 'long').filter(c => /calls/.test(c.info));
+if (perf.length) {
+  out.push('', '### Perf', '', '| | moment | budget | measured |', '| --- | --- | --- | --- |');
+  for (const c of perf) {
+    const m = c.name.match(/^(\w+): (\S+) (.*?) within (.*)$/);
+    out.push(`| ${c.pass ? '✓' : '✗'} | ${esc(m ? `${m[2]} ${m[3]}` : c.name)} | ${esc(m ? m[4] : '')} | ${esc(c.info.split(';')[0])} |`);
+  }
+}
+
+if (groups.length) {
+  out.push('', '### Groups', '', '| group | shard | minutes | passed | failed |', '| --- | --- | --- | --- | --- |');
+  for (const g of [...groups].sort((a, b) => a.group.localeCompare(b.group))) out.push(`| ${g.group} | ${g.shard} | ${g.minutes.toFixed(1)} | ${g.passed} | ${g.failed ? '**' + g.failed + '**' : 0} |`);
+  const load = new Map();
+  for (const g of groups) load.set(g.shard, (load.get(g.shard) ?? 0) + g.minutes);
+  out.push('', 'Minutes per shard: ' + [...load].sort().map(([s, m]) => `${s} ${m.toFixed(1)}`).join(' · '));
+  out.push('', 'Machine speed per shard (timeouts stretched by): ' + runs.map(r => `${r.shard ?? 'all'} x${r.slow}${r.calibrationMs ? ` (${r.calibrationMs} ms)` : ''}`).join(' · '));
+  // as measured, divided by the shard's speed, for MINUTES in tools/check.mjs
+  const per = Object.fromEntries([...groups].sort((a, b) => a.group.localeCompare(b.group)).map(g => {
+    const slow = runs.find(r => (r.shard ?? '') === g.shard)?.slow || 1;
+    return [g.group, Math.max(0.1, Math.round(g.minutes / slow * 10) / 10)];
+  }));
+  // groups with no minutes in tools/check.mjs are balanced as a guess: add them
+  let listed = null; try { listed = new Set([...(readFileSync(new URL('./check.mjs', import.meta.url), 'utf8').match(/const MINUTES = \{([^}]*)\}/)?.[1] ?? '').matchAll(/'?([\w-]+)'?:/g)].map(m => m[1])); } catch { /* not there */ }
+  const unlisted = listed ? [...new Set(groups.map(g => g.group))].filter(g => !listed.has(g)) : [];
+  if (unlisted.length) out.push('', `**Groups with no minutes in tools/check.mjs** (balanced as a guess; add them from below): ${unlisted.join(', ')}`);
+  out.push('', '<details><summary>MINUTES as measured (for tools/check.mjs)</summary>', '', '```js', `const MINUTES = ${JSON.stringify(per).replace(/"(\w+)":/g, (_, k) => /^[a-z]\w*$/.test(k) ? `${k}: ` : `'${k}': `).replace(/"([\w-]+)":/g, "'$1': ").replace(/,/g, ', ')};`, '```', '', '</details>');
+}
+console.log(out.join('\n'));

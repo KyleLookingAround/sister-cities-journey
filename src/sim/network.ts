@@ -12,6 +12,7 @@ import { Track } from './route.ts';
 import type {
   AnnouncementDef, CallDef, CorridorDef, CorridorPathDef, FeatureDef, LatLon, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
   SecretDef, ServiceDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
+  TransitMode,
 } from './types.ts';
 import { clipSkeleton } from './skeleton.ts';
 import { countryOfLang } from './borders.ts';
@@ -307,8 +308,9 @@ export function plan(net: NetworkDef, from: string, to: string, clock: number, s
       const L = open.pop();
       if ((done.get(L.place) ?? Infinity) < L.cost) continue;
       if (L.place === to && !L.walk) { end = L; break; }
-      // off a train, a walk to a station near by that no train joins to this one
-      if (L.trip && !L.walk) for (const [n, mins] of near.get(L.place) ?? []) {
+      // off a train, a walk to a station near by that no train joins to this one; and from the start, the walk there when
+      // it's quicker than the trains (Euston to St Pancras: a kilometre on foot, not two Tube rides)
+      if ((L.trip && !L.walk) || !L.prev) for (const [n, mins] of near.get(L.place) ?? []) {
         if (n === to || n === from) continue;
         const arr = L.arr + mins * 60, cost = city ? L.cost + mins * 60 : arr + penalty * L.rides;
         if (cost < (done.get(n) ?? Infinity)) { done.set(n, cost); open.push({ place: n, arr, cost, rides: L.rides, prev: L, trip: null, t0: 0, i: 0, walk: true }); }
@@ -409,7 +411,8 @@ export function needs(net: NetworkDef, ways: Way[]): Needs {
 }
 
 const FIRST_WINDOW = 20 * 60;   // s: the trains offered from the start, leaving within this of the passenger getting there
-const ON_WINDOW = 60 * 60;      // s: the trains offered for a connection, from the first that could be made
+const ON_WINDOW = 2 * 60 * 60;  // s: the trains offered for a connection, from the first that could be made (two hours: a
+//                                  late train before still finds its connection among them, src/sim/legs.ts)
 
 /** A rail leg over a corridor between two places, offering these departures (in order of leaving): the reference
  *  path's track and what's along it; each train its own path's track, calls and announcements, and its platform
@@ -464,15 +467,45 @@ function railLeg(net: NetworkDef, c: CorridorDef, id: string, from: string, to: 
   return leg;
 }
 
+/** A call the timetable gives no platform (the route builder's patterns often lack one at the first station and the
+ *  stops beyond) takes the platform its train's track runs beside: of the station's mapped platforms, the one whose
+ *  outline comes nearest the track within 500 m of the station, if within 6 m of it. By rule, so the board, the walk in
+ *  and the HUD always name a platform where the map has them. */
+function fillPlatforms(leg: RailLegDef, places: Record<string, PlaceFileDef>): void {
+  const R = 6371000, rad = Math.PI / 180;
+  const fill = (calls: CallDef[] | undefined, track: [number, number][]) => {
+    for (const c of calls ?? []) {
+      if (c.platform) continue;
+      const pl = places[c.place]; if (!pl?.platforms?.length) continue;
+      const k = Math.cos(pl.lat * rad) * R * rad, xy = (q: [number, number]): [number, number] => [(q[1] - pl.lon) * k, (q[0] - pl.lat) * R * rad];
+      const near = track.map(xy).filter(([x, y]) => Math.hypot(x, y) < 500);
+      if (near.length < 2) continue;
+      let best: string | null = null, bd = 6;
+      for (const p of pl.platforms) for (const q of p.outline ?? p.edge ?? []) {
+        const [x, y] = xy(q);
+        for (let i = 1; i < near.length; i++) {
+          const [ax, ay] = near[i - 1]!, [bx, by] = near[i]!, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
+          const d = Math.hypot(ax + dx * t - x, ay + dy * t - y); if (d < bd) { bd = d; best = p.id; }
+        }
+      }
+      if (best) c.platform = best;
+    }
+  };
+  fill(leg.calls, leg.track);
+  for (const sv of leg.services ?? []) fill(sv.calls, (sv.track ?? leg.track) as [number, number][]);
+}
+
 const nameOf = (net: NetworkDef, id: string): string => net.places[id]?.name ?? id;
 /** What a passenger calls the vehicle on a ride: train, tram or metro (the corridor's mode). */
-export const vehicleOf = (net: NetworkDef, key: string): 'train' | 'tram' | 'metro' | 'bus' | 'ferry' => net.corridors[corridorsOf(key)[0]!]?.mode ?? 'train';
+export const vehicleOf = (net: NetworkDef, key: string): TransitMode | 'train' => net.corridors[corridorsOf(key)[0]!]?.mode ?? 'train';
+/** A vehicle as a passenger says it. */
+const VEHICLE: Record<TransitMode | 'train', string> = { train: 'train', tram: 'tram', metro: 'metro', bus: 'bus', ferry: 'ferry', suspended: 'suspension railway' };
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** What the start screen calls a way, and says of it. */
 function wayWords(net: NetworkDef, w: Way): { name: string; blurb: string } {
   const fast = w.best.includes('fastest'), few = w.best.includes('fewest changes');
-  const best = fast && few ? 'Fastest, no fewer changes' : fast ? 'Fastest' : few ? 'Fewest changes' : `By ${w.rides.map(r => vehicleOf(net, r.corridor)).find(v => v !== 'train') ?? 'tram'}`;
-  const kinds = w.rides.map(r => vehicleOf(net, r.corridor)), mixed = new Set(kinds).size > 1;
+  const best = fast && few ? 'Fastest, no fewer changes' : fast ? 'Fastest' : few ? 'Fewest changes' : `By ${VEHICLE[w.rides.map(r => vehicleOf(net, r.corridor)).find(v => v !== 'train') ?? 'tram']}`;
+  const kinds = w.rides.map(r => VEHICLE[vehicleOf(net, r.corridor)]), mixed = new Set(kinds).size > 1;
   if (!w.changes) return { name: `${cap(kinds[0]!)} to ${nameOf(net, w.to)}`, blurb: `${best}: the ${kinds[0]} straight to ${nameOf(net, w.to)}` };
   const at = w.rides.slice(1).map(r => nameOf(net, r.from)), list = at.length > 1 ? at.slice(0, -1).join(', ') + ' and ' + at[at.length - 1] : at[0]!;
   return { name: mixed ? `${cap(kinds[0]!)}, then ${kinds.slice(1).join(', then ')} at ${list}` : `Change at ${list}`, blurb: `${w.changes === 1 ? 'One change' : `${w.changes} changes`}, at ${list}${mixed ? ` (${kinds.join(' then ')})` : ''} · ${best.toLowerCase()}` };
@@ -488,7 +521,10 @@ export interface RouteOptions { from: string; to: string; clock: number; seed?: 
  *  parked ways from the start. The route's frame is the start's region's. */
 export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: RouteOptions): RouteDef {
   const p0 = net.places[opts.from]; if (!p0) throw new Error(`no place ${opts.from}`);
-  const region = net.regions[p0.region]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date), zone = zoneFrom(net, opts.from, date);
+  // (the frame: the start's region; but where the way starts on foot to another station, the first train's, so a walk from
+  // Euston to St Pancras rides the Eurostar in its own frame, not Manchester's 300 km away)
+  const r0 = ways[0]?.rides[0], walkFirst = !!r0 && r0.from !== opts.from, frameOf = walkFirst ? net.corridors[r0.corridor]?.region : undefined;
+  const regionId = frameOf && net.regions[frameOf] ? frameOf : p0.region, region = net.regions[regionId]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date), zone = zoneFrom(net, opts.from, date);
   const [t0, t1] = spanOf(net, opts.clock, SPAN + ON_WINDOW), deps = timetable(net, t0, t1, seed, new Set(corridorsFor(net, ways)), zone);
   // and the trains the ways ride that start on a corridor outside the route (a Sheffield train through Stockport on to
   // Oxford Road, for a journey from Stockport): the planner rode them, so the legs must offer them
@@ -525,6 +561,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     const c = c0.tier === 0 ? clipSkeleton(c0, a, b, region.origin) : c0;
     const used = [...seen.values()].filter(l => l.corridor === corridor).length;
     const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor] ?? joinedTracks.get(corridor));
+    if (leg) fillPlatforms(leg, parts.places);
     if (leg) { if (c.tier === 0) leg.tier = 0; seen.set(key, leg); legs.push(leg); }
     return leg;
   };
@@ -536,6 +573,16 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     let changeWalk: string | null = null;
     for (let k = 0; k < w.rides.length; k++) {
       const r = w.rides[k]!;
+      // a way that starts on foot (to a station near by, quicker than the trains): out of sight there, its connection time
+      // on top
+      if (k === 0 && r.from !== w.from) {
+        const a = net.places[w.from], b = net.places[r.from], mct = net.places[r.from]?.mct ?? MCT;
+        if (a && b) {
+          const walk: WalkLegDef = { kind: 'walk', id: `${w.from}-${r.from}-walk`, from: w.from, to: r.from, path: [], hidden: true, minutes: Math.max(3, Math.ceil(Math.hypot((b.lat - a.lat) * 111320, (b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180)) / 70)) + mct, target: 'platform' };
+          if (!legs.some(l => l.id === walk.id)) legs.push(walk);
+          ids.push(walk.id);
+        }
+      }
       if (k > 0) {
         // the walk at the change: the station's own between its platforms, or out of sight; to or from a tram or metro,
         // out of sight to its stop or platform; to a station near by, out of sight too
@@ -545,7 +592,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
         const walk: WalkLegDef = was !== r.from && a && b
           ? { kind: 'walk', id: `${was}-${r.from}-walk`, from: was, to: r.from, path: [], hidden: true, minutes: Math.max(3, Math.ceil(Math.hypot((b.lat - a.lat) * 111320, (b.lon - a.lon) * 111320 * Math.cos(a.lat * Math.PI / 180)) / 70)) + mct, target: 'platform' }
           : own ?? (city
-            ? { kind: 'walk', id: `${r.from}-to-${vOut}`, from: r.from, to: r.from, path: [], hidden: true, minutes: Math.min(mct, MODE_CHANGE), target: vOut === 'tram' ? 'Tram stop' : vOut === 'metro' ? 'Metro platform' : vOut === 'bus' ? 'Bus stop' : vOut === 'ferry' ? 'Pier' : 'platform' }
+            ? { kind: 'walk', id: `${r.from}-to-${vOut}`, from: r.from, to: r.from, path: [], hidden: true, minutes: Math.min(mct, MODE_CHANGE), target: vOut === 'tram' ? 'Tram stop' : vOut === 'metro' ? 'Metro platform' : vOut === 'bus' ? 'Bus stop' : vOut === 'ferry' ? 'Pier' : vOut === 'suspended' ? 'Schwebebahn station' : 'platform' }
             : { kind: 'walk', id: `${r.from}-change`, from: r.from, to: r.from, path: [], hidden: true, minutes: mct, target: 'platform' });
         if (!legs.some(l => l.id === walk.id)) legs.push(walk);
         ids.push(walk.id); if (k === 1) changeWalk = walk.id;
@@ -580,7 +627,8 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     const { from: _, ...way } = pw; wayDefs.push(way);
   }
   // ridden legs first: the first rail leg is the one the morning's board offers
-  const order = new Map(wayDefs.flatMap(w => w.legs).map((id, i) => [id, i] as [string, number]));
+  // (a leg in several ways keeps its first place: the first way's first rail leg is the route's first)
+  const order = new Map<string, number>(); wayDefs.flatMap(w => w.legs).forEach((id, i) => { if (!order.has(id)) order.set(id, i); });
   legs.sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9));
   // the places along the legs, and the secrets found at them and along the corridors
   const wanted = new Set<string>();
@@ -595,7 +643,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     for (const s of corridorOf(l.corridor!)?.secrets ?? []) if (!secrets.some(x => x.id === s.id)) secrets.push({ ...s, leg: l.id });
   }
   // the tile sets of the corridors drawn round the journey (each a line's), not every set the region has
-  const inRegion = Object.values(net.corridors).filter(c => c.region === p0.region), drawn = new Set(legs.flatMap(l => l.kind === 'rail' ? corridorsOf(l.corridor ?? '') : []));
+  const inRegion = Object.values(net.corridors).filter(c => c.region === regionId), drawn = new Set(legs.flatMap(l => l.kind === 'rail' ? corridorsOf(l.corridor ?? '') : []));
   const sets = inRegion.some(c => c.tiles) ? [...new Set([...drawn].flatMap(id => [net.corridors[id]?.tiles, ...(net.corridors[id]?.shows ?? [])]).filter((x): x is string => !!x))].filter(x => region.more?.includes(x)) : region.more ?? [];
   const route: RouteDef = {
     id: `${opts.from}-${opts.to}`, name: `${nameOf(net, opts.from)} to ${nameOf(net, opts.to)}`,

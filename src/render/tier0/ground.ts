@@ -10,7 +10,7 @@
 // The base (far tiles every 128 m within FAR_REACH, blocks every 32 m within NEAR_REACH) is made once; the fine tiles
 // (every 2 m within the fine band) as the train nears them (fineTile).
 import { ROAD } from '../../sim/stops.ts';
-import { LOW_FLOOR, lowFloor } from '../../sim/units.ts';
+import { LOW_FLOOR, SUSPENDED_RISE, lowFloor } from '../../sim/units.ts';
 import type { TerrainData } from '../terrain.ts';
 import { toLatLon, toXZ } from '../../sim/geo.ts';
 import type { RailLegDef, RouteDef } from '../../sim/types.ts';
@@ -21,6 +21,7 @@ const FAR_REACH = 6000, NEAR_REACH = 1600, SQUARE_REACH = 1500; // m from the li
 const CELL = 32, TILE = 128, FAR_CELL = 128, BLOCK = 32, FINE_CELL = 2, FINE_BAND = 100;
 const FAR = CELL * TILE, NEAR = CELL * BLOCK, FINE = FINE_CELL * TILE;
 const FLAT = 40;                           // m above the datum: the rail with no heights and no profile
+const SLOPE = Math.tan(40 * Math.PI / 180);   // the formation's cut and fill faces at most this steep (40 degrees)
 export const BORE = 80;                    // m: a tunnel this long has a bore (src/render/tunnels.ts's BORE_MIN)
 
 // ---- the tiles' text encoding (decodeGrid in src/render/terrain.ts) ----
@@ -155,6 +156,8 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     // street's less LOW_FLOOR, so its rails lie in the street, and the ground beside it the street's (marked 5)
     else if (leg.mode === 'tram' && lowFloor(leg.service)) for (let k = 0; k < n; k++) { ys[k] = ys[k]! - LOW_FLOOR; if (!inside[k]) inside[k] = 5; }
     // a ferry's course: level at the water's lowest along it, the ground (the river's bed and banks) left as it is (4)
+    // a suspension railway: SUSPENDED_RISE over the ground, which is left as it is under it (4)
+    if (leg.mode === 'suspended') for (let k = 0; k < n; k++) { ys[k] = ys[k]! + SUSPENDED_RISE; inside[k] = 4; }
     if (leg.mode === 'ferry') { let lo = Infinity; for (let k = 0; k < n; k++) lo = Math.min(lo, under[k] === under[k] ? under[k]! : Infinity); if (!Number.isFinite(lo)) lo = ys[0]!; for (let k = 0; k < n; k++) { ys[k] = lo; inside[k] = 4; } }
     rails.push({ xs, zs, ys, inside });
   }
@@ -173,17 +176,29 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
   const levelFar = (x: number, z: number): number => { let best = Infinity, y = FLAT; for (const [a, b, c] of coarse) { const d = (a - x) ** 2 + (b - z) ** 2; if (d < best) { best = d; y = c; } } return y; };
   const flat = !dem;
   // ---- the ground with the formation ----
-  const near = { d: 0, y: 0, inside: 0 };
+  const near = { d: 0, y: 0, inside: 0 }, wet = { level: NaN, d: 0 };
   const groundAt = (x: number, z: number): number => {
     index.near(x, z, near);
     let g = raw(x, z);
+    // the map's water (src/render/tier0/dem.ts): level at its level under it, and the bank no steeper than 1 in 3 up from it
+    // (out to 120 m, where the coarse model's shore is a smear)
+    // (a coarse model smears a shore into a slope, so the water's colour stood on a cliff)
+    if (dem?.water && g === g) {
+      const p = toLatLon(x, z, o); dem.water(p.lat, p.lon, wet);
+      if (wet.level === wet.level) g = wet.d === 0 ? wet.level - 0.3 : Math.min(g, wet.level - 0.3 + wet.d * 0.35);
+    }
     if (g !== g) {
       // flat by rule: the rail's level, a few metres up and down by a smooth noise well away from the line
       const base = near.d < 40 ? near.y : levelFar(x, z), away = Math.max(0, Math.min(1, ((near.d < 40 ? near.d : 200) - 40) / 260));
       g = base - 0.6 + (noise(x / 420, z / 420) * 4 + noise(x / 130 + 9, z / 130) * 1.2) * away;
     }
-    if (near.d > 30 || near.inside === 1 || near.inside === 4) return g;
-    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t), h = f + (g - f) * e;
+    if (near.d > 30 + 40 || near.inside === 1 || near.inside === 4) return g;
+    const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t);
+    // the cut's and the fill's faces no steeper than SLOPE (40 degrees) from the formation's edge: beyond the easing
+    // they run on until they meet the ground (a coarse model's hillside eased over 18 m stood up as a cliff); on a
+    // hillside too high for that within the 70 m reach, as steep as it takes to meet it there, so it never ends in a step
+    const lim = Math.max(0, near.d - 12) * Math.max(SLOPE, Math.abs(g - f) / 58), h = Math.max(f - lim, Math.min(f + lim, f + (g - f) * e));
+    if (near.d > 30 && Math.abs(g - f) <= lim) return g;
     return near.inside === 2 ? Math.min(g, h) : h;
   };
   const grid = (x0: number, z0: number, cell: number, n: number): string => {
@@ -209,7 +224,7 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
     for (const [i, j] of within(NEAR, NEAR_REACH)) if (!opts.has?.(false, `${i},${j}`)) nearT[`${i},${j}`] = grid(i * NEAR, j * NEAR, CELL, BLOCK + 1);
   }
   const fineKeys = within(FINE, FINE_BAND).map(([i, j]) => `${i}_${j}`);
-  const data: TerrainData = { route: route.id, cell: CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND, fine: fineKeys, tiles, near: nearT, rail: railData };
+  const data: TerrainData = { source: flat ? 'flat' : 'dem', route: route.id, cell: CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND, fine: fineKeys, tiles, near: nearT, rail: railData };
   return {
     data, fineKeys, source: flat ? 'flat' : 'dem', groundAt, squares: within(1000, SQUARE_REACH).map(([i, j]) => `${i}_${j}`),
     fineTile: key => { const [i, j] = key.split('_').map(Number) as [number, number]; return grid(i * FINE, j * FINE, FINE_CELL, TILE + 1); },

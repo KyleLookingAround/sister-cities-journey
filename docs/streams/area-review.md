@@ -1,0 +1,40 @@
+# area-review
+
+## Status
+
+Fourteen rounds done (29 November to 6 December 2026), plus the trailer review; the log is `docs/reviews/areas.md`, the
+trailer's `docs/reviews/trailer-2026-11-30.md`. Built by this stream: the `review-*` moments in `tools/shots.mjs` and
+`tools/linestrip.mjs` (contact sheets and slit-scan strips of a whole line). Fixed by rule along the way: trees clear
+of the line, trains and liveries by country and operator, platforms and station signs by country and region, house
+details by pack, the Outside camera over hills and in tunnels, snowfall density, and the culture packs for Occitanie,
+Hauts-de-France, Scotland and Wales.
+
+## Next
+
+Each round: merge the coordinator's branch, shoot every region and skeleton line that changed (strips for whole
+lines), fix small things by rule in this stream's own files or send them to the owner (docs/OWNERS.md), write findings
+here and in `docs/reviews/`, push once if the round changed something, and report. 
+
+## Found
+
+Fixed since found: Brighton's sea stopping offshore (junctions, round 14); a long tunnel's windows showing daylight, dry-stone walls as boxes, and the bus's bridges with no parapets (this stream, round 13); the orange slab over Blackpool's Promenade, which was a review camera standing inside a building (this stream, round 12); the sea at Dawlish and the Landwasser gorge (round 11); the tier-0 shores along Loch Eil and the Albula's steep formation faces (round 9); the Outside camera inside tree crowns and behind buildings (this stream, round 10: it now owns the Outside camera).
+
+Open findings, each with its owner (details in `docs/reviews/areas.md`):
+
+
+- Cadolzburg to Nürnberg starts 17 minutes after the chosen train has left (the first 10 km can't be ridden): skeleton-europe (planner); possibly fixed by "Never leave a journey waiting for a train that has gone", to check.
+- Garden back fences across lineside land, panels askew on slopes: canopy (bounds).
+- Big termini (Euston, Leeds, Paris Nord) as small halts: cities.
+- Bilingual station names in Wales and Scotland, Welsh announcements: skeleton-europe and cities.
+- The Blackpool tram's front seat facing a solid side panel, and the tram drawn as a railway unit on ballast (round 11); the 11 bus's top-deck window seat facing a panel; Métro stations as grey boxes; Supertram's livery; tram stops as railway platforms: trams.
+- The skeleton timetable's zero-length last runs (Morar to Mallaig): skeleton-europe.
+- The walk in at Heaton Chapel passing through a column near its end, and Levenshulme's open steps drawn as a tiled stair (round 14): slice-polish.
+- The ground at the Kneippallee crossing a blue-grey sheet, and no road traffic waiting at the barriers (round 13): junctions and road traffic.
+- buildings on a pier drawn as brick town blocks; two pieces standing 12 m up with nothing under them (North Pier, Bloomfield Road); roofs on posts losing their posts at the far detail level: junctions.
+
+## Suggestions
+
+From the trailer review, the five changes that most lift the look: ground cover with variety (much improved since,
+round 7), trees that read as trees (improved), light and exposure by place (carriage exposure landed), water as water
+(reflection landed; shores still open), house fronts with variety close up (landed by era). Still to come: life
+between towns, rain streaks outside, and the Outside camera clear of trees.

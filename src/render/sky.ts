@@ -90,7 +90,9 @@ export class Sky {
   /** The sun for a clock time (seconds after midnight); call when the clock moves on (cheap). */
   setClock(clock: number): void {
     sunDirection(this.date, clock, this.lat, this.lon, this.dir, this.offset);
-    this.daylight = Math.max(0, Math.min(1, (this.dir.y + 0.08) / 0.25));
+    // the daylight: full with the sun 10° up, gone at the end of civil twilight (6° down), so the half hour after
+    // sunset still has its light in the sky
+    this.daylight = Math.max(0, Math.min(1, (this.dir.y + 0.105) / 0.275));
     this.recolour();
   }
 
@@ -120,6 +122,10 @@ export class Sky {
     this.cloudMat.color.copy(mapColor('cloud', '#ffffff')).lerp(mapColor('cloud-grey', '#a9b0b8'), c * 0.8).lerp(dg, dusk * 0.35).multiplyScalar(0.12 + 0.88 * Math.min(1, dl * 1.4));
     this.clouds.count = Math.round(this.puffs.length * (0.3 + 0.7 * c));
   }
+
+  /** Shown or not: deep in a tunnel, where the world is hidden too, the dome and the clouds go and the tunnel's dark
+   *  background shows through the windows (they're drawn without fog, so they'd otherwise fill a window with daylight). */
+  set shown(v: boolean) { this.dome.visible = v; this.clouds.visible = v; }
 
   /** Follow the camera; the clouds drift east a few metres a second. */
   update(camera: THREE.Camera, dt: number): void {

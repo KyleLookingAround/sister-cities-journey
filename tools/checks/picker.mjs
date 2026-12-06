@@ -109,9 +109,14 @@ export default async function ({ open, ok, side }) {
         ok('picker: the trip panel saves the journey loaded', s.save === 'true' && s.prefs.saved?.length === 2 && s.prefs.saved[0].to === 'manchester-airport', JSON.stringify({ save: s.save, saved: s.prefs.saved }));
         await click(page, '.start [data-pick="from"]'); s = await state(page);
         ok('picker: with journeys saved, From opens on them', s.tab === 'saved' && s.focus === 'saved' && s.rows.length === 2, JSON.stringify({ tab: s.tab, focus: s.focus, rows: s.rows }));
-        await click(page, '[data-picker] .pk-row[data-journey="stockport>manchester-airport"] [data-act="remove"]'); s = await state(page);
-        const removed = s.rows.length === 1 && s.prefs.saved?.length === 1 && s.save === 'false';
-        await click(page, '[data-picker] .pk-undo'); s = await state(page);
+        // Undo stays for 8 s of the clock: removed, read and put back in one step, so a slow machine's long reads can't outlast it
+        const removed = await page.evaluate(() => {
+          document.querySelector('[data-picker] .pk-row[data-journey="stockport>manchester-airport"] [data-act="remove"]')?.click();
+          const prefs = JSON.parse(localStorage.getItem('twin-towns-prefs-v1') || '{}'), undo = document.querySelector('[data-picker] .pk-undo');
+          const ok = document.querySelectorAll('[data-picker] .pk-row').length === 1 && prefs.saved?.length === 1 && document.querySelector('.start .trip .save')?.getAttribute('aria-pressed') === 'false' && !!undo;
+          undo?.click(); return ok;
+        });
+        s = await state(page);
         ok('picker: a saved journey removed, and put back', removed && s.rows.length === 2 && s.prefs.saved?.length === 2 && s.save === 'true', JSON.stringify({ removed, rows: s.rows }));
         await Promise.all([page.waitForNavigation({ timeout: 60000 }), click(page, '[data-picker] .pk-row[data-journey="stockport>piccadilly"] [data-act="go"]')]);
         await ready(page); s = await state(page);

@@ -1,0 +1,65 @@
+{
+  "name": "Liguria",
+  "note": "Liguria's coast: the painted houses of its villages (ochre, red, pink and yellow, green shutters), from memory, as rule-made colours.",
+  "where": {
+    "box": [
+      43.75,
+      7.5,
+      44.7,
+      10.1
+    ]
+  },
+  "tags": [
+    "coast"
+  ],
+  "build": { "land": {"arable": 0.08, "vines": 0.12, "orchards": 0.2},
+    "colour": {
+      "paint": 0.8,
+      "paints": [
+        "#e9a03b",
+        "#d9734f",
+        "#f2c94c",
+        "#e8a08a",
+        "#f4d6a0",
+        "#c8604f",
+        "#efe0c0"
+      ],
+      "shutters": 0.9,
+      "shutterColours": [
+        "#3f6b4a",
+        "#4f7a5a"
+      ]
+    }
+  },
+  "grade": { "sun": 1.1, "shadow": 0.95, "haze": 1.1,
+    "warmth": 0.55,
+    "colour": 1.2
+  },
+  "items": [
+    {
+      "kind": "travel",
+      "name": "Cinque Terre",
+      "motif": "boat",
+      "palette": [
+        "#f4e2c0",
+        "#d9734f",
+        "#1d2a35",
+        "#8fc4e8"
+      ],
+      "text": "i borghi sul mare",
+      "note": "The five villages as text."
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "boat",
+      "palette": [
+        "#1d4e89",
+        "#f2c94c",
+        "#e9a03b"
+      ],
+      "weight": 1.2
+    }
+  ]
+}

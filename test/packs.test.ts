@@ -9,7 +9,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   chainAt, contextAt, dateTags, decalFor, kitFor, mapTags, matchFor, newspaperFor, poolOf, pickFrom, shopFor, snippetsFor,
-  soundFor, weatherTags, metroStyleAt, type Packs, type Spot,
+  soundFor, weatherTags, metroStyleAt, genreOf, crewFor, travelFor, busyness, type Packs, type Spot,
 } from '../src/sim/packs.ts';
 import { dressHalls } from '../src/sim/stops.ts';
 import { net, routeOf } from './net.ts';
@@ -39,11 +39,13 @@ test('packs: every pack is well formed, sits under its parent, and keeps to the 
         for (const slot of t.match(/\{(\w+)\}/g) ?? []) {
           const s = slot.slice(1, -1);
           // a slot a pack can't fill must come with the tag that brings the map's names for it
-          if (!['band', 'venue', 'place', 'day', 'date', 'phrase', 'name', 'club'].includes(s)) assert.ok(it.tags?.includes(s), `${path}: {${s}} needs the tag ${s}`);
+          if (!['band', 'venue', 'place', 'day', 'date', 'phrase', 'name', 'club', 'writer', 'crew', 'dest'].includes(s)) assert.ok(it.tags?.includes(s), `${path}: {${s}} needs the tag ${s}`);
         }
         assert.doesNotMatch(t, /claude|anthropic/i);
       }
-      for (const c of [...(it.palette ?? []), ...(it.colours ?? [])]) assert.match(c, /^#[0-9a-f]{6}$/i, `${path}: colour ${c}`);
+      for (const c of [...(it.palette ?? []), ...(it.colours ?? []), ...(it.palettes ?? []).flat()]) assert.match(c, /^#[0-9a-f]{6}$/i, `${path}: colour ${c}`);
+      // what's drawn by reference says what it nods to
+      if (['poster-style', 'crew', 'travel', 'motif', 'billboard'].includes(it.kind)) assert.ok(it.note, `${path}: a ${it.kind} item says what it is in its note`);
     }
   }
 });
@@ -112,7 +114,7 @@ test('packs: the same key gives the same choice; different keys vary', () => {
   assert.deepEqual(decalFor(packs, s, 'cutting', 'k:1'), decalFor(packs, s, 'cutting', 'k:1'));
   const seen = new Set<string>(); let on = 0;
   for (let i = 0; i < 400; i++) { const d = decalFor(packs, s, 'cutting', `cut:${i}`); if (d) { on++; seen.add(d.id); } }
-  assert.ok(on > 80 && on < 200, `about a third of a cutting's slots painted (${on})`);
+  assert.ok(on > 120 && on < 300, `about two fifths of a cutting's slots painted (${on})`);
   assert.ok(seen.size > 15, `variety (${seen.size})`);
   assert.deepEqual(pickFrom(poolOf(packs, s, 'band'), 'x'), pickFrom(poolOf(packs, s, 'band'), 'x'));
 });
@@ -175,4 +177,33 @@ test('packs: a metro\'s stations take the network\'s style, the deepest pack win
   const r = dressHalls(routeOf('paris-gare-du-nord', 'chatelet'), (lat, lon) => metroStyleAt(packs, { lat, lon }));
   const leg = r.legs.find(l => l.kind === 'rail' && l.mode === 'metro');
   assert.ok(leg && leg.kind === 'rail' && leg.hall?.tiles === 'bevel', 'the Métro\'s leg is dressed in Paris\'s tiles');
+});
+
+test('packs: posters have a genre and a style by country; travel posters name somewhere else on the network', () => {
+  assert.equal(genreOf({ kind: 'poster', title: 'Christmas market' }), 'market');
+  assert.equal(genreOf({ kind: 'poster', title: 'Zirkus Fantasio' }), 'circus');
+  assert.equal(genreOf({ kind: 'poster', style: 'gig', title: '{band}' }), 'gig');
+  assert.equal(genreOf({ kind: 'notice', title: 'No smoking' }), 'notice');
+  const styles = (id: string) => { const s = new Set<string>(); for (let k = 0; k < 200; k++) { const d = decalFor(packs, ctxOf(id, { extra: ['station'] }), 'hoarding', `hoard:${k}`); if (d?.design) s.add(d.design.style); } return s; };
+  const gb = styles('stockport'), de = styles('furth-bayern-hauptbahnhof'), ch = styles('thusis');
+  assert.ok([...gb].some(s => s.startsWith('gb-')) && ![...gb].some(s => s.startsWith('de-')), `Stockport's posters are British: ${[...gb]}`);
+  assert.ok([...de].some(s => s.startsWith('de-')), `Fürth's are German: ${[...de]}`);
+  assert.ok(ch.has('ch-swiss'), `Thusis's are Swiss: ${[...ch]}`);
+  for (let k = 0; k < 40; k++) { const t = travelFor(packs, ctxOf('stockport'), `t${k}`); assert.ok(t && t.name !== 'Stockport', `a travel poster at Stockport is for elsewhere (${t?.name})`); }
+});
+
+test('packs: crews hold their patch, so the same names repeat along a line', () => {
+  const c = ctxOf('levenshulme'), names = new Map<string, number>();
+  for (let k = 0; k < 120; k++) { const w = crewFor(packs, c, `wall:${k}`); assert.ok(w); names.set(w.name, (names.get(w.name) ?? 0) + 1); }
+  const top = Math.max(...names.values());
+  assert.ok(top > 60, `one crew holds most of a patch: ${JSON.stringify([...names])}`);
+});
+
+test('packs: paint is thicker by terraces and students than in a quiet place, and changes with the quarter', () => {
+  const busy = { ...ctxOf('levenshulme'), tags: new Set(['terrace', 'student']) }, quiet = { ...ctxOf('levenshulme'), tags: new Set<string>() };
+  assert.ok(busyness(packs, busy) > 1.3 && busyness(packs, quiet) < 0.7);
+  const a = ctxOf('levenshulme', { date: '2026-11-28' }), b = ctxOf('levenshulme', { date: '2027-03-06' });
+  let changed = 0, same = 0;
+  for (let k = 0; k < 300; k++) { const x = decalFor(packs, a, 'cutting', `wall:${k}`), y = decalFor(packs, b, 'cutting', `wall:${k}`); if (!x || !y) continue; if (JSON.stringify(x) === JSON.stringify(y)) same++; else changed++; }
+  assert.ok(changed > 0 && same > changed, `most walls stay, some change: ${same} same, ${changed} changed`);
 });

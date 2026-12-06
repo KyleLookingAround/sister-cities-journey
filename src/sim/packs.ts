@@ -16,6 +16,8 @@
 
 import type { MetroStyle } from './types.ts';
 
+import type { LandStyle } from './land.ts';
+
 export interface LatLon { lat: number; lon: number }
 /** Where a pack applies: network place ids (an exact match), circles [lat, lon, km], a box [south, west, north, east],
  *  or a coarse outline [lat, lon][] (a country's). */
@@ -32,8 +34,25 @@ export interface PackItem {
   size?: [number, number];
   /** A club's ground (the spot's name or a note), its season's months and kick-off, for match days. */
   ground?: string; kickoff?: string;
+  /** A poster's genre (gig, club, theatre, exhibition, circus, market, travel, comedy, fair, advert, notice, lostcat);
+   *  without one it's read from the title by rule (genreOf). */
+  genre?: string;
+  /** A poster that keeps its own colours whatever style draws it (a notice, a club's). */
+  fixed?: boolean;
+  /** A poster style (kind `poster-style`): its era, typefaces (title, body), palettes to choose from, the shapes and
+   *  motifs its layouts draw with, how its type sits (`case`, `align`) and its surface (`texture`), and the genres it
+   *  dresses (none: all). */
+  era?: string; fonts?: string[]; palettes?: string[][]; shapes?: string[]; motifs?: string[]; genres?: string[];
+  case?: 'upper' | 'lower' | 'title'; align?: 'left' | 'centre'; texture?: string;
+  /** A graffiti crew (kind `crew`): its writers' names and its hand (round, sharp, wild); its palette in `palette`. */
+  writers?: string[]; hand?: string;
+  /** A motif (kind `motif`): vector paths in a box (SVG path data, coloured by palette index or a colour). */
+  box?: [number, number]; paths?: MotifPath[];
   note?: string;
 }
+/** One path of a motif: SVG path data, filled and/or stroked with a palette index (0 main, 1 second, 2 background) or a
+ *  colour, its stroke `w` wide in the motif's box. */
+export interface MotifPath { d: string; fill?: number | string; stroke?: number | string; w?: number; alpha?: number; rule?: 'evenodd' }
 export interface PackDef {
   name: string;
   /** Its language (BCP 47): what the walls and the overheard say; the UI stays the player's. */
@@ -45,11 +64,20 @@ export interface PackDef {
    *  terrace, wall, hoarding, subway), and what kinds of decal each use draws, weighted; deeper packs override. */
   density?: Record<string, number>;
   uses?: Record<string, Record<string, number>>;
+  /** How the paint's density changes with the map's tags round a slot (graffiti thicker by terraces, students and
+   *  canals, thinner by heritage), a factor per tag, the most specific pack's for each; `quiet` for a place with none of
+   *  them (a village). Posters and hoardings aren't changed. */
+  densityBy?: Record<string, number>;
   /** How the country or region builds, for the world drawn by rule round skeleton lines (src/render/tier0/scenery.ts):
    *  deeper packs override it field by field. */
   build?: BuildStyle;
   /** How its metro's underground stations look (src/render/tunnels.ts): deeper packs override it field by field. */
   metro?: MetroStyle;
+  /** A nudge to the light (src/render/regionlook.ts): `warmth` -1 (the cool north) to 1 (the Languedoc's warm light),
+   *  `colour` 0.5 (muted) to 1.5 (vivid) on the crowd's clothes, `haze` how far the air carries (1 a British day, 0.7
+   *  the Alps' clear air, 1.2 a hazy south: the fog's distances divided by it), `sun` the sun's strength and `shadow` how
+   *  deep its shadows are (1 each a British day; the Languedoc's harder sun, the Alps' deeper shadows); the deepest pack's. */
+  grade?: { warmth?: number; colour?: number; haze?: number; sun?: number; shadow?: number };
   /** The best time to travel there, where it isn't what the climate says (src/sim/season.ts): a month and why. */
   best?: { month: number; why: string };
   items: PackItem[];
@@ -75,9 +103,19 @@ export interface BuildStyle {
    *  windows ('stacks', bays true), else a plain chimney and flat fronts, as most of the world builds. */
   chimneys?: 'stacks' | 'plain'; bays?: boolean;
   /** The trees (src/render/buildings.ts): the share that are conifers in the lowlands (more by rule higher up), and the
-   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south). The canopy map and
+   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south), and the mix of
+   *  species in each. The canopy map and
    *  the LIDAR give where trees stand and how tall, not their kind. */
-  trees?: { conifer?: number; evergreen?: number };
+  trees?: { conifer?: number; evergreen?: number;
+    /** The broadleaves' mix (oak, beech, ash, birch, poplar: weights; willow comes by water) and the conifers' (pine,
+     *  spruce, larch), src/render/trees.ts. */
+    broad?: Record<string, number>; conifers?: Record<string, number> };
+  /** Moorland (src/render/terrain.ts): the open grass, heather and bracken that take over the ground above a height (m),
+   *  where it isn't paved, built on or water: the Pennines and the Peak, Wales, the Scottish uplands. */
+  moor?: { above: number };
+  /** The open land (src/sim/land.ts, docs/ART.md): the shares of its farmland that are arable, vines, orchards and hay
+   *  meadow (pasture the rest), and its grass's palette. */
+  land?: LandStyle;
   /** The boundaries by rule (src/render/world/bounds.ts BoundStyle): field edges by kind (and above a height), gardens'
    *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
    *  BoundKind's. */
@@ -89,6 +127,11 @@ export interface BuildStyle {
    *  approach side, or none), the road lights (two red lamps flashing in turn, or one), and whether a St Andrew's cross
    *  stands by the road. */
   crossing?: { barrier?: 'full' | 'half' | 'none'; lights?: 'twin' | 'single'; cross?: boolean };
+  /** Colour in the streets (src/render/regionlook.ts, src/render/world/facade.ts, src/render/buildings.ts): the front
+   *  doors' four paints, the window frames, the share of buildings with shutters and their two colours, the share of
+   *  windows with boxes of flowers in summer and the flowers' two colours, and the share of rendered walls painted and
+   *  their colours (the coloured houses of a place known for them, as a local pack's). */
+  colour?: { doors?: string[]; frame?: string; shutters?: number; shutterColours?: string[]; boxes?: number; flowers?: string[]; paint?: number; paints?: string[] };
   note?: string;
 }
 
@@ -110,6 +153,12 @@ export function metroStyleAt(packs: Packs, at: LatLon): MetroStyle {
   for (const p of chainAt(packs, at)) { const m = packs[p]?.metro; if (m) Object.assign(out, m); }
   return out;
 }
+/** The grade at a point: the deepest pack's of its chain, field by field. */
+export function gradeAt(packs: Packs, at: LatLon): { warmth: number; colour: number; haze: number; sun: number; shadow: number } {
+  const out = { warmth: 0, colour: 1, haze: 1, sun: 1, shadow: 1 };
+  for (const p of chainAt(packs, at)) { const g = packs[p]?.grade; if (g) Object.assign(out, g); }
+  return out;
+}
 /** Every pack, by its path under src/data/packs/ without `.json` ('gb', 'gb/north-west', ...). */
 export type Packs = Record<string, PackDef>;
 /** A thing on the map that tags the place round it (tools/osm-to-spots.mjs). */
@@ -118,7 +167,7 @@ export interface Spot { tag: string; name?: string; lat: number; lon: number; os
 /** How far each map tag reaches from its spot, m (the rest: DEFAULT_REACH). */
 export const REACH: Record<string, number> = {
   football: 1300, rugby: 1000, cricket: 800, student: 900, canal: 180, river: 250, brewery: 600, wine: 900, market: 450,
-  pub: 160, venue: 700, terrace: 140, heritage: 350, museum: 400, church: 200, allotment: 160, park: 250, shopping: 500, chippy: 250,
+  pub: 160, venue: 700, terrace: 140, streetart: 150, legalwall: 120, heritage: 350, museum: 400, church: 200, allotment: 160, park: 250, shopping: 500, chippy: 250,
 };
 const DEFAULT_REACH = 300;
 
@@ -185,6 +234,8 @@ export interface Context {
   lang: string;
   /** The date (ISO) and the day of the week (0 Sunday), for filling in posters. */
   date: string; weekday: number;
+  /** Where it is, for what's chosen by area (a crew's ground). */
+  at?: LatLon;
 }
 /** The weather as the tags read it (src/sim/weather.ts's Weather satisfies it). */
 export interface WeatherLike { kind: string; temp: number; frost?: boolean }
@@ -237,7 +288,7 @@ export function contextAt(packs: Packs, spots: readonly Spot[], at: LatLon, o: {
   for (const t of dateTags(o.date)) tags.add(t);
   for (const t of weatherTags(o.weather)) tags.add(t);
   if (tags.has('football') && tags.has('season') && tags.has('saturday')) tags.add('matchday');
-  return { chain, tags, names: map.names, lang, date: o.date, weekday: new Date(o.date + 'T12:00:00Z').getUTCDay() };
+  return { chain, tags, names: map.names, lang, date: o.date, weekday: new Date(o.date + 'T12:00:00Z').getUTCDay(), at };
 }
 
 /** An item with its weight in a pool, and the depth of the pack it came from. */
@@ -282,6 +333,19 @@ function setting<K extends 'density' | 'uses'>(packs: Packs, ctx: Context, k: K,
   return undefined;
 }
 
+/** A pack setting's map merged down the chain, the most specific pack's value for each key. */
+function merged(packs: Packs, ctx: Context, k: 'densityBy'): Record<string, number> {
+  const out: Record<string, number> = {}; for (const p of ctx.chain) Object.assign(out, packs[p]?.[k] ?? {}); return out;
+}
+/** The factor on a paint surface's density from the map's tags round it (densityBy): the product of the tags it has,
+ *  `quiet` where it has none of them, kept between 0.2 and 2. */
+export function busyness(packs: Packs, ctx: Context): number {
+  const by = merged(packs, ctx, 'densityBy'); let f = 1, any = false;
+  for (const [t, v] of Object.entries(by)) if (t !== 'quiet' && ctx.tags.has(t)) { f *= v; any = true; }
+  if (!any && by.quiet !== undefined) f = by.quiet;
+  return Math.max(0.2, Math.min(2, f));
+}
+
 const DAYS = { 'en': ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], 'de': ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], 'fr': ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'] } as Record<string, string[]>;
 const MONTHS = { 'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], 'de': ['Jan', 'Feb', 'März', 'Apr', 'Mai', 'Juni', 'Juli', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'], 'fr': ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'] } as Record<string, string[]>;
 
@@ -297,6 +361,8 @@ export function fill(packs: Packs, ctx: Context, text: string, key: string): str
       return slot === 'day' ? days[d.getUTCDay()]! : lg === 'en' ? `${days[d.getUTCDay()]} ${d.getUTCDate()} ${months[d.getUTCMonth()]}` : `${days[d.getUTCDay()]} ${d.getUTCDate()}. ${months[d.getUTCMonth()]}`;
     }
     if (slot === 'place') return packs[ctx.chain[ctx.chain.length - 1] ?? '']?.name ?? '';
+    if (slot === 'writer' || slot === 'crew') { const c = crewFor(packs, ctx, key); return c ? slot === 'crew' ? c.name : c.writer : ''; }
+    if (slot === 'dest') return travelFor(packs, ctx, key)?.name ?? '';
     if (slot === 'venue') {
       const mapped = [...(ctx.names.venue ?? []), ...(ctx.names.pub ?? []).slice(0, 2)];
       if (mapped.length && unit(k + ':m') < 0.6) return mapped[Math.floor(unit(k) * mapped.length)]!;
@@ -309,20 +375,94 @@ export function fill(packs: Packs, ctx: Context, text: string, key: string): str
   });
 }
 
+/** The crew whose ground a point is on, and one of its writers: crews are a city's (its packs'), each holding a patch
+ *  of about 1.5 km by a hash of the patch, so the same few names repeat along a line as real writers' do; a third of
+ *  slots draw any crew of the pool. */
+export function crewFor(packs: Packs, ctx: Context, key: string): { name: string; writer: string; palette: string[]; hand: string } | null {
+  const pool = poolOf(packs, ctx, 'crew'); if (!pool.length) return null;
+  const patch = ctx.at ? `${Math.round(ctx.at.lat * 75)},${Math.round(ctx.at.lon * 45)}` : '';
+  const it = pickFrom(pool, unit(key + ':roam') < 0.34 || !patch ? key + ':crew' : `crew:${patch}`); if (!it) return null;
+  const ws = it.writers?.length ? it.writers : [it.name ?? ''];
+  // the crew's first writers paint most (a regular can learn to spot them)
+  const r = unit(key + ':writer'), i = Math.min(ws.length - 1, Math.floor(r * r * ws.length));
+  return { name: it.name ?? '', writer: ws[i]!, palette: it.palette ?? [], hand: it.hand ?? 'round' };
+}
+
+/** A destination for a travel poster: one of the country's places with a `travel` item in its packs (Blackpool's
+ *  tower, the viaduct over Stockport, the Albula's viaducts), never the place itself, by the key. */
+export function travelFor(packs: Packs, ctx: Context, key: string): PackItem | null {
+  const country = ctx.chain[0], here = ctx.chain[ctx.chain.length - 1];
+  const all: Weighted[] = [];
+  for (const [path, p] of Object.entries(packs)) {
+    if (!country || (path !== country && !path.startsWith(country + '/')) || path === here) continue;
+    for (const item of p.items) if (item.kind === 'travel') all.push({ item, w: item.weight ?? 1, depth: 0 });
+  }
+  return pickFrom(all, key + ':dest');
+}
+
+/** A poster's genre: its own, else by its style (gig, advert, notice), else read from its title by rule in the
+ *  packs' languages; an event that's none of these is an `event`. */
+export function genreOf(item: PackItem): string {
+  if (item.genre) return item.genre;
+  if (item.kind === 'notice') return 'notice';
+  if (item.style === 'gig' || item.style === 'advert') return item.style;
+  const t = `${item.title ?? ''} ${item.text ?? ''}`.toLowerCase();
+  for (const [g, re] of GENRES) if (re.test(t)) return g;
+  return 'event';
+}
+const GENRES: [string, RegExp][] = [
+  ['lostcat', /\b(lost|missing|vermisst|perdu)\b/],
+  ['circus', /circus|zirkus|cirque|circo/],
+  ['theatre', /theat|théâtre|panto|opera|oper\b|ballet|musical|schauspiel|bühne|kabarett|cabaret/],
+  ['exhibition', /exhibit|ausstellung|expo|museum|musée|gallery|galerie|kunst|art\b|vernissage/],
+  ['market', /market|markt|marché|mercat|boot sale|flohmarkt|brocante|vide-grenier|farmers/],
+  ['club', /\bclub|\bdj\b|night|nacht|soirée|disco|rave|techno|party|ball\b/],
+  ['comedy', /comedy|stand-up|comédie|lach/],
+  ['fair', /fair|kirchweih|kerwa|kärwa|fête|feria|festival|fest\b|volksfest|carnival|fasching|fireworks|feuerwerk|bonfire|parade/],
+  ['quiz', /quiz/],
+  ['film', /cinema|kino|film|ciné/],
+  ['sport', /match|kick-off|anstoß|derby|race|marathon|run\b|lauf/],
+];
+
+/** The poster style a slot takes: the packs' `poster-style` items for its genre (by country, region and era), by the key. */
+export function posterStyleFor(packs: Packs, ctx: Context, genre: string, key: string): PackItem | null {
+  const pool = poolOf(packs, ctx, 'poster-style').filter(p => !p.item.genres?.length || p.item.genres.includes(genre));
+  return pickFrom(pool, key + ':style');
+}
+
+/** How a poster is designed: its genre and the style it's drawn in (typefaces, shapes, motifs, the way its type sits,
+ *  its era and surface), chosen by rule (src/render/art/posters.ts draws it). */
+export interface Design { genre: string; style: string; era: string; fonts: string[]; shapes: string[]; motifs: string[]; case: string; align: string; texture: string }
+
 /** What a consumer draws on a surface: a poster, a piece of graffiti, a mural, a painted phrase or a sticker; its text
  *  (filled), its style and motif for the drawing, its colours, its size on the wall (m), and the item it came from. */
 export interface Decal {
   kind: string; style: string; lines: string[]; palette: string[]; motif: string | null; size: [number, number]; id: string; lang: string;
+  /** A poster's design (its genre and style); a graffiti piece's crew hand. */
+  design?: Design; hand?: string;
+  /** What a compound decal is painted from (a Litfaßsäule's posters round it). */
+  parts?: Decal[];
 }
 const SIZES: Record<string, [number, number]> = { poster: [1.0, 1.5], graffiti: [2.4, 1.0], mural: [4, 2.4], phrase: [2.2, 0.6], sticker: [0.3, 0.3], billboard: [6, 3] };
 
 /** A decal for a surface: `use` is the kind of surface (cutting, bridge, terrace, wall, hoarding, subway), whose
  *  pack settings say how likely a slot is to have one (density) and which kinds it draws (uses); `key` is the slot's
  *  own (where it stands, and for posters the week). Null where the slot stays bare. */
-export function decalFor(packs: Packs, ctx: Context, use: string, key: string): Decal | null {
-  const density = setting(packs, ctx, 'density', use) ?? 0;
+export function decalFor(packs: Packs, ctx: Context, use: string, key: string, near = 1): Decal | null {
+  const paint = PAINTED.includes(use);
+  // `near`: how much likelier a slot close to the line is to carry something (the view's rule: what's seen up close
+  // carries the art), kept under 0.85
+  const base = (setting(packs, ctx, 'density', use) ?? 0) * (paint ? busyness(packs, ctx) : 1);
+  const density = near > 1 ? Math.max(base, Math.min(0.85, base * near)) : base;
   if (unit(key + ':on') >= density) return null;
   const kind = pickKey(setting(packs, ctx, 'uses', use), key + ':kind'); if (!kind) return null;
+  // paint changes with time: about a third of painted slots are repainted each quarter (their choice keyed by it), and
+  // now and then one is buffed, a patch of grey roller over what was there
+  if (paint && (kind === 'graffiti' || kind === 'mural')) {
+    const q = quarterOf(ctx.date);
+    if (unit(key + ':cadence') < 0.34) key = `${key}:q${q}`;
+    if (kind === 'graffiti' && unit(`${key}:buff:${q}`) < 0.1) return buffDecal(key);
+  }
   const item = pickFrom(poolOf(packs, ctx, kind), key + ':item'); if (!item) return null;
   if (item.style === 'club') {
     // the colours of the club whose ground is nearest (the map's name for it), else the packs' likeliest
@@ -331,8 +471,43 @@ export function decalFor(packs: Packs, ctx: Context, use: string, key: string): 
     if (!club?.colours?.length) return null;
     return { kind, style: 'club', lines: [(club.name ?? '').toUpperCase()], palette: club.colours, motif: null, size: item.size ?? [3, 1], id: `club:${club.name}`, lang: ctx.lang };
   }
+  if (kind === 'poster' || kind === 'billboard' || kind === 'notice') return posterDecal(packs, ctx, kind, item, key);
   const lines = [item.title, ...(item.lines ?? []), item.text].filter((x): x is string => !!x).map((t, i) => fill(packs, ctx, t, `${key}:${i}`));
-  return { kind, style: item.style ?? kind, lines, palette: item.palette ?? [], motif: item.motif ?? null, size: item.size ?? SIZES[kind] ?? [1, 1], id: item.id ?? `${kind}:${item.title ?? item.text ?? item.style ?? ''}`, lang: item.lang ?? ctx.lang };
+  let palette = item.palette ?? [], hand: string | undefined;
+  if (kind === 'graffiti' && /\{(writer|crew)\}/.test(`${item.text ?? ''}${item.title ?? ''}`)) {
+    // a crew's writer: the crew's colours where the item has none, its hand
+    const c = crewFor(packs, ctx, `${key}:0`); if (c) { if (!palette.length) palette = c.palette; hand = c.hand; }
+  }
+  return { kind, style: item.style ?? kind, lines, palette, motif: item.motif ?? null, size: item.size ?? SIZES[kind] ?? [1, 1], id: item.id ?? `${kind}:${item.title ?? item.text ?? item.style ?? ''}`, lang: item.lang ?? ctx.lang, ...(hand ? { hand } : {}) };
+}
+/** The surfaces that are painted (graffiti, murals, phrases), whose density follows the map's tags. */
+const PAINTED = ['cutting', 'bridge', 'terrace', 'wall', 'subway'];
+/** The quarter of the year a date is in, counted from 2000 (what changes paint). */
+const quarterOf = (date: string) => (Number(date.slice(0, 4)) - 2000) * 4 + Math.floor((Number(date.slice(5, 7)) - 1) / 3);
+/** A buffed patch: grey roller paint over a tag, its shade by the key. */
+function buffDecal(key: string): Decal {
+  const greys = ['#8d8a84', '#9a958c', '#7f817f'], g = greys[Math.floor(unit(key + ':grey') * greys.length)]!, sizes: [number, number][] = [[1.8, 0.9], [2.6, 1.2], [3.2, 1.5]];
+  return { kind: 'graffiti', style: 'buff', lines: [], palette: [g], motif: null, size: sizes[Math.floor(unit(key + ':bs') * sizes.length)]!, id: 'buff:' + g, lang: '' };
+}
+/** A poster, billboard or notice: its genre, its style from the packs (whose palettes it takes, unless it's a notice or
+ *  the item has `fixed` colours), its text filled; a travel poster's destination from the country's packs. */
+function posterDecal(packs: Packs, ctx: Context, kind: string, item: PackItem, key: string): Decal | null {
+  const genre = genreOf(item);
+  let lines = [item.title, ...(item.lines ?? []), item.text].filter((x): x is string => !!x).map((t, i) => fill(packs, ctx, t, `${key}:${i}`));
+  let motif = item.motif ?? null, palette = item.palette ?? [];
+  if (genre === 'travel') {
+    const dest = travelFor(packs, ctx, key); if (!dest) return null;
+    // its name, the poster's own line ("by train"), the destination's tagline
+    lines = [dest.name ?? '', ...(item.lines ?? []).map((t, i) => fill(packs, ctx, t, `${key}:t${i}`)), ...(dest.text ? [dest.text] : [])].filter(Boolean);
+    motif = dest.motif ?? motif; if (dest.palette?.length) palette = dest.palette;
+  }
+  const st = genre === 'notice' ? null : posterStyleFor(packs, ctx, genre, key);
+  if (st?.palettes?.length && genre !== 'travel' && !item.fixed) palette = st.palettes[Math.floor(unit(key + ':pal') * st.palettes.length)]!;
+  const design: Design = {
+    genre, style: st?.id ?? 'plain', era: st?.era ?? 'modern', fonts: st?.fonts ?? [], shapes: st?.shapes ?? [], motifs: st?.motifs ?? [],
+    case: st?.case ?? 'title', align: st?.align ?? 'centre', texture: st?.texture ?? 'paper',
+  };
+  return { kind, style: item.style ?? genre, lines, palette, motif, size: item.size ?? SIZES[kind] ?? [1, 1], id: item.id ?? `${kind}:${item.title ?? item.text ?? ''}`, lang: item.lang ?? ctx.lang, design };
 }
 
 /** A newspaper left on a seat: its masthead, a headline and its colours, by the journey's key. */

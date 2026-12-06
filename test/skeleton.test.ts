@@ -4,10 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { addSkeleton, addSkeletonLines, corridorOf, countriesBetween, idsOf, decodeLine, densify, encodeLine, metres, placeOf, reverseBody } from '../src/sim/skeleton.ts';
+import { addSkeleton, addSkeletonLines, addSkeletonPlaces, clipSkeleton, directoryOf, corridorOf, countriesBetween, idsOf, decodeLine, densify, encodeLine, metres, placeOf, reverseBody } from '../src/sim/skeleton.ts';
 import { WALK_M, destinations, morning, needs, plan, routeFor, starts, type Parts } from '../src/sim/network.ts';
 import { stationIndex } from '../src/sim/stations.ts';
-import type { NetworkDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonRegionDef } from '../src/sim/types.ts';
+import type { NetworkDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlace, SkeletonPlacesDef, SkeletonRegionDef, SkeletonStation } from '../src/sim/types.ts';
 import { net as builtNet, partsFor } from './net.ts';
 
 test('skeleton: the encoded line goes and comes back to a metre', () => {
@@ -25,7 +25,7 @@ test('skeleton: the encoded line goes and comes back to a metre', () => {
 });
 
 // a small skeleton: two lines meeting at Middle, a third all of whose stations a built line serves
-type FullIndex = SkeletonIndexDef & SkeletonLinesDef;
+type FullIndex = SkeletonIndexDef & SkeletonLinesDef & { places: SkeletonPlace[] };
 const idx = (): FullIndex => ({
   version: 1,
   countries: { GB: { lang: 'en-GB', date: '2026-11-28', start: '09:10', fare: { currency: '£', base: 2, perKm: 0.3 } } },
@@ -143,6 +143,7 @@ const real = existsSync(new URL('index.json', dir));
 const realNet = (sk: SkeletonIndexDef): { net: NetworkDef; lines: SkeletonLinesDef } => {
   const net = addSkeleton(fresh(), sk), lines: SkeletonLinesDef = { corridors: { ...sk.corridors }, patterns: [...(sk.patterns ?? [])] };
   for (const cc of Object.keys(sk.countries)) {
+    const pf = new URL(`places/${cc}.json`, dir); if (existsSync(pf)) addSkeletonPlaces(net, sk, JSON.parse(readFileSync(pf, 'utf8')) as SkeletonPlacesDef);
     const f = new URL(`lines/${cc}.json`, dir); if (!existsSync(f)) continue;
     const l = JSON.parse(readFileSync(f, 'utf8')) as SkeletonLinesDef;
     addSkeletonLines(net, sk, l); Object.assign(lines.corridors, l.corridors); lines.patterns.push(...l.patterns);
@@ -221,4 +222,26 @@ test('planner: a walk to a station near by that no train joins (Euston to St Pan
   assert.deepEqual(w.rides.map(r => [r.from, r.to]), [['north', 'middle'], ['middle', 'east'], ['middle-road', 'far']]);
   assert.ok(w.rides[2]!.dep - w.rides[1]!.arr >= 7 * 60, 'the walk and the connection time between');
   assert.equal(plan(net, 'north', 'middle-road', 9 * 3600, 1).length, 0, 'never a walk to the end');
+});
+
+test('skeleton: a version 3 index holds every station in brief, each country\'s places in full when they come', () => {
+  const x = idx(), { corridors, patterns, places, ...rest } = x, regionIds = ['test-shire'];
+  const v3: SkeletonIndexDef = { ...rest, version: 3, regionIds, stations: places.map(([id, name, lat, lon, , , alt]) => [id, name, 0, Math.round(lat * 100) / 100, Math.round(lon * 100) / 100, ...(alt?.length ? [alt] : [])] as SkeletonStation) };
+  const net = addSkeleton(fresh(), v3);
+  assert.equal(net.places.east?.name, 'East', 'in brief at once, for the picker');
+  assert.deepEqual(directoryOf(v3).find(d => d.id === 'east'), { id: 'east', name: 'East', region: 'test-shire', country: 'GB', alt: ['Dwyrain'] });
+  const file: SkeletonPlacesDef = { country: 'GB', places: places.map(([, , lat, lon, , code, , st], i) => [i, lat, lon, code, st ?? []]) };
+  addSkeletonPlaces(net, v3, file);
+  assert.deepEqual(net.places.east?.settlement, { kind: 'town', population: 12000 }, 'in full once its country comes');
+  addSkeletonLines(net, v3, { corridors, patterns });
+  assert.equal(plan(net, 'north', 'east', 9 * 3600, 1).length, 1);
+});
+
+test('skeleton: a journey to a station just past the end of its line\'s track still runs there (Mallaig)', () => {
+  const track: [number, number][] = [[57, -5.9], [57.01, -5.9], [57.02, -5.9]];
+  const c = { name: 'Line', region: 'test-shire', ref: 'main', tier: 0 as const, features: [],
+    paths: { main: { track, speeds: [[0, 60]] as [number, number][], stations: [{ place: 'morar', at: 1000 }, { place: 'mallaig', at: 2300 }] } } } as unknown as Parameters<typeof clipSkeleton>[0];
+  const cut = clipSkeleton(c, 'morar', 'mallaig', { lat: 57, lon: -5.9 }), st = cut.paths.main!.stations;
+  assert.deepEqual(st.map(x => x.place), ['morar', 'mallaig']);
+  assert.ok(st[1]!.at - st[0]!.at > 800, `Morar to Mallaig is ${Math.round(st[1]!.at - st[0]!.at)} m`);
 });

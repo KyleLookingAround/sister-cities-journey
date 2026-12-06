@@ -8,6 +8,7 @@
 // - Once the start is in, every square's skyline is fetched in the background, nearest first, for the horizon.
 // - update() is cheap: it looks again only every LOOK ms, and fetches a few tiles at a time.
 import * as THREE from 'three';
+import { shapedPoints } from './landmark-shapes.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import { toLatLon, toXZ } from '../sim/geo.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
@@ -20,6 +21,7 @@ import { sceneryFor } from './tier0/scenery.ts';
 import { OsmSource } from './tier0/osm.ts';
 import { TrackAhead } from './ahead.ts';
 import { retrying } from '../app/retry.ts';
+import { hostedText } from './world/hosted.ts';
 
 export interface World {
   group: THREE.Group;                       // add to the scene
@@ -31,6 +33,9 @@ export interface World {
   setAhead(m: number): void;
   /** Whether what the ground round the camera needs is still on its way (the page holds the fast-forward till it's in). */
   behind(): boolean;
+  /** Whether the rail's level in a box (x0, z0, x1, z1) is in, every streamed base chunk under it (asked for if not): a
+   *  line's section waits for it, or its viaducts and bridges stand at a level the rail streamed in later moves off. */
+  railIn(x0: number, z0: number, x1: number, z1: number): boolean;
   /** More of the legs' tracks streamed in: carved into the ground as they are. */
   addTracks(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void;
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
@@ -51,7 +56,7 @@ const REGION_WORLD = import.meta.glob<string>('../data/regions/*/world/*.txt', {
 // each set's terrain base is streamed (docs/DESIGN.md, Loading): a small index of its own (vite.config.ts, chunkedBases)
 // and a chunk per 8 km square of the frame, those round the start loaded before the world is made (loadTerrain), the
 // rest as the train nears them (createWorld's look); so the main script carries only the Stockport tiles'
-type BasePart = Pick<TerrainData, 'tiles' | 'near' | 'rail'>;
+type BasePart = Pick<TerrainData, 'tiles' | 'near' | 'rail' | 'sea'>;
 interface ChunkedBase { meta: TerrainData; size: number; chunks: Record<string, string | (() => Promise<BasePart>)> }
 const REGION_BASE = import.meta.glob('../data/regions/*/terrain/base.json', { query: '?chunked', import: 'default' }) as Record<string, () => Promise<ChunkedBase>>;
 const BASES = new Map<string, ChunkedBase>();
@@ -71,6 +76,8 @@ function basePart(set: string, key: string): Promise<BasePart | null> {
 }
 const START_BASE = 12000;   // m round the start: the base's chunks loaded before the world is made
 const TRACK_REACH = 6000, TRACK_HOLD = 4000;   // m: the tracks asked for round each point ahead, and those the camera must have (the line's sections build within 3.2 km)
+/** m round a line's section whose base chunks it waits for (the rail's nearest point can lie a little beyond it). */
+const RAIL_PAD = 300;
 const BASE_REACH = 12000, BASE_HOLD = 7000, BASE_AHEAD = 4500;   // m: chunks asked for round the camera, those it must have, and round each point ahead
 /** The chunks of a set within `reach` m of (x, z). */
 const chunksNear = (b: ChunkedBase, x: number, z: number, reach: number): string[] => Object.keys(b.chunks).filter(k => {
@@ -86,6 +93,15 @@ export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>, 
     const b = BASES.get(set); if (!b) return;
     await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => basePart(set, k)));
   }));
+}
+/** Fetch the chunks of these sets' bases within START_BASE of (x, z), for another journey's start (the device's cache
+ *  keeps them, public/sw.js), together once the page is idle: nothing is kept here. */
+export async function prefetchTerrain(sets: string[], at: { x: number; z: number }, idle: () => Promise<void>): Promise<void> {
+  for (const set of sets) {
+    const f = REGION_BASE[`../data/regions/${set}/terrain/base.json`]; if (!f) continue;
+    await idle(); const b = BASES.get(set) ?? await retrying(f, 2); if (!b) continue;
+    await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => b.chunks[k]).filter(c => !!c).map(c => retrying<unknown>(() => (typeof c === 'string' ? fetch(c) : c!()), 2)));
+  }
 }
 /** A hosted set's manifest (tools/line/tiles.mjs): where it is, which tiles, and the folder its world squares are in (`world` unless a pass made them again into another, as tools/line/canopy.mjs's `world-canopy`). */
 export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string }
@@ -117,17 +133,10 @@ const REACH = {
   low: { fineShow: 850, fine2m: 200, fine4m: 450, squareLoad: 1300, squareDrop: 1900, near: 420 },
 };
 
-/** A hosted tile: asked again after a while when the host is busy (429), failing (5xx) or out of reach, as the base
- *  parts are (src/app/retry.ts); none for a tile the host hasn't got (404). Under load the free host answers 429 to a
- *  burst, and a square given up on stays bare for the ride. */
-async function fetchText(url: string): Promise<string | null> {
-  return retrying(async () => {
-    const res = await fetch(url);
-    if (res.ok) return await res.text();
-    if (res.status === 429 || res.status >= 500) throw new Error(`${res.status} ${url}`);
-    return null;
-  }, 5, 1000);
-}
+/** A hosted tile (src/render/world/hosted.ts): asked again after a while when the host is busy (429), failing (5xx) or
+ *  out of reach; one it hasn't got (404, or Supabase's 400 not_found) remembered as absent for the session, so the
+ *  square stays bare ground without being asked for again. */
+const fetchText = (url: string): Promise<string | null> => hostedText(url);
 /** Where each tile comes from: fetched from its url, or made on the spot (a skeleton line's, src/render/tier0/). */
 type Source<T> = Map<string, () => Promise<T | null>>;
 const fetched = (urls: Map<string, string>): Source<string> => new Map([...urls].map(([k, u]) => [k, () => fetchText(u)]));
@@ -223,7 +232,18 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   // the skyline (tall buildings far off) only from built squares: a rule-made one has none, and the map's are fetched
   // only as the train nears them
   const houseStyleAt = opts.styleAt ? (x: number, z: number): BuildStyle => { const p = toLatLon(x, z, o); return opts.styleAt!(p.lat, p.lon); } : undefined;
-  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt);
+  // the trees in leaf, turned or bare by the journey's date and where each stands (src/sim/foliage.ts)
+  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt, route.date);
+  buildings.onRoads = route.legs.some(l => l.kind === 'rail' && (l.mode === 'bus' || l.mode === 'tram'));
+  buildings.skipAlso(route.legs.flatMap(l => (l.kind === 'rail' ? shapedPoints(l.features, (lat, lon) => toXZ(lat, lon, o)) : [])));
+  // a depot's sheds over its sidings stay (Longsight's): the depots on the legs, and the tracks the trains run on (the
+  // runs and the running lines beside them: OSM's lines with no `service`, so not a siding, yard or spur)
+  {
+    const xz = (p: [number, number]) => toXZ(p[0], p[1], o), rails = route.legs.filter(l => l.kind === 'rail');
+    buildings.setDepots(
+      rails.flatMap(l => l.features.filter(f => f.kind === 'depot' && (f.path?.length ?? 0) > 2).map(f => f.path!.map(p => xz(p as [number, number])))),
+      rails.flatMap(l => [l.track, ...(l.services ?? []).map(sv => sv.track).filter((t): t is [number, number][] => !!t), ...(l.lines ?? []).filter(n => !n.service).map(n => n.points)]).map(t => (t as [number, number][]).map(xz)));
+  }
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);
   const F = heights.fineSize;
 
@@ -371,6 +391,18 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     ready,
     setAhead(m) { aheadM = Math.max(4000, m); },
     behind: () => held,
+    railIn(x0, z0, x1, z1) {
+      let all = true;
+      streamed.forEach((set, rank) => {
+        const b = BASES.get(set)!, S = b.size;
+        for (const k of Object.keys(b.chunks)) {
+          const [i, j] = k.split('_').map(Number) as [number, number];
+          if (i * S > x1 + RAIL_PAD || (i + 1) * S < x0 - RAIL_PAD || j * S > z1 + RAIL_PAD || (j + 1) * S < z0 - RAIL_PAD) continue;
+          addPart(set, k, rank); if (!inBase.has(`${set}|${k}`)) all = false;
+        }
+      });
+      return all;
+    },
     addTracks(pieces) { heights.formation?.addPieces(pieces); },
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },
     dress(d) { dressers.push(d); },
