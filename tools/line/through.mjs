@@ -9,6 +9,7 @@
 // minutes past the hour picked from its id. What it writes is listed in data/lines/_through.json, so the fold
 // (tools/routes-to-network.mjs) and the lines built again keep it.
 //    node tools/line/through.mjs [--region manchester] [--dry]
+import { rawKeep, rawPull } from '../rawstore.mjs';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -177,10 +178,11 @@ const UA = 'window-seat route builder (a passenger journey simulator; polite, ca
 mkdirSync(join(root, 'data/raw/osm-line'), { recursive: true });
 for (const rel of relations.values()) {
   const f = join(root, 'data/raw/osm-line', `relation-${rel.id}.json`);
+  await rawPull(`osm-line/relation-${rel.id}.json`);   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
   if (!existsSync(f)) {
     const r = await fetch(`https://api.openstreetmap.org/api/0.6/relation/${rel.id}/full.json`, { headers: { 'user-agent': UA } });
     if (!r.ok) { console.log(`relation ${rel.id}: ${r.status}, its stops as the line saw them`); continue; }
-    writeFileSync(f, await r.text()); await new Promise(res => setTimeout(res, 1000));
+    writeFileSync(f, await r.text()); await rawKeep(`osm-line/relation-${rel.id}.json`); await new Promise(res => setTimeout(res, 1000));
   }
   const els = JSON.parse(readFileSync(f, 'utf8')).elements, R = els.find(e => e.type === 'relation' && e.id === rel.id), nodes = new Map(els.filter(e => e.type === 'node').map(e => [e.id, e]));
   const stops = (R?.members ?? []).filter(m => /stop/.test(m.role ?? '') && m.type === 'node' && nodes.get(m.ref)).map(m => { const n = nodes.get(m.ref); return [+n.lat.toFixed(6), +n.lon.toFixed(6), n.tags?.name ?? '']; });

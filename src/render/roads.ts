@@ -72,9 +72,15 @@ export class RoadTraffic {
   private trAt = { x: 0, z: 0, dx: 0, dz: 0 };
 
   /** `left` where the country drives on the left; `low` the Low setting (a third of the traffic). */
-  constructor(private ground: { heightAt(x: number, z: number): number; railIn?(x0: number, z0: number, x1: number, z1: number): boolean }, opts: { left: boolean; low: boolean }) {
+  constructor(private ground: { heightAt(x: number, z: number): number }, opts: { left: boolean; low: boolean; rails?: { x: number; z: number }[][] }) {
     this.group.name = 'road-traffic';
     this.side = opts.left ? -1 : 1; this.thin = opts.low ? 0.33 : 1; this.low = opts.low;
+    // the railway's tracks, by RAIL_CELL square, for keeping the parked cars off them
+    for (const t of opts.rails ?? []) for (let i = 1; i < t.length; i++) {
+      const a = t[i - 1]!, b = t[i]!, n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / RAIL_CELL));
+      const seen = new Set<string>();
+      for (let k = 0; k <= n; k++) { const x = a.x + (b.x - a.x) * k / n, z = a.z + (b.z - a.z) * k / n, key = `${Math.floor(x / RAIL_CELL)},${Math.floor(z / RAIL_CELL)}`; if (seen.has(key)) continue; seen.add(key); let l = this.rails.get(key); if (!l) { l = []; this.rails.set(key, l); } l.push(a.x, a.z, b.x, b.z); }
+    }
     this.colours = PALETTE.map((t, k) => mapColor(t, FALLBACK[k]!));
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const make = (geo: THREE.BufferGeometry, n: number, name: string) => {
@@ -88,6 +94,24 @@ export class RoadTraffic {
     this.parkedMesh = make(this.mesh.geometry, opts.low ? PARK_MAX_LOW : PARK_MAX, 'parked-cars');
   }
   private low: boolean;
+  private rails = new Map<string, number[]>();
+  /** Whether a railway track passes within r m of (x, z) (r under RAIL_CELL). */
+  private nearRail(x: number, z: number, r: number): boolean {
+    const i0 = Math.floor(x / RAIL_CELL), j0 = Math.floor(z / RAIL_CELL);
+    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
+      const l = this.rails.get(`${i},${j}`); if (!l) continue;
+      for (let k = 0; k < l.length; k += 4) { const ax = l[k]!, az = l[k + 1]!, ex = l[k + 2]! - ax, ez = l[k + 3]! - az, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); if (Math.hypot(ax + ex * u - x, az + ez * u - z) < r) return true; }
+    }
+    return false;
+  }
+  /** Whether (x, z) is on one of the streets (within its half width and a metre of its line). */
+  private onStreet(streets: Street[], x: number, z: number): boolean {
+    for (const st of streets) {
+      const r = st.w / 2 + 1; if (x < st.minX - r || x > st.maxX + r || z < st.minZ - r || z > st.maxZ + r) continue;
+      for (let i = 1; i < st.cum.length; i++) { const ax = st.pts[i * 2 - 2]!, az = st.pts[i * 2 - 1]!, ex = st.pts[i * 2]! - ax, ez = st.pts[i * 2 + 1]! - az, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); if (Math.hypot(ax + ex * u - x, az + ez * u - z) < r) return true; }
+    }
+    return false;
+  }
   private parkedMesh: THREE.InstancedMesh;
   /** Each square's parking places: x, z, yaw, its hash (0 to 1: taken when under the hour's fill), and 0 in a car park
    *  or 1 at the kerb; PARK floats each. */
@@ -116,9 +140,10 @@ export class RoadTraffic {
   drop(key: string): void { this.streets.delete(key); this.parking.delete(key); this.parkKey = ''; }
 
   /** A square's parking places, by rule: every mapped car park (cover class c) filled with rows of bays along its
-   *  longest side, 2.5 m by 5 m, back to back with a 6 m aisle between each pair of rows, only those wholly inside it;
-   *  and along each residential street (8 m) a place every 6 m at both kerbs, clear of its ends (the junctions) and of
-   *  any railway (a crossing, a tram in the street). */
+   *  longest side, 2.5 m by 5 m, back to back with a 6 m aisle between each pair of rows, only those wholly inside it,
+   *  BAY_CLEAR m clear of the railway's tracks and off the streets through it; and along each residential street (8 m)
+   *  a place every 6 m at both kerbs, clear of its ends (the junctions) and KERB_CLEAR m clear of any track (a
+   *  crossing, a tram in the street). */
   private parkingOf(sq: WorldSquare, streets: Street[]): Float32Array {
     const out: number[] = [];
     for (const c of sq.cover) {
@@ -134,6 +159,8 @@ export class RoadTraffic {
       for (let v = v0 + 2.5, row = 0; v < v1 - 2.4 && bays < 600; v += row % 2 ? 11 : 5, row++) for (let u = u0 + 1.25; u < u1 - 1.2 && bays < 600; u += 2.5) {
         const x = u * ux + v * vx, z = u * uz + v * vz;
         if (![[-1.1, -2.3], [1.1, -2.3], [-1.1, 2.3], [1.1, 2.3]].every(([a, b]) => inside(x + ux * a! + vx * b!, z + uz * a! + vz * b!))) continue;
+        // (a car park's outline can reach over the track or a street through it: no bay there)
+        if (this.nearRail(x, z, BAY_CLEAR) || this.onStreet(streets, x, z)) continue;
         // (nose to the aisle: the rows either side of an aisle face it)
         const yaw = Math.atan2(-vz, vx) + (row % 2 ? 0 : Math.PI) + (hash(x, z) - 0.5) * 0.06;
         out.push(x, z, yaw, hash(Math.round(x * 2), Math.round(z * 2)), 0); bays++;
@@ -145,7 +172,7 @@ export class RoadTraffic {
         const yaw = this.at(st, s, 1), dx = Math.cos(yaw), dz = -Math.sin(yaw), off = st.w / 2 - 0.85;
         const cx = this.v.x - (-dz * laneOf(st.w) * this.side) , cz = this.v.z - (dx * laneOf(st.w) * this.side);
         const x = cx + -dz * off * side, z = cz + dx * off * side;
-        if (this.ground.railIn?.(x - 8, z - 8, x + 8, z + 8)) continue;
+        if (this.nearRail(x, z, KERB_CLEAR)) continue;
         out.push(x, z, yaw + (side * this.side < 0 ? Math.PI : 0), hash(st.id * 3 + (side > 0 ? 1 : 0), Math.round(s)), 1);
       }
     }
@@ -165,12 +192,21 @@ export class RoadTraffic {
       if (d > band || (band > reach * 0.5 && d <= reach * 0.45)) continue;
       if (list[i + 3]! >= (list[i + 4]! ? kerb : lot)) continue;
       this.v.set(x, this.ground.heightAt(x, z), z); this.q.setFromAxisAngle(this.up, list[i + 2]!); this.m.compose(this.v, this.q, this.one);
-      im.setMatrixAt(n, this.m); im.setColorAt(n, this.colours[Math.floor(hash(Math.round(x * 3), Math.round(z * 3) + 7) * this.colours.length)]!); n++;
+      im.setMatrixAt(n, this.m); im.setColorAt(n, this.colours[Math.floor(hash(Math.round(x * 3), Math.round(z * 3) + 7) * this.colours.length)]!);
+      this.parkXZ[n * 2] = x; this.parkXZ[n * 2 + 1] = z; this.parkKerb[n] = list[i + 4]!; n++;
     }
     im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
   }
+  private parkXZ = new Float32Array(PARK_MAX * 2); private parkKerb = new Uint8Array(PARK_MAX);
   /** How many parked cars are drawn now (for the checks). */
   get parkedDrawn(): number { return this.parkedMesh.count; }
+  /** The parked cars drawn now, in car parks and at kerbs, and how many stand within `r` m of a track (for the checks:
+   *  none should). */
+  parkedStats(r = 3): { lot: number; kerb: number; onTrack: number } {
+    let lot = 0, kerb = 0, onTrack = 0;
+    for (let i = 0; i < this.parkedMesh.count; i++) { if (this.parkKerb[i]) kerb++; else lot++; if (this.nearRail(this.parkXZ[i * 2]!, this.parkXZ[i * 2 + 1]!, r)) onTrack++; }
+    return { lot, kerb, onTrack };
+  }
 
   /** Where the passenger's train is (its middle at s along the track, `len` long), each frame it's on the rails; none
    *  (null) on a walk or a coach. */
@@ -323,8 +359,8 @@ export class RoadTraffic {
   get drawn(): number { return this.mesh.count; }
   /** The level crossings whose barriers are down within `reach` m of the camera, each with the vehicles drawn now
    *  within 50 m of it along its road on either side of the line (for the checks: a queue on both sides). */
-  queues(reach = 250): { a: number; b: number; d: number }[] {
-    const out: { a: number; b: number; d: number }[] = [];
+  queues(reach = 350): { a: number; b: number; d: number; x: number; z: number }[] {
+    const out: { a: number; b: number; d: number; x: number; z: number }[] = [];
     eachCrossing((c, kit, ci) => {
       if (!kit.isDown(ci)) return;
       const d = Math.hypot(c.x - this.camX, c.z - this.camZ); if (d > reach) return;
@@ -333,7 +369,7 @@ export class RoadTraffic {
         const dx = this.xz[i * 2]! - c.x, dz = this.xz[i * 2 + 1]! - c.z, along = dx * rx + dz * rz, across = Math.abs(dx * rz - dz * rx);
         if (across < 6 && Math.abs(along) < 50 && Math.abs(along) > 3) { if (along > 0) a++; else b++; }
       }
-      out.push({ a, b, d: Math.round(d) });
+      out.push({ a, b, d: Math.round(d), x: c.x, z: c.z });
     });
     return out.sort((p, q) => p.d - q.d);
   }
@@ -358,6 +394,9 @@ export class RoadTraffic {
 const laneOf = (w: number) => (w <= 9 ? Math.min(w * 0.25, w / 2 - 2.6) : w * 0.25);
 /** Floats a parking place; the most parked cars drawn (High, Low); how far round the camera (m, along each axis); how
  *  far the camera moves before they're placed again. */
+/** m a car park's bay and a kerb's place keep clear of the railway's tracks, and the side of the squares the tracks are
+ *  kept in for that. */
+const BAY_CLEAR = 4, KERB_CLEAR = 8, RAIL_CELL = 40;
 const PARK = 5, PARK_MAX = 500, PARK_MAX_LOW = 160, PARK_REACH = 320, PARK_REACH_LOW = 170, PARK_MOVE = 20;
 /** The share of a car park's places taken by the hour, and of the kerbs'. */
 function parkFill(h: number): number { return h < 6 ? 0.15 : h < 8 ? 0.15 + (h - 6) * 0.3 : h < 18 ? 0.8 : h < 22 ? 0.8 - (h - 18) * 0.15 : 0.2; }

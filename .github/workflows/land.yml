@@ -1,0 +1,55 @@
+name: Land
+
+# Landing by rule (tools/land.mjs, docs/STREAM-BRIEF.md, Landing), after every Check run:
+#   - a stream branch green at its current head, which already holds the coordinator branch's head, is merged into the
+#     coordinator branch and pushed, and a full Check is started there (a push made with this workflow's token starts no
+#     workflow by itself, so it's dispatched);
+#   - the coordinator branch green at its current head fast-forwards main, and the Pages publish is started.
+# Anything else lands nothing, and the run's summary says why. One Land at a time, queued, never cancelled; each run also
+# sweeps up whatever else is ready, so a queued run that was replaced loses nothing.
+# The owner's off switch: the repository variable LAND (Settings, Secrets and variables, Actions, Variables): set it to
+# off and nothing lands; delete it or set it to on to land again. Runs by hand too (Actions, Land, Run workflow).
+# GitHub runs this file as it is on main (the default branch) for every branch's Check, so a change here takes effect
+# once it reaches main.
+on:
+  workflow_run:
+    workflows: [Check]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: land
+  cancel-in-progress: false
+
+jobs:
+  land:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # main's own copy of the tool (never the branch being landed)
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Land
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAND: ${{ vars.LAND }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          echo "### Land" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ github.event_name }}" = workflow_run ]; then
+            node tools/land.mjs run "$BRANCH" "$SHA" "$CONCLUSION"
+          else
+            node tools/land.mjs sweep
+          fi

@@ -1,8 +1,9 @@
 // What stands up out of the ground near a point, for the Outside camera (src/render/outside.ts): every tree crown and
-// building of the world squares in (the same decoded squares the world draws, given through World.dress), in a grid of
-// CELL m cells, so the camera can keep itself and its line of sight to the train clear of crowns and roofs as it does of
-// the ground. Plain numbers, no meshes: a square adds a few hundred entries when it loads and drops them when it goes.
-import type { WorldSquare } from './world/tiles.ts';
+// building of the world squares in (the same decoded squares the world draws, given through World.dress), each roof as
+// drawn (the data's rise, else the drawing's own, riseOf), in a grid of CELL m cells, so the camera can keep itself and
+// its line of sight to the train clear of crowns and roofs as it does of the ground. Plain numbers, no meshes: a square
+// adds a few hundred entries when it loads and drops them when it goes.
+import { riseOf, type WorldSquare } from './world/tiles.ts';
 
 const CELL = 24;   // m: a grid cell
 /** The tallest thing a building or tree can be counted as, m over the ground (a mast or a tower block is left to the far view). */
@@ -38,7 +39,7 @@ export class Clearance {
     }
     for (const p of sq.pieces) {
       const hw = p.w / 2, hd = p.d / 2;
-      this.put(key, { x: p.x, z: p.z, r: 0, hw, hd, c: Math.cos(p.yaw), s: Math.sin(p.yaw), top: Math.min(MAX_TOP, p.lift + p.h + p.rise) }, Math.hypot(hw, hd));
+      this.put(key, { x: p.x, z: p.z, r: 0, hw, hd, c: Math.cos(p.yaw), s: Math.sin(p.yaw), top: Math.min(MAX_TOP, p.lift + p.h + riseOf(p)) }, Math.hypot(hw, hd));
     }
   }
 

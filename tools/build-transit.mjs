@@ -19,6 +19,7 @@
 // 3. One file of line bodies per region, `transit/<key>/<region>.json`, and the index `transit/<key>.json`, where key
 //    is the country's code (and the area's), lower case. Regenerated, never edited by hand.
 // Overpass is reached through a public mirror (OVERPASS_URL to change it); answers are cached in data/raw/transit/.
+import { rawKeep, rawPull } from './rawstore.mjs';
 import { register } from 'tsx/esm/api';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,13 +40,14 @@ const raw = join(root, 'data/raw/transit', KEY); mkdirSync(raw, { recursive: tru
 const AREA = AREA_NAME ? `area["name"="${AREA_NAME}"]["boundary"="administrative"]->.c;` : `area["ISO3166-1"="${CC}"][admin_level=2]->.c;`;
 
 async function overpass(name, q) {
-  const f = join(raw, `${name}.json`);
+  const f = join(raw, `${name}.json`), rel = `transit/${KEY}/${name}.json`;
+  if (!args.includes('--fetch')) await rawPull(rel);   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
   if (existsSync(f) && !args.includes('--fetch')) return JSON.parse(readFileSync(f, 'utf8')).elements;
   if (args.includes('--cached')) return [];
   for (let tries = 0; ; tries++) {
     const r = await fetch(OVERPASS, { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'user-agent': 'window-seat transit builder (polite, cached)' } }).catch(() => null);
     const t = r?.ok ? await r.text() : '';
-    if (t.startsWith('{')) { writeFileSync(f, t); return JSON.parse(t).elements; }
+    if (t.startsWith('{')) { writeFileSync(f, t); await rawKeep(rel); return JSON.parse(t).elements; }
     if (tries > 5) throw new Error(`Overpass ${r?.status} for ${name}`);
     await new Promise(res => setTimeout(res, 20000 * (tries + 1)));
   }
@@ -73,7 +75,8 @@ const rEls = [];
 if (ONLY) for (const id of ONLY) {
   // an icon's relations from the main API, cached with the route builder's
   const f = join(root, 'data/raw/osm-line', `relation-${id}.json`); mkdirSync(join(root, 'data/raw/osm-line'), { recursive: true });
-  if (!existsSync(f)) { const r = await fetch(`https://api.openstreetmap.org/api/0.6/relation/${id}/full.json`, { headers: { 'user-agent': 'window-seat transit builder (polite, cached)' } }); if (!r.ok) throw new Error(`OSM ${r.status} for relation ${id}`); writeFileSync(f, await r.text()); }
+  await rawPull(`osm-line/relation-${id}.json`);
+  if (!existsSync(f)) { const r = await fetch(`https://api.openstreetmap.org/api/0.6/relation/${id}/full.json`, { headers: { 'user-agent': 'window-seat transit builder (polite, cached)' } }); if (!r.ok) throw new Error(`OSM ${r.status} for relation ${id}`); writeFileSync(f, await r.text()); await rawKeep(`osm-line/relation-${id}.json`); }
   rEls.push(...JSON.parse(readFileSync(f, 'utf8')).elements);
 }
 for (let i = 0; !ONLY && i < relIds.length; i += 15) {

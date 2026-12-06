@@ -514,3 +514,64 @@ Blackpool floaters, near and far.
 - **Countries still to get their own packs** (low): the base is a neutral Europe; Greece's flat roofs and concrete
   blocks of flats, Ireland's pebble-dash and slate, Scandinavia's painted timber need packs of their own. Owner: the
   culture stream.
+
+## Round 16 (6 December 2026)
+
+Asked by the coordinator: take the golden references changed on purpose by others today, after looking at each; look
+at the parked and kerbside cars (trams, df883d3) at Stockport, Levenshulme, Kneippallee and on a street-running tram;
+confirm Central Pier once junctions' 43cc772 lands (it hasn't yet: next round).
+
+### Golden references
+
+Every view rendered on this branch (2 failed, 28 changed, 12 slight, 11 the same). Looked at each changed one, and took
+38 as intended work by others: the queues and parked cars at the Kneippallee crossing, the car parks at Piccadilly's
+throat, Levenshulme and Béziers, the Hope Valley's track, trees by kind, the Landwasser gorge, the posters at Heaton
+Chapel, Stockport's subway and the concourse's boards, the light at dusk. Left untaken, as faults:
+
+- **`stk-concourse`** (medium): the view is now a glass curtain wall a few metres off filling the frame, where it showed
+  the concourse with the departure boards. Owner: slice-polish.
+- **`rev-picc-platform`** (low): a broad brown column now stands in the foreground of the platform view, filling a fifth
+  of the frame. A shed column where it stands, or the view's camera moved onto the platform; owner: slice-polish.
+- **`tier0-loch-eil-*`** failed: their moment, the call at Locheilside, is gone from the skeleton timetable (the train no
+  longer stops there). Anchored to the station's place instead (`near`), they show the train by the loch again, and
+  were taken.
+
+### Parked cars
+
+- In rows in the station car park at Stockport, the car parks at Levenshulme, Piccadilly's throat and Béziers, and
+  queued at the Kneippallee crossing's barriers. None on a platform, in a river or on the tramway (Supertram through
+  Sheffield's streets from high and from the cab).
+- **Kneippallee's dark sheet** (round 13) is a mapped car park: it now has its cars in it. Closed.
+
+### Found
+
+- **The landmark views at Heaton Chapel and Levenshulme** (`slice-lm-heaton-chapel`, `slice-lm-levenshulme`) now stand
+  the camera against a brick wall or a roof: the small stations' new buildings and mapped ways are where the fixed
+  cameras were. Owner: slice-polish (the views are theirs).
+
+## Round 17 (6 December 2026)
+
+New since round 16: every skeleton country's trains in its national operator's colours (skeleton-europe, 4fc22f4), and
+times past midnight on the 24-hour clock. Junctions' wider pier rule (43cc772) hasn't reached the coordinator's branch
+yet: Central Pier again next round. One alongside frame of the train at 30% of a journey in each of sixteen countries.
+
+### Liveries
+
+They read as their operators: VR's white and green, Renfe's white and purple, SNCB's yellow and blue, DSB's red fronts,
+SJ's dark blue, ZSSK's red, ČD's red, SŽ's and HŽ's blue and white, Irish Rail's grey with green, Hellenic Train's blue,
+PKP Intercity's blue, CP's green. Nothing in Britain's colours abroad.
+
+### Fixed
+
+- **The Outside camera behind a pitched roof** (this stream): from alongside in Slovak and Slovenian towns a roof filled
+  the foreground and hid the train. The clearance grid counted a building's top as its walls and the roof rise the data
+  gives, which is none for most roofs: the drawing gives them one by rule (`riseOf`), so a pitched roof stood up to 5 m
+  higher than the camera knew. It now counts each roof as drawn; the camera rises over it and keeps the train in sight.
+  The quick golden views show nothing new from it.
+
+### Found
+
+- **Trains on grass beside the rails on skeleton lines** (medium): at 30% of Dublin to Cork, Athens to Thessaloniki and
+  Zagreb to Split, twice each, the train runs on grass with the map's rails 30 m off or none under it; Lisbon to Porto
+  and golden `channel-portal` showed it once and not on a second try, so part of it is rails coming in after the world
+  reads as settled. Owner: junctions (sent).

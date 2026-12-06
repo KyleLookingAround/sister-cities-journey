@@ -1,5 +1,5 @@
 // The browser checks on the built page (dist/), run with: npm run check, or node tools/check.mjs <group>, or
-// node tools/check.mjs --shard <i>/<n> for the ith of n shards balanced by time (see MINUTES), and --changed <commit> (or a..b) for
+// node tools/check.mjs --shard <i>/<n> for the ith of n shards balanced by time (MINUTES in tools/check-plan.mjs), and --changed <commit> (or a..b) for
 // only the groups the changes since that commit can break (see COVERS)
 // (npm run check also runs the rules, the sim tests and the build first).
 // Each file in tools/checks/ is a group named after it: it exports a default async function that gets the helpers below
@@ -10,12 +10,12 @@
 // failure repeats. Exit code 1 if anything fails. Screenshots of failures go to build/check/.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cpus } from 'node:os';
-import { execFileSync } from 'node:child_process';
 import { throttle } from './throttle.mjs';
+import { assign, groups, MINUTES, select, UNLISTED } from './check-plan.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist'), out = join(root, 'build/check');
 mkdirSync(out, { recursive: true });
@@ -104,6 +104,17 @@ function scale(page) {
     if (f0 >= 0 && ms >= 100) await wf(n => (window.__frames ?? n) >= n, f0 + Math.ceil(ms / 100), { timeout: Math.round(ms * 2 * SLOW) + 5000, polling: 50 }).catch(() => {});
   };
   page.setDefaultTimeout(Math.round(30000 * k));
+  // a page that navigates while a check reads it (a reload a group asked for still settling, on a slow runner) loses the
+  // read with "Execution context was destroyed": wait for the new page to load and read it once more
+  const ev = page.evaluate.bind(page);
+  page.evaluate = async (fn, arg) => {
+    try { return await ev(fn, arg); }
+    catch (e) {
+      if (!/Execution context was destroyed|Cannot find context with specified id|navigation/i.test(String(e && e.message))) throw e;
+      await page.waitForLoadState('load').catch(() => {});
+      return ev(fn, arg);
+    }
+  };
   return page;
 }
 // (--expose-gc and precise memory: a group measuring the heap collects first and reads the live heap, not whatever
@@ -191,48 +202,15 @@ async function side(...fns) {
   await Promise.all(Array.from({ length: Math.min(SIDE, fns.length) }, async () => { while (queue.length) { try { await queue.shift()(); } catch (e) { errors.push(e); } } }));
   if (errors.length) throw errors[0];
 }
-const groups = readdirSync(join(root, 'tools/checks')).filter(f => f.endsWith('.mjs')).sort().map(f => f.slice(0, -4));
 const unknown = named.filter(g => !groups.includes(g));
 if (unknown.length) { console.log(`no check group "${unknown[0]}"; the groups are ${groups.join(', ')}`); process.exit(1); }
-// Shards are balanced by each group's minutes on a CI runner, heaviest first onto the lightest shard; a group not
-// listed counts as UNLISTED minutes (a new group is often a heavy one, and one counted light can sink a shard: roads did)
-// until its measured minutes are added from the Check summary.
-// Minutes per group on the reference machine (an unloaded 4-core web session, SLOW 1), as the Check workflow's summary
-// measures them (its MINUTES, each group's minutes on a CI runner divided by that runner's SLOW); update from it when
-// the shards drift out of balance.
-const MINUTES = { aboard: 2.2, camera: 20.3, chain: 0.5, coverage: 0.6, crossing: 0.7, crowd: 0.6, europe: 5.1, junctions: 1.7, layout: 8, 'layout-chrome': 3, 'layout-portrait': 5, life: 2.1, loading: 1, long: 10.3, menus: 5.4, online: 0.4, perf: 16, 'perf-desktop': 16, picker: 7.8, ride: 8.6, roads: 3, rules: 0.1, slice: 5.2, sound: 0.4, start: 3.5, stream: 8.4, tier0: 4.5, transit: 6.1, 'walk-in': 2.1, whatsnew: 2.5 };
-const UNLISTED = 8;
-const shardOf = new Map(), load = shard ? Array(shard[1]).fill(0) : [];
-if (shard) for (const g of [...groups].sort((a, b) => (MINUTES[b] ?? UNLISTED) - (MINUTES[a] ?? UNLISTED) || a.localeCompare(b))) {
-  const i = load.indexOf(Math.min(...load)); shardOf.set(g, i); load[i] += MINUTES[g] ?? UNLISTED;
-}
-// --changed <commit>: only the groups whose opening comment's "Covers:" line matches a file changed since that commit
-// (globs, with @page for what every page loads and @sim for the game), plus ALWAYS, plus any group whose own file
-// changed. A group with no Covers line always runs, and so does every group when the harness, the packages or the
-// workflow changed, or the commit can't be read (then it's a full run).
-const ALWAYS = new Set(['ride']);
-const SETS = {
-  '@page': ['src/main.ts', 'index.html', 'src/ui/**', 'src/app/**', 'src/render/scene.ts', 'src/render/pick.ts', 'src/render/palette.ts', 'vite.config.ts', 'public/**'],
-  '@sim': ['src/sim/**', 'src/data/network/**'],
-};
-const EVERYTHING = ['tools/check.mjs', 'package.json', 'package-lock.json', '.github/workflows/check.yml', 'tools/build.mjs'];
-const glob = g => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '.*') + '$');
+// --changed <commit>: only the groups those changes can break (tools/check-plan.mjs, from each group's Covers: line)
 let selected = null;
-if (since) {
-  let files = null;
-  try { files = execFileSync('git', ['diff', '--name-only', ...(since.includes('..') ? [since] : [since, 'HEAD'])], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean); } catch { console.log(`--changed: can't read ${since}; running every group`); }
-  if (files && !files.some(f => EVERYTHING.includes(f))) {
-    selected = new Set(groups.filter(g => {
-      if (ALWAYS.has(g) || files.includes(`tools/checks/${g}.mjs`)) return true;
-      const line = readFileSync(join(root, 'tools/checks', g + '.mjs'), 'utf8').split('\n').find(l => /^\/\/ Covers:/.test(l));
-      if (!line) return true;
-      const pats = line.replace(/^\/\/ Covers:/, '').trim().split(/\s+/).flatMap(w => SETS[w] ?? [w]).map(glob);
-      return files.some(f => pats.some(p => p.test(f)));
-    }));
-    console.log(`--changed since ${since.slice(0, 7)}: ${files.length} files; ${selected.size} of ${groups.length} groups (${[...selected].join(', ')})`);
-  }
-}
-const wanted = g => (!selected || selected.has(g)) && (!shard || shardOf.get(g) === shard[0] - 1) && (except ? !named.includes(g) : !named.length || named.includes(g));
+if (since) { const s = select(since); selected = s.selected; console.log(`--changed since ${since.slice(0, 7)}: ${s.why}${selected ? `; ${selected.size} of ${groups.length} groups (${[...selected].join(', ')})` : ''}`); }
+// the groups this run could run, then --shard i/n: the ith of n shares of them, balanced by minutes (tools/check-plan.mjs)
+const candidates = groups.filter(g => (!selected || selected.has(g)) && (except ? !named.includes(g) : !named.length || named.includes(g)));
+const shardOf = shard ? assign(candidates, shard[1]) : null;
+const wanted = g => candidates.includes(g) && (!shard || shardOf.get(g) === shard[0] - 1);
 const ran = [];
 // calibrated before the first group, so every group's limit and waits are stretched alike (rules opens no browser)
 if (groups.some(g => wanted(g) && g !== 'rules')) await getBrowser();
