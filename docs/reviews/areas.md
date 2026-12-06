@@ -453,3 +453,20 @@ is what shows past its ends.
   column. Owner: slice-polish.
 - **Levenshulme, the first steps** (low): the walk starts up an enclosed stair in Stockport's subway tiles (cream, the
   teal band); Levenshulme's real steps up from Stockport Road are open to the air. Owner: slice-polish.
+
+### After the second merge (the same round)
+
+The first push of this round was behind the coordinator's branch by more than five `src/` commits, so the coordinator's
+branch was merged again: trees by kind (lobed crowns by species, spruce and larch in tiers, Scots pines stacked, winter
+trees quiet), close-board fences with bays and posts, the sea beyond the built squares from OSM's coastline, a line's
+sections held till the rail under them is in, a high bridge's river carved as a gorge, adshel posters on bus stops, and
+street art. Every golden view rendered on this branch (29 changed, 19 slight, 5 the same against their references, all
+from that work; none taken here, for the coordinator's retake):
+
+- **Brighton's sea, fixed** (round 12's finding): from over the beach the water runs out to the horizon past the pier.
+- **The Hope Valley from high**: the track is now under the train on the moor (before, the train ran over bare grass).
+- **The Landwasser**: the gorge under the viaduct cut deeper along the river.
+- **Trees by kind**: spruce in tiers and pines with stacked crowns on the Albula's spirals and at the Rangaubahn's
+  crossing; they read as trees, not cones. No tree stood in a view's way.
+- **`albula-winter-seat`**: the train now still stands at Preda 25 s after arriving, so the view is the platform's
+  shelter and the snow beyond it, not the open snow; worth moving to 60 s when the reference is retaken.
