@@ -103,9 +103,13 @@ export interface BuildStyle {
    *  windows ('stacks', bays true), else a plain chimney and flat fronts, as most of the world builds. */
   chimneys?: 'stacks' | 'plain'; bays?: boolean;
   /** The trees (src/render/buildings.ts): the share that are conifers in the lowlands (more by rule higher up), and the
-   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south). The canopy map and
+   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south), and the mix of
+   *  species in each. The canopy map and
    *  the LIDAR give where trees stand and how tall, not their kind. */
-  trees?: { conifer?: number; evergreen?: number };
+  trees?: { conifer?: number; evergreen?: number;
+    /** The broadleaves' mix (oak, beech, ash, birch, poplar: weights; willow comes by water) and the conifers' (pine,
+     *  spruce, larch), src/render/trees.ts. */
+    broad?: Record<string, number>; conifers?: Record<string, number> };
   /** Moorland (src/render/terrain.ts): the open grass, heather and bracken that take over the ground above a height (m),
    *  where it isn't paved, built on or water: the Pennines and the Peak, Wales, the Scottish uplands. */
   moor?: { above: number };

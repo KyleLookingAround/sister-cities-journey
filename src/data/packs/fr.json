@@ -177,10 +177,8 @@
    "fence": "c",
    "wall": "n"
   },
-  "trees": {
-   "conifer": 0.12,
-   "evergreen": 0.04
-  },
+  "trees": {"conifer": 0.12,
+   "evergreen": 0.04, "broad": {"oak": 4, "ash": 2, "beech": 1.5, "poplar": 1, "birch": 1}, "conifers": {"pine": 6, "spruce": 2, "larch": 0.5}},
   "note": "From memory of French towns: houses in rows along the old streets, detached pavillons beyond, flats at the middle; render in cream and ochre, pale stone, Roman tiles; open fields with few hedges, woods and lines of planes. Boundaries from memory: open fields, rendered garden walls with grilles in front, mesh fences behind. Bridges and level crossings from memory: stone road bridges, concrete on the main roads; half barriers with a single flashing red light (the passage à niveau).",
   "homes": {
    "terrace": 0.25,
