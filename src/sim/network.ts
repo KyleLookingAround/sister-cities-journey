@@ -537,10 +537,15 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   const regionId = frameOf && net.regions[frameOf] ? frameOf : p0.region, region = net.regions[regionId]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date), zone = zoneFrom(net, opts.from, date);
   // (a built line from a region in another frame, measured in this one's and drawn by rule: Stockport to Paris rides the
   // Eurostar, built in the Channel's frame, in Manchester's; src/sim/skeleton.ts, reframe)
+  // (only those ridden: a line from another frame that would only be drawn round the journey is left out, as its tiles
+  // can't be laid here and drawing it by rule would add squares along all of it)
   parts = { ...parts, corridors: { ...parts.corridors }, tracks: { ...parts.tracks } };
+  const riddenLines = new Set(ways.flatMap(w => w.rides.flatMap(r => corridorsOf(r.corridor))));
   for (const [id, c] of Object.entries(parts.corridors)) {
     const o = net.regions[c.region]?.origin;
-    if (c.tier !== 0 && o && (o.lat !== region.origin.lat || o.lon !== region.origin.lon)) { parts.corridors[id] = reframe(c, o, region.origin); delete parts.tracks[id]; }
+    if (c.tier === 0 || !o || (o.lat === region.origin.lat && o.lon === region.origin.lon)) continue;
+    if (riddenLines.has(id)) parts.corridors[id] = reframe(c, o, region.origin); else delete parts.corridors[id];
+    delete parts.tracks[id];
   }
   const [t0, t1] = spanOf(net, opts.clock, SPAN + ON_WINDOW), deps = timetable(net, t0, t1, seed, new Set(corridorsFor(net, ways)), zone);
   // and the trains the ways ride that start on a corridor outside the route (a Sheffield train through Stockport on to
