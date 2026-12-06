@@ -68,6 +68,9 @@ export function insideUnderpass(x: number, y: number, z: number): boolean {
   return false;
 }
 
+/** The camera layer drawn while inside a shell (src/main.ts): the subways' meshes are on it as well as the usual one. */
+export const SHELL_LAYER = 1;
+
 /** How far (x, z) is from the side walls of the subway or flight it stands in (the roomiest where ways meet), or null
  *  outside every shell: the walk keeps the camera clear of them (the checks: window.__view.subway()). */
 export function underpassClearance(x: number, y: number, z: number): number | null {
