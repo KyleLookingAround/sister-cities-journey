@@ -177,6 +177,23 @@ function slopeQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ
   b.faceN([{ x: c.x - ax * s + ox, y: c.y - drop, z: c.z - az * s + oz }, { x: c.x + ax * s + ox, y: c.y - drop, z: c.z + az * s + oz }, { x: c.x + ax * s, y: c.y, z: c.z + az * s }, { x: c.x - ax * s, y: c.y, z: c.z - az * s }], nn,
     [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]);
 }
+/** Adshel posters on a bus leg's shelters (src/render/bus.ts records each stop's frame on its group's userData.stops:
+ *  x, z, its angle along the road, its foot's height and which side): a lit poster on each shelter's end panel facing the
+ *  traffic, the packs' station posters (backlit, glowing at night), one mesh on the stops' group. */
+export function shelterAdverts(stops: THREE.Group, decor: Decor, atlas: DecalAtlas, origin: LatLon): void {
+  const frames = (stops.userData.stops ?? []) as { x: number; z: number; ang: number; y: number; side: number }[];
+  if (!frames.length) return;
+  const b = new Builder();
+  for (const o of frames) {
+    const cs = Math.cos(o.ang), sn = Math.sin(o.ang), at = (lx: number, lz: number) => ({ x: o.x + lx * cs + lz * o.side * sn, z: o.z - lx * sn + lz * o.side * cs });
+    const c = at(-4.06, 0.55), key = `adshel:${Math.round(c.x)}:${Math.round(c.z)}`;
+    const d = decalFor(decor.packs, decor.at(toLatLon(c.x, c.z, origin), { extra: ['station'] }), 'hoarding', key); if (!d || d.kind === 'notice') continue;
+    const got = atlas.rectOr(d, variantOf(d, c.x, c.z, false, key), key); if (!got) continue;
+    const [w, h] = fit(got.d, 0.82, 1.3);
+    wallQuad(b, { x: c.x, y: o.y + 0.7, z: c.z }, { x: o.side * sn, z: o.side * cs }, w, h, { x: -cs, z: sn }, got.r, true);
+  }
+  const m = b.mesh(atlas.material, 'adshels'); if (m) { m.renderOrder = 1; stops.add(m); }
+}
 /** Append a builder's geometry to another's, every vertex's uv set to one point (a solid cell of the atlas). */
 function mergeInto(dst: Builder, src: Builder, uv: [number, number]): void {
   const base = dst.count;
@@ -484,7 +501,7 @@ export class WorldDecals {
     for (const n of named) { const d = namedSign(n.sp.tag, n.sp.name!); if (this.atlas.rect(d)) this.named.push({ x: n.x, z: n.z, d }); }
     for (const t of this.tracks) for (let s = 0; s < t.length; s += 400) {
       const p = t.at(s);
-      for (const use of ['shop', 'awning', 'neon', 'basket', 'column', 'cutting', 'bridge', 'terrace', 'wall']) {
+      for (const use of ['shop', 'awning', 'neon', 'basket', 'column', 'cutting', 'bridge', 'terrace', 'wall', 'hoarding']) {
         // (at most about half the atlas: the line's stations and walls paint after)
         if (this.atlas.fill() > 0.5) return;
         const ctx = this.decor.at(toLatLon(p.x, p.z, o), { extra: [use] });

@@ -6,6 +6,7 @@
 - The buildings by the line carry paint again on lines with many stations. The line's own decals had filled the atlas before the buildings' paint was painted ahead, so every building slot was dropped (Levenshulme: 0 quads, now about 160). The buildings' share is now painted first, and the line falls back to painted decals once the atlas is full.
 - A building's face is likelier to carry paint the nearer the line it stands (`nearBoost`).
 - Tier-0 scenery is dressed by the same rule through the world's dressers (Stockport to Hazel Grove at tier 0: about 70 quads). No change in src/render/tier0/ was needed; this stream now owns that renderer (docs/OWNERS.md).
+- Adshel posters on bus stops' shelters: a lit poster on each shelter's end panel facing the traffic, in the decals' atlas (32 on the 192's stops, one draw per bus leg). The hook in src/render/bus.ts was agreed with the trams stream through the coordinator: `buildStops` records each stop's frame on `g.userData.stops`, and `LegsView.dressStops` (src/render/legs.ts) is called with a leg's stops as they're built. Nothing else in either file changed. Tram stops' shelters can take the same poster once they expose frames the same way.
 - Street art from bulk extracts (`tools/osm-art-spots.mjs`, osmium): Manchester 14, London 54, the Channel route 201, Béziers 14, Wuppertal 29. No legal walls are mapped in these areas.
 
 
@@ -24,7 +25,7 @@ Stage 1 (30 November): the poster design system, graffiti's forms and crews, mur
 
 ## Next
 
-- Bus-shelter adverts: waiting on the trams stream for a hook in src/render/bus.ts (each stop's frame).
+- `art-adshel`'s Outside camera stands inside the shelter: find a better frame for it.
 - Fürth's and Heilbronn's street art: Bavaria's and Baden-Württemberg's extracts aren't on OpenStreetMap France's server.
 - The `art-levenshulme-*` and `art-approach-*` frames look across parks and the station throat; the houses there stand beyond 80 m. Better frames, or a longer reach for big walls (gable murals) if the budget allows.
 
