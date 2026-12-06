@@ -25,7 +25,7 @@
 //
 //    node tools/osm-to-walkable.mjs [--write]
 import { register } from 'tsx/esm/api';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fetchBox, boxAt, merge, root } from './osm-fetch.mjs';
 
@@ -33,7 +33,18 @@ register();
 const { toXZ, toLatLon } = await import('../src/sim/geo.ts');
 const { withConnections } = await import('../src/sim/connections.ts');
 
-const TODAY = '2026-11-29';
+const TODAY = '2026-12-06';
+// the ground and the rail's level (src/data/terrain: the Environment Agency's LIDAR, the base and the fine tiles), for
+// footways the map gives no level; the platform's top over the rail (src/render/stations.ts)
+const { Heights } = await import('../src/render/terrain.ts');
+const GROUND = (() => {
+  try {
+    const dir = join(root, 'src/data/terrain'), h = new Heights(JSON.parse(readFileSync(join(dir, 'base.json'), 'utf8')));
+    for (const f of readdirSync(join(dir, 'fine'))) if (f.endsWith('.txt')) h.addFine(f.slice(0, -4), readFileSync(join(dir, 'fine', f), 'utf8'));
+    return h;
+  } catch { return null; }
+})();
+const PLATFORM_TOP = 0.915;
 const SRC = `OpenStreetMap contributors (ODbL), main API, ${TODAY}, tools/osm-to-walkable.mjs`;
 const base = JSON.parse(readFileSync(join(root, 'data/routes/stockport-piccadilly.json'), 'utf8'));
 const more = JSON.parse(readFileSync(join(root, 'data/routes/stockport-piccadilly.connections.json'), 'utf8'));
@@ -44,7 +55,7 @@ const r7 = v => +v.toFixed(7), r2 = v => +v.toFixed(2);
 const ll = p => { const q = toLatLon(p.x, p.z, O); return [r7(q.lat), r7(q.lon)]; };
 const LEVEL_H = { '-1': -9, '0': -4.5, '1': 0, '1.5': 2.5, '2': 5 };
 /** The stations to cover, and how far round each to look for its places. */
-const STATIONS = { stockport: 160, piccadilly: 260 };
+const STATIONS = { stockport: 160, piccadilly: 260, 'heaton-chapel': 120, levenshulme: 120 };
 /** What can't be read from the map, each with its note. */
 const MEMORY = {
   stockport: {
@@ -152,14 +163,41 @@ for (const [id, radius] of Object.entries(STATIONS)) {
   // steps in the station (the subway, its stairs, the passages from the entrances), each node's height from its way's
   // level, a stair's ends from what they meet (a platform: platform level), a landing between flights half way
   const OSMN = new Map(els.filter(e => e.type === 'node').map(e => [e.id, e]));
-  const height = new Map(), fways = [];
+  // the platforms' own level in OSM's numbering (most stations map them as 1, Levenshulme's on its embankment as 2, the
+  // street under it 1): every height is from there
+  const platLv = (() => { const n = {}; for (const e of els) if (e.type === 'way' && e.tags?.railway === 'platform' && LEVEL_H[e.tags.level] !== undefined && e.nodes.some(i => { const q = OSMN.get(i); if (!q) return false; const p = xz(q.lat, q.lon); return Math.hypot(p.x - c.x, p.z - c.z) < radius; })) n[e.tags.level] = (n[e.tags.level] ?? 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '1'; })();
+  // and how far apart the levels are: where the entrances are mapped on another level, the street there is the ground
+  // (the LIDAR) and the levels between are spread evenly from it to the platforms; else 4.5 m a level (LEVEL_H)
+  const scale = (() => {
+    if (!GROUND) return 1;
+    // an entrance's level: its own, else the lowest of the ways it's on (the foot of a flight mapped "0,1")
+    const entLv = e => { if (e.tags.level !== undefined) return String(e.tags.level).split(';')[0]; const ls = els.filter(w => w.type === 'way' && w.tags?.level !== undefined && w.nodes.includes(e.id)).flatMap(w => String(w.tags.level).split(/[;,]/)).filter(l => LEVEL_H[l] !== undefined); return ls.sort((a, b) => LEVEL_H[a] - LEVEL_H[b])[0]; };
+    const ents = els.filter(e => e.type === 'node' && e.tags?.entrance && e.tags.entrance !== 'no' && (() => { const p = xz(e.lat, e.lon); return Math.hypot(p.x - c.x, p.z - c.z) < radius; })()).map(e => ({ e, l: entLv(e) })).filter(({ l }) => l !== undefined && LEVEL_H[l] !== LEVEL_H[platLv]).map(({ e, l }) => ({ ...e, tags: { ...e.tags, level: l } }));
+    // (only where the platforms aren't on level 1: a station mapped as Piccadilly is keeps LEVEL_H as it is)
+    if (!ents.length || platLv === '1') return 1;
+    const k = ents.map(e => { const p = xz(e.lat, e.lon), d = LEVEL_H[String(e.tags.level).split(';')[0]] - LEVEL_H[platLv]; return (GROUND.heightAt(p.x, p.z) - GROUND.rail.level(p.x, p.z) - PLATFORM_TOP) / d; }).filter(v => Number.isFinite(v) && v > 0.3 && v < 3);
+    return k.length ? k.reduce((a, b) => a + b, 0) / k.length : 1;
+  })();
+  const height = new Map(), fways = [], spare = [];
   if (!conc) {
-    const lv = v => { const l = String(v).split(/[;,-]/)[0]; return LEVEL_H[l]; };
+    const lv = v => { const l = String(v).split(/[;,-]/)[0]; return LEVEL_H[l] === undefined ? undefined : (LEVEL_H[l] - LEVEL_H[platLv]) * scale; };
     for (const e of els) {
       if (e.type !== 'way' || !e.tags?.highway || !/^(footway|steps|pedestrian|corridor)$/.test(e.tags.highway)) continue;
-      const t = e.tags; if (!(t.indoor || t.tunnel || t.level !== undefined || t.layer)) continue;
-      const ps = e.nodes.map(i => OSMN.get(i)); if (ps.some(q => !q) || !ps.some(q => { const p = xz(q.lat, q.lon); return Math.hypot(p.x - c.x, p.z - c.z) < radius; })) continue;
-      fways.push({ id: e.id, nodes: e.nodes, steps: t.highway === 'steps', fixed: t.highway !== 'steps' && t.level !== undefined && !/[;,]/.test(t.level) ? lv(t.level) : undefined });
+      const t = e.tags, ps = e.nodes.map(i => OSMN.get(i)); if (ps.some(q => !q) || !ps.some(q => { const p = xz(q.lat, q.lon); return Math.hypot(p.x - c.x, p.z - c.z) < radius; })) continue;
+      // the station's own: indoor, in a tunnel or on a level (Stockport's subway), any flight of steps, or a path that
+      // reaches a platform (a small station's ramp or stairs from the street); the pavements join them below
+      const onPlat = ps.some(q => { const p = xz(q.lat, q.lon); return plats.some(pp => polyD(p, ring(pp.outline)) < 2); });
+      const strict = !!(t.indoor || t.tunnel || t.level !== undefined || t.layer);
+      (strict ? fways : spare).push({ strict, onPlat, lvl: t.level !== undefined, span: t.highway === 'steps' && /^-?[\d.]+[;,]-?[\d.]+$/.test(String(t.level ?? '')) ? String(t.level).split(/[;,]/).map(lv).filter(v => v !== undefined) : null, id: e.id, nodes: e.nodes, steps: t.highway === 'steps', side: /sidewalk|crossing/.test(t.footway ?? ''), fixed: t.highway !== 'steps' && t.level !== undefined && !/[;,]/.test(t.level) ? lv(t.level) : undefined });
+    }
+    // where the map gives none of a station's footways a level (a small station: Heaton Chapel, Levenshulme), its flights
+    // of steps and the paths reaching its platforms are its own; and a path joined to those (not a pavement or a
+    // crossing) is the way on to them: once round, not out into the streets
+    var small = !fways.some(w => w.lvl);
+    if (small) {
+      for (let k = spare.length - 1; k >= 0; k--) if (spare[k].steps || spare[k].onPlat) fways.push(...spare.splice(k, 1));
+      const seed = new Set(fways.flatMap(w => w.nodes));
+      for (const w of spare) if (!w.side && w.nodes.some(i => seed.has(i))) fways.push(w);
     }
     const platPolys = plats.map(p => ring(p.outline)), at = id => { const n = OSMN.get(id); return xz(n.lat, n.lon); };
     const waysAt = new Map(); for (const w of fways) for (const id of w.nodes) { const l = waysAt.get(id) ?? []; l.push(w); waysAt.set(id, l); }
@@ -171,6 +209,8 @@ for (const [id, radius] of Object.entries(STATIONS)) {
         const a = w.nodes[0], b = w.nodes[w.nodes.length - 1];
         // a level-less flat way takes its neighbours' height
         if (!w.steps && w.fixed === undefined) { const k = w.nodes.find(i => height.has(i)); if (k !== undefined) for (const i of w.nodes) if (!height.has(i)) height.set(i, height.get(k)); }
+        // a flight mapped between two levels ("0,1"): its far end at the other one
+        if (w.span?.length === 2) for (const [x, y] of [[a, b], [b, a]]) if (height.has(x) && !height.has(y)) { const hx = height.get(x), o = w.span.find(v => Math.abs(v - hx) > 0.5); if (o !== undefined) height.set(y, o); }
         // a landing joining flights: half way between the lowest and highest of their far ends
         for (const id of [a, b]) {
           if (height.has(id)) continue; const ws = waysAt.get(id); if (ws.length < 2 || !ws.every(o => o.steps)) continue;
@@ -179,6 +219,10 @@ for (const [id, radius] of Object.entries(STATIONS)) {
         }
       }
     }
+    // what the map gives no level at a small station: the ground's own height there, over the platform's (the LIDAR terrain, the same the
+    // page draws), so a small station's ramp or stairs from the street rises or falls as the ground does; on or by a
+    // platform, the platform's (the ground there is the formation carved under it)
+    for (const w of fways) for (const id of w.nodes) if (!height.has(id) && small && GROUND) { const p = at(id), gy = GROUND.heightAt(p.x, p.z), ry = GROUND.rail.level(p.x, p.z); if (Number.isFinite(gy) && Number.isFinite(ry)) height.set(id, plats.some(pp => polyD(p, ring(pp.outline)) < 2) ? 0 : r2(gy - ry - PLATFORM_TOP)); }
     // a flight's middle nodes along it, by distance
     for (const w of fways) {
       const a = w.nodes[0], b = w.nodes[w.nodes.length - 1]; if (!height.has(a) || !height.has(b)) continue;
@@ -231,6 +275,20 @@ for (const [id, radius] of Object.entries(STATIONS)) {
       corridor(a.p, b.p, a.h, b.h, fw.steps ? 'stairs' : undefined);
     }
   }
+  // a path at platform level that stops short of the platform (OSM's platform a line, the route's outline shorter than
+  // the footway along it: Levenshulme): on along the level to the platform's nearest point, where that's within 40 m
+  if (!concPoly) {
+    const platRings = plats.map(p => ring(p.outline)), ends = [];
+    for (const a of areas) if (a.along && Array.isArray(a.level)) a.along.forEach((q, k) => ends.push({ a, p: xz(q[0], q[1]), lv: a.level[k] }));
+    for (const e of ends) {
+      if (Math.abs(e.lv) > 0.5 || platRings.some(r => polyD(e.p, r) < 1.3)) continue;
+      // a dead end: no other corridor meets it
+      if (ends.some(o => o.a !== e.a && Math.hypot(o.p.x - e.p.x, o.p.z - e.p.z) < 1.3)) continue;
+      let best = null, bd = 40;
+      for (const r of platRings) for (let i = 0; i < r.length; i++) { const A = r[i], B = r[(i + 1) % r.length], ex = B.x - A.x, ez = B.z - A.z, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((e.p.x - A.x) * ex + (e.p.z - A.z) * ez) / L2)), q = { x: A.x + ex * t, z: A.z + ez * t }, d = Math.hypot(q.x - e.p.x, q.z - e.p.z); if (d < bd) { bd = d; best = q; } }
+      if (best) corridor(e.p, best, e.lv, 0, 'walkway');
+    }
+  }
   // each gate's stub: the corridor between it and its entrance, the unpaid side
   for (const g of entryGates) {
     const e = OSMN.get(g.entrance), pe = xz(e.lat, e.lon); let bd = Infinity;
@@ -272,14 +330,17 @@ for (const [id, radius] of Object.entries(STATIONS)) {
   }
 
   // places from OSM's nodes in the station; an exit is named by the nearest named street (within 60 m)
-  const streets = els.filter(e => e.type === 'way' && e.tags?.name && /^(primary|secondary|tertiary|unclassified|residential|pedestrian|living_street|service)$/.test(e.tags.highway ?? '') && !e.tags.indoor && e.nodes.every(i => OSMN.has(i)));
+  const streets = els.filter(e => e.type === 'way' && e.tags?.name && /^(trunk|primary|secondary|tertiary|unclassified|residential|pedestrian|living_street|service)$/.test(e.tags.highway ?? '') && !e.tags.indoor && e.nodes.every(i => OSMN.has(i)));
   const exitTo = n => {
+    // the nearest street, a main road counting as that much nearer (a station is named for the road it fronts, not a
+    // back lane a little closer)
     const p = xz(n.lat, n.lon); let best = null, bd = 60;
-    for (const w of streets) for (let i = 1; i < w.nodes.length; i++) { const a = OSMN.get(w.nodes[i - 1]), b = OSMN.get(w.nodes[i]), d = segD(p, xz(a.lat, a.lon), xz(b.lat, b.lon)); if (d < bd) { bd = d; best = w.tags.name; } }
+    const pull = { trunk: 25, primary: 25, secondary: 18, tertiary: 12 };
+    for (const w of streets) for (let i = 1; i < w.nodes.length; i++) { const a = OSMN.get(w.nodes[i - 1]), b = OSMN.get(w.nodes[i]), d0 = segD(p, xz(a.lat, a.lon), xz(b.lat, b.lon)), d = d0 - (pull[w.tags.highway] ?? 0); if (d0 < 60 && d < bd) { bd = d; best = w.tags.name; } }
     return best;
   };
   const nodes = els.filter(e => e.type === 'node' && e.tags && Math.hypot(xz(e.lat, e.lon).x - c.x, xz(e.lat, e.lon).z - c.z) < radius);
-  const levelOf = t => { const l = String(t.level ?? '1').split(';')[0]; return LEVEL_H[l] ?? 0; };
+  const levelOf = t => { const l = String(t.level ?? platLv).split(';')[0]; return ((LEVEL_H[l] ?? LEVEL_H[platLv]) - LEVEL_H[platLv]) * scale; };
   const nearestArea = (p, lv) => { let best = null, bd = Infinity; for (const a of areas) { const lvA = Array.isArray(a.level) ? (a.level[0] + a.level[1]) / 2 : a.level; if (Math.abs(lvA - lv) > 3) continue; const d = polyD(p, ring(a.outline)); if (d < bd) { bd = d; best = a; } } return bd < 25 ? best : null; };
   const add = (kind, name, n, extra = {}) => {
     const p = xz(n.lat, n.lon), lv = height.get(n.id) ?? levelOf(n.tags), a = nearestArea(p, lv);
