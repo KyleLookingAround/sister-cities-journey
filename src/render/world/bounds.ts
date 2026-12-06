@@ -18,6 +18,13 @@ export const BOUND_H: Record<string, number> = { h: 1.8, e: 2.6, d: 1.2, s: 1.3,
 const FRONT_H: Record<string, number> = { b: 0.9, n: 1.0, s: 0.9, d: 1.0, h: 1.2, i: 1.1, p: 1.0, j: 0.9, l: 1.0, w: 0.9 };
 
 type Weights = Record<string, number>;
+interface Garden { back?: Weights; divide?: Weights; front?: Weights; shed?: number }
+/** A house's era by its form, where the data gives no date: a terrace the oldest (before 1919 in Britain: brick yard
+ *  walls, low front walls and railings), a pair of semis or a hipped house between the wars (privet in front). Any other
+ *  house has none and takes the garden's own mix: most are outlines OSM hasn't told apart (a pair of semis drawn as one
+ *  house as often as a detached one), so nothing says they're newer. The packs say what each era's gardens are. */
+export type Era = 'old' | 'between';
+export const eraOf = (p: Pick<Piece, 'kind' | 'roof'>): Era | null => p.kind === 't' ? 'old' : p.kind === 's' || p.roof === 'h' ? 'between' : null;
 /** A region's boundaries (BuildStyle.bounds, src/sim/packs.ts). */
 export interface BoundStyle {
   /** Field edges with nothing mapped or grown along them, kind to weight ('-' for none). */
@@ -26,15 +33,15 @@ export interface BoundStyle {
    *  stated kind is `wall` (dry-stone). */
   upland?: { from: number; field: Weights; wall?: string };
   /** Gardens: the back fence, the dividers between plots (the back's if not given), the front at the pavement, and the
-   *  share of back gardens with a shed. */
-  garden?: { back?: Weights; divide?: Weights; front?: Weights; shed?: number };
+   *  share of back gardens with a shed; and by the houses' era (eraOf), any of those again, over the garden's own. */
+  garden?: Garden & { eras?: Partial<Record<Era, Garden>> };
   /** What a mapped fence or wall of no stated kind is here (g and w). */
   fence?: string; wall?: string;
   /** A hedgerow tree every so many metres along a hedge laid by rule (the pack's fields.treeEvery, set by the caller). */
   treeEvery?: number;
 }
 /** Lowland Britain's, where no pack says. */
-export const BOUNDS_GB: BoundStyle = { field: { f: 6, l: 1, '-': 3 }, upland: { from: 200, field: { d: 7, f: 2, '-': 1 }, wall: 'd' }, garden: { back: { p: 8, b: 1, h: 1 }, front: { b: 5, h: 3, i: 2, '-': 2 }, shed: 0.25 }, fence: 'p', wall: 'b' };
+export const BOUNDS_GB: BoundStyle = { field: { f: 6, l: 1, '-': 3 }, upland: { from: 200, field: { d: 7, f: 2, '-': 1 }, wall: 'd' }, garden: { back: { p: 8, b: 1, h: 1 }, front: { b: 5, h: 3, i: 2, '-': 2 }, shed: 0.25, eras: {old: {back: {b: 6, p: 3, h: 1}, divide: {b: 6, p: 4}, front: {b: 5, i: 3, h: 1, '-': 1}, shed: 0.1}, between: {back: {p: 6, h: 2, c: 1, b: 1}, divide: {p: 5, h: 3, c: 2}, front: {h: 5, b: 3, i: 1, '-': 1}, shed: 0.3}} }, fence: 'p', wall: 'b' };
 
 const hash = (a: number, b: number, k: number): number => { const s = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 const pick = (w: Weights | undefined, r: number): string => {
@@ -162,7 +169,8 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
   };
   sq.pieces.forEach((p, i) => {
     if (p.ring || (p.kind !== 't' && p.kind !== 's' && p.kind !== 'h') || p.w < 4 || p.d < 4 || !ctx.near(p.x, p.z)) return;
-    const st = ctx.styleAt(p.x, p.z), g = st.garden; if (!g) return;
+    const st = ctx.styleAt(p.x, p.z), g0 = st.garden; if (!g0) return;
+    const era = eraOf(p), g: Garden = era ? { ...g0, ...g0.eras?.[era] } : g0;
     const ux = Math.cos(p.yaw), uz = Math.sin(p.yaw), nx = -uz, nz = ux;
     // the front: the side the data says, else the side nearer a street
     let f: number = p.front;

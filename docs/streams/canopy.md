@@ -8,11 +8,13 @@
 
 - **Hedgerow standards, field gates, a cheaper bare crown** (6 December 2026): a tree standing on a hedge is a standard (oak or ash most often, crown clear above the hedge); hedges laid by rule have a tree every `fields.treeEvery`; each rule field has a five-bar gate in its edge nearest a street. A bare tree's twig haze is 20 faces (was 80): 37k triangles back at Levenshulme desktop-high, 33k on phone-low, for the trams' parked cars.
 
+- **Gardens by the houses' era** (6 December 2026): the garden kinds by the house's era where the pack gives one (`build.bounds.garden.eras`), the era read from its form (`eraOf` in `src/render/world/bounds.ts`): a terrace old (brick yard walls and dividers, low walls and railings in front), a pair of semis or a hipped house between the wars (close-board and privet). Other houses keep the garden's mix: of the slice's 25,800 houses 18,300 are outlines OSM hasn't told apart, median 84 m², as often a pair of semis drawn as one as a detached house, so nothing says they're newer. Britain's and the Nord's packs carry eras.
+
 ## Next
 
 - Stiles, and gates in mapped hedges and walls: both need OSM's nodes (barrier=gate, stile) and footpaths in the tiles, a re-upload with the junctions stream.
 - Far crowns as impostors: at Levenshulme the far trees are about 32k triangles of 1.47M, so they'd give back 20k at most; not worth it yet.
-- Garden kinds by the houses' age.
+- A newer era for gardens (open-plan fronts) once the tiles carry OSM's `start_date` or `building:age`, or a house's age by its street's.
 
 ## Found
 
@@ -20,5 +22,7 @@
 - Of the UK's linear-feature datasets none is open: UKCEH's Woody Linear Features (bespoke licence), the Countryside Survey (all rights reserved), the RPA's hedge and wall layers, OS NGD Field Boundary (premium).
 
 ## Suggestions
+
+- The façade shader picks each house's windows (sash, casement, picture) by a hash of the building (`src/render/world/facade.ts`); it could follow `eraOf` instead, so a terrace's sashes and its brick yard walls agree.
 
 - The species mixes are from memory in each pack; a regional forestry inventory (Germany's Bundeswaldinventur, France's IGN forest map, the UK's National Forest Inventory) could set them by data where open.
