@@ -2,6 +2,8 @@
 
 ## Status
 
+6 December 2026, the review's lows: a pier's buildings whose height the map doesn't give stand as low white pavilions (6 m at most); a roof on posts (building=roof, canopies) keeps a post at each corner at far detail, where it lost them all and floated (Talbot Road, and the orange-roofed pieces 12 m up by North Pier). Kneippallee's dark sheet is a mapped park-and-ride car park (amenity=parking) drawn as plain tarmac: bays painted on the 1 m cover smear into blobs, so it wants parked cars by rule, not paint.
+
 6 December 2026, the review's Channel portal: the bore and its mouth were there at the foot of Castle Hill all along. London–Paris is condensed there (the train runs at about three times its speed, 133 m/s), so 12 s before the tunnel the train was 1.6 km short of it, and the alongside camera looks square at the train; the view now follows from behind and above, a second before. The orange strips along the line were boundary walls in the buildings layer (gone when it was hidden), now grey with canopy's rule for walls by the railway.
 
 6 December 2026, the review's coast views: the sea runs on past the built squares (each line's terrain base marks its sea from OSM's coastline: nine lines so far), and a pier is drawn by the first square of the line's own it touches. North Pier's golden view looked from over the tram stop, 150 m from the pier, so it never had the pier in frame; it now looks at the pier from over the town. A flat green patch on the sea off North Pier was fine terrain tiles reaching past the squares' cover, which carry no mask of their own: a fine tile now takes its sea from the base's blocks and far tiles under it.
