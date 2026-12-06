@@ -3,7 +3,8 @@
 // terrain), cache cold, counting what can be counted: the data bytes and requests fetched from every host (the page's
 // code left out: the same both ways), and the seconds to settle (the golden tool's own test: nothing pending, no
 // stretch waiting on heights, the tile count steady), in the machine's own time scaled by its calibration (`slow`).
-// Tier 0 must settle within 1.25 times the built time (and within 30 s). The bytes gate (no more data than the built
+// Tier 0 must settle within 1.25 times the built time on the same machine (no fixed number of seconds: a CI runner
+// takes three or four times this machine's, for the built tiles as much as for tier 0). The bytes gate (no more data than the built
 // tiles) isn't met yet: tier 0 fetches about 2.8 times as much (6 December 2026), the open tiles being coarser grained
 // than the built squares, so for now the group holds it to RATIO (no worse) and prints the ratio each run; RATIO comes
 // down to 1 as the gate's plan lands. The figures go in the stream's status (docs/streams/world-on-device.md). With no network to the
@@ -53,7 +54,7 @@ export default async function ({ open, ok, side, slow = 1 }) {
     console.log(`  fetch: ${line.name}: ${info}`);
     const offline = !device.world?.osm?.tiles && /flat/.test(device.world?.tier0 ?? '');
     ok(`fetch: ${line.name} built settles`, built.settled !== null, info);
-    ok(`fetch: ${line.name} tier 0 settles, within 1.25 times the built time and 30 s`, device.settled !== null && device.settled <= Math.max(1.25 * built.settled, built.settled + 3) && device.settled <= 30, info);
+    ok(`fetch: ${line.name} tier 0 settles, within 1.25 times the built time`, device.settled !== null && device.settled <= Math.max(1.25 * built.settled, built.settled + 3), info);
     if (offline) ok(`fetch: ${line.name} tier 0 had no open tiles here (offline): its bytes not compared`, true, info);
     else ok(`fetch: ${line.name} tier 0 fetches at most ${RATIO} times the built tiles' data (the gate: 1; now ${(device.kb / built.kb).toFixed(2)})`, device.kb <= built.kb * RATIO, info);
     ok(`fetch: ${line.name} no page errors`, !built.errs.length && !device.errs.length, [...built.errs, ...device.errs].slice(0, 2).join(' | '));

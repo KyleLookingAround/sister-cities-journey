@@ -41,7 +41,7 @@ The world is built on the device from open tiled sources, in stages, each shippa
 
 No line's hosted tiles are retired, and no stage below counts as done, until for that line's golden views the device-built world:
 
-- **settles as fast**: each view settles (the golden tool's own test: nothing pending, no section or heights waiting, the tile count steady) within 1.25 × its built time and never over 30 s at Low in CI's software WebGL;
+- **settles as fast**: each view settles (the golden tool's own test: nothing pending, no section or heights waiting, the tile count steady) within 1.25 × its built time on the same machine (no fixed number of seconds: a CI runner takes three or four times a desk machine's, built tiles as much as tier 0);
 - **fetches no more**: the bytes fetched over the line's golden journeys, from every host, are no more than the built tiles' for the same journeys (counted in the browser, cache cold);
 - **costs the same to draw**: the perf budgets hold (`node tools/check.mjs perf perf-desktop`; Levenshulme desktop-high has 23k triangles in hand), since the same building generator draws it.
 
