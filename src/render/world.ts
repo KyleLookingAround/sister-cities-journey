@@ -21,6 +21,7 @@ import { sceneryFor } from './tier0/scenery.ts';
 import { OsmSource } from './tier0/osm.ts';
 import { TrackAhead } from './ahead.ts';
 import { retrying } from '../app/retry.ts';
+import { hostedText } from './world/hosted.ts';
 
 export interface World {
   group: THREE.Group;                       // add to the scene
@@ -127,17 +128,10 @@ const REACH = {
   low: { fineShow: 850, fine2m: 200, fine4m: 450, squareLoad: 1300, squareDrop: 1900, near: 420 },
 };
 
-/** A hosted tile: asked again after a while when the host is busy (429), failing (5xx) or out of reach, as the base
- *  parts are (src/app/retry.ts); none for a tile the host hasn't got (404). Under load the free host answers 429 to a
- *  burst, and a square given up on stays bare for the ride. */
-async function fetchText(url: string): Promise<string | null> {
-  return retrying(async () => {
-    const res = await fetch(url);
-    if (res.ok) return await res.text();
-    if (res.status === 429 || res.status >= 500) throw new Error(`${res.status} ${url}`);
-    return null;
-  }, 5, 1000);
-}
+/** A hosted tile (src/render/world/hosted.ts): asked again after a while when the host is busy (429), failing (5xx) or
+ *  out of reach; one it hasn't got (404, or Supabase's 400 not_found) remembered as absent for the session, so the
+ *  square stays bare ground without being asked for again. */
+const fetchText = (url: string): Promise<string | null> => hostedText(url);
 /** Where each tile comes from: fetched from its url, or made on the spot (a skeleton line's, src/render/tier0/). */
 type Source<T> = Map<string, () => Promise<T | null>>;
 const fetched = (urls: Map<string, string>): Source<string> => new Map([...urls].map(([k, u]) => [k, () => fetchText(u)]));
