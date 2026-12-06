@@ -77,13 +77,13 @@ if (!has('no-render')) {
   /** Move the held clock on by ms and wait till a frame has been drawn with it. */
   const step = (page, ms) => page.evaluate(ms => new Promise(r => { window.__hold += ms; requestAnimationFrame(() => r()); }), ms);
   // the views that start the same (journey, date, light, weather) share a page
-  const setupOf = v => JSON.stringify({ from: v.from, to: v.to, way: v.way ?? null, tier: v.tier ?? null, run: v.run ?? null, date: v.date ?? '2026-11-28', when: v.when ?? 'midday', weather: v.weather ?? 'clear' });
+  const setupOf = v => JSON.stringify({ from: v.from, to: v.to, way: v.way ?? null, tier: v.tier ?? null, run: v.run ?? null, walkIn: !!v.at?.walkIn, date: v.date ?? '2026-11-28', when: v.when ?? 'midday', weather: v.weather ?? 'clear' });
   const renderGroup = async (browser, key) => {
     const cfg = JSON.parse(key), group = views.filter(v => setupOf(v) === key).map(resolve);
     console.log(`${cfg.from} → ${cfg.to} (${cfg.date}, ${cfg.when}, ${cfg.weather}${cfg.tier !== null ? `, tier ${cfg.tier}` : ''}): ${group.map(v => v.id).join(', ')}`);
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     await ctx.addInitScript(a => {
-      window.__seed = 1; window.__walkIn = false; window.__date = a.date; window.__from = a.from; window.__to = a.to; window.__when = a.when; window.__weather = a.weather;
+      window.__seed = 1; window.__walkIn = !!a.walkIn; window.__date = a.date; window.__from = a.from; window.__to = a.to; window.__when = a.when; window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.tier !== null) window.__tier = a.tier;
       try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false, sound: false, hintSeen: true })); } catch {}
       // the clock: real time while a view is set up, then held at window.__hold and moved on only by the tool
@@ -112,7 +112,8 @@ if (!has('no-render')) {
           view.pose?.(null); j.outside?.(false); j.aboard?.closeAll?.(); j.begin(false); j.pause(true);
           if (run) { const r = j.runs().find(x => new RegExp(run, 'i').test(x.id) && !x.cancelled); if (r) { j.choose(r.id); j.begin(false); j.pause(true); } }
           let found = true, t = null;
-          if (at.step) { const i = j.steps().findIndex(s => s.kind === at.step); found = i >= 0; if (found) j.jumpToStep(i, j.steps()[i].end * (at.frac ?? 0)); }
+          if (at.walkIn !== undefined) j.jumpTo(j.walkIn().tPlatform * at.walkIn);
+          else if (at.step) { const i = j.steps().findIndex(s => s.kind === at.step); found = i >= 0; if (found) j.jumpToStep(i, j.steps()[i].end * (at.frac ?? 0)); }
           else {
             if (at.event) { const e = j.events().find(e => e.id === at.event || e.name === at.event); found = !!e; if (e) t = e.t + (at.dt ?? 0); }
             else if (at.feature) { const re = new RegExp(at.feature, 'i'), e = j.events().find(e => e.kind === 'feature' && re.test(`${e.id} ${e.name ?? ''}`)); found = !!e; if (e) t = e.t + (at.dt ?? 0); }

@@ -17,7 +17,7 @@ Each shot is compared with its reference by a block SSIM: both at 320 × 176, th
 - `--accept`: take the shots just made as the new references, when a change is intended (with `--no-render`, the shots already in `build/golden/current/`, after looking at the report). Every view run with nothing named also drops references no view names any more. A view whose page broke is never taken.
 - `--lines [base]`: line strips on change, below.
 
-**Where the references live.** In the repo, as JPEGs in `tools/golden/` (about 40 kB each, about 2 MB in all), so CI needs no cache to restore, any branch compares against the references it was cut from, and the digest can show before and after for any day straight from git. Retake them on `main` (the coordinator, after a merge whose report shows an intended change) rather than on every branch, so two streams don't both rewrite the same picture; a stream that knowingly changes a view may accept it on its branch, and the merge takes the newer one.
+**Where the references live.** In the repo, as JPEGs in `tools/golden/` (about 32 kB each, about 1.5 MB in all), so CI needs no cache to restore, any branch compares against the references it was cut from, and the digest can show before and after for any day straight from git. Retake them on `main` (the coordinator, after a merge whose report shows an intended change) rather than on every branch, so two streams don't both rewrite the same picture; a stream that knowingly changes a view may accept it on its branch, and the merge takes the newer one.
 
 ## Line strips on change: `--lines`
 
