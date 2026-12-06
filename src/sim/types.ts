@@ -84,6 +84,9 @@ export interface WalkAreaDef {
   /** Its height, or a corridor's at its first and last end (along). */
   level: number | [number, number];
   along?: [[number, number], [number, number]];
+  /** A corridor open to the sky (OSM maps it as none of indoor, tunnel, covered or under ground, and it doesn't come up
+   *  into a platform): steps up from the street, drawn without walls or a ceiling. */
+  open?: boolean;
   osm?: string; note?: string;
 }
 /** A line of ticket barriers: its line, height, and the gates along it (metres from its first point). */
