@@ -35,6 +35,10 @@ export default async function ({ open, ok, side, out }) {
       const high = await at(page, false);
       ok('roads: cars, vans and buses on the streets round the line in the morning rush', high.a >= 30, JSON.stringify(high));
       ok('roads: the same moment draws the same traffic', high.a === high.b, JSON.stringify(high));
+      // parked cars round Stockport: at the kerbs of its residential streets as well as in its car parks, and none on the
+      // railway (a car park's mapped outline can reach over the track)
+      const pk = await page.evaluate(() => window.__view.parkedStats());
+      ok('roads: cars parked at the kerbs and in the car parks, none on the track', pk.kerb >= 20 && pk.lot >= 1 && pk.onTrack === 0, JSON.stringify(pk));
       await page.screenshot({ path: join(out, 'roads-viaduct.png') });
       const low = await at(page, true);
       ok('roads: on Low there is less of it', low.a > 0 && low.a < high.a * 0.6, JSON.stringify({ high: high.a, low: low.a }));
