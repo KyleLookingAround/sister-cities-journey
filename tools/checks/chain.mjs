@@ -47,6 +47,8 @@ export default async function ({ open, ok, side, out }) {
       phase = 'reading its steps';
       const steps = await ev(() => window.__journey.steps().map(s => s.kind));
       ok(`chain: ${from} to ${to} has its legs`, steps.length > 0, steps.join(' '));
+      // (a world that failed to build once rode unseen: the train in empty space)
+      ok(`chain: ${from} to ${to} builds its world`, await page.evaluate(() => !!window.__view?.stats().world), '');
       // a page that navigates under the ride (it shouldn't) is a failure with its step, not a stopped group
       phase = 'riding';
       let navigated = null; page.on('framenavigated', f => { if (f === page.mainFrame() && !navigated) navigated = f.url(); });
