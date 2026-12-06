@@ -425,6 +425,12 @@ The owner: "to the ideas add story mode. a set of stories based off of novels bu
 - **Conditions** on flags, and **endings**.
 - **Portable by tags**: a story anchored to tags (not stations) runs on any matching journey, so one script plays on many lines.
 - **Tooling**: a validator in the rules check (every jump lands, every ending is reachable, every anchor exists on the journey), a text playthrough in a test with a seed, and a one-page writer's guide with a blank template, so a story can be written in a text editor. Seeded like everything else.
+- **Complex stories too** (the owner: "but still allow complex stories and a way to know if there's plot holes or if it makes sense"). The simple script is the floor, not the ceiling: the same file can add variables and counters, clues and an inventory, what each character knows and where they are on the train, timed events that happen whether or not you're there, parallel threads, reusable sub-scenes and many endings.
+- **Checking a story makes sense**, at three levels (a sketch, not decided):
+  - *Structure*, automatic in the rules check: every jump lands, no dead ends, every scene and ending reachable, every anchor exists on the journey.
+  - *Logic*, automatic: the story declares its facts (who was where when, who knows what, which clue proves what), and a tool walks every path flagging a line that relies on a fact you can't have met on that path, a character in two places at once, a clue used before it's found, an ending whose facts can't all be true, a mystery whose answer can't be deduced from clues reachable before the accusation, and scenes that can't fit between two stations on the shortest matching journey.
+  - *Sense*, by review: every path (or a sample for big stories) printed as a readable transcript, read cold by a review session for motive, tone and continuity, each hole reported with the path that shows it.
+  - **A story map** for the writer: the scenes, choices and endings as a graph, with how many paths reach each.
 
 **A first slice**
 - A short original mystery, about ten minutes, on Stockport to Piccadilly (the line the game does best): a passenger's case swapped on the viaduct, three suspects, clues on the train and the platform at Piccadilly, two endings. Needs: the Story choice on the start screen, a story pack format and its reader in the sim, cast placed in the crowd, beats by chainage, clues in the journal, an ending card.

@@ -230,6 +230,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Not only games** (6 December 2026, relayed by the coordinator): "it doesn't explicitly have to be a game either. it could be used for other things."
 - **Funding and marketing** (6 December 2026, relayed by the coordinator): "what can we use to generate money from it to invest back into it" and "you could easily automate marketing too and then review what works and keep improving continuously" (`docs/IDEAS.md`, Funding and marketing; no money inside the game).
 - **Stories as templates** (6 December 2026, relayed by the coordinator): "it should be easy to write stories as a template, there's essentially a script with some choices" (`docs/IDEAS.md`, Story mode, Written as a template).
+- **Complex stories, checked** (6 December 2026, relayed by the coordinator): "but still allow complex stories and a way to know if there's plot holes or if it makes sense" (`docs/IDEAS.md`, Story mode).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Streaming the journey (the owner, 30 November 2026)
@@ -264,3 +265,4 @@ Until answered, the work takes the default given.
 22. **Who presses post?** The owner approving each post, or posting automatically once the format is trusted? Default: owner-approved.
 23. **Analytics on the page.** Is privacy-friendly page analytics (no cookies, no personal data) acceptable, with the saves still on the device? Default: not added until you say yes.
 24. **Stories tied to a journey or portable?** A story written for one named journey, or anchored to tags so it plays on any journey that matches (a sleeper, a tunnel, two hours)? Default: portable by tags, with a named journey for the pilot.
+25. **How much story checking before the pilot?** Default: the structure checks plus clue and knowledge checks; the timing, alibi and deducibility checks when a story needs them.
