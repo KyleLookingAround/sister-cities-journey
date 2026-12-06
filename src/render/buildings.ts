@@ -717,8 +717,10 @@ export class BuildingsLayer {
         let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
         for (let q = 0; q < c.pts.length; q += 2) { x0 = Math.min(x0, c.pts[q]!); x1 = Math.max(x1, c.pts[q]!); z0 = Math.min(z0, c.pts[q + 1]!); z1 = Math.max(z1, c.pts[q + 1]!); }
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.hypot(x1 - x0, z1 - z0) / 2 + 2, a = h2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
-        // the drills, furrows, rows or mowing stripes across it at the field's own angle (finer than a texel blends to a tone)
-        const pitch = paint ? Math.max(paint.pitch, 1.6 / k2) : 9;
+        // the drills, furrows, rows or mowing stripes across it at the field's own angle; never closer than 4 px (a pattern
+        // finer than that beats against the cover's pixels into broad false stripes, a moiré), so fine rows are drawn as
+        // every second or third row, the right number of them, and the rest left to the tone
+        const fine = paint ? paint.pitch : 9, pitch = fine * Math.ceil(4 / k2 / fine - 1e-6);
         g.lineWidth = pitch * (paint ? paint.width : 0.5); g.strokeStyle = paint ? paint.ink : 'rgba(255,255,230,0.07)';
         g.beginPath();
         for (let o = -r; o <= r; o += pitch) { g.moveTo(cx + ca * -r - sa * o, cz + sa * -r + ca * o); g.lineTo(cx + ca * r - sa * o, cz + sa * r + ca * o); }
@@ -855,7 +857,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
 uniform highp sampler2DArray uCover; uniform highp sampler2DArray uCoverFar; uniform sampler2D uCoverIdx; uniform vec4 uCoverGrid;
 uniform vec3 uWater; uniform vec3 uFillW; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
 float cKey(vec3 a, vec3 b) { return 1.0 - smoothstep(0.025, 0.07, distance(a, b)); }
-float cHash(vec2 p) { return fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453); }
+float cHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(cHash(i), cHash(i + vec2(1.0, 0.0)), f.x), mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), f.x), f.y); }
 ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -896,7 +898,8 @@ if (gWater > 0.01) {
   // by ripples that tilt it towards the darker sky above and lighter horizon, faded with distance to a steady sheen
   vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), toEye = normalize(vViewPosition);
   float fwW = length(fwidth(vCoverXZ));
-  float ripple = mix(cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4, 0.5, smoothstep(0.5, 4.0, fwW));
+  // (gone before its finest ripples, 1.6 a metre, are under two pixels: no moiré far off)
+  float ripple = mix(cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4, 0.5, smoothstep(0.12, 0.35, fwW));
   float cosT = clamp(dot(up, toEye) + (ripple - 0.5) * 0.18, 0.0, 1.0);
   float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
 #ifdef USE_FOG

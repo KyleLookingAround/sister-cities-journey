@@ -404,7 +404,7 @@ uniform vec3 uGrass; uniform vec3 uGrassLush; uniform vec3 uGrassDry; uniform ve
 // how much of a fragment the ground's cover says is paved or water, and how much it painted at all (the cover's patch
 // sets them, src/render/buildings.ts)
 float gPaved = 0.0; float gWater = 0.0; float gCover = 0.0;
-float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y); }
 float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
