@@ -142,7 +142,8 @@ const POST_GAP = 8;
 function canopy(b: Builder, q: Placed, y0: number, wall: THREE.Color, top: THREE.Color, detail: 0 | 1 | 2, P: Palette): void {
   const p = q.p, cs = q.cs;
   b.prism(cs, y0, y0 + p.h, wall, top, FACADE.NONE, y0, 0, undefined, y0 + p.h, P.under);
-  if (detail === 0) return;
+  // far off, a post at each corner only (at most eight), so the roof never floats with nothing under it
+  if (detail === 0) { const n = cs.length / 2, every = Math.max(1, Math.ceil(n / 8)); for (let k = 0; k < n; k += every) b.box(cs[k * 2]!, cs[k * 2 + 1]!, q.base - 0.2, y0, 0.4, 0.4, 0, P.lead); return; }
   for (let k = 0; k < cs.length; k += 2) {
     const k2 = (k + 2) % cs.length, ax = cs[k]!, az = cs[k + 1]!, ex = cs[k2]! - ax, ez = cs[k2 + 1]! - az, n = Math.max(1, Math.round(Math.hypot(ex, ez) / POST_GAP));
     for (let j = 0; j < n; j++) b.box(ax + ex * j / n, az + ez * j / n, q.base - 0.2, y0, 0.3, 0.3, 0, P.lead);
