@@ -788,7 +788,8 @@ function frame(now: number): void {
   // down to the street the subway runs under)
   const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z);
   if (world) world.group.visible = dark < 0.98 && !(inHall && outside.blend < 0.5) && !inShell;
-  sky.shown = dark < 0.98;
+  // (the sky too, deep in a tunnel and inside the subway: its background shows through the windows and the ends)
+  sky.shown = dark < 0.98 && !inShell;
   showOverShell(!inShell); if (inShell) (scene.background as THREE.Color).copy(SHELL_BG);
   worldDecals.update(camera.position);
   if (world) {
