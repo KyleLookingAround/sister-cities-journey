@@ -59,7 +59,7 @@ test('the train by rule: a private German operator keeps one look on every line,
 });
 
 test('the train by rule: no British train abroad, and every livery has its colours', () => {
-  for (const lang of ['fr-FR', 'fr-BE', 'nl-NL', 'de-DE', 'de-CH', 'de-AT']) for (const unit of ['', 'electric unit', 'diesel']) {
+  for (const lang of ['fr-FR', 'fr-BE', 'nl-NL', 'de-DE', 'de-CH', 'de-AT', 'it-IT', 'es-ES', 'pt-PT', 'da-DK', 'sv-SE', 'nb-NO', 'fi-FI', 'en-IE', 'pl-PL', 'cs-CZ', 'sk-SK', 'hu-HU', 'sl-SI', 'hr-HR', 'el-GR', 'ro-RO', 'bg-BG', 'sr-RS', 'et-EE', 'lv-LV', 'lt-LT', 'lb-LU']) for (const unit of ['', 'electric unit', 'diesel']) {
     const r = trainRule(svc(unit, '', lang));
     assert.ok(!['northern', 'avanti', 'xc'].includes(r.livery), `${lang} ${unit}: ${r.livery}`);
   }
