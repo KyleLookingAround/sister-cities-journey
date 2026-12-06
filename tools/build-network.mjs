@@ -383,10 +383,10 @@ function shortest(g, from, to) {
 }
 const nearestNode = (g, lat, lon) => { let b = null, bd = Infinity; for (const [n, p] of g.pos) { const d = dist([lat, lon], p); if (d < bd) { bd = d; b = n; } } return bd < 800 ? b : null; };
 
-/** The stations along a relation's ways (within 60 m of its nodes), in order along the way between the two furthest
- *  apart. */
-function lineStations(g) {
-  const found = new Set(); let k = 0;
+/** The stations along a relation's ways (within 60 m of its nodes, and the stops it does have, wherever they stand by
+ *  it), in order along the way between the two furthest apart. */
+function lineStations(g, have = []) {
+  const found = new Set(have); let k = 0;
   for (const p of g.pos.values()) if (k++ % 3 === 0) for (const [s] of near(p[0], p[1], 60)) found.add(s);
   const st = [...found]; if (st.length < 2) return [];
   let a = st[0], b = st[1], far = -1;
@@ -396,7 +396,13 @@ function lineStations(g) {
   const na = nearestNode(g, a.lat, a.lon), nb = nearestNode(g, b.lat, b.lon), path = na && nb ? shortest(g, na, nb) : null;
   if (!path) return [];
   const at = new Map(); let sAt = 0;
-  path.forEach(([n], i) => { const p = g.pos.get(n); if (i) sAt += dist(g.pos.get(path[i - 1][0]), p); for (const [s] of near(p[0], p[1], 60)) if (!at.has(s)) at.set(s, sAt); });
+  const own = new Map(have.map(s => [s, [Infinity, 0]]));
+  path.forEach(([n], i) => {
+    const p = g.pos.get(n); if (i) sAt += dist(g.pos.get(path[i - 1][0]), p);
+    for (const [s] of near(p[0], p[1], 60)) if (!at.has(s)) at.set(s, sAt);
+    for (const [s, o] of own) { const d = dist([s.lat, s.lon], p); if (d < o[0]) own.set(s, [d, sAt]); }
+  });
+  for (const [s, [d, sA]] of own) if (!at.has(s) && d < 800) at.set(s, sA);
   return [...at.entries()].sort((x, y) => x[1] - y[1]).map(([s]) => s);
 }
 /** Douglas-Peucker in metres, keeping the indices asked. */
@@ -432,8 +438,9 @@ const kindOf = t => {
 // a sleeper (a night train over a long way: the Caledonian Sleeper, a Nightjet or EuroNight, the Intercités de nuit, the
 // night train to Narvik), by its tags or its name; it runs once a night, its times true, to arrive in the morning. A
 // short night line (the Dutch Nachtnet) runs through the small hours instead.
-const SLEEPER = /Sleeper|Nightjet|EuroNight|Night Riviera|Intercités de nuit|Nattåg|Nattog|Nachtzug|nocny|Juna PYO|^(?:NJ|EN|ICN)\b/i;
-const nightOf = (t, total) => (t.by_night === 'only' || SLEEPER.test(`${t.name ?? ''}|${t.description ?? ''}|${t.brand ?? ''}|${t.operator ?? ''}`) || SLEEPER.test(t.ref ?? '')
+const SLEEPER = /Sleeper|Nightjet|EuroNight|Night Riviera|Intercités de nuit|Nattåg|Nattog|Nachtzug|nocny|Juna PYO|^(?:NJ|EN)\b/i;
+// (France's ICN is the Intercités de nuit; Croatia's is a tilting train by day)
+const nightOf = (t, total, cc) => (t.by_night === 'only' || (cc === 'FR' && /^ICN\b/.test(`${t.name ?? ''} ${t.ref ?? ''}`)) || SLEEPER.test(`${t.name ?? ''}|${t.description ?? ''}|${t.brand ?? ''}|${t.operator ?? ''}`) || SLEEPER.test(t.ref ?? '')
   || /night/.test(t.service ?? '') ? (total >= 250_000 || !/night/.test(t.service ?? '') || t.by_night === 'only' ? 'sleeper' : 'night') : null);
 /** A sleeper leaves once a night to arrive about half past seven (between 18:00 and 23:45), a little either side by its id. */
 const sleeperDep = (run, pid) => { const d = (((7 * 60 + 30 - run) % 1440) + 1440) % 1440, t = d < 12 * 60 ? 23 * 60 + 45 : Math.min(23 * 60 + 45, Math.max(18 * 60, d)), m = Math.max(18 * 60, t - (hash(pid) % 25)); return { hours: [Math.floor(m / 60), Math.floor(m / 60)], minutes: [m % 60] }; };
@@ -500,7 +507,7 @@ for (const rel of rels2) {
   // a relation of a line with no stops, or only one matched (the Cumbrian Coast Line; Ljubljana to Novo mesto, mapped with
   // one stop): every station along its ways, from the two furthest apart, both ways
   let variants = [stops0];
-  if (stops0.length < 2) { const all = lineStations(g); variants = all.length >= 2 ? [all, [...all].reverse()] : []; if (all.length >= 2) lineRels++; }
+  if (stops0.length < 2) { const all = lineStations(g, stops0); variants = all.length >= 2 ? [all, [...all].reverse()] : []; if (all.length >= 2) lineRels++; }
   if (variants[0]?.length < 2 || !variants.length) { skipped.stops++; if (process.env.DEBUG) console.log('skip', rel.id, t.name, pts.length, pts.slice(0, 3).map(p => p.name)); continue; }
   for (const stops of variants) {
   // the track: stop to stop through the member ways
@@ -540,7 +547,7 @@ for (const rel of rels2) {
   // the line's type from its relation, else from the line itself: a quarter of it at 155 mph (250 km/h) or more is
   // high speed, a long line with its stops far apart (20 km on average) intercity
   const fastLen = spd.reduce((a, v, i) => a + (v && v >= 155 ? ss[i] - ss[i - 1] : 0), 0), kind0 = kindOf(t);
-  const night = nightOf(t, total);
+  const night = nightOf(t, total, stops[0].cc);
   const kind = night === 'sleeper' ? 'long' : kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
   const isWired = wiredLen > 0.6 * total;
   const dflt = known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length / 5) * 5 : (isWired ? 75 : 60);
