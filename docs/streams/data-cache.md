@@ -6,6 +6,8 @@
 
 ## Next
 
+- The canopy's squares hold 41.6 MB of their 10 MB share (from before the shares): `node tools/rawstore.mjs trim meta-wri-chm-squares` removes 559 files (31.7 MB), agreed by the coordinator; it needs the owner's go-ahead in this session's settings to delete. Until then only new canopy squares are kept out.
+
 - Every session with a full `data/raw/` runs `node tools/rawstore.mjs seed` once (junctions' Piccadilly height chunks, cities' and Europe's cuts), then `node tools/rawstore.mjs size` to report; the budget goes past 50 MB only after the coordinator has the sizes.
 
 ## Found

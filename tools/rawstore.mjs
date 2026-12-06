@@ -19,6 +19,7 @@
 //    node tools/rawstore.mjs seed [--dry]     put what's in data/raw/ that the store lacks into it (and the attribution)
 //    node tools/rawstore.mjs size             what raw/ holds, by source
 //    node tools/rawstore.mjs pull <dir>       fetch the store's copies of a data/raw/ folder (dtm, canopy-manchester...)
+//    node tools/rawstore.mjs trim <id> [--dry] a source down to its share (only under raw/<id>/)
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,8 +28,9 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const RAW = join(root, 'data/raw');
 const PREFIX = 'raw/';
-/** The most raw/ may hold, MB (compressed). Raised only once its sizes have been reported to the coordinator. */
-export const BUDGET_MB = Number(process.env.RAW_STORE_BUDGET_MB) || 50;
+/** The most raw/ may hold, MB (compressed): the sources' shares together (150 MB, agreed 6 December 2026 once the
+ *  first seed's sizes were reported). */
+export const BUDGET_MB = Number(process.env.RAW_STORE_BUDGET_MB) || 150;
 
 /** The sources mirrored, by their folder under data/raw/ (a name, or a prefix ending in -): the store's id and version
  *  for them, the most raw/ keeps of each (capMB: what's dearest to fetch again gets the most, so one source can't take
@@ -202,6 +204,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     if (!dry) await putAttribution();
     console.log(`raw store: ${dry ? 'would put' : 'put'} ${up} files (${mb(bytes)}), ${there} already there, ${skipped} kept locally only (too big or over budget); raw/ now ${mb(await used())} of ${BUDGET_MB} MB`);
+  } else if (cmd === 'trim' && arg) {
+    // one source down to its share: only files under raw/<its id>/ are removed, the newest-named kept
+    const s = SOURCES.find(x => x.id === arg); if (!s) { console.log(`no source ${arg}`); process.exit(1); }
+    const all = await listing(), mine = [...all].filter(([k]) => k.startsWith(`${PREFIX}${s.id}/`)).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    let total = mine.reduce((t, [, n]) => t + n, 0); const gone = [];
+    while (total > s.capMB * 1048576 && mine.length) { const [k, n] = mine.pop(); gone.push(k); total -= n; }
+    const k = await key(), { STORAGE, BUCKET } = await bucket(); let freed = 0;
+    for (let i = 0; i < gone.length; i += 100) {
+      const batch = gone.slice(i, i + 100).filter(x => x.startsWith(`${PREFIX}${s.id}/`));
+      if (dry) { freed += batch.reduce((t, x) => t + all.get(x), 0); continue; }
+      const r = await fetch(`${STORAGE}/object/${BUCKET}`, { method: 'DELETE', headers: { Authorization: `Bearer ${k}`, apikey: k, 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: batch }) });
+      if (!r.ok) { console.log(`raw store: removing failed: ${r.status}`); break; }
+      for (const x of batch) { freed += all.get(x); all.delete(x); }
+    }
+    console.log(`raw store: ${dry ? 'would remove' : 'removed'} ${gone.length} files (${mb(freed)}) from raw/${s.id}/; it ${dry ? 'would hold' : 'holds'} ${mb(total)} of its ${s.capMB} MB`);
   } else if (cmd === 'pull' && arg) {
     const all = await listing(); let got = 0;
     for (const k of all.keys()) {
@@ -211,5 +228,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (await rawPull(rel)) got++;
     }
     console.log(`raw store: ${got} files into data/raw/${arg}/`);
-  } else { console.log('usage: node tools/rawstore.mjs seed [--dry] | size | pull <dir>'); process.exit(1); }
+  } else { console.log('usage: node tools/rawstore.mjs seed [--dry] | size | pull <dir> | trim <id> [--dry]'); process.exit(1); }
 }
