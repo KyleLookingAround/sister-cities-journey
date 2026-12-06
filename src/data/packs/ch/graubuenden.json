@@ -36,11 +36,7 @@
         "ash": 2,
         "beech": 1
       },
-      "conifers": {
-        "spruce": 5,
-        "larch": 4,
-        "pine": 1
-      }
+      "conifers": {"spruce": 7, "larch": 2.5, "pine": 0.5}
     }
   },
   "best": {

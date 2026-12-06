@@ -25,7 +25,7 @@ export const SHAPES: Shape[] = [
   /* willow */ { cone: false, a: 0.62, b: 1.4, c: 1.18, ever: false, drops: true },
   /* poplar */ { cone: false, a: 0.88, b: 6.0, c: 0.36, ever: false, drops: true },
   /* holm */ { cone: false, a: 0.7, b: 1.7, c: 1.05, ever: true, drops: false },
-  /* pine */ { cone: false, a: 0.45, b: 1.5, c: 0.78, ever: true, drops: false, top: true },
+  /* pine */ { cone: false, a: 0.42, b: 1.8, c: 0.9, ever: true, drops: false, top: true },
   /* spruce */ { cone: true, a: 0.9, b: 3.6, c: 0.72, ever: true, drops: false },
   /* larch */ { cone: true, a: 0.82, b: 3.0, c: 0.8, ever: false, drops: true },
 ];
@@ -82,8 +82,11 @@ export function lobedCrown(n: number, detail: number, seed: number, far = false)
 /** A spruce's or larch's crown, y from -1 to 1 and radius 1 at its foot: three tiers, each narrower and higher, with
  *  smooth sides so snow lies round each tier rather than down alternate facets; `sides` round (fewer far off). */
 export function tieredCone(sides: number, far = false): THREE.BufferGeometry {
-  const tiers: [number, number, number][] = far ? [[1, -1, 0.25], [0.6, -0.15, 1]] : [[1, -1, 0.1], [0.74, -0.42, 0.62], [0.47, 0.12, 1]];
-  const parts = tiers.map(([r, y0, y1]) => { const g = new THREE.ConeGeometry(r, y1 - y0, sides, 1, far); g.translate(0, (y0 + y1) / 2, 0); g.deleteAttribute('uv'); return g.toNonIndexed(); });
+  // far off the tiers can't be told apart: one cone of `sides` faces, as cheap as ever
+  const tiers: [number, number, number][] = far ? [[1, -1, 1]] : [[1, -1, 0.1], [0.74, -0.42, 0.62], [0.47, 0.12, 1]];
+  // open tiers (each hides the one above's underside), the lowest closed underneath: as many faces as the plain cone
+  // they replaced (24 and 8 near, 5 far)
+  const parts = tiers.map(([r, y0, y1], i) => { const g = new THREE.ConeGeometry(r, y1 - y0, sides, 1, far || i > 0); g.translate(0, (y0 + y1) / 2, 0); g.deleteAttribute('uv'); return g.toNonIndexed(); });
   const g = mergeGeometries(parts)!;
   // smooth: each side's normal out from the axis, tipped up by its slope (a flat-shaded cone's facets catch snow apart)
   const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute;
@@ -94,4 +97,20 @@ export function tieredCone(sides: number, far = false): THREE.BufferGeometry {
     const ny = n.getY(v) * 0.55, k = Math.sqrt(Math.max(0, 1 - ny * ny)) / L; n.setXYZ(v, x * k, ny, z * k);
   }
   return g;
+}
+
+/** A Scots pine's crown in a unit box (y from -1 to 1): three rounded, flattened lobes stacked at different heights and
+ *  set off to alternate sides, sky between them (two far off), lit half from the crown's middle and half from each
+ *  lobe's like a broadleaf's. */
+export function pineCrown(far: boolean): THREE.BufferGeometry {
+  const lobes: [number, number, number, number][] = far ? [[0.1, -0.45, 0.05, 0.75], [-0.12, 0.45, -0.05, 0.62]] : [[0.12, -0.62, 0.06, 0.62], [-0.18, 0.02, -0.1, 0.7], [0.08, 0.66, 0.12, 0.5]];
+  const parts: THREE.BufferGeometry[] = [], P = new THREE.Vector3(), O = new THREE.Vector3(), N = new THREE.Vector3();
+  for (const [x, y, z, r] of lobes) {
+    const g = far ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, 0);
+    g.scale(r, r * 0.42, r); g.translate(x, y, z);
+    const p = g.attributes.position as THREE.BufferAttribute, nn = new Float32Array(p.count * 3), c = new THREE.Vector3(x, y, z);
+    for (let v = 0; v < p.count; v++) { P.set(p.getX(v), p.getY(v), p.getZ(v)); O.copy(P).sub(c).normalize(); N.copy(P).normalize().multiplyScalar(0.4).addScaledVector(O, 0.6).normalize(); nn[v * 3] = N.x; nn[v * 3 + 1] = N.y; nn[v * 3 + 2] = N.z; }
+    g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.deleteAttribute('uv'); parts.push(g.index ? g.toNonIndexed() : g);
+  }
+  const g = mergeGeometries(parts)!; g.computeBoundingSphere(); return g;
 }

@@ -216,11 +216,7 @@
         "oak": 1,
         "birch": 1
       },
-      "conifers": {
-        "spruce": 6,
-        "larch": 3,
-        "pine": 1
-      }
+      "conifers": {"spruce": 7, "larch": 2.5, "pine": 1}
     },
     "note": "From memory of Austrian towns: much as Germany's, render and tile, woods on the hills. Boundaries from memory: post-and-rail and wire fences on the pastures, wooden fences and hedges round gardens. Bridges and level crossings from memory: concrete road bridges; half barriers, a red light and the Andreaskreuz.",
     "homes": {

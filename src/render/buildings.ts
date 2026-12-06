@@ -34,7 +34,7 @@ import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
 import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type Placed } from './world/dress.ts';
 import { Lamps } from './world/lamps.ts';
-import { crownOf, lobedCrown, pickSpecies, SHAPES, SP, tieredCone, TREES_GB, type TreeStyle } from './trees.ts';
+import { crownOf, lobedCrown, pickSpecies, pineCrown, SHAPES, SP, tieredCone, TREES_GB, type TreeStyle } from './trees.ts';
 import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
@@ -111,7 +111,10 @@ export class BuildingsLayer {
    *  far off; the spruces' and larches' in tiers. Every species is a scale and colour of these. Each costs what the
    *  single ball it replaced did: 80 faces near (four lobes of 20), 320 near on High, 16 far off (two of 8). */
   private crown = lobedCrown(3, 0, 7); private crownFine = this.crown; private plain = lobedCrown(1, 0, 11, true);
-  private cone = tieredCone(7); private coneFar = tieredCone(5, true);
+  private cone = tieredCone(8); private coneFar = tieredCone(5, true);
+  /** A Scots pine's crown: flattened lobes stacked up the top of its trunk, sky between them (pineCrown). */
+  private pine = pineCrown(false);
+  private larchBare = mapColor('leaf-bare', '#7d7168').clone().lerp(mapColor('trunk', '#56473b'), 0.5);
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
   private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
@@ -626,10 +629,13 @@ export class BuildingsLayer {
    * (on High the roundest broadleaf crowns for the trees from `fineFrom` on). The broadleaves bare, budding, green or turned for the date and where each stands (src/sim/foliage.ts), the conifers dark. */
   private treeMeshes(list: number[], far: boolean, fineFrom = Infinity): THREE.InstancedMesh[] {
     const n = list.length / TREE, out: THREE.InstancedMesh[] = [];
-    const broad: number[] = [], bare: number[] = [], conif: number[] = [];
+    const broad: number[] = [], bare: number[] = [], conif: number[] = [], pines: number[] = [];
     for (let k = 0; k < n; k++) {
       const x = list[k * TREE]!, z = list[k * TREE + 2]!, sh = SHAPES[list[k * TREE + 6]!]!;
-      (sh.cone ? conif : sh.drops && hash(x * 0.37, z * 0.53) >= this.foliage(z, list[k * TREE + 1]!).leaf ? bare : broad).push(k);
+      // far off a pine is one of the broadleaves' plain crowns, flattened (its own lobes can't be told apart there)
+      // a deciduous tree out of leaf (a broadleaf, or a larch in winter: not a solid cone) is its branches in a haze
+      const leafless = sh.drops && hash(x * 0.37, z * 0.53) >= this.foliage(z, list[k * TREE + 1]!).leaf;
+      (leafless ? bare : sh.cone ? conif : sh.top && !far ? pines : broad).push(k);
     }
     const crowns = (pick: number[], geo: THREE.BufferGeometry, _conifer: boolean, mat: THREE.Material = this.leaves, colour = true) => {
       if (!pick.length) return;
@@ -655,6 +661,7 @@ export class BuildingsLayer {
     if (!far) crowns(bare, this.branches, false, this.branch, false);
     crowns(bare, far ? this.hazeFar : this.haze, false, this.twigs);
     crowns(conif, far ? this.coneFar : this.cone, true);
+    crowns(pines, this.pine, true);
     if (!far && n) {
       const tr = new THREE.InstancedMesh(this.trunk, this.bark, n); tr.name = 'trunks';
       for (let k = 0; k < n; k++) {
@@ -674,7 +681,9 @@ export class BuildingsLayer {
     if (sp === SP.spruce) return g.spruce;
     if (sp === SP.pine) return g.pine;
     if (sp === SP.holm) return g.holm;
-    return this.autumn(x, z, y);
+    const c = this.autumn(x, z, y);
+    // a bare larch a warm grey-brown, between the bare twigs and the bark
+    return sp === SP.larch && c === this.leafBare ? this.larchBare : c;
   }
   /** The greens of the crowns at a point, from the region's grass there (src/render/land.ts, docs/ART.md: trees and
    *  ground read as one picture), by 5 km square: a broadleaf in leaf about 0.72 of the grass's brightness and no more
@@ -684,7 +693,9 @@ export class BuildingsLayer {
   private crownGreens(x: number, z: number) {
     const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let g = this.greens.get(k);
     if (!g) {
-      const grass = groundColours(this.landAt(x, z)).grass, north = Math.max(0, Math.min(1, (this.lat0 - z / 111320 - 50) / 8));
+      // from the region's growing grass, not its winter or burnt state: an evergreen's boughs don't go straw in January,
+      // and a summer crown only a little dusty where the grass is burnt
+      const land = this.landAt(x, z), grass = groundColours({ ...land, fresh: 0, dormant: 0, dry: land.dry * 0.35 }).grass, north = Math.max(0, Math.min(1, (this.lat0 - z / 111320 - 50) / 8));
       const summer = grass.clone().multiplyScalar(0.72).offsetHSL(0.012 * north, -0.04, 0);
       g = { summer, dull: summer.clone().offsetHSL(-0.01, -0.06, 0.01), fresh: grass.clone().multiplyScalar(0.95).lerp(this.leafSpring, 0.35),
         spruce: grass.clone().multiplyScalar(0.5).offsetHSL(0.04, -0.06, 0), pine: grass.clone().multiplyScalar(0.6).offsetHSL(0.03, -0.1, 0),
