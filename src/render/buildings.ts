@@ -704,7 +704,8 @@ export class BuildingsLayer {
       // the sea (tools/line/coast.mjs: closed from OSM's coastline) the water's colour, open to the sky, no reed bank; an
       // island cut back out of it to the bare ground; sand, shingle and beaches over its edge
       if (c.cls === 'l') { trace(c.pts); g.closePath(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; continue; }
-      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours[c.cls]!; g.fill(); continue; }
+      // (the sea's edge carried 1.5 m landward, so no seam of bare ground opens between it and a beach drawn over it)
+      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours[c.cls]!; g.fill(); if (c.cls === 'u') { g.strokeStyle = C.colours.u!; g.lineWidth = 3; g.stroke(); } continue; }
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts); g.closePath();
       // water: a bank of reeds and scrub round it, then a margin of wet mud and stones at the water's edge (the fill
