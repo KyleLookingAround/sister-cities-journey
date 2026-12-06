@@ -853,7 +853,7 @@ function walkInBoards(): void {
   if (!legs.hasConcourse) return;
   const clockNow = j.start + T;
   legs.departures(plans.filter(pl => secs(pl.state.dep) + boardStatus(pl.state, clockNow).delay > clockNow - 30).sort((a, b) => secs(a.state.dep) - secs(b.state.dep)).slice(0, 8)
-    .map(pl => { const s = boardStatus(pl.state, clockNow); return { time: pl.state.dep.slice(0, 5), dest: pl.state.headsign, plat: pl.journey?.frames[pl.journey.alteration && clockNow < pl.journey.start + pl.journey.alteration.t ? pl.journey.frames.length - 1 : 0]?.platform ?? '', exp: s.text, late: s.late }; }));
+    .map(pl => { const s = boardStatus(pl.state, clockNow); return { time: hhmm(secs(pl.state.dep)), dest: pl.state.headsign, plat: pl.journey?.frames[pl.journey.alteration && clockNow < pl.journey.start + pl.journey.alteration.t ? pl.journey.frames.length - 1 : 0]?.platform ?? '', exp: s.text, late: s.late }; }));
 }
 /** A frame of a walk or a bus step: the legs view places the eyes and the bus; the sky, the world and the HUD as for a train. */
 function legsFrame(real: number, dt: number): void {
