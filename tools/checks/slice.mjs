@@ -5,8 +5,8 @@
 // Tower); the weather and the hour as chosen; arriving, stepping off and walking clear on the far platform; the trees
 // in leaf in July and turned in November; the M60, Heaton Lane and the Mersey under the viaduct drawn as road and
 // water; Stockport's subway a closed shell the walk starts inside, with nothing of the world seen from it and the
-// camera clear of its walls; and no errors anywhere.
-// Covers: src/render/underpass.ts src/render/world/under.ts src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts
+// camera clear of its walls; Heaton Chapel and Levenshulme walked into by their own mapped ways; and no errors anywhere.
+// Covers: tools/osm-to-walkable.mjs src/data/network/places/heaton-chapel.json src/data/network/places/levenshulme.json src/render/underpass.ts src/render/world/under.ts src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts
 const LANDMARKS = ['stockport-viaduct', 'pyramid', 'town-hall', 'st-marys', 'hat-works', 'mayfield', 'beetham'];
 const WAYS = [
   { from: 'stockport', to: 'piccadilly', first: 'Stockport', last: 'Manchester Piccadilly', calls: ['Heaton Chapel', 'Levenshulme'] },
@@ -80,6 +80,21 @@ export default async function ({ open, ok, side }) {
       ok('slice: in Stockport\'s subway the camera keeps 0.5 m from the walls', r.inside > 5 && !r.tight.length, r.tight.slice(0, 6).join(' ') || 'clear');
       ok('slice: the subway walk has no errors', !errs.length, errs.slice(0, 2).join(' | '));
     } finally { await ctx.close(); }
+  },
+  // the small stations on the way walk in by their own mapped ways too (tools/osm-to-walkable.mjs: their steps and
+  // paths from the street, heights from the ground): Heaton Chapel down from Heaton Moor Road, Levenshulme up from
+  // the street through its subway; both ways
+  async () => {
+    for (const [from, to] of [['heaton-chapel', 'stockport'], ['heaton-chapel', 'piccadilly'], ['levenshulme', 'stockport'], ['levenshulme', 'piccadilly']]) {
+      const { ctx, page, errs } = await open({ width: 390, height: 844 }, { seed: 1, touch: true, walkIn: true, date: '2026-07-15' });
+      try {
+        await ctx.addInitScript(a => { window.__from = a[0]; window.__to = a[1]; window.__walkIn = true; }, [from, to]);
+        await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 60000 });
+        const w = await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); return j.walkIn(); });
+        ok(`slice: ${from} to ${to} walks in from an entrance by the station's mapped ways`, w && w.by === 'walkable' && /^Exit/.test(w.from) && w.length > 5, JSON.stringify(w));
+        ok(`slice: ${from} to ${to} walk in, no errors`, !errs.length, errs.slice(0, 2).join(' | '));
+      } finally { await ctx.close(); }
+    }
   },
   // what passes under the viaduct drawn as itself (src/render/world/under.ts): the M60 and Heaton Lane as road
   // surfaces with their paint, the Mersey as level water

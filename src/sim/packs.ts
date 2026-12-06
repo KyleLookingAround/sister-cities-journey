@@ -103,9 +103,13 @@ export interface BuildStyle {
    *  windows ('stacks', bays true), else a plain chimney and flat fronts, as most of the world builds. */
   chimneys?: 'stacks' | 'plain'; bays?: boolean;
   /** The trees (src/render/buildings.ts): the share that are conifers in the lowlands (more by rule higher up), and the
-   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south). The canopy map and
+   *  share of broadleaves that keep their leaves through the winter (holm oak and olive in the south), and the mix of
+   *  species in each. The canopy map and
    *  the LIDAR give where trees stand and how tall, not their kind. */
-  trees?: { conifer?: number; evergreen?: number };
+  trees?: { conifer?: number; evergreen?: number;
+    /** The broadleaves' mix (oak, beech, ash, birch, poplar: weights; willow comes by water) and the conifers' (pine,
+     *  spruce, larch), src/render/trees.ts. */
+    broad?: Record<string, number>; conifers?: Record<string, number> };
   /** Moorland (src/render/terrain.ts): the open grass, heather and bracken that take over the ground above a height (m),
    *  where it isn't paved, built on or water: the Pennines and the Peak, Wales, the Scottish uplands. */
   moor?: { above: number };
@@ -163,7 +167,7 @@ export interface Spot { tag: string; name?: string; lat: number; lon: number; os
 /** How far each map tag reaches from its spot, m (the rest: DEFAULT_REACH). */
 export const REACH: Record<string, number> = {
   football: 1300, rugby: 1000, cricket: 800, student: 900, canal: 180, river: 250, brewery: 600, wine: 900, market: 450,
-  pub: 160, venue: 700, terrace: 140, heritage: 350, museum: 400, church: 200, allotment: 160, park: 250, shopping: 500, chippy: 250,
+  pub: 160, venue: 700, terrace: 140, streetart: 150, legalwall: 120, heritage: 350, museum: 400, church: 200, allotment: 160, park: 250, shopping: 500, chippy: 250,
 };
 const DEFAULT_REACH = 300;
 
@@ -436,15 +440,20 @@ export interface Decal {
   kind: string; style: string; lines: string[]; palette: string[]; motif: string | null; size: [number, number]; id: string; lang: string;
   /** A poster's design (its genre and style); a graffiti piece's crew hand. */
   design?: Design; hand?: string;
+  /** What a compound decal is painted from (a Litfaßsäule's posters round it). */
+  parts?: Decal[];
 }
 const SIZES: Record<string, [number, number]> = { poster: [1.0, 1.5], graffiti: [2.4, 1.0], mural: [4, 2.4], phrase: [2.2, 0.6], sticker: [0.3, 0.3], billboard: [6, 3] };
 
 /** A decal for a surface: `use` is the kind of surface (cutting, bridge, terrace, wall, hoarding, subway), whose
  *  pack settings say how likely a slot is to have one (density) and which kinds it draws (uses); `key` is the slot's
  *  own (where it stands, and for posters the week). Null where the slot stays bare. */
-export function decalFor(packs: Packs, ctx: Context, use: string, key: string): Decal | null {
+export function decalFor(packs: Packs, ctx: Context, use: string, key: string, near = 1): Decal | null {
   const paint = PAINTED.includes(use);
-  const density = (setting(packs, ctx, 'density', use) ?? 0) * (paint ? busyness(packs, ctx) : 1);
+  // `near`: how much likelier a slot close to the line is to carry something (the view's rule: what's seen up close
+  // carries the art), kept under 0.85
+  const base = (setting(packs, ctx, 'density', use) ?? 0) * (paint ? busyness(packs, ctx) : 1);
+  const density = near > 1 ? Math.max(base, Math.min(0.85, base * near)) : base;
   if (unit(key + ':on') >= density) return null;
   const kind = pickKey(setting(packs, ctx, 'uses', use), key + ':kind'); if (!kind) return null;
   // paint changes with time: about a third of painted slots are repainted each quarter (their choice keyed by it), and

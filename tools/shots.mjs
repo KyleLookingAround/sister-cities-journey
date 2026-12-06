@@ -273,6 +273,19 @@ Object.assign(MOMENTS, {
   // Loch Eil on the West Highland (tier 0): the shore from the seat and from high, 12.5 km out of Fort William
   'review-loch-eil-seat': { only: ['phone'], wait: 4000, init: { from: 'fort-william', to: 'mallaig' }, go: j => { j.jumpTo(window.__view.strip.timeAt(window.__view.strip.range()[0] + 12500)); setTimeout(() => j.look(-70, -6), 400); } },
   'review-loch-eil-high': { only: ['phone'], wait: 4000, init: { from: 'fort-william', to: 'mallaig' }, go: j => { j.jumpTo(window.__view.strip.timeAt(window.__view.strip.range()[0] + 12500)); j.outside(true, 'high', 170); } },
+  // the sea at Dawlish, where the junctions check finds it (50.5807, -3.4643): from the seat each way, and from high
+  'review-dawlish-sea-left': { only: ['phone'], wait: 4000, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { j.jumpTo(j.timeNear(50.580696, -3.464305, -2)); setTimeout(() => j.look(-70, -8), 400); } },
+  'review-dawlish-sea-right': { only: ['phone'], wait: 4000, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { j.jumpTo(j.timeNear(50.580696, -3.464305, -2)); setTimeout(() => j.look(70, -8), 400); } },
+  'review-dawlish-sea-high': { only: ['phone'], wait: 4500, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { j.jumpTo(j.timeNear(50.580696, -3.464305, -2)); j.outside(true, 'high', 170); } },
+  'review-blackpool-seat-high': { only: ['phone'], wait: 4000, init: { from: 'blackpool-north', to: 'pleasure-beach' }, go: j => { j.jumpTo(j.duration * 0.5); j.outside(true, 'high', 90); } },
+  'review-blackpool-seat-ahead': { only: ['phone'], wait: 4000, init: { from: 'blackpool-north', to: 'pleasure-beach' }, go: j => { j.jumpTo(j.duration * 0.5); setTimeout(() => j.eyes.preset('forward'), 400); } },
+  // the piers by rule from where a passenger sees them: Central Pier from the tram's seat, Brighton Palace Pier from the
+  // beach to its west and along the promenade (the squares stream round the camera), and North Pier, where the junctions
+  // session saw a slab in the sky
+  'review-pier-blackpool-seat': { only: ['phone'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -8); setTimeout(() => j.look(-80, -4), 400); } },
+  'review-pier-north': { only: ['phone'], wait: 4500, init: { from: 'blackpool-north', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:north-pier', -20); setTimeout(() => window.__view.pose([53.8180, -3.0567, 10], [53.8190, -3.0577, 8]), 300); } },
+  'review-pier-brighton-high': { only: ['phone'], wait: 6000, init: { from: 'brighton', to: 'london-victoria' }, go: j => { j.jumpTo(5); setTimeout(() => window.__view.pose([50.8172, -0.1425, 40], [50.8152, -0.1366, 2]), 300); } },
+  'review-pier-brighton-prom': { only: ['phone'], wait: 6000, init: { from: 'brighton', to: 'london-victoria' }, go: j => { j.jumpTo(5); setTimeout(() => window.__view.pose([50.8192, -0.1330, 6], [50.8160, -0.1366, 4]), 300); } },
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
 });
 // the meeting places (docs/DESIGN.md, Where things meet): roads over and under the line, level crossings, rivers and
@@ -302,7 +315,7 @@ const JUNCTIONS = {
 // the promenade by the tram
 Object.assign(MOMENTS, {
   'review-pier-blackpool-high': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8085, -3.0625, 45], [53.81093, -3.05849, 2]), 300); } },
-  'review-pier-blackpool-prom': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8104, -3.0551, 6], [53.81093, -3.05849, 4]), 300); } },
+  'review-pier-blackpool-prom': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8104, -3.0563, 6], [53.81093, -3.05849, 4]), 300); } },
 });
 // a feature's place: its point, else the middle of its line or outline (the corridor's file, read here)
 for (const sp of Object.values(JUNCTIONS)) if (sp.feat) {
@@ -333,6 +346,38 @@ for (const [name, sp] of Object.entries(JUNCTIONS)) {
     ...(name.startsWith('crossing') ? { [`review-junction-${name}-down`]: { only, init, wait: 4000 + extra, go: go(`j.jumpTo(t - 7); ${pose(-38, -6, 4, 2)}`) } } : {}),
     ...(name.startsWith('sea') ? { [`review-junction-${name}-left`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t); setTimeout(() => j.look(-70, -6), 400);`) }, [`review-junction-${name}-right`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t); setTimeout(() => j.look(70, -6), 400);`) } } : {}),
     [`review-junction-${name}-high`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-55, -40, 38, 0)}`) },
+  });
+}
+// the art where it should read (docs/DESIGN.md, Local culture: posters, graffiti, murals, shopfronts), close up: art-cutting-l
+// and -r across Heaton Chapel cutting to each wall, art-bridge Heaton Moor Road bridge's face, art-viaduct Stockport
+// Viaduct's piers from the Mersey's bank, art-subway-l and -r along Stockport's subway walls, art-platform along
+// Stockport's platform to its boards; from beside the train looking across to each side, art-levenshulme-l/-r (the cutting
+// and the terrace backs), art-approach-l/-r (running in to Piccadilly), art-blackpool-l/-r (the Promenade from the tram);
+// art-metro a Paris Métro hall's wall, art-adshel a bus stop's shelter and its poster from the 192 (phone)
+{
+  const cut = [53.427288, -2.180469], ar = JUNCTIONS.arch.at, me = JUNCTIONS.mersey.at;
+  const posed = (P, along, across, up, lookUp, lookAcross, jump) => new Function('j', `j.outside(false); ${jump}; setTimeout(() => window.__view.poseAt(${P[0]}, ${P[1]}, ${along}, ${across}, ${up}, ${lookUp}, ${lookAcross}), 300);`);
+  const fixed = (from, to) => new Function('j', `j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([${from}], [${to}]);`);
+  const other = "setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? -1 : 1) * 62, -4); }, 400);";
+  Object.assign(MOMENTS, {
+    'art-cutting-l': { only: ['phone'], wait: 3500, go: posed(cut, -6, -2.5, 2.2, 1.4, 6, "j.jumpToEvent('call:heaton-chapel', -30)") },
+    'art-cutting-r': { only: ['phone'], wait: 3500, go: posed(cut, -6, 2.5, 2.2, 1.4, -6, "j.jumpToEvent('call:heaton-chapel', -30)") },
+    ...(ar ? { 'art-bridge': { only: ['phone'], wait: 3500, go: posed(ar, -24, 1.5, 2.4, 3.2, 0, "j.jumpToEvent('call:heaton-chapel', -30)") } } : {}),
+    ...(me ? { 'art-viaduct': { only: ['phone'], wait: 4000, go: posed(me, -10, -48, -16, -22, 0, 'j.jumpTo(j.duration * 0.1)') } } : {}),
+    'art-subway-l': { only: ['phone'], go: fixed('53.405531, -2.163255, -2.0', '53.4055697, -2.1632173, -2.0') },
+    'art-subway-r': { only: ['phone'], go: fixed('53.405531, -2.163255, -2.0', '53.405531, -2.1631796, -2.0') },
+    'art-platform': { only: ['phone'], wait: 3000, go: fixed('53.405120, -2.163400, 1.9', '53.4051589, -2.1633623, 1.9') },
+    // from beside the train (a camera where the train is, a little off its side, looking across): the line's walls and
+    // the buildings by it, either side
+    'art-levenshulme-l': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, 4.2, 3.2, 4, 30, "j.jumpToEvent('call:levenshulme', -40)") },
+    'art-levenshulme-r': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3.2, 4, -30, "j.jumpToEvent('call:levenshulme', -40)") },
+    'art-approach-l': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, 4.2, 3.2, 3, 30, "j.jumpToEvent('end', -70)") },
+    'art-approach-r': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3.2, 3, -30, "j.jumpToEvent('end', -70)") },
+    'art-metro': { only: ['phone'], init: { from: 'paris-gare-du-nord', to: 'chatelet' }, wait: 3500, go: posed([NaN, NaN], 0, -2.5, 2.4, 2.2, 7, "j.jumpToEvent('arrive', -30)") },
+    // the 192 stopped at a stop, from Outside alongside: its shelter and the shelter's adshel poster
+    'art-adshel': { only: ['phone'], init: { way: 'bus' }, wait: 3500, go: new Function('j', "const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.jumpToStep(i, e.t - 4); j.outside(true, 'alongside', 14);") },
+    'art-blackpool-l': { only: ['phone'], init: { from: 'blackpool-north', to: 'pleasure-beach' }, wait: 3500, go: posed([NaN, NaN], 0, 4.2, 3, 3, 25, 'j.jumpTo(j.duration * 0.5)') },
+    'art-blackpool-r': { only: ['phone'], init: { from: 'blackpool-north', to: 'pleasure-beach' }, wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3, 3, -25, 'j.jumpTo(j.duration * 0.5)') },
   });
 }
 // the weather and the light by place and date (src/sim/climate.ts, src/sim/weather.ts, src/sim/sun.ts): each region on

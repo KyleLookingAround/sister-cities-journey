@@ -9,7 +9,7 @@
 // Drawn only: nothing here changes the journey.
 import * as THREE from 'three';
 import { mapColor } from './palette.ts';
-import { FILL, NIGHT, SELF_LIT, SELF_TINT, SURFACE } from './scene.ts';
+import { FILL, NIGHT, SELF_LIT, SELF_TINT, SURFACE, UNEXPOSE } from './scene.ts';
 
 /** The scene's light, shared by every material that adopts the look (src/render/scene.ts sets it each frame). */
 export const LOOK = {
@@ -195,4 +195,40 @@ export function halos(points: ArrayLike<number>, size: number): THREE.InstancedM
   for (let k = 0; k < n; k++) { m.makeScale(size, size, size); m.setPosition(points[k * 3]!, points[k * 3 + 1]!, points[k * 3 + 2]!); mesh.setMatrixAt(k, m); }
   mesh.name = 'halos'; mesh.matrixAutoUpdate = false; mesh.renderOrder = 4; mesh.computeBoundingSphere(); mesh.visible = false;
   return mesh;
+}
+
+/** Water drawn as its own surface (a river laid level under a viaduct, src/render/world/under.ts): the same look as the
+ *  cover's water (src/render/buildings.ts, docs/ART.md, Water), a dark body that takes little light and the sky as it
+ *  is now in it by Schlick's fresnel (2% looking down, nearly all at a glance: the horizon's colour, which the fog
+ *  follows, and the sky's fill overhead), ripples and a slow swell eased out with distance, and no sun's highlight
+ *  (a Phong highlight under the twilight exposure turned a whole river white). */
+export function waterSurface(o: { polygonOffset?: boolean; polygonOffsetFactor?: number; polygonOffsetUnits?: number } = {}): THREE.MeshLambertMaterial {
+  const mat = new THREE.MeshLambertMaterial({ color: mapColor('cover-water', '#3c5464').clone().multiplyScalar(0.42), ...o });
+  const uniforms = { uFillW: FILL, uUnexpose: UNEXPOSE, uWaterSky: { value: mapColor('water-sky', '#7d93a8') } };
+  mat.onBeforeCompile = s => {
+    Object.assign(s.uniforms, uniforms);
+    s.vertexShader = 'varying vec2 vWaterXZ;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWaterXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    s.fragmentShader = `varying vec2 vWaterXZ;
+uniform vec3 uFillW; uniform vec3 uWaterSky; uniform float uUnexpose;
+float wsHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float wsNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wsHash(i), wsHash(i + vec2(1.0, 0.0)), f.x), mix(wsHash(i + vec2(0.0, 1.0)), wsHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+` + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{
+  vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), toEye = normalize(vViewPosition);
+  float fwW = length(fwidth(vWaterXZ));
+  float ripple = mix(wsNoise(vWaterXZ * vec2(0.35, 1.4)) * 0.6 + wsNoise(vWaterXZ * vec2(1.6, 0.5)) * 0.4, 0.5, smoothstep(0.12, 0.35, fwW));
+  float swell = mix(wsNoise(vWaterXZ * vec2(0.012, 0.03)) * 0.6 + wsNoise(vWaterXZ * vec2(0.05, 0.025) + 4.0) * 0.4, 0.5, smoothstep(4.0, 10.0, fwW));
+  float cosT = clamp(dot(up, toEye) + (ripple - 0.5) * 0.18, 0.0, 1.0);
+  float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+#ifdef USE_FOG
+  vec3 horizonC = fogColor;
+#else
+  vec3 horizonC = uWaterSky;
+#endif
+  totalEmissiveRadiance += mix(horizonC * uUnexpose, uFillW * 0.4, smoothstep(0.05, 0.5, cosT)) * fres * 0.9 * (0.82 + 0.36 * swell);
+}`);
+  };
+  mat.customProgramCacheKey = () => 'water-surface';
+  return mat;
 }

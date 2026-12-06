@@ -3,7 +3,7 @@
   "note": "Stockport's own: hat-making (the town's trade for centuries; Hat Works, the hatting museum, on Wellington Road South), County 'the Hatters', the viaduct (1840 to 1842), the Mersey beginning here where the Tame and the Goyt meet, the Plaza, the Underbanks, the market hall (1861) and the Pyramid. From memory, as text and plain motifs; bands, papers and shops made up.",
   "where": { "places": ["stockport", "mersey-square"], "around": [[53.4085, -2.1590, 2.2]] },
   "tags": ["stockport", "hats", "viaduct"],
-  "density": { "bridge": 0.7, "terrace": 0.28 },
+  "density": { "bridge": 0.7, "terrace": 0.38 },
   "items": [
     {"kind": "travel", "name": "Stockport", "motif": "viaduct", "palette": ["#f1e3cf", "#9a4a2e", "#1d1d1b", "#a8c5e2"], "text": "the viaduct and the Hatters", "note": "Stockport Viaduct as plain arches."},
     {"kind": "crew", "name": "HTR", "writers": ["TOPZ", "FELT", "BRIM"], "palette": ["#1b4a9e", "#ffffff", "#141414", "#f2d23c"], "hand": "round", "note": "HTR, \"hatters\": made up."},
