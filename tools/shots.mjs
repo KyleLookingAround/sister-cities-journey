@@ -266,6 +266,10 @@ Object.assign(MOMENTS, {
   // the Outside cameras over steep ground (the coordinator's: 25 s after Rugnux alongside, Behind at 80 per cent)
   'review-albula-rugnux-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /rugnux/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 25 : j.duration * 0.6); j.outside(true, 'alongside', 55); } },
   'review-albula-chase-80': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { j.jumpTo(j.duration * 0.8); j.outside(true, 'chase', 45); } },
+  // the Dawlish sea wall, a little before Dawlish Water: from the seat looking each way, and from alongside
+  'review-dawlish-wall-left': { only: ['phone'], wait: 3500, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); setTimeout(() => j.look(-70, -6), 400); } },
+  'review-dawlish-wall-right': { only: ['phone'], wait: 3500, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); setTimeout(() => j.look(70, -6), 400); } },
+  'review-dawlish-wall-outside': { only: ['phone'], wait: 4000, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); j.outside(true, 'high', 120); } },
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
 });
 // the meeting places (docs/DESIGN.md, Where things meet): roads over and under the line, level crossings, rivers and
