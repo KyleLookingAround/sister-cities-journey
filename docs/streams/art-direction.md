@@ -26,12 +26,13 @@ night, a muddy margin round water, and contact shade round building feet painted
   the grass retint and close-up texture; moorland left as it was) and `src/render/world/facade.ts` (house window eras).
   The owner was messaged on 5 December before stage 2 and agreed (keep the bank under the water; the sea 'u' and
   beaches 'n' get no extra margin).
-- The comb of evenly spaced bands on gentle ground and water (Exeter to Plymouth, 6 December) is the terrain's
-  decimetre heights stepping every ~30 m on a 0.3% slope, lit through the vertex normals: passed to junctions with fixes
-  (normals over a wider stencil). Ruled out on the way, and fixed anyway: the shaders' sin hashes (now sin-free and
-  wrapped, exact far from the origin) and field patterns finer than 4 px in the cover (now never drawn that fine).
-- Three desktop-High perf moments (walk-in-concourse, levenshulme, decals-cutting) were a few draw calls over their
-  budgets on the coordinator's branch on 5 December (e1e5e50), the same as before these changes.
+- The comb of dark straight lines over far fields and water (Exeter to Plymouth, found by junctions, 6 December) was the
+  cover painting: each field's edge stroke drew the canvas's last path, its stripes, unclipped across the whole square
+  (restore() doesn't put the path back). Fixed by tracing the outline again. Fixed on the way: the far cover layer is
+  painted at its own size instead of shrunk from the near one (a moiré of fine stripes); the shaders' sin hashes are
+  now sin-free and wrapped (exact far from the origin); every noise octave in the ground, cover and weather shaders
+  fades before a pixel covers a fifth of its cell; field patterns are never drawn finer than 4 px.
+- Junctions' coast at Dawlish Warren leaves a strip of no cover between the sand and the sea (passed on).
 
 ## Suggestions
 

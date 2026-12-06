@@ -652,13 +652,14 @@ export class BuildingsLayer {
   private paint(key: string, list: Cover[]): void {
     const C = this.cover, far = C?.far.get(key); if (!C || far === undefined) return;
     this.covers.set(key, list);
-    const big = this.drawCover(key, list); if (!big) return;
-    const g = C.small.getContext('2d', { willReadFrequently: true }); if (!g) return;
-    g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, FAR_PX, FAR_PX); g.drawImage(C.canvas, 0, 0, FAR_PX, FAR_PX);
-    (C.farTex.image.data as Uint8Array).set(g.getImageData(0, 0, FAR_PX, FAR_PX).data, far * FAR_PX * FAR_PX * 4);
+    // the far layer painted at its own size, its patterns judged at its own pixels (shrinking the near layer's fine
+    // stripes to it made a moiré: a lattice of false lines across the far fields and water)
+    const small = this.drawCover(key, list, FAR_PX); if (!small) return;
+    (C.farTex.image.data as Uint8Array).set(small.data, far * FAR_PX * FAR_PX * 4);
     // only this layer sent again (not the whole array)
     C.farTex.addLayerUpdate(far); C.farTex.needsUpdate = true; C.mark(key, 'far', far);
-    const near = C.nearOf.get(key); if (near !== undefined) this.toNear(key, near, big);
+    const near = C.nearOf.get(key);
+    if (near !== undefined) { const big = this.drawCover(key, list); if (big) this.toNear(key, near, big); }
   }
   /** The squares nearest the train get a near layer, the farthest of those that have one giving it up; up to `budget`
    * painted a call. */
@@ -687,10 +688,10 @@ export class BuildingsLayer {
     C.nearTex.addLayerUpdate(layer); C.nearTex.needsUpdate = true; C.mark(key, 'near', layer);
   }
   /** A square's cover drawn at COVER_PX across: each area, then each street. */
-  private drawCover(key: string, list: Cover[]): ImageData | null {
-    const C = this.cover!, g = C.canvas.getContext('2d', { willReadFrequently: true }); if (!g) return null;
-    const [i, j] = key.split('_').map(Number) as [number, number], X = i * SQUARE, Z = j * SQUARE, k = COVER_PX / SQUARE;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, COVER_PX, COVER_PX); g.setTransform(k, 0, 0, k, -X * k, -Z * k);
+  private drawCover(key: string, list: Cover[], px = COVER_PX): ImageData | null {
+    const C = this.cover!, g = (px === COVER_PX ? C.canvas : C.small).getContext('2d', { willReadFrequently: true }); if (!g) return null;
+    const [i, j] = key.split('_').map(Number) as [number, number], X = i * SQUARE, Z = j * SQUARE, k = px / SQUARE;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px); g.setTransform(k, 0, 0, k, -X * k, -Z * k);
     g.lineCap = 'round'; g.lineJoin = 'round';
     const trace = (pts: Float32Array) => { g.beginPath(); for (let q = 0; q < pts.length; q += 2) { const x = pts[q]!, z = pts[q + 1]!; if (q) g.lineTo(x, z); else g.moveTo(x, z); } };
     const k2 = k;
@@ -736,7 +737,7 @@ export class BuildingsLayer {
           g.stroke();
         }
         // an orchard's trees in rows
-        if (paint?.dots) {
+        if (paint?.dots && paint.dots.every * k2 >= 4) {
           const e = paint.dots.every; g.fillStyle = paint.dots.ink; g.beginPath();
           for (let o = -r; o <= r; o += e) for (let t = -r; t <= r; t += e) { const x = cx + ca * t - sa * o, z = cz + sa * t + ca * o; g.moveTo(x + paint.dots.r, z); g.arc(x, z, paint.dots.r, 0, Math.PI * 2); }
           g.fill();
@@ -745,6 +746,9 @@ export class BuildingsLayer {
         if (paint?.headland) { trace(c.pts); g.closePath(); g.strokeStyle = 'rgba(30,40,20,0.14)'; g.lineWidth = 9; g.stroke(); }
         g.restore();
       }
+      // its edge: the outline traced again (the stripes above left their own lines as the canvas's path, and restore()
+      // doesn't put the path back, so stroking it unclipped drew every field's stripes across the whole square)
+      trace(c.pts); g.closePath();
       g.strokeStyle = c.cls === 'a' ? 'rgba(20,30,20,0.45)' : 'rgba(0,0,0,0.2)'; g.lineWidth = c.cls === 'a' ? 1.2 : 2; g.stroke();
     }
     // the waterways mapped only as lines: a bank of reeds and scrub, then the water, a stream at least 1.5 m across
@@ -794,7 +798,7 @@ export class BuildingsLayer {
     }
     g.setLineDash([]); g.globalAlpha = 1;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    return g.getImageData(0, 0, COVER_PX, COVER_PX);
+    return g.getImageData(0, 0, px, px);
   }
 
   /** Every placed piece in the loaded squares (the checks and tests). */
@@ -889,11 +893,12 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       // yards: a patchwork of concrete and tarmac, and the joints between slabs
       vec2 sl = abs(fract(p / 4.0) - 0.5);
       float joint = smoothstep(0.44, 0.49, max(sl.x, sl.y)) * (1.0 - smoothstep(0.15, 0.5, fw));
-      diffuseColor.rgb *= 1.0 + wY * (cNoise(p / 9.0) - 0.5) * 0.35 - wY * joint * 0.12;
+      // (each noise eased out before a pixel covers a fifth of its cell: no lattice far off)
+      diffuseColor.rgb *= 1.0 + wY * (cNoise(p / 9.0) - 0.5) * 0.35 * (1.0 - smoothstep(1.8, 4.5, fw)) - wY * joint * 0.12;
       // car parks and roads: tarmac, patched and stained
-      diffuseColor.rgb *= 1.0 + (wC + wR) * (cNoise(p / 3.0) - 0.5) * 0.22 * (0.5 + 0.5 * nearF) + wC * (cNoise(p / 11.0) - 0.5) * 0.2;
+      diffuseColor.rgb *= 1.0 + (wC + wR) * (cNoise(p / 3.0) - 0.5) * 0.22 * (1.0 - smoothstep(0.6, 1.5, fw)) + wC * (cNoise(p / 11.0) - 0.5) * 0.2 * (1.0 - smoothstep(2.2, 5.5, fw));
       // paving: slabs a touch lighter and darker
-      diffuseColor.rgb *= 1.0 + wP * (cNoise(p / 1.2) - 0.5) * 0.18 * nearF;
+      diffuseColor.rgb *= 1.0 + wP * (cNoise(p / 1.2) - 0.5) * 0.18 * (1.0 - smoothstep(0.24, 0.6, fw));
       // water: a dark body that takes little light (the sky in it, below, does the work)
       diffuseColor.rgb = mix(diffuseColor.rgb, uWater * 0.42, wW);
       gWater = wW; gPaved = clamp(wY + wC + wR + wP, 0.0, 1.0);

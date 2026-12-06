@@ -96,4 +96,7 @@ façades darken towards their feet.
 ## Budgets
 
 Phone Low first: `node tools/check.mjs perf` must pass. Colour and ground changes add no draw calls and no textures;
-each shader piece is a handful of noise lookups, its finest octave skipped where it would be under a pixel.
+each shader piece is a handful of noise lookups, every octave eased to its mean before a pixel covers a fifth of its
+cell (a noise sampled more coarsely aliases into a lattice of lines), hashed without sin so it stays exact far from
+the route's origin. Patterns painted into the cover are never finer than 4 px at the layer's own size; the far layer
+is painted at its own size, not shrunk from the near one.

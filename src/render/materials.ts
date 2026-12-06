@@ -80,7 +80,9 @@ float wxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 
 ` + s.fragmentShader.replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
 if (uSnow + uWet + uFrost > 0.0) {
   float up = smoothstep(0.45, 0.85, normalize(vWxN).y);
-  float n = wxNoise(vWxP.xz / 7.0) * 0.6 + wxNoise(vWxP.xz / 1.7) * 0.4;
+  // (eased to its mean before a pixel covers a fifth of a cell, so wet or snowy ground far off has no lattice)
+  float wfw = length(fwidth(vWxP.xz));
+  float n = mix(wxNoise(vWxP.xz / 7.0), 0.5, smoothstep(1.4, 3.5, wfw)) * 0.6 + mix(wxNoise(vWxP.xz / 1.7), 0.5, smoothstep(0.34, 0.85, wfw)) * 0.4;
   diffuseColor.rgb *= 1.0 - 0.3 * uWet * up;
   diffuseColor.rgb = mix(diffuseColor.rgb, uRime, uFrost * up * (0.25 + 0.2 * n));
   // snow holds on slopes up to about 60 degrees (the railway's cut and filled banks among them), thinning to the

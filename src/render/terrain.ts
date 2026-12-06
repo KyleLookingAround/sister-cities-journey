@@ -459,7 +459,9 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
   float fw = length(fwidth(p));
   float grass = 1.0 - clamp(gPaved + gWater, 0.0, 1.0), open = grass * (1.0 - 0.75 * gCover);
   // broad patches, lusher and drier, on the open ground (fields and parks the cover painted keep most of their own)
-  float broad = gNoise(p / 61.0) * 0.6 + gNoise(p / 17.0) * 0.4;
+  // (each octave of noise eased to its mean before a pixel covers a fifth of its cell, and gone by a half: a noise
+  // sampled more coarsely than that aliases into a lattice of lines across the far ground)
+  float broad = mix(gNoise(p / 61.0), 0.5, smoothstep(12.0, 30.0, fw)) * 0.6 + mix(gNoise(p / 17.0), 0.5, smoothstep(3.4, 8.5, fw)) * 0.4;
   vec3 tint = broad < 0.5 ? mix(uGrassLush, diffuseColor.rgb, broad * 2.0) : mix(diffuseColor.rgb, uGrassDry, (broad - 0.5) * 1.1);
   // a patchwork of plots a hundred metres or so across, their edges wandering: lusher or drier grass, and by the
   // region's share of arable the season's crops (ploughland in winter, gold in July)
@@ -483,16 +485,16 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
     diffuseColor.rgb = mix(c, uGrass * (l / max(gLum(uGrass), 1e-4)), g * uRetint * grass); }
   // close up: tufts and blades (streaks along a wandering grain), the soil showing through where the grass is thin
   // or dry; each octave gone before it's under a pixel
-  float nearT = 1.0 - smoothstep(0.03, 0.14, fw), midT = 1.0 - smoothstep(0.4, 2.5, fw);
+  float nearT = 1.0 - smoothstep(0.012, 0.035, fw), midT = 1.0 - smoothstep(0.18, 0.45, fw);
   float tuft = gNoise(p / 0.9) - 0.5;
   float ang = gNoise(p / 7.0) * 6.2832; vec2 dir = vec2(cos(ang), sin(ang));
   float blade = gNoise(vec2(dot(p, dir) * 1.6, dot(p, vec2(-dir.y, dir.x)) * 14.0)) - 0.5;
-  float fine = mix(gNoise(p / 6.0) - 0.5, 0.0, smoothstep(1.5, 6.0, fw)) * 0.9 + tuft * midT * 0.8 + blade * nearT * 0.9;
+  float fine = mix(gNoise(p / 6.0) - 0.5, 0.0, smoothstep(1.2, 3.0, fw)) * 0.9 + tuft * midT * 0.8 + blade * nearT * 0.9;
   // the tufts lusher and drier one from the next, not only lighter and darker
   diffuseColor.rgb = mix(diffuseColor.rgb, tuft < 0.0 ? uGrassLush : uGrassDry, min(1.0, abs(tuft) * 1.6) * midT * 0.45 * grass * (1.0 - 0.5 * gCover));
-  float thin = smoothstep(0.62, 0.8, gNoise(p / 2.3 + 5.0)) * midT;
+  float thin = smoothstep(0.62, 0.8, gNoise(p / 2.3 + 5.0)) * (1.0 - smoothstep(0.46, 1.15, fw));
   float bare = thin * grass * (1.0 - gCover * 0.5) * (0.35 + 0.65 * smoothstep(0.0, 0.25, distance(uGrass, uGrassDry)));
-  diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * (0.85 + 0.3 * gNoise(p * 3.1)), bare * 0.55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * (0.85 + 0.3 * mix(gNoise(p * 3.1), 0.5, smoothstep(0.06, 0.16, fw))), bare * 0.55);
   diffuseColor.rgb *= 1.0 + fine * (0.08 + 0.3 * grass);
 }`);
   };
@@ -543,7 +545,7 @@ function moorland(mat: THREE.MeshLambertMaterial): void {
     vec3 moor = mix(uMoorGrass, uMoorHeather, smoothstep(0.35, 0.7, gNoise(mp / 55.0)));
     moor = mix(moor, uMoorBracken, smoothstep(0.62, 0.85, gNoise(mp / 27.0 + 3.1)) * 0.75);
     float open = 1.0 - clamp(gPaved + gWater, 0.0, 1.0);
-    diffuseColor.rgb = mix(diffuseColor.rgb, moor * (0.9 + 0.2 * gNoise(mp / 4.0)), m * open * 0.85);
+    diffuseColor.rgb = mix(diffuseColor.rgb, moor * (0.9 + 0.2 * mix(gNoise(mp / 4.0), 0.5, smoothstep(0.8, 2.0, length(fwidth(mp))))), m * open * 0.85);
   }
 }
 #include <specularmap_fragment>`);
