@@ -205,7 +205,9 @@ const mark = (k: string) => {
 void world?.ready.then(() => mark('ready'));
 // (and for the posters' and graffiti's typefaces, src/render/art/fonts.ts, a few seconds at most)
 const lineReady = Promise.all([Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))]), loadFonts()])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  // the buildings' and the line's walls' paint is painted ahead first (a share of the atlas the line's own decals can't
+  // crowd out; they fall back to what's painted once it's full), then the line
+  .then(() => { worldDecals.prepaint(); try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
 /** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
  *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
 let lineRoot: THREE.Group | null = null, lineAcc = 1;

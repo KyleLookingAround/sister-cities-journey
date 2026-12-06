@@ -123,10 +123,11 @@ export class DecalAtlas {
     return r;
   }
   /** A decal's rect, or once the atlas is sealed and it isn't painted, one of the same kind (and form) that is, by the
-   *  key: a section of a long line built later still gets its paint. Returns the decal drawn with its rect. */
+   *  key: a section of a long line built later, or one built once the atlas is full, still gets its paint. Returns the
+   *  decal drawn with its rect. */
   rectOr(d: Decal, variant: number, key: string): { d: Decal; r: Rect } | null {
     const r = this.rect(d, variant); if (r) return { d, r };
-    if (!this.sealed) return null;
+    // (sealed, or full: either way a painted one of its kind)
     const list = this.byKind.get(`${d.kind}|${d.kind === 'graffiti' ? d.style : ''}`) ?? this.byKind.get(`${d.kind}|`); if (!list?.length) return null;
     const p = list[Math.floor(unit(key + ':alt') * list.length)]!; return { d: p.d, r: p.r };
   }
@@ -150,6 +151,9 @@ export class DecalAtlas {
 
 /** A decal's cell in the atlas: everything its painting depends on. */
 const cellKey = (d: Decal, variant: number) => `${d.kind}|${d.style}|${d.lines.join('/')}|${d.palette.join(',')}|${d.motif}|${d.size.join('x')}|${d.design ? `${d.design.genre}:${d.design.style}` : ''}|${d.hand ?? ''}|${d.parts ? d.parts.map(x => x.id + x.lines.join('/')).join('+') : ''}|${variant}`;
+/** How much likelier a building's face is to carry paint by its distance from the line: three times within 35 m,
+ *  twice within 60 m (decalFor keeps it under 0.85). */
+const nearBoost = (d: number) => (d < 35 ? 3 : d < 60 ? 2 : 1);
 /** The map's tags whose named places sign their shopfront. */
 const NAMED = ['pub', 'chippy', 'venue'];
 /** The kinds seen up close (on platforms, in subways, on shopfronts), painted sharper on Low. */
@@ -470,8 +474,8 @@ export class WorldDecals {
     this.group.name = 'world-decals'; useMotifs(decor.packs);
     this.tracks = route.legs.filter(l => l.kind === 'rail').map(l => new Track((l as { track: [number, number][] }).track, route.origin));
   }
-  /** Paint ahead, after the line's own decals and before the atlas is sealed: every 400 m along the line a few of each
-   *  use's decals and a shop sign, while the atlas has room. */
+  /** Paint ahead, before the line's own decals (so they can't crowd the buildings out) and before the atlas is sealed:
+   *  every 400 m along the line a few of each use's decals and a shop sign, up to about half the atlas. */
   prepaint(): void {
     const o = this.route.origin;
     // the named pubs, chippies and venues within reach of the line, nearest first, their signs painted ahead
@@ -481,7 +485,8 @@ export class WorldDecals {
     for (const t of this.tracks) for (let s = 0; s < t.length; s += 400) {
       const p = t.at(s);
       for (const use of ['shop', 'awning', 'neon', 'basket', 'column', 'cutting', 'bridge', 'terrace', 'wall']) {
-        if (this.atlas.fill() > 0.92) return;
+        // (at most about half the atlas: the line's stations and walls paint after)
+        if (this.atlas.fill() > 0.5) return;
         const ctx = this.decor.at(toLatLon(p.x, p.z, o), { extra: [use] });
         for (let k = 0, n = 0; k < 16 && n < (['shop', 'awning', 'neon', 'basket', 'column'].includes(use) ? 1 : 3); k++) {
           const d = this.decalOf(use, ctx, `pre:${Math.round(p.x)},${Math.round(p.z)}:${k}`, 5, true); if (!d) continue;
@@ -491,7 +496,7 @@ export class WorldDecals {
     }
   }
   /** A building's decal for a use: a shop's sign from the packs (on `always`, whatever the density), else the packs'. */
-  private decalOf(use: string, ctx: Context, k: string, faceW: number, always = false): Decal | null {
+  private decalOf(use: string, ctx: Context, k: string, faceW: number, always = false, near = 1): Decal | null {
     if (use === 'shop') {
       if (!always && unit(k + ':on') > 0.8) return null;
       const s = shopFor(this.decor.packs, ctx, k); if (!s) return null;
@@ -499,7 +504,7 @@ export class WorldDecals {
     }
     if (use === 'column') { if (!always) return this.columnOf(ctx, k); for (let i = 0; i < 8; i++) { const d = this.columnOf(ctx, `${k}:${i}`); if (d) return d; } return null; }
     if (always) { for (let i = 0; i < 8; i++) { const d = decalFor(this.decor.packs, ctx, use, `${k}:${i}`); if (d) return d; } return null; }
-    return decalFor(this.decor.packs, ctx, use, k);
+    return decalFor(this.decor.packs, ctx, use, k, near);
   }
   /** A painted decal for a use near (x, z), by the key (when the packs' own choice isn't painted). */
   private paintedNear(use: string, x: number, z: number, k: string): Decal | null {
@@ -540,7 +545,8 @@ export class WorldDecals {
       const face = pc.ring ? facingRing(pc.ring, near.px, near.pz) : facing(pc, near.px - pc.x, near.pz - pc.z, use === 'shop'); if (!face) continue;
       const ctx = this.decor.at(toLatLon(face.x, face.z, o), { extra: [use] });
       const k = `bld:${Math.round(face.x)},${Math.round(face.z)}`; if (!kept(this.decor, k)) continue;
-      let d = signOf.get(pc) ?? this.decalOf(use, ctx, k, face.w);
+      // the nearer the line, the likelier a face carries something (NEAR_BOOST), so the walls in view from the seat do
+      let d = signOf.get(pc) ?? this.decalOf(use, ctx, k, face.w, false, nearBoost(near.d));
       if (!d) continue;
       let variant = variantOf(d, face.x, face.z, use === 'wall', k);
       // once the atlas is sealed, what's painted: the packs' choice if it is, else one painted for this use near

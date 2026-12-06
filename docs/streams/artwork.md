@@ -2,6 +2,13 @@
 
 ## Status
 
+6 December 2026, stage 3:
+- The buildings by the line carry paint again on lines with many stations. The line's own decals had filled the atlas before the buildings' paint was painted ahead, so every building slot was dropped (Levenshulme: 0 quads, now about 160). The buildings' share is now painted first, and the line falls back to painted decals once the atlas is full.
+- A building's face is likelier to carry paint the nearer the line it stands (`nearBoost`).
+- Tier-0 scenery is dressed by the same rule through the world's dressers (Stockport to Hazel Grove at tier 0: about 70 quads). No change in src/render/tier0/ was needed; this stream now owns that renderer (docs/OWNERS.md).
+- Street art from bulk extracts (`tools/osm-art-spots.mjs`, osmium): Manchester 14, London 54, the Channel route 201, Béziers 14, Wuppertal 29. No legal walls are mapped in these areas.
+
+
 6 December 2026, stage 2: the art placed where it reads from the seat (docs/DESIGN.md, Local culture, "Where it reads from the seat").
 - Paint on the line's own walls is drawn at rail-wall sizes: pieces run 5 to 10 m along a cutting.
 - Every third board along a platform's straight back is a 48-sheet (6 by 3 m).
@@ -17,9 +24,9 @@ Stage 1 (30 November): the poster design system, graffiti's forms and crews, mur
 
 ## Next
 
-- Close-up shots (`art-*` in tools/shots.mjs): look at them again on the merged base and before/after. Houses by the line were bare because outlines were skipped (fixed); confirm they now read at Levenshulme, Blackpool and Piccadilly's approach.
-- Refetch the spots for the `streetart` and `legalwall` tags: the tool keeps them now, but one region is about 17,000 OSM API boxes, so it needs a planned run (or an extract with osmium).
-- Bus-shelter adverts once the shelters by the line are drawn.
+- Bus-shelter adverts: waiting on the trams stream for a hook in src/render/bus.ts (each stop's frame).
+- Fürth's and Heilbronn's street art: Bavaria's and Baden-Württemberg's extracts aren't on OpenStreetMap France's server.
+- The `art-levenshulme-*` and `art-approach-*` frames look across parks and the station throat; the houses there stand beyond 80 m. Better frames, or a longer reach for big walls (gable murals) if the budget allows.
 
 ## Found
 
