@@ -28,6 +28,7 @@ test('landing a stream branch, refusing what is behind or moved, and moving main
     git(work, 'checkout', '-q', base); const a = commit('a'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/stream/a');
     process.chdir(work); process.env.LAND_NO_DISPATCH = '1';
     const land = await import(join(root, 'tools/land.mjs'));
+    assert.deepEqual(land.readyBranches(base).sort(), [['stream/a', a], ['stream/old', old]], 'the sweep finds the branches holding the coordinator head, by their whole names');
     assert.equal(land.landStream('stream/a', base, { checked: true }), false, 'a head that moved does not land');
     assert.equal(land.landStream('stream/a', a, { checked: true }), true, 'a branch holding the coordinator head lands');
     const ccr = git(work, 'rev-parse', `origin/${C}`);
@@ -36,10 +37,17 @@ test('landing a stream branch, refusing what is behind or moved, and moving main
     assert.equal(git(work, 'rev-parse', `${ccr}^{tree}`), git(work, 'rev-parse', `${a}^{tree}`), 'the stream head\'s tree');
     assert.equal(land.landStream('stream/old', old, { checked: true }), false, 'a branch behind the coordinator does not land');
     assert.equal(land.landStream('stream/a', a, { checked: true }), false, 'nor one already in');
-    assert.equal(land.landMain(base, { checked: true }), false, 'main does not follow an old coordinator head');
-    assert.equal(land.landMain(ccr, { checked: true }), true, 'main fast-forwards to the coordinator head');
+    assert.equal(land.landMain(base, { checked: true }), false, 'main already has it');
+    assert.equal(land.landMain(old, { checked: true }), false, 'main never moves to a commit off the coordinator branch');
+    // another branch lands on top; the first landing's green Check still takes main to it, then the second's
+    git(work, 'checkout', '-q', ccr); const b = commit('b'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/stream/b');
+    assert.equal(land.landStream('stream/b', b, { checked: true }), true, 'a second branch lands on top');
+    const ccr2 = git(work, 'rev-parse', `origin/${C}`);
+    assert.equal(land.landMain(ccr, { checked: true }), true, 'main fast-forwards to a green coordinator commit with more landed on top');
     assert.equal(git(work, 'rev-parse', 'origin/main'), ccr);
+    assert.equal(land.landMain(ccr2, { checked: true }), true, 'then to the head when its Check is green');
+    assert.equal(git(work, 'rev-parse', 'origin/main'), ccr2);
     git(work, 'checkout', '-q', base); commit('stray'); git(work, 'push', '-q', '-f', 'origin', 'HEAD:refs/heads/main');
-    assert.equal(land.landMain(ccr, { checked: true }), false, 'main that has diverged is left alone');
+    assert.equal(land.landMain(ccr2, { checked: true }), false, 'main that has diverged is left alone');
   } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
 });

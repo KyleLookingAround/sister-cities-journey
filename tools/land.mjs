@@ -2,8 +2,8 @@
 //   1. a stream branch whose Check is green at its current head, and whose head already holds the coordinator branch's
 //      head (nothing behind), is merged into the coordinator branch (a merge commit, "Land <branch> (<sha>)", authored
 //      as the project notes require) and pushed; then a full Check is started on the coordinator branch;
-//   2. when the coordinator branch's Check is green at its current head, main is fast-forwarded to it and the Pages
-//      publish is started.
+//   2. when the coordinator branch's full Check is green at one of its commits main doesn't have yet (its head, or one
+//      more has landed on top of since), main is fast-forwarded to that commit and the Pages publish is started.
 // Anything else (red, behind, the head moved, main not an ancestor) lands nothing and says why. Never forces, never
 // rewrites history. Every run also sweeps: step 2 for the coordinator branch's head if it's green and main isn't there
 // yet, then step 1 for the first other stream branch that's ready (a Land run that was replaced while queued loses
@@ -68,7 +68,9 @@ export function landStream(branch, sha, { checked = false } = {}) {
 export function landMain(sha, { checked = false } = {}) {
   fetch(COORDINATOR, 'main');
   const base = head(COORDINATOR), main = head('main');
-  if (sha !== base) return say(`${COORDINATOR} ${short(sha)}: main not moved, the branch has moved on to ${short(base)} (that one goes to main when its Check is green)`), false;
+  // a coordinator commit whose full Check is green goes to main even if more has landed on top since (that goes to main
+  // when its own full Check is green), so main never waits on a busy afternoon; never a commit off the branch
+  if (sha !== base && !isAncestor(sha, base)) return say(`${short(sha)}: main not moved, not on ${COORDINATOR}`), false;
   if (main === sha || isAncestor(sha, main)) return say(`main already has ${COORDINATOR} ${short(sha)}`), false;
   if (!isAncestor(main, sha)) return say(`main not moved: it has commits ${COORDINATOR} lacks (main ${short(main)}); bring them into ${COORDINATOR} by hand`), false;
   if (!checked) { const v = verdict(sha); if (v.state !== 'green') return say(`${COORDINATOR} ${short(sha)}: main not moved, its Check is ${v.state}`), false; }
@@ -80,17 +82,26 @@ export function landMain(sha, { checked = false } = {}) {
   return true;
 }
 
+/** The stream branches holding the coordinator's head `base` and not yet in it: [[`stream/<name>`, sha], ...]. */
+export function readyBranches(base) {
+  git('fetch', '-q', 'origin', '+refs/heads/stream/*:refs/remotes/origin/stream/*');
+  // (strip=3 leaves refs/remotes/origin/ off: the names come out whole, stream/<name>)
+  return git('for-each-ref', '--format=%(refname:strip=3) %(objectname)', 'refs/remotes/origin/stream/').split('\n').filter(Boolean)
+    .map(l => l.split(' ')).filter(([, sha]) => sha !== base && !isAncestor(sha, base) && isAncestor(base, sha));
+}
+
 /** Whatever is ready: main up to a green coordinator head, then the first stream branch ready to land. */
 export function sweep() {
   fetch(COORDINATOR, 'main');
   const base = head(COORDINATOR), main = head('main');
   if (main !== base && isAncestor(main, base)) landMain(base);
-  git('fetch', '-q', 'origin', '+refs/heads/stream/*:refs/remotes/origin/stream/*');
-  const ready = git('for-each-ref', '--format=%(refname:strip=3) %(objectname)', 'refs/remotes/origin/stream/').split('\n').filter(Boolean)
-    .map(l => l.split(' ')).filter(([, sha]) => sha !== base && !isAncestor(sha, base) && isAncestor(base, sha));
+  const ready = readyBranches(base);
   for (const [name, sha] of ready) {
     const v = verdict(sha);
-    if (v.state === 'green') { landStream(`stream/${name}`, sha, { checked: true }); return; }
+    if (v.state !== 'green') continue;
+    try { landStream(name, sha, { checked: true }); }
+    catch (e) { say(`${name} ${short(sha)}: not landed, ${String(e.stderr || e.message).split('\n')[0]}`); }
+    return;
   }
   if (!ready.length) say(`sweep: no stream branch holds ${COORDINATOR}'s head ${short(base)} and is unlanded`);
   else say(`sweep: ${ready.length} stream branch${ready.length === 1 ? '' : 'es'} up to date but not green yet (${ready.map(([n]) => n).join(', ')})`);

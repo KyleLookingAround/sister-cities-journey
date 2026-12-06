@@ -4,7 +4,8 @@ name: Land
 #   - a stream branch green at its current head, which already holds the coordinator branch's head, is merged into the
 #     coordinator branch and pushed, and a full Check is started there (a push made with this workflow's token starts no
 #     workflow by itself, so it's dispatched);
-#   - the coordinator branch green at its current head fast-forwards main, and the Pages publish is started.
+#   - a full Check green on a coordinator branch commit main doesn't have fast-forwards main to it, and the Pages
+#     publish is started.
 # Anything else lands nothing, and the run's summary says why. One Land at a time, queued, never cancelled; each run also
 # sweeps up whatever else is ready, so a queued run that was replaced loses nothing.
 # The owner's off switch: the repository variable LAND (Settings, Secrets and variables, Actions, Variables): set it to
