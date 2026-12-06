@@ -116,6 +116,8 @@ export class BuildingsLayer {
   private cover: Cover2 | null;
   private covers = new Map<string, Cover[]>();
   private hedgeLines = new Map<string, Hedge[]>();
+  /** Each square's building footprints (x, z rings), for the contact shade painted into the cover round them. */
+  private footprints = new Map<string, number[][]>();
   /** What was read and what was left out, for the checks. */
   readonly counts = { pieces: 0, left: 0, trees: 0, treesLeft: 0 };
   /** The street lamps (one mesh a square for the columns, one for their pools of light at night). */
@@ -222,6 +224,8 @@ export class BuildingsLayer {
     const sky = this.skyline.get(key); if (sky) sky.visible = false;
     this.hedgeLines.set(key, sq.hedges);
     // the waterways mapped only as lines (W lines) painted as water, under the streets
+    // the buildings' footprints, for the soft shade the cover paints round their feet
+    this.footprints.set(key, sq.pieces.filter(p => !p.lift).map(corners));
     this.paint(key, sq.waterways?.length || sq.coast?.length ? [...sq.cover, ...(sq.waterways ?? []).map(w => ({ cls: '~', w: w.w, pts: w.pts })), ...(sq.coast ?? []).map(c => ({ cls: 'K' + c.kind, w: c.w, pts: c.pts }))] : sq.cover);
     return sq;
   }
@@ -703,7 +707,9 @@ export class BuildingsLayer {
       if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours[c.cls]!; g.fill(); continue; }
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts); g.closePath();
-      if (c.cls === 'a') { g.strokeStyle = C.colours.k!; g.lineWidth = 7; g.stroke(); }
+      // water: a bank of reeds and scrub round it, then a margin of wet mud and stones at the water's edge (the fill
+      // covers the inner half of each)
+      if (c.cls === 'a') { g.strokeStyle = C.colours.k!; g.lineWidth = 7; g.stroke(); g.strokeStyle = C.colours.shore!; g.lineWidth = 3; g.stroke(); }
       const field = c.cls === 'f' || c.cls === 'e' || c.cls === 'V' || c.cls === 'O' || c.cls === 'M', h1 = hash(Math.round(c.pts[0]! * 3), Math.round(c.pts[1]! * 3)), h2 = hash(Math.round(c.pts[1]! * 7), Math.round(c.pts[0]! * 5));
       // a field the map says the use of (vineyard, orchard, meadow) is that; any other by the region's and the month's rule
       const paint = field ? fieldPaint(land, grass, h1, h2, MAPPED_FIELD[c.cls]) : null;
@@ -741,7 +747,7 @@ export class BuildingsLayer {
     }
     // the waterways mapped only as lines: a bank of reeds and scrub, then the water, a stream at least 1.5 m across
     const waters = list.filter(c => c.cls === '~');
-    for (const [style, extra] of [[C.colours.k!, 3], [C.colours.a!, 0]] as const) {
+    for (const [style, extra] of [[C.colours.k!, 3], [C.colours.shore!, 1.2], [C.colours.a!, 0]] as const) {
       g.strokeStyle = style;
       for (const c of waters) { trace(c.pts); g.lineWidth = Math.max(1.5, c.w) + extra; g.stroke(); }
     }
@@ -749,6 +755,14 @@ export class BuildingsLayer {
     for (const c of list) {
       if (c.cls[0] !== 'K') continue;
       trace(c.pts); g.strokeStyle = c.cls === 'Kc' ? C.colours.rock! : C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke();
+    }
+    // the shade at the buildings' feet (docs/ART.md, Coherence): a soft dark band a metre or two round each footprint,
+    // where the walls keep the sky's light off the ground, so a building sits in the ground instead of on it
+    const feet = this.footprints.get(key) ?? [];
+    for (const [alpha, wd] of [[0.1, 4.2], [0.13, 2.2]] as const) {
+      g.strokeStyle = `rgba(0,0,0,${alpha})`; g.lineWidth = wd; g.beginPath();
+      for (const cs of feet) { for (let q = 0; q < cs.length; q += 2) { if (q) g.lineTo(cs[q]!, cs[q + 1]!); else g.moveTo(cs[q]!, cs[q + 1]!); } g.closePath(); }
+      g.stroke();
     }
     // the hedgerows along field edges (OSM's barrier=hedge and the LIDAR's growth by fields, src/render/world/tiles.ts),
     // painted so they read as lines across the far fields where no hedge is modelled: a soft shadow, then the hedge
@@ -913,6 +927,7 @@ if (gWater > 0.01) {
     s: hex(mapColor('cover-scrub', '#5c7142')), a: hex(mapColor('cover-water', '#3c5464')), y: hex(mapColor('cover-yard', '#827f77')), c: hex(mapColor('cover-car', '#6c6b67')),
     b: hex(mapColor('cover-bare', '#6b6c56')), e: hex(mapColor('cover-field', '#76884b')),
     V: hex(mapColor('soil-dry', '#a48d6c')), O: hex(mapColor('cover-park', '#5b7e44')), M: hex(mapColor('field-meadow', '#7f8a4e')), H: hex(mapColor('moor-heather', '#6a5650')),
+    shore: hex(mapColor('cover-shore', '#5a5444')),
     hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
     u: hex(mapColor('cover-water', '#3c5464')), n: hex(mapColor('cover-sand', '#c2b28a')), stone: hex(mapColor('cover-seawall', '#a39c8c')), rock: hex(mapColor('cover-rock', '#77705f')),
   };

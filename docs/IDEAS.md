@@ -1,6 +1,6 @@
 # Ideas
 
-A list to pick from, grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
+A list to pick from, edited only by the ideas stream (other streams' suggestions arrive through `docs/streams/*.md`), grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
 
 ## Large ideas
 
@@ -99,7 +99,7 @@ Also: life between towns (traffic, people, gates and animals; the life stream), 
 
 - **Wales and Scotland, high: names in one language only.** Running-in boards show "Cardiff Central" alone, not "Caerdydd Canolog", and "Fort William" without "An Gearasdan"; `tools/build-network.mjs` folds `name:cy`, `name:gd`, `official_name` and `alt_name` into one untagged `alt` list. Rule: keep each language's name tagged (`names: { cy, gd }`), and draw boards bilingual by region (Welsh and English in Wales, Gaelic under English in Scotland).
 - **Wales, high: Transport for Wales speaks only English.** TfW announces in Welsh and English. Rule: an operator's or region's languages as a list in the announce templates, a `cy-GB` template beside `en-GB`.
-- **Every skeleton line, high: no sea.** St Erth to Carbis Bay runs beside the Hayle estuary and St Ives Bay, drawn as woods and a road. Rule: OpenFreeMap's water layer (sea, estuaries, lakes) as ground cover for tier 0, as the built lines have.
+- (**Fixed** 5 December for tier 0: lochs, lakes and sea level under OpenFreeMap's water; built lines still lack the coastline, round 8.) **Every skeleton line, high: no sea.** St Erth to Carbis Bay runs beside the Hayle estuary and St Ives Bay, drawn as woods and a road. Rule: OpenFreeMap's water layer (sea, estuaries, lakes) as ground cover for tier 0, as the built lines have.
 - **Scotland, medium: lowland fields in the Highlands.** Even with the Scotland pack's dykes and plantations, the West Highland is moor, bog and bare mountain. Rule: ground cover by height and latitude for tier 0 (moor above the tree line, heather brown in winter), from the DEM, with OSM's `natural=heath`/`moor`/`bare_rock` where it has them.
 - **Every skeleton station, low: the passenger waits behind a shelter.** At Llandudno the first view is the inside of a glass shelter. Rule: choose the waiting spot clear of platform furniture by a metre or two.
 - **London, low: Clapham Junction arrives among semis.** The biggest junctions are drawn as a two-platform halt with houses round it. Rule: a station's platform count and size from OSM's platforms (or its route count) for tier 0, so a big junction has its many faces.
@@ -489,6 +489,10 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Spoken view**: an accessibility mode that speaks "What's that?" labels for what's passing, as an audio description of the line.
 
 ## Making it look good on a phone
+
+- **Grass from aerial photos** (from the art direction stream): a colour sample per region from open aerial imagery sets the grass and field palettes from data, not memory.
+- **Rain streaks outside** (from the trailer review): rain seen falling across the view beyond the glass, not only on it, thicker against dark backgrounds.
+- **Life between towns** (from the trailer review): the empty stretches between settlements given farm traffic, walkers, livestock and isolated farms by rule.
 
 - **Detail by distance**: full detail near the line, silhouettes beyond, a skyline at the horizon from building heights; far towns as baked imposters.
 - **A photo mode** that pauses and renders one frame at high quality.
