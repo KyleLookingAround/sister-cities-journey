@@ -7,9 +7,11 @@
 ## Next
 
 - Every session with a full `data/raw/` runs `node tools/rawstore.mjs seed` once (junctions' Piccadilly height chunks, cities' and Europe's cuts), then `node tools/rawstore.mjs size` to report; the budget goes past 50 MB only after the coordinator has the sizes.
-- The skeleton's country cuts (`data/raw/skeleton/<cc>/`, several MB each) in parts under the bucket's 2 MB a file, if a session that lacks an extract needs them.
 
 ## Found
+
+- The skeleton's country cuts stay out (skeleton-europe, 6 December): 29 countries' points 254 MB, boundaries 1.7 GB, routes 94 MB, the merged routes 565 MB, the extracts 30 GB; only the skeleton's own rebuild reads them, and tools/build-network.mjs fetches a missing extract itself.
+- The two Piccadilly EA chunks junctions lacks (BNG 382000,396000 and 384000,396000) got HTTP 429 from this container too: the first session whose polite request gets through puts them in the store.
 
 - The bucket takes only `text/plain` and 2 MB a file: the gzipped bytes go up labelled `text/plain` (they come back as they went); settings left alone.
 - A 1 MB float32 height chunk gzips to about 820 KB, but to about 450 KB with its bytes split into four planes first (exactly reversible).
