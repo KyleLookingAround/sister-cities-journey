@@ -356,7 +356,7 @@ for (const [name, sp] of Object.entries(JUNCTIONS)) {
 // Viaduct's piers from the Mersey's bank, art-subway-l and -r along Stockport's subway walls, art-platform along
 // Stockport's platform to its boards; from beside the train looking across to each side, art-levenshulme-l/-r (the cutting
 // and the terrace backs), art-approach-l/-r (running in to Piccadilly), art-blackpool-l/-r (the Promenade from the tram);
-// art-metro a Paris Métro hall's wall (phone)
+// art-metro a Paris Métro hall's wall, art-adshel a bus stop's shelter and its poster from the 192 (phone)
 {
   const cut = [53.427288, -2.180469], ar = JUNCTIONS.arch.at, me = JUNCTIONS.mersey.at;
   const posed = (P, along, across, up, lookUp, lookAcross, jump) => new Function('j', `j.outside(false); ${jump}; setTimeout(() => window.__view.poseAt(${P[0]}, ${P[1]}, ${along}, ${across}, ${up}, ${lookUp}, ${lookAcross}), 300);`);
@@ -377,6 +377,8 @@ for (const [name, sp] of Object.entries(JUNCTIONS)) {
     'art-approach-l': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, 4.2, 3.2, 3, 30, "j.jumpToEvent('end', -70)") },
     'art-approach-r': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3.2, 3, -30, "j.jumpToEvent('end', -70)") },
     'art-metro': { only: ['phone'], init: { from: 'paris-gare-du-nord', to: 'chatelet' }, wait: 3500, go: posed([NaN, NaN], 0, -2.5, 2.4, 2.2, 7, "j.jumpToEvent('arrive', -30)") },
+    // the 192 stopped at a stop, from Outside alongside: its shelter and the shelter's adshel poster
+    'art-adshel': { only: ['phone'], init: { way: 'bus' }, wait: 3500, go: new Function('j', "const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.jumpToStep(i, e.t - 4); j.outside(true, 'alongside', 14);") },
     'art-blackpool-l': { only: ['phone'], init: { from: 'blackpool-north', to: 'pleasure-beach' }, wait: 3500, go: posed([NaN, NaN], 0, 4.2, 3, 3, 25, 'j.jumpTo(j.duration * 0.5)') },
     'art-blackpool-r': { only: ['phone'], init: { from: 'blackpool-north', to: 'pleasure-beach' }, wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3, 3, -25, 'j.jumpTo(j.duration * 0.5)') },
   });

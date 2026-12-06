@@ -57,11 +57,20 @@ export interface TerrainData {
   /** where the heights are from: a coarse model ('copernicus', the skeleton lines' 'dem' and 'flat', 'mixed') or a
    *  survey (England's LIDAR 'ea', a German state's DGM1); absent for the first slice's (the LIDAR) */
   source?: string;
+  /** the sea beyond the world squares (tools/line/junctions.mjs --sea): per far tile and block ("i,j") its samples at
+   *  sea as runs, alternately land and sea from land, in base 36 joined by dots; drawn the water's colour */
+  sea?: { far?: Record<string, string>; near?: Record<string, string>; level?: number; note?: string };
+}
+/** A grid's samples at sea (1) from its runs (TerrainData's sea). */
+export function seaRuns(s: string, len: number): Uint8Array {
+  const m = new Uint8Array(len); let k = 0, v = 0;
+  for (const r of s.split('.')) { const n = parseInt(r, 36); if (v) m.fill(1, k, Math.min(len, k + n)); k += n; v ^= 1; }
+  return m;
 }
 export const BASE = baseJson as TerrainData;
 
 /** A square grid of samples: its corner, cell and samples a side. */
-interface Grid { x0: number; z0: number; cell: number; n: number; v: Float32Array }
+interface Grid { x0: number; z0: number; cell: number; n: number; v: Float32Array; sea?: Uint8Array }
 /** Bilinear in whichever grid of a map (keyed by its index "i,j" or "i_j", `size` m a side) holds the point; NaN if none. */
 function sample(map: Map<string, Grid>, size: number, sep: string, x: number, z: number): number {
   const i = Math.floor(x / size), j = Math.floor(z / size), g = map.get(i + sep + j); if (!g) return NaN;
@@ -141,6 +150,10 @@ const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 2
 const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
 /** m between the samples of a high bridge's track for its valley (Formation's gorges). */
 const GORGE_STEP = 5;
+/** A high bridge's river (Formation's channels): its walls rise CHANNEL_SLOPE m a metre out from the water (about 60
+ *  degrees, rock by crags), within CHANNEL_OUT m of it; it runs CHANNEL_ALONG times the span up and down the river from
+ *  the crossing (at least CHANNEL_MIN m, at most CHANNEL_MAX), its floor rising out of the ground over the last half. */
+const CHANNEL_SLOPE = 1.7, CHANNEL_OUT = 90, CHANNEL_ALONG = 2, CHANNEL_MIN = 120, CHANNEL_MAX = 400;
 /** On a coarse model (COARSE) the cut's face rises no steeper than CUT_SLOPE (40 degrees) from the formation's edge,
  *  as far as CUT_REACH m from the track. */
 const CUT_SLOPE = Math.tan(40 * Math.PI / 180), CUT_REACH = 40, COARSE = new Set(['copernicus', 'dem', 'flat']);
@@ -158,6 +171,11 @@ export class Formation {
    *  sampled every GORGE_STEP m (x, z each), half length and height; and per FCELL cell, which are near. */
   private gorges: { pts: number[]; half: number; h: number; wide: number }[] = [];
   private gcells = new Map<number, number[]>();
+  /** The rivers under those bridges, as OSM draws them: sampled every GORGE_STEP m (x, z each) with each sample's
+   *  distance from the crossing along the river, the bridge's middle (its rail level less its height is the floor), the
+   *  height and how far the channel runs; and per FCELL cell, which are near. */
+  private channels: { pts: number[]; along: number[]; mx: number; mz: number; h: number; reach: number }[] = [];
+  private ccells = new Map<number, number[]>();
   /** the neighbouring tracks' segments not (yet) within LINE_REACH of the rail: ax, az, bx, bz */
   private pending: number[] = [];
   private addLine: ((pts: [number, number][], near: boolean) => void) | null = null;
@@ -220,6 +238,38 @@ export class Formation {
         }
         for (let k = 0; k < pts.length; k += 2) this.mark(pts[k]! - wide, pts[k + 1]! - wide, pts[k]! + wide, pts[k + 1]! + wide, CROSS_MARK);
       }
+      // the rivers under them: a steep-walled channel along the water's own course, so the gorge opens up and down the
+      // river from the bridge, not just under its span (the terrain models fill a narrow one with the hillsides)
+      for (const f of leg.features) {
+        const hgt = typeof f.detail?.height === 'number' ? f.detail.height : NaN;
+        if (!((f.kind === 'viaduct' || f.kind === 'bridge') && hgt > 4 && f.to - f.from > 20)) continue;
+        const reach = Math.min(CHANNEL_MAX, Math.max(CHANNEL_MIN, (f.to - f.from) * CHANNEL_ALONG)), tr = new Track(leg.track, o), mid = tr.at((f.from + f.to) / 2);
+        for (const w of leg.features) {
+          if (w.kind !== 'river' || !w.path || w.path.length < 2 || w.from < f.from - 10 || w.from > f.to + 10) continue;
+          const pts: number[] = [], along: number[] = [];
+          let run = 0, prev: { x: number; z: number } | null = null;
+          for (let k = 0; k < w.path.length; k++) {
+            const q = xz(w.path[k]!);
+            if (prev) { const L = Math.hypot(q.x - prev.x, q.z - prev.z), m = Math.max(1, Math.ceil(L / GORGE_STEP)); for (let j = 1; j <= m; j++) { pts.push(prev.x + (q.x - prev.x) * j / m, prev.z + (q.z - prev.z) * j / m); along.push(run + L * j / m); } run += L; }
+            else { pts.push(q.x, q.z); along.push(0); }
+            prev = q;
+          }
+          // measured from where the river passes nearest the bridge's middle
+          let best = Infinity, a0 = 0; for (let k = 0; k < pts.length; k += 2) { const d = (pts[k]! - mid.x) ** 2 + (pts[k + 1]! - mid.z) ** 2; if (d < best) { best = d; a0 = along[k / 2]!; } }
+          if (Math.sqrt(best) > (f.to - f.from)) continue;
+          const keepPts: number[] = [], keepAlong: number[] = [];
+          for (let k = 0; k < along.length; k++) { const a = along[k]! - a0; if (Math.abs(a) <= reach) { keepPts.push(pts[k * 2]!, pts[k * 2 + 1]!); keepAlong.push(a); } }
+          if (keepAlong.length < 2) continue;
+          const id = this.channels.length; this.channels.push({ pts: keepPts, along: keepAlong, mx: mid.x, mz: mid.z, h: hgt, reach });
+          const R = CHANNEL_OUT;
+          for (let k = 0; k < keepPts.length; k += 2) {
+            for (let i = Math.floor((keepPts[k]! - R) / FCELL); i <= Math.floor((keepPts[k]! + R) / FCELL); i++) for (let j = Math.floor((keepPts[k + 1]! - R) / FCELL); j <= Math.floor((keepPts[k + 1]! + R) / FCELL); j++) {
+              const key = (i + 50000) * 100000 + (j + 50000); let l = this.ccells.get(key); if (!l) { l = []; this.ccells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
+            }
+            this.mark(keepPts[k]! - R, keepPts[k + 1]! - R, keepPts[k]! + R, keepPts[k + 1]! + R, CROSS_MARK);
+          }
+        }
+      }
       // the level crossings: the road across is filled to the rail's level, not cut (src/render/junctions.ts)
       const cross = leg.features.filter(f => f.kind === 'crossing');
       if (cross.length) {
@@ -275,6 +325,16 @@ export class Formation {
       const o = Math.sqrt(best), u = Math.abs(bk / 2 * GORGE_STEP - G.half) / G.half; if (o >= G.wide || u >= 1) continue;
       const rail = this.rail.level(x, z), floor = rail - G.h, shape = Math.max(u ** 3, (o / G.wide) ** 2);
       v = Math.min(v, floor + (rail - floor) * shape);
+    }
+    // a high bridge's river: a channel with steep walls along the water, its floor the bridge's height below the rail,
+    // rising out of the ground over the far half of its reach; only ever lowers the ground
+    const cl = this.ccells.get(key);
+    if (cl) for (const id of cl) {
+      const C = this.channels[id]!, P = C.pts; let best = Infinity, bk = 0;
+      for (let k = 0; k < P.length; k += 2) { const d = (P[k]! - x) ** 2 + (P[k + 1]! - z) ** 2; if (d < best) { best = d; bk = k; } }
+      const o = Math.sqrt(best); if (o >= CHANNEL_OUT) continue;
+      const u = Math.abs(C.along[bk / 2]!) / C.reach, rise = u <= 0.5 ? 0 : ((u - 0.5) / 0.5) ** 2 * C.h * 1.5;
+      v = Math.min(v, this.rail.level(C.mx, C.mz) - C.h + rise + o * CHANNEL_SLOPE);
     }
     const xl = this.xcells.get(key); if (!xl) return v;
     // a level crossing's road: within CROSS_FLAT of the track along it, at the rail's level (just under the deck); eased
@@ -351,19 +411,19 @@ export class Heights {
   }
   /** More of the base: far tiles, blocks and rail (a stretch streamed in as the train nears it, docs/DESIGN.md,
    *  Loading); a tile or block already in from a set of the same or a lower rank stays as it is. Returns the blocks added. */
-  addBase(part: Partial<Pick<TerrainData, 'tiles' | 'near' | 'rail'>>, rank = 0): string[] {
+  addBase(part: Partial<Pick<TerrainData, 'tiles' | 'near' | 'rail' | 'sea'>>, rank = 0): string[] {
     const data = this.data, n = this.farSize / data.farCell + 1, b = this.bounds, added: string[] = [], far: string[] = [];
     const take = (key: string): boolean => { const r = this.ranks.get(key); if (r !== undefined && r <= rank) return false; this.ranks.set(key, rank); return true; };
     for (const [key, text] of Object.entries(part.tiles ?? {})) {
       if (!take('f' + key)) continue;
       far.push(key);
-      const [i, j] = key.split(',').map(Number) as [number, number], g = { x0: i * this.farSize, z0: j * this.farSize, cell: data.farCell, n, v: decodeGrid(text, n, n) };
+      const [i, j] = key.split(',').map(Number) as [number, number], sf = part.sea?.far?.[key], g: Grid = { x0: i * this.farSize, z0: j * this.farSize, cell: data.farCell, n, v: decodeGrid(text, n, n), ...(sf ? { sea: seaRuns(sf, n * n) } : {}) };
       this.far.set(key, g); b.x0 = Math.min(b.x0, g.x0); b.z0 = Math.min(b.z0, g.z0); b.x1 = Math.max(b.x1, g.x0 + this.farSize); b.z1 = Math.max(b.z1, g.z0 + this.farSize);
     }
     for (const [key, text] of Object.entries(part.near ?? {})) {
       if (!take('n' + key)) continue;
-      const [i, j] = key.split(',').map(Number) as [number, number], m = data.block + 1;
-      this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m) }); added.push(key);
+      const [i, j] = key.split(',').map(Number) as [number, number], m = data.block + 1, sn = part.sea?.near?.[key];
+      this.near.set(key, { x0: i * this.nearSize, z0: j * this.nearSize, cell: data.cell, n: m, v: decodeGrid(text, m, m), ...(sn ? { sea: seaRuns(sn, m * m) } : {}) }); added.push(key);
     }
     if (part.rail?.length) { this.rail.add(part.rail); this.railData.push(...part.rail); this.formation?.refresh(...this.rail.box); }
     if (added.length || far.length) this.onAdd?.(far, added);
@@ -420,7 +480,10 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
     // and only a real cutting's or embankment's side, metres high, goes brown
     const a0 = Math.max(0, a - r), a1 = Math.min(m - 1, a + r), b0 = Math.max(0, b - r), b1 = Math.min(m - 1, b + r);
     const sx = (at(a1, b) - at(a0, b)) / (cell * Math.max(1, a1 - a0)), sz = (at(a, b1) - at(a, b0)) / (cell * Math.max(1, b1 - b0));
-    shade(c, Math.hypot(sx, sz), grass, bank); col[k * 3] = c.r * 255; col[k * 3 + 1] = c.g * 255; col[k * 3 + 2] = c.b * 255;
+    shade(c, Math.hypot(sx, sz), grass, bank);
+    // the sea beyond the world squares: the cover's water colour, which the ground's shader takes as water
+    if (g.sea?.[Math.min(g.n - 1, b * step) * g.n + Math.min(g.n - 1, a * step)]) c.copy(seaColour());
+    col[k * 3] = c.r * 255; col[k * 3 + 1] = c.g * 255; col[k * 3 + 2] = c.b * 255;
   }
   const idx: number[] = [];
   for (let b = 0; b < m - 1; b++) for (let a = 0; a < m - 1; a++) {
@@ -435,6 +498,8 @@ function gridGeometry(g: Grid, step: number, grass: THREE.Color, bank: THREE.Col
   return geo;
 }
 const COL = new THREE.Color();
+let SEA: THREE.Color | null = null;
+const seaColour = () => SEA ??= mapColor('cover-water', '#3c5464');
 
 /** The ground's own detail, in the shader from where it is (docs/ART.md, Ground): broad patches of lusher and drier
  * grass and a patchwork of plots (some of them the season's arable crops, by the region's share, src/render/land.ts),
@@ -520,7 +585,7 @@ function crags(mat: THREE.MeshLambertMaterial): void {
 {
   float st = smoothstep(0.3, 0.48, 1.0 - normalize(vWxN).y) * (1.0 - clamp(gWater, 0.0, 1.0));
   if (st > 0.0) {
-    vec2 sp = vec2(dot(vWxP.xz, vec2(0.6, 0.8)), vWxP.y);
+    vec2 fh = normalize(vec2(-vWxN.z, vWxN.x) + vec2(1e-4, 0.0)); vec2 sp = vec2(dot(vWxP.xz, fh), vWxP.y);
     float band = wxNoise(vec2(sp.x / 23.0, sp.y / 1.3)), grain = wxNoise(sp / vec2(1.6, 0.7));
     vec3 rock = uCrag * (0.8 + 0.3 * band + 0.14 * (grain - 0.5));
     rock *= 1.0 - 0.35 * smoothstep(0.8, 0.92, wxNoise(sp / vec2(2.5, 0.35)));
