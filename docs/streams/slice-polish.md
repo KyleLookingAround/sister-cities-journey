@@ -2,6 +2,8 @@
 
 ## Status
 
+6 December 2026 (stage 5): calling trains run on the platform roads. `tools/line/stopping.mjs` checks every pattern's calls against the stations' mapped platforms, and a path whose calls stand more than 4 m off gets a stopping twin along OSM's running lines beside each calling platform. Written for Piccadilly to Stockport and both Stockport to Piccadilly 6/7 paths (all through Heaton Chapel, and Levenshulme on the slow line), and both Oxford Road corridors. All 36 calls on the four default-journey corridors now stand within 2.2 m of their platform (test/calls.test.ts). A fault found on the way: the page kept only the first rail leg's set of stations (src/main.ts oneSetOfStations, from before stations were drawn once a route), so Piccadilly to Stockport had no stations at Levenshulme, Heaton Chapel or Stockport. Every leg's set is kept now, and a slice check asserts a drawn platform beside the train at every call, both ways.
+
 6 December 2026 (stage 4):
 - **Walk-ins at the two small stations.** Heaton Chapel and Levenshulme now walk in from the street by their mapped ways, by rules in tools/osm-to-walkable.mjs that apply to any station:
   - Levels count from each station's platforms. Where the entrances are on another level, the levels between are spread from the street's ground (the LIDAR) to the platforms.
@@ -16,8 +18,10 @@ Stage 3: Stockport's subway closed in, the walk starting inside, viaduct piers k
 
 ## Next
 
+- Levenshulme's walk from Stockport Road starts up a flight OSM maps as indoor=yes, layer -1 (way 769731870, inside the station building), so the shell rule encloses it. If the real steps are open, the map's tags want correcting; the steps from the Albert Road entrance, untagged, are now drawn open.
+
 - **Piccadilly**, waiting on junctions' rebuilt terrain for the Oxford Road line. The walk to 13/14, and the golden views stk-concourse (the walk drops 6 m under the concourse onto grass) and rev-picc-platform (the walkway to 13/14 hangs over a platform drawn 9 m lower), all come from railLevel reading 38.8 m at 13/14 against 48.1 m in the shed. Re-walk once it's up, then walk the concourse and the platforms both ways.
-- **Heaton Chapel's track**: the corridor's main path runs about 13 m from platform 1's mapped edge, between the platforms. The stoppers run on the fast line there, so the passenger waits beside the fast track about 10 m from OSM's platform and its steps. The fix is a stopping path on the platform roads (asked the coordinator who takes it). A way in now never crosses the train's own track at less than 2.5 m above or below it.
+- **Calls off their platforms elsewhere** (tools/line/stopping.mjs, test/calls.test.ts's KNOWN): measured in the region's frame (cities' fix to the tool; the station's own latitude made far-off lines look drifted), 7 of 439 calls stand more than 4 m off: Euxton Balshaw Lane 13.8 m, Stone 7.7 m, Atherstone 5.5 m, Birmingham New Street 5.5 m (both Stafford corridors), Sheffield 4.8 m (cities is writing them), and Paris Gare du Nord 91.9 m on the Channel line (to the coordinator).
 - **Longsight's long blank wall** (golden stk-longsight-ahead) is the depot shed this stream's depot rule keeps, seen at far detail with plain walls. A general rule for long blank walls (piers, courses, the shed cladding at far detail, the decal hook) is proposed to junctions, who own dress.ts.
 
 ## Found

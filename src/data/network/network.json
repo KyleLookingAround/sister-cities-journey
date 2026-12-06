@@ -3168,6 +3168,24 @@
       "ardwick",
       "piccadilly"
      ]
+    },
+    "stockport-3-piccadilly-6-stopping": {
+     "stations": [
+      "stockport",
+      "heaton-chapel",
+      "levenshulme",
+      "ardwick",
+      "piccadilly"
+     ]
+    },
+    "stockport-3-piccadilly-7-stopping": {
+     "stations": [
+      "stockport",
+      "heaton-chapel",
+      "levenshulme",
+      "ardwick",
+      "piccadilly"
+     ]
     }
    },
    "replacement": {
@@ -3294,6 +3312,14 @@
    "ref": "main",
    "paths": {
     "main": {
+     "stations": [
+      "piccadilly",
+      "levenshulme",
+      "heaton-chapel",
+      "stockport"
+     ]
+    },
+    "stopping": {
      "stations": [
       "piccadilly",
       "levenshulme",
@@ -4657,6 +4683,15 @@
       "piccadilly",
       "oxford-road"
      ]
+    },
+    "stopping": {
+     "stations": [
+      "stockport",
+      "heaton-chapel",
+      "levenshulme",
+      "piccadilly",
+      "oxford-road"
+     ]
     }
    },
    "twin": "oxford-road-stockport",
@@ -4668,6 +4703,15 @@
    "ref": "main",
    "paths": {
     "main": {
+     "stations": [
+      "oxford-road",
+      "piccadilly",
+      "levenshulme",
+      "heaton-chapel",
+      "stockport"
+     ]
+    },
+    "stopping": {
      "stations": [
       "oxford-road",
       "piccadilly",
@@ -18420,7 +18464,7 @@
     },
     {
      "corridor": "stockport-oxford-road",
-     "path": "main",
+     "path": "stopping",
      "from": "stockport",
      "call": 1,
      "cross": true
@@ -24314,7 +24358,7 @@
   {
    "id": "northern-through-manchester-piccadilly-stoke-on-trent",
    "corridor": "piccadilly-stockport",
-   "path": "main",
+   "path": "stopping",
    "then": [
     {
      "corridor": "stockport-crewe",
@@ -24508,7 +24552,7 @@
   {
    "id": "northern-through-manchester-piccadilly-buxton",
    "corridor": "piccadilly-stockport",
-   "path": "main",
+   "path": "stopping",
    "then": [
     {
      "corridor": "stockport-hazel-grove",
@@ -24947,7 +24991,7 @@
   {
    "id": "northern-through-manchester-piccadilly-alderley-edge",
    "corridor": "piccadilly-stockport",
-   "path": "main",
+   "path": "stopping",
    "then": [
     {
      "corridor": "stockport-crewe",
@@ -25081,7 +25125,7 @@
   {
    "id": "northern-through-manchester-piccadilly-crewe",
    "corridor": "piccadilly-stockport",
-   "path": "main",
+   "path": "stopping",
    "then": [
     {
      "corridor": "stockport-crewe",
@@ -25806,7 +25850,7 @@
     },
     {
      "corridor": "oxford-road-stockport",
-     "path": "main",
+     "path": "stopping",
      "from": "oxford-road",
      "call": 11,
      "cross": true
@@ -28063,7 +28107,7 @@
    "then": [
     {
      "corridor": "stockport-piccadilly",
-     "path": "stockport-3-piccadilly-7",
+     "path": "stockport-3-piccadilly-7-stopping",
      "from": "stockport",
      "call": 4
     }
@@ -28198,7 +28242,7 @@
    "then": [
     {
      "corridor": "stockport-piccadilly",
-     "path": "stockport-3-piccadilly-6",
+     "path": "stockport-3-piccadilly-6-stopping",
      "from": "stockport",
      "call": 9
     }
@@ -28398,7 +28442,7 @@
    "then": [
     {
      "corridor": "stockport-piccadilly",
-     "path": "stockport-3-piccadilly-7",
+     "path": "stockport-3-piccadilly-7-stopping",
      "from": "stockport",
      "call": 3
     }
