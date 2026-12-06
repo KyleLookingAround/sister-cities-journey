@@ -226,7 +226,7 @@ export class BuildingsLayer {
     // the waterways mapped only as lines (W lines) painted as water, under the streets
     // the buildings' footprints, for the soft shade the cover paints round their feet
     this.footprints.set(key, sq.pieces.filter(p => !p.lift).map(corners));
-    this.paint(key, sq.waterways?.length ? [...sq.cover, ...sq.waterways.map(w => ({ cls: '~', w: w.w, pts: w.pts }))] : sq.cover);
+    this.paint(key, sq.waterways?.length || sq.coast?.length ? [...sq.cover, ...(sq.waterways ?? []).map(w => ({ cls: '~', w: w.w, pts: w.pts })), ...(sq.coast ?? []).map(c => ({ cls: 'K' + c.kind, w: c.w, pts: c.pts }))] : sq.cover);
     return sq;
   }
   /** A square's roads on bridges (src/render/world/bridges.ts), one geometry merged into the square's far buildings
@@ -701,6 +701,10 @@ export class BuildingsLayer {
     const land = this.landAt((i + 0.5) * SQUARE, (j + 0.5) * SQUARE), grass = groundColours(land).grass;
     for (const c of list) {
       if (c.cls === 'r') continue;
+      // the sea (tools/line/coast.mjs: closed from OSM's coastline) the water's colour, open to the sky, no reed bank; an
+      // island cut back out of it to the bare ground; sand, shingle and beaches over its edge
+      if (c.cls === 'l') { trace(c.pts); g.closePath(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; continue; }
+      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours[c.cls]!; g.fill(); continue; }
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts); g.closePath();
       // water: a bank of reeds and scrub round it, then a margin of wet mud and stones at the water's edge (the fill
@@ -748,6 +752,11 @@ export class BuildingsLayer {
     for (const [style, extra] of [[C.colours.k!, 3], [C.colours.shore!, 1.2], [C.colours.a!, 0]] as const) {
       g.strokeStyle = style;
       for (const c of waters) { trace(c.pts); g.lineWidth = Math.max(1.5, c.w) + extra; g.stroke(); }
+    }
+    // the coast's lines: a sea wall's or a breakwater's stone at its width, a cliff's face a band of rock
+    for (const c of list) {
+      if (c.cls[0] !== 'K') continue;
+      trace(c.pts); g.strokeStyle = c.cls === 'Kc' ? C.colours.rock! : C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke();
     }
     // the shade at the buildings' feet (docs/ART.md, Coherence): a soft dark band a metre or two round each footprint,
     // where the walls keep the sky's light off the ground, so a building sits in the ground instead of on it
@@ -923,6 +932,7 @@ if (gWater > 0.01) {
     V: hex(mapColor('soil-dry', '#a48d6c')), O: hex(mapColor('cover-park', '#5b7e44')), M: hex(mapColor('field-meadow', '#7f8a4e')), H: hex(mapColor('moor-heather', '#6a5650')),
     shore: hex(mapColor('cover-shore', '#5a5444')),
     hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
+    u: hex(mapColor('cover-water', '#3c5464')), n: hex(mapColor('cover-sand', '#c2b28a')), stone: hex(mapColor('cover-seawall', '#a39c8c')), rock: hex(mapColor('cover-rock', '#77705f')),
   };
   return { nearTex, farTex, far, nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }

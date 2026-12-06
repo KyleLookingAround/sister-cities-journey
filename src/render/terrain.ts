@@ -54,6 +54,9 @@ export interface TerrainData {
   tiles: Record<string, string>; near: Record<string, string>;
   /** the rail level along each leg: x, z (decimetres), level (centimetres) every `step` m */
   rail: { leg: string; step: number; xyz: number[] }[];
+  /** where the heights are from: a coarse model ('copernicus', the skeleton lines' 'dem' and 'flat', 'mixed') or a
+   *  survey (England's LIDAR 'ea', a German state's DGM1); absent for the first slice's (the LIDAR) */
+  source?: string;
 }
 export const BASE = baseJson as TerrainData;
 
@@ -136,6 +139,11 @@ const FORM_IN = 6, FORM_OUT = 11, FORM_DEPTH = 0.6, PLAT_OUT = 3, LINE_REACH = 2
 /** A level crossing's road (m): at the rail's level within CROSS_FLAT of its middle along the road, eased to the ground
  *  by CROSS_REACH, and over CROSS_EDGE beyond its sides; marked in the cells so any() sees it. */
 const CROSS_FLAT = 7, CROSS_REACH = 22, CROSS_EDGE = 2.5, CROSS_MARK = -1e9;
+/** m between the samples of a high bridge's track for its valley (Formation's gorges). */
+const GORGE_STEP = 5;
+/** On a coarse model (COARSE) the cut's face rises no steeper than CUT_SLOPE (40 degrees) from the formation's edge,
+ *  as far as CUT_REACH m from the track. */
+const CUT_SLOPE = Math.tan(40 * Math.PI / 180), CUT_REACH = 40, COARSE = new Set(['copernicus', 'dem', 'flat']);
 /** The railway's formation: every track of every run of the route's rail legs (out of its tunnels), the other tracks beside them (the leg's
  * `lines`, within LINE_REACH of a run), every track of the leg's network off bridges and out of tunnels (so a station's
  * junctions and sidings beyond the runs sit in the ground too), and every platform's outline. cut() lowers a ground height there, and sets a level crossing's road to the rail's level. */
@@ -146,6 +154,10 @@ export class Formation {
   /** The level crossings: x, z, the road's direction (rx, rz), its half width; and per FCELL cell, which are near. */
   private xs: number[] = [];
   private xcells = new Map<number, number[]>();
+  /** The high bridges whose height the data gives (a viaduct's detail.height: OSM's, or a named landmark's): their track
+   *  sampled every GORGE_STEP m (x, z each), half length and height; and per FCELL cell, which are near. */
+  private gorges: { pts: number[]; half: number; h: number; wide: number }[] = [];
+  private gcells = new Map<number, number[]>();
   /** the neighbouring tracks' segments not (yet) within LINE_REACH of the rail: ax, az, bx, bz */
   private pending: number[] = [];
   private addLine: ((pts: [number, number][], near: boolean) => void) | null = null;
@@ -163,7 +175,7 @@ export class Formation {
     }
     this.pending = keep;
   }
-  constructor(route: RouteDef, private rail: RailLine) {
+  constructor(route: RouteDef, private rail: RailLine, private coarse = false) {
     const o = route.origin, xz = (p: [number, number]) => toXZ(p[0], p[1], o);
     // a track's points, less those deep in a tunnel (chainage stretches): the hill stays whole over a bore, its mouth in
     // a cutting (src/render/tunnels.ts)
@@ -194,6 +206,20 @@ export class Formation {
       // every track OSM maps in the leg's network (the junctions and sidings beyond the runs' own tracks too)
       for (const p of leg.network?.pieces ?? []) if (!p.tunnel && !p.bridge) addLine(p.points, false);
       this.addLine = addLine;
+      // the valleys under the high bridges whose height the data gives: the terrain models fill a narrow gorge (a 30 m
+      // model can't see one), so the ground under the span is carved down to the valley floor that height below
+      for (const f of leg.features) {
+        const hgt = typeof f.detail?.height === 'number' ? f.detail.height : NaN;
+        if (!((f.kind === 'viaduct' || f.kind === 'bridge') && hgt > 4 && f.to - f.from > 20)) continue;
+        const tr = new Track(leg.track, o), pts: number[] = [];
+        for (let s = f.from; s <= f.to + 0.01; s += GORGE_STEP) { const p = tr.at(Math.min(f.to, s)); pts.push(p.x, p.z); }
+        const half = (f.to - f.from) / 2, wide = Math.max(25, half * 0.7), id = this.gorges.length;
+        this.gorges.push({ pts, half, h: hgt, wide });
+        for (let k = 0; k < pts.length; k += 2) for (let i = Math.floor((pts[k]! - wide) / FCELL); i <= Math.floor((pts[k]! + wide) / FCELL); i++) for (let j = Math.floor((pts[k + 1]! - wide) / FCELL); j <= Math.floor((pts[k + 1]! + wide) / FCELL); j++) {
+          const key = (i + 50000) * 100000 + (j + 50000); let l = this.gcells.get(key); if (!l) { l = []; this.gcells.set(key, l); } if (l[l.length - 1] !== id) l.push(id);
+        }
+        for (let k = 0; k < pts.length; k += 2) this.mark(pts[k]! - wide, pts[k + 1]! - wide, pts[k]! + wide, pts[k + 1]! + wide, CROSS_MARK);
+      }
       // the level crossings: the road across is filled to the rail's level, not cut (src/render/junctions.ts)
       const cross = leg.features.filter(f => f.kind === 'crossing');
       if (cross.length) {
@@ -229,7 +255,7 @@ export class Formation {
     const id = this.segs.length / 4; this.segs.push(ax, az, bx, bz);
     // every cell within FORM_OUT of the segment (its box, padded; good enough at FCELL)
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / FCELL));
-    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; this.mark(x - FORM_OUT, z - FORM_OUT, x + FORM_OUT, z + FORM_OUT, id); }
+    for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; const R = this.coarse ? CUT_REACH : FORM_OUT; this.mark(x - R, z - R, x + R, z + R, id); }
   }
   /** Whether anything is carved anywhere in a box (to skip a tile's samples quickly). */
   any(x0: number, z0: number, x1: number, z1: number): boolean {
@@ -239,7 +265,18 @@ export class Formation {
   /** A ground height at (x, z) with the formation carved out of it, and the roads over level crossings at the rail's level. */
   cut(x: number, z: number, y: number): number {
     const key = (Math.floor(x / FCELL) + 50000) * 100000 + (Math.floor(z / FCELL) + 50000);
-    const v = this.carve(key, x, z, y), xl = this.xcells.get(key); if (!xl) return v;
+    let v = this.carve(key, x, z, y);
+    // a high bridge's valley: a bowl from its floor (the bridge's height below the rail) up to the rail at the span's
+    // ends and `wide` m to each side; only ever lowers the ground
+    const gl = this.gcells.get(key);
+    if (gl) for (const id of gl) {
+      const G = this.gorges[id]!, P = G.pts; let best = Infinity, bk = 0;
+      for (let k = 0; k < P.length; k += 2) { const d = (P[k]! - x) ** 2 + (P[k + 1]! - z) ** 2; if (d < best) { best = d; bk = k; } }
+      const o = Math.sqrt(best), u = Math.abs(bk / 2 * GORGE_STEP - G.half) / G.half; if (o >= G.wide || u >= 1) continue;
+      const rail = this.rail.level(x, z), floor = rail - G.h, shape = Math.max(u ** 3, (o / G.wide) ** 2);
+      v = Math.min(v, floor + (rail - floor) * shape);
+    }
+    const xl = this.xcells.get(key); if (!xl) return v;
     // a level crossing's road: within CROSS_FLAT of the track along it, at the rail's level (just under the deck); eased
     // back to the ground (as cut) by CROSS_REACH, and over CROSS_EDGE beyond the road's sides
     let out = v;
@@ -275,6 +312,14 @@ export class Formation {
         d = Math.min(d, inside ? -1 : m * (FORM_OUT - FORM_IN) / PLAT_OUT);
       }
     }
+    if (this.coarse) {
+      // a coarse model: the cut's face no steeper than CUT_SLOPE from the formation's edge, out as far as it takes to meet
+      // the ground (a 30 m model's hillside, eased over a few metres, stood up as a cliff); on a hillside too high for that
+      // face to meet within CUT_REACH, as steep as it takes to meet it there, so the face never ends in a step
+      const D = CUT_REACH - FORM_IN; if (d >= D) return y;
+      const floor = this.rail.level(x, z) - FORM_DEPTH;
+      return y <= floor ? y : Math.min(y, floor + Math.max(0, d) * Math.max(CUT_SLOPE, (y - floor) / D));
+    }
     if (d >= FORM_OUT - FORM_IN) return y;
     const floor = this.rail.level(x, z) - FORM_DEPTH;
     if (y <= floor) return y;
@@ -302,7 +347,7 @@ export class Heights {
     this.bounds = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
     this.rail = new RailLine([]);
     this.addBase(data);
-    if (route) this.formation = new Formation(route, this.rail);
+    if (route) this.formation = new Formation(route, this.rail, COARSE.has(data.source ?? ''));
   }
   /** More of the base: far tiles, blocks and rail (a stretch streamed in as the train nears it, docs/DESIGN.md,
    *  Loading); a tile or block already in from a set of the same or a lower rank stays as it is. Returns the blocks added. */
@@ -454,6 +499,33 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
   mat.customProgramCacheKey = () => 'ground';
 }
 
+/** Crags, by rule everywhere: ground steeper than about 50 degrees (a gorge's walls carved to a viaduct's height, an
+ *  Alpine face, a sea cliff, the steepest cut) is bare rock, not grass: the cover is painted from above, so on a face
+ *  that steep it would be stretched into streaks. Grey-brown rock in strata along the face, with darker cracks, over
+ *  the cover and under the snow (which can't lie there). A few instructions a pixel on the ground, no texture, no draw;
+ *  the world normal and position are weathered()'s varyings. */
+function crags(mat: THREE.MeshLambertMaterial): void {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  const uniforms = { uCrag: { value: mapColor('cover-rock', '#77705f') } };
+  mat.onBeforeCompile = (s, r) => {
+    prev(s, r);
+    Object.assign(s.uniforms, uniforms);
+    s.fragmentShader = 'uniform vec3 uCrag;\n' + s.fragmentShader.replace('#include <specularmap_fragment>', `#include <specularmap_fragment>
+{
+  float st = smoothstep(0.3, 0.48, 1.0 - normalize(vWxN).y) * (1.0 - clamp(gWater, 0.0, 1.0));
+  if (st > 0.0) {
+    vec2 sp = vec2(dot(vWxP.xz, vec2(0.6, 0.8)), vWxP.y);
+    float band = wxNoise(vec2(sp.x / 23.0, sp.y / 1.3)), grain = wxNoise(sp / vec2(1.6, 0.7));
+    vec3 rock = uCrag * (0.8 + 0.3 * band + 0.14 * (grain - 0.5));
+    rock *= 1.0 - 0.35 * smoothstep(0.8, 0.92, wxNoise(sp / vec2(2.5, 0.35)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, rock, st);
+  }
+}`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + '|crags';
+  mat.needsUpdate = true;
+}
+
 /** Moorland, by rule from the style packs (`moor.above`, src/sim/packs.ts; SURFACE.moor where the camera is): above
  *  that height the open ground turns to moor grass, heather and bracken in drifts, its edge wandering with a noise
  *  tens of metres up and down, never on what's paved, built or water. Drawn before the snow, so snow lies over it. */
@@ -502,7 +574,7 @@ export class TerrainLayer {
   constructor(readonly h: Heights, quality: 'high' | 'low') {
     this.step = quality === 'high' ? 1 : 2;
     this.group.name = 'terrain';
-    groundDetail(this.material); moorland(this.material); weathered(this.material, { steep: true });
+    groundDetail(this.material); moorland(this.material); weathered(this.material, { steep: true }); crags(this.material);
     this.addBlocks([...h.near.keys()]);
     h.onAdd = (far, near) => { for (const k of far) if (this.farMeshes.has(k)) this.farDirty.add(k); this.addBlocks(near); };
   }

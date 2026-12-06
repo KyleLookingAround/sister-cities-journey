@@ -685,6 +685,9 @@ function featuresOf(c) {
       const nm = named ?? mb?.tags?.['bridge:name'] ?? mb?.tags?.name ?? (names.length ? (isVia ? `Viaduct over ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and more' : ''}` : `Bridge over ${names.slice(0, 2).join(' and ')}`) : isVia ? 'Viaduct' : 'Underbridge');
       const detail = { crosses: names.join('; ') || 'nothing OSM marks', length: Math.round(len), osmBridge: r.w.tags.bridge };
       if (mb?.tags?.ref) detail.ref = mb.tags.ref; if (mb?.tags?.['bridge:structure']) detail.structure = mb.tags['bridge:structure'];
+      // its height over what it crosses, where OSM has it on the track's way or the bridge's outline (the page carves the
+      // valley under a high bridge to it: a coarse terrain model fills a gorge)
+      { const h = parseFloat(r.w.tags.height ?? r.w.tags['bridge:height'] ?? mb?.tags?.height ?? ''); if (h > 3 && h < 150) detail.height = h; }
       const f = { id: named ? slug(named) : `under-${Math.round(r.s0)}`, kind: isVia ? 'viaduct' : 'bridge', name: nm, from: Math.round(r.s0), to: Math.round(r.s1), detail, osm: `way/${r.w.id}`,
         note: `${src}: the run of the train's track tagged bridge=${r.w.tags.bridge}${named ? ` (bridge:name ${named})` : ''}; what it crosses from the ways beneath it${mb ? `; its outline is way ${mb.id}` : ''}.` };
       if (mb) f.path = ringOf(mb).map(p => ll(p.x, p.z));
