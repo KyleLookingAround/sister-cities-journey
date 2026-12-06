@@ -17,7 +17,7 @@ const TOP = 0.915;
 /** Clear height of a subway, the width of a subway and a flight, m. */
 const HEAD = 2.6, SUB_W = 3.6, STAIR_W = 2.8, RISE = 0.17;
 
-interface Way { a: XZ; b: XZ; la: number; lb: number; kind: WalkAreaDef['kind']; w: number; L: number; ux: number; uz: number }
+interface Way { a: XZ; b: XZ; la: number; lb: number; kind: WalkAreaDef['kind']; w: number; L: number; ux: number; uz: number; open: boolean }
 
 /** The corridors below platform level (levels relative to the platform top), as ways with their ends and widths. */
 function waysOf(ctx: LineCtx, pl: PlaceDef): Way[] {
@@ -28,7 +28,7 @@ function waysOf(ctx: LineCtx, pl: PlaceDef): Way[] {
     if (a.kind !== 'stairs' && a.kind !== 'subway' && a.kind !== 'ramp' && a.kind !== 'walkway') continue;
     const A = ctx.xz(a.along[0][0], a.along[0][1]), B = ctx.xz(a.along[1][0], a.along[1][1]), L = Math.hypot(B.x - A.x, B.z - A.z);
     if (L < 0.3) continue;
-    out.push({ a: A, b: B, la, lb, kind: a.kind, w: a.kind === 'stairs' ? STAIR_W : SUB_W, L, ux: (B.x - A.x) / L, uz: (B.z - A.z) / L });
+    out.push({ a: A, b: B, la, lb, kind: a.kind, w: a.kind === 'stairs' ? STAIR_W : SUB_W, L, ux: (B.x - A.x) / L, uz: (B.z - A.z) / L, open: !!a.open });
   }
   return out;
 }
@@ -92,7 +92,7 @@ export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE
   const yAt = (p: XZ, lv: number) => ctx.railY(p.x, p.z) + TOP + lv;
   const carries = carrierOf(ctx, pl, ways);
   // the shells, for insideUnderpass (a flight's top under a platform opening counts only below the platform)
-  SHELLS.set(`${pl.name}|${ways[0]!.a.x.toFixed(0)},${ways[0]!.a.z.toFixed(0)}`, ways.map(w => ({ ax: w.a.x, az: w.a.z, ux: w.ux, uz: w.uz, L: w.L, hw: w.w / 2, y0a: yAt(w.a, w.la), y0b: yAt(w.b, w.lb), top: Math.min(yAt(w.a, 0), yAt(w.b, 0)) })));
+  SHELLS.set(`${pl.name}|${ways[0]!.a.x.toFixed(0)},${ways[0]!.a.z.toFixed(0)}`, ways.filter(w => !w.open).map(w => ({ ax: w.a.x, az: w.a.z, ux: w.ux, uz: w.uz, L: w.L, hw: w.w / 2, y0a: yAt(w.a, w.la), y0b: yAt(w.b, w.lb), top: Math.min(yAt(w.a, 0), yAt(w.b, 0)) })));
   for (const w of ways) {
     const steps = w.kind === 'stairs' && Math.abs(w.lb - w.la) > 0.3, rx = -w.uz, rz = w.ux, hw = w.w / 2;
     const lv = (s: number) => w.la + (w.lb - w.la) * Math.max(0, Math.min(1, s / w.L));
@@ -114,6 +114,11 @@ export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE
     // the walls, in 0.5 m pieces, each left out where the way carries on past it; up to the ceiling, or on a flight up
     // to the platform top where it comes up through an opening
     const under = (s: number) => { const p = P(s, 0); return holes.some(h => inPoly(p, h)); };
+    // (a way open to the sky: its steps and handrails only, no walls or ceiling)
+    if (w.open) {
+      if (steps) for (const side of [-1, 1]) { const p0 = P(0, side * (hw - 0.08)), p1 = P(w.L, side * (hw - 0.08)); rail.beam({ x: p0.x, y: yAt(p0, w.la) + 0.95, z: p0.z }, { x: p1.x, y: yAt(p1, w.lb) + 0.95, z: p1.z }, 0.05, rx, rz); }
+      continue;
+    }
     for (const side of [-1, 1]) {
       const n = Math.max(1, Math.ceil(w.L / 0.5));
       for (let i = 0; i < n; i++) {
@@ -193,7 +198,7 @@ function carrierOf(ctx: LineCtx, pl: PlaceDef, ways: Way[]): (self: Way, p: XZ, 
 export function subwayWalls(ctx: LineCtx, pl: PlaceDef, width: number): { x: number; z: number; y: number; ux: number; uz: number; nx: number; nz: number }[] {
   const ways = waysOf(ctx, pl), holes = stairHoles(ctx, pl), carries = carrierOf(ctx, pl, ways), out: ReturnType<typeof subwayWalls> = [];
   for (const w of ways) {
-    if (w.kind === 'stairs' || Math.abs(w.lb - w.la) > 0.4 || w.L < width + 1) continue;
+    if (w.open || w.kind === 'stairs' || Math.abs(w.lb - w.la) > 0.4 || w.L < width + 1) continue;
     const rx = -w.uz, rz = w.ux, hw = w.w / 2;
     const P = (s: number, o: number) => ({ x: w.a.x + w.ux * s + rx * o, z: w.a.z + w.uz * s + rz * o });
     const lv = (s: number) => w.la + (w.lb - w.la) * Math.max(0, Math.min(1, s / w.L));

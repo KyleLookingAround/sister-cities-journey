@@ -52,7 +52,9 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
   const who = signStyle(id, pl.lang, pl.region);
   const outlines = (pl.platforms ?? []).map(p => (p.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)));
   const holes = pl.walkable ? stairHoles(ctx, pl) : [];
-  (pl.platforms ?? []).forEach((p, i) => platform(ctx, p, k, roofs, outlines.filter((o, j) => j !== i && o.length > 2), holes, sheds));
+  // where the station's mapped ways come onto its platforms (the walkable corridors' ends): posts keep clear of them
+  const wayEnds = (pl.walkable?.areas ?? []).flatMap(a => a.along ? a.along.map(([lat, lon]) => ctx.xz(lat, lon)) : []);
+  (pl.platforms ?? []).forEach((p, i) => platform(ctx, p, k, roofs, outlines.filter((o, j) => j !== i && o.length > 2), holes, sheds, wayEnds));
   const under = pl.walkable ? buildUnderpass(ctx, pl, holes) : null; if (under) sg.add(under);
   for (const st of structs) structure(ctx, st, k, pl.name, st.kind === 'building' && plPolys.some(q => inPoly(centroid(st.outline.map(([lat, lon]) => ctx.xz(lat, lon))), q)));
   const tex = boardTex(pl.name, who);
@@ -96,7 +98,7 @@ function buildStation(ctx: LineCtx, id: string, pl: PlaceDef, sg: THREE.Group): 
 }
 
 // ---- platforms ----
-function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: XZ[][], allHoles: XZ[][] = [], sheds: XZ[][] = []): void {
+function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: XZ[][], allHoles: XZ[][] = [], sheds: XZ[][] = [], wayEnds: XZ[] = []): void {
   if (!p.outline || p.outline.length < 3) return;
   const ring = p.outline.map(([lat, lon]) => snapEdge(ctx, ctx.xz(lat, lon)));
   const yOf = (q: XZ) => ctx.railY(q.x, q.z) + 0.915;
@@ -199,7 +201,17 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
   const L = run[run.length - 1]!;
   const along = (s: number) => { let i = 0; while (i < run.length - 2 && run[i + 1]! < s) i++; const t = (s - run[i]!) / ((run[i + 1]! - run[i]!) || 1), a = edge[i]!, b = edge[i + 1]!; const dl = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, dx: (b.x - a.x) / dl, dz: (b.z - a.z) / dl, n: nrm[i]! }; };
   const covered = (q: XZ) => roofs.some(r => inPoly(q, r));
-  for (let s = 8; s < L - 4; s += 18) {      // lamp posts: 5 m columns with a lantern, 2.6 m back (or mid-platform)
+  // how far along the edge each of the station's ways comes onto this platform (an end within 3 m of it): a post (a lamp,
+  // a sign's, the board's) keeps CLEAR_WAY m either side, so the way across to the edge is clear for those walking it
+  const wayAt: number[] = [];
+  for (const w of wayEnds) {
+    let inside = inPoly(w, ring), dmin = Infinity; for (let i = 0; i < ring.length && !inside; i++) dmin = Math.min(dmin, segDist(w, ring[i]!, ring[(i + 1) % ring.length]!)); if (!inside && dmin > 3) continue;
+    let best = Infinity, at = 0; for (let i = 0; i + 1 < edge.length; i++) { const a = edge[i]!, b = edge[i + 1]!, ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((w.x - a.x) * ex + (w.z - a.z) * ez) / L2)), d = Math.hypot(a.x + ex * t - w.x, a.z + ez * t - w.z); if (d < best) { best = d; at = run[i]! + t * (run[i + 1]! - run[i]!); } }
+    wayAt.push(at);
+  }
+  const clearOf = (s: number) => { for (const w of wayAt) if (Math.abs(s - w) < CLEAR_WAY) return w + (s < w ? -CLEAR_WAY : CLEAR_WAY); return s; };
+  for (let s0 = 8; s0 < L - 4; s0 += 18) {      // lamp posts: 5 m columns with a lantern, 2.6 m back (or mid-platform)
+    const s = clearOf(s0); if (s < 2 || s > L - 2) continue;
     const f = along(s), d = Math.min(2.6, depth(f, f.n[0], f.n[1]) / 2); const x = f.x + f.n[0] * d, z = f.z + f.n[1] * d;
     if (covered({ x, z })) continue;
     const y = yOf(f);
@@ -246,8 +258,8 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
     const marks: number[] = [Math.min(18, L * 0.2), Math.max(L - 18, L * 0.8)];
     for (let s = marks[0]! + 60; s < marks[1]! - 30; s += 60) marks.push(s);
     const own = nums.length > 1 && p.track && nums.includes(p.track) ? p.track : nums[0]!, other = nums.find(n => n !== own);
-    marks.forEach((s, mi) => {
-      const f = along(s), dd = depth(f, f.n[0], f.n[1]), faces: [string, number][] = other ? [[own, Math.min(2.2, dd * 0.25)], [other, dd - Math.min(2.2, dd * 0.25)]] : [[own, Math.min(2.8, dd / 2)]];
+    marks.forEach((s0, mi) => {
+      const s = Math.max(1, Math.min(L - 1, clearOf(s0))), f = along(s), dd = depth(f, f.n[0], f.n[1]), faces: [string, number][] = other ? [[own, Math.min(2.2, dd * 0.25)], [other, dd - Math.min(2.2, dd * 0.25)]] : [[own, Math.min(2.8, dd / 2)]];
       for (const [n, d] of faces) {
         const x = f.x + f.n[0] * d, z = f.z + f.n[1] * d;
         if (covered({ x, z })) signAt(k, x, yOf(f) + 3.3, z, f.dx, f.dz, +n);
@@ -258,7 +270,7 @@ function platform(ctx: LineCtx, p: PlatformDef, k: Kit, roofs: XZ[][], others: X
   // the departure board and its clock, about a third of the way along, between two lamp posts (every 18 m from 8 m): hung
   // under the canopy, else on a post
   {
-    const sb = Math.max(4, Math.min(L - 4, 16.5 + 18 * Math.max(0, Math.round((L * 0.36 - 17) / 18)))), f = along(sb), dd = depth(f, f.n[0], f.n[1]), d = Math.min(3.0, Math.max(dd * 0.5, dd - 1.4)), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);
+    const sb = Math.max(4, Math.min(L - 4, clearOf(16.5 + 18 * Math.max(0, Math.round((L * 0.36 - 17) / 18))))), f = along(sb), dd = depth(f, f.n[0], f.n[1]), d = Math.min(3.0, Math.max(dd * 0.5, dd - 1.4)), x = f.x + f.n[0] * d, z = f.z + f.n[1] * d, y = yOf(f);
     depBoardAt(k, x, y, z, f.dx, f.dz, f.n, !(covered({ x, z }) && (p.covered ?? false)));
   }
   // running-in boards: near each end and the middle of a long platform, facing the track, 2.9 m back (none at a bus stop:
@@ -323,6 +335,9 @@ function depBoardAt(k: Kit, x: number, y: number, z: number, dx: number, dz: num
 
 /** The platform number signs' figures: 0 to SIGN_MAX in an atlas of 256 by 128 px cells, four across. */
 const SIGN_MAX = 19;
+/** m along the platform a post keeps from where one of the station's ways comes onto it. */
+const CLEAR_WAY = 2;
+const segDist = (p: XZ, a: XZ, b: XZ) => { const ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.z - a.z) * ez) / L2)); return Math.hypot(a.x + ex * t - p.x, a.z + ez * t - p.z); };
 const signTex = new Map<string, THREE.CanvasTexture>();
 function signAtlas(who: SignStyle & { id: string }): THREE.CanvasTexture {
   const hit = signTex.get(who.id); if (hit) return hit;
