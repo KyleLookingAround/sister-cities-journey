@@ -2,7 +2,7 @@
 
 ## Status
 
-Seventeen rounds done (29 November to 6 December 2026), plus the trailer review; the log is `docs/reviews/areas.md`, the
+Eighteen rounds done (29 November to 6 December 2026), plus the trailer review; the log is `docs/reviews/areas.md`, the
 trailer's `docs/reviews/trailer-2026-11-30.md`. Built by this stream: the `review-*` moments in `tools/shots.mjs` and
 `tools/linestrip.mjs` (contact sheets and slit-scan strips of a whole line). Fixed by rule along the way: trees clear
 of the line, trains and liveries by country and operator, platforms and station signs by country and region, house
@@ -17,7 +17,7 @@ here and in `docs/reviews/`, push once if the round changed something, and repor
 
 ## Found
 
-Fixed since found: the Outside camera hidden behind pitched roofs (this stream, round 17); the Kneippallee crossing's dark sheet (a mapped car park, its cars in it now) and no traffic waiting there (trams, round 16); towns in countries with no style pack built in English brick (this stream, round 15); the raised house at Bloomfield Road (junctions, round 15); Brighton's sea stopping offshore (junctions, round 14); a long tunnel's windows showing daylight, dry-stone walls as boxes, and the bus's bridges with no parapets (this stream, round 13); the orange slab over Blackpool's Promenade, which was a review camera standing inside a building (this stream, round 12); the sea at Dawlish and the Landwasser gorge (round 11); the tier-0 shores along Loch Eil and the Albula's steep formation faces (round 9); the Outside camera inside tree crowns and behind buildings (this stream, round 10: it now owns the Outside camera).
+Fixed since found: Central Pier's buildings as brick blocks (junctions, round 18); the Outside camera hidden behind pitched roofs (this stream, round 17); the Kneippallee crossing's dark sheet (a mapped car park, its cars in it now) and no traffic waiting there (trams, round 16); towns in countries with no style pack built in English brick (this stream, round 15); the raised house at Bloomfield Road (junctions, round 15); Brighton's sea stopping offshore (junctions, round 14); a long tunnel's windows showing daylight, dry-stone walls as boxes, and the bus's bridges with no parapets (this stream, round 13); the orange slab over Blackpool's Promenade, which was a review camera standing inside a building (this stream, round 12); the sea at Dawlish and the Landwasser gorge (round 11); the tier-0 shores along Loch Eil and the Albula's steep formation faces (round 9); the Outside camera inside tree crowns and behind buildings (this stream, round 10: it now owns the Outside camera).
 
 Open findings, each with its owner (details in `docs/reviews/areas.md`):
 
