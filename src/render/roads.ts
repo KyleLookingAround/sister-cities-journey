@@ -359,8 +359,8 @@ export class RoadTraffic {
   get drawn(): number { return this.mesh.count; }
   /** The level crossings whose barriers are down within `reach` m of the camera, each with the vehicles drawn now
    *  within 50 m of it along its road on either side of the line (for the checks: a queue on both sides). */
-  queues(reach = 250): { a: number; b: number; d: number }[] {
-    const out: { a: number; b: number; d: number }[] = [];
+  queues(reach = 350): { a: number; b: number; d: number; x: number; z: number }[] {
+    const out: { a: number; b: number; d: number; x: number; z: number }[] = [];
     eachCrossing((c, kit, ci) => {
       if (!kit.isDown(ci)) return;
       const d = Math.hypot(c.x - this.camX, c.z - this.camZ); if (d > reach) return;
@@ -369,7 +369,7 @@ export class RoadTraffic {
         const dx = this.xz[i * 2]! - c.x, dz = this.xz[i * 2 + 1]! - c.z, along = dx * rx + dz * rz, across = Math.abs(dx * rz - dz * rx);
         if (across < 6 && Math.abs(along) < 50 && Math.abs(along) > 3) { if (along > 0) a++; else b++; }
       }
-      out.push({ a, b, d: Math.round(d) });
+      out.push({ a, b, d: Math.round(d), x: c.x, z: c.z });
     });
     return out.sort((p, q) => p.d - q.d);
   }

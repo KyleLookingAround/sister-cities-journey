@@ -944,7 +944,7 @@ window.__view = {
   /** (how many of them stand where the passenger's train is: none, they wait behind it) */
   roadClash: () => roads.clashes(),
   /** (the level crossings down near the camera, each with the vehicles queued on either side of the line) */
-  roadQueues: () => roads.queues(),
+  roadQueues: () => roads.queues().map(q => ({ ...q, ...toLatLon(q.x, q.z, route.origin) })),
   /** (the parked cars drawn now: in the car parks and at the kerbs) */
   parked: () => roads.parkedDrawn,
   /** (the parked cars in car parks and at kerbs, and any on a track: none) */
