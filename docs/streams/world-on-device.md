@@ -2,7 +2,7 @@
 
 ## Status
 
-Stage 1 of 3, measuring the gap, done (6 December 2026); waiting on the coordinator before the decision record (stage 2). Nothing is built on the new path yet.
+Stage 2 of 3, the decision record, written: `docs/decisions/ADR-2026-12-06-world-on-device.md` (proposed, 6 December 2026), waiting on the coordinator and the owner's summary before anything is built. `src/render/tier0/**` is this stream's from 6 December (from artwork). Stage 1, the gap, below.
 
 How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadilly ×10, the Hope Valley ×2, Dawlish ×2) rendered as the golden tool does (640 × 360, Low, the phone's way), once from the built tiles and once with the same journeys forced to tier 0 (`tier: 0`, as the skeleton import gives a line: the world by rule from OpenFreeMap and the AWS terrain), each tier-0 shot compared with its built one by the golden tool's block SSIM; the bytes each journey fetched, by host; and the terrain sources sampled against the built 2 m LIDAR fine tiles and rail levels at the same points.
 
@@ -32,7 +32,7 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Next
 
-- Stage 2: a decision record (docs/decisions/) proposing what's built on the device (Mapterhorn terrain, OpenFreeMap or Overture buildings and cover, the rules) and what small per-line detail pack, if any, is still hosted (building heights and roofs, trees, walls), the phone budget (bytes, requests, settle time), and how built tiles are retired line by line with golden views as the proof. Waiting on the coordinator's word before writing it.
+- Once the record is accepted: stage A (tier 0's streaming to the gate: one set of map tiles, only what's drawn, the ride's tiles kept, a settled signal, the `fetch` check group), then B (Mapterhorn terrain for tier 0), then C (a built line's fine terrain from it behind a flag, the Hope Valley first).
 
 ## Suggestions
 
