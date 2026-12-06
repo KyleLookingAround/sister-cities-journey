@@ -638,7 +638,10 @@ export class BuildingsLayer {
         const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, w = hash(z * 0.7, x * 1.1), sp = list[b + 6]!;
         // each species its own crown: its depth and width for the tree's height and spread, a little more or less each
         // and its age: a young tree (under about 12 m) narrower for its height than a grown one
-        const c0 = crownOf(sp, ht, r), ch = c0.ch * (0.92 + hash(x * 0.9, z) * 0.16), rr = c0.rr * (0.88 + w * 0.24) * (0.78 + 0.22 * Math.min(1, ht / 12));
+        // varied more tree by tree than species by species (about a quarter either way); a broadleaf standing alone shows
+        // its trunk, its crown starting 1.5 to 3 m up, while a wood's clumps come fuller down
+        const u = 0.8 + hash(x * 0.9, z) * 0.45, c0 = crownOf(sp, ht, r), sh0 = SHAPES[sp]!, clear = sh0.cone || r >= UNDER ? 0.5 : 1.5 + hash(z * 1.7, x) * 1.5;
+        const ch = Math.min(c0.ch * (0.9 + u * 0.12), Math.max(1, ht - clear)), rr = c0.rr * u * (0.78 + 0.22 * Math.min(1, ht / 12));
         V.set(x, list[b + 1]! + ht - ch / 2, z); E.set((hash(x, z * 1.3) - 0.5) * 0.12, w * 6.28, (hash(z, x * 1.3) - 0.5) * 0.12); Q2.setFromEuler(E);
         S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
         M4.compose(V, Q2, S); im.setMatrixAt(j, M4);
@@ -667,10 +670,28 @@ export class BuildingsLayer {
   /** A tree's colour by its species on the journey's date: a broadleaf's (and a larch's) by the season, holm oak and
    *  olive a grey-green all year, a pine's blue-green, a spruce's dark. */
   private treeColour(sp: number, x: number, z: number, y: number): THREE.Color {
-    if (sp === SP.spruce) return this.leafEver;
-    if (sp === SP.pine) return TOP.copy(this.leafEver).lerp(this.leafA, 0.25);
-    if (sp === SP.holm) return TOP.copy(this.leafA).lerp(this.leafEver, 0.35);
+    const g = this.crownGreens(x, z);
+    if (sp === SP.spruce) return g.spruce;
+    if (sp === SP.pine) return g.pine;
+    if (sp === SP.holm) return g.holm;
     return this.autumn(x, z, y);
+  }
+  /** The greens of the crowns at a point, from the region's grass there (src/render/land.ts, docs/ART.md: trees and
+   *  ground read as one picture), by 5 km square: a broadleaf in leaf about 0.72 of the grass's brightness and no more
+   *  saturated (a little cooler in the north), a duller one once the autumn has begun, a spruce half the grass and
+   *  bluer, a pine 0.6 and bluer, holm oak and olive a grey-green, fresh spring leaf near the grass itself. */
+  private greens = new Map<string, { summer: THREE.Color; dull: THREE.Color; fresh: THREE.Color; spruce: THREE.Color; pine: THREE.Color; holm: THREE.Color }>();
+  private crownGreens(x: number, z: number) {
+    const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let g = this.greens.get(k);
+    if (!g) {
+      const grass = groundColours(this.landAt(x, z)).grass, north = Math.max(0, Math.min(1, (this.lat0 - z / 111320 - 50) / 8));
+      const summer = grass.clone().multiplyScalar(0.72).offsetHSL(0.012 * north, -0.04, 0);
+      g = { summer, dull: summer.clone().offsetHSL(-0.01, -0.06, 0.01), fresh: grass.clone().multiplyScalar(0.95).lerp(this.leafSpring, 0.35),
+        spruce: grass.clone().multiplyScalar(0.5).offsetHSL(0.04, -0.06, 0), pine: grass.clone().multiplyScalar(0.6).offsetHSL(0.03, -0.1, 0),
+        holm: grass.clone().multiplyScalar(0.7).offsetHSL(0, -0.18, 0.01) };
+      this.greens.set(k, g);
+    }
+    return g;
   }
   /** A broadleaf's colour for the season where it stands (src/sim/foliage.ts): bare twigs; or in leaf, turned bronze,
    *  rust or gold by the share turned, else green, fresher just after leaf-out. */
@@ -678,8 +699,9 @@ export class BuildingsLayer {
     const f = this.foliage(z, y), w = hash(x * 0.37, z * 0.53);
     if (w >= f.leaf) return this.leafBare;
     if (hash(z * 0.91, x * 0.47) < f.turn) { const t = hash(x * 0.13, z * 0.71); return t < 0.45 ? this.leafBronze : t < 0.75 ? this.leafRust : this.leafGold; }
-    // summer's deep green, duller once the autumn has begun, fresher just after leaf-out
-    return this.leafMix.copy(f.turn > 0.05 ? this.leafA : this.leafSummer).lerp(this.leafSpring, f.fresh * 0.8);
+    // summer's deep green, duller once the autumn has begun, fresher just after leaf-out (from the grass where it stands)
+    const g = this.crownGreens(x, z);
+    return this.leafMix.copy(f.turn > 0.05 ? g.dull : g.summer).lerp(g.fresh, f.fresh * 0.8);
   }
   private hedgeMesh(list: number[]): THREE.Mesh | null {
     if (!list.length) return null;
