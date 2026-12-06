@@ -77,7 +77,8 @@ Water sits at its own level (the junctions stream's tier-0 levelling); never pal
 From the region's pack and era: wall material and colour, roof material and tone, window size and rhythm, sills and
 lintels, doors (artwork's painted doors, shutters and window boxes), bays and chimneys where the pack says so. A
 street repeats its type but not its every detail (`src/render/world/facade.ts`): each house (along a terrace, each
-front) takes an era by its own hash, tall sashes with a meeting rail and a stone lintel (half), wide casements with a
+front) takes an era by its own hash, leaning by the house's form (a terrace mostly sashes, a semi or a hipped roof
+mostly casements, as the gardens' walls and hedges do), tall sashes with a meeting rail and a stone lintel (half), wide casements with a
 mullion, or a modern picture window, each a little larger or smaller than the next; its brick or render a shade off its
 neighbour's, and its roof a shade off the next building's. Close up a pitched roof shows its courses (a row of
 slates or tiles every 13 cm of rise, joints staggered, each a touch lighter or darker), and a blank wall 12 m long or
