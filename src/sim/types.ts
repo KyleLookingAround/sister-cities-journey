@@ -565,6 +565,8 @@ export interface CorridorDef {
   /** 0 for a skeleton line (track, stations, speeds, wires, tunnels and viaducts, nothing built round it; expanded
    *  from its compact form by src/sim/skeleton.ts): a journey on it is drawn by rule (RouteDef.tier). */
   tier?: number;
+  /** Measured in the route's frame from another region's (src/sim/skeleton.ts, reframe): drawn by rule, not cut again. */
+  reframed?: boolean;
   paths: Record<string, CorridorPathDef>;
   /** Measured along the reference path; each path says where they fall on its own track (featureAt). */
   features: FeatureDef[];
@@ -631,6 +633,8 @@ export interface PatternDef {
   announcements?: AnnouncementDef[];
   /** Its times were worked out with its dull stretches condensed (src/sim/condense.ts), so the sim condenses them too. */
   condense?: boolean;
+  /** The least a passenger rides it, minutes: a sleeper sells no short hops, so the planner never takes one a stop or two. */
+  minRide?: number;
   timesNote?: string;
 }
 
@@ -709,6 +713,8 @@ export interface SkeletonPatternDef {
   lang?: string;
   /** Its times were worked out with its long stretches condensed (src/sim/condense.ts), so the sim condenses them too. */
   condense?: boolean;
+  /** The least a passenger rides it, minutes (a sleeper's). */
+  minRide?: number;
   note?: string;
 }
 

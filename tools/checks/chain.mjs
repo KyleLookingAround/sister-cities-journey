@@ -1,9 +1,10 @@
 // A journey of several legs ridden to the end (src/sim/legs.ts, Trip): London Euston to Paris Gare du Nord (the walk to
-// St Pancras, then the Eurostar) and London Euston to Waterloo (Tube rides with walks out of sight between them), at
+// St Pancras, then the Eurostar), London Euston to Waterloo (Tube rides with walks out of sight between them), and from
+// Manchester onto a line built in another region's frame (Stockport to Paris), at
 // 16x. Each step hands over to the next (the last half minute of each played), every train after a walk leaves (it
 // isn't waiting for one that has gone), the walk's card clears once the train is under way, and the arrival card shows;
 // and no errors (the shader of the street lamps' pools among them). A shot of each end in build/check/.
-// Covers: src/sim/legs.ts src/sim/network.ts src/render/legs.ts src/render/world/lamps.ts
+// Covers: src/sim/legs.ts src/sim/network.ts src/sim/skeleton.ts src/render/legs.ts src/render/world/lamps.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
@@ -60,6 +61,10 @@ export default async function ({ open, ok, side, out }) {
           if (!moved) { stuck = { step: i, kind: steps[i], snap: await page.evaluate(() => { const s = window.__journey.snapshot(); return { phase: s.phase, visible: s.visible, clock: s.clock, step: window.__journey.step }; }) }; break; }
           // a train after a walk: under way within a minute of journey time, the walk's card cleared
           if (steps[i] === 'walk' && steps[i + 1] === 'rail') {
+            // (a train some way off, a real wait at the change, is joined just before it leaves: one that has gone would
+            // show as its first call before the step's start, which the chain tests rule out)
+            await page.waitForFunction(i => window.__journey.step > i, i, { timeout: 60000, polling: 250 }).catch(() => {});
+            await page.evaluate(() => { const j = window.__journey, d = j.stops()[0]?.dep ?? 0; if (Number.isFinite(d) && d - j.t > 60) j.jumpTo(d - 20); });
             const going = await page.waitForFunction(() => { const s = window.__journey.snapshot(); return s.v > 0.5 && s.visible; }, null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
             const card = await page.evaluate(() => window.__journey.legs().caption);
             cards.push({ step: i + 1, going, card });
@@ -84,5 +89,8 @@ export default async function ({ open, ok, side, out }) {
   await side(
     () => ride('london-euston', 'paris-gare-du-nord'),
     () => ride('london-euston', 'london-waterloo'),
+    // (a line built in another region's frame, measured in Manchester's: the Eurostar; Manchester to Fürth, onto Nuremberg's
+    // line, rides end to end in the europe group)
+    () => ride('stockport', 'paris-gare-du-nord'),
   );
 }
