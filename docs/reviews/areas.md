@@ -267,3 +267,19 @@ The Outside camera clear of tree crowns, as of the ground.
 ### Checks
 
 `npm run rules`, `npm test` (284 pass), `npm run build`. No code changed this round (the shot tool's moments only).
+
+## Round 8 (6 December 2026)
+
+Nothing new on the coordinator's branch since round 7, so this round took the planned look at the Dawlish sea wall:
+`review-dawlish-wall-left`, `-right` and `-outside` (25 s before Dawlish Water, from the seat looking each way and from
+high).
+
+### Found
+
+- **Built lines draw no sea** (high). At Dawlish, where the line runs on the sea wall, both windows show grass and the
+  town, and from high there is no water at all. Nothing in `tools/osm-to-world.mjs` or the renderer reads OSM's
+  `natural=coastline`: OSM maps the sea only as coastline ways (land on their left), never as a water polygon, so every
+  built line by the sea (Dawlish, the Cumbrian and Fife coasts, Calais, the Languedoc's lagoon shores where they're
+  coastline) has land where the sea is. Rule: close each world square's coastline ways against the square's edge into
+  sea polygons (the land on the left), drawn as water cover at sea level, and the same for tier 0 (round 2's
+  proposal). Owner: junctions (world tiles), and skeleton-europe for tier 0. Sent to the coordinator to pass on.
