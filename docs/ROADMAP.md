@@ -238,6 +238,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Wit and rivalries** (6 December 2026, relayed by the coordinator): "or witty, or maybe some of the characters don't like each other and that can have interactions" (`docs/IDEAS.md`, Story mode, the standing cast).
 - **The whole cast in ordinary journeys** (6 December 2026, relayed by the coordinator): "yeah they can all be on the regular, not just the funny ones."
 - **Contributing** (6 December 2026, relayed by the coordinator): "also I guess for people to contribute if they have their own ideas they will have to a pull request or they can submit an idea or bug too" (`docs/IDEAS.md`, Large ideas, Contributing).
+- **Uses beyond games** (6 December 2026): "what else could the platform be used for (not just a game)" (`docs/IDEAS.md`, Making it a platform, Uses beyond games).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Streaming the journey (the owner, 30 November 2026)
@@ -266,7 +267,7 @@ Until answered, the work takes the default given.
 16. **The platform: which second game first?** Story mode (already wanted), or another on the same base (a cab ride, a spotting or geography game, a dispatcher puzzle, a walking explorer, The Commute's tycoon)? Default: story mode first, built as the first mode through the boundary.
 17. **One site or several?** One site with a mode picker, or separate sites on a shared base? Default: one site with a mode picker until a game needs its own.
 18. **Modes from outside?** May others outside the project build modes on the base? Default: not until the boundary and the packs' format are documented.
-19. **A non-game use first?** Which, if any, is worth a first slice: journey previews (seeing a station, platform and change before a real trip, with step-free routes), teaching along lines, relaxation and sleep rides, slow-TV films, previews for operators and tourism, a what-if viewer for new lines, or accessibility rehearsal? Default: none yet; journey previews first if one, as they reuse the walk in and the planner as they are.
+19. **A non-game use first?** Which, if any, is worth a first slice (the full list in `docs/IDEAS.md`, Uses beyond games, adds travel training, "how to get to us", driver route learning, planning consultations, a mappers' viewer, lofi streams, exercise rides and more): journey previews (seeing a station, platform and change before a real trip, with step-free routes), teaching along lines, relaxation and sleep rides, slow-TV films, previews for operators and tourism, a what-if viewer for new lines, or accessibility rehearsal? Default: none yet; journey previews first if one, as they reuse the walk in and the planner as they are.
 20. **Funding: which route first?** A supporter link, commissions and grants, packaged editions, paid real posters, prints, or slow-TV video? Default: a supporter link with credits first, as it needs nothing else built.
 21. **Marketing channels.** Which (e.g. YouTube Shorts, TikTok, Instagram, Bluesky, Reddit's rail communities)? Default: the owner chooses; one or two to start.
 22. **Who presses post?** The owner approving each post, or posting automatically once the format is trusted? Default: owner-approved.

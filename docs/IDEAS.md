@@ -63,6 +63,33 @@ How the platform idea above could be built, in pieces that each help Window Seat
 - **Data first, code later**: outside contributors add data (stories, packs, cast, lines) from the start; code modes from outside only after review, never loaded from elsewhere at runtime.
 - **A mode gallery**: the start screen shows the modes with who made them, the first party's first.
 
+**Uses beyond games** (the owner, 6 December 2026: "what else could the platform be used for (not just a game)"). Beyond the ones already listed (journey previews, teaching, relaxation and sleep rides, slow TV, previews for tourism and operators, a what-if viewer for new lines, accessibility rehearsal):
+
+- *Travel and access*
+  - **Travel training**: councils and charities teach people with learning disabilities, autism or dementia to make a journey on their own; rehearsing the real route first, station by station, at their own pace.
+  - **"How to get to us"**: a hotel, venue, hospital or stadium sends visitors a ride from the nearest station to its door; match days and festivals send fans the way in.
+  - **Disruption explained**: where to find the replacement coach, which platform the diverted train leaves from, shown on the real station.
+  - **The commute from a house**: estate agents and people moving see the daily journey from a street before they buy or rent.
+- *Work and planning*
+  - **Route learning for drivers**: drivers learn a route's signals, speed boards, gradients and stations from a cab view built from the map (operators use filmed cab rides for this today).
+  - **Planning consultations**: a proposed building, wind farm, bridge or reopened station shown in place, seen from the train and the platform, for the people who'll live with it.
+  - **Station drills**: staff rehearse evacuation routes and crowd flows through a station's mapped ways.
+  - **Location scouting**: film and TV crews preview a line's views and stations before a shoot.
+- *Map and data*
+  - **A quality viewer for mappers**: OpenStreetMap volunteers see their railway, stations and buildings in 3D and find what's wrong (Fix it at the source).
+  - **Step-free audits**: each station's step-free routes from OSM's wheelchair and lift tags, shown and checked, gaps sent back to the map.
+  - **Synthetic views for research**: labelled views along real lines for research on rail vision, under the data's licences.
+- *Media and wellbeing*
+  - **Lofi window streams**: a 24-hour live stream of a journey with calm sound, a hugely popular genre, made by the tools.
+  - **A virtual window**: a live journey as a video-call background or a screen in a windowless room.
+  - **Audiobook rides**: a book read aloud while the journey it describes plays (public domain texts first).
+  - **Exercise rides**: a treadmill or exercise bike paired with a journey or an old railway path, the speed set by your pace.
+  - **Reminiscence**: the lines people remember, as they were (the network through time), for dementia care and family history: the journey a grandparent made.
+  - **Relive a trip**: replay a journey you took, on its date, with its season.
+- *Learning*
+  - **Language learning on real journeys**: announcements, signs and overheard lines in the language you're learning, with the phrasebook.
+  - **How railways work**: signals, junctions, gradients, electrification and timetables explained along a real line.
+
 **First steps, in order**
 1. A decision record for the base and mode boundary and the mode interface.
 2. Move Window Seat behind that interface with no change a player can see (the golden views prove it).
