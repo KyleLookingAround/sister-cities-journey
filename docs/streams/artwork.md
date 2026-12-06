@@ -25,6 +25,7 @@ Stage 1 (30 November): the poster design system, graffiti's forms and crews, mur
 
 ## Next
 
+- Stations' and tram stops' shelters: the hook is in (`dressShelters`, src/main.ts) and does nothing until trams' 9c0f830 (shelter frames in src/render/stations.ts) reaches the base; then look at a tram stop's shelter.
 - `art-adshel`'s Outside camera stands inside the shelter: find a better frame for it.
 - Fürth's and Heilbronn's street art: Bavaria's and Baden-Württemberg's extracts aren't on OpenStreetMap France's server.
 - The `art-levenshulme-*` and `art-approach-*` frames look across parks and the station throat; the houses there stand beyond 80 m. Better frames, or a longer reach for big walls (gable murals) if the budget allows.
