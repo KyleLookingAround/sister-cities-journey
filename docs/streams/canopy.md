@@ -6,11 +6,13 @@
 - **Fences, walls and gardens** (30 November 2026): OSM's barriers and the canopy's hedges in the tiles, the rest by rule from the style packs (`src/render/world/bounds.ts`; docs/DATA.md, Fences, walls and hedges). Gardens stop at the railway's edge, at a boundary already there and at mapped open land; panels follow the ground.
 - **Trees by kind** (6 December 2026, from the trailer review's second item): each tree's species by rule from the region's pack (`build.trees`: `broad` and `conifers` weights; willow by mapped water; poplars along roads and rivers where the region plants them), drawn as its own proportions of a few shared crowns (`src/render/trees.ts`): a clump of lobes for the broadleaves and Scots pine, a cone in tiers for spruce and larch, so the variety costs no draw calls and each crown costs the faces the single ball it replaced did (80 near, 320 near on High, 16 far). Young trees are slimmer; a wood's biggest clumps have an understorey shrub at their edge (near, on High). Season and snow are the climate stream's (`src/sim/foliage.ts`, the weathered materials).
 
+- **Hedgerow standards, field gates, a cheaper bare crown** (6 December 2026): a tree standing on a hedge is a standard (oak or ash most often, crown clear above the hedge); hedges laid by rule have a tree every `fields.treeEvery`; each rule field has a five-bar gate in its edge nearest a street. A bare tree's twig haze is 20 faces (was 80): 37k triangles back at Levenshulme desktop-high, 33k on phone-low, for the trams' parked cars.
+
 ## Next
 
-- Hedgerow trees standing out of the hedges where the canopy map shows a crown on a field edge (now they're crowns like any other).
-- The far crowns as impostors if the merged far sets ever need it; at 16 faces a crown they're within budget for now.
-- Gates and stiles; garden kinds by the houses' age.
+- Stiles, and gates in mapped hedges and walls: both need OSM's nodes (barrier=gate, stile) and footpaths in the tiles, a re-upload with the junctions stream.
+- Far crowns as impostors: at Levenshulme the far trees are about 32k triangles of 1.47M, so they'd give back 20k at most; not worth it yet.
+- Garden kinds by the houses' age.
 
 ## Found
 
