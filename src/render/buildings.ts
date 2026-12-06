@@ -93,6 +93,8 @@ const HEDGE = 7, HEDGE_STEP = 10, HEDGE_WIDTH = 1.3;
 
 /** The real buildings, trees, hedges and cover, as the page draws them. */
 export class BuildingsLayer {
+  /** The passenger's line runs on the roads (a bus or a tram): the map's road bridges it runs along are drawn. */
+  onRoads = false;
   readonly group = new THREE.Group();
   readonly material = weathered(facadeMaterial());
   /** Leafy crowns, smooth and lit from above: a little darker underneath (crownMaterial). */
@@ -247,7 +249,7 @@ export class BuildingsLayer {
       let mx = 0, mz = 0; const n = pier.ring.length / 2; for (let k = 0; k < n; k++) { mx += pier.ring[k * 2]! / n; mz += pier.ring[k * 2 + 1]! / n; }
       if (Math.floor(mx / SQUARE) === si && Math.floor(mz / SQUARE) === sj) drawPier(b, pier.ring, pier.deck, (x, z) => h.heightAt(x, z));
     }
-    for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip);
+    for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip, 'road', this.onRoads);
     for (const br of sq.others ?? []) { const st = this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges; drawBridge(b, br, (x, z) => h.heightAt(x, z), br.kind === 'w' ? st?.water ?? 'stone' : st?.rail ?? 'steel', skip, br.kind === 'w' ? 'water' : 'ballast'); }
     return b.empty ? null : b.geometry();
   }
@@ -549,6 +551,18 @@ export class BuildingsLayer {
       const t = top ?? c, q = [b.v(ax + nx, a1, az + nz, t), b.v(bx + nx, b1, bz + nz, t), b.v(bx - nx, b1, bz - nz, t), b.v(ax - nx, a1, az - nz, t)];
       b.quad(q[0]!, q[1]!, q[2]!, q[3]!, 0, 1, 0);
     };
+    // a wall narrowing as it rises (w0 wide at its foot, w1 at its top), coloured c0 at the foot to c1 at the top; its top
+    // left open (a cope sits on it)
+    const battered = (ax: number, az: number, bx: number, bz: number, w0: number, w1: number, a0: number, a1: number, b0: number, b1: number, c0: THREE.Color, c1: THREE.Color) => {
+      const L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, ux = -dz, uz = dx, f = w0 / 2, t = w1 / 2, lean = (w0 - w1) / 2 / Math.max(0.1, a1 - a0);
+      for (const s of [1, -1]) {
+        const p = [b.v(ax + ux * f * s, a0, az + uz * f * s, c0), b.v(bx + ux * f * s, b0, bz + uz * f * s, c0), b.v(bx + ux * t * s, b1, bz + uz * t * s, c1), b.v(ax + ux * t * s, a1, az + uz * t * s, c1)];
+        b.quad(p[0]!, p[1]!, p[2]!, p[3]!, ux * s, lean, uz * s);
+      }
+      // its ends (tri faces each the way it's told, so the order round the end doesn't matter)
+      for (const [x, z, y0, y1, s] of [[bx, bz, b0, b1, 1], [ax, az, a0, a1, -1]] as const)
+        b.quad(b.v(x + ux * f, y0, z + uz * f, c0), b.v(x - ux * f, y0, z - uz * f, c0), b.v(x - ux * t, y1, z - uz * t, c1), b.v(x + ux * t, y1, z + uz * t, c1), dx * s, 0, dz * s);
+    };
     for (let k = 0; k < list.length; k += BOUND) {
       const ax = list[k]!, az = list[k + 1]!, bx = list[k + 2]!, bz = list[k + 3]!, ya = list[k + 4]!, yb = list[k + 5]!, ht = list[k + 6]!, kind = BOUND_KINDS[list[k + 7]!]!;
       const L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bz - az, bx - ax);
@@ -556,7 +570,14 @@ export class BuildingsLayer {
       const full = (w: number, c: THREE.Color, top: THREE.Color | null, from = -0.3) => slab(ax, az, bx, bz, w, ya + from, ya + ht, yb + from, yb + ht, c, top);
       const tint = 0.9 + hash(ax * 0.13, az * 0.17) * 0.2;
       switch (kind) {
-        case 'd': full(0.6, WALL.copy(C.dry).multiplyScalar(tint), TOP.copy(C.dry).multiplyScalar(tint * 1.08)); break;
+        case 'd': {
+          // battered (0.7 m at the foot, 0.45 under the cope), darker at its foot where it's damp, and a row of upright
+          // cope stones on top, darker still, their line rising and falling a little from length to length
+          const cope = Math.min(0.28, ht * 0.25), ja = (hash(ax * 0.31, az * 0.29) - 0.5) * 0.12, jb = (hash(bx * 0.31, bz * 0.29) - 0.5) * 0.12;
+          battered(ax, az, bx, bz, 0.7, 0.45, ya - 0.3, ya + ht - cope, yb - 0.3, yb + ht - cope, FOOT.copy(C.dry).multiplyScalar(tint * 0.72), WALL.copy(C.dry).multiplyScalar(tint));
+          slab(ax, az, bx, bz, 0.4, ya + ht - cope, ya + ht + ja, yb + ht - cope, yb + ht + jb, TOP.copy(C.dry).multiplyScalar(tint * 0.78), COPING.copy(C.dry).multiplyScalar(tint * 0.7));
+          break;
+        }
         case 's': case 'r': full(0.45, WALL.copy(C.stone).multiplyScalar(tint), C.coping); break;
         case 'b': full(0.3, WALL.copy(C.brick).multiplyScalar(tint), C.coping); break;
         case 'n': full(0.3, WALL.copy(C.render).multiplyScalar(tint), C.coping); break;
@@ -1056,4 +1077,4 @@ function smooth(g: THREE.BufferGeometry, amount: number): THREE.BufferGeometry {
   }
   g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g;
 }
-const WALL = new THREE.Color(), TOP = new THREE.Color(), COPING = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
+const WALL = new THREE.Color(), TOP = new THREE.Color(), FOOT = new THREE.Color(), COPING = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();

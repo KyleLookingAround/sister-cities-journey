@@ -395,3 +395,37 @@ Looked at while hunting for it, and left with junctions (the world squares, `too
   deck (low, painted, light roofs) would fix it everywhere. Owner: junctions.
 - **Blackpool tram's front seat** (round 11, still): looking out sideways at Central Pier shows the solid side panel.
   Owner: trams.
+
+## Round 13 (6 December 2026)
+
+Asked by the coordinator from the first golden-view run (`node tools/golden.mjs`, docs/REVIEW-TOOLS.md): the Albula's
+January white-out, a grey slab in a field after Edale, the Kneippallee crossing, and Westminster Bridge's bare deck.
+Every golden view rendered on this branch before and after.
+
+### Fixed
+
+- **A long tunnel's windows showed daylight** (the Albula's January views). Both views were inside the 5.9 km Albula
+  tunnel: golden plays the journey without the walk-in, so `frac 0.75` and `0.8` fall 20 s and 4 min into it. In a
+  tunnel the world is hidden and the fog turns dark, but the sky dome and clouds are drawn without fog and stayed lit,
+  so the seat window filled with a bright sky. Now the sky goes whenever the world does (`Sky.shown`), and a tunnel is
+  dark through the glass on every line. From alongside, the train 675 m under the mountain showed only the snowy
+  hillside above in falling snow, which is right. Both views moved into open snow (`albula-winter-seat` at Preda + 25 s,
+  `albula-winter-along` on Albula Viaduct III), and their new references accepted: the red train on its viaduct in the
+  snow, and snowfields and conifers from the seat.
+- **The grey slab after Edale** is a mapped dry-stone wall (OSM, 1.2 m, `bounds` d) drawn as a smooth flat-topped box.
+  Dry-stone walls are now drawn as they're built, by rule everywhere: battered from 0.7 m at the foot to 0.45 m under
+  the cope, darker at the foot, and a row of darker upright cope stones on top, their line rising and falling a little
+  from length to length (`src/render/buildings.ts`, boundsMesh). Reference accepted.
+- **Westminster Bridge's bare deck**. The map's road bridges are left out within 15 m of the passenger's line, so as not
+  to double the line's own overbridges, which also left out the bridge the 11 runs along. On a line that runs on the
+  roads (a bus or a tram), a bridge most of whose length is near the line is now drawn with its parapets. Railways keep
+  the old rule: the first try, for every line, put road decks over Piccadilly's platforms and along Stockport Viaduct,
+  and the golden run caught it. Reference accepted: a wide deck with a parapet each side and the river beyond.
+
+### Found
+
+- **Kneippallee: the dark sheet** (medium): the ground itself (the rays hit the fine ground; no mapped area there), a
+  blue-grey that isn't the ploughed field's brown (`--map-field-plough`), reading as tarmac or still water. And no road
+  traffic waits at the barriers. Owners: junctions (the ground), and road traffic's owner.
+- **Golden views changed by other streams' work, not taken here**: the posters and boards at Stockport's subway and
+  concourse, Piccadilly's shed and Heaton Chapel, and Dawlish's water. For the coordinator's retake.
