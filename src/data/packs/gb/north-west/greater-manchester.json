@@ -14,9 +14,9 @@
     "bee"
   ],
   "density": {
-    "cutting": 0.3,
+    "cutting": 0.42,
     "bridge": 0.8,
-    "terrace": 0.24
+    "terrace": 0.34
   },
   "uses": {
     "cutting": {
