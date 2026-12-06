@@ -10,7 +10,7 @@
 // A later route chains legs: each leg's Journey starts where the last one's passenger stood (alight, walk, wait,
 // board), and a connection is missed when the next leg's train leaves before the walk ends. This slice rides one leg.
 import { rand } from './random.ts';
-import { Track, lineSpeed, sideOf } from './route.ts';
+import { Track, lineSpeed, sideOf, speedIndex } from './route.ts';
 import { Condensed, darkSpans } from './condense.ts';
 import { borderWords, countryOfLang, langOf } from './borders.ts';
 import { timeChangeWords } from './zones.ts';
@@ -364,9 +364,10 @@ export class Journey {
 
   /** The lowest line speed over the train's length with its middle at s, m/s. */
   private limitOver(s: number): number {
-    const a = s - this.length / 2, b = s + this.length / 2;
+    const a = s - this.length / 2, b = s + this.length / 2, sp = this.leg.speeds;
     let v = Math.min(lineSpeed(this.leg, a), lineSpeed(this.leg, s));
-    for (const [from, mph] of this.leg.speeds) if (from > a && from <= b) v = Math.min(v, mph * MPH);
+    // (the runs starting under the train, found by halving: a long line has thousands)
+    for (let i = speedIndex(sp, a) + 1; i < sp.length && sp[i]![0] <= b; i++) if (sp[i]![0] > a) v = Math.min(v, sp[i]![1] * MPH);
     return v;
   }
 
@@ -390,14 +391,14 @@ export class Journey {
     // distances ahead as the train feels them: less what a seam leaves out, each stretch over its hurry (condense.ts)
     const C = this.condensed, P = (x: number) => (C ? C.played(x) : x), go = (x: number, d: number) => (C ? C.advance(x, d) : x + d);
     const P1 = P(s1), limits = this.leg.speeds.filter(([from]) => from <= s1 + this.length).map(([from, mph]) => [P(from), mph * MPH] as const);
+    let k = 0;
     for (let n = 0; n < 400000; n++) {
       // look ahead from where the front will be: every drop in the limit before the stop, and the stop itself
       const sNext = go(s, v * DT), front = P(sNext) + this.length / 2;
       let allowed = this.limitOver(sNext) * ease;
-      for (const [pf, lim] of limits) {
-        if (pf <= front || pf - front > LOOK) continue;
-        allowed = Math.min(allowed, Math.sqrt(lim ** 2 + 2 * BRAKE * (pf - front)));
-      }
+      // (the limits are in order and the front only moves on: a pointer to the first ahead of it, not a sweep of them all)
+      while (k < limits.length && limits[k]![0] <= front) k++;
+      for (let i = k; i < limits.length && limits[i]![0] - front <= LOOK; i++) { const [pf, lim] = limits[i]!; allowed = Math.min(allowed, Math.sqrt(lim ** 2 + 2 * BRAKE * (pf - front))); }
       allowed = Math.min(allowed, Math.sqrt(2 * BRAKE * Math.max(0, P1 - P(sNext))));
       const acc = Math.min(ACCEL, (this.unit.power ?? POWER) / Math.max(v, 0.1));
       v = v < allowed ? Math.min(allowed, v + acc * DT) : Math.max(allowed, v - BRAKE_MAX * DT, 0);

@@ -91,9 +91,14 @@ export function sideOf(track: Track, x: number, z: number): 'left' | 'right' {
 const MPH = 0.44704;
 /** The line speed at chainage s, m/s. */
 export function lineSpeed(leg: RailLegDef, s: number): number {
-  let mph = leg.speeds[0]?.[1] ?? 40;
-  for (const [from, v] of leg.speeds) { if (from <= s) mph = v; else break; }
-  return mph * MPH;
+  const sp = leg.speeds, i = speedIndex(sp, s);
+  return (i < 0 ? sp[0]?.[1] ?? 40 : sp[i]![1]) * MPH;
+}
+/** The index of the last speed run starting at or before s (-1 if none): by halving, a long line has thousands. */
+export function speedIndex(sp: [number, number][], s: number): number {
+  let lo = 0, hi = sp.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (sp[m]![0] <= s) lo = m + 1; else hi = m; }
+  return lo - 1;
 }
 
 /** The ids of the trains a rail leg offers, the default first (just the leg's own id if it lists none). */

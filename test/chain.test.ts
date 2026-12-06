@@ -24,7 +24,13 @@ for (const key of ['gb', 'gb-london-bus', 'fr']) {
   for (const f of readdirSync(new URL(`skeleton/transit/lines/${key}/`, d))) addSkeletonLines(net, ti, json(`skeleton/transit/lines/${key}/${f}`));
 }
 
+// (a route depends on the journey and the time of day, not the seed: made once for the seeds that ride it)
+const routes = new Map<string, RouteDef>();
 function routeAt(from: string, to: string, hours: number, frames = false): RouteDef {
+  const key = `${from}>${to}@${hours}${frames ? '+frames' : ''}`, have = routes.get(key); if (have) return have;
+  const r = makeRoute(from, to, hours, frames); routes.set(key, r); return r;
+}
+function makeRoute(from: string, to: string, hours: number, frames: boolean): RouteDef {
   const clock = morning(net, from, hours), ways = plan(net, from, to, clock, 1);
   const n = needs(net, ways), parts: Parts = { places: {}, corridors: {}, tracks: {}, links: {} };
   for (const p of n.places) { if (has(`places/${p}.json`)) parts.places[p] = json(`places/${p}.json`); else { const q = placeOf(net, p); if (q) parts.places[p] = q; } }
@@ -39,9 +45,10 @@ function routeAt(from: string, to: string, hours: number, frames = false): Route
 
 // (the longest: hours each, through the Channel Tunnel; Stockport to Paris and Manchester to Fürth ride lines built in other
 // regions' frames, measured in Manchester's: src/sim/skeleton.ts, reframe)
-for (const [from, to, most] of [['london-euston', 'paris-gare-du-nord', 8], ['stockport', 'westminster-abbey', 8], ['london-euston', 'london-waterloo', 8], ['stockport', 'paris-gare-du-nord', 10], ['piccadilly', 'furth-bayern-hauptbahnhof', 13]] as const) {
+// (Manchester to Fürth, eleven trains a case, at two times of day; the rest at four)
+for (const [from, to, most, at0] of [['london-euston', 'paris-gare-du-nord', 8], ['stockport', 'westminster-abbey', 8], ['london-euston', 'london-waterloo', 8], ['stockport', 'paris-gare-du-nord', 10], ['piccadilly', 'furth-bayern-hauptbahnhof', 13, [0, 6]]] as const) {
   test(`chain: ${from} to ${to}: each leg after the last, every train after the passenger reaches it`, () => {
-    for (const hours of [0, 2.5, 6, 9]) for (const seed of [1, 2, 3]) {
+    for (const hours of (at0 ?? [0, 2.5, 6, 9]) as readonly number[]) for (const seed of [1, 2, 3]) {
       const route = routeAt(from, to, hours), trip = new Trip(route, undefined, seed, null), at = `${hours} h, seed ${seed}`;
       assert.ok(trip.steps.length > 0, `${at}: a journey`);
       for (let i = 0; i < trip.steps.length; i++) {

@@ -560,7 +560,8 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   // and the trains the ways ride that start on a corridor outside the route (a Sheffield train through Stockport on to
   // Oxford Road, for a journey from Stockport): the planner rode them, so the legs must offer them
   const ridden = new Set(ways.flatMap(w => w.rides.map(r => r.trip.replace(/-\d{4}$/, ''))));
-  for (const d of timetable(net, t0, t1, seed, undefined, zone)) if (ridden.has(d.pattern.id) && !deps.some(x => x.id === d.id)) deps.push(d);
+  // (only the patterns ridden: the whole network's day is hundreds of thousands of departures)
+  for (const d of timetable({ ...net, patterns: net.patterns.filter(p => ridden.has(p.id)) }, t0, t1, seed, undefined, zone)) if (!deps.some(x => x.id === d.id)) deps.push(d);
   deps.sort((a, b) => a.dep - b.dep || (a.id < b.id ? -1 : 1));
   const legs: LegDef[] = [], seen = new Map<string, RailLegDef>();
   const span = (d: Departure, a: string, b: string): [number, number] => { const i = d.calls.findIndex(c => c.place === a); return [i, i >= 0 ? d.calls.findIndex((c, k) => k > i && c.place === b) : -1]; };
