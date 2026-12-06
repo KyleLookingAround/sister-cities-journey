@@ -108,7 +108,7 @@ async function overpass(q) {
     lastQuery = Date.now();
     const r = await fetch(OVERPASS, { method: 'POST', headers: { 'user-agent': UA, 'content-type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) }).catch(() => null);
     if (r?.ok) { const t = await r.text(); try { return JSON.parse(t); } catch { /* a timeout page: try again */ } }
-    if (tries >= 5) throw new Error(`Overpass: ${r?.status}`);
+    if (tries >= 9) throw new Error(`Overpass: ${r?.status}`);
     await new Promise(res => setTimeout(res, 5000 * (tries + 1)));
   }
 }
