@@ -57,6 +57,7 @@ const BOUND_REACH = { high: 360, low: 160 };   // m from the line: fences, walls
 /** The kinds of boundary a chunk draws (BoundKind, src/render/world/bounds.ts), by their place here; on Low only the
  *  solid ones (no posts). */
 const BOUND_KINDS = 'dsbnrpjlfci', BOUND_LOW = 'dsbnrpji';
+const BAYS_NEAR = 20;      // m from the line: a close-board fence this near is drawn bay by bay with its posts (on High)
 const BOUND = 8;          // numbers a placed boundary segment: x, z at each end, ground y at each end, height, kind
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
 const BIG_TREE = 4;       // m spread: only clumps this wide or wider are drawn far off (on Low beyond the near chunks)
@@ -564,7 +565,8 @@ export class BuildingsLayer {
         for (let k = 0; k < n; k++) {
           const x0 = ax + (bx - ax) * k / n, z0 = az + (bz - az) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, z1 = az + (bz - az) * (k + 1) / n, d = h.rail.distance((x0 + x1) / 2, (z0 + z1) / 2);
           if (d < TREE_CLEAR || d > reach) continue;
-          all.push(x0, z0, x1, z1, h.heightAt(x0, z0), h.heightAt(x1, z1), ht, BOUND_KINDS.indexOf(kind));
+          // a close-board fence by the line is the railway's or a garden's back fence: 2 m at most
+          all.push(x0, z0, x1, z1, h.heightAt(x0, z0), h.heightAt(x1, z1), kind === 'p' && d < RAIL_NEAR ? Math.min(ht, 2) : ht, BOUND_KINDS.indexOf(kind));
         }
       }
     }
@@ -596,7 +598,18 @@ export class BuildingsLayer {
         case 's': case 'r': full(0.45, WALL.copy(C.stone).multiplyScalar(tint), C.coping); break;
         case 'b': full(0.3, WALL.copy(C.brick).multiplyScalar(tint), C.coping); break;
         case 'n': full(0.3, WALL.copy(C.render).multiplyScalar(tint), C.coping); break;
-        case 'p': full(0.06, WALL.copy(C.wood).multiplyScalar(tint), null); break;
+        case 'p': {
+          // close-board: on High and within BAYS_NEAR of the line bay by bay (2.4 m, each board's tone wandering a little)
+          // with a darker post between, else one panel; its top darker either way (the capping rail), so a long run has a
+          // rhythm at 20 to 100 m
+          const n = this.low || this.h.rail.distance((ax + bx) / 2, (az + bz) / 2) > BAYS_NEAR ? 1 : Math.max(1, Math.round(L / 2.4));
+          for (let q = 0; q < n; q++) {
+            const t0 = q / n, t1 = (q + 1) / n, x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0, x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1, y0 = ya + (yb - ya) * t0, y1 = ya + (yb - ya) * t1;
+            slab(x0, z0, x1, z1, 0.07, y0 - 0.3, y0 + ht, y1 - 0.3, y1 + ht, WALL.copy(C.wood).multiplyScalar(tint * (0.92 + hash(x0 * 0.7, z0 * 1.3) * 0.16)), TOP.copy(C.wood).multiplyScalar(0.72));
+            if (!this.low && q) b.box(x0, z0, y0 - 0.3, y0 + ht + 0.04, 0.1, 0.1, yaw, TOP.copy(C.wood).multiplyScalar(0.72), null);
+          }
+          break;
+        }
         case 'j': full(0.05, WALL.copy(C.lath).multiplyScalar(tint), null, 0.1); break;
         case 'c': full(0.03, C.mesh, null); break;
         case 'i': full(0.04, C.railing, null); break;
