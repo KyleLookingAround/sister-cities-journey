@@ -11,7 +11,7 @@
 //   decodeLine / encodeLine        Google's encoded polyline, 1e-5 degrees
 import { toXZ } from './geo.ts';
 import type { PlaceDef,
-  AnnouncementDef, LatLon, CorridorDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonRegionDef,
+  AnnouncementDef, LatLon, CorridorDef, CorridorPathDef, FeatureDef, NetworkDef, PatternDef, PlaceFileDef, SkeletonCorridorDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonRegionDef,
 } from './types.ts';
 
 /** A Google encoded polyline to [lat, lon] points (1e-5 degrees). */
@@ -287,6 +287,36 @@ export function clipSkeleton(c: CorridorDef, from: string, to: string, origin: L
       stations: P.stations.filter(x => (x.at >= lo && x.at <= hi) || x.place === from || x.place === to).map(x => ({ ...x, at: map(x.at) })) } },
     features: c.features.filter(x => x.to > lo && x.from < hi).map(x => ({ ...x, from: map(x.from), to: map(x.to) })),
   };
+}
+
+/** A built corridor from another region, measured in the route's frame (docs/DESIGN.md, The frame): every chainage
+ *  along each path's track mapped from its own frame's (`own`, its region's origin) to the route's (`origin`), so a
+ *  journey from Manchester rides the Eurostar, built in the Channel's frame, with its calls, speeds and features where its
+ *  track is in Manchester's. Its tiles are in its own frame and can't be laid in the route's, so it is drawn by rule like a
+ *  skeleton line (tier 0), its neighbouring lines and signals left out; what its world's region builds isn't seen until
+ *  the view moves between frames at a seam. */
+export function reframe(c: CorridorDef, own: LatLon, origin: LatLon): CorridorDef {
+  const along = (tr: [number, number][], o: LatLon): number[] => { const g = [0]; for (let i = 1; i < tr.length; i++) { const p = toXZ(tr[i - 1]![0], tr[i - 1]![1], o), q = toXZ(tr[i]![0], tr[i]![1], o); g.push(g[i - 1]! + Math.hypot(q.x - p.x, q.z - p.z)); } return g; };
+  const mapper = (tr: [number, number][]) => {
+    const g = along(tr, own), f = along(tr, origin), hi = g[g.length - 1] ?? 0;
+    return (s: number): number => {
+      if (g.length < 2) return s; if (s <= 0) return s; if (s >= hi) return (f[f.length - 1] ?? 0) + (s - hi);
+      let l = 0, h = g.length - 1; while (h - l > 1) { const m = (l + h) >> 1; if (g[m]! <= s) l = m; else h = m; }
+      return f[l]! + (f[h]! - f[l]!) * ((s - g[l]!) / ((g[h]! - g[l]!) || 1));
+    };
+  };
+  const runs = <T>(rs: [number, T][] | undefined, m: (s: number) => number): [number, T][] | undefined => rs?.map(([s, v]): [number, T] => [m(s), v]);
+  const paths: Record<string, CorridorPathDef> = {};
+  let ref = (s: number) => s;
+  for (const [k, P] of Object.entries(c.paths)) {
+    const m = mapper(P.track); if (k === c.ref) ref = m;
+    paths[k] = { ...P, speeds: runs(P.speeds, m)!, ...(P.electrified ? { electrified: runs(P.electrified, m)! } : {}), ...(P.street ? { street: runs(P.street, m)! } : {}),
+      ...(P.profile ? { profile: runs(P.profile, m)! } : {}), stations: P.stations.map(x => ({ ...x, at: m(x.at) })),
+      ...(P.featureAt ? { featureAt: Object.fromEntries(Object.entries(P.featureAt).map(([id, [a, b]]) => [id, [m(a), m(b)] as [number, number]])) } : {}),
+      ...(P.borders ? { borders: P.borders.map(b => ({ ...b, at: m(b.at) })) } : {}) };
+  }
+  const { lines: _l, signals: _s, ...rest } = c;
+  return { ...rest, tier: 0, reframed: true, paths, features: c.features.map(x => ({ ...x, from: ref(x.from), to: ref(x.to) })), ...(c.secrets ? { secrets: c.secrets.map(x => (x.at === undefined ? x : { ...x, at: ref(x.at) })) } : {}) };
 }
 
 /** A skeleton station's file: its name, position, language and settlement, nothing more until it's built. */

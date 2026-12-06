@@ -1,9 +1,10 @@
 // A journey of several legs ridden to the end (src/sim/legs.ts, Trip): London Euston to Paris Gare du Nord (the walk to
-// St Pancras, then the Eurostar) and London Euston to Waterloo (Tube rides with walks out of sight between them), at
+// St Pancras, then the Eurostar), London Euston to Waterloo (Tube rides with walks out of sight between them), and from
+// Manchester onto lines built in other regions' frames (Stockport to Paris, Manchester Piccadilly to Fürth), at
 // 16x. Each step hands over to the next (the last half minute of each played), every train after a walk leaves (it
 // isn't waiting for one that has gone), the walk's card clears once the train is under way, and the arrival card shows;
 // and no errors (the shader of the street lamps' pools among them). A shot of each end in build/check/.
-// Covers: src/sim/legs.ts src/sim/network.ts src/render/legs.ts src/render/world/lamps.ts
+// Covers: src/sim/legs.ts src/sim/network.ts src/sim/skeleton.ts src/render/legs.ts src/render/world/lamps.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
@@ -57,5 +58,8 @@ export default async function ({ open, ok, side, out }) {
   await side(
     () => ride('london-euston', 'paris-gare-du-nord'),
     () => ride('london-euston', 'london-waterloo'),
+    // (lines built in other regions' frames, measured in Manchester's: the Eurostar, and Fürth's line from Nuremberg)
+    () => ride('stockport', 'paris-gare-du-nord'),
+    () => ride('piccadilly', 'furth-bayern-hauptbahnhof'),
   );
 }

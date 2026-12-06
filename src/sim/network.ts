@@ -14,7 +14,7 @@ import type {
   SecretDef, ServiceDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
   TransitMode,
 } from './types.ts';
-import { clipSkeleton } from './skeleton.ts';
+import { clipSkeleton, reframe } from './skeleton.ts';
 import { countryOfLang } from './borders.ts';
 import { shiftTo } from './zones.ts';
 
@@ -535,6 +535,13 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   // Euston to St Pancras rides the Eurostar in its own frame, not Manchester's 300 km away)
   const r0 = ways[0]?.rides[0], walkFirst = !!r0 && r0.from !== opts.from, frameOf = walkFirst ? net.corridors[r0.corridor]?.region : undefined;
   const regionId = frameOf && net.regions[frameOf] ? frameOf : p0.region, region = net.regions[regionId]!, date = opts.date ?? region.date, seed = opts.seed ?? daySeed(date), zone = zoneFrom(net, opts.from, date);
+  // (a built line from a region in another frame, measured in this one's and drawn by rule: Stockport to Paris rides the
+  // Eurostar, built in the Channel's frame, in Manchester's; src/sim/skeleton.ts, reframe)
+  parts = { ...parts, corridors: { ...parts.corridors }, tracks: { ...parts.tracks } };
+  for (const [id, c] of Object.entries(parts.corridors)) {
+    const o = net.regions[c.region]?.origin;
+    if (c.tier !== 0 && o && (o.lat !== region.origin.lat || o.lon !== region.origin.lon)) { parts.corridors[id] = reframe(c, o, region.origin); delete parts.tracks[id]; }
+  }
   const [t0, t1] = spanOf(net, opts.clock, SPAN + ON_WINDOW), deps = timetable(net, t0, t1, seed, new Set(corridorsFor(net, ways)), zone);
   // and the trains the ways ride that start on a corridor outside the route (a Sheffield train through Stockport on to
   // Oxford Road, for a journey from Stockport): the planner rode them, so the legs must offer them
@@ -568,7 +575,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     }
     const c0 = corridorOf(corridor); if (!c0) return null;
     // a skeleton line can run the length of the country: the leg is the stretch ridden, measured in the route's frame
-    const c = c0.tier === 0 ? clipSkeleton(c0, a, b, region.origin) : c0;
+    const c = c0.tier === 0 && !c0.reframed ? clipSkeleton(c0, a, b, region.origin) : c0;
     const used = [...seen.values()].filter(l => l.corridor === corridor).length;
     const leg = railLeg(net, c, used ? `${corridor}-${a}-${b}` : corridor, a, b, offer, parts.tracks[corridor] ?? joinedTracks.get(corridor));
     if (leg) fillPlatforms(leg, parts.places);

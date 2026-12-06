@@ -565,6 +565,8 @@ export interface CorridorDef {
   /** 0 for a skeleton line (track, stations, speeds, wires, tunnels and viaducts, nothing built round it; expanded
    *  from its compact form by src/sim/skeleton.ts): a journey on it is drawn by rule (RouteDef.tier). */
   tier?: number;
+  /** Measured in the route's frame from another region's (src/sim/skeleton.ts, reframe): drawn by rule, not cut again. */
+  reframed?: boolean;
   paths: Record<string, CorridorPathDef>;
   /** Measured along the reference path; each path says where they fall on its own track (featureAt). */
   features: FeatureDef[];
