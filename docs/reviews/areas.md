@@ -514,3 +514,37 @@ Blackpool floaters, near and far.
 - **Countries still to get their own packs** (low): the base is a neutral Europe; Greece's flat roofs and concrete
   blocks of flats, Ireland's pebble-dash and slate, Scandinavia's painted timber need packs of their own. Owner: the
   culture stream.
+
+## Round 16 (6 December 2026)
+
+Asked by the coordinator: take the golden references changed on purpose by others today, after looking at each; look
+at the parked and kerbside cars (trams, df883d3) at Stockport, Levenshulme, Kneippallee and on a street-running tram;
+confirm Central Pier once junctions' 43cc772 lands (it hasn't yet: next round).
+
+### Golden references
+
+Every view rendered on this branch (2 failed, 28 changed, 12 slight, 11 the same). Looked at each changed one, and took
+38 as intended work by others: the queues and parked cars at the Kneippallee crossing, the car parks at Piccadilly's
+throat, Levenshulme and Béziers, the Hope Valley's track, trees by kind, the Landwasser gorge, the posters at Heaton
+Chapel, Stockport's subway and the concourse's boards, the light at dusk. Left untaken, as faults:
+
+- **`stk-concourse`** (medium): the view is now a glass curtain wall a few metres off filling the frame, where it showed
+  the concourse with the departure boards. Owner: slice-polish.
+- **`rev-picc-platform`** (low): a broad brown column now stands in the foreground of the platform view, filling a fifth
+  of the frame. A shed column where it stands, or the view's camera moved onto the platform; owner: slice-polish.
+- **`tier0-loch-eil-*`** failed: their moment, the call at Locheilside, is gone from the skeleton timetable (the train no
+  longer stops there). Anchored to the station's place instead (`near`), they show the train by the loch again, and
+  were taken.
+
+### Parked cars
+
+- In rows in the station car park at Stockport, the car parks at Levenshulme, Piccadilly's throat and Béziers, and
+  queued at the Kneippallee crossing's barriers. None on a platform, in a river or on the tramway (Supertram through
+  Sheffield's streets from high and from the cab).
+- **Kneippallee's dark sheet** (round 13) is a mapped car park: it now has its cars in it. Closed.
+
+### Found
+
+- **The landmark views at Heaton Chapel and Levenshulme** (`slice-lm-heaton-chapel`, `slice-lm-levenshulme`) now stand
+  the camera against a brick wall or a roof: the small stations' new buildings and mapped ways are where the fixed
+  cameras were. Owner: slice-polish (the views are theirs).
