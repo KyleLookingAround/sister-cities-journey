@@ -429,3 +429,44 @@ Every golden view rendered on this branch before and after.
   traffic waits at the barriers. Owners: junctions (the ground), and road traffic's owner.
 - **Golden views changed by other streams' work, not taken here**: the posters and boards at Stockport's subway and
   concourse, Piccadilly's shed and Heaton Chapel, and Dawlish's water. For the coordinator's retake.
+
+## Round 14 (6 December 2026)
+
+New since round 13 (slice-polish): the walk in at Heaton Chapel and Levenshulme by their mapped ways, only the subway
+drawn from inside it, and the waiting crowd kept clear of the passenger. Nothing else changed how a region looks, so
+the other regions are skipped. New moments: `review-walkin-heaton-chapel-*` and `review-walkin-levenshulme-*` (from the
+street, halfway, onto the platform); with `slice-subway-first`, `-along` and `-stairs` again. The merge joined this
+stream's sky in tunnels with the subway's own background: the sky now goes inside the subway as well, so its background
+is what shows past its ends.
+
+### Seen
+
+- **Heaton Chapel's walk in**: along the platform's railings past the running-in board and the poster boards, the
+  canopy and the houses beyond. It reads as the station.
+- **Levenshulme's walk in**: up to the platform, the people waiting, the line and the terraces beyond.
+- **Stockport's subway**: as round 12, tiles, teal band, people, stairs.
+
+### Found
+
+- **Heaton Chapel, the last steps** (medium): near the end of the walk (`review-walkin-heaton-chapel-platform`) the eye
+  passes through a dark column, which fills a band of the frame: the mapped way runs through a lamp post or a canopy
+  column. Owner: slice-polish.
+- **Levenshulme, the first steps** (low): the walk starts up an enclosed stair in Stockport's subway tiles (cream, the
+  teal band); Levenshulme's real steps up from Stockport Road are open to the air. Owner: slice-polish.
+
+### After the second merge (the same round)
+
+The first push of this round was behind the coordinator's branch by more than five `src/` commits, so the coordinator's
+branch was merged again: trees by kind (lobed crowns by species, spruce and larch in tiers, Scots pines stacked, winter
+trees quiet), close-board fences with bays and posts, the sea beyond the built squares from OSM's coastline, a line's
+sections held till the rail under them is in, a high bridge's river carved as a gorge, adshel posters on bus stops, and
+street art. Every golden view rendered on this branch (29 changed, 19 slight, 5 the same against their references, all
+from that work; none taken here, for the coordinator's retake):
+
+- **Brighton's sea, fixed** (round 12's finding): from over the beach the water runs out to the horizon past the pier.
+- **The Hope Valley from high**: the track is now under the train on the moor (before, the train ran over bare grass).
+- **The Landwasser**: the gorge under the viaduct cut deeper along the river.
+- **Trees by kind**: spruce in tiers and pines with stacked crowns on the Albula's spirals and at the Rangaubahn's
+  crossing; they read as trees, not cones. No tree stood in a view's way.
+- **`albula-winter-seat`**: the train now still stands at Preda 25 s after arriving, so the view is the platform's
+  shelter and the snow beyond it, not the open snow; worth moving to 60 s when the reference is retaken.

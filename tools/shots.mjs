@@ -286,6 +286,9 @@ Object.assign(MOMENTS, {
   'review-pier-north': { only: ['phone'], wait: 4500, init: { from: 'blackpool-north', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:north-pier', -20); setTimeout(() => window.__view.pose([53.8180, -3.0567, 10], [53.8190, -3.0577, 8]), 300); } },
   'review-pier-brighton-high': { only: ['phone'], wait: 6000, init: { from: 'brighton', to: 'london-victoria' }, go: j => { j.jumpTo(5); setTimeout(() => window.__view.pose([50.8172, -0.1425, 40], [50.8152, -0.1366, 2]), 300); } },
   'review-pier-brighton-prom': { only: ['phone'], wait: 6000, init: { from: 'brighton', to: 'london-victoria' }, go: j => { j.jumpTo(5); setTimeout(() => window.__view.pose([50.8192, -0.1330, 6], [50.8160, -0.1366, 4]), 300); } },
+  // the walk in at the small stations by their mapped ways: from the street, halfway, and onto the platform
+  ...Object.fromEntries(['heaton-chapel', 'levenshulme'].flatMap(st => [['street', 0.05], ['half', 0.5], ['platform', 0.95]].map(([n, f]) =>
+    [`review-walkin-${st}-${n}`, { only: ['phone'], wait: 3000, init: { from: st, to: 'piccadilly', walkIn: true }, go: new Function('j', `j.jumpTo(Math.max(0.05, j.walkIn().tPlatform * ${f}));`) }]))),
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
 });
 // the meeting places (docs/DESIGN.md, Where things meet): roads over and under the line, level crossings, rivers and
