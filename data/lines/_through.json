@@ -48,7 +48,8 @@
    "northern-through-crewe-manchester-piccadilly",
    "northern-through-manchester-piccadilly-crewe",
    "avanti-west-coast-fast-crewe-london-euston",
-   "lumo-long-london-euston-stirling"
+   "lumo-long-london-euston-stirling",
+   "caledonian-sleeper-long-fort-william-london-euston"
   ]
  },
  "aside": [
@@ -4444,6 +4445,326 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: every 30 minutes (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "caledonian-sleeper-long-preston-london-euston",
+   "corridor": "preston-crewe",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "crewe-stafford",
+     "path": "main",
+     "from": "crewe",
+     "call": 1,
+     "cross": true
+    },
+    {
+     "corridor": "stafford-rugby",
+     "path": "main",
+     "from": "stafford",
+     "call": 2
+    },
+    {
+     "corridor": "rugby-london-euston",
+     "path": "main",
+     "from": "rugby",
+     "call": 2
+    }
+   ],
+   "relation": 3224914,
+   "service": {
+    "operator": "Caledonian Sleeper",
+    "headsign": "London Euston",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Fort William",
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from preston-crewe to crewe-stafford to stafford-rugby to rugby-london-euston. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "preston",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "crewe",
+     "platform": "5",
+     "arr": 37,
+     "dep": 37
+    },
+    {
+     "place": "london-euston",
+     "platform": "8",
+     "arr": 144
+    }
+   ],
+   "minutes": [
+    39
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CS H service to London Euston. This train will call at Crewe and London Euston."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crewe."
+    },
+    {
+     "when": {
+      "approach": "london-euston"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at London Euston, where this train terminates. Please take all your belongings with you. Thank you for travelling with Caledonian Sleeper."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
+   "id": "caledonian-sleeper-long-fort-william-glasgow-queen-street",
+   "corridor": "fort-william-glasgow-queen-street",
+   "path": "main",
+   "relation": 3224914,
+   "service": {
+    "operator": "Caledonian Sleeper",
+    "headsign": "London Euston",
+    "unit": "Class 195",
+    "cars": 2,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Fort William",
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "fort-william",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "spean-bridge",
+     "platform": "2",
+     "arr": 11,
+     "dep": 11
+    },
+    {
+     "place": "roy-bridge",
+     "platform": "1",
+     "arr": 16,
+     "dep": 16
+    },
+    {
+     "place": "tulloch",
+     "platform": "1",
+     "arr": 26,
+     "dep": 26
+    },
+    {
+     "place": "corrour",
+     "platform": "1",
+     "arr": 41,
+     "dep": 41
+    },
+    {
+     "place": "rannoch",
+     "platform": "1",
+     "arr": 51,
+     "dep": 51
+    },
+    {
+     "place": "bridge-of-orchy",
+     "platform": "2",
+     "arr": 69,
+     "dep": 69
+    },
+    {
+     "place": "upper-tyndrum",
+     "platform": "1",
+     "arr": 80,
+     "dep": 80
+    },
+    {
+     "place": "crianlarich",
+     "platform": "1",
+     "arr": 88,
+     "dep": 88
+    },
+    {
+     "place": "ardlui",
+     "platform": "1",
+     "arr": 102,
+     "dep": 102
+    },
+    {
+     "place": "arrochar-and-tarbet",
+     "platform": "1",
+     "arr": 115,
+     "dep": 115
+    },
+    {
+     "place": "garelochhead",
+     "platform": "2",
+     "arr": 132,
+     "dep": 132
+    },
+    {
+     "place": "helensburgh-upper",
+     "platform": "1",
+     "arr": 142,
+     "dep": 142
+    },
+    {
+     "place": "dumbarton-central",
+     "platform": "1",
+     "arr": 153,
+     "dep": 154
+    },
+    {
+     "place": "dalmuir",
+     "platform": "2",
+     "arr": 162,
+     "dep": 163
+    },
+    {
+     "place": "glasgow-queen-street",
+     "platform": "9",
+     "arr": 175
+    }
+   ],
+   "minutes": [
+    27
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CS H service to London Euston. This train will call at Spean Bridge, Roy Bridge, Tulloch, Corrour, Rannoch, Bridge of Orchy, Upper Tyndrum, Crianlarich, Ardlui, Arrochar and Tarbet, Garelochhead, Helensburgh Upper, Dumbarton Central, Dalmuir and Glasgow Queen Street."
+    },
+    {
+     "when": {
+      "approach": "spean-bridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Spean Bridge. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "roy-bridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Roy Bridge. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "tulloch"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Tulloch. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "corrour"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Corrour. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "rannoch"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Rannoch. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "bridge-of-orchy"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bridge of Orchy. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "upper-tyndrum"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Upper Tyndrum. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "crianlarich"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crianlarich. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "ardlui"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Ardlui. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "arrochar-and-tarbet"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Arrochar and Tarbet. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "garelochhead"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Garelochhead. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "helensburgh-upper"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Helensburgh Upper. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "dumbarton-central"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dumbarton Central. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "dalmuir"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dalmuir. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "glasgow-queen-street"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Glasgow Queen Street. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   }
  ]
 }

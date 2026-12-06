@@ -1,0 +1,249 @@
+{
+ "id": "fort-william-mallaig",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "Fort William",
+  "Banavie",
+  "Corpach",
+  "Locheilside",
+  "Glenfinnan",
+  "Lochailort",
+  "Beasdale",
+  "Arisaig",
+  "Morar",
+  "Mallaig"
+ ],
+ "region": "scotland",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote",
+ "fetched": "2026-11-30",
+ "owns": {
+  "tileSets": {
+   "scotland": "fort-william-mallaig"
+  },
+  "places": [
+   "banavie",
+   "corpach",
+   "locheilside",
+   "glenfinnan",
+   "lochailort",
+   "beasdale",
+   "arisaig",
+   "morar",
+   "mallaig"
+  ],
+  "corridors": [
+   "fort-william-mallaig",
+   "mallaig-fort-william"
+  ],
+  "operators": [
+   "ScotRail",
+   "West Coast Railways"
+  ],
+  "units": [
+   "Class 385",
+   "Class 195"
+  ]
+ },
+ "relations": [
+  {
+   "id": 3224915,
+   "kind": "regional",
+   "operator": "West Coast Railways",
+   "name": "The Jacobite",
+   "ref": "Jacobite",
+   "from": "Mallaig",
+   "to": "Fort William",
+   "stops": [
+    [
+     57.005693,
+     -5.829892,
+     "Mallaig"
+    ],
+    [
+     56.820558,
+     -5.105313,
+     "Fort William"
+    ]
+   ]
+  },
+  {
+   "id": 3224917,
+   "kind": "regional",
+   "operator": "West Coast Railways",
+   "name": "The Jacobite",
+   "ref": "Jacobite",
+   "from": "Fort William",
+   "to": "Mallaig",
+   "stops": [
+    [
+     56.820558,
+     -5.105313,
+     "Fort William"
+    ],
+    [
+     56.872419,
+     -5.449271,
+     "Glenfinnan"
+    ],
+    [
+     57.005693,
+     -5.829892,
+     "Mallaig"
+    ]
+   ]
+  },
+  {
+   "id": 3224918,
+   "kind": "long",
+   "operator": "ScotRail",
+   "name": "West Highland Line: Glasgow Queen Street => Mallaig",
+   "from": "Glasgow Queen Street",
+   "to": "Mallaig",
+   "stops": [
+    [
+     56.820428,
+     -5.105691,
+     "Fort William"
+    ],
+    [
+     56.843801,
+     -5.095883,
+     "Banavie"
+    ],
+    [
+     56.842742,
+     -5.121967,
+     "Corpach"
+    ],
+    [
+     56.855371,
+     -5.192885,
+     "Loch Eil Outward Bound"
+    ],
+    [
+     56.855952,
+     -5.290337,
+     "Locheilside"
+    ],
+    [
+     56.872419,
+     -5.449271,
+     "Glenfinnan"
+    ],
+    [
+     56.881444,
+     -5.663341,
+     "Lochailort"
+    ],
+    [
+     56.900045,
+     -5.763941,
+     "Beasdale"
+    ],
+    [
+     56.912968,
+     -5.839505,
+     "Arisaig"
+    ],
+    [
+     56.968956,
+     -5.822098,
+     "Morar"
+    ],
+    [
+     57.005693,
+     -5.829892,
+     "Mallaig"
+    ]
+   ]
+  },
+  {
+   "id": 3224919,
+   "kind": "long",
+   "operator": "ScotRail",
+   "name": "West Highland Line: Mallaig => Glasgow Queen Street",
+   "from": "Mallaig",
+   "to": "Glasgow Queen Street",
+   "stops": [
+    [
+     57.005693,
+     -5.829892,
+     "Mallaig"
+    ],
+    [
+     56.968956,
+     -5.822098,
+     "Morar"
+    ],
+    [
+     56.912944,
+     -5.83951,
+     "Arisaig"
+    ],
+    [
+     56.900045,
+     -5.763941,
+     "Beasdale"
+    ],
+    [
+     56.881444,
+     -5.663341,
+     "Lochailort"
+    ],
+    [
+     56.872471,
+     -5.449341,
+     "Glenfinnan"
+    ],
+    [
+     56.855952,
+     -5.290337,
+     "Locheilside"
+    ],
+    [
+     56.855371,
+     -5.192885,
+     "Loch Eil Outward Bound"
+    ],
+    [
+     56.842742,
+     -5.121967,
+     "Corpach"
+    ],
+    [
+     56.843801,
+     -5.095883,
+     "Banavie"
+    ],
+    [
+     56.820428,
+     -5.105691,
+     "Fort William"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "fort-william-mallaig": [
+   [
+    0,
+    67657.30947506525
+   ]
+  ],
+  "mallaig-fort-william": [
+   [
+    0,
+    67635.53696234147
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 528,
+  "world": 169,
+  "bytes": 4315877,
+  "gzip": 1437335
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/fort-william-mallaig"
+}
