@@ -23,6 +23,7 @@
 //      for every tile within FINE_BAND of the line, fetched by the page as the train comes near.
 //    The text encoding is decodeGrid's in src/render/terrain.ts: each sample's difference from a plane through its
 //    neighbours, one character each when it's small.
+import { rawGet } from './rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -171,10 +172,10 @@ async function fetchGrid(e0, n0, e1, n1, w, h) {
 /** A raster in National Grid metres: rows from the north, each sample the cell's centre. */
 const rasters = { coarse: [], fine: [] };
 async function load(kind, e0, n0, size, res) {
-  const file = join(rawDir, `${kind}-${e0}-${n0}${kind === 'coarse' ? `-${size}-${res}` : ''}.f32`), w = size / res;
-  let data;
-  if (!fresh && existsSync(file)) data = new Float32Array(readFileSync(file).buffer.slice(0));
-  else { data = await fetchGrid(e0, n0, e0 + size, n0 + size, w, w); writeFileSync(file, Buffer.from(data.buffer)); process.stdout.write('.'); await new Promise(r => setTimeout(r, 1000)); }
+  const name = `${kind}-${e0}-${n0}${kind === 'coarse' ? `-${size}-${res}` : ''}.f32`, w = size / res;
+  // (data/raw/dtm/, else the shared raw store, else the WCS: tools/rawstore.mjs)
+  const b = await rawGet(`dtm/${name}`, async () => { const d = await fetchGrid(e0, n0, e0 + size, n0 + size, w, w); process.stdout.write('.'); await new Promise(r => setTimeout(r, 1000)); return Buffer.from(d.buffer); }, { fresh });
+  const data = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   rasters[kind].push({ e0, n0, size, res, w, data });
 }
 /** The National Grid box round a box of game metres. */

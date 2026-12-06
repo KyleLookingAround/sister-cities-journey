@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toUTM } from '../de-bw.mjs';
+import { rawKeep, rawPull } from '../rawstore.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 export const LOD2_DIR = join(root, 'data/raw/bayern-lod2');
@@ -60,11 +61,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let got = 0, missing = 0, n = 0;
   for (const key of [...want].sort()) {
     const file = join(LOD2_DIR, key + '.json');
-    if (!args.includes('--fresh') && existsSync(file)) { got++; continue; }
+    if (!args.includes('--fresh') && (existsSync(file) || await rawPull(`bayern-lod2/${key}.json`))) { got++; continue; }   // (or the shared raw store's: tools/rawstore.mjs)
     const r = await fetch(`https://download1.bayernwolke.de/a/lod2/citygml/${key}.gml`);
     if (!r.ok) { missing++; console.log(`  ${key}: none (${r.status})`); await sleep(300); continue; }
     const text = Buffer.from(await r.arrayBuffer()).toString('utf8'), list = readBuildings(text);
-    writeFileSync(file, JSON.stringify(list)); got++; n += list.length;
+    writeFileSync(file, JSON.stringify(list)); await rawKeep(`bayern-lod2/${key}.json`); got++; n += list.length;
     console.log(`  ${key}: ${list.length} buildings (${(text.length / 1048576).toFixed(0)} MB read)`); await sleep(300);
   }
   console.log(`LoD2: ${got} tiles, ${missing} not there, ${n} new buildings`);
