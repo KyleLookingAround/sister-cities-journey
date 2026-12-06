@@ -56,7 +56,7 @@ const LINE_NEAR = 420;    // m: buildings this near the line keep their real roo
 const BOUND_REACH = { high: 360, low: 160 };   // m from the line: fences, walls and gardens drawn this near (by rule and mapped)
 /** The kinds of boundary a chunk draws (BoundKind, src/render/world/bounds.ts), by their place here; on Low only the
  *  solid ones (no posts). */
-const BOUND_KINDS = 'dsbnrpjlfci', BOUND_LOW = 'dsbnrpji';
+const BOUND_KINDS = 'dsbnrpjlfcik', BOUND_LOW = 'dsbnrpjik';
 const BAYS_NEAR = 20;      // m from the line: a close-board fence this near is drawn bay by bay with its posts (on High)
 const BOUND = 8;          // numbers a placed boundary segment: x, z at each end, ground y at each end, height, kind
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
@@ -207,10 +207,18 @@ export class BuildingsLayer {
     const reach = this.low ? BOUND_REACH.low : BOUND_REACH.high, bstyle = (x: number, z: number) => this.boundsAt(x, z);
     const rule = ruleBounds(sq, { styleAt: bstyle, heightAt: (x, z) => this.h.heightAt(x, z), near: (x, z) => this.h.rail.distance(x, z) < reach, rail: (x, z) => this.h.rail.distance(x, z) });
     const hedgeList: Hedge[] = [...sq.hedges], walls: { kind: string; h: number; pts: Float32Array }[] = [];
+    // where the buildings are (25 m cells), to tell a garden's or a street's wall from one out in the fields
+    const built = new Set<string>(); for (const q of sq.pieces) built.add(`${Math.floor(q.x / 25)},${Math.floor(q.z / 25)}`);
+    const nearBuilt = (x: number, z: number) => { const a = Math.floor(x / 25), c = Math.floor(z / 25); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (built.has(`${a + i},${c + j}`)) return true; return false; };
     for (const b of [...(sq.bounds ?? []), ...rule.bounds]) {
-      // a fence of no stated kind beside the line is the railway's (mesh or palisade), not a garden's close-board
-      const kind = b.kind === 'g' && this.h.rail.distance((b.pts[0]! + b.pts[b.pts.length - 2]!) / 2, (b.pts[1]! + b.pts[b.pts.length - 1]!) / 2) < RAIL_NEAR ? RAIL_FENCE
-        : resolveKind(b.kind, bstyle(b.pts[0]!, b.pts[1]!), b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
+      // a fence or wall of no stated kind by its place, never a bright continuous wall where it isn't one: beside the
+      // line the railway's (a mesh fence, a concrete wall); out in the fields, away from any building, a fence is wire
+      // and a wall stone (dry-stone on the uplands); among houses the region's usual (a garden's close-board, its brick)
+      const mx = (b.pts[0]! + b.pts[b.pts.length - 2]!) / 2, mz = (b.pts[1]! + b.pts[b.pts.length - 1]!) / 2, st = bstyle(b.pts[0]!, b.pts[1]!);
+      const generic = b.kind === 'g' || b.kind === 'w', byLine = generic && this.h.rail.distance(mx, mz) < RAIL_NEAR, open = generic && !byLine && !nearBuilt(mx, mz);
+      const kind = byLine ? (b.kind === 'g' ? RAIL_FENCE : 'k')
+        : open ? (b.kind === 'g' ? 'f' : st.upland?.wall && this.h.heightAt(mx, mz) >= st.upland.from ? st.upland.wall : 's')
+        : resolveKind(b.kind, st, b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
       if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
     }
     for (const c of sq.coast ?? []) if (c.kind === 'p' || c.kind === 'q') { const k = `${Math.round(c.pts[0]!)},${Math.round(c.pts[1]!)}`; if (!this.piers.has(k)) this.piers.set(k, { ring: pierRing(c), deck: NaN }); }
@@ -629,6 +637,7 @@ export class BuildingsLayer {
         case 's': case 'r': full(0.45, WALL.copy(C.stone).multiplyScalar(tint), C.coping); break;
         case 'b': full(0.3, WALL.copy(C.brick).multiplyScalar(tint), C.coping); break;
         case 'n': full(0.3, WALL.copy(C.render).multiplyScalar(tint), C.coping); break;
+        case 'k': full(0.3, WALL.copy(C.concrete).multiplyScalar(tint * 0.85), C.coping); break;
         case 'p': {
           // close-board: on High and within BAYS_NEAR of the line bay by bay (2.4 m, each board's tone wandering a little)
           // with a darker post between, else one panel; its top darker either way (the capping rail), so a long run has a
@@ -666,7 +675,7 @@ export class BuildingsLayer {
     return st;
   }
   private boundCol = {
-    dry: mapColor('bound-drystone', '#8b877c'), stone: mapColor('bound-stone', '#a99c84'), brick: mapColor('bld-brick', '#a4553d'), render: mapColor('bld-render', '#e6dfcf'),
+    dry: mapColor('bound-drystone', '#8b877c'), stone: mapColor('bound-stone', '#a99c84'), brick: mapColor('bld-brick', '#a4553d'), render: mapColor('bld-render', '#e6dfcf'), concrete: mapColor('bld-concrete', '#b9b4aa'),
     coping: mapColor('bound-coping', '#c4bdae'), wood: mapColor('bound-wood', '#75583c'), lath: mapColor('bound-lath', '#a2865f'), post: mapColor('bound-post', '#6a5640'),
     wire: mapColor('bound-wire', '#5c5f63'), mesh: mapColor('bound-mesh', '#6c766f'), railing: mapColor('bound-railing', '#26292c'),
   };

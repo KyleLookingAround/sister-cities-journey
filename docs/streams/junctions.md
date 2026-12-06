@@ -2,7 +2,7 @@
 
 ## Status
 
-6 December 2026, the review's coast views: the sea runs on past the built squares (each line's terrain base marks its sea from OSM's coastline: nine lines so far), and a pier is drawn by the first square of the line's own it touches. North Pier's golden view looked from over the tram stop, 150 m from the pier, so it never had the pier in frame; it now looks at the pier from over the town. A flat green patch lies on the sea about 2 km off North Pier, its tiles all marked sea, still to be found.
+6 December 2026, the review's coast views: the sea runs on past the built squares (each line's terrain base marks its sea from OSM's coastline: nine lines so far), and a pier is drawn by the first square of the line's own it touches. North Pier's golden view looked from over the tram stop, 150 m from the pier, so it never had the pier in frame; it now looks at the pier from over the town. A flat green patch on the sea off North Pier was fine terrain tiles reaching past the squares' cover, which carry no mask of their own: a fine tile now takes its sea from the base's blocks and far tiles under it.
 
 6 December 2026, the review's Landwasser view: a long line's sections now wait for the terrain base's chunks under them (`railIn`), since a section built before its chunk took a stand-in rail level and the viaduct stood 33 m under the train after a jump; a high bridge's river gets a steep-walled channel along its OSM course, so the gorge opens below the seat; the crags' strata run along each face. The seat view was 13 m short of the span at 2 s (now 6 s), and the winter seat view was inside the Albula tunnel (now 40 s before it, at Preda).
 
