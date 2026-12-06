@@ -28,7 +28,7 @@ import { createWorld, prefetchTerrain, type World } from './render/world.ts';
 import { TunnelDark, hallsOf } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
 import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
-import { insideUnderpass, underpassClearance, underpassShells } from './render/underpass.ts';
+import { SHELL_LAYER, insideUnderpass, underpassClearance, underpassShells } from './render/underpass.ts';
 import { h } from './ui/dom.ts';
 import { loading } from './ui/loading.ts';
 import { buildStart } from './ui/start.ts';
@@ -187,12 +187,17 @@ const clearance = new Clearance(); world?.dress(clearance);
 // the road traffic on the streets round the line (src/render/roads.ts), on the side of the road the country drives on
 const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPlace(journey.from)), low: prefs.quality === 'low' });
 scene.add(roads.group); world?.dress(roads);
-/** The station buildings (their walls reach down to the street a subway runs under): shown or hidden with the world
- *  when the camera goes into or out of a subway's shell. */
+/** Inside a subway's shell the camera draws only what's in it (src/render/underpass.ts SHELL_LAYER): the subway and its
+ *  stairs, the people, their posters and the lights. Nothing outside can show through or poke in (the track's bed over
+ *  the ceiling, the station building's walls down to the street), whatever the distance culler shows or hides. */
 let overShown = true;
 function showOverShell(on: boolean): void {
-  if (on === overShown || !lineRoot) return;   // (only on going in or out: found afresh, a long line's sections come and go)
-  lineRoot.traverse(o => { if (o.name === 'station-buildings') o.visible = on; }); overShown = on;
+  if (on === overShown) return;
+  if (!on) scene.traverse(o => {
+    // (marked afresh each time in: a long line's sections and the crowd's meshes come and go)
+    if ((o as THREE.Light).isLight || o.name === 'crowd' || o.name === 'underpass' || o.name === 'decals') o.traverse(c => c.layers.enable(SHELL_LAYER));
+  });
+  camera.layers.set(on ? 0 : SHELL_LAYER); overShown = on;
 }
 // the line reads the ground once (the viaduct's piers, the bridges' ends), so it waits for the start's tiles (a while at most)
 /** When each step of the start came (ms since the page began), for the checks and tools/loadtime.mjs. */
@@ -662,6 +667,8 @@ function tickLegs(): void {
  *  the bores themselves are drawn with the line). */
 let tunnels: TunnelDark | null = null, tunnelsOf: Journey | null = null;
 const TUNNEL_DARK = mapColor('tunnel-dark', '#0d0d0c').clone();
+/** Behind everything inside a subway's shell: its tiles' colour, so a chink where two ways meet at an angle reads as wall. */
+const SHELL_BG = mapColor('subway-wall', '#ebe7dc').clone().multiplyScalar(0.85);
 function tunnelsFor(jj: Journey): TunnelDark {
   if (tunnels && tunnelsOf === jj) return tunnels;
   tunnels = new TunnelDark(jj.leg.features ?? [], hallsOf(jj.leg)); tunnelsOf = jj;
@@ -776,8 +783,9 @@ function frame(now: number): void {
   // down to the street the subway runs under)
   const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z);
   if (world) world.group.visible = dark < 0.98 && !(inHall && outside.blend < 0.5) && !inShell;
-  sky.shown = dark < 0.98;
-  showOverShell(!inShell);
+  // (the sky too, deep in a tunnel and inside the subway: its background shows through the windows and the ends)
+  sky.shown = dark < 0.98 && !inShell;
+  showOverShell(!inShell); if (inShell) (scene.background as THREE.Color).copy(SHELL_BG);
   worldDecals.update(camera.position);
   if (world) {
     const d = j.track.at(Math.max(0, Math.min(j.track.length, snap.s)));
@@ -858,7 +866,7 @@ function legsFrame(real: number, dt: number): void {
   sky.update(camera, real); sky.shown = true;
   parts.setSun(sky.dir, camera.position, sky.daylight);
   parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
-  if (world) { const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z); world.group.visible = !inShell; showOverShell(!inShell); const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
+  if (world) { const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z); world.group.visible = !inShell; showOverShell(!inShell); if (inShell) (scene.background as THREE.Color).copy(SHELL_BG); const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
   hud.fade(legs.fade, legs.caption);
   parts.resize();
   lineTick(camera.position.x, camera.position.z, real);
