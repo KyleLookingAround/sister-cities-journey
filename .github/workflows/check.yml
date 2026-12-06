@@ -1,6 +1,7 @@
 name: Check
 
-# Every push to a stream branch, the coordinator's branch and main: the rules, the sim tests and the build once, then
+# Every push to a stream branch and the coordinator's branch (main is only ever that branch fast-forwarded, already
+# checked, so it isn't run again: each full run costs about 400 runner-minutes): the rules, the sim tests and the build once, then
 # every browser check group (tools/checks/) as ten parallel jobs balanced by time (tools/check.mjs --shard, MINUTES),
 # and a summary of the lot as the run's job summary (tools/check-summary.mjs): the groups, what passed and failed, the
 # perf numbers and the machine's speed (the checks stretch their timeouts by it, tools/check.mjs calibrate).
@@ -9,7 +10,7 @@ name: Check
 # green, with the run's URL (docs/STREAM-BRIEF.md).
 on:
   push:
-    branches: ['stream/**', 'ccr-6f60bd2f-tyh2n9', 'main']
+    branches: ['stream/**', 'ccr-6f60bd2f-tyh2n9']
   workflow_dispatch:
 
 permissions:

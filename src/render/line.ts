@@ -22,6 +22,7 @@ import { buildStations, stationsDrawn } from './stations.ts';
 import { ROAD } from '../sim/stops.ts';
 import { LOW_FLOOR, SUSPENDED_BEAM, lowFloor } from '../sim/units.ts';
 import { buildLandmarks } from './landmarks.ts';
+import { newSharedKits, type SharedKits } from './shared-kits.ts';
 import { buildCrossings } from './junctions.ts';
 import { buildStyleAt } from '../sim/packs.ts';
 import { buildLineside } from './lineside.ts';
@@ -99,6 +100,8 @@ interface Section { route: RouteDef; leg: RailLegDef; ground: Ground; dress?: { 
  *  seals the atlas after). */
 export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Decor; atlas: DecalAtlas }): THREE.Group {
   const root = new THREE.Group(); root.name = 'line';
+  // the structures and churches of every leg and section, merged per block (src/render/shared-kits.ts)
+  const kits = newSharedKits(route.legs); root.add(kits.group); root.userData.kits = kits;
   const sections: Section[] = [];
   for (const leg of route.legs) if (leg.kind === 'rail') {
     const main = new Track(leg.track, route.origin);
@@ -113,6 +116,7 @@ export function buildLine(route: RouteDef, ground: Ground, dress?: { decor: Deco
     }
   }
   root.userData.sections = sections;
+  kits.flush();
   return root;
 }
 
@@ -126,6 +130,7 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
     const dist = d(sc);
     if (sc.group && dist > DROP) {
       const drawn = stationsDrawn(sc.route); for (const p of sc.places) drawn.delete(p);
+      (root.userData.kits as SharedKits | undefined)?.drop(sc.group);
       dropped(sc.group); sc.group.removeFromParent(); sc.group.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); sc.group = null; sc.places = [];
     }
   }
@@ -139,6 +144,9 @@ export function updateLine(root: THREE.Object3D, x: number, z: number, added: (g
     sc.places = [...stationsDrawn(r)]; for (const p of sc.places) drawn.add(p);
     sc.parent.add(g); sc.group = g; added(g); built++;
   }
+  // the shared blocks merged again where a section came or went, and the culler told
+  const kits = root.userData.kits as SharedKits | undefined;
+  if (kits?.flush()) { dropped(kits.group); added(kits.group); }
   return waiting;
 }
 
@@ -251,7 +259,8 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
     const q = main.nearest(x, z); if (Math.abs(q.offset) > 8) return false;
     let v = false; for (const [s0, on] of runs) { if (s0 <= q.s) v = on; else break; } return v;
   } : undefined;
-  const ctx: LineCtx = { route, leg, ground, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk,
+  const packs = dress?.decor.packs, styleAt = packs ? (x: number, z: number) => buildStyleAt(packs, toLatLon(x, z, route.origin)) : undefined;
+  const ctx: LineCtx = { route, leg, ground, styleAt, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk,
     shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1, ...(street ? { street } : {}) };
   // a low-floor tram's rails, street, buffers and wires drawn LOW_FLOOR above its rail level (src/sim/units.ts), so its
   // stops, drawn as ever over the rail level, are low kerbs
@@ -269,7 +278,7 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
   g.add(buildLandmarks(ctx));
   g.add(buildLineside(ctx));
   g.add(buildTunnels(ctx));
-  { const packs = dress?.decor.packs; buildCrossings(ctx, packs ? (x, z) => buildStyleAt(packs, toLatLon(x, z, route.origin)) : undefined); }
+  buildCrossings(ctx, styleAt);
   if (dress) { try { g.add(buildDecals(ctx, dress.decor, dress.atlas)); } catch (e) { console.warn('the decals could not be built', e); } }
   return g;
 }

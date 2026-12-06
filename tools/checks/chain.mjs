@@ -8,27 +8,44 @@ import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
   const ready = async page => { await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 }); await page.evaluate(() => window.__view.ready); };
+  // (the journey asked for, loaded: the first page's start finished before the reload, so nothing of it navigates under
+  // the next step, then the new page's load and its sim ready on the journey asked for)
+  const load = async (page, ctx, from, to) => {
+    await ready(page).catch(() => {});
+    await ctx.addInitScript(([f, t]) => { window.__from = f; window.__to = t; }, [from, to]);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(([f, t]) => document.documentElement.dataset.sim === 'ready' && window.__journey && window.__from === f && window.__to === t, [from, to], { timeout: 120000, polling: 250 });
+    await page.evaluate(() => window.__view.ready);
+  };
   const ride = async (from, to) => {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
     try {
-      await ctx.addInitScript(([f, t]) => { window.__from = f; window.__to = t; }, [from, to]);
-      await page.reload(); await ready(page);
+      await load(page, ctx, from, to);
+      // a page that navigates under the ride (it shouldn't) is a failure with its step, not a stopped group
+      let navigated = null; page.on('framenavigated', f => { if (f === page.mainFrame() && !navigated) navigated = f.url(); });
       const steps = await page.evaluate(() => window.__journey.steps().map(s => s.kind));
       ok(`chain: ${from} to ${to} has its legs`, steps.length > 0, steps.join(' '));
       await page.evaluate(() => { const j = window.__journey; j.begin(false); j.setRate(16); j.pause(false); });
       let stuck = null, cards = [];
       for (let i = 0; i < steps.length; i++) {
-        // the last half minute of step i, then on to the next (or the end)
-        await page.evaluate(i => window.__journey.jumpToStep(i, -30), i);
-        const moved = await page.waitForFunction(i => window.__journey.step > i || window.__journey.phase === 'arrived' || document.querySelector('.sheet:not(.gone) .arrived'), i, { timeout: 90000, polling: 250 }).then(() => true, () => false);
-        if (!moved) { stuck = { step: i, kind: steps[i], snap: await page.evaluate(() => { const s = window.__journey.snapshot(); return { phase: s.phase, visible: s.visible, clock: s.clock, step: window.__journey.step }; }) }; break; }
-        // a train after a walk: under way within a minute of journey time, the walk's card cleared
-        if (steps[i] === 'walk' && steps[i + 1] === 'rail') {
-          const going = await page.waitForFunction(() => { const s = window.__journey.snapshot(); return s.v > 0.5 && s.visible; }, null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
-          const card = await page.evaluate(() => window.__journey.legs().caption);
-          cards.push({ step: i + 1, going, card });
+        try {
+          // the last half minute of step i, then on to the next (or the end)
+          if (navigated) { stuck = { step: i, kind: steps[i], navigated }; break; }
+          await page.evaluate(i => window.__journey.jumpToStep(i, -30), i);
+          const moved = await page.waitForFunction(i => window.__journey.step > i || window.__journey.phase === 'arrived' || document.querySelector('.sheet:not(.gone) .arrived'), i, { timeout: 90000, polling: 250 }).then(() => true, () => false);
+          if (!moved) { stuck = { step: i, kind: steps[i], snap: await page.evaluate(() => { const s = window.__journey.snapshot(); return { phase: s.phase, visible: s.visible, clock: s.clock, step: window.__journey.step }; }) }; break; }
+          // a train after a walk: under way within a minute of journey time, the walk's card cleared
+          if (steps[i] === 'walk' && steps[i + 1] === 'rail') {
+            const going = await page.waitForFunction(() => { const s = window.__journey.snapshot(); return s.v > 0.5 && s.visible; }, null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
+            const card = await page.evaluate(() => window.__journey.legs().caption);
+            cards.push({ step: i + 1, going, card });
+          }
+        } catch (e) {
+          if (!/context was destroyed|navigat/i.test(String(e?.message))) throw e;
+          navigated ??= 'during a step'; stuck = { step: i, kind: steps[i], navigated }; break;
         }
       }
+      ok(`chain: ${from} to ${to}: the page stays on the journey to its end`, !navigated, String(navigated));
       ok(`chain: ${from} to ${to}: every step hands over to the next`, !stuck, JSON.stringify(stuck));
       ok(`chain: ${from} to ${to}: every train after a walk gets going, the walk's card gone`, cards.every(c => c.going && !c.card), JSON.stringify(cards));
       const arrived = await page.waitForFunction(() => !!document.querySelector('.sheet:not(.gone) .arrived'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);

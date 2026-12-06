@@ -32,7 +32,9 @@ export default async function ({ open, ok, side, browser, url, slow }) {
     ok('stream: a second visit on Fast 3G takes its start from the device', a.up && a.bytes < 60 * 1024 && a.cached > 20, `${(a.ms / 1000).toFixed(1)} s, ${Math.round(a.bytes / 1024)} kB from the network, ${a.cached} files from the cache`);
     ok(`stream: and reaches the start screen within ${BUDGET_S} s`, a.up && a.ms < BUDGET_S * 1000, `${(a.ms / 1000).toFixed(1)} s`);
     const n = await again(b, url, ['stockport', 'piccadilly'], { slow, throttle: FAST3G, other: 'prefetched' });
-    ok('stream: the journey fetched ahead starts from the device too', n.up && !(n.from === 'stockport' && n.to === 'piccadilly') && n.bytes < 60 * 1024, `${n.from} → ${n.to}: ${(n.ms / 1000).toFixed(1)} s, ${Math.round(n.bytes / 1024)} kB from the network, ${n.cached} from the cache`);
+    // (counted: the bytes from the network and the files from the cache, not seconds)
+    ok('stream: the journey fetched ahead starts from the device too', n.prefetched && n.up && !(n.from === 'stockport' && n.to === 'piccadilly') && n.bytes < 60 * 1024 && n.cached > 20,
+      n.prefetched ? `${n.from} → ${n.to}: ${Math.round(n.bytes / 1024)} kB from the network, ${n.cached} files from the cache` : 'nothing was fetched ahead');
     server.close();
   }
   await side(

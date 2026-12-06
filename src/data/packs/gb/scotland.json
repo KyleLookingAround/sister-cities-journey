@@ -12,7 +12,7 @@
     "hip": 0.1, "flats": 0.12,
     "fields": { "hedges": 0.15, "wood": 0.22, "treeEvery": 140, "size": 300 }
   },
-  "grade": { "haze": 0.88,"warmth": -0.35},
+  "grade": { "sun": 0.95, "shadow": 0.92, "haze": 0.88,"warmth": -0.35},
   "items": [
     {"kind": "travel", "name": "The Highlands", "motif": "mountain", "palette": ["#ece4d0", "#6b8f71", "#1f2a30", "#9fb8d0"], "text": "Fort William to Mallaig", "note": "The West Highland Line as text."},
     {"kind": "travel", "name": "Edinburgh", "motif": "castle", "palette": ["#ece4d0", "#7d4e57", "#1f2a30", "#9fb8d0"], "text": "the old town", "note": "A castle on its rock as a plain shape."},

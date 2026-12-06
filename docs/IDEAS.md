@@ -1,6 +1,6 @@
 # Ideas
 
-A list to pick from, grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
+A list to pick from, edited only by the ideas stream (other streams' suggestions arrive through `docs/streams/*.md`), grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
 
 ## Large ideas
 
@@ -99,7 +99,7 @@ Also: life between towns (traffic, people, gates and animals; the life stream), 
 
 - **Wales and Scotland, high: names in one language only.** Running-in boards show "Cardiff Central" alone, not "Caerdydd Canolog", and "Fort William" without "An Gearasdan"; `tools/build-network.mjs` folds `name:cy`, `name:gd`, `official_name` and `alt_name` into one untagged `alt` list. Rule: keep each language's name tagged (`names: { cy, gd }`), and draw boards bilingual by region (Welsh and English in Wales, Gaelic under English in Scotland).
 - **Wales, high: Transport for Wales speaks only English.** TfW announces in Welsh and English. Rule: an operator's or region's languages as a list in the announce templates, a `cy-GB` template beside `en-GB`.
-- **Every skeleton line, high: no sea.** St Erth to Carbis Bay runs beside the Hayle estuary and St Ives Bay, drawn as woods and a road. Rule: OpenFreeMap's water layer (sea, estuaries, lakes) as ground cover for tier 0, as the built lines have.
+- (**Fixed** 5 December for tier 0: lochs, lakes and sea level under OpenFreeMap's water; built lines still lack the coastline, round 8.) **Every skeleton line, high: no sea.** St Erth to Carbis Bay runs beside the Hayle estuary and St Ives Bay, drawn as woods and a road. Rule: OpenFreeMap's water layer (sea, estuaries, lakes) as ground cover for tier 0, as the built lines have.
 - **Scotland, medium: lowland fields in the Highlands.** Even with the Scotland pack's dykes and plantations, the West Highland is moor, bog and bare mountain. Rule: ground cover by height and latitude for tier 0 (moor above the tree line, heather brown in winter), from the DEM, with OSM's `natural=heath`/`moor`/`bare_rock` where it has them.
 - **Every skeleton station, low: the passenger waits behind a shelter.** At Llandudno the first view is the inside of a glass shelter. Rule: choose the waiting spot clear of platform furniture by a metre or two.
 - **London, low: Clapham Junction arrives among semis.** The biggest junctions are drawn as a two-platform halt with houses round it. Rule: a station's platform count and size from OSM's platforms (or its route count) for tier 0, so a big junction has its many faces.
@@ -129,6 +129,7 @@ Also: life between towns (traffic, people, gates and animals; the life stream), 
 - **Points and crossings**: the clatter through junctions and throats, the rails visibly splitting under the window (**built** 29 November: every switch drawn from OSM).
 - **Real bridge names** on overbridges from OSM `name` and `bridge:name`, shown only if you look.
 - **Signals that respond**: OSM's signals (drawn) show aspects from the seeded block occupancy: red behind the train ahead, double yellow, then green as you pass; same seed, same aspects.
+- **Reflections in still water** (new, 5 December; water now reflects the sky): the train, a viaduct's arches and the lit windows at night mirrored in canals, docks and the sea at Dawlish, from the same reflection by rule.
 
 ## Things to do from your seat
 
@@ -153,6 +154,7 @@ Also: life between towns (traffic, people, gates and animals; the life stream), 
 - **Every region's own weather** (**built** 30 November, as highlight anchors blended by distance, not a full grid): the climate's odds (cloud, rain days, fog, snow) for each region and month from Copernicus ERA5 monthly averages (open, with attribution; to confirm), so the Alps and the Languedoc stop getting Manchester's November.
 - **Weather that changes along the way** (**built** 30 November): on a long journey the sky follows each region's climate as the train crosses them (rain leaving Manchester, sun at Euston), joined smoothly through the condensed stretches.
 - **Now**: a start option that takes the device's date and time, so the light, the season and the trains match your own moment.
+- **The golden hour on great lines** (new): the Daily journey and iconic journeys set by default to leave so the best stretch (the scenery score's peak) comes at the low sun, the light the art direction (`docs/ART.md`) is built for.
 
 ## Stations and connections
 
@@ -163,6 +165,7 @@ Also: life between towns (traffic, people, gates and animals; the life stream), 
 - **Station pianos, dogs and buskers**: Piccadilly's and St Pancras's pianos.
 - **A ticket from the machine on the walk in**: tap the ticket machine in the concourse and the journey's ticket prints (no money shown), the ritual before the barriers.
 - **Crowds by real footfall**: each station's crowd and dwell sized from the ORR's open station usage estimates in Great Britain (and the country's equivalent elsewhere), so the skeleton's busy stations feel busy without hand tuning (new, 30 November).
+- **Stations by era** (new, after house fronts by era): station buildings and footbridges styled by when they were built (Victorian brick and iron, interwar Art Deco, 1960s concrete, glass of the 2000s), from OSM's `start_date` or the town's age, by rule.
 
 ## Beyond the station and the track (30 November 2026)
 
@@ -470,6 +473,7 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Licensed or recorded announcements**: a clip slot for each line (`docs/DESIGN.md`, Sound).
 - **A local radio feel**: a passenger's tinny phone playing something faint and regional.
 - **Bells from the map**: church bells from OSM's churches near the line on Sunday mornings and on the hour where that's the custom, through the culture packs' bell hooks.
+- **The region's air in sound** (new, beside each region's own air in the look): cicadas in a Languedoc summer, cowbells and still air in the Alps, gulls on the coast, wind on the moors, all from the sound packs by region and season.
 
 ## Calm, comfort and access
 
@@ -485,6 +489,10 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Spoken view**: an accessibility mode that speaks "What's that?" labels for what's passing, as an audio description of the line.
 
 ## Making it look good on a phone
+
+- **Grass from aerial photos** (from the art direction stream): a colour sample per region from open aerial imagery sets the grass and field palettes from data, not memory.
+- **Rain streaks outside** (from the trailer review): rain seen falling across the view beyond the glass, not only on it, thicker against dark backgrounds.
+- **Life between towns** (from the trailer review): the empty stretches between settlements given farm traffic, walkers, livestock and isolated farms by rule.
 
 - **Detail by distance**: full detail near the line, silhouettes beyond, a skyline at the horizon from building heights; far towns as baked imposters.
 - **A photo mode** that pauses and renders one frame at high quality.
