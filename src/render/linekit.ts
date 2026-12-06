@@ -3,6 +3,7 @@
 // paving, coping), a geometry builder that collects triangles into one buffer, and the frame along a track. Nothing
 // here changes the journey; the textures' speckle uses Math.random, cosmetic only.
 import * as THREE from 'three';
+import type { BuildStyle } from '../sim/packs.ts';
 import { mapColor } from './palette.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import type { Track } from '../sim/route.ts';
@@ -123,6 +124,19 @@ export function tactileTex(): THREE.CanvasTexture {
   return texture('tactile', c);
 }
 /** Coping stones along a platform's edge: slabs with joints, 1.8 m per repeat (two slabs). */
+/** Dressed stone in courses (a viaduct's in the Alps): blocks about 0.4 by 0.3 m on a brick's mapping (5 bricks across
+ *  and 8 courses up a repeat), grey and buff one from the next, thin light joints. */
+export function masonryTex(): THREE.CanvasTexture {
+  const hit = texs.get('masonry'); if (hit) return hit;
+  const W = 256, H = 128, [c, g] = canvas(W, H), base = mapColor('masonry', '#9a9384');
+  g.fillStyle = '#c9c2b4'; g.fillRect(0, 0, W, H);
+  for (let r = 0; r < 2; r++) for (let i = -1; i < 4; i++) {
+    const bw = W / 3, x = i * bw + (r % 2 ? bw / 2 : 0), k = 0.8 + rnd() * 0.35, warm = rnd() < 0.4 ? 1.06 : 1;
+    g.fillStyle = css(new THREE.Color(base.r * k * warm, base.g * k, base.b * k / warm)); g.fillRect(x + 2, r * H / 2 + 2, bw - 4, H / 2 - 4);
+  }
+  for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(40,36,30,${0.05 + rnd() * 0.08})`; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2); }
+  const t = texture('masonry', c); t.userData.painted = true; return t;
+}
 export function copingTex(): THREE.CanvasTexture {
   const hit = texs.get('coping'); if (hit) return hit;
   const [c, g] = canvas(128, 32); speckle(g, 128, 32, new THREE.Color(0.95, 0.95, 0.94), 200, 1.5, 0.1);
@@ -296,6 +310,8 @@ export interface DrawnTrack {
 }
 export interface LineCtx {
   route: RouteDef; leg: RailLegDef; ground: GroundLike;
+  /** The region's style pack at a point (its bridges' materials, src/sim/packs.ts), where the page has the packs. */
+  styleAt?: (x: number, z: number) => BuildStyle;
   /** Whether the railway at chainage s was already drawn by a leg before this one (its lineside things are that leg's). */
   shared?: (s: number) => boolean;
   /** Whether (x, z) is where a tram runs in the street (its rails set in the paving: no ballast, sleepers, fences or

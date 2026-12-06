@@ -14,8 +14,12 @@
     "brewery",
     "kirchweih"
   ],
-  "build": {"note": "From memory: Franconia's woods are mostly Scots pine and spruce on the sandy ground round Nuremberg (the Reichswald), with oak and beech between.", "trees": {"conifer": 0.55}},
+  "build": { "land": {"arable": 0.52, "orchards": 0.05}, "colour": {"paint": 0.6, "shutters": 0.3},"note": "From memory: Franconia's woods are mostly Scots pine and spruce on the sandy ground round Nuremberg (the Reichswald), with oak and beech between.", "trees": {"conifer": 0.55}},
+  "grade": {"warmth": 0.05},
   "items": [
+    {"kind": "crew", "name": "FRK", "writers": ["RECHN", "KERWA", "SCHÄUFL"], "palette": ["#d2232a", "#f4f4ee", "#141414", "#ffffff"], "hand": "wild", "note": "Franconian words as writers' names: made up."},
+    {"kind": "graffiti", "style": "stencil", "motif": "rake", "text": "", "palette": ["#d2232a"], "size": [0.8, 0.6], "weight": 0.8, "note": "The Franconian rake, stencilled."},
+    {"kind": "motif", "id": "rake", "box": [100, 100], "paths": [{"d": "M4 30 L96 30 L96 76 L4 76 Z", "fill": "#f4f4ee"}, {"d": "M4 30 L96 30 L96 56 L80.7 40 L65.3 56 L50 40 L34.7 56 L19.3 40 L4 56 Z", "fill": "#d2232a"}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
     {
       "kind": "phrase",
       "style": "painted",

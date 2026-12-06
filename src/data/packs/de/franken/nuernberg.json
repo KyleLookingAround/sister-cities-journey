@@ -21,6 +21,8 @@
   ],
   "best": { "month": 12, "why": "December, for the Christkindlesmarkt on the Hauptmarkt" },
   "items": [
+    {"kind": "travel", "name": "Nürnberg", "motif": "castle", "palette": ["#f0e6d2", "#a63d40", "#1d1d1b", "#a8c5e2"], "text": "die Kaiserburg", "note": "The castle as a plain shape."},
+    {"kind": "crew", "name": "NRX", "writers": ["BURG", "LEBKU", "PEGNZ"], "palette": ["#c8553d", "#141414", "#f2d23c", "#ffffff"], "hand": "sharp", "note": "A made-up crew; its writers' names are made up."},
     {
       "kind": "club",
       "id": "club:nuernberg",

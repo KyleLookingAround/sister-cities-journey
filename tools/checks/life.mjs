@@ -10,7 +10,12 @@ export default async function ({ open, ok, side }) {
       try {
         const trains = await page.evaluate(() => window.__view.trains());
         ok('life: other trains run both ways', trains.some(t => t.lane.startsWith('U')) && trains.some(t => t.lane.startsWith('D')), JSON.stringify(trains.slice(0, 4)));
-        ok('life: Stockport\'s board lists other trains among the choices', await page.locator('.start .dep.other').count() >= 1);
+        // (the other traffic is behind All departures, off by default: the board lists the journey's own trains first)
+        const plain = await page.locator('.start .dep.other').count();
+        await page.locator('.start button.all').first().click().catch(() => {});
+        const all = await page.waitForFunction(() => document.querySelectorAll('.start .dep.other').length, null, { timeout: 10000 }).then(h => h.jsonValue(), () => 0);
+        ok('life: Stockport\'s board lists only the journey\'s trains, and other trains behind All departures', plain === 0 && all >= 1, `${plain} then ${all}`);
+        await page.locator('.start button.all').first().click().catch(() => {});
         const ms = await page.evaluate(() => window.__view.meetings());
         ok('life: another train passes the passenger\'s', ms.length >= 1, JSON.stringify(ms.slice(0, 3)));
         // at the moment one passes, it's drawn

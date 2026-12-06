@@ -8,6 +8,7 @@
 // - Once the start is in, every square's skyline is fetched in the background, nearest first, for the horizon.
 // - update() is cheap: it looks again only every LOOK ms, and fetches a few tiles at a time.
 import * as THREE from 'three';
+import { shapedPoints } from './landmark-shapes.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import { toLatLon, toXZ } from '../sim/geo.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
@@ -20,6 +21,7 @@ import { sceneryFor } from './tier0/scenery.ts';
 import { OsmSource } from './tier0/osm.ts';
 import { TrackAhead } from './ahead.ts';
 import { retrying } from '../app/retry.ts';
+import { hostedText } from './world/hosted.ts';
 
 export interface World {
   group: THREE.Group;                       // add to the scene
@@ -87,6 +89,15 @@ export async function loadTerrain(route: Pick<RouteDef, 'region' | 'tileSets'>, 
     await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => basePart(set, k)));
   }));
 }
+/** Fetch the chunks of these sets' bases within START_BASE of (x, z), for another journey's start (the device's cache
+ *  keeps them, public/sw.js), together once the page is idle: nothing is kept here. */
+export async function prefetchTerrain(sets: string[], at: { x: number; z: number }, idle: () => Promise<void>): Promise<void> {
+  for (const set of sets) {
+    const f = REGION_BASE[`../data/regions/${set}/terrain/base.json`]; if (!f) continue;
+    await idle(); const b = BASES.get(set) ?? await retrying(f, 2); if (!b) continue;
+    await Promise.all(chunksNear(b, at.x, at.z, START_BASE).map(k => b.chunks[k]).filter(c => !!c).map(c => retrying<unknown>(() => (typeof c === 'string' ? fetch(c) : c!()), 2)));
+  }
+}
 /** A hosted set's manifest (tools/line/tiles.mjs): where it is, which tiles, and the folder its world squares are in (`world` unless a pass made them again into another, as tools/line/canopy.mjs's `world-canopy`). */
 export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string }
 const REGION_TILES = import.meta.glob<TileManifest>('../data/regions/*/tiles.json', { import: 'default', eager: true });
@@ -117,9 +128,10 @@ const REACH = {
   low: { fineShow: 850, fine2m: 200, fine4m: 450, squareLoad: 1300, squareDrop: 1900, near: 420 },
 };
 
-async function fetchText(url: string): Promise<string | null> {
-  try { const res = await fetch(url); return res.ok ? await res.text() : null; } catch { return null; }
-}
+/** A hosted tile (src/render/world/hosted.ts): asked again after a while when the host is busy (429), failing (5xx) or
+ *  out of reach; one it hasn't got (404, or Supabase's 400 not_found) remembered as absent for the session, so the
+ *  square stays bare ground without being asked for again. */
+const fetchText = (url: string): Promise<string | null> => hostedText(url);
 /** Where each tile comes from: fetched from its url, or made on the spot (a skeleton line's, src/render/tier0/). */
 type Source<T> = Map<string, () => Promise<T | null>>;
 const fetched = (urls: Map<string, string>): Source<string> => new Map([...urls].map(([k, u]) => [k, () => fetchText(u)]));
@@ -215,7 +227,17 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   // the skyline (tall buildings far off) only from built squares: a rule-made one has none, and the map's are fetched
   // only as the train nears them
   const houseStyleAt = opts.styleAt ? (x: number, z: number): BuildStyle => { const p = toLatLon(x, z, o); return opts.styleAt!(p.lat, p.lon); } : undefined;
-  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt);
+  // the trees in leaf, turned or bare by the journey's date and where each stands (src/sim/foliage.ts)
+  const buildings = new BuildingsLayer(heights, squareKeys, terrain.material, opts.quality === 'low', o, houseStyleAt, route.date);
+  buildings.skipAlso(route.legs.flatMap(l => (l.kind === 'rail' ? shapedPoints(l.features, (lat, lon) => toXZ(lat, lon, o)) : [])));
+  // a depot's sheds over its sidings stay (Longsight's): the depots on the legs, and the tracks the trains run on (the
+  // runs and the running lines beside them: OSM's lines with no `service`, so not a siding, yard or spur)
+  {
+    const xz = (p: [number, number]) => toXZ(p[0], p[1], o), rails = route.legs.filter(l => l.kind === 'rail');
+    buildings.setDepots(
+      rails.flatMap(l => l.features.filter(f => f.kind === 'depot' && (f.path?.length ?? 0) > 2).map(f => f.path!.map(p => xz(p as [number, number])))),
+      rails.flatMap(l => [l.track, ...(l.services ?? []).map(sv => sv.track).filter((t): t is [number, number][] => !!t), ...(l.lines ?? []).filter(n => !n.service).map(n => n.points)]).map(t => (t as [number, number][]).map(xz)));
+  }
   const group = new THREE.Group(); group.name = 'world'; group.add(terrain.group, buildings.group);
   const F = heights.fineSize;
 

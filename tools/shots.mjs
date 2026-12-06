@@ -22,7 +22,8 @@
 //   passing   another train passing the other way, on the viaduct if one does (else the first that passes), seat on the right
 //   rain      rain on the window at speed (weather fixed to Rain)
 //   dusk      standing at Levenshulme at dusk;  night  running in to Piccadilly at night;  levenshulme-night  at Levenshulme at night;  outside-night  Outside alongside, running in to Levenshulme at night
-//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name)
+//   (QUALITY=low draws on Low; each shot's draw calls and triangles are printed after its name, and with SHOTS_LAND=1
+//   the ground's colours there, window.__view.land)
 //   camera    the viewfinder over the view from Stockport Viaduct (phone and desktop)
 //   guard     the guard at the row asking for tickets (phone and desktop)
 //   ticket    the ticket offered to them (phone and desktop)
@@ -241,7 +242,9 @@ const REVIEW = { manchester: ['stockport', 'piccadilly'], heilbronn: ['neckarsul
   // the backbone from Manchester, built in detail: the Hope Valley, the Pennines to Leeds, the West Coast into Euston, Liverpool
   'hope-valley': ['hazel-grove', 'sheffield'], pennines: ['piccadilly', 'leeds'], euston: ['rugby', 'london-euston'], liverpool: ['oxford-road', 'liverpool-lime-street'],
   // trams, metros and the bus: the Blackpool tram, the Paris Métro, the 11 from Waterloo, Sheffield's Supertram
-  'blackpool-tram': ['blackpool-north', 'pleasure-beach'], 'paris-metro': ['paris-gare-du-nord', 'chatelet'], 'london-bus': ['london-waterloo', 'westminster-abbey'], 'sheffield-tram': ['sheffield', 'university-of-sheffield'] };
+  'blackpool-tram': ['blackpool-north', 'pleasure-beach'], 'paris-metro': ['paris-gare-du-nord', 'chatelet'], 'london-bus': ['london-waterloo', 'westminster-abbey'], 'sheffield-tram': ['sheffield', 'university-of-sheffield'],
+  // the newer built lines: Dawlish's sea wall, Settle to Carlisle over Ribblehead
+  dawlish: ['exeter-st-davids', 'plymouth'], settle: ['settle', 'carlisle'] };
 const lookOut = "setTimeout(() => { const p = j.snapshot().pax, left = p.v < 0, fwd = Math.abs(p.yaw) < 1.6; j.look((left === fwd ? 1 : -1) * 62, -6); }, 400);";
 for (const [r, [from, to]] of Object.entries(REVIEW)) {
   const init = { from, to }, only = ['phone'];
@@ -260,6 +263,16 @@ for (const [r, [from, to]] of Object.entries(REVIEW)) {
 // clear of the hillside, not sit in its trees
 Object.assign(MOMENTS, {
   'review-tunnel-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'alongside', 55); } },
+  // the Outside cameras over steep ground (the coordinator's: 25 s after Rugnux alongside, Behind at 80 per cent)
+  'review-albula-rugnux-alongside': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /rugnux/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 25 : j.duration * 0.6); j.outside(true, 'alongside', 55); } },
+  'review-albula-chase-80': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { j.jumpTo(j.duration * 0.8); j.outside(true, 'chase', 45); } },
+  // the Dawlish sea wall, a little before Dawlish Water: from the seat looking each way, and from alongside
+  'review-dawlish-wall-left': { only: ['phone'], wait: 3500, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); setTimeout(() => j.look(-70, -6), 400); } },
+  'review-dawlish-wall-right': { only: ['phone'], wait: 3500, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); setTimeout(() => j.look(70, -6), 400); } },
+  'review-dawlish-wall-outside': { only: ['phone'], wait: 4000, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); j.outside(true, 'high', 120); } },
+  // Loch Eil on the West Highland (tier 0): the shore from the seat and from high, 12.5 km out of Fort William
+  'review-loch-eil-seat': { only: ['phone'], wait: 4000, init: { from: 'fort-william', to: 'mallaig' }, go: j => { j.jumpTo(window.__view.strip.timeAt(window.__view.strip.range()[0] + 12500)); setTimeout(() => j.look(-70, -6), 400); } },
+  'review-loch-eil-high': { only: ['phone'], wait: 4000, init: { from: 'fort-william', to: 'mallaig' }, go: j => { j.jumpTo(window.__view.strip.timeAt(window.__view.strip.range()[0] + 12500)); j.outside(true, 'high', 170); } },
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
 });
 // the meeting places (docs/DESIGN.md, Where things meet): roads over and under the line, level crossings, rivers and
@@ -277,13 +290,30 @@ const JUNCTIONS = {
   // skeleton line, Banavie's on the map's road (Britain's full barriers)
   'crossing-de': { init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, feat: ['cadolzburg-nurnberg-hauptbahnhof', 'crossing-6585'] },
   'crossing-ch': { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'crossing-20052'] },   // Badnerstrasse, on the Albula
+  // high viaducts: the Landwasser (its gorge carved to its 65 m) and the Rugnux on the Albula
+  landwasser: { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'landwasserviadukt'] },
+  rugnux: { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'rugnux-viadukt'] },
   'crossing-tier0': { init: { from: 'fort-william', to: 'mallaig' }, near: 0.06 },
+  // the sea closed from the coastline (tools/line/coast.mjs): Dawlish's sea wall, and Blackpool's promenade by tram
+  'sea-dawlish': { init: { from: 'exeter-st-davids', to: 'plymouth' }, at: [50.580696, -3.464305], dt: 0 },
+  'sea-blackpool': { init: { from: 'north-pier', to: 'pleasure-beach' }, at: [53.814513, -3.055882], dt: 0 },
 };
+// piers by rule (src/render/world/piers.ts): Blackpool's Central Pier from over the beach to its south-west, and from
+// the promenade by the tram
+Object.assign(MOMENTS, {
+  'review-pier-blackpool-high': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8085, -3.0625, 45], [53.81093, -3.05849, 2]), 300); } },
+  'review-pier-blackpool-prom': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8104, -3.0551, 6], [53.81093, -3.05849, 4]), 300); } },
+});
 // a feature's place: its point, else the middle of its line or outline (the corridor's file, read here)
 for (const sp of Object.values(JUNCTIONS)) if (sp.feat) {
   const c = JSON.parse(readFileSync(join(root, 'src/data/network/corridors', sp.feat[0] + '.json'), 'utf8')), f = c.features.find(x => x.id === sp.feat[1]);
   const pts = f?.at ? [[f.at.lat, f.at.lon]] : f?.path ?? f?.outline ?? null;
   if (pts?.length) sp.at = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+  else if (f) {
+    // no point or outline: the track at the middle of its stretch
+    const tr = c.paths.main.track, mid = (f.from + f.to) / 2, kLat = 111320, kLon = kLat * Math.cos(tr[0][0] * Math.PI / 180); let s = 0;
+    for (let i = 1; i < tr.length; i++) { const d = Math.hypot((tr[i][0] - tr[i - 1][0]) * kLat, (tr[i][1] - tr[i - 1][1]) * kLon); if (s + d >= mid) { const t = (mid - s) / d; sp.at = [tr[i - 1][0] + (tr[i][0] - tr[i - 1][0]) * t, tr[i - 1][1] + (tr[i][1] - tr[i - 1][1]) * t]; break; } s += d; }
+  }
 }
 const jxFind = (sp) => sp.near ? `j.jumpTo(j.duration * ${sp.near}); await new Promise(r => setTimeout(r, 6000)); const cx = window.__view.crossings()[0]; const t = j.duration * ${sp.near} + 25; const at = cx ? [cx.lat, cx.lon] : null;`
   : sp.at ? `const t = j.timeNear(${sp.at[0]}, ${sp.at[1]}, ${sp.dt ?? -3});`
@@ -301,6 +331,7 @@ for (const [name, sp] of Object.entries(JUNCTIONS)) {
     [`review-junction-${name}-along`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-45, 3.5, 5, 3)}`) },
     [`review-junction-${name}-side`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-12, 38, 9, 1)}`) },
     ...(name.startsWith('crossing') ? { [`review-junction-${name}-down`]: { only, init, wait: 4000 + extra, go: go(`j.jumpTo(t - 7); ${pose(-38, -6, 4, 2)}`) } } : {}),
+    ...(name.startsWith('sea') ? { [`review-junction-${name}-left`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t); setTimeout(() => j.look(-70, -6), 400);`) }, [`review-junction-${name}-right`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t); setTimeout(() => j.look(70, -6), 400);`) } } : {}),
     [`review-junction-${name}-high`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-55, -40, 38, 0)}`) },
   });
 }
@@ -369,6 +400,89 @@ Object.assign(MOMENTS, {
   'stk-p0-sign': { only: ['phone', 'desktop'], go: j => { j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose([53.405495, -2.162622, 2.5], [53.405091, -2.162441, 2.6]); } },
 });
 
+// the first slice in every light, weather and season, both ways (docs/reviews/slice-2026-11-30.md):
+// slice-<way>-<when>-<place>-<view>. A way is fwd (Stockport to Piccadilly) or rev (back); a `when` is a date, a time of day
+// and a weather; a place is a point by the line (the train's time nearest it); a view is seat (looking out of the window),
+// ahead (looking forward), along (Outside alongside) or high (Outside high). Phone only, bar the few listed at every size.
+const SLICE_WAYS = { fwd: { from: 'stockport', to: 'piccadilly' }, rev: { from: 'piccadilly', to: 'stockport' } };
+const SLICE_WHENS = {
+  jul: { date: '2026-07-15', when: 'midday', weather: 'clear' },
+  dusk: { date: '2026-11-28', when: 'dusk', weather: 'rain' },
+  night: { date: '2027-01-20', when: 'night', weather: 'clear' },
+  fog: { date: '2026-10-20', when: 'morning', weather: 'fog' },
+  spring: { date: '2026-04-20', when: 'morning', weather: 'seeded' },
+};
+const SLICE_PLACES = {
+  stockport: [53.40505, -2.16313], viaduct: [53.409374, -2.165779], pyramid: [53.410662, -2.166847], norris: [53.4142, -2.1698],
+  chapel: [53.42575, -2.17907], cutting: [53.427127, -2.180335], levenshulme: [53.44425, -2.19286], longsight: [53.462334, -2.202182],
+  ardwick: [53.468209, -2.209079], mayfield: [53.475168, -2.222807], approach: [53.476825, -2.228093],
+};
+const SLICE_VIEWS = {
+  seat: `j.jumpTo(t); ${lookOut}`,
+  ahead: "j.jumpTo(t); setTimeout(() => j.eyes.preset('forward'), 400);",
+  along: "j.jumpTo(t); j.outside(true, 'alongside', 55);",
+  high: "j.jumpTo(t); j.outside(true, 'high', 150);",
+};
+// which places each `when` covers with which views (every place in July from the seat; the rest where it shows most)
+const ALL = Object.keys(SLICE_PLACES);
+const SLICE_MATRIX = {
+  jul: { seat: ALL, along: ['viaduct', 'levenshulme', 'approach'] },
+  dusk: { seat: ['stockport', 'viaduct', 'chapel', 'levenshulme', 'approach'] },
+  night: { seat: ['viaduct', 'pyramid', 'levenshulme', 'longsight', 'approach'], high: ['viaduct', 'approach'] },
+  fog: { seat: ['viaduct', 'cutting', 'ardwick'] },
+  spring: { ahead: ['norris', 'cutting', 'mayfield'] },
+};
+for (const [way, wi] of Object.entries(SLICE_WAYS)) for (const [wn, wv] of Object.entries(SLICE_WHENS)) for (const [v, places] of Object.entries(SLICE_MATRIX[wn])) for (const pl of places) {
+  const [lat, lon] = SLICE_PLACES[pl];
+  MOMENTS[`slice-${way}-${wn}-${pl}-${v}`] = { only: ['phone'], init: { ...wi, date: wv.date }, when: wv.when, weather: wv.weather, wait: v === 'seat' || v === 'ahead' ? 2500 : 3500,
+    go: new Function('j', `const t = Math.min(j.duration - 30, Math.max(5, j.timeNear(${lat}, ${lon}, 0))); ${SLICE_VIEWS[v]}`) };
+}
+// the ends, both ways, at every size: the walk in (Stockport's subway, Piccadilly's concourse), the wait on the platform, boarding,
+// running in, stepping off and the walk out, the arrival card, the journal; and the seats: aisle, backing, the other side
+for (const [way, wi] of Object.entries(SLICE_WAYS)) {
+  const init = { ...wi, date: '2026-07-15' };
+  Object.assign(MOMENTS, {
+    [`slice-${way}-walkin`]: { init: { ...init, walkIn: true }, wait: 2500, go: j => j.jumpTo(j.walkIn().tPlatform * 0.4) },
+    [`slice-${way}-walkin-end`]: { only: ['phone'], init: { ...init, walkIn: true }, wait: 2500, go: j => j.jumpTo(j.walkIn().tPlatform * 0.85) },
+    [`slice-${way}-wait`]: { only: ['phone', 'desktop'], init, wait: 2500, go: j => { j.jumpToEvent('arrive', -20); setTimeout(() => j.eyes.preset('forward'), 300); } },
+    [`slice-${way}-board`]: { only: ['phone', 'desktop'], init, wait: 2500, go: j => j.jumpToEvent('board', 2) },
+    [`slice-${way}-runin`]: { only: ['phone', 'desktop'], init, wait: 2500, go: j => { j.jumpToEvent('end', -30); setTimeout(() => j.eyes.preset('forward'), 300); } },
+    [`slice-${way}-alight`]: { only: ['phone', 'desktop'], init, wait: 3000, go: j => j.jumpTo(j.duration - 4) },
+    [`slice-${way}-alight-out`]: { only: ['phone'], init, wait: 3000, go: j => { j.jumpTo(j.duration - 4); j.outside(true, 'chase', 6); } },
+    [`slice-${way}-arrived`]: { init, wait: 2500, go: j => j.jumpTo(j.duration + 3) },
+    [`slice-${way}-journal`]: { only: ['phone', 'desktop'], init, steps: [() => window.__shot.viaduct(), () => window.__journey.aboard.shoot(), () => window.__shot.guard(1.5), () => window.__journey.aboard.show(), () => window.__journey.aboard.journal()] },
+    [`slice-${way}-aisle`]: { only: ['phone'], init: { ...init, seatPref: { side: 'auto', aisle: true, facing: 'forward', table: true, deck: 'upper' } }, wait: 2500, go: new Function('j', `const t = j.timeNear(53.409374, -2.165779, 0); j.jumpTo(t); ${lookOut}`) },
+    [`slice-${way}-backing`]: { only: ['phone'], init: { ...init, seatPref: { side: 'auto', aisle: false, facing: 'backward', table: true, deck: 'upper' } }, wait: 2500, go: new Function('j', `const t = j.timeNear(53.409374, -2.165779, 0); j.jumpTo(t); ${lookOut}`) },
+    [`slice-${way}-otherside`]: { only: ['phone'], init: { ...init, seatPref: { side: way === 'fwd' ? 'right' : 'left', aisle: false, facing: 'forward', table: true, deck: 'upper' } }, wait: 2500, go: new Function('j', `const t = j.timeNear(53.409374, -2.165779, 0); j.jumpTo(t); ${lookOut}`) },
+    [`slice-${way}-behind`]: { only: ['phone'], init, wait: 3500, go: new Function('j', "j.jumpTo(j.timeNear(53.409374, -2.165779, 0)); j.outside(true, 'chase', 45);") },
+    [`slice-${way}-fast`]: { only: ['phone', 'desktop'], init, wait: 2500, go: new Function('j', `const r = j.runs().find(x => /avanti|crosscountry|express|transpennine/i.test(x.id) && !x.cancelled); if (r) { j.choose(r.id); j.begin(false); j.pause(true); } j.jumpTo(j.timeNear(53.409374, -2.165779, 0)); ${lookOut}`) },
+  });
+}
+// Stockport's subway (src/render/underpass.ts), the walk's first frame inside it, along it, each opening (the stairs off
+// it) and up the flight to the platform; and the viaduct from high over the M60 (one arch over its lanes)
+Object.assign(MOMENTS, {
+  ...Object.fromEntries([['first', 0], ['along', 0.15], ['opening', 0.6], ['stairs', 0.7], ['top', 0.78]].map(([n, f]) =>
+    [`slice-subway-${n}`, { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'piccadilly', date: '2026-07-15', walkIn: true }, wait: 2500, go: new Function('j', `j.jumpTo(Math.max(0.05, j.walkIn().tPlatform * ${f}));`) }])),
+  'slice-viaduct-high': { only: ['phone', 'desktop'], init: { from: 'stockport', to: 'piccadilly', date: '2026-07-15' }, wait: 3500, go: j => { j.jumpTo(j.timeNear(53.410662, -2.166847, 0)); j.outside(true, 'high', 170); } },
+});
+// the named landmarks close to (fixed cameras: lat, lon and height of the eye, then of what it looks at)
+const SLICE_LANDMARKS = {
+  'viaduct-side': [[53.40885, -2.1688, 12], [53.4098, -2.1654, 18]], 'viaduct-under': [[53.40965, -2.16455, 2], [53.40935, -2.16585, 20]],
+  'viaduct-night': [[53.40885, -2.1688, 12], [53.4098, -2.1654, 18], { date: '2027-01-20', when: 'night', weather: 'clear' }],
+  pyramid: [[53.4095, -2.1735, 25], [53.40795, -2.17552, 15]], 'stk-station': [[53.40395, -2.1612, 22], [53.4056, -2.1633, 3]],
+  'st-marys': [[53.4103, -2.1605, 40], [53.41125, -2.15528, 15]], 'hat-works': [[53.4090, -2.1640, 22], [53.40845, -2.16227, 12]],
+  'heaton-chapel': [[53.4249, -2.1777, 12], [53.4262, -2.1789, 2]], levenshulme: [[53.4432, -2.1914, 12], [53.4446, -2.1931, 2]],
+  longsight: [[53.4598, -2.1965, 40], [53.4615, -2.2005, 2]], ardwick: [[53.4695, -2.2052, 35], [53.47194, -2.20823, 5]],
+  mayfield: [[53.4737, -2.2263, 30], [53.4762, -2.2295, 10]], 'picc-shed': [[53.4762, -2.2275, 30], [53.4774, -2.2315, 12]],
+  skyline: [[53.4690, -2.2120, 30], [53.4754, -2.2505, 120]], 'town-hall': [[53.40545, -2.15655, 14], [53.40597, -2.15852, 18]],
+  'town-hall-night': [[53.40545, -2.15655, 14], [53.40597, -2.15852, 18], { date: '2027-01-20', when: 'night', weather: 'clear' }],
+  beetham: [[53.4722, -2.2440, 60], [53.4754, -2.2505, 100]], 'weir-mill': [[53.4085, -2.1640, 14], [53.40985, -2.16205, 10]],
+};
+for (const [n, [eye, at, w]] of Object.entries(SLICE_LANDMARKS)) {
+  MOMENTS[`slice-lm-${n}`] = { only: ['phone', 'desktop'], init: { date: (w ?? {}).date ?? '2026-07-15' }, when: (w ?? {}).when ?? 'midday', weather: (w ?? {}).weather ?? 'clear', wait: 3500,
+    go: new Function('j', `j.outside(false); j.jumpToEvent('arrive', -60); window.__view.pose(${JSON.stringify(eye)}, ${JSON.stringify(at)});`) };
+}
+
 // the layout of the buttons and panels at every size, with Ride with others off and on (a made-up rider is put in the chip)
 Object.assign(MOMENTS, {
   'ui-platform': { go: j => { j.outside(false); j.jumpToEvent('arrive', -16); } },
@@ -384,8 +498,9 @@ Object.assign(MOMENTS, {
   'loading-files': { go: () => window.__loading.hold('files', 0.5) },
   'loading-tiles': { go: () => window.__loading.hold('tiles', 0.6) },
 });
-const moments = argv.length ? argv.filter(m => MOMENTS[m]) : Object.keys(MOMENTS);
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+// a moment by name, or /a pattern/ for every moment it matches (node tools/shots.mjs '/^slice-rev-/')
+const moments = argv.length ? [...new Set(argv.flatMap(m => m.startsWith('/') ? Object.keys(MOMENTS).filter(k => new RegExp(m.slice(1, -1)).test(k)) : MOMENTS[m] ? [m] : []))] : Object.keys(MOMENTS);
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const base = (readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/[^"]*?\/)assets\//) || [, '/'])[1];
 const server = createServer((req, res) => {
   try {
@@ -427,7 +542,7 @@ for (const [name, w, h, touch] of SIZES) {
       window.__seed = 1; if (a.alter) window.__alter = true; if (a.when) window.__when = a.when; if (a.weather) window.__weather = a.weather;
       if (a.way) window.__way = a.way; if (a.to) window.__to = a.to; if (a.from) window.__from = a.from; if (a.tier !== undefined) window.__tier = a.tier; if (a.blocked) window.__blocked = true; if (a.miss) window.__miss = true;
       window.__date = a.date ?? '2026-11-28';
-      try { localStorage.clear(); const pr = {}; if (a.seat || a.deck) pr.seat = { side: a.seat ?? 'auto', aisle: false, facing: 'forward', table: true, deck: a.deck ?? 'upper' }; if (a.quality) pr.quality = a.quality;
+      try { localStorage.clear(); const pr = {}; if (a.seat || a.deck) pr.seat = { side: a.seat ?? 'auto', aisle: false, facing: 'forward', table: true, deck: a.deck ?? 'upper' }; if (a.seatPref) pr.seat = a.seatPref; if (a.quality) pr.quality = a.quality;
         if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));
         if (a.shared) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {}
     }, { ...cfg, quality: process.env.QUALITY ?? null, shared: SHARED || cfg.shared });
@@ -460,7 +575,8 @@ for (const [name, w, h, touch] of SIZES) {
       await page.screenshot({ path: join(out, file), timeout: 180000 });
       if (process.env.AVATAR_DEBUG) console.log(JSON.stringify(await page.evaluate(() => window.__view.avatar())));
       const st = await page.evaluate(() => window.__view?.stats?.()).catch(() => null);
-      console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '');
+      const land = process.env.SHOTS_LAND ? await page.evaluate(() => window.__view?.land?.()).catch(() => null) : null;
+      console.log(file, st ? `calls ${st.calls} triangles ${st.triangles}` : '', land ? JSON.stringify(land) : '');
     }
     await ctx.close();
   }

@@ -25,10 +25,15 @@ export function toBNG(lat, lon) {
   return [E0 + IV * dl + V * dl ** 3 + VI * dl ** 5, I + II * dl * dl + III * dl ** 4 + IIIA * dl ** 6];
 }
 
-const WCS = 'https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs';
-const COVERAGE = '13787b9a-26a4-4775-8523-806d13af58fc__Lidar_Composite_Elevation_DTM_1m';
-/** The DTM over a box in National Grid metres, w by h samples, rows from the north; NaN in a void. */
-export async function eaGrid(e0, n0, e1, n1, w, h) {
+const MODELS = {
+  dtm: ['https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs', '13787b9a-26a4-4775-8523-806d13af58fc__Lidar_Composite_Elevation_DTM_1m'],
+  // the first-return surface: what the laser met first, a viaduct's deck where the DTM has the street under it
+  dsm: ['https://environment.data.gov.uk/spatialdata/lidar-composite-digital-surface-model-first-return-dsm-1m/wcs', 'df4e3ec3-315e-48aa-aaaf-b5ae74d7b2bb__Lidar_Composite_Elevation_FZ_DSM_1m'],
+};
+/** The DTM (or with model 'dsm' the first-return surface) over a box in National Grid metres, w by h samples, rows from
+ *  the north; NaN in a void. */
+export async function eaGrid(e0, n0, e1, n1, w, h, model = 'dtm') {
+  const [WCS, COVERAGE] = MODELS[model];
   const url = `${WCS}?service=WCS&version=2.0.1&request=GetCoverage&coverageId=${COVERAGE}&subset=E(${e0},${e1})&subset=N(${n0},${n1})&format=text/plain&scalesize=i(${w}),j(${h})`;
   for (let tries = 0; ; tries++) {
     try {

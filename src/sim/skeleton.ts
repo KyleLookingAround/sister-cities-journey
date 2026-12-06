@@ -58,6 +58,21 @@ export const translit = (s: string): string => s.replace(/ß/g, 'ss').replace(/[
 export const slugId = (s: string): string => translit(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 /** The index's station ids in its order (an id left out is the name's own). */
 const IDS = new WeakMap<SkeletonIndexDef, string[]>();
+/** m: a place this far from another of the same id is a different place. */
+const FAR = 2000;
+/** A place whose id another place far off already has (a stop of another country's run named the same: Temple in London
+ *  and in Paris) takes its own, its country's code after it, so the two are never one place and no train runs from one
+ *  to the other; set in the index's ids, so its lines find it under that id too. */
+function apart(net: NetworkDef, idx: SkeletonIndexDef, ids: string[], k: number, lat: number, lon: number, region: string): void {
+  const far = (id: string) => { const b = net.places[id]; return !!b && metres([lat, lon], [b.lat, b.lon]) > FAR; };
+  if (!far(ids[k]!)) return;
+  const cc = (idx.regions[region]?.country ?? '').toLowerCase() || 'x', base = `${ids[k]}-${cc}`;
+  let id = base; for (let n = 2; far(id); n++) id = `${base}-${n}`;
+  const was = ids[k]!; ids[k] = id;
+  let m = RENAMED.get(idx); if (!m) { m = new Map(); RENAMED.set(idx, m); } m.set(was, id);
+}
+/** Each index's places renamed apart (its lines name stops by id: theirs, not the far place's). */
+const RENAMED = new WeakMap<SkeletonIndexDef, Map<string, string>>();
 export const idsOf = (idx: SkeletonIndexDef): string[] => { let a = IDS.get(idx); if (!a) { a = idx.stations ? idx.stations.map(p => p[0] || slugId(p[1])) : (idx.places ?? []).map(p => p[0] || slugId(p[1])); IDS.set(idx, a); } return a; };
 /** The skeleton stations a network holds only in brief, their countries' places not yet come. */
 const COARSE = new WeakMap<NetworkDef, Set<string>>();
@@ -99,7 +114,8 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
   if (idx.stations) {
     const coarse = COARSE.get(net) ?? new Set<string>(); COARSE.set(net, coarse);
     for (const [k0, [, name, ri, lat, lon, alt]] of idx.stations.entries()) {
-      const id = ids[k0]!, region = idx.regionIds?.[ri] ?? '';
+      const region0 = idx.regionIds?.[ri] ?? ''; apart(net, idx, ids, k0, lat, lon, region0);
+      const id = ids[k0]!, region = region0;
       if (net.places[id]) { const b = net.places[id]!; if (!skel.has(b.region) && b.region !== region && net.regions[region]) b.area = region; continue; }
       const r = idx.regions[region], lang = r?.lang ?? idx.countries[r?.country ?? '']?.lang ?? 'en-GB';
       net.places[id] = { name, lat, lon, lang, region, kind: idx.placeKind ?? 'station', ...(alt?.length ? { alt } : {}) };
@@ -107,6 +123,7 @@ export function addSkeleton(net: NetworkDef, idx: SkeletonIndexDef): NetworkDef 
     }
   }
   for (const [k0, [, name, lat, lon, region, crs, alt, st, ele]] of (idx.places ?? []).entries()) {
+    apart(net, idx, ids, k0, lat, lon, region);
     const id = ids[k0]!;
     // (a built station is listed under the region it stands in, its frame's aside: Euston in Greater London)
     const listed = (bid: string) => { const b = net.places[bid]!; if (b.region !== region && net.regions[region]) b.area = region; };
@@ -161,11 +178,11 @@ export function addSkeletonLines(net: NetworkDef, idx: SkeletonIndexDef, lines: 
   const builtOf = (city: boolean) => Object.values(net.corridors).filter(c => c.tier === undefined && !!c.mode === city).flatMap(c => Object.values(c.paths).map(p => p.stations));
   const built = builtOf(false), builtCity = builtOf(true);
   const within = (st: string[], city = false) => (city ? builtCity : built).some(b => { let k = -1; return st.every(s => { const j = b.indexOf(s, k + 1); k = j; return j >= 0; }); });
-  const added = new Set<string>(), ids = idsOf(idx), stationsOf = new Map<string, string[]>();
+  const added = new Set<string>(), ids = idsOf(idx), stationsOf = new Map<string, string[]>(), renamed = RENAMED.get(idx);
   // (a line with no stations of its own has its twin's the other way round)
   const st = (id: string): string[] => {
     let a = stationsOf.get(id);
-    if (!a) { const c = lines.corridors[id]!; a = c.stations ? c.stations.map(s => aliasOf(net, typeof s === 'number' ? ids[s] ?? '' : s)) : c.twin && lines.corridors[c.twin]?.stations ? [...st(c.twin)].reverse() : []; stationsOf.set(id, a); }
+    if (!a) { const c = lines.corridors[id]!; a = c.stations ? c.stations.map(s => aliasOf(net, typeof s === 'number' ? ids[s] ?? '' : renamed?.get(s) ?? s)) : c.twin && lines.corridors[c.twin]?.stations ? [...st(c.twin)].reverse() : []; stationsOf.set(id, a); }
     return a;
   };
   for (const [id, c] of Object.entries(lines.corridors)) {
@@ -233,10 +250,12 @@ export function corridorOf(net: NetworkDef, id: string, file: SkeletonRegionDef)
   const c = net.corridors[id], raw = file.corridors[id]; if (!c || !raw) return undefined;
   const orig = 'reverse' in raw ? file.corridors[raw.reverse] : raw; if (!orig || 'reverse' in orig) return undefined;
   const body = 'reverse' in raw ? reverseBody(orig) : orig;
+  // (its stops as the network has them, in order: a stop renamed apart from a far place of its name keeps its own id)
+  const sts = c.paths?.[c.ref ?? 'main']?.stations;
   const features: FeatureDef[] = (body.features ?? []).map(([kind, name, from, to], i) => ({ id: `${kind}-${i}`, kind, name, from, to }));
   return {
     id, name: c.name, region: c.region, ref: 'main', tier: 0, ...(body.gauge ? { gauge: body.gauge } : {}), ...(c.mode ? { mode: c.mode } : {}),
-    paths: { main: { track: densify(decodeLine(body.line), c.mode ? 8 : 20), speeds: body.speeds, ...(body.electrified ? { electrified: body.electrified } : {}), ...(body.street ? { street: body.street } : {}), stations: body.stations.map(([place0, at]) => ({ place: aliasOf(net, place0), at })) } },
+    paths: { main: { track: densify(decodeLine(body.line), c.mode ? 8 : 20), speeds: body.speeds, ...(body.electrified ? { electrified: body.electrified } : {}), ...(body.street ? { street: body.street } : {}), stations: body.stations.map(([place0, at], k) => ({ place: sts && sts.length === body.stations.length ? sts[k]! : aliasOf(net, place0), at })) } },
     features, ...(body.note ? { note: body.note } : {}),
   };
 }

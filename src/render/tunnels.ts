@@ -148,7 +148,7 @@ export function buildTunnels(ctx: LineCtx): THREE.Group {
 /** A hall's parts in a chunk: its walls, ceiling, lamps and frieze, and its name plates by station. */
 interface HallParts { wall: Builder; ceil: Builder; light: Builder; band: Builder; plates: Map<string, Builder> }
 /** The name plates: their middle above the rail level, size and spacing, m. */
-const PLATE_Y = 2.7, PLATE_W = 3.6, PLATE_H = 0.7, PLATE_EVERY = 16;
+const PLATE_Y = 2.6, PLATE_W = 5.0, PLATE_H = 1.0, PLATE_EVERY = 14;
 const texCache = new Map<string, THREE.CanvasTexture>();
 const rgb = (c: THREE.Color, k = 1) => `rgb(${Math.min(255, c.r * 255 * k) | 0},${Math.min(255, c.g * 255 * k) | 0},${Math.min(255, c.b * 255 * k) | 0})`;
 /** The walls' finish, a metre square repeating, in white to be tinted by the wall's token: 'bevel' tiles 0.15 by 0.075 m

@@ -1,0 +1,10 @@
+{
+ "id": "dawlish",
+ "note": "Exeter to Plymouth by the Dawlish sea wall (docs/ROADMAP.md, Skeleton lines upgraded: rank 6), one of the great routes: along the Exe estuary, under the red cliffs and through the tunnels at Dawlish and Teignmouth, then over the edge of Dartmoor. Its own region with its origin at Exeter St Davids, the world from the South West extract.",
+ "region": "south-west",
+ "regionName": "Devon and Cornwall",
+ "extracts": ["south_west-latest.osm.pbf"],
+ "lines": [
+  { "id": "exeter-plymouth", "stations": ["Exeter St Davids", "Exeter St Thomas", "Starcross", "Dawlish Warren", "Dawlish", "Teignmouth", "Newton Abbot", "Totnes", "Ivybridge", "Plymouth"], "both": true }
+ ]
+}

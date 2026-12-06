@@ -32,3 +32,26 @@ export function journeyDate(packs: Packs, o: { from: string; to: string; at: Lat
   const day = 1 + (hash(`${o.from}:${o.to}:${year}-${month}`) % days);
   return { date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, month, why };
 }
+/** The kinds of field the painted farmland is sown with on a date, by rule (the same everywhere farmland is mapped):
+ *  the shares of grass (grazing), lush leys and young crops, pale grass, oilseed rape in flower, hay cut and drying,
+ *  ripening corn, stubble after the harvest, and ploughland, by the month (the southern hemisphere half a year on).
+ *  Shares sum to 1. Pure. */
+export type FieldKind = 'grass' | 'lush' | 'pale' | 'rape' | 'hay' | 'corn' | 'stubble' | 'plough';
+const FIELD_MONTHS: Record<FieldKind, number[]> = {
+  //       J     F     M     A     M     J     J     A     S     O     N     D
+  grass:  [0.30, 0.30, 0.25, 0.25, 0.20, 0.20, 0.15, 0.15, 0.20, 0.25, 0.22, 0.25],
+  lush:   [0.15, 0.15, 0.30, 0.35, 0.45, 0.40, 0.30, 0.20, 0.25, 0.30, 0.34, 0.25],
+  pale:   [0.25, 0.25, 0.10, 0.10, 0.10, 0.07, 0.10, 0.10, 0.10, 0.10, 0.22, 0.25],
+  rape:   [0, 0, 0, 0.05, 0.10, 0.03, 0, 0, 0, 0, 0, 0],
+  hay:    [0, 0, 0, 0, 0, 0.15, 0.20, 0.10, 0, 0, 0, 0],
+  corn:   [0, 0, 0, 0, 0, 0.10, 0.20, 0.25, 0, 0, 0, 0],
+  stubble:[0.10, 0.10, 0.05, 0, 0, 0, 0, 0.20, 0.30, 0.10, 0.11, 0.10],
+  plough: [0.20, 0.20, 0.30, 0.25, 0.15, 0.05, 0.05, 0, 0.15, 0.25, 0.11, 0.15],
+};
+export function fields(date: string, lat: number): Record<FieldKind, number> {
+  const m = Number(date.split('-')[1] ?? 11) - 1, k = lat < 0 ? (m + 6) % 12 : m;
+  const out = {} as Record<FieldKind, number>; let sum = 0;
+  for (const [kind, v] of Object.entries(FIELD_MONTHS) as [FieldKind, number[]][]) { out[kind] = v[k]!; sum += v[k]!; }
+  for (const kind of Object.keys(out) as FieldKind[]) out[kind] /= sum;
+  return out;
+}

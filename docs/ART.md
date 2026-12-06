@@ -1,0 +1,104 @@
+# Art direction: the look of Window Seat
+
+The target look in words and numbers, so every stream draws towards the same picture. It applies everywhere by rule
+(docs/decisions/ADR-2026-11-28-world-by-rules.md); a region changes it through its pack's data, never through code.
+Colours named here live in `src/ui/styles/tokens.css`.
+
+## The picture we want
+
+A window seat on a real line on a real day: the light and the land say where you are and when. A Languedoc July is
+bleached and warm, vines in rows on pale soil under a hard sun; a Pennine November is low cool light on dull green
+fields, brown moor on the tops and wet slate; an Alpine winter is clear blue air, deep shadows and snow on dormant
+meadows. Nothing is saturated for its own sake: the colour comes from the place, the season and the hour, and everything
+in a frame is lit by the same light.
+
+Reference points: a good phone photograph out of a train window, not a game's showroom. Daylight exposed for the view
+outside; the carriage a little darker than the view by day and brighter than it by night; shadows open, never black.
+
+## Principles
+
+1. **One light.** The sun, the sky's fill, the fog and the exposure come from one grade (`setSun` in
+   `src/render/scene.ts`); a region nudges it (pack `grade`), the weather greys it. No effect lights one thing its own way.
+2. **Colour by place and season, not by object.** The ground's greens are retinted to the region's grass and the
+   month's state (fresh, burnt, dormant); fields hold what the farm year says; trees follow `src/sim/foliage.ts`.
+3. **Detail by distance.** Close up the eye sees texture (blades, soil, mortar, sills); far off only tone and
+   pattern (field drills, vineyard rows, roof colour). Every procedural detail fades out before it is under a pixel.
+4. **Cheap and shared.** Shader pieces on the shared materials and uniforms eased by the region look
+   (`src/render/regionlook.ts`): no new draws for colour, no textures where a few instructions will do. Low gets it too.
+5. **Data first.** Where the map says what a place is (a vineyard, an orchard, heath), that wins; the rule fills the rest.
+
+## Ground
+
+The ground is the lower half of most frames, so it carries the most weight.
+
+- **Grass by palette** (pack `build.land.grass`): Atlantic `#64714a` (Britain, the Low Countries, Brittany and
+  Normandy), continental `#6e7546` (northern France to Bavaria), Mediterranean `#717849` (the Languedoc, Italy),
+  Alpine `#617a40` (Switzerland, Austria). Pulled towards fresh `#7a9142` in the spring flush, burnt `#a89870` in a
+  hot dry summer and dormant straw `#8c8566` after a cold or frosty spell (`src/sim/land.ts`, from the climate's month).
+- **Every green retinted** in the terrain's shader: a green-dominant colour takes the region's grass hue and saturation
+  at its own brightness, so stripes, shade and patches survive and browns, golds and greys don't move.
+- **Fields by the farm year** (`src/sim/land.ts`, on the season's calendar `fields` in `src/sim/season.ts`): pasture, leys, hay meadow, green cereal, ripe cereal, stubble,
+  ploughland, oilseed rape, maize, vines, orchards, weighted by month (one calendar for temperate Europe, a month
+  earlier per eight degrees south) and by the region's shares (pack `build.land`: arable, vines, orchards, meadow).
+  Mapped vineyards, orchards, meadows and heath (OSM `landuse`/`natural`, cover classes V, O, M, H) are drawn as such.
+- **Pattern by kind**: furrows 1.2 to 2 m, drills and tramlines on crops, maize rows, vineyard rows 2.4 m on pale soil,
+  orchards a grid of crowns 5.5 m apart. Far plots without a map take the season's arable colour and, by the vines'
+  share, rows of vines.
+- **Close up**: tufts a metre across, lusher and drier, blades along a wandering grain, bare soil where the grass is
+  thin (more where it's dry). Moorland and heather by height stay the climate stream's rule (`moorland`).
+
+## Light
+
+- **Sun**: warm low (`--map-sun-light-low`) to white-gold high (`--map-sun-light`) by elevation; strength by elevation
+  and cloud. Latitude and season come through the sun's real position (`src/sim/sun.ts`).
+- **Exposure**: one exposure for the outside, opening under cloud and at dusk. The self-lit carriage is set against it:
+  by day its walls sit a stop under the view, at night a little over, so neither blows out.
+- **Night**: a moon key (0.36 of full) and a blue sky-glow (`--map-hemi-night-*`, the ground's bounce `#363a48`) keep the
+  ground readable without making it a dim day; lamps and windows warm.
+- **Sun and shadow by region**: the packs' `grade.sun` (the sun's strength: 1.1 in the Languedoc and Italy, 0.95 in
+  Scotland) and `grade.shadow` (how deep shadows go: 1.15 to 1.2 in the Alps' clear air, 0.92 to 0.95 in the hazy south
+  and the damp north), eased with the warmth and haze as the train moves.
+- **Haze**: fog from 700 m, its distances divided by the region's `grade.haze` (1 a British day, 0.6 to 0.8 the Alps' clear
+  air, 1.15 the hazy south), a third more in a hot dry summer and a little less in a cold spell (`src/render/regionlook.ts`).
+
+## Water
+
+Darker than the land and reflecting the sky: a deep body colour (`--map-cover-water`), the sky's colour by a fresnel
+(little looking down, most at a glance), ripples breaking the reflection, a darker bank of reeds and scrub at the edge and inside it a margin of wet mud and
+stones (`--map-cover-shore`, painted into the cover round every mapped water and waterway). At the sea, shallows a few metres
+out from beaches and sea walls (paler and greener, `--map-water-shallow`) and a line of foam where the sea meets them
+(`--map-foam`); a slow swell in the reflection, faded out far off, and the horizon's reflection meeting the sky.
+Water sits at its own level (the junctions stream's tier-0 levelling); never pale or tiled.
+
+## Buildings close up
+
+From the region's pack and era: wall material and colour, roof material and tone, window size and rhythm, sills and
+lintels, doors (artwork's painted doors, shutters and window boxes), bays and chimneys where the pack says so. A
+street repeats its type but not its every detail (`src/render/world/facade.ts`): each house (along a terrace, each
+front) takes an era by its own hash, tall sashes with a meeting rail and a stone lintel (half), wide casements with a
+mullion, or a modern picture window, each a little larger or smaller than the next; its brick or render a shade off its
+neighbour's, and its roof a shade off the next building's. All in the façade shader: no geometry, no texture.
+
+## Coherence
+
+One grade for everything (`setSun`), nudged per region by data; no post pass. Buildings sit in the ground: the cover
+paints a soft dark band a metre or two round every footprint (contact shade, free: it's in the cover texture) and the
+façades darken towards their feet.
+
+## Per-region colour script
+
+| Region | Grass | Light | Notes |
+| --- | --- | --- | --- |
+| North West England, Wales, Scotland | Atlantic | cool (`grade.warmth` -0.15 to -0.35) | dull green, moor above 250 to 300 m, slate |
+| Hauts-de-France, Paris | continental | neutral | big arable fields, ploughland in winter |
+| Occitanie | Mediterranean | warm (0.6), harder sun, hazier | vines on pale soil, burnt grass in summer, terracotta |
+| Franconia, Württemberg | continental | slightly warm | arable and orchards, straw in a frosty winter |
+| Graubünden | Alpine | slightly cool, clear air, deep shadows | hay meadow, dormant after frosts, spruce |
+
+## Budgets
+
+Phone Low first: `node tools/check.mjs perf` must pass. Colour and ground changes add no draw calls and no textures;
+each shader piece is a handful of noise lookups, every octave eased to its mean before a pixel covers a fifth of its
+cell (a noise sampled more coarsely aliases into a lattice of lines), hashed without sin so it stays exact far from
+the route's origin. Patterns painted into the cover are never finer than 4 px at the layer's own size; the far layer
+is painted at its own size, not shrunk from the near one.

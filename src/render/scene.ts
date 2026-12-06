@@ -16,8 +16,10 @@ export interface SceneParts {
   /** How dark it is, 0 by day to 1 at night (the same object as the exported NIGHT): anything lit after dark (a
    *  building's windows, lamps, a train's glass) reads it as a shader uniform. src/render/weather.ts sets it. */
   night: { value: number };
-  /** The weather's cloud cover, 0 to 1, which the grade reads (src/render/weather.ts sets it). */
-  look: { cloud: number };
+  /** The weather's cloud cover, 0 to 1, which the grade reads (src/render/weather.ts sets it); the region's warmth and
+   *  haze (src/render/regionlook.ts: haze 1 as a British day, under 1 the Alps' clear air, over 1 a southern summer's,
+   *  which brings the fog in, src/render/weather.ts), its sun's strength and its shadows' depth (1 each a British day). */
+  look: { cloud: number; warmth: number; haze: number; sun: number; shadow: number };
   /** Place the sun (unit vector towards it) and its shadow box round a point; daylight 0 to 1 from its height. */
   setSun(dir: THREE.Vector3, at: THREE.Vector3, daylight: number): void;
   resize(): void;
@@ -33,15 +35,24 @@ const SHADOW_BOX = 70;     // m each way round the camera that the sun's shadows
 /** The one night uniform for the whole world: 0 by day, 1 in the dark, easing through dusk. Put it in a material's
  *  uniforms (or read .value) to light windows and lamps after dark; src/render/weather.ts sets it each frame. */
 export const NIGHT = { value: 0 };
-/** The weather on the world's surfaces (src/render/materials.ts weathered): snow lying on what faces the sky (0 to 1),
+/** The weather on the world's surfaces (src/render/materials.ts weathered), and the height moorland starts at where the
+ *  camera is (src/render/terrain.ts, the style packs' `moor`, set by src/main.ts): snow lying on what faces the sky (0 to 1),
  *  the ground's wetness (0 to 1, darkening it) and the morning's frost (0 to 1); src/render/weather.ts sets them. */
-export const SURFACE = { snow: { value: 0 }, wet: { value: 0 }, frost: { value: 0 } };
+export const SURFACE = { snow: { value: 0 }, wet: { value: 0 }, frost: { value: 0 }, moor: { value: 1e5 } };
 /** The sky's fill as a colour (the hemisphere light's sky colour times its intensity), for the shared materials'
  *  rims and wraps (src/render/materials.ts); set with the light each frame. */
 export const FILL = { value: new THREE.Color(1, 1, 1) };
 /** What a self-lit interior (a carriage, a bus, the concourse: unlit materials, src/render/materials.ts selfLit)
  *  is scaled by so the exposure opening up under cloud and at night doesn't blow it out: it keeps its own light. */
 export const SELF_LIT = { value: 1 };
+/** The colour of the light inside a self-lit interior: some of the sky's daylight through the windows by day, the warm
+ *  lamps after dark (setSun). */
+export const SELF_TINT = { value: new THREE.Color(1, 1, 1) };
+/** How bright a self-lit interior is drawn against the view, as the exposure it gets (docs/ART.md, Light): by day a
+ *  little under the outside's (the eye exposes for the bright view, so the carriage sits darker than the fields and
+ *  its cream walls and ceiling don't blow out), more under cloud (the view darker, the lamps telling), and at night a
+ *  little over (the eye adapted to the lit carriage, the dark outside). */
+const INSIDE_DAY = 1.1, INSIDE_CLOUD = 0.22, INSIDE_NIGHT = 1.4;
 /** The exposure in clear daylight; it opens up under cloud and after dark (setSun). */
 const EXPOSURE = 1.45;
 /** How much of the sun a shadow keeps: the light bounced in from round it. */
@@ -68,7 +79,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
   const low = mapColor('sun-light-low', '#ffb36b').clone(), high = mapColor('sun-light', '#ffe7c4').clone(), moon = mapColor('moon', '#b9c8e6').clone();
   const skyDay = mapColor('hemi-sky', '#cad8ec').clone(), groundDay = mapColor('hemi-ground', '#7a6f58').clone(), skyCloud = mapColor('hemi-cloud', '#c4cad1');
   const skyNight = mapColor('hemi-night-sky', '#5d6884'), groundNight = mapColor('hemi-night-ground', '#2c2e3a');
-  const look = { cloud: 0 }, key = new THREE.Vector3();
+  const look = { cloud: 0, warmth: 0, haze: 1, sun: 1, shadow: 1 }, key = new THREE.Vector3();
+  const warmTint = mapColor('grade-warm', '#ffcf9a').clone(), coolTint = mapColor('grade-cool', '#dfe9f7').clone();
+  const dayTint = mapColor('cabin-day', '#ffffff').clone(), nightTint = mapColor('cabin-night', '#fff0dc').clone(), skyIn = new THREE.Color();
 
   function setQuality(o: SceneOpts): void {
     renderer.setPixelRatio(Math.min(o.pixelCap, window.devicePixelRatio || 1));
@@ -81,20 +94,31 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOpts): ScenePa
     const el = Math.max(0, dir.y), cloud = look.cloud, night = Math.max(0, Math.min(1, 1 - daylight * 1.35));
     // the key: the sun, warm and weaker the lower it is, mostly lost under cloud; once it's down, a faint cool moon
     // from high in the opposite sky (so nothing is lit from under the ground)
-    const sunI = 2.8 * Math.min(1, el * 5) * daylight * (1 - 0.85 * cloud), moonI = 0.3 * night * (1 - 0.6 * cloud);
+    // (the region's sun: harder in the south, softer in the north; src/render/regionlook.ts, the packs' grade.sun)
+    const sunI = 2.8 * look.sun * Math.min(1, el * 5) * daylight * (1 - 0.85 * cloud), moonI = 0.36 * night * (1 - 0.6 * cloud);
     if (dir.y > 0.01) { key.copy(dir); sun.color.copy(low).lerp(high, Math.min(1, el * 4.5)); sun.intensity = sunI; }
     else { key.set(-dir.x, 0.75, -dir.z).normalize(); sun.color.copy(moon); sun.intensity = moonI; }
     // the fill: the sky's light, greyer and a touch stronger under cloud, blue and dim (but there) after dark
-    hemi.intensity = (0.3 + 1.3 * Math.pow(daylight, 0.9)) * (1 + 0.25 * cloud) * (1 - night) + 0.3 * night;
+    hemi.intensity = (0.3 + 1.3 * Math.pow(daylight, 0.9)) * (1 + 0.25 * cloud) * (1 - night) + 0.36 * night;
     hemi.color.copy(skyDay).lerp(skyCloud, cloud * 0.6).lerp(skyNight, night);
     hemi.groundColor.copy(groundDay).lerp(groundNight, night);
+    // the region's grade (src/render/regionlook.ts): a gentle nudge warmer or cooler, by day only
+    if (look.warmth) { const t = Math.min(1, Math.abs(look.warmth)) * (1 - night), tint = look.warmth > 0 ? warmTint : coolTint; sun.color.lerp(tint, 0.28 * t); hemi.color.lerp(tint, 0.12 * t); }
     FILL.value.copy(hemi.color).multiplyScalar(hemi.intensity);
     // shadows keep more of the light under a hazy sky, where they're soft anyway
-    sun.shadow.intensity = (1 - SHADOW_KEEP) * (1 - 0.5 * cloud);
-    // the exposure: open up under cloud and after dark, as the eye does
-    const open = (1 + 0.22 * cloud) * (1 + 0.15 * night);
+    // (and the region's shadows: deeper in the Alps' clear air, more open in the hazy south and the damp north)
+    sun.shadow.intensity = Math.min(0.85, (1 - SHADOW_KEEP) * look.shadow) * (1 - 0.5 * cloud);
+    // the exposure: open up under cloud and after dark, as the eye does; and in the twilight, as the light on the scene
+    // (the sky's fill and what's left of the sun) falls towards night's, open up with it, so dusk still reads from
+    // high over a valley, easing back to night's own exposure once it's fully dark (the lamps then carry the scene)
+    const light = hemi.intensity + 0.35 * sun.intensity, adapt = Math.min(1.7, Math.max(1, Math.pow(1.1 / Math.max(0.05, light), 0.4)));
+    const deep = Math.max(0, (night - 0.9) / 0.1);
+    const open = (1 + 0.22 * cloud) * Math.max(1 + 0.15 * night, adapt * (1 - 0.45 * deep));
     renderer.toneMappingExposure = EXPOSURE * open;
-    SELF_LIT.value = (1 + 0.08 * night) / open;
+    const inside = (INSIDE_DAY + INSIDE_CLOUD * cloud) * (1 - night) + INSIDE_NIGHT * night;
+    SELF_LIT.value = inside / renderer.toneMappingExposure;
+    skyIn.copy(FILL.value).multiplyScalar(1 / Math.max(1e-3, FILL.value.r, FILL.value.g, FILL.value.b));
+    SELF_TINT.value.copy(dayTint).lerp(skyIn, 0.16 * (1 - night)).lerp(nightTint, night);
     // the shadow box follows the camera, in whole texels so its edges don't crawl
     const texel = (2 * SHADOW_BOX) / sun.shadow.mapSize.x;
     const tx = Math.round(at.x / texel) * texel, tz = Math.round(at.z / texel) * texel;

@@ -49,6 +49,38 @@ export function stairHoles(ctx: LineCtx, pl: PlaceDef): XZ[][] {
   return out;
 }
 
+/** Every subway and flight drawn (its footprint and the heights of its floor and ceiling), to tell when the camera is
+ *  inside one below the platforms: the world (terrain, buildings) is hidden then, as in a tunnel, so nothing outside
+ *  shows through (up a flight it comes back as the eye nears the platform). Kept
+ *  by key, so a station built again replaces its own. */
+interface Shell { ax: number; az: number; ux: number; uz: number; L: number; hw: number; y0a: number; y0b: number; top: number }
+const SHELLS = new Map<string, Shell[]>();
+/** The shells drawn, for the checks: each way's middle and floor height. */
+export const underpassShells = (): { x: number; z: number; y: number; L: number }[] => [...SHELLS.values()].flat().map(s => ({ x: s.ax + s.ux * s.L / 2, z: s.az + s.uz * s.L / 2, y: (s.y0a + s.y0b) / 2, L: s.L }));
+/** Whether (x, y, z) is inside a drawn subway or flight, below its ceiling. */
+export function insideUnderpass(x: number, y: number, z: number): boolean {
+  for (const list of SHELLS.values()) for (const s of list) {
+    const vx = x - s.ax, vz = z - s.az, t = vx * s.ux + vz * s.uz; if (t < -0.3 || t > s.L + 0.3) continue;
+    if (Math.abs(vx * -s.uz + vz * s.ux) > s.hw + 0.3) continue;
+    const f = s.y0a + (s.y0b - s.y0a) * Math.max(0, Math.min(1, t / s.L));
+    if (y > f - 0.5 && y < Math.min(f + HEAD + 0.2, s.top - 0.2)) return true;
+  }
+  return false;
+}
+
+/** How far (x, z) is from the side walls of the subway or flight it stands in (the roomiest where ways meet), or null
+ *  outside every shell: the walk keeps the camera clear of them (the checks: window.__view.subway()). */
+export function underpassClearance(x: number, y: number, z: number): number | null {
+  let best: number | null = null;
+  for (const list of SHELLS.values()) for (const s of list) {
+    const vx = x - s.ax, vz = z - s.az, t = vx * s.ux + vz * s.uz; if (t < -0.3 || t > s.L + 0.3) continue;
+    const r = Math.abs(vx * -s.uz + vz * s.ux); if (r > s.hw + 0.3) continue;
+    const f = s.y0a + (s.y0b - s.y0a) * Math.max(0, Math.min(1, t / s.L)); if (y < f - 0.5 || y > f + HEAD + 0.2) continue;
+    best = Math.max(best ?? -Infinity, s.hw - r);
+  }
+  return best;
+}
+
 /** The station's subways and stairs, merged per material, in one group. */
 export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE.Group | null {
   const ways = waysOf(ctx, pl); if (!ways.length) return null;
@@ -56,6 +88,8 @@ export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE
   const floor = new Builder(), wall = new Builder(), band = new Builder(), ceil = new Builder(), lamp = new Builder(), nose = new Builder(), rail = new Builder(), tread = new Builder();
   const yAt = (p: XZ, lv: number) => ctx.railY(p.x, p.z) + TOP + lv;
   const carries = carrierOf(ctx, pl, ways);
+  // the shells, for insideUnderpass (a flight's top under a platform opening counts only below the platform)
+  SHELLS.set(`${pl.name}|${ways[0]!.a.x.toFixed(0)},${ways[0]!.a.z.toFixed(0)}`, ways.map(w => ({ ax: w.a.x, az: w.a.z, ux: w.ux, uz: w.uz, L: w.L, hw: w.w / 2, y0a: yAt(w.a, w.la), y0b: yAt(w.b, w.lb), top: Math.min(yAt(w.a, 0), yAt(w.b, 0)) })));
   for (const w of ways) {
     const steps = w.kind === 'stairs' && Math.abs(w.lb - w.la) > 0.3, rx = -w.uz, rz = w.ux, hw = w.w / 2;
     const lv = (s: number) => w.la + (w.lb - w.la) * Math.max(0, Math.min(1, s / w.L));
@@ -81,7 +115,9 @@ export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE
       const n = Math.max(1, Math.ceil(w.L / 0.5));
       for (let i = 0; i < n; i++) {
         const s0 = (i / n) * w.L, s1 = ((i + 1) / n) * w.L, sm = (s0 + s1) / 2, probe = P(sm, side * (hw + 0.35));
-        if (carries(w, probe, lv(sm))) continue;
+        // a flight's sides are walled all the way up (only its ends carry on), except where the wall itself would stand
+        // inside another way's floor (a flight's foot opening sideways out of a subway)
+        if (w.kind === 'stairs' ? carries(w, P(sm, side * (hw - 0.15)), lv(sm), true) : carries(w, probe, lv(sm))) continue;
         const p0 = P(s0, side * hw), p1 = P(s1, side * hw), f0 = yAt(p0, lv(s0)), f1 = yAt(p1, lv(s1));
         const t0 = under(s0) ? ctx.railY(p0.x, p0.z) + TOP : f0 + HEAD, t1 = under(s1) ? ctx.railY(p1.x, p1.z) + TOP : f1 + HEAD;
         const nrm: [number, number, number] = [-rx * side, 0, -rz * side];
@@ -137,14 +173,16 @@ export function buildUnderpass(ctx: LineCtx, pl: PlaceDef, holes: XZ[][]): THREE
 }
 
 /** Whether a way carries on past (x, z) at about level lv: another way's footprint or a floor at that height. */
-function carrierOf(ctx: LineCtx, pl: PlaceDef, ways: Way[]): (self: Way, p: XZ, lv: number) => boolean {
-  const floors = (pl.walkable?.areas ?? []).filter(a => !a.along).map(a => ({ poly: a.outline.map(([la, lo]) => ctx.xz(la, lo)), level: typeof a.level === 'number' ? a.level : 0 }));
-  return (self, p, lv) => ways.some(o => {
+function carrierOf(ctx: LineCtx, pl: PlaceDef, ways: Way[]): (self: Way, p: XZ, lv: number, waysOnly?: boolean) => boolean {
+  // only what the station draws carries a way on: another way below the platforms, or a platform (a flight's top);
+  // a floor nobody draws (the street a subway comes out on) gets a closed wall, so the world never shows through
+  const floors = (pl.walkable?.areas ?? []).filter(a => !a.along && a.kind === 'platform').map(a => ({ poly: a.outline.map(([la, lo]) => ctx.xz(la, lo)), level: typeof a.level === 'number' ? a.level : 0 }));
+  return (self, p, lv, waysOnly = false) => ways.some(o => {
     if (o === self) return false;
     const vx = p.x - o.a.x, vz = p.z - o.a.z, s = vx * o.ux + vz * o.uz, r = Math.abs(vx * -o.uz + vz * o.ux);
     if (s < -0.4 || s > o.L + 0.4 || r > o.w / 2 + 0.1) return false;
     const ol = o.la + (o.lb - o.la) * Math.max(0, Math.min(1, s / o.L)); return Math.abs(ol - lv) < 1.2;
-  }) || floors.some(f => Math.abs(f.level - lv) < 0.6 && inPoly(p, f.poly));
+  }) || (!waysOnly && floors.some(f => Math.abs(f.level - lv) < 0.6 && inPoly(p, f.poly)));
 }
 
 /** Plain stretches of subway wall at least `width` m long, for posters and paint (src/render/decals.ts): each one's
