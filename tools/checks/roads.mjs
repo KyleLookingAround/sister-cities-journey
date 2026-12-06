@@ -1,7 +1,8 @@
 // Road traffic (docs/DESIGN.md, Road traffic): on Stockport to Piccadilly, at the viaduct in the morning rush, cars,
 // vans and buses are drawn on the streets round the line; the same moment draws the same traffic (it's a function of
 // the clock, not chance); on Low there's a third as much; and no errors. And on the Metrolink in the street from
-// Piccadilly to St Peter's Square, traffic round the tram but none where the tram is (it waits behind it).
+// Piccadilly to St Peter's Square, traffic round the tram but none where the tram is (it waits behind it). And at the
+// Kneippallee level crossing on the Rangaubahn, vehicles waiting on both sides while the barriers are down.
 // Shots in build/check/.
 // Covers: src/render/roads.ts src/render/junctions.ts
 import { join } from 'node:path';
@@ -37,6 +38,33 @@ export default async function ({ open, ok, side, out }) {
       const low = await at(page, true);
       ok('roads: on Low there is less of it', low.a > 0 && low.a < high.a * 0.6, JSON.stringify({ high: high.a, low: low.a }));
       ok('roads: no errors', !errs.length, errs.slice(0, 3).join(' | '));
+    } finally { await ctx.close(); }
+  }, async () => {
+    // every level crossing, by rule: while its barriers are down, vehicles wait behind them on both sides of the line
+    // (the Kneippallee crossing on the Rangaubahn, whose short pieces of street carry little traffic of their own);
+    // counted in the page every frame of the half minute up to it and past, by the journey's clock
+    const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
+    try {
+      await ready(page).catch(() => {});
+      await ctx.addInitScript(() => { window.__from = 'cadolzburg'; window.__to = 'nurnberg-hauptbahnhof'; });
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && window.__journey && window.__from === 'cadolzburg', null, { timeout: 90000, polling: 250 });
+      await page.evaluate(() => window.__view.ready);
+      await page.evaluate(() => {
+        const j = window.__journey, w = window; j.begin(false); j.setRate(1); j.jumpTo(j.timeNear(49.450988, 10.943649, -25));
+        const t0 = j.snapshot().clock; w.__crossLook = { frames: 0, best: null, done: false };
+        const look = () => {
+          const r = w.__crossLook; if (r.done) return; r.frames++;
+          for (const q of w.__view.roadQueues()) if (q.d < 150 && (!r.best || Math.min(q.a, q.b) > Math.min(r.best.a, r.best.b))) r.best = q;
+          if (j.snapshot().clock >= t0 + 35) r.done = true; else requestAnimationFrame(look);
+        };
+        j.pause(false); requestAnimationFrame(look);
+      });
+      await page.waitForFunction(() => window.__crossLook.done, null, { timeout: 120000, polling: 500 }).catch(() => {});
+      const cross = await page.evaluate(() => window.__crossLook);
+      ok('roads: at a level crossing with its barriers down, vehicles wait on both sides', cross.done && !!cross.best && cross.best.a >= 2 && cross.best.b >= 2, JSON.stringify(cross));
+      await page.screenshot({ path: join(out, 'roads-crossing.png') });
+      ok('roads: no errors at the crossing', !errs.length, errs.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }
   }, async () => {
     const { ctx, page, errs } = await open({ width: 1280, height: 800 }, { seed: 1 });
