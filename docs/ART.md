@@ -65,7 +65,9 @@ The ground is the lower half of most frames, so it carries the most weight.
 
 Darker than the land and reflecting the sky: a deep body colour (`--map-cover-water`), the sky's colour by a fresnel
 (little looking down, most at a glance), ripples breaking the reflection, a darker bank of reeds and scrub at the edge and inside it a margin of wet mud and
-stones (`--map-cover-shore`, painted into the cover round every mapped water and waterway).
+stones (`--map-cover-shore`, painted into the cover round every mapped water and waterway). At the sea, shallows a few metres
+out from beaches and sea walls (paler and greener, `--map-water-shallow`) and a line of foam where the sea meets them
+(`--map-foam`); a slow swell in the reflection, faded out far off, and the horizon's reflection meeting the sky.
 Water sits at its own level (the junctions stream's tier-0 levelling); never pale or tiled.
 
 ## Buildings close up

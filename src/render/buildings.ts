@@ -762,6 +762,23 @@ export class BuildingsLayer {
       if (c.cls[0] !== 'K') continue;
       trace(c.pts); g.strokeStyle = c.cls === 'Kc' ? C.colours.rock! : C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke();
     }
+    // the sea's edge (docs/ART.md, Water): shallow water a few metres out from the beaches and the sea walls, and a line
+    // of foam where the sea meets them, clipped to the sea so only its side is painted; the beaches painted again over
+    // it. The shallows are the water's own key colour a few levels greener (so the shader still takes them as water and
+    // tints them paler by how far off the key they are, src/render/buildings.ts coverPatch)
+    const seas = list.filter(c => c.cls === 'u'), shores = list.filter(c => c.cls === 'n' || c.cls === 'Kw' || c.cls === 'Kb');
+    if (seas.length && shores.length) {
+      g.save(); g.beginPath();
+      for (const c of seas) { for (let q = 0; q < c.pts.length; q += 2) { if (q) g.lineTo(c.pts[q]!, c.pts[q + 1]!); else g.moveTo(c.pts[q]!, c.pts[q + 1]!); } g.closePath(); }
+      g.clip();
+      for (const [style, wd] of [[C.colours.shallow!, 20], ['rgba(230,236,236,0.28)', 8], [C.colours.foam!, 3.6]] as const) {
+        g.strokeStyle = style;
+        for (const c of shores) { trace(c.pts); if (c.cls === 'n') g.closePath(); g.lineWidth = wd + (c.cls === 'n' ? 0 : Math.max(1.5, c.w)); g.stroke(); }
+      }
+      g.restore();
+      for (const c of shores) if (c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours.n!; g.fill(); }
+      for (const c of shores) if (c.cls !== 'n') { trace(c.pts); g.strokeStyle = C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke(); }
+    }
     // the shade at the buildings' feet (docs/ART.md, Coherence): a soft dark band a metre or two round each footprint,
     // where the walls keep the sky's light off the ground, so a building sits in the ground instead of on it
     const feet = this.footprints.get(key) ?? [];
@@ -859,7 +876,7 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
   const uniforms = {
     uCover: { value: nearTex }, uCoverFar: { value: farTex }, uCoverIdx: { value: index }, uCoverGrid: { value: new THREE.Vector4(i0, j0, w, h) },
     uKeyWater: key('cover-water', '#3c5464'), uKeyYard: key('cover-yard', '#6d6b65'), uKeyCar: key('cover-car', '#5a5a57'), uKeyRoad: key('cover-street', '#4a4a48'), uKeyPave: key('cover-pave', '#7a7871'),
-    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') }, uFillW: FILL,
+    uWater: { value: mapColor('cover-water', '#3c5464') }, uWaterSky: { value: mapColor('water-sky', '#7d93a8') }, uFillW: FILL, uShallow: { value: mapColor('water-shallow', '#5f7e78') },
   };
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, r) => {
@@ -868,7 +885,8 @@ function coverPatch(mat: THREE.MeshLambertMaterial, keys: string[]): Cover2 {
     shader.vertexShader = 'varying vec2 vCoverXZ;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCoverXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     shader.fragmentShader = `varying vec2 vCoverXZ;
 uniform highp sampler2DArray uCover; uniform highp sampler2DArray uCoverFar; uniform sampler2D uCoverIdx; uniform vec4 uCoverGrid;
-uniform vec3 uWater; uniform vec3 uFillW; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
+float gShallow = 0.0;
+uniform vec3 uWater; uniform vec3 uShallow; uniform vec3 uFillW; uniform vec3 uKeyWater; uniform vec3 uKeyYard; uniform vec3 uKeyCar; uniform vec3 uKeyRoad; uniform vec3 uKeyPave; uniform vec3 uWaterSky;
 float cKey(vec3 a, vec3 b) { return 1.0 - smoothstep(0.025, 0.07, distance(a, b)); }
 float cHash(vec2 p) { vec3 p3 = fract(vec3(mod(p, 4096.0).xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -900,7 +918,9 @@ float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       // paving: slabs a touch lighter and darker
       diffuseColor.rgb *= 1.0 + wP * (cNoise(p / 1.2) - 0.5) * 0.18 * (1.0 - smoothstep(0.24, 0.6, fw));
       // water: a dark body that takes little light (the sky in it, below, does the work)
-      diffuseColor.rgb = mix(diffuseColor.rgb, uWater * 0.42, wW);
+      // (the shallows, painted a few levels greener than the key: paler and greener, the bed showing through)
+      gShallow = clamp((c.g - uKeyWater.g) * 50.0, 0.0, 1.0) * wW;
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(uWater * 0.42, uShallow, gShallow * 0.7), wW);
       gWater = wW; gPaved = clamp(wY + wC + wR + wP, 0.0, 1.0);
     }
   }
@@ -922,7 +942,9 @@ if (gWater > 0.01) {
   vec3 horizonC = uWaterSky;
 #endif
   vec3 skyC = mix(uFillW * 0.55, horizonC, smoothstep(0.15, 0.85, 1.0 - cosT));
-  totalEmissiveRadiance += skyC * gWater * fres * 0.9;
+  // a slow swell: the reflection brighter and darker in long patches, eased out before a pixel covers a fifth of them
+  float swell = mix(cNoise(vCoverXZ * vec2(0.012, 0.03)) * 0.6 + cNoise(vCoverXZ * vec2(0.05, 0.025) + 4.0) * 0.4, 0.5, smoothstep(4.0, 10.0, fwW));
+  totalEmissiveRadiance += skyC * gWater * fres * 0.9 * (0.82 + 0.36 * swell) * (1.0 - 0.5 * gShallow);
 }`);
   };
   mat.customProgramCacheKey = () => prevKey() + '|cover';
@@ -936,6 +958,8 @@ if (gWater > 0.01) {
     b: hex(mapColor('cover-bare', '#6b6c56')), e: hex(mapColor('cover-field', '#76884b')),
     V: hex(mapColor('soil-dry', '#a48d6c')), O: hex(mapColor('cover-park', '#5b7e44')), M: hex(mapColor('field-meadow', '#7f8a4e')), H: hex(mapColor('moor-heather', '#6a5650')),
     shore: hex(mapColor('cover-shore', '#5a5444')),
+    shallow: (() => { const w = mapColor('cover-water', '#3c5464'), r = Math.round(w.clone().convertLinearToSRGB().r * 255) + 2, gg = Math.round(w.clone().convertLinearToSRGB().g * 255) + 5, b = Math.round(w.clone().convertLinearToSRGB().b * 255) + 2; return `rgb(${r},${gg},${b})`; })(),
+    foam: hex(mapColor('foam', '#e6ecec')),
     hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
     u: hex(mapColor('cover-water', '#3c5464')), n: hex(mapColor('cover-sand', '#c2b28a')), stone: hex(mapColor('cover-seawall', '#a39c8c')), rock: hex(mapColor('cover-rock', '#77705f')),
   };
