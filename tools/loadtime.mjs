@@ -94,10 +94,8 @@ export async function measure(browser, url, [from, to], { throttle = null, rideF
 // change: generous, as it's a wait for state that returns as soon as they're in)
 export async function again(browser, url, [from, to], { throttle = null, other = null, settle = 240000, slow = 1 } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-  // (for the journey fetched ahead: the same line the other way ridden before, so there's always one to fetch whatever
-  // today's Daily journey is, even when it's this one)
-  const recent = other === 'prefetched' ? [{ from, to }, { from: to, to: from }] : undefined;
-  await ctx.addInitScript(recent => { window.__seed = 1; window.__walkIn = false; window.__markRequests = true; if (!localStorage.getItem('twin-towns-prefs-v1')) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ shadows: false, sharp: false, ...(recent ? { recent } : {}) })); }, recent);
+  await ctx.addInitScript(() => { window.__seed = 1; window.__walkIn = false; window.__markRequests = true; // (a journey ridden before, so there's always one to fetch ahead: on a day whose Daily journey is this one, the Daily gives none)
+    if (!localStorage.getItem('twin-towns-prefs-v1')) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ shadows: false, sharp: false, recent: [{ from: 'stockport', to: 'hazel-grove' }] })); });
   const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   if (throttle) await cdp.send('Network.emulateNetworkConditions', throttle);

@@ -270,6 +270,9 @@ Object.assign(MOMENTS, {
   'review-dawlish-wall-left': { only: ['phone'], wait: 3500, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); setTimeout(() => j.look(-70, -6), 400); } },
   'review-dawlish-wall-right': { only: ['phone'], wait: 3500, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); setTimeout(() => j.look(70, -6), 400); } },
   'review-dawlish-wall-outside': { only: ['phone'], wait: 4000, init: { from: 'exeter-st-davids', to: 'plymouth' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /dawlish water/i.test(e.name ?? '')); j.jumpTo(e ? e.t - 25 : j.duration * 0.3); j.outside(true, 'high', 120); } },
+  // Loch Eil on the West Highland (tier 0): the shore from the seat and from high, 12.5 km out of Fort William
+  'review-loch-eil-seat': { only: ['phone'], wait: 4000, init: { from: 'fort-william', to: 'mallaig' }, go: j => { j.jumpTo(window.__view.strip.timeAt(window.__view.strip.range()[0] + 12500)); setTimeout(() => j.look(-70, -6), 400); } },
+  'review-loch-eil-high': { only: ['phone'], wait: 4000, init: { from: 'fort-william', to: 'mallaig' }, go: j => { j.jumpTo(window.__view.strip.timeAt(window.__view.strip.range()[0] + 12500)); j.outside(true, 'high', 170); } },
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
 });
 // the meeting places (docs/DESIGN.md, Where things meet): roads over and under the line, level crossings, rivers and
@@ -291,6 +294,9 @@ const JUNCTIONS = {
   landwasser: { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'landwasserviadukt'] },
   rugnux: { init: { from: 'thusis', to: 'st-moritz' }, feat: ['thusis-st-moritz', 'rugnux-viadukt'] },
   'crossing-tier0': { init: { from: 'fort-william', to: 'mallaig' }, near: 0.06 },
+  // the sea closed from the coastline (tools/line/coast.mjs): Dawlish's sea wall, and Blackpool's promenade by tram
+  'sea-dawlish': { init: { from: 'exeter-st-davids', to: 'plymouth' }, at: [50.580696, -3.464305], dt: 0 },
+  'sea-blackpool': { init: { from: 'north-pier', to: 'pleasure-beach' }, at: [53.814513, -3.055882], dt: 0 },
 };
 // a feature's place: its point, else the middle of its line or outline (the corridor's file, read here)
 for (const sp of Object.values(JUNCTIONS)) if (sp.feat) {
@@ -319,6 +325,7 @@ for (const [name, sp] of Object.entries(JUNCTIONS)) {
     [`review-junction-${name}-along`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-45, 3.5, 5, 3)}`) },
     [`review-junction-${name}-side`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-12, 38, 9, 1)}`) },
     ...(name.startsWith('crossing') ? { [`review-junction-${name}-down`]: { only, init, wait: 4000 + extra, go: go(`j.jumpTo(t - 7); ${pose(-38, -6, 4, 2)}`) } } : {}),
+    ...(name.startsWith('sea') ? { [`review-junction-${name}-left`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t); setTimeout(() => j.look(-70, -6), 400);`) }, [`review-junction-${name}-right`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t); setTimeout(() => j.look(70, -6), 400);`) } } : {}),
     [`review-junction-${name}-high`]: { only, init, wait: 3500 + extra, go: go(`j.jumpTo(t - 25); ${pose(-55, -40, 38, 0)}`) },
   });
 }
