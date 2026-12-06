@@ -57,12 +57,13 @@ export class Tier0Stream {
     });
   }
   get made(): number { return this.pieces.filter(p => p.made).length; }
-  /** Make every stretch whose box meets this one (x0, z0, x1, z1, m, padded by MARGIN) now, with whatever heights are
-   *  in (as a fine tile or a square asked for early does), so a line's section built there takes the rail level the
-   *  ground is made with, never a stand-in under it. Always true once done. */
-  madeIn(x0: number, z0: number, x1: number, z1: number): boolean {
-    this.pieces.forEach((p, i) => { if (!p.made && p.x0 <= x1 + MARGIN && p.x1 >= x0 - MARGIN && p.z0 <= z1 + MARGIN && p.z1 >= z0 - MARGIN) this.make(i); });
-    return true;
+  /** Whether every stretch whose box comes within `pad` m of a box (x0, z0, x1, z1) is made: one that isn't is made now,
+   *  with whatever heights are in (as a fine tile or a square asked for early is), so a line's section waiting on it
+   *  never waits for a stretch nothing else would make (outside MAKE and the way ahead), and never takes a stand-in
+   *  level under the ground made after it (docs/DESIGN.md, Loading). True once they're made. */
+  madeIn(x0: number, z0: number, x1: number, z1: number, pad = MARGIN): boolean {
+    this.pieces.forEach((p, i) => { if (!p.made && p.x0 <= x1 + pad && p.x1 >= x0 - pad && p.z0 <= z1 + pad && p.z1 >= z0 - pad) this.make(i); });
+    return this.pieces.every(p => p.made || p.x0 > x1 + pad || p.x1 < x0 - pad || p.z0 > z1 + pad || p.z1 < z0 - pad);
   }
   get total(): number { return this.pieces.length; }
   /** How far (x, z) is from a stretch's box. */
