@@ -575,3 +575,11 @@ PKP Intercity's blue, CP's green. Nothing in Britain's colours abroad.
   Zagreb to Split, twice each, the train runs on grass with the map's rails 30 m off or none under it; Lisbon to Porto
   and golden `channel-portal` showed it once and not on a second try, so part of it is rails coming in after the world
   reads as settled. Owner: junctions (sent).
+
+## Round 18 (6 December 2026)
+
+The coordinator's branch merged at 54ae576 or later (process: green branches now land by themselves). Junctions' 43cc772
+is in: **Central Pier's buildings, fixed** (`review-pier-blackpool-prom`, `-high`): low cream pavilions under slate and
+tile on the iron piles, where there were three and four storey brick blocks. Still to come and to re-shoot when they
+land: junctions' 9fb5593 (a skeleton leg's sections waiting for the stretch under them: the trains on grass in Ireland,
+Greece, Croatia and Portugal) and trams' two tier-0 traffic golden views (2de251f).
