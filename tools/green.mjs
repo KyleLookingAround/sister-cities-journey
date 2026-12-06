@@ -1,0 +1,41 @@
+// The Check workflow's verdict for one exact commit, in one line with the run's link, for a report to quote
+// (docs/STREAM-BRIEF.md): green, red, still running, or no run yet. Only the Check workflow's runs count (never Golden
+// views or any other), and only a run of that very commit, so a report can't point at an older or another branch's run.
+// Exit 0 only when green. Uses the gh CLI (REST).
+//   node tools/green.mjs [commit]     (HEAD unless given; a branch name or short hash works)
+import { execFileSync } from 'node:child_process';
+import { relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const sh = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+export const REPO = process.env.GITHUB_REPOSITORY || (sh('git', ['config', '--get', 'remote.origin.url']).match(/github\.com[:/]([^/]+\/[^/.]+?)(\.git)?$/) || [])[1]
+  || 'KyleLookingAround/sister-cities-journey';
+const api = path => JSON.parse(sh('gh', ['api', path]));
+
+/** The Check runs of one commit, newest first: [{ id, status, conclusion, html_url, head_branch, event, run_attempt }]. */
+export function checkRuns(sha) {
+  return api(`repos/${REPO}/actions/workflows/check.yml/runs?head_sha=${sha}&per_page=20`).workflow_runs
+    .filter(r => r.head_sha === sha).sort((a, b) => b.id - a.id);
+}
+
+/** The verdict for a commit: { state: 'green' | 'red' | 'running' | 'none', run, line }. */
+export function verdict(sha) {
+  const runs = checkRuns(sha), short = sha.slice(0, 7);
+  // a run that finished green counts even if a later one is still going (a rerun by hand, a dispatch after landing)
+  const run = runs.find(r => r.conclusion === 'success') ?? runs[0];
+  if (!run) return { state: 'none', run: null, line: `none: no Check run for ${short} yet (pushed? runs start a few seconds after a push)` };
+  const where = `${run.head_branch} ${short}, ${run.html_url}`;
+  if (run.status !== 'completed') return { state: 'running', run, line: `running: Check on ${where}` };
+  if (run.conclusion === 'success') return { state: 'green', run, line: `green: Check on ${where}` };
+  return { state: 'red', run, line: `${run.conclusion}: Check on ${where}` };
+}
+
+if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === '') {
+  const ref = process.argv[2] || 'HEAD';
+  let sha;
+  try { sha = sh('git', ['rev-parse', '--verify', `${ref}^{commit}`]); }
+  catch { try { sha = sh('git', ['rev-parse', '--verify', `origin/${ref}^{commit}`]); } catch { console.log(`no commit ${ref} here (fetch it first)`); process.exit(2); } }
+  const v = verdict(sha);
+  console.log(v.line);
+  process.exit(v.state === 'green' ? 0 : 1);
+}
