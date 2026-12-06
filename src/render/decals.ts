@@ -532,12 +532,12 @@ export class WorldDecals {
     }
     let columned = false;
     for (const pc of sq.pieces) {
-      if (pc.ring || pc.lift > 0.5) continue;
+      if (pc.lift > 0.5) continue;
       // the backs of houses (terraces, semis, detached), the walls of sheds, mills, garages, flats, offices and the rest, a shop's front
       const use = pc.kind === 't' || pc.kind === 's' || pc.kind === 'h' ? 'terrace' : 'migyaocx'.includes(pc.kind) ? 'wall' : pc.kind === 'r' ? 'shop' : null;
       if (!use) continue;
       const near = this.nearLine(pc.x, pc.z); if (!near) continue;
-      const face = facing(pc, near.px - pc.x, near.pz - pc.z, use === 'shop'); if (!face) continue;
+      const face = pc.ring ? facingRing(pc.ring, near.px, near.pz) : facing(pc, near.px - pc.x, near.pz - pc.z, use === 'shop'); if (!face) continue;
       const ctx = this.decor.at(toLatLon(face.x, face.z, o), { extra: [use] });
       const k = `bld:${Math.round(face.x)},${Math.round(face.z)}`; if (!kept(this.decor, k)) continue;
       let d = signOf.get(pc) ?? this.decalOf(use, ctx, k, face.w);
@@ -641,6 +641,22 @@ function facing(p: Piece, vx: number, vz: number, front: boolean): { x: number; 
   return { x: p.x + best.nx * best.half, z: p.z + best.nz * best.half, ax: best.ax, az: best.az, nx: best.nx, nz: best.nz, w: best.w };
 }
 
+/** The edge of a building's outline (x, z pairs) that looks at the point (px, pz) most squarely and is at least 2.2 m
+ *  long, the longest such: its middle, its direction, its outward normal and its length; null if none faces it. */
+function facingRing(r: Float32Array, px: number, pz: number): { x: number; z: number; ax: number; az: number; nx: number; nz: number; w: number } | null {
+  const n = r.length / 2; if (n < 3) return null;
+  const poly: XZ[] = []; for (let i = 0; i < n; i++) poly.push({ x: r[i * 2]!, z: r[i * 2 + 1]! });
+  let best: { x: number; z: number; ax: number; az: number; nx: number; nz: number; w: number } | null = null, score = 0;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, x0 = r[i * 2]!, z0 = r[i * 2 + 1]!, x1 = r[j * 2]!, z1 = r[j * 2 + 1]!, L = Math.hypot(x1 - x0, z1 - z0); if (L < 2.2) continue;
+    const ax = (x1 - x0) / L, az = (z1 - z0) / L, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    // the outward side: the one whose point just off the edge isn't inside the outline
+    const o = inPoly({ x: mx - az * 0.3, z: mz + ax * 0.3 }, poly) ? -1 : 1, nx = -az * o, nz = ax * o;
+    const vx = px - mx, vz = pz - mz, vl = Math.hypot(vx, vz) || 1, dot = (nx * vx + nz * vz) / vl;
+    if (dot > 0.55 && dot * L > score) { score = dot * L; best = { x: mx, z: mz, ax, az, nx, nz, w: L }; }
+  }
+  return best;
+}
 function inPoly(p: XZ, poly: XZ[]): boolean { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i]!, b = poly[j]!; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; }
 
 // ---- painting ----
