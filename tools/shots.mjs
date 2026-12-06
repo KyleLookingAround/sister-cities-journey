@@ -283,7 +283,7 @@ Object.assign(MOMENTS, {
   // beach to its west and along the promenade (the squares stream round the camera), and North Pier, where the junctions
   // session saw a slab in the sky
   'review-pier-blackpool-seat': { only: ['phone'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -8); setTimeout(() => j.look(-80, -4), 400); } },
-  'review-pier-north': { only: ['phone'], wait: 4500, init: { from: 'blackpool-north', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:north-pier', -20); setTimeout(() => window.__view.pose([53.8178, -3.0545, 14], [53.8190, -3.0577, 16]), 300); } },
+  'review-pier-north': { only: ['phone'], wait: 4500, init: { from: 'blackpool-north', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:north-pier', -20); setTimeout(() => window.__view.pose([53.8180, -3.0567, 10], [53.8190, -3.0577, 8]), 300); } },
   'review-pier-brighton-high': { only: ['phone'], wait: 6000, init: { from: 'brighton', to: 'london-victoria' }, go: j => { j.jumpTo(5); setTimeout(() => window.__view.pose([50.8172, -0.1425, 40], [50.8152, -0.1366, 2]), 300); } },
   'review-pier-brighton-prom': { only: ['phone'], wait: 6000, init: { from: 'brighton', to: 'london-victoria' }, go: j => { j.jumpTo(5); setTimeout(() => window.__view.pose([50.8192, -0.1330, 6], [50.8160, -0.1366, 4]), 300); } },
   'review-tunnel-behind': { only: ['phone'], wait: 4000, init: { from: 'thusis', to: 'st-moritz' }, go: j => { const e = j.events().find(e => e.kind === 'feature' && /runplanas/i.test(e.name ?? e.id)); j.jumpTo(e ? e.t + 8 : j.duration * 0.2); j.outside(true, 'chase', 45); } },
@@ -315,7 +315,7 @@ const JUNCTIONS = {
 // the promenade by the tram
 Object.assign(MOMENTS, {
   'review-pier-blackpool-high': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8085, -3.0625, 45], [53.81093, -3.05849, 2]), 300); } },
-  'review-pier-blackpool-prom': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8104, -3.0551, 6], [53.81093, -3.05849, 4]), 300); } },
+  'review-pier-blackpool-prom': { only: ['phone', 'desktop'], wait: 4000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose([53.8104, -3.0563, 6], [53.81093, -3.05849, 4]), 300); } },
 });
 // a feature's place: its point, else the middle of its line or outline (the corridor's file, read here)
 for (const sp of Object.values(JUNCTIONS)) if (sp.feat) {
