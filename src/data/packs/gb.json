@@ -109,16 +109,16 @@
  "tags": [
   "uk"
  ],
- "density": { "awning": 0.22, "neon": 0.3,
-  "cutting": 0.22,
+ "density": { "basket": 0.7, "big": 0.85, "awning": 0.22, "neon": 0.3,
+  "cutting": 0.32,
   "bridge": 0.7,
-  "terrace": 0.2,
-  "wall": 0.1,
+  "terrace": 0.3,
+  "wall": 0.16,
   "hoarding": 0.85,
   "subway": 0.55,
   "shop": 0.8
  },
- "uses": { "awning": {"awning": 1}, "neon": {"neon": 1},
+ "uses": { "basket": {"basket": 1}, "big": {"billboard": 1}, "awning": {"awning": 1}, "neon": {"neon": 1},
   "cutting": {
    "graffiti": 6,
    "phrase": 1.2,
@@ -265,9 +265,17 @@
   }
  },
  "metro": {"tiles": "flat", "wall": "hall-tube-tile", "ceiling": "hall-tube-ceiling", "band": "hall-tube-band", "plate": "hall-tube-plate", "plateText": "hall-tube-plate-text", "note": "A British metro's stations by reference to the Tube's tiled walls: cream square tiles, a coloured frieze and the name on a blue plate, no roundel; from memory."},
- "densityBy": {"terrace": 1.25, "student": 1.35, "canal": 1.3, "venue": 1.2, "shopping": 1.1, "heritage": 0.7, "church": 0.85, "park": 0.9, "wine": 0.7, "quiet": 0.55},
+ "densityBy": { "legalwall": 2, "streetart": 1.6,"terrace": 1.25, "student": 1.35, "canal": 1.3, "venue": 1.2, "shopping": 1.1, "heritage": 0.7, "church": 0.85, "park": 0.9, "wine": 0.7, "quiet": 0.55},
  "grade": {"warmth": -0.15, "colour": 1},
  "items": [
+  {"kind": "graffiti", "style": "piece", "title": "{writer}", "lines": ["{crew}"], "size": [3.4, 1.4], "tags": ["legalwall"], "weight": 8, "note": "A legal wall or hall of fame mapped in OSM: pieces, wall to wall."},
+  {"kind": "graffiti", "style": "piece", "title": "{crew}", "lines": ["{writer}"], "size": [3.4, 1.4], "tags": ["streetart"], "weight": 3, "note": "Near mapped street art."},
+  {"kind": "basket", "months": [5, 9], "palette": ["#e0457b", "#f2f0e6", "#3f7a3a"], "note": "A hanging basket in summer: petunias and trailing lobelia, as at British stations and pubs."},
+  {"kind": "basket", "months": [5, 9], "palette": ["#d2232a", "#7a3fb5", "#3f7a3a"]},
+  {"kind": "basket", "months": [5, 9], "palette": ["#f2a33c", "#e0457b", "#3f7a3a"]},
+  {"kind": "basket", "months": [10, 4], "palette": ["#c8102e", "#f2f0e6", "#2f5e2c"], "note": "A winter basket: cyclamen, heather and ivy."},
+  {"kind": "basket", "months": [10, 4], "palette": ["#7a3fb5", "#f2f0e6", "#2f5e2c"]},
+  {"kind": "billboard", "genre": "travel", "lines": ["by train"], "tags": ["station"], "weight": 2.5, "note": "A 48-sheet travel poster on a platform for somewhere else on the network."},
   {"kind": "awning", "palette": ["#1f4a33", "#f2efe6"], "weight": 1, "note": "A shop's striped awning."},
   {"kind": "awning", "palette": ["#7a1f24", "#f2efe6"], "weight": 1},
   {"kind": "awning", "palette": ["#1f3a5f", "#f2efe6"], "weight": 1},

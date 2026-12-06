@@ -2,81 +2,1176 @@
   "name": "Schweiz",
   "lang": "de-CH",
   "note": "The country pack for Switzerland, in German as the line's announcements are (a French or Italian region wants its own pack under this one): tidy walls with little graffiti, posters, notices, phrases and papers, broad enough for any line there. Swiss usage (Grüezi, Merci vielmal, en Guete, Znüni, the Halbtax) is common usage, from memory; bands, papers and shops made up (any likeness is chance); real places as text. Glosses in English for a future translation hook.",
-  "where": { "ring": [[47.81,8.6],[47.6,9.55],[47.27,9.6],[47.06,9.48],[46.9,10.47],[46.55,10.45],[46.23,10.15],[46.4,9.95],[46.3,9.45],[45.82,9.03],[46.1,8.6],[45.92,7.9],[45.92,7.04],[46.2,6.8],[46.13,5.97],[46.45,6.07],[46.98,6.7],[47.32,6.99],[47.6,7.6],[47.6,8.4]] },
-  "tags": ["ch", "alps"],
-  "density": { "awning": 0.3, "neon": 0.3, "cutting": 0.1, "bridge": 0.35, "terrace": 0.06, "wall": 0.07, "hoarding": 0.8, "subway": 0.45, "shop": 0.8 },
-  "uses": { "awning": {"awning": 1}, "neon": {"neon": 1},
-    "cutting": { "graffiti": 4, "phrase": 1 },
-    "bridge": { "graffiti": 3, "phrase": 1.2, "mural": 0.6 },
-    "terrace": { "graffiti": 1.5, "mural": 1, "phrase": 0.8 },
-    "wall": { "billboard": 0.4, "graffiti": 2, "phrase": 0.8, "poster": 2.4 },
-    "hoarding": { "poster": 9, "notice": 1.5 },
-    "subway": { "poster": 3, "graffiti": 1.5, "phrase": 0.6, "notice": 0.8 }
+  "where": {
+    "ring": [
+      [
+        47.81,
+        8.6
+      ],
+      [
+        47.6,
+        9.55
+      ],
+      [
+        47.27,
+        9.6
+      ],
+      [
+        47.06,
+        9.48
+      ],
+      [
+        46.9,
+        10.47
+      ],
+      [
+        46.55,
+        10.45
+      ],
+      [
+        46.23,
+        10.15
+      ],
+      [
+        46.4,
+        9.95
+      ],
+      [
+        46.3,
+        9.45
+      ],
+      [
+        45.82,
+        9.03
+      ],
+      [
+        46.1,
+        8.6
+      ],
+      [
+        45.92,
+        7.9
+      ],
+      [
+        45.92,
+        7.04
+      ],
+      [
+        46.2,
+        6.8
+      ],
+      [
+        46.13,
+        5.97
+      ],
+      [
+        46.45,
+        6.07
+      ],
+      [
+        46.98,
+        6.7
+      ],
+      [
+        47.32,
+        6.99
+      ],
+      [
+        47.6,
+        7.6
+      ],
+      [
+        47.6,
+        8.4
+      ]
+    ]
   },
-  "build": { "land": {"arable": 0.14, "meadow": 0.4, "orchards": 0.04, "grass": "alpine"}, "colour": {"doors": ["#4a3424", "#2b2f33", "#5a4632", "#3d5a3a"], "shutters": 0.6, "shutterColours": ["#3d6b45", "#8a2e2e"], "boxes": 0.6, "flowers": ["#d2232a", "#f25c9a"], "paint": 0.5, "paints": ["#f2efe6", "#efe4c9", "#e3e9e0"]},"bridges": {"road": "stone", "main": "concrete", "foot": "steel", "rail": "stone", "water": "stone"}, "crossing": {"barrier": "half", "lights": "twin", "cross": true}, "bounds": {"field": {"-": 4, "l": 3, "f": 3}, "garden": {"back": {"l": 4, "p": 2, "h": 4}, "front": {"l": 4, "h": 3, "-": 3}, "shed": 0.15}, "fence": "l", "wall": "s"}, "trees": {"conifer": 0.45}, "note": "From memory of Swiss villages and towns: detached chalets and houses, blocks of flats, render and timber, tiled and slated roofs; meadows, woods on the slopes, few hedges. Boundaries from memory: post-and-rail and wire fences on the pastures, wooden fences and hedges round gardens. Bridges and level crossings from memory: stone road bridges in the old villages and valleys, concrete on the main roads; half barriers, red lamps and the St Andrew's cross.", "homes": {"terrace": 0.1, "semi": 0.15, "detached": 0.75}, "walls": {"home": {"r": 70, "u": 20, "s": 10}, "shop": {"r": 70, "c": 20, "s": 10}, "flats": {"r": 60, "c": 40}, "church": {"r": 60, "s": 40}, "shed": {"m": 55, "u": 45}, "farm": {"u": 60, "r": 40}}, "roofs": {"home": {"t": 65, "l": 35}, "shop": {"t": 65, "l": 35}, "church": {"t": 50, "l": 50}, "farm": {"t": 50, "l": 50}}, "storeys": {"home": 2, "shop": 3, "flats": 4}, "hip": 0.2, "flats": 0.15, "flatShops": 0.1, "fields": {"hedges": 0.05, "wood": 0.25, "treeEvery": 90, "size": 220}},
-  "densityBy": {"student": 1.3, "venue": 1.2, "heritage": 0.6, "church": 0.8, "quiet": 0.45},
-  "grade": { "sun": 1.05, "shadow": 1.15, "haze": 0.72,"warmth": 0, "colour": 1.05},
+  "tags": [
+    "ch",
+    "alps"
+  ],
+  "density": {
+    "basket": 0.3,
+    "column": 0.2,
+    "big": 0.85,
+    "awning": 0.3,
+    "neon": 0.3,
+    "cutting": 0.1,
+    "bridge": 0.35,
+    "terrace": 0.06,
+    "wall": 0.07,
+    "hoarding": 0.8,
+    "subway": 0.45,
+    "shop": 0.8
+  },
+  "uses": {
+    "basket": {
+      "basket": 1
+    },
+    "column": {
+      "column": 1
+    },
+    "big": {
+      "billboard": 1
+    },
+    "awning": {
+      "awning": 1
+    },
+    "neon": {
+      "neon": 1
+    },
+    "cutting": {
+      "graffiti": 4,
+      "phrase": 1
+    },
+    "bridge": {
+      "graffiti": 3,
+      "phrase": 1.2,
+      "mural": 0.6
+    },
+    "terrace": {
+      "graffiti": 1.5,
+      "mural": 1,
+      "phrase": 0.8
+    },
+    "wall": {
+      "billboard": 0.4,
+      "graffiti": 2,
+      "phrase": 0.8,
+      "poster": 2.4
+    },
+    "hoarding": {
+      "poster": 9,
+      "notice": 1.5
+    },
+    "subway": {
+      "poster": 3,
+      "graffiti": 1.5,
+      "phrase": 0.6,
+      "notice": 0.8
+    }
+  },
+  "build": {
+    "land": {
+      "arable": 0.14,
+      "meadow": 0.4,
+      "orchards": 0.04,
+      "grass": "alpine"
+    },
+    "colour": {
+      "doors": [
+        "#4a3424",
+        "#2b2f33",
+        "#5a4632",
+        "#3d5a3a"
+      ],
+      "shutters": 0.6,
+      "shutterColours": [
+        "#3d6b45",
+        "#8a2e2e"
+      ],
+      "boxes": 0.6,
+      "flowers": [
+        "#d2232a",
+        "#f25c9a"
+      ],
+      "paint": 0.5,
+      "paints": [
+        "#f2efe6",
+        "#efe4c9",
+        "#e3e9e0"
+      ]
+    },
+    "bridges": {
+      "road": "stone",
+      "main": "concrete",
+      "foot": "steel",
+      "rail": "stone",
+      "water": "stone"
+    },
+    "crossing": {
+      "barrier": "half",
+      "lights": "twin",
+      "cross": true
+    },
+    "bounds": {
+      "field": {
+        "-": 4,
+        "l": 3,
+        "f": 3
+      },
+      "garden": {
+        "back": {
+          "l": 4,
+          "p": 2,
+          "h": 4
+        },
+        "front": {
+          "l": 4,
+          "h": 3,
+          "-": 3
+        },
+        "shed": 0.15
+      },
+      "fence": "l",
+      "wall": "s"
+    },
+    "trees": {
+      "conifer": 0.45
+    },
+    "note": "From memory of Swiss villages and towns: detached chalets and houses, blocks of flats, render and timber, tiled and slated roofs; meadows, woods on the slopes, few hedges. Boundaries from memory: post-and-rail and wire fences on the pastures, wooden fences and hedges round gardens. Bridges and level crossings from memory: stone road bridges in the old villages and valleys, concrete on the main roads; half barriers, red lamps and the St Andrew's cross.",
+    "homes": {
+      "terrace": 0.1,
+      "semi": 0.15,
+      "detached": 0.75
+    },
+    "walls": {
+      "home": {
+        "r": 70,
+        "u": 20,
+        "s": 10
+      },
+      "shop": {
+        "r": 70,
+        "c": 20,
+        "s": 10
+      },
+      "flats": {
+        "r": 60,
+        "c": 40
+      },
+      "church": {
+        "r": 60,
+        "s": 40
+      },
+      "shed": {
+        "m": 55,
+        "u": 45
+      },
+      "farm": {
+        "u": 60,
+        "r": 40
+      }
+    },
+    "roofs": {
+      "home": {
+        "t": 65,
+        "l": 35
+      },
+      "shop": {
+        "t": 65,
+        "l": 35
+      },
+      "church": {
+        "t": 50,
+        "l": 50
+      },
+      "farm": {
+        "t": 50,
+        "l": 50
+      }
+    },
+    "storeys": {
+      "home": 2,
+      "shop": 3,
+      "flats": 4
+    },
+    "hip": 0.2,
+    "flats": 0.15,
+    "flatShops": 0.1,
+    "fields": {
+      "hedges": 0.05,
+      "wood": 0.25,
+      "treeEvery": 90,
+      "size": 220
+    }
+  },
+  "densityBy": {
+    "legalwall": 2,
+    "streetart": 1.6,
+    "student": 1.3,
+    "venue": 1.2,
+    "heritage": 0.6,
+    "church": 0.8,
+    "quiet": 0.45
+  },
+  "grade": {
+    "sun": 1.05,
+    "shadow": 1.15,
+    "haze": 0.72,
+    "warmth": 0,
+    "colour": 1.05
+  },
   "items": [
-    {"kind": "awning", "palette": ["#c8102e", "#f2efe6"], "weight": 1, "note": "A shop's striped awning."},
-    {"kind": "awning", "palette": ["#2f4a3a", "#f2efe6"], "weight": 1},
-    {"kind": "neon", "style": "sans", "text": "OFFEN", "palette": ["#ff3b6b"], "weight": 1},
-    {"kind": "neon", "style": "sans", "text": "", "palette": ["#3bff6b"], "weight": 0.6, "motif": "cross-plus", "note": "A pharmacy's green cross, lit (the continent's sign for one)."},
-    {"kind": "neon", "style": "script", "text": "Bar", "palette": ["#ffd23f"], "weight": 1},
-    {"kind": "poster-style", "id": "ch-swiss", "era": "1960s", "fonts": ["grotesk", "sans"], "case": "lower", "align": "left", "shapes": ["grid", "circle", "bars", "columns", "arc"], "palettes": [["#f4f4f0", "#e30613", "#111111", "#111111"], ["#111111", "#e30613", "#f4f4f0", "#f4f4f0"], ["#f4f4f0", "#0055a4", "#111111", "#e30613"], ["#f2d23c", "#111111", "#111111", "#e30613"]], "genres": ["gig", "exhibition", "advert", "theatre", "event", "market", "film", "fair", "club", "comedy", "circus", "sport", "quiz"], "texture": "paper", "weight": 4, "note": "Swiss Style by reference (the grid, a grotesque ranged left in lower case, red, black and white); drawn for the game."},
-    {"kind": "poster-style", "id": "ch-reise", "era": "1930s", "fonts": ["grotesk", "sans"], "case": "upper", "align": "centre", "genres": ["travel"], "texture": "grain", "weight": 3, "note": "Swiss tourism posters by reference: the mountains in flat colour, the name in heavy capitals; drawn for the game."},
-    {"kind": "poster-style", "id": "ch-flat", "era": "modern", "fonts": ["grotesk", "sans"], "case": "title", "align": "left", "shapes": ["circle", "blob", "columns", "triangle", "dots", "arc"], "palettes": [["#f4efe6", "#ff5a36", "#1d1d1b", "#3b5bdb"], ["#ffe9d6", "#2b59c3", "#1d1d1b", "#ff8fab"], ["#1d1d1b", "#ffd23f", "#f4efe6", "#ee4266"], ["#e6f2ec", "#0f8b6d", "#1d1d1b", "#f7b32b"], ["#f6e7ff", "#7b2cbf", "#1d1d1b", "#ff9f1c"]], "genres": ["gig", "exhibition", "market", "advert", "comedy", "event", "film", "quiz", "sport"], "texture": "paper", "weight": 2, "note": "Drawn for the game by reference: no real poster, artist's work or brand copied."},
-    {"kind": "poster", "genre": "travel", "lines": ["mit der Bahn"], "tags": ["station"], "weight": 2.5, "note": "A travel poster for a place elsewhere on the network (src/sim/packs.ts, travelFor)."},
-    {"kind": "poster", "genre": "lostcat", "title": "Katze vermisst", "lines": ["Wer hat Muschi gesehen?", "schwarz-weiss", "079 555 01 42"], "weight": 0.4, "note": "Made up."},
-    {"kind": "billboard", "genre": "advert", "title": "Frisch vom Berg", "lines": ["Alpkäserei"], "motif": "mountain", "weight": 1, "note": "A made-up cheese dairy."},
-    {"kind": "crew", "name": "BZE", "writers": ["FÖHN", "GRAT", "BIZE"], "palette": ["#e30613", "#f4f4f0", "#111111", "#ffffff"], "hand": "sharp", "note": "Swiss winds and ridges as writers' names: made up."},
-    {"kind": "graffiti", "style": "tag", "text": "{writer}", "weight": 6, "note": "A crew's writer (src/sim/packs.ts, crewFor)."},
-    {"kind": "graffiti", "style": "throwup", "text": "{writer}", "weight": 4},
-    {"kind": "graffiti", "style": "piece", "title": "{writer}", "lines": ["{crew}"], "size": [3.4, 1.4], "weight": 1.6},
-    {"kind": "graffiti", "style": "stickers", "lines": ["{writer}", "{crew}", "{writer}"], "palette": ["#f2d23c", "#ff5fa2", "#2fb5a8", "#f4f4ee", "#e2553a"], "size": [0.9, 0.7], "weight": 1, "note": "Stickers slapped on a pipe or a sign."},
-    {"kind": "graffiti", "style": "pasteup", "motif": "eye", "palette": ["#141414"], "size": [0.9, 1.2], "weight": 0.5, "note": "A paste-up: a printed figure on paper."},
-    {"kind": "graffiti", "style": "pasteup", "motif": "cat", "palette": ["#141414"], "size": [0.8, 1.0], "weight": 0.3},
-    {"kind": "mural", "style": "mural", "text": "", "motif": "ibex", "palette": ["#5a4632", "#e30613", "#bcd8f0"], "weight": 1, "note": "An ibex, the Alps' (and Graubünden's) animal."},
-    {"kind": "mural", "style": "mural", "text": "", "motif": "edelweiss", "palette": ["#f4f4ee", "#2e6b2e", "#3a6ea5"], "weight": 0.8},
-    {"kind": "motif", "id": "mountain", "box": [100, 100], "paths": [{"d": "M2 80 L66 40 L98 80 Z", "fill": 1}, {"d": "M8 80 L40 12 L76 80 Z", "fill": 1, "alpha": 0.9}, {"d": "M40 12 L30 33 L40 28 L50 33 Z", "fill": 0}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
-    {"kind": "motif", "id": "edelweiss", "box": [100, 100], "paths": [{"d": "M50 8 L58 30.6 L79.7 20.3 L69.4 42 L92 50 L69.4 58 L79.7 79.7 L58 69.4 L50 92 L42 69.4 L20.3 79.7 L30.6 58 L8 50 L30.6 42 L20.3 20.3 L42 30.6 Z", "fill": "#f4f4ee", "stroke": 1, "w": 2}, {"d": "M40 50 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 Z", "fill": "#e8c547"}, {"d": "M40 46 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z", "fill": "#d9b53a"}, {"d": "M52 54 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z", "fill": "#d9b53a"}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
-    {"kind": "motif", "id": "ibex", "box": [100, 100], "paths": [{"d": "M22 92 L26 64 Q20 56 24 46 L60 44 Q70 40 72 30 Q74 22 80 22 Q86 26 82 36 L76 48 L78 92 L72 92 L68 64 L36 66 L32 92 Z", "fill": 0}, {"d": "M74 24 Q60 4 44 10 Q58 10 70 30", "stroke": 0, "w": 4}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
-    { "kind": "graffiti", "style": "tag", "text": "GLETSCHER", "palette": ["#111418"] },
-    { "kind": "graffiti", "style": "tag", "text": "FÖHN", "palette": ["#1d2a6b"] },
-    { "kind": "graffiti", "style": "tag", "text": "ZACK", "palette": ["#111418"] },
-    { "kind": "graffiti", "style": "throwup", "text": "BRRR", "palette": ["#f2f2f2", "#111418"] },
-    { "kind": "graffiti", "style": "piece", "text": "ALPA", "palette": ["#d52b1e", "#ffffff", "#141414", "#2fb5a8"], "size": [3.2, 1.3] },
-    { "kind": "phrase", "style": "painted", "text": "GRÜEZI", "palette": ["#f2f2f2"], "gloss": "hello", "weight": 1.4 },
-    { "kind": "phrase", "style": "painted", "text": "HOPP SCHWIIZ", "palette": ["#d52b1e"], "gloss": "come on, Switzerland", "weight": 1.2 },
-    { "kind": "phrase", "style": "painted", "text": "MERCI VIELMAL", "palette": ["#c7d4e0"], "gloss": "thank you very much" },
-    { "kind": "phrase", "style": "painted", "text": "GANZ GMÜETLICH", "palette": ["#f2d23c"], "gloss": "nice and easy", "weight": 0.8 },
-    { "kind": "mural", "style": "mural", "text": "", "motif": "heart", "palette": ["#d52b1e", "#ffffff", "#2a3b8f"], "weight": 0.5 },
-    { "kind": "poster", "style": "gig", "title": "{band}", "lines": ["live", "{venue}", "{date}"], "palette": ["#141414", "#f2d23c", "#f2f2f2"], "weight": 2.5 },
-    { "kind": "poster", "style": "event", "title": "Wochenmarkt", "lines": ["jeden Samstag", "ab 7 Uhr"], "palette": ["#f2ece0", "#2e7d32", "#1b1b1b"], "gloss": "weekly market" },
-    { "kind": "poster", "style": "event", "title": "Chlausmarkt", "lines": ["Glühwein · Grittibänz · Kunsthandwerk", "ab {date}"], "palette": ["#7a1730", "#e8c547", "#f2ece0"], "tags": ["christmas"], "weight": 4, "gloss": "St Nicholas market (Grittibänz: the dough man baked for it)" },
-    { "kind": "poster", "style": "event", "title": "Schwingfest", "lines": ["Sägemehl · Festwirtschaft", "{date}"], "palette": ["#2e7d32", "#f2ece0", "#5a3a1d"], "months": [5, 9], "gloss": "Swiss wrestling festival" },
-    { "kind": "poster", "style": "advert", "title": "Halbtax", "lines": ["die halbe Schweiz", "zum halben Preis"], "palette": ["#d52b1e", "#ffffff", "#1b1b1b"], "weight": 1.5, "note": "The national half-fare card, as text; no logo.", "gloss": "half-fare card: half of Switzerland at half price" },
-    { "kind": "poster", "style": "advert", "title": "Skipass", "lines": ["Saison 2026/27", "jetzt online kaufen"], "palette": ["#1d4e89", "#ffffff", "#e8f1f8"], "months": [10, 3], "weight": 1.5, "gloss": "ski pass: season 2026/27, buy online now" },
-    { "kind": "notice", "style": "notice", "title": "Rauchen verboten", "lines": ["auf dem ganzen Perron"], "palette": ["#ffffff", "#d2232a", "#1b1b1b"], "gloss": "no smoking on the whole platform (Perron: the Swiss word)" },
-    { "kind": "notice", "style": "notice", "title": "Achtung", "lines": ["Durchfahrende Züge", "Abstand halten"], "palette": ["#ffffff", "#1b1b1b", "#f2d23c"], "gloss": "caution: trains passing through, stand back" },
-    { "kind": "band", "name": "Die Zahnräder" },
-    { "kind": "band", "name": "Fondue Total" },
-    { "kind": "band", "name": "Kehrtunnel" },
-    { "kind": "band", "name": "Halbtax Helden" },
-    { "kind": "venue", "name": "Mehrzweckhalle" },
-    { "kind": "newspaper", "name": "Der Alpenbote", "palette": ["#1b1b1b", "#f2ece0"], "headlines": ["Fahrplanwechsel: mehr Züge am Abend", "Neuschnee bis in tiefe Lagen", "Gemeinde sagt Ja zum neuen Schulhaus", "Käserei feiert 150 Jahre"] },
-    { "kind": "snippet", "text": "Grüezi, isch da no frei?", "gloss": "Hello, is this seat free?" },
-    { "kind": "snippet", "text": "De Zug isch wieder pünktlich.", "gloss": "The train's on time again." },
-    { "kind": "snippet", "text": "Hesch es Halbtax?", "gloss": "Have you got a half-fare card?" },
-    { "kind": "snippet", "text": "Am Samstig gömmer go skifahre.", "tags": ["winter"], "gloss": "We're going skiing on Saturday." },
-    { "kind": "snippet", "text": "Nächschti Wuche isch Chlausmarkt.", "tags": ["christmas"], "gloss": "The St Nicholas market is next week." },
-    { "kind": "shop", "style": "bakery", "name": "Beck Hubacher", "palette": ["#f2ece0", "#7a4a1d"], "font": "serif" },
-    { "kind": "shop", "style": "kiosk", "name": "Kiosk am Perron", "palette": ["#d52b1e", "#ffffff"], "font": "sans-serif" },
-    { "kind": "shop", "style": "cafe", "name": "Café Edelweiss", "palette": ["#3a2a1d", "#f2ece0"], "font": "serif" },
-    { "kind": "shop", "style": "pharmacy", "name": "Dorf-Apotheke", "palette": ["#2e7d32", "#ffffff"], "font": "sans-serif" },
-    { "kind": "shop", "style": "deli", "name": "Chäsi zum Dorfplatz", "palette": ["#f2d23c", "#3a2a1d"], "font": "serif", "gloss": "the village cheese dairy" },
-    { "kind": "chime", "name": "sbb-gong", "note": "The three-note gong before a Swiss station announcement: a hook for the sound layer." },
-    { "kind": "siren", "name": "tatuetata", "note": "The Swiss two-tone siren (Tatü-tata): a hook." },
-    { "kind": "bells", "name": "cow-bells", "tags": ["alps"], "months": [5, 10], "note": "Cowbells on the pastures in summer: a hook." },
-    { "kind": "bells", "name": "noon-bells", "tags": ["church"], "note": "Church bells at noon: a hook." }
+    {
+      "kind": "graffiti",
+      "style": "piece",
+      "title": "{writer}",
+      "lines": [
+        "{crew}"
+      ],
+      "size": [
+        3.4,
+        1.4
+      ],
+      "tags": [
+        "legalwall"
+      ],
+      "weight": 8,
+      "note": "A legal wall or hall of fame mapped in OSM: pieces, wall to wall."
+    },
+    {
+      "kind": "graffiti",
+      "style": "piece",
+      "title": "{crew}",
+      "lines": [
+        "{writer}"
+      ],
+      "size": [
+        3.4,
+        1.4
+      ],
+      "tags": [
+        "streetart"
+      ],
+      "weight": 3,
+      "note": "Near mapped street art."
+    },
+    {
+      "kind": "basket",
+      "months": [
+        5,
+        9
+      ],
+      "palette": [
+        "#d2232a",
+        "#f25c9a",
+        "#3f7a3a"
+      ],
+      "note": "Geraniums."
+    },
+    {
+      "kind": "basket",
+      "months": [
+        10,
+        4
+      ],
+      "palette": [
+        "#7a3fb5",
+        "#f2f0e6",
+        "#2f5e2c"
+      ]
+    },
+    {
+      "kind": "column",
+      "note": "A Litfaßsäule (an advertising column, Ernst Litfaß's idea of 1854), wrapped in the place's posters."
+    },
+    {
+      "kind": "billboard",
+      "genre": "travel",
+      "lines": [
+        "mit der Bahn"
+      ],
+      "tags": [
+        "station"
+      ],
+      "weight": 2.5,
+      "note": "A 48-sheet travel poster on a platform for somewhere else on the network."
+    },
+    {
+      "kind": "awning",
+      "palette": [
+        "#c8102e",
+        "#f2efe6"
+      ],
+      "weight": 1,
+      "note": "A shop's striped awning."
+    },
+    {
+      "kind": "awning",
+      "palette": [
+        "#2f4a3a",
+        "#f2efe6"
+      ],
+      "weight": 1
+    },
+    {
+      "kind": "neon",
+      "style": "sans",
+      "text": "OFFEN",
+      "palette": [
+        "#ff3b6b"
+      ],
+      "weight": 1
+    },
+    {
+      "kind": "neon",
+      "style": "sans",
+      "text": "",
+      "palette": [
+        "#3bff6b"
+      ],
+      "weight": 0.6,
+      "motif": "cross-plus",
+      "note": "A pharmacy's green cross, lit (the continent's sign for one)."
+    },
+    {
+      "kind": "neon",
+      "style": "script",
+      "text": "Bar",
+      "palette": [
+        "#ffd23f"
+      ],
+      "weight": 1
+    },
+    {
+      "kind": "poster-style",
+      "id": "ch-swiss",
+      "era": "1960s",
+      "fonts": [
+        "grotesk",
+        "sans"
+      ],
+      "case": "lower",
+      "align": "left",
+      "shapes": [
+        "grid",
+        "circle",
+        "bars",
+        "columns",
+        "arc"
+      ],
+      "palettes": [
+        [
+          "#f4f4f0",
+          "#e30613",
+          "#111111",
+          "#111111"
+        ],
+        [
+          "#111111",
+          "#e30613",
+          "#f4f4f0",
+          "#f4f4f0"
+        ],
+        [
+          "#f4f4f0",
+          "#0055a4",
+          "#111111",
+          "#e30613"
+        ],
+        [
+          "#f2d23c",
+          "#111111",
+          "#111111",
+          "#e30613"
+        ]
+      ],
+      "genres": [
+        "gig",
+        "exhibition",
+        "advert",
+        "theatre",
+        "event",
+        "market",
+        "film",
+        "fair",
+        "club",
+        "comedy",
+        "circus",
+        "sport",
+        "quiz"
+      ],
+      "texture": "paper",
+      "weight": 4,
+      "note": "Swiss Style by reference (the grid, a grotesque ranged left in lower case, red, black and white); drawn for the game."
+    },
+    {
+      "kind": "poster-style",
+      "id": "ch-reise",
+      "era": "1930s",
+      "fonts": [
+        "grotesk",
+        "sans"
+      ],
+      "case": "upper",
+      "align": "centre",
+      "genres": [
+        "travel"
+      ],
+      "texture": "grain",
+      "weight": 3,
+      "note": "Swiss tourism posters by reference: the mountains in flat colour, the name in heavy capitals; drawn for the game."
+    },
+    {
+      "kind": "poster-style",
+      "id": "ch-flat",
+      "era": "modern",
+      "fonts": [
+        "grotesk",
+        "sans"
+      ],
+      "case": "title",
+      "align": "left",
+      "shapes": [
+        "circle",
+        "blob",
+        "columns",
+        "triangle",
+        "dots",
+        "arc"
+      ],
+      "palettes": [
+        [
+          "#f4efe6",
+          "#ff5a36",
+          "#1d1d1b",
+          "#3b5bdb"
+        ],
+        [
+          "#ffe9d6",
+          "#2b59c3",
+          "#1d1d1b",
+          "#ff8fab"
+        ],
+        [
+          "#1d1d1b",
+          "#ffd23f",
+          "#f4efe6",
+          "#ee4266"
+        ],
+        [
+          "#e6f2ec",
+          "#0f8b6d",
+          "#1d1d1b",
+          "#f7b32b"
+        ],
+        [
+          "#f6e7ff",
+          "#7b2cbf",
+          "#1d1d1b",
+          "#ff9f1c"
+        ]
+      ],
+      "genres": [
+        "gig",
+        "exhibition",
+        "market",
+        "advert",
+        "comedy",
+        "event",
+        "film",
+        "quiz",
+        "sport"
+      ],
+      "texture": "paper",
+      "weight": 2,
+      "note": "Drawn for the game by reference: no real poster, artist's work or brand copied."
+    },
+    {
+      "kind": "poster",
+      "genre": "travel",
+      "lines": [
+        "mit der Bahn"
+      ],
+      "tags": [
+        "station"
+      ],
+      "weight": 2.5,
+      "note": "A travel poster for a place elsewhere on the network (src/sim/packs.ts, travelFor)."
+    },
+    {
+      "kind": "poster",
+      "genre": "lostcat",
+      "title": "Katze vermisst",
+      "lines": [
+        "Wer hat Muschi gesehen?",
+        "schwarz-weiss",
+        "079 555 01 42"
+      ],
+      "weight": 0.4,
+      "note": "Made up."
+    },
+    {
+      "kind": "billboard",
+      "genre": "advert",
+      "title": "Frisch vom Berg",
+      "lines": [
+        "Alpkäserei"
+      ],
+      "motif": "mountain",
+      "weight": 1,
+      "note": "A made-up cheese dairy."
+    },
+    {
+      "kind": "crew",
+      "name": "BZE",
+      "writers": [
+        "FÖHN",
+        "GRAT",
+        "BIZE"
+      ],
+      "palette": [
+        "#e30613",
+        "#f4f4f0",
+        "#111111",
+        "#ffffff"
+      ],
+      "hand": "sharp",
+      "note": "Swiss winds and ridges as writers' names: made up."
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "{writer}",
+      "weight": 6,
+      "note": "A crew's writer (src/sim/packs.ts, crewFor)."
+    },
+    {
+      "kind": "graffiti",
+      "style": "throwup",
+      "text": "{writer}",
+      "weight": 4
+    },
+    {
+      "kind": "graffiti",
+      "style": "piece",
+      "title": "{writer}",
+      "lines": [
+        "{crew}"
+      ],
+      "size": [
+        3.4,
+        1.4
+      ],
+      "weight": 1.6
+    },
+    {
+      "kind": "graffiti",
+      "style": "stickers",
+      "lines": [
+        "{writer}",
+        "{crew}",
+        "{writer}"
+      ],
+      "palette": [
+        "#f2d23c",
+        "#ff5fa2",
+        "#2fb5a8",
+        "#f4f4ee",
+        "#e2553a"
+      ],
+      "size": [
+        0.9,
+        0.7
+      ],
+      "weight": 1,
+      "note": "Stickers slapped on a pipe or a sign."
+    },
+    {
+      "kind": "graffiti",
+      "style": "pasteup",
+      "motif": "eye",
+      "palette": [
+        "#141414"
+      ],
+      "size": [
+        0.9,
+        1.2
+      ],
+      "weight": 0.5,
+      "note": "A paste-up: a printed figure on paper."
+    },
+    {
+      "kind": "graffiti",
+      "style": "pasteup",
+      "motif": "cat",
+      "palette": [
+        "#141414"
+      ],
+      "size": [
+        0.8,
+        1
+      ],
+      "weight": 0.3
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "ibex",
+      "palette": [
+        "#5a4632",
+        "#e30613",
+        "#bcd8f0"
+      ],
+      "weight": 1,
+      "note": "An ibex, the Alps' (and Graubünden's) animal."
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "edelweiss",
+      "palette": [
+        "#f4f4ee",
+        "#2e6b2e",
+        "#3a6ea5"
+      ],
+      "weight": 0.8
+    },
+    {
+      "kind": "motif",
+      "id": "mountain",
+      "box": [
+        100,
+        100
+      ],
+      "paths": [
+        {
+          "d": "M2 80 L66 40 L98 80 Z",
+          "fill": 1
+        },
+        {
+          "d": "M8 80 L40 12 L76 80 Z",
+          "fill": 1,
+          "alpha": 0.9
+        },
+        {
+          "d": "M40 12 L30 33 L40 28 L50 33 Z",
+          "fill": 0
+        }
+      ],
+      "note": "Drawn for the game as simple vector shapes (no one else's artwork)."
+    },
+    {
+      "kind": "motif",
+      "id": "edelweiss",
+      "box": [
+        100,
+        100
+      ],
+      "paths": [
+        {
+          "d": "M50 8 L58 30.6 L79.7 20.3 L69.4 42 L92 50 L69.4 58 L79.7 79.7 L58 69.4 L50 92 L42 69.4 L20.3 79.7 L30.6 58 L8 50 L30.6 42 L20.3 20.3 L42 30.6 Z",
+          "fill": "#f4f4ee",
+          "stroke": 1,
+          "w": 2
+        },
+        {
+          "d": "M40 50 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 Z",
+          "fill": "#e8c547"
+        },
+        {
+          "d": "M40 46 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z",
+          "fill": "#d9b53a"
+        },
+        {
+          "d": "M52 54 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z",
+          "fill": "#d9b53a"
+        }
+      ],
+      "note": "Drawn for the game as simple vector shapes (no one else's artwork)."
+    },
+    {
+      "kind": "motif",
+      "id": "ibex",
+      "box": [
+        100,
+        100
+      ],
+      "paths": [
+        {
+          "d": "M22 92 L26 64 Q20 56 24 46 L60 44 Q70 40 72 30 Q74 22 80 22 Q86 26 82 36 L76 48 L78 92 L72 92 L68 64 L36 66 L32 92 Z",
+          "fill": 0
+        },
+        {
+          "d": "M74 24 Q60 4 44 10 Q58 10 70 30",
+          "stroke": 0,
+          "w": 4
+        }
+      ],
+      "note": "Drawn for the game as simple vector shapes (no one else's artwork)."
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "GLETSCHER",
+      "palette": [
+        "#111418"
+      ]
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "FÖHN",
+      "palette": [
+        "#1d2a6b"
+      ]
+    },
+    {
+      "kind": "graffiti",
+      "style": "tag",
+      "text": "ZACK",
+      "palette": [
+        "#111418"
+      ]
+    },
+    {
+      "kind": "graffiti",
+      "style": "throwup",
+      "text": "BRRR",
+      "palette": [
+        "#f2f2f2",
+        "#111418"
+      ]
+    },
+    {
+      "kind": "graffiti",
+      "style": "piece",
+      "text": "ALPA",
+      "palette": [
+        "#d52b1e",
+        "#ffffff",
+        "#141414",
+        "#2fb5a8"
+      ],
+      "size": [
+        3.2,
+        1.3
+      ]
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "GRÜEZI",
+      "palette": [
+        "#f2f2f2"
+      ],
+      "gloss": "hello",
+      "weight": 1.4
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "HOPP SCHWIIZ",
+      "palette": [
+        "#d52b1e"
+      ],
+      "gloss": "come on, Switzerland",
+      "weight": 1.2
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "MERCI VIELMAL",
+      "palette": [
+        "#c7d4e0"
+      ],
+      "gloss": "thank you very much"
+    },
+    {
+      "kind": "phrase",
+      "style": "painted",
+      "text": "GANZ GMÜETLICH",
+      "palette": [
+        "#f2d23c"
+      ],
+      "gloss": "nice and easy",
+      "weight": 0.8
+    },
+    {
+      "kind": "mural",
+      "style": "mural",
+      "text": "",
+      "motif": "heart",
+      "palette": [
+        "#d52b1e",
+        "#ffffff",
+        "#2a3b8f"
+      ],
+      "weight": 0.5
+    },
+    {
+      "kind": "poster",
+      "style": "gig",
+      "title": "{band}",
+      "lines": [
+        "live",
+        "{venue}",
+        "{date}"
+      ],
+      "palette": [
+        "#141414",
+        "#f2d23c",
+        "#f2f2f2"
+      ],
+      "weight": 2.5
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Wochenmarkt",
+      "lines": [
+        "jeden Samstag",
+        "ab 7 Uhr"
+      ],
+      "palette": [
+        "#f2ece0",
+        "#2e7d32",
+        "#1b1b1b"
+      ],
+      "gloss": "weekly market"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Chlausmarkt",
+      "lines": [
+        "Glühwein · Grittibänz · Kunsthandwerk",
+        "ab {date}"
+      ],
+      "palette": [
+        "#7a1730",
+        "#e8c547",
+        "#f2ece0"
+      ],
+      "tags": [
+        "christmas"
+      ],
+      "weight": 4,
+      "gloss": "St Nicholas market (Grittibänz: the dough man baked for it)"
+    },
+    {
+      "kind": "poster",
+      "style": "event",
+      "title": "Schwingfest",
+      "lines": [
+        "Sägemehl · Festwirtschaft",
+        "{date}"
+      ],
+      "palette": [
+        "#2e7d32",
+        "#f2ece0",
+        "#5a3a1d"
+      ],
+      "months": [
+        5,
+        9
+      ],
+      "gloss": "Swiss wrestling festival"
+    },
+    {
+      "kind": "poster",
+      "style": "advert",
+      "title": "Halbtax",
+      "lines": [
+        "die halbe Schweiz",
+        "zum halben Preis"
+      ],
+      "palette": [
+        "#d52b1e",
+        "#ffffff",
+        "#1b1b1b"
+      ],
+      "weight": 1.5,
+      "note": "The national half-fare card, as text; no logo.",
+      "gloss": "half-fare card: half of Switzerland at half price"
+    },
+    {
+      "kind": "poster",
+      "style": "advert",
+      "title": "Skipass",
+      "lines": [
+        "Saison 2026/27",
+        "jetzt online kaufen"
+      ],
+      "palette": [
+        "#1d4e89",
+        "#ffffff",
+        "#e8f1f8"
+      ],
+      "months": [
+        10,
+        3
+      ],
+      "weight": 1.5,
+      "gloss": "ski pass: season 2026/27, buy online now"
+    },
+    {
+      "kind": "notice",
+      "style": "notice",
+      "title": "Rauchen verboten",
+      "lines": [
+        "auf dem ganzen Perron"
+      ],
+      "palette": [
+        "#ffffff",
+        "#d2232a",
+        "#1b1b1b"
+      ],
+      "gloss": "no smoking on the whole platform (Perron: the Swiss word)"
+    },
+    {
+      "kind": "notice",
+      "style": "notice",
+      "title": "Achtung",
+      "lines": [
+        "Durchfahrende Züge",
+        "Abstand halten"
+      ],
+      "palette": [
+        "#ffffff",
+        "#1b1b1b",
+        "#f2d23c"
+      ],
+      "gloss": "caution: trains passing through, stand back"
+    },
+    {
+      "kind": "band",
+      "name": "Die Zahnräder"
+    },
+    {
+      "kind": "band",
+      "name": "Fondue Total"
+    },
+    {
+      "kind": "band",
+      "name": "Kehrtunnel"
+    },
+    {
+      "kind": "band",
+      "name": "Halbtax Helden"
+    },
+    {
+      "kind": "venue",
+      "name": "Mehrzweckhalle"
+    },
+    {
+      "kind": "newspaper",
+      "name": "Der Alpenbote",
+      "palette": [
+        "#1b1b1b",
+        "#f2ece0"
+      ],
+      "headlines": [
+        "Fahrplanwechsel: mehr Züge am Abend",
+        "Neuschnee bis in tiefe Lagen",
+        "Gemeinde sagt Ja zum neuen Schulhaus",
+        "Käserei feiert 150 Jahre"
+      ]
+    },
+    {
+      "kind": "snippet",
+      "text": "Grüezi, isch da no frei?",
+      "gloss": "Hello, is this seat free?"
+    },
+    {
+      "kind": "snippet",
+      "text": "De Zug isch wieder pünktlich.",
+      "gloss": "The train's on time again."
+    },
+    {
+      "kind": "snippet",
+      "text": "Hesch es Halbtax?",
+      "gloss": "Have you got a half-fare card?"
+    },
+    {
+      "kind": "snippet",
+      "text": "Am Samstig gömmer go skifahre.",
+      "tags": [
+        "winter"
+      ],
+      "gloss": "We're going skiing on Saturday."
+    },
+    {
+      "kind": "snippet",
+      "text": "Nächschti Wuche isch Chlausmarkt.",
+      "tags": [
+        "christmas"
+      ],
+      "gloss": "The St Nicholas market is next week."
+    },
+    {
+      "kind": "shop",
+      "style": "bakery",
+      "name": "Beck Hubacher",
+      "palette": [
+        "#f2ece0",
+        "#7a4a1d"
+      ],
+      "font": "serif"
+    },
+    {
+      "kind": "shop",
+      "style": "kiosk",
+      "name": "Kiosk am Perron",
+      "palette": [
+        "#d52b1e",
+        "#ffffff"
+      ],
+      "font": "sans-serif"
+    },
+    {
+      "kind": "shop",
+      "style": "cafe",
+      "name": "Café Edelweiss",
+      "palette": [
+        "#3a2a1d",
+        "#f2ece0"
+      ],
+      "font": "serif"
+    },
+    {
+      "kind": "shop",
+      "style": "pharmacy",
+      "name": "Dorf-Apotheke",
+      "palette": [
+        "#2e7d32",
+        "#ffffff"
+      ],
+      "font": "sans-serif"
+    },
+    {
+      "kind": "shop",
+      "style": "deli",
+      "name": "Chäsi zum Dorfplatz",
+      "palette": [
+        "#f2d23c",
+        "#3a2a1d"
+      ],
+      "font": "serif",
+      "gloss": "the village cheese dairy"
+    },
+    {
+      "kind": "chime",
+      "name": "sbb-gong",
+      "note": "The three-note gong before a Swiss station announcement: a hook for the sound layer."
+    },
+    {
+      "kind": "siren",
+      "name": "tatuetata",
+      "note": "The Swiss two-tone siren (Tatü-tata): a hook."
+    },
+    {
+      "kind": "bells",
+      "name": "cow-bells",
+      "tags": [
+        "alps"
+      ],
+      "months": [
+        5,
+        10
+      ],
+      "note": "Cowbells on the pastures in summer: a hook."
+    },
+    {
+      "kind": "bells",
+      "name": "noon-bells",
+      "tags": [
+        "church"
+      ],
+      "note": "Church bells at noon: a hook."
+    }
   ]
 }
