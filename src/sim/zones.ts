@@ -42,7 +42,7 @@ export function hm(sec: number): string {
 
 /** A base "HH:MM" (or "HH:MM:SS") shown in local time by a shift in seconds: "HH:MM". */
 export function shiftHm(base: string, shift: number): string {
-  if (!shift) return base.slice(0, 5);
+  // (always on the 24-hour clock: a timetable's times run past 24:00 on a journey into the next day, 31:09 is 07:09)
   const [h = 0, m = 0] = base.split(':').map(Number);
   return hm(h * 3600 + m * 60 + shift);
 }

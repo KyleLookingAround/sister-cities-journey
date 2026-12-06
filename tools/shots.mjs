@@ -286,6 +286,14 @@ Object.assign(MOMENTS, {
   'review-pier-north': { only: ['phone'], wait: 4500, init: { from: 'blackpool-north', to: 'pleasure-beach' }, go: j => { j.jumpToEvent('call:north-pier', -20); setTimeout(() => window.__view.pose([53.8180, -3.0567, 10], [53.8190, -3.0577, 8]), 300); } },
   'review-pier-brighton-high': { only: ['phone'], wait: 6000, init: { from: 'brighton', to: 'london-victoria' }, go: j => { j.jumpTo(5); setTimeout(() => window.__view.pose([50.8172, -0.1425, 40], [50.8152, -0.1366, 2]), 300); } },
   'review-pier-brighton-prom': { only: ['phone'], wait: 6000, init: { from: 'brighton', to: 'london-victoria' }, go: j => { j.jumpTo(5); setTimeout(() => window.__view.pose([50.8192, -0.1330, 6], [50.8160, -0.1366, 4]), 300); } },
+  // round 12's floaters in Blackpool, near and far (roofs on posts lost their posts at the far detail level): the two
+  // Talbot Road canopies (53.8178, -3.0519 and 53.8181, -3.0539), the raised part on North Pier (53.8190, -3.0576) and
+  // the house by Bloomfield Road (53.8016, -3.0507)
+  ...Object.fromEntries([
+    ['talbot-near', [53.8166, -3.0548, 18], [53.8180, -3.0530, 10]], ['talbot-far', [53.8135, -3.0585, 35], [53.8180, -3.0530, 10]],
+    ['north-pier-near', [53.8178, -3.0583, 10], [53.8190, -3.0576, 12]], ['north-pier-far', [53.8145, -3.0590, 20], [53.8190, -3.0576, 12]],
+    ['bloomfield', [53.8000, -3.0530, 25], [53.8016, -3.0507, 8]],
+  ].map(([n, eye, at]) => [`review-float-${n}`, { only: ['phone'], wait: 5000, init: { from: 'north-pier', to: 'pleasure-beach' }, go: new Function('j', `j.jumpToEvent('call:central-pier', -20); setTimeout(() => window.__view.pose(${JSON.stringify(eye)}, ${JSON.stringify(at)}), 300);`) }])),
   // the walk in at the small stations by their mapped ways: from the street, halfway, and onto the platform
   ...Object.fromEntries(['heaton-chapel', 'levenshulme'].flatMap(st => [['street', 0.05], ['half', 0.5], ['platform', 0.95]].map(([n, f]) =>
     [`review-walkin-${st}-${n}`, { only: ['phone'], wait: 3000, init: { from: st, to: 'piccadilly', walkIn: true }, go: new Function('j', `j.jumpTo(Math.max(0.05, j.walkIn().tPlatform * ${f}));`) }]))),
