@@ -65,7 +65,8 @@ export default async function ({ open, ok, side, browser, url, slow }) {
         const shown = await page.evaluate(() => window.__afterStart);
         ok(`stream: ${what} at 16x: the journey moves on`, moved > 60, `${moved.toFixed(0)} s of the journey${held ? `, held ${held}` : ''}`);
         ok(`stream: ${what} at 16x: the loading screen never comes back`, shown === 0, `${shown}`);
-        ok(`stream: ${what}: more streams in ahead of the train`, !!s0 && !!s1 && (kind === 'chunks' ? s1.in > s0.in : s1.made > s0.made), `${JSON.stringify(s0)} → ${JSON.stringify(s1)}`);
+        const why = !s0 || !s1 ? await page.evaluate(() => JSON.stringify({ world: window.__view.stats().world, steps: window.__journey.steps().map(x => x.kind + ':' + x.leg), step: window.__journey.step })) : '';
+        ok(`stream: ${what}: more streams in ahead of the train`, !!s0 && !!s1 && (kind === 'chunks' ? s1.in > s0.in : s1.made > s0.made), `${JSON.stringify(s0)} → ${JSON.stringify(s1)} ${why}`);
         ok(`stream: ${what}: no errors`, !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
     }),

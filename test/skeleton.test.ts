@@ -245,3 +245,16 @@ test('skeleton: a journey to a station just past the end of its line\'s track st
   assert.deepEqual(st.map(x => x.place), ['morar', 'mallaig']);
   assert.ok(st[1]!.at - st[0]!.at > 800, `Morar to Mallaig is ${Math.round(st[1]!.at - st[0]!.at)} m`);
 });
+
+test('planner: a sleeper sells no short hops (its least ride)', () => {
+  const net = fresh();
+  const at = (lat: number) => ({ lat, lon: 14.4, lang: 'cs-CZ', region: 'manchester', kind: 'station' as const });
+  net.places['sl-a'] = { name: 'A', ...at(50) }; net.places['sl-b'] = { name: 'B', ...at(50.05) }; net.places['sl-c'] = { name: 'C', ...at(48.2) };
+  net.corridors['sl-line'] = { name: 'A to C', region: 'manchester', ref: 'main', paths: { main: { stations: ['sl-a', 'sl-b', 'sl-c'] } }, tier: 0 };
+  net.patterns.push({ id: 'sleeper', corridor: 'sl-line', path: 'main', service: { operator: 'Night', headsign: 'C', unit: 'Sleeper coaches', cars: 12, lang: 'cs-CZ' },
+    calls: [{ place: 'sl-a', dep: 0 }, { place: 'sl-b', arr: 7, dep: 10 }, { place: 'sl-c', arr: 420 }], minutes: [30], hours: [22, 22], minRide: 120 });
+  const clock = 21 * 3600;
+  assert.equal(plan(net, 'sl-a', 'sl-b', clock, 1).length, 0, 'not A to B, seven minutes on a sleeper');
+  assert.ok(plan(net, 'sl-a', 'sl-c', clock, 1).length, 'A to C overnight');
+  assert.ok(plan(net, 'sl-b', 'sl-c', clock, 1).length, 'B to C overnight');
+});
