@@ -55,7 +55,10 @@ const slugOf = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-
 /** Greek spelt in Latin letters for an id (ELOT 743, simplified: Αθήνα, athina; Θεσσαλονίκη, thessaloniki). */
 const GREEK: Record<string, string> = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'y', φ: 'f', χ: 'ch', ψ: 'ps', ω: 'o' };
 const greek = (s: string): string => (/[\u0370-\u03ff]/.test(s) ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ου/g, 'ou').replace(/[α-ως]/g, c => GREEK[c] ?? c) : s);
-export const translit = (s: string): string => greek(s).replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th');
+/** Cyrillic spelt in Latin letters for an id (Bulgarian and Serbian, streamlined: София, sofia; Београд, beograd). */
+const CYRILLIC: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ђ: 'dj', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', ј: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ћ: 'c', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', џ: 'dz', ш: 'sh', щ: 'sht', ъ: 'a', ы: 'y', ь: 'y', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
+const cyrillic = (s: string): string => (/[\u0400-\u04ff]/.test(s) ? s.toLowerCase().replace(/[\u0400-\u04ff]/g, c => CYRILLIC[c] ?? '') : s);
+export const translit = (s: string): string => cyrillic(greek(s)).replace(/ß/g, 'ss').replace(/[æÆ]/g, 'ae').replace(/[øØ]/g, 'o').replace(/[œŒ]/g, 'oe').replace(/[đĐðÐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/ı/g, 'i').replace(/[þÞ]/g, 'th');
 /** A name's id, as the skeleton builder makes it (tools/line/core.mjs, slug, after translit): Köln Hauptbahnhof,
  *  koln-hauptbahnhof. */
 export const slugId = (s: string): string => translit(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

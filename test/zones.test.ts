@@ -52,3 +52,9 @@ test("zones: London to Paris keeps London's clock, says the hour on once, and Pa
   assert.equal(words.length, 2, JSON.stringify(words));   // the train's French, then Britain's English
   assert.ok(words[0]!.lang === 'fr-FR' && /behind France/.test(words[1]!.text), words[1]!.text);
 });
+
+test('zones: a time past midnight on a journey into the next day is shown on the 24-hour clock', () => {
+  assert.equal(shiftHm('31:09', 0), '07:09');
+  assert.equal(shiftHm('23:30', 3600), '00:30');
+  assert.equal(shiftHm('09:15', 0), '09:15');
+});

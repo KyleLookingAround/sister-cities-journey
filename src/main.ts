@@ -166,7 +166,11 @@ function makeEnv(): THREE.Texture | null {
 let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
-try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks }); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) { console.warn('the world could not be built', e); }
+try { world = createWorld(route, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks }); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) {
+  // (never silent: the error the checks count, and the loading screen's way out, src/boot.ts; a world that failed to build
+  // once rode unseen, a long route's ground cover more than the GPU held)
+  console.error('the world could not be built', e); globalThis.reportError?.(e);
+}
 screen.progress('terrain', 1);
 if (world) { const w = world; const poll = setInterval(() => screen.progress('tiles', w.progress()), 120); void w.ready.finally(() => { clearInterval(poll); screen.progress('tiles', 1); }); }
 const flat = 40;
@@ -251,11 +255,12 @@ const compiled = (): Promise<void> => new Promise<void>(done => {
   check();
 });
 void Promise.all([lineReady, framed]).then(() => compiled()).then(() => new Promise<void>(r => { wantFrame = r; })).then(() => { covered = false; mark('start'); screen.progress('frame', 1); screen.hide(); dispatchEvent(new Event('window-seat-started')); afterFrames(afterStart); });
-/** Each rail leg's line builds all the route's stations; with a second leg (on to Oxford Road) they'd be drawn twice
- *  over, so only the first leg's are kept. */
+/** Each station is drawn once a route, by the first rail leg whose tracks reach it (src/render/stations.ts,
+ *  stationsDrawn), so every leg's set is its own stations: an empty set is all that goes (keeping only the first leg's
+ *  set lost the journey's own stations whenever another line's leg came first: Piccadilly to Stockport had none). */
 function oneSetOfStations(line: THREE.Group): THREE.Group {
   const sets = line.children.flatMap(leg => leg.children.filter(c => c.name === 'stations'));
-  for (const extra of sets.slice(1)) { extra.removeFromParent(); extra.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); }
+  for (const s of sets) if (!s.children.length) s.removeFromParent();
   return line;
 }
 const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
@@ -848,7 +853,7 @@ function walkInBoards(): void {
   if (!legs.hasConcourse) return;
   const clockNow = j.start + T;
   legs.departures(plans.filter(pl => secs(pl.state.dep) + boardStatus(pl.state, clockNow).delay > clockNow - 30).sort((a, b) => secs(a.state.dep) - secs(b.state.dep)).slice(0, 8)
-    .map(pl => { const s = boardStatus(pl.state, clockNow); return { time: pl.state.dep.slice(0, 5), dest: pl.state.headsign, plat: pl.journey?.frames[pl.journey.alteration && clockNow < pl.journey.start + pl.journey.alteration.t ? pl.journey.frames.length - 1 : 0]?.platform ?? '', exp: s.text, late: s.late }; }));
+    .map(pl => { const s = boardStatus(pl.state, clockNow); return { time: hhmm(secs(pl.state.dep)), dest: pl.state.headsign, plat: pl.journey?.frames[pl.journey.alteration && clockNow < pl.journey.start + pl.journey.alteration.t ? pl.journey.frames.length - 1 : 0]?.platform ?? '', exp: s.text, late: s.late }; }));
 }
 /** A frame of a walk or a bus step: the legs view places the eyes and the bus; the sky, the world and the HUD as for a train. */
 function legsFrame(real: number, dt: number): void {
@@ -936,6 +941,10 @@ window.__view = {
   roads: () => roads.drawn,
   /** (how many of them stand where the passenger's train is: none, they wait behind it) */
   roadClash: () => roads.clashes(),
+  /** (the level crossings down near the camera, each with the vehicles queued on either side of the line) */
+  roadQueues: () => roads.queues(),
+  /** (the parked cars drawn now: in the car parks and at the kerbs) */
+  parked: () => roads.parkedDrawn,
   ready: lineReady,
   /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
   land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),
