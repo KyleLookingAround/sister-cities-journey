@@ -80,6 +80,15 @@ export const COUNTRIES = {
   NO: { running: 'left', lang: 'nb-NO', currency: 'kr ', fare: { base: 40, perKm: 1.4 },
     operator: 'Vy', staff: 'konduktør',
     units: { electric: { unit: 'Stadler FLIRT (Type 75)', cars: 5, vmax: 100, accel: 0.9 }, diesel: { unit: 'Type 93', cars: 2, vmax: 87, accel: 0.7 }, fast: { unit: 'Type 73', cars: 4, vmax: 130, accel: 0.6 }, long: { unit: 'Type 73', cars: 4, vmax: 130, accel: 0.6 } } },
+  IE: { running: 'left', lang: 'en-IE', currency: '€', fare: { base: 2.5, perKm: 0.15 },
+    operator: 'Iarnród Éireann', staff: 'conductor',
+    units: { electric: { unit: 'DART 8500 Class', cars: 4, vmax: 62, accel: 0.9 }, diesel: { unit: '22000 Class', cars: 3, vmax: 100, accel: 0.6 }, fast: { unit: '22000 Class', cars: 5, vmax: 100, accel: 0.6 }, long: { unit: '22000 Class', cars: 5, vmax: 100, accel: 0.6 } } },
+  FI: { running: 'left', lang: 'fi-FI', currency: '€', fare: { base: 3, perKm: 0.1 },
+    operator: 'VR', staff: 'konduktööri',
+    units: { electric: { unit: 'Sm5 FLIRT', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'Dm12', cars: 1, vmax: 75, accel: 0.6 }, fast: { unit: 'Sm3 Pendolino', cars: 6, vmax: 137, accel: 0.45 }, long: { unit: 'InterCity double-deck carriages', cars: 6, vmax: 124, accel: 0.4, decks: 2 } } },
+  SK: { running: 'right', lang: 'sk-SK', currency: '€', fare: { base: 1.5, perKm: 0.06 },
+    operator: 'ZSSK', staff: 'sprievodca',
+    units: { electric: { unit: 'Škoda 671', cars: 3, vmax: 100, accel: 0.8 }, diesel: { unit: 'Stadler GTW', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'Railjet', cars: 7, vmax: 143, accel: 0.45 }, long: { unit: 'ZSSK InterCity carriages', cars: 6, vmax: 100, accel: 0.4 } } },
   // Austria: ÖBB's lines are signalled for the left on most double track (from memory; railway:preferred_direction
   // overrides where tagged)
   AT: { running: 'left', lang: 'de-AT', currency: '€', fare: { base: 1.8, perKm: 0.16 },

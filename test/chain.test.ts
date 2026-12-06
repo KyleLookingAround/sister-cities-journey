@@ -3,7 +3,8 @@
 // several times of day and seeds, each leg starts when the one before ends, every train leaves after the passenger
 // reaches it (never one that has gone), and the journey arrives in hours, not a day. And Euston to St Pancras is a walk,
 // not two Tube rides. The page folds the skeleton and the transit run in the same way (src/app/network.ts). (A route in
-// one frame riding a line hundreds of kilometres off, Stockport to Paris, is still to do: docs/ROADMAP.md.)
+// one frame riding a line built in another region's, Stockport to Paris on the Eurostar, has it measured in the route's
+// frame: every train's length and calls agree with its track.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -17,7 +18,7 @@ const d = new URL('../src/data/network/', import.meta.url), json = (p: string) =
 const has = (p: string) => existsSync(new URL(p, d));
 const net = json('network.json') as NetworkDef, idx = json('skeleton/index.json');
 addSkeleton(net, idx);
-for (const cc of ['GB', 'FR']) if (has(`skeleton/lines/${cc}.json`)) addSkeletonLines(net, idx, json(`skeleton/lines/${cc}.json`));
+for (const cc of ['GB', 'FR', 'BE', 'NL', 'DE']) if (has(`skeleton/lines/${cc}.json`)) addSkeletonLines(net, idx, json(`skeleton/lines/${cc}.json`));
 for (const key of ['gb', 'gb-london-bus', 'fr']) {
   const ti = json(`skeleton/transit/${key}.json`); addSkeleton(net, ti);
   for (const f of readdirSync(new URL(`skeleton/transit/lines/${key}/`, d))) addSkeletonLines(net, ti, json(`skeleton/transit/lines/${key}/${f}`));
@@ -36,7 +37,9 @@ function routeAt(from: string, to: string, hours: number): RouteDef {
   return routeFor(net, parts, ways, { from, to, clock });
 }
 
-for (const [from, to] of [['london-euston', 'paris-gare-du-nord'], ['stockport', 'westminster-abbey'], ['london-euston', 'london-waterloo']] as const) {
+// (the longest: hours each, through the Channel Tunnel; Stockport to Paris and Manchester to Fürth ride lines built in other
+// regions' frames, measured in Manchester's: src/sim/skeleton.ts, reframe)
+for (const [from, to, most] of [['london-euston', 'paris-gare-du-nord', 8], ['stockport', 'westminster-abbey', 8], ['london-euston', 'london-waterloo', 8], ['stockport', 'paris-gare-du-nord', 10], ['piccadilly', 'furth-bayern-hauptbahnhof', 13]] as const) {
   test(`chain: ${from} to ${to}: each leg after the last, every train after the passenger reaches it`, () => {
     for (const hours of [0, 2.5, 6, 9]) for (const seed of [1, 2, 3]) {
       const route = routeAt(from, to, hours), trip = new Trip(route, undefined, seed, null), at = `${hours} h, seed ${seed}`;
@@ -48,10 +51,13 @@ for (const [from, to] of [['london-euston', 'paris-gare-du-nord'], ['stockport',
           const dep = s.journey.stops[0]!.dep;
           assert.ok(dep >= 0, `${at}: step ${i}'s train (${s.leg.from} to ${s.leg.to}) leaves ${Math.round(-dep)} s before the passenger reaches it`);
           assert.ok(s.end < 6 * 3600, `${at}: step ${i}'s train takes ${Math.round(s.end / 60)} minutes`);
+          // (its calls on its own track, in the route's frame: the Eurostar's 494 km in the Channel's frame is 477 in Manchester's)
+          const last = s.journey.stops[s.journey.stops.length - 1]!;
+          assert.ok(last.at <= s.journey.track.length + 1, `${at}: step ${i}'s train (${s.leg.from} to ${s.leg.to}) calls at ${Math.round(last.at)} m on a track of ${Math.round(s.journey.track.length)} m`);
         }
         assert.ok(Number.isFinite(end), `${at}: step ${i} ends`);
       }
-      assert.ok(trip.arrives - trip.startClock < 8 * 3600, `${at}: the journey takes ${Math.round((trip.arrives - trip.startClock) / 60)} minutes`);
+      assert.ok(trip.arrives - trip.startClock < most * 3600, `${at}: the journey takes ${Math.round((trip.arrives - trip.startClock) / 60)} minutes`);
     }
   });
 }
