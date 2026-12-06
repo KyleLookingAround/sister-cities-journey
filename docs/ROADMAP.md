@@ -234,6 +234,8 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **A standing cast** (6 December 2026, relayed by the coordinator): "there could be characters that show up regardless of the story" (`docs/IDEAS.md`, Story mode).
 - **Funny one-liners** (6 December 2026, relayed by the coordinator): "some of them should be really funny and say some offhand one liners", so some of the standing cast speak in ordinary journeys (answers question 26 in part).
 - **Wit and rivalries** (6 December 2026, relayed by the coordinator): "or witty, or maybe some of the characters don't like each other and that can have interactions" (`docs/IDEAS.md`, Story mode, the standing cast).
+- **The whole cast in ordinary journeys** (6 December 2026, relayed by the coordinator): "yeah they can all be on the regular, not just the funny ones."
+- **Contributing** (6 December 2026, relayed by the coordinator): "also I guess for people to contribute if they have their own ideas they will have to a pull request or they can submit an idea or bug too" (`docs/IDEAS.md`, Large ideas, Contributing).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Streaming the journey (the owner, 30 November 2026)
@@ -269,5 +271,8 @@ Until answered, the work takes the default given.
 23. **Analytics on the page.** Is privacy-friendly page analytics (no cookies, no personal data) acceptable, with the saves still on the device? Default: not added until you say yes.
 24. **Stories tied to a journey or portable?** A story written for one named journey, or anchored to tags so it plays on any journey that matches (a sleeper, a tunnel, two hours)? Default: portable by tags, with a named journey for the pilot.
 25. **How much story checking before the pilot?** Default: the structure checks plus clue and knowledge checks; the timing, alibi and deducibility checks when a story needs them.
-26. **The standing cast in ordinary journeys: speak or only appear?** *Answered in part (6 December):* some, the funny ones, speak in offhand one-liners. Still open: how often? Default: at most one or two a journey, with a setting to turn chatter down or off.
+26. **The standing cast in ordinary journeys: how often?** *Answered (6 December):* all of them can appear and speak, each in their own temperament. Still open: how often? Default: at most one or two a journey, with a setting to turn chatter down or off.
 27. **Do they remember you?** Default: yes, kept on the device only.
+28. **Which licence?** The repository has none yet, so nobody may legally reuse or contribute to it. One for the code (e.g. MIT or the GPL) and one for contributed writing, stories and packs (e.g. CC BY or CC BY-SA)? Default: none chosen until you decide; contributions wait for it.
+29. **When to open contributions?** Default: Idea and Bug issues open now; pull requests after the first shareable release and a licence.
+30. **Who triages ideas and bugs?** Default: the ideas stream folds issues into the roadmap and ideas each round; bugs go to the owning stream (docs/OWNERS.md).
