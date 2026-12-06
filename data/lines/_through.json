@@ -4532,6 +4532,91 @@
    "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
   },
   {
+   "id": "caledonian-sleeper-long-preston-london-euston",
+   "corridor": "preston-crewe",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "crewe-stafford",
+     "path": "main",
+     "from": "crewe",
+     "call": 1,
+     "cross": true
+    },
+    {
+     "corridor": "stafford-rugby",
+     "path": "main",
+     "from": "stafford",
+     "call": 2
+    },
+    {
+     "corridor": "rugby-london-euston",
+     "path": "main",
+     "from": "rugby",
+     "call": 2
+    }
+   ],
+   "relation": 3224914,
+   "service": {
+    "operator": "Caledonian Sleeper",
+    "headsign": "London Euston",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Fort William",
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from preston-crewe to crewe-stafford to stafford-rugby to rugby-london-euston. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "preston",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "crewe",
+     "platform": "5",
+     "arr": 37,
+     "dep": 37
+    },
+    {
+     "place": "london-euston",
+     "platform": "8",
+     "arr": 144
+    }
+   ],
+   "minutes": [
+    39
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CS H service to London Euston. This train will call at Crewe and London Euston."
+    },
+    {
+     "when": {
+      "approach": "crewe"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crewe."
+    },
+    {
+     "when": {
+      "approach": "london-euston"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at London Euston, where this train terminates. Please take all your belongings with you. Thank you for travelling with Caledonian Sleeper."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
+  },
+  {
    "id": "caledonian-sleeper-long-fort-william-glasgow-queen-street",
    "corridor": "fort-william-glasgow-queen-street",
    "path": "main",
