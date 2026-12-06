@@ -21,7 +21,7 @@ Phone first. Instancing, distance limits, no per-frame allocations, thinner on L
 - Run `npm run rules`, `npm test`, `npm run build` and the browser checks your work touches; look at screenshots of what you changed at phone and desktop sizes.
 - Update the docs your change affects in the same branch.
 - **Stay on a fresh base.** Before you start and before every push, merge the coordinator's branch in: `git fetch origin ccr-6f60bd2f-tyh2n9 && git merge origin/ccr-6f60bd2f-tyh2n9`. The Check run fails `fresh` when your branch lacks more than five of its commits that touch `src/`.
-- **CI checks every push.** Every push to a `stream/*` branch runs the Check workflow (`.github/workflows/check.yml`): the rules, the tests and the build, then every browser check group in ten parallel jobs, with a summary on the run's page (the groups, every failure with its detail, the perf numbers). Push, wait for the run on your branch (`gh api "repos/KyleLookingAround/sister-cities-journey/actions/runs?branch=<your branch>&per_page=1"`), fix what fails, push again, and report only when it's green. Locally, run only the groups your change touches; you don't need the whole suite on your machine.
+- **CI checks every push.** Every push to a `stream/*` branch runs the Check workflow (`.github/workflows/check.yml`): the rules, the tests and the build, then the browser check groups your changes since the coordinator's branch can break (each group's `Covers:` line, `tools/check-plan.mjs`; perf, perf-desktop, ride, slice and start always; none for docs alone), in as few parallel jobs as they need, with a summary on the run's page (the plan, every failure with its detail, the perf numbers). The coordinator's branch always runs every group. Push, wait for the run, fix what fails, push again. Locally, run only the groups your change touches; you don't need the whole suite on your machine.
 - **Timing checks scale with the machine.** A check run times a fixed reference scene first and stretches every timeout by how slow the machine is (tools/check.mjs, calibrate). In a check, count what can be counted (bytes, requests, steps, draw calls, triangles) rather than timing it; wait for the state you need with `page.waitForFunction`, never a bare sleep; and put a time budget in a group only multiplied by the `slow` it's given. To see a check on a slow machine without pushing, run it with `CHECK_THROTTLE=6 CHECK_SIDE=1` (every page's CPU six times slower, one page at a time: about the slowest CI runner); a timing fix should pass three times like that before it's pushed.
 
 ## Files everyone edits
@@ -37,6 +37,17 @@ These used to clash at every merge. Now:
 
 `docs/OWNERS.md` lists each area of the game, its paths and the stream that owns it. Before you build in another stream's area, message its owner (send_message), and let the owner build it or agree that you do. Say in your report when you did.
 
+## Landing
+
+A green branch lands by itself (`.github/workflows/land.yml`, `tools/land.mjs`): nobody has to notice it.
+
+1. When the Check run on your `stream/*` branch is green at its current head, and that head already holds the coordinator branch's head (you merged `origin/ccr-6f60bd2f-tyh2n9` in and nothing has landed since), it's merged into the coordinator branch as `Land stream/<name> (<sha>)` and a full Check starts there.
+2. When that full Check is green at the coordinator branch's head, main is fast-forwarded to it and the Pages publish starts.
+
+If your branch is behind (something else landed first), nothing happens and the Land run's summary says so: merge the coordinator branch in again and push; the new green run lands. A red run, a head that moved on, or main with commits of its own also land nothing, with the reason in the summary. One landing at a time; nothing is forced or rewritten; the coordinator branch's Check runs are never cancelled. What landed is the coordinator branch's history: `git log --first-parent --grep '^Land ' origin/ccr-6f60bd2f-tyh2n9`.
+
+**The off switch**: the repository variable `LAND` (Settings → Secrets and variables → Actions → Variables). Set it to `off` and nothing lands; delete it, or set it to `on`, to land again. The Land workflow can also be run by hand (Actions → Land → Run workflow) to sweep up whatever is ready.
+
 ## Reporting
 
-When you finish, push your branch, wait for the Check run on it to go green, and send a short message to your parent session (send_message to "@parent"): branch, head commit, the green run's URL, what changed for players, and what's left.
+When you finish, push your branch, wait for the Check run on it to go green, and send a short message to your parent session (send_message to "@parent"): branch, head commit, what changed for players, what's left, and the output of `node tools/green.mjs` run on your pushed head. It prints one line, the Check workflow's verdict for that exact commit with the run's link (never Golden views', never an older run's), and fails unless it's green; quote it as it is. Then say whether it landed (the Land run's summary, or `git log origin/ccr-6f60bd2f-tyh2n9 --grep "Land stream/<name>"`).

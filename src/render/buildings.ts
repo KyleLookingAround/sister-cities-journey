@@ -320,6 +320,14 @@ export class BuildingsLayer {
   }
   hasSkyline(key: string): boolean { return this.skyline.has(key); }
   /** Forget a square's skyline (far behind on a long line); fetched again if it's ever wanted. */
+  /** Every square and skyline dropped, and what the layer itself holds freed: its shared geometries and materials and
+   *  the ground cover's layers (the world's dispose, at a seam). */
+  disposeAll(): void {
+    for (const k of [...this.squares.keys()]) this.drop(k);
+    for (const k of [...this.skyline.keys()]) this.dropSkyline(k);
+    const C = this.cover; if (C) { C.nearTex.dispose(); C.farTex.dispose(); C.index.dispose(); this.cover = null; }
+    for (const v of Object.values(this)) if (v instanceof THREE.BufferGeometry || v instanceof THREE.Material || v instanceof THREE.Texture) v.dispose();
+  }
   dropSkyline(key: string): void {
     const m = this.skyline.get(key); if (m === undefined || this.squares.has(key)) return;
     if (m) { this.group.remove(m); m.geometry.dispose(); }
@@ -478,10 +486,11 @@ export class BuildingsLayer {
       }
       // a building on a pier stands on its deck (src/render/world/piers.ts), not on the beach under it
       const on = this.deckUnder(q.x, q.z);
-      // (a pier's pavilions are low and painted: one whose height is guessed (flags 1 without 2: no levels in the map, no
-      // LIDAR) stands PIER_HOUSE m at most, and a brick one by default is white render)
+      // (a pier's pavilions are low and painted: one whose height the map doesn't state (flags 1, guessed, or 2, the LIDAR's
+      // surface, which over a pier meets its rides and frames as much as its roofs) stands PIER_HOUSE m at most, and brick
+      // is white render whatever the height's source)
       if (on === on) {
-        const guessed = (q.flags & 3) === 1, p2 = guessed ? { ...q, h: Math.min(q.h, PIER_HOUSE), wall: q.wall === 'b' || q.wall === 'd' ? 'r' : q.wall } : q;
+        const stated = (q.flags & 3) === 0, wall = q.wall === 'b' || q.wall === 'd' ? 'r' : q.wall, p2 = { ...q, h: stated ? q.h : Math.min(q.h, PIER_HOUSE), wall };
         out.push({ p: p2, cs, y0: on - 0.3, base: on, y1: on + p2.lift + p2.h, near: h.rail.distance(q.x, q.z) < LINE_NEAR }); continue;
       }
       const base = (sum / (cs.length / 2) + h.heightAt(q.x, q.z)) / 2;
@@ -1072,7 +1081,7 @@ const COVER_NEAR = 6, COVER_REACH = 1600;
  * the world, else the farthest from the train. */
 const COVER_FAR = 96;
 interface Cover2 {
-  nearTex: THREE.DataArrayTexture; farTex: THREE.DataArrayTexture; far: Map<string, number>; farOwner: (string | null)[]; has: (key: string) => boolean; nearOf: Map<string, number>; owner: (string | null)[];
+  nearTex: THREE.DataArrayTexture; farTex: THREE.DataArrayTexture; index: THREE.DataTexture; far: Map<string, number>; farOwner: (string | null)[]; has: (key: string) => boolean; nearOf: Map<string, number>; owner: (string | null)[];
   mark: (key: string, tier: 'near' | 'far', layer: number) => void; canvas: HTMLCanvasElement; small: HTMLCanvasElement; colours: Record<string, string>;
 }
 /** Give the terrain's material the ground's cover: two texture arrays (every square's far layer, and COVER_NEAR near
@@ -1167,7 +1176,8 @@ if (gWater > 0.01) {
   // (gone before its finest ripples, 1.6 a metre, are under two pixels: no moiré far off)
   float ripple = mix(cNoise(vCoverXZ * vec2(0.35, 1.4)) * 0.6 + cNoise(vCoverXZ * vec2(1.6, 0.5)) * 0.4, 0.5, smoothstep(0.12, 0.35, fwW));
   float cosT = clamp(dot(up, toEye) + (ripple - 0.5) * 0.18, 0.0, 1.0);
-  float fres = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+  // (water isn't a mirror: its waves tilt it towards the higher, bluer sky and cap what it reflects even at a glance)
+  float fres = min(0.6, 0.02 + 0.98 * pow(1.0 - cosT, 5.0));
 #ifdef USE_FOG
   vec3 horizonC = fogColor;
 #else
@@ -1175,7 +1185,7 @@ if (gWater > 0.01) {
 #endif
   // (the sky the reflected ray meets: the horizon's colour at a glance, the fill higher up; the horizon's colour is the
   // background's, which isn't exposed, so it's taken back out of the exposure: a river never outshines its sky)
-  vec3 skyC = mix(horizonC * uUnexpose, uFillW * 0.4, smoothstep(0.05, 0.5, cosT));
+  vec3 skyC = mix(horizonC * uUnexpose, uFillW * 0.4, smoothstep(0.0, 0.4, cosT + 0.1));
   // a slow swell: the reflection brighter and darker in long patches, eased out before a pixel covers a fifth of them
   float swell = mix(cNoise(vCoverXZ * vec2(0.012, 0.03)) * 0.6 + cNoise(vCoverXZ * vec2(0.05, 0.025) + 4.0) * 0.4, 0.5, smoothstep(4.0, 10.0, fwW));
   totalEmissiveRadiance += skyC * gWater * fres * 0.9 * (0.82 + 0.36 * swell) * (1.0 - 0.5 * gShallow);
@@ -1197,7 +1207,7 @@ if (gWater > 0.01) {
     hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
     u: hex(mapColor('cover-water', '#3c5464')), n: hex(mapColor('cover-sand', '#c2b28a')), stone: hex(mapColor('cover-seawall', '#a39c8c')), rock: hex(mapColor('cover-rock', '#77705f')),
   };
-  return { nearTex, farTex, far, farOwner: new Array<string | null>(Math.min(n, COVER_FAR)).fill(null), has: k => cell.has(k), nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
+  return { nearTex, farTex, index, far, farOwner: new Array<string | null>(Math.min(n, COVER_FAR)).fill(null), has: k => cell.has(k), nearOf: new Map(), owner: new Array<string | null>(COVER_NEAR).fill(null), mark, canvas, small, colours };
 }
 
 const E = new THREE.Euler(), Q2 = new THREE.Quaternion();
