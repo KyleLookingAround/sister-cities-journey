@@ -101,7 +101,8 @@ export function tieredCone(sides: number, far = false): THREE.BufferGeometry {
 
 /** A Scots pine's crown in a unit box (y from -1 to 1): three rounded, flattened lobes stacked at different heights and
  *  set off to alternate sides, sky between them (two far off), lit half from the crown's middle and half from each
- *  lobe's like a broadleaf's. */
+ *  lobe's like a broadleaf's, but turned more outward than up, so its flat tops don't take the low sun face-on and read
+ *  brighter than the spruces round it. */
 export function pineCrown(far: boolean): THREE.BufferGeometry {
   const lobes: [number, number, number, number][] = far ? [[0.1, -0.45, 0.05, 0.75], [-0.12, 0.45, -0.05, 0.62]] : [[0.12, -0.62, 0.06, 0.62], [-0.18, 0.02, -0.1, 0.7], [0.08, 0.66, 0.12, 0.5]];
   const parts: THREE.BufferGeometry[] = [], P = new THREE.Vector3(), O = new THREE.Vector3(), N = new THREE.Vector3();
@@ -109,7 +110,7 @@ export function pineCrown(far: boolean): THREE.BufferGeometry {
     const g = far ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, 0);
     g.scale(r, r * 0.42, r); g.translate(x, y, z);
     const p = g.attributes.position as THREE.BufferAttribute, nn = new Float32Array(p.count * 3), c = new THREE.Vector3(x, y, z);
-    for (let v = 0; v < p.count; v++) { P.set(p.getX(v), p.getY(v), p.getZ(v)); O.copy(P).sub(c).normalize(); N.copy(P).normalize().multiplyScalar(0.4).addScaledVector(O, 0.6).normalize(); nn[v * 3] = N.x; nn[v * 3 + 1] = N.y; nn[v * 3 + 2] = N.z; }
+    for (let v = 0; v < p.count; v++) { P.set(p.getX(v), p.getY(v), p.getZ(v)); O.copy(P).sub(c).normalize(); N.copy(P).normalize().multiplyScalar(0.4).addScaledVector(O, 0.6); N.y *= 0.45; N.normalize(); nn[v * 3] = N.x; nn[v * 3 + 1] = N.y; nn[v * 3 + 2] = N.z; }
     g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.deleteAttribute('uv'); parts.push(g.index ? g.toNonIndexed() : g);
   }
   const g = mergeGeometries(parts)!; g.computeBoundingSphere(); return g;
