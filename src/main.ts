@@ -776,6 +776,7 @@ function frame(now: number): void {
   // down to the street the subway runs under)
   const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z);
   if (world) world.group.visible = dark < 0.98 && !(inHall && outside.blend < 0.5) && !inShell;
+  sky.shown = dark < 0.98;
   showOverShell(!inShell);
   worldDecals.update(camera.position);
   if (world) {
@@ -854,7 +855,7 @@ function legsFrame(real: number, dt: number): void {
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(clockNow); }
   tickBoards(clockNow);
-  sky.update(camera, real);
+  sky.update(camera, real); sky.shown = true;
   parts.setSun(sky.dir, camera.position, sky.daylight);
   parts.fog.color.copy(sky.horizon); (scene.background as THREE.Color).copy(sky.horizon);
   if (world) { const inShell = outside.blend < 0.5 && insideUnderpass(camera.position.x, camera.position.y, camera.position.z); world.group.visible = !inShell; showOverShell(!inShell); const a = legs.ahead(rig); world.update(camera.position.x, camera.position.z, a.x, a.z); }
