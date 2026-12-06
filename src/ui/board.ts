@@ -34,7 +34,7 @@ export function buildBoard(plans: Plan[], pick: ((id: string) => void) | null, c
     const st = h('span', { class: 'st' }), more = h('span', { class: 'more' }), alter = h('span', { class: 'alter', hidden: true });
     const attrs = pick ? { class: 'dep', type: 'button', role: 'radio', 'aria-checked': 'false', disabled: p.state.status === 'cancelled', onclick: () => pick(p.state.id) } : { class: 'dep', role: 'listitem', 'aria-current': 'false' };
     const el = h(pick ? 'button' : 'div', attrs,
-      h('span', { class: 't' }, p.state.dep.slice(0, 5)),
+      h('span', { class: 't' }, hhmm(secs(p.state.dep))),
       h('span', { class: 'dest' }, p.state.headsign), st, more, alter);
     if (compact) more.hidden = true;
     rows.push({ id: p.state.id, el, st, more, alter, plan: p }); list.append(el);
