@@ -1,0 +1,25 @@
+# Cities: built UK lines
+
+## Now (6 December 2026): calling trains at their platforms
+
+The job: every calling train stands beside its mapped platform (tools/line/stopping.mjs, test/calls.test.ts), the 36 corridors on its KNOWN list put right, and the cause fixed in the corridor-building tools.
+
+- **Most of KNOWN was the check's frame, not the data.** A corridor's chainages are in its region's frame (src/sim/geo.ts toXZ: one east-west scale, the region origin's; src/sim/route.ts Track the same). The check laid each track out at the station's own latitude, so a corridor far from its region's origin came out a few per cent longer or shorter and its calls hundreds of metres to 2 km "off". Euston showed 1,952 m and is 8 m off in the game's frame; Settle–Carlisle's calls are 2 to 14 m. With the check at the region's scale (a two-line change to stopping.mjs, sent to slice-polish, whose tool it is), 14 of 483 calls stand more than 4 m off, against 134.
+- **The real ones, written with stopping.mjs --write**: Atherstone (Stafford–Rugby), Sheffield (Hazel Grove–Sheffield), Birmingham New Street from Stafford: stopping paths beside their platforms. Left: Euxton Balshaw Lane (Preston–Crewe, 14 m), Stone (Stoke–Rugeley, 8 m), New Street towards Stafford (5.5 m), where OSM's running lines gave the tool no way beside every calling platform.
+- **The cause in the builder** (tools/line/core.mjs, buildDirection): where a train reached a station on a platform road that doesn't go on to the next station's platforms (Leyland's fast-line platform 4, no crossover to Euxton Balshaw Lane's slow-line platforms), the leg fell back to the track near the next station (the fast line, no platform) before trying the station before's other platforms. The other platforms are now tried first, the nearby track only failing them.
+- Not GB: Paris Gare du Nord on the Channel line (92 m), for its owner.
+
+## Lines built (29 November to 6 December 2026)
+
+The backbone from Manchester; the London lines by Stoke and the Trent Valley; the North West (the airport, Preston, Blackpool, Crewe to Preston); the Manchester link through Piccadilly's platforms 13 and 14 (the owner's real trains); Brighton (region london); Edinburgh to Glasgow (region scotland); Dawlish (region south-west); Leeds to Bradford and Halifax; Settle to Carlisle; the West Highland Line to Fort William and Mallaig. Sizes and times in each batch's data/batches/<id>.built.json.
+
+## Found
+
+- The tile host answers 429 to a burst: the page now asks again (src/render/world.ts fetchText through retrying).
+- A terminus where trains reverse (Bradford Interchange, Fort William) is two lines; the builder lays no path that reverses.
+- The skeleton's version 3 index keeps stations in brief with their exact places per country; the builder reads both (withIds in tools/build-line.mjs).
+
+## Suggestions
+
+- The open country between towns is bare in the contact sheets (Dawlish, Settle–Carlisle): few trees, no hedges, for the canopy and junctions streams.
+- A line that reverses at a terminus could run as one train (the builder joining two corridors back to back), so Leeds to Halifax and Glasgow to Mallaig needn't change.

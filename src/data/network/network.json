@@ -3471,6 +3471,19 @@
       "smethwick-rolfe-street",
       "birmingham-new-street"
      ]
+    },
+    "stopping": {
+     "stations": [
+      "stafford",
+      "penkridge",
+      "wolverhampton",
+      "coseley",
+      "tipton",
+      "dudley-port",
+      "sandwell-dudley",
+      "smethwick-rolfe-street",
+      "birmingham-new-street"
+     ]
     }
    },
    "twin": "birmingham-new-street-stafford",
@@ -3716,6 +3729,19 @@
    "ref": "main",
    "paths": {
     "main": {
+     "stations": [
+      "hazel-grove",
+      "chinley",
+      "edale",
+      "hope",
+      "bamford",
+      "hathersage",
+      "grindleford",
+      "dore-and-totley",
+      "sheffield"
+     ]
+    },
+    "stopping": {
      "stations": [
       "hazel-grove",
       "chinley",
@@ -3987,6 +4013,18 @@
    "ref": "main",
    "paths": {
     "main": {
+     "stations": [
+      "stafford",
+      "rugeley-trent-valley",
+      "lichfield-trent-valley",
+      "tamworth",
+      "polesworth",
+      "atherstone",
+      "nuneaton",
+      "rugby"
+     ]
+    },
+    "stopping": {
      "stations": [
       "stafford",
       "rugeley-trent-valley",
@@ -13244,7 +13282,7 @@
    "then": [
     {
      "corridor": "stafford-rugby",
-     "path": "main",
+     "path": "stopping",
      "from": "stafford",
      "call": 1
     },
@@ -17804,7 +17842,7 @@
   {
    "id": "northern-stopper-hazel-grove-sheffield",
    "corridor": "hazel-grove-sheffield",
-   "path": "main",
+   "path": "stopping",
    "service": {
     "operator": "Northern",
     "headsign": "Sheffield",
@@ -20765,7 +20803,7 @@
     },
     {
      "corridor": "hazel-grove-sheffield",
-     "path": "main",
+     "path": "stopping",
      "from": "hazel-grove",
      "call": 7
     }
@@ -24362,7 +24400,7 @@
     },
     {
      "corridor": "stafford-birmingham-new-street",
-     "path": "main",
+     "path": "stopping",
      "from": "stafford",
      "call": 3
     },
@@ -27036,7 +27074,7 @@
   {
    "id": "west-midlands-trains-semi-fast-stafford-birmingham-new-street-2",
    "corridor": "stafford-birmingham-new-street",
-   "path": "main",
+   "path": "stopping",
    "relation": 20686441,
    "service": {
     "operator": "West Midlands Railway",
@@ -27112,7 +27150,7 @@
   {
    "id": "west-midlands-trains-semi-fast-stafford-birmingham-new-street-3",
    "corridor": "stafford-birmingham-new-street",
-   "path": "main",
+   "path": "stopping",
    "relation": 20686443,
    "service": {
     "operator": "West Midlands Railway",
@@ -27366,7 +27404,7 @@
   {
    "id": "transport-for-wales-through-wolverhampton-birmingham-international",
    "corridor": "stafford-birmingham-new-street",
-   "path": "main",
+   "path": "stopping",
    "then": [
     {
      "corridor": "birmingham-new-street-rugby",
@@ -27536,7 +27574,7 @@
   {
    "id": "avanti-west-coast-fast-stafford-birmingham-new-street",
    "corridor": "stafford-birmingham-new-street",
-   "path": "main",
+   "path": "stopping",
    "relation": 6345994,
    "service": {
     "operator": "Avanti West Coast",
