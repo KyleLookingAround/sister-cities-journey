@@ -73,7 +73,7 @@ import { bestWords } from './sim/units.ts';
 import { demLoaded, TERRAIN_CREDIT } from './render/tier0/dem.ts';
 import { OSM_CREDIT } from './render/tier0/osm.ts';
 import { RoadTraffic } from './render/roads.ts';
-import { DecalAtlas, WorldDecals, paperSheet, type Decor } from './render/decals.ts';
+import { DecalAtlas, WorldDecals, paperSheet, shelterAdverts, type Decor } from './render/decals.ts';
 import { loadFonts } from './render/art/fonts.ts';
 import { RegionLook, crowdBright } from './render/regionlook.ts';
 import { GROUND, landLookup } from './render/land.ts';
@@ -211,7 +211,9 @@ const mark = (k: string) => {
 void world?.ready.then(() => mark('ready'));
 // (and for the posters' and graffiti's typefaces, src/render/art/fonts.ts, a few seconds at most)
 const lineReady = Promise.all([Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))]), loadFonts()])
-  .then(() => { try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } worldDecals.prepaint(); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  // the buildings' and the line's walls' paint is painted ahead first (a share of the atlas the line's own decals can't
+  // crowd out; they fall back to what's painted once it's full), then the line
+  .then(() => { worldDecals.prepaint(); try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
 /** A long leg's sections built round the camera and dropped far off (src/render/line.ts, updateLine), a few times a
  *  second; the sections left to build are the world's pending too (window.__lineWaiting, for the checks). */
 let lineRoot: THREE.Group | null = null, lineAcc = 1;
@@ -257,6 +259,8 @@ function oneSetOfStations(line: THREE.Group): THREE.Group {
   return line;
 }
 const legs = new LegsView(scene, route, env, wantsShadows(prefs), ground);
+// adshel posters on the bus legs' shelters (src/render/decals.ts), in the decals' atlas
+legs.dressStops = stops => { try { shelterAdverts(stops, decor, atlas, route.origin); } catch (e) { console.warn('the shelters could not be dressed', e); } };
 /** After the start screen has drawn a few frames and a moment more (the background's parsing would hold up its first). */
 function afterFrames(f: () => void, n = 3): void { if (n > 0) requestAnimationFrame(() => afterFrames(f, n - 1)); else setTimeout(f, 1000); }   // cosmetic: when, not what
 /** Once the start screen is up (docs/DESIGN.md, Loading): the rest of the planner (the skeleton's stations and lines,

@@ -444,9 +444,12 @@ const SIZES: Record<string, [number, number]> = { poster: [1.0, 1.5], graffiti: 
 /** A decal for a surface: `use` is the kind of surface (cutting, bridge, terrace, wall, hoarding, subway), whose
  *  pack settings say how likely a slot is to have one (density) and which kinds it draws (uses); `key` is the slot's
  *  own (where it stands, and for posters the week). Null where the slot stays bare. */
-export function decalFor(packs: Packs, ctx: Context, use: string, key: string): Decal | null {
+export function decalFor(packs: Packs, ctx: Context, use: string, key: string, near = 1): Decal | null {
   const paint = PAINTED.includes(use);
-  const density = (setting(packs, ctx, 'density', use) ?? 0) * (paint ? busyness(packs, ctx) : 1);
+  // `near`: how much likelier a slot close to the line is to carry something (the view's rule: what's seen up close
+  // carries the art), kept under 0.85
+  const base = (setting(packs, ctx, 'density', use) ?? 0) * (paint ? busyness(packs, ctx) : 1);
+  const density = near > 1 ? Math.max(base, Math.min(0.85, base * near)) : base;
   if (unit(key + ':on') >= density) return null;
   const kind = pickKey(setting(packs, ctx, 'uses', use), key + ':kind'); if (!kind) return null;
   // paint changes with time: about a third of painted slots are repainted each quarter (their choice keyed by it), and

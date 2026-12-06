@@ -52,6 +52,8 @@ export class LegsView {
     try { this.concourse = buildConcourse(this.route, place, this.ground); if (this.concourse) this.group.add(farLimit(this.concourse.group, CONCOURSE_FAR)); } catch (e) { console.warn('the concourse could not be built', e); }
   }
 
+  /** Something that dresses a bus leg's stops as they're built (the decals' adshel posters). */
+  dressStops?: (stops: THREE.Group) => void;
   /** A new trip: its buses and their stops, the streets under its walks. */
   setTrip(trip: Trip): void {
     for (const b of this.buses.values()) { b.view.dispose(); b.stops.removeFromParent(); }
@@ -61,6 +63,7 @@ export class LegsView {
       if (st.kind === 'bus') {
         const r = st.ride, level = new RoadLevel(r.road, r.offset, st.leg.bridges ?? [], (x, z) => this.ground.heightAt(x, z));
         const view = new BusView(r.spec, st.leg, this.env, this.shadows), stops = buildStops(st.leg, this.route.origin, r.road, r.offset, level);
+        this.dressStops?.(stops);
         view.group.visible = false; stops.visible = false;
         this.group.add(view.group, stops);
         this.buses.set(i, { view, stops, level, kerb: kerbGround(r.road, level, this.ground) });
