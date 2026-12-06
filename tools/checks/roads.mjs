@@ -2,7 +2,8 @@
 // vans and buses are drawn on the streets round the line; the same moment draws the same traffic (it's a function of
 // the clock, not chance); on Low there's a third as much; and no errors. And on the Metrolink in the street from
 // Piccadilly to St Peter's Square, traffic round the tram but none where the tram is (it waits behind it). And at the
-// Kneippallee level crossing on the Rangaubahn, vehicles waiting on both sides while the barriers are down.
+// Kneippallee level crossing on the Rangaubahn, vehicles waiting on both sides while the barriers are down, and cars
+// parked in its park-and-ride and at the kerbs.
 // Shots in build/check/.
 // Covers: src/render/roads.ts src/render/junctions.ts
 import { join } from 'node:path';
@@ -52,9 +53,9 @@ export default async function ({ open, ok, side, out }) {
       await page.evaluate(() => window.__view.ready);
       await page.evaluate(() => {
         const j = window.__journey, w = window; j.begin(false); j.setRate(1); j.jumpTo(j.timeNear(49.450988, 10.943649, -25));
-        const t0 = j.snapshot().clock; w.__crossLook = { frames: 0, best: null, done: false };
+        const t0 = j.snapshot().clock; w.__crossLook = { frames: 0, best: null, parked: 0, done: false };
         const look = () => {
-          const r = w.__crossLook; if (r.done) return; r.frames++;
+          const r = w.__crossLook; if (r.done) return; r.frames++; r.parked = Math.max(r.parked, w.__view.parked());
           for (const q of w.__view.roadQueues()) if (q.d < 150 && (!r.best || Math.min(q.a, q.b) > Math.min(r.best.a, r.best.b))) r.best = q;
           if (j.snapshot().clock >= t0 + 35) r.done = true; else requestAnimationFrame(look);
         };
@@ -63,6 +64,8 @@ export default async function ({ open, ok, side, out }) {
       await page.waitForFunction(() => window.__crossLook.done, null, { timeout: 120000, polling: 500 }).catch(() => {});
       const cross = await page.evaluate(() => window.__crossLook);
       ok('roads: at a level crossing with its barriers down, vehicles wait on both sides', cross.done && !!cross.best && cross.best.a >= 2 && cross.best.b >= 2, JSON.stringify(cross));
+      // and the park-and-ride by the crossing (a mapped car park) and the kerbs round it have cars parked
+      ok('roads: parked cars in the car parks and at the kerbs', cross.parked >= 20, `${cross.parked} parked`);
       await page.screenshot({ path: join(out, 'roads-crossing.png') });
       ok('roads: no errors at the crossing', !errs.length, errs.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }

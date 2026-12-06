@@ -938,6 +938,8 @@ window.__view = {
   roadClash: () => roads.clashes(),
   /** (the level crossings down near the camera, each with the vehicles queued on either side of the line) */
   roadQueues: () => roads.queues(),
+  /** (the parked cars drawn now: in the car parks and at the kerbs) */
+  parked: () => roads.parkedDrawn,
   ready: lineReady,
   /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
   land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),
