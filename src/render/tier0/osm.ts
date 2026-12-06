@@ -21,7 +21,9 @@ const STREET: Record<string, number> = { motorway: 22, trunk: 16, primary: 14, s
 // (the subclass first, where it says what a field holds: src/render/land.ts)
 // beaches, sand and shingle as the built lines' coast draws them (n), bare rock as rock
 const LANDCOVER: Record<string, string> = { wood: 'w', forest: 'w', grass: 'p', farmland: 'f', wetland: 's', scrub: 's', sand: 'n', beach: 'n', shingle: 'n', rock: 'rock', bare_rock: 'rock', scree: 'rock', vineyard: 'V', orchard: 'O', meadow: 'M', heath: 'H', fell: 'H' };
-const LANDUSE: Record<string, string> = { industrial: 'y', commercial: 'y', retail: 'y', railway: 'y', garages: 'y', quarry: 'b', cemetery: 'g', allotments: 'g', pitch: 'h', playground: 'p', stadium: 'h', farmyard: 'y' };
+// (landuse=railway left out, as the built squares leave it (tools/osm-to-world.mjs): its strip along a line is the
+// lineside's ground, not a paved yard; the track's bed and ballast are the line's own)
+const LANDUSE: Record<string, string> = { industrial: 'y', commercial: 'y', retail: 'y', garages: 'y', quarry: 'b', cemetery: 'g', allotments: 'g', pitch: 'h', playground: 'p', stadium: 'h', farmyard: 'y' };
 const RIVER: Record<string, number> = { river: 14, canal: 9, stream: 3, drain: 2, ditch: 1.5 };
 
 /** What a square has from the map: its buildings and cover, and how to ask whether a point is mapped (a cover area or
