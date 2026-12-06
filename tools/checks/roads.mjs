@@ -56,9 +56,9 @@ export default async function ({ open, ok, side, out }) {
       await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready' && window.__journey && window.__from === 'cadolzburg', null, { timeout: 90000, polling: 250 });
       await page.evaluate(() => window.__view.ready);
       // (jumped there held 40 s before the train, the world round it streamed in first: nothing pending three looks
-      // running, a bounded wait; then ridden at 1x and the Kneippallee crossing itself looked at every frame until both
+      // running, a bounded wait; then ridden at 4x and the Kneippallee crossing itself looked at every frame until both
       // its sides are queued or the train is past it, by the journey's clock, so a slow machine only takes longer)
-      await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.setRate(1); j.jumpTo(j.timeNear(49.450988, 10.943649, -40)); });
+      await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.setRate(4); j.jumpTo(j.timeNear(49.450988, 10.943649, -40)); });
       await page.waitForFunction(() => { const w = window.__view.stats().world; window.__settle = w && w.pending === 0 ? (window.__settle ?? 0) + 1 : 0; return window.__settle >= 3; }, null, { timeout: 60000, polling: 500 }).catch(() => {});
       await page.evaluate(() => {
         const j = window.__journey, w = window, end = j.timeNear(49.450988, 10.943649, 10);
