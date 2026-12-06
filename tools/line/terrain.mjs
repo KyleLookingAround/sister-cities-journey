@@ -136,6 +136,9 @@ console.log(`area: ${farTiles.length} far tiles, ${nearBlocks.length} near block
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let elev, fineElev, midElev, farElev, coarseElev;
 let dtm = null;
+/** The LIDAR's first-return surface on the track where it runs on a viaduct (the deck, where the DTM has the street
+ *  under it), nearest sample; null without the LIDAR. */
+let deckAt = null;
 if (source === 'ea' || source === 'mixed') {
   const { toBNG, eaGrid } = await import('./ea.mjs');
   // four rasters, each a 500 by 500 grid a request (the WCS takes about as long whatever the size): every 1 m in 500 m
@@ -173,6 +176,19 @@ if (source === 'ea' || source === 'mixed') {
     }
     return NaN;
   };
+  // the surface along the viaducts, in 500 m chunks every 1 m (data/raw/dsm/, shared with tools/osm-to-world.mjs)
+  { const C = 500, dsmDir = join(root, 'data/raw/dsm'), got = new Map(), keys = new Set(); mkdirSync(dsmDir, { recursive: true });
+    for (const { line, structures } of legs) for (const f of structures) if (f.kind === 'viaduct') for (let s = f.from; s <= f.to + 25; s += 25) {
+      const [x, z] = line.at(Math.min(s, f.to)); if (!inEA(x, z)) continue; const [E, N] = toBNG(...toLatLon(x, z)); keys.add(`${Math.floor(E / C) * C},${Math.floor(N / C) * C}`); }
+    for (const k of keys) {
+      const [e0, n0] = k.split(',').map(Number), file = join(dsmDir, `fine-${e0}-${n0}.f32`);
+      let data; if (!fresh && existsSync(file)) data = new Float32Array(readFileSync(file).buffer.slice(0));
+      else { data = await eaGrid(e0, n0, e0 + C, n0 + C, C, C, 'dsm'); writeFileSync(file, Buffer.from(data.buffer)); process.stdout.write('s'); await sleep(300); }
+      got.set(k, data);
+    }
+    if (keys.size) console.log(`the EA LIDAR's surface along the viaducts: ${keys.size} chunks`);
+    deckAt = (x, z) => { const [E, N] = toBNG(...toLatLon(x, z)), e0 = Math.floor(E / C) * C, n0 = Math.floor(N / C) * C, d = got.get(`${e0},${n0}`); if (!d) return NaN; const i = Math.min(C - 1, Math.floor(E - e0)), j = Math.min(C - 1, Math.floor(n0 + C - N)); return d[j * C + i]; };
+  }
   elev = (lat, lon) => dtm(...toBNG(lat, lon), ['fine', 'mid', 'coarse', 'far']);
   fineElev = (lat, lon) => dtm(...toBNG(lat, lon), ['fine']);
   midElev = (lat, lon) => dtm(...toBNG(lat, lon), ['mid', 'coarse', 'far']);
@@ -303,6 +319,21 @@ const rail = legs.map(({ id, line, structures, kept }) => {
     // one open mouth: there's no ground beyond its other end to read
     const atStart = k0 - 2 < 0, atEnd = k1 + 2 > n - 1, ya0 = r[Math.max(0, k0 - 2)], yb0 = r[Math.min(n - 1, k1 + 2)];
     const ya = atStart && !atEnd ? yb0 : ya0, yb = atEnd && !atStart ? ya0 : yb0;
+    // a viaduct the LIDAR's surface sees: its deck as the surface shows it along the track (the lowest fifth over 400 m,
+    // so a train on it, a canopy over a station on it or a bridge over it doesn't lift it), where it stands clear of the
+    // ground under it; so one running to the line's end (a station on a viaduct, Piccadilly's 13 and 14, Oxford Road)
+    // keeps its deck's height instead of taking the ground's beyond its far end
+    const kin0 = Math.max(0, Math.ceil(f.from / RAIL_STEP)), kin1 = Math.min(n - 1, Math.floor(f.to / RAIL_STEP));
+    if (f.kind === 'viaduct' && deckAt && kin1 > kin0) {
+      const top = new Float64Array(kin1 - kin0 + 1); let seen = 0, clear = 0;
+      for (let k = kin0; k <= kin1; k++) { const [x, z] = line.at(k * RAIL_STEP), v = deckAt(x, z); top[k - kin0] = v; if (Number.isFinite(v)) { seen++; if (v > under[k] + 2) clear++; } }
+      if (seen > top.length * 0.6 && clear > seen * 0.5) {
+        const W = Math.round(200 / RAIL_STEP);
+        for (let k = kin0; k <= kin1; k++) { const w = []; for (let q = Math.max(kin0, k - W); q <= Math.min(kin1, k + W); q++) { const v = top[q - kin0]; if (Number.isFinite(v)) w.push(v); } if (w.length) { w.sort((a, b) => a - b); r[k] = w[Math.floor(w.length * 0.2)]; } }
+        console.log(`${id}: ${f.name} (viaduct) from ${f.from} to ${f.to} m on its deck as the LIDAR's surface shows it, ${r[kin0].toFixed(1)} to ${r[kin1].toFixed(1)} m`);
+        continue;
+      }
+    }
     if (f.kind === 'viaduct') { const edge = Math.round(EDGE / RAIL_STEP), hb0 = Math.max(...r.subarray(k1, Math.min(n, k1 + edge + 1))), hi0 = k0 - edge < 0 ? hb0 : Math.max(...r.subarray(Math.max(0, k0 - edge), k0 + 1)), hi = k1 + edge >= n ? hi0 : hi0, hb = k1 + edge >= n ? hi0 : hb0; for (let k = k0; k <= k1; k++) r[k] = hi + (hb - hi) * (k - k0) / (k1 - k0 || 1); }
     else for (let k = k0; k <= k1; k++) r[k] = ya + (yb - ya) * (k - k0) / (k1 - k0 || 1);
     console.log(`${id}: ${f.name} (${f.kind}) from ${f.from} to ${f.to} m straight across`);
