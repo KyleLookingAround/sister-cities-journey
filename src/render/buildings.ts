@@ -81,7 +81,7 @@ interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; u
 /** The trees as placed: x, ground y, z, height, spread, lightness, species (SP, src/render/world/trees.ts). */
 const TREE = 7;
 const WATER_TREE = 18;    // m from mapped water: a broadleaf this near is a willow more often than not
-const UNDER = 7;          // m spread: a clump this wide (a wood) has an understorey shrub at its edge, near and on High
+const UNDER = 10;         // m spread: a clump this wide (a wood) has an understorey shrub at its edge, near and on High
 /** The hedges as placed: x, z at each end, ground y at each end, height. */
 const HEDGE = 7, HEDGE_STEP = 10, HEDGE_WIDTH = 1.3;
 
@@ -100,9 +100,10 @@ export class BuildingsLayer {
   private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
   /** The broadleaves' and pines' crowns: a clump of lobes (src/render/world/trees.ts), finer near on High, a few faces
-   *  far off; the spruces' and larches' in tiers. Every species is a scale and colour of these. */
-  private crown = lobedCrown(4, 0, 7); private crownFine = this.crown; private plain = lobedCrown(3, 0, 11, true);
-  private cone = tieredCone(9); private coneFar = tieredCone(5, true);
+   *  far off; the spruces' and larches' in tiers. Every species is a scale and colour of these. Each costs what the
+   *  single ball it replaced did: 80 faces near (four lobes of 20), 320 near on High, 16 far off (two of 8). */
+  private crown = lobedCrown(3, 0, 7); private crownFine = this.crown; private plain = lobedCrown(1, 0, 11, true);
+  private cone = tieredCone(7); private coneFar = tieredCone(5, true);
   private trunk = (() => { const g = new THREE.CylinderGeometry(0.22, 0.32, 1, 5, 1, true); g.translate(0, 0.5, 0); return g; })();
   private leafA = mapColor('leaf', '#646f45'); private leafHedge = mapColor('leaf-hedge', '#3f5a36'); private leafEver = mapColor('leaf-ever', '#2e4632');
   private leafBare = mapColor('leaf-bare', '#7d7168'); private leafBronze = mapColor('leaf-bronze', '#88714f'); private leafRust = mapColor('leaf-rust', '#7d5a40');
@@ -146,7 +147,7 @@ export class BuildingsLayer {
     this.fol = fol ?? foliage('2026-11-28', origin.lat);
     this.treeReach = low ? TREE_REACH.low : TREE_REACH.high;
     // on High a near crown is rounder (a finer sphere), so its outline isn't a polygon against the sky
-    if (!low) this.crownFine = lobedCrown(4, 1, 7);
+    if (!low) this.crownFine = lobedCrown(3, 1, 7);
     this.lamps = new Lamps(low ? LAMP_REACH.low : LAMP_REACH.high);
     this.skip = skipJson.skip.map(k => { const p = toXZ(k.lat, k.lon, origin); return [p.x, p.z] as [number, number]; });
 
