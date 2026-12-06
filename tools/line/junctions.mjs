@@ -157,17 +157,20 @@ async function coastData(region, F, bi, bj) {
   })();
   coasts.set(key, p); return p;
 }
+/** A line simplified, a closed one (its last point its first) as a ring, closed again (simplify alone would take its
+ *  two ends as one point and keep nothing between). */
+const simplifyAny = (pts, tol) => { const n = pts.length; if (n > 3 && pts[0][0] === pts[n - 1][0] && pts[0][1] === pts[n - 1][1]) { const r = simplify(pts.slice(0, -1), tol); return [...r, r[0]]; } return simplify(pts, tol); };
 /** A square's sea (and islands), beaches and coast lines from the coast's ways round it. */
 export function squareCoast(ways, si, sj) {
   const x0 = si * SQ - 20, z0 = sj * SQ - 20, x1 = (si + 1) * SQ + 20, z1 = (sj + 1) * SQ + 20;
-  const coast = chains(ways.filter(w => w.c.kind === 'coast').map(w => ({ ...w, pts: simplify(w.pts, 0.8) })));
+  const coast = chains(ways.filter(w => w.c.kind === 'coast').map(w => ({ ...w, pts: simplifyAny(w.pts, 0.8) })));
   let { sea, land } = seaAreas(coast, x0, z0, x1, z1);
   // no coast across the box: all sea or all land by the nearest coast's side
   if (!sea.length && !land.length) { if (inSea(coast, (x0 + x1) / 2, (z0 + z1) / 2)) sea = [[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]]; }
   else if (!sea.length && land.length) sea = [[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]];
   const sand = [], lines = [];
   for (const w of ways) {
-    if (w.c.area) { if (w.pts.length >= 4) { const r = clipRing(simplify(w.pts, 0.8).slice(0, -1), x0, z0, x1, z1); if (r.length >= 3) sand.push(r); } }
+    if (w.c.area) { if (w.pts.length >= 4) { const r = clipRing(simplifyAny(w.pts, 0.8).slice(0, -1), x0, z0, x1, z1); if (r.length >= 3) sand.push(r); } }
     else if (w.c.kind !== 'coast') for (const part of clipLine(w.pts, x0, z0, x1, z1)) lines.push({ kind: w.c.kind, w: Math.min(30, widthOf(w.tags, w.c.w)), pts: simplify(part, 0.6) });
   }
   return { sea, land, sand, lines };
@@ -275,7 +278,9 @@ async function runLine(line, upload) {
   const gz = keys.reduce((a, k) => a + gzipSync(after.get(k)).length, 0);
   man.url = `${PUBLIC}/${line}`; man.worldDir = DIR;
   if (man.fineBytes != null) { man.bytes = man.fineBytes + bytes; man.gzip = man.fineGzip + gz; }
-  man.note = `${man.note ?? ''}`.replace(/ Roads on bridges.*$/, '') + ` Roads on bridges, waterways and the sea from OSM (tools/line/junctions.mjs, tools/line/coast.mjs), served from ${DIR}/ (before: ${from}/).`;
+  // (made again into the same folder: the folder before stays the one before that)
+  const before = from === DIR ? (`${man.note ?? ''}`.match(/\(before: ([^)]+)\/\)/)?.[1] ?? from) : from;
+  man.note = `${man.note ?? ''}`.replace(/ Roads on bridges.*$/, '') + ` Roads on bridges, waterways and the sea from OSM (tools/line/junctions.mjs, tools/line/coast.mjs), served from ${DIR}/ (before: ${before}/).`;
   writeFileSync(manFile, JSON.stringify(man) + '\n');
   if (man.fineBytes != null) rec.sizes = { ...(rec.sizes ?? {}), bytes: man.bytes, gzip: man.gzip };
   writeFileSync(join(root, 'data/lines', line + '.json'), JSON.stringify(rec, null, 1) + '\n');
