@@ -104,6 +104,17 @@ function scale(page) {
     if (f0 >= 0 && ms >= 100) await wf(n => (window.__frames ?? n) >= n, f0 + Math.ceil(ms / 100), { timeout: Math.round(ms * 2 * SLOW) + 5000, polling: 50 }).catch(() => {});
   };
   page.setDefaultTimeout(Math.round(30000 * k));
+  // a page that navigates while a check reads it (a reload a group asked for still settling, on a slow runner) loses the
+  // read with "Execution context was destroyed": wait for the new page to load and read it once more
+  const ev = page.evaluate.bind(page);
+  page.evaluate = async (fn, arg) => {
+    try { return await ev(fn, arg); }
+    catch (e) {
+      if (!/Execution context was destroyed|Cannot find context with specified id|navigation/i.test(String(e && e.message))) throw e;
+      await page.waitForLoadState('load').catch(() => {});
+      return ev(fn, arg);
+    }
+  };
   return page;
 }
 // (--expose-gc and precise memory: a group measuring the heap collects first and reads the live heap, not whatever
