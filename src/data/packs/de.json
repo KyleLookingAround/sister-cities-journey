@@ -157,9 +157,7 @@
    "fence": "c",
    "wall": "n"
   },
-  "trees": {
-   "conifer": 0.4
-  },
+  "trees": {"conifer": 0.4, "broad": {"beech": 4, "oak": 3, "birch": 1.5, "ash": 1, "poplar": 0.5}, "conifers": {"spruce": 5, "pine": 4, "larch": 1}},
   "note": "From memory of German towns: detached houses and rows of town houses, blocks of flats round the middle; render in white and pastels, red and dark tiles; open fields with few hedges, woods of beech and spruce. Boundaries from memory: open fields, a Jägerzaun (crossed laths) or a hedge round the garden, mesh behind. Bridges and level crossings from memory: concrete road bridges; half barriers, a single red light and the Andreaskreuz.",
   "homes": {
    "terrace": 0.2,
