@@ -56,7 +56,7 @@ const LINE_NEAR = 420;    // m: buildings this near the line keep their real roo
 const BOUND_REACH = { high: 360, low: 160 };   // m from the line: fences, walls and gardens drawn this near (by rule and mapped)
 /** The kinds of boundary a chunk draws (BoundKind, src/render/world/bounds.ts), by their place here; on Low only the
  *  solid ones (no posts). */
-const BOUND_KINDS = 'dsbnrpjlfcik', BOUND_LOW = 'dsbnrpjik';
+const BOUND_KINDS = 'dsbnrpjlfcikt', BOUND_LOW = 'dsbnrpjik';
 const BAYS_NEAR = 20;      // m from the line: a close-board fence this near is drawn bay by bay with its posts (on High)
 const BOUND = 8;          // numbers a placed boundary segment: x, z at each end, ground y at each end, height, kind
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
@@ -87,8 +87,10 @@ interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; u
  *  each set still small enough for the frustum to cull those behind). */
 const FAR_GROUP = 2;
 const farGroupOf = (key: string) => { const [i, j] = key.split('_').map(Number) as [number, number]; return `${Math.floor(i / FAR_GROUP)}_${Math.floor(j / FAR_GROUP)}`; };
-/** The trees as placed: x, ground y, z, height, spread, lightness, species (SP, src/render/trees.ts). */
+/** The trees as placed: x, ground y, z, height, spread, lightness, species (SP, src/render/trees.ts; plus STANDARD for a
+ *  tree standing in a hedge). */
 const TREE = 7;
+const STANDARD = 16;      // added to a tree's species: it stands in a hedge, its crown starting clear above it
 const WATER_TREE = 18;    // m from mapped water: a broadleaf this near is a willow more often than not
 const UNDER = 10;         // m spread: a clump this wide (a wood) has an understorey shrub at its edge, near and on High
 /** The hedges as placed: x, z at each end, ground y at each end, height. */
@@ -110,7 +112,7 @@ export class BuildingsLayer {
   private twigs = twigMaterial();
   private branch = weathered(new THREE.MeshLambertMaterial({ color: mapColor('branch', '#4e443d') }));
   private branches = branchGeometry();
-  private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
+  private haze = smooth(new THREE.IcosahedronGeometry(1, 0), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
   /** The broadleaves' and pines' crowns: a clump of lobes (src/render/trees.ts), finer near on High, a few faces
    *  far off; the spruces' and larches' in tiers. Every species is a scale and colour of these. Each costs what the
@@ -230,7 +232,7 @@ export class BuildingsLayer {
       if (this.h.rail.distance(x, z) < RAIL_CLEAR + 4) continue;
       chunk(x, z).chimneys.push(x, this.h.heightAt(x, z), z, sq.chimneys[k + 2]!, sq.chimneys[k + 3]!);
     }
-    const trees = this.placeTrees(sq.trees, sq.cover);
+    const trees = this.placeTrees(rule.trees.length ? Float32Array.from([...sq.trees, ...rule.trees]) : sq.trees, sq.cover, hedgeList);
     for (let k = 0; k < trees.length; k += TREE) {
       const c = chunk(trees[k]!, trees[k + 2]!), a = trees[k]! < c.x ? 0 : 1, b = trees[k + 2]! < c.z ? 0 : 1;
       c.cells[b * 2 + a]!.trees.push(...trees.slice(k, k + TREE));
@@ -531,8 +533,15 @@ export class BuildingsLayer {
     return [x - gx / g * d, z - gz / g * d];
   }
   /** A square's trees, off the line, on their ground (TREE numbers each). */
-  private placeTrees(trees: Float32Array, cover: Cover[] = []): number[] {
+  private placeTrees(trees: Float32Array, cover: Cover[] = [], hedges: Hedge[] = []): number[] {
     const h = this.h, all: number[] = [];
+    // where the hedges run, in 4 m cells: a lone broadleaf standing on one is a hedgerow standard (oak or ash most often,
+    // its crown starting clear above the hedge)
+    const hedged = new Set<string>(), HC = 4;
+    for (const hd of hedges) for (let q = 2; q < hd.pts.length; q += 2) {
+      const ax = hd.pts[q - 2]!, az = hd.pts[q - 1]!, bx = hd.pts[q]!, bz = hd.pts[q + 1]!, n = Math.ceil(Math.hypot(bx - ax, bz - az) / HC);
+      for (let t = 0; t <= n; t++) hedged.add(`${Math.floor((ax + (bx - ax) * t / n) / HC)},${Math.floor((az + (bz - az) * t / n) / HC)}`);
+    }
     // where the mapped water is, in 8 m cells widened to WATER_TREE: a broadleaf there is more often a willow
     const wet = new Set<string>(), WC = 8, wr = Math.ceil(WATER_TREE / WC);
     for (const c of cover) if (c.cls === 'a') for (let q = 0; q < c.pts.length; q += 2) {
@@ -561,8 +570,11 @@ export class BuildingsLayer {
       // so it stops short of the train rather than hanging through the window, and leave out one too near to keep
       const d = h.rail.distance(x, z), fit = Math.min(r, (d - CROWN_CLEAR) / 1.15);
       if (d < TREE_CLEAR || fit < 1.5) { this.counts.treesLeft++; continue; }
-      const y = h.heightAt(x, z), sp = species(x, y, z);
-      all.push(x, y, z, ht, fit, 0.82 + hash(z, x) * 0.3, sp);
+      const y = h.heightAt(x, z);
+      let sp = species(x, y, z);
+      const standard = r < UNDER && ht >= 7 && hedged.has(`${Math.floor(x / HC)},${Math.floor(z / HC)}`) && !SHAPES[sp]!.cone;
+      if (standard && sp !== SP.pine && sp !== SP.holm) { const u = hash(x * 3.1, z * 0.9); sp = u < 0.55 ? SP.oak : u < 0.85 ? SP.ash : sp; }
+      all.push(x, y, z, ht, fit, 0.82 + hash(z, x) * 0.3, sp + (standard ? STANDARD : 0));
       // a wood's clump has an understorey at its edge: a shrub or young tree under the canopy (hazel, holly, a sapling)
       if (!this.low && r >= UNDER) {
         const a = hash(z * 0.37, x * 0.71) * 6.283, ux = x + Math.cos(a) * r * 0.78, uz = z + Math.sin(a) * r * 0.78, du = h.rail.distance(ux, uz);
@@ -665,6 +677,15 @@ export class BuildingsLayer {
         case 'j': full(0.05, WALL.copy(C.lath).multiplyScalar(tint), null, 0.1); break;
         case 'c': full(0.03, C.mesh, null); break;
         case 'i': full(0.04, C.railing, null); break;
+        case 't': {
+          // a five-bar field gate: its two posts, five rails and the diagonal brace, galvanised grey
+          for (const [x, z, y] of [[ax, az, ya], [bx, bz, yb]] as const) b.box(x, z, y - 0.3, y + ht + 0.15, 0.16, 0.16, yaw, C.post, null);
+          for (let r = 0; r < 5; r++) { const f = 0.2 + r * (0.8 / 4); slab(ax, az, bx, bz, 0.05, ya + ht * f - 0.05, ya + ht * f, yb + ht * f - 0.05, yb + ht * f, C.gate, null); }
+          const ux = (bx - ax) / (L || 1), uz = (bz - az) / (L || 1), nx = -uz * 0.025, nz = ux * 0.025, c = C.gate, y0 = ya + ht * 0.2, y1 = yb + ht;
+          const p0 = b.v(ax + nx, y0, az + nz, c), p1 = b.v(bx + nx, y1, bz + nz, c), p2 = b.v(bx + nx, y1 - 0.06, bz + nz, c), p3 = b.v(ax + nx, y0 + 0.06, az + nz, c);
+          b.quad(p0, p1, p2, p3, nx, 0, nz); b.quad(p3, p2, p1, p0, -nx, 0, -nz);
+          break;
+        }
         case 'l': case 'f': {
           // posts, and the rails (a post-and-rail fence) or strands of wire between them
           const step = kind === 'l' ? 2.5 : 3.5, n = Math.max(1, Math.round(L / step));
@@ -683,13 +704,13 @@ export class BuildingsLayer {
   private boundStyles = new Map<string, BoundStyle>();
   private boundsAt(x: number, z: number): BoundStyle {
     const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}`; let st = this.boundStyles.get(k);
-    if (!st) { st = (this.styleAt ? this.styleAt(x, z).bounds : undefined) ?? BOUNDS_GB; this.boundStyles.set(k, st); }
+    if (!st) { const b = this.styleAt?.(x, z); st = { ...(b?.bounds ?? BOUNDS_GB), ...(b?.fields?.treeEvery ? { treeEvery: b.fields.treeEvery } : {}) }; this.boundStyles.set(k, st); }
     return st;
   }
   private boundCol = {
     dry: mapColor('bound-drystone', '#8b877c'), stone: mapColor('bound-stone', '#a99c84'), brick: mapColor('bld-brick', '#a4553d'), render: mapColor('bld-render', '#e6dfcf'), concrete: mapColor('bld-concrete', '#b9b4aa'),
     coping: mapColor('bound-coping', '#c4bdae'), wood: mapColor('bound-wood', '#75583c'), lath: mapColor('bound-lath', '#a2865f'), post: mapColor('bound-post', '#6a5640'),
-    wire: mapColor('bound-wire', '#5c5f63'), mesh: mapColor('bound-mesh', '#6c766f'), railing: mapColor('bound-railing', '#26292c'),
+    wire: mapColor('bound-wire', '#5c5f63'), gate: mapColor('bound-wire', '#5c5f63').clone().lerp(mapColor('bound-coping', '#c4bdae'), 0.5), mesh: mapColor('bound-mesh', '#6c766f'), railing: mapColor('bound-railing', '#26292c'),
   };
 
   /** Instanced crowns (broadleaves and conifers) and, near, trunks for a list of trees: in full, or plainer far off
@@ -698,7 +719,7 @@ export class BuildingsLayer {
     const n = list.length / TREE, out: THREE.InstancedMesh[] = [];
     const broad: number[] = [], bare: number[] = [], conif: number[] = [], pines: number[] = [];
     for (let k = 0; k < n; k++) {
-      const x = list[k * TREE]!, z = list[k * TREE + 2]!, sh = SHAPES[list[k * TREE + 6]!]!;
+      const x = list[k * TREE]!, z = list[k * TREE + 2]!, sh = SHAPES[list[k * TREE + 6]! & 15]!;
       // far off a pine is one of the broadleaves' plain crowns, flattened (its own lobes can't be told apart there)
       // a deciduous tree out of leaf (a broadleaf, or a larch in winter: not a solid cone) is its branches in a haze
       const leafless = sh.drops && hash(x * 0.37, z * 0.53) >= this.foliage(z, list[k * TREE + 1]!).leaf;
@@ -708,12 +729,12 @@ export class BuildingsLayer {
       if (!pick.length) return;
       const im = new THREE.InstancedMesh(geo, mat, pick.length); im.name = far ? 'trees-far' : 'trees';
       pick.forEach((k, j) => {
-        const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, w = hash(z * 0.7, x * 1.1), sp = list[b + 6]!;
+        const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, w = hash(z * 0.7, x * 1.1), sp = list[b + 6]! & 15, standard = list[b + 6]! >= STANDARD;
         // each species its own crown: its depth and width for the tree's height and spread, a little more or less each
         // and its age: a young tree (under about 12 m) narrower for its height than a grown one
         // varied more tree by tree than species by species (about a quarter either way); a broadleaf standing alone shows
         // its trunk, its crown starting 1.5 to 3 m up, while a wood's clumps come fuller down
-        const u = 0.8 + hash(x * 0.9, z) * 0.45, c0 = crownOf(sp, ht, r), sh0 = SHAPES[sp]!, clear = sh0.cone || r >= UNDER ? 0.5 : 1.5 + hash(z * 1.7, x) * 1.5;
+        const u = 0.8 + hash(x * 0.9, z) * 0.45, c0 = crownOf(sp, ht, r), sh0 = SHAPES[sp]!, clear = standard ? 3.5 + hash(z * 1.7, x) * 1.5 : sh0.cone || r >= UNDER ? 0.5 : 1.5 + hash(z * 1.7, x) * 1.5;
         const ch = Math.min(c0.ch * (0.9 + u * 0.12), Math.max(1, ht - clear)), rr = c0.rr * u * (0.78 + 0.22 * Math.min(1, ht / 12));
         V.set(x, list[b + 1]! + ht - ch / 2, z); E.set((hash(x, z * 1.3) - 0.5) * 0.12, w * 6.28, (hash(z, x * 1.3) - 0.5) * 0.12); Q2.setFromEuler(E);
         S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
@@ -732,7 +753,7 @@ export class BuildingsLayer {
     if (!far && n) {
       const tr = new THREE.InstancedMesh(this.trunk, this.bark, n); tr.name = 'trunks';
       for (let k = 0; k < n; k++) {
-        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, sp = list[b + 6]!, sh = SHAPES[sp]!, { ch } = crownOf(sp, ht, r);
+        const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, sp = list[b + 6]! & 15, sh = SHAPES[sp]!, { ch } = crownOf(sp, ht, r);
         // a trunk up into the crown (a pine's long and bare to its crown at the top, a birch's and poplar's slender)
         const girth = (0.7 + r * 0.08) * (sp === SP.birch || sp === SP.poplar ? 0.6 : 1) * (0.7 + 0.3 * Math.min(1, ht / 12));
         V.set(list[b]!, list[b + 1]! - 0.3, list[b + 2]!); S.set(girth, Math.max(1.5, ht - ch * (sh.cone ? 0.9 : sh.top ? 0.3 : 0.55)), girth); M4.compose(V, Q, S); tr.setMatrixAt(k, M4);
