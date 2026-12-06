@@ -18,8 +18,9 @@
 //    node tools/line/junctions.mjs --bundled                            the bundled sets (src/data/world, src/data/regions/*/world)
 //    node tools/line/junctions.mjs --crossings [--region <id> ...]      only the corridors' level crossings (every region, or those)
 // Rerunning replaces what an earlier run added (Q and W lines, crossing features), so it's safe to run again.
+import { RAW, rawKeep, rawPull } from '../rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { BUCKET, PUBLIC, put } from './storage.mjs';
@@ -117,13 +118,14 @@ async function blockData(region, F, bi, bj) {
   const key = `${region}:${bi}_${bj}`; if (blocks.has(key)) return blocks.get(key);
   const p = (async () => {
     const dir = join(root, 'data/raw', `junctions2-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
+    await rawPull(relative(RAW, file));   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
     let data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
     if (!data) {
       const m = 60, [n, w] = F.toLatLon(bi * BLOCK * SQ - m, bj * BLOCK * SQ - m), [s, e] = F.toLatLon((bi + 1) * BLOCK * SQ + m, (bj + 1) * BLOCK * SQ + m);
       const bb = `${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}`;
       const q = `[out:json][timeout:180];(way["highway"]["bridge"](${bb});way["highway"]["layer"~"^[1-9]"](${bb});way["railway"]["bridge"](${bb});way["waterway"~"^(river|canal|stream|drain|ditch)$"](${bb}););out tags geom;node["railway"~"^(level_crossing|crossing|tram_level_crossing)$"](${bb})->.c;.c out;way(bn.c)["highway"];out tags geom;`;
       data = await overpass(q);
-      writeFileSync(file, JSON.stringify(data));
+      writeFileSync(file, JSON.stringify(data)); await rawKeep(relative(RAW, file));
     }
     const ways = [], roads = [], nodes = [];
     for (const e of data.elements) {
@@ -141,11 +143,12 @@ async function coastData(region, F, bi, bj) {
   const key = `${region}:${bi}_${bj}`; if (coasts.has(key)) return coasts.get(key);
   const p = (async () => {
     const dir = join(root, 'data/raw', `coast-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
+    await rawPull(relative(RAW, file));   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
     let data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
     if (!data) {
       const m = 60, [n, w] = F.toLatLon(bi * BLOCK * SQ - m, bj * BLOCK * SQ - m), [s, e] = F.toLatLon((bi + 1) * BLOCK * SQ + m, (bj + 1) * BLOCK * SQ + m);
       data = await overpass(coastQuery(`${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}`));
-      writeFileSync(file, JSON.stringify(data));
+      writeFileSync(file, JSON.stringify(data)); await rawKeep(relative(RAW, file));
     }
     const out = [];
     const g = geom => geom.map(q => F.toGame(q.lat, q.lon)), k = q => `${q.lat.toFixed(7)},${q.lon.toFixed(7)}`;
@@ -167,11 +170,12 @@ async function pierData(region, F, bi, bj) {
   const key = `${region}:${bi}_${bj}`; if (pierBlocks.has(key)) return pierBlocks.get(key);
   const p = (async () => {
     const dir = join(root, 'data/raw', `piers-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
+    await rawPull(relative(RAW, file));   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
     let data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
     if (!data) {
       const m = 60, [n, w] = F.toLatLon(bi * BLOCK * SQ - m, bj * BLOCK * SQ - m), [s, e] = F.toLatLon((bi + 1) * BLOCK * SQ + m, (bj + 1) * BLOCK * SQ + m);
       data = await overpass(pierQuery(`${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}`));
-      writeFileSync(file, JSON.stringify(data));
+      writeFileSync(file, JSON.stringify(data)); await rawKeep(relative(RAW, file));
     }
     const out = [], g = geom => geom.map(q => F.toGame(q.lat, q.lon)), same = (a, b) => a.lat === b.lat && a.lon === b.lon;
     for (const e of data.elements) {
