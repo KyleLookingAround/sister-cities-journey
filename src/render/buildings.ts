@@ -34,7 +34,7 @@ import { facadeMaterial } from './world/facade.ts';
 import { Builder } from './world/builder.ts';
 import { BRITISH, drawChimney, drawPiece, hash, palette, type HouseStyle, type Placed } from './world/dress.ts';
 import { Lamps } from './world/lamps.ts';
-import { crownOf, lobedCrown, pickSpecies, SHAPES, SP, tieredCone, TREES_GB, type TreeStyle } from './world/trees.ts';
+import { crownOf, lobedCrown, pickSpecies, SHAPES, SP, tieredCone, TREES_GB, type TreeStyle } from './trees.ts';
 import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
@@ -86,7 +86,7 @@ interface Square { key: string; chunks: Chunk[]; lamps: THREE.InstancedMesh[]; u
  *  each set still small enough for the frustum to cull those behind). */
 const FAR_GROUP = 2;
 const farGroupOf = (key: string) => { const [i, j] = key.split('_').map(Number) as [number, number]; return `${Math.floor(i / FAR_GROUP)}_${Math.floor(j / FAR_GROUP)}`; };
-/** The trees as placed: x, ground y, z, height, spread, lightness, species (SP, src/render/world/trees.ts). */
+/** The trees as placed: x, ground y, z, height, spread, lightness, species (SP, src/render/trees.ts). */
 const TREE = 7;
 const WATER_TREE = 18;    // m from mapped water: a broadleaf this near is a willow more often than not
 const UNDER = 10;         // m spread: a clump this wide (a wood) has an understorey shrub at its edge, near and on High
@@ -107,7 +107,7 @@ export class BuildingsLayer {
   private branches = branchGeometry();
   private haze = smooth(new THREE.IcosahedronGeometry(1, 1), 0.06); private hazeFar = smooth(new THREE.OctahedronGeometry(1.1, 0), 0.04);
   private bark = new THREE.MeshLambertMaterial({ color: mapColor('trunk', '#5e4636') });
-  /** The broadleaves' and pines' crowns: a clump of lobes (src/render/world/trees.ts), finer near on High, a few faces
+  /** The broadleaves' and pines' crowns: a clump of lobes (src/render/trees.ts), finer near on High, a few faces
    *  far off; the spruces' and larches' in tiers. Every species is a scale and colour of these. Each costs what the
    *  single ball it replaced did: 80 faces near (four lobes of 20), 320 near on High, 16 far off (two of 8). */
   private crown = lobedCrown(3, 0, 7); private crownFine = this.crown; private plain = lobedCrown(1, 0, 11, true);
@@ -501,11 +501,20 @@ export class BuildingsLayer {
       const a0 = Math.floor(c.pts[q]! / WC), b0 = Math.floor(c.pts[q + 1]! / WC);
       for (let da = -wr; da <= wr; da++) for (let db = -wr; db <= wr; db++) wet.add(`${a0 + da},${b0 + db}`);
     }
+    // and where the streets run, in the same cells: a broadleaf along one is a poplar more often where the region plants
+    // them (rows along the roads and the rivers of France)
+    const road = new Set<string>();
+    for (const c of cover) if (c.cls === 'r') for (let q = 2; q < c.pts.length; q += 2) {
+      const ax = c.pts[q - 2]!, az = c.pts[q - 1]!, bx = c.pts[q]!, bz = c.pts[q + 1]!, n = Math.ceil(Math.hypot(bx - ax, bz - az) / WC);
+      for (let t = 0; t <= n; t++) road.add(`${Math.floor((ax + (bx - ax) * t / n) / WC)},${Math.floor((az + (bz - az) * t / n) / WC)}`);
+    }
     const species = (x: number, y: number, z: number): number => {
       const st = this.treeAt(x, z);
       if (hash(x * 1.3, z) < coniferShare(y, st.conifer)) return pickSpecies(st.conifers, hash(z * 1.7, x * 0.9), 'spruce');
       if (hash(z * 0.61, x * 0.29) < st.evergreen) return SP.holm;
       if (wet.has(`${Math.floor(x / WC)},${Math.floor(z / WC)}`) && hash(x * 0.83, z * 1.9) < 0.55) return SP.willow;
+      const cell = `${Math.floor(x / WC)},${Math.floor(z / WC)}`;
+      if ((st.broad.poplar ?? 0) >= 1 && (road.has(cell) || wet.has(cell)) && hash(z * 2.9, x * 0.31) < 0.5) return SP.poplar;
       return pickSpecies(st.broad, hash(x * 2.3, z * 0.7), 'oak');
     };
     for (let k = 0; k < trees.length; k += 4) {
@@ -628,7 +637,8 @@ export class BuildingsLayer {
       pick.forEach((k, j) => {
         const b = k * TREE, x = list[b]!, z = list[b + 2]!, ht = list[b + 3]!, r = list[b + 4]!, w = hash(z * 0.7, x * 1.1), sp = list[b + 6]!;
         // each species its own crown: its depth and width for the tree's height and spread, a little more or less each
-        const c0 = crownOf(sp, ht, r), ch = c0.ch * (0.92 + hash(x * 0.9, z) * 0.16), rr = c0.rr * (0.88 + w * 0.24);
+        // and its age: a young tree (under about 12 m) narrower for its height than a grown one
+        const c0 = crownOf(sp, ht, r), ch = c0.ch * (0.92 + hash(x * 0.9, z) * 0.16), rr = c0.rr * (0.88 + w * 0.24) * (0.78 + 0.22 * Math.min(1, ht / 12));
         V.set(x, list[b + 1]! + ht - ch / 2, z); E.set((hash(x, z * 1.3) - 0.5) * 0.12, w * 6.28, (hash(z, x * 1.3) - 0.5) * 0.12); Q2.setFromEuler(E);
         S.set(rr, ch / 2, rr * (0.85 + hash(x, z * 0.3) * 0.3));
         M4.compose(V, Q2, S); im.setMatrixAt(j, M4);
@@ -647,7 +657,7 @@ export class BuildingsLayer {
       for (let k = 0; k < n; k++) {
         const b = k * TREE, ht = list[b + 3]!, r = list[b + 4]!, sp = list[b + 6]!, sh = SHAPES[sp]!, { ch } = crownOf(sp, ht, r);
         // a trunk up into the crown (a pine's long and bare to its crown at the top, a birch's and poplar's slender)
-        const girth = (0.7 + r * 0.08) * (sp === SP.birch || sp === SP.poplar ? 0.6 : 1);
+        const girth = (0.7 + r * 0.08) * (sp === SP.birch || sp === SP.poplar ? 0.6 : 1) * (0.7 + 0.3 * Math.min(1, ht / 12));
         V.set(list[b]!, list[b + 1]! - 0.3, list[b + 2]!); S.set(girth, Math.max(1.5, ht - ch * (sh.cone ? 0.9 : sh.top ? 0.3 : 0.55)), girth); M4.compose(V, Q, S); tr.setMatrixAt(k, M4);
       }
       tr.matrixAutoUpdate = false; tr.computeBoundingSphere(); out.push(tr);
