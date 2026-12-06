@@ -1,7 +1,7 @@
 // A whole line in a few pictures a person can read: node tools/linestrip.mjs --from <id> --to <id> [--every 250]
 // [--strip-every 100] [--ppm 1] [--row-km 2.5] [--when dusk] [--weather rain] [--date 2026-12-20] [--tier 0]
-// [--way direct] [--only sheets|strip]. Builds nothing; run npm run build first. Serves dist/ (or SHOTS_DIST) and writes
-// build/strips/<from>-<to>/:
+// [--way direct] [--only sheets|strip] [--out dir]. Builds nothing; run npm run build first. Serves dist/ (or SHOTS_DIST)
+// and writes build/strips/<from>-<to>/ (or --out; tools/golden.mjs --lines puts its sheets in its report):
 //   sheet-window-NN.jpg, sheet-high-NN.jpg  contact sheets: a frame every --every m (250) from the window seat looking
 //                       out and from Outside high, 480 x 270 each, 4 across and 6 down to a page (about 6 km at 250 m),
 //                       each labelled with its km, the nearest station or named feature and the side
@@ -26,7 +26,7 @@ const from = opt('from'), to = opt('to');
 if (!from || !to) { console.log('node tools/linestrip.mjs --from <id> --to <id> [--every 250] [--strip-every 100] [--ppm 1] [--row-km 2.5] [--when dusk] [--weather rain] [--date YYYY-MM-DD] [--tier 0] [--way <id>] [--only sheets|strip]'); process.exit(1); }
 const EVERY = +opt('every', 250), SLICE = +opt('strip-every', 100), PPM = +opt('ppm', 1), ROW_KM = +opt('row-km', 2.5), only = opt('only', '');
 const when = opt('when'), weather = opt('weather'), date = opt('date'), tier = opt('tier'), way = opt('way');
-const out = join(root, 'build/strips', `${from}-${to}`); mkdirSync(out, { recursive: true });
+const out = opt('out') ?? join(root, 'build/strips', `${from}-${to}`); mkdirSync(out, { recursive: true });
 const TW = 480, TH = 270, COLS = 4, ROWS = 6, SW = 320, SH = 180, DREF = 40;
 
 // ---- serve dist/ ----

@@ -320,3 +320,78 @@ finding to fix: the camera inside a tree crown.
   trees). A few cell lookups a frame, no meshes. `review-settle-outside` before (`build/shots/r10-before/`): a conifer's
   crown filling the frame; after: the train against the fells. Fürth from alongside now rises over a block's roof to see
   the train.
+
+## Round 11 (6 December 2026)
+
+New since round 10 (the junctions stream, from rounds 8 and 9): the coastline closed into the sea in the world squares
+with beaches, sea walls, cliffs, shallows, foam and a slow swell (Exeter to Plymouth, Blackpool, Victoria to Brighton),
+piers from the map, steep ground drawn as rock, and steadier `chain` and `stream` checks. Shots:
+`review-dawlish-sea-left`, `-right`, `-high` (at the junctions check's own point by Dawlish station),
+`review-dawlish-wall-*` again, `albula-viaduct-outside`, `review-blackpool-tram-seat`, `review-blackpool-seat-ahead`
+and `-high`.
+
+### Seen
+
+- **The sea at Dawlish, fixed** (round 8): beyond the platform's railings the beach and the sea to the horizon; from
+  high the line along the sea wall with the sand and water beside it. (The round 8 moment, 25 s before Dawlish Water, is
+  just inland at the Orangery and shows the town either side, as it should.)
+- **The Landwasser Viaduct, fixed** (round 9): stone piers and arches standing in a rock gorge.
+
+### Found
+
+- **Blackpool tram, the front seat's window** (medium): looking out sideways from the best seat at the front shows a
+  solid beige side panel, no glass (looking ahead is fine). Like the 11 bus's top deck (round 4): the seats and the
+  glazing aren't from one window list. Owner: trams.
+- **Blackpool tram, the tram itself** (medium, already round 4's): from high it is a two-car railway-style unit on
+  ballasted track under railway overhead gantries beside the Promenade, not a Flexity on the tramway. Owner: trams.
+
+## Round 12 (6 December 2026)
+
+Asked by the coordinator: the orange slab the junctions session saw in the sky near Blackpool Central Pier, and the
+piers at Blackpool and Brighton, the sea at Dawlish with its foam and shallows, Stockport's subway and the M60 under the
+viaduct, all at phone size. New moments: `review-pier-blackpool-seat` (Central Pier from the tram's seat),
+`review-pier-north`, `review-pier-brighton-high` and `-prom`; with `review-pier-blackpool-high` and `-prom`,
+`review-dawlish-sea-*`, `slice-subway-*`, `slice-viaduct-high` and `slice-lm-viaduct-under`.
+
+### The orange slab: a camera inside a building, not a stray mesh
+
+A ray through the slab in `review-pier-blackpool-prom` hits the merged buildings mesh 20.5 m up, at the west face of a
+44 by 26 m, 12 m block on the Promenade's land side (the arcades opposite Central Pier). The moment's camera
+(53.8104, -3.0551) stands about 15 m inside that block. Its walls are drawn from outside only, so what shows is the far
+edge of its roof, seen from below, as an orange band across the sky. Turning the piers off leaves it, as the junctions
+session found. Fixed in the moment: the camera now stands over the Promenade (-3.0563), and the shot shows Central Pier
+on its piles over the sand with no slab. `review-pier-north` had the same fault in its first draft and is placed the
+same way.
+
+Looked at while hunting for it, and left with junctions (the world squares, `tools/osm-to-world.mjs`), all low:
+- Two orange-roofed pieces stand exactly 12 m up with nothing under them in their square: a 21.6 by 2.4 m part on North
+  Pier (53.8190, -3.0576, preston-blackpool's square -60_-47) and a house near Bloomfield Road (53.8016, -3.0507,
+  blackpool-tram's -59_-45, where a 12 m block's bounding box covers it: `standOn` may have put it on that roof). Neither
+  showed in a shot.
+- Roofs on posts (kind v) lose their posts at the far detail level (`canopy` in `src/render/world/dress.ts` draws them
+  only at detail 1 and 2), so a tall one floats from a distance: the two Talbot Road canopies are 12.4 m up.
+
+### Seen
+
+- **Blackpool's piers** (`review-pier-blackpool-high`, `-prom`, `review-pier-north`): decks level from the Promenade
+  out over the sand on rows of iron piles, balustrades, the map's buildings on the deck. They read as piers.
+- **Brighton Palace Pier** (`review-pier-brighton-high`, `-prom`): the pier on its piles out over the water with its
+  buildings, the beach and the promenade in front.
+- **Dawlish** (`review-dawlish-sea-left`, `-right`, `-high`): over the railings the sea to the horizon; from high, the
+  line along the wall, the sand, and the foam line on the shallows.
+- **Stockport's subway** (`slice-subway-*`): white tiles with the teal band, ceiling lights, people walking through, the
+  stairs with yellow nosings up to the platform. It reads as the real one.
+- **The M60 under the viaduct** (`slice-viaduct-high`, `slice-lm-viaduct-under`): a Northern unit on the viaduct, cars on
+  the motorway lanes through one arch, the brick arches from below.
+
+### Found
+
+- **Brighton, the sea ends offshore** (medium): from 40 m over the beach the water stops in a straight edge about a
+  kilometre out, with flat green ground beyond to the horizon; from the promenade the same green band sits on the
+  horizon. The sea is closed only inside the loaded world squares, and past them the base ground is land. Dawlish and
+  Blackpool show the sea to the horizon. Owner: junctions.
+- **Pier buildings as town blocks** (low): Central Pier's buildings are three and four storey brick blocks with window
+  grids, where the real ones are low white and cream pavilions, and there's no big wheel. A rule for buildings on a pier
+  deck (low, painted, light roofs) would fix it everywhere. Owner: junctions.
+- **Blackpool tram's front seat** (round 11, still): looking out sideways at Central Pier shows the solid side panel.
+  Owner: trams.
