@@ -12,6 +12,7 @@
 //   node tools/loadtime.mjs --again --next  ... to the journey the first visit fetched ahead (the Daily journey)
 //   node tools/loadtime.mjs --ride          also ride a minute at 16x and report what streams in then
 import { chromium } from 'playwright';
+import { throttle as throttleCpu } from './throttle.mjs';
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -117,7 +118,7 @@ export async function again(browser, url, [from, to], { throttle = null, other =
 const kb = b => `${(b / 1024).toFixed(0)} kB`;
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { server, url } = await serve(), exe = process.env.CHROMIUM_PATH;
-  const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = throttleCpu(await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] }));
   const nets = args.includes('--fast') ? [['unthrottled', null]] : args.includes('--slow') ? [['Fast 3G', FAST3G]] : [['unthrottled', null], ['Fast 3G', FAST3G]];
   if (args.includes('--again')) {
     for (const j of JOURNEYS.filter(j => !only || j.some(x => x.includes(only)))) for (const [name, t] of nets) {

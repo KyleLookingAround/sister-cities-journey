@@ -15,6 +15,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cpus } from 'node:os';
 import { execFileSync } from 'node:child_process';
+import { throttle } from './throttle.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(root, 'dist'), out = join(root, 'build/check');
 mkdirSync(out, { recursive: true });
@@ -109,7 +110,8 @@ function scale(page) {
 // garbage this run happens to hold, and unrounded)
 const ARGS = ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info'];
 let browser = null; const getBrowser = () => browser || (browser = chromium.launch(exe ? { executablePath: exe, args: ARGS } : { args: ARGS })
-  .then(async b => { if (process.env.CHECK_SLOW === undefined || !Number(process.env.CHECK_SLOW)) await calibrate(b); return b; }));
+  .then(async b => { throttle(b); if (process.env.CHECK_SLOW === undefined || !Number(process.env.CHECK_SLOW)) await calibrate(b); return b; }));
+// (CHECK_THROTTLE=<n>: every page's CPU n times slower, tools/throttle.mjs)
 const results = []; const ok = (name, pass, info) => { results.push({ group: running, name, pass: !!pass, info: info === undefined ? '' : String(info) }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${info ? '  ' + info : ''}`); };
 // (a 429 is a free tile host asking the page to wait: the page asks again, src/render/world.ts, so it's no fault of ours)
 const ignorable = m => /fonts\.(googleapis|gstatic)|ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|net::|WebGL|GPU stall|status of 429/.test(m);

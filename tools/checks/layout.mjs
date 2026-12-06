@@ -37,8 +37,9 @@ export default async function ({ open, ok, side }) {
   const press = (page, sel) => page.evaluate(sel => { const b = document.querySelector(sel); if (!b) return false; b.click(); return true; }, sel);
   // a made-up rider in the chip (the page's own refresh would put "Sign in to see others" back, signed out)
   const online = page => page.evaluate(() => { const f = () => { const p = document.querySelector('.others-pill'); if (!p) return; p.classList.remove('solo'); p.querySelector('.pill-words span').textContent = 'No one else yet'; const w = p.querySelector('.pill-words .muted'); w.hidden = false; w.textContent = 'Travelling with denise'; }; f(); setInterval(f, 100); });
-  // the HUD eases in and out; wait for every transition to finish (a software-drawn page is slow)
-  const settle = async page => { await page.waitForTimeout(400); await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'), null, { timeout: 20000 }).catch(() => {}); };
+  // the HUD eases in and out; wait for every transition to finish (a software-drawn page is slow), polling, and leaving out
+  // animations that never end (the ticket button's pulse while the guard asks), which would hold every settle to its limit
+  const settle = async page => { await page.waitForTimeout(400); await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getTiming?.().iterations === Infinity), null, { timeout: 20000, polling: 100 }).catch(() => {}); };
   const sizes = [[844, 390, true], [932, 430, true], [740, 360, true], [390, 844, false], [320, 640, false]];
 
   const run = (w, h, landscape, shared) => async () => {
