@@ -1990,16 +1990,16 @@
   },
   "hartford": {
    "name": "Hartford",
-   "lat": 53.241569,
-   "lon": -2.553519,
+   "lat": 53.24218,
+   "lon": -2.553785,
    "lang": "en-GB",
    "region": "manchester",
    "kind": "station"
   },
   "acton-bridge": {
    "name": "Acton Bridge",
-   "lat": 53.266314,
-   "lon": -2.602754,
+   "lat": 53.266835,
+   "lon": -2.602292,
    "lang": "en-GB",
    "region": "manchester",
    "kind": "station"
@@ -8826,6 +8826,12 @@
    "lang": "en-GB",
    "staff": "conductor",
    "note": "From OpenStreetMap's route relation 3224915."
+  },
+  "London Northwestern Railway": {
+   "country": "GB",
+   "lang": "en-GB",
+   "staff": "conductor",
+   "note": "From OpenStreetMap's route relation 20686442."
   }
  },
  "units": {
@@ -8927,6 +8933,10 @@
   },
   "Class 800 Azuma": {
    "cars": 9,
+   "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+  },
+  "Class 350 Desiro": {
+   "cars": 4,
    "note": "The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
   }
  },
@@ -12794,6 +12804,7 @@
     "headsign": "Edinburgh Waverley",
     "unit": "Class 390 Pendolino",
     "cars": 9,
+    "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Euston",
     "note": "From OpenStreetMap's route relation 6346028 (London Euston => Edinburgh Waverley (via Birmingham), ref VT A, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -12872,6 +12883,7 @@
     "headsign": "Glasgow Central",
     "unit": "Class 390 Pendolino",
     "cars": 9,
+    "kind": "intercity",
     "lang": "en-GB",
     "origin": "London Euston",
     "note": "From OpenStreetMap's route relation 6346029 (London Euston => Glasgow Central (via Birmingham), ref VT A, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -12941,18 +12953,19 @@
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
-   "id": "west-midlands-railway-semi-fast-crewe-acton-bridge-4",
+   "id": "london-northwestern-railway-semi-fast-crewe-acton-bridge-4",
    "corridor": "crewe-preston",
    "path": "main",
    "relation": 20686442,
    "service": {
-    "operator": "West Midlands Railway",
+    "operator": "London Northwestern Railway",
     "headsign": "Liverpool Lime Street",
-    "unit": "Class 730 Aventra",
-    "cars": 5,
+    "unit": "Class 350 Desiro",
+    "cars": 4,
+    "kind": "regional",
     "lang": "en-GB",
     "origin": "Birmingham New Street",
-    "note": "From OpenStreetMap's route relation 20686442 (LNWR: Birmingham New Street → Liverpool Lime Street (stopping), operator West Midlands Trains): who runs it (West Midlands Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "note": "From OpenStreetMap's route relation 20686442 (LNWR: Birmingham New Street → Liverpool Lime Street (stopping), operator West Midlands Trains): who runs it (London Northwestern Railway now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -12975,11 +12988,11 @@
     {
      "place": "acton-bridge",
      "platform": "3",
-     "arr": 15
+     "arr": 14
     }
    ],
    "minutes": [
-    55
+    19
    ],
    "hours": [
     6,
@@ -12991,7 +13004,7 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this West Midlands Railway service to Liverpool Lime Street. This train will call at Winsford, Hartford and Acton Bridge."
+     "text": "Welcome aboard this London Northwestern Railway service to Liverpool Lime Street. This train will call at Winsford, Hartford and Acton Bridge."
     },
     {
      "when": {
@@ -13018,18 +13031,19 @@
    "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
-   "id": "northern-semi-fast-preston-wigan-north-western-4",
+   "id": "caledonian-sleeper-long-preston-crewe",
    "corridor": "preston-crewe",
    "path": "main",
-   "relation": 22137517,
+   "relation": 3224914,
    "service": {
-    "operator": "Northern",
-    "headsign": "Liverpool Lime Street",
+    "operator": "Caledonian Sleeper",
+    "headsign": "London Euston",
     "unit": "Class 323",
     "cars": 3,
+    "kind": "intercity",
     "lang": "en-GB",
-    "origin": "Blackpool North",
-    "note": "From OpenStreetMap's route relation 22137517 (Blackpool North => Liverpool Lime Street, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+    "origin": "Fort William",
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H, operator Caledonian Sleeper): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
    },
    "calls": [
     {
@@ -13038,28 +13052,17 @@
      "dep": 0
     },
     {
-     "place": "leyland",
-     "platform": "4",
-     "arr": 4,
-     "dep": 5
-    },
-    {
-     "place": "euxton-balshaw-lane",
-     "arr": 7,
-     "dep": 7
-    },
-    {
-     "place": "wigan-north-western",
-     "platform": "4",
-     "arr": 14
+     "place": "crewe",
+     "platform": "5",
+     "arr": 32
     }
    ],
    "minutes": [
-    48
+    6
    ],
    "hours": [
-    6,
-    23
+    7,
+    21
    ],
    "announcements": [
     {
@@ -13067,31 +13070,18 @@
       "board": true
      },
      "lang": "en-GB",
-     "text": "Welcome aboard this Northern service to Liverpool Lime Street. This train will call at Leyland, Euxton Balshaw Lane and Wigan North Western."
+     "text": "Welcome aboard this CS H service to London Euston. This train will call at Crewe."
     },
     {
      "when": {
-      "approach": "leyland"
+      "approach": "crewe"
      },
      "lang": "en-GB",
-     "text": "The next station is Leyland. Doors will open on the right side."
-    },
-    {
-     "when": {
-      "approach": "euxton-balshaw-lane"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Euxton Balshaw Lane."
-    },
-    {
-     "when": {
-      "approach": "wigan-north-western"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Wigan North Western."
+     "text": "The next station is Crewe. Doors will open on the left side."
     }
    ],
-   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
   },
   {
    "id": "avanti-west-coast-fast-preston-crewe-2",
@@ -13103,6 +13093,7 @@
     "headsign": "London Euston",
     "unit": "Class 390 Pendolino",
     "cars": 9,
+    "kind": "intercity",
     "lang": "en-GB",
     "origin": "Edinburgh Waverley",
     "note": "From OpenStreetMap's route relation 6345994 (Edinburgh Waverley => London Euston (via Birmingham), ref VT A, operator Avanti West Coast): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
@@ -13116,19 +13107,19 @@
     {
      "place": "wigan-north-western",
      "platform": "4",
-     "arr": 10,
-     "dep": 11
+     "arr": 12,
+     "dep": 13
     },
     {
      "place": "warrington-bank-quay",
      "platform": "4",
-     "arr": 21,
-     "dep": 21
+     "arr": 24,
+     "dep": 24
     },
     {
      "place": "crewe",
      "platform": "5",
-     "arr": 38
+     "arr": 41
     }
    ],
    "minutes": [
@@ -13170,6 +13161,84 @@
    ],
    "condense": true,
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "northern-semi-fast-preston-wigan-north-western-3",
+   "corridor": "preston-crewe",
+   "path": "main",
+   "relation": 22137517,
+   "service": {
+    "operator": "Northern",
+    "headsign": "Liverpool Lime Street",
+    "unit": "Class 323",
+    "cars": 3,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Blackpool North",
+    "note": "From OpenStreetMap's route relation 22137517 (Blackpool North => Liverpool Lime Street, operator Northern): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "preston",
+     "platform": "3",
+     "dep": 0
+    },
+    {
+     "place": "leyland",
+     "platform": "1",
+     "arr": 5,
+     "dep": 6
+    },
+    {
+     "place": "euxton-balshaw-lane",
+     "platform": "1",
+     "arr": 9,
+     "dep": 9
+    },
+    {
+     "place": "wigan-north-western",
+     "platform": "4",
+     "arr": 15
+    }
+   ],
+   "minutes": [
+    49
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Northern service to Liverpool Lime Street. This train will call at Leyland, Euxton Balshaw Lane and Wigan North Western."
+    },
+    {
+     "when": {
+      "approach": "leyland"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Leyland. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "euxton-balshaw-lane"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Euxton Balshaw Lane. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "wigan-north-western"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Wigan North Western."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (an electrified main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "west-midlands-trains-stopper-crewe-stafford-2",
@@ -17838,6 +17907,261 @@
    ],
    "condense": true,
    "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "caledonian-sleeper-long-fort-william-london-euston",
+   "corridor": "fort-william-glasgow-queen-street",
+   "path": "main",
+   "then": [
+    {
+     "corridor": "glasgow-queen-street-edinburgh-waverley",
+     "path": "main",
+     "from": "glasgow-queen-street",
+     "call": 15,
+     "cross": true
+    }
+   ],
+   "relation": 3224914,
+   "service": {
+    "operator": "Caledonian Sleeper",
+    "headsign": "London Euston",
+    "unit": "Class 323",
+    "cars": 3,
+    "lang": "en-GB",
+    "origin": "Fort William",
+    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from fort-william-glasgow-queen-street to glasgow-queen-street-edinburgh-waverley. The unit from memory of what the operator runs."
+   },
+   "calls": [
+    {
+     "place": "fort-william",
+     "platform": "2",
+     "dep": 0
+    },
+    {
+     "place": "spean-bridge",
+     "platform": "2",
+     "arr": 11,
+     "dep": 12
+    },
+    {
+     "place": "roy-bridge",
+     "platform": "1",
+     "arr": 17,
+     "dep": 18
+    },
+    {
+     "place": "tulloch",
+     "platform": "1",
+     "arr": 26,
+     "dep": 27
+    },
+    {
+     "place": "corrour",
+     "platform": "1",
+     "arr": 42,
+     "dep": 43
+    },
+    {
+     "place": "rannoch",
+     "platform": "1",
+     "arr": 52,
+     "dep": 53
+    },
+    {
+     "place": "bridge-of-orchy",
+     "platform": "2",
+     "arr": 71,
+     "dep": 72
+    },
+    {
+     "place": "upper-tyndrum",
+     "platform": "1",
+     "arr": 82,
+     "dep": 83
+    },
+    {
+     "place": "crianlarich",
+     "platform": "1",
+     "arr": 90,
+     "dep": 91
+    },
+    {
+     "place": "ardlui",
+     "platform": "1",
+     "arr": 105,
+     "dep": 106
+    },
+    {
+     "place": "arrochar-and-tarbet",
+     "platform": "1",
+     "arr": 117,
+     "dep": 118
+    },
+    {
+     "place": "garelochhead",
+     "platform": "2",
+     "arr": 134,
+     "dep": 135
+    },
+    {
+     "place": "helensburgh-upper",
+     "platform": "1",
+     "arr": 145,
+     "dep": 146
+    },
+    {
+     "place": "dumbarton-central",
+     "platform": "1",
+     "arr": 157,
+     "dep": 158
+    },
+    {
+     "place": "dalmuir",
+     "platform": "2",
+     "arr": 165,
+     "dep": 166
+    },
+    {
+     "place": "glasgow-queen-street",
+     "platform": "9",
+     "arr": 178,
+     "dep": 178
+    },
+    {
+     "place": "edinburgh-waverley",
+     "platform": "13",
+     "arr": 210
+    }
+   ],
+   "minutes": [
+    40
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this CS H service to London Euston. This train will call at Spean Bridge, Roy Bridge, Tulloch, Corrour, Rannoch, Bridge of Orchy, Upper Tyndrum, Crianlarich, Ardlui, Arrochar and Tarbet, Garelochhead, Helensburgh Upper, Dumbarton Central, Dalmuir, Glasgow Queen Street and Edinburgh Waverley."
+    },
+    {
+     "when": {
+      "approach": "spean-bridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Spean Bridge."
+    },
+    {
+     "when": {
+      "approach": "roy-bridge"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Roy Bridge."
+    },
+    {
+     "when": {
+      "approach": "tulloch"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Tulloch."
+    },
+    {
+     "when": {
+      "approach": "corrour"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Corrour."
+    },
+    {
+     "when": {
+      "approach": "rannoch"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Rannoch."
+    },
+    {
+     "when": {
+      "approach": "bridge-of-orchy"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bridge of Orchy."
+    },
+    {
+     "when": {
+      "approach": "upper-tyndrum"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Upper Tyndrum."
+    },
+    {
+     "when": {
+      "approach": "crianlarich"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Crianlarich."
+    },
+    {
+     "when": {
+      "approach": "ardlui"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Ardlui."
+    },
+    {
+     "when": {
+      "approach": "arrochar-and-tarbet"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Arrochar and Tarbet."
+    },
+    {
+     "when": {
+      "approach": "garelochhead"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Garelochhead."
+    },
+    {
+     "when": {
+      "approach": "helensburgh-upper"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Helensburgh Upper."
+    },
+    {
+     "when": {
+      "approach": "dumbarton-central"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dumbarton Central."
+    },
+    {
+     "when": {
+      "approach": "dalmuir"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Dalmuir."
+    },
+    {
+     "when": {
+      "approach": "glasgow-queen-street"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Glasgow Queen Street."
+    },
+    {
+     "when": {
+      "approach": "edinburgh-waverley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Edinburgh Waverley."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
   },
   {
    "id": "northern-stopper-hazel-grove-sheffield",
@@ -31239,261 +31563,6 @@
     }
    ],
    "timesNote": "Made up but realistic, by rule: every 4 minutes (a suspended's usual, by rule) from 6 to 23, leaving at a minute past the hour picked from its name; run times from the line speeds and a suspended's acceleration, with 20 seconds at each stop. Not a published timetable."
-  },
-  {
-   "id": "caledonian-sleeper-long-fort-william-london-euston",
-   "corridor": "fort-william-glasgow-queen-street",
-   "path": "main",
-   "then": [
-    {
-     "corridor": "glasgow-queen-street-edinburgh-waverley",
-     "path": "main",
-     "from": "glasgow-queen-street",
-     "call": 15,
-     "cross": true
-    }
-   ],
-   "relation": 3224914,
-   "service": {
-    "operator": "Caledonian Sleeper",
-    "headsign": "London Euston",
-    "unit": "Class 323",
-    "cars": 3,
-    "lang": "en-GB",
-    "origin": "Fort William",
-    "note": "From OpenStreetMap's route relation 3224914 (Highland Sleeper: Fort William => London Euston, ref CS H), laid over the network by tools/line/through.mjs: its stops as the network's places, running on from fort-william-glasgow-queen-street to glasgow-queen-street-edinburgh-waverley. The unit from memory of what the operator runs."
-   },
-   "calls": [
-    {
-     "place": "fort-william",
-     "platform": "2",
-     "dep": 0
-    },
-    {
-     "place": "spean-bridge",
-     "platform": "2",
-     "arr": 11,
-     "dep": 12
-    },
-    {
-     "place": "roy-bridge",
-     "platform": "1",
-     "arr": 17,
-     "dep": 18
-    },
-    {
-     "place": "tulloch",
-     "platform": "1",
-     "arr": 26,
-     "dep": 27
-    },
-    {
-     "place": "corrour",
-     "platform": "1",
-     "arr": 42,
-     "dep": 43
-    },
-    {
-     "place": "rannoch",
-     "platform": "1",
-     "arr": 52,
-     "dep": 53
-    },
-    {
-     "place": "bridge-of-orchy",
-     "platform": "2",
-     "arr": 71,
-     "dep": 72
-    },
-    {
-     "place": "upper-tyndrum",
-     "platform": "1",
-     "arr": 82,
-     "dep": 83
-    },
-    {
-     "place": "crianlarich",
-     "platform": "1",
-     "arr": 90,
-     "dep": 91
-    },
-    {
-     "place": "ardlui",
-     "platform": "1",
-     "arr": 105,
-     "dep": 106
-    },
-    {
-     "place": "arrochar-and-tarbet",
-     "platform": "1",
-     "arr": 117,
-     "dep": 118
-    },
-    {
-     "place": "garelochhead",
-     "platform": "2",
-     "arr": 134,
-     "dep": 135
-    },
-    {
-     "place": "helensburgh-upper",
-     "platform": "1",
-     "arr": 145,
-     "dep": 146
-    },
-    {
-     "place": "dumbarton-central",
-     "platform": "1",
-     "arr": 157,
-     "dep": 158
-    },
-    {
-     "place": "dalmuir",
-     "platform": "2",
-     "arr": 165,
-     "dep": 166
-    },
-    {
-     "place": "glasgow-queen-street",
-     "platform": "9",
-     "arr": 178,
-     "dep": 178
-    },
-    {
-     "place": "edinburgh-waverley",
-     "platform": "13",
-     "arr": 210
-    }
-   ],
-   "minutes": [
-    40
-   ],
-   "hours": [
-    7,
-    21
-   ],
-   "announcements": [
-    {
-     "when": {
-      "board": true
-     },
-     "lang": "en-GB",
-     "text": "Welcome aboard this CS H service to London Euston. This train will call at Spean Bridge, Roy Bridge, Tulloch, Corrour, Rannoch, Bridge of Orchy, Upper Tyndrum, Crianlarich, Ardlui, Arrochar and Tarbet, Garelochhead, Helensburgh Upper, Dumbarton Central, Dalmuir, Glasgow Queen Street and Edinburgh Waverley."
-    },
-    {
-     "when": {
-      "approach": "spean-bridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Spean Bridge."
-    },
-    {
-     "when": {
-      "approach": "roy-bridge"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Roy Bridge."
-    },
-    {
-     "when": {
-      "approach": "tulloch"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Tulloch."
-    },
-    {
-     "when": {
-      "approach": "corrour"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Corrour."
-    },
-    {
-     "when": {
-      "approach": "rannoch"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Rannoch."
-    },
-    {
-     "when": {
-      "approach": "bridge-of-orchy"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Bridge of Orchy."
-    },
-    {
-     "when": {
-      "approach": "upper-tyndrum"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Upper Tyndrum."
-    },
-    {
-     "when": {
-      "approach": "crianlarich"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Crianlarich."
-    },
-    {
-     "when": {
-      "approach": "ardlui"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Ardlui."
-    },
-    {
-     "when": {
-      "approach": "arrochar-and-tarbet"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Arrochar and Tarbet."
-    },
-    {
-     "when": {
-      "approach": "garelochhead"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Garelochhead."
-    },
-    {
-     "when": {
-      "approach": "helensburgh-upper"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Helensburgh Upper."
-    },
-    {
-     "when": {
-      "approach": "dumbarton-central"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Dumbarton Central."
-    },
-    {
-     "when": {
-      "approach": "dalmuir"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Dalmuir."
-    },
-    {
-     "when": {
-      "approach": "glasgow-queen-street"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Glasgow Queen Street."
-    },
-    {
-     "when": {
-      "approach": "edinburgh-waverley"
-     },
-     "lang": "en-GB",
-     "text": "The next station is Edinburgh Waverley."
-    }
-   ],
-   "timesNote": "Made up but realistic, by rule (tools/line/through.mjs): hourly, leaving at a minute past the hour picked from its id; run times from each corridor's line speeds and the unit, stopping at each call. Not a published timetable."
   }
  ],
  "interchanges": {

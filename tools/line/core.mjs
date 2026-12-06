@@ -318,7 +318,10 @@ export function stationsOf(O, specs) {
     }
     if (!node && !want) throw new Error(`no station ${s.name} in OpenStreetMap's data`);
     const at = node ? P(node.id) : O.toXZ(want.lat, want.lon);
-    const platforms = [...ways.values()].filter(w => isPlatform(w) && w.nodes.length >= 2 && w.nodes.every(id => P(id)) && dist(centroid(w.nodes.map(P)), at) < (s.radius ?? 260));
+    // within reach by its nearest point, not its middle: a long terminus's platforms (Paris Nord's, 400 m) have their
+    // middles further off than a short one underground (the RER's 41 to 44, which the Eurostar was laid into)
+    const reachOf = w => { const pts = w.nodes.map(P); let m = dist(pts[0], at); for (let i = 1; i < pts.length; i++) m = Math.min(m, dist(at, toSeg(at, pts[i - 1], pts[i]))); return m; };
+    const platforms = [...ways.values()].filter(w => isPlatform(w) && w.nodes.length >= 2 && w.nodes.every(id => P(id)) && reachOf(w) < (s.radius ?? 260));
     return { ...s, node, p: at, platforms, lat: node ? node.lat : want.lat, lon: node ? node.lon : want.lon };
   });
 }
@@ -371,7 +374,7 @@ export function buildDirection(ctx, stations, dir) {
   };
   let pathNodes = [], pathWays = [];
   const marks = [];   // the path's length before each leg, to go back to
-  const legTo = (k, onlyRing) => {
+  const legTo = (k, onlyRing, nearToo = true) => {
     const bg = beside(stations[k + 1], onlyRing), goalNodes = near(stations[k + 1]);
     const goal = bg ? Object.assign(new Set(), { edges: bg.edges }) : new Set(goalNodes.keys());
     if (!bg && !goalNodes.size) throw new Error(`no track near ${stations[k + 1].name}`);
@@ -380,24 +383,28 @@ export function buildDirection(ctx, stations, dir) {
     else start = [pathNodes[pathNodes.length - 2], pathNodes[pathNodes.length - 1]];
     let leg = shortest(O, graph, start, goal, running, members);
     // a platform no train can reach from here (a bay facing the other way): the track near the station instead
-    if (!leg && bg && onlyRing === undefined) leg = shortest(O, graph, start, new Set(goalNodes.keys()), running, members);
+    if (!leg && bg && onlyRing === undefined && nearToo) leg = shortest(O, graph, start, new Set(goalNodes.keys()), running, members);
     return leg;
   };
   const add = leg => { if (!pathNodes.length) { pathNodes = leg.nodes; pathWays = leg.ways; } else { pathNodes.push(...leg.nodes.slice(2)); pathWays.push(...leg.ways.slice(1)); } };
   for (let k = 0; k + 1 < stations.length; k++) {
     marks[k] = [pathNodes.length, pathWays.length];
-    let leg = legTo(k);
-    // the station before was reached by a platform on another line (a junction station, as Cheadle Hulme): back to it
-    // by each of its platforms in turn, until one goes on
+    // a platform of the next station first; only failing that (and the turn back below), the track near it
+    let leg = legTo(k, undefined, false);
+    // the station before was reached by a platform on another line (a junction station, as Cheadle Hulme; Leyland's
+    // fast-line platform 4, from which no crossover reaches Euxton Balshaw Lane's slow-line platforms): back to it by
+    // each of its platforms in turn, until one goes on to a platform of the next
     const keep = [[...pathNodes], [...pathWays]];
     if (!leg && k > 0) {
       const rings = ringsOf(stations[k]);
       for (let r = 0; r < rings && !leg; r++) {
         pathNodes.length = marks[k - 1][0]; pathWays.length = marks[k - 1][1];
         const back = legTo(k - 1, r); if (!back) continue;
-        add(back); leg = legTo(k);
+        add(back); leg = legTo(k, undefined, false);
       }
+      if (!leg) { pathNodes = [...keep[0]]; pathWays = [...keep[1]]; }
     }
+    if (!leg) leg = legTo(k);
     // the station before reached on a track that doesn't go on: the two stretches as one, from the stop before that,
     // through this station's platforms, to the next
     if (!leg && k > 0) {
