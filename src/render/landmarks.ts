@@ -21,11 +21,13 @@ interface Kit { masonry: Builder; lit: Builder; brick: Builder; dark: Builder; s
 
 /** How far off the line's structures are drawn, by part (src/render/cull.ts): the brick of a viaduct or a bridge (its
  *  bulk, what reads from far), its stone copings and string courses, and its deck, road and girders. Each structure is
- *  built in the line's 500 m chunks, so a viaduct kilometres off (Stockport Viaduct and the arches into Piccadilly from
+ *  built in 1 km cells, so a viaduct kilometres off (Stockport Viaduct and the arches into Piccadilly from
  *  Levenshulme) costs nothing; the named landmarks seen from afar (the Pyramid, the shapes' kits) are always drawn. */
 const BRICK_FAR = 3000, STONE_FAR = 1500, DECK_FAR = 2000, CHURCH_FAR = 1200;
 const newKit = (): Kit => ({ masonry: new Builder(), lit: new Builder(), brick: new Builder(), dark: new Builder(), stone: new Builder(), girder: new Builder(), deck: new Builder(), road: new Builder(), glass: new Builder(), tower: new Builder() });
 type KitAt = (x: number, z: number) => Kit;
+/** The named landmarks already drawn on a journey (by its legs), by OSM way or id. */
+const LANDMARKS_DRAWN = new WeakMap<object, Map<string, string>>();
 
 export function buildLandmarks(ctx: LineCtx): THREE.Group {
   const g = new THREE.Group(); g.name = 'landmarks';
@@ -38,6 +40,9 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
   // many and small, in the scene's shared blocks, each hidden beyond CHURCH_FAR
   const sk = shapeKit(), drawn: string[] = [], churches = new Map<string, { k: ShapeKit; x: number; z: number }>();
   const churchAt = (f: FeatureDef) => { const a = f.at ? ctx.xz(f.at.lat, f.at.lon) : f.path?.[0] ? ctx.xz(...f.path[0]) : { x: 0, z: 0 }, key = block(a.x, a.z); let b = churches.get(key); if (!b) { b = { k: shapeKit(), x: a.x, z: a.z }; churches.set(key, b); } return b.k; };
+  // each named landmark owned by the first leg that names it (kept, so a long leg's section rebuilt draws it again)
+  let owner = LANDMARKS_DRAWN.get(ctx.route.legs); if (!owner) { owner = new Map(); LANDMARKS_DRAWN.set(ctx.route.legs, owner); }
+  const once = (f: FeatureDef): boolean => { if (!f.detail?.shape) return false; const key = f.osm ?? f.id, o = owner!.get(key); if (o === undefined) { owner!.set(key, ctx.leg.id); return false; } return o !== ctx.leg.id; };
   // the named landmarks drawn, by feature id (for the checks: window.__view.landmarks())
   g.userData.drawn = drawn;
   for (const f of ctx.leg.features) {
@@ -48,6 +53,8 @@ export function buildLandmarks(ctx: LineCtx): THREE.Group {
     if ((f.kind === 'viaduct' || f.kind === 'bridge') && ctx.leg.mode !== 'suspended') { underLine(ctx, f, kitAt); if (f.name && f.kind === 'viaduct') drawn.push(f.id); }
     else if (f.kind === 'overbridge') overLine(ctx, f, kitAt);
     else if (f.kind === 'cutting') cutting(ctx, f, kitAt);
+    // a named landmark once a journey, whichever of its legs names it (the skyline from every line into Piccadilly)
+    else if ((f.kind === 'landmark' || f.detail?.shape === 'pyramid') && once(f)) { drawn.push(f.id); }
     else if (f.detail?.shape === 'pyramid') { pyramid(ctx, f, whole.glass, g); drawn.push(f.id); }
     else if (f.detail?.shape === 'lattice') { lattice(ctx, f, g); drawn.push(f.id); }
     // the other named landmarks by their shape's kit (src/render/landmark-shapes.ts: the clock tower, the church, the
@@ -160,8 +167,8 @@ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   const via = f.kind === 'viaduct';
   // a steel viaduct: OSM's material where it gives one, else a metro's elevated line by rule (Paris's, Berlin's, New York's)
   const mat = String(f.detail?.material ?? ''), steel = via && (/steel|iron|metal/.test(mat) || (!mat && ctx.leg.mode === 'metro'));
-  const n = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / (steel ? 20 : 10.5))) : 1;
-  const span = len / n;
+  const n0 = typeof f.detail?.arches === 'number' ? f.detail.arches : via ? Math.max(1, Math.round(len / (steel ? 20 : 10.5))) : 1;
+  const bounds = via ? bays(ctx, f, n0) : [f.from, f.to], n = bounds.length - 1, pierW = Math.max(1.6, (len / n0) * (f.id === 'stockport-viaduct' ? 0.2 : 0.16));
   const named = f.id === 'stockport-viaduct';
   // its walls in the region's material for a railway's bridges (the style pack's build.bridges.rail): dressed stone in
   // the Alps and France, brick in Britain; steel girders where the pack says steel stay brick-abutted girders below
@@ -169,7 +176,7 @@ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   // its width: OSM's outline of the bridge where it has one, else the formation and 2.2 m each side
   const outline = f.path && f.path.length > 2 ? f.path.map(([lat, lon]) => ctx.xz(lat, lon)) : null;
   for (let i = 0; i < n; i++) {
-    const s0 = f.from + i * span, s1 = s0 + span, sm = (s0 + s1) / 2, p = mainPath.at(sm), U = { x: p.dx, z: p.dz }, W = { x: -p.dz, z: p.dx };
+    const s0 = bounds[i]!, s1 = bounds[i + 1]!, span = s1 - s0, sm = (s0 + s1) / 2, p = mainPath.at(sm), U = { x: p.dx, z: p.dz }, W = { x: -p.dz, z: p.dx };
     const k = kitAt(p.x, p.z), wall = style === 'stone' ? k.masonry : k.brick, kw: Kit = { ...k, brick: wall };
     let [l, r] = ctx.formation(sm); l -= 2.4; r += 2.4;
     if (outline) { const e = extentAcross(outline, p, W); if (e) { l = Math.min(l, e[0]); r = Math.max(r, e[1]); } }
@@ -200,7 +207,7 @@ function underLine(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
     }
     if (via) {
       // piers about a sixth of the span (Stockport's are stout), the arch semicircular where there's height for it
-      const pier = Math.max(1.6, span * (named ? 0.2 : 0.16)), r0 = (span - pier) / 2, crownGap = named ? 2.6 : 1.4;
+      const pier = pierW, r0 = (span - pier) / 2, crownGap = named ? 2.6 : 1.4;
       const crown = deck - crownGap, room = crown - (gmax + 0.3);
       if (room > 1.5) { const rise = Math.min(r0, room * 0.8), spring = crown - rise; holes.push(arch(u0 + pier / 2, u1 - pier / 2, foot + 0.5, spring, rise)); }
       pierced(f.detail?.lit ? k.lit : wall, O, U, W, contour, holes, l, r);
@@ -246,6 +253,24 @@ function parapets(k: Kit, p: XZ, U: XZ, W: XZ, span: number, deck: number, rail:
       k.brick.box(c3.x, c3.y + 0.0, c3.z, U.x, U.z, 2.1, 0.3, t + 0.02, 1 / BRICK_W);
     }
   }
+}
+/** m either side of a road's centre line kept clear of piers, by its class (carriageway and pavements). */
+const ROAD_CLEAR: Record<string, number> = { motorway: 17, trunk: 10, primary: 8, secondary: 7, tertiary: 6 };
+/** A viaduct's bay ends along the line: n equal bays, except that no pier stands in a road the line's data says passes
+ *  under it (a `road` feature with detail.under): a pier in one moves to the road's nearer kerb, or, where that leaves a
+ *  bay too short, goes, so one wider arch spans the road. By rule, every viaduct. */
+function bays(ctx: LineCtx, f: FeatureDef, n: number): number[] {
+  const span = (f.to - f.from) / n, pier = Math.max(1.6, span * 0.2);
+  let b = Array.from({ length: n + 1 }, (_, i) => f.from + i * span);
+  for (const r of ctx.leg.features) {
+    if (r.kind !== 'road' || !r.detail?.under || r.from <= f.from || r.from >= f.to) continue;
+    const half = (ROAD_CLEAR[String(r.detail.highway ?? '')] ?? 5) + pier / 2, lo = r.from - half, hi = r.from + half;
+    const inner = b.slice(1, -1), keep = inner.filter(x => x <= lo || x >= hi);
+    if (keep.length === inner.length) continue;
+    const edges = [lo, hi].filter(e => e > f.from + span * 0.4 && e < f.to - span * 0.4 && keep.every(x => Math.abs(x - e) > span * 0.4));
+    b = [f.from, ...[...keep, ...edges].sort((x, y) => x - y), f.to];
+  }
+  return b;
 }
 /** A segmental or semicircular arch opening. */
 function arch(u0: number, u1: number, foot: number, spring: number, rise: number): V2[] {
