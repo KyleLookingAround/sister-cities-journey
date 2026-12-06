@@ -386,8 +386,9 @@ const nearestNode = (g, lat, lon) => { let b = null, bd = Infinity; for (const [
 /** The stations along a relation's ways (within 60 m of its nodes, and the stops it does have, wherever they stand by
  *  it), in order along the way between the two furthest apart. */
 function lineStations(g, have = []) {
-  const found = new Set(have); let k = 0;
-  for (const p of g.pos.values()) if (k++ % 3 === 0) for (const [s] of near(p[0], p[1], 60)) found.add(s);
+  const found = new Set(have);
+  // (every node: a terminus a few dozen metres off the line, Ljubljana, is one of the ends)
+  for (const p of g.pos.values()) for (const [s] of near(p[0], p[1], 60)) found.add(s);
   const st = [...found]; if (st.length < 2) return [];
   let a = st[0], b = st[1], far = -1;
   for (const x of st) for (const y of st) { const d = dist([x.lat, x.lon], [y.lat, y.lon]); if (d > far) { far = d; a = x; b = y; } }
