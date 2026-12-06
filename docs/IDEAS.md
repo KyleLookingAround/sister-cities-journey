@@ -17,6 +17,26 @@ Ideas that shape the whole network or change something fundamental. The owner li
 - **Open packs**: the culture packs and iconic journeys as a documented, checked file format anyone can add to (a pull request with a pack per town), so local knowledge everywhere scales beyond the team.
 - **A platform for other games** (the owner, 6 December 2026: "idea: this game becomes a platform for other different types of games that can build on top of what we've already built"). What's built is a reusable base: the real world from open data (terrain, buildings, track, stations), the network and planner, the seeded sim, the transport modes, packs and tags, streaming tiles. Window Seat is the first game on it and story mode would be the second; others could be a driver's cab game, a spotting or geography guessing game, a timetable or dispatcher puzzle, a walking or cycling explorer, The Commute's tycoon on the same world. It asks for a clear boundary between the world and network base and a "game mode" layer (what the player is, the camera, the goals, the panels), modes as data plus a module behind one interface, and the no-money, no-score preference as a rule of the Window Seat mode rather than of the base. First step when picked up: write that boundary down as a decision record and build story mode as the first mode through it, before splitting any repository. Not only games (the owner, 6 December: "it doesn't explicitly have to be a game either. it could be used for other things"): journey previews for people planning or anxious about a trip (see the station, the platform, the change, the step-free route); geography and history teaching along real lines; relaxation and sleep rides, a screensaver or ambient window; slow-TV films and trailers made by the tools; previews for tourism boards, heritage railways and operators; a what-if viewer for new or reopened lines and stations; rehearsing a station walk for accessibility.
 
+## Funding and marketing (the owner, 6 December 2026)
+
+The owner: "what can we use to generate money from it to invest back into it", and "you could easily automate marketing too and then review what works and keep improving continuously." The game's own rule of no money stays: none of this puts money, prices or pay-to-progress inside a journey. Options, not decided:
+
+**Funding**
+- **A supporter link** (Ko-fi, Patreon or GitHub Sponsors): supporters named in the credits, and a vote on the next line to build.
+- **Commissions and grants**: heritage railways, tourism boards, community rail partnerships and operators paying for their line built to a high standard; accessibility journey previews funded as a public good.
+- **Packaged editions** beside the free site: itch.io, Steam and the app stores, the same game offline and installable.
+- **Real posters in the poster slots**: local businesses and bands paying for their real poster on their own city's platforms (Featured by invitation, with payment), clearly marked as real.
+- **Prints of whole-line strips**: a line's slit-scan strip as a print, made by the tools.
+- **Slow-TV video**: whole journeys rendered by the tools as long videos.
+- **Avoid**: banner adverts, and anything that sells progress or advantage.
+- **Checks before taking money**: every data and asset licence allows commercial use (OSM's ODbL and the CC BY sources do, with attribution; each to confirm); operators' names, liveries and logos as trademarks (liveries as colour only, never logos); fonts' licences.
+
+**A marketing loop**
+- **A daily post pack**, made by a scheduled session from the Daily journey with the trailer and golden-view tools: a short clip, a still, the line's strip and a caption.
+- **Posted through accounts the owner owns**, approved by the owner at first, automatic later if wanted.
+- **Measured**: privacy-friendly page analytics (no cookies, no personal data) and a `?from=` tag on each post's link, counting who arrives and who rides a journey, not just who visits.
+- **A weekly review**: keep the kinds of post that bring riders, change the rest, written up so it improves continuously.
+
 ## Building the world and network by rule
 
 Data and tools that make every place better at once (`docs/STREAM-BRIEF.md`).

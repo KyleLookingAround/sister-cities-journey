@@ -228,6 +228,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Story mode** (5 December 2026, relayed by the coordinator): "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything." An opt-in mode beside the simulator, never mixed into ordinary journeys; public-domain novels adapted, the rest by reference (`docs/IDEAS.md`, Story mode).
 - **A platform for other games** (6 December 2026, relayed by the coordinator): "idea: this game becomes a platform for other different types of games that can build on top of what we've already built" (Large ideas, above).
 - **Not only games** (6 December 2026, relayed by the coordinator): "it doesn't explicitly have to be a game either. it could be used for other things."
+- **Funding and marketing** (6 December 2026, relayed by the coordinator): "what can we use to generate money from it to invest back into it" and "you could easily automate marketing too and then review what works and keep improving continuously" (`docs/IDEAS.md`, Funding and marketing; no money inside the game).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Streaming the journey (the owner, 30 November 2026)
@@ -257,3 +258,7 @@ Until answered, the work takes the default given.
 17. **One site or several?** One site with a mode picker, or separate sites on a shared base? Default: one site with a mode picker until a game needs its own.
 18. **Modes from outside?** May others outside the project build modes on the base? Default: not until the boundary and the packs' format are documented.
 19. **A non-game use first?** Which, if any, is worth a first slice: journey previews (seeing a station, platform and change before a real trip, with step-free routes), teaching along lines, relaxation and sleep rides, slow-TV films, previews for operators and tourism, a what-if viewer for new lines, or accessibility rehearsal? Default: none yet; journey previews first if one, as they reuse the walk in and the planner as they are.
+20. **Funding: which route first?** A supporter link, commissions and grants, packaged editions, paid real posters, prints, or slow-TV video? Default: a supporter link with credits first, as it needs nothing else built.
+21. **Marketing channels.** Which (e.g. YouTube Shorts, TikTok, Instagram, Bluesky, Reddit's rail communities)? Default: the owner chooses; one or two to start.
+22. **Who presses post?** The owner approving each post, or posting automatically once the format is trusted? Default: owner-approved.
+23. **Analytics on the page.** Is privacy-friendly page analytics (no cookies, no personal data) acceptable, with the saves still on the device? Default: not added until you say yes.
