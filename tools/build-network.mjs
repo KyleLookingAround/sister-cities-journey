@@ -497,10 +497,10 @@ for (const rel of rels2) {
   const stops0 = [];
   for (const p of pts) { const s = stationOf(p.lat, p.lon, p.name); if (s && stops0[stops0.length - 1] !== s && !stops0.includes(s)) stops0.push(s); }
   const g = graphOf(rel); if (g.pos.size < 2) { skipped.track++; continue; }
-  // a relation of a line with no stops (the Cumbrian Coast Line): every station along its ways, from the two furthest
-  // apart, both ways
+  // a relation of a line with no stops, or only one matched (the Cumbrian Coast Line; Ljubljana to Novo mesto, mapped with
+  // one stop): every station along its ways, from the two furthest apart, both ways
   let variants = [stops0];
-  if (!pts.length) { const all = lineStations(g); variants = all.length >= 2 ? [all, [...all].reverse()] : []; if (all.length >= 2) lineRels++; }
+  if (stops0.length < 2) { const all = lineStations(g); variants = all.length >= 2 ? [all, [...all].reverse()] : []; if (all.length >= 2) lineRels++; }
   if (variants[0]?.length < 2 || !variants.length) { skipped.stops++; if (process.env.DEBUG) console.log('skip', rel.id, t.name, pts.length, pts.slice(0, 3).map(p => p.name)); continue; }
   for (const stops of variants) {
   // the track: stop to stop through the member ways
