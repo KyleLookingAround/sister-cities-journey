@@ -1,6 +1,6 @@
 # Roadmap
 
-Where this is going. The owner decides what moves up; "suggested" items are proposals, not commitments. The details of what's built live in `docs/DESIGN.md`, `docs/DATA.md` and `docs/reviews/`.
+Where this is going. Only the ideas stream edits this file; other streams' status and suggestions arrive through `docs/streams/*.md` and are folded in here. The owner decides what moves up; "suggested" items are proposals, not commitments. The details of what's built live in `docs/DESIGN.md`, `docs/DATA.md` and `docs/reviews/`.
 
 ## The north star: anywhere to anywhere (the owner, 29 November 2026)
 
@@ -31,11 +31,17 @@ Done from this list: **Fürth and Nuremberg** (the owner's ask, done 29 November
 - Done (the owner approved, 30 November 2026): **churches with their towers on every line** (the route builder keeps the church kit's shape, a tower only where OSM maps one), **depots' sheds back** (kept inside a mapped depot when clear of the running lines; no tile rebuild needed), **fields by the month**.
 - Done (1 December 2026): **road traffic** by rule: cars, vans and buses on the streets beside the line, queuing at level crossings while the barriers are down, in one draw call.
 
+### From the streams' notes (`docs/streams/`, 6 December 2026)
+
+- **Area review** (eight rounds; `docs/streams/area-review.md`, `docs/reviews/areas.md`). Open findings and their owners: no sea on built lines (junctions; skeleton-europe for tier 0); the Outside camera inside a tree crown (no owner listed: suggested for the camera's area); Cadolzburg to Nürnberg starting after its train has left (skeleton-europe, to check against the "train that has gone" fix); tier-0 shores as sheer walls at Loch Eil (skeleton-europe); garden fences across lineside land (canopy); formation slopes too steep for snow on the Albula (junctions); big termini as small halts (cities); bilingual names and Welsh announcements (skeleton-europe, cities); the 11's top-deck seat, Métro stations, Supertram's livery and tram stops (trams); zero-length last runs in the skeleton timetable (skeleton-europe). *Suggested next for the look* (from the trailer review): life between towns, rain streaks outside, and the Outside camera clear of trees.
+- **Art direction** (`docs/streams/art-direction.md`, `docs/ART.md`). Live: ground cover by region and season, water reflecting the sky, the carriage exposed against the view, house fronts by era, each region's air; in stage 2, each region's sun and shadow, more moon at night, muddy margins round water, contact shade round buildings. Next: shallow water lighter near the edge, roof courses close up, a field pattern's aliasing from high. *Suggested:* **grass palettes from aerial photos**, a colour sample per region from open aerial imagery rather than from memory. Noted: three desktop-High perf moments (walk-in-concourse, levenshulme, decals-cutting) a few draw calls over budget on the coordinator's branch on 5 December, before these changes.
+- **Process** (`docs/streams/process.md`): under Checks and process, below.
+
 ### Suggested from the ideas (`docs/IDEAS.md`)
 
 Each a rule that helps every line, chosen because the reviews keep finding its absence:
 
-- *Suggested:* **the sea and big junctions for tier 0** (moor by height done 1 December): no sea at St Ives, lowland fields in the Highlands, Clapham Junction as a two-platform halt (area review round 2); every skeleton line shows them.
+- *Suggested:* **the sea on built lines and big junctions** (tier 0's moor done 1 December and its lochs, lakes and sea level under OpenFreeMap's water done 5 December; built lines still read no `natural=coastline`, so Dawlish's sea wall runs between grass and town, area review round 8): no sea at St Ives, lowland fields in the Highlands, Clapham Junction as a two-platform halt (area review round 2); every skeleton line shows them.
 - *Suggested:* **bilingual names and announcements** in Wales and Scotland and anywhere a country's data has two languages (area review round 2).
 - *Suggested:* **scenery scored by rule**, which condensed long stretches need, and which also feeds Skip, "Most scenic" and the Daily journey.
 - *Suggested:* **the area review as a sweep** on every newly built line, so faults found by eye are caught by the tools as the network grows. *(In part: `tools/linestrip.mjs`, a whole line as contact sheets and slit-scan strips, 30 November; the automatic flagging is still to do.)*
@@ -187,6 +193,10 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - Trams and ferries in the route builder; the hand-built routes moved over to it.
 
 **The Coverage page** (built 29 November; the map redesigned 30 November: real unit shapes by country, regions filled by score, pan and pinch, layers, a card per region, country and built line, the storage meter; docs/DESIGN.md, Coverage): real building numbers outside Britain and Germany from the hosted tiles' notes, finer scores for sound and secrets, units for countries the Europe skeleton adds (the shapes are ready for every country in Europe's box; regions appear as the skeleton does), a region's own outline where a unit is split across two regions, and cross-region links once journeys span them.
+
+**Checks and process** (from `docs/streams/process.md`, 5 December 2026): the Check workflow runs on every push to `stream/**`, the coordinator's branch and `main`, in ten balanced browser jobs; what's new is one file per entry, coverage is made at build time, packs and the network's index merge by key, `docs/OWNERS.md` lists who owns what, and only the ideas stream edits this file and `docs/IDEAS.md` (each stream writes `docs/streams/<stream>.md`). Next: rebalance the shards as their minutes drift; the golden views job as its own non-blocking workflow.
+- *Suggested:* at the first release, make the Pages publish wait for the Check run on `main`.
+- *Suggested:* if Actions minutes run short (the repository is private), run only the groups a push can break on `stream/**` (`tools/check.mjs --changed`) and everything on the coordinator's branch.
 
 ## The owner's answers
 

@@ -11,9 +11,9 @@ import { GROUND, groundColours, groundDefaults, type GroundColours } from './lan
 import type { Land } from '../sim/land.ts';
 
 type StyleAt = (x: number, z: number) => BuildStyle;
-type GradeAt = (x: number, z: number) => { warmth: number; colour: number; haze?: number };
+type GradeAt = (x: number, z: number) => { warmth: number; colour: number; haze?: number; sun?: number; shadow?: number };
 type LandAt = (x: number, z: number, y?: number) => Land;
-interface Target { doors: THREE.Color[]; frame: THREE.Color; shutters: THREE.Color[]; share: number; boxes: number; flowers: THREE.Color[]; warmth: number; haze: number; ground: GroundColours }
+interface Target { doors: THREE.Color[]; frame: THREE.Color; shutters: THREE.Color[]; share: number; boxes: number; flowers: THREE.Color[]; warmth: number; haze: number; sun: number; shadow: number; ground: GroundColours }
 
 /** The window boxes' season: full from May to September, a few evergreen ones in winter. */
 const boxSeason = (month: number) => (month >= 5 && month <= 9 ? 1 : month === 4 || month === 10 ? 0.5 : 0.15);
@@ -23,7 +23,7 @@ export class RegionLook {
   private target: Target | null = null;
   private last = -1e9; private key = '';
   private def = facadeDefaults();
-  constructor(private styleAt: StyleAt, private gradeAt: GradeAt, private month: number, private look: { warmth: number; haze: number }, private landAt?: LandAt) { groundDefaults(); }
+  constructor(private styleAt: StyleAt, private gradeAt: GradeAt, private month: number, private look: { warmth: number; haze: number; sun: number; shadow: number }, private landAt?: LandAt) { groundDefaults(); }
   private targetAt(x: number, z: number, y?: number): Target {
     const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}_${y === undefined ? '' : Math.round(y / 250)}`; let t = this.cache.get(k);
     if (!t) {
@@ -33,7 +33,7 @@ export class RegionLook {
         doors: [0, 1, 2, 3].map(i => col(c.doors?.[i], d.doors[i]!)), frame: col(c.frame, d.frame),
         shutters: [0, 1].map(i => col(c.shutterColours?.[i], d.shutters[i]!)), share: c.shutters ?? 0,
         boxes: (c.boxes ?? 0) * boxSeason(this.month), flowers: [0, 1].map(i => col(c.flowers?.[i], d.flowers[i]!)), warmth: this.gradeAt(x, z).warmth,
-        ground: groundColours(land), haze: 1,
+        ground: groundColours(land), haze: 1, sun: this.gradeAt(x, z).sun ?? 1, shadow: this.gradeAt(x, z).shadow ?? 1,
       };
       // the air: the region's, hazier in a hot dry summer, clearer in a cold spell
       t.haze = (this.gradeAt(x, z).haze ?? 1) * (1 + 0.3 * (land?.dry ?? 0)) * (1 - 0.12 * (land?.dormant ?? 0));
@@ -52,6 +52,7 @@ export class RegionLook {
     L.uFlowerA.value.lerp(t.flowers[0]!, a); L.uFlowerB.value.lerp(t.flowers[1]!, a);
     L.uShutters.value += (t.share - L.uShutters.value) * a; L.uBoxes.value += (t.boxes - L.uBoxes.value) * a;
     this.look.warmth += (t.warmth - this.look.warmth) * a; this.look.haze += (t.haze - this.look.haze) * a;
+    this.look.sun += (t.sun - this.look.sun) * a; this.look.shadow += (t.shadow - this.look.shadow) * a;
     // the ground: the region's and the season's grass, soil and far plots (src/render/land.ts)
     const G = GROUND, g = t.ground;
     G.uGrass.value.lerp(g.grass, a); G.uGrassLush.value.lerp(g.lush, a); G.uGrassDry.value.lerp(g.dry, a);
