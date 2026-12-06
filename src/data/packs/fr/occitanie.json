@@ -16,7 +16,7 @@
     "south"
   ],
   "density": {
-    "cutting": 0.3,
+    "cutting": 0.4,
     "wall": 0.18
   },
   "build": {

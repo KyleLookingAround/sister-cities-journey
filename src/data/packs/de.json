@@ -81,16 +81,16 @@
  "tags": [
   "de"
  ],
- "density": { "awning": 0.3, "neon": 0.3,
-  "cutting": 0.24,
+ "density": { "basket": 0.25, "column": 0.35, "big": 0.85, "awning": 0.3, "neon": 0.3,
+  "cutting": 0.34,
   "bridge": 0.72,
-  "terrace": 0.16,
+  "terrace": 0.24,
   "wall": 0.14,
   "hoarding": 0.85,
   "subway": 0.6,
   "shop": 0.8
  },
- "uses": { "awning": {"awning": 1}, "neon": {"neon": 1},
+ "uses": { "basket": {"basket": 1}, "column": {"column": 1}, "big": {"billboard": 1}, "awning": {"awning": 1}, "neon": {"neon": 1},
   "cutting": {
    "graffiti": 7,
    "phrase": 1,
@@ -239,9 +239,15 @@
   "plateText": "hall-ubahn-plate-text",
   "note": "A German U-Bahn's stations by reference: enamel wall panels, a coloured band and the name in white on blue, from memory."
  },
- "densityBy": {"student": 1.35, "canal": 1.2, "river": 1.15, "venue": 1.2, "heritage": 0.7, "church": 0.85, "wine": 0.7, "quiet": 0.55},
+ "densityBy": { "legalwall": 2, "streetart": 1.6,"student": 1.35, "canal": 1.2, "river": 1.15, "venue": 1.2, "heritage": 0.7, "church": 0.85, "wine": 0.7, "quiet": 0.55},
  "grade": {"warmth": 0, "colour": 1},
  "items": [
+  {"kind": "graffiti", "style": "piece", "title": "{writer}", "lines": ["{crew}"], "size": [3.4, 1.4], "tags": ["legalwall"], "weight": 8, "note": "A legal wall or hall of fame mapped in OSM: pieces, wall to wall."},
+  {"kind": "graffiti", "style": "piece", "title": "{crew}", "lines": ["{writer}"], "size": [3.4, 1.4], "tags": ["streetart"], "weight": 3, "note": "Near mapped street art."},
+  {"kind": "basket", "months": [5, 9], "palette": ["#d2232a", "#f25c9a", "#3f7a3a"], "note": "Geraniums."},
+  {"kind": "basket", "months": [10, 4], "palette": ["#7a3fb5", "#f2f0e6", "#2f5e2c"]},
+  {"kind": "column", "note": "A Litfaßsäule (an advertising column, Ernst Litfaß's idea of 1854), wrapped in the place's posters."},
+  {"kind": "billboard", "genre": "travel", "lines": ["mit der Bahn"], "tags": ["station"], "weight": 2.5, "note": "A 48-sheet travel poster on a platform for somewhere else on the network."},
   {"kind": "motif", "id": "cross-plus", "box": [100, 100], "paths": [{"d": "M36 8 L64 8 L64 36 L92 36 L92 64 L64 64 L64 92 L36 92 L36 64 L8 64 L8 36 L36 36 Z", "fill": 0}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
   {"kind": "awning", "palette": ["#7a1f24", "#f2efe6"], "weight": 1, "note": "A shop's striped awning."},
   {"kind": "awning", "palette": ["#2f4a3a", "#f2efe6"], "weight": 1},

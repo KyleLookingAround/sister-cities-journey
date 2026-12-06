@@ -113,16 +113,16 @@
  "tags": [
   "fr"
  ],
- "density": { "awning": 0.45, "neon": 0.3,
-  "cutting": 0.26,
+ "density": { "basket": 0.3, "big": 0.85, "awning": 0.45, "neon": 0.3,
+  "cutting": 0.36,
   "bridge": 0.72,
-  "terrace": 0.18,
+  "terrace": 0.26,
   "wall": 0.14,
   "hoarding": 0.85,
   "subway": 0.6,
   "shop": 0.8
  },
- "uses": { "awning": {"awning": 1}, "neon": {"neon": 1},
+ "uses": { "basket": {"basket": 1}, "column": {"column": 1}, "big": {"billboard": 1}, "awning": {"awning": 1}, "neon": {"neon": 1},
   "cutting": {
    "graffiti": 7,
    "phrase": 1.2,
@@ -250,9 +250,15 @@
    "size": 260
   }
  },
- "densityBy": {"student": 1.35, "canal": 1.2, "venue": 1.25, "market": 1.1, "heritage": 0.7, "church": 0.85, "wine": 0.75, "quiet": 0.55},
+ "densityBy": { "legalwall": 2, "streetart": 1.6,"student": 1.35, "canal": 1.2, "venue": 1.25, "market": 1.1, "heritage": 0.7, "church": 0.85, "wine": 0.75, "quiet": 0.55},
  "grade": {"warmth": 0.1, "colour": 1.05},
  "items": [
+  {"kind": "graffiti", "style": "piece", "title": "{writer}", "lines": ["{crew}"], "size": [3.4, 1.4], "tags": ["legalwall"], "weight": 8, "note": "A legal wall or hall of fame mapped in OSM: pieces, wall to wall."},
+  {"kind": "graffiti", "style": "piece", "title": "{crew}", "lines": ["{writer}"], "size": [3.4, 1.4], "tags": ["streetart"], "weight": 3, "note": "Near mapped street art."},
+  {"kind": "basket", "months": [5, 9], "palette": ["#d2232a", "#f25c9a", "#3f7a3a"], "note": "Geraniums."},
+  {"kind": "basket", "months": [10, 4], "palette": ["#7a3fb5", "#f2f0e6", "#2f5e2c"]},
+  {"kind": "column", "note": "A colonne Morris (Paris's dark green advertising column), wrapped in posters."},
+  {"kind": "billboard", "genre": "travel", "lines": ["en train"], "tags": ["station"], "weight": 2.5, "note": "A 48-sheet travel poster on a platform for somewhere else on the network."},
   {"kind": "motif", "id": "diamond", "box": [100, 100], "paths": [{"d": "M50 4 L84 50 L50 96 L16 50 Z", "fill": 0}, {"d": "M50 18 L74 50 L50 82 L26 50 Z", "stroke": 2, "w": 3, "alpha": 0.6}], "note": "Drawn for the game as simple vector shapes (no one else's artwork)."},
   {"kind": "awning", "palette": ["#c8102e", "#f2efe6"], "weight": 1, "note": "A shop's striped awning."},
   {"kind": "awning", "palette": ["#1f4a33", "#f2efe6"], "weight": 1},

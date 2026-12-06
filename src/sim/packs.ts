@@ -167,7 +167,7 @@ export interface Spot { tag: string; name?: string; lat: number; lon: number; os
 /** How far each map tag reaches from its spot, m (the rest: DEFAULT_REACH). */
 export const REACH: Record<string, number> = {
   football: 1300, rugby: 1000, cricket: 800, student: 900, canal: 180, river: 250, brewery: 600, wine: 900, market: 450,
-  pub: 160, venue: 700, terrace: 140, heritage: 350, museum: 400, church: 200, allotment: 160, park: 250, shopping: 500, chippy: 250,
+  pub: 160, venue: 700, terrace: 140, streetart: 150, legalwall: 120, heritage: 350, museum: 400, church: 200, allotment: 160, park: 250, shopping: 500, chippy: 250,
 };
 const DEFAULT_REACH = 300;
 
@@ -440,6 +440,8 @@ export interface Decal {
   kind: string; style: string; lines: string[]; palette: string[]; motif: string | null; size: [number, number]; id: string; lang: string;
   /** A poster's design (its genre and style); a graffiti piece's crew hand. */
   design?: Design; hand?: string;
+  /** What a compound decal is painted from (a Litfaßsäule's posters round it). */
+  parts?: Decal[];
 }
 const SIZES: Record<string, [number, number]> = { poster: [1.0, 1.5], graffiti: [2.4, 1.0], mural: [4, 2.4], phrase: [2.2, 0.6], sticker: [0.3, 0.3], billboard: [6, 3] };
 
