@@ -6,12 +6,13 @@
 // lines (waterway=*, not culverted) as W lines, so water mapped only as a line shows and the bridges have something to
 // span; and its level crossings (railway=level_crossing, crossing, tram_level_crossing on the line's own tracks) as
 // `crossing` features of the corridors, with the road's line, width and barriers, so the page lays the road across the
-// rails, the barriers and the lights by country.
+// rails, the barriers and the lights by country. And the sea, which the map draws only as its coastline: closed against
+// each square's edge into areas of sea (tools/line/coast.mjs), with the beaches, sea walls, breakwaters and cliffs.
 // Fetched through Overpass (the public mirror at maps.mail.ru, OVERPASS_URL to change it; one query a 4 km block, cached
 // in data/raw/junctions-<region>/), as tools/line/bounds.mjs does.
 //    node tools/line/junctions.mjs --line <id> [--line ...] [--upload]   a hosted set, read from where it's hosted (its
 //                                                                      manifest's worldDir); with --upload put in Supabase
-//                                                                      Storage under <line>/world-junctions/ and the
+//                                                                      Storage under <line>/world-coast/ and the  
 //                                                                      manifest pointed there (the folder before left)
 //    node tools/line/junctions.mjs --all [--upload]                     every line in data/lines/, and the bundled sets
 //    node tools/line/junctions.mjs --bundled                            the bundled sets (src/data/world, src/data/regions/*/world)
@@ -23,10 +24,11 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { BUCKET, PUBLIC, put } from './storage.mjs';
 import { clipLine, simplify, pointsCode } from './barriers.mjs';
+import { chains, clipRing, coastKind, coastQuery, inSea, seaAreas } from './coast.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2), opts = n => args.flatMap((a, i) => a === n ? [args[i + 1]] : []);
-const SQ = 1000, BLOCK = 4, POOL = 4, DIR = 'world-junctions';
+const SQ = 1000, BLOCK = 4, POOL = 4, DIR = 'world-coast';
 const OVERPASS = process.env.OVERPASS_URL ?? 'https://maps.mail.ru/osm/tools/overpass/api/interpreter';
 const UA = 'window-seat world builder (a passenger journey simulator; polite, cached)';
 const net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
@@ -52,6 +54,11 @@ export const bridgeLine = (b, si, sj) => 'Q' + num(b.w * 2, 1) + num(b.layer + 1
 /** Another bridge's J line: its kind (r a railway, w an aqueduct), width every 0.5 m, layer (+10) and whole line. */
 export const otherLine = (b, si, sj) => 'J' + b.kind + num(b.w * 2, 1) + num(b.layer + 10, 1) + num(Math.min(b.pts.length, 8099), 2) + pointsCode(b.pts.slice(0, 8099), si, sj);
 /** A waterway's W line: its kind, width every 0.5 m, and its line clipped to the square and 20 m round it. */
+/** A cover area's A line: its class and ring. */
+export const areaLine = (cls, ring, si, sj) => 'A' + cls + num(Math.min(ring.length, 8099), 2) + pointsCode(ring.slice(0, 8099), si, sj);
+/** A coast line's K line: its kind (w a sea wall, b a breakwater or groyne, c a cliff), width every 0.5 m, and its line
+ *  clipped to the square and 20 m round it. */
+export const coastLine = (c, si, sj) => 'K' + c.kind + num(c.w * 2, 1) + num(Math.min(c.pts.length, 8099), 2) + pointsCode(c.pts.slice(0, 8099), si, sj);
 export const waterwayLine = (w, si, sj) => 'W' + w.kind + num(w.w * 2, 1) + num(Math.min(w.pts.length, 8099), 2) + pointsCode(w.pts.slice(0, 8099), si, sj);
 
 /** A square's bridged roads (each whole, in the square its middle is in) and waterways (clipped), from ways `{ tags, pts }`. */
@@ -127,6 +134,45 @@ async function blockData(region, F, bi, bj) {
   blocks.set(key, p); return p;
 }
 
+// ---- the coast (tools/line/coast.mjs), a block a query as above, cached in data/raw/coast-<region>/ ----
+const coasts = new Map();
+async function coastData(region, F, bi, bj) {
+  const key = `${region}:${bi}_${bj}`; if (coasts.has(key)) return coasts.get(key);
+  const p = (async () => {
+    const dir = join(root, 'data/raw', `coast-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
+    let data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+    if (!data) {
+      const m = 60, [n, w] = F.toLatLon(bi * BLOCK * SQ - m, bj * BLOCK * SQ - m), [s, e] = F.toLatLon((bi + 1) * BLOCK * SQ + m, (bj + 1) * BLOCK * SQ + m);
+      data = await overpass(coastQuery(`${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}`));
+      writeFileSync(file, JSON.stringify(data));
+    }
+    const out = [];
+    const g = geom => geom.map(q => F.toGame(q.lat, q.lon)), k = q => `${q.lat.toFixed(7)},${q.lon.toFixed(7)}`;
+    for (const e of data.elements) {
+      const t = e.tags ?? {}, c = coastKind(t); if (!c) continue;
+      if (e.type === 'way' && e.geometry?.length >= 2) out.push({ id: `w${e.id}`, tags: t, c, pts: g(e.geometry), a: k(e.geometry[0]), b: k(e.geometry[e.geometry.length - 1]) });
+      else if (e.type === 'relation' && c.area) for (const m of e.members ?? []) if (m.type === 'way' && m.role === 'outer' && m.geometry?.length >= 4) out.push({ id: `r${e.id}w${m.ref}`, tags: t, c, pts: g(m.geometry) });
+    }
+    return out;
+  })();
+  coasts.set(key, p); return p;
+}
+/** A square's sea (and islands), beaches and coast lines from the coast's ways round it. */
+export function squareCoast(ways, si, sj) {
+  const x0 = si * SQ - 20, z0 = sj * SQ - 20, x1 = (si + 1) * SQ + 20, z1 = (sj + 1) * SQ + 20;
+  const coast = chains(ways.filter(w => w.c.kind === 'coast').map(w => ({ ...w, pts: simplify(w.pts, 0.8) })));
+  let { sea, land } = seaAreas(coast, x0, z0, x1, z1);
+  // no coast across the box: all sea or all land by the nearest coast's side
+  if (!sea.length && !land.length) { if (inSea(coast, (x0 + x1) / 2, (z0 + z1) / 2)) sea = [[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]]; }
+  else if (!sea.length && land.length) sea = [[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]];
+  const sand = [], lines = [];
+  for (const w of ways) {
+    if (w.c.area) { if (w.pts.length >= 4) { const r = clipRing(simplify(w.pts, 0.8).slice(0, -1), x0, z0, x1, z1); if (r.length >= 3) sand.push(r); } }
+    else if (w.c.kind !== 'coast') for (const part of clipLine(w.pts, x0, z0, x1, z1)) lines.push({ kind: w.c.kind, w: Math.min(30, widthOf(w.tags, w.c.w)), pts: simplify(part, 0.6) });
+  }
+  return { sea, land, sand, lines };
+}
+
 /** One square's text with its bridged roads and waterways from data, and what was added. */
 async function remake(key, text, region, F) {
   const [si, sj] = key.split('_').map(Number), lines = text.split('\n'), head = JSON.parse(lines[0]);
@@ -137,11 +183,19 @@ async function remake(key, text, region, F) {
   for (const [di, dj] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const bi = Math.floor((si + di) / BLOCK), bj = Math.floor((sj + dj) / BLOCK); if (bi !== Math.floor(si / BLOCK) || bj !== Math.floor(sj / BLOCK)) more.push(...(await blockData(region, F, bi, bj)).ways); }
   const seen = new Set(near.map(w => w.id)), all = [...near, ...more.filter(w => !seen.has(w.id) && (seen.add(w.id), true))];
   const { bridges, waters, others } = squareJunctions(all, si, sj);
-  const keep = lines.slice(1).filter(l => l && l[0] !== 'Q' && l[0] !== 'W' && l[0] !== 'J');
-  const out = [...keep, ...bridges.map(b => bridgeLine(b, si, sj)), ...others.map(b => otherLine(b, si, sj)), ...waters.map(w => waterwayLine(w, si, sj))];
+  // the coast: the square's block and the eight round it (a chain through the square is whole in its block's answer;
+  // the neighbours give the nearest coast for a square no coast crosses)
+  const cw = new Map(); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const w of await coastData(region, F, Math.floor(si / BLOCK) + di, Math.floor(sj / BLOCK) + dj)) cw.set(w.id, w);
+  const co = squareCoast([...cw.values()], si, sj);
+  const keep = lines.slice(1).filter(l => l && l[0] !== 'Q' && l[0] !== 'W' && l[0] !== 'J' && l[0] !== 'K' && !/^A[uln]/.test(l));
+  // the sea first and the islands cut out of it (the land's own cover paints over), the beaches after the rest
+  const out = [...co.sea.map(r => areaLine('u', r, si, sj)), ...co.land.map(r => areaLine('l', r, si, sj)), ...keep, ...co.sand.map(r => areaLine('n', r, si, sj)), ...co.lines.map(c => coastLine(c, si, sj)),
+    ...bridges.map(b => bridgeLine(b, si, sj)), ...others.map(b => otherLine(b, si, sj)), ...waters.map(w => waterwayLine(w, si, sj))];
   head.v = Math.max(+(head.v ?? 2), 3);
   head.junctions = `${bridges.length} roads on bridges, ${others.length} railway bridges and aqueducts, and ${waters.length} waterways from OSM (through Overpass) by tools/line/junctions.mjs`;
-  return { text: [JSON.stringify(head), ...out].join('\n') + '\n', bridges: bridges.length, waters: waters.length };
+  if (co.sea.length || co.sand.length || co.lines.length) head.coast = `the sea from OSM's coastline (${co.sea.length} areas, ${co.land.length} islands), ${co.sand.length} beaches and ${co.lines.length} sea walls, breakwaters and cliffs, by tools/line/coast.mjs`;
+  else delete head.coast;
+  return { text: [JSON.stringify(head), ...out].join('\n') + '\n', bridges: bridges.length, waters: waters.length, sea: co.sea.length };
 }
 
 async function pool(items, fn) { let i = 0; await Promise.all(Array.from({ length: POOL }, async () => { while (i < items.length) { const k = items[i++]; await fn(k); } })); }
@@ -149,14 +203,14 @@ const byBlock = keys => [...keys].sort((a, b) => { const [ai, aj] = a.split('_')
 
 async function runSet(name, region, keys, read, write) {
   const O = net.regions[region]?.origin; if (!O) throw new Error(`no region ${region}`);
-  const F = frame(O); let done = 0, nb = 0, nw = 0; const t0 = Date.now();
+  const F = frame(O); let done = 0, nb = 0, nw = 0, ns = 0; const t0 = Date.now();
   keys = byBlock(keys);
   await pool(keys, async key => {
     const text = await read(key); if (text == null) return;
-    const r = await remake(key, text, region, F); write(key, r.text); nb += r.bridges; nw += r.waters;
+    const r = await remake(key, text, region, F); write(key, r.text); nb += r.bridges; nw += r.waters; if (r.sea) ns++;
     if (++done % 25 === 0) process.stdout.write(` ${done}/${keys.length}`);
   });
-  console.log(`\n${name}: ${nb} roads on bridges, ${nw} waterways from OSM; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  console.log(`\n${name}: ${nb} roads on bridges, ${nw} waterways from OSM, the sea in ${ns} squares; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
 
 // ---- the corridors' level crossings ----
@@ -221,7 +275,7 @@ async function runLine(line, upload) {
   const gz = keys.reduce((a, k) => a + gzipSync(after.get(k)).length, 0);
   man.url = `${PUBLIC}/${line}`; man.worldDir = DIR;
   if (man.fineBytes != null) { man.bytes = man.fineBytes + bytes; man.gzip = man.fineGzip + gz; }
-  man.note = `${man.note ?? ''}`.replace(/ Roads on bridges.*$/, '') + ` Roads on bridges and waterways from OSM (tools/line/junctions.mjs), served from ${DIR}/ (before: ${from}/).`;
+  man.note = `${man.note ?? ''}`.replace(/ Roads on bridges.*$/, '') + ` Roads on bridges, waterways and the sea from OSM (tools/line/junctions.mjs, tools/line/coast.mjs), served from ${DIR}/ (before: ${from}/).`;
   writeFileSync(manFile, JSON.stringify(man) + '\n');
   if (man.fineBytes != null) rec.sizes = { ...(rec.sizes ?? {}), bytes: man.bytes, gzip: man.gzip };
   writeFileSync(join(root, 'data/lines', line + '.json'), JSON.stringify(rec, null, 1) + '\n');
