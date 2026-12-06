@@ -232,6 +232,7 @@ Everywhere the train passes should feel lived in, by rule from the data, the tim
 - **Stories as templates** (6 December 2026, relayed by the coordinator): "it should be easy to write stories as a template, there's essentially a script with some choices" (`docs/IDEAS.md`, Story mode, Written as a template).
 - **Complex stories, checked** (6 December 2026, relayed by the coordinator): "but still allow complex stories and a way to know if there's plot holes or if it makes sense" (`docs/IDEAS.md`, Story mode).
 - **A standing cast** (6 December 2026, relayed by the coordinator): "there could be characters that show up regardless of the story" (`docs/IDEAS.md`, Story mode).
+- **Funny one-liners** (6 December 2026, relayed by the coordinator): "some of them should be really funny and say some offhand one liners", so some of the standing cast speak in ordinary journeys (answers question 26 in part).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Streaming the journey (the owner, 30 November 2026)
@@ -267,5 +268,5 @@ Until answered, the work takes the default given.
 23. **Analytics on the page.** Is privacy-friendly page analytics (no cookies, no personal data) acceptable, with the saves still on the device? Default: not added until you say yes.
 24. **Stories tied to a journey or portable?** A story written for one named journey, or anchored to tags so it plays on any journey that matches (a sleeper, a tunnel, two hours)? Default: portable by tags, with a named journey for the pilot.
 25. **How much story checking before the pilot?** Default: the structure checks plus clue and knowledge checks; the timing, alibi and deducibility checks when a story needs them.
-26. **The standing cast in ordinary journeys: speak or only appear?** Default: they appear, with a line or two at most.
+26. **The standing cast in ordinary journeys: speak or only appear?** *Answered in part (6 December):* some, the funny ones, speak in offhand one-liners. Still open: how often? Default: at most one or two a journey, with a setting to turn chatter down or off.
 27. **Do they remember you?** Default: yes, kept on the device only.
