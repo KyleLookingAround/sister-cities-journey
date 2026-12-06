@@ -93,6 +93,8 @@ const HEDGE = 7, HEDGE_STEP = 10, HEDGE_WIDTH = 1.3;
 
 /** The real buildings, trees, hedges and cover, as the page draws them. */
 export class BuildingsLayer {
+  /** The passenger's line runs on the roads (a bus or a tram): the map's road bridges it runs along are drawn. */
+  onRoads = false;
   readonly group = new THREE.Group();
   readonly material = weathered(facadeMaterial());
   /** Leafy crowns, smooth and lit from above: a little darker underneath (crownMaterial). */
@@ -247,7 +249,7 @@ export class BuildingsLayer {
       let mx = 0, mz = 0; const n = pier.ring.length / 2; for (let k = 0; k < n; k++) { mx += pier.ring[k * 2]! / n; mz += pier.ring[k * 2 + 1]! / n; }
       if (Math.floor(mx / SQUARE) === si && Math.floor(mz / SQUARE) === sj) drawPier(b, pier.ring, pier.deck, (x, z) => h.heightAt(x, z));
     }
-    for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip);
+    for (const br of sq.bridges ?? []) drawBridge(b, br, (x, z) => h.heightAt(x, z), bridgeKind(br.w, this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges), skip, 'road', this.onRoads);
     for (const br of sq.others ?? []) { const st = this.styleAt?.(br.pts[0]!, br.pts[1]!).bridges; drawBridge(b, br, (x, z) => h.heightAt(x, z), br.kind === 'w' ? st?.water ?? 'stone' : st?.rail ?? 'steel', skip, br.kind === 'w' ? 'water' : 'ballast'); }
     return b.empty ? null : b.geometry();
   }
