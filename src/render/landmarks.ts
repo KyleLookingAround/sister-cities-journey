@@ -387,6 +387,14 @@ function approaches(ctx: LineCtx, k: Kit, C: XZ, R: XZ, T: XZ, from: number, top
 function cutting(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
   const plats = Object.values(ctx.route.places).flatMap(p => (p.platforms ?? []).map(q => (q.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)))).filter(o => o.length > 2);
   const clear = (x: number, z: number) => !plats.some(o => inPoly({ x, z }, o));
+  // the stations' ways in (their walkable corridors: a small station's ramp or stairs down from the road) pass through
+  // the wall, so it leaves them a gap
+  const ways = Object.values(ctx.route.places).flatMap(p => (p.walkable?.areas ?? []).filter(a => a.along).map(a => [ctx.xz(a.along![0][0], a.along![0][1]), ctx.xz(a.along![1][0], a.along![1][1])] as const));
+  const crossed = (a: XZ, b: XZ) => ways.some(([c, d]) => {
+    const rx = b.x - a.x, rz = b.z - a.z, sx = d.x - c.x, sz = d.z - c.z, den = rx * sz - rz * sx; if (Math.abs(den) < 1e-9) return false;
+    const t = ((c.x - a.x) * sz - (c.z - a.z) * sx) / den, u = ((c.x - a.x) * rz - (c.z - a.z) * rx) / den;
+    return t > -0.2 && t < 1.2 && u > -0.15 && u < 1.15;
+  });
   const step = 8;
   for (let s = f.from; s < f.to; s += step) {
     const p = ctx.mainPath.at(s + step / 2), [l, r] = ctx.formation(s + step / 2), rail = ctx.railY(p.x, p.z), W = { x: -p.dz, z: p.dx };
@@ -394,6 +402,7 @@ function cutting(ctx: LineCtx, f: FeatureDef, kitAt: KitAt): void {
       let o = o0; while (!clear(p.x + W.x * o, p.z + W.z * o) && Math.abs(o) < 40) o += dir * 0.5;
       if (o !== o0) o += dir * 0.8;
       const x = p.x + W.x * o, z = p.z + W.z * o, k = kitAt(x, z);
+      if (crossed({ x: x - p.dx * step / 2, z: z - p.dz * step / 2 }, { x: x + p.dx * step / 2, z: z + p.dz * step / 2 })) continue;
       k.brick.box(x, rail + 1.0, z, p.dx, p.dz, step + 0.05, 3.2, 0.45, 1 / BRICK_W);
       k.stone.box(x, rail + 2.66, z, p.dx, p.dz, step + 0.05, 0.12, 0.55);
     }

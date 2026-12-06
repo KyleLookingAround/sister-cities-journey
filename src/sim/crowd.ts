@@ -24,6 +24,9 @@ import crowdJson from '../data/crowd.json';
 
 export type Luggage = 'none' | 'bag' | 'rucksack' | 'suitcase' | 'bike' | 'pushchair';
 export type Role = 'npc' | 'player';
+/** m along the platform anyone waiting keeps from where the passenger waits (no one stands right in front of the camera). */
+const ME_CLEAR = 1.6;
+
 export const PHASES = ['arriving', 'waiting', 'to-door', 'queueing', 'boarding', 'aisle', 'stowing', 'sitting', 'seated', 'standing', 'rising', 'to-exit', 'alighting', 'leaving'] as const;
 export type CrowdPhase = typeof PHASES[number];
 
@@ -414,7 +417,9 @@ export class Crowd {
     const idle = Math.round(this.demand.loiterers * this.profile(stops[0]!.arr) * (0.6 + rand(g) * 0.8));
     for (let n = 0; n < idle; n++) {
       const tr = newTrip(0, -1, false, false, 0), use = this.uses[0]!, sd = sgn(stops[0]!.side);
-      const u = use.u0 + rand(g) * (use.u1 - use.u0), v = sd * (EDGE + 2 + rand(g) * 2.2);
+      let u = use.u0 + rand(g) * (use.u1 - use.u0); const v = sd * (EDGE + 2 + rand(g) * 2.2);
+      // (clear of the passenger, as those waiting for this train are)
+      const me = this.player ? this.player.door + 3.2 : NaN; if (Math.abs(u - me) < ME_CLEAR) u = me + (u < me ? -ME_CLEAR : ME_CLEAR);
       const p = new Path(-1, 0, 0, u, v, yawTo(rand(g) - 0.5, -sd), WALK).phase('waiting');
       p.mark(); p.until(1e6); tr.keys = p.keys; tr.show = -Infinity; tr.hide = Infinity;
       this.trips.push(tr);
@@ -516,9 +521,9 @@ export class Crowd {
         else if (r < 0.75 || fan) { const d = Math.floor(rand(g) * un.cars * nDoors); u = this.doorU(d) + (rand(g) - 0.5) * 3; v = sd * (EDGE + 1.1 + rand(g) * 1.2); }
         else { u = use.u0 + rand(g) * (use.u1 - use.u0); v = sd * (EDGE + 1.4 + rand(g) * 2.8); }
         u = Math.max(use.u0, Math.min(use.u1, u));
-        // not on top of the passenger, who waits a few metres along from their door
+        // not on top of the passenger, who waits a few metres along from their door: at least ME_CLEAR along from them
         const me = si === 0 && this.player ? this.player.door + 3.2 : NaN;
-        if (Math.abs(u - me) < 1.4) u = me + (u < me ? -1.4 : 1.4);
+        if (Math.abs(u - me) < ME_CLEAR) u = me + (u < me ? -ME_CLEAR : ME_CLEAR);
         const face = yawTo(rand(g) * 0.6 - 0.3, -sd);
         let p: Path;
         if (show < 0 && alterGo === null) { p = new Path(-1, 0, si, u, v, face, this.pace(tr)).phase('waiting'); p.mark(); tr.show = -Infinity; }
