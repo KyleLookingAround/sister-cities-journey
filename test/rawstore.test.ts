@@ -2,7 +2,8 @@
 // gzipped, and come back exactly; a text file the same, without the planes; each mirrored folder under data/raw/ has its
 // key under raw/ by its source's id and version (a region's folder name kept in it), and a folder that isn't mirrored
 // (Copernicus's 30 MB tiles, the country extracts) has none; every source names an open licence that lets it be passed
-// on, and its largest file is under the bucket's 2 MB; the attribution names every one.
+// on, and its largest file is under the bucket's 2 MB; each has a share of the budget, the EA's and OSM's the biggest;
+// the attribution names every one.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -38,4 +39,8 @@ test('every source is open-licensed, small enough for the bucket, and in the att
     assert.ok(text.includes(`raw/${s.id}/`) && text.includes(s.licence), s.id);
   }
   assert.ok(rs.BUDGET_MB <= 150);
+  // each source its own share, the shares within the 150 MB plan, the EA's and OSM's the biggest
+  const cap = (id: string) => rs.SOURCES.find((x: any) => x.id === id).capMB;
+  assert.ok(rs.SOURCES.every((x: any) => x.capMB > 0) && rs.SOURCES.reduce((a: number, x: any) => a + x.capMB, 0) <= 150);
+  assert.ok(cap('ea-lidar-dtm-1m') >= cap('meta-wri-chm-squares') && cap('osm') >= cap('meta-wri-chm-squares'));
 });
