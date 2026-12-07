@@ -46,9 +46,16 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-      - name: Behind the coordinator's branch?
+      - name: Behind the coordinator's branch, or in conflict with it?
         run: |
           git fetch -q --filter=blob:none origin "$COORDINATOR"
+          # a branch that doesn't merge cleanly won't land, however green: say so at the top, with the files
+          if ! out=$(git merge-tree --write-tree --name-only HEAD FETCH_HEAD 2>/dev/null); then
+            files=$(echo "$out" | sed -n '2,/^$/p' | grep -v '^$' | head -20 | tr '\n' ' ')
+            msg="This branch conflicts with $COORDINATOR in: $files. It won't land until you merge $COORDINATOR in and settle them (git fetch origin $COORDINATOR && git merge origin/$COORDINATOR)."
+            echo "::warning title=Conflicts with $COORDINATOR::$msg"
+            echo "**$msg**" >> "$GITHUB_STEP_SUMMARY"
+          fi
           behind=$(git rev-list --count HEAD..FETCH_HEAD -- src/)
           echo "### Base" >> "$GITHUB_STEP_SUMMARY"
           # a warning, not a block: a green branch lands if it merges cleanly however far behind (tools/land.mjs), and the

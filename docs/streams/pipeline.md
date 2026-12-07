@@ -19,7 +19,9 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 2. A weekly look back (`tools/retro.mjs`, the coordinator, 7 December): from main over 7 days, per stream and overall: commits, lines, the share that are fixes, hotspots, reverts and fixes within 48 hours of a landing, red full Checks and their causes, flaky checks, green-to-main time; and questions for the coordinator.
 3. A review pack per landing round (`tools/review-round.mjs`): each landing's diff summary by owning area, the risky parts first (sim and save shape, src/app, the service worker, backend calls, tools that write or delete stored data, loosened checks or budgets).
 4. Hold what can be held of the brief's "Fixing and finding" cheaply: e.g. a warning when a commit fixes src and touches no test or check.
-5. Then roadmap card R3, the Daily journey checked the day before.
+5. Conflicts that are avoidable by rule (the coordinator, 7 December): a golden reference JPEG re-accepted by two streams (a merge rule for `tools/golden/*.jpg` that takes either side and marks the view for the next Golden views run); rows added to the same docs table by two streams (a union merge, or one file per entry). Telling a stream it conflicts: done (its Check's summary and `tools/green.mjs` say so).
+6. Owners for the unowned files the repository map finds (about 160, mostly tools), proposed by area for the coordinator to confirm.
+7. Then roadmap card R3, the Daily journey checked the day before.
 
 ## Found
 

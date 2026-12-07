@@ -1,7 +1,8 @@
 // The Check workflow's verdict for one exact commit, in one line with the run's link, for a report to quote
 // (docs/STREAM-BRIEF.md): green, red, still running, or no run yet. Only the Check workflow's runs count (never Golden
 // views or any other), and only a run of that very commit, so a report can't point at an older or another branch's run.
-// Exit 0 only when green. Uses the gh CLI (REST).
+// Exit 0 only when green. A commit that wouldn't merge cleanly onto the coordinator's branch as last fetched gets "but
+// conflicts with … in <files>" added (it won't land until that's merged). Uses the gh CLI (REST).
 //   node tools/green.mjs [commit]     (HEAD unless given; a branch name or short hash works)
 import { execFileSync } from 'node:child_process';
 import { relative } from 'node:path';
@@ -38,6 +39,14 @@ if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url))
   try { sha = sh('git', ['rev-parse', '--verify', `${ref}^{commit}`]); }
   catch { try { sha = sh('git', ['rev-parse', '--verify', `origin/${ref}^{commit}`]); } catch { console.log(`no commit ${ref} here (fetch it first)`); process.exit(2); } }
   const v = verdict(sha);
-  console.log(v.line);
+  // and, for a stream branch's commit, whether it would merge cleanly onto the coordinator's branch as fetched here (one
+  // that doesn't won't land, however green)
+  let clash = '';
+  try {
+    const base = sh('git', ['rev-parse', '--verify', 'refs/remotes/origin/ccr-6f60bd2f-tyh2n9']);
+    try { sh('git', ['merge-tree', '--write-tree', '--name-only', base, sha]); }
+    catch (e) { const files = String(e.stdout ?? '').split('\n').slice(1).filter(Boolean).filter(l => !/^(Auto-merging|CONFLICT)/.test(l)).slice(0, 8); clash = `, but conflicts with ccr-6f60bd2f-tyh2n9 in ${files.join(' ') || 'some files'}: merge it in to land`; }
+  } catch { /* no coordinator branch fetched here */ }
+  console.log(v.line + clash);
   process.exit(v.state === 'green' ? 0 : 1);
 }
