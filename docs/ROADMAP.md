@@ -63,7 +63,7 @@ In order of value; each card names the area that owns it.
   - **cities**: big termini (Euston, Leeds, Paris Nord) as small halts; a terminus where trains reverse as one train (Leeds to Halifax, Glasgow to Mallaig)
   - **trams**: the Blackpool tram's front seat facing a panel and the tram on ballast; Métro stations as grey boxes; Supertram's livery; Westminster Bridge
   - **climate**: the white-out in the Albula's winter views
-  - **canopy**: a lone slab after Edale; hedgerow trees
+  - **canopy**: nothing open. The slab after Edale was a mapped dry-stone wall, fixed by the area review. The "bare open country" was Low quality skipping hedges; hedges now draw on Low too (about 10k more phone triangles, 2 to 7 fewer draw calls). Hedgerow trees, gates and stiles are done (7 December); junctions is uploading the 43 hosted lines' squares.
   - **skeleton-europe and cities**: bilingual names and Welsh announcements; the skeleton's zero-length last runs.
 - **Done when**: every open finding in `docs/streams/area-review.md` and `docs/streams/review-tools.md` is fixed or declined, and its golden view shows the fix.
 - *Suggested*: big junctions drawn at their real size at tier 0; the area review run automatically on every newly built line (line strips and golden views exist; the flagging is still to do); a check that every coastal line's sea is where OSM's coastline says; traffic lights and junctions for road traffic.
