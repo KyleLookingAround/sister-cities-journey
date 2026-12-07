@@ -41,14 +41,16 @@ const SIZES = [
 // the phone here; the desktop is its own group (perf-desktop.mjs), so each fits a CI shard
 export default async function (h) { await run(h, ['phone-low']); }
 
+const PAGE = 4;
 export async function run({ open, ok, side, slow }, names) {
-  await side(...SIZES.filter(([name]) => names.includes(name)).map(([name, vp, touch, quality]) => async () => {
+  // a page for each set of page flags (the 192, another journey) at each size, side by side (and shared out as the
+  // group's parts on CI, tools/check-plan.mjs PARTS)
+  const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
+  await side(...SIZES.filter(([name]) => names.includes(name)).flatMap(([name, vp, touch, quality]) => {
     const budget = BUDGET[name], list = Object.keys(budget);
-    // the moments that need page flags (the 192, another journey) on a page of their own
-    const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
-    for (const key of [...new Set(list.map(setup))]) {
+    // (at most PAGE moments a page, so the pages are near even and share out well)
+    return [...new Set(list.map(setup))].flatMap(key => { const all = list.filter(m => setup(m) === key); return Array.from({ length: Math.ceil(all.length / PAGE) }, (_, i) => [key, all.slice(i * PAGE, (i + 1) * PAGE)]); }).map(([key, here]) => async () => {
       const init = JSON.parse(key), way = init.way ?? (init.tier0 ? 'tier 0 mixed' : init.tier === 0 ? (init.osm === 0 ? 'tier 0' : 'tier 0 osm') : init.from) ?? (init.walkIn ? 'walk-in' : null);
-      const here = list.filter(m => setup(m) === key);
       const { ctx, page, errs } = await open(vp, { touch, dsf: 1, seed: 1, real: true });
       try {
         await page.evaluate(([k, q]) => localStorage.setItem(k, JSON.stringify({ quality: q })), [PREFS_KEY, quality]);
@@ -64,6 +66,6 @@ export async function run({ open, ok, side, slow }, names) {
         }
         ok(`perf: ${name}${way ? ' ' + way : ''} no page errors`, errs.length === 0, errs.join(' | '));
       } finally { await ctx.close(); }
-    }
+    });
   }));
 }

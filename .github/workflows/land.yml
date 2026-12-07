@@ -11,6 +11,10 @@ name: Land
 # sweeps up whatever else is ready, so a queued run that was replaced loses nothing.
 # The owner's off switch: the repository variable LAND (Settings, Secrets and variables, Actions, Variables): set it to
 # off and nothing lands; delete it or set it to on to land again. Runs by hand too (Actions, Land, Run workflow).
+# A Check run that Land started (with this workflow's token) starts no workflow when it ends (GitHub's rule against
+# runs starting runs), so a full Check on the coordinator branch starts Land itself from its last job, passing its
+# verdict (check.yml, job land); Land also sweeps on a push to the coordinator branch and every quarter of an hour, so
+# nothing ready waits for an unrelated Check to end.
 # GitHub runs this file as it is on main (the default branch) for every branch's Check, so a change here takes effect
 # once it reaches main.
 on:
@@ -18,6 +22,33 @@ on:
     workflows: [Check]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      branch:
+        description: The branch whose Check ended (empty for a sweep)
+        required: false
+        default: ''
+      sha:
+        description: Its commit
+        required: false
+        default: ''
+      conclusion:
+        description: How its Check ended (success, failure, cancelled)
+        required: false
+        default: ''
+      run:
+        description: That Check run's id (still finishing while Land starts)
+        required: false
+        default: ''
+      full:
+        description: Whether that Check ran every group (the nightly run)
+        required: false
+        default: 'false'
+  push:
+    branches: [ccr-6f60bd2f-tyh2n9]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+    # nightly: every group on the coordinator's branch (a round's own run checks only what changed since main)
+    - cron: '23 3 * * *'
 
 permissions:
   contents: write
@@ -45,12 +76,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LAND: ${{ vars.LAND }}
-          BRANCH: ${{ github.event.workflow_run.head_branch }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
-          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          BRANCH: ${{ github.event.workflow_run.head_branch || inputs.branch }}
+          SHA: ${{ github.event.workflow_run.head_sha || inputs.sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion || inputs.conclusion }}
+          RUN_ID: ${{ inputs.run }}
+          FULL: ${{ inputs.full }}
+          CRON: ${{ github.event.schedule }}
+          EVENT: ${{ github.event_name }}
         run: |
-          echo "### Land" >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ github.event_name }}" = workflow_run ]; then
+          echo "### Land ($EVENT)" >> "$GITHUB_STEP_SUMMARY"
+          # (a push to the coordinator branch: a moment for its own Check run to appear, so the sweep holds for it)
+          if [ "$EVENT" = push ]; then sleep 20; fi
+          if [ "$CRON" = '23 3 * * *' ]; then node tools/land.mjs nightly; exit 0; fi
+          if [ -n "$BRANCH" ] && [ -n "$SHA" ] && [ -n "$CONCLUSION" ]; then
             node tools/land.mjs run "$BRANCH" "$SHA" "$CONCLUSION"
           else
             node tools/land.mjs sweep

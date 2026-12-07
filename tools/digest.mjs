@@ -4,6 +4,9 @@
 // game's page colours (src/ui/styles/tokens.css), with:
 //   - what reached main since --since (yesterday by default): the commits on --ref (origin/main, else main), merges left
 //     out, grouped by the part of the game they touch most, and the What's new lines (src/data/whats-new/) since then
+//   - players' reports, new since the last digest (tools/reports.mjs)
+//   - the journey and station pages' count from the last build (build/pages-report.json)
+//   - the checks that were flaky since then, worst first (tools/flakes.mjs)
 //   - the golden views (tools/golden.mjs) whose references were taken again on main since then, before and after, from
 //     git; and, with a report from a run (--golden, build/golden/report.json if there is one), the views that run found
 //     changed and not yet taken
@@ -101,11 +104,31 @@ const streamFiles = (git('ls-tree', '--name-only', ref, 'docs/streams/') ?? '').
 const streams = streamFiles.map(f => {
   const text = atRef(f) ?? '', name = (text.match(/^#\s+(.+)$/m) ?? [, f.replace(/^.*\/|\.md$/g, '')])[1];
   const next = sectionOf(text, /next/i), status = sectionOf(text, /status/i);
-  return { name, file: f, status: status ? [firstSentences(status.split(/\n\s*\n/)[0].replace(/\n\s*(?:[-*]|\d+\.)\s+/g, ' ').replace(/\s*\n\s*/g, ' ').trim(), 2)] : [], next: next ? itemsOf(next).slice(0, 5).map(i => firstSentences(i, 3)) : [] };
+  // the roadmap cards it serves (its `Serves: R1, R3` line, docs/streams/README.md), shown beside its Next
+  const serves = (text.match(/^\s*\**Serves:?\**:?\s*(.+)$/mi)?.[1] ?? '').match(/\bR\d+\b/g) ?? [];
+  return { name, file: f, serves, status: status ? [firstSentences(status.split(/\n\s*\n/)[0].replace(/\n\s*(?:[-*]|\d+\.)\s+/g, ' ').replace(/\s*\n\s*/g, ' ').trim(), 2)] : [], next: next ? itemsOf(next).slice(0, 5).map(i => firstSentences(i, 3)) : [] };
 });
 const roadmap = atRef('docs/ROADMAP.md') ?? '';
 const roadmapNext = streams.length ? [] : itemsOf(sectionOf(roadmap, /^##\s+Next/) ?? '').map(s => firstSentences(s));
 const questions = itemsOf(sectionOf(roadmap, /open questions/i) ?? '');
+
+// ---- the checks that were flaky since then (tools/flakes.mjs: failed, then passed run once more), worst first ----
+let flaky = [];
+try { flaky = (await import('./flakes.mjs')).flakes(since); } catch { /* no gh here */ }
+
+// ---- players' reports ("Report a problem", tools/reports.mjs, the online stream's): new ones, or null where the backend
+// can't be reached from here, said so ----
+let reports;
+try { reports = await (await import('./reports.mjs')).digestHtml(); } catch { reports = undefined; }
+
+// ---- the journey and station pages' quality, from the last build's count (tools/pages/build.mjs, build/pages-report.json) ----
+let pages = null;
+try {
+  const r = JSON.parse(readFileSync(join(root, 'build/pages-report.json'), 'utf8')), per = r.perLanguage ?? {};
+  const listed = Object.values(r.byCountry ?? {}).reduce((a, c) => a + (c.listed ?? 0), 0), all = Object.values(r.byCountry ?? {}).reduce((a, c) => a + (c.journeys ?? 0), 0);
+  const top = Object.entries(r.reasons ?? {}).sort((a, b) => b[1] - a[1])[0];
+  pages = `${Object.values(per).reduce((a, n) => a + n, 0)} in the sitemap (${Object.entries(per).map(([l, n]) => `${l} ${n}`).join(', ')}); ${listed} of ${all} journeys listed${top ? `; the commonest reason one isn't: ${top[0]} (${top[1]})` : ''}`;
+} catch { /* no build here */ }
 
 // ---- the page ----
 const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -134,15 +157,21 @@ ${whatsNew.length ? `<section><h2>New for players</h2><ul class="new">${whatsNew
 
 <section><h2>What changed</h2>${commits.length ? areaOrder.map(a => { const cs = byArea.get(a); return `<h3>${a}<span class="count">${cs.length}</span></h3><ul>${cs.slice(0, 12).map(c => `<li>${md(c.subject)}</li>`).join('')}</ul>${cs.length > 12 ? `<details><summary>and ${cs.length - 12} more</summary><ul>${cs.slice(12).map(c => `<li>${md(c.subject)}</li>`).join('')}</ul></details>` : ''}`; }).join('') : '<p class="soft">Nothing reached main.</p>'}</section>
 
+${reports === undefined ? '' : `<section><h2>Players' reports${reports ? ` <span class="count">${(reports.match(/<li\b/g) ?? []).length}</span>` : ''}</h2>${reports ?? '<p class="soft">Reports not read here (no access to where they are kept).</p>'}</section>`}
+
 ${retaken.length || run?.shown.length ? `<section><h2>How it looks</h2>
 ${retaken.length ? `<p class="soft">Views whose reference was taken again on main (an intended change), before and after.</p>${retaken.map(v => `<h3>${esc(v.title)}</h3>${pair(v.before, v.after, 'After')}`).join('')}` : ''}
 ${run?.shown.length ? `<p class="soft">From the golden views run on ${esc(run.branch)} at ${esc(run.commit)} (${esc(run.made.slice(0, 10))}): changed and not yet taken as the reference${run.counts ? ` (${run.counts.changed ?? 0} changed, ${run.counts.slight ?? 0} slightly, ${run.counts.same ?? 0} the same)` : ''}.</p>${run.shown.map(v => `<h3>${esc(v.title)} <span class="count">${v.status}${v.share !== null ? `, ${v.share}% changed` : ''}</span></h3>${pair(v.before, v.after, 'Now')}`).join('')}` : ''}
 </section>` : ''}
 
 <section><h2>The streams: where they are, what's next</h2>
-${streams.length ? streams.map(s => `<h3>${md(s.name)}</h3>${s.status.length ? `<p class="soft">${s.status.map(md).join(' ')}</p>` : ''}${s.next.length ? `<ul>${s.next.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : '<p class="soft">No next steps written yet.</p>'}`).join('')
+${streams.length ? streams.map(s => `<h3>${md(s.name)}${s.serves.length ? ` <span class="count">${s.serves.map(esc).join(' · ')}</span>` : ''}</h3>${s.status.length ? `<p class="soft">${s.status.map(md).join(' ')}</p>` : ''}${s.next.length ? `<ul>${s.next.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : '<p class="soft">No next steps written yet.</p>'}`).join('')
   : `<p class="soft">From the roadmap's Next, in order (docs/ROADMAP.md).</p><ol>${roadmapNext.map(i => `<li>${md(i)}</li>`).join('')}</ol>`}
 </section>
+
+${pages ? `<section><h2>The journey and station pages</h2><p>${esc(pages)}.</p></section>` : ''}
+
+${flaky.length ? `<section><h2>Flaky checks</h2><p class="soft">Failed, then passed when run once more, since ${day(since)}: worst first. Each one's stream has been told.</p><ul>${flaky.slice(0, 10).map(f => `<li><code>${esc(f.group)}</code> ${esc(f.name)}<span class="count">${f.count}×</span></li>`).join('')}</ul></section>` : ''}
 
 <section><h2>Questions for you</h2><p class="soft">Until answered, the work takes the default given.</p><ol>${questions.map(q => `<li>${md(q)}</li>`).join('')}</ol></section>
 <p class="soft">Made by <code>node tools/digest.mjs --since ${since}</code> on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.</p>

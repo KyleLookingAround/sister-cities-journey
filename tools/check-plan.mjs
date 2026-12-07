@@ -2,6 +2,9 @@
 // Check workflow's plan job (.github/workflows/check.yml), which runs it with no build to pick the groups a stream push
 // can break and how many parallel jobs they need.
 //   node tools/check-plan.mjs [--changed <commit>] [--max <shards>] [--per <minutes>]
+// (a full run: every group in up to 16 shards of about 11 reference minutes, no single part longer, so the slowest shard
+// on a usual runner ends within about a quarter of an hour; a stream push in at most 8, so the stream branches' runs
+// leave room for each other: runners are shared, and 20 shards queued for 16 minutes in a busy hour, 7 December)
 // prints, for $GITHUB_OUTPUT: groups=<names, space-separated> shards=<n> matrix=<[1..n] as JSON> and a line on stderr.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -15,15 +18,28 @@ export const groups = readdirSync(join(root, 'tools/checks')).filter(f => f.ends
 // measures them (its MINUTES, each group's minutes on a CI runner divided by that runner's SLOW); update from it when
 // the shards drift out of balance. A group not listed counts as UNLISTED minutes (a new group is often a heavy one, and
 // one counted light can sink a shard: roads did) until its measured minutes are added.
-export const MINUTES = { aboard: 2.2, camera: 20.3, chain: 0.5, coverage: 0.6, crossing: 0.7, crowd: 0.6, europe: 5.1, fetch: 2, junctions: 1.7, layout: 8, 'layout-chrome': 3, 'layout-portrait': 5, life: 2.1, loading: 1, long: 10.3, menus: 5.4, online: 0.4, perf: 16, 'perf-desktop': 16, picker: 7.8, ride: 8.6, roads: 10, rules: 0.1, slice: 5.2, sound: 0.4, start: 3.5, stream: 8.4, tier0: 4.5, transit: 6.1, 'walk-in': 2.1, whatsnew: 2.5 };
+// (the most of the full runs on 7 December 2026)
+export const MINUTES = { aboard: 2.4, camera: 18.6, chain: 4.3, coverage: 1.1, crossing: 0.7, crowd: 0.8, europe: 8.7, fetch: 4, junctions: 1.3, layout: 8.8, 'layout-chrome': 3.2, 'layout-portrait': 4.4, life: 3, loading: 1.2, long: 10.6, menus: 4.7, online: 0.7, pages: 0.2, perf: 12.5, 'perf-desktop': 21.7, picker: 8.3, report: 1.3, ride: 3.1, roads: 13.4, rules: 0.1, seams: 7.4, slice: 6.7, sound: 0.7, start: 4, stream: 16.6, tier0: 5, transit: 6.5, 'walk-in': 1.7, whatsnew: 3.3 };
 export const UNLISTED = 8;
 export const minutes = g => MINUTES[g] ?? UNLISTED;
 
-/** Shards balanced by minutes, heaviest first onto the lightest shard: group → shard index (0-based). */
+// A heavy group can run as parts on different shards: part k of n runs every nth of its side-by-side pages (the k-th,
+// the k+n-th, ...; tools/check.mjs, side), and only part 1 runs what a group does outside side() (a group listed here
+// keeps its work inside side(), or guards the rest with `first`). A unit is a group, or a part of one: `camera#2`.
+export const PARTS = { 'perf-desktop': 3, perf: 2, camera: 3, stream: 2, roads: 2, europe: 2, picker: 2, transit: 2, slice: 2 };
+// a part's own minutes where its group's pages aren't even (from a run's summary, MINUTES as measured), else its share
+export const PART_MINUTES = { 'camera#1': 12.2, 'camera#2': 4.7, 'camera#3': 1.7, 'perf#1': 7.1, 'perf#2': 5, 'perf-desktop#1': 6.8, 'perf-desktop#2': 5.8, 'perf-desktop#3': 9.2, 'picker#1': 6.1, 'picker#2': 2.2, 'roads#1': 7.6, 'roads#2': 5.8, 'stream#1': 9, 'stream#2': 7.7, 'transit#1': 1.4, 'transit#2': 5.1 };
+export const units = list => list.flatMap(g => PARTS[g] ? Array.from({ length: PARTS[g] }, (_, i) => `${g}#${i + 1}`) : [g]);
+/** A unit's group and part: `camera#2` → ['camera', 2, 2]; `rules` → ['rules', 1, 1]. */
+export const unitOf = u => { const [g, k] = u.split('#'); return [g, Number(k) || 1, k ? PARTS[g] ?? 1 : 1]; };
+export const unitMinutes = u => PART_MINUTES[u] ?? (([g, , n]) => minutes(g) / n)(unitOf(u));
+
+/** Shards balanced by minutes, heaviest first onto the lightest shard: unit (a group, or a part of one) → shard index
+ *  (0-based). */
 export function assign(list, n) {
   const shardOf = new Map(), load = Array(n).fill(0);
-  for (const g of [...list].sort((a, b) => minutes(b) - minutes(a) || a.localeCompare(b))) {
-    const i = load.indexOf(Math.min(...load)); shardOf.set(g, i); load[i] += minutes(g);
+  for (const u of [...list].sort((a, b) => unitMinutes(b) - unitMinutes(a) || a.localeCompare(b))) {
+    const i = load.indexOf(Math.min(...load)); shardOf.set(u, i); load[i] += unitMinutes(u);
   }
   return shardOf;
 }
@@ -34,7 +50,7 @@ export function assign(list, n) {
 // workflow changed, or the commit can't be read (then it's a full run). Changes only to docs (docs/**, *.md) run no
 // browser group at all: the rules, the tests and the build are enough for them.
 export const ALWAYS = new Set(['perf', 'perf-desktop', 'ride', 'slice', 'start']);
-const SETS = {
+export const SETS = {
   '@page': ['src/main.ts', 'index.html', 'src/ui/**', 'src/app/**', 'src/render/scene.ts', 'src/render/pick.ts', 'src/render/palette.ts', 'vite.config.ts', 'public/**'],
   '@sim': ['src/sim/**', 'src/data/network/**'],
 };
@@ -47,24 +63,31 @@ export function select(since) {
   let files;
   try { files = execFileSync('git', ['diff', '--name-only', ...(since.includes('..') ? [since] : [since, 'HEAD'])], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean); }
   catch { return { selected: null, files: null, why: `can't read ${since}: every group` }; }
-  if (files.some(f => EVERYTHING.includes(f))) return { selected: null, files, why: `the harness or the build changed: every group` };
-  if (files.every(f => DOCS.test(f))) return { selected: new Set(), files, why: `only docs changed: no browser group` };
-  const selected = new Set(groups.filter(g => {
-    if (ALWAYS.has(g) || files.includes(`tools/checks/${g}.mjs`)) return true;
+  const selected = groupsFor(files);
+  return { selected, files, why: selected === null ? `the harness or the build changed: every group` : !selected.size ? `only docs changed: no browser group` : `${files.length} files changed` };
+}
+
+/** The groups a list of changed files can break (each group's Covers: line, plus ALWAYS unless `always` is false), or
+ *  null for every group (the harness or the build changed); none for docs alone. */
+export function groupsFor(files, { always = true } = {}) {
+  if (files.some(f => EVERYTHING.includes(f))) return null;
+  if (files.every(f => DOCS.test(f))) return new Set();
+  return new Set(groups.filter(g => {
+    if ((always && ALWAYS.has(g)) || files.includes(`tools/checks/${g}.mjs`)) return true;
     const line = readFileSync(join(root, 'tools/checks', g + '.mjs'), 'utf8').split('\n').find(l => /^\/\/ Covers:/.test(l));
     if (!line) return true;
     const pats = line.replace(/^\/\/ Covers:/, '').trim().split(/\s+/).flatMap(w => SETS[w] ?? [w]).map(glob);
     return files.some(f => pats.some(p => p.test(f)));
   }));
-  return { selected, files, why: `${files.length} files changed` };
 }
 
-/** How many shards a list needs: about `per` reference minutes each, at most `max`, at least one. */
-export const shardsFor = (list, max = 10, per = 15) => list.length ? Math.max(1, Math.min(max, Math.ceil(list.reduce((s, g) => s + minutes(g), 0) / per))) : 0;
+/** How many shards a list of groups needs: about `per` reference minutes each (its parts shared out), at most `max`,
+ *  at least one, and never more than it has units. */
+export const shardsFor = (list, max = 16, per = 11) => list.length ? Math.max(1, Math.min(max, units(list).length, Math.ceil(list.reduce((s, g) => s + minutes(g), 0) / per))) : 0;
 
 if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === '') {
   const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
-  const since = opt('--changed'), max = Number(opt('--max') ?? 10), per = Number(opt('--per') ?? 15);
+  const since = opt('--changed'), max = Number(opt('--max') ?? 16), per = Number(opt('--per') ?? 11);
   const s = since ? select(since) : { selected: null, why: 'every group' };
   const list = s.selected ? groups.filter(g => s.selected.has(g)) : groups;
   const n = shardsFor(list, max, per);

@@ -43,6 +43,8 @@ jobs:
         env:
           # the network's data is large now: the build needs more than Node's usual 2 GB heap
           NODE_OPTIONS: --max-old-space-size=12288
+      # which build this is, for the smoke check after the publish (tools/smoke.mjs)
+      - run: echo "{\"commit\":\"$GITHUB_SHA\",\"built\":\"$(date -u +%Y-%m-%dT%H:%MZ)\"}" > dist/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -57,6 +59,34 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # the live site once it's published: this commit served, the page loads, the default journey starts and moves
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - id: pw-version
+        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      - run: npx playwright install --with-deps chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+      - run: npx playwright install-deps chromium
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+      - name: Smoke check of the live site
+        run: node tools/smoke.mjs "${{ needs.deploy.outputs.page_url }}" "$GITHUB_SHA"
