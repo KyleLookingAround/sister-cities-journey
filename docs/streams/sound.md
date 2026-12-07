@@ -24,3 +24,11 @@ The soundscape (`src/render/soundscape/`, `src/render/sound.ts`, `src/data/sound
 ## Suggestions
 
 - A simple mix in the settings (Train, Station, Weather, People, Announcements), once Calm and Full sound right.
+
+## Process
+
+1. **Waiting on CI by hand.** Every session writes its own polling loop to wait for its Check run (a monitor re-armed every 30 minutes, about 40 minutes for a full run), and often re-reads job lists to find which shard failed. Proposal: `node tools/green.mjs <sha> --wait` (pipeline's tool) blocks until the Check is done, then prints the verdict line and, when red, each failing check with its detail from the summary artifact. One background command per push instead of hand-made loops and log digging. Cost: a few dozen lines in green.mjs; nothing changes in CI.
+2. **One message, twelve sends.** A rule change goes to every stream as twelve identical send_message calls (twice today), and a session restarted later never sees it. Proposal: a short dated log of process changes at the top of `docs/STREAM-BRIEF.md` ("What changed for you", newest first, a line each), read at session start like the project notes, with the session directory beside it. A change is one commit plus one line to the coordinator. Cost: keeping it pruned (a week's worth).
+3. **A hook asking to re-author every commit.** Every turn that commits, a stop hook asks to re-author commits as another name and email, against the project notes, and sessions spend a reply refusing it (dozens of times today). Proposal: the owner removes or changes that hook in the environment's settings (it isn't in the repository). Saves a reply a turn and the risk that a session obeys it. Cost: none.
+
+**What the repository map should answer** for a path: its owner (docs/OWNERS.md), the check groups whose `Covers:` match it and so run when it changes (`tools/check-plan.mjs` already computes this), the tests that import it, the docs and decisions that name it, and what imports it.
