@@ -60,16 +60,22 @@ export function select(since) {
   let files;
   try { files = execFileSync('git', ['diff', '--name-only', ...(since.includes('..') ? [since] : [since, 'HEAD'])], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean); }
   catch { return { selected: null, files: null, why: `can't read ${since}: every group` }; }
-  if (files.some(f => EVERYTHING.includes(f))) return { selected: null, files, why: `the harness or the build changed: every group` };
-  if (files.every(f => DOCS.test(f))) return { selected: new Set(), files, why: `only docs changed: no browser group` };
-  const selected = new Set(groups.filter(g => {
-    if (ALWAYS.has(g) || files.includes(`tools/checks/${g}.mjs`)) return true;
+  const selected = groupsFor(files);
+  return { selected, files, why: selected === null ? `the harness or the build changed: every group` : !selected.size ? `only docs changed: no browser group` : `${files.length} files changed` };
+}
+
+/** The groups a list of changed files can break (each group's Covers: line, plus ALWAYS unless `always` is false), or
+ *  null for every group (the harness or the build changed); none for docs alone. */
+export function groupsFor(files, { always = true } = {}) {
+  if (files.some(f => EVERYTHING.includes(f))) return null;
+  if (files.every(f => DOCS.test(f))) return new Set();
+  return new Set(groups.filter(g => {
+    if ((always && ALWAYS.has(g)) || files.includes(`tools/checks/${g}.mjs`)) return true;
     const line = readFileSync(join(root, 'tools/checks', g + '.mjs'), 'utf8').split('\n').find(l => /^\/\/ Covers:/.test(l));
     if (!line) return true;
     const pats = line.replace(/^\/\/ Covers:/, '').trim().split(/\s+/).flatMap(w => SETS[w] ?? [w]).map(glob);
     return files.some(f => pats.some(p => p.test(f)));
   }));
-  return { selected, files, why: `${files.length} files changed` };
 }
 
 /** How many shards a list of groups needs: about `per` reference minutes each (its parts shared out), at most `max`,

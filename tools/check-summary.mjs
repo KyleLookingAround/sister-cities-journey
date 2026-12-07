@@ -1,10 +1,10 @@
 // The Check workflow's job summary (.github/workflows/check.yml), in Markdown on stdout: from the shards' results
 // (build/check/results-<i>.json, written by tools/check.mjs) and logs: whether it's green, each group with its shard,
 // minutes and passes, every failure with its detail, the perf numbers (the perf and long groups' draw calls and
-// triangles), the machine's speed per shard, and MINUTES as measured, to paste into tools/check-plan.mjs when the shards
+// triangles), the groups that were flaky (failed, then passed run once more), the machine's speed per shard, and MINUTES as measured, to paste into tools/check-plan.mjs when the shards
 // drift out of balance. The jobs' results come in FRESH, BUILD and BROWSER.
 //   node tools/check-summary.mjs [dir]    (dir: build/check)
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dir = process.argv[2] || 'build/check';
@@ -27,6 +27,15 @@ out.push(Object.entries(jobs).filter(([, v]) => v).map(([k, v]) => `${k}: **${v}
 const shards = new Set(runs.map(r => r.shard?.split('/')[0]));
 const missing = Array.from({ length: Math.max(10, ...runs.map(r => +(r.shard?.split('/')[1] ?? 0))) }, (_, i) => i + 1).filter(i => !shards.has(String(i)) && files.includes(`shard-${i}.log`));
 if (missing.length) out.push('', `Shards with no results (stopped before the end; see their logs): ${missing.join(', ')}`);
+
+// groups that failed and then passed when run once more (tools/check.mjs, RETRY): green, but named, and kept for the
+// daily digest's count per check (flaky.json, uploaded as the run's `flaky` artifact; tools/digest.mjs)
+const flaky = runs.flatMap(r => (r.flaky ?? []).map(f => ({ ...f, shard: r.shard ?? '' })));
+if (flaky.length) {
+  out.push('', '### Flaky', '', `Failed, then passed when run once more (the run is still green; each is counted in the daily digest and its owner told):`, '');
+  for (const f of flaky) out.push(`- **${esc(f.group)}${f.part ? ` (part ${f.part})` : ''}**, shard ${f.shard}: ${f.failed.map(c => esc(c.name) + (c.info ? ` — ${esc(c.info).slice(0, 160)}` : '')).join('; ')}`);
+  writeFileSync(join(dir, 'flaky.json'), JSON.stringify({ sha: process.env.GITHUB_SHA ?? null, branch: process.env.GITHUB_REF_NAME ?? null, run: process.env.GITHUB_RUN_ID ?? null, at: new Date().toISOString(), flaky }, null, 1) + '\n');
+}
 if (existsSync(join(dir, 'build.log'))) {
   const b = readFileSync(join(dir, 'build.log'), 'utf8').split('\n').filter(l => /^(FAIL|not ok|build:)|error TS\d+|# fail [1-9]/.test(l.trim()));
   if (b.length) out.push('', '### Rules, tests and build', '', ...b.slice(0, 20).map(l => '- `' + esc(l.trim()) + '`'));

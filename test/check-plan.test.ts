@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const plan: any = await import('../tools/check-plan.mjs');
+const TOOL = '../tools/check-plan.mjs';
+const plan: any = await import(TOOL);
 
 test('every unit on one shard, the shards near even', () => {
   for (const g of plan.groups) assert.ok(g in plan.MINUTES, `${g} has its measured minutes`);

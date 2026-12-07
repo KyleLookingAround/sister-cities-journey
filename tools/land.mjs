@@ -23,10 +23,12 @@
 //   node tools/land.mjs sweep                             step 2 then step 1 for whatever is ready
 //   --dry-run: say what would be done, push and start nothing (safe to run in a session)
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
-import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REPO, checkRuns, verdict } from './green.mjs';
+import { groupsFor } from './check-plan.mjs';
+import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 
 export const COORDINATOR = 'ccr-6f60bd2f-tyh2n9';
 const AUTHOR = { GIT_AUTHOR_NAME: 'KyleLookingAround', GIT_AUTHOR_EMAIL: 'KyleMck10@hotmail.com', GIT_COMMITTER_NAME: 'KyleLookingAround', GIT_COMMITTER_EMAIL: 'KyleMck10@hotmail.com' };
@@ -131,12 +133,54 @@ export function landRound(base, list) {
   return landed.map(l => l[0]);
 }
 
-/** For a full Check that ended red on a coordinator commit: which branches it brought in, all landed since main. */
-export function redRound(sha, conclusion = 'failure') {
+/** Which of the changes since main most likely turned a full Check red: each change ({ name, files }) with the failed
+ *  groups its files can reach (each group's Covers: line, tools/check-plan.mjs), most reached first; one that changed
+ *  the harness or the build reaches every group but ranks after one that reaches them by name. A failure in the build
+ *  (rules, tests, types) is reached by any change to code. */
+export function suspects(failed, changes) {
+  const fail = new Set(failed);
+  return changes.map(c => {
+    const g = groupsFor(c.files, { always: false }), code = c.files.some(f => !/^docs\/|\.md$/.test(f));
+    const hits = [...fail].filter(f => f === 'build' ? code : g === null || g.has(f));
+    return { ...c, hits, broad: g === null };
+  }).filter(c => c.hits.length).sort((a, b) => b.hits.length - a.hits.length || Number(a.broad) - Number(b.broad));
+}
+
+/** The groups that failed in a Check run (from its shards' results), and 'build' when the build job failed. */
+function failedGroups(run) {
+  const jobs = JSON.parse(gh('api', `repos/${REPO}/actions/runs/${run}/jobs?per_page=100`)).jobs;
+  const out = new Set(jobs.filter(j => j.name === 'build' && j.conclusion === 'failure').map(() => 'build'));
+  const arts = JSON.parse(gh('api', `repos/${REPO}/actions/runs/${run}/artifacts?per_page=100`)).artifacts.filter(a => /^check-\d+$/.test(a.name));
+  const tmp = mkdtempSync(join(tmpdir(), 'red-')), zip = join(tmp, 'a.zip');
+  try {
+    for (const a of arts) {
+      try {
+        writeFileSync(zip, execFileSync('gh', ['api', `repos/${REPO}/actions/artifacts/${a.id}/zip`], { maxBuffer: 1 << 28 }));
+        const names = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).split('\n').filter(n => /^results-\d+\.json$/.test(n));
+        for (const n of names) for (const g of JSON.parse(execFileSync('unzip', ['-p', zip, n], { encoding: 'utf8', maxBuffer: 1 << 28 })).groups) if (g.failed) out.add(g.group);
+      } catch { /* a shard with no results: its job's failure says so */ }
+    }
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+  return [...out];
+}
+
+/** For a full Check that ended red on a coordinator commit: which branches it brought in, all landed since main, and
+ *  which of them (or of the commits pushed by hand) most likely did it. */
+export function redRound(sha, conclusion = 'failure', run = process.env.RUN_ID) {
   fetch(COORDINATOR, 'main');
   const main = head('main');
-  const lands = git('log', '--first-parent', '--format=%s', `${main}..${sha}`).split('\n').map(l => l.match(/^Land (\S+) \((\w+)\)$/)).filter(Boolean).map(m => `${m[1]} ${m[2]}`);
-  return `RED full Check (${conclusion}) on ${COORDINATOR} ${short(sha)}: main stays at ${short(main)}. Landed since then: ${lands.length ? lands.join(', ') : 'nothing by Land (pushed by hand)'}`;
+  const line = git('log', '--first-parent', '--format=%H %s', `${main}..${sha}`).split('\n').filter(Boolean).map(l => [l.slice(0, 40), l.slice(41)]);
+  const lands = line.map(([, s]) => s.match(/^Land (\S+) \((\w+)\)$/)).filter(Boolean).map(m => `${m[1]} ${m[2]}`);
+  let blame = '';
+  if (!run && process.env.LAND_NO_DISPATCH) return `RED full Check (${conclusion}) on ${COORDINATOR} ${short(sha)}: main stays at ${short(main)}. Landed since then: ${lands.length ? lands.join(', ') : 'nothing by Land (pushed by hand)'}.`;
+  try {
+    run ||= checkRuns(sha).find(r => r.head_branch === COORDINATOR && r.status === 'completed' && r.conclusion !== 'success')?.id;
+    const failed = run ? failedGroups(run) : [];
+    const changes = line.map(([c, s]) => { const m = s.match(/^Land (\S+) \((\w+)\)$/); return { name: m ? `${m[1]} ${m[2]}` : `${short(c)} "${s.slice(0, 60)}" (pushed by hand)`, files: git('diff', '--name-only', `${c}^1`, c).split('\n').filter(Boolean) }; });
+    const sus = suspects(failed, changes);
+    if (failed.length) blame = ` Failed: ${failed.join(', ')}. ${sus.length ? `Most likely ${sus[0].name} (its changes reach ${sus[0].hits.join(', ')}${sus[0].broad ? ', through the harness or the build' : ''})${sus.length > 1 ? `; then ${sus.slice(1, 4).map(x => `${x.name} (${x.hits.join(', ')})`).join('; ')}` : ''}.` : 'None of the changes since main reaches those groups by their Covers lines: a flaky check, or one whose Covers line misses a file.'}`;
+  } catch (e) { blame = ` (couldn't read which groups failed: ${String(e.message).split('\n')[0]})`; }
+  return `RED full Check (${conclusion}) on ${COORDINATOR} ${short(sha)}: main stays at ${short(main)}. Landed since then: ${lands.length ? lands.join(', ') : 'nothing by Land (pushed by hand)'}.${blame}`;
 }
 
 /** Whatever is ready: main up to the newest coordinator commit with a green full Check; then, unless a full Check is

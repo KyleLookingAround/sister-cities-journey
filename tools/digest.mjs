@@ -4,6 +4,7 @@
 // game's page colours (src/ui/styles/tokens.css), with:
 //   - what reached main since --since (yesterday by default): the commits on --ref (origin/main, else main), merges left
 //     out, grouped by the part of the game they touch most, and the What's new lines (src/data/whats-new/) since then
+//   - the checks that were flaky since then, worst first (tools/flakes.mjs)
 //   - the golden views (tools/golden.mjs) whose references were taken again on main since then, before and after, from
 //     git; and, with a report from a run (--golden, build/golden/report.json if there is one), the views that run found
 //     changed and not yet taken
@@ -107,6 +108,10 @@ const roadmap = atRef('docs/ROADMAP.md') ?? '';
 const roadmapNext = streams.length ? [] : itemsOf(sectionOf(roadmap, /^##\s+Next/) ?? '').map(s => firstSentences(s));
 const questions = itemsOf(sectionOf(roadmap, /open questions/i) ?? '');
 
+// ---- the checks that were flaky since then (tools/flakes.mjs: failed, then passed run once more), worst first ----
+let flaky = [];
+try { flaky = (await import('./flakes.mjs')).flakes(since); } catch { /* no gh here */ }
+
 // ---- the page ----
 const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const today = new Date().toISOString().slice(0, 10);
@@ -143,6 +148,8 @@ ${run?.shown.length ? `<p class="soft">From the golden views run on ${esc(run.br
 ${streams.length ? streams.map(s => `<h3>${md(s.name)}</h3>${s.status.length ? `<p class="soft">${s.status.map(md).join(' ')}</p>` : ''}${s.next.length ? `<ul>${s.next.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : '<p class="soft">No next steps written yet.</p>'}`).join('')
   : `<p class="soft">From the roadmap's Next, in order (docs/ROADMAP.md).</p><ol>${roadmapNext.map(i => `<li>${md(i)}</li>`).join('')}</ol>`}
 </section>
+
+${flaky.length ? `<section><h2>Flaky checks</h2><p class="soft">Failed, then passed when run once more, since ${day(since)}: worst first. Each one's stream has been told.</p><ul>${flaky.slice(0, 10).map(f => `<li><code>${esc(f.group)}</code> ${esc(f.name)}<span class="count">${f.count}×</span></li>`).join('')}</ul></section>` : ''}
 
 <section><h2>Questions for you</h2><p class="soft">Until answered, the work takes the default given.</p><ol>${questions.map(q => `<li>${md(q)}</li>`).join('')}</ol></section>
 <p class="soft">Made by <code>node tools/digest.mjs --since ${since}</code> on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.</p>

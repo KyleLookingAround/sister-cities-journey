@@ -218,9 +218,12 @@ const wanted = u => !shard || shardOf.get(u) === shard[0] - 1;
 const ran = [];
 // calibrated before the first group, so every group's limit and waits are stretched alike (rules opens no browser)
 if (all.some(u => wanted(u) && u !== 'rules')) await getBrowser();
-for (const u of all) if (wanted(u)) {
-  const [g, k, n] = u.includes('#') ? unitOf(u) : [u, 1, 1];
-  const t0 = Date.now(); running = g; part = [k, n];
+// A unit with a failure runs once more at once (CHECK_RETRY=0 for none): if it then passes, it's flaky, not failed (the
+// run is green and the summary names it, with what failed the first time, build/check/results*.json `flaky`); if it
+// fails again, its second try's failures stand.
+const RETRY = process.env.CHECK_RETRY === '0' ? 0 : 1, flaky = [];
+async function attempt(u, g, k, n) {
+  running = g; part = [k, n];
   // a group that hangs fails by name after LIMIT (three times its minutes or its part's, ten at least) rather than
   // holding the shard until the job's own limit, which reports nothing
   const limit = Math.round(Math.max(10, 3 * (MINUTES[g] ?? UNLISTED) / n) * 60000 * SLOW);
@@ -228,16 +231,27 @@ for (const u of all) if (wanted(u)) {
   try { await Promise.race([late, (await import(pathToFileURL(join(root, 'tools/checks', g + '.mjs')).href)).default({ open, ok, side, root, out, url, SAVE_KEY, scale, first: k === 1, part: [k, n], get slow() { return SLOW; }, get browser() { return getBrowser(); } })]); }
   catch (e) { const msg = String(e && e.message || e).split('\n')[0].slice(0, 200); ok(`${g}${n > 1 ? ` (part ${k} of ${n})` : ''}: *`, false, 'the group stopped: ' + msg); }
   finally { clearTimeout(timer); }
-  const minutes = (Date.now() - t0) / 60000, mine = results.filter(r => r.group === g);
-  // (a part's own: what its group's earlier parts on this shard passed and failed taken off)
-  const earlier = ran.filter(r => r.group === g), sum = f => earlier.reduce((a, r) => a + r[f], 0);
-  ran.push({ group: g, ...(n > 1 ? { part: `${k}/${n}` } : {}), minutes: Math.round(minutes * 100) / 100, passed: mine.filter(r => r.pass).length - sum('passed'), failed: mine.filter(r => !r.pass).length - sum('failed') });
-  console.log(`-- ${u} took ${minutes.toFixed(1)} min`);
+}
+for (const u of all) if (wanted(u)) {
+  const [g, k, n] = u.includes('#') ? unitOf(u) : [u, 1, 1];
+  const t0 = Date.now(); let from = results.length, tries = 1;
+  await attempt(u, g, k, n);
+  let failedFirst = results.slice(from).filter(r => !r.pass);
+  if (failedFirst.length && RETRY) {
+    console.log(`-- ${u}: ${failedFirst.length} failed; running it once more`);
+    results.splice(from);
+    from = results.length; tries = 2;
+    await attempt(u, g, k, n);
+    if (results.slice(from).every(r => r.pass)) flaky.push({ group: g, ...(n > 1 ? { part: `${k}/${n}` } : {}), failed: failedFirst.map(r => ({ name: r.name, info: r.info.slice(0, 300) })) });
+  }
+  const minutes = (Date.now() - t0) / 60000, mine = results.slice(from);
+  ran.push({ group: g, ...(n > 1 ? { part: `${k}/${n}` } : {}), minutes: Math.round(minutes * 100) / 100, passed: mine.filter(r => r.pass).length, failed: mine.filter(r => !r.pass).length, ...(tries > 1 ? { tries, flaky: mine.every(r => r.pass) } : {}) });
+  console.log(`-- ${u} took ${minutes.toFixed(1)} min${tries > 1 ? (mine.every(r => r.pass) ? ', flaky: passed on its second try' : ', failed twice') : ''}`);
 }
 if (browser) await Promise.race([(await browser).close(), new Promise(r => setTimeout(r, 10000))]);
 server.close();
 const failed = results.filter(r => !r.pass).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
 // what ran, for CI's summary (tools/check-summary.mjs): build/check/results.json, or results-<i>.json for a shard
-writeFileSync(join(out, shard ? `results-${shard[0]}.json` : 'results.json'), JSON.stringify({ shard: shard ? shard.join('/') : null, slow: Math.round(SLOW * 100) / 100, calibrationMs, groups: ran, checks: results }, null, 1) + '\n');
+writeFileSync(join(out, shard ? `results-${shard[0]}.json` : 'results.json'), JSON.stringify({ shard: shard ? shard.join('/') : null, slow: Math.round(SLOW * 100) / 100, calibrationMs, groups: ran, flaky, checks: results }, null, 1) + '\n');
 process.exit(failed ? 1 : 0);

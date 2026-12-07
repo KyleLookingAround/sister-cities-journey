@@ -188,6 +188,13 @@ jobs:
           BUILD: ${{ needs.build.result }}
           BROWSER: ${{ needs.browser.result }}
         run: node tools/check-summary.mjs build/check >> "$GITHUB_STEP_SUMMARY"
+      # what was flaky in this run, for the daily digest's count per check (tools/digest.mjs)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flaky
+          path: build/check/flaky.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: All green?
         run: |
           for r in "${{ needs.fresh.result }}" "${{ needs.plan.result }}" "${{ needs.build.result }}" "${{ needs.browser.result }}"; do

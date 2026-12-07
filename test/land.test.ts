@@ -108,3 +108,22 @@ test('a full Check on the coordinator branch starts Land itself, and Land sweeps
     assert.equal(pickRunning([{ id: 7, head_sha: 'abc', status: 'completed' }], 'abc'), null, 'and none once it has ended');
   } finally { delete process.env.LAND_NO_DISPATCH; }
 });
+
+test('a red full Check names the change most likely to have done it', async () => {
+  process.env.LAND_NO_DISPATCH = '1';
+  try {
+    const { suspects } = await import(join(root, 'tools/land.mjs'));
+    const changes = [
+      { name: 'stream/docs 1111111', files: ['docs/streams/x.md'] },
+      { name: 'stream/camera 2222222', files: ['src/render/camera.ts'] },
+      { name: 'stream/harness 3333333', files: ['tools/check.mjs'] },
+      { name: 'stream/sound 4444444', files: ['src/sound/bells.ts', 'tools/checks/sound.mjs'] },
+    ];
+    const s = suspects(['camera'], changes);
+    assert.equal(s[0].name, 'stream/camera 2222222', 'the change whose files a failed group covers comes first');
+    assert.deepEqual(s.map((x: any) => x.name), ['stream/camera 2222222', 'stream/harness 3333333'], 'then one that changed the harness; docs and unrelated changes are left out');
+    assert.equal(suspects(['sound', 'camera'], changes).slice(0, 1).map((x: any) => x.hits.length)[0], 2, 'one reaching more of the failed groups comes first');
+    assert.deepEqual(suspects(['build'], changes).map((x: any) => x.name).sort(), ['stream/camera 2222222', 'stream/harness 3333333', 'stream/sound 4444444'], 'a failed build is reached by any code change');
+    assert.deepEqual(suspects([], changes), [], 'nothing failed, nobody named');
+  } finally { delete process.env.LAND_NO_DISPATCH; }
+});
