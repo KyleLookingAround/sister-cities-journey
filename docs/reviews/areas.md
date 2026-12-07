@@ -583,3 +583,20 @@ is in: **Central Pier's buildings, fixed** (`review-pier-blackpool-prom`, `-high
 tile on the iron piles, where there were three and four storey brick blocks. Still to come and to re-shoot when they
 land: junctions' 9fb5593 (a skeleton leg's sections waiting for the stretch under them: the trains on grass in Ireland,
 Greece, Croatia and Portugal) and trams' two tier-0 traffic golden views (2de251f).
+
+## Round 19 (7 December 2026)
+
+Nothing that changes how a region looks landed since round 18 (only the landing workflow and the roadmap), so the
+regions are skipped. Junctions' 9fb5593 (a skeleton leg's line sections wait for the stretch under them) was tried from
+its branch in a worktree before it lands, at 30% of each journey from alongside: **Dublin to Cork, Zagreb to Split and
+Lisbon to Porto have the train on its rails** now. **Athens to Thessaloniki** shows no train, a flat black band about
+15 m wide where it should be, with an overhead mast at its edge: sent to junctions. Trams' tier-0 traffic golden views
+(2de251f) haven't landed yet.
+
+After a second merge the same round (the first push was behind): world-on-device's tier-0 streaming landed (stretches
+wait for the heights under them, 8a46dd3; one set of map tiles, beaches, roads under bridges, car park aisles). On the
+coordinator's branch itself, without junctions' 9fb5593: **Dublin to Cork, Zagreb to Split and Lisbon to Porto have the
+train on its rails**, and **Athens to Thessaloniki at 30% is the train in its tunnel under a hillside**, the black band
+gone (the stretch now has its heights, so the ground stands over the bore). Took four golden references changed on purpose
+(Loch Eil's road and car park at tier 0, the Landwasser gorge twice, the Albula in snow); `rev-picc-platform` still left
+for slice-polish's re-render after the terrain fix.
