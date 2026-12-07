@@ -63,9 +63,9 @@ export default async function ({ open, ok, side }) {
           j.jumpToStep(j.steps().length - 1, -0.5); j.pause(false);
           return seen;
         });
-        const card = await page.waitForFunction(() => !!document.querySelector('.sheet:not(.gone) .arrived'), null, { timeout: 120000, polling: 500 }).then(() => true, () => false);
+        const card = await page.waitForFunction(() => !!document.querySelector('.mini-slot:not([hidden]) .onward'), null, { timeout: 120000, polling: 500 }).then(() => true, () => false);
         // read from the card that's up (no wait: it's there), its headline if it has one
-        const cardText = card ? await page.evaluate(() => { const a = document.querySelector('.sheet:not(.gone) .arrived'); return (a?.querySelector('.big') ?? a)?.textContent ?? ''; }) : '';
+        const cardText = card ? await page.evaluate(() => { const a = document.querySelector('.mini-slot:not([hidden]) .onward'); return (a?.querySelector('.ow-at') ?? a)?.textContent ?? ''; }) : '';
         ok(`europe: ${from} to ${to} rides to the end`, card && r.length === s.steps.length && (cardText ?? '').includes(s.to ?? '?'), JSON.stringify({ r, cardText }));
       }
       ok(`europe: no errors on ${from} to ${to}`, !errs.length, errs.slice(0, 2).join(' | '));
