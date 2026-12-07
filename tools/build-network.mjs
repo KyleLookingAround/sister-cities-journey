@@ -496,7 +496,8 @@ const opOf = (t, kind, cc) => {
 // tag is left be: Narbonne to Avignon is Occitanie's though tagged Provence-Alpes-Côte d'Azur's), one rule with the
 // built lines (tools/line/regions.mjs)
 const frRegion = existsSync(join(raw, 'skeleton', 'fr', 'regions-4.geojsonseq')) ? regionAt(join(raw, 'skeleton', 'fr'), 4) : null;
-const terOf = (op, stops) => (op === 'TER' && frRegion ? (r => (r ? `TER ${r}` : op))(mostOf(frRegion, stops.filter(s => s.cc === 'FR').map(s => [s.lat, s.lon]))) : op);
+// (Île-de-France's are Transilien: SNCF runs no TER of its own there)
+const terOf = (op, stops) => (op === 'TER' && frRegion ? (r => (!r ? op : r === 'Île-de-France' ? 'Transilien' : `TER ${r}`))(mostOf(frRegion, stops.filter(s => s.cc === 'FR').map(s => [s.lat, s.lon]))) : op);
 /** When a pattern's trains leave: a sleeper once a night, a night line hourly through the small hours, any other at set
  *  minutes past each hour through the day, the last in by half past midnight. */
 const timesFor = (night, every, pid, run, kind) => {
