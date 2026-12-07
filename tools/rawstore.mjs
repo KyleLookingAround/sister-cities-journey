@@ -32,20 +32,24 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const RAW = join(root, 'data/raw');
 const PREFIX = 'raw/';
-/** The most raw/ may hold, MB (compressed): 400 (the owner, 6 December 2026). Each source keeps its own share within it
+/** The most raw/ may hold, MB (compressed): 300 (the coordinator, 7 December 2026, down from the owner's 400 as the bucket
+ *  neared its line; held at 251 MB, as seeded, until the line sets' budget is agreed). Each source keeps its own share within it
  *  (capMB), so none crowds the rest; a share that fills for a source dear to fetch again is raised here (and the
  *  coordinator told). The whole bucket (built tiles too) is a separate line, the project holding 1 GB across it and
  *  another app's buckets (the coordinator, 7 December 2026): reported to the coordinator once past REPORT_MB, and raw/
  *  held where it is past HOLD_MB until they answer. */
-export const BUDGET_MB = Number(process.env.RAW_STORE_BUDGET_MB) || 400;
+export const BUDGET_MB = Number(process.env.RAW_STORE_BUDGET_MB) || 300;
 export const REPORT_MB = 600, HOLD_MB = 750;
+/** `seed` puts nothing more in once raw/ holds this much (the coordinator, 7 December 2026: held as seeded until the line
+ *  sets' budget is agreed); a fetch saving what it fetched still goes in, within the shares. */
+export const SEED_HOLD_MB = Number(process.env.RAW_STORE_SEED_HOLD_MB) || 255;
 
 /** The sources mirrored, by their folder under data/raw/ (a name, or a prefix ending in -): the store's id and version
  *  for them, the most raw/ keeps of each (capMB: what's dearest to fetch again gets the most, so one source can't take
  *  the whole budget: the EA's chunks, which the service rations, and OSM's boxes, relations and cuts, which its API
  *  does), the largest file kept (KB gzipped), the licence that lets them be passed on and the credit it asks for. */
 export const SOURCES = [
-  { dir: 'dtm', id: 'ea-lidar-dtm-1m', version: '1', capMB: 100, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DTM 1 m.' },
+  { dir: 'dtm', id: 'ea-lidar-dtm-1m', version: '1', capMB: 55, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DTM 1 m.' },
   { dir: 'dsm', id: 'ea-lidar-dsm-1m', version: '1', capMB: 20, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (first return).' },
   { dir: 'dsm-last', id: 'ea-lidar-dsm-last-1m', version: '1', capMB: 5, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (last return).' },
   { dir: 'bayern-lod2', id: 'bayern-lod2', version: '1', capMB: 5, maxKB: 600, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2 buildings), as read by tools/line/lod2.mjs.' },
@@ -54,6 +58,7 @@ export const SOURCES = [
   { dir: 'coast-', id: 'osm-overpass-coast', version: '1', capMB: 3, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for the coastline, beaches and sea walls, as fetched by tools/line/junctions.mjs.' },
   { dir: 'piers-', id: 'osm-overpass-piers', version: '1', capMB: 2, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for piers, as fetched by tools/line/junctions.mjs.' },
   { dir: 'transit', id: 'osm-overpass-transit', version: '1', capMB: 5, maxKB: 1900, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for tram and metro routes, as fetched by tools/build-transit.mjs.' },
+  { dir: 'regions', id: 'osm-regions', version: '1', capMB: 5, maxKB: 1900, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Administrative boundaries at one level, simplified to 50 m, cut from the country extracts by tools/line/regions.mjs (for a session with no extract).' },
   { dir: 'osm', id: 'osm-manchester', version: '1', capMB: 10, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes round Stockport and Manchester.' },
   { dir: 'osm-', id: 'osm', version: '1', capMB: 150, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes and relations (an extract\'s square cuts are not kept: they come again from the extract).' },
 ];
@@ -287,6 +292,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const f of list) {
       const rel = relative(RAW, f), sk = storeKey(rel); if (!sk) continue;
       if (all.has(sk.key)) { there++; continue; }
+      if (!dry && (await used()) >= SEED_HOLD_MB * 1048576) { console.log(`raw store: raw/ holds ${mb(await used())}, the seed's hold (${SEED_HOLD_MB} MB): nothing more is seeded until it's lifted`); break; }
       if (fullNow.has(sk.source.id) || (!dry && await full(sk.source))) { if (!fullNow.has(sk.source.id)) console.log(`raw store: ${sk.source.id}'s ${sk.source.capMB} MB share is full; the rest of it stays local`); fullNow.add(sk.source.id); passed++; continue; }
       if (dry) { const n = pack(rel, readFileSync(f)).length; if (n <= sk.source.maxKB * 1024) { up++; bytes += n; } else { skipped++; whys.big = (whys.big ?? 0) + 1; } continue; }
       if (await upload(rel, readFileSync(f), sk.source, sk.key)) { up++; bytes += all.get(sk.key) ?? 0; }
