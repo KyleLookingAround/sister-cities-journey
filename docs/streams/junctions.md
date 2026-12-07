@@ -36,6 +36,7 @@ For the repository map (area-review): which tool writes each line letter of the 
 
 ## Next
 
+- Artwork's finds (7 December): Carlisle to Skipton about 31.6 km from Carlisle, by St Peter on the right, the roads drawn on a sunken plane below the ground round them; Bradford Interchange to Halifax about 6.7 km, by St Mary the Virgin on the left, a large bare grey patch beside the line (Outside high view, Low quality). Reproduce with tools/linestrip.mjs.
 - London–Paris into `world-coast/`, then the old folders can go: `world/` for Exeter–Plymouth and Victoria–Brighton, `world-junctions/` for Preston–Blackpool, the Blackpool tram and London–Paris.
 - Frame seams stage 3: the other views with the swap (decals, roads' tracks, crowd, legs view places, weather), then frames on by default; then seams in long tunnels (stage 4).
 
