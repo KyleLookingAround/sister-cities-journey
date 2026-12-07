@@ -1,5 +1,9 @@
-// Riding with others. Always: a solo page (the default) makes no request to the backend and doesn't load its client,
-// the start screen offers Solo / With others with Solo chosen, and the Daily journey's card shows no count of others. With ONLINE_CHECK=1 (it makes real accounts on the
+// Riding with others, which is switched off for players for now (src/app/online.ts, othersOffered). Always: as
+// players get it, nothing of it is on the page (no switch on the start screen or in the settings, no account, no pill),
+// a device that had With others chosen rides Solo without an error, and the page makes no request to the backend and
+// doesn't load its client; switched on for a look (?others=1, or window.__others as here) the start screen offers
+// Solo / With others with Solo chosen and still nothing is asked of the backend; the Daily journey's card shows no
+// count of others. With ONLINE_CHECK=1 (it makes real accounts on the
 // live backend, so not in every run): two pages make accounts through the sheet, A rides with others, B joins A by
 // name and lands on A's departure and train in another seat as near as the car allows, each sees the other, A sees B
 // travelling with them, a wave and a set phrase cross, the lead takes the party onto its own clock and back, and moving
@@ -19,6 +23,17 @@ export default async function ({ open, ok }) {
       const hits = [];
       // public tile files come from the storage bucket (docs/DATA.md); anything else on the backend (auth, presence, functions) must wait for With others
       page.on('request', r => { const u = r.url(); if (/supabase\.co/.test(u) && !/\/storage\/v1\/object\/public\//.test(u)) hits.push(u); });
+      // as players get it: a device that chose With others before rides Solo, and none of it is on the page
+      await page.evaluate(k => localStorage.setItem(k, '"shared"'), MODE);
+      await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
+      const off = await page.evaluate(() => { window.__journey.begin(); document.querySelector('.hud .tools [aria-label="Settings"]').click();
+        return { sw: !!document.querySelector('.together, .seg[aria-label="Solo or with others"]'), row: !!document.querySelector('[data-row="riding"], [data-row="account"]'), pill: !!document.querySelector('.others-pill'), sheet: !!document.querySelector('.for-account'), together: !!window.__together, shared: document.body.classList.contains('shared'), count: [...document.querySelectorAll('.daily-count')].some(c => !c.hidden) }; });
+      const client = await page.evaluate(() => performance.getEntriesByType('resource').some(e => /module-.*\.js/.test(e.name)));
+      ok('online: switched off, nothing of riding with others is on the page, and a device that chose it rides Solo', !off.sw && !off.row && !off.pill && !off.sheet && !off.together && !off.shared && !off.count, JSON.stringify(off));
+      ok('online: switched off, the page asks nothing of the backend, loads no client, and has no errors', hits.length === 0 && !client && errs.length === 0, [...hits, ...errs].join(' '));
+      // switched on for a look
+      await page.evaluate(k => localStorage.removeItem(k), MODE);
+      await ctx.addInitScript(() => { window.__others = true; });
       await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
       await page.waitForFunction(() => document.querySelector('.start .together .seg button[aria-pressed]'), null, { timeout: 30000, polling: 200 }).catch(() => {});
       const pressed = await page.locator('.start .together .seg button[aria-pressed="true"]').textContent();
@@ -44,6 +59,7 @@ export default async function ({ open, ok }) {
     const join = async (name, signUp) => {
       const p = await open({ width: 640, height: 480 }, { seed: 1 });
       pages.push(p);
+      await p.ctx.addInitScript(() => { window.__others = true; });
       await p.page.evaluate(k => localStorage.setItem(k, '"shared"'), MODE);
       await p.page.reload(); await ready(p);
       await tap(p, '.start .together .btn');
@@ -107,7 +123,7 @@ export default async function ({ open, ok }) {
     await Promise.all([b.page.waitForEvent('load', { timeout: 60000 }), tap(b, '.start .together .seg button')]);
     await ready(b);
     const gone = await a.page.waitForFunction(() => !(window.__together?.others() ?? []).some(o => o.name === 'tt_check_b'), null, { timeout: 15000 }).then(() => true, () => false);
-    const solo = await b.page.evaluate(k => localStorage.getItem(k) === '"solo"' && !window.__together, MODE);
+    const solo = await b.page.evaluate(k => localStorage.getItem(k) === '"solo"' && !document.body.classList.contains('shared'), MODE);
     ok('online: switching to solo leaves the departure and is remembered', gone && solo);
     for (const p of pages) ok(`online: no errors on a shared page`, p.errs.length === 0, p.errs.join(' | '));
   } finally {

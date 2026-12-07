@@ -602,6 +602,7 @@ for (const [name, w, h, touch] of SIZES) {
       try { localStorage.clear(); const pr = {}; if (a.seat || a.deck) pr.seat = { side: a.seat ?? 'auto', aisle: false, facing: 'forward', table: true, deck: a.deck ?? 'upper' }; if (a.seatPref) pr.seat = a.seatPref; if (a.quality) pr.quality = a.quality;
         if (Object.keys(pr).length) localStorage.setItem('twin-towns-prefs-v1', JSON.stringify(pr));
         if (a.shared) localStorage.setItem('twin-towns-mode-v1', '"shared"'); } catch {}
+      if (a.shared) window.__others = true;
     }, { ...cfg, quality: process.env.QUALITY ?? null, shared: SHARED || cfg.shared });
     const page = await ctx.newPage();
     page.on('pageerror', e => console.log(`  page error (${name}): ${e.message}`));

@@ -51,7 +51,7 @@ export async function run({ open, ok, side }, part) {
     const tag = `layout: ${w}x${h}${shared ? ' with others' : ''}`;
     const { ctx, page, errs } = await open({ width: w, height: h }, { seed: 1, touch: true });
     try {
-      if (shared) { await page.evaluate(k => localStorage.setItem(k, '"shared"'), MODE); await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 }); }
+      if (shared) { await page.context().addInitScript(() => { window.__others = true; }); await page.evaluate(k => localStorage.setItem(k, '"shared"'), MODE); await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 }); }
       await page.evaluate(() => { const j = window.__journey; j.begin(false); j.pause(true); j.outside(false); j.jumpToEvent('arrive', -16); });
       await settle(page); if (shared) await online(page);
       const check = async (state, extra = '') => {

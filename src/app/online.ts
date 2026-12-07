@@ -23,7 +23,20 @@ const WHERE = `${SUPABASE_URL}/functions/v1/twin-towns-where`;
 
 export type Mode = 'solo' | 'shared';
 export const MODE_KEY = 'twin-towns-mode-v1';
-export const loadMode = (): Mode => (load<string>(MODE_KEY) === 'shared' ? 'shared' : 'solo');
+/** Riding with others is switched off for players for now (the owner, 7 December 2026: "turn multiplayer off for now
+ *  till we're happy with it"). This is the one setting: false hides it everywhere (the switch on the start screen and
+ *  in the settings, the account, the Daily journey's count, joining by name) and every device rides Solo, whatever it
+ *  chose before, making no request to the backend. For a look: add ?others=1 to the address (it stays through the
+ *  page's own reloads); the checks set window.__others. */
+export const OTHERS_OFFERED = false;
+declare global { interface Window { __others?: boolean } }
+export function othersOffered(): boolean {
+  if (typeof window === 'undefined') return OTHERS_OFFERED;
+  if (typeof window.__others === 'boolean') return window.__others;
+  const q = new URLSearchParams(location.search).get('others');
+  return q === null ? OTHERS_OFFERED : q !== '0';
+}
+export const loadMode = (): Mode => (othersOffered() && load<string>(MODE_KEY) === 'shared' ? 'shared' : 'solo');
 export const saveMode = (m: Mode): void => save(MODE_KEY, m);
 
 /** "Others can join me": Anyone (the default) or No one. Kept on the device, sent with where this player rides. */

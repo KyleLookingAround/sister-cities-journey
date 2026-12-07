@@ -15,7 +15,7 @@ import {
   KEEPALIVE, PHRASES, TOKEN, carChannel, catchable, channelName, copyFull, encodePresence, hopBack, joinSlot, lerpSpot, matchSlot, party, partyChannel,
   partyTime, presenceDue, seatsTaken, sharedClock, slot as slotOf, slotAt, type PartyClock, type Presence, type Slot, type Spot,
 } from './sim/shared.ts';
-import { Online, loadMode, saveMode, loadOpen, saveOpen, type Mode, type Whereabouts } from './app/online.ts';
+import { Online, loadMode, othersOffered, saveMode, loadOpen, saveOpen, type Mode, type Whereabouts } from './app/online.ts';
 import { load, save, drop } from './app/storage.ts';
 import { OtherPlayers, type OtherView } from './render/others.ts';
 import type { TrainView, Ground } from './render/train.ts';
@@ -48,6 +48,8 @@ export function buildTogetherUi(t: Together | null, ui: HTMLElement): AccountUi 
     leaveParty: () => t?.leaveParty(),
     setPrivate: v => t?.setPrivate(v),
   });
+  // switched off for players (src/app/online.ts, othersOffered): nothing of it on the page
+  if (!othersOffered()) return { ...acct, start: h('div', { hidden: true }), settings: h('div', { hidden: true }) };
   ui.append(acct.sheet.el, acct.pill);
   if (t) t.attach(acct);
   return acct;
