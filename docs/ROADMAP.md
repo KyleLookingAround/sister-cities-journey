@@ -107,7 +107,7 @@ Ranks 1 to 9 are built (Done, below). Brussels-Midi off the Channel line at Lill
 
 - **The culture packs' remaining parts** (docs/decisions/ADR-2026-11-29-packs-and-tags.md): the sound hooks played (chimes, sirens, bells) with the culture packs choosing the soundscape's items; the building generator's styles as pack items; the dress shares from packs; local packs for Béziers, Ardwick and Oxford Road, and `gb/south-east` for Kent; a language setting reading the glosses.
 - **Metro and tram stations by network**: Paris's white bevelled tiles and enamel name plates, London's line colours, tram stops low with a white edge, each network's tram livery.
-- **The standing cast** (`docs/IDEAS.md`, Story mode): recurring characters in ordinary journeys and stories, each with a temperament, funny one-liners and relationships (open questions 26 and 27).
+- **The standing cast** (`docs/IDEAS.md`, Story mode): recurring characters in ordinary journeys and stories, each with a temperament, funny one-liners and relationships (questions 26 and 27: one or two a journey, remembered on the device).
 - **Everywhere lived in** (the owner, 29 November 2026), by rule from the data, the time and the weather, within the budgets (the owner: they mustn't hurt performance: instanced, near the camera only, thinner on Low):
   - people out and about: pedestrians, dog walkers, cyclists, queues outside chippies on a Friday night;
   - things happening: football at weekends, washing on lines, chimney smoke, boats, birds lifting as the train passes, cranes;
@@ -121,7 +121,7 @@ Ranks 1 to 9 are built (Done, below). Brussels-Midi off the Channel line at Lill
 
 ### 8. Story mode
 
-Opt-in stories on real journeys, apart from the simulator (`docs/IDEAS.md`, Story mode): written as templates, complex stories allowed, checked for plot holes, any public-domain story retold on a fitting journey (the owner, 5 December: "doesn't have to be train stories. could be other stories adapted for the train"). *Suggested first:* a ten-minute original mystery on Stockport to Piccadilly as a pilot (the Story choice on the start screen, the story pack format and its validator, the cast placed in the crowd, beats by chainage, clues in the journal, endings), then a longer one on the Caledonian Sleeper. Open questions 12 to 15 and 24 to 27.
+Opt-in stories on real journeys, apart from the simulator (`docs/IDEAS.md`, Story mode): written as templates, complex stories allowed, checked for plot holes, any public-domain story retold on a fitting journey (the owner, 5 December: "doesn't have to be train stories. could be other stories adapted for the train"). *Suggested first:* a ten-minute original mystery on Stockport to Piccadilly as a pilot (the Story choice on the start screen, the story pack format and its validator, the cast placed in the crowd, beats by chainage, clues in the journal, endings), then a longer one on the Caledonian Sleeper. Questions 12 to 15 and 24 to 27 answered 7 December: family-friendly, written, no dialogue choices, one-offs first, portable by tags, structure plus clue and knowledge checks.
 
 **Choices on the move** (the owner, 5 December 2026; both modes): "choices you can make on transport, like go to another carriage, or transfer or anything, for story mode and for regular mode." Real passengers' actions, never plot menus (`docs/IDEAS.md`, Choices on the move). *Suggested first:* get off at any stop and re-plan, and change seat while riding; then walking between carriages.
 
@@ -129,8 +129,8 @@ Opt-in stories on real journeys, apart from the simulator (`docs/IDEAS.md`, Stor
 
 ### 9. The first shareable release
 
-- **A licence** for the code and for contributed writing (open question 28): the repository is public and has none.
-- **Issue forms and contributing** (`docs/IDEAS.md`, Contributing): Idea and Bug forms, a "report a problem" link in the menu, a CONTRIBUTING page, CI on pull requests from forks (open questions 29 and 30).
+- **A licence** for the code and for contributed writing (question 28: the owner hasn't chosen one yet; contributions wait): the repository is public and has none.
+- **Issue forms and contributing** (`docs/IDEAS.md`, Contributing): Idea and Bug forms, a "report a problem" link in the menu, a CONTRIBUTING page, CI on pull requests from forks (questions 29 and 30, answered: issues now, pull requests after the release and a licence).
 - **A second trailer**, made by the tools.
 - *Suggested:* make the Pages publish wait for the Check run on `main`.
 
@@ -138,7 +138,7 @@ Opt-in stories on real journeys, apart from the simulator (`docs/IDEAS.md`, Stor
 
 Wanted, not yet ordered by the owner; each gets a decision record before it's built (`docs/IDEAS.md`, Large ideas). Suggested order, by what each unlocks:
 
-1. *Suggested first:* **one world archive** and **the world built on the device** (open vector tiles and open global terrain tiles), which lift the hosting limit everything else runs into. *Begun (6 December 2026):* a decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`, world-on-device stream): terrain from Mapterhorn first (open LIDAR-grade heights for most of Europe, matching the built 2 m tiles to 0.1 m at Edale), then the world from OpenFreeMap or Overture, with a small detail pack per line for what no open source has (building heights and roofs, trees, walls, sea walls); a line's hosted tiles retired only once its golden views prove the device draws it as well, as quickly and for no more bytes. Stage A (tier 0's streaming: settling now faster than the built tiles, bytes still 2 to 3 times) is done with the coordinator's approval; stage B onward waits for the owner (open question 31).
+1. *Suggested first:* **one world archive** and **the world built on the device** (open vector tiles and open global terrain tiles), which lift the hosting limit everything else runs into. *Begun (6 December 2026):* a decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`, world-on-device stream): terrain from Mapterhorn first (open LIDAR-grade heights for most of Europe, matching the built 2 m tiles to 0.1 m at Edale), then the world from OpenFreeMap or Overture, with a small detail pack per line for what no open source has (building heights and roofs, trees, walls, sea walls); a line's hosted tiles retired only once its golden views prove the device draws it as well, as quickly and for no more bytes. Stage A (tier 0's streaming: settling now faster than the built tiles, bytes still 2 to 3 times) is done with the coordinator's approval; stage B onward approved (question 31, 7 December): Mapterhorn on players' devices and in the build tools once its terms are read, with credit, PMTiles extracts for bulk and the current source as fallback.
 2. **The planet's skeleton in one run**: every mapped railway rideable at tier 0, once the archive or the device can hold it.
 3. **One world clock**: every train on UTC, seeded by the day, so riding with others works on any journey; best settled before the timetables grow further.
 4. **A traveller who stays where they arrive**: journeys chain from a home station, a free pick one tap away.
@@ -158,7 +158,7 @@ Licences (OpenFreeMap is allowed; the terrain tiles, Open-Meteo, PMTiles' layout
 - **Beyond the station and the track** (suggested; `docs/IDEAS.md`): step out of the station (a walkable bubble of about 400 m), watch your train from the viewpoint, funiculars and cable cars as fixed-route legs.
 - **All the cities** (the owner, 29 November 2026): every city and town with a station as a place to start from or travel to, country by country; cities get their landmarks, local packs and checked stations as people ask.
 - *Suggested:* **scenery scored by rule**, feeding condensed stretches, Skip, "Most scenic" and the Daily journey.
-- **The journey and the carriage**: secrets drawn in the world with a line-of-sight test; walking down the platform to your seat rather than a cut; rain kept out from under canopies; leaves on the line; recorded or better-voiced announcements (open question 3).
+- **The journey and the carriage**: secrets drawn in the world with a line-of-sight test; walking down the platform to your seat rather than a cut; rain kept out from under canopies; leaves on the line; recorded or better-voiced announcements (question 3: synthesised for now).
 - **Stations and connections**: the walk in for every station from OSM's entrances; choosing a place in a station and walking there; connecting trains' alterations on the boards and announced; Deansgate as a destination.
 - **Where things meet**: roads under the line where OSM doesn't tag a bridge; arches on brick and stone road bridges; the skeleton's bridges over the line as overbridges.
 - **The network**: the skeleton's platforms and the side the doors open; walks between places in the planner; voices as data; the other trains from the network's patterns; region terrain bases loaded lazily; trams and ferries in the route builder.
@@ -226,40 +226,46 @@ From `docs/streams/process.md`: the Check workflow runs on every push to `stream
 - **Wit and rivalries** (6 December 2026, relayed by the coordinator): "or witty, or maybe some of the characters don't like each other and that can have interactions" (`docs/IDEAS.md`, Story mode, the standing cast).
 - **The whole cast in ordinary journeys** (6 December 2026, relayed by the coordinator): "yeah they can all be on the regular, not just the funny ones."
 - **Contributing** (6 December 2026, relayed by the coordinator): "also I guess for people to contribute if they have their own ideas they will have to a pull request or they can submit an idea or bug too" (`docs/IDEAS.md`, Large ideas, Contributing).
+- **The open questions** (7 December 2026, relayed by the coordinator): "you can answer the questions"; the coordinator answered 1 to 19, 24 to 27, 29 to 31 on the owner's behalf (Answered questions, below); 20 to 23 stay on hold for the owner in person.
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
+
+## Answered questions
+
+Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the owner's say-so ("you can answer the questions"), 7 December 2026, with the defaults as listed; question 31 by the coordinator the same day; question 28 by the owner. The owner may change any. The numbers stay as they were.
+
+1. **A ferry too?** After Brussels.
+2. **Dev tools.** Yes, within the rule.
+3. **Recorded announcements.** Synthesised speech.
+4. **The weather's default.** Keep As it comes.
+5. **Share-alike data.** Yes, with credits.
+6. **Offline journeys.** Only when asked.
+7. **Condensed times.** The shorter timetable.
+8. **How short.** As built.
+9. **Which large idea first?** The suggested order: the world archive and building on the device first.
+10. **Featuring people for real.** After the first shareable release, asked by the owner.
+11. **Open fonts.** Yes, as assets, not a code dependency.
+12. **Story mode's tone and age rating.** Family-friendly by default, darker ones marked.
+13. **Text or voiced.** Written.
+14. **How much choice.** No dialogue choices.
+15. **Free-standing or a series.** One-offs first, a recurring character later.
+16. **The platform: which second game first?** Story mode, built as the first mode through the boundary.
+17. **One site or several?** One site with a mode picker until a game needs its own.
+18. **Modes from outside?** Not until the boundary and the packs' format are documented.
+19. **A non-game use first?** No non-game use yet.
+24. **Stories tied to a journey or portable?** Portable by tags, with a named journey for the pilot.
+25. **How much story checking before the pilot?** The structure checks plus clue and knowledge checks.
+26. **The standing cast in ordinary journeys: how often?** All of them can appear and speak; at most one or two a journey, with a setting to turn chatter down or off.
+27. **Do they remember you?** Yes, kept on the device only.
+28. **Which licence?** *Answered by the owner:* none chosen yet; contributions wait for one.
+29. **When to open contributions?** Idea and Bug issues now; pull requests after the first shareable release and a licence.
+30. **Who triages ideas and bugs?** The ideas stream folds issues into the roadmap and ideas each round; bugs go to the owning stream.
+31. **The world built on the device: go ahead with stage B?** Yes, on players' devices and in the build tools, once the coordinator has read Mapterhorn's terms: with credit on the page, its PMTiles extracts for bulk use, and the current terrain source kept as the fallback.
 
 ## Open questions for the owner
 
-Until answered, the work takes the default given. The numbers don't change: other notes refer to them.
+On hold until the owner answers in person (funding and marketing's outside-facing parts; nothing happens until then). The numbers don't change: other notes refer to them.
 
-1. **A ferry too?** The Tunnel crossing is built. Should a ferry crossing (Hull or Harwich to the Netherlands) be the second way across? Default: after Brussels.
-2. **Dev tools.** The scaffold uses The Commute's dev tools (TypeScript, Vite, tsx, Playwright), with Three.js the only runtime dependency. Within your "ask before adding a dependency"? Default: yes.
-3. **Recorded announcements.** Would you record or commission a voice later, or stay with synthesised speech? Default: synthesised.
-4. **The weather's default.** Keep As it comes (so Manchester in November is mostly grey and wet)? Default: keep.
-5. **Share-alike data.** May the game use ODbL data beyond OpenStreetMap (the Trainline list of European stations), publishing any changes back? Default: yes, with credits.
-6. **Offline journeys.** May a journey save its tiles on the device (tens of MB) so it plays without signal? Default: only when asked. *(Since 30 November the tiles a journey fetches anyway are kept in the browser's cache, at most 4,000 of them; nothing is fetched ahead for offline use unless asked.)*
-7. **Condensed times.** A condensed train keeps its own shorter timetable (St Pancras 10:01, Paris about an hour later), so the clock never jumps. Or keep the real times and let the clock leap forward in the dark at each seam? Default: the shorter timetable.
-8. **How short.** Long runs hurry up to 3× away from stations and viaducts, and long tunnels keep about ten seconds of dark at each end. More, less, or seams in the open too? Default: as built.
-9. **Which large idea first?** Default: the suggested order under Large ideas, starting with the world archive and building on the device.
-10. **Featuring people for real.** When should we start asking local bands and venues to feature, and who sends the asks (you, or a page in the game they can reply to)? Default: after the first shareable release, asked by you.
-11. **Open fonts.** May the posters and signs use a few open-licence typefaces (SIL Open Font Licence), embedded as data like the map tiles? Default: yes, as assets, not a code dependency.
-12. **Story mode's tone and age rating.** Family-friendly by default with darker stories marked and opt-in, or aimed at adults? Default: family-friendly by default, darker ones marked.
-13. **Text or voiced.** Stories told in written lines (like the overheard snippets) or spoken by the device's voice, or recorded later? Default: written, with the device's voice for announcements only.
-14. **How much choice.** Endings shaped only by where you sit, watch and get off (no dialogue choices), or some dialogue choices too? Default: no dialogue choices.
-15. **Free-standing or a series.** One-off stories, or a series with a recurring detective across journeys and countries? Default: one-offs first, a recurring character later.
-16. **The platform: which second game first?** Story mode (already wanted), or another on the same base (a cab ride, a spotting or geography game, a dispatcher puzzle, a walking explorer, The Commute's tycoon)? Default: story mode first, built as the first mode through the boundary.
-17. **One site or several?** One site with a mode picker, or separate sites on a shared base? Default: one site with a mode picker until a game needs its own.
-18. **Modes from outside?** May others outside the project build modes on the base? Default: not until the boundary and the packs' format are documented.
-19. **A non-game use first?** Which, if any, is worth a first slice (the full list in `docs/IDEAS.md`, Uses beyond games: travel training, "how to get to us", driver route learning, planning consultations, a mappers' viewer, lofi streams, exercise rides and more, besides journey previews, teaching, relaxation rides, slow TV, previews for operators and tourism, a what-if viewer and accessibility rehearsal)? Default: none yet; journey previews first if one, as they reuse the walk in and the planner as they are.
 20. **Funding: which route first?** A supporter link, commissions and grants, packaged editions, paid real posters, prints, or slow-TV video? Default: nothing until you say (your rule of 6 December: nothing on funding without your permission).
 21. **Marketing channels.** Which (e.g. YouTube Shorts, TikTok, Instagram, Bluesky, Reddit's rail communities)? Default: nothing set up until you say; then the one or two you choose.
 22. **Who presses post?** The owner approving each post, or posting automatically once the format is trusted? Default: owner-approved, and nothing posted until you say.
 23. **Analytics on the page.** Is privacy-friendly page analytics (no cookies, no personal data) acceptable, with the saves still on the device? Default: not added until you say yes.
-24. **Stories tied to a journey or portable?** A story written for one named journey, or anchored to tags so it plays on any journey that matches (a sleeper, a tunnel, two hours)? Default: portable by tags, with a named journey for the pilot.
-25. **How much story checking before the pilot?** Default: the structure checks plus clue and knowledge checks; the timing, alibi and deducibility checks when a story needs them.
-26. **The standing cast in ordinary journeys: how often?** *Answered (6 December):* all of them can appear and speak, each in their own temperament. Still open: how often? Default: at most one or two a journey, with a setting to turn chatter down or off.
-27. **Do they remember you?** Default: yes, kept on the device only.
-28. **Which licence?** The repository is public and has none yet, so nobody may legally reuse or contribute to it. One for the code (e.g. MIT or the GPL) and one for contributed writing, stories and packs (e.g. CC BY or CC BY-SA)? Default: none chosen until you decide; contributions wait for it.
-29. **When to open contributions?** Default: Idea and Bug issues open now; pull requests after the first shareable release and a licence.
-30. **Who triages ideas and bugs?** Default: the ideas stream folds issues into the roadmap and ideas each round; bugs go to the owning stream (docs/OWNERS.md).
-31. **The world built on the device: go ahead with stage B?** Terrain from Mapterhorn for tier 0, then a built line's fine terrain from it behind a flag (the Hope Valley first), per the proposed decision record (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Default: wait for your yes.
