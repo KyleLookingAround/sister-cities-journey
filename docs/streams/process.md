@@ -6,7 +6,7 @@
 
 ## Next
 
-Splitting `src/main.ts` into per-concern modules, when the coordinator says (many branches are in flight). Watching the first clean-merge rounds: how often a round's full run goes red now that branches land without re-merging, and whether 60 commits is the right reach.
+The soundscape (owned since 7 December 2026): step 1, Calm by default, is built; then a Speaker/Headphones setting, an annoyance budget in the sound check with the listening page (`tools/listen.mjs`), and only then recorded beds (CC0, credited, loaded lazily, asking before passing 1 MB). Splitting `src/main.ts` into per-concern modules, when the coordinator says (many branches are in flight). Watching the first clean-merge rounds: how often a round's full run goes red now that branches land without re-merging, and whether 60 commits is the right reach.
 
 ## Found
 

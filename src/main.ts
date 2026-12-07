@@ -464,7 +464,7 @@ const dateWords = () => new Date(route.date + 'T12:00:00Z').toLocaleDateString('
 const ui = h('div', { class: 'ui' });
 document.body.append(h('div', { class: 'vignette' }), ui);
 const clock = new Clock();
-const sound = new Sound(prefs.sound, prefs.volume, prefs.soundDetail);
+const sound = new Sound(prefs.sound, prefs.volume, prefs.soundDetail, prefs.soundMix);
 sound.setWorld(Object.values(route.places), route.origin, route.places[route.legs[0]?.from ?? '']?.lang ?? 'en-GB');
 const rig = new EyeRig(camera, canvas);
 const outside = new OutsideRig(); rig.outside = outside;
@@ -568,6 +568,7 @@ const settings = settingsSheet(prefs, {
   sound: v => { prefs.sound = v; keepPrefs(); sound.setOn(v); },
   volume: v => { prefs.volume = v; keepPrefs(); sound.setVolume(v); },
   detail: d => { prefs.soundDetail = d; keepPrefs(); sound.setDetail(d); },
+  mix: m => { prefs.soundMix = m; keepPrefs(); sound.setMode(m); },
   quality: q => { if (q === prefs.quality) return; prefs.quality = q; keepPrefs(); persist(); location.reload(); },
   sens: v => { prefs.lookSens = v; rig.prefs.sens = v; keepPrefs(); },
   invert: v => { prefs.lookInvert = v; rig.prefs.invert = v; keepPrefs(); },
