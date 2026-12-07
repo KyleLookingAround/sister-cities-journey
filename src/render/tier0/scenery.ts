@@ -7,13 +7,16 @@
 //   detached houses at the edge, in the pack's mix; shops and some flats at the middle, a church near it, sheds and
 //   yards by the line at the edges, a park now and then, and trees in the back gardens.
 // - Fields beyond: a lattice of fields the pack's size at an angle of the square's own, its corners jittered; each a
-//   field or now and then a wood, its edges hedged in the pack's share with hedgerow trees along them, and a farm
-//   now and then.
+//   field or now and then a wood, and a farm now and then.
+// - Trees and hedges by the one rule (src/render/canopy-rule.ts) from the map's areas and the rule-made fields: woods,
+//   scrub and parks planted, field edges (the lattice's given apart) hedged in the pack's share with trees along them,
+//   a garden tree behind about half the map's houses.
 // - The railway's own trees: a ragged belt 11 to 21 m from the track, thinner in the towns' middles.
 // - With the map's tiles in (src/render/tier0/osm.ts): its buildings, streets, water and land instead of the towns,
-//   trees in its woods and parks and by its houses, and the rule-made fields only where the map has nothing.
+//   and the rule-made fields only where the map has nothing.
 // - Clear of the line: no building within CLEAR_BUILD of a track, no hedge or tree within CLEAR_GREEN, no street across.
 // Every choice is a hash of where it is (cosmetic: the same square looks the same every journey).
+import { canopyRule } from '../canopy-rule.ts';
 import type { BuildStyle } from '../../sim/packs.ts';
 import type { Town } from '../../sim/tier0.ts';
 import type { Cover, Hedge, Kind, Piece, Roof, WorldSquare } from '../world/tiles.ts';
@@ -179,27 +182,11 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   // ---- the map's, where it's in: its buildings, cover and streets, trees in its woods and parks and by its houses ----
   if (real) {
     for (const p of real.pieces) pieces.push(p);
-    for (const c of real.cover) {
-      cover.push(c);
-      if (c.cls !== 'w' && c.cls !== 'p') continue;
-      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < c.pts.length; k += 2) { x0 = Math.min(x0, c.pts[k]!); x1 = Math.max(x1, c.pts[k]!); z0 = Math.min(z0, c.pts[k + 1]!); z1 = Math.max(z1, c.pts[k + 1]!); }
-      const step = c.cls === 'w' ? 9 : 26, r = Array.from(c.pts);
-      for (let x = x0 + step / 2; x < x1; x += step) for (let z = z0 + step / 2; z < z1; z += step) {
-        const qx = x + (hash(Math.round(x), Math.round(z), 61) - 0.5) * step * 0.7, qz = z + (hash(Math.round(x), Math.round(z), 62) - 0.5) * step * 0.7;
-        if (inRing(qx, qz, r)) tree(qx, qz, (c.cls === 'w' ? 11 : 8) + hash(Math.round(qx), Math.round(qz), 63) * 9, 3 + hash(Math.round(qx), Math.round(qz), 64) * 2.5);
-      }
-    }
-    // a garden tree behind about half the houses
-    for (const p of real.pieces) {
-      if (p.kind !== 'h' && p.kind !== 's' && p.kind !== 't') continue;
-      const r = hash(Math.round(p.x * 3), Math.round(p.z * 3), 65); if (r > 0.5) continue;
-      const sd = r < 0.25 ? 1 : -1, off = p.d / 2 + 5 + r * 8, nx = -Math.sin(p.yaw) * sd * off, nz = Math.cos(p.yaw) * sd * off;
-      tree(p.x + nx, p.z + nz, 6 + r * 14, 2.2 + r * 5);
-    }
+    for (const c of real.cover) cover.push(c);
   }
 
   // ---- fields ----
-  const F = style.fields ?? {}, size = F.size ?? 200, hedgeShare = F.hedges ?? 0.6, woodShare = F.wood ?? 0.08, every = F.treeEvery ?? 50;
+  const F = style.fields ?? {}, size = F.size ?? 200, woodShare = F.wood ?? 0.08;
   const ang = noise(si / 3, sj / 3, 11) * Math.PI, cu = Math.cos(ang), cs = Math.sin(ang);
   // the lattice in the rotated frame, wide enough to cover the square
   const cx0 = X0 + SQ / 2, cz0 = Z0 + SQ / 2, N = Math.ceil(SQ * 0.75 / size) + 1;
@@ -221,6 +208,7 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
     }
     return pts;
   };
+  const edges: Float32Array[] = [];
   const rural = (x: number, z: number) => urbanAt(towns, x, z) < URBAN && !real?.mapped(x, z);
   for (let a = -N; a < N; a++) for (let b = -N; b < N; b++) {
     const c00 = node(a, b), c10 = node(a + 1, b), c11 = node(a + 1, b + 1), c01 = node(a, b + 1);
@@ -229,27 +217,8 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
     const hf = (k: number) => hash(si * 64 + a, sj * 64 + b, k);
     const wood = hf(1) < woodShare;
     cover.push({ cls: wood ? 'w' : hf(2) < 0.2 ? 'e' : 'f', w: 0, pts: Float32Array.from(ring) });
-    if (wood) {
-      // a wood: trees on a jittered 9 m grid inside the field
-      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < ring.length; k += 2) { x0 = Math.min(x0, ring[k]!); x1 = Math.max(x1, ring[k]!); z0 = Math.min(z0, ring[k + 1]!); z1 = Math.max(z1, ring[k + 1]!); }
-      for (let x = x0 + 4; x < x1; x += 9) for (let z = z0 + 4; z < z1; z += 9) {
-        const qx = x + (hash(Math.round(x), Math.round(z), 31) - 0.5) * 6, qz = z + (hash(Math.round(x), Math.round(z), 32) - 0.5) * 6;
-        if (inRing(qx, qz, ring)) tree(qx, qz, 11 + hash(Math.round(qx), Math.round(qz), 33) * 10, 3 + hash(Math.round(qx), Math.round(qz), 34) * 2.5);
-      }
-    }
-    // its near and start edges hedged (the far ones are the next field's), with trees along them; clipped to the square
-    for (const [p, q, k] of [[c00, c10, 3], [c00, c01, 4]] as const) {
-      if (hf(k) >= hedgeShare) continue;
-      const seg = clipSeg(p, q, X0, Z0, SQ); if (!seg) continue;
-      const hh = 1.4 + hf(k + 10) * 1.2;
-      for (const pts of cutLine(seg, CLEAR_GREEN + 3, 12)) {
-        hedges.push({ h: hh, pts });
-        for (let d = every * hf(k + 20); ; d += every * (0.6 + hf(k + 30 + d) * 0.8)) {
-          const at = along(pts, d); if (!at) break;
-          if (hash(Math.round(at[0]), Math.round(at[1]), 35) < 0.7) tree(at[0], at[1], 9 + hash(Math.round(at[0]), Math.round(at[1]), 36) * 8, 3 + hash(Math.round(at[0]), Math.round(at[1]), 37) * 3);
-        }
-      }
-    }
+    // its near and start edges, for the rule to hedge in the pack's share (the far ones are the next field's)
+    for (const [p, q] of [[c00, c10], [c00, c01]] as const) edges.push(Float32Array.of(p[0], p[1], q[0], q[1]));
     // a farm now and then, away from the line
     if (!wood && hf(5) < 0.03 && inSquare(mx, mz) && ctx.track(mx, mz) > 40) {
       const yaw = ang + (hf(6) < 0.5 ? 0 : Math.PI / 2), ux = Math.cos(yaw), uz = Math.sin(yaw), vx = -uz, vz = ux;
@@ -259,6 +228,11 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
       for (let k = 0; k < 5; k++) tree(mx + (hf(13 + k) - 0.5) * 50, mz + (hf(20 + k) - 0.5) * 50, 9 + hf(27 + k) * 8, 3 + hf(34 + k) * 2.5);
     }
   }
+  // the trees and hedges of the map's areas and the rule-made fields, by the one rule (src/render/canopy-rule.ts): woods,
+  // scrub, parks, field edges in the pack's share with trees along them, a garden tree behind about half the houses
+  const canopy = canopyRule({ x0: X0, z0: Z0, size: SQ, cover, pieces: real?.pieces ?? [], edges, clear: (x, z) => ctx.track(x, z), style: F });
+  for (let k = 0; k < canopy.trees.length; k++) trees.push(canopy.trees[k]!);
+  for (const h of canopy.hedges) hedges.push(h);
   // the railway's own trees: a ragged belt along the line's edge (thinner in the towns' middles), on a jittered 12 m grid
   for (let x = X0 + 6; x < X0 + SQ; x += 12) for (let z = Z0 + 6; z < Z0 + SQ; z += 12) {
     const qx = x + (hash(Math.round(x), Math.round(z), 51) - 0.5) * 9, qz = z + (hash(Math.round(x), Math.round(z), 52) - 0.5) * 9, d = ctx.track(qx, qz);
@@ -288,29 +262,4 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   }
   // the big areas first, so a church's yard draws over a field
   return { head: { v: 2, square: key, src: 'by rule round a skeleton line (tier 0, src/render/tier0/scenery.ts)' }, pieces, trees: Float32Array.from(trees), chimneys: new Float32Array(0), cover, hedges, ...(real?.bridges.length ? { bridges: real.bridges } : {}), ...(crossings.length ? { crossings } : {}) };
-}
-
-/** Whether (x, z) is inside a ring of x, z pairs. */
-function inRing(x: number, z: number, r: number[]): boolean {
-  let inside = false;
-  for (let a = 0, b = r.length - 2; a < r.length; b = a, a += 2) { const ax = r[b]!, az = r[b + 1]!, bx = r[a]!, bz = r[a + 1]!; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside; }
-  return inside;
-}
-/** A segment clipped to a square (Liang-Barsky), as x, z pairs, or null if it's outside. */
-function clipSeg(p: readonly [number, number], q: readonly [number, number], x0: number, z0: number, s: number): number[] | null {
-  let t0 = 0, t1 = 1; const dx = q[0] - p[0], dz = q[1] - p[1];
-  for (const [pp, qq] of [[-dx, p[0] - x0], [dx, x0 + s - p[0]], [-dz, p[1] - z0], [dz, z0 + s - p[1]]] as const) {
-    if (pp === 0) { if (qq < 0) return null; continue; }
-    const r = qq / pp; if (pp < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
-  }
-  return t1 - t0 < 1e-6 ? null : [p[0] + dx * t0, p[1] + dz * t0, p[0] + dx * t1, p[1] + dz * t1];
-}
-/** The point d m along a line of x, z pairs, or null past its end. */
-function along(pts: Float32Array, d: number): [number, number] | null {
-  for (let k = 2; k < pts.length; k += 2) {
-    const L = Math.hypot(pts[k]! - pts[k - 2]!, pts[k + 1]! - pts[k - 1]!);
-    if (d <= L) { const t = d / (L || 1); return [pts[k - 2]! + (pts[k]! - pts[k - 2]!) * t, pts[k - 1]! + (pts[k + 1]! - pts[k - 1]!) * t]; }
-    d -= L;
-  }
-  return null;
 }
