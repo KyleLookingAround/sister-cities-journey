@@ -5,7 +5,7 @@
 // merged with other open sources elsewhere, each under its own licence (download.mapterhorn.com/attribution.json).
 // Its terms: the live endpoint for a handful of tiles, the PMTiles archives (`pmtiles extract`) for anything in bulk;
 // this reader is for a handful (a few chunks) and refuses more than MAX_TILES a run.
-// Each tile as answered is kept in data/raw/mapterhorn/ and the shared raw store (tools/rawstore.mjs, mapterhorn-terrarium);
+// Each tile as answered is kept in data/raw/mapterhorn-terrarium/ and the shared raw store (tools/rawstore.mjs, mapterhorn-terrarium);
 // decoded in the browser the checks already use (Playwright's Chromium: Node has no WebP decoder), one page a run.
 import { rawGet } from '../rawstore.mjs';
 import { toBNG } from './ea.mjs';
@@ -44,7 +44,7 @@ const tiles = new Map();
 async function tile(z, x, y) {
   const key = `${z}/${x}/${y}`; if (tiles.has(key)) return tiles.get(key);
   const p = (async () => {
-    const b = await rawGet(`mapterhorn/${key}.webp`, async () => {
+    const b = await rawGet(`mapterhorn-terrarium/${key}.webp`, async () => {
       if (++fetched > MAX_TILES) throw new Error(`more than ${MAX_TILES} Mapterhorn tiles in a run: use its PMTiles archive (pmtiles extract) for that`);
       for (let tries = 0; ; tries++) {
         const r = await fetch(`https://tiles.mapterhorn.com/${key}.webp`, { headers: { 'user-agent': UA } }).catch(() => null);

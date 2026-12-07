@@ -155,3 +155,14 @@ test('one-way streets and traffic lights: written by the tools as M and S lines,
   assert.deepEqual([...sq.cover[0]!.pts.slice(0, 4)], [300, 100, 100, 100]);
   assert.deepEqual([...(sq.signals ?? [])], [300, 100, 420, 420]);
 });
+
+test('where nothing grows: water, the sea and a beach are bare, an island in the sea and a field are not', async () => {
+  const { bareIndex, bareIn } = await import('../src/render/world/bare.ts');
+  const box = (cls: string, x0: number, z0: number, x1: number, z1: number) => ({ cls, w: 0, pts: Float32Array.from([x0, z0, x1, z0, x1, z1, x0, z1]) });
+  const b = bareIndex({ cover: [box('u', 0, 0, 1000, 400), box('l', 100, 100, 200, 200), box('n', 0, 400, 1000, 450), box('a', 500, 700, 560, 760), box('f', 0, 450, 1000, 1000)] });
+  assert.equal(bareIn(b, 600, 200), true, 'the sea');
+  assert.equal(bareIn(b, 150, 150), false, 'an island in it');
+  assert.equal(bareIn(b, 300, 420), true, 'the beach');
+  assert.equal(bareIn(b, 530, 730), true, 'a pond');
+  assert.equal(bareIn(b, 300, 800), false, 'a field');
+});

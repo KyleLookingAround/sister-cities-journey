@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { shapedPoints } from './landmark-shapes.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import { toLatLon, toXZ } from '../sim/geo.ts';
+import { bareIn, bareIndex, type BareIndex } from './world/bare.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
 import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
 import type { BuildStyle } from '../sim/packs.ts';
@@ -36,6 +37,9 @@ export interface World {
   /** Whether the rail's level in a box (x0, z0, x1, z1) is in, every streamed base chunk under it (asked for if not): a
    *  line's section waits for it, or its viaducts and bridges stand at a level the rail streamed in later moves off. */
   railIn(x0: number, z0: number, x1: number, z1: number): boolean;
+  /** Whether nothing grows at (x, z): water, the sea or a beach in a loaded square's cover (classes a, u and n, an
+   *  island's l cut out of the sea), else the terrain base's sea; for the lineside's bushes and the like. */
+  bareAt(x: number, z: number): boolean;
   /** More of the legs' tracks streamed in: carved into the ground as they are. */
   addTracks(pieces: { points: [number, number][]; tunnel?: boolean; bridge?: boolean }[]): void;
   progress(): number;                       // 0 to 1: how many of those start tiles are in (for the loading screen)
@@ -285,6 +289,9 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
 
   // ---- squares ----
   const dressers: { add(key: string, sq: WorldSquare): void; drop(key: string): void }[] = [];
+  // where nothing grows (bareAt): each loaded square's water, sea, beach and island areas (src/render/world/bare.ts)
+  const bare = new Map<string, BareIndex>();
+  dressers.push({ add(key, sq) { bare.set(key, bareIndex(sq)); }, drop(key) { bare.delete(key); } });
   const squares = new Map<string, Promise<void>>();
   const loadSquare = (key: string): Promise<void> => {
     let p = squares.get(key);
@@ -413,6 +420,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     ready,
     setAhead(m) { aheadM = Math.max(4000, m); },
     behind: () => held,
+    bareAt(x, z) { const b = bare.get(`${Math.floor(x / SQUARE)}_${Math.floor(z / SQUARE)}`); return b ? bareIn(b, x, z) : heights.seaAt(x, z); },
     railIn(x0, z0, x1, z1) {
       let all = true;
       streamed.forEach((set, rank) => {
