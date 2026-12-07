@@ -3,10 +3,11 @@
 // most to say about it, else the longest viaduct, else halfway), rendered by the built game, seed 1, Low quality, no
 // HUD. Run after the build (the deploy runs it; pipeline's workflow caches --cache):
 //
-//    node tools/pages/pictures.mjs [--out dist] [--cache build/pictures] [--only <journey id>] [--max <n>]
+//    node tools/pages/pictures.mjs [--out dist] [--cache build/pictures] [--only <journey id>] [--max <n>] [--budget 12m]
 //
 // Each picture is kept in the cache under its line's data hash (the corridor's file and this tool's version), so a
-// line that hasn't changed isn't rendered again. A render that fails or takes too long is skipped: the page keeps no
+// line that hasn't changed isn't rendered again, each written there as it's made. Past --budget it stops rendering (a render's
+// time short of it, so it never runs over) and places what's made. A render that fails or takes too long is skipped: the page keeps no
 // picture and the run goes on; it never fails, so it never blocks the deploy. 1200 x 630 JPEG, about 60 KB.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -17,6 +18,8 @@ import { extname, join, normalize } from 'node:path';
 const VERSION = 3, W = 1200, H = 630, TIMEOUT = 60000;
 const root = join(import.meta.dirname, '../..'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const dist = join(root, opt('out', 'dist')), cache = join(root, opt('cache', 'build/pictures')), only = opt('only'), max = +opt('max', 1e9);
+// --budget 12m (or 600s): stop rendering in time to place what's made, well before the step's own limit
+const budget = (b => (b ? parseFloat(b) * (/m$/.test(b) ? 60000 : 1000) : Infinity))(opt('budget')), began = Date.now();
 mkdirSync(cache, { recursive: true });
 const site = JSON.parse(readFileSync(join(root, 'src/data/site.json'), 'utf8'));
 
@@ -59,6 +62,8 @@ if (todo.length) {
   const url = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const x of todo) {
+    // (each picture is in the cache the moment it's made; past the budget, stop and place what there is)
+    if (Date.now() - began + TIMEOUT > budget) { console.log(`  stopping at the time budget: ${made} made, the rest next time`); break; }
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     try {
       await Promise.race([render(ctx, url, x), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), TIMEOUT))]);
