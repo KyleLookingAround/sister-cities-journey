@@ -3,7 +3,7 @@
 // most to say about it, else the longest viaduct, else halfway), rendered by the built game, seed 1, Low quality, no
 // HUD. Run after the build (the deploy runs it; pipeline's workflow caches --cache):
 //
-//    node tools/pages/pictures.mjs [--out dist] [--cache build/pictures] [--only <journey id>] [--max <n>] [--budget 12m]
+//    node tools/pages/pictures.mjs [--out dist] [--cache build/pictures] [--only <journey id>] [--max <n>] [--budget 12m] [--shard i/n]
 //
 // Each picture is kept in the cache under its line's data hash (the corridor's file and this tool's version), so a
 // line that hasn't changed isn't rendered again, each written there as it's made. Past --budget it stops rendering (a render's
@@ -46,8 +46,13 @@ function target(j) {
   return { km: j.distanceKm / 2, side: 'left', alt: `The view from the train halfway from ${j.from.name} to ${j.to.name}` };
 }
 
-const fresh = jobs.filter(x => !existsSync(x.file)), todo = fresh.slice(0, max);
-console.log(`pictures: ${jobs.length} listed journeys, ${jobs.length - fresh.length} cached, ${todo.length} to render`);
+// --shard i/n: the ith of n shares of the journeys, by their order (a stable split, so n runs at once each render their
+// own and together all; each still skips what's cached)
+const shard = (m => (m ? [+m[1], +m[2]] : null))(/^(\d+)\/(\d+)$/.exec(opt('shard', '') ?? ''));
+jobs.sort((a, b) => a.slug.localeCompare(b.slug));
+const mine = shard ? jobs.filter((_, i) => i % shard[1] === shard[0] - 1) : jobs;
+const fresh = mine.filter(x => !existsSync(x.file)), todo = fresh.slice(0, max);
+console.log(`pictures: ${jobs.length} listed journeys${shard ? `, shard ${shard[0]}/${shard[1]} has ${mine.length}` : ''}, ${mine.length - fresh.length} cached, ${todo.length} to render`);
 let made = 0, failed = 0;
 if (todo.length) {
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.bin': 'application/octet-stream' };
