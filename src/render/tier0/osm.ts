@@ -126,10 +126,11 @@ export class OsmSource {
                   // lines with bays both sides (src/render/traffic.ts); the r line above is what's painted
                   if (cls === 'service' && t.service === 'parking_aisle') cover.push({ cls: 'P', w, pts: Float32Array.from(piece), a: 0 });
                 }
-                else for (let k = 0; k + 3 < piece.length; k += 2) {
-                  // a river or stream as a strip of water along its line
-                  const ax = piece[k]!, az = piece[k + 1]!, bx = piece[k + 2]!, bz = piece[k + 3]!, L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2;
-                  cover.push({ cls: 'a', w: 0, pts: Float32Array.from([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz]), a: L * w });
+                else {
+                  // a river or stream as one strip of water along its line (its bank painted round it once, not round
+                  // each stretch: stretch by stretch read as a row of ponds)
+                  const ring = strip(piece, w); let L = 0; for (let k = 2; k < piece.length; k += 2) L += Math.hypot(piece[k]! - piece[k - 2]!, piece[k + 1]! - piece[k - 1]!);
+                  if (ring) cover.push({ cls: 'a', w: 0, pts: ring, a: L * w });
                 }
               }
             }
@@ -201,6 +202,28 @@ function clip(pts: number[], X0: number, Z0: number, S: number): number[] {
   return pts;
 }
 /** A line of x, z pairs clipped to a square: the pieces inside it. */
+/** A line of x, z pairs as a strip w m wide: its two sides, offset at each point along the mean of the stretches'
+ *  normals (mitred, the mitre kept to twice the half width at a sharp bend), as one ring; null under two points. */
+function strip(pts: number[], w: number): Float32Array | null {
+  const n = pts.length / 2; if (n < 2) return null;
+  const left: number[] = [], right: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let nx = 0, nz = 0;
+    for (const [a, b] of [[i - 1, i], [i, i + 1]] as const) {
+      if (a < 0 || b >= n) continue;
+      const dx = pts[b * 2]! - pts[a * 2]!, dz = pts[b * 2 + 1]! - pts[a * 2 + 1]!, L = Math.hypot(dx, dz) || 1;
+      nx += -dz / L; nz += dx / L;
+    }
+    const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
+    // the mitre: the half width over the cosine of half the bend (at most twice it)
+    let m = w / 2;
+    if (i > 0 && i < n - 1) { const dx = pts[(i + 1) * 2]! - pts[i * 2]!, dz = pts[(i + 1) * 2 + 1]! - pts[i * 2 + 1]!, Ls = Math.hypot(dx, dz) || 1; m = Math.min(w, w / 2 / Math.max(0.5, Math.abs(nx * -dz / Ls + nz * dx / Ls))); }
+    const x = pts[i * 2]!, z = pts[i * 2 + 1]!;
+    left.push(x + nx * m, z + nz * m); right.push(x - nx * m, z - nz * m);
+  }
+  const ring = [...left]; for (let i = n - 1; i >= 0; i--) ring.push(right[i * 2]!, right[i * 2 + 1]!);
+  return Float32Array.from(ring);
+}
 function clipLine(pts: number[], X0: number, Z0: number, S: number): number[][] {
   const out: number[][] = []; let cur: number[] = [];
   for (let k = 0; k + 3 < pts.length; k += 2) {

@@ -17,6 +17,12 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Five tier-0 lines ridden (7 December).** Dublin–Cork, Athens–Thessaloniki, Zagreb–Split, Lisbon–Porto, Chur–Tirano and Genoa–La Spezia, at a station each, a viaduct and a river.
+- **Stations** are all the same rule kit (src/sim/tier0.ts): the open tiles carry the real platform outlines (OpenMapTiles' path/platform polygons) but no shelters or buildings. The sim reads the platforms, so they belong in the skeleton import's data, not fetched at runtime: proposed to slice-polish and skeleton-europe.
+- **Rivers** were painted a stretch at a time, each with its own bank, so a river read as a row of ponds. Now each is one strip (fixed, golden view `tier0-albula-river`).
+- **Viaducts** stand as low walls in fields: the AWS heights smooth the valley under them away. That waits for the LIDAR heights (stage B) rather than a valley invented by rule.
+
+
 **Rails at the flat level, and the far sea (6 December, fixed).** A stretch waited for "every tile round its points", but the heights' queue measured each tile from the track point that first queued it, not from the tile: a 6 km zoom-12 tile right under a stretch could count as 6 km away and never be fetched, so no stretch was ever ready, and each was made at the end of its wait, or at once where a line's section or a fine tile asked for it, at the flat rule's level (40 m). That was the moor's missing sleepers (the track laid under the ground), its missing hills, and Dawlish's islands of land out at sea (the water tiles never fetched). Now a tile is measured by its extent, a stretch waits for the tiles within 600 m of its track (the horizon they're fetched in), and every way a stretch is asked for waits the same (at most 20 s). The `fetch` group now reads the rail at a named point both ways: Edale station 242.6 m against 243.9 built; Dawlish station 3.0 against 6.2 (the sea -0.4 against -1.3), the AWS heights blending the sea wall with the sea, held at 3.5 m till the LIDAR heights come. The group's Dawlish moment had been at Dainton, mid-journey: seed 1's train passes Dawlish without calling, and the check looked only for a call; it takes a pass now. Both lines settle within the built time. The moor's grey band either side of the track was landuse=railway painted as a yard; the built squares leave it unpainted (tools/osm-to-world.mjs), and tier 0 does now too.
 
 
