@@ -25,7 +25,7 @@
 //   --dry-run: say what would be done, push and start nothing (safe to run in a session)
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { REPO, checkRuns, verdict } from './green.mjs';
+import { REPO, checkRuns, publishVerdict, verdict } from './green.mjs';
 import { groupsFor } from './check-plan.mjs';
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -217,6 +217,8 @@ export function redRound(sha, conclusion = 'failure', run = process.env.RUN_ID) 
  *  a full run), one round landing every stream branch that's green and holds the coordinator's head. */
 export function sweep() {
   fetch(COORDINATOR, 'main');
+  // the live site: a publish that failed or was cancelled is said at every sweep until one goes green
+  try { const p = publishVerdict(); if (p.state === 'red') say(p.line); } catch { /* no GitHub here */ }
   let base = head(COORDINATOR); const main = head('main');
   if (main !== base && isAncestor(main, base)) {
     const ahead = git('rev-list', '--first-parent', '--max-count=40', `${main}..${base}`).split('\n').filter(Boolean);
