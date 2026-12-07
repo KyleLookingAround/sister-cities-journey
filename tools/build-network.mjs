@@ -464,8 +464,13 @@ function runs(vals, ss, min) {
 }
 
 // the line's type: high speed, intercity or regional, from the relation's service and the trains' names
+// (highspeed=yes or a TGV network is high speed, an international service long; a TER, Transilien or service=regional
+// stays regional however far it runs, never promoted by the distance rule below: cities' finding, 7 December)
 const kindOf = t => {
-  const s = `${t.name ?? ''} ${t.brand ?? ''} ${t.operator ?? ''} ${t.ref ?? ''}`;
+  const net = t.network ?? '', s = `${t.name ?? ''} ${t.brand ?? ''} ${t.operator ?? ''} ${t.ref ?? ''} ${net}`;
+  if (t.highspeed === 'yes' || /\bTGV\b/.test(net)) return 'fast';
+  if (/\bTER\b|Transilien/.test(`${net} ${t.brand ?? ''} ${t.name ?? ''}`) || t.service === 'regional') return 'regional!';
+  if (/international/.test(t.service ?? '')) return 'long';
   if (/high_speed/.test(t.service ?? '') || /Pendolino|Avanti|Azuma|LNER|Lumo|\bTGV|inOui|OUIGO|\bICE\b|Eurostar|Thalys|Railjet|\bRJX?\b|Frecciarossa|Frecciargento|Italo|\bAVE\b|Avlo|Iryo|Lyria/i.test(s)) return 'fast';
   if (/long_distance|night/.test(t.service ?? '') || /Intercity|InterCity|Intercités|EuroCity|EuroNight|Nightjet|CrossCountry|Caledonian Sleeper|Night Riviera|TransPennine|\bI[CR]N?\b|\bE[CN]\b|InterRegio|Frecciabianca|Alvia|Euromed|Snälltåget/i.test(s)) return 'long';
   return 'regional';
@@ -589,7 +594,7 @@ for (const rel of rels2) {
   // high speed, a long line with its stops far apart (20 km on average) intercity
   const fastLen = spd.reduce((a, v, i) => a + (v && v >= 155 ? ss[i] - ss[i - 1] : 0), 0), kind0 = kindOf(t);
   const night = nightOf(t, total, stops[0].cc);
-  const kind = night === 'sleeper' ? 'long' : kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
+  const kind = night === 'sleeper' ? 'long' : kind0 === 'regional!' ? 'regional' : kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
   const isWired = wiredLen > 0.6 * total;
   const dflt = known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length / 5) * 5 : (isWired ? 75 : 60);
   if (spd[1] === null) spd[1] = dflt;
