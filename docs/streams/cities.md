@@ -11,6 +11,20 @@
 1. Paddington to Bristol's tiles once the EA answers (terrain, world, upload), golden views at Paddington, Sydney Gardens in Bath and Temple Meads, a What's new file, then push.
 2. Import tools/line/sheds.mjs into core.mjs when it lands; rebuild the London to Paris tiles once junctions skips the shed outlines.
 3. Stone (Stoke to Rugeley), the one corridor on KNOWN: an OSM layout question, not a rule.
+4. Score the next batch by the hosted-build rule below and send it to the coordinator before it spends storage.
+
+## Which lines get a hosted build, once the world is drawn on the device (7 December 2026)
+
+New batches are paused (the coordinator, 7 December: the world built on the device, R13, comes first). When it lands, the device draws from open data the ground (Mapterhorn, LIDAR-grade in Britain, France, Germany, Switzerland, Spain, Portugal, Italy, Slovenia, the Low Countries and Scandinavia), a built line's fine terrain (stage C, 0.81 times the hosted bytes), viaducts and tunnels by the line's features, trees and hedges by rule, coast and water, and stations from the skeleton's platform data (sheds included). What it can't draw, by world-on-device's measure: mapped building heights (the EA's nDSM, LoD2), roof shapes, real trees and walls (LIDAR canopy, OSM barriers), sea walls and groynes, and fine ground where there's no national survey (Ireland, Greece, Croatia, Hungary, Serbia, Bulgaria: GLO-30 only).
+
+So the rule for a hosted build, replacing value per MB alone (ROADMAP R7, now Later): a line earns its megabytes by what it adds over the device, scored per kilometre as the share of its corridor that is
+- towns and cities whose skyline needs real heights and roofs (EA nDSM or LoD2 in England; mapped heights elsewhere): weight 3;
+- coast with sea walls, groynes or harbour works beside the line (Dawlish, the Cumbrian Coast, the Conwy shore): weight 3;
+- open country where real trees, hedges and walls are the view (LIDAR canopy, OSM barriers): weight 2;
+- any line in a country without a national survey (GLO-30 only): weight 2 over its whole length;
+- everything else (ground, bridges, tunnels, stations): 0, since the device already draws it.
+
+Then value per MB within that. Landmarks stay hand work on the network's data at either tier, and a line built only for its timetable (its patterns and stations) needs no tiles at all: build it with --no-world --no-terrain, its scenery from the device. Nothing in a new batch spends storage before the coordinator has seen its list scored this way.
 
 ## Calling trains at their platforms (6 December 2026)
 
