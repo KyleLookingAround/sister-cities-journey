@@ -642,3 +642,23 @@ reach them, its checks, tests and the command for just those, the docs and decis
 importers, the tool and source that build a data file, what a change may break, and what check-plan picks against what
 it would pick by imports; `--gaps` for files no row owns, src files no group covers, doc paths gone and decisions nothing
 refers to). docs/REVIEW-TOOLS.md, The repository's map.
+
+## Round 21 (7 December 2026)
+
+The coordinator's branch merged at its 12:00 head. What landed that changes the look: the Great Western main line
+(Paddington to Bristol), train sheds by rule at St Pancras, Paris Nord and Temple Meads, murals and billboards on big
+walls in sight of the line, hedges drawn on Low, lineside scrub instanced, Piccadilly's walkway lit from above (fixed,
+slice-polish), the Paris Métro's city back (cities' eeb29eb), tier 0's heights from Mapterhorn and every skeleton
+station's mapped platforms and buildings.
+
+- **Paddington to Bristol** (new): a seat and a high frame at eight points. Reading's buildings, the overhead wires
+  and hedged fields with trees all the way; nothing out of place.
+- **Skeleton stations**: Athens, Thessaloniki and Dublin Heuston show their mapped platforms, canopies and buildings.
+  **Cork Kent**: the train arrives on open track among houses with no platform in sight; the corridor starts at
+  cork-kent with a tunnel over its first 79 m. Owner: skeleton-europe (sent).
+- **Golden views, full run** (11 changed, 33 slight, 20 same): the held Métro 6 and Loch Eil views match their
+  references again (both fixes in). Taken as intended (9): Temple Meads' new train shed, Piccadilly's shed by day and
+  night, the subway's posters, Paris at night, the 11 on Westminster Bridge, trams' two tier-0 views, and Blackpool's
+  Promenade, now pinned to a place on it (`near`) rather than 60% of the journey, since the tram now waits at the
+  street's lights and that moment had moved beside a building. Still held: `rev-picc-platform`, `stk-concourse`
+  (slice-polish's re-render).
