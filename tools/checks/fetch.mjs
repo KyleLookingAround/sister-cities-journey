@@ -34,7 +34,12 @@ export default async function ({ open, ok, side, slow = 1 }) {
         window.__from = a.from; window.__to = a.to; if (a.tier !== null) window.__tier = a.tier;
         try { localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false, sound: false, hintSeen: true })); } catch { /* the defaults */ }
       }, { from: line.from, to: line.to, tier });
-      if (block) await page.route(block, r => r.abort());
+      // (the service worker fetches the tiles it keeps itself, public/sw.js, past the page's routes: none for this run)
+      if (block) {
+        await ctx.addInitScript(() => { try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => Promise.reject(new Error('no service worker in this run')) }); } catch { /* none */ } });
+        await page.evaluate(async () => { for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister(); });
+        await ctx.route(block, r => r.abort());
+      }
       page.on('response', async r => {
         try {
           const u = new URL(r.url()); if (u.host.startsWith('127.') && CODE.test(u.pathname)) return;
