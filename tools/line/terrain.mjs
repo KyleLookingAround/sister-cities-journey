@@ -314,9 +314,9 @@ const indexOthers = () => { for (; oDone < others.length; oDone++) { const p = o
   for (let i = Math.floor((Math.min(ax, bx) - 25) / OC); i <= Math.floor((Math.max(ax, bx) + 25) / OC); i++) for (let j = Math.floor((Math.min(az, bz) - 25) / OC); j <= Math.floor((Math.max(az, bz) + 25) / OC); j++) { const key = i * 1e6 + j; const l = oCells.get(key); if (l) l.push([oDone, k]); else oCells.set(key, [[oDone, k]]); } } } };
 const levelled = (x, z, from = 0) => {
   indexOthers();
-  let best = Infinity, y = NaN;
-  for (const [o, k] of oCells.get(Math.floor(x / OC) * 1e6 + Math.floor(z / OC)) ?? []) { if (o < from) continue; const p = others[o], [ax, az, ay] = p[k - 1], [bx, bz, by] = p[k], ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(ax + ex * t - x, az + ez * t - z); if (d < best) { best = d; y = ay + (by - ay) * t; } }
-  return { d: best, y };
+  let best = Infinity, y = NaN, top = -Infinity;
+  for (const [o, k] of oCells.get(Math.floor(x / OC) * 1e6 + Math.floor(z / OC)) ?? []) { if (o < from) continue; const p = others[o], [ax, az, ay] = p[k - 1], [bx, bz, by] = p[k], ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(ax + ex * t - x, az + ez * t - z), v = ay + (by - ay) * t; if (d < best) { best = d; y = v; } if (d < 20) top = Math.max(top, v); }
+  return { d: best, y, top };
 };
 const filter = (src, half, f) => Float64Array.from(src, (_, k) => f(Array.from(src.subarray(Math.max(0, k - half), Math.min(src.length, k + half + 1)))));
 // a surface model (Copernicus) is coarse: the formation is cut into it by rule (formed, below)
@@ -387,11 +387,13 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   // in over 50 m
   let took = 0;
   const own = Float64Array.from(r);
+  // (on a viaduct, the highest of the tracks within 20 m: a deck's tracks share its level, and one levelled at the street
+  // under it, without the surface model, would otherwise pass that on along the deck to every line beside it)
   // (but not on a viaduct over the whole corridor, whose deck is its ends' levels: a set levelled without the surface
   // model, its deck at the street, would otherwise pass that on to every line beside it and back, as from Oxford Road
   // to Piccadilly's 13 and 14)
   let deckKept = 0;
-  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), o = levelled(x, z, low || hung.has(id) ? fromSets : 0); if (o.d < 20) { if (ownDeck[k] && Math.abs(r[k] - o.y) > 2) { deckKept++; continue; } own[k] = NaN; r[k] = o.y; took++; } }
+  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), o = levelled(x, z, low || hung.has(id) ? fromSets : 0); if (o.d < 20) { if (ownDeck[k] && Math.abs(r[k] - o.y) > 2) { deckKept++; continue; } own[k] = NaN; r[k] = inside[k] === 2 ? o.top : o.y; took++; } }
   if (deckKept) console.log(`${id}: ${deckKept * RAIL_STEP} m on its viaduct's own deck between its ends' levels, not another corridor's`);
   if (took) for (let k = 0; k < n; k++) if (Number.isFinite(own[k])) {
     let dn = Infinity, yn = 0; for (let q = Math.max(0, k - 10); q <= Math.min(n - 1, k + 10); q++) if (!Number.isFinite(own[q]) && Math.abs(q - k) < dn) { dn = Math.abs(q - k); yn = r[q]; }
