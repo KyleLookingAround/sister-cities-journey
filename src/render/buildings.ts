@@ -39,7 +39,7 @@ import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
 import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
-import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
+import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, cutGaps, gatesToBounds, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 export { corners, decodeWorld, riseOf, SQUARE };
 export type { Cover, Hedge, Piece, WorldSquare };
@@ -56,7 +56,7 @@ const LINE_NEAR = 420;    // m: buildings this near the line keep their real roo
 const BOUND_REACH = { high: 360, low: 160 };   // m from the line: fences, walls and gardens drawn this near (by rule and mapped)
 /** The kinds of boundary a chunk draws (BoundKind, src/render/world/bounds.ts), by their place here; on Low only the
  *  solid ones (no posts). */
-const BOUND_KINDS = 'dsbnrpjlfcikt', BOUND_LOW = 'dsbnrpjik';
+const BOUND_KINDS = 'dsbnrpjlfciktyv', BOUND_LOW = 'dsbnrpjik';
 const BAYS_NEAR = 20;      // m from the line: a close-board fence this near is drawn bay by bay with its posts (on High)
 const BOUND = 8;          // numbers a placed boundary segment: x, z at each end, ground y at each end, height, kind
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
@@ -224,6 +224,15 @@ export class BuildingsLayer {
         : open ? (b.kind === 'g' ? 'f' : st.upland?.wall && this.h.heightAt(mx, mz) >= st.upland.from ? st.upland.wall : 's')
         : resolveKind(b.kind, st, b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
       if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
+    }
+    // the gates and stiles on them (G lines), each in its own gap (a stile's only in a hedge: it crosses a fence or wall)
+    if (sq.gates?.length) {
+      const near = sq.gates.filter(g => this.h.rail.distance(g.x, g.z) < reach), { bounds: gb, gaps } = gatesToBounds(near, bstyle), walled = gaps.filter(g => !g.hedgeOnly);
+      if (gaps.length) {
+        const hs = hedgeList.splice(0); for (const d of hs) for (const pts of cutGaps(d.pts, gaps)) hedgeList.push({ h: d.h, pts });
+        const ws = walls.splice(0); for (const w of ws) for (const pts of cutGaps(w.pts, walled)) walls.push({ kind: w.kind, h: w.h, pts });
+      }
+      for (const g of gb) walls.push(g);
     }
     for (const c of sq.coast ?? []) if (c.kind === 'p' || c.kind === 'q') { const k = `${Math.round(c.pts[0]!)},${Math.round(c.pts[1]!)}`; if (!this.piers.has(k)) this.piers.set(k, { ring: pierRing(c), deck: NaN }); }
     for (const q of this.placeBuildings([...sq.pieces, ...rule.sheds])) chunk(q.p.x, q.p.z).list.push(q);
@@ -693,6 +702,24 @@ export class BuildingsLayer {
           const ux = (bx - ax) / (L || 1), uz = (bz - az) / (L || 1), nx = -uz * 0.025, nz = ux * 0.025, c = C.gate, y0 = ya + ht * 0.2, y1 = yb + ht;
           const p0 = b.v(ax + nx, y0, az + nz, c), p1 = b.v(bx + nx, y1, bz + nz, c), p2 = b.v(bx + nx, y1 - 0.06, bz + nz, c), p3 = b.v(ax + nx, y0 + 0.06, az + nz, c);
           b.quad(p0, p1, p2, p3, nx, 0, nz); b.quad(p3, p2, p1, p0, -nx, 0, -nz);
+          break;
+        }
+        case 'y': {
+          // a stile: its two posts and top rail, and a step either side of the boundary it crosses
+          const ux = (bx - ax) / (L || 1), uz = (bz - az) / (L || 1), mx = (ax + bx) / 2, mz = (az + bz) / 2, my = (ya + yb) / 2;
+          for (const [x, z, y] of [[ax, az, ya], [bx, bz, yb]] as const) b.box(x, z, y - 0.3, y + ht + 0.1, 0.12, 0.12, yaw, C.post, null);
+          slab(ax, az, bx, bz, 0.08, ya + ht * 0.82, ya + ht * 0.82 + 0.09, yb + ht * 0.82, yb + ht * 0.82 + 0.09, C.post, null);
+          for (const s of [1, -1]) b.box(mx - uz * 0.32 * s, mz + ux * 0.32 * s, my + 0.32, my + 0.4, L * 0.8, 0.24, yaw, TOP.copy(C.wood).multiplyScalar(0.85), null);
+          break;
+        }
+        case 'v': {
+          // a kissing gate: posts at its ends, a gate in the middle, and on one side a pen of rails it swings within
+          const ux = (bx - ax) / (L || 1), uz = (bz - az) / (L || 1), nx = -uz * 1.0, nz = ux * 1.0, my = (ya + yb) / 2;
+          const pen: [number, number][] = [[ax, az], [ax + nx + ux * 0.2, az + nz + uz * 0.2], [bx + nx - ux * 0.2, bz + nz - uz * 0.2], [bx, bz]];
+          for (const [x, z] of pen) b.box(x, z, my - 0.3, my + ht + 0.1, 0.12, 0.12, yaw, C.post, null);
+          for (let q = 1; q < pen.length; q++) for (const f of [0.45, 0.95]) slab(pen[q - 1]![0], pen[q - 1]![1], pen[q]![0], pen[q]![1], 0.06, my + ht * f - 0.08, my + ht * f, my + ht * f - 0.08, my + ht * f, C.gate, null);
+          const gx = (ax + bx) / 2 + nx * 0.5, gz = (az + bz) / 2 + nz * 0.5;
+          for (const f of [0.3, 0.6, 0.9]) b.box(gx, gz, my + ht * f - 0.06, my + ht * f, 0.05, 1.0, yaw, C.gate, null);
           break;
         }
         case 'l': case 'f': {
