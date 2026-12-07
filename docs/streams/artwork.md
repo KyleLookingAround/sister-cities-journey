@@ -40,3 +40,11 @@ Stage 1 (30 November): the poster design system, graffiti's forms and crews, mur
 ## Suggestions
 
 - A shared "solid cell" in the decal atlas lets any small dark geometry (frames, posts, brackets) join the decals' draw.
+
+## Process
+
+1. **Waiting for green and for landing costs a hand-written polling loop every time.** After each push I wrote a shell loop round `node tools/green.mjs <sha>` and `git log origin/<coordinator> --grep "Land stream/<s>"`, and read the Land run's log to learn why it was held. Proposal: `node tools/green.mjs <sha> --wait --landed` blocks until the Check verdict and then until the branch lands, printing the Land summary's reason when it's held, conflicting or behind. Saves a loop and two or three log reads per push for every stream. Cost: small, in tools (data-cache's now); risk none, it only reads.
+2. **Draw-call findings need digging to route.** `tools/perf.mjs` names meshes (`wires`, `insulators`, `adshels`), but finding which file and stream make each took greps through `src/render/` and `docs/OWNERS.md`. Proposal: perf's per-mesh table gains a file and owner column (a mesh name to its source file, read from the generated repository map), and the perf check's summary lists the top five meshes by calls with their owners. Saves the routing round trip; findings go straight to the owner with the number. Cost: mesh names must stay unique (most are). For the repository map: answer "which file makes the mesh named X", "which shot and golden moments look at this file", and "who owns this path".
+3. **Posed shots fail silently.** A pose was ignored on bus legs (the leg loop in `src/main.ts` never read it, fixed in eb3ecf1), and earlier poses put the camera inside the train; each cost a build and a look to discover. Proposal: `tools/shots.mjs` checks after a posed moment that the camera stands where the pose asked (within 0.5 m) and outside any car's box, and fails that moment with a line saying so. Saves a build-shoot-look cycle per broken pose. Cost: a few lines in shots.mjs; risk none.
+
+Also noted: the `json-by-id` merge driver is configured with an absolute path into the tree, so a merge that checks out a tree without `tools/json-merge.mjs` fails; setting it in the session-start hook to a path that exists, or falling back to a plain merge, would avoid a hand merge.
