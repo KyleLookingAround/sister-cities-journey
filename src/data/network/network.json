@@ -172,6 +172,8 @@
     "perKm": 0.31
    },
    "credits": [
+    "Contains Environment Agency information © Environment Agency and/or database right (Open Government Licence).",
+    "Bus stops from NaPTAN, Department for Transport (Open Government Licence).",
     "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
    ],
    "note": "Built by tools/build-line.mjs for victoria-brighton: its origin is the first station's node, its tiles the line's set (src/data/regions/victoria-brighton/). The morning: the passenger at the first station at 10:00.",
@@ -192,6 +194,8 @@
     "perKm": 0.31
    },
    "credits": [
+    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+    "Bus stops from NaPTAN, Department for Transport (Open Government Licence).",
     "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
    ],
    "note": "Built by tools/build-line.mjs for edinburgh-glasgow: its origin is the first station's node, its tiles the line's set (src/data/regions/edinburgh-glasgow/). The morning: the passenger at the first station at 10:00.",
@@ -237,6 +241,8 @@
     "perKm": 0.31
    },
    "credits": [
+    "Contains Environment Agency information © Environment Agency and/or database right (Open Government Licence).",
+    "Bus stops from NaPTAN, Department for Transport (Open Government Licence).",
     "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
    ],
    "note": "Built by tools/build-line.mjs for exeter-plymouth: its origin is the first station's node, its tiles the line's set (src/data/regions/exeter-plymouth/). The morning: the passenger at the first station at 10:00.",

@@ -41,6 +41,8 @@ The backbone from Manchester; the London lines by Stoke and the Trent Valley; th
 
 ## Found
 
+- **British regions credited no terrain** (7 December 2026): a region's credits stand in for the page's own (src/main.ts), and London's, the South West's and Scotland's held only the canopy's, so their lines named neither the EA's LIDAR (England) nor Copernicus (Scotland), nor NaPTAN. Put right in network.json, and tools/build-line.mjs now gives a British region its terrain's credit by where its stations are, keeping what was added since.
+
 - The West Highland Line's tiles answer from the bucket under "world" (as its tiles.json names), sampled; its coast (and Fort William to Mallaig's) is passed to the junctions stream for the sea mask.
 
 - The tile host answers 429 to a burst: the page now asks again (src/render/world.ts fetchText through retrying).
