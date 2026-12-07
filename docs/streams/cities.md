@@ -27,7 +27,7 @@ So the rule for a hosted build, replacing value per MB alone (ROADMAP R7, now La
 - any line in a country without a national survey (GLO-30 only): weight 2 over its whole length;
 - everything else (ground, bridges, tunnels, stations): 0, since the device already draws it.
 
-Then value per MB within that. Landmarks stay hand work on the network's data at either tier, and a line built only for its timetable (its patterns and stations) needs no tiles at all: build it with --no-world --no-terrain, its scenery from the device. Nothing in a new batch spends storage before the coordinator has seen its list scored this way.
+Then value per MB within that, inside a budget agreed with data-cache and junctions on 7 December 2026: 120 KB of tiles a km for a new line set, 250 for a line under 20 km, and a rebuild under its old size; tools/build-line.mjs prints a set's KB a km and won't upload one over it without --over-budget (Paddington to Bristol: 99 KB a km). Landmarks stay hand work on the network's data at either tier, and a line built only for its timetable (its patterns and stations) needs no tiles at all: build it with --no-world --no-terrain, its scenery from the device. Nothing in a new batch spends storage before the coordinator has seen its list scored this way.
 
 ## Calling trains at their platforms (6 December 2026)
 

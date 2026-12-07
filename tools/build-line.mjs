@@ -25,7 +25,7 @@
 //    from there (src/render/world.ts).
 import { rawGet, rawKeep, rawPull } from './rawstore.mjs';
 import { register } from 'tsx/esm/api';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fetchBox, boxesAlong, boxAt, merge, root } from './osm-fetch.mjs';
@@ -114,6 +114,17 @@ async function relationStops(id) {
     return JSON.stringify(ids.map(i => at.get(i)).filter(Boolean));
   });
   return got ? JSON.parse(got.toString('utf8')) : [];
+}
+/** A line set's bytes a km against the budget agreed on 7 December 2026 (docs/streams/cities.md: 120 KB a km, 250 for a
+ *  line under 20 km; a rebuild under its old size): its tiles in data/tiles/<line>/ over its longest corridor. Over it,
+ *  nothing is uploaded unless --over-budget. */
+function withinBudget(lineId, corridors, was) {
+  const walk = d => existsSync(d) ? readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? walk(join(d, e.name)) : statSync(join(d, e.name)).size), 0) : 0;
+  const bytes = walk(join(root, 'data/tiles', lineId)), km = Math.max(...corridors.map(c => c.paths.main.stations.at(-1)?.at ?? 0)) / 1000;
+  const cap = km < 20 ? 250 : 120, per = km ? bytes / 1024 / km : 0, old = was?.sizes?.bytes;
+  const over = per > cap || (old && bytes > old);
+  console.log(`the set: ${(bytes / 1048576).toFixed(1)} MB over ${km.toFixed(1)} km, ${per.toFixed(0)} KB a km against ${cap}${old ? `, ${(old / 1048576).toFixed(1)} MB before` : ''}${over ? ': over the budget' : ''}`);
+  return !over || has('--over-budget');
 }
 // the line's own record, if it was built before: the places it owns are built again, not taken as already there
 const ownRec = (() => { const id = recFile ? JSON.parse(readFileSync(join(root, recFile.replace(/^\.?\//, '')), 'utf8')).id : opt('--id'); const f = id && join(root, 'data/lines', id + '.json'); return f && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; })();
@@ -594,5 +605,5 @@ const run = (tool, a) => execFileSync(process.execPath, [join(root, 'tools', too
 const setArgs = ['--line', lineId, '--region', regionId, ...(has('--fresh') ? ['--fresh'] : [])];
 if (!has('--no-terrain')) run('line/terrain.mjs', setArgs);
 if (!has('--no-world')) run('line/world.mjs', [...setArgs, ...args.flatMap((a, i) => a === '--extract' ? ['--extract', args[i + 1]] : [])]);
-if (has('--upload')) run('line/tiles.mjs', ['upload', lineId]);
-else if (!has('--no-world') || !has('--no-terrain')) run('line/tiles.mjs', ['manifest', lineId]);
+if (has('--upload') && withinBudget(lineId, out.corridors, ownRec)) run('line/tiles.mjs', ['upload', lineId]);
+else if (!has('--no-world') || !has('--no-terrain')) { if (has('--upload')) console.log('not uploaded: over the budget (--over-budget to send it all the same)'); run('line/tiles.mjs', ['manifest', lineId]); }
