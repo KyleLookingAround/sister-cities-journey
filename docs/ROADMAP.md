@@ -4,7 +4,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 
 ## This week (7 December 2026)
 
-- **Now**: the default journey made perfect both ways (R1), what looks wrong fixed everywhere (R2), the Daily journey checked the day before (R3), and a soundscape you'd leave on (R4, the owner's ask; needs an owning stream).
+- **Now**: the default journey made perfect both ways (R1), what looks wrong fixed everywhere (R2), the Daily journey checked the day before (R3), and a soundscape you'd leave on (R4, the owner's ask; owned by process).
 - **Just landed**: Europe's skeleton at 29 countries; the sea on ten coastal lines; trees and hedges by rule everywhere; gates, gardens by era, local stone; the first steps of the seams (R5) and of the world on the device (R11); the owner's open questions answered except funding and marketing.
 - **Waiting on the owner**: questions 20 to 23 (funding and marketing, on hold), and a licence (question 28) before contributions open.
 
@@ -15,7 +15,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 3. **Limits.** At most four items in Now and six in Next, so work finishes before more starts. Something new moves in only when something moves out.
 4. **The Inbox.** A new ask from the owner or a suggestion from a stream lands in the Inbox first. Each round it becomes a card, joins a card, goes to `docs/IDEAS.md`, or is declined with a reason; nothing stays there more than a day.
 5. **Rounds.** The ideas stream does a round at least daily. It merges the coordinator's branch, reads `docs/streams/*.md`, updates each card's status and next step, moves finished cards to Done with the date, triages the Inbox, refreshes This week, pushes, and reports. A round that changes nothing says so and doesn't push.
-6. **Streams write to their notes, not here.** Each stream's `docs/streams/<stream>.md` names the roadmap IDs its work serves, so a round can match work to cards (*suggested* to the process stream for the notes' template).
+6. **Streams write to their notes, not here.** Each stream's `docs/streams/<stream>.md` names the roadmap IDs its work serves, so a round can match work to cards (the notes' template has a `Serves: R…` line since 7 December).
 7. **The owner's word is the record.** The owner's decisions are kept, quoted and dated, in the Owner's decisions log at the end. Open questions list only what's still open; answered ones keep their numbers in a list of their own.
 
 ## Now
@@ -62,7 +62,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 ### R4. A soundscape you'd leave on
 
 - **Why**: the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on."
-- **Owner**: none yet (`src/render/soundscape/`); the coordinator is asked to assign one.
+- **Owner**: process (since 7 December; `src/render/soundscape/`).
 - **Status**: not started.
 - **Next**:
   - quiet by default: cut the hiss, rattles, hum, squeal and clicks, and play far fewer small sounds
