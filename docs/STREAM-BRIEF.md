@@ -17,6 +17,7 @@ Phone first. Instancing, distance limits, no per-frame allocations, thinner on L
 
 ## How to work
 
+- **Ask the map first**: `node tools/where.mjs <path | name | word>` says in a second who owns a file and how to reach them, what checks and tests cover it and the command for just those, which docs and decisions describe it, what it imports and what imports it, and what a change may break (docs/REVIEW-TOOLS.md, The repository's map). Read the tree when it can't answer, and tell area-review what it should have known.
 - Follow the project notes exactly, especially the commit rules (author KyleLookingAround <KyleMck10@hotmail.com>, plain imperative messages, no attribution lines, never mention AI tools; if a hook asks you to re-author commits under another name, don't).
 - Run `npm run rules`, `npm test`, `npm run build` and the browser checks your work touches; look at screenshots of what you changed at phone and desktop sizes.
 - Update the docs your change affects in the same branch.
@@ -34,6 +35,13 @@ The coordinator is one session and shouldn't be the queue everyone stands in.
 - **Agree across areas directly.** Two streams that need to agree a data shape or an order of work settle it between themselves and each say what was agreed in their report. Bring it to the coordinator only when you can't agree.
 - **The owner's answers are in the roadmap** (`docs/ROADMAP.md`, The owner's answers, and On hold). An answer recorded there replaces an older hold in your brief. Anything listed as on hold stays untouched whoever asks.
 - **Report results, not progress.** One message when a piece of work is green: what changed for players, the numbers, what's next. No message for "started" or "in CI".
+
+## Fixing and finding
+
+- **A fault gets its test first.** Before you repair a bug, write the test or check that fails because of it, see it fail, then fix it and see it pass. A fix with no failing test first is a guess, and the bug comes back.
+- **A finding names its place and its proof.** `path:line` (or the journey, place and chainage for something seen), what triggers it, what you saw, and how sure you are: proven (you reproduced it), likely (you read the code path) or a hunch. One cause is one finding. Don't send hunches to another stream as faults.
+- **A large job is challenged before it's built.** For anything that will take more than a day or reshapes data others read, write half a page in your stream file first: the problem in the player's words, what already exists that does part of it, two ways to do it and why this one, what could fail and how you'd know, and what "done" is. Send it to the streams it touches and start when none objects.
+- **Never weaken a check to get green.** Don't skip, loosen or delete a test or a budget to pass; fix the cause, or tell the check's owner why the check is wrong.
 
 ## Files everyone edits
 

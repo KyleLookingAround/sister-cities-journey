@@ -1,11 +1,11 @@
 {
   "name": "South Devon",
-  "note": "The regional pack for the red coast from Exmouth to Torbay and the Exe valley behind it: the Permian red sandstone and breccia of its cliffs, cuttings and crags, and the red sand of its beaches (Dawlish, Teignmouth). The colours are from memory of the coast, not measured.",
+  "note": "The regional pack for the red coast from Exmouth to Torbay and the Exe valley behind it: the Permian red sandstone and breccia of its cliffs, cuttings and crags, the red sand of its beaches (Dawlish, Teignmouth) and the red soil of its ploughed fields. The colours are from memory of the coast, not measured.",
   "where": {
     "box": [50.38, -3.75, 50.78, -3.25]
   },
   "build": {
-    "stone": { "rock": "rock-red-sandstone", "sand": "sand-red" }
+    "stone": { "rock": "rock-red-sandstone", "sand": "sand-red", "soil": "soil-red" }
   },
   "items": []
 }
