@@ -980,6 +980,7 @@ window.__view = {
   parkedStats: () => roads.parkedStats(),
   oneWay: () => roads.oneWay(),
   roadJunctions: () => roads.junctions(),
+  streetsNear: (lat: number, lon: number, r?: number) => { const p = toXZ(lat, lon, route.origin); return roads.streetsNear(p.x, p.z, r); },
   tramHold: () => tramHold ? { ...tramHold.last, lights: roads.lightsAlong(j.track).lights.length } : null,
   ready: lineReady,
   /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */

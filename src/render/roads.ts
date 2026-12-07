@@ -598,6 +598,15 @@ export class RoadTraffic {
     }
     return { atRed: this.atRed, givingWay: this.givingWay, lights, giveWay, clashes };
   }
+  /** How many streets pass within r m of (x, z) (for the checks: that the map's streets round a place have come). */
+  streetsNear(x: number, z: number, r = 30): number {
+    let n = 0;
+    for (const { st } of this.byId.values()) {
+      if (x < st.minX - r || x > st.maxX + r || z < st.minZ - r || z > st.maxZ + r) continue;
+      for (let i = 1; i < st.cum.length; i++) { const ax = st.pts[i * 2 - 2]!, az = st.pts[i * 2 - 1]!, ex = st.pts[i * 2]! - ax, ez = st.pts[i * 2 + 1]! - az, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); if (Math.hypot(ax + ex * u - x, az + ez * u - z) < r) { n++; break; } }
+    }
+    return n;
+  }
   /** How many drawn now stand where the passenger's train is (inside its width and a car's), for the checks. */
   clashes(): number {
     let n = 0; const lim = TRAIN_HALF + CAR_HALF - 0.4;
