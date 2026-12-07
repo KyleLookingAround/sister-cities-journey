@@ -17,6 +17,9 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Offline rides (7 December).** The `fetch` group now rides the Hope Valley once with the network and again with it off: all 13 height tiles from the device's cache (public/sw.js keeps Mapterhorn's since 8037acf), none failed, Edale's rail 242.0 m. The service worker keeps up to 4,000 tiles (LIMIT): a ridden line is a few hundred (london-paris's fine band about 230 web tiles by the Hope Valley's ratio, its world squares 1,361), so a line ridden stays in it until about two more big ones push it out.
+
+
 **Tier-0 stations from the data (7 December).** Skeleton-europe's platforms import landed (mapped outlines, buildings, canopies, sheds for 29,510 skeleton stations), drawn by stations.ts as built stations are; the tier-0 world leaves out the map's copy of a mapped station building (aa4a6ecb). Golden views `tier0-larisa-station` and `tier0-aveiro-station`.
 
 
@@ -76,10 +79,12 @@ With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settle
 
 ## Next
 
-In order (the record is accepted; stages A and B are done):
-1. Stage C: the reader is in (src/render/device/fine.ts); waiting on junctions' per-line flag and hook, then the Hope Valley's fine terrain from it behind the flag (`fine: 'device'` in tiles.json, read in setTiles: junctions builds the terrain.ts hook to the record's contract), the Hope Valley first; its golden views "same" or "slight" against its own references, and the gate's half (b): no more bytes than built, per kilometre over a whole journey from a cold cache.
-2. Stage D: retire the Hope Valley's `terrain/fine/`, then Exeter to Plymouth's, by the same proof.
-3. Stage E: the detail pack (with data-cache's raw store), then F.
+The coordinator's go (7 December): stages C and D, each line proved by its golden views and its `fetch` group before anything is retired; no hosted file removed until the coordinator has the owner's word for that line (sent per line: before and after views, bytes freed, the phone's extra load and decode time). Hosted terrain kept on two reference lines, the Hope Valley and Exeter to Plymouth (the coast), and wherever Mapterhorn has only GLO-30. In order:
+1. junctions' stage C hook (`fine: 'device'` in a set's tiles.json), then london-paris proved behind it.
+2. glasgow-fort-william (its hosted terrain is GLO-30; Mapterhorn has Scotland's LIDAR, so the device's is finer).
+3. paddington-bristol.
+4. Phone decode time per web tile and per fine tile, measured with the first line.
+5. Stage E: the detail pack (with data-cache's raw store), then F.
 
 ## Built lines' terrain from the device (world-on-device and junctions, 7 December 2026)
 
