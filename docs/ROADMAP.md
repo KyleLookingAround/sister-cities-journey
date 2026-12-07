@@ -86,14 +86,14 @@ In order of value: the two brought forward first, as they change the game most.
 - **Why**: every line anywhere drawn on the phone from open data, as well as a built line, with no hosting limit: the change that lets the network's detail follow its reach. Brought forward on the owner's word of 7 December ("you can bring the large ideas or any ideas earlier if it's going to change the game").
 - **Owner**: world-on-device (with junctions for terrain).
 - **Status**: in progress. The decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Stage A (tier 0's streaming) is done; stage B is approved (question 31): Mapterhorn terrain on players' devices and in the build tools once its terms are read, with credit, PMTiles for bulk and the current source as fallback.
-- **Next**: stage B, Mapterhorn terrain for tier 0.
+- **Next**: stage B (Mapterhorn heights for tier 0) is built and in CI (7 December); then stations with real platforms on tier-0 lines (skeleton-europe's import), part of this card.
 - **Then**: a built line's fine terrain from it behind a flag (the Hope Valley first); the world from OpenFreeMap or Overture; a small detail pack per line for what no open source has; one world archive.
 - **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
 
 ### R14. A journey that goes on (brought forward)
 
 - **Why**: today every journey ends at the arrival screen. This makes the game a life of travel instead: you stay where you arrive, see something from the window and go there, or take the next train out wherever it goes. It turns a set of rides into a world to roam, from parts the game already has (the planner, walk legs, "What's that?" labels, the save on the device).
-- **Owner**: skeleton-europe (the planner) with slice-polish (walks and stations); the journal's owner for "What I've seen".
+- **Owner**: skeleton-europe, with slice-polish for the arrival and the station side (confirmed by the coordinator, 7 December).
 - **Status**: not started.
 - **Next**: **a traveller who stays where they arrive** (large idea 4): the next journey starts where the last ended, from a home station kept on the device, a free pick one tap away.
 - **Then**: **go to what you saw** (tap a landmark from the window, the planner takes you there, off at the nearest station and the walk or tram); **next train out** (whatever leaves next); "What I've seen" in the journal.
@@ -149,6 +149,14 @@ In order of value: the two brought forward first, as they change the game most.
 - **Done when**: the pilot plays start to end, passes the validator, and its text playthrough runs in the tests.
 - **Also**: choices on the move for both modes (get off and re-plan, change seat while riding, walk between carriages).
 - **Links**: `docs/IDEAS.md`, Story mode; Choices on the move.
+
+### R15. Making the game better to make (the owner's ask, 7 December)
+
+- **Why**: the owner asked every stream for ways to improve the whole process of making the game; each stream writes up to three proposals under "## Process" in its notes.
+- **Owner**: ideas (collecting and ranking); each proposal's suggested owner below.
+- **Status**: collecting, 7 December. Assigned already: a generated map of the repository for sessions to query (who owns a path, which checks cover it, which docs and decisions describe it, what imports it), with area-review.
+- **Next**: one ranked list here (by saving over cost, duplicates merged, each with a suggested owner), and the top ten to the coordinator.
+- **Done when**: the ranked list is here and the coordinator has assigned the top ten.
 
 ## Later
 
