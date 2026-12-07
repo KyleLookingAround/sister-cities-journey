@@ -18,7 +18,7 @@ import { analyse } from '../audio-analyse.mjs';
 // sounds' random times make it vary run to run; a real beat measures near 1).
 export const BUDGET = {
   calm: { rmsDb: -34, phoneDb: -40, high: 0.01, flatness: 0.3, perMinute: 24, periodicity: 0.4 },
-  full: { rmsDb: -28, phoneDb: -33, high: 0.01, flatness: 0.65, perMinute: 48, periodicity: 0.45 },
+  full: { rmsDb: -28, phoneDb: -33, high: 0.01, flatness: 0.55, perMinute: 48, periodicity: 0.45 },
 };
 
 const BASE = { place: 'carriage', unit: 'emu', line: 'open', habitat: 'urban', detail: 'full', speed: 0, accel: 0, near: 1, doors: 0, curve: 0, rain: 0, wind: 3, night: 0 };
