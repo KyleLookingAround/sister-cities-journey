@@ -61,7 +61,7 @@ jobs:
           key: pictures-${{ hashFiles('src/data/network/corridors/**', 'tools/pages/pictures.mjs') }}
           restore-keys: pictures-
       - name: Pictures from the ride
-        run: node tools/pages/pictures.mjs --out dist --cache build/pictures --max 60
+        run: node tools/pages/pictures.mjs --out dist --cache build/pictures --max 60 --budget 12m
         timeout-minutes: 15
         continue-on-error: true
       # which build this is, for the smoke check after the publish (tools/smoke.mjs)
