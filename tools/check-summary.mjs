@@ -49,16 +49,15 @@ if (perf.length) {
 
 if (groups.length) {
   out.push('', '### Groups', '', '| group | shard | minutes | passed | failed |', '| --- | --- | --- | --- | --- |');
-  for (const g of [...groups].sort((a, b) => a.group.localeCompare(b.group))) out.push(`| ${g.group} | ${g.shard} | ${g.minutes.toFixed(1)} | ${g.passed} | ${g.failed ? '**' + g.failed + '**' : 0} |`);
+  for (const g of [...groups].sort((a, b) => a.group.localeCompare(b.group) || String(a.part).localeCompare(String(b.part)))) out.push(`| ${g.group}${g.part ? ` (part ${g.part})` : ''} | ${g.shard} | ${g.minutes.toFixed(1)} | ${g.passed} | ${g.failed ? '**' + g.failed + '**' : 0} |`);
   const load = new Map();
   for (const g of groups) load.set(g.shard, (load.get(g.shard) ?? 0) + g.minutes);
   out.push('', 'Minutes per shard: ' + [...load].sort().map(([s, m]) => `${s} ${m.toFixed(1)}`).join(' · '));
   out.push('', 'Machine speed per shard (timeouts stretched by): ' + runs.map(r => `${r.shard ?? 'all'} x${r.slow}${r.calibrationMs ? ` (${r.calibrationMs} ms)` : ''}`).join(' · '));
-  // as measured, divided by the shard's speed, for MINUTES in tools/check-plan.mjs
-  const per = Object.fromEntries([...groups].sort((a, b) => a.group.localeCompare(b.group)).map(g => {
-    const slow = runs.find(r => (r.shard ?? '') === g.shard)?.slow || 1;
-    return [g.group, Math.max(0.1, Math.round(g.minutes / slow * 10) / 10)];
-  }));
+  // as measured, divided by the shard's speed, for MINUTES in tools/check-plan.mjs (a group's parts added up)
+  const sums = new Map();
+  for (const g of groups) { const slow = runs.find(r => (r.shard ?? '') === g.shard)?.slow || 1; sums.set(g.group, (sums.get(g.group) ?? 0) + g.minutes / slow); }
+  const per = Object.fromEntries([...sums].sort((a, b) => a[0].localeCompare(b[0])).map(([g, m]) => [g, Math.max(0.1, Math.round(m * 10) / 10)]));
   // groups with no minutes in tools/check-plan.mjs are balanced as a guess: add them
   let listed = null; try { listed = new Set([...(readFileSync(new URL('./check-plan.mjs', import.meta.url), 'utf8').match(/const MINUTES = \{([^}]*)\}/)?.[1] ?? '').matchAll(/'?([\w-]+)'?:/g)].map(m => m[1])); } catch { /* not there */ }
   const unlisted = listed ? [...new Set(groups.map(g => g.group))].filter(g => !listed.has(g)) : [];

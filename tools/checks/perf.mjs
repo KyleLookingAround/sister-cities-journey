@@ -42,11 +42,12 @@ const SIZES = [
 export default async function (h) { await run(h, ['phone-low']); }
 
 export async function run({ open, ok, side, slow }, names) {
-  await side(...SIZES.filter(([name]) => names.includes(name)).map(([name, vp, touch, quality]) => async () => {
+  // a page for each set of page flags (the 192, another journey) at each size, side by side (and shared out as the
+  // group's parts on CI, tools/check-plan.mjs PARTS)
+  const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
+  await side(...SIZES.filter(([name]) => names.includes(name)).flatMap(([name, vp, touch, quality]) => {
     const budget = BUDGET[name], list = Object.keys(budget);
-    // the moments that need page flags (the 192, another journey) on a page of their own
-    const setup = m => JSON.stringify(MOMENTS[m].init ?? {});
-    for (const key of [...new Set(list.map(setup))]) {
+    return [...new Set(list.map(setup))].map(key => async () => {
       const init = JSON.parse(key), way = init.way ?? (init.tier0 ? 'tier 0 mixed' : init.tier === 0 ? (init.osm === 0 ? 'tier 0' : 'tier 0 osm') : init.from) ?? (init.walkIn ? 'walk-in' : null);
       const here = list.filter(m => setup(m) === key);
       const { ctx, page, errs } = await open(vp, { touch, dsf: 1, seed: 1, real: true });
@@ -64,6 +65,6 @@ export async function run({ open, ok, side, slow }, names) {
         }
         ok(`perf: ${name}${way ? ' ' + way : ''} no page errors`, errs.length === 0, errs.join(' | '));
       } finally { await ctx.close(); }
-    }
+    });
   }));
 }

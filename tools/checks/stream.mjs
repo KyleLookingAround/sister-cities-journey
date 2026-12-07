@@ -14,11 +14,11 @@ import { FAST3G, again, measure, serve } from '../loadtime.mjs';
 const BUDGET = Number(process.env.STREAM_BUDGET_S) || 90;     // s to the start screen on Fast 3G on the reference machine (software WebGL: most of it is the CPU), times the run's SLOW
 const BUDGET_KB = 8000;                                       // kB on the wire before the start screen (all of the journey's lines still, for the sim; their geometry streamed next)
 
-export default async function ({ open, ok, side, browser, url, slow }) {
+export default async function ({ open, ok, side, browser, url, slow, first }) {
   const b = await browser, BUDGET_S = Math.round(BUDGET * slow);
   // the times first, one page at a time with nothing else running (most of a time here is the CPU's), from a server
-  // that gzips as GitHub Pages does
-  {
+  // that gzips as GitHub Pages does (in the group's first part only, when it's run in parts: tools/check-plan.mjs PARTS)
+  if (first) {
     const { server, url } = await serve();
     const r = await measure(b, url, ['plymouth', 'inverness'], { throttle: FAST3G });
     ok(`stream: Plymouth to Inverness on Fast 3G reaches the start screen within ${BUDGET_S} s`, r.up && r.ms < BUDGET_S * 1000, `${(r.ms / 1000).toFixed(1)} s`);

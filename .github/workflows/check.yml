@@ -79,7 +79,8 @@ jobs:
             git fetch -q --filter=blob:none origin "$COORDINATOR"
             since=$(git merge-base HEAD FETCH_HEAD || true)
           fi
-          node tools/check-plan.mjs ${since:+--changed $since} 2> plan.txt >> "$GITHUB_OUTPUT"
+          # (a stream push in at most 8 shards, so the stream branches' runs leave each other room; a full run in up to 20)
+          node tools/check-plan.mjs ${since:+--changed $since --max 8} 2> plan.txt >> "$GITHUB_OUTPUT"
           cat plan.txt
           { echo "### Plan"; echo; cat plan.txt; } >> "$GITHUB_STEP_SUMMARY"
 

@@ -1,0 +1,27 @@
+// The browser checks' plan (tools/check-plan.mjs): every group with measured minutes, a heavy group shared out as parts,
+// each unit on exactly one shard, a full run in at most 20 shards of about 8 reference minutes, and no shard more
+// than half as heavy again as the lightest.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const plan: any = await import('../tools/check-plan.mjs');
+
+test('every unit on one shard, the shards near even', () => {
+  for (const g of plan.groups) assert.ok(g in plan.MINUTES, `${g} has its measured minutes`);
+  const u = plan.units(plan.groups);
+  for (const [g, n] of Object.entries(plan.PARTS)) {
+    assert.ok(plan.groups.includes(g), `${g} is a group`);
+    assert.deepEqual(u.filter((x: string) => x.split('#')[0] === g), Array.from({ length: n as number }, (_, i) => `${g}#${i + 1}`), `${g} in ${n} parts`);
+  }
+  assert.deepEqual(plan.unitOf('camera#2'), ['camera', 2, plan.PARTS.camera]);
+  assert.deepEqual(plan.unitOf('rules'), ['rules', 1, 1]);
+  const n = plan.shardsFor(plan.groups);
+  assert.ok(n <= 20 && n >= 10, `${n} shards`);
+  const a = plan.assign(u, n), load = Array(n).fill(0);
+  for (const x of u) { assert.ok(a.get(x) >= 0 && a.get(x) < n, x); load[a.get(x)] += plan.unitMinutes(x); }
+  assert.ok(Math.max(...load) < Math.min(...load) * 1.5, load.map((x: number) => x.toFixed(1)).join(' '));
+  // a stream push's few groups still get a shard each part needs, never more shards than units
+  assert.equal(plan.shardsFor(['rules']), 1);
+  assert.equal(plan.shardsFor(['perf-desktop'], 8), 3);
+  assert.equal(plan.shardsFor([]), 0);
+});
