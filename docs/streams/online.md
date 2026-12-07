@@ -40,7 +40,7 @@ Two new players on phones' screens, Stockport to Manchester Piccadilly, the sett
 
 **Small fixes made**: where a player rides is told every 50 s, not every 10 (the server counts it fresh for two minutes; a change still goes at once): 360 function calls a player-hour down to about 72. The check's wave.
 
-## Proposal: five improvements, in order of what a player would feel (sent to the coordinator; nothing beyond small fixes is built until agreed)
+## The five improvements, in order of what a player would feel (1 to 4 agreed 7 December 2026 by the coordinator on the owner's say-so, in this order; 5 later; friends only by link, strangers off)
 
 Costs are on the shared project: Realtime messages, function calls, rows. Today a seated player costs about 41 messages a minute sent and 1.2 calls a minute.
 
@@ -64,8 +64,8 @@ For the safety proof, the live check and the two-page ride, all through the game
 
 ## Next
 
-1. Wait for the coordinator's and the owner's word on the proposal; build 1 and 2 first if agreed. Guests by link without accounts: a draft for the owner in `docs/decisions/DRAFT-guests-by-invite.md` (not applied). Until the owner answers: no live two-player check, nothing made or deleted on the backend.
-2. Reports: `prune` for fixed and declined reports and their pictures (it deletes stored data, so it needs the owner's yes); use `tools/where.mjs` for owners when area-review lands it; the digest's section (asked of the pipeline session; `digestHtml()` in `tools/reports.mjs` is ready for it).
+1. Build Ride with me (a link, guests with no account, a platform that waits), then See your friends, Choose seats together, Stay together to the end. Guests' access is decided (`docs/decisions/ADR-2026-12-07-guests-by-invite.md`) and applied only when Ride with me is ready for its live check, with the safety tool's result before and after sent to the coordinator. It stays off for players until the owner has tried it with `?others=1`.
+2. Reports: `prune` is in (a dry run unless `--go`; fixed and declined reports 30 days after marking, never open ones). Use `tools/where.mjs` for owners when area-review lands it; the digest's section (asked of the pipeline session; `digestHtml()` in `tools/reports.mjs` is ready for it).
 3. Bring the seated Realtime rate down to the design's 20 a minute.
 
 ## Found

@@ -50,7 +50,7 @@ So the table can never pass 8 MB and the bucket's `reports/` 10 MB, against the 
 - `twin_towns.switches`: the kill switch.
 - `window-seat-tiles/reports/`: the opt-in pictures.
 
-Nothing is deleted automatically. Fixed and declined reports stay until the owner agrees a clear-out (a `prune` for the tool is the next step; it deletes stored data, so it waits for that).
+Nothing is deleted automatically. `node tools/reports.mjs prune` lists the fixed and declined reports marked 30 days ago or more, and with `--go` removes them and their pictures (decided 7 December 2026 by the coordinator on the owner's say-so). Open reports (new or seen) are never cleared; it touches only `twin_towns.reports` rows and files under `reports/`.
 
 ## The safeguards for the shared project
 

@@ -7,6 +7,9 @@
 //   node tools/reports.mjs picture <id>            its picture, if it has one, to build/reports/<id>.jpg
 //   node tools/reports.mjs status                  the switch, and what's kept against the caps
 //   node tools/reports.mjs off | on                the kill switch: off, the panel's Send is refused for everyone
+//   node tools/reports.mjs prune [--go]            lists the fixed and declined reports marked 30 days ago or more (a dry
+//                                                  run); with --go removes them and their pictures. Open reports (new or
+//                                                  seen) are never removed, whatever their age.
 // --base <url> is the page the links open (the published page by default; http://localhost:5173/ for npm run dev).
 // An id may be shortened to its first eight characters.
 //
@@ -120,6 +123,12 @@ export function group(reports) {
     .sort((a, b) => b.reports.length - a.reports.length || String(b.reports[0].at).localeCompare(String(a.reports[0].at)));
 }
 
+/** The reports a prune may remove: fixed or declined, and marked so at least `days` ago. Never an open one (new or
+ *  seen), never one with no date of marking. */
+export function prunable(reports, nowMs = Date.now(), days = 30) {
+  return reports.filter(r => (r.status === 'fixed' || r.status === 'declined') && r.status_at && Number.isFinite(Date.parse(r.status_at)) && nowMs - Date.parse(r.status_at) >= days * 864e5);
+}
+
 const short = id => String(id).slice(0, 8);
 const when = at => String(at).slice(0, 16).replace('T', ' ');
 /** One line of what the page was: the build, the device, the frame rate. Checked parts only. */
@@ -210,10 +219,29 @@ async function main(argv) {
     const [k] = await db(`select count(*)::int as rows, count(*) filter (where status = 'new')::int as fresh, coalesce(sum(bytes), 0)::int as bytes, count(picture)::int as pictures, coalesce(sum(picture_bytes), 0)::int as picture_bytes from twin_towns.reports`);
     const [a] = await db(`select count(*)::int as today from twin_towns.report_attempts where at > now() - interval '1 day'`);
     console.log(`reports are ${sw?.is_on ? 'on' : 'OFF'} · ${k.rows} kept of 2,000 (${k.fresh} new) · ${(k.bytes / 1e6).toFixed(2)} of 8 MB · ${k.pictures} pictures, ${(k.picture_bytes / 1e6).toFixed(2)} of 10 MB · ${a.today} sent in the last day of 200`);
+  } else if (cmd === 'prune') {
+    const go = argv.includes('--go'), list = prunable(await fetchReports('all'));
+    if (!list.length) { console.log('Nothing to clear: no fixed or declined report was marked 30 days ago or more.'); return; }
+    for (const r of list) console.log(`${go ? 'removing' : 'would remove'} ${short(r.id)}  ${r.status} ${when(r.status_at)}${r.fixed_by ? ` by ${r.fixed_by}` : ''}  ${KIND_WORDS[r.kind] ?? r.kind} · ${placeWords(r.ctx)}${r.picture ? '  [and its picture]' : ''}`);
+    if (!go) { console.log(`${list.length} would go. Nothing was removed: run again with --go to remove them.`); return; }
+    // pictures first (only files under reports/, by the path the row names), then the rows by id and state
+    const withPic = list.filter(r => r.picture && /^reports\/[0-9a-f-]{36}\.jpg$/.test(r.picture));
+    if (withPic.length) {
+      const keys = JSON.parse(execFileSync('curl', ['-sS', '-H', `Authorization: Bearer ${process.env.SUPABASE_ACCESS_TOKEN || 'dummy'}`, 'https://api.supabase.com/v1/projects/akxxnonhxipldvwsadna/api-keys?reveal=true'], { encoding: 'utf8' }));
+      const key = keys.find(x => x.name === 'service_role')?.api_key ?? keys.find(x => x.type === 'secret')?.api_key;   // in memory only, never printed
+      if (!key) throw new Error('no key to remove pictures with: nothing was removed');
+      for (const r of withPic) {
+        const code = execFileSync('curl', ['-sS', '-o', '/dev/null', '-w', '%{http_code}', '-X', 'DELETE', '-H', `Authorization: Bearer ${key}`, '-H', `apikey: ${key}`, `${BUCKET.replace('/object/public/', '/object/')}/${r.picture}`], { encoding: 'utf8' });
+        if (code !== '200' && code !== '404' && code !== '400') throw new Error(`the picture of ${short(r.id)} could not be removed (${code}): stopped, its report is kept`);
+      }
+    }
+    const ids = list.map(r => r.id).filter(id => /^[0-9a-f-]{36}$/.test(id));
+    const gone = await db(`delete from twin_towns.reports where id in (${ids.map(id => `'${id}'`).join(', ')}) and status in ('fixed', 'declined') and status_at < now() - interval '30 days' returning id`);
+    console.log(`${gone.length} report${gone.length === 1 ? '' : 's'} removed, ${withPic.length} with a picture.`);
   } else if (cmd === 'off' || cmd === 'on') {
     await db(`update twin_towns.switches set is_on = ${cmd === 'on'}, at = now() where name = 'reports'`);
     console.log(`reports are ${cmd}`);
-  } else { console.error(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 12).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(1); }
+  } else { console.error(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 15).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(1); }
 }
 
 if (process.argv[1] && existsSync(process.argv[1]) && import.meta.url === `file://${process.argv[1]}`) main(process.argv.slice(2)).catch(e => { console.error(String(e.message || e).split('\n')[0]); process.exit(1); });

@@ -1,12 +1,12 @@
-# Draft: friends who arrive by link ride as guests, with no account
+# Friends who arrive by link ride as guests, with no account
 
-7 December 2026. **A draft for the owner: not accepted, and nothing in it has been applied to the backend.**
+7 December 2026. Accepted (decided by the coordinator on the owner's say-so, the same day). **Not yet applied**: the two policies go onto the backend only when "Ride with me" is built and ready for its live check, with `tools/online-safety.mjs` run before and after with the additions below. Riding with others returns as friends only, by link, with strangers left off; it stays off for players (`OTHERS_OFFERED`) until the owner has tried it with `?others=1` and says he's happy.
 
 ## Context
 
 Riding with others is switched off while it's made better (`docs/streams/online.md`). The first improvement proposed is "Ride with me": a link to send to a friend. Today everyone needs a game account before seeing anyone, and each account is an auth user in a project shared with another app. A friend who taps a link should be riding in seconds, and the shared project should gain no users for it.
 
-## Proposal
+## Decision
 
 A friend who opens an invite link types a name on their own device (kept on the device; filtered by the receiving side with the same list the sign-up function uses; shown to the party only) and joins the party's own live channel as an anonymous visitor. The link carries the party's token: 24 random characters from 36 (about 124 bits), made on the lead's device, which is the key to the channel. Nothing is stored: no auth user, no row for the guest. The guest sees and is seen by the party only, never strangers, and can wave and use the set phrases like anyone.
 
@@ -53,8 +53,9 @@ Run as an anonymous visitor (the publishable key only, no sign-in), each must be
 
 Before and after applying, with the result quoted.
 
-## To decide (the owner)
+## Decided
 
-- Whether guests by link are wanted at all, or a friend should make an account as now.
-- Whether a new pair of policies outside the game's schema is acceptable in the shared project (the decision record for the shared world names two; this makes four).
-- Whether riding with others returns as friends only, by link, with strangers left off.
+- Guests by link, as above; nothing else outside `twin_towns`.
+- The shared world's decision record names two policies on `realtime.messages`; with these there will be four.
+- Friends only, by link; strangers off.
+- Auth settings don't change and sign-up stays disabled.
