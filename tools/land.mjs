@@ -1,14 +1,17 @@
 // Landing by rule (.github/workflows/land.yml, docs/STREAM-BRIEF.md, Landing). Two steps, each only on a green Check:
-//   1. stream branches whose Check is green at their current head, and whose head already holds the coordinator
-//      branch's head (nothing behind), land in a round: each merged onto the one before (a merge commit, "Land <branch>
-//      (<sha>)", authored as the project notes require; one that conflicts with those before it in the round is left
-//      for its stream to merge again), one push, then one full Check started on the coordinator branch for the lot.
+//   1. stream branches whose Check is green at their current head land in a round if they merge cleanly onto the
+//      coordinator branch, however far behind, as long as they last met it at most MAX_BEHIND first-parent commits back:
+//      each merged onto the one before (git's own three-way merge into a real merge commit, "Land <branch> (<sha>)",
+//      authored as the project notes require; one that conflicts is left for its stream to merge again), one push,
+//      then one full Check started on the coordinator branch for the lot, which judges them together.
 //      While a full Check is running on the coordinator's head, landings are held: they wait for the round after it,
 //      so full Checks never pile up and main moves at least once a full run;
 //   2. when the coordinator branch's full Check is green at one of its commits main doesn't have yet (its head, or one
 //      more has landed on top of since), main is fast-forwarded to the newest such commit and the Pages publish is
 //      started.
-// Anything else (red, behind, the head moved, main not an ancestor) lands nothing and says why. Never forces, never
+// Main only ever takes a commit on the coordinator branch's own (first-parent) line whose full Check is green; a red full
+// run names the branches landed since main. Anything else (red, conflicting, too far behind, the head moved, main not an
+// ancestor) lands nothing and says why. Never forces, never
 // rewrites history. Every Land run sweeps (step 2, then step 1), so a run that was replaced while queued loses
 // nothing. A line per outcome goes to the run's summary; what landed is also the coordinator branch's history
 // (`git log --first-parent --grep '^Land ' origin/ccr-6f60bd2f-tyh2n9`).
@@ -27,6 +30,10 @@ const argv = process.argv.slice(2), DRY = argv.includes('--dry-run'), args = arg
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...AUTHOR } }).trim();
 const tryGit = (...a) => { try { return git(...a); } catch { return null; } };
 const isAncestor = (a, b) => { try { git('merge-base', '--is-ancestor', a, b); return true; } catch { return false; } };
+// how far behind a stream branch may be and still land: the first-parent commits on the coordinator branch since it
+// last met it (a branch further back merges the coordinator branch in first)
+export const MAX_BEHIND = 60;
+const distance = (sha, base) => { const mb = tryGit('merge-base', sha, base); return mb ? Number(git('rev-list', '--count', '--first-parent', `${mb}..${base}`)) : Infinity; };
 const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const short = s => s.slice(0, 7), now = () => new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 
@@ -43,28 +50,17 @@ function dispatch(workflow, ref) {
   gh('api', '-X', 'POST', `repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-f', `ref=${ref}`);
 }
 
-/** Step 1: land a stream branch's green head into the coordinator branch. Returns true if it landed. */
+/** Step 1 for one branch (a round of one): its green head, merged onto the coordinator's head. Returns true if it landed. */
 export function landStream(branch, sha, { checked = false } = {}) {
   fetch(branch, COORDINATOR);
   const tip = head(branch), base = head(COORDINATOR);
   if (!tip) return say(`${branch}: gone, nothing to land`), false;
   if (tip !== sha) return say(`${branch} ${short(sha)}: not landed, the branch has moved on to ${short(tip)} (its own Check decides that one)`), false;
   if (isAncestor(sha, base)) return say(`${branch} ${short(sha)}: already in ${COORDINATOR}`), false;
-  if (!isAncestor(base, sha)) {
-    const behind = git('rev-list', '--count', `${sha}..${base}`);
-    return say(`${branch} ${short(sha)}: not landed, ${behind} commits behind ${COORDINATOR} (${short(base)}): merge it in (git fetch origin ${COORDINATOR} && git merge origin/${COORDINATOR}) and push again`), false;
-  }
+  const far = distance(sha, base);
+  if (far > MAX_BEHIND) return say(`${branch} ${short(sha)}: not landed, it last met ${COORDINATOR} ${far} commits back (at most ${MAX_BEHIND}): merge it in and push again`), false;
   if (!checked) { const v = verdict(sha); if (v.state !== 'green') return say(`${branch} ${short(sha)}: not landed, its Check is ${v.state}`), false; }
-  if (DRY) { say(`(dry run) would land ${branch} ${short(sha)} into ${COORDINATOR} (${short(base)})`); return true; }
-  // the merge made without touching the checkout the tool runs in: the coordinator's head is an ancestor of the
-  // stream's, so the merged tree is the stream head's own, with both heads as parents
-  const tree = git('rev-parse', `${sha}^{tree}`);
-  const merged = git('commit-tree', tree, '-p', base, '-p', sha, '-m', `Land ${branch} (${short(sha)})`);
-  try { git('push', '-q', 'origin', `${merged}:refs/heads/${COORDINATOR}`); }
-  catch (e) { return say(`${branch} ${short(sha)}: not landed, ${COORDINATOR} moved while merging (the next Land run retries): ${String(e.stderr || e.message).split('\n')[0]}`), false; }
-  say(`LANDED ${branch} ${short(sha)} into ${COORDINATOR} as ${short(merged)} at ${now()}; its full Check starts now, and main follows when that's green`);
-  dispatch('check.yml', COORDINATOR);
-  return true;
+  return landRound(base, [[branch, sha]]).length === 1;
 }
 
 /** Step 2: fast-forward main to the coordinator branch's head once its Check is green there. Returns true if it moved. */
@@ -73,7 +69,7 @@ export function landMain(sha, { checked = false } = {}) {
   const base = head(COORDINATOR), main = head('main');
   // a coordinator commit whose full Check is green goes to main even if more has landed on top since (that goes to main
   // when its own full Check is green), so main never waits on a busy afternoon; never a commit off the branch
-  if (sha !== base && !isAncestor(sha, base)) return say(`${short(sha)}: main not moved, not on ${COORDINATOR}`), false;
+  if (sha !== base && !git('rev-list', '--first-parent', base).split('\n').includes(sha)) return say(`${short(sha)}: main not moved, not on ${COORDINATOR}'s own line (a branch's commit merged into it never goes to main by itself)`), false;
   if (main === sha || isAncestor(sha, main)) return say(`main already has ${COORDINATOR} ${short(sha)}`), false;
   if (!isAncestor(main, sha)) return say(`main not moved: it has commits ${COORDINATOR} lacks (main ${short(main)}); bring them into ${COORDINATOR} by hand`), false;
   if (!checked) { const v = verdict(sha); if (v.state !== 'green') return say(`${COORDINATOR} ${short(sha)}: main not moved, its Check is ${v.state}`), false; }
@@ -85,12 +81,13 @@ export function landMain(sha, { checked = false } = {}) {
   return true;
 }
 
-/** The stream branches holding the coordinator's head `base` and not yet in it: [[`stream/<name>`, sha], ...]. */
+/** The stream branches not yet in the coordinator's head `base` that last met it at most MAX_BEHIND first-parent
+ *  commits back: [[`stream/<name>`, sha], ...]. (Whether one merges cleanly is found when its round merges it.) */
 export function readyBranches(base) {
   git('fetch', '-q', 'origin', '+refs/heads/stream/*:refs/remotes/origin/stream/*');
   // (strip=3 leaves refs/remotes/origin/ off: the names come out whole, stream/<name>)
   return git('for-each-ref', '--format=%(refname:strip=3) %(objectname)', 'refs/remotes/origin/stream/').split('\n').filter(Boolean)
-    .map(l => l.split(' ')).filter(([, sha]) => sha !== base && !isAncestor(sha, base) && isAncestor(base, sha));
+    .map(l => l.split(' ')).filter(([, sha]) => sha !== base && !isAncestor(sha, base) && distance(sha, base) <= MAX_BEHIND);
 }
 
 /** The coordinator's commits that have a green Check run of their own on the coordinator branch (always a full run). */
@@ -101,17 +98,18 @@ function fullRunning(base) {
   return runs.find(r => r.head_sha === base && r.status !== 'completed') ?? null;
 }
 
-/** One landing round onto the coordinator's head `base`: each [name, sha] in turn (each already green, each holding
- *  `base`), merged onto the one before (git's own three-way merge, no working tree), skipping one that conflicts with
- *  those landed before it in the round; one push, one full Check for the lot. Returns the names landed. */
+/** One landing round onto the coordinator's head `base`: each [name, sha] in turn (each already green), merged onto
+ *  the one before (git's own three-way merge, no working tree, a real merge commit), skipping one that doesn't merge
+ *  cleanly; one push, one full Check for the lot. Returns the names landed. */
 export function landRound(base, list) {
   let cur = base; const landed = [];
   for (const [name, sha] of list) {
     let tree;
-    if (cur === base) tree = git('rev-parse', `${sha}^{tree}`);   // the first: base is its ancestor, so its own tree
+    if (isAncestor(cur, sha)) tree = git('rev-parse', `${sha}^{tree}`);   // it holds everything so far: its own tree
     else {
+      // git's own three-way merge, onto the coordinator's head and whatever landed before it in this round
       try { tree = git('merge-tree', '--write-tree', cur, sha).split('\n')[0]; }
-      catch { say(`${name} ${short(sha)}: not landed, it conflicts with ${landed.map(l => l[0]).join(', ')} landed just before it in this round: merge ${COORDINATOR} in and push again`); continue; }
+      catch { say(`${name} ${short(sha)}: not landed, it doesn't merge cleanly onto ${COORDINATOR}${landed.length ? ` with ${landed.map(l => l[0]).join(', ')} landed just before it` : ''}: merge ${COORDINATOR} in, settle the conflict and push again`); continue; }
     }
     cur = git('commit-tree', tree, '-p', cur, '-p', sha, '-m', `Land ${name} (${short(sha)})`);
     landed.push([name, sha, cur]);
@@ -124,6 +122,14 @@ export function landRound(base, list) {
   say(`${landed.length === 1 ? 'Its' : `One for all ${landed.length}: their`} full Check starts now on ${short(cur)}; main follows when that's green`);
   dispatch('check.yml', COORDINATOR);
   return landed.map(l => l[0]);
+}
+
+/** For a full Check that ended red on a coordinator commit: which branches it brought in, all landed since main. */
+export function redRound(sha, conclusion = 'failure') {
+  fetch(COORDINATOR, 'main');
+  const main = head('main');
+  const lands = git('log', '--first-parent', '--format=%s', `${main}..${sha}`).split('\n').map(l => l.match(/^Land (\S+) \((\w+)\)$/)).filter(Boolean).map(m => `${m[1]} ${m[2]}`);
+  return `RED full Check (${conclusion}) on ${COORDINATOR} ${short(sha)}: main stays at ${short(main)}. Landed since then: ${lands.length ? lands.join(', ') : 'nothing by Land (pushed by hand)'}`;
 }
 
 /** Whatever is ready: main up to the newest coordinator commit with a green full Check; then, unless a full Check is
@@ -154,6 +160,7 @@ if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url))
   if (process.env.LAND === 'off') { say('Landing is off (repository variable LAND=off): nothing landed'); process.exit(0); }
   if (mode === 'run') {
     if (conclusion === 'cancelled') say(`${branch} ${short(sha)}: that Check was replaced by a newer one on the branch (the newer run decides)`);
+    else if (conclusion !== 'success' && branch === COORDINATOR) say(redRound(sha, conclusion));
     else if (conclusion !== 'success') say(`${branch} ${short(sha)}: its Check ended ${conclusion}, nothing to land`);
     else if (branch === COORDINATOR) landMain(sha, { checked: true });
     else if (!branch.startsWith('stream/')) say(`${branch}: not a stream branch, nothing to land`);
