@@ -35,6 +35,12 @@ const RUN_IN = 70;                  // s before the timetabled departure a train
 const LEAD_MAX = 150, LEAD_MIN = 90;   // s the passenger waits on the platform for a train on time, at most and least
 export const HOLD_BACK = 1500;      // m short of the last stop a train held for the headway stands (before Ardwick, where the lines close up)
 const MIN_DWELL_FIRST = 45, MIN_DWELL = 30, MAX_WAIT = 60;
+/** A tram at the street's lights: the chance they're red as it comes (about a stage's share), and the wait then (s,
+ *  drawn between): never more than a stage, well short of a cycle (64 s and more, src/render/road-junctions.ts). The
+ *  run times carry the average cost, with the braking and pulling away, 14 s a set (tools/line/transit.mjs, SIGNAL_WAIT). */
+const SIGNAL_RED = 0.45, SIGNAL_MIN = 4, SIGNAL_MAX = 40;
+/** A string's hash (FNV-1a), for a leg's own numbers. */
+const hashStr = (t: string): number => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const EASE_MIN = 0.6;               // the least of the line speed a driver running early eases down to   // s: the least a train stands, and the most it waits for time
 const DOORS_OPEN = 3.5, DOORS_WARN = 7, DOORS_SHUT = 4;   // s after stopping, and before leaving, the doors open, beep, shut
 const WALK = 1.3;                   // m/s, the passenger's walking pace
@@ -211,6 +217,8 @@ export class Journey {
   readonly crowd: number;
   /** A stand at a signal outside the last stop: where, and from and to when (t); or null. */
   readonly hold: { s: number; from: number; to: number } | null = null;
+  /** Where a tram stood at the street's lights, and from and to when (t). */
+  readonly signalWaits: { s: number; from: number; to: number }[] = [];
   /** The walk in through the station from its entrance (t = 0 there), or null when the journey starts on the platform. */
   readonly walkIn: WalkIn | null = null;
   /** When the walk in reaches the platform, and when the passenger stands where they wait on it (0 without a walk in). */
@@ -290,6 +298,9 @@ export class Journey {
     // appended a value at a time: a long run's timeline is too long to spread as arguments
     for (const x of runIn.s) sv.push(x); for (const x of runIn.v) vv.push(x);
     const now = () => this.tSeen + sv.length * DT;
+    // (the street's lights, and the numbers their waits are drawn from: the leg's and the run's own, so lights added to
+    // one line move nothing else's draws)
+    const sigs = this.leg.streetSignals ?? [], gs = { rngState: (hashStr(`${this.seed}|${this.leg.id}|${this.run.id}`) >>> 0) || 1 };
     for (let i = 0; i < this.stops.length; i++) {
       const st = this.stops[i]!;
       st.arr = now();
@@ -312,6 +323,20 @@ export class Journey {
         const n = Math.max(4, Math.ceil(wait / DT)), from = st.dep + a.s.length * DT;
         leg = { s: [...a.s, ...new Array<number>(n).fill(holdS), ...b.s], v: [...a.v, ...new Array<number>(n).fill(0), ...b.v] };
         this.hold = { s: holdS, from, to: from + n * DT };
+      }
+      // a tram held at the street's lights on the way (streetSignals: not within 30 m of a stop, nor where it's held
+      // at the signal outside the last): each red or not, and how long, drawn from the leg's own numbers
+      else if (sigs.length) {
+        let pos = st.at, t = st.dep; const S: number[] = [], V: number[] = [];
+        for (const x of sigs) {
+          if (x <= st.at + 30 || x >= nx.at - 30) continue;
+          const red = rand(gs) < SIGNAL_RED, w = Math.round(SIGNAL_MIN + rand(gs) * (SIGNAL_MAX - SIGNAL_MIN));
+          if (!red) continue;
+          const a = this.runTo(pos, 0, x, 1); for (const y of a.s) S.push(y); for (const y of a.v) V.push(y);
+          const n = Math.ceil(w / DT), from = t + a.s.length * DT; for (let q = 0; q < n; q++) { S.push(x); V.push(0); }
+          this.signalWaits.push({ s: x, from, to: from + n * DT }); pos = x; t = from + n * DT;
+        }
+        if (S.length) { const b = this.runToTime(pos, nx.at, due - t); leg = { s: [...S, ...b.s], v: [...V, ...b.v] }; }
       }
       for (const x of leg.s) sv.push(x); for (const x of leg.v) vv.push(x);
     }

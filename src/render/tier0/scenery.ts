@@ -16,7 +16,8 @@
 //   and the rule-made fields only where the map has nothing.
 // - Clear of the line: no building within CLEAR_BUILD of a track, no hedge or tree within CLEAR_GREEN, no street across.
 // Every choice is a hash of where it is (cosmetic: the same square looks the same every journey).
-import { canopyRule } from '../canopy-rule.ts';
+import { canopyRule, inside } from '../canopy-rule.ts';
+import { toXZ } from '../../sim/geo.ts';
 import type { BuildStyle } from '../../sim/packs.ts';
 import type { Town } from '../../sim/tier0.ts';
 import type { Cover, Hedge, Kind, Piece, Roof, WorldSquare } from '../world/tiles.ts';
@@ -29,7 +30,7 @@ const CLEAR_BUILD = 16, CLEAR_GREEN = 9, CLEAR_STREET = 14;
 const URBAN = 0.14;                   // built-up from here
 
 /** What the scenery reads: the towns, how far a point is from a track (Infinity beyond 40 m), and the style there. */
-export interface SceneryCtx { towns: Town[]; track(x: number, z: number): number; styleAt(x: number, z: number): BuildStyle; /** beside a bus's road or a ferry's course, not a railway */ road?(x: number, z: number): boolean; /** by an underbridge: a street there passes under the line */ underBridge?(x: number, z: number): boolean }
+export interface SceneryCtx { towns: Town[]; track(x: number, z: number): number; styleAt(x: number, z: number): BuildStyle; /** beside a bus's road or a ferry's course, not a railway */ road?(x: number, z: number): boolean; /** by an underbridge: a street there passes under the line */ underBridge?(x: number, z: number): boolean; /** inside a station's mapped building (drawn by src/render/stations.ts): the map's piece there is left out */ station?(x: number, z: number): boolean }
 
 /** A hash in [0, 1) of up to four integers. */
 function hash(a: number, b: number, c = 0, d = 0): number {
@@ -181,7 +182,8 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
 
   // ---- the map's, where it's in: its buildings, cover and streets, trees in its woods and parks and by its houses ----
   if (real) {
-    for (const p of real.pieces) pieces.push(p);
+    // (a station's building the route's data maps is drawn with the station: not again from the map's tiles)
+    for (const p of real.pieces) if (!ctx.station?.(p.x, p.z)) pieces.push(p);
     for (const c of real.cover) cover.push(c);
   }
 
@@ -230,15 +232,18 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
       for (let k = 0; k < 5; k++) tree(mx + (hf(13 + k) - 0.5) * 50, mz + (hf(20 + k) - 0.5) * 50, 9 + hf(27 + k) * 8, 3 + hf(34 + k) * 2.5);
     }
   }
+  // nothing grows in the map's water (a rule-made field whose middle is ashore can reach out over the sea)
+  const wet = cover.filter(c => c.cls === 'a').map(c => { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let k = 0; k < c.pts.length; k += 2) { x0 = Math.min(x0, c.pts[k]!); x1 = Math.max(x1, c.pts[k]!); z0 = Math.min(z0, c.pts[k + 1]!); z1 = Math.max(z1, c.pts[k + 1]!); } return { r: c.pts, x0, x1, z0, z1 }; });
+  const inWater = (x: number, z: number) => wet.some(w => x >= w.x0 && x <= w.x1 && z >= w.z0 && z <= w.z1 && inside(w.r, x, z));
   // the trees and hedges of the map's areas and the rule-made fields, by the one rule (src/render/canopy-rule.ts): woods,
   // scrub, parks, field edges in the pack's share with trees along them, a garden tree behind about half the houses
-  const canopy = canopyRule({ x0: X0, z0: Z0, size: SQ, cover: areas, pieces: real?.pieces ?? [], clear: (x, z) => ctx.track(x, z), style: F });
+  const canopy = canopyRule({ x0: X0, z0: Z0, size: SQ, cover: areas, pieces: real ? pieces : [], clear: (x, z) => (inWater(x, z) ? 0 : ctx.track(x, z)), style: F });
   for (let k = 0; k < canopy.trees.length; k++) trees.push(canopy.trees[k]!);
   for (const h of canopy.hedges) hedges.push(h);
   // the railway's own trees: a ragged belt along the line's edge (thinner in the towns' middles), on a jittered 12 m grid
   for (let x = X0 + 6; x < X0 + SQ; x += 12) for (let z = Z0 + 6; z < Z0 + SQ; z += 12) {
     const qx = x + (hash(Math.round(x), Math.round(z), 51) - 0.5) * 9, qz = z + (hash(Math.round(x), Math.round(z), 52) - 0.5) * 9, d = ctx.track(qx, qz);
-    if (d < 11 || d > 21 || ctx.road?.(qx, qz)) continue;
+    if (d < 11 || d > 21 || ctx.road?.(qx, qz) || inWater(qx, qz)) continue;
     const r = hash(Math.round(qx), Math.round(qz), 53), u = urbanAt(towns, qx, qz);
     if (r < 0.5 * (1 - u * 0.8) * (0.4 + noise(qx / 90, qz / 90, 54))) tree(qx, qz, 7 + hash(Math.round(qx), Math.round(qz), 55) * 9, 2.5 + hash(Math.round(qx), Math.round(qz), 56) * 3);
   }
@@ -264,4 +269,24 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
   }
   // the big areas first, so a church's yard draws over a field
   return { head: { v: 2, square: key, src: 'by rule round a skeleton line (tier 0, src/render/tier0/scenery.ts)' }, pieces, trees: Float32Array.from(trees), chimneys: new Float32Array(0), cover, hedges, ...(real?.bridges.length ? { bridges: real.bridges } : {}), ...(crossings.length ? { crossings } : {}) };
+}
+
+/** Whether a point is inside one of the route's stations' mapped buildings, train sheds or signal boxes (PlaceDef.
+ *  structures, drawn by src/render/stations.ts), for SceneryCtx.station: looked up afresh whenever the route's places
+ *  change (a skeleton line's mapped stations arrive with its data). */
+export function stationBuildings(route: { origin: { lat: number; lon: number }; places: Record<string, { structures?: { kind: string; outline: [number, number][] }[] }> }): (x: number, z: number) => boolean {
+  let seen: object | null = null, rings: { r: Float32Array; x0: number; x1: number; z0: number; z1: number }[] = [];
+  const o = route.origin;
+  return (x, z) => {
+    if (seen !== route.places) {
+      seen = route.places; rings = [];
+      for (const pl of Object.values(route.places)) for (const st of pl.structures ?? []) {
+        if ((st.kind !== 'building' && st.kind !== 'shed' && st.kind !== 'signalbox') || st.outline.length < 3) continue;
+        const r = Float32Array.from(st.outline.flatMap(([la, lo]) => { const p = toXZ(la, lo, o); return [p.x, p.z]; }));
+        let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let q = 0; q < r.length; q += 2) { x0 = Math.min(x0, r[q]!); x1 = Math.max(x1, r[q]!); z0 = Math.min(z0, r[q + 1]!); z1 = Math.max(z1, r[q + 1]!); }
+        rings.push({ r, x0, x1, z0, z1 });
+      }
+    }
+    return rings.some(w => x >= w.x0 - 3 && x <= w.x1 + 3 && z >= w.z0 - 3 && z <= w.z1 + 3 && inside(w.r, x, z));
+  };
 }

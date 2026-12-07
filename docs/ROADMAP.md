@@ -5,10 +5,11 @@ What Window Seat is building, in priority order. The owner decides what moves up
 ## This week (7 December 2026)
 
 - **Now**, in order: the default journey made perfect both ways (R1, slice-polish), a soundscape you'd leave on (R4, the owner's ask, sound), what looks wrong fixed everywhere (R2, each area), the Daily journey checked the day before (R3, data-cache).
-- **Just landed**: Europe's skeleton at 29 countries; the sea on ten coastal lines; trees and hedges by rule everywhere; gates, gardens by era, local stone; the first steps of the seams (R5) and of the world on the device (R11); the owner's open questions answered except funding and marketing.
+- **Just landed** (7 December): the soundscape's Calm default, Speaker or Headphones, the annoyance budget, ears that adapt and a listening page (R4); Mapterhorn heights for tier 0 and the device's reader for fine terrain (R13); 29,510 tier-0 stations with their mapped platforms, buildings and canopies (R13); staying on the platform when you arrive, with the next trains from there (R14); 956 journey and 315 station pages in English, German and French, with pictures from the ride (R19); the supporter slot, empty until the owner's address (R10); the passenger's tram waiting at street lights; French regional trains named by their région.
 - **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
 - **The owner's decisions today**: reports in the game (R16) and a better multiplayer mode (R17) for a new online stream; start near me (R18) and a page for every journey and station (R19) with the release (R10, now in Next, with no set date); the name kept (Window Seat, paired with what it is); a supporter link slot allowed; Mapterhorn in the build tools.
-- **Waiting on the owner**: questions 20 to 23 (funding and marketing, on hold), and a licence (question 28) before contributions open.
+- **Decided by the coordinator on the owner's say-so** ("the decisions waiting on me, you can make"): guests by link (option B, R17), the signing secret kept, old reports cleared after 30 days (R16), the passenger's own tram waiting at street lights, story mode (R9) left in Later, and "not now" on questions 20 to 23 and 32 to 36: all held exactly as before.
+- **Waiting on the owner**: the supporter address, the domain, and the owner's verdict by ear on the Calm sound (questions 38 to 40); a licence (question 28) before contributions open.
 
 ## How this roadmap works
 
@@ -45,12 +46,9 @@ In order of value; each card names the area that owns it.
 
 - **Why**: the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on."
 - **Owner**: sound (`stream/sound`, since 7 December; `src/render/soundscape/`).
-- **Status**: not started.
-- **Next**:
-  - quiet by default: cut the hiss, rattles, hum, squeal and clicks, and play far fewer small sounds
-  - a Speaker or Headphones setting, with a speaker mix that drops the lows that turn to buzz on phones
-  - a calm mode as the default until the full mix is right.
-- **Then**: recorded CC0 beds for the carriage, rain and stations; an annoyance budget in the audio check; a before-and-after listening page.
+- **Status**: in progress, 7 December. Built: Calm as the default (10 to 16 dB quieter, what grated cut back), Speaker or Headphones (Speaker drops the lows on phones), the annoyance budget in the sound check, ears that adapt (a steady layer eases about 3 dB over three minutes), Full's station murmur no longer like static, and the listening page (`node tools/listen.mjs`). Waiting on the owner's ear (question 40).
+- **Next**: recorded CC0 beds for the carriage, rain and stations, loaded lazily, under 1 MB in all.
+- **Then**: a simple mix in the settings (Train, Station, Weather, People, Announcements) once Calm and Full sound right.
 - **Done when**: the owner is happy to leave it on for a whole journey, and the audio check holds the annoyance budget on a phone speaker and on headphones.
 - **Links**: `docs/IDEAS.md`, A soundscape you'd leave on.
 
@@ -87,15 +85,16 @@ In order of value: the two brought forward first, then the release with its part
 - **Why**: every line anywhere drawn on the phone from open data, as well as a built line, with no hosting limit: the change that lets the network's detail follow its reach. Brought forward on the owner's word of 7 December ("you can bring the large ideas or any ideas earlier if it's going to change the game").
 - **Owner**: world-on-device (with junctions for terrain).
 - **Status**: in progress. The decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Stage A (tier 0's streaming) is done; stage B is approved (question 31): Mapterhorn terrain on players' devices and in the build tools once its terms are read, with credit, PMTiles for bulk and the current source as fallback.
-- **Next**: stage B (Mapterhorn heights for tier 0) is built and in CI (7 December); the owner allows Mapterhorn in junctions' and cities' build tools too ("you can use Mapterhorn for junctions and cities"), the PMTiles tool approved too ("you can use pmtiles", data tools only); then stations with real platforms on tier-0 lines (skeleton-europe's import), part of this card.
-- **Then**: a built line's fine terrain from it behind a flag (the Hope Valley first); the world from OpenFreeMap or Overture; a small detail pack per line for what no open source has; one world archive.
+- **Done so far** (7 December): stage B, Mapterhorn heights for tier 0 (twice the resolution for the same bytes, AWS as fallback; the far heights out to 10 km, which fixed Loch Eil's cut-off hills); the heights' source as data; stage C's reader (`src/render/device/fine.ts`, a built line's 2 m terrain made on the device); tier-0 stations from skeleton-europe's platforms import (29,510 stations with mapped outlines, buildings, canopies and sheds). The owner allows Mapterhorn in junctions' and cities' build tools, and the PMTiles tool in `tools/`.
+- **Next**: stage C on the Hope Valley behind a per-line flag (junctions' hook in terrain.ts), its golden views matching its own references.
+- **Then**: stage D, retiring the Hope Valley's and then Exeter to Plymouth's hosted fine terrain; stage E, the detail pack per line; the world from OpenFreeMap or Overture; one world archive.
 - **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
 
 ### R14. A journey that goes on (brought forward)
 
 - **Why**: today every journey ends at the arrival screen. This makes the game a life of travel instead: you stay where you arrive, see something from the window and go there, or take the next train out wherever it goes. It turns a set of rides into a world to roam, from parts the game already has (the planner, walk legs, "What's that?" labels, the save on the device).
 - **Owner**: skeleton-europe, with slice-polish for the arrival and the station side (confirmed by the coordinator, 7 December).
-- **Status**: not started.
+- **Status**: in progress. Built 7 December: you stay on the platform when you arrive, with the next trains from there to ride on.
 - **Next**: **a traveller who stays where they arrive** (large idea 4): the next journey starts where the last ended, from a home station kept on the device, a free pick one tap away.
 - **Then**: **go to what you saw** (tap a landmark from the window, the planner takes you there, off at the nearest station and the walk or tram); **next train out** (whatever leaves next); "What I've seen" in the journal.
 - **Done when**: you can ride Stockport to Piccadilly, step off, tap Beetham Tower from the platform or the window, be taken to it, and carry on from there, with everything kept on the device.
@@ -109,7 +108,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Parts**:
   - **R16 Reports in the game** and **R18 Start near me** (below), the owner's asks for the release.
   - **R19 A page for every journey and station** (the pages stream).
-  - **A supporter slot**: the owner allowed "maybe a buy me a Kofi button or PayPal links or something for now"; the pages stream builds only an empty slot and the owner supplies the address (the one exception to the funding hold).
+  - **A supporter slot**: the owner allowed "maybe a buy me a Kofi button or PayPal links or something for now"; the pages stream builds only an empty slot and the owner supplies the address (the one exception to the funding hold). Built 7 December: a Support the game link in the settings and credits that shows once the owner gives the address (question 38).
   - **The name**: "I think we'll call it window seat unless you have another idea for what could work, especially when somebody is searching for a route on Google or something." Kept, and always paired with what it is in titles (for example "Window Seat: ride any train journey"), so a search for a route finds it.
   - **A second trailer**, made by the tools.
   - **The domain**: later, the owner's.
@@ -124,6 +123,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Status**: not started.
 - **Next**: a "Something's wrong here" button that captures the place, the moment (journey, seed, time) and a short note, sent to a table in the shared database, with nothing personal stored (saves stay on the device; the report holds only what the player writes and where they were).
 - **Then**: a tool that lists reports by area and sends each to its owning stream (docs/OWNERS.md); map faults pointed back to OpenStreetMap (Fix it at the source).
+- **Kept**: fixed or declined reports are cleared after 30 days; the signing secret isn't rotated unless it turns up somewhere (the coordinator on the owner's say-so, 7 December).
 - **Done when**: a report made in the game appears in the table with its place and moment, and a session can open that exact moment from it.
 
 ### R18. Start near me (part of R10)
@@ -138,8 +138,8 @@ In order of value: the two brought forward first, then the release with its part
 
 - **Why**: so a search for a route or a station finds the game; pages readable by AI assistants too (the owner, 7 December).
 - **Owner**: the pages stream (artwork).
-- **Status**: not started.
-- **Next**: a static page per station and per popular journey (what you'll see, the line, the time, a link that opens the journey), in plain structured text that search engines and AI assistants can read.
+- **Status**: in progress. Built 7 December: `tools/pages/` in the build, 956 journey pages (418 above the quality bar) and 315 station pages, in English, German and French (the German and French strings unreviewed by a speaker), sitemap, robots.txt, llms.txt, facts.json, the `pages` check group, and a picture from the ride for each listed journey and its link preview.
+- **Next**: the pictures' deploy step (pipeline), then looking at a few dozen and tuning the frame; titles, canonical links and JSON-LD.
 - **Done when**: every station and the iconic journeys have a page that opens the game at that journey.
 
 ### R8. A world that feels alive
@@ -187,15 +187,15 @@ In order of value: the two brought forward first, then the release with its part
 
 - **Why**: the owner, 7 December 2026: "we also want a better multiplayer mode."
 - **Owner**: online (`stream/online`).
-- **Status**: not started; a review and a proposal first.
-- **Next**: a review of riding with others as built (docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md) and a proposal, with the one world clock (large idea 3) and the Daily journey in mind.
+- **Status**: proposal accepted, 7 December (option B, decided by the coordinator on the owner's say-so): riding with others returns friends-only, by link. Improvements 1 to 4 are built now, 5 later. It stays off for players until the owner has tried it.
+- **Next**: improvements 1 to 4, behind a switch the owner can try.
 - **Placement**: Later, first in line for Next. The review and proposal can start now, as they build nothing; building waits for a slot.
-- **Done when**: the owner agrees the proposal.
+- **Done when**: the owner has tried guests by link and turns it on for players.
 
 ### R9. Story mode
 
 - **Why**: the owner, 5 December 2026: "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything."
-- **Owner**: unowned until Now (the coordinator starts a stream for it then). Moved to Later on 7 December to make room for the release in Next.
+- **Owner**: unowned until Now (the coordinator starts a stream for it then). Moved to Later on 7 December to make room for the release in Next; stays there, unowned, until a session frees up (the coordinator on the owner's say-so, 7 December).
 - **Status**: not started. Questions 12 to 15 and 24 to 27 are answered: family-friendly, written, no dialogue choices, one-offs first, portable by tags, structure plus clue and knowledge checks.
 - **Next**: the story pack format and its validator.
 - **Then**: a ten-minute original mystery on Stockport to Piccadilly as the pilot (the Story choice on the start screen, the cast in the crowd, beats by chainage, clues in the journal, endings); then the Caledonian Sleeper.
@@ -262,11 +262,37 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 
 ### R15. Making the game better to make (the owner's ask, 7 December)
 
-- **Why**: the owner asked every stream for ways to improve the whole process of making the game; each stream writes up to three proposals under "## Process" in its notes.
+- **Why**: the owner asked every stream for ways to improve the whole process of making the game; each stream wrote up to three proposals under "## Process" in its notes.
 - **Owner**: ideas (collecting and ranking); each proposal's suggested owner below.
-- **Status**: collecting, 7 December. Assigned already: a generated map of the repository for sessions to query (who owns a path, which checks cover it, which docs and decisions describe it, what imports it), with area-review.
-- **Next**: one ranked list here (by saving over cost, duplicates merged, each with a suggested owner), and the top ten to the coordinator.
-- **Done when**: the ranked list is here and the coordinator has assigned the top ten.
+- **Status**: ranked, 7 December, from the notes of area-review, art-direction, artwork, canopy, cities, ideas, junctions, pipeline, skeleton-europe, slice-polish, sound, trams and world-on-device (some still on their stream branches). Duplicates merged; the number of streams asking is in brackets.
+- **Next**: the coordinator assigns the top ten.
+- **Done when**: the top ten are assigned and each is built or turned down.
+
+**Ranked by saving over cost**
+
+1. **The stop hook that asks to re-author commits** (canopy, cities, sound). Every committing turn in every stream costs a reply declining it, and a session that obeys breaks the authorship rule; it should also stay quiet while a build runs. Fix in the environment's settings, not the repository. *Owner: the owner.* Cost: none.
+2. **`node tools/green.mjs <sha> --wait --landed`** (artwork, skeleton-europe, sound). Blocks until the Check verdict, prints each failing check from the summary, then waits for the landing and prints why it's held. Replaces a hand-made polling loop per push in every stream. *Owner: data-cache.* Cost: small, read-only.
+3. **Don't cancel a stream's running Check, and land its newest green commit** (world-on-device). Six runs of 25 to 40 minutes cancelled by the stream's own next push in a day. `cancel-in-progress: false` for `stream/**`, and land.yml takes the newest green commit, not only the head. *Owner: data-cache.* Cost: some extra runner minutes.
+4. **The repository map, `tools/where.mjs`** (built; every stream asked something of it). Assigned. Wishes to add: the check groups and parts that cover a path; a mesh name (from perf or a golden view) to its file and owner; a world-tile line letter to the tool that writes it, the decoder that reads it and the lines that carry it; a generated file to its tool, inputs and time; golden views by place or line. *Owner: area-review.* Cost: keeping OWNERS.md and the Covers: lines true.
+5. **Before and after by the tools: `--base <ref>` on golden.mjs and perf.mjs** (art-direction, junctions, slice-polish, canopy). Builds the base in a worktree under `build/` and shows only the branch's own change, instead of stash, rebuild, render, pop (up to an hour a change); the Land round accepts references that changed on the coordinator branch. *Owner: data-cache (review tools), with art-direction.* Cost: a second build per run.
+6. **A standing debug surface and one probe tool** (junctions, slice-polish, trams, world-on-device, canopy, art-direction). `window.__debug` behind `?debug` (camera, scene, track, ground and rail levels, world stats, `pick(x, y)` naming the mesh under a point), and `tools/probe.mjs` (ride to a moment or a point, read rail, ground, stats, events, bytes as JSON; shoot a spot from four sides; one-off views). Ends the temporary hooks and scratch check groups, five to six per stream a round. *Owner: slice-polish for the hook in main.ts, data-cache for the tool.* Cost: a small tool to keep; out of the hot path.
+7. **Tier-0 checks from tile fixtures** (trams). Live OpenFreeMap tiles arriving late turn Checks red for nothing; serve them from fixtures or the raw store. *Owner: data-cache with trams.* Cost: a fixture set to refresh now and then.
+8. **A Check that runs what changed** (pipeline, area-review). On the coordinator branch, the groups the round can break plus the always groups, with every group once a day; golden views after each round and by hand on a stream, not on every push, and a nightly full golden run. Saves most of 245 runner-minutes a round and the queues. *Owner: data-cache.* Cost: a look change is seen within the hour, not before landing.
+9. **Line builds that resume, and a shared rate-limit log** (cities). A five-hour build lost to two refused LIDAR chunks; terrain keeps what it has and reruns ask only for the rest, `build-line.mjs --from terrain|world|upload`, and each 429 is counted in the raw store and shown in the digest. *Owner: cities with data-cache.* Cost: a small manifest.
+10. **Uploads that wait for the decoder** (junctions). `tools/line/storage.mjs` refuses to upload a square whose line letters main's decoder can't read yet, so the live page never drops scenery. *Owner: junctions.* Cost: a git fetch per upload run.
+
+**After the top ten**
+
+11. Close the coverage hole: 23 src files in no group's Covers: line, or check-plan selects by imports (area-review). *Each owner, then data-cache.*
+12. Missing moments fail: a golden view whose moment isn't found fails instead of shooting mid-journey, `call:` falls back to `pass:`; posed shots check the camera is where asked and outside the train (world-on-device, artwork). *data-cache (review tools).*
+13. Steady perf figures: each moment in a fresh page, a margin of a few calls, a file and owner column per mesh, a rural tier-0 moment (slice-polish, artwork, canopy). *data-cache with perf-budget.*
+14. Run one part of a check group, and shard CI by part (trams). *data-cache.*
+15. One rail file per country, cut once from the extracts (skeleton-europe): about an hour saved per skeleton layer. *skeleton-europe.*
+16. One shared skeleton loader in Node for tests and build scripts (skeleton-europe). *skeleton-europe.*
+17. Test files named by module, and a rules guard against one overwriting another (art-direction). *data-cache.*
+18. A dated "what changed for you" log at the top of the stream brief, instead of twelve identical messages (sound). *coordinator.*
+19. The `json-by-id` merge driver set to a path that exists, or falling back to a plain merge (artwork). *data-cache.*
+20. Card status from the notes by the digest; ideas as a structured list; the owner's asks batched once a round (ideas). *data-cache for the first, ideas for the rest.*
 
 ## On hold: the owner's permission needed
 
@@ -276,7 +302,10 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 
 ## Inbox
 
-Empty after this round's triage.
+*Suggested* by the ideas round of 7 December (afternoon), from what landed today; details in `docs/IDEAS.md`, From what landed on 7 December:
+
+- *Suggested*: **next train out from the platform** for R14: the arrival's "next trains from here" list becomes a wander, one train after another, the journal drawing the day.
+- *Suggested*: **the view opens** for R8 and the pages: with Mapterhorn's heights, the moments where the land falls away beside the line found by rule, for which side to sit, the pages' pictures and golden views.
 
 ## Done
 
@@ -354,11 +383,19 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **Start near me** (7 December, relayed): "if people open the game it picks the nearest train station from them if they allow their location, and then a trip to the next nearest city." (R18; location stays on the device)
 - **Free first, tiers later** (7 December, relayed): free for players first; a tiered model later, "maybe for online and cosmetics".
 - **Pages for every journey and station, readable by AI assistants** (7 December, relayed). (R19)
+- **Decisions delegated** (7 December, relayed): "the decisions waiting on me, you can make." Decided by the coordinator on that say-so:
+  - Guests by link: option B. Riding with others returns friends-only by link; improvements 1 to 4 now, 5 later; off for players until the owner has tried it (R17).
+  - The signing secret: not rotated unless it turns up somewhere.
+  - Old reports: fixed or declined ones cleared after 30 days (R16).
+  - The passenger's own tram waits at street lights.
+  - Story mode (R9) stays in Later, unowned, until a session frees up.
+  - Questions 20 to 23 and 32 to 36, and everything on funding, analytics, affiliate links, accounts for posting and Search Console: not now. On hold exactly as before; nothing built, linked or contacted. The supporter slot stays empty until the owner gives an address.
+  - Still only the owner's: the supporter address, the domain, and the owner's verdict by ear on the Calm sound.
 - **Publishing**: Pages is on, and sessions push to `main` through the coordinator's branch in the prototype phase.
 
 ## Answered questions
 
-Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the owner's say-so (7 December 2026); question 31 by the coordinator the same day; question 28 by the owner. The owner may change any. The numbers stay as they were.
+Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the owner's say-so (7 December 2026); question 31 by the coordinator the same day; questions 20 to 23 and 32 to 36 by the coordinator on the owner's later say-so ("the decisions waiting on me, you can make"), all "not now"; questions 28 and 37 by the owner. The owner may change any. The numbers stay as they were.
 
 1. **A ferry too?** After Brussels.
 2. **Dev tools.** Yes, within the rule.
@@ -379,6 +416,10 @@ Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the o
 17. **One site or several.** One site with a mode picker.
 18. **Modes from outside.** Not until the format is documented.
 19. **A non-game use first.** None yet.
+20. **Funding: which route first?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before. The supporter slot stays empty until the owner gives an address.
+21. **Marketing channels.** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+22. **Who presses post?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+23. **Analytics on the page.** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
 24. **Stories tied or portable.** Portable by tags, a named journey for the pilot.
 25. **Story checking before the pilot.** Structure plus clue and knowledge checks.
 26. **The cast in ordinary journeys.** All may appear and speak; one or two lines a journey, with a setting.
@@ -387,18 +428,17 @@ Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the o
 29. **When to open contributions.** Issues now; pull requests after the release and a licence.
 30. **Who triages.** The ideas stream folds issues in; bugs go to the owning stream.
 31. **The world on the device, stage B.** Yes, on players' devices and in the build tools, once Mapterhorn's terms are read; with credit, PMTiles for bulk and the current source as fallback.
+32. **Business-to-business: which direction, if any, to think further about?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+33. **Buses for travel training?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+34. **Operators' liveries in anything paid?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+35. **Accounts in a paid product?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+36. **Checkout and hosted services for a paid product.** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
 37. **The PMTiles tool.** *The owner:* "you can use pmtiles": approved as a data tool like osmium, in `tools/` only.
 
 ## Open questions for the owner
 
-On hold until the owner answers in person; nothing happens on these until then.
+Only the owner can answer these; nothing happens on them until then.
 
-20. **Funding: which route first?** *Answered in part (7 December):* a supporter link (Ko-fi or PayPal) is allowed as an empty slot you fill; everything else (commissions, editions, paid posters, prints, video, tiers) stays on hold. Default: nothing more until you say.
-21. **Marketing channels.** Which ones? Default: nothing set up until you say.
-22. **Who presses post?** You approving each, or automatic once trusted? Default: you approve, and nothing is posted until you say.
-23. **Analytics on the page.** Privacy-friendly analytics (no cookies, no personal data)? Default: not added until you say yes.
-32. **Business-to-business: which direction, if any, to think further about?** Ranked by how far it can run with nobody in the path (the owner: "ideally the first customers are ones you can automate"): the "how to get to us" embed, developer APIs, rehearsal links, a care-home subscription, route starter kits (`docs/IDEAS.md`, The automation lens)? Default: none acted on; thinking only.
-33. **Buses for travel training?** Travel training usually needs buses, which are parked. Bring bus legs back for that use only? Default: no, buses stay parked.
-34. **Operators' liveries in anything paid?** Colours only and generic stand-ins, or ask operators' permission one day? Default: generic stand-ins, never logos.
-35. **Accounts in a paid product?** Keep "saves stay on the device" (site licences unlock a mode, journeys shared as anonymous links), or allow organisation accounts? Default: device only.
-36. **Checkout and hosted services for a paid product.** A payment provider and a small hosted service (for licences and any API) would be new dependencies. Allowed one day? Default: no, until you say.
+38. **The supporter address.** A Ko-fi or PayPal address for the empty slot. Default: the slot stays empty.
+39. **The domain.** *The owner:* "I'll do the domain later." Default: the GitHub Pages address.
+40. **The Calm sound, by ear.** Does the Calm soundscape (R4) sound right to you? Default: kept as it is until you say.

@@ -46,7 +46,7 @@ export async function render(page, jobs) {
       const sr = 44100, ctx = new OfflineAudioContext(2, sr * job.secs, sr), errs = [];
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -22; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3;
       const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -4; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.1;
-      const vol = ctx.createGain(); vol.gain.value = 0.7 * 0.7 * 0.9;
+      const v = job.volume ?? 0.7, vol = ctx.createGain(); vol.gain.value = v * v * 0.9;
       comp.connect(limit).connect(vol).connect(ctx.destination);
       let e;
       try { e = new Engine(ctx, job.listen.detail); e.out.connect(comp); } catch (x) { out.push({ name: job.name, errs: [String(x)] }); continue; }

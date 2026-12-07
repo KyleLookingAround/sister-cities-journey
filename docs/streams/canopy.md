@@ -14,11 +14,14 @@
 
 ## Next
 
-- The hosted lines' gates and stiles: `node tools/line/bounds.mjs --line <id> --upload`, with the junctions stream.
-- Far crowns as impostors: at Levenshulme the far trees are about 32k triangles of 1.47M, so they'd give back 20k at most; not worth it yet.
-- A newer era for gardens (open-plan fronts) once the tiles carry OSM's `start_date` or `building:age`, or a house's age by its street's.
+- Hedges on Low (phones): none were drawn, so the open country between towns looked bare on phones (Dawlish, Settle–Carlisle in the cities stream's contact sheets, which are drawn on Low). Coarser boxes near the line, in the boundary mesh: no draw call of their own. Moves the phone triangle budget a little; asked the coordinator.
+- The hosted lines' gates and stiles: the junctions stream is uploading them (`bounds.mjs --gates --upload`), 43 lines.
+- A newer era for gardens (open-plan fronts) once the tiles carry OSM's `start_date` or `building:age`, or a house's age by its street's (the junctions stream's tiles).
+- Far crowns as impostors: at Levenshulme the far trees are about 32k triangles, so they'd give back 20k at most; not worth it yet.
 
 ## Found
+
+- The roadmap's "lone slab after Edale" was a mapped dry-stone wall, already drawn as one (area review, docs/reviews/areas.md). The "open country between towns bare" is Low's: the data has hedges (Exeter–Plymouth's squares 72 a square, Settle–Carlisle's 6 with 24 walls, the Pennines being walled), but Low drew none.
 
 - The "brown slabs" along Stockport–Piccadilly (round 5 strips) are not the garden boundaries: with the boundary meshes not built at all they remain (at 1.25 and 2.75 km, Outside high). Passed to the slice-polish session with the perf rows of that frame; not traced to one mesh.
 - Of the UK's linear-feature datasets none is open: UKCEH's Woody Linear Features (bespoke licence), the Countryside Survey (all rights reserved), the RPA's hedge and wall layers, OS NGD Field Boundary (premium).
@@ -28,3 +31,11 @@
 - The façade shader picks each house's windows (sash, casement, picture) by a hash of the building (`src/render/world/facade.ts`); it could follow `eraOf` instead, so a terrace's sashes and its brick yard walls agree.
 
 - The species mixes are from memory in each pack; a regional forestry inventory (Germany's Bundeswaldinventur, France's IGN forest map, the UK's National Forest Inventory) could set them by data where open.
+
+## Process
+
+1. **A stop hook that contradicts the project notes.** In web sessions a stop hook asks, after every turn with a commit, for the tip to be re-authored as another name with a noreply address and pushed again. The project notes forbid exactly that, so each time it costs a turn of tokens to decline (eight times in one evening here), and a session that obeys it breaks the attribution rule. *Change:* drop that hook from the environment, or have it read `git config user.email` and stay quiet when the commit matches the notes' author. *Saves:* a wasted turn per commit in every stream, and the risk of a commit under the wrong name. *Costs:* nothing in the repo; it's environment configuration.
+2. **Measuring a change's cost by hand.** To show a change stays in budget I build twice (base and mine, about 3 min each) and run `tools/perf.mjs` twice (about 7 min each), and to measure open country I edited `tools/perf.mjs` to add a moment and then put it back, because every tier-0 moment is suburban Davenport. *Change:* `node tools/perf.mjs --compare <ref>` (builds the ref in a worktree, cached by its sha, and prints the difference per moment and part), moments from the command line (`--at <from>:<to>:<event>:<offset>`), and a rural tier-0 moment in the standard set (Edale to Hope, the end less 150 s). *Saves:* about 20 minutes and several tool calls per budget question, and no stray edits to a shared tool. *Costs:* a worktree's disk (a build is about 60 MB); `tools/perf.mjs` is the pipeline stream's.
+3. **Looking at a small thing in place.** To check a gate or stile on a hosted line I wrote a throwaway Playwright script, and `__view.pose` heights are relative to the rail, so fields below an embankment put the camera under the ground; junctions hit the same and couldn't frame one. *Change:* `__view.pose` taking `{ ground: true }` (heights over the ground at each point), and `node tools/look.mjs --from <id> --to <id> --at <lat>,<lon> [--yaw <deg>]`: rides to the nearest point of the line, settles, and shoots the spot from four sides at 9 m and eye height into `build/look/`. *Saves:* a script per question, and the false "can't see it" when the camera is underground. *Costs:* a small tool; `src/main.ts` is shared.
+
+From the repository map, I'd want: for a path, its owner, the check groups and perf moments that exercise it, the docs that describe it, and for a tile line letter (B, G, H, T) which tool writes it, which decoder reads it, and which hosted folders carry it.

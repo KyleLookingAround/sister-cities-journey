@@ -1,0 +1,31 @@
+/* The journey and station pages (tools/pages/build.mjs): plain, fast, readable on a 320 px phone. Every colour and size is a token (src/ui/styles/tokens.css). */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--text)/1.5 var(--display)}
+main,header,footer{max-width:var(--page-w);margin:0 auto;padding:var(--s-4)}
+header{padding-bottom:0}
+nav.crumbs{font-size:var(--text-sm);color:var(--soft)}
+nav.crumbs a{color:var(--soft)}
+a{color:var(--accent)}
+h1{font-size:var(--text-xl);line-height:1.2;margin:var(--s-3) 0 var(--s-2)}
+h2{font-size:var(--text-lg);margin:var(--s-5) 0 var(--s-2)}
+p.lede{font-size:var(--text-lg);margin:0 0 var(--s-3)}
+p.facts{margin:var(--s-2) 0}
+.ride{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:600;text-decoration:none;padding:var(--page-ride-pad) var(--s-5);border-radius:var(--r-pill);min-height:var(--touch);margin:var(--s-3) 0}
+dl.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--page-stat),1fr));gap:var(--s-2);margin:var(--s-3) 0}
+dl.stats div{background:var(--surface);border-radius:var(--r);padding:var(--s-3)}
+dl.stats dt{font-size:var(--text-xs);color:var(--soft)}
+dl.stats dd{margin:0;font-size:var(--text-lg)}
+ol.sights,ul.plain{padding-left:var(--s-5)}
+ol.sights li,ul.plain li{margin:var(--s-1) 0}
+.side{display:inline-block;min-width:3.4em;font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}
+.km{color:var(--soft);font-family:var(--mono);font-size:var(--text-sm)}
+svg.profile{width:100%;height:var(--page-profile-h);background:var(--surface);border-radius:var(--r)}
+svg.profile .ground{fill:var(--surface-2)}
+svg.profile .rail{fill:none;stroke:var(--accent);stroke-width:2}
+svg.profile text{fill:var(--soft);font-size:var(--text-xs)}
+table.sun{border-collapse:collapse;width:100%;table-layout:fixed;font-size:var(--text-xs)}
+table.sun th,table.sun td{border-bottom:var(--page-hair) solid var(--surface-2);padding:var(--s-1) 0;text-align:left;overflow-wrap:anywhere}
+.note{font-size:var(--text-sm);color:var(--soft)}
+footer{font-size:var(--text-xs);color:var(--soft);border-top:var(--page-hair) solid var(--surface-2);margin-top:var(--s-5)}
+footer a{color:var(--soft)}
+img.view{display:block;width:100%;height:auto;border-radius:var(--r);margin:var(--s-3) 0;background:var(--surface)}

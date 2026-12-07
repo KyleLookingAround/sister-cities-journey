@@ -7,9 +7,15 @@ cd "${CLAUDE_PROJECT_DIR:-.}"
 # every commit in this repo is the owner's, whichever machine or session makes it
 git config user.name KyleLookingAround
 git config user.email KyleMck10@hotmail.com
+# commits here aren't signed (a web session's global settings turn signing on, and a stop hook then asks for its
+# own author on every unsigned commit)
+git config commit.gpgsign false
 # the JSON merge driver for the packs and the network's index (.gitattributes, tools/json-merge.mjs)
 git config merge.json-by-id.name "JSON three-way merge by key and id"
 git config merge.json-by-id.driver "node tools/json-merge.mjs %O %A %B %P"
+# a golden reference picture changed on both sides keeps ours (.gitattributes): the Golden views run shows it again
+git config merge.golden-ours.name "Keep our golden reference picture"
+git config merge.golden-ours.driver true
 
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then exit 0; fi
 

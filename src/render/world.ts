@@ -18,7 +18,7 @@ import type { BuildStyle } from '../sim/packs.ts';
 import { townsOf } from '../sim/tier0.ts';
 import { demLoaded } from './tier0/dem.ts';
 import { Tier0Stream } from './tier0/stream.ts';
-import { sceneryFor } from './tier0/scenery.ts';
+import { sceneryFor, stationBuildings } from './tier0/scenery.ts';
 import { OsmSource } from './tier0/osm.ts';
 import { TrackAhead } from './ahead.ts';
 import { retrying } from '../app/retry.ts';
@@ -219,7 +219,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
     base = built ? mergeTerrain(built, shape) : shape;
     info = demLoaded() ? 'dem' : 'flat';
     if (opts.osm !== false && typeof fetch !== 'undefined') { osm = new OsmSource(o, styleAt); info += '+osm'; }
-    const ctx = { towns, track: g.trackDistance, road: g.besideRoad, underBridge: g.underBridge, styleAt }, src = osm;
+    const ctx = { towns, track: g.trackDistance, road: g.besideRoad, underBridge: g.underBridge, station: stationBuildings(route), styleAt }, src = osm;
     const st = stream, F0 = base.fineCell * base.tile;
     for (const k of g.fineKeys) if (!fineUrls.has(k)) fineUrls.set(k, () => {
       const [i, j] = k.split('_').map(Number) as [number, number];

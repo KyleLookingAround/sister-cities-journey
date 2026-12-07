@@ -185,6 +185,8 @@ export interface RailLegDef {
   mode?: TransitMode;
   /** Where a tram runs in the street ([chainage m where it starts, in the street], increasing), its own way elsewhere. */
   street?: [number, boolean][];
+  /** The street's lights a tram meets, chainage m along it (tools/line/transit.mjs); the journey draws its waits there. */
+  streetSignals?: number[];
   /** A metro's stations' look (src/sim/stops.ts, dressHalls, from the packs). */
   hall?: MetroStyle;
   from: string;
@@ -601,6 +603,8 @@ export interface CorridorPathDef {
   featureAt?: Record<string, [number, number]>;
   /** A tram's street-running ([chainage m where it starts, in the street], increasing); its own way elsewhere. */
   street?: [number, boolean][];
+  /** The street's lights a tram meets, chainage m along it (tools/line/transit.mjs); the journey draws its waits there. */
+  streetSignals?: number[];
   /** Its stations, and for a tram or metro stop the side its platform is on, the train running the path's way. */
   stations: { place: string; at: number; platform?: string; side?: 'left' | 'right' }[];
   /** Where it crosses into another country (from OpenStreetMap's boundaries, by tools/build-line.mjs). */

@@ -1,0 +1,111 @@
+// A picture from the ride for each listed journey page, and its Open Graph preview (docs/DESIGN.md, Journey and
+// station pages): the Outside view from above the train as it passes the journey's best sight (the landmark with
+// most to say about it, else the longest viaduct, else halfway), rendered by the built game, seed 1, Low quality, no
+// HUD. Run after the build (the deploy runs it; pipeline's workflow caches --cache):
+//
+//    node tools/pages/pictures.mjs [--out dist] [--cache build/pictures] [--only <journey id>] [--max <n>]
+//
+// Each picture is kept in the cache under its line's data hash (the corridor's file and this tool's version), so a
+// line that hasn't changed isn't rendered again. A render that fails or takes too long is skipped: the page keeps no
+// picture and the run goes on; it never fails, so it never blocks the deploy. 1200 x 630 JPEG, about 60 KB.
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+
+const VERSION = 3, W = 1200, H = 630, TIMEOUT = 60000;
+const root = join(import.meta.dirname, '../..'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
+const dist = join(root, opt('out', 'dist')), cache = join(root, opt('cache', 'build/pictures')), only = opt('only'), max = +opt('max', 1e9);
+mkdirSync(cache, { recursive: true });
+const site = JSON.parse(readFileSync(join(root, 'src/data/site.json'), 'utf8'));
+
+// the listed journeys and what to look at on each
+const jobs = [];
+for (const slug of existsSync(join(dist, 'journeys')) ? readdirSync(join(dist, 'journeys')) : []) {
+  const f = join(dist, 'journeys', slug, 'facts.json'); if (!existsSync(f)) continue;
+  const j = JSON.parse(readFileSync(f, 'utf8')); if (!j.listed || (only && slug !== only)) continue;
+  const body = join(root, 'src/data/network/corridors', `${j.line.id}.json`);
+  const key = createHash('sha1').update(`${VERSION}:${slug}:`).update(existsSync(body) ? readFileSync(body) : '').digest('hex').slice(0, 12);
+  jobs.push({ slug, j, key, file: join(cache, `${slug}-${key}.jpg`), target: target(j) });
+}
+/** What the picture looks at: the landmark with most to say about it, else the longest viaduct, else halfway. */
+function target(j) {
+  // (a landmark scores by what the map says of it: its height most, then its arches, tower, age, material; not within a
+  // km of either end, nor within 400 m of a stop, where the platform's fence would stand in front of it)
+  const score = s => { const d = s.detail ?? {}; return (typeof d.height === 'number' ? Math.min(6, d.height / 8) : 0) + (d.arches ? 3 : 0) + (d.tower ? 2 : 0) + (d.skyline ? 2 : 0) + (d.built ? 1 : 0) + (d.material ? 1 : 0); };
+  const nearStop = km => j.stops.some(st => st.km !== null && Math.abs(st.km - km) < 0.4);
+  const marks = j.sights.filter(s => s.kind === 'landmark' && s.side && s.km > 1 && s.km < j.distanceKm - 1 && !nearStop(s.km)).sort((a, b) => score(b) - score(a) || a.km - b.km);
+  const best = marks[0];
+  if (best) return { km: best.km, side: best.side, alt: `The view from the train on the ${best.side} as it passes ${best.name}, ${best.km} km from ${j.from.name}` };
+  const v = [...(j.structures ?? [])].filter(s => s.kind === 'viaduct').sort((a, b) => b.length - a.length)[0];
+  if (v && !nearStop(v.km)) return { km: v.km + v.length / 2000, side: 'left', alt: `The view from the train crossing ${v.name}, ${Math.round(v.km)} km from ${j.from.name}` };
+  return { km: j.distanceKm / 2, side: 'left', alt: `The view from the train halfway from ${j.from.name} to ${j.to.name}` };
+}
+
+const fresh = jobs.filter(x => !existsSync(x.file)), todo = fresh.slice(0, max);
+console.log(`pictures: ${jobs.length} listed journeys, ${jobs.length - fresh.length} cached, ${todo.length} to render`);
+let made = 0, failed = 0;
+if (todo.length) {
+  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.bin': 'application/octet-stream' };
+  const server = createServer((req, res) => {
+    let p = normalize(join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+    if (!p.startsWith(dist)) { res.writeHead(403); return res.end(); }
+    if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
+    if (!existsSync(p)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream' }); res.end(readFileSync(p));
+  });
+  await new Promise(r => server.listen(0, r));
+  const url = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  for (const x of todo) {
+    const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    try {
+      await Promise.race([render(ctx, url, x), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), TIMEOUT))]);
+      made++;
+    } catch (e) { failed++; console.log(`  ${x.slug}: no picture (${e.message.split('\n')[0]})`); }
+    finally { await ctx.close().catch(() => {}); }
+    if ((made + failed) % 20 === 0) console.log(`  ${made + failed}/${todo.length}`);
+  }
+  await browser.close(); server.close();
+}
+
+/** One picture: the ride opened, jumped to the target, the window on its side, the world settled, a JPEG. */
+async function render(ctx, url, x) {
+  await ctx.addInitScript(a => {
+    window.__seed = 1; window.__from = a.from; window.__to = a.to; window.__when = 'midday'; window.__weather = 'clear'; window.__sw = 0;
+    try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false })); } catch { /* none */ }
+    addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.ui,.sheet,.overheard,.said,.toast,#loading{display:none!important}'; document.head.append(st); });
+  }, { from: x.j.from.id, to: x.j.to.id });
+  const page = await ctx.newPage();
+  await page.goto(url);
+  await page.waitForSelector('html[data-sim="ready"]', { timeout: TIMEOUT });
+  await page.evaluate(({ km, side }) => {
+    const j = window.__journey, s = window.__view.strip; j.begin(false); j.pause(true);
+    const at = s.range()[0] + km * 1000;
+    j.jumpTo(s.timeAt(at));
+    // the Outside view from above the train, its side towards the sight (clear of cuttings and platform fences)
+    j.outside(true, 'high', 120);
+  }, x.target);
+  // the world round the camera: its tile count steady over a few looks
+  for (let i = 0, last = -1, steady = 0; i < 40 && steady < 4; i++) { await page.waitForTimeout(400); const n = await page.evaluate(() => window.__view?.stats()?.world?.tiles ?? 0); steady = n === last ? steady + 1 : 0; last = n; }
+  await page.waitForTimeout(600);
+  writeFileSync(x.file, await page.screenshot({ type: 'jpeg', quality: 72 }));
+}
+
+// each listed journey's page, in every language written, gets its picture (alt text from the facts) and its preview
+let placed = 0;
+for (const x of jobs) {
+  if (!existsSync(x.file)) continue;
+  copyFileSync(x.file, join(dist, 'journeys', x.slug, 'view.jpg'));
+  for (const lang of ['', ...readdirSync(dist).filter(d => /^[a-z]{2}$/.test(d))]) {
+    const f = join(dist, lang, 'journeys', x.slug, 'index.html'); if (!existsSync(f)) continue;
+    const rel = lang ? `../../../journeys/${x.slug}/view.jpg` : 'view.jpg', abs = site.base ? `${site.base}/journeys/${x.slug}/view.jpg` : rel;
+    let html = readFileSync(f, 'utf8'); if (html.includes('class="view"')) continue;
+    html = html.replace('<meta property="og:locale"', `<meta property="og:image" content="${abs}"><meta property="og:image:width" content="${W}"><meta property="og:image:height" content="${H}"><meta property="og:image:alt" content="${esc(x.target.alt)}"><meta name="twitter:card" content="summary_large_image"><meta property="og:locale"`)
+      .replace('<dl class="stats">', `<img class="view" src="${rel}" width="${W}" height="${H}" alt="${esc(x.target.alt)}" loading="lazy" decoding="async"><dl class="stats">`);
+    writeFileSync(f, html); placed++;
+  }
+}
+console.log(`pictures: ${made} rendered, ${failed} skipped, ${placed} pages given theirs`);
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }

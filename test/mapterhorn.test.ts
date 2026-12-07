@@ -5,10 +5,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-// @ts-expect-error (plain Node tooling, no types)
-const mh: any = await import('../tools/line/mapterhorn.mjs');
-// @ts-expect-error (plain Node tooling, no types)
-const ea: any = await import('../tools/line/ea.mjs');
+const MH = '../tools/line/mapterhorn.mjs', EA = '../tools/line/ea.mjs';
+const mh: any = await import(MH);
+const ea: any = await import(EA);
 
 test('a tile id follows the Hilbert curve, zoom by zoom', () => {
   assert.equal(mh.tileId(0, 0, 0), 0);
@@ -21,7 +20,8 @@ test('a tile id follows the Hilbert curve, zoom by zoom', () => {
 });
 
 test('National Grid metres turn back into the latitude and longitude they came from', () => {
-  for (const [E, N] of [[512750, 189250], [359800, 172300], [133000, 25000], [338250, 557000]] as [number, number][]) {
+  const points: [number, number][] = [[512750, 189250], [359800, 172300], [133000, 25000], [338250, 557000]];
+  for (const [E, N] of points) {
     const [lat, lon] = mh.fromBNG(E, N), [e, n] = ea.toBNG(lat, lon);
     assert.ok(Math.hypot(e - E, n - N) < 0.001, `${E},${N}: ${e},${n}`);
   }
