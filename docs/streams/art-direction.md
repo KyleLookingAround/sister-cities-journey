@@ -33,6 +33,11 @@ In order; the top one is under way.
 
 ## Found
 
+- Agreed with slice-polish (7 December): painted textures were darkened by an sRGB fault in `src/render/linekit.ts` (the
+  far track bed black-brown, brick near-black at (79,39,27)). Their fix lands with `--map-brick` retuned to `#7a3f2e` and
+  `--map-lm-brick` to `#7c4332` (painted brick about (128,80,64), a shade under the houses' `--map-bld-brick`); masonry
+  unchanged; the track bed one tone at every distance (docs/ART.md, Ground).
+
 - Longsight's long plain brown wall (golden stk-longsight-ahead) isn't a building: it's a lineside boundary (its colour
   is --map-bound-wood), so the façade's blank-wall piers don't reach it; passed to canopy (src/render/world/bounds.ts).
 
