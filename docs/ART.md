@@ -48,7 +48,8 @@ The ground is the lower half of most frames, so it carries the most weight.
   thin (more where it's dry). Moorland and heather by height stay the climate stream's rule (`moorland`).
 - **Local stone** (pack `build.stone`, token names): the crags', cuttings' and cliffs' rock and the beaches' sand are
   grey-brown `--map-cover-rock` and pale gold `--map-cover-sand` unless a region's pack names its own: South Devon's red
-  sandstone `--map-rock-red-sandstone` and red sand `--map-sand-red` (`gb/south-devon`, Exmouth to Torbay). The rock
+  sandstone `--map-rock-red-sandstone`, red sand `--map-sand-red` and red ploughland `--map-soil-red` (`gb/south-devon`,
+  Exmouth to Torbay; the soil reaches ploughed fields and the bare soil in the grass through `Land.soil`). The rock
   eases with the region look (`GROUND.uRock`); the sand and the cliff lines are painted into each square's cover.
 
 ## Light
@@ -101,7 +102,7 @@ façades darken towards their feet.
 
 | Region | Grass | Light | Notes |
 | --- | --- | --- | --- |
-| South Devon | Atlantic | as Britain | red sandstone cliffs and cuttings, red sand (`build.stone`) |
+| South Devon | Atlantic | as Britain | red sandstone cliffs and cuttings, red sand, red ploughland (`build.stone`) |
 | North West England, Wales, Scotland | Atlantic | cool (`grade.warmth` -0.15 to -0.35) | dull green, moor above 250 to 300 m, slate |
 | Hauts-de-France, Paris | continental | neutral | big arable fields, ploughland in winter |
 | Occitanie | Mediterranean | warm (0.6), harder sun, hazier | vines on pale soil, burnt grass in summer, terracotta |

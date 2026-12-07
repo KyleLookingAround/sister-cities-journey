@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { asSkeleton, dressStations, townsOf } from '../src/sim/tier0.ts';
 import { platformFit } from '../src/sim/platform.ts';
 import { Track } from '../src/sim/route.ts';
-import { toXZ } from '../src/sim/geo.ts';
+import { toLatLon, toXZ } from '../src/sim/geo.ts';
 import { decodeGrid, Heights } from '../src/render/terrain.ts';
 import { tier0Ground } from '../src/render/tier0/ground.ts';
 import { sceneryFor } from '../src/render/tier0/scenery.ts';
@@ -44,6 +44,37 @@ test('every station on the line gets platforms beside the track, a canopy, a bui
     const kinds = pl.structures!.map(s => s.kind);
     for (const k of ['canopy', 'building', 'footbridge'] as const) assert.ok(kinds.includes(k), `${id} has a ${k}`);
   }
+});
+
+test('mapped platforms beside the line are kept, nothing invented; mapped ones elsewhere get the rule kit beside it, numbered after them', () => {
+  const bare = asSkeleton(built), real = built.places['woodsmoor']!.platforms!.filter(p => p.outline);
+  const pfs = real.map(p => ({ id: p.id, outline: p.outline, osm: p.osm ?? 'way/1' }));
+  const kept = dressStations({ ...bare, places: { ...bare.places, woodsmoor: { ...bare.places['woodsmoor']!, platforms: pfs } } }).places['woodsmoor']!;
+  assert.deepEqual(kept.platforms!.map(p => p.id), pfs.map(p => p.id));
+  assert.equal(kept.structures, undefined, 'a halt OSM maps with no building has none');
+  // the same platforms 300 m off to the north: none beside the line, so the rule's two beside it, after them
+  const far = pfs.map(p => ({ ...p, outline: p.outline!.map(([la, lo]) => [la + 0.0027, lo] as [number, number]) }));
+  const d = dressStations({ ...bare, places: { ...bare.places, woodsmoor: { ...bare.places['woodsmoor']!, platforms: far } } }).places['woodsmoor']!;
+  const rule = d.platforms!.filter(p => p.note?.startsWith('By rule'));
+  assert.equal(rule.length, 2);
+  for (const p of rule) assert.ok(!pfs.some(q => q.id.split(';').includes(p.id)) && /none of its mapped platforms/.test(p.note!), p.id);
+  const ins = (q: [number, number], P: [number, number][]) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i]!, b = P[j]!; if ((a[0] > q[0]) !== (b[0] > q[0]) && q[1] < (b[1] - a[1]) * (q[0] - a[0]) / (b[0] - a[0]) + a[1]) c = !c; } return c; };
+  for (const p of rule) for (const m of far) assert.ok(!p.outline!.some(q => ins(q, m.outline!)) && !m.outline!.some(q => ins(q, p.outline!)), `${p.id} clear of ${m.id}`);
+  assert.equal(d.platforms!.length, pfs.length + 2);
+  assert.ok(d.structures!.some(s => s.kind === 'building'));
+});
+
+test('a platform mapped as a line beside the track gets its outline away from the track, as wide as OSM says', () => {
+  const bare = asSkeleton(built), at = rail.stations!.find(s => s.place === 'woodsmoor')!.at, track = new Track(rail.track, skel.origin);
+  // a line 3 m left of the track along 100 m at the stop
+  const edge: [number, number][] = [-60, -20, 20, 40].map(ds => { const p = track.at(at + ds), q = toLatLon(p.x + p.dz * 3, p.z - p.dx * 3, skel.origin); return [q.lat, q.lon]; });
+  const d = dressStations({ ...bare, places: { ...bare.places, woodsmoor: { ...bare.places['woodsmoor']!, platforms: [{ id: '1', edge, width: 5, osm: 'way/2' }] } } }).places['woodsmoor']!;
+  const p = d.platforms!.find(x => x.id === '1')!;
+  assert.ok(p.outline && p.outline.length === 8);
+  const off = p.outline.map(([la, lo]) => { const q = toXZ(la, lo, skel.origin); return track.nearest(q.x, q.z).offset; });
+  assert.ok(off.every(v => v < 0), 'left of travel');
+  assert.ok(Math.abs(Math.min(...off) + 8) < 0.2 && Math.abs(Math.max(...off) + 3) < 0.2, `3 to 8 m from the track: ${off.map(v => v.toFixed(1))}`);
+  assert.equal(d.platforms!.filter(x => x.note?.startsWith('By rule')).length, 0);
 });
 
 test('the doors open on the platform made by rule', () => {
