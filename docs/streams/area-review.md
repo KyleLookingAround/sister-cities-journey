@@ -2,7 +2,7 @@
 
 ## Status
 
-Twenty-one rounds done (29 November to 7 December 2026), plus the trailer review; the log is `docs/reviews/areas.md`, the
+Twenty-two rounds done (29 November to 7 December 2026), plus the trailer review; the log is `docs/reviews/areas.md`, the
 trailer's `docs/reviews/trailer-2026-11-30.md`. Built by this stream: the `review-*` moments in `tools/shots.mjs`,
 `tools/linestrip.mjs` (contact sheets and slit-scan strips of a whole line), and the repository's map (`tools/map.mjs`,
 `tools/where.mjs`, round 20). It now owns the review tools too: the golden views, the digest and the map. Fixed by rule along the way: trees clear
@@ -16,9 +16,10 @@ Each round: merge the coordinator's branch, shoot every region and skeleton line
 lines), fix small things by rule in this stream's own files or send them to the owner (docs/OWNERS.md), write findings
 here and in `docs/reviews/`, push once if the round changed something, and report. In order after that:
 
-1. The map: import check-plan's `SETS` once pipeline exports it (agreed), and answer what other streams write here
-   that they want it to answer.
-2. Take the held golden references when their fixes land: `rev-picc-platform` and `stk-concourse` (slice-polish).
+1. The map: answer what other streams write here that they want it to answer.
+2. Take the held golden references when their fixes land: `rev-picc-platform`, `stk-concourse` and `albula-winter-seat`
+   (slice-polish), `gwml-paddington-shed` (cities).
+3. A golden view of the arrival at Cork Kent once skeleton-europe's line ends reach their platforms.
 
 ## Found
 
@@ -26,7 +27,10 @@ Fixed since found: Paris Métro 4 and 6 with no city (cities), Loch Eil's far sh
 
 Open findings, each with its owner (details in `docs/reviews/areas.md`):
 
-- Cork Kent's arrival on open track with no platform in sight (round 21): skeleton-europe.
+- Cork Kent's arrival on open track with no platform in sight (round 21): slice-polish (a platform crowding the gauge
+  isn't drawn) and skeleton-europe (341 more line ends short of their platforms).
+- Paddington with no train shed (round 22): cities.
+- Preda's platform shelter gone (round 22): slice-polish.
 - Lineside scrub on the beach along the Dawlish sea wall, filling the window (round 20): canopy.
 
 - Cadolzburg to Nürnberg starts 17 minutes after the chosen train has left (the first 10 km can't be ridden): skeleton-europe (planner); possibly fixed by "Never leave a journey waiting for a train that has gone", to check.
