@@ -1,5 +1,7 @@
 # process
 
+Serves: R4 (the soundscape), R10 (the first shareable release: checks, CI and landing)
+
 ## Status
 
 7 December 2026: landing by rule is live (`.github/workflows/land.yml`, `tools/land.mjs`). A stream branch green at its head lands in the next round if it merges cleanly onto the coordinator branch and last met it within 60 first-parent commits; rounds are held while a full Check runs on the coordinator's head, land every ready branch together as real merge commits, and get one full Check; main takes the newest commit on the coordinator branch's own line whose full run is green; a red full run names what landed since main; `LAND=off` stops it. Stream pushes run only the groups their changes can break (`tools/check-plan.mjs`); `node tools/green.mjs [sha]` prints the Check verdict for a commit. Before that: the Check workflow, timeouts calibrated to the machine (`CHECK_THROTTLE` to reproduce a slow one), generated coverage and What's new, the JSON merge driver, `docs/OWNERS.md`.
