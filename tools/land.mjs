@@ -116,7 +116,14 @@ function fullRunning(base) {
 /** One landing round onto the coordinator's head `base`: each [name, sha] in turn (each already green), merged onto
  *  the one before (git's own three-way merge, no working tree, a real merge commit), skipping one that doesn't merge
  *  cleanly; one push, one full Check for the lot. Returns the names landed. */
+/** The merge drivers .gitattributes names (the session-start hook registers them in a session's clone; Land's runner
+ *  has none): the JSON files by key and id, and a golden reference picture changed on both sides keeps the coordinator's. */
+function drivers() {
+  tryGit('config', 'merge.json-by-id.driver', 'node tools/json-merge.mjs %O %A %B %P');
+  tryGit('config', 'merge.golden-ours.driver', 'true');
+}
 export function landRound(base, list) {
+  drivers();
   let cur = base; const landed = [];
   for (const [name, sha] of list) {
     let tree;
@@ -125,6 +132,13 @@ export function landRound(base, list) {
       // git's own three-way merge, onto the coordinator's head and whatever landed before it in this round
       try { tree = git('merge-tree', '--write-tree', cur, sha).split('\n')[0]; }
       catch { say(`${name} ${short(sha)}: not landed, it doesn't merge cleanly onto ${COORDINATOR}${landed.length ? ` with ${landed.map(l => l[0]).join(', ')} landed just before it` : ''}: merge ${COORDINATOR} in, settle the conflict and push again`); continue; }
+    }
+    // golden reference pictures this branch re-accepted that the coordinator's side changed too: the coordinator's kept
+    const mb = tryGit('merge-base', cur, sha);
+    if (mb) {
+      const pics = d => new Set(git('diff', '--name-only', mb, d, '--', 'tools/golden/').split('\n').filter(f => f.endsWith('.jpg')));
+      const ours = pics(cur), kept = [...pics(sha)].filter(f => ours.has(f));
+      if (kept.length) say(`${name} ${short(sha)}: re-accepted golden views the coordinator branch had changed too, so its own were kept: ${kept.map(f => f.replace(/^tools\/golden\/|\.jpg$/g, '')).join(', ')} (the Golden views run after this round shows them; accept them again if they're still meant)`);
     }
     cur = git('commit-tree', tree, '-p', cur, '-p', sha, '-m', `Land ${name} (${short(sha)})`);
     landed.push([name, sha, cur]);

@@ -10,6 +10,9 @@ git config user.email KyleMck10@hotmail.com
 # the JSON merge driver for the packs and the network's index (.gitattributes, tools/json-merge.mjs)
 git config merge.json-by-id.name "JSON three-way merge by key and id"
 git config merge.json-by-id.driver "node tools/json-merge.mjs %O %A %B %P"
+# a golden reference picture changed on both sides keeps ours (.gitattributes): the Golden views run shows it again
+git config merge.golden-ours.name "Keep our golden reference picture"
+git config merge.golden-ours.driver true
 
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then exit 0; fi
 

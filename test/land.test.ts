@@ -168,3 +168,25 @@ test('this morning replayed: hand pushes to the coordinator branch never starve 
     assert.equal(git(work, 'rev-parse', 'origin/main'), pushes[3]);
   } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test('a golden reference picture re-accepted on two branches lands, keeping the coordinator branch\'s', async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'land-')), origin = join(tmp, 'origin.git'), work = join(tmp, 'work');
+  const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const here = process.cwd();
+  try {
+    git(tmp, 'init', '-q', '--bare', '-b', 'main', origin);
+    git(tmp, 'clone', '-q', origin, work);
+    git(work, 'config', 'user.name', 'test'); git(work, 'config', 'user.email', 'test@example.com'); git(work, 'config', 'commit.gpgsign', 'false');
+    const put = (file: string, text: string) => { mkdirSync(dirname(join(work, file)), { recursive: true }); writeFileSync(join(work, file), text); git(work, 'add', file); git(work, 'commit', '-qm', file); return git(work, 'rev-parse', 'HEAD'); };
+    writeFileSync(join(work, '.gitattributes'), 'tools/golden/*.jpg merge=golden-ours\n'); git(work, 'add', '.gitattributes');
+    const base = put('tools/golden/view.jpg', 'base\0');
+    git(work, 'push', '-q', 'origin', `HEAD:refs/heads/main`, `HEAD:refs/heads/${C}`);
+    git(work, 'checkout', '-qb', 'a'); const a = put('tools/golden/view.jpg', 'a\0'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/stream/a');
+    git(work, 'checkout', '-q', base); const b = put('tools/golden/view.jpg', 'b\0'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/stream/b');
+    process.chdir(work); process.env.LAND_NO_DISPATCH = '1';
+    const land = await import(join(root, 'tools/land.mjs'));
+    assert.deepEqual(land.landRound(base, [['stream/a', a], ['stream/b', b]]), ['stream/a', 'stream/b'], 'both land, the picture no longer a conflict');
+    git(work, 'fetch', '-q', 'origin');
+    assert.equal(git(work, 'show', `origin/${C}:tools/golden/view.jpg`).replace(/\0/g, ''), 'a', 'the coordinator branch\'s picture (landed first) is kept');
+  } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
+});
