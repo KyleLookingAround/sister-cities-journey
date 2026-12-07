@@ -138,7 +138,7 @@ Opt-in stories on real journeys, apart from the simulator (`docs/IDEAS.md`, Stor
 
 Wanted, not yet ordered by the owner; each gets a decision record before it's built (`docs/IDEAS.md`, Large ideas). Suggested order, by what each unlocks:
 
-1. *Suggested first:* **one world archive** and **the world built on the device** (open vector tiles and open global terrain tiles), which lift the hosting limit everything else runs into.
+1. *Suggested first:* **one world archive** and **the world built on the device** (open vector tiles and open global terrain tiles), which lift the hosting limit everything else runs into. *Begun (6 December 2026):* a decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`, world-on-device stream): terrain from Mapterhorn first (open LIDAR-grade heights for most of Europe, matching the built 2 m tiles to 0.1 m at Edale), then the world from OpenFreeMap or Overture, with a small detail pack per line for what no open source has (building heights and roofs, trees, walls, sea walls); a line's hosted tiles retired only once its golden views prove the device draws it as well, as quickly and for no more bytes. Stage A (tier 0's streaming: settling now faster than the built tiles, bytes still 2 to 3 times) is done with the coordinator's approval; stage B onward waits for the owner (open question 31).
 2. **The planet's skeleton in one run**: every mapped railway rideable at tier 0, once the archive or the device can hold it.
 3. **One world clock**: every train on UTC, seeded by the day, so riding with others works on any journey; best settled before the timetables grow further.
 4. **A traveller who stays where they arrive**: journeys chain from a home station, a free pick one tap away.
@@ -262,3 +262,4 @@ Until answered, the work takes the default given. The numbers don't change: othe
 28. **Which licence?** The repository is public and has none yet, so nobody may legally reuse or contribute to it. One for the code (e.g. MIT or the GPL) and one for contributed writing, stories and packs (e.g. CC BY or CC BY-SA)? Default: none chosen until you decide; contributions wait for it.
 29. **When to open contributions?** Default: Idea and Bug issues open now; pull requests after the first shareable release and a licence.
 30. **Who triages ideas and bugs?** Default: the ideas stream folds issues into the roadmap and ideas each round; bugs go to the owning stream (docs/OWNERS.md).
+31. **The world built on the device: go ahead with stage B?** Terrain from Mapterhorn for tier 0, then a built line's fine terrain from it behind a flag (the Hope Valley first), per the proposed decision record (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Default: wait for your yes.
