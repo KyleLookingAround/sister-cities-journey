@@ -11,6 +11,14 @@ import type { Prefs } from '../app/prefs.ts';
 import { figureSvg } from './look.ts';
 import { sheet, type Sheet } from './sheet.ts';
 import { section, row, toggle, slider, seg, link } from './rows.ts';
+import site from '../data/site.json';
+
+/** "Support the game": the owner's supporter link (src/data/site.json `support`), in a new tab; null, and nothing shown,
+ *  while it's empty. Never during the ride: only in the settings and the credits. */
+function supportRow(): HTMLElement | null {
+  if (!site.support) return null;
+  const a = link('Support the game', site.support, { row: 'support' }); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); return a;
+}
 
 export type { Sheet } from './sheet.ts';
 
@@ -81,7 +89,7 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
     section('Sound', sound.el, vol.el, detRow, voiceRow),
     section('View and controls', sens.el, invert.el, gyro.el, walk.el),
     section('Display', row('Quality', qual.el, { row: 'quality', note: 'Changing it reloads the page' }), full.el, auto.el),
-    section('About', news, link('How much is built', COVERAGE, { row: 'coverage' }), credits));
+    section('About', news, link('How much is built', COVERAGE, { row: 'coverage' }), credits, supportRow()));
   const sync = (pp: Prefs) => {
     figure.innerHTML = figureSvg(pp.avatar);
     const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings';
@@ -98,7 +106,7 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
 export function creditsSheet(): Sheet {
   return sheet({ label: 'Credits', cls: 'for-credits', panel: 'credits' },
     h('div', { class: 'credits-text' }, ...CREDITS.map(c => h('p', {}, c))),
-    section(null, link('How much is built', COVERAGE, { row: 'coverage' })));
+    section(null, link('How much is built', COVERAGE, { row: 'coverage' }), supportRow()));
 }
 
 /** The arrival card: where and when, and Ride again (it can't be put away). */
