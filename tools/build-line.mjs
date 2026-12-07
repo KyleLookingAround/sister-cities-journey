@@ -236,7 +236,10 @@ const regionId = rec.region ?? existingRegion ?? slug(specs[0].name.split(/[ -]/
 const today = rec.date ?? new Date().toISOString().slice(0, 10);
 // the line's own region (made by it before, or new now) is written again; another's gets the line as a tile set
 const ownsRegion = !net.regions[regionId] || ownRec?.owns?.region === regionId;
+// (on top of the region as it stands, so what other lines and tools added to it stays: the tile sets in `more` that a
+// tram or metro line in its frame put there, which a rebuild of London to Paris dropped and with them Paris's Métro)
 let regionDef = !ownsRegion ? null : {
+  ...(net.regions[regionId] ?? {}),
   // a region made before keeps its name (London to Paris, not its first station's) unless the record asks for another
   name: rec.regionName ?? net.regions[regionId]?.name ?? specs[0].name.replace(/\s+(station|gare|hbf|hauptbahnhof)$/i, ''), origin: rec.origin ?? { lat: +specs[0].at.lat.toFixed(6), lon: +specs[0].at.lon.toFixed(6) },
   tiles: lineId, date: '2026-11-28', start: '10:00', fare: { currency: country.currency, ...country.fare },
