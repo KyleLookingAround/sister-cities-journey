@@ -87,7 +87,7 @@ Ideas that shape the whole network or change something fundamental. The owner li
 
 ## Funding and marketing (the owner, 6 December 2026)
 
-**On hold: the owner's permission first** (the owner, 6 December 2026: "don't do anything on funding without my permission"). Nothing on funding is built, set up, linked, asked or published by any session without the owner's explicit permission; everything below stays an idea only. Marketing that touches the outside world (accounts, posting, analytics on the page) waits for the owner's permission in the same way.
+**On hold: the owner's permission first** (except a supporter link, allowed 7 December as an empty slot the owner fills) (the owner, 6 December 2026: "don't do anything on funding without my permission"). Nothing on funding is built, set up, linked, asked or published by any session without the owner's explicit permission; everything below stays an idea only. Marketing that touches the outside world (accounts, posting, analytics on the page) waits for the owner's permission in the same way.
 
 The owner: "what can we use to generate money from it to invest back into it", and "you could easily automate marketing too and then review what works and keep improving continuously." The game's own rule of no money stays: none of this puts money, prices or pay-to-progress inside a journey. Options, not decided:
 

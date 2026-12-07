@@ -7,6 +7,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 - **Now**, in order: the default journey made perfect both ways (R1, slice-polish), a soundscape you'd leave on (R4, the owner's ask, sound), what looks wrong fixed everywhere (R2, each area), the Daily journey checked the day before (R3, data-cache).
 - **Just landed**: Europe's skeleton at 29 countries; the sea on ten coastal lines; trees and hedges by rule everywhere; gates, gardens by era, local stone; the first steps of the seams (R5) and of the world on the device (R11); the owner's open questions answered except funding and marketing.
 - **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
+- **The owner's decisions today**: reports in the game (R16) and a better multiplayer mode (R17) for a new online stream; start near me (R18) and a page for every journey and station (R19) with the release (R10, now in Next, with no set date); the name kept (Window Seat, paired with what it is); a supporter link slot allowed; Mapterhorn in the build tools.
 - **Waiting on the owner**: questions 20 to 23 (funding and marketing, on hold), and a licence (question 28) before contributions open.
 
 ## How this roadmap works
@@ -79,14 +80,14 @@ In order of value; each card names the area that owns it.
 
 ## Next
 
-In order of value: the two brought forward first, as they change the game most.
+In order of value: the two brought forward first, then the release with its parts (R16, R18 and R19 count with R10 as one item).
 
 ### R13. The world built on the device (brought forward from the large ideas)
 
 - **Why**: every line anywhere drawn on the phone from open data, as well as a built line, with no hosting limit: the change that lets the network's detail follow its reach. Brought forward on the owner's word of 7 December ("you can bring the large ideas or any ideas earlier if it's going to change the game").
 - **Owner**: world-on-device (with junctions for terrain).
 - **Status**: in progress. The decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Stage A (tier 0's streaming) is done; stage B is approved (question 31): Mapterhorn terrain on players' devices and in the build tools once its terms are read, with credit, PMTiles for bulk and the current source as fallback.
-- **Next**: stage B (Mapterhorn heights for tier 0) is built and in CI (7 December); then stations with real platforms on tier-0 lines (skeleton-europe's import), part of this card.
+- **Next**: stage B (Mapterhorn heights for tier 0) is built and in CI (7 December); the owner allows Mapterhorn in junctions' and cities' build tools too ("you can use Mapterhorn for junctions and cities"), the PMTiles tool still to approve (question 37); then stations with real platforms on tier-0 lines (skeleton-europe's import), part of this card.
 - **Then**: a built line's fine terrain from it behind a flag (the Hope Valley first); the world from OpenFreeMap or Overture; a small detail pack per line for what no open source has; one world archive.
 - **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
 
@@ -99,6 +100,47 @@ In order of value: the two brought forward first, as they change the game most.
 - **Then**: **go to what you saw** (tap a landmark from the window, the planner takes you there, off at the nearest station and the walk or tram); **next train out** (whatever leaves next); "What I've seen" in the journal.
 - **Done when**: you can ride Stockport to Piccadilly, step off, tap Beetham Tower from the platform or the window, be taken to it, and carry on from there, with everything kept on the device.
 - **Links**: `docs/IDEAS.md`, Features, thought through (1. Go to what you saw); More ways to explore; Large ideas.
+
+### R10. The first shareable release (sharing the link; no set date)
+
+- **Why**: the owner, 7 December 2026: "No set date for the release yet so just keep working. I'll do the domain later." A release for players needs no licence; only opening contributions does (the coordinator's reading), so this card is about sharing the link, and contributions are their own step.
+- **Owner**: the coordinator, with the pages stream (artwork), online, and data-cache (checks, CI and landing).
+- **Status**: in progress through its parts.
+- **Parts**:
+  - **R16 Reports in the game** and **R18 Start near me** (below), the owner's asks for the release.
+  - **R19 A page for every journey and station** (the pages stream).
+  - **A supporter slot**: the owner allowed "maybe a buy me a Kofi button or PayPal links or something for now"; the pages stream builds only an empty slot and the owner supplies the address (the one exception to the funding hold).
+  - **The name**: "I think we'll call it window seat unless you have another idea for what could work, especially when somebody is searching for a route on Google or something." Kept, and always paired with what it is in titles (for example "Window Seat: ride any train journey"), so a search for a route finds it.
+  - **A second trailer**, made by the tools.
+  - **The domain**: later, the owner's.
+- **Then, separately: opening contributions**, blocked on a licence (question 28): Idea and Bug forms, a CONTRIBUTING page, CI on pull requests from forks.
+- **Done when**: the link can be shared: reports, start near me and the pages are in, the supporter slot is ready for the owner's address, and the full Check and golden views are green on `main`.
+- *Suggested*: Pages waits for the Check run on `main`.
+
+### R16. Reports in the game (part of R10)
+
+- **Why**: the owner, 7 December 2026: "A way to tell us what's wrong. this should be part of the game, all integrated without having to leave the page, and a session can work on it. maybe a table in the dB or something."
+- **Owner**: online (`stream/online`).
+- **Status**: not started.
+- **Next**: a "Something's wrong here" button that captures the place, the moment (journey, seed, time) and a short note, sent to a table in the shared database, with nothing personal stored (saves stay on the device; the report holds only what the player writes and where they were).
+- **Then**: a tool that lists reports by area and sends each to its owning stream (docs/OWNERS.md); map faults pointed back to OpenStreetMap (Fix it at the source).
+- **Done when**: a report made in the game appears in the table with its place and moment, and a session can open that exact moment from it.
+
+### R18. Start near me (part of R10)
+
+- **Why**: the owner, 7 December 2026: "if people open the game it picks the nearest train station from them if they allow their location, and then a trip to the next nearest city."
+- **Owner**: the pages stream (artwork), with skeleton-europe (the planner) and slice-polish (the start).
+- **Status**: not started.
+- **Next**: with the player's permission, the nearest station from the device's location, and a journey from there to the nearest city, offered on the start screen; the location used on the device only, never sent or stored.
+- **Done when**: allowing location in a test browser at a known place picks its nearest station and a sensible city trip, and declining leaves the start as it is.
+
+### R19. A page for every journey and station (part of R10)
+
+- **Why**: so a search for a route or a station finds the game; pages readable by AI assistants too (the owner, 7 December).
+- **Owner**: the pages stream (artwork).
+- **Status**: not started.
+- **Next**: a static page per station and per popular journey (what you'll see, the line, the time, a link that opens the journey), in plain structured text that search engines and AI assistants can read.
+- **Done when**: every station and the iconic journeys have a page that opens the game at that journey.
 
 ### R8. A world that feels alive
 
@@ -139,33 +181,27 @@ In order of value: the two brought forward first, as they change the game most.
 - *Suggested*: pick-up-only and set-down-only calls for sleepers and international trains. Found: Finland, Slovenia, Bulgaria and Lithuania have few route relations in OSM.
 - **Data by country** (each licence to confirm): Wales and Scotland's LIDAR or OS Terrain 50; France's IGN RGE ALTI and LIDAR HD; each German Land's DGM1 and LoD2; the Netherlands' AHN and 3D BAG; Belgium's LIDAR; Denmark's model; Spain's PNOA; Poland's GUGiK; swisstopo; Austria's Länder; Norway's Kartverket; Italy regional; Copernicus GLO-30 elsewhere.
 
+## Later
+
+### R17. A better multiplayer mode
+
+- **Why**: the owner, 7 December 2026: "we also want a better multiplayer mode."
+- **Owner**: online (`stream/online`).
+- **Status**: not started; a review and a proposal first.
+- **Next**: a review of riding with others as built (docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md) and a proposal, with the one world clock (large idea 3) and the Daily journey in mind.
+- **Placement**: Later, first in line for Next. The review and proposal can start now, as they build nothing; building waits for a slot.
+- **Done when**: the owner agrees the proposal.
+
 ### R9. Story mode
 
 - **Why**: the owner, 5 December 2026: "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything."
-- **Owner**: unowned until Now (the coordinator starts a stream for it then).
+- **Owner**: unowned until Now (the coordinator starts a stream for it then). Moved to Later on 7 December to make room for the release in Next.
 - **Status**: not started. Questions 12 to 15 and 24 to 27 are answered: family-friendly, written, no dialogue choices, one-offs first, portable by tags, structure plus clue and knowledge checks.
 - **Next**: the story pack format and its validator.
 - **Then**: a ten-minute original mystery on Stockport to Piccadilly as the pilot (the Story choice on the start screen, the cast in the crowd, beats by chainage, clues in the journal, endings); then the Caledonian Sleeper.
 - **Done when**: the pilot plays start to end, passes the validator, and its text playthrough runs in the tests.
 - **Also**: choices on the move for both modes (get off and re-plan, change seat while riding, walk between carriages).
 - **Links**: `docs/IDEAS.md`, Story mode; Choices on the move.
-
-### R15. Making the game better to make (the owner's ask, 7 December)
-
-- **Why**: the owner asked every stream for ways to improve the whole process of making the game; each stream writes up to three proposals under "## Process" in its notes.
-- **Owner**: ideas (collecting and ranking); each proposal's suggested owner below.
-- **Status**: collecting, 7 December. Assigned already: a generated map of the repository for sessions to query (who owns a path, which checks cover it, which docs and decisions describe it, what imports it), with area-review.
-- **Next**: one ranked list here (by saving over cost, duplicates merged, each with a suggested owner), and the top ten to the coordinator.
-- **Done when**: the ranked list is here and the coordinator has assigned the top ten.
-
-## Later
-
-### R10. The first shareable release
-
-- **Owner**: data-cache (checks, CI and landing since 7 December) and the coordinator.
-- **Status**: blocked on a licence (question 28).
-- **Includes**: a licence for code and for contributed writing; Idea and Bug forms and a "report a problem" link; a CONTRIBUTING page; CI on pull requests from forks; a second trailer.
-- *Suggested*: Pages waits for the Check run on `main`.
 
 ### R7. Lines built in detail, by value
 
@@ -222,9 +258,19 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 - **Riding with others**: station channels, verified names, riding together across walks and connections.
 - **All the cities**: every town with a station, country by country.
 
+## Process
+
+### R15. Making the game better to make (the owner's ask, 7 December)
+
+- **Why**: the owner asked every stream for ways to improve the whole process of making the game; each stream writes up to three proposals under "## Process" in its notes.
+- **Owner**: ideas (collecting and ranking); each proposal's suggested owner below.
+- **Status**: collecting, 7 December. Assigned already: a generated map of the repository for sessions to query (who owns a path, which checks cover it, which docs and decisions describe it, what imports it), with area-review.
+- **Next**: one ranked list here (by saving over cost, duplicates merged, each with a suggested owner), and the top ten to the coordinator.
+- **Done when**: the ranked list is here and the coordinator has assigned the top ten.
+
 ## On hold: the owner's permission needed
 
-- **Funding**: the owner, 6 December 2026: "don't do anything on funding without my permission." Nothing on funding is built, set up, linked, asked or published by any session without it (`docs/IDEAS.md`, Funding and marketing).
+- **Funding**: the owner, 6 December 2026: "don't do anything on funding without my permission." Nothing on funding is built, set up, linked, asked or published by any session without it (`docs/IDEAS.md`, Funding and marketing). One exception, the owner's of 7 December: a supporter link ("maybe a buy me a Kofi button or PayPal links or something for now"), built as an empty slot in R10 for the owner to fill with their address. Free players first; a tiered model later, "maybe for online and cosmetics", stays an idea.
 - **Marketing that touches the outside world** (accounts, posting, analytics on the page): the same (questions 21 to 23).
 - **Business-to-business ideas** (7 December): written up as thinking only (`docs/IDEAS.md`, Funding and marketing: Business-to-business ideas; Beyond the game: the three assets; The automation lens); nothing offered or put to anyone (questions 32 to 35).
 
@@ -299,6 +345,15 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **Business-to-business ideas** (7 December, relayed): "come up with b2b ideas that could be profitable", and "ask the ideas session to think about it, and also see what future ideas on the roadmap will enable us to do financially" (thinking only, under the funding rule).
 - **Think outside the box** (7 December, relayed): "we have a lot of data in one place, and a world mapped from it. think outside the box."
 - **Customers you can automate** (7 December, relayed): "ideally the first customers are ones you can automate."
+- **Reports in the game** (7 December, relayed): "A way to tell us what's wrong. this should be part of the game, all integrated without having to leave the page, and a session can work on it. maybe a table in the dB or something." (R16)
+- **A better multiplayer mode** (7 December, relayed): "we also want a better multiplayer mode." (R17)
+- **Mapterhorn in the build tools** (7 December, relayed): "you can use Mapterhorn for junctions and cities." (R13; the PMTiles tool not yet approved)
+- **The name** (7 December, relayed): "I think we'll call it window seat unless you have another idea for what could work, especially when somebody is searching for a route on Google or something." Kept, paired with what it is in titles.
+- **The release** (7 December, relayed): "No set date for the release yet so just keep working. I'll do the domain later."
+- **A supporter link** (7 December, relayed): "maybe a buy me a Kofi button or PayPal links or something for now." The one exception to the funding hold: an empty slot, the owner's address.
+- **Start near me** (7 December, relayed): "if people open the game it picks the nearest train station from them if they allow their location, and then a trip to the next nearest city." (R18; location stays on the device)
+- **Free first, tiers later** (7 December, relayed): free for players first; a tiered model later, "maybe for online and cosmetics".
+- **Pages for every journey and station, readable by AI assistants** (7 December, relayed). (R19)
 - **Publishing**: Pages is on, and sessions push to `main` through the coordinator's branch in the prototype phase.
 
 ## Answered questions
@@ -337,7 +392,7 @@ Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the o
 
 On hold until the owner answers in person; nothing happens on these until then.
 
-20. **Funding: which route first?** A supporter link, commissions and grants, packaged editions, paid real posters, prints, or slow-TV video? Default: nothing until you say.
+20. **Funding: which route first?** *Answered in part (7 December):* a supporter link (Ko-fi or PayPal) is allowed as an empty slot you fill; everything else (commissions, editions, paid posters, prints, video, tiers) stays on hold. Default: nothing more until you say.
 21. **Marketing channels.** Which ones? Default: nothing set up until you say.
 22. **Who presses post?** You approving each, or automatic once trusted? Default: you approve, and nothing is posted until you say.
 23. **Analytics on the page.** Privacy-friendly analytics (no cookies, no personal data)? Default: not added until you say yes.
@@ -346,3 +401,4 @@ On hold until the owner answers in person; nothing happens on these until then.
 34. **Operators' liveries in anything paid?** Colours only and generic stand-ins, or ask operators' permission one day? Default: generic stand-ins, never logos.
 35. **Accounts in a paid product?** Keep "saves stay on the device" (site licences unlock a mode, journeys shared as anonymous links), or allow organisation accounts? Default: device only.
 36. **Checkout and hosted services for a paid product.** A payment provider and a small hosted service (for licences and any API) would be new dependencies. Allowed one day? Default: no, until you say.
+37. **The PMTiles tool** for Mapterhorn's bulk archives in the build tools (a new dev tool). Allowed? Default: no, until you say.
