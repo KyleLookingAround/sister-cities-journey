@@ -4,9 +4,10 @@
 // Piccadilly to St Peter's Square, traffic round the tram but none where the tram is (it waits behind it). And at the
 // Kneippallee level crossing on the Rangaubahn, vehicles waiting on both sides while the barriers are down, and cars
 // parked in its park-and-ride and at the kerbs; and the same with the line forced to tier 0 (its streets, crossings
-// and kerbs from the open map tiles alone).
+// and kerbs from the open map tiles alone). And round the viaduct, vehicles queued at traffic lights and giving way
+// at junctions, and none standing in each other where streets cross.
 // Shots in build/check/.
-// Covers: src/render/roads.ts src/render/junctions.ts
+// Covers: src/render/roads.ts src/render/road-junctions.ts src/render/junctions.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
@@ -83,6 +84,23 @@ export default async function ({ open, ok, side, out }) {
       const pk = await page.evaluate(() => window.__view.parkedStats());
       ok('roads: cars parked at the kerbs and in the car parks, none on the track', pk.kerb >= 20 && pk.lot >= 1 && pk.onTrack === 0, JSON.stringify(pk));
       await page.screenshot({ path: join(out, 'roads-viaduct.png') });
+      // the junctions round it (src/render/road-junctions.ts): vehicles queued at the lights and giving way, and none
+      // standing in each other where streets cross (every frame of 40 journey seconds looked at in the page, by its
+      // clock, so a slow machine looks at the same stretch)
+      await page.evaluate(() => {
+        const j = window.__journey, w = window, t0 = j.snapshot().clock; w.__jLook = { frames: 0, red: 0, give: 0, lights: 0, giveWays: 0, clashFrames: 0, done: false };
+        const look = () => {
+          const r = w.__jLook; if (r.done) return; const q = w.__view.roadJunctions(); r.frames++;
+          r.red = Math.max(r.red, q.atRed); r.give = Math.max(r.give, q.givingWay); r.lights = Math.max(r.lights, q.lights); r.giveWays = Math.max(r.giveWays, q.giveWay); if (q.clashes) r.clashFrames++;
+          if (j.snapshot().clock >= t0 + 40) { r.done = true; j.pause(true); } else requestAnimationFrame(look);
+        };
+        j.setRate(1); j.pause(false); requestAnimationFrame(look);
+      });
+      await page.waitForFunction(() => window.__jLook.done, null, { timeout: 240000, polling: 500 }).catch(() => {});
+      const jn = await page.evaluate(() => window.__jLook);
+      ok('roads: vehicles queue at the traffic lights', jn.done && jn.lights > 0 && jn.red >= 2, JSON.stringify(jn));
+      ok('roads: and give way at the junctions without them', jn.giveWays > 0 && jn.give >= 2, JSON.stringify(jn));
+      ok('roads: none drive through each other where streets cross', jn.frames >= 20 && jn.clashFrames <= Math.max(2, jn.frames * 0.05), JSON.stringify(jn));
       const low = await at(page, true);
       ok('roads: on Low there is less of it', low.a > 0 && low.a < high.a * 0.6, JSON.stringify({ high: high.a, low: low.a }));
       ok('roads: no errors', !errs.length, errs.slice(0, 3).join(' | '));

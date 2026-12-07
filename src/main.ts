@@ -963,6 +963,8 @@ window.__view = {
   parked: () => roads.parkedDrawn,
   /** (the parked cars in car parks and at kerbs, and any on a track: none) */
   parkedStats: () => roads.parkedStats(),
+  oneWay: () => roads.oneWay(),
+  roadJunctions: () => roads.junctions(),
   ready: lineReady,
   /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
   land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),
