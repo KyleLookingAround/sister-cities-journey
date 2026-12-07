@@ -8,7 +8,8 @@ What Window Seat is building, in priority order. The owner decides what moves up
 - **Just landed**: Europe's skeleton at 29 countries; the sea on ten coastal lines; trees and hedges by rule everywhere; gates, gardens by era, local stone; the first steps of the seams (R5) and of the world on the device (R11); the owner's open questions answered except funding and marketing.
 - **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
 - **The owner's decisions today**: reports in the game (R16) and a better multiplayer mode (R17) for a new online stream; start near me (R18) and a page for every journey and station (R19) with the release (R10, now in Next, with no set date); the name kept (Window Seat, paired with what it is); a supporter link slot allowed; Mapterhorn in the build tools.
-- **Waiting on the owner**: questions 20 to 23 (funding and marketing, on hold), and a licence (question 28) before contributions open.
+- **Decided by the coordinator on the owner's say-so** ("the decisions waiting on me, you can make"): guests by link (option B, R17), the signing secret kept, old reports cleared after 30 days (R16), the passenger's own tram waiting at street lights, story mode (R9) left in Later, and "not now" on questions 20 to 23 and 32 to 36: all held exactly as before.
+- **Waiting on the owner**: the supporter address, the domain, and the owner's verdict by ear on the Calm sound (questions 38 to 40); a licence (question 28) before contributions open.
 
 ## How this roadmap works
 
@@ -124,6 +125,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Status**: not started.
 - **Next**: a "Something's wrong here" button that captures the place, the moment (journey, seed, time) and a short note, sent to a table in the shared database, with nothing personal stored (saves stay on the device; the report holds only what the player writes and where they were).
 - **Then**: a tool that lists reports by area and sends each to its owning stream (docs/OWNERS.md); map faults pointed back to OpenStreetMap (Fix it at the source).
+- **Kept**: fixed or declined reports are cleared after 30 days; the signing secret isn't rotated unless it turns up somewhere (the coordinator on the owner's say-so, 7 December).
 - **Done when**: a report made in the game appears in the table with its place and moment, and a session can open that exact moment from it.
 
 ### R18. Start near me (part of R10)
@@ -187,15 +189,15 @@ In order of value: the two brought forward first, then the release with its part
 
 - **Why**: the owner, 7 December 2026: "we also want a better multiplayer mode."
 - **Owner**: online (`stream/online`).
-- **Status**: not started; a review and a proposal first.
-- **Next**: a review of riding with others as built (docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md) and a proposal, with the one world clock (large idea 3) and the Daily journey in mind.
+- **Status**: proposal accepted, 7 December (option B, decided by the coordinator on the owner's say-so): riding with others returns friends-only, by link. Improvements 1 to 4 are built now, 5 later. It stays off for players until the owner has tried it.
+- **Next**: improvements 1 to 4, behind a switch the owner can try.
 - **Placement**: Later, first in line for Next. The review and proposal can start now, as they build nothing; building waits for a slot.
-- **Done when**: the owner agrees the proposal.
+- **Done when**: the owner has tried guests by link and turns it on for players.
 
 ### R9. Story mode
 
 - **Why**: the owner, 5 December 2026: "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything."
-- **Owner**: unowned until Now (the coordinator starts a stream for it then). Moved to Later on 7 December to make room for the release in Next.
+- **Owner**: unowned until Now (the coordinator starts a stream for it then). Moved to Later on 7 December to make room for the release in Next; stays there, unowned, until a session frees up (the coordinator on the owner's say-so, 7 December).
 - **Status**: not started. Questions 12 to 15 and 24 to 27 are answered: family-friendly, written, no dialogue choices, one-offs first, portable by tags, structure plus clue and knowledge checks.
 - **Next**: the story pack format and its validator.
 - **Then**: a ten-minute original mystery on Stockport to Piccadilly as the pilot (the Story choice on the start screen, the cast in the crowd, beats by chainage, clues in the journal, endings); then the Caledonian Sleeper.
@@ -380,11 +382,19 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **Start near me** (7 December, relayed): "if people open the game it picks the nearest train station from them if they allow their location, and then a trip to the next nearest city." (R18; location stays on the device)
 - **Free first, tiers later** (7 December, relayed): free for players first; a tiered model later, "maybe for online and cosmetics".
 - **Pages for every journey and station, readable by AI assistants** (7 December, relayed). (R19)
+- **Decisions delegated** (7 December, relayed): "the decisions waiting on me, you can make." Decided by the coordinator on that say-so:
+  - Guests by link: option B. Riding with others returns friends-only by link; improvements 1 to 4 now, 5 later; off for players until the owner has tried it (R17).
+  - The signing secret: not rotated unless it turns up somewhere.
+  - Old reports: fixed or declined ones cleared after 30 days (R16).
+  - The passenger's own tram waits at street lights.
+  - Story mode (R9) stays in Later, unowned, until a session frees up.
+  - Questions 20 to 23 and 32 to 36, and everything on funding, analytics, affiliate links, accounts for posting and Search Console: not now. On hold exactly as before; nothing built, linked or contacted. The supporter slot stays empty until the owner gives an address.
+  - Still only the owner's: the supporter address, the domain, and the owner's verdict by ear on the Calm sound.
 - **Publishing**: Pages is on, and sessions push to `main` through the coordinator's branch in the prototype phase.
 
 ## Answered questions
 
-Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the owner's say-so (7 December 2026); question 31 by the coordinator the same day; question 28 by the owner. The owner may change any. The numbers stay as they were.
+Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the owner's say-so (7 December 2026); question 31 by the coordinator the same day; questions 20 to 23 and 32 to 36 by the coordinator on the owner's later say-so ("the decisions waiting on me, you can make"), all "not now"; questions 28 and 37 by the owner. The owner may change any. The numbers stay as they were.
 
 1. **A ferry too?** After Brussels.
 2. **Dev tools.** Yes, within the rule.
@@ -405,6 +415,10 @@ Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the o
 17. **One site or several.** One site with a mode picker.
 18. **Modes from outside.** Not until the format is documented.
 19. **A non-game use first.** None yet.
+20. **Funding: which route first?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before. The supporter slot stays empty until the owner gives an address.
+21. **Marketing channels.** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+22. **Who presses post?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+23. **Analytics on the page.** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
 24. **Stories tied or portable.** Portable by tags, a named journey for the pilot.
 25. **Story checking before the pilot.** Structure plus clue and knowledge checks.
 26. **The cast in ordinary journeys.** All may appear and speak; one or two lines a journey, with a setting.
@@ -413,18 +427,17 @@ Questions 1 to 19, 24 to 27, 29 and 30 were answered by the coordinator on the o
 29. **When to open contributions.** Issues now; pull requests after the release and a licence.
 30. **Who triages.** The ideas stream folds issues in; bugs go to the owning stream.
 31. **The world on the device, stage B.** Yes, on players' devices and in the build tools, once Mapterhorn's terms are read; with credit, PMTiles for bulk and the current source as fallback.
+32. **Business-to-business: which direction, if any, to think further about?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+33. **Buses for travel training?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+34. **Operators' liveries in anything paid?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+35. **Accounts in a paid product?** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
+36. **Checkout and hosted services for a paid product.** *The coordinator, on the owner's say-so (7 December):* not now; on hold as before.
 37. **The PMTiles tool.** *The owner:* "you can use pmtiles": approved as a data tool like osmium, in `tools/` only.
 
 ## Open questions for the owner
 
-On hold until the owner answers in person; nothing happens on these until then.
+Only the owner can answer these; nothing happens on them until then.
 
-20. **Funding: which route first?** *Answered in part (7 December):* a supporter link (Ko-fi or PayPal) is allowed as an empty slot you fill; everything else (commissions, editions, paid posters, prints, video, tiers) stays on hold. Default: nothing more until you say.
-21. **Marketing channels.** Which ones? Default: nothing set up until you say.
-22. **Who presses post?** You approving each, or automatic once trusted? Default: you approve, and nothing is posted until you say.
-23. **Analytics on the page.** Privacy-friendly analytics (no cookies, no personal data)? Default: not added until you say yes.
-32. **Business-to-business: which direction, if any, to think further about?** Ranked by how far it can run with nobody in the path (the owner: "ideally the first customers are ones you can automate"): the "how to get to us" embed, developer APIs, rehearsal links, a care-home subscription, route starter kits (`docs/IDEAS.md`, The automation lens)? Default: none acted on; thinking only.
-33. **Buses for travel training?** Travel training usually needs buses, which are parked. Bring bus legs back for that use only? Default: no, buses stay parked.
-34. **Operators' liveries in anything paid?** Colours only and generic stand-ins, or ask operators' permission one day? Default: generic stand-ins, never logos.
-35. **Accounts in a paid product?** Keep "saves stay on the device" (site licences unlock a mode, journeys shared as anonymous links), or allow organisation accounts? Default: device only.
-36. **Checkout and hosted services for a paid product.** A payment provider and a small hosted service (for licences and any API) would be new dependencies. Allowed one day? Default: no, until you say.
+38. **The supporter address.** A Ko-fi or PayPal address for the empty slot. Default: the slot stays empty.
+39. **The domain.** *The owner:* "I'll do the domain later." Default: the GitHub Pages address.
+40. **The Calm sound, by ear.** Does the Calm soundscape (R4) sound right to you? Default: kept as it is until you say.

@@ -1,0 +1,35 @@
+# sound
+
+Serves: R4 (a soundscape you'd leave on)
+
+The soundscape (`src/render/soundscape/`, `src/render/sound.ts`, `src/data/soundscape.json`, the sound tools and check), owned since 7 December 2026 by the session that was the process stream. Its branch is `stream/process` (the session can push only there); it lands like any stream branch.
+
+## Status
+
+7 December 2026:
+- **Calm by default** (step 1): a Calm mix (`calm()` in `mix.ts`), the default, and the full mix without what grated (no PA hum; squeal, hiss, rattles and clicks cut right back); the default volume 0.5. Calm is 10 to 16 dB quieter than before across the scenes. Settings, Sound, Mix chooses Full.
+- **Speaker or Headphones** (step 2): Speaker, the default on phones, turns the lows down and cuts below about 160 Hz at the end (`speaker()`); Settings, Sound, Playing through.
+- **The annoyance budget** (step 3): the sound check renders every scene through the page's master chain at the default volume and holds loudness, the phone speaker's level, sharpness (above 4 kHz), how like static it is, small sounds a minute and periodicity to `BUDGET` in `tools/checks/sound.mjs`: Calm on headphones and a phone speaker, Full (looser, so it can't get worse) on headphones.
+- **The listening page**: `node tools/listen.mjs` renders eight scenes before (main) and now, Calm and Full, into `build/listen/index.html`.
+
+## Next
+
+1. Full's station scenes measure as static (flatness 0.54 to 0.57 on the platform, canopy and shed, against Calm's 0.2). Halving the murmur's noise bands and raising its voices didn't move it at the same level (tried 7 December), so it comes from another layer there (footsteps, traffic, wind): find which with `node tools/sound-bench.mjs --layers platform`, fix it, then tighten Full's budget.
+2. Ears adapt: a layer that's been on a few minutes eases down; new ones fade in slowly.
+3. Recorded beds (carriage, rain, stations) from CC0 recordings, credited in `docs/DATA.md`, loaded lazily, asking the coordinator before passing 1 MB in all; synthesis kept for what follows the sim.
+
+## Found
+
+- The old mix's loudest complaints were continuous synthesised bands (an air hiss, the PA's 50 Hz hum with its harmonics, the flange squeal's two tones) and up to 33 rattles a minute at speed.
+
+## Suggestions
+
+- A simple mix in the settings (Train, Station, Weather, People, Announcements), once Calm and Full sound right.
+
+## Process
+
+1. **Waiting on CI by hand.** Every session writes its own polling loop to wait for its Check run (a monitor re-armed every 30 minutes, about 40 minutes for a full run), and often re-reads job lists to find which shard failed. Proposal: `node tools/green.mjs <sha> --wait` (pipeline's tool) blocks until the Check is done, then prints the verdict line and, when red, each failing check with its detail from the summary artifact. One background command per push instead of hand-made loops and log digging. Cost: a few dozen lines in green.mjs; nothing changes in CI.
+2. **One message, twelve sends.** A rule change goes to every stream as twelve identical send_message calls (twice today), and a session restarted later never sees it. Proposal: a short dated log of process changes at the top of `docs/STREAM-BRIEF.md` ("What changed for you", newest first, a line each), read at session start like the project notes, with the session directory beside it. A change is one commit plus one line to the coordinator. Cost: keeping it pruned (a week's worth).
+3. **A hook asking to re-author every commit.** Every turn that commits, a stop hook asks to re-author commits as another name and email, against the project notes, and sessions spend a reply refusing it (dozens of times today). Proposal: the owner removes or changes that hook in the environment's settings (it isn't in the repository). Saves a reply a turn and the risk that a session obeys it. Cost: none.
+
+**What the repository map should answer** for a path: its owner (docs/OWNERS.md), the check groups whose `Covers:` match it and so run when it changes (`tools/check-plan.mjs` already computes this), the tests that import it, the docs and decisions that name it, and what imports it.
