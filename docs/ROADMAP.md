@@ -226,7 +226,7 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 
 - **Funding**: the owner, 6 December 2026: "don't do anything on funding without my permission." Nothing on funding is built, set up, linked, asked or published by any session without it (`docs/IDEAS.md`, Funding and marketing).
 - **Marketing that touches the outside world** (accounts, posting, analytics on the page): the same (questions 21 to 23).
-- **Business-to-business ideas** (7 December): written up as thinking only (`docs/IDEAS.md`, Funding and marketing, Business-to-business ideas); nothing offered or put to anyone (questions 32 to 35).
+- **Business-to-business ideas** (7 December): written up as thinking only (`docs/IDEAS.md`, Funding and marketing: Business-to-business ideas; Beyond the game: the three assets); nothing offered or put to anyone (questions 32 to 35).
 
 ## Inbox
 
@@ -297,6 +297,7 @@ The owner's words, dated. Those relayed by the coordinator say so.
 - **Rework the roadmap** (7 December): "rework the roadmap. you can make the whole process better."
 - **Bring ideas forward** (7 December): "you can bring the large ideas or any ideas earlier if it's going to change the game." So R13 and R14 came forward into Next.
 - **Business-to-business ideas** (7 December, relayed): "come up with b2b ideas that could be profitable", and "ask the ideas session to think about it, and also see what future ideas on the roadmap will enable us to do financially" (thinking only, under the funding rule).
+- **Think outside the box** (7 December, relayed): "we have a lot of data in one place, and a world mapped from it. think outside the box."
 - **Publishing**: Pages is on, and sessions push to `main` through the coordinator's branch in the prototype phase.
 
 ## Answered questions

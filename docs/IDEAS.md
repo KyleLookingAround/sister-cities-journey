@@ -217,6 +217,41 @@ The two or three that unlock the most money soonest: **R13**, then **R14**, with
 - **Privacy**: a customer's journeys (a pupil's route to school, a patient's visit) are personal. Keep "saves stay on the device": a trainer shares a journey as a link that holds no names, and nothing about the learner is stored by us.
 - **"Saves stay on the device" in a paid product**: licences can be checked without accounts (a site licence that unlocks a mode on a device or a domain), so the rule can hold; organisation accounts would need the owner's decision.
 
+### Beyond the game: the three assets (thinking only, 7 December 2026)
+
+The owner: "we have a lot of data in one place, and a world mapped from it. think outside the box." The game is one use of three assets:
+
+1. **The fused corridor data**: the map, heights, tree canopy and timetables, and the network as a routable graph with real track, platforms and chainage.
+2. **The rules** that turn it into a world anywhere.
+3. **A seeded, repeatable simulation** and a renderer that runs on a phone.
+
+The same funding rule applies: writing only, nothing offered or put to anyone. "Edge" says honestly whether we'd beat what exists; often it's "everywhere, at once, cheaply", where incumbents have better data in rich countries.
+
+**What OpenStreetMap's share-alike means for selling** (a general reading of the ODbL, not legal advice; to check before anything is sold):
+- A **produced work** (an image, a video, a rendered view, a report, a game) can be sold on our own terms with OSM's credit.
+- A **derivative database** (OSM's data changed or combined so it's no longer separable) that we use publicly, including behind a service or to make produced works, must be offered under the ODbL. So selling OSM-derived data itself (a route kit, a risk table) gives no exclusivity: the buyer, or anyone, can have that database openly.
+- Data kept **separate from OSM** (our rules, the sim, our own surveys, non-OSM layers held apart as a collective database) stays ours.
+- The safe shape is to sell **a service, a rendered product or the work of making it**, and expect the OSM-derived data to be open.
+
+Ranked top five of this strand: the onboard window guide; visibility seconds for lineside sites and scenic scores; route starter kits for simulator and model makers; lineside risk screening where no survey exists; synthetic labelled rail imagery.
+
+| Idea | Rests on | Who might pay | Edge, honestly | Share-alike |
+| --- | --- | --- | --- | --- |
+| **"What's that out of the window"** for operators' onboard portals and scenic trains: what's passing, on which side, generated for any line from position and side | 1, 2 | Operators (onboard Wi-Fi portals), scenic and heritage trains, tour operators | Real: any line at once, sides computed, no writing per route | A service and produced text: fine; the landmark table built from OSM and Wikidata (CC0) is a derivative database to offer openly |
+| **Visibility seconds**: how long each lineside site or view is seen by passengers, by side and speed | 1, 3 | Outdoor advertising owners valuing lineside sites; operators valuing scenic stretches; planners | Real and cheap everywhere; rich-country media owners may have their own counts | Reports are produced works: fine |
+| **Route starter kits** (terrain, track, buildings) for train-simulator route builders and model makers | 1, 2 | Hobbyist and commercial simulator studios, model railway makers | Real: route builders spend months on this | The kit is OSM-derived data: ODbL, so it can't be exclusive; sell convenience and support, or make it a free draw for the game |
+| **Lineside risk screening**: trees within falling distance of the track, track low by the sea or rivers, steep cutting slopes | 1 | Small operators, lenders, insurers, infrastructure owners abroad | Weak in Britain (the infrastructure owner has far better surveys); real where no survey exists. High liability | Reports fine; a published risk table built on OSM track is a derivative database |
+| **Synthetic, labelled images** of real rail corridors in any weather and season, for computer-vision makers (obstacle detection, vegetation, platform safety) | 2, 3 | Rail technology firms, researchers | Partly: road simulators exist, rail ones are rarer (*estimate*); the realism gap is the risk | Images and labels are produced works: fine with credit |
+| **True distance and gradient** for any rail journey, for carbon reporting tools | 1 | Carbon and travel-expense software makers | Moderate: others offer rail distances; ours is per real track | An answer service over a derivative database: offer the database openly, sell the service |
+| **Sun and glare by seat side and hour**, and solar load along a route | 1, 3 | Journey planners ("the shady side"), rolling-stock makers modelling heat | Real and cheap; small buyers | Produced work: fine |
+| **Predicted signal drop-outs** from cuttings and tunnels, so apps fetch ahead | 1 | App makers, onboard content providers | Weak: mobile networks have real coverage data; useful offline | Fine as a service |
+| **A light digital twin** for small operators, heritage lines and tramways | 2, 3 | Heritage railways, small tram and light-rail operators | Real for buyers who can't afford bespoke models | Fine as a service and rendered product |
+| **Map quality reports**: the gaps our rules trip over, for the map itself | 2 | Map companies that contribute to OSM; the community (goodwill, not money) | Real and unique to our rules | Best given back openly (Fix it at the source) |
+| **Culture packs as town-by-rule middleware** for other game makers | 2 | Game studios | Niche; procedural town tools exist | Our packs are ours; the OSM layer under them is open |
+| **Access points to the railway** (crossings, footpaths, gates near the track) for emergency planning | 1 | Emergency planners, rail infrastructure owners | Moderate; owners hold their own records | A derivative database: offer openly |
+| **Travel-time segments** from line speeds and stops, for logistics and transport planners | 1, 3 | Planners and consultancies | Moderate; real timetables exist where open | Service fine; the speed table openly |
+| **Rendered stories for media**: data-journalism views of a line, a reopening, a flood | 2, 3 | News and documentary makers | Real for speed | Produced works: fine |
+
 ## Making it a platform (the owner, 6 December 2026: "come up with ideas to make this a platform")
 
 How the platform idea above could be built, in pieces that each help Window Seat on its own. Not decided; each would want a decision record.
