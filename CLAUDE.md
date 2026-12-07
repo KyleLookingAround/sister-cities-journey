@@ -16,7 +16,7 @@ These notes are the short core every session needs. The details live with their 
 | Which stream owns which area | `docs/OWNERS.md` |
 | What the coordinator does, and how to take the job over | `docs/COORDINATOR.md` |
 | Each stream's status, findings and suggestions (the ideas stream folds them into the roadmap) | `docs/streams/` |
-| Golden views, line strips on change, the daily digest | `docs/REVIEW-TOOLS.md` |
+| Golden views, line strips on change, the daily digest, the repository's map (`node tools/where.mjs <path or word>`) | `docs/REVIEW-TOOLS.md` |
 
 Keep them true: a change to how something works updates its topic's file in the same commit. Only the ideas stream edits `docs/ROADMAP.md` and `docs/IDEAS.md`; every other stream writes to `docs/streams/<stream>.md`.
 
