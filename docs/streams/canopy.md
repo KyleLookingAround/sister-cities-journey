@@ -14,11 +14,14 @@
 
 ## Next
 
-- The hosted lines' gates and stiles: `node tools/line/bounds.mjs --line <id> --upload`, with the junctions stream.
-- Far crowns as impostors: at Levenshulme the far trees are about 32k triangles of 1.47M, so they'd give back 20k at most; not worth it yet.
-- A newer era for gardens (open-plan fronts) once the tiles carry OSM's `start_date` or `building:age`, or a house's age by its street's.
+- Hedges on Low (phones): none were drawn, so the open country between towns looked bare on phones (Dawlish, Settle–Carlisle in the cities stream's contact sheets, which are drawn on Low). Coarser boxes near the line, in the boundary mesh: no draw call of their own. Moves the phone triangle budget a little; asked the coordinator.
+- The hosted lines' gates and stiles: the junctions stream is uploading them (`bounds.mjs --gates --upload`), 43 lines.
+- A newer era for gardens (open-plan fronts) once the tiles carry OSM's `start_date` or `building:age`, or a house's age by its street's (the junctions stream's tiles).
+- Far crowns as impostors: at Levenshulme the far trees are about 32k triangles, so they'd give back 20k at most; not worth it yet.
 
 ## Found
+
+- The roadmap's "lone slab after Edale" was a mapped dry-stone wall, already drawn as one (area review, docs/reviews/areas.md). The "open country between towns bare" is Low's: the data has hedges (Exeter–Plymouth's squares 72 a square, Settle–Carlisle's 6 with 24 walls, the Pennines being walled), but Low drew none.
 
 - The "brown slabs" along Stockport–Piccadilly (round 5 strips) are not the garden boundaries: with the boundary meshes not built at all they remain (at 1.25 and 2.75 km, Outside high). Passed to the slice-polish session with the perf rows of that frame; not traced to one mesh.
 - Of the UK's linear-feature datasets none is open: UKCEH's Woody Linear Features (bespoke licence), the Countryside Survey (all rights reserved), the RPA's hedge and wall layers, OS NGD Field Boundary (premium).
