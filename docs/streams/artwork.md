@@ -49,13 +49,14 @@ Then "Start near me" (with skeleton-europe and slice-polish) and the supporter l
 
 ## Next
 
-- Pictures from the ride: `tools/pages/pictures.mjs` is written; pipeline adds the deploy step (agreed 7 December, cached by each line's data). Then look at a few dozen and tune the frame.
+- Pictures from the ride: publishing (17 a publish); pipeline's nightly sharded workflow to fill the cache. Look at the next few dozen published and tune again.
 - "Start near me": waiting on skeleton-europe's planner part; slice-polish owns the button.
 - More journey facts for skeleton lines with little data (the country's pack, the borders crossed), so no loading screen is only tips.
 - Fürth's and Heilbronn's street art: Bavaria's and Baden-Württemberg's extracts aren't on OpenStreetMap France's server.
 
 ## Found
 
+- The first published pictures (from above, 120 m) were all ground, and journeys from one station shared one frame. Now alongside at 70 m (the train, the land and the sky) and the sight chosen further along each journey.
 - Pictures from beside the track looked at platform fences and cutting walls; the Outside view from above clears both. Carlisle to Skipton near St Peter (31.6 km) draws its roads on a sunken plane, and Bradford to Halifax a large bare grey patch: for junctions (world tiles).
 - Big walls 80 to 150 m out now take the packs' `gable` slot (murals and billboards only), where no building of their square or its loaded neighbours stands on the sight line to the line: 13 on Stockport to Piccadilly, most round Stockport (`art-gable`). Most walls behind Levenshulme's parks are hidden by nearer houses or are terrace backs under 6 m across, so those frames stay as they are. No draw calls (world squares already merge), a few hundred triangles.
 - A fixed camera (`window.__view.pose`) held only on the train: a bus, a walk or a ferry ignored it. It holds on every leg now, and `poseXYZ` frames a mesh found in the scene (`art-adshel` stands in front of the nearest shelter's poster).
