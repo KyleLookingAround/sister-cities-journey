@@ -110,7 +110,11 @@ export async function mhTiles(west, south, east, north, z) {
     // the box of just these tiles, pulled in a little so the extract doesn't take the next row too
     const e = 1e-7, bbox = [lonOf(Math.min(...xs), z) + e, latOf(Math.max(...ys) + 1, z) + e, lonOf(Math.max(...xs) + 1, z) - e, latOf(Math.min(...ys), z) - e];
     const out = join(tmpdir(), `mapterhorn-${process.pid}-${z}-${xs[0]}-${ys[0]}.pmtiles`);
-    execFileSync(await pmtiles(), ['extract', `${HOST}/${name}`, out, `--bbox=${bbox.map(v => v.toFixed(7)).join(',')}`, `--minzoom=${z}`, `--maxzoom=${z}`], { stdio: ['ignore', 'ignore', 'inherit'] });
+    // (a few tries: a range request now and then fails on the way)
+    for (let tries = 0; ; tries++) {
+      try { execFileSync(await pmtiles(), ['extract', `${HOST}/${name}`, out, `--bbox=${bbox.map(v => v.toFixed(7)).join(',')}`, `--minzoom=${z}`, `--maxzoom=${z}`], { stdio: ['ignore', 'ignore', 'inherit'] }); break; }
+      catch (err) { if (tries >= 3) throw err; await new Promise(r => setTimeout(r, 5000 * (tries + 1))); }
+    }
     const arc = openArchive(out);
     for (const [x, y] of tiles) { const b = arc.tile(z, x, y), p = tilePath(z, x, y); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, b ?? Buffer.alloc(0)); if (b?.length) await rawKeep(`mapterhorn-terrarium/${z}/${x}/${y}.webp`); }
     rmSync(out, { force: true });
