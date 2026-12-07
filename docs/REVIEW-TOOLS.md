@@ -30,7 +30,7 @@ One page for the owner, `build/digest/index.html`, phone first, in the game's pa
 - **New for players**: the What's new lines (`src/data/whats-new/`, one file an entry) since the date.
 - **What changed**: every commit on `origin/main` since the date (merges left out), grouped by the part of the game most of its files touch (lines and places, the world, sound, culture and people, what you see, the journey, screens and settings, checks and tools, plans and notes), each in its own plain words.
 - **How it looks**: the golden views whose references were retaken on main since the date, before and after from git; and, if `build/golden/report.json` is there (or `--golden <file>`), the views that run found changed and not yet taken.
-- **The streams**: each stream's `docs/streams/<stream>.md` on main (its first heading as its name, the first lines of its Status, and the list under its Next; docs/streams/README.md); without any, the roadmap's Next, in order.
+- **The streams**: each stream's `docs/streams/<stream>.md` on main (its first heading as its name, the roadmap cards its `Serves:` line names, the first lines of its Status, and the list under its Next; docs/streams/README.md); without any, the roadmap's Next, in order.
 - **Flaky checks**: the checks that failed and then passed when their group ran once more, in the Check runs since the date, counted and worst first (`tools/flakes.mjs`, from each run's `flaky` artifact; left out where the gh CLI isn't).
 - **Questions for you**: the owner's open questions from `docs/ROADMAP.md`.
 

@@ -47,7 +47,7 @@ export function assign(list, n) {
 // workflow changed, or the commit can't be read (then it's a full run). Changes only to docs (docs/**, *.md) run no
 // browser group at all: the rules, the tests and the build are enough for them.
 export const ALWAYS = new Set(['perf', 'perf-desktop', 'ride', 'slice', 'start']);
-const SETS = {
+export const SETS = {
   '@page': ['src/main.ts', 'index.html', 'src/ui/**', 'src/app/**', 'src/render/scene.ts', 'src/render/pick.ts', 'src/render/palette.ts', 'vite.config.ts', 'public/**'],
   '@sim': ['src/sim/**', 'src/data/network/**'],
 };

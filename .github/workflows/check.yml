@@ -121,7 +121,8 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    timeout-minutes: 120
+    # (a shard is about 8 reference minutes, about 40 on the slowest runner seen, x4.6; a hung one holds landing until this)
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

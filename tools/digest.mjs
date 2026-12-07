@@ -102,7 +102,9 @@ const streamFiles = (git('ls-tree', '--name-only', ref, 'docs/streams/') ?? '').
 const streams = streamFiles.map(f => {
   const text = atRef(f) ?? '', name = (text.match(/^#\s+(.+)$/m) ?? [, f.replace(/^.*\/|\.md$/g, '')])[1];
   const next = sectionOf(text, /next/i), status = sectionOf(text, /status/i);
-  return { name, file: f, status: status ? [firstSentences(status.split(/\n\s*\n/)[0].replace(/\n\s*(?:[-*]|\d+\.)\s+/g, ' ').replace(/\s*\n\s*/g, ' ').trim(), 2)] : [], next: next ? itemsOf(next).slice(0, 5).map(i => firstSentences(i, 3)) : [] };
+  // the roadmap cards it serves (its `Serves: R1, R3` line, docs/streams/README.md), shown beside its Next
+  const serves = (text.match(/^\s*\**Serves:?\**:?\s*(.+)$/mi)?.[1] ?? '').match(/\bR\d+\b/g) ?? [];
+  return { name, file: f, serves, status: status ? [firstSentences(status.split(/\n\s*\n/)[0].replace(/\n\s*(?:[-*]|\d+\.)\s+/g, ' ').replace(/\s*\n\s*/g, ' ').trim(), 2)] : [], next: next ? itemsOf(next).slice(0, 5).map(i => firstSentences(i, 3)) : [] };
 });
 const roadmap = atRef('docs/ROADMAP.md') ?? '';
 const roadmapNext = streams.length ? [] : itemsOf(sectionOf(roadmap, /^##\s+Next/) ?? '').map(s => firstSentences(s));
@@ -145,7 +147,7 @@ ${run?.shown.length ? `<p class="soft">From the golden views run on ${esc(run.br
 </section>` : ''}
 
 <section><h2>The streams: where they are, what's next</h2>
-${streams.length ? streams.map(s => `<h3>${md(s.name)}</h3>${s.status.length ? `<p class="soft">${s.status.map(md).join(' ')}</p>` : ''}${s.next.length ? `<ul>${s.next.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : '<p class="soft">No next steps written yet.</p>'}`).join('')
+${streams.length ? streams.map(s => `<h3>${md(s.name)}${s.serves.length ? ` <span class="count">${s.serves.map(esc).join(' · ')}</span>` : ''}</h3>${s.status.length ? `<p class="soft">${s.status.map(md).join(' ')}</p>` : ''}${s.next.length ? `<ul>${s.next.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : '<p class="soft">No next steps written yet.</p>'}`).join('')
   : `<p class="soft">From the roadmap's Next, in order (docs/ROADMAP.md).</p><ol>${roadmapNext.map(i => `<li>${md(i)}</li>`).join('')}</ol>`}
 </section>
 
