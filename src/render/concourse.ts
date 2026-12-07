@@ -26,7 +26,12 @@ class Mesh {
   tri(a: number[], b: number[], c: number[], n: number[], cl: C, ua = [0, 0], ub = [1, 0], uc = [1, 1]): void {
     for (const [p, u] of [[a, ua], [b, ub], [c, uc]] as [number[], number[]][]) { this.P.push(p[0]!, p[1]!, p[2]!); this.N.push(n[0]!, n[1]!, n[2]!); this.Cl.push(cl.r, cl.g, cl.b); this.U.push(u[0]!, u[1]!); }
   }
+  /** A quad facing n: wound to face it whatever order its corners come in, so a double-sided face shows its lit side
+   *  where n says (the roof of the way to 13/14 was wound facing down, and read black from above). */
   quad(a: number[], b: number[], c: number[], d: number[], n: number[], cl: C, uv: number[][] = [[0, 0], [1, 0], [1, 1], [0, 1]]): void {
+    const e1 = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!], e2 = [c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!];
+    const fx = e1[1]! * e2[2]! - e1[2]! * e2[1]!, fy = e1[2]! * e2[0]! - e1[0]! * e2[2]!, fz = e1[0]! * e2[1]! - e1[1]! * e2[0]!;
+    if (fx * n[0]! + fy * n[1]! + fz * n[2]! < 0) { this.tri(a, c, b, n, cl, uv[0], uv[2], uv[1]); this.tri(a, d, c, n, cl, uv[0], uv[3], uv[2]); return; }
     this.tri(a, b, c, n, cl, uv[0], uv[1], uv[2]); this.tri(a, c, d, n, cl, uv[0], uv[2], uv[3]);
   }
   /** An upright box along a segment a->b (in plan), from y0 to y1, w across. */
