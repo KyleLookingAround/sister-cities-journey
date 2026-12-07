@@ -44,6 +44,8 @@ export interface SettingsOn {
   walkIn?(v: boolean): void;
   /** The sheets opened from the settings (Back returns to them). */
   look?: Sheet; whatsNew?: Sheet; credits?: Sheet;
+  /** Report a problem (src/ui/report.ts), opened over the settings. */
+  report?(from: Sheet): void;
 }
 
 export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs): void; slot: HTMLElement } {
@@ -54,6 +56,8 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
   lookRow.hidden = !on.look;
   const slot = h('div', { class: 'set-slot' });
   const again = link('Start again', () => { s.close(); on.restart(); }, { row: 'restart', note: 'Choose another train' });
+  const report = link('Report a problem', () => on.report?.(s), { row: 'report', note: 'Tell us what looks or sounds wrong' });
+  report.hidden = !on.report;
   // sound
   const sound = toggle('Sound', v => { on.sound(v); dim(v); });
   const vol = slider('Volume', { min: 0, max: 1, step: 0.05 }, v => on.volume(v));
@@ -89,7 +93,7 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
   const credits = link('Credits', () => on.credits?.open(s), { row: 'credits', note: 'Map data and licences' });
   credits.hidden = !on.credits;
   s = sheet({ label: 'Settings', cls: 'for-settings', panel: 'settings' },
-    section(null, lookRow, slot, again),
+    section(null, lookRow, slot, again, report),
     section('Sound', sound.el, vol.el, mixRow, outRow, detRow, voiceRow),
     section('View and controls', sens.el, invert.el, gyro.el, walk.el),
     section('Display', row('Quality', qual.el, { row: 'quality', note: 'Changing it reloads the page' }), full.el, auto.el),

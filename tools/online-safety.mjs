@@ -5,8 +5,9 @@
 // that public sign-up is still off. Run: node tools/online-safety.mjs <username> <password>
 import { createClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
+import { REF } from './supabase.mjs';
 
-const URL = 'https://akxxnonhxipldvwsadna.supabase.co', KEY = 'sb_publishable_E0xA6gHtdzBXfFSMFSpA9g_Qra8VBNu';
+const URL = `https://${REF}.supabase.co`, KEY = 'sb_publishable_E0xA6gHtdzBXfFSMFSpA9g_Qra8VBNu';
 const [username, password] = process.argv.slice(2);
 if (!username || !password) { console.error('usage: node tools/online-safety.mjs <username> <password>'); process.exit(1); }
 
@@ -39,7 +40,7 @@ expect("the game's schema isn't exposed through the REST API", !!tt.error, tt.er
 // public sign-up must still be off
 const open = await createClient(URL, KEY, { auth: { persistSession: false } }).auth.signUp({ email: `tt-probe-${Date.now()}@players.twin-towns.invalid`, password: 'probe-pass-123' });
 expect('public sign-up is still off', !!open.error, open.error?.message ?? 'a user was created');
-const auth = JSON.parse(execFileSync('curl', ['-sS', '-H', `Authorization: Bearer ${process.env.SUPABASE_ACCESS_TOKEN || 'dummy'}`, 'https://api.supabase.com/v1/projects/akxxnonhxipldvwsadna/config/auth'], { encoding: 'utf8' }));
+const auth = JSON.parse(execFileSync('curl', ['-sS', '-H', `Authorization: Bearer ${process.env.SUPABASE_ACCESS_TOKEN || 'dummy'}`, `https://api.supabase.com/v1/projects/${REF}/config/auth`], { encoding: 'utf8' }));
 expect('auth config disable_signup is true', auth.disable_signup === true);
 
 await sb.auth.signOut();

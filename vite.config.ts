@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { defineConfig, type Plugin } from 'vite';
 
 // The data's notes (`note`, `sourceNote` and the like) say where a number came from, for whoever edits the data; the
@@ -96,7 +97,14 @@ function generated(): Plugin {
 }
 
 // GitHub Pages serves the site under /sister-cities-journey/
+// the commit the page is built from, for "Report a problem" (src/app/report.ts): CI's, else the checkout's, else 'dev'
+const commit = (): string => {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 12);
+  try { return execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || 'dev'; } catch { return 'dev'; }
+};
+
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(commit()) },
   // each JSON module as JSON.parse("…"), not an object literal: the bundler builds no syntax tree for 100 MB of data
   // (a 7 GB build becomes 1.5 GB) and the page parses it faster
   json: { stringify: true },
