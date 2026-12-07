@@ -98,6 +98,38 @@ How the platform idea above could be built, in pieces that each help Window Seat
 3. Build story mode as the second mode through it.
 4. Deep links to any moment, then the embeddable window.
 
+## More open data to use (the owner, 7 December 2026: "are there any other data sources we could use? for improving the game, how it look, how it runs, to make it feel more alive?")
+
+Sources not used yet, by what they'd improve. Each licence is to confirm at source and credit in `docs/DATA.md` before use; anything non-commercial (NC) or "research only" is left out, since it would block a release or funding later. Already in use, for reference: OpenStreetMap, the EA, Scottish and Welsh LIDAR, Copernicus GLO-30, Bavaria's and Baden-Württemberg's DGM1 and LoD2, Meta and WRI's canopy heights, OpenFreeMap, ERA5 climate, and Mapterhorn (approved).
+
+**How it looks**
+- **CORINE Land Cover and Copernicus's high-resolution layers** (tree cover density, imperviousness, grassland; free with attribution): land cover across Europe where OSM is thin, alongside ESA WorldCover (10 m, CC BY 4.0).
+- **Sentinel-2 cloudless mosaics** (EOX's 2016 edition is CC BY 4.0; later editions are NC, so not those): a colour sample per region for grass, fields, soil and rock, the "grass from aerial photos" idea from open imagery.
+- **Building footprints and heights where OSM is thin**: Microsoft's global ML footprints (ODbL), Overture's buildings (ODbL, already sampled by world-on-device), EUBUCCO's European building stock with heights and ages, the JRC's GHSL built-up height; national models where open (the Netherlands' 3D BAG, swissBUILDINGS3D, France's BD TOPO under Etalab).
+- **Building age and importance**: Historic England's National Heritage List (OGL) and other countries' heritage registers, for listed buildings, landmarks and the era of a street (feeding house fronts by era and stations by era).
+- **Geology**: the British Geological Survey's 1:625,000 bedrock map (OGL) and Europe's national surveys where open, for stone, cuttings and soil (Stone from the geology, below).
+- **Habitats**: Natural England's Living England habitat map and Priority Habitats (OGL), for moor, heath, bog, saltmarsh and woodland kinds; forestry inventories for tree species (the UK's National Forest Inventory under OGL, France's BD Forêt, Germany's Bundeswaldinventur).
+- **Britain's open mapping** (OGL): OS Open Greenspace, OS Open Roads and OS Open Rivers to fill gaps in OSM, and OS Terrain 50 as a fallback.
+
+**How alive it feels**
+- **Station footfall**: the Office of Rail and Road's station usage estimates (OGL) for crowd sizes and dwell (Crowds by real footfall); equivalents abroad where published.
+- **Road traffic counts**: the Department for Transport's annual average daily flows per road (OGL) for how busy the traffic beside the line is, by road and hour.
+- **People by place**: census output-area populations (Britain's 2021 census, OGL; Eurostat's 1 km population grid, free), so pedestrians, cyclists and lit windows thin out by real density.
+- **Holidays and calendars**: GOV.UK's bank holidays feed (OGL) and the public holidays of each European country (Nager.Date, open), feeding the calendars that drive markets, crowds and decorations; school terms where councils publish them.
+- **Wildlife by region**: GBIF species occurrences (CC0 and CC BY records only) for which birds and animals belong where and when (gulls on the coast, red kites in the Chilterns, storks in Alsace).
+- **Night lights**: NASA's VIIRS night-time lights (open), for how brightly each town glows on the horizon after dark.
+- **Noise**: Defra's strategic noise maps (OGL) and the EU's noise maps, for how loud the soundscape is beside motorways, airports and city streets.
+- **Wind farms and power**: the UK's Renewable Energy Planning Database (OGL) beside OSM's generators, for turbines that turn with the one wind.
+- **Sounds**: Freesound's CC0 recordings (only CC0, for ambience layers and reference: rain on glass, a station's hall, a ferry's horn), to tune the synthesised soundscape against real sound.
+- **Lore**: Wikidata (CC0) for station opening years, architects, heritage and short descriptions; Wikipedia's first lines (CC BY-SA, with attribution) for the loading screen's lore.
+
+**How it runs and how real the railway is**
+- **The EU's Register of Infrastructure (RINF)**: the official line data for EU railways (line speeds, electrification, gradients, platform lengths, gauges) where OSM is thin or wrong; licence and access to confirm.
+- **National rail reference data**: Network Rail's open reference data (station codes and timing points) and each country's open stops lists, to check station names and codes.
+- **Stopping patterns from GTFS** (Germany's DELFI, the Netherlands, Switzerland's open transport data, France's transport.data.gouv.fr, Britain's rail and bus feeds where open): only for which stations a service calls at and how often, never real timetables (the owner's rule: made-up but realistic times).
+- **One archive for the base map**: Protomaps' basemap builds as a single PMTiles file (ODbL data), hosted ourselves, read by range requests (One world archive).
+- **Overture's GeoParquet releases** for the build tools: buildings, places and roads as files that are faster to cut by area than OSM extracts.
+
 ## Building the world and network by rule
 
 Data and tools that make every place better at once (`docs/STREAM-BRIEF.md`).

@@ -153,6 +153,8 @@ Licences (OpenFreeMap is allowed; the terrain tiles, Open-Meteo, PMTiles' layout
 
 ### Also later, unordered
 
+- **More open data** (the owner asked, 7 December 2026; `docs/IDEAS.md`, More open data to use). *Suggested first*, cheap and by rule everywhere: the ORR's station footfall and the DfT's road traffic counts (how busy stations and roads are), GBIF wildlife by region and VIIRS night lights (life and the night), CORINE and Copernicus land cover with Sentinel-2 colour samples (the ground's look), and the EU's RINF for line speeds and electrification where OSM is thin.
+
 - **Ferries** (the owner, 28 November 2026: ferries open up more ways to go): a ferry leg is its own kind (the Mersey Ferry's is built). Candidates, each checked against current sailings: Harwich to Hook of Holland, Hull to Rotterdam, Newcastle to Amsterdam, Dover to Calais or Dunkirk, Portsmouth to Caen, Le Havre or St Malo, Plymouth to Roscoff.
 - **Trams, not buses** (the owner, 29 November 2026): trains and ferries are the core; trams are the way to explore cities; buses parked (a street-level world costs far more per kilometre), with one exception, an iconic bus (Icons). The 192 stays in the code, not offered; rail replacement stays a short faded transfer. Still to do: the rest of Metrolink in detail, the cities' own signs and boards.
 - **Icons: always in** (the owner, 30 November 2026): "If somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Each place's icons listed in its pack, seen where they'd be and with at least one line to ride; the Coverage page counts those a region lacks. The list to start from is in `docs/IDEAS.md`, Icons.
@@ -229,6 +231,7 @@ From `docs/streams/process.md`: the Check workflow runs on every push to `stream
 - **The whole cast in ordinary journeys** (6 December 2026, relayed by the coordinator): "yeah they can all be on the regular, not just the funny ones."
 - **Contributing** (6 December 2026, relayed by the coordinator): "also I guess for people to contribute if they have their own ideas they will have to a pull request or they can submit an idea or bug too" (`docs/IDEAS.md`, Large ideas, Contributing).
 - **The open questions** (7 December 2026, relayed by the coordinator): "you can answer the questions"; the coordinator answered 1 to 19, 24 to 27, 29 to 31 on the owner's behalf (Answered questions, below); 20 to 23 stay on hold for the owner in person.
+- **More data sources** (7 December 2026): "are there any other data sources we could use? for improving the game, how it look, how it runs, to make it feel more alive?" (`docs/IDEAS.md`, More open data to use).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Answered questions
