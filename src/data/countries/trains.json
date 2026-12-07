@@ -265,6 +265,86 @@
       "tram": { "shape": "tram", "livery": "tram" },
       "metro": { "shape": "metro", "livery": "metro" }
     },
+    "ba": {
+      "stopping": { "shape": "regional", "livery": "zfbih", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "zfbih", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "zfbih" },
+      "high-speed": { "shape": "intercity", "livery": "zfbih", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "zfbih" },
+      "tram-train": { "shape": "tram-train", "livery": "zfbih" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "me": {
+      "stopping": { "shape": "regional", "livery": "zpcg", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "zpcg", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "zpcg" },
+      "high-speed": { "shape": "intercity", "livery": "zpcg", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "zpcg" },
+      "tram-train": { "shape": "tram-train", "livery": "zpcg" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "mk": {
+      "stopping": { "shape": "regional", "livery": "mzt", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "mzt", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "mzt" },
+      "high-speed": { "shape": "intercity", "livery": "mzt", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "mzt" },
+      "tram-train": { "shape": "tram-train", "livery": "mzt" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "al": {
+      "stopping": { "shape": "regional", "livery": "hsh", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "hsh", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "hsh" },
+      "high-speed": { "shape": "intercity", "livery": "hsh", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "hsh" },
+      "tram-train": { "shape": "tram-train", "livery": "hsh" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "xk": {
+      "stopping": { "shape": "regional", "livery": "trainkos", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "trainkos", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "trainkos" },
+      "high-speed": { "shape": "intercity", "livery": "trainkos", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "trainkos" },
+      "tram-train": { "shape": "tram-train", "livery": "trainkos" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "md": {
+      "stopping": { "shape": "regional", "livery": "cfm", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "cfm", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "cfm" },
+      "high-speed": { "shape": "intercity", "livery": "cfm", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "cfm" },
+      "tram-train": { "shape": "tram-train", "livery": "cfm" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "ua": {
+      "stopping": { "shape": "regional", "livery": "uz", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "uz", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "uz" },
+      "high-speed": { "shape": "intercity", "livery": "uz", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "uz" },
+      "tram-train": { "shape": "tram-train", "livery": "uz" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
+    "tr": {
+      "stopping": { "shape": "regional", "livery": "tcdd", "diesel": "railcar" },
+      "regional": { "shape": "regional", "livery": "tcdd", "diesel": "railcar" },
+      "intercity": { "shape": "intercity", "livery": "tcdd" },
+      "high-speed": { "shape": "intercity", "livery": "tcdd", "nose": "pointed" },
+      "metre": { "shape": "metre", "livery": "tcdd" },
+      "tram-train": { "shape": "tram-train", "livery": "tcdd" },
+      "tram": { "shape": "tram", "livery": "tram" },
+      "metro": { "shape": "metro", "livery": "metro" }
+    },
     "rs": {
       "stopping": { "shape": "regional", "livery": "srbijavoz", "diesel": "railcar" },
       "regional": { "shape": "regional", "livery": "srbijavoz", "diesel": "railcar" },
@@ -318,6 +398,14 @@
   },
   "liveryNotes": {
     "note": "The skeleton countries' liveries (6 December 2026, --map-<livery>-* in src/ui/styles/tokens.css): plain colours for the body, skirt, band and doors, from memory, never a logo or wordmark; each to be checked against photographs.",
+    "zfbih": "ŽFBiH and ŽRS (Bosnia and Herzegovina): from memory, not checked against photographs.",
+    "zpcg": "ŽPCG (Montenegro): from memory, not checked against photographs.",
+    "mzt": "МЖ Транспорт (North Macedonia): from memory, not checked against photographs.",
+    "hsh": "Hekurudha Shqiptare (Albania): from memory, not checked against photographs.",
+    "trainkos": "Trainkos (Kosovo): from memory, not checked against photographs.",
+    "cfm": "Calea Ferată din Moldova: from memory, not checked against photographs.",
+    "uz": "Укрзалізниця (Ukraine): from memory, not checked against photographs.",
+    "tcdd": "TCDD Taşımacılık (Turkey): from memory, not checked against photographs.",
     "trenitalia": "Trenitalia's regional trains: from memory, not checked against photographs.",
     "trenitalia-ic": "Trenitalia's Intercity: from memory, not checked against photographs.",
     "frecciarossa": "the Frecciarossa: from memory, not checked against photographs.",
