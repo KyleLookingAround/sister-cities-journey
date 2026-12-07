@@ -18,12 +18,23 @@ const SHEDS = [
 const SHELTERS = [{ place: 'preda', from: 'thusis', to: 'st-moritz', call: 'preda', date: '2027-01-20', min: 60 }];
 
 export default async function ({ open, ok, side, out }) {
-  const drawn = async (page, place, names) => page.evaluate(([place, names]) => {
+  // (the triangles of each named mesh under the station's group, null until the group is built)
+  const COUNT = ([place, names]) => {
     const out = {}; let g = null; window.__view.scene().traverse(o => { if (o.name === `station:${place}`) g = o; });
     if (!g) return null;
     g.traverse(o => { if (names.includes(o.name) && o.geometry) out[o.name] = (out[o.name] ?? 0) + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
     return out;
-  }, [place, names]);
+  };
+  const drawn = async (page, place, names) => page.evaluate(COUNT, [place, names]);
+  // waits until the station's first named mesh reaches its least, or 400 frames have passed (the section built round
+  // the camera: counted in frames, and done as soon as it's there, as a slow runner draws few frames a second)
+  const built = async (page, place, names, min) => {
+    await page.evaluate(() => { window.__frames = 0; });
+    await page.waitForFunction(([count, place, names, min]) => {
+      const out = (0, eval)(`(${count})`)([place, names]);
+      return window.__frames > 400 || (!!out && (out[names[0]] ?? 0) >= min);
+    }, [COUNT.toString(), place, names, min], { timeout: 240000, polling: 1000 }).catch(() => {});
+  };
   await side(...SHEDS.map(s => async () => {
     const { ctx, page, errs } = await open({ width: 900, height: 600 }, { seed: 1 });
     try {
@@ -31,8 +42,7 @@ export default async function ({ open, ok, side, out }) {
       await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 180000 }).catch(() => {});
       await page.evaluate(() => window.__view?.ready).catch(() => {});
       await page.evaluate(at => { const j = window.__journey; j.begin(false); j.pause(true); j.jumpTo(at === 'end' ? j.duration - 5 : 5); }, s.at);
-      // (the station's section built round the camera: counted in frames)
-      await page.evaluate(() => { window.__frames = 0; }); await page.waitForFunction(() => window.__frames > 400, null, { timeout: 240000, polling: 500 }).catch(() => {});
+      await built(page, s.place, ['shed-glass', 'shed-ribs'], s.min);
       const d = await drawn(page, s.place, ['shed-glass', 'shed-ribs']);
       await page.screenshot({ path: join(out, `sheds-${s.place}.png`) });
       ok(`sheds: ${s.place}'s mapped train shed is drawn`, !!d && (d['shed-glass'] ?? 0) >= s.min && (d['shed-ribs'] ?? 0) >= s.min * 10, JSON.stringify(d));
@@ -45,7 +55,7 @@ export default async function ({ open, ok, side, out }) {
       await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.sim === 'ready', null, { timeout: 180000 }).catch(() => {});
       await page.evaluate(() => window.__view?.ready).catch(() => {});
       await page.evaluate(id => { const j = window.__journey; j.begin(false); j.pause(true); const e = j.events().find(e => e.id === `call:${id}`) ?? j.events().find(e => e.id.includes(id)); j.jumpTo(e ? e.t + 10 : 0); }, s.call);
-      await page.evaluate(() => { window.__frames = 0; }); await page.waitForFunction(() => window.__frames > 400, null, { timeout: 240000, polling: 500 }).catch(() => {});
+      await built(page, s.place, ['glass'], s.min);
       const d = await drawn(page, s.place, ['glass']);
       ok(`sheds: ${s.place}'s mapped platform shelter is drawn`, !!d && (d.glass ?? 0) >= s.min, JSON.stringify(d));
       ok(`sheds: ${s.place}, no errors`, !errs.length, errs.slice(0, 2).join(' | '));
