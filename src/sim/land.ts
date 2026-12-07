@@ -18,6 +18,9 @@ export interface LandStyle {
   /** Shares of the open farmland: arable (the calendar's crops), vines, orchards and hay meadow; pasture takes the rest. */
   arable?: number; vines?: number; orchards?: number; meadow?: number;
   grass?: GrassPalette;
+  /** The soil's token (--map-<name>) where it isn't the brown everywhere else has: South Devon's red (pack
+   *  `build.stone.soil`). */
+  soil?: string;
 }
 export interface Land {
   /** The grass's palette. */
@@ -32,6 +35,8 @@ export interface Land {
   fields: Record<FieldKind, number>;
   /** How the vines look: 0 bare wood, 1 in full leaf; `turn` how far their leaves have gone gold and red. */
   vineLeaf: number; vineTurn: number;
+  /** The soil's token, if the region has its own (LandStyle soil). */
+  soil?: string;
 }
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -84,7 +89,7 @@ export function landAt(month: number, lat: number, c: MonthClimate, style: LandS
   const vm = m + farmShift(lat) * 0.5;
   const vineLeaf = clamp01((vm - 4) / 2) * (1 - clamp01((vm - 10.6) / 1.2));
   const vineTurn = clamp01((vm - 9.2) / 1.2);
-  return { grass: style.grass ?? 'atlantic', fresh, dry, dormant, fields, vineLeaf, vineTurn };
+  return { grass: style.grass ?? 'atlantic', fresh, dry, dormant, fields, vineLeaf, vineTurn, ...(style.soil ? { soil: style.soil } : {}) };
 }
 
 /** The field kind at a share u (0 to 1) of the weights: the same u gives the same kind, so a field's own hash picks it. */
