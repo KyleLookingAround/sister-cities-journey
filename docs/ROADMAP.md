@@ -262,11 +262,37 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 
 ### R15. Making the game better to make (the owner's ask, 7 December)
 
-- **Why**: the owner asked every stream for ways to improve the whole process of making the game; each stream writes up to three proposals under "## Process" in its notes.
+- **Why**: the owner asked every stream for ways to improve the whole process of making the game; each stream wrote up to three proposals under "## Process" in its notes.
 - **Owner**: ideas (collecting and ranking); each proposal's suggested owner below.
-- **Status**: collecting, 7 December. Assigned already: a generated map of the repository for sessions to query (who owns a path, which checks cover it, which docs and decisions describe it, what imports it), with area-review.
-- **Next**: one ranked list here (by saving over cost, duplicates merged, each with a suggested owner), and the top ten to the coordinator.
-- **Done when**: the ranked list is here and the coordinator has assigned the top ten.
+- **Status**: ranked, 7 December, from the notes of area-review, art-direction, artwork, canopy, cities, ideas, junctions, pipeline, skeleton-europe, slice-polish, sound, trams and world-on-device (some still on their stream branches). Duplicates merged; the number of streams asking is in brackets.
+- **Next**: the coordinator assigns the top ten.
+- **Done when**: the top ten are assigned and each is built or turned down.
+
+**Ranked by saving over cost**
+
+1. **The stop hook that asks to re-author commits** (canopy, cities, sound). Every committing turn in every stream costs a reply declining it, and a session that obeys breaks the authorship rule; it should also stay quiet while a build runs. Fix in the environment's settings, not the repository. *Owner: the owner.* Cost: none.
+2. **`node tools/green.mjs <sha> --wait --landed`** (artwork, skeleton-europe, sound). Blocks until the Check verdict, prints each failing check from the summary, then waits for the landing and prints why it's held. Replaces a hand-made polling loop per push in every stream. *Owner: data-cache.* Cost: small, read-only.
+3. **Don't cancel a stream's running Check, and land its newest green commit** (world-on-device). Six runs of 25 to 40 minutes cancelled by the stream's own next push in a day. `cancel-in-progress: false` for `stream/**`, and land.yml takes the newest green commit, not only the head. *Owner: data-cache.* Cost: some extra runner minutes.
+4. **The repository map, `tools/where.mjs`** (built; every stream asked something of it). Assigned. Wishes to add: the check groups and parts that cover a path; a mesh name (from perf or a golden view) to its file and owner; a world-tile line letter to the tool that writes it, the decoder that reads it and the lines that carry it; a generated file to its tool, inputs and time; golden views by place or line. *Owner: area-review.* Cost: keeping OWNERS.md and the Covers: lines true.
+5. **Before and after by the tools: `--base <ref>` on golden.mjs and perf.mjs** (art-direction, junctions, slice-polish, canopy). Builds the base in a worktree under `build/` and shows only the branch's own change, instead of stash, rebuild, render, pop (up to an hour a change); the Land round accepts references that changed on the coordinator branch. *Owner: data-cache (review tools), with art-direction.* Cost: a second build per run.
+6. **A standing debug surface and one probe tool** (junctions, slice-polish, trams, world-on-device, canopy, art-direction). `window.__debug` behind `?debug` (camera, scene, track, ground and rail levels, world stats, `pick(x, y)` naming the mesh under a point), and `tools/probe.mjs` (ride to a moment or a point, read rail, ground, stats, events, bytes as JSON; shoot a spot from four sides; one-off views). Ends the temporary hooks and scratch check groups, five to six per stream a round. *Owner: slice-polish for the hook in main.ts, data-cache for the tool.* Cost: a small tool to keep; out of the hot path.
+7. **Tier-0 checks from tile fixtures** (trams). Live OpenFreeMap tiles arriving late turn Checks red for nothing; serve them from fixtures or the raw store. *Owner: data-cache with trams.* Cost: a fixture set to refresh now and then.
+8. **A Check that runs what changed** (pipeline, area-review). On the coordinator branch, the groups the round can break plus the always groups, with every group once a day; golden views after each round and by hand on a stream, not on every push, and a nightly full golden run. Saves most of 245 runner-minutes a round and the queues. *Owner: data-cache.* Cost: a look change is seen within the hour, not before landing.
+9. **Line builds that resume, and a shared rate-limit log** (cities). A five-hour build lost to two refused LIDAR chunks; terrain keeps what it has and reruns ask only for the rest, `build-line.mjs --from terrain|world|upload`, and each 429 is counted in the raw store and shown in the digest. *Owner: cities with data-cache.* Cost: a small manifest.
+10. **Uploads that wait for the decoder** (junctions). `tools/line/storage.mjs` refuses to upload a square whose line letters main's decoder can't read yet, so the live page never drops scenery. *Owner: junctions.* Cost: a git fetch per upload run.
+
+**After the top ten**
+
+11. Close the coverage hole: 23 src files in no group's Covers: line, or check-plan selects by imports (area-review). *Each owner, then data-cache.*
+12. Missing moments fail: a golden view whose moment isn't found fails instead of shooting mid-journey, `call:` falls back to `pass:`; posed shots check the camera is where asked and outside the train (world-on-device, artwork). *data-cache (review tools).*
+13. Steady perf figures: each moment in a fresh page, a margin of a few calls, a file and owner column per mesh, a rural tier-0 moment (slice-polish, artwork, canopy). *data-cache with perf-budget.*
+14. Run one part of a check group, and shard CI by part (trams). *data-cache.*
+15. One rail file per country, cut once from the extracts (skeleton-europe): about an hour saved per skeleton layer. *skeleton-europe.*
+16. One shared skeleton loader in Node for tests and build scripts (skeleton-europe). *skeleton-europe.*
+17. Test files named by module, and a rules guard against one overwriting another (art-direction). *data-cache.*
+18. A dated "what changed for you" log at the top of the stream brief, instead of twelve identical messages (sound). *coordinator.*
+19. The `json-by-id` merge driver set to a path that exists, or falling back to a plain merge (artwork). *data-cache.*
+20. Card status from the notes by the digest; ideas as a structured list; the owner's asks batched once a round (ideas). *data-cache for the first, ideas for the rest.*
 
 ## On hold: the owner's permission needed
 
