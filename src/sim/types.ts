@@ -165,9 +165,15 @@ export type LegDef = RailLegDef | WalkLegDef | BusLegDef;
  *  leg.service rides that train. Other runs, the other trains the passenger can take over the same line and the same
  *  trains after a platform alteration, are in `services`; src/sim/route.ts's runOf(leg, id) gives any of them as a
  *  full leg. */
+/** The frame a leg is measured in (docs/decisions/ADR-2026-12-06-frame-seams.md): a region's origin, its tiles and the
+ *  other tile sets drawn there; `id` is the region's, so two steps in one frame share it. */
+export interface FrameDef { id: string; origin: LatLon; region?: string; tileSets?: string[] }
+
 export interface RailLegDef {
   kind: 'rail';
   id: string;
+  /** The frame it's measured in, where the route was asked for frames (routeFor, `frames`); else the route's. */
+  frame?: FrameDef;
   /** 0 over a skeleton line (CorridorDef.tier, docs/decisions/ADR-2026-11-29-tiers.md): drawn by rule (src/render/tier0/),
    *  the legs beside it by their tiles; absent over a built one. */
   tier?: number;

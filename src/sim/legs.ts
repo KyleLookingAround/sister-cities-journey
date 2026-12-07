@@ -16,9 +16,9 @@ const clockOf = (t: number): string => { const r = Math.round(t), h = Math.floor
 import { choosable, runsOf } from './services.ts';
 import { Walk, type WalkPoint } from './walk.ts';
 import { BusRide } from './bus.ts';
-import { toXZ } from './geo.ts';
+import { toLatLon, toXZ } from './geo.ts';
 import { blockedOdds, waysOf } from './connections.ts';
-import type { BusLegDef, LegDef, RailLegDef, RouteDef, WalkLegDef, WayDef } from './types.ts';
+import type { BusLegDef, FrameDef, LatLon, LegDef, RailLegDef, RouteDef, WalkLegDef, WayDef } from './types.ts';
 import type { SeatPref } from './units.ts';
 
 export type Step =
@@ -61,9 +61,17 @@ export function lineBlocked(route: RouteDef, seed: number, force?: boolean): { b
   return { blocked: force ?? (!!odds && r < odds.chance), cause };
 }
 
+/** Where the journey moves into another frame (docs/decisions/ADR-2026-12-06-frame-seams.md): at the start of this walk or
+ *  coach step between two rail steps, whose frames differ; the page swaps its world there, out of sight. */
+export interface Seam { step: number; at: 'walk' | 'bus'; frame: FrameDef }
+
 export class Trip {
   readonly route: RouteDef; readonly way: WayDef; readonly seed: number;
   readonly steps: Step[] = [];
+  /** The frame changes along the way (only with routeFor's `frames`; else none). */
+  readonly seams: Seam[] = [];
+  /** The frame the walk being made is measured in (the next rail step's). */
+  private walkOrigin: LatLon | undefined;
   readonly connection: Connection | null = null;
   readonly blocked: { blocked: boolean; cause: string };
 
@@ -81,8 +89,20 @@ export class Trip {
     const firstRail = legs.findIndex(l => l.kind === 'rail'), lead = legs.slice(0, Math.max(0, firstRail)).reduce((m, l) => m + (l.kind === 'walk' && l.hidden ? (l.minutes ?? 3) * 60 : 0), 0);
     let clock = first ? first.start - lead : secs(route.start);
     let where: Spot | null = null;
+    // each leg's frame: a rail leg's own, a walk or coach the next rail leg's (else the last one's); `where` moved with it
+    const frameOf = (k: number): FrameDef | undefined => {
+      const l = legs[k]; if (l?.kind === 'rail') return l.frame;
+      for (let i = k + 1; i < legs.length; i++) { const n = legs[i]!; if (n.kind === 'rail') return n.frame; }
+      for (let i = k - 1; i >= 0; i--) { const n = legs[i]!; if (n.kind === 'rail') return n.frame; }
+      return undefined;
+    };
+    let here: LatLon = frameOf(0)?.origin ?? route.origin, lastRail: string | null = null;
     for (let k = 0; k < legs.length; k++) {
-      const leg = legs[k]!, next = legs[k + 1];
+      const leg = legs[k]!, next = legs[k + 1], fk = frameOf(k), o = fk?.origin ?? route.origin;
+      if (where && (o.lat !== here.lat || o.lon !== here.lon)) { const g = toLatLon(where.x, where.z, here), q = toXZ(g.lat, g.lon, o); where = { ...where, x: q.x, z: q.z }; }
+      here = o; this.walkOrigin = o;
+      if (leg.kind !== 'rail' && fk && lastRail !== null && lastRail !== fk.id && legs.slice(k + 1).some(l => l.kind === 'rail')) this.seams.push({ step: this.steps.length, at: leg.kind === 'bus' ? 'bus' : 'walk', frame: fk });
+      if (leg.kind === 'rail') lastRail = leg.frame?.id ?? null;
       if (leg.kind === 'rail') {
         const at = clock, j = k === firstRail && first && leg.id === first.leg.id ? first : this.connect(leg, () => at, opts);
         this.steps.push({ kind: 'rail', leg, journey: j, start: j.start, end: j.tArrived });
@@ -104,7 +124,7 @@ export class Trip {
           clock += walk.duration;
           // the train, from when they get there
           const j2 = new Journey(route, this.seedFor(j.run.id), { leg: next.id, run: j.run.id, seat: opts.seat ?? {}, alter: false, arriveAt: clock });
-          this.steps.push({ kind: 'rail', leg: next, journey: j2, start: j2.start, end: j2.tArrived });
+          this.steps.push({ kind: 'rail', leg: next, journey: j2, start: j2.start, end: j2.tArrived }); lastRail = next.frame?.id ?? null;
           const pe = j2.at(j2.tArrived).pax, fe = j2.frames[pe.frame] ?? j2.frames[0]!, qe = frameXZ(fe, pe.u, pe.v), last = j2.stops[j2.stops.length - 1]!;
           where = { x: qe.x, z: qe.z, place: last.id, platform: last.platform, frame: fe, v: pe.v };
           clock = j2.start + j2.tArrived; k++;
@@ -117,7 +137,7 @@ export class Trip {
         where = { x: end.x, z: end.z, place: leg.to, platform: null };
         clock += walk.duration;
       } else {
-        const ride = new BusRide(route, leg, seed, { arriveAt: clock });
+        const ride = new BusRide(o === route.origin ? route : { ...route, origin: o }, leg, seed, { arriveAt: clock });
         this.steps.push({ kind: 'bus', leg, ride, start: clock, end: ride.tArrived });
         const p = ride.at(ride.tArrived, { t: 0, clock: 0, phase: 'waiting', s: 0, v: 0, a: 0, visible: false, at: -1, next: 0, doors: 0, stopping: false, red: false, caption: '', pax: blankPax() }).pax;
         where = { x: p.u, z: p.v, place: leg.to, platform: null };
@@ -186,7 +206,7 @@ export class Trip {
   /** A walk leg's way: out of sight, the place's paths between two platforms, or the leg's own path. */
   private walkFor(leg: WalkLegDef, from: Spot | null, to: Partial<Spot> & { platform: string | null } | null, _opts: TripOptions): Walk {
     void _opts;
-    const o = this.route.origin, start: WalkPoint[] = from ? [{ x: from.x, z: from.z, dy: 0 }] : [];
+    const o = this.walkOrigin ?? this.route.origin, start: WalkPoint[] = from ? [{ x: from.x, z: from.z, dy: 0 }] : [];
     const end: WalkPoint[] = to && to.x !== undefined && to.z !== undefined ? [{ x: to.x, z: to.z, dy: 0 }] : [];
     const target = leg.target === 'platform' ? (to?.platform ? `Platform ${to.platform}` : 'Platform') : leg.target ?? '';
     if (leg.hidden) return new Walk([...start, ...end], { hidden: true, minutes: leg.minutes ?? 3, target });
@@ -227,3 +247,11 @@ export function blankPax(): Pax { return { where: 'world', frame: 0, u: 0, v: 0,
 
 /** The first rail leg's departures (for a way's description): the route's trains, as now. */
 export function firstTrainLeg(route: RouteDef): RailLegDef { return railLeg(route); }
+
+/** The frames a route's rail legs are measured in, each once in the order first ridden (routeFor's `frames`): what the
+ *  page builds a world, lanes and places for, one at a time (docs/decisions/ADR-2026-12-06-frame-seams.md). */
+export function framesOf(route: RouteDef): FrameDef[] {
+  const out: FrameDef[] = [];
+  for (const l of route.legs) if (l.kind === 'rail' && l.frame && !out.some(f => f.id === l.frame!.id)) out.push(l.frame);
+  return out;
+}

@@ -10,7 +10,7 @@
 // A later route chains legs: each leg's Journey starts where the last one's passenger stood (alight, walk, wait,
 // board), and a connection is missed when the next leg's train leaves before the walk ends. This slice rides one leg.
 import { rand } from './random.ts';
-import { Track, lineSpeed, sideOf } from './route.ts';
+import { Track, lineSpeed, sideOf, speedIndex } from './route.ts';
 import { Condensed, darkSpans } from './condense.ts';
 import { borderWords, countryOfLang, langOf } from './borders.ts';
 import { timeChangeWords } from './zones.ts';
@@ -21,7 +21,7 @@ import { Crowd } from './crowd.ts';
 import { walkInFor, type WalkIn } from './walkin.ts';
 import { fill, listIn, sayTime, sayingsFor } from './announce.ts';
 import { EDGE, EYE_SEAT, EYE_STAND, DEFAULT_SEAT, PLATFORM, carMiddle, pickSeat, rideCar, seatsOf, trainLength, unitFor, lineFacts, type Seat, type SeatPref, type UnitSpec } from './units.ts';
-import type { CallDef, PlaceDef, RailLegDef, RouteDef } from './types.ts';
+import type { CallDef, LatLon, PlaceDef, RailLegDef, RouteDef } from './types.ts';
 import type { RunState } from './day.ts';
 
 export const DT = 0.1;              // s between the timeline's samples
@@ -179,6 +179,8 @@ const yawWorld = (dx: number, dz: number) => Math.atan2(-dx, -dz);
 
 export class Journey {
   readonly route: RouteDef; readonly seed: number;
+  /** The frame its metres are in: its leg's own (routeFor's `frames`), else the route's origin. */
+  readonly origin: LatLon;
   readonly runs: Run[]; readonly run: Run;
   /** The run the train actually makes (an alteration's, if there is one), as a full leg. */
   readonly leg: RailLegDef;
@@ -237,7 +239,10 @@ export class Journey {
     this.leg = altered ? variant!.leg : this.run.leg;
     this.unit = unitFor(state ? { ...this.leg.service, cars: state.cars } : this.leg.service, opts.seat?.deck ?? DEFAULT_SEAT.deck, lineFacts(this.leg));
     this.length = trainLength(this.unit);
-    this.track = new Track(this.leg.track, route.origin);
+    this.origin = this.leg.frame?.origin ?? route.origin;
+    // (the route as seen from this leg's frame: its platforms and the walk in measured there)
+    const fr: RouteDef = this.origin === route.origin ? route : { ...route, origin: this.origin };
+    this.track = new Track(this.leg.track, this.origin);
     if (this.leg.condense) {
       const c = new Condensed(this.leg.features ?? [], this.leg.calls.map(x => x.at), (this.leg.passes ?? []).map(x => x.at), this.track.length);
       if (c.active) this.condensed = c;
@@ -246,9 +251,9 @@ export class Journey {
     // the walk in through the station (src/sim/walkin.ts), to the platform the train is shown on, before the wait there
     let walkInTime = 0;
     if (opts.walkIn && opts.arriveAt === undefined) {
-      const c = (altered ? this.run.leg : this.leg).calls[0]!, tr = altered ? new Track(this.run.leg.track, route.origin) : this.track;
-      const fit = platformFit(route, c.place, c.platform ?? null, tr, c.at, this.length), uWait = carMiddle(this.unit, rideCar(this.unit, opts.seat?.best !== false)) + 3.2;
-      const w = walkInFor(route, { track: tr, at: c.at, side: fit.side, depth: fit.depth, place: c.place, platform: c.platform ?? null }, uWait);
+      const c = (altered ? this.run.leg : this.leg).calls[0]!, tr = altered ? new Track(this.run.leg.track, this.origin) : this.track;
+      const fit = platformFit(fr, c.place, c.platform ?? null, tr, c.at, this.length), uWait = carMiddle(this.unit, rideCar(this.unit, opts.seat?.best !== false)) + 3.2;
+      const w = walkInFor(fr, { track: tr, at: c.at, side: fit.side, depth: fit.depth, place: c.place, platform: c.platform ?? null }, uWait);
       this.walkIn = w; this.tPlatform = w.walk?.duration ?? 0;
       walkInTime = this.tPlatform + Math.abs(uWait - w.u) / WALK + 2;
     }
@@ -264,7 +269,7 @@ export class Journey {
       const place = route.places[call.place];
       if (!place) throw new Error(`call at unknown place ${call.place}`);
       const platform = call.platform ?? null;
-      this.stops.push({ call, place, id: call.place, name: place.name, at: call.at, platform, ...fitOf(platformFit(route, call.place, platform, this.track, call.at, this.length)),
+      this.stops.push({ call, place, id: call.place, name: place.name, at: call.at, platform, ...fitOf(platformFit(fr, call.place, platform, this.track, call.at, this.length)),
         ttArr: tt(call.arr), ttDep: tt(call.dep), arr: 0, dep: Infinity, doorsOpen: 0, doorsWarn: Infinity, doorsShut: Infinity, off: 0, on: 0 });
     }
     if (this.stops.length < 2) throw new Error('a rail leg needs two calls');
@@ -272,8 +277,8 @@ export class Journey {
     const first = this.stops[0]!;
     let shownFrame = 0;
     if (altered) {
-      const t0 = new Track(this.run.leg.track, route.origin), o0 = this.run.leg.calls[0]!;
-      this.frames.push({ track: t0, at: o0.at, ...fitOf(platformFit(route, o0.place, o0.platform, t0, o0.at, this.length)), place: o0.place, platform: o0.platform ?? null });
+      const t0 = new Track(this.run.leg.track, this.origin), o0 = this.run.leg.calls[0]!;
+      this.frames.push({ track: t0, at: o0.at, ...fitOf(platformFit(fr, o0.place, o0.platform, t0, o0.at, this.length)), place: o0.place, platform: o0.platform ?? null });
       shownFrame = this.frames.length - 1;
     }
 
@@ -359,9 +364,10 @@ export class Journey {
 
   /** The lowest line speed over the train's length with its middle at s, m/s. */
   private limitOver(s: number): number {
-    const a = s - this.length / 2, b = s + this.length / 2;
+    const a = s - this.length / 2, b = s + this.length / 2, sp = this.leg.speeds;
     let v = Math.min(lineSpeed(this.leg, a), lineSpeed(this.leg, s));
-    for (const [from, mph] of this.leg.speeds) if (from > a && from <= b) v = Math.min(v, mph * MPH);
+    // (the runs starting under the train, found by halving: a long line has thousands)
+    for (let i = speedIndex(sp, a) + 1; i < sp.length && sp[i]![0] <= b; i++) if (sp[i]![0] > a) v = Math.min(v, sp[i]![1] * MPH);
     return v;
   }
 
@@ -385,14 +391,14 @@ export class Journey {
     // distances ahead as the train feels them: less what a seam leaves out, each stretch over its hurry (condense.ts)
     const C = this.condensed, P = (x: number) => (C ? C.played(x) : x), go = (x: number, d: number) => (C ? C.advance(x, d) : x + d);
     const P1 = P(s1), limits = this.leg.speeds.filter(([from]) => from <= s1 + this.length).map(([from, mph]) => [P(from), mph * MPH] as const);
+    let k = 0;
     for (let n = 0; n < 400000; n++) {
       // look ahead from where the front will be: every drop in the limit before the stop, and the stop itself
       const sNext = go(s, v * DT), front = P(sNext) + this.length / 2;
       let allowed = this.limitOver(sNext) * ease;
-      for (const [pf, lim] of limits) {
-        if (pf <= front || pf - front > LOOK) continue;
-        allowed = Math.min(allowed, Math.sqrt(lim ** 2 + 2 * BRAKE * (pf - front)));
-      }
+      // (the limits are in order and the front only moves on: a pointer to the first ahead of it, not a sweep of them all)
+      while (k < limits.length && limits[k]![0] <= front) k++;
+      for (let i = k; i < limits.length && limits[i]![0] - front <= LOOK; i++) { const [pf, lim] = limits[i]!; allowed = Math.min(allowed, Math.sqrt(lim ** 2 + 2 * BRAKE * (pf - front))); }
       allowed = Math.min(allowed, Math.sqrt(2 * BRAKE * Math.max(0, P1 - P(sNext))));
       const acc = Math.min(ACCEL, (this.unit.power ?? POWER) / Math.max(v, 0.1));
       v = v < allowed ? Math.min(allowed, v + acc * DT) : Math.max(allowed, v - BRAKE_MAX * DT, 0);
@@ -454,7 +460,7 @@ export class Journey {
     const fwd = paths.find(p => p.from === f0.platform && p.to === f1.platform), back = paths.find(p => p.from === f1.platform && p.to === f0.platform);
     const raw = fwd?.points ?? (back ? [...back.points].reverse() : null);
     const pts: { x: number; z: number; dy: number }[] = [{ x: pa.x, z: pa.z, dy: 0 }];
-    if (raw) for (const [lat, lon, dy] of raw) { const p = toXZ(lat, lon, this.route.origin); pts.push({ x: p.x, z: p.z, dy: dy ?? 0 }); }
+    if (raw) for (const [lat, lon, dy] of raw) { const p = toXZ(lat, lon, this.origin); pts.push({ x: p.x, z: p.z, dy: dy ?? 0 }); }
     pts.push({ x: pb.x, z: pb.z, dy: 0 });
     const hidden = !raw;
     let prevYaw = yawWorld(pts[1]!.x - pts[0]!.x, pts[1]!.z - pts[0]!.z);
@@ -685,7 +691,7 @@ export class Journey {
     const addLine = (pts: [number, number][]) => {
       let prev: { x: number; z: number } | null = null;
       for (const [lat, lon] of pts) {
-        const q = toXZ(lat, lon, this.route.origin);
+        const q = toXZ(lat, lon, this.origin);
         if (prev) {
           const k = seg.length; seg.push(prev.x, prev.z, q.x, q.z);
           const steps = Math.max(1, Math.ceil(Math.hypot(q.x - prev.x, q.z - prev.z) / CELL));
@@ -723,7 +729,7 @@ export class Journey {
     let score = 0;
     for (const f of this.leg.features ?? []) {
       if (!f.at) continue;
-      const p = toXZ(f.at.lat, f.at.lon, this.route.origin);
+      const p = toXZ(f.at.lat, f.at.lon, this.origin);
       score += (sideOf(this.track, p.x, p.z) === 'right' ? 1 : -1) * (f.worth ? 2 : 1);
     }
     return score > 0 ? 'right' : 'left';
