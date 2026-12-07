@@ -77,8 +77,8 @@ async function search() {
         if (!s) continue;
         const seg = mono.subarray(Math.round(s.at * SR), Math.round((s.at + LOOP) * SR)), a = analyse(Array.from(seg), SR);
         // the lower the better: level swing, sudden sounds, static, sharpness
-        const score = s.sd + a.loud.length * 0.15 + a.flatness * 4 + a.bands.high * 40;
-        list.push({ id, title, author: c.author, page: c.page, preview, file, duration: dur, at: s.at, sd: +s.sd.toFixed(2), loud: a.loud.length, flatness: a.flatness, high: a.bands.high, rmsDb: a.rmsDb, score: +score.toFixed(2) });
+        const score = s.sd + a.loudWindows * 0.15 + a.flatness * 4 + a.bands.high * 40;
+        list.push({ id, title, author: c.author, page: c.page, preview, file, duration: dur, at: s.at, sd: +s.sd.toFixed(2), loud: a.loudWindows, flatness: a.flatness, high: a.bands.high, rmsDb: a.rmsDb, score: +score.toFixed(2) });
       } catch (e) { console.log(`  ${bed} ${id}: ${e.message}`); }
     }
     list.sort((a, b) => a.score - b.score); out[bed] = list;
