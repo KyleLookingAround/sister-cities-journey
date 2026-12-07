@@ -1,29 +1,31 @@
-// The facts of a journey and a station, from the network's data only (docs/DESIGN.md, Journey and station pages): the
-// stops, the distance and the usual pattern's time, the sights in order with the side they're on (the sim's sideOf,
-// from their position and the track), tunnels and viaducts, the rail's highest point and its profile (the terrain's
-// rail level), and the sunny side by time of day (the sim's sun against the track's heading). Numbers and names only:
-// the page's sentences are made from them (tools/pages/html.mjs). Plain Node; the sim through tsx.
+// The facts of a journey for its page (docs/DESIGN.md, Journey and station pages): the route the game plans, summed
+// up by the sim's own module (src/sim/facts.ts, which the loading screen reads too), the rail's level from the
+// terrain where the leg doesn't carry it, and what judges the ride (tools/pages/ride.json). Numbers and names only: the
+// page's sentences are made from them (tools/pages/html.mjs). Plain Node; the sim through tsx.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { register } from 'tsx/esm/api';
 
 register();
-const { Track, sideOf } = await import('../../src/sim/route.ts');
-const { sunAt } = await import('../../src/sim/sun.ts');
-const { utcOffset, countryName } = await import('../../src/sim/zones.ts');
-const { toXZ } = await import('../../src/sim/geo.ts');
+const { Track } = await import('../../src/sim/route.ts');
+const { countryName } = await import('../../src/sim/zones.ts');
+const { summarise } = await import('../../src/sim/facts.ts');
+const { needs, plan, routeFor, morning } = await import('../../src/sim/network.ts');
 
 export const root = join(import.meta.dirname, '../..');
 const read = p => JSON.parse(readFileSync(join(root, p), 'utf8'));
 
 /** The network as the pages see it: places, corridors (with their bodies), patterns and operators. */
-export async function loadNetwork() {
+export async function loadNetwork({ ride = true } = {}) {
   const net = read('src/data/network/network.json');
   const bodies = {};
   for (const id of Object.keys(net.corridors)) {
     const p = `src/data/network/corridors/${id}.json`; if (existsSync(join(root, p))) bodies[id] = read(p);
   }
-  return { net, bodies, rails: railIndex(), ride: await rideIndex(net, bodies) };
+  // the places as the facts read them: name, where, language, and the notes and secrets from their files
+  const places = {};
+  for (const [id, p] of Object.entries(net.places)) { const f = `src/data/network/places/${id}.json`, file = existsSync(join(root, f)) ? read(f) : null; places[id] = { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, ...(file?.secrets ? { secrets: file.secrets } : {}) }; }
+  return { net, bodies, places, cache: {}, rails: railIndex(), ride: ride ? await rideIndex(net, bodies) : null };
 }
 
 /** What judges a ride (tools/pages/ride.json): the corridors with a call off its platforms, the open findings with the
@@ -75,85 +77,55 @@ export const countryWords = cc => countryName(cc);
 /** A country's name to stand on its own (a crumb, a heading's start): without a leading "the". */
 export const countryShort = cc => countryName(cc).replace(/^the /, '');
 
-/** A journey's facts from a pattern's calls between two of its stops (i and j, i before j), or null where the data
- *  can't place them on the line. */
-export function journeyFacts(N, pattern, i, j) {
-  const { net, bodies, rails } = N, body = bodies[pattern.corridor]; if (!body) return null;
-  const main = body.paths?.main, path = body.paths?.[pattern.path] ?? main; if (!main?.track || main.track.length < 2) return null;
-  const at = new Map(main.stations.map(s => [s.place, s.at]));
-  const calls = pattern.calls.slice(i, j + 1); if (calls.length < 2) return null;
-  const a = calls[0], b = calls[calls.length - 1];
-  if (!at.has(a.place) || !at.has(b.place)) return null;
-  const s0 = at.get(a.place), s1 = at.get(b.place), dir = s1 >= s0 ? 1 : -1, lo = Math.min(s0, s1), hi = Math.max(s0, s1);
-  const origin = { lat: main.track[0][0], lon: main.track[0][1] }, track = new Track(main.track, origin);
-  const km = s => Math.round(Math.abs(s - s0) / 100) / 10;
-  const flip = side => (dir > 0 ? side : side === 'left' ? 'right' : 'left');
-  const place = id => net.places[id] ?? { name: id };
-  // the sights: the named landmarks worth a look, on the side they stand; the named rivers crossed
-  const sights = [], structures = [];
-  for (const f of body.features ?? []) {
-    const mid = (f.from + f.to) / 2; if (mid < lo || mid > hi || !f.name) continue;
-    // (a name that's only a code, "D 20", "VII", a kilometre post's or a pier's, isn't a sight)
-    if (f.kind === 'landmark' && /^([A-Z]{1,3} ?\d{0,3}|[IVXLC]+|\d+)$/.test(f.name.trim())) continue;
-    if (f.kind === 'landmark' && f.worth && f.at) { const q = toXZ(f.at.lat, f.at.lon, origin); sights.push({ name: f.name, km: km(mid), side: flip(sideOf(track, q.x, q.z)), kind: 'landmark', ...(f.note && /memory|stand-in/i.test(f.note) ? { note: f.note } : {}) }); }
-    else if (f.kind === 'river' && !/^an? (river|stream|burn|brook|canal|drain|ditch)$/i.test(f.name)) sights.push({ name: f.name, km: km(mid), side: null, kind: 'river' });
-    // (a short viaduct with no name of its own, "Viaduct over a road", is a bridge to the eye: under 40 m it's left out)
-    else if (f.kind === 'viaduct' && f.to - f.from < 40 && /^viaduct\b/i.test(f.name)) continue;
-    else if (f.kind === 'tunnel' || f.kind === 'viaduct') structures.push({ name: f.name, kind: f.kind, km: km(Math.min(Math.max(dir > 0 ? f.from : f.to, lo), hi)), length: Math.round(f.to - f.from) });
-  }
-  sights.sort((x, y) => x.km - y.km); structures.sort((x, y) => x.km - y.km);
-  // the map splits a long viaduct or tunnel into several ways: pieces of one kind within 25 m of each other are one,
-  // named by its longest named piece
-  const merged = [];
-  for (const st of structures) {
-    const last = merged[merged.length - 1], end = l => l.km + l.length / 1000;
-    if (last && last.kind === st.kind && st.km - end(last) < 0.025) {
-      const longer = st.length > last.longest && !new RegExp(`^${st.kind}$`, 'i').test(st.name);
-      last.length = Math.round((Math.max(end(last), st.km + st.length / 1000) - last.km) * 1000); if (longer) { last.name = st.name; last.longest = st.length; }
-    } else merged.push({ ...st, longest: st.length });
-  }
-  structures.length = 0; for (const m of merged) { delete m.longest; structures.push(m); }
-  // the rail's profile over the journey (every 10 m in the data; kept to about 160 points), its highest and lowest
-  const rail = rails[pattern.corridor];
-  let profile = null, highest = null, lowest = null;
-  if (rail?.ys?.length) {
-    const pts = []; const k0 = Math.max(0, Math.floor(lo / rail.step)), k1 = Math.min(rail.ys.length - 1, Math.ceil(hi / rail.step));
-    const every = Math.max(1, Math.round((k1 - k0) / 160));
-    for (let k = k0; k <= k1; k += every) pts.push([km(k * rail.step), Math.round(rail.ys[k] * 10) / 10]);
-    if (dir < 0) pts.reverse();
-    if (pts.length > 2) {
-      profile = { points: pts, source: rail.source };
-      highest = pts.reduce((m, p) => (p[1] > m[1] ? p : m)); lowest = pts.reduce((m, p) => (p[1] < m[1] ? p : m));
-    }
-  }
-  // the sunny side, by local hour on midsummer's and midwinter's day: how much of the run (by distance) has the sun on
-  // each side, more than 3° up and more than 30° off the line ahead or behind
-  const cc = countryOf(place(a.place)), ll = { lat: (place(a.place).lat + place(b.place).lat) / 2, lon: (place(a.place).lon + place(b.place).lon) / 2 };
-  const sun = [];
-  for (const date of ['2026-06-21', '2026-12-21']) for (const h of [8, 11, 14, 17, 20]) {
-    const utc = h * 3600 - utcOffset(cc, date), s = sunAt(date, utc, ll.lat, ll.lon);
-    if (s.elevation < 3 * Math.PI / 180) { sun.push({ date, hour: h, side: 'down' }); continue; }
-    const sx = Math.sin(s.azimuth), sz = -Math.cos(s.azimuth); let L = 0, R = 0;
-    const p = { x: 0, z: 0, dx: 0, dz: 0 };
-    for (let c = lo; c < hi; c += 50) {
-      track.at(c, p); const dx = p.dx * dir, dz = p.dz * dir, along = sx * dx + sz * dz, right = sx * -dz + sz * dx;
-      if (Math.abs(along) > Math.cos(30 * Math.PI / 180)) continue;
-      if (right > 0) R += 50; else L += 50;
-    }
-    const t = L + R; sun.push({ date, hour: h, side: !t ? 'ahead' : R > 0.65 * t ? 'right' : L > 0.65 * t ? 'left' : 'both', right: t ? Math.round(R / (hi - lo) * 100) : 0, left: t ? Math.round(L / (hi - lo) * 100) : 0 });
-  }
-  const op = pattern.service ?? {};
-  return {
-    corridor: pattern.corridor, line: body.name, pattern: pattern.id,
-    from: a.place, to: b.place, fromName: place(a.place).name, toName: place(b.place).name,
-    country: cc, lang: place(a.place).lang,
-    stops: calls.map(c => ({ id: c.place, name: place(c.place).name, km: at.has(c.place) ? km(at.get(c.place)) : null, minutes: (c.arr ?? c.dep ?? 0) - (a.dep ?? 0), platform: c.platform ?? null })),
-    distanceKm: km(s1), minutes: (b.arr ?? b.dep ?? 0) - (a.dep ?? 0),
-    operator: op.operator ?? null, unit: op.unit ?? null, kind: op.kind ?? null,
-    sights, structures, profile, highest, lowest, sun,
-    notes: { times: body.notes?.times ?? null, track: body.notes?.track ?? body.note ?? null, unit: op.note && /memory/i.test(op.note) ? 'The train is by the line\'s type, from memory, not checked for this line.' : null },
-    path: path ? pattern.path : 'main',
-  };
+/** A journey's facts: the route the game itself plans for it (src/sim/network.ts, the morning's first train), summed up
+ *  by the module the loading screen reads too (src/sim/facts.ts), so the page and the game never disagree; plus the
+ *  line it runs on. Null where the planner finds no train or the route has no rail leg. */
+export function journeyFacts(N, from, to, base = null) {
+  const cut = base && within(base, from, to);
+  // (a part cut from another run that doesn't sum up, a joined line's, is planned on its own)
+  if (cut) { const f = factsOfRoute(N, cut, from, to); if (f) return f; }
+  const route = planned(N, from, to);
+  return route ? factsOfRoute(N, route, from, to) : null;
+}
+function factsOfRoute(N, route, from, to) {
+  const sum = summarise(route, N.places, leg => profileOf(N, leg));
+  if (!sum || sum.from !== from || sum.to !== to) return null;
+  const rail = route.legs.find(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))), corridor = rail?.corridor ?? null, body = corridor ? N.bodies[corridor] : null; if (!body) return null;
+  return { ...sum, corridor, line: body.name, notes: { times: body.notes?.times ?? null, unit: /memory/i.test(rail.service?.note ?? '') ? 'from memory' : null } };
+}
+
+/** The route the game plans for a journey (the morning's first train), or null. */
+export function planned(N, from, to) {
+  try { const clock = morning(N.net, from, 0), ways = plan(N.net, from, to, clock, 1); return ways.length ? routeFor(N.net, partsFor(N, ways), ways, { from, to, clock }) : null; } catch { return null; }
+}
+/** A part of a planned route: the same train from one of its stops to a later one (its one rail leg cut there), or null
+ *  where the route isn't one train calling at both. Planning each part again gives the same train; this is faster. */
+function within(route, from, to) {
+  const ways = route.ways?.length ? route.ways : null, legs = route.legs.filter(l => l.kind === 'rail' && (!ways || ways[0].legs.includes(l.id)));
+  if (legs.length !== 1) return null;
+  const leg = legs[0], i = leg.calls.findIndex(c => c.place === from), j = leg.calls.findIndex((c, k) => k > i && c.place === to);
+  if (i < 0 || j < 0) return null;
+  return { ...route, ways: [{ id: 'part', name: 'Train', legs: [leg.id] }], legs: [{ ...leg, from, to }] };
+}
+
+/** The files a planned journey needs (as the page loads them, test/net.ts partsFor), read once. */
+function partsFor(N, ways) {
+  const n = needs(N.net, ways), parts = { places: {}, corridors: {}, tracks: {}, links: {} };
+  const once = (k, p) => (N.cache[k] ??= existsSync(join(root, p)) ? read(p) : null);
+  for (const p of n.places) parts.places[p] = once(`p:${p}`, `src/data/network/places/${p}.json`);
+  for (const c of n.corridors) { parts.corridors[c] = once(`c:${c}`, `src/data/network/corridors/${c}.json`); const t = once(`t:${c}`, `src/data/network/tracks/${c}.json`); if (t) parts.tracks[c] = t; }
+  for (const l of n.links) parts.links[l] = once(`l:${l}`, `src/data/network/links/${l}.json`);
+  return parts;
+}
+
+/** A leg's rail level from its corridor's terrain (every 10 m along the corridor's main track), at the leg's own
+ *  chainage: each 50 m of the leg found on the corridor's track. */
+function profileOf(N, leg) {
+  const rail = N.rails[leg.corridor], body = N.bodies[leg.corridor]; if (!rail?.ys?.length || !body?.paths?.main?.track) return null;
+  const origin = { lat: leg.track[0][0], lon: leg.track[0][1] }, own = new Track(leg.track, origin);
+  const ref = new Track(body.paths.main.track, origin), pts = [], p = { x: 0, z: 0, dx: 0, dz: 0 };
+  for (let s = 0; s <= own.length; s += 50) { own.at(s, p); const c = ref.nearest(p.x, p.z); const k = Math.min(rail.ys.length - 1, Math.max(0, Math.round(c.s / rail.step))); pts.push([s, rail.ys[k]]); }
+  return { points: pts, source: rail.source };
 }
 
 /** A page's score: how much real content it carries (the gate: docs/DESIGN.md, Journey and station pages). */

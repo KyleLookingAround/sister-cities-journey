@@ -568,6 +568,10 @@ Object.assign(MOMENTS, {
 Object.assign(MOMENTS, {
   'loading-files': { go: () => window.__loading.hold('files', 0.5) },
   'loading-tiles': { go: () => window.__loading.hold('tiles', 0.6) },
+  // the journey's own facts while it loads (src/sim/facts.ts): three journeys, phone
+  'loading-facts-stockport': { only: ['phone'], go: () => window.__loading.hold('tiles', 0.6) },
+  'loading-facts-mallaig': { only: ['phone'], init: { from: 'fort-william', to: 'mallaig' }, go: () => window.__loading.hold('tiles', 0.6) },
+  'loading-facts-nurnberg': { only: ['phone'], init: { from: 'cadolzburg', to: 'nurnberg-hauptbahnhof' }, go: () => window.__loading.hold('tiles', 0.6) },
 });
 // a moment by name, or /a pattern/ for every moment it matches (node tools/shots.mjs '/^slice-rev-/')
 const moments = argv.length ? [...new Set(argv.flatMap(m => m.startsWith('/') ? Object.keys(MOMENTS).filter(k => new RegExp(m.slice(1, -1)).test(k)) : MOMENTS[m] ? [m] : []))] : Object.keys(MOMENTS);

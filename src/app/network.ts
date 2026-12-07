@@ -314,6 +314,8 @@ export function tier0Wanted(): boolean {
 export const loadedTracks = (): [number, number][][] => Object.values(parts.corridors).filter(c => tier0Forced() || tier0Region() || c.tier === 0).flatMap(c => Object.values(c.paths).map(p => p.track));
 
 /** What's known of the places on the journey, for the loading screen: each secret's name and text, from the files loaded. */
+/** The place files loaded for the journey (their notes and secrets: the journey's facts, src/app/facts.ts). */
+export const placesLoaded = (): Record<string, PlaceFileDef> => parts.places;
 export const lore = (): { name: string; text: string }[] => Object.values(parts.places).flatMap(p => (p.secrets ?? []).map(x => ({ name: x.name, text: x.text })));
 
 /** The journey chosen. */

@@ -5,12 +5,14 @@
 //    node tools/pages/build.mjs [--out dist]
 //
 // The journeys: each service pattern end to end, and from each of its stops to its end and from its start to each
-// stop, the ones the data can place on the line. A page is listed in the sitemap only when its content scores above
+// stop, each planned as the game plans it and summed up by src/sim/facts.ts (the loading screen's module too). A page is listed in the sitemap only when its content scores above
 // the bar (tools/pages/facts.mjs journeyScore); the rest carry noindex. Addresses never change once published: an id
 // that's renamed gets a redirect page (REDIRECTS below).
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { Worker } from 'node:worker_threads';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { loadNetwork, rideScore, journeyFacts, journeyScore, JOURNEY_BAR, countryOf, countryWords, root } from './facts.mjs';
+import { loadNetwork, rideScore, journeyScore, JOURNEY_BAR, countryOf, countryWords, root } from './facts.mjs';
 import { journeyPage, stationPage, hubPage, site, journeySentences, kit, LANGS, missing, statusOf, setAvailability, lineName } from './html.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; };
@@ -27,18 +29,22 @@ const SOURCES = [
 const N = await loadNetwork(), { net } = N;
 const slugOf = (a, b) => `${a}-to-${b}`;
 
-// the journeys: for each pair of places, the pattern with the most stops between them
-const journeys = new Map();
-for (const p of net.patterns) {
-  const n = p.calls.length; if (n < 2) continue;
-  const pairs = new Set(['0:' + (n - 1)]); for (let k = 1; k < n - 1; k++) { pairs.add(`${k}:${n - 1}`); pairs.add(`0:${k}`); }
-  for (const pr of pairs) {
-    const [i, j] = pr.split(':').map(Number), a = p.calls[i].place, b = p.calls[j].place, slug = slugOf(a, b);
-    const was = journeys.get(slug); if (was && was.stops.length >= j - i + 1) continue;
-    const f = journeyFacts(N, p, i, j); if (!f || f.distanceKm < 0.5) continue;
-    journeys.set(slug, { ...f, slug });
+// the journeys: the pairs of places the patterns join (end to end, and from or to each stop), each owned by the first
+// pattern that joins it, each as the game plans it; the planning shared among worker threads (it's the slow part)
+const owned = new Set(), jobs = [];
+net.patterns.forEach((p, idx) => {
+  const n = p.calls.length; if (n < 2) return;
+  const pairs = [];
+  for (const [i, j] of [[0, n - 1], ...Array.from({ length: Math.max(0, n - 2) }, (_, k) => [[k + 1, n - 1], [0, k + 1]]).flat()]) {
+    const a = p.calls[i].place, b = p.calls[j].place, slug = slugOf(a, b); if (a === b || owned.has(slug)) continue; owned.add(slug); pairs.push([a, b]);
   }
-}
+  if (pairs.length) jobs.push({ p: idx, pairs });
+});
+const nWork = Math.max(1, Math.min(4, availableParallelism() - 1, jobs.length)), shares = Array.from({ length: nWork }, () => []);
+jobs.forEach((j, i) => shares[i % nWork].push(j));
+const done = await Promise.all(shares.map(js => new Promise((ok, fail) => { const w = new Worker(new URL('./journeys-worker.mjs', import.meta.url), { workerData: { jobs: js } }); w.once('message', ok); w.once('error', fail); })));
+const journeys = new Map();
+for (const f of done.flat().sort((a, b) => a.slug.localeCompare(b.slug))) journeys.set(f.slug, f);
 // the gate: enough real content, and a ride good enough to send a searcher to (tools/pages/ride.json)
 for (const f of journeys.values()) {
   f.score = journeyScore(f); f.ride = rideScore(N, f); f.indexed = f.score >= JOURNEY_BAR && f.ride.pass;

@@ -19,18 +19,22 @@ export type StageId = (typeof STAGES)[number]['id'];
 const TIPS = [
   'Tap the window to look about; drag to turn your head.',
   'Skip jumps to the next thing worth seeing.',
+  'Pick your seat on the start screen: window or aisle, facing forwards or back, the side with the view.',
+  'The eye button shows the train from outside: alongside, high, behind, or free to roam.',
+  'For a calmer sound on a phone, set Sound detail to Light in Settings.',
   'Your journey is saved on this device, and nowhere else.',
-  'Pick the seat you like: window or aisle, facing forwards or back.',
   'Choose From and To on the start screen to ride any journey on the network.',
 ];
+/** One tip after every TIP_EVERY of the journey's own facts: the journey first, the game a small share. */
+const TIP_EVERY = 3;
 const ROTATE = 6000;   // ms between lines
 
-declare global { interface Window { __loading?: { log: { stage: StageId; at: number; overall: number }[]; shown: boolean; hold(stage: StageId, fraction: number): void } } }
+declare global { interface Window { __loading?: { log: { stage: StageId; at: number; overall: number }[]; shown: boolean; hold(stage: StageId, fraction: number): void; lines(): string[] } } }
 
 export interface Loading {
   show(title: string, subtitle?: string): void;
   progress(stage: StageId, fraction: number): void;
-  /** Lines of local lore to rotate through, as they become known. */
+  /** The journey's facts to rotate through (src/app/facts.ts), most interesting first, as they become known. */
   lore(lines: { name: string; text: string }[]): void;
   /** A way out when a journey is slow or fails to load: a line saying so and a button (e.g. back to the usual journey). */
   offerOut(message: string, label: string, onPick: () => void): void;
@@ -61,7 +65,8 @@ export function loading(): Loading {
     lore.classList.add('swap');
     setTimeout(() => { text(loreName, l.name); text(loreText, l.text); lore.classList.remove('swap'); }, 220);   // cosmetic
   };
-  const start = (): void => { if (timer) return; text(loreName, 'Tip'); text(loreText, TIPS[0]!); at = 1; timer = window.setInterval(say, ROTATE); };
+  // (the first line at once, no fade: the journey's first fact once they're known, else a tip)
+  const start = (): void => { if (timer) return; const l = lines[at % lines.length]!; at++; text(loreName, l.name); text(loreText, l.text); timer = window.setInterval(say, ROTATE); };
   const stop = (): void => { clearInterval(timer); timer = 0; };
 
   const api: Loading = {
@@ -81,7 +86,13 @@ export function loading(): Loading {
       text(stageEl, STAGES.find(s => s.id === stage)?.label ?? '');
       log.push({ stage, at: Math.round(performance.now() - t0), overall });
     },
-    lore(l) { if (!l.length) return; lines = [...l.slice(0, 6), ...TIPS.map(t => ({ name: 'Tip', text: t }))]; at = 0; say(); },
+    lore(l) {
+      if (!l.length) return;
+      // the facts in the order given (the most interesting first), a tip after every few, each shown once before any repeats
+      const tips = TIPS.map(t => ({ name: 'Tip', text: t })); lines = [];
+      l.slice(0, 15).forEach((x, i) => { lines.push(x); if ((i + 1) % TIP_EVERY === 0 && tips.length) lines.push(tips.shift()!); });
+      lines.push(...tips); at = 0; say();
+    },
     offerOut(message, label, onPick) {
       text(outMsg, message); text(outBtn, label); outBtn.onclick = onPick; out.hidden = false;
     },
@@ -96,7 +107,9 @@ export function loading(): Loading {
   // for the checks and shots: what was shown, and a way to freeze it at a stage
   window.__loading = {
     log, shown: true,
-    hold(stage, fraction) { held = false; overall = 0; api.show(journey.textContent ?? '', sub.textContent ?? ''); api.progress(stage, fraction); held = true; },
+    // (frozen on the first line, the most interesting: the checks count what's shown, the shots show it)
+    hold(stage, fraction) { held = false; overall = 0; stop(); at = 0; lore.classList.remove('swap'); api.show(journey.textContent ?? '', sub.textContent ?? ''); stop(); api.progress(stage, fraction); held = true; },
+    lines: () => lines.map(l => `${l.name}: ${l.text}`),
   };
   single = api;
   return api;
