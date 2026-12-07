@@ -4,7 +4,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 
 ## This week (7 December 2026)
 
-- **Now**: the default journey made perfect both ways (R1), what looks wrong fixed everywhere (R2), the Daily journey checked the day before (R3), and a soundscape you'd leave on (R4, the owner's ask; owned by process).
+- **Now**, in order: the default journey made perfect both ways (R1, slice-polish), a soundscape you'd leave on (R4, the owner's ask, sound), what looks wrong fixed everywhere (R2, each area), the Daily journey checked the day before (R3, coordinator).
 - **Just landed**: Europe's skeleton at 29 countries; the sea on ten coastal lines; trees and hedges by rule everywhere; gates, gardens by era, local stone; the first steps of the seams (R5) and of the world on the device (R11); the owner's open questions answered except funding and marketing.
 - **Waiting on the owner**: questions 20 to 23 (funding and marketing, on hold), and a licence (question 28) before contributions open.
 
@@ -16,9 +16,13 @@ What Window Seat is building, in priority order. The owner decides what moves up
 4. **The Inbox.** A new ask from the owner or a suggestion from a stream lands in the Inbox first. Each round it becomes a card, joins a card, goes to `docs/IDEAS.md`, or is declined with a reason; nothing stays there more than a day.
 5. **Rounds.** The ideas stream does a round at least daily. It merges the coordinator's branch, reads `docs/streams/*.md`, updates each card's status and next step, moves finished cards to Done with the date, triages the Inbox, refreshes This week, pushes, and reports. A round that changes nothing says so and doesn't push.
 6. **Streams write to their notes, not here.** Each stream's `docs/streams/<stream>.md` names the roadmap IDs its work serves, so a round can match work to cards (the notes' template has a `Serves: R…` line since 7 December).
-7. **The owner's word is the record.** The owner's decisions are kept, quoted and dated, in the Owner's decisions log at the end. Open questions list only what's still open; answered ones keep their numbers in a list of their own.
+7. **Streams pick from Now.** A stream whose own Next list is empty takes the highest item in Now that its area owns (each card names its owner), and says so in its report (docs/STREAM-BRIEF.md, Don't wait to be told). Now is kept in order of value.
+8. **The coordinator's runbook** is `docs/COORDINATOR.md`.
+9. **The owner's word is the record.** The owner's decisions are kept, quoted and dated, in the Owner's decisions log at the end. Open questions list only what's still open; answered ones keep their numbers in a list of their own.
 
 ## Now
+
+In order of value; each card names the area that owns it.
 
 ### R1. The default journey, perfect both ways
 
@@ -34,6 +38,19 @@ What Window Seat is building, in priority order. The owner decides what moves up
   - Piccadilly from photographs (the shed's spans, the undercroft, Mayfield), its 13 and 14 stairs at their real length, Stockport's booking hall inside, the real Northern stock inside and out.
 - **Done when**: the slice's golden views (stk-concourse, rev-picc-platform, stk-longsight-ahead and the rest) show nothing wrong in clear, rain, fog and night, both directions, and the slice check passes.
 - *Suggested*: walk levels taken from the target platform's rail where two lines at a station sit at different heights.
+
+### R4. A soundscape you'd leave on
+
+- **Why**: the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on."
+- **Owner**: sound (`stream/sound`, since 7 December; `src/render/soundscape/`).
+- **Status**: not started.
+- **Next**:
+  - quiet by default: cut the hiss, rattles, hum, squeal and clicks, and play far fewer small sounds
+  - a Speaker or Headphones setting, with a speaker mix that drops the lows that turn to buzz on phones
+  - a calm mode as the default until the full mix is right.
+- **Then**: recorded CC0 beds for the carriage, rain and stations; an annoyance budget in the audio check; a before-and-after listening page.
+- **Done when**: the owner is happy to leave it on for a whole journey, and the audio check holds the annoyance budget on a phone speaker and on headphones.
+- **Links**: `docs/IDEAS.md`, A soundscape you'd leave on.
 
 ### R2. What looks wrong, fixed everywhere
 
@@ -58,19 +75,6 @@ What Window Seat is building, in priority order. The owner decides what moves up
 - **Next**: pick tomorrow's journey a day ahead, build and fetch its lines, and review its golden view and strip.
 - **Done when**: each day's journey has a passing golden view from the day before, and past Daily journeys are listed on the page and in the journal.
 - *Suggested*: the Daily journey chosen by the calendar and timed for the golden hour (`docs/IDEAS.md`).
-
-### R4. A soundscape you'd leave on
-
-- **Why**: the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on."
-- **Owner**: process (since 7 December; `src/render/soundscape/`).
-- **Status**: not started.
-- **Next**:
-  - quiet by default: cut the hiss, rattles, hum, squeal and clicks, and play far fewer small sounds
-  - a Speaker or Headphones setting, with a speaker mix that drops the lows that turn to buzz on phones
-  - a calm mode as the default until the full mix is right.
-- **Then**: recorded CC0 beds for the carriage, rain and stations; an annoyance budget in the audio check; a before-and-after listening page.
-- **Done when**: the owner is happy to leave it on for a whole journey, and the audio check holds the annoyance budget on a phone speaker and on headphones.
-- **Links**: `docs/IDEAS.md`, A soundscape you'd leave on.
 
 ## Next
 
@@ -149,7 +153,7 @@ Also here: Brussels-Midi off the Channel line at Lille, and Eurostar as a 16-car
 
 ### R10. The first shareable release
 
-- **Owner**: process and coordinator.
+- **Owner**: data-cache (checks, CI and landing since 7 December) and the coordinator.
 - **Status**: blocked on a licence (question 28).
 - **Includes**: a licence for code and for contributed writing; Idea and Bug forms and a "report a problem" link; a CONTRIBUTING page; CI on pull requests from forks; a second trailer.
 - *Suggested*: Pages waits for the Check run on `main`.
