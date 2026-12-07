@@ -57,8 +57,8 @@ export default async function ({ open, ok, side, out }) {
         ok('ride: seated in the train, and the HUD shows the next stop', s.phase === 'seated' && s.pax.where === 'train' && line1 === 'Next: Levenshulme', `${s.phase} ${s.pax.where} "${line1}"`);
         // the end
         await page.evaluate(() => { const j = window.__journey; j.jumpTo(j.duration + 2); });
-        const card = await page.waitForFunction(() => !!document.querySelector('.sheet:not(.gone) .arrived'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
-        const cardText = card ? await page.locator('.arrived .big').textContent() : '';
+        const card = await page.waitForFunction(() => !!document.querySelector('.mini-slot:not([hidden]) .onward'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
+        const cardText = card ? await page.locator('.onward .ow-at').textContent() : '';
         ok('ride: the arrival card shows at Piccadilly', card && /Manchester Piccadilly · \d\d:\d\d/.test(cardText ?? ''), cardText);
         ok('ride: no errors on the page', !errs.length, errs.slice(0, 2).join(' | '));
         if (!ready || !begun) await page.screenshot({ path: join(out, 'ride-desktop.png') });
@@ -105,8 +105,8 @@ export default async function ({ open, ok, side, out }) {
         ok('ride: crossing the concourse, the HUD\'s board shows the connection\'s departures', board && !!mine, mine);
         await page.evaluate(() => { const j = window.__journey; j.jumpToStep(2, 0); j.jumpTo(j.duration + 2); });
         // polled on a timer, not per frame: the frames by the airport can be slow while its tiles load in software GL
-        const card = await page.waitForFunction(() => document.querySelector('.sheet:not(.gone) .arrived'), null, { timeout: 30000, polling: 250 }).then(() => true, () => false);
-        const cardText = card ? await page.evaluate(() => document.querySelector('.sheet:not(.gone) .arrived .big')?.textContent ?? '') : '';
+        const card = await page.waitForFunction(() => document.querySelector('.mini-slot:not([hidden]) .onward'), null, { timeout: 30000, polling: 250 }).then(() => true, () => false);
+        const cardText = card ? await page.evaluate(() => document.querySelector('.mini-slot:not([hidden]) .onward .ow-at')?.textContent ?? '') : '';
         ok('ride: on to the airport ends at the airport', card && /Manchester Airport · \d\d:\d\d/.test(cardText ?? ''), cardText);
         ok('ride: no errors on the way to the airport', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
@@ -150,8 +150,8 @@ export default async function ({ open, ok, side, out }) {
           ok('ride: the coach fades across the road, and the clock still counts the time', r.step === 1 && r.t >= coach.cut.to && fade && /minutes later/.test(lg.caption), JSON.stringify({ ...r, fade: lg.fade, caption: lg.caption }));
         }
         await page.evaluate(() => { const j = window.__journey; j.jumpToStep(1, -0.5); j.pause(false); });
-        const card = await page.waitForFunction(() => !!document.querySelector('.sheet:not(.gone) .arrived'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
-        const cardText = card ? await page.locator('.arrived .big').textContent() : '';
+        const card = await page.waitForFunction(() => !!document.querySelector('.mini-slot:not([hidden]) .onward'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
+        const cardText = card ? await page.locator('.onward .ow-at').textContent() : '';
         ok('ride: the coach arrives at Piccadilly', card && /Manchester Piccadilly/.test(cardText ?? ''), cardText);
         ok('ride: no errors on the replacement coach', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }

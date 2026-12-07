@@ -21,7 +21,7 @@ export default async function ({ open, ok, root, url, SAVE_KEY }) {
   const rules = await import(join(root, 'supabase/functions/twin-towns-report/rules.ts'));
   const tool = await import(join(root, 'tools/reports.mjs'));
   unregister();
-  const owners = readFileSync(join(root, 'docs/OWNERS.md'), 'utf8');
+  const owners = tool.ownersText();
   // the stand-in: the function's rules over a store in memory
   const store = { on: true, mine: 0, today: 0, rows: [], bytes: 0, pictureBytes: 0, requests: [] };
   const standIn = async route => {

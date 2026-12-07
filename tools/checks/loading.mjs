@@ -2,8 +2,9 @@
 // journey and a progress bar that only moves forward through the named stages (the network's files, the game, the
 // ground, the world tiles round the start, the line, the first frame), reaches the end and hides over the start screen;
 // held at a stage it fits the screen in portrait, landscape and at 320 px; choosing another journey from the start
-// screen brings it back with that journey's name.
-// Covers: @page src/boot.ts src/ui/loading.ts src/ui/styles/loading.css index.html src/app/network.ts
+// screen brings it back with that journey's name; and it rotates the journey's own facts (src/sim/facts.ts), the most
+// interesting first, with a few tips among them.
+// Covers: @page src/boot.ts src/ui/loading.ts src/ui/styles/loading.css index.html src/app/network.ts src/app/facts.ts src/sim/facts.ts
 export default async function ({ open, ok, side }) {
   await side(
     async () => {
@@ -16,6 +17,9 @@ export default async function ({ open, ok, side }) {
         ok('loading: it goes through the named stages, to the end', ['files', 'code', 'terrain', 'tiles', 'line', 'frame'].every(s => stages.includes(s)) && st.log.at(-1)?.overall >= 0.999, stages.join(' '));
         ok('loading: the bar only moves forward', st.log.every((l, i) => !i || l.overall >= st.log[i - 1].overall));
         ok('loading: it hides, over the start screen', done && await page.locator('section.start:not(.gone)').count() === 1);
+        // the journey's own facts (src/sim/facts.ts), the most interesting first, a tip after every few, each once
+        const lines = await page.evaluate(() => window.__loading?.lines?.() ?? []), facts = lines.filter(l => !l.startsWith('Tip:')), tips = lines.length - facts.length;
+        ok('loading: it shows the journey\'s own facts first, with a few tips, none twice', facts.length >= 5 && !lines[0]?.startsWith('Tip:') && new Set(lines).size === lines.length && tips > 0 && tips <= Math.ceil(lines.length / 3), `${facts.length} facts, ${tips} tips; first: ${lines[0]}`);
         // another journey from the start screen: the screen comes back, naming it
         await page.evaluate(() => { document.querySelector('.start [data-pick="to"]').click(); document.querySelector('[data-picker] [role="option"][data-id="oxford-road"]').click(); });
         const back = await page.waitForFunction(() => /Oxford Road/.test(document.querySelector('#loading .ld-journey')?.textContent ?? '') && !document.getElementById('loading').classList.contains('gone'), null, { timeout: 30000, polling: 50 }).then(() => true, () => false);

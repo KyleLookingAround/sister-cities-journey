@@ -5,7 +5,7 @@
 //
 // Nodes (id `kind:name`):
 //   file      every tracked file (the regions' world and terrain tiles left out: thousands of data squares)
-//   area      a row of docs/OWNERS.md: its owner and its paths (the backticked ones)
+//   area      a row of an owner's table (docs/owners/<stream>.md, or docs/OWNERS.md): its owner and its paths (the backticked ones)
 //   stream    a stream of docs/COORDINATOR.md's directory: its branch and session, its notes, the cards it serves
 //   group     a browser check group (tools/checks/*.mjs) and its Covers: line (tools/check-plan.mjs's sets expanded)
 //   test      a test file (test/*.test.ts)
@@ -48,9 +48,10 @@ export function build() {
   const seenEdge = new Set(), edge = (a, k, b) => { const key = a + '\0' + k + '\0' + b; if (!seenEdge.has(key)) { seenEdge.add(key); edges.push([a, k, b]); } };
   for (const f of files) node('file:' + f, { kind: 'file', path: f });
 
-  // areas, from docs/OWNERS.md's table
+  // areas, from the owners' tables: docs/owners/<stream>.md, one file per stream (and any rows still in docs/OWNERS.md)
   const areas = [];
-  for (const line of read('docs/OWNERS.md').split('\n')) {
+  const ownerFiles = ['docs/OWNERS.md', ...all.filter(f => /^docs\/owners\/[^/]+\.md$/.test(f)).sort()];
+  for (const line of ownerFiles.flatMap(f => read(f).split('\n'))) {
     const m = line.match(/^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(.+?)\s*\|\s*$/); if (!m || /^-+$/.test(m[2]) || m[2] === 'Owner') continue;
     const owner = m[2].match(/^[a-z][a-z0-9-]*/)?.[0] ?? m[2], paths = [...m[3].matchAll(/`([^`]+)`/g)].map(x => x[1]).filter(p => /[/.]/.test(p) && !/\s/.test(p));
     const a = { id: 'area:' + m[1], kind: 'area', name: m[1], owner, ownerNote: m[2], paths, res: paths.map(p => glob(p.endsWith('/') ? p + '**' : p)) };

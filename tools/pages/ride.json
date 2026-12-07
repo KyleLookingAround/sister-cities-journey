@@ -1,0 +1,10 @@
+{
+  "note": "Whether a journey's ride is good enough to send a searcher to (docs/DESIGN.md, Journey and station pages, the gate): a journey's ride score starts at 0 and takes each of these that applies; a page is listed only when its ride score is at least `bar` and its content score reaches tools/pages/facts.mjs JOURNEY_BAR. Read from what already judges a line, so it changes by itself as lines are put right: a call standing off its platforms (tools/line/stopping.mjs, as test/calls.test.ts checks it), an open finding in docs/streams/area-review.md that names one of the journey's stations, a skeleton (tier 0) line, and a golden view of the journey's line (tools/golden.json) in its favour.",
+  "bar": 0,
+  "callsOffPlatform": -6,
+  "openFinding": -3,
+  "skeleton": -6,
+  "golden": 1,
+  "findingsFrom": "docs/streams/area-review.md",
+  "findingsAfter": "Open findings"
+}

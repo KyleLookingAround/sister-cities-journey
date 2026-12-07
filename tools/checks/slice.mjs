@@ -6,8 +6,9 @@
 // in leaf in July and turned in November; the M60, Heaton Lane and the Mersey under the viaduct drawn as road and
 // water; Stockport's subway a closed shell the walk starts inside, with nothing of the world seen from it and the
 // camera clear of its walls; Heaton Chapel and Levenshulme walked into by their own mapped ways; the train beside a drawn
-// platform at every call both ways; and no errors anywhere.
-// Covers: tools/line/stopping.mjs src/data/network/network.json tools/osm-to-walkable.mjs src/data/network/places/heaton-chapel.json src/data/network/places/levenshulme.json src/render/underpass.ts src/render/world/under.ts src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts
+// platform at every call both ways; staying on the platform after arriving, with the trains on from here; and no errors
+// anywhere.
+// Covers: tools/line/stopping.mjs src/data/network/network.json tools/osm-to-walkable.mjs src/data/network/places/heaton-chapel.json src/data/network/places/levenshulme.json src/render/underpass.ts src/render/world/under.ts src/render/landmarks.ts src/render/landmark-shapes.ts src/render/buildings.ts src/render/world.ts src/sim/season.ts src/sim/walkin.ts src/sim/journey.ts src/data/network/corridors/stockport-piccadilly.json src/data/network/corridors/piccadilly-stockport.json tools/line/twins.mjs src/main.ts src/ui/onward.ts
 const LANDMARKS = ['stockport-viaduct', 'pyramid', 'town-hall', 'st-marys', 'hat-works', 'mayfield', 'beetham'];
 const WAYS = [
   { from: 'stockport', to: 'piccadilly', first: 'Stockport', last: 'Manchester Piccadilly', calls: ['Heaton Chapel', 'Levenshulme'] },
@@ -40,14 +41,19 @@ export default async function ({ open, ok, side }) {
         j.jumpTo(Math.max(end ? end.t + 2 : stand, stand)); await wait(150); const off0 = j.snapshot();
         j.jumpTo(j.duration + 2); await wait(300); const off1 = j.snapshot();
         const walked = off1.pax.frame === off0.pax.frame ? Math.hypot(off1.pax.u - off0.pax.u, off1.pax.v - off0.pax.v) : 99;
+        // and staying on: ten minutes later the clock still runs, they're still on the platform, and the card in the board's
+        // corner names where they are and offers the trains on from here (src/ui/onward.ts)
+        j.jumpTo(j.duration + 600); await wait(1500);
+        const on = { t: j.t, d: j.duration, where: j.snapshot().pax.where, card: !!document.querySelector('.mini-slot:not([hidden]) .onward'), rows: document.querySelectorAll('.onward .dep').length, at: document.querySelector('.onward .ow-at')?.textContent ?? '' };
         return { w, at0: at0.where, mid: { where: mid.where, walking: !!mid.walking }, ready: { where: ready.pax.where, phase: ready.phase }, stops: stops.map(s => s.name), platform: stops[0]?.platform, phases, inOrder,
-          arrived: off1.phase, offWhere: off1.pax.where, walked, landmarks: window.__view.landmarks(), weather: window.__view.weather(), hud: j.hud() };
+          arrived: off1.phase, offWhere: off1.pax.where, walked, on, landmarks: window.__view.landmarks(), weather: window.__view.weather(), hud: j.hud() };
       });
       ok(`slice: ${tag} walks in from the entrance by the station's way through`, s.w && s.w.by === 'walkable' && s.at0 === 'world' && s.mid.where === 'world', JSON.stringify({ by: s.w?.by, kinds: s.w?.kinds, at0: s.at0 }));
       ok(`slice: ${tag} waits on the train's platform before it comes in`, s.ready.where === 'platform' && s.ready.phase === 'waiting' && s.w.platform === `Platform ${String(s.platform).split(';')[0]}`, `${JSON.stringify(s.ready)} ${s.w?.platform} / ${s.platform}`);
       ok(`slice: ${tag} calls at its stops in order`, s.stops[0] === r.first && s.stops[s.stops.length - 1] === r.last && (s.stops.length === 2 || r.calls.every((c, k) => s.stops.indexOf(c) === k + 1)), s.stops.join(' > '));
       ok(`slice: ${tag} rides through to arrival`, s.inOrder && s.arrived === 'arrived', s.phases.join(' '));
       ok(`slice: ${tag} steps off and walks clear on the platform`, s.walked > 3 && s.offWhere === 'platform', `${s.walked.toFixed(1)} m`);
+      ok(`slice: ${tag} stays on the platform after arriving, the station going on, with the trains on from here`, s.on.t > s.on.d + 500 && s.on.where === 'platform' && s.on.card && s.on.rows >= 1 && s.on.at.startsWith(r.last), JSON.stringify(s.on));
       ok(`slice: ${tag} every named landmark drawn`, LANDMARKS.every(l => s.landmarks.includes(l)), `missing ${LANDMARKS.filter(l => !s.landmarks.includes(l)).join(', ') || 'none'}`);
       const kind = s.weather?.kind ?? '';
       ok(`slice: ${tag} the weather as chosen`, r.weather === 'clear' ? !/rain|fog|snow/.test(kind) : new RegExp(r.weather === 'rain' ? 'rain|drizzle|shower|snow' : 'fog|mist').test(kind), kind);

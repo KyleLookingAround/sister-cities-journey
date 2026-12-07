@@ -1,0 +1,8 @@
+{
+  "note": "The site's name and how it's described, in one place (the journey and station pages, tools/pages/, read them). `base` is the canonical address the pages are published under (empty until the domain is chosen: canonical links and the sitemap then use relative addresses); `support` is the supporter link the owner gives (empty: no link is shown anywhere).",
+  "name": "Window Seat",
+  "tagline": "the view from the window",
+  "what": "a first-person passenger journey simulator: you ride real lines through scenery built from open map data",
+  "base": "",
+  "support": ""
+}

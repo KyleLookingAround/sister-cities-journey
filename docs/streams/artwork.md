@@ -25,14 +25,40 @@
 
 Stage 1 (30 November): the poster design system, graffiti's forms and crews, murals from the vector motif library, five OFL fonts, awnings and neon, colour in the streets by region, Italy's and the Netherlands' first packs.
 
+## Journey and station pages (second area, 7 December 2026)
+
+The owner wants a page for every journey and station, so people find the game by searching, and pages machines can read and cite. Plan, in order:
+
+1. **A journey opens from a link.** It does already for places: `?from=<place id>&to=<place id>` (src/app/network.ts, `asked`), falling back to the usual journey when it can't be made. Add `&when=<early|morning|midday|dusk|night>` and `&seed=<n>` so a link starts that exact ride, and a "Share this journey" link in the game that copies the address. Shape to agree with skeleton-europe (the planner, R14 uses it); the link's place on screen with slice-polish (the start screen).
+2. **A generator**, `tools/pages/build.mjs`, run by the build after Vite, writing plain static HTML into `dist/` (no script needed to read it):
+   - `journeys/<from>-to-<to>/`: stops, distance, the usual pattern's time (said to be the pattern, not live times); which side to sit for which sights, in order with chainage (the sim's `sideOf`, from position and track); tunnels, viaducts and the highest point; an elevation profile from the terrain's rail level, drawn as inline SVG; the sunny side by time of day (src/sim/sun.ts against the track's heading); a picture from the ride where one is made; a "Ride it" button to the link above; credits from each fact's source.
+   - `stations/<id>/`: where it is, its lines and the journeys from it, linking both ways.
+   - hubs: `lines/<corridor>/` and `countries/<cc>/`, and an index.
+   - Generated numbers and sentences, never invented prose; a `note` where a fact is a stand-in.
+3. **Quality gate**: each page scored by its real content (sights, features, profile, picture, stops); above the bar it's listed in the sitemap, below it's `noindex`. Start with the built lines; report how many pass.
+4. **Plumbing**: titles in the owner's shape ("Stockport to Manchester Piccadilly by train: the view from the window | Window Seat"), descriptions, canonical links from one base setting, sitemap.xml, robots.txt (search and AI crawlers allowed), llms.txt, JSON-LD where a schema fits (BreadcrumbList, TrainStation, TrainTrip), Open Graph with a preview picture, hreflang where names exist in the local language, a JSON file beside each page with the same facts (shape in docs/DESIGN.md), key facts in plain sentences near the top, stable addresses with redirects if an id changes, under 100 KB a page before the picture, no Three.js.
+5. **A check group** `pages`: counts pages, validates links between them and each ride button's target, holds the size budget.
+
+Status 7 December: step 2 built (`tools/pages/`, in the build): 956 journey pages (418 above the bar), 315 station pages (159 listed), 78 lines, 4 countries, 633 in the sitemap; robots.txt, llms.txt and facts.json done ahead of step 4; the `pages` check group passes. Pictures from the ride and the Open Graph preview wait for a way to render them where the site is built (the Pages build has no browser). Waiting on skeleton-europe (the link's `when` and `seed`) and slice-polish (where the share link sits).
+
+Languages (7 December): English, German and French pages; 741 in the sitemap (en 579, de 59, fr 103). **Unreviewed, for the owner**: `tools/pages/strings/de.json` and `fr.json` are drafted, not checked by a speaker. Journeys listed by country and language: GB en 278 (fr 1, the Channel Tunnel), FR en 66 and fr 66, CH en 21 and de 21, DE en 14 and de 14. Most German journeys fall below the content bar (thin: few named sights on the S-Bahn and tram lines).
+
+The game's own languages today: the interface (start screen, picker, menus, HUD, ticket, journal, settings) is English only; announcements on board are in the station's language (en-GB, fr-FR, fr-BE, nl-NL, nl-BE, de-DE, de-CH, de-AT: src/data/countries/announce.json); station boards and signs use the country's words (en, de, de-CH, fr, nl: signs.json); overheard lines are local with an English gloss. Suggestion, not built: localising the start screen and menus would take a strings module for src/ui (about 300 to 400 short phrases across start.ts, picker.ts, sheets.ts, settings, hud.ts, ticket.ts, journal.ts and whatsnew), a language setting (by default the browser's, else the start place's), the same per-language files and review status as the pages, and the checks run in one other language at 320 px (German's words run longest).
+
+Then "Start near me" (with skeleton-europe and slice-polish) and the supporter link slot (`src/data/site.json`, empty until the owner gives the address).
+
 ## Next
 
-- `art-adshel`'s Outside camera stands inside the shelter: find a better frame for it.
+- Pictures from the ride: `tools/pages/pictures.mjs` is written; pipeline adds the deploy step (agreed 7 December, cached by each line's data). Then look at a few dozen and tune the frame.
+- "Start near me": waiting on skeleton-europe's planner part; slice-polish owns the button.
+- More journey facts for skeleton lines with little data (the country's pack, the borders crossed), so no loading screen is only tips.
 - Fürth's and Heilbronn's street art: Bavaria's and Baden-Württemberg's extracts aren't on OpenStreetMap France's server.
-- The `art-levenshulme-*` and `art-approach-*` frames look across parks and the station throat; the houses there stand beyond 80 m. Better frames, or a longer reach for big walls (gable murals) if the budget allows.
 
 ## Found
 
+- Pictures from beside the track looked at platform fences and cutting walls; the Outside view from above clears both. Carlisle to Skipton near St Peter (31.6 km) draws its roads on a sunken plane, and Bradford to Halifax a large bare grey patch: for junctions (world tiles).
+- Big walls 80 to 150 m out now take the packs' `gable` slot (murals and billboards only), where no building of their square or its loaded neighbours stands on the sight line to the line: 13 on Stockport to Piccadilly, most round Stockport (`art-gable`). Most walls behind Levenshulme's parks are hidden by nearer houses or are terrace backs under 6 m across, so those frames stay as they are. No draw calls (world squares already merge), a few hundred triangles.
+- A fixed camera (`window.__view.pose`) held only on the train: a bus, a walk or a ferry ignored it. It holds on every leg now, and `poseXYZ` frames a mesh found in the scene (`art-adshel` stands in front of the nearest shelter's poster).
 - Long lines' later sections drew no decals: their sections are built after the atlas is sealed. The fix is to paint ahead along the whole line for the cuttings and bridges, and to fall back to a painted decal of the same kind and form (`rectOr`).
 - The world decals skipped every building mapped as an outline (`ring`), which is most of OSM, so houses by the line were bare.
 - A camera 2 m off the track sits inside the train. Shot moments that look across from beside the train stand 4.2 m off.
@@ -40,3 +66,11 @@ Stage 1 (30 November): the poster design system, graffiti's forms and crews, mur
 ## Suggestions
 
 - A shared "solid cell" in the decal atlas lets any small dark geometry (frames, posts, brackets) join the decals' draw.
+
+## Process
+
+1. **Waiting for green and for landing costs a hand-written polling loop every time.** After each push I wrote a shell loop round `node tools/green.mjs <sha>` and `git log origin/<coordinator> --grep "Land stream/<s>"`, and read the Land run's log to learn why it was held. Proposal: `node tools/green.mjs <sha> --wait --landed` blocks until the Check verdict and then until the branch lands, printing the Land summary's reason when it's held, conflicting or behind. Saves a loop and two or three log reads per push for every stream. Cost: small, in tools (data-cache's now); risk none, it only reads.
+2. **Draw-call findings need digging to route.** `tools/perf.mjs` names meshes (`wires`, `insulators`, `adshels`), but finding which file and stream make each took greps through `src/render/` and `docs/OWNERS.md`. Proposal: perf's per-mesh table gains a file and owner column (a mesh name to its source file, read from the generated repository map), and the perf check's summary lists the top five meshes by calls with their owners. Saves the routing round trip; findings go straight to the owner with the number. Cost: mesh names must stay unique (most are). For the repository map: answer "which file makes the mesh named X", "which shot and golden moments look at this file", and "who owns this path".
+3. **Posed shots fail silently.** A pose was ignored on bus legs (the leg loop in `src/main.ts` never read it, fixed in eb3ecf1), and earlier poses put the camera inside the train; each cost a build and a look to discover. Proposal: `tools/shots.mjs` checks after a posed moment that the camera stands where the pose asked (within 0.5 m) and outside any car's box, and fails that moment with a line saying so. Saves a build-shoot-look cycle per broken pose. Cost: a few lines in shots.mjs; risk none.
+
+Also noted: the `json-by-id` merge driver is configured with an absolute path into the tree, so a merge that checks out a tree without `tools/json-merge.mjs` fails; setting it in the session-start hook to a path that exists, or falling back to a plain merge, would avoid a hand merge.

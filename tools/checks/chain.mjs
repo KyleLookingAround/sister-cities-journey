@@ -59,7 +59,7 @@ export default async function ({ open, ok, side, out }) {
           // the last half minute of step i, then on to the next (or the end)
           if (navigated) { stuck = { step: i, kind: steps[i], navigated }; break; }
           await page.evaluate(i => window.__journey.jumpToStep(i, -30), i);
-          const moved = await page.waitForFunction(i => window.__journey.step > i || window.__journey.phase === 'arrived' || document.querySelector('.sheet:not(.gone) .arrived'), i, { timeout: 90000, polling: 250 }).then(() => true, () => false);
+          const moved = await page.waitForFunction(i => window.__journey.step > i || window.__journey.phase === 'arrived' || document.querySelector('.mini-slot:not([hidden]) .onward'), i, { timeout: 90000, polling: 250 }).then(() => true, () => false);
           if (!moved) { stuck = { step: i, kind: steps[i], snap: await page.evaluate(() => { const s = window.__journey.snapshot(); return { phase: s.phase, visible: s.visible, clock: s.clock, step: window.__journey.step }; }) }; break; }
           // a train after a walk: under way within a minute of journey time, the walk's card cleared
           if (steps[i] === 'walk' && steps[i + 1] === 'rail') {
@@ -79,7 +79,7 @@ export default async function ({ open, ok, side, out }) {
       ok(`chain: ${from} to ${to}: the page stays on the journey to its end`, !navigated, String(navigated));
       ok(`chain: ${from} to ${to}: every step hands over to the next`, !stuck, JSON.stringify(stuck));
       ok(`chain: ${from} to ${to}: every train after a walk gets going, the walk's card gone`, cards.every(c => c.going && !c.card), JSON.stringify(cards));
-      const arrived = await page.waitForFunction(() => !!document.querySelector('.sheet:not(.gone) .arrived'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
+      const arrived = await page.waitForFunction(() => !!document.querySelector('.mini-slot:not([hidden]) .onward'), null, { timeout: 90000, polling: 500 }).then(() => true, () => false);
       ok(`chain: ${from} to ${to}: the arrival card shows`, arrived);
       await page.screenshot({ path: join(out, `chain-${from}-${to}.png`) });
       ok(`chain: no errors from ${from} to ${to}`, !errs.length, errs.slice(0, 3).join(' | '));

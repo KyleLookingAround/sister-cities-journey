@@ -34,7 +34,8 @@ const MODELS = {
 /** Requests to the service one at a time, GAP ms apart (it limits bursts: answering 429 to a few at once), however many
  *  callers ask together; a 429 waits its Retry-After, else BACKOFF doubling each time up to BACKOFF_MAX, the whole queue
  *  with it (the limit is the service's, not one request's). */
-const GAP = 2000, BACKOFF = 15000, BACKOFF_MAX = 300000, TRIES_SLOW = 12, TRIES = 4;
+// (EA_TRIES_SLOW: fewer tries at a 429, for a run that can take the box from elsewhere: tools/line/terrain.mjs, Mapterhorn)
+const GAP = 2000, BACKOFF = 15000, BACKOFF_MAX = 300000, TRIES_SLOW = Number(process.env.EA_TRIES_SLOW) || 12, TRIES = 4;
 let queue = Promise.resolve(), last = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const inTurn = fn => { const p = queue.then(async () => { const wait = last + GAP - Date.now(); if (wait > 0) await sleep(wait); try { return await fn(); } finally { last = Date.now(); } }); queue = p.catch(() => {}); return p; };

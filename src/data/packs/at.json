@@ -102,7 +102,7 @@
     "neon": 0.3,
     "cutting": 0.28,
     "bridge": 0.6,
-    "terrace": 0.12,
+    "gable": 0.2, "terrace": 0.12,
     "wall": 0.12,
     "hoarding": 0.85,
     "subway": 0.55,
@@ -133,6 +133,7 @@
       "phrase": 1.2,
       "mural": 0.7
     },
+    "gable": { "mural": 1, "billboard": 1 },
     "terrace": {
       "graffiti": 2.5,
       "mural": 1,

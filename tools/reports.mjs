@@ -17,7 +17,7 @@
 // a page unescaped. Here it's only ever printed quoted with every control character written out (show), or escaped
 // into HTML (html, for the digest). The link printed is built here from the report's own numbers and names, each
 // checked, on the page's known address; the link a report carries is never printed or followed.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,7 +93,12 @@ export function linkFor(ctx, base = PAGE) {
   return u.toString();
 }
 
-/** The areas of docs/OWNERS.md: [area, owner] from its table. */
+/** The owners' tables as one text: docs/OWNERS.md and each stream's own file, docs/owners/<stream>.md. */
+export function ownersText() {
+  const dir = join(root, 'docs/owners');
+  return [join(root, 'docs/OWNERS.md'), ...(existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.md')).sort().map(f => join(dir, f)) : [])].map(f => readFileSync(f, 'utf8')).join('\n');
+}
+/** The areas of the owners' tables: [area, owner]. */
 export function areas(ownersMd) {
   return ownersMd.split('\n').filter(l => /^\|/.test(l) && !/^\|\s*(Area|---)/.test(l)).map(l => l.split('|').map(c => c.trim())).filter(c => c.length >= 4).map(c => ({ area: c[1], owner: c[2] }));
 }
@@ -179,7 +184,7 @@ export async function fetchReports(state = 'new') {
 /** For the daily digest (tools/digest.mjs): the new reports as an HTML list, or null when the backend can't be reached
  *  from here (no token: the digest says so rather than failing). */
 export async function digestHtml(base = PAGE) {
-  try { return html(group(await fetchReports('new')), readFileSync(join(root, 'docs/OWNERS.md'), 'utf8'), base); } catch { return null; }
+  try { return html(group(await fetchReports('new')), ownersText(), base); } catch { return null; }
 }
 async function one(idArg) {
   if (!/^[0-9a-f-]{8,36}$/.test(idArg ?? '')) throw new Error('an id is at least its first eight characters (0-9, a-f)');
@@ -191,7 +196,7 @@ async function one(idArg) {
 async function main(argv) {
   const baseAt = argv.indexOf('--base'), base = baseAt >= 0 ? argv[baseAt + 1] : PAGE;
   const args = argv.filter((a, i) => !a.startsWith('--') && !(baseAt >= 0 && i === baseAt + 1)), cmd = args[0] ?? 'list';
-  const owners = readFileSync(join(root, 'docs/OWNERS.md'), 'utf8');
+  const owners = ownersText();
   if (cmd === 'list') {
     const rows = await fetchReports(argv.includes('--all') ? 'all' : 'new');
     if (argv.includes('--json')) { console.log(JSON.stringify(group(rows).map(g => ({ ...g, owner: ownerFor(g.reports[0], owners), link: linkFor(g.reports[0].ctx, base) })), null, 1)); return; }

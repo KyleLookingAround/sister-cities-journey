@@ -241,3 +241,6 @@
     --cov-bar:#dcd7c9;
   }
 }
+
+/* the journey and station pages (tools/pages/): the column's widest, the elevation profile's height, a ride button's padding */
+:root{ --page-w:720px; --page-profile-h:140px; --page-ride-pad:14px; --page-stat:130px; --page-hair:1px; }

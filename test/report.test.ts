@@ -9,7 +9,7 @@ import { momentLink, readMoment, type Moment } from '../src/app/moment.ts';
 
 const TOOL = '../tools/reports.mjs';
 const tool: any = await import(TOOL);
-const OWNERS = (await import('node:fs')).readFileSync(new URL('../docs/OWNERS.md', import.meta.url), 'utf8');
+const OWNERS: string = tool.ownersText();
 const ESC = String.fromCharCode(27), RLO = String.fromCharCode(0x202e);
 const jpeg = (n: number) => { const b = new Uint8Array(n); b.set([0xff, 0xd8, 0xff, 0xe0]); b[n - 2] = 0xff; b[n - 1] = 0xd9; return Buffer.from(b).toString('base64'); };
 const ctx = { build: 'abc1234', journey: { from: 'stockport', to: 'piccadilly', way: 'train', date: '2026-11-28', service: 'r3', seed: 7, when: 'morning', weather: 'seeded', season: 'best', mode: 'solo', walkIn: false, tier: 1 },
