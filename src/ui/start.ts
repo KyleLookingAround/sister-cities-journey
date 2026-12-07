@@ -26,7 +26,7 @@ export function seatWords(s: SeatPref, decks: 1 | 2 = 1, best: string | null = n
   return [...(decks === 2 ? [s.deck === 'lower' ? 'Downstairs' : 'Upstairs'] : []), s.aisle ? 'Aisle' : 'Window', s.facing === 'forward' ? 'forwards' : 'backwards', s.table ? 'table' : 'no table', s.side === 'auto' ? 'best side' : `${s.side} side`].join(' · ');
 }
 
-export function buildStart(opts: { title: string; route: string; when: string; place?: string; trip?: PickerData; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void; sky?: SkyChoice; ways?: { el: HTMLElement; slot: HTMLElement }; extra?: HTMLElement }): StartScreen {
+export function buildStart(opts: { title: string; route: string; when: string; place?: string; trip?: PickerData; plans: Plan[]; seat: SeatPref; pick(id: string): void; seatChange(s: SeatPref): void; start(): void; fresh(): void; credits(): void; report?(): void; sky?: SkyChoice; ways?: { el: HTMLElement; slot: HTMLElement }; extra?: HTMLElement }): StartScreen {
   let picker = opts.trip ? buildPicker(opts.trip) : null;
   const board = buildBoard(opts.plans, opts.pick, false, [], opts.place ?? '', { cap: 3 });
   // the choice of way (src/ui/legs.ts), with the board in its slot
@@ -73,7 +73,7 @@ export function buildStart(opts: { title: string; route: string; when: string; p
       ...(skyPanel ? [skyPanel] : []),
       ...(opts.extra ? [opts.extra] : []),
       h('div', { class: 'go' }, go, again),
-      h('div', { class: 'foot' }, h('span', {}, 'Drag to look round'), h('button', { class: 'btn', type: 'button', onclick: () => opts.credits() }, '© OpenStreetMap contributors'))),
+      h('div', { class: 'foot' }, h('span', {}, 'Drag to look round'), opts.report ? h('button', { class: 'btn', type: 'button', 'data-report': '', onclick: () => opts.report?.() }, 'Report a problem') : null, h('button', { class: 'btn', type: 'button', onclick: () => opts.credits() }, '© OpenStreetMap contributors'))),
     sheetEl, skySheet, ...(picker ? [picker.sheet] : []));
   return {
     el, board,

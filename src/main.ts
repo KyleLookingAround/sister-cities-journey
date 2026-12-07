@@ -81,11 +81,15 @@ import { GROUND, landLookup } from './render/land.ts';
 import { newspaperFor, snippetsFor, unit } from './sim/packs.ts';
 import type { CrowdEntry } from './sim/crowd.ts';
 import { buildOverheard } from './ui/overheard.ts';
+import type { Sheet } from './ui/sheet.ts';
+import { beat, watchErrors } from './app/vitals.ts';
+import { momentLink, readMoment, type Moment } from './app/moment.ts';
 
 declare global {
   interface Window { __seed?: number; __alter?: boolean; __journey?: unknown; __view?: unknown; __frameT?: number; __when?: When; __weather?: WeatherChoice; __blocked?: boolean; __miss?: boolean; __way?: string; __walkIn?: boolean }
 }
 
+watchErrors();
 const screen = loading();
 screen.progress('code', 1);
 const showWhatsNew = whatsNewDue();   // before anything saves the prefs: a first visit has none yet
@@ -109,7 +113,17 @@ if (window.__weather) prefs.weather = window.__weather;
 // and rides the first train alone (SHARED_WAY): the walks and onward legs are solo only for now.
 const soloSky = { when: prefs.when, weather: prefs.weather, season: prefs.season }, sharedMode = loadMode() === 'shared';
 if (sharedMode) { prefs.when = 'morning'; prefs.weather = 'seeded'; prefs.season = 'best'; }
-const keepPrefs = () => savePrefs(sharedMode ? { ...prefs, ...soloSky } : prefs);
+// a moment reopened from a report's link (src/app/moment.ts): its sky and quality for this visit only, and neither the
+// settings nor the journey saved on the device are touched (never riding with others: the shared clock is its own)
+const moment = sharedMode ? null : readMoment(new URLSearchParams(location.search)), ownQuality = prefs.quality;
+if (moment) {
+  const w = WHENS.find(x => x.id === moment.when)?.id, c = WEATHER_CHOICES.find(x => x[0] === moment.weather)?.[0], sn = SEASON_CHOICES.find(x => x[0] === moment.season)?.[0];
+  if (w) prefs.when = w;
+  if (c) prefs.weather = c;
+  if (sn) prefs.season = sn;
+  if (moment.quality) prefs.quality = moment.quality;
+}
+const keepPrefs = () => savePrefs(sharedMode || moment ? { ...prefs, ...soloSky, ...(moment?.quality ? { quality: ownQuality } : {}) } : prefs);
 const SHARED_WAY = 'shared-train';
 let route = routeAt(hoursOf(prefs.when));
 if (sharedMode) { const rail = route.legs.find(l => l.kind === 'rail'); if (rail) route = { ...route, ways: [{ id: SHARED_WAY, name: 'Train', legs: [rail.id] }] }; }
@@ -126,12 +140,12 @@ const localDay = () => dayOf(Date.now(), new Date().getTimezoneOffset());
 let dailyNoted = false;
 const together = sharedMode ? new Together(route, s => planDay(route, s, { seat: prefs.seat }).plans, Date.now(), { every: onDaily ? DAILY_EVERY : 1 }) : null;
 if (together) together.look = packAvatar(prefs.avatar);
-const resumable = !together && saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
+const resumable = !together && !moment && saved && saved.v === SAVE_VERSION && saved.route === route.id ? saved : null;
 const params = new URLSearchParams(location.search);
 const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') !== '0' : undefined);
 // the walk in through the station (src/sim/walkin.ts): as set, as a resumed journey had it, never riding with others
-let walkIn = !together && (window.__walkIn ?? resumable?.walkIn ?? prefs.walkIn);
-let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
+let walkIn = !together && (window.__walkIn ?? moment?.walk ?? resumable?.walkIn ?? prefs.walkIn);
+let seed = together ? together.slot.seed : moment ? moment.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
 // the way (by train, or the 192) and the trip's legs (src/sim/legs.ts); ?blocked=1 forces the replacement coach, ?miss=1 the missed connection
 const forceBlocked = window.__blocked ?? (params.has('blocked') ? params.get('blocked') !== '0' : undefined);
 const forceMiss = window.__miss ?? params.has('miss');
@@ -510,7 +524,7 @@ const start = buildStart({ ...(together ? {} : { ways }),
   plans, seat: prefs.seat,
   pick: id => { choose(id); refreshStart(); },
   seatChange: (s: SeatPref) => { prefs.seat = s; keepPrefs(); replan(); refreshStart(); },
-  start: () => begin(true), fresh: () => restart(), credits: () => credits.open(),
+  start: () => begin(true), fresh: () => restart(), credits: () => credits.open(), report: () => openReport(),
   ...(together ? {} : { sky: { whens: WHENS.map(w => [w.id, w.name] as [string, string]), when: prefs.when, weathers: WEATHER_CHOICES, weather: prefs.weather, seasons: SEASON_CHOICES, season: prefs.season, words: skyWords(), change: (w: string, c: string, sn: string) => setSky(w, c, sn) } }),
   extra: h('div', { class: 'together-slot' }),
 });
@@ -575,6 +589,7 @@ const settings = settingsSheet(prefs, {
   // the walk in: kept for next time, and the journey on the start screen planned again with it
   ...(together ? {} : { walkIn: (v: boolean) => { prefs.walkIn = v; keepPrefs(); if (!started && window.__walkIn === undefined) { walkIn = v; replan(); refreshStart(); } } }),
   restart: () => restart(),
+  report: from => openReport(from),
   voice: () => sound.voiceFor('en-GB')?.name ?? null,
   look, whatsNew: news, credits,
 });
@@ -586,6 +601,34 @@ start.el.querySelector('.together-slot')?.replaceWith(account.start);
 settings.slot.append(account.settings);
 if (together) { together.onReplan = () => { replan(); refreshStart(); }; }
 function railLeg() { return route.legs.find(l => l.kind === 'rail')!; }
+
+// ---- Report a problem (src/ui/report.ts, loaded when first opened) ----
+/** The moment now, as a report carries it: the journey, where on the line, the camera, and the link that reopens it. */
+function reportMoment(): Record<string, unknown> {
+  const r1 = (n: number, k = 10) => Math.round(n * k) / k;
+  const st = trip.steps[stepI]!, rail = st.kind === 'rail', p = rail ? snap.pax : legs.pax;
+  const cam = camera.position, f = rig.forward, at = toLatLon(cam.x, cam.z, route.origin), to = toLatLon(cam.x + f.x * 50, cam.z + f.z * 50, route.origin);
+  const heading = (Math.atan2((to.lon - at.lon) * Math.cos(at.lat * DEG), to.lat - at.lat) / DEG + 360) % 360;
+  const near = rail ? j.stops.reduce((a, b) => (Math.abs((Number.isFinite(b.arr) ? b.arr : b.dep) - T) < Math.abs((Number.isFinite(a.arr) ? a.arr : a.dep) - T) ? b : a)) : null;
+  const m: Moment = { seed, run: plan.state.id, step: stepI, t: T, when: prefs.when, weather: prefs.weather, season: prefs.season, quality: prefs.quality, walk: walkIn,
+    yaw: rig.look.yaw / DEG, pitch: rig.look.pitch / DEG, ...(outside.on ? { out: [outside.rel / DEG, outside.pitch / DEG, outside.dist] as [number, number, number] } : {}), hold: true };
+  return {
+    started,
+    journey: { from: journey.from, to: journey.to, way: wayId, route: route.id, date: route.date, service: plan.state.id, pattern: j.run.pattern, unit: j.unit.name, seed,
+      when: prefs.when, weather: prefs.weather, sky: weather.kind, season: prefs.season, mode: together ? 'shared' : 'solo', walkIn, tier: tier0 ? 0 : 1 },
+    where: { step: stepI, kind: st.kind, leg: st.leg.id, corridor: rail ? j.leg.corridor ?? j.leg.id : null, s: rail ? r1(snap.s) : null, t: r1(T), clock: hhmm(j.start + T),
+      phase: rail ? snap.phase : st.kind, station: near ? { id: near.id, name: near.name, platform: near.platform ?? null } : null, pax: { where: p.where, u: r1(p.u), v: r1(p.v) } },
+    camera: { x: r1(cam.x), y: r1(cam.y), z: r1(cam.z), lat: r1(at.lat, 1e5), lon: r1(at.lon, 1e5), heading: r1(heading), yaw: r1(rig.look.yaw / DEG), pitch: r1(rig.look.pitch / DEG), outside: outside.on, ...(m.out ? { out: m.out.map(x => r1(x)) } : {}) },
+    quality: prefs.quality,
+    link: momentLink(location.href, { from: journey.from, to: journey.to, way: wayId, date: route.date }, m),
+  };
+}
+function openReport(from?: Sheet): void {
+  const canHold = started && !(together && !together.canSpeed());
+  void import('./ui/report.ts').then(m => m.openReport({ ui, moment: reportMoment,
+    view: () => { try { renderer.render(scene, camera); return canvas; } catch { return null; } },
+    ...(canHold ? { hold: (v: boolean) => { clock.paused = v; } } : {}) }, from)).catch(() => null);
+}
 
 // ---- resuming, starting, skipping ----
 if (resumable) {
@@ -621,7 +664,7 @@ function skipSays(): void {
   nextSay = j.announcements.findIndex(a => a.t > T); if (nextSay < 0) nextSay = j.announcements.length;
   nextDay = sayDay.findIndex(a => a.clock > j.start + T); if (nextDay < 0 || stepI > 0) nextDay = sayDay.length;
 }
-function persist(): void { if (started && !together) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T, way: wayId, step: stepI, walkIn } satisfies JourneySave); }
+function persist(): void { if (started && !together && !moment) save(SAVE_KEY, { v: SAVE_VERSION, route: route.id, run: plan.state.id, seed, seat: prefs.seat, alter: forceAlter ?? null, t: T, way: wayId, step: stepI, walkIn } satisfies JourneySave); }
 
 // ---- the HUD's words ----
 const info: HudInfo = { snap, line1: '', line2: '', status: null, skip: null, notice: '', toast: '', rate: 1, board: false, boardOpen: false };
@@ -729,6 +772,7 @@ function holdForWorld(): void {
 }
 function frame(now: number): void {
   requestAnimationFrame(frame);
+  beat(now);
   const real = clock.real(window.__frameT ?? now);
   const dt = started ? clock.sim(real) : 0;
   if (together && !together.canSpeed() && clock.rate !== 1) clock.rate = 1;   // the public world runs at true pace
@@ -1070,3 +1114,13 @@ window.__view = {
   },
   where: () => { const c = train!.cars[j.car]!; return { cam: camera.position.toArray(), car: c.group.position.toArray(), rot: c.group.rotation.toArray(), inside: c.inside[0]!.visible, visible: train!.group.visible, pax: { ...snap.pax }, fov: camera.fov }; },
 };
+
+// a moment reopened from a report's link: the same train, step and time, looking the same way, held if it asks
+if (moment) {
+  choose(moment.run || undefined); refreshStart(); begin(false);
+  if (moment.step) enterStep(moment.step);
+  jumpTo(moment.t); if (onRail()) j.at(T, snap);
+  if (moment.out) { setOutside(true); outside.rel = moment.out[0] * DEG; outside.pitch = moment.out[1] * DEG; outside.train = moment.out[2]; outside.walk = moment.out[2]; }
+  if (moment.yaw !== undefined) rig.setLook(moment.yaw * DEG, (moment.pitch ?? 0) * DEG);
+  clock.paused = !!moment.hold; tick();
+}
