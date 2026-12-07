@@ -122,6 +122,8 @@ export interface PlatformDef {
   outline?: [number, number][];
   /** OSM's railway:track_ref of its own track (Network Rail's line or platform line name). */
   track?: string;
+  /** OSM's width, m (a platform mapped as a line, whose outline is made beside the track: src/sim/tier0.ts). */
+  width?: number;
   /** OSM's tags: shelter, bench, lit, covered (under a roof), tactile paving; abandoned for a disused platform. */
   shelter?: boolean; bench?: boolean; lit?: boolean; covered?: boolean; tactile?: boolean; abandoned?: boolean;
   /** A low-floor tram's stop (src/sim/stops.ts): a low kerb over its street, with a white line, not a railway's yellow. */
@@ -709,6 +711,18 @@ export type SkeletonStation = [string, string, number, number, number] | [string
 /** A country's skeleton places in full (src/data/network/skeleton/places/<country>.json): its stations and those over
  *  the border its lines call at, [station (its place in the index's list), lat, lon, code, settlement, altitude?]. */
 export interface SkeletonPlacesDef { country?: string; places: ([number, number, number, string, SkeletonSettlement] | [number, number, number, string, SkeletonSettlement, number])[] }
+/** A skeleton region's stations' platforms and buildings from OpenStreetMap (src/data/network/skeleton/platforms/<region>.json,
+ *  tools/line/skeleton-platforms.mjs), each station by its place in the index; expanded into its place's platforms and
+ *  structures (src/sim/skeleton.ts, stationParts). Points are a Google encoded polyline at 1e-6 degrees, the first from
+ *  the station's own position. */
+export interface SkeletonPlatformsDef { region: string; note?: string; stations: Record<string, SkeletonStationParts> }
+export interface SkeletonStationParts { p?: SkeletonPlatform[]; s?: SkeletonStructure[] }
+/** [number, points (an area's outline, or a platform line's edge), flags, its OSM element, OSM's railway:track_ref
+ *  ('' for none), width (m, a line's)]. Flags: 1 shelter, 2 bench, 4 lit, 8 covered, 16 tactile paving, 32 a line (its
+ *  edge, no outline), 64 numbered by rule (OSM gives none). */
+export type SkeletonPlatform = [string, string, number, string] | [string, string, number, string, string] | [string, string, number, string, string, number];
+/** [kind, outline, its OSM element, { name, height, minHeight, levels, roof }?]. */
+export type SkeletonStructure = [StructureDef['kind'], string, string] | [StructureDef['kind'], string, string, { name?: string; height?: number; minHeight?: number; levels?: number; roof?: string }];
 export type SkeletonSettlement = [NonNullable<PlaceDef['settlement']>['kind'], number?] | [];
 export type SkeletonPlace = [string, string, number, number, string, string] | [string, string, number, number, string, string, string[]]
   | [string, string, number, number, string, string, string[], SkeletonSettlement] | [string, string, number, number, string, string, string[], SkeletonSettlement, number];

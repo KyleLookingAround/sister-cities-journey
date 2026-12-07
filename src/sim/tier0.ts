@@ -55,45 +55,86 @@ function band(track: Track, origin: { lat: number; lon: number }, s0: number, s1
   return { ring: [...near, ...far.reverse()], near };
 }
 
-/** The route with every station's missing platforms and structures made by rule (dressStations above). */
+/** A mapped platform's outline in the route's frame against a track: [chainage, offset (m, + right of travel)] of each point. */
+function across(track: Track, origin: { lat: number; lon: number }, pts: [number, number][]): { s: number; v: number }[] {
+  return pts.map(([la, lo]) => { const q = toXZ(la, lo, origin), n = track.nearest(q.x, q.z); return { s: n.s, v: n.offset }; });
+}
+/** The point v m right of chainage s, as [lat, lon]. */
+function at(track: Track, origin: { lat: number; lon: number }, s: number, v: number): [number, number] {
+  const p = track.at(Math.max(0, Math.min(track.length, s))), q = toLatLon(p.x - p.dz * v, p.z + p.dx * v, origin);
+  return [+q.lat.toFixed(7), +q.lon.toFixed(7)];
+}
+
+/** The route with every station's missing platforms and structures made by rule (dressStations above). A station's
+ *  mapped platforms (a skeleton station's from OpenStreetMap: src/sim/skeleton.ts, stationParts) are kept; one mapped
+ *  as a line beside the track gets its outline made away from the track; and where none of them is beside the track
+ *  the train rides, the rule kit's are added beside it, numbered after the mapped ones. */
 export function dressStations(route: RouteDef): RouteDef {
   const places: Record<string, PlaceDef> = {};
   for (const [id, pl] of Object.entries(route.places)) {
-    const have = (pl.platforms ?? []).some(p => p.outline && p.outline.length > 2), on = legAt(route, id);
+    const on = legAt(route, id);
     // (a tram's or metro's stop gets its platform by its own rule: src/sim/stops.ts)
-    if (have || !on || on.leg.track.length < 2 || on.leg.mode) { places[id] = pl; continue; }
-    const { leg, at } = on, track = new Track(leg.track, route.origin), o = route.origin;
-    const n = Math.max(1, pl.platforms?.length ?? 2), L = platformLength(n);
-    const s0 = Math.max(0, at - 0.7 * L), s1 = Math.min(track.length, at + 0.3 * L);
-    const offs = besideAt(route, leg, track, at), left = Math.min(...offs), right = Math.max(...offs);
-    const sides: ('left' | 'right')[] = n === 1 ? [pl.platforms?.[0]?.side ?? 'left'] : ['left', 'right'];
-    const platforms: PlatformDef[] = sides.map((side, k) => {
-      const given = pl.platforms?.[k], sg = side === 'left' ? -1 : 1, base = side === 'left' ? left : right;
-      const a = base + sg * EDGE, b = base + sg * (EDGE + WIDTH), { ring, near } = band(track, o, s0, s1, Math.min(a, b), Math.max(a, b));
-      return { ...given, id: given?.id ?? String(k + 1), side: given?.side ?? side, outline: ring, edge: near, shelter: true, bench: true, lit: true,
-        note: `By rule (tier 0): ${L} m by ${WIDTH} m beside the track, ${side} of travel, its far end 30 per cent of its length past where the train stops (src/sim/tier0.ts).` };
+    if (!on || on.leg.track.length < 2 || on.leg.mode) { places[id] = pl; continue; }
+    const { leg, at: stop } = on, track = new Track(leg.track, route.origin), o = route.origin;
+    // the mapped ones: a line's outline made beside this track (the line its edge, OSM's width or the rule's back from it)
+    const mapped = (pl.platforms ?? []).filter(p => (p.outline && p.outline.length > 2) || (p.edge && p.edge.length > 1)).map(p => {
+      if (p.outline && p.outline.length > 2) return p;
+      const a = across(track, o, p.edge!), mean = a.reduce((x, q) => x + q.v, 0) / a.length;
+      if (Math.abs(mean) > NEAR_TRACK || a.every(q => Math.abs(q.s - stop) > 400)) return p;
+      const sg = mean >= 0 ? 1 : -1, w = p.width ?? WIDTH, near = a.map(q => at(track, o, q.s, sg * Math.max(EDGE, Math.abs(q.v))));
+      const far = a.map(q => at(track, o, q.s, sg * (Math.max(EDGE, Math.abs(q.v)) + w)));
+      return { ...p, outline: [...near, ...far.reverse()], edge: near };
     });
-    // the platforms the station really has beyond the two drawn keep their numbers, without an outline
-    for (const p of (pl.platforms ?? []).slice(platforms.length)) platforms.push(p);
-    let structures: StructureDef[] | undefined = pl.structures;
-    if (!structures?.length) {
-      structures = [];
-      const mid0 = s0 + (s1 - s0) * 0.35, mid1 = s0 + (s1 - s0) * 0.65, sg0 = sides[0] === 'left' ? -1 : 1, base0 = sides[0] === 'left' ? left : right;
-      if (n >= 2) {
-        const c = band(track, o, mid0, mid1, base0 + sg0 * (EDGE + 0.4), base0 + sg0 * (EDGE + WIDTH - 0.4));
-        structures.push({ kind: 'canopy', outline: c.ring, note: 'By rule (tier 0): over the middle third of the first platform.' });
-      }
-      const bk = band(track, o, (s0 + s1) / 2 - 7, (s0 + s1) / 2 + 7, base0 + sg0 * (EDGE + WIDTH + BEHIND), base0 + sg0 * (EDGE + WIDTH + BEHIND + 7));
-      structures.push({ kind: 'building', outline: bk.ring.filter((_, k, r) => k === 0 || k === bk.near.length - 1 || k === bk.near.length || k === r.length - 1), name: pl.name, levels: n >= 3 ? 2 : 1, roof: 'hipped', note: 'By rule (tier 0): the booking office behind the first platform.' });
-      if (n >= 2) {
-        const sb = s0 + (s1 - s0) * 0.12, p = track.at(sb), rx = -p.dz, rz = p.dx, reach = EDGE + WIDTH / 2;
-        const A = toLatLon(p.x + rx * (left - reach), p.z + rz * (left - reach), o), B = toLatLon(p.x + rx * (right + reach), p.z + rz * (right + reach), o);
-        structures.push({ kind: 'footbridge', outline: [[A.lat, A.lon], [B.lat, B.lon]], width: 2.4, note: 'By rule (tier 0): across the line near the platforms\' far end.' });
-      }
+    // (beside: within 30 m, a fast line past the slow lines' platforms counting; with them, nothing more is invented, a
+    // halt OSM maps with no building having none)
+    const beside = mapped.some(p => p.outline && p.outline.length > 2 && across(track, o, p.outline).some(q => Math.abs(q.s - stop) < 200 && Math.abs(q.v) < NEAR_TRACK));
+    if (beside) {
+      const changed = mapped.some((m, k) => m !== pl.platforms?.[k]) || mapped.length !== (pl.platforms ?? []).length;
+      places[id] = changed ? { ...pl, platforms: [...mapped, ...(pl.platforms ?? []).filter(p => !mapped.some(m => m.id === p.id))] } : pl;
+      continue;
     }
+    const given = mapped.length ? [] : pl.platforms ?? [];
+    const n = Math.max(1, given.length || 2), L = platformLength(n);
+    const s0 = Math.max(0, stop - 0.7 * L), s1 = Math.min(track.length, stop + 0.3 * L);
+    const offs = besideAt(route, leg, track, stop), left = Math.min(...offs), right = Math.max(...offs);
+    const sides: ('left' | 'right')[] = n === 1 ? [given[0]?.side ?? 'left'] : ['left', 'right'];
+    // (numbered after the mapped ones, where the station has some elsewhere)
+    const used = new Set(mapped.flatMap(p => p.id.split(';'))); let next = 1;
+    const free = (): string => { while (used.has(String(next))) next++; used.add(String(next)); return String(next); };
+    const platforms: PlatformDef[] = sides.map((side, k) => {
+      const g = given[k], sg = side === 'left' ? -1 : 1, base = side === 'left' ? left : right;
+      const a = base + sg * EDGE, b = base + sg * (EDGE + WIDTH), { ring, near } = band(track, o, s0, s1, Math.min(a, b), Math.max(a, b));
+      return { ...g, id: g?.id ?? (mapped.length ? free() : String(k + 1)), side: g?.side ?? side, outline: ring, edge: near, shelter: true, bench: true, lit: true,
+        note: `By rule (tier 0)${mapped.length ? ', none of its mapped platforms beside this line' : ''}: ${L} m by ${WIDTH} m beside the track, ${side} of travel, its far end 30 per cent of its length past where the train stops (src/sim/tier0.ts).` };
+    });
+    // the platforms the station really has beyond the two drawn keep their numbers, without an outline; mapped ones stay
+    for (const p of given.slice(platforms.length)) platforms.push(p);
+    platforms.push(...mapped);
+    const structures = pl.structures?.length ? pl.structures : ruleStructures(track, o, pl, n, { s0, s1, left, right, sides });
     places[id] = { ...pl, platforms, structures };
   }
   return { ...route, places };
+}
+
+/** The rule kit's structures for a station with no mapped platforms beside the line and no structures: a canopy over
+ *  the middle third of the first platform, the booking office behind it, and a footbridge across near the platforms'
+ *  far end where there are two or more. */
+function ruleStructures(track: Track, o: { lat: number; lon: number }, pl: PlaceDef, n: number,
+  r: { s0: number; s1: number; left: number; right: number; sides: ('left' | 'right')[] }): StructureDef[] {
+  const out: StructureDef[] = [], { s0, s1, left, right, sides } = r;
+  const sg0 = sides[0] === 'left' ? -1 : 1, base0 = sides[0] === 'left' ? left : right;
+  if (n >= 2) {
+    const c = band(track, o, s0 + (s1 - s0) * 0.35, s0 + (s1 - s0) * 0.65, Math.min(base0 + sg0 * (EDGE + 0.4), base0 + sg0 * (EDGE + WIDTH - 0.4)), Math.max(base0 + sg0 * (EDGE + 0.4), base0 + sg0 * (EDGE + WIDTH - 0.4)));
+    out.push({ kind: 'canopy', outline: c.ring, note: 'By rule (tier 0): over the middle third of the first platform.' });
+  }
+  const b0 = base0 + sg0 * (EDGE + WIDTH + BEHIND), b1 = base0 + sg0 * (EDGE + WIDTH + BEHIND + 7);
+  const bk = band(track, o, (s0 + s1) / 2 - 7, (s0 + s1) / 2 + 7, Math.min(b0, b1), Math.max(b0, b1));
+  out.push({ kind: 'building', outline: bk.ring.filter((_, k, rr) => k === 0 || k === bk.near.length - 1 || k === bk.near.length || k === rr.length - 1), name: pl.name, levels: n >= 3 ? 2 : 1, roof: 'hipped', note: 'By rule (tier 0): the booking office behind the first platform.' });
+  if (n >= 2) {
+    const sb = s0 + (s1 - s0) * 0.12, reach = EDGE + WIDTH / 2;
+    out.push({ kind: 'footbridge', outline: [at(track, o, sb, left - reach), at(track, o, sb, right + reach)], width: 2.4, note: 'By rule (tier 0): across the line near the platforms\' far end.' });
+  }
+  return out;
 }
 
 /** A town round a station, for the scenery by rule: its middle (x, z in the route's frame), how far it reaches (m),

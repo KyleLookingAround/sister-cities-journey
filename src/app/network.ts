@@ -7,11 +7,11 @@ import netJson from '../data/network/network.json';
 import { JOIN, destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
-import { addSkeleton, addSkeletonLines, addSkeletonPlaces, corridorOf, countriesBetween, idsOf, placeOf } from '../sim/skeleton.ts';
+import { addSkeleton, addSkeletonLines, addSkeletonPlaces, corridorOf, countriesBetween, idsOf, indexOf, placeOf, stationParts } from '../sim/skeleton.ts';
 import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
 import { retrying } from './retry.ts';
-import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
+import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
 export const NET = netJson as unknown as NetworkDef;
 type Loaders<T> = Record<string, () => Promise<T>>;
@@ -30,6 +30,21 @@ const SKELETON_LINES = import.meta.glob('../data/network/skeleton/lines/*.json',
 // (each country's stations in full, folded in before its lines: the index holds them in brief till then)
 const SKELETON_PLACES = import.meta.glob('../data/network/skeleton/places/*.json', { import: 'default' }) as unknown as Loaders<SkeletonPlacesDef>;
 const SKELETON_REGIONS = import.meta.glob('../data/network/skeleton/regions/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
+// (each region's stations' mapped platforms and buildings, fetched for the stations a journey calls at)
+const SKELETON_PLATFORMS = import.meta.glob('../data/network/skeleton/platforms/*.json', { import: 'default' }) as unknown as Loaders<SkeletonPlatformsDef>;
+const platformFiles = new Map<string, Promise<SkeletonPlatformsDef | null>>();
+const platformFile = (r: string): Promise<SkeletonPlatformsDef | null> => {
+  let p = platformFiles.get(r);
+  if (!p) { const f = SKELETON_PLATFORMS[`../data/network/skeleton/platforms/${r}.json`]; p = f ? retrying(f).catch(() => null) : Promise.resolve(null); platformFiles.set(r, p); }
+  return p;
+};
+/** A skeleton station's place with its mapped platforms and buildings (src/sim/skeleton.ts, stationParts). */
+async function skeletonPlace(id: string): Promise<PlaceFileDef | undefined> {
+  const p = placeOf(NET, id), r = NET.places[id]?.region;
+  if (!p || !IDX || !r || indexOf(IDX, id) === undefined) return p;
+  const f = await platformFile(r);
+  return f ? stationParts(IDX, f, id, p) : p;
+}
 // the tier-0 transit runs (every tram and metro of a country or a city by rule, tools/build-transit.mjs): an index each,
 // folded in after the national skeleton, their bodies in a folder each
 // (each run's lines and trains by region, `lines/<key>/<region>.json`, a line in every region it stops in: loaded for the
@@ -180,8 +195,9 @@ async function load(c: Choice, hours: number[], onProgress?: (done: number, tota
     onProgress?.(++done, total); return r;
   };
   await Promise.all([
-    // a skeleton station has no file: its name and position are enough
-    ...n.places.map(async id => { const p = await get(PLACES, 'places', id) ?? placeOf(NET, id); if (p) parts.places[id] = p; }),
+    // a skeleton station has no file: its name and position
+    // (and its mapped platforms and buildings, from its region's platforms file)
+    ...n.places.map(async id => { const p = await get(PLACES, 'places', id) ?? await skeletonPlace(id); if (p) parts.places[id] = p; }),
     ...n.corridors.map(async id => {
       const ix = NET.corridors[id];
       if (ix?.tier === 0) {
