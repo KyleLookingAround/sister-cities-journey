@@ -20,6 +20,8 @@ export const GROUND = {
   uVines: { value: 0 }, uVineLeaf: { value: new THREE.Color() },
   /** How far the greens are pulled to the region's: 0 none, 1 their hue and saturation entirely. */
   uRetint: { value: 0.8 },
+  /** The crags' and cliffs' rock: the region's stone (pack `build.stone.rock`), grey-brown by default. */
+  uRock: { value: new THREE.Color() },
 };
 let groundReady = false;
 /** Fill GROUND with the Atlantic November (before any region's), once. */
@@ -29,7 +31,10 @@ export function groundDefaults(): void {
   GROUND.uGrass.value.copy(c.grass); GROUND.uGrassLush.value.copy(c.lush); GROUND.uGrassDry.value.copy(c.dry);
   GROUND.uSoil.value.copy(c.soil); GROUND.uPlot.value.copy(c.plot); GROUND.uArable.value = c.arable;
   GROUND.uVines.value = c.vines; GROUND.uVineLeaf.value.copy(c.vineLeaf);
+  GROUND.uRock.value.copy(rockColour());
 }
+/** The region's rock (a pack's `build.stone.rock` token), else the grey-brown crag colour everywhere else has. */
+export const rockColour = (name?: string): THREE.Color => (name ? mapColor(name, '#77705f') : mapColor('cover-rock', '#77705f'));
 
 const tok = (n: string, f: string) => mapColor(n, f);
 const GRASS: Record<Land['grass'], () => THREE.Color> = {

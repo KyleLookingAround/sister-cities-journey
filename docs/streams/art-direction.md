@@ -17,6 +17,9 @@ Stage 3 (this branch): roof courses, long blank walls' piers, Longsight's shed, 
 and houses' windows leaning by their form (terraces sashes, semis casements; canopy's suggestion, the same rule as
 the gardens' `eraOf`, packed into the façade seed until that lands, then called directly).
 
+Stage 4 (this branch): local stone by pack (`build.stone`): South Devon's red cliffs, cuttings and sand; golden
+`dawlish-red-cliffs` added. Lakes' and rivers' shallows, a faint band inside every mapped water.
+
 ## Next
 
 - Night ground and the dusk grade from the golden views (stk-levenshulme-dusk, stk-night-along, rev-stockport-night).
