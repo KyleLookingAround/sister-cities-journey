@@ -52,6 +52,7 @@ import { fareFor } from './sim/network.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
+import { shareUrl, whenAsked, seedAsked } from './app/share.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
 import { SEASON_CHOICES } from './sim/season.ts';
 import { dateFor } from './app/season.ts';
@@ -104,6 +105,8 @@ const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice()
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
 CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
+// a shared journey's time of day (?when=, src/app/share.ts), then the checks'
+const whenLink = whenAsked(location.search); if (whenLink) prefs.when = whenLink;
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;
 // riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has.
@@ -133,7 +136,7 @@ const params = new URLSearchParams(location.search);
 const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') !== '0' : undefined);
 // the walk in through the station (src/sim/walkin.ts): as set, as a resumed journey had it, never riding with others
 let walkIn = !together && (window.__walkIn ?? resumable?.walkIn ?? prefs.walkIn);
-let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
+let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : seedAsked(location.search) ?? resumable?.seed ?? freshSeed();
 // the way (by train, or the 192) and the trip's legs (src/sim/legs.ts); ?blocked=1 forces the replacement coach, ?miss=1 the missed connection
 const forceBlocked = window.__blocked ?? (params.has('blocked') ? params.get('blocked') !== '0' : undefined);
 const forceMiss = window.__miss ?? params.has('miss');
@@ -569,6 +572,8 @@ const aboard = buildAboard({
   rate: () => clock.rate, setRate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
   weather: () => (sky.daylight < 0.2 ? 'After dark' : Math.asin(Math.max(-1, Math.min(1, sky.dir.y))) < 0.3 ? 'Sunny spells, a low winter sun' : 'Sunny spells'),
   // the fare is the illustrative single for the way (src/sim/network.ts), printed as texture as on a real ticket
+  // "Share this journey" on the ticket: this ride's address (src/app/share.ts), the same seed and time of day
+  share: () => shareUrl(location.origin + location.pathname, { from: journey.from, to: journey.to, when: prefs.when, seed, ...(params.get('date') ? { date: params.get('date')! } : {}) }),
   ticket: { from: NET.places[journey.from]!.ticket ?? fromName, to: NET.places[journey.to]!.ticket ?? toName, date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: fareFor(NET, route, wayId) },
 });
 // overheard in the carriage: a quiet line now and then, in the local phrasing (src/ui/overheard.ts)
@@ -904,6 +909,8 @@ function legsFrame(real: number, dt: number): void {
     people.me = avatar.entry; people.live.length = 0; people.group.visible = true;
     people.update({ t: T, real, cam: camera.position, frames: [], cars: [], train: people.group, rain: weatherView.rain, solo: true });
   } else { avatar.hide(); if (people) people.me = null; }
+  // (a fixed camera for screenshots holds on a bus, a walk or a ferry too)
+  if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(clockNow); }
   tickBoards(clockNow);
@@ -1033,6 +1040,8 @@ window.__view = {
     const a = toXZ(at[0], at[1], route.origin), b = toXZ(look[0], look[1], route.origin);
     pose = [a.x, ground.railLevel(a.x, a.z) + at[2], a.z, b.x, ground.railLevel(b.x, b.z) + look[2], b.z];
   },
+  /** The same in the scene's own metres (x, y, z): the shots that frame a mesh found in the scene. */
+  poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { pose = at && look ? [...at, ...look] : null; },
   /** Hold the camera by a point on the line (lat, lon): `along` m along the track from it (negative behind), `across`
    *  m to its right, `up` m over the rail, looking at the point `lookUp` m over the rail (the shots of meeting places). */
   poseAt: (lat: number, lon: number, along: number, across: number, up: number, lookUp = 2, lookAcross = 0) => {

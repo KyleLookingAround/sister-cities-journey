@@ -11,7 +11,7 @@
 .ld-bar{width:min(360px,100%);height:6px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden;margin-top:var(--s-3)}
 .ld-fill{height:100%;width:100%;background:var(--accent);transform-origin:left center;transform:scaleX(0);transition:transform .3s ease}
 .ld-stage{font-size:var(--text-sm);color:var(--soft);min-height:1.4em}
-.ld-lore{width:min(440px,100%);margin-top:var(--s-4);min-height:7.5em;transition:opacity .22s ease}
+.ld-lore{width:min(440px,100%);margin-top:var(--s-4);height:8.4em;overflow:hidden;transition:opacity .22s ease}
 .ld-lore.swap{opacity:0}
 .ld-out{display:flex;flex-direction:column;align-items:center;gap:var(--s-2);margin-top:var(--s-3);text-align:center}
 .ld-out[hidden]{display:none}
@@ -27,7 +27,7 @@
   .ld-sub{grid-column:1;grid-row:3}
   .ld-bar{grid-column:2;grid-row:1;margin:0;width:100%}
   .ld-stage{grid-column:2;grid-row:2}
-  .ld-lore{grid-column:2;grid-row:3 / span 2;margin-top:var(--s-2);min-height:0;width:100%}
+  .ld-lore{grid-column:2;grid-row:3 / span 2;margin-top:var(--s-2);height:7em;width:100%}
   .ld-out{grid-column:1;grid-row:4;margin-top:var(--s-2)}
   .ld-lore-text{-webkit-line-clamp:4}
 }

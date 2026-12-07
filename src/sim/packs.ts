@@ -497,7 +497,7 @@ export function decalFor(packs: Packs, ctx: Context, use: string, key: string, n
   return { kind, style: item.style ?? kind, lines, palette, motif: item.motif ?? null, size: item.size ?? SIZES[kind] ?? [1, 1], id: item.id ?? `${kind}:${item.title ?? item.text ?? item.style ?? ''}`, lang: item.lang ?? ctx.lang, ...(hand ? { hand } : {}) };
 }
 /** The surfaces that are painted (graffiti, murals, phrases), whose density follows the map's tags. */
-const PAINTED = ['cutting', 'bridge', 'terrace', 'wall', 'subway'];
+const PAINTED = ['cutting', 'bridge', 'terrace', 'wall', 'gable', 'subway'];
 /** The quarter of the year a date is in, counted from 2000 (what changes paint). */
 const quarterOf = (date: string) => (Number(date.slice(0, 4)) - 2000) * 4 + Math.floor((Number(date.slice(5, 7)) - 1) / 3);
 /** A buffed patch: grey roller paint over a tag, its shade by the key. */

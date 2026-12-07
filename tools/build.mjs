@@ -12,4 +12,7 @@ const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const types = spawnSync(npx, ['tsc'], { stdio: 'inherit' });
 if (types.status !== 0) { console.log('build: type errors; not building'); process.exit(types.status ?? 1); }
 const r = spawnSync(npx, ['vite', 'build'], { stdio: 'inherit' });
-process.exit(r.status ?? 1);
+if (r.status !== 0) process.exit(r.status ?? 1);
+// the journey and station pages, their facts, the sitemap, robots.txt and llms.txt (tools/pages/build.mjs) into dist/
+const pages = spawnSync(process.execPath, ['tools/pages/build.mjs'], { stdio: 'inherit' });
+process.exit(pages.status ?? 1);

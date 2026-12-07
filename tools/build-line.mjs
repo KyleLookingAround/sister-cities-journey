@@ -225,16 +225,30 @@ const crosses = new Set(specs.map(s => s.country)).size > 1;
 const lineId = rec.id ?? `${specs[0].id}-${specs[specs.length - 1].id}`;
 console.log(`line ${lineId} (${countryCode}): ${specs.map(s => `${s.name}${s.existing ? ' (in the network)' : ''}`).join(', ')}`);
 
+const COPERNICUS_CREDIT = 'Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.';
+const EA_CREDIT = 'Contains Environment Agency information © Environment Agency and/or database right (Open Government Licence).';
+const NAPTAN_CREDIT = 'Bus stops from NaPTAN, Department for Transport (Open Government Licence).';
+/** England, less Wales (as tools/line/terrain.mjs draws it): where the EA's LIDAR is the terrain. */
+const ENGLAND = ({ lat, lon }) => lat > 49.9 && lat < 55.8 && lon > -5.8 && lon < 1.8 && !(lat > 51.35 && lon < -2.65 && lat < 53.45 && lon < -3.0);
 // ---- the region: an existing station's, else the one asked for, else a new one at the first station ----
 const existingRegion = specs.map(s => net.places[s.id]?.region).find(Boolean);
 const regionId = rec.region ?? existingRegion ?? slug(specs[0].name.split(/[ -]/)[0] ?? specs[0].name);
 const today = rec.date ?? new Date().toISOString().slice(0, 10);
 // the line's own region (made by it before, or new now) is written again; another's gets the line as a tile set
 const ownsRegion = !net.regions[regionId] || ownRec?.owns?.region === regionId;
+// (on top of the region as it stands, so what other lines and tools added to it stays: the tile sets in `more` that a
+// tram or metro line in its frame put there, which a rebuild of London to Paris dropped and with them Paris's Métro)
 let regionDef = !ownsRegion ? null : {
-  name: rec.regionName ?? specs[0].name.replace(/\s+(station|gare|hbf|hauptbahnhof)$/i, ''), origin: rec.origin ?? { lat: +specs[0].at.lat.toFixed(6), lon: +specs[0].at.lon.toFixed(6) },
+  ...(net.regions[regionId] ?? {}),
+  // a region made before keeps its name (London to Paris, not its first station's) unless the record asks for another
+  name: rec.regionName ?? net.regions[regionId]?.name ?? specs[0].name.replace(/\s+(station|gare|hbf|hauptbahnhof)$/i, ''), origin: rec.origin ?? { lat: +specs[0].at.lat.toFixed(6), lon: +specs[0].at.lon.toFixed(6) },
   tiles: lineId, date: '2026-11-28', start: '10:00', fare: { currency: country.currency, ...country.fare },
-  credits: specs.every(sp => sp.country === 'GB') ? [] : [...(rec.credits ?? []).filter(c => !/Copernicus/.test(c)), 'Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.'],
+  // a region's credits stand in for the page's own (the EA's, NaPTAN's: src/main.ts), so a British region names its
+  // terrain's source itself: the EA's LIDAR in England, Copernicus in Scotland and Wales (tools/line/terrain.mjs); and
+  // keeps what was added to it since (the canopy's, Mapterhorn's where the EA refused)
+  credits: [...new Set([...(specs.every(sp => sp.country === 'GB')
+    ? [...(specs.some(sp => ENGLAND(sp.at)) ? [EA_CREDIT] : []), ...(specs.some(sp => !ENGLAND(sp.at)) ? [COPERNICUS_CREDIT] : []), NAPTAN_CREDIT]
+    : [...(rec.credits ?? []).filter(c => !/Copernicus/.test(c)), COPERNICUS_CREDIT]), ...(net.regions[regionId]?.credits ?? [])])],
   note: `Built by tools/build-line.mjs for ${lineId}: its origin ${rec.origin ? 'the one asked for' : 'is the first station\'s node'}, its tiles the line's set (src/data/regions/${lineId}/). The morning: the passenger at the first station at 10:00.`,
   fareNote: 'The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).',
 };
@@ -542,6 +556,9 @@ mkdirSync(join(root, 'data/lines'), { recursive: true });
 const recPath = join(root, 'data/lines', lineId + '.json');
 writeFileSync(recPath, JSON.stringify(record, null, 1) + '\n');
 console.log(`wrote the network (${out.corridors.length} corridors, ${Object.keys(placeFiles).length} new places, ${out.patterns.length} patterns) and ${recPath}`);
+// every calling train beside its platform (tools/line/stopping.mjs): a rebuild writes the corridors afresh, so the
+// stopping paths that put calls on platforms the main path passes by are made again here, not lost (London to Paris's)
+execFileSync(process.execPath, [join(root, 'tools/line/stopping.mjs'), '--write', ...out.corridors.map(c => c.id)], { stdio: 'inherit' });
 
 // ---- 5. the tiles ----
 const run = (tool, a) => execFileSync(process.execPath, [join(root, 'tools', tool), ...a], { stdio: 'inherit' });
