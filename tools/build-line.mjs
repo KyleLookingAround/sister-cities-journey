@@ -23,9 +23,9 @@
 //    (tools/osm-to-world.mjs, with the LIDAR in England, by rule elsewhere) as a tile set of the region
 //    (src/data/regions/<set>/), and with --upload to Supabase Storage (tools/line/tiles.mjs), the page fetching them
 //    from there (src/render/world.ts).
-import { rawKeep, rawPull } from './rawstore.mjs';
+import { rawGet, rawKeep, rawPull } from './rawstore.mjs';
 import { register } from 'tsx/esm/api';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fetchBox, boxesAlong, boxAt, merge, root } from './osm-fetch.mjs';
@@ -100,6 +100,31 @@ async function fetchRelation(id) {
   await rawPull(`osm-line/relation-${id}.json`);   // (the shared raw store's copy, if it has one: tools/rawstore.mjs)
   if (!existsSync(file)) { const r = await fetch(`https://api.openstreetmap.org/api/0.6/relation/${id}/full.json`, { headers: { 'user-agent': UA } }); if (!r.ok) throw new Error(`OSM ${r.status} for relation ${id}`); writeFileSync(file, await r.text()); await rawKeep(`osm-line/relation-${id}.json`); await sleep(1000); }
   return JSON.parse(readFileSync(file, 'utf8')).elements;
+}
+/** A route relation's stop nodes, as [lat, lon] in its order: its members, then those nodes' positions (cached). */
+async function relationStops(id) {
+  const rel = `osm-line/relation-${id}-stops.json`, file = join(rawDir, rel);
+  const got = await rawGet(rel, async () => {
+    const get = async u => { for (let tries = 1; ; tries++) { const r = await fetch(u, { headers: { 'user-agent': UA } }).catch(() => null); if (r?.ok) return r.json(); if (tries >= 4 || (r && r.status >= 400 && r.status < 429)) return null; await sleep(3000 * tries); } };
+    const j = await get(`https://api.openstreetmap.org/api/0.6/relation/${id}.json`); await sleep(1000);
+    const ids = (j?.elements?.[0]?.members ?? []).filter(m => m.type === 'node' && /stop/.test(m.role ?? '')).map(m => m.ref);
+    if (!ids.length) return JSON.stringify([]);
+    const n = await get(`https://api.openstreetmap.org/api/0.6/nodes.json?nodes=${ids.slice(0, 200).join(',')}`); await sleep(1000);
+    const at = new Map((n?.elements ?? []).map(e => [e.id, [e.lat, e.lon]]));
+    return JSON.stringify(ids.map(i => at.get(i)).filter(Boolean));
+  });
+  return got ? JSON.parse(got.toString('utf8')) : [];
+}
+/** A line set's bytes a km against the budget agreed on 7 December 2026 (docs/streams/cities.md: 120 KB a km, 250 for a
+ *  line under 20 km; a rebuild under its old size): its tiles in data/tiles/<line>/ over its longest corridor. Over it,
+ *  nothing is uploaded unless --over-budget. */
+function withinBudget(lineId, corridors, was) {
+  const walk = d => existsSync(d) ? readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? walk(join(d, e.name)) : statSync(join(d, e.name)).size), 0) : 0;
+  const bytes = walk(join(root, 'data/tiles', lineId)), km = Math.max(...corridors.map(c => c.paths.main.stations.at(-1)?.at ?? 0)) / 1000;
+  const cap = km < 20 ? 250 : 120, per = km ? bytes / 1024 / km : 0, old = was?.sizes?.bytes;
+  const over = per > cap || (old && bytes > old);
+  console.log(`the set: ${(bytes / 1048576).toFixed(1)} MB over ${km.toFixed(1)} km, ${per.toFixed(0)} KB a km against ${cap}${old ? `, ${(old / 1048576).toFixed(1)} MB before` : ''}${over ? ': over the budget' : ''}`);
+  return !over || has('--over-budget');
 }
 // the line's own record, if it was built before: the places it owns are built again, not taken as already there
 const ownRec = (() => { const id = recFile ? JSON.parse(readFileSync(join(root, recFile.replace(/^\.?\//, '')), 'utf8')).id : opt('--id'); const f = id && join(root, 'data/lines', id + '.json'); return f && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; })();
@@ -433,7 +458,22 @@ const ownCorridors = new Set(ownRec?.owns?.corridors ?? []);
 const servedTogether = ids => Object.entries(net.corridors).some(([cid, c]) => !ownCorridors.has(cid) && Object.values(c.paths ?? {}).some(P => { let k = -1; return ids.every(id => (k = (P.stations ?? []).indexOf(id, k + 1)) >= 0); }));
 // whether two places a relation names (its from and to) are more than 150 km apart, by the skeleton's stations
 const farApart = (a, b) => { const p = a && skeletonByName(a), q = b && skeletonByName(b); return !!(p && q) && Math.hypot((p[2] - q[2]) * 111.32, (p[3] - q[3]) * 111.32 * Math.cos(p[2] * Math.PI / 180)) > 150; };
-const ctx = { servedTogether, farApart, placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
+// a French regional train is the TER of the région holding most of its stops (tools/line/regions.mjs, one rule with the
+// skeleton): each route=train relation's stop nodes, wherever they are (two small requests a relation, cached in
+// data/raw/osm-line/), placed in the régions cut from OSM's boundaries; where the cut isn't here, OSM's network tag stands
+const terRegion = new Map();
+{ const frDir = join(rawDir, 'skeleton', 'fr');
+  if (specs.some(sp => sp.country === 'FR') && existsSync(join(frDir, 'regions-4.geojsonseq'))) {
+    const { regionAt, mostOf } = await import('./line/regions.mjs'), at = regionAt(frDir, 4);
+    for (const r of O.rels.values()) {
+      const t = r.tags ?? {}; if (t.type !== 'route' || t.route !== 'train') continue;
+      const pts = await relationStops(r.id); if (!pts.length) continue;
+      const name = mostOf(at, pts); if (name) terRegion.set(r.id, name);
+    }
+    if (terRegion.size) console.log(`the régions of ${terRegion.size} trains' stops: ${[...new Set(terRegion.values())].join(', ')}`);
+  }
+}
+const ctx = { servedTogether, farApart, placeName, O, Track, Condensed, toXZ, toLatLon, spec: rec, country, countryCode, region: regionId, existing, src: SRC, otherTracks, nameOf, terRegion, members: relEls ? new Set(relEls.filter(e => e.type === 'way').map(e => e.id)) : preferEls ? new Set(preferEls.filter(e => e.type === 'way').map(e => e.id)) : null };
 const dirs = [stations, ...(rec.both ? [[...stations].reverse()] : [])];
 // each direction on its own relation's ways where there's one (a double-track line's other track for the way back);
 // the new stations' files are made once, by the first direction (platforms OSM doesn't number are numbered across the
@@ -565,5 +605,5 @@ const run = (tool, a) => execFileSync(process.execPath, [join(root, 'tools', too
 const setArgs = ['--line', lineId, '--region', regionId, ...(has('--fresh') ? ['--fresh'] : [])];
 if (!has('--no-terrain')) run('line/terrain.mjs', setArgs);
 if (!has('--no-world')) run('line/world.mjs', [...setArgs, ...args.flatMap((a, i) => a === '--extract' ? ['--extract', args[i + 1]] : [])]);
-if (has('--upload')) run('line/tiles.mjs', ['upload', lineId]);
-else if (!has('--no-world') || !has('--no-terrain')) run('line/tiles.mjs', ['manifest', lineId]);
+if (has('--upload') && withinBudget(lineId, out.corridors, ownRec)) run('line/tiles.mjs', ['upload', lineId]);
+else if (!has('--no-world') || !has('--no-terrain')) { if (has('--upload')) console.log('not uploaded: over the budget (--over-budget to send it all the same)'); run('line/tiles.mjs', ['manifest', lineId]); }
