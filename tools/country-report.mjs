@@ -9,11 +9,12 @@
 //   colours     its trains in its operators' colours by rule (src/data/countries/trains.json has the country)
 //   voice       an announcement template in its language (tools/line/countries.mjs, ANNOUNCE)
 //   journeys    three journeys between its biggest towns' stations that plan, build and ride to arrival in the sim
+//   bytes       what it adds to the site (its lines and places files, its regions' line bodies and platforms), reported
 // The pass marks are the worst of the 29 countries built first, measured when the checks were written (7 December 2026).
 //
 //    node tools/country-report.mjs <cc>[,<cc>...] [--json build/countries]   (all the skeleton's countries if none)
 import { register } from 'tsx/esm/api';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { root } from './osm-fetch.mjs';
 import { COUNTRIES, ANNOUNCE } from './line/countries.mjs';
@@ -37,7 +38,7 @@ const want = (args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1] !=
 const regionOf = k => idx.regionIds[idx.stations[k][2]], ccOf = k => idx.regions[regionOf(k)]?.country;
 const passed = new Set(idx.passed);
 const withParts = new Set();
-for (const f of existsSync(join(sk, 'platforms')) ? (await import('node:fs')).readdirSync(join(sk, 'platforms')) : []) for (const [k, e] of Object.entries(JSON.parse(readFileSync(join(sk, 'platforms', f), 'utf8')).stations)) if (e.p?.length) withParts.add(Number(k));
+for (const f of existsSync(join(sk, 'platforms')) ? readdirSync(join(sk, 'platforms')) : []) for (const [k, e] of Object.entries(JSON.parse(readFileSync(join(sk, 'platforms', f), 'utf8')).stations)) if (e.p?.length) withParts.add(Number(k));
 
 let failed = 0;
 const reports = [];
@@ -69,6 +70,10 @@ for (const cc of want) {
     } catch (e) { r.why = String(e?.message ?? e).slice(0, 120); }
     rides.push(r);
   }
+  // the bytes it adds to the site: its lines and places files, and the line bodies and platforms of its regions
+  const regs = new Set(mine.map(regionOf)), fsz = f => (existsSync(f) ? statSync(f).size : 0);
+  const files = (dir, base) => existsSync(join(sk, dir)) ? readdirSync(join(sk, dir)).filter(f => regs.has(f.replace(/\.json$/, '')) || regs.has(f.replace(/-\d+\.json$/, ''))).map(f => join(sk, dir, f)) : [];
+  const bytes = fsz(join(sk, 'lines', `${cc}.json`)) + fsz(join(sk, 'places', `${cc}.json`)) + [...files('regions'), ...files('platforms')].reduce((a, f) => a + fsz(f), 0);
   const checks = {
     stations: { value: n, pass: n >= MARKS.stations },
     served: { value: +served.toFixed(3), pass: served >= MARKS.served },
@@ -77,10 +82,11 @@ for (const cc of want) {
     colours: { value: colours, pass: colours },
     voice: { value: voice, pass: voice },
     journeys: { value: rides, pass: rides.length > 0 && rides.every(r => r.ok) },
+    bytes: { value: bytes, pass: true },
   };
   const pass = Object.values(checks).every(c => c.pass); if (!pass) failed++;
   reports.push({ country: cc, pass, checks });
-  const fmt = (k, c) => `${c.pass ? '✓' : '✗'} ${k} ${typeof c.value === 'number' ? (c.value <= 1 && k !== 'stations' ? `${Math.round(c.value * 100)}%` : c.value) : Array.isArray(c.value) ? c.value.map(r => `${r.from}>${r.to} ${r.ok ? 'ok' : 'FAIL'} (${r.why})`).join(', ') : c.value}`;
+  const fmt = (k, c) => `${c.pass ? '✓' : '✗'} ${k} ${typeof c.value === 'number' ? (k === 'bytes' ? `${(c.value / 1e6).toFixed(1)} MB` : c.value <= 1 && k !== 'stations' ? `${Math.round(c.value * 100)}%` : c.value) : Array.isArray(c.value) ? c.value.map(r => `${r.from}>${r.to} ${r.ok ? 'ok' : 'FAIL'} (${r.why})`).join(', ') : c.value}`;
   console.log(`${cc} ${pass ? 'PASS' : 'FAIL'}: ${Object.entries(checks).map(([k, c]) => fmt(k, c)).join(' | ')}`);
   if (out) { mkdirSync(join(root, out, cc.toLowerCase()), { recursive: true }); writeFileSync(join(root, out, cc.toLowerCase(), 'report.json'), JSON.stringify({ country: cc, pass, checks }, null, 1) + '\n'); }
 }
