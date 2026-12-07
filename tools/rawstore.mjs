@@ -22,6 +22,8 @@
 //    node tools/rawstore.mjs pull <dir>       fetch the store's copies of a data/raw/ folder (dtm, canopy-manchester...)
 //    node tools/rawstore.mjs trim <id> [--dry] a source down to its share (only under raw/<id>/)
 //    node tools/rawstore.mjs bucket            the whole bucket's size (read only), reported past 600 MB
+//    node tools/rawstore.mjs forecast          its size, the last 7 days' growth and the days to 750 MB (raw/ full, lines at that rate)
+//    node tools/rawstore.mjs shrink            what could go first if it nears the line, largest first (a proposal)
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -127,19 +129,36 @@ export const used = async () => [...(await listing()).values()].reduce((s, v) =>
 /** The whole bucket's size in bytes and by top folder (read only): looked up once a process and again after every
  *  20 MB written here, the writes since added to it. */
 async function walkBucket() {
-  const { STORAGE, BUCKET } = await bucket(), k = await key(); let files = 0, bytes = 0; const by = new Map();
-  if (!k) return { files, bytes, by };
+  const { STORAGE, BUCKET } = await bucket(), k = await key(); let files = 0, bytes = 0, week = 0, rawWeek = 0; const by = new Map(), sub = new Map();
+  const since = Date.now() - 7 * 864e5;
+  if (!k) return { files, bytes, by, sub, week, rawWeek };
   const walk = async (prefix, top) => {
     for (let offset = 0; ; offset += 1000) {
       const r = await fetch(`${STORAGE}/object/list/${BUCKET}`, { method: 'POST', headers: { Authorization: `Bearer ${k}`, apikey: k, 'content-type': 'application/json' }, body: JSON.stringify({ prefix, limit: 1000, offset }) });
       if (!r.ok) throw new Error(`raw store: listing the bucket: ${r.status}`);
       const items = await r.json();
-      for (const it of items) { if (it.id === null) await walk(`${prefix}${it.name}/`, top ?? it.name); else { const n = it.metadata?.size ?? 0; files++; bytes += n; by.set(top ?? '(top)', (by.get(top ?? '(top)') ?? 0) + n); } }
+      for (const it of items) {
+        if (it.id === null) await walk(`${prefix}${it.name}/`, top ?? it.name);
+        else {
+          const n = it.metadata?.size ?? 0, t = top ?? '(top)', two = prefix.split('/').slice(0, 2).join('/') || t;
+          files++; bytes += n; by.set(t, (by.get(t) ?? 0) + n); sub.set(two, (sub.get(two) ?? 0) + n);
+          if (Date.parse(it.created_at ?? '') > since) { week += n; if (t === 'raw') rawWeek += n; }
+        }
+      }
       if (items.length < 1000) break;
     }
   };
   await walk('', null);
-  return { files, bytes, by };
+  return { files, bytes, by, sub, week, rawWeek };
+}
+/** The whole bucket's size now, and how soon it reaches HOLD_MB: the built line sets at their last 7 days' growth (by
+ *  the files' own dates; what was replaced or deleted meanwhile isn't counted, so it's the growth at most), on top of
+ *  raw/ filled to its budget (raw/ grows in bursts as sessions seed it, never past BUDGET_MB). For the digest. */
+export async function forecast() {
+  const { files, bytes, by, week, rawWeek } = await walkBucket(), raw = by.get('raw') ?? 0;
+  const linesPerDay = (week - rawWeek) / 7, room = HOLD_MB * 1048576 - (bytes - raw) - Math.max(raw, BUDGET_MB * 1048576);
+  return { files, mb: bytes / 1048576, rawMB: raw / 1048576, linesWeekMB: (week - rawWeek) / 1048576, rawWeekMB: rawWeek / 1048576,
+    daysToHold: room <= 0 ? 0 : linesPerDay > 0 ? room / linesPerDay : Infinity };
 }
 let whole = null, since = 0;
 export async function bucketBytes() {
@@ -245,6 +264,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { BUCKET } = await bucket(), { files, bytes, by } = await walkBucket();
     console.log(`${BUCKET}: ${files} files, ${mb(bytes)}; largest: ${[...by].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, n]) => `${t} ${mb(n)}`).join(', ')}`);
     if (bytes >= REPORT_MB * 1048576) console.log(`raw store: the whole bucket is past ${REPORT_MB} MB: report it to the coordinator${bytes >= HOLD_MB * 1048576 ? `; past ${HOLD_MB} MB raw/ is held until they answer` : ''}`);
+  } else if (cmd === 'forecast') {
+    const f = await forecast();
+    console.log(`window-seat-tiles: ${mb(f.mb * 1048576)} in ${f.files} files (raw/ ${mb(f.rawMB * 1048576)} of its ${BUDGET_MB} MB); in the last 7 days the line sets grew ${mb(f.linesWeekMB * 1048576)} and raw/ ${mb(f.rawWeekMB * 1048576)}; with raw/ full, ${Number.isFinite(f.daysToHold) ? `about ${Math.round(f.daysToHold)} days` : 'no date'} to ${HOLD_MB} MB at the line sets' rate`);
+  } else if (cmd === 'shrink') {
+    // a proposal only, read only: what could go first if the bucket nears its line (the owner decides; nothing is deleted)
+    const { bytes, by, sub } = await walkBucket(), list = [];
+    for (const [t, n] of [...by].sort((a, b) => b[1] - a[1])) {
+      if (t === 'raw') continue;
+      const parts = [...sub].filter(([k]) => k.startsWith(t + '/')).sort((a, b) => b[1] - a[1]).map(([k, m]) => `${k.slice(t.length + 1)} ${mb(m)}`).join(', ');
+      list.push(`${t}: ${mb(n)} (${parts || 'one folder'}); a built line set: built again from raw/ and the sources by its tools, and its page falls back to tier 0 meanwhile`);
+    }
+    for (const s2 of SOURCES) { const n = await usedBy(s2.id); if (n) list.push(`raw/${s2.id}: ${mb(n)} of its ${s2.capMB} MB share; re-fetchable, but rationed (${s2.credit.split('.')[0]}), so it costs a slow, polite re-fetch`); }
+    console.log(`window-seat-tiles: ${mb(bytes)}. What could go first, largest first (a proposal; nothing is deleted without the owner's word):`);
+    for (const l of list.slice(0, 20)) console.log(`- ${l}`);
   } else if (cmd === 'seed') {
     // the folders named (all of data/raw/ with none), newest files first (what's in use now), a source passed over
     // once its share is full
