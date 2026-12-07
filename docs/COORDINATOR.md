@@ -40,7 +40,23 @@ Most of the work runs without it: streams pick their own next job, tell each oth
 
 - Start few and restart as others finish (the owner). A stream whose brief is done either takes an area nobody owns or ends.
 - A new stream gets: the project notes, `docs/STREAM-BRIEF.md`, its area's row in `docs/OWNERS.md`, its branch `stream/<name>`, and its first three jobs in order.
-- The sessions' ids aren't kept in the repository; the coordinator lists its child sessions to find them.
+- The sessions are written down here (the owner, 7 December 2026) so a new coordinator can reach them with send_message. An id only works from the owner's own account. Keep the table true when a session starts, ends or changes its area.
+
+| Stream | Branch | Session |
+| --- | --- | --- |
+| junctions | `stream/junctions` | `session_01T2czAH24agaX7665y5JUpL` |
+| skeleton-europe | `stream/skeleton-europe` | `session_01T2czAFeYFCKymWtgdFta51` |
+| cities | `stream/cities` | `session_01T2czAL3v2xtdKTNz55t39e` |
+| slice-polish (also `src/render/line.ts`) | `stream/slice-polish` | `session_01T2czAJEsn8BiXxrrLXeh25` |
+| trams | `stream/trams` | `session_01T2czAH9Hem3aEqTUskCh9B` |
+| artwork | `stream/artwork` | `session_01T2czAGLa2qHkGqpQPvZKJj` |
+| art-direction | `stream/art-direction` | `session_01T2czAKiZhecD1vfq1ah6Jo` |
+| canopy | `stream/canopy` | `session_01T2czAL9n1FsQBP6EVmQKWx` |
+| area-review | `stream/area-review` | `session_01T2czAH4viQK4ej3th7QDxW` |
+| ideas | `stream/ideas` | `session_01T2czALBGo8SFc4UY75JzPU` |
+| sound (was process) | `stream/sound` | `session_01T2czAKZqaz43A9MAG3nHSU` |
+| pipeline and the raw store (was data-cache) | `stream/streaming` | `session_01T2czAGmTz4Pe1jc8bGtmV6` |
+| world-on-device | `stream/tier0-scenery` | `session_01T2czAKaq77cjFu9vs2BUZL` |
 
 ## Keeping this true
 
