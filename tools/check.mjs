@@ -199,11 +199,14 @@ async function open(vp = { width: 1280, height: 800 }, { save = null, touch = fa
 // A group run as part k of n (tools/check-plan.mjs, PARTS) runs only every nth of them, from the kth.
 const SIDE = Number(process.env.CHECK_SIDE) || (cpus().length >= 4 ? 2 : 1);
 let part = [1, 1];
-async function side(...fns) {
-  const [k, n] = part, queue = fns.filter((_, i) => i % n === k - 1), errors = [];
+// side.all(...fns) runs every one of them whatever the part (a group that shares itself out by `part` on its own).
+async function sideBy(queue) {
+  const errors = [];
   await Promise.all(Array.from({ length: Math.min(SIDE, queue.length) }, async () => { while (queue.length) { try { await queue.shift()(); } catch (e) { errors.push(e); } } }));
   if (errors.length) throw errors[0];
 }
+async function side(...fns) { const [k, n] = part; return sideBy(fns.filter((_, i) => i % n === k - 1)); }
+side.all = (...fns) => sideBy(fns.slice());
 const unknown = named.filter(g => !groups.includes(g.split('#')[0]));
 if (unknown.length) { console.log(`no check group "${unknown[0]}"; the groups are ${groups.join(', ')}`); process.exit(1); }
 // --changed <commit>: only the groups those changes can break (tools/check-plan.mjs, from each group's Covers: line)

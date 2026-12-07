@@ -4,7 +4,12 @@ Checks, CI and landing (`docs/OWNERS.md`), taken over from process on 7 December
 
 ## Status
 
-7 December 2026: landing no longer waits on an unrelated Check. A Check run that Land starts with its own token starts no workflow when it ends (GitHub's rule against runs starting runs), so every full Check that Land dispatched ended without a Land run: main moved only when some stream's Check happened to end later (d6d3514 green at 05:41, main still at cd397f6 until Land was run by hand at 05:46). Now the coordinator branch's Check starts Land from its last job with its verdict and run id (the run, still finishing, isn't taken for a full Check running), and Land also sweeps on a push to the coordinator branch and every quarter of an hour (test/land.test.ts).
+7 December 2026:
+- **Landing no longer waits on an unrelated Check.** A Check run that Land starts with its own token starts no workflow when it ends (GitHub's rule against runs starting runs), so every full Check that Land dispatched ended without a Land run: main moved only when some stream's Check happened to end later (d6d3514 green at 05:41, main still at cd397f6 until Land was run by hand at 05:46). Now the coordinator branch's Check starts Land from its last job with its verdict and run id, and Land also sweeps on a push to the coordinator branch and every quarter of an hour (test/land.test.ts). It takes effect once it reaches main: the first time, Land may need running by hand.
+- **Full runs, before:** 34 to 50 minutes of wall clock, about 245 runner-minutes: setup and the build 1.5 minutes, then ten shards of 14 to 48 minutes, balanced on old minutes; perf-desktop measured its nine pages one after another (31 to 47 minutes on one shard).
+- **First try, 20 shards with parts split by page index (834a1ba):** green, but 46 minutes of wall clock: shards queued up to 16 minutes for a runner in a busy hour (about 30 jobs running across the repository), and parts came out uneven (camera's desktop page 30.7 minutes on a x1.65 runner, perf-desktop's default page 22.8, stream's times 15.9).
+- **Now:** camera's desktop scenario is two pages, perf pages hold at most four moments, stream's times and its rides are separate parts, parts carry their own measured minutes (PART_MINUTES), and a full run is 16 shards of about 12.5 reference minutes, none longer than 11 in one part. Measured next.
+- **Flakes, the red culprit and the live site:** a failed group runs once more (green but named under Flaky, counted per check in the digest, `tools/flakes.mjs`); a red full Check's Land summary names the groups that failed and the most likely landing; after a publish, `tools/smoke.mjs` checks the live site serves the commit, loads and starts the default journey.
 
 ## Next
 
