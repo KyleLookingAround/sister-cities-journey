@@ -123,9 +123,12 @@ vec2 fBox(vec2 f, vec2 lo, vec2 hi, vec2 e) { return smoothstep(lo - e, lo + e, 
     float storey0 = 1.0 - step(1.0, c.y);
     vec2 lo = vec2(0.3, 0.32), hi = vec2(0.7, 0.8);
     // a house's windows by its own era (a hash of the building, and of each house along a terrace's front): tall sashes,
-    // wide casements, or a modern picture window, each a little larger or smaller than the next house's
+    // wide casements, or a modern picture window, each a little larger or smaller than the next house's; the seed's low
+    // bits say the house's era by its form (src/render/world/dress.ts): a terrace mostly sashes, a semi mostly casements
     float hh = kind > 6.5 && kind < 7.5 ? fHash2(vec2(floor(id.x / 2.0), seed) + 3.7) : fHash2(vec2(seed, 21.0));
-    float era = hh < 0.5 ? 0.0 : hh < 0.82 ? 1.0 : 2.0, jit = fHash2(vec2(seed, 23.0)) - 0.5;
+    float formEra = mod(seed, 4.0);
+    vec2 cut = formEra < 0.5 ? vec2(0.5, 0.82) : formEra < 1.5 ? vec2(0.8, 0.95) : vec2(0.15, 0.85);
+    float era = hh < cut.x ? 0.0 : hh < cut.y ? 1.0 : 2.0, jit = fHash2(vec2(seed, 23.0)) - 0.5;
     if (kind < 1.5 || (kind > 6.5 && kind < 7.5)) {
       if (era < 0.5) { lo = vec2(0.31, 0.27); hi = vec2(0.69, 0.84); }
       else if (era < 1.5) { lo = vec2(0.2, 0.34); hi = vec2(0.8, 0.8); }
@@ -286,6 +289,6 @@ if (gGlass > 0.01) {
 }
 totalEmissiveRadiance += gLit * uNight * 1.5;`);
   };
-  mat.customProgramCacheKey = () => 'facade7';
+  mat.customProgramCacheKey = () => 'facade8';
   return mat;
 }

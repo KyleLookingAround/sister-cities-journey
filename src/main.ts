@@ -228,7 +228,7 @@ void world?.ready.then(() => mark('ready'));
 const lineReady = Promise.all([Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))]), loadFonts()])
   // the buildings' and the line's walls' paint is painted ahead first (a share of the atlas the line's own decals can't
   // crowd out; they fall back to what's painted once it's full), then the line
-  .then(() => { worldDecals.prepaint(); try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); dressShelters(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  .then(() => { worldDecals.prepaint(); try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); dressShelters(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
 /** The stations' glass shelters' adshel posters (src/render/stations.ts records each shelter's frame on its station group's
  *  userData.stops), once a group, as the line's sections are built. */
 function dressShelters(g: THREE.Object3D): void {
@@ -241,7 +241,7 @@ const trainAt = { x: 0, z: 0, dx: 0, dz: 0 };
 function lineTick(x: number, z: number, dt: number, all = false, reach?: number): void {
   lineAcc += dt; if (!lineRoot || (lineAcc < 0.2 && !all)) return; lineAcc = 0;
   const w = window as unknown as { __lineWaiting?: number; __lineBuilt?: number };
-  w.__lineWaiting = updateLine(lineRoot, x, z, g => { culler.scan(g); dressShelters(g); }, g => culler.forget(g), all, reach);
+  w.__lineWaiting = updateLine(lineRoot, x, z, g => { dressShelters(g); culler.scan(g); }, g => culler.forget(g), all, reach);
   // (the most built of any one leg: the ways overlap, a joined leg over its parts' track, each track drawn once)
   const per = new Map<unknown, number>(); for (const s of (lineRoot.userData.sections ?? []) as { group: unknown; parent: unknown }[]) if (s.group) per.set(s.parent, (per.get(s.parent) ?? 0) + 1);
   w.__lineBuilt = Math.max(0, ...per.values());

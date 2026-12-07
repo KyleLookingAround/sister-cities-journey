@@ -420,7 +420,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
       });
       // and a skeleton line's: not till the rule-made ground's stretches under it are made (their rail level), so a
       // section never takes a stand-in level and sits under the ground made after it
-      return all && (!stream || stream.madeIn(x0, z0, x1, z1));
+      return all && (!stream || stream.madeIn(x0, z0, x1, z1, RAIL_PAD));
     },
     addTracks(pieces) { heights.formation?.addPieces(pieces); },
     progress: () => { const n = startFine.length + startSquares.length; return n ? startDone / n : 1; },

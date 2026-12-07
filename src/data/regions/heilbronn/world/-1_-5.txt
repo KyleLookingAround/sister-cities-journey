@@ -1,4 +1,4 @@
-{"v":3,"square":"-1_-5","src":"OpenStreetMap (© OpenStreetMap contributors, ODbL) and the LGL's LoD2 3D building models, DGM1 and nDOM1 (Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0; changed: resampled and joined to OSM), by tools/de-bw-world.mjs","note":"72 buildings (67 from OSM, 22 of them with LoD2's walls and roof; 5 outlined from LoD2 where OSM has none) as 74 pieces (0 houses joined into rows); walls from LoD2 or the nDOM for 72 (flag 2), OSM's height or levels for 0, guessed at 2 storeys for 0; roofs assumed for 45; 1111 trees and clumps from the nDOM1","n":{"buildings":72,"osm":67,"osmWithLod2":22,"lod2":58,"fromLidar":5,"trees":1111,"pieces":74,"rects":65,"joined":0,"levels":0,"lidar":72,"guessed":0,"roofAssumed":45,"areas":73,"streets":100,"hedges":82},"bounds":"7 fences and walls from OSM (barrier=*, through Overpass) by tools/line/bounds.mjs; hedges as built","junctions":"11 roads on bridges, 0 railway bridges and aqueducts, and 4 waterways from OSM (through Overpass) by tools/line/junctions.mjs"}
+{"v":4,"square":"-1_-5","src":"OpenStreetMap (© OpenStreetMap contributors, ODbL) and the LGL's LoD2 3D building models, DGM1 and nDOM1 (Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0; changed: resampled and joined to OSM), by tools/de-bw-world.mjs","note":"72 buildings (67 from OSM, 22 of them with LoD2's walls and roof; 5 outlined from LoD2 where OSM has none) as 74 pieces (0 houses joined into rows); walls from LoD2 or the nDOM for 72 (flag 2), OSM's height or levels for 0, guessed at 2 storeys for 0; roofs assumed for 45; 1111 trees and clumps from the nDOM1","n":{"buildings":72,"osm":67,"osmWithLod2":22,"lod2":58,"fromLidar":5,"trees":1111,"pieces":74,"rects":65,"joined":0,"levels":0,"lidar":72,"guessed":0,"roofAssumed":45,"areas":73,"streets":100,"hedges":82},"bounds":"7 fences and walls from OSM (barrier=*, through Overpass) by tools/line/bounds.mjs; 3 gates and stiles from OSM and 2 paths' crossings; hedges as built","junctions":"11 roads on bridges, 0 railway bridges and aqueducts, and 4 waterways from OSM (through Overpass) by tools/line/junctions.mjs"}
 ROEJb+&%y%&#cfmm%iJsJj$K#`,3#Yfrf5hBHM8#S#?'k#<prt)hM2:6#^#@YG#`frfEh?dGd#O#A-S#AfrfEhKYH{#p#TW9#ufrf%hBBeh#k#Q{3#Lfbf%hBZe;$u$(zU#wfuf%hGrfD%x$LLR#yfrf%yM+d^#N#MMA#<prl)hJDT$(X$#Lg#Ghrt%yGFQf#f#8Pk#Fpsl)hHDTh$Z#jLz#<prt)hH.U&#Z#Azz#<prt)hH`Q4$L#s|T#{fsf%hNm]K&C%>Lv#<frf)yH<Q7#Y#:NB#<prt)hHAPm#e#eMs#Pfrf%hGVQh#h#:P;#Rfrf)hKd`h,z(wzM#cfmm%iAp]P#Y#NVo#<prt)hACd*#C#=Rw#jprt)hEbP%#O#FP}#<prl)h?f`,#L#C&p#<fuf)y?w`;#X#V&r#Hfrf)yDiQX#c#]VL#<pst)h@F]g#d#G,@#xprt)hDxOU#G#E'x#<prt)hA&_C#N#FT}#Mprt)hBUY5#J#HZ[$&prt)hAMX`#R#IYP$Afrf)h@+dT#F#@Tw#<pbt)hAG_}#W#<)5#Gprl)h?2fP#K#E'4#Gprt)h?na)#L#F%F#<psl)hEEOZ#D#<T}#<prt)hAB^A#T#FS[#Vprt)h@8c?#l#OSd#Npbt)hCUXy#M#JZ5#Fpst)h?ue8#W#DUc#<prl)h@yZL#`#S*L#<prt)h?gaP#Y#<S@#<prt)hIzPO%e%]{m#Sfrf)y>Y_x#O#EUV#<frf)y>[`A$##?)f#=frf)y?+a&#i#2)S#<frf)y>tfO#@#<&J#>frf)yFf`}$2#`z%#>prt)hFr`c#`#AL%#<prt)hFYb'$=#@NK#<prt)hF,b/#b#P|y#<prt)hF'Oh#G#8T8#@frf)yR.9I.?+iXg#qfmm%iQO?.&q$U)u#<frf)yP,?8&n$cVu#<frf)yd}be%%$=z1#<pmt)iOabp#]#IL3#VfrfEhctUV#a#<tB#<frf)yejd'$X$:z<#<fmm)if;eU'{&aL8#<frf)iBEeU#a#DzS#<frf-hGwQ1#t#og,#pfrf-hN;Rz#G#<yY#Afuf-hJ&KU#<#;+V#<frfMhdzb4%X#fzE#Vfrf-h
 U
 P$-##fcf%y5LdJXLdJ[LHJSLKJGIuIdItIhIHI]IaH^J0HiJ/HmLbIPLeICM%IJM$INMCIQM:JdL{JbL{J_
@@ -266,13 +266,6 @@ HA#%RHbGP/
 HA#%RO`;O9
 HA#%RW]y~R_Zm
 H/#%WyVn`N
-Bg1#*f`](~cO^iQx~`?aV~^7d&>nAm
-Bg1#7PXf`L2~P.b{INJ7VK~OZ_9EINHYH~NfUV~MpNoLLLM=PESHVN_SfLT
-Bw2#'RCC<~V>D%~aeE`~f`FG
-Bw2#&KpA}~Q5C%iT
-Bw2#%J6AZuW
-Bw2#%H2A-~J6AZ
-Bg1#6L$Q$EQL1~GzP(PYAQ~F?VRGh~D6[@>|EqEy~B*ci~DrcJU{uJWDnfRh
 Q3.#%MD<j9K
 QO.#%IvBftX
 QO.#%KdBO*F
@@ -288,3 +281,15 @@ Ws)#?_tT`VGSHRFUGZMdQWNUKTEQCKEMDXIYKPIOBUEgKVMSJQJI5UFgCUE~g%InV;
 Ws)#98AF1]SxW[U^YTPVOgI`Sd^eetejVpPiW~GdL%ve]ScTfQYRhZ
 Ws)#2SnSBbY_SeQVMYQSVS[XT`MYH[Qs^~_MT}XH
 Wr?#*XPgUN&~Y}`U~][[C~`kYB~f'WKrE
+Bg1#*f`](~cO^iQx~`?aV~^7d&>nAm
+Bg1#7PXf`L2~P.b{INJ7VK~OZ_9EINHYH~NfUV~MpNoLLLM=PESHVN_SfLT
+Bw2#'RCC<~V>D%~aeE`~f`FG
+Bw2#&KpA}~Q5C%iT
+Bw2#%J6AZuW
+Bw2#%H2A-~J6AZ
+Bg1#6L$Q$EQL1~GzP(PYAQ~F?VRGh~D6[@>|EqEy~B*ci~DrcJU{uJWDnfRh
+GgMO0^o
+GgKOeb>
+Gg5GEdl
+GxLNBdl
+Gx{G._y
