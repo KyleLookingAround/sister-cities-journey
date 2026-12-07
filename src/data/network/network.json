@@ -107,7 +107,11 @@
     "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
    ],
    "note": "Built by tools/build-line.mjs for london-paris: its origin the one asked for, its tiles the line's set (src/data/regions/london-paris/). The morning: the passenger at the first station at 10:00.",
-   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
+   "more": [
+    "paris-metro-4",
+    "paris-metro-6"
+   ]
   },
   "fuerth": {
    "name": "Fürth and Nuremberg",
@@ -172,10 +176,16 @@
     "perKm": 0.31
    },
    "credits": [
+    "Contains Environment Agency information © Environment Agency and/or database right (Open Government Licence).",
+    "Bus stops from NaPTAN, Department for Transport (Open Government Licence).",
+    "Terrain where the Environment Agency's service refused: Mapterhorn (https://mapterhorn.com/attribution), from the Environment Agency's LIDAR composite DTM 1 m (Open Government Licence v3.0).",
     "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
    ],
    "note": "Built by tools/build-line.mjs for victoria-brighton: its origin is the first station's node, its tiles the line's set (src/data/regions/victoria-brighton/). The morning: the passenger at the first station at 10:00.",
-   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs)."
+   "fareNote": "The fare printed on the ticket, as texture: base plus so much a kilometre of the way, illustrative, by country (tools/line/core.mjs).",
+   "more": [
+    "paddington-bristol"
+   ]
   },
   "scotland": {
    "name": "Central Scotland",
@@ -192,6 +202,8 @@
     "perKm": 0.31
    },
    "credits": [
+    "Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+    "Bus stops from NaPTAN, Department for Transport (Open Government Licence).",
     "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
    ],
    "note": "Built by tools/build-line.mjs for edinburgh-glasgow: its origin is the first station's node, its tiles the line's set (src/data/regions/edinburgh-glasgow/). The morning: the passenger at the first station at 10:00.",
@@ -237,6 +249,8 @@
     "perKm": 0.31
    },
    "credits": [
+    "Contains Environment Agency information © Environment Agency and/or database right (Open Government Licence).",
+    "Bus stops from NaPTAN, Department for Transport (Open Government Licence).",
     "Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (accessed 30 November 2026; sampled into tree crowns)."
    ],
    "note": "Built by tools/build-line.mjs for exeter-plymouth: its origin is the first station's node, its tiles the line's set (src/data/regions/exeter-plymouth/). The morning: the passenger at the first station at 10:00.",
@@ -3102,6 +3116,134 @@
    "lang": "en-GB",
    "region": "scotland",
    "kind": "station"
+  },
+  "london-paddington": {
+   "name": "London Paddington",
+   "lat": 51.517095,
+   "lon": -0.177317,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "ealing-broadway": {
+   "name": "Ealing Broadway",
+   "lat": 51.51498,
+   "lon": -0.300407,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "slough": {
+   "name": "Slough",
+   "lat": 51.512103,
+   "lon": -0.591276,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "maidenhead": {
+   "name": "Maidenhead",
+   "lat": 51.518353,
+   "lon": -0.722846,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "twyford": {
+   "name": "Twyford",
+   "lat": 51.47539,
+   "lon": -0.863139,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "reading": {
+   "name": "Reading",
+   "lat": 51.45922,
+   "lon": -0.972318,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "tilehurst": {
+   "name": "Tilehurst",
+   "lat": 51.471651,
+   "lon": -1.029665,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "pangbourne": {
+   "name": "Pangbourne",
+   "lat": 51.485355,
+   "lon": -1.090432,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "goring-streatley": {
+   "name": "Goring & Streatley",
+   "lat": 51.521189,
+   "lon": -1.13312,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "cholsey": {
+   "name": "Cholsey",
+   "lat": 51.570408,
+   "lon": -1.158698,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "didcot-parkway": {
+   "name": "Didcot Parkway",
+   "lat": 51.61122,
+   "lon": -1.242517,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "swindon": {
+   "name": "Swindon",
+   "lat": 51.5657,
+   "lon": -1.785284,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "chippenham": {
+   "name": "Chippenham",
+   "lat": 51.462368,
+   "lon": -2.11588,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "bath-spa": {
+   "name": "Bath Spa",
+   "lat": 51.377602,
+   "lon": -2.356719,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "keynsham": {
+   "name": "Keynsham",
+   "lat": 51.418071,
+   "lon": -2.49588,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
+  },
+  "bristol-temple-meads": {
+   "name": "Bristol Temple Meads",
+   "lat": 51.449099,
+   "lon": -2.580403,
+   "lang": "en-GB",
+   "region": "london",
+   "kind": "station"
   }
  },
  "corridors": {
@@ -5216,6 +5358,64 @@
    },
    "twin": "fort-william-mallaig",
    "tiles": "fort-william-mallaig"
+  },
+  "london-paddington-bristol-temple-meads": {
+   "name": "London Paddington to Bristol Temple Meads",
+   "region": "london",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "london-paddington",
+      "ealing-broadway",
+      "slough",
+      "maidenhead",
+      "twyford",
+      "reading",
+      "tilehurst",
+      "pangbourne",
+      "goring-streatley",
+      "cholsey",
+      "didcot-parkway",
+      "swindon",
+      "chippenham",
+      "bath-spa",
+      "keynsham",
+      "bristol-temple-meads"
+     ]
+    }
+   },
+   "twin": "bristol-temple-meads-london-paddington",
+   "tiles": "paddington-bristol"
+  },
+  "bristol-temple-meads-london-paddington": {
+   "name": "Bristol Temple Meads to London Paddington",
+   "region": "london",
+   "ref": "main",
+   "paths": {
+    "main": {
+     "stations": [
+      "bristol-temple-meads",
+      "keynsham",
+      "bath-spa",
+      "chippenham",
+      "swindon",
+      "didcot-parkway",
+      "cholsey",
+      "goring-streatley",
+      "pangbourne",
+      "tilehurst",
+      "reading",
+      "twyford",
+      "maidenhead",
+      "slough",
+      "ealing-broadway",
+      "london-paddington"
+     ]
+    }
+   },
+   "twin": "london-paddington-bristol-temple-meads",
+   "tiles": "paddington-bristol"
   }
  },
  "junctions": [
@@ -8626,6 +8826,150 @@
     "mallaig-fort-william"
    ],
    "note": "Mallaig: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "london-paddington",
+   "place": "london-paddington",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "London Paddington: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "ealing-broadway",
+   "place": "ealing-broadway",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Ealing Broadway: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "slough",
+   "place": "slough",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Slough: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "maidenhead",
+   "place": "maidenhead",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Maidenhead: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "twyford",
+   "place": "twyford",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Twyford: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "reading",
+   "place": "reading",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Reading: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "tilehurst",
+   "place": "tilehurst",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Tilehurst: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "pangbourne",
+   "place": "pangbourne",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Pangbourne: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "goring-streatley",
+   "place": "goring-streatley",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Goring & Streatley: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "cholsey",
+   "place": "cholsey",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Cholsey: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "didcot-parkway",
+   "place": "didcot-parkway",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Didcot Parkway: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "swindon",
+   "place": "swindon",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Swindon: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "chippenham",
+   "place": "chippenham",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Chippenham: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "bath-spa",
+   "place": "bath-spa",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Bath Spa: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "keynsham",
+   "place": "keynsham",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Keynsham: both corridors' trains call here, so a passenger changes between them on foot."
+  },
+  {
+   "id": "bristol-temple-meads",
+   "place": "bristol-temple-meads",
+   "corridors": [
+    "london-paddington-bristol-temple-meads",
+    "bristol-temple-meads-london-paddington"
+   ],
+   "note": "Bristol Temple Meads: both corridors' trains call here, so a passenger changes between them on foot."
   }
  ],
  "operators": {
@@ -21843,6 +22187,1081 @@
    ],
    "condense": true,
    "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-long-london-paddington-bristol-temple-meads",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 20674293,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Weston-super-Mare",
+    "unit": "Class 802 IET",
+    "cars": 5,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 20674293 (GWR: London Paddington → Weston-super-Mare, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 18,
+     "dep": 19
+    },
+    {
+     "place": "swindon",
+     "platform": "4",
+     "arr": 41,
+     "dep": 42
+    },
+    {
+     "place": "chippenham",
+     "platform": "1",
+     "arr": 51,
+     "dep": 52
+    },
+    {
+     "place": "bath-spa",
+     "platform": "1",
+     "arr": 60,
+     "dep": 60
+    },
+    {
+     "place": "bristol-temple-meads",
+     "platform": "15",
+     "arr": 69
+    }
+   ],
+   "minutes": [
+    31
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Weston-super-Mare. This train will call at Reading, Swindon, Chippenham, Bath Spa and Bristol Temple Meads."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "swindon"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Swindon. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "chippenham"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chippenham. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "bath-spa"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bath Spa. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "bristol-temple-meads"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bristol Temple Meads. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-long-london-paddington-bristol-temple-meads-2",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 183757,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Bristol Temple Meads",
+    "unit": "Class 802 IET",
+    "cars": 5,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 183757 (GWR: London Paddington → Bristol Temple Meads, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 18,
+     "dep": 19
+    },
+    {
+     "place": "didcot-parkway",
+     "platform": "3",
+     "arr": 32,
+     "dep": 33
+    },
+    {
+     "place": "swindon",
+     "platform": "4",
+     "arr": 45,
+     "dep": 46
+    },
+    {
+     "place": "chippenham",
+     "platform": "1",
+     "arr": 55,
+     "dep": 56
+    },
+    {
+     "place": "bath-spa",
+     "platform": "1",
+     "arr": 64,
+     "dep": 64
+    },
+    {
+     "place": "bristol-temple-meads",
+     "platform": "15",
+     "arr": 73
+    }
+   ],
+   "minutes": [
+    56
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Bristol Temple Meads. This train will call at Reading, Didcot Parkway, Swindon, Chippenham, Bath Spa and Bristol Temple Meads."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "didcot-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Didcot Parkway. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "swindon"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Swindon. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "chippenham"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chippenham. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "bath-spa"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bath Spa. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "bristol-temple-meads"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Bristol Temple Meads, where this train terminates. Please take all your belongings with you. Thank you for travelling with Great Western Railway."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-swindon-3",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 18476203,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Cheltenham Spa",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 18476203 (GWR: London Paddington → Cheltenham Spa, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 26,
+     "dep": 27
+    },
+    {
+     "place": "didcot-parkway",
+     "platform": "3",
+     "arr": 43,
+     "dep": 44
+    },
+    {
+     "place": "swindon",
+     "platform": "4",
+     "arr": 61
+    }
+   ],
+   "minutes": [
+    8
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Cheltenham Spa. This train will call at Reading, Didcot Parkway and Swindon."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "didcot-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Didcot Parkway. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "swindon"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Swindon. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-didcot-parkway-4",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 9775375,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Didcot Parkway",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 9775375 (GWR: London Paddington → Oxford, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 26,
+     "dep": 27
+    },
+    {
+     "place": "didcot-parkway",
+     "platform": "3",
+     "arr": 43
+    }
+   ],
+   "minutes": [
+    32
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Didcot Parkway. This train will call at Reading and Didcot Parkway."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "didcot-parkway"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Didcot Parkway, where this train terminates. Please take all your belongings with you. Thank you for travelling with Great Western Railway."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-london-paddington-didcot-parkway-5",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 16657383,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Didcot Parkway",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 16657383 (GWR: London Paddington → Didcot Parkway, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "slough",
+     "platform": "2",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "maidenhead",
+     "platform": "1",
+     "arr": 22,
+     "dep": 23
+    },
+    {
+     "place": "twyford",
+     "platform": "1",
+     "arr": 30,
+     "dep": 31
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 35,
+     "dep": 36
+    },
+    {
+     "place": "tilehurst",
+     "platform": "2/3",
+     "arr": 41,
+     "dep": 42
+    },
+    {
+     "place": "pangbourne",
+     "platform": "1",
+     "arr": 45,
+     "dep": 45
+    },
+    {
+     "place": "goring-streatley",
+     "platform": "3",
+     "arr": 49,
+     "dep": 50
+    },
+    {
+     "place": "cholsey",
+     "platform": "3",
+     "arr": 54,
+     "dep": 55
+    },
+    {
+     "place": "didcot-parkway",
+     "platform": "3",
+     "arr": 59
+    }
+   ],
+   "minutes": [
+    31
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Didcot Parkway. This train will call at Slough, Maidenhead, Twyford, Reading, Tilehurst, Pangbourne, Goring & Streatley, Cholsey and Didcot Parkway."
+    },
+    {
+     "when": {
+      "approach": "slough"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Slough. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "maidenhead"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Maidenhead. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "twyford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Twyford. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "tilehurst"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Tilehurst. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "pangbourne"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Pangbourne. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "goring-streatley"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Goring & Streatley. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "cholsey"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Cholsey. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "didcot-parkway"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Didcot Parkway, where this train terminates. Please take all your belongings with you. Thank you for travelling with Great Western Railway."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "thameslink-semi-fast-london-paddington-ealing-broadway-8",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 7022860,
+   "service": {
+    "operator": "Thameslink",
+    "headsign": "Heathrow Terminal 4",
+    "unit": "Class 700 Desiro City",
+    "cars": 12,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 7022860 (Elizabeth line: Paddington → Heathrow Terminal 4, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "ealing-broadway",
+     "platform": "1",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    53
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Elizabeth service to Heathrow Terminal 4. This train will call at Ealing Broadway."
+    },
+    {
+     "when": {
+      "approach": "ealing-broadway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Ealing Broadway. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "thameslink-semi-fast-london-paddington-maidenhead-9",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 9845545,
+   "service": {
+    "operator": "Thameslink",
+    "headsign": "Maidenhead",
+    "unit": "Class 700 Desiro City",
+    "cars": 12,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 9845545 (Elizabeth line: Paddington → Maidenhead, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "ealing-broadway",
+     "platform": "1",
+     "arr": 6,
+     "dep": 7
+    },
+    {
+     "place": "slough",
+     "platform": "2",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "maidenhead",
+     "platform": "1",
+     "arr": 21
+    }
+   ],
+   "minutes": [
+    10
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Elizabeth service to Maidenhead. This train will call at Ealing Broadway, Slough and Maidenhead."
+    },
+    {
+     "when": {
+      "approach": "ealing-broadway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Ealing Broadway. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "slough"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Slough. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "maidenhead"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Maidenhead, where this train terminates. Please take all your belongings with you. Thank you for travelling with Thameslink."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "thameslink-semi-fast-london-paddington-reading-10",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 10969854,
+   "service": {
+    "operator": "Thameslink",
+    "headsign": "Reading",
+    "unit": "Class 700 Desiro City",
+    "cars": 12,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 10969854 (Elizabeth line: Paddington → Reading, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "ealing-broadway",
+     "platform": "1",
+     "arr": 6,
+     "dep": 7
+    },
+    {
+     "place": "slough",
+     "platform": "2",
+     "arr": 16,
+     "dep": 17
+    },
+    {
+     "place": "maidenhead",
+     "platform": "1",
+     "arr": 21,
+     "dep": 22
+    },
+    {
+     "place": "twyford",
+     "platform": "1",
+     "arr": 27,
+     "dep": 28
+    },
+    {
+     "place": "reading",
+     "platform": "7",
+     "arr": 32
+    }
+   ],
+   "minutes": [
+    4
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Elizabeth service to Reading. This train will call at Ealing Broadway, Slough, Maidenhead, Twyford and Reading."
+    },
+    {
+     "when": {
+      "approach": "ealing-broadway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Ealing Broadway. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "slough"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Slough. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "maidenhead"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Maidenhead. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "twyford"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Twyford. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at Reading, where this train terminates. Please take all your belongings with you. Thank you for travelling with Thameslink."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "thameslink-semi-fast-london-paddington-ealing-broadway-11",
+   "corridor": "london-paddington-bristol-temple-meads",
+   "path": "main",
+   "relation": 12843954,
+   "service": {
+    "operator": "Thameslink",
+    "headsign": "Heathrow Terminal 5",
+    "unit": "Class 700 Desiro City",
+    "cars": 12,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "London Paddington",
+    "note": "From OpenStreetMap's route relation 12843954 (Elizabeth line: Paddington → Heathrow Terminal 5, ref Elizabeth, operator GTS Rail Operations): who runs it (Thameslink now, from memory), where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "london-paddington",
+     "platform": "15",
+     "dep": 0
+    },
+    {
+     "place": "ealing-broadway",
+     "platform": "1",
+     "arr": 6
+    }
+   ],
+   "minutes": [
+    5
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Elizabeth service to Heathrow Terminal 5. This train will call at Ealing Broadway."
+    },
+    {
+     "when": {
+      "approach": "ealing-broadway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Ealing Broadway. Doors will open on the left side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-long-bristol-temple-meads-swindon",
+   "corridor": "bristol-temple-meads-london-paddington",
+   "path": "main",
+   "relation": 20750282,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Oxford",
+    "unit": "Class 802 IET",
+    "cars": 5,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Bristol Temple Meads",
+    "note": "From OpenStreetMap's route relation 20750282 (GWR: Bristol Temple Meads → Oxford, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "bristol-temple-meads",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "bath-spa",
+     "platform": "2",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "chippenham",
+     "platform": "2",
+     "arr": 18,
+     "dep": 19
+    },
+    {
+     "place": "swindon",
+     "platform": "1",
+     "arr": 29
+    }
+   ],
+   "minutes": [
+    2
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Oxford. This train will call at Bath Spa, Chippenham and Swindon."
+    },
+    {
+     "when": {
+      "approach": "bath-spa"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bath Spa. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "chippenham"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chippenham. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "swindon"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Swindon. Doors will open on the left side."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-long-bristol-temple-meads-london-paddington-2",
+   "corridor": "bristol-temple-meads-london-paddington",
+   "path": "main",
+   "relation": 9773637,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "London Paddington",
+    "unit": "Class 802 IET",
+    "cars": 5,
+    "kind": "intercity",
+    "lang": "en-GB",
+    "origin": "Bristol Temple Meads",
+    "note": "From OpenStreetMap's route relation 9773637 (GWR: Bristol Temple Meads → London Paddington, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "bristol-temple-meads",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "bath-spa",
+     "platform": "2",
+     "arr": 10,
+     "dep": 10
+    },
+    {
+     "place": "chippenham",
+     "platform": "2",
+     "arr": 18,
+     "dep": 19
+    },
+    {
+     "place": "swindon",
+     "platform": "1",
+     "arr": 29,
+     "dep": 30
+    },
+    {
+     "place": "didcot-parkway",
+     "platform": "4",
+     "arr": 43,
+     "dep": 44
+    },
+    {
+     "place": "reading",
+     "platform": "15",
+     "arr": 56,
+     "dep": 57
+    },
+    {
+     "place": "london-paddington",
+     "platform": "A",
+     "arr": 80
+    }
+   ],
+   "minutes": [
+    16
+   ],
+   "hours": [
+    7,
+    21
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to London Paddington. This train will call at Bath Spa, Chippenham, Swindon, Didcot Parkway, Reading and London Paddington."
+    },
+    {
+     "when": {
+      "approach": "bath-spa"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bath Spa. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "chippenham"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Chippenham. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "swindon"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Swindon. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "didcot-parkway"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Didcot Parkway. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "reading"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Reading. Doors will open on the left side."
+    },
+    {
+     "when": {
+      "approach": "london-paddington"
+     },
+     "lang": "en-GB",
+     "text": "We will shortly be arriving at London Paddington, where this train terminates. Please take all your belongings with you. Thank you for travelling with Great Western Railway."
+    }
+   ],
+   "condense": true,
+   "timesNote": "Made up but realistic, by rule: hourly (a faster train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others; its long run condensed as the sim plays it (src/sim/condense.ts: the middles of its long tunnels left out, its dull stretches hurried), so the times are the game's, shorter than the real ones. Not a published timetable."
+  },
+  {
+   "id": "great-western-railway-semi-fast-bristol-temple-meads-bath-spa-7",
+   "corridor": "bristol-temple-meads-london-paddington",
+   "path": "main",
+   "relation": 20670491,
+   "service": {
+    "operator": "Great Western Railway",
+    "headsign": "Weymouth",
+    "unit": "Class 150 Sprinter",
+    "cars": 2,
+    "kind": "regional",
+    "lang": "en-GB",
+    "origin": "Gloucester",
+    "note": "From OpenStreetMap's route relation 20670491 (GWR: Gloucester → Weymouth, operator Great Western Railway): who runs it, where it goes and which stations it stops at. The unit is by the line's type (electrified or not, regional or fast), from memory of what runs on such lines in the country, not checked for this line."
+   },
+   "calls": [
+    {
+     "place": "bristol-temple-meads",
+     "platform": "13",
+     "dep": 0
+    },
+    {
+     "place": "keynsham",
+     "platform": "2",
+     "arr": 6,
+     "dep": 6
+    },
+    {
+     "place": "bath-spa",
+     "platform": "2",
+     "arr": 13
+    }
+   ],
+   "minutes": [
+    59
+   ],
+   "hours": [
+    6,
+    23
+   ],
+   "announcements": [
+    {
+     "when": {
+      "board": true
+     },
+     "lang": "en-GB",
+     "text": "Welcome aboard this Great Western Railway service to Weymouth. This train will call at Keynsham and Bath Spa."
+    },
+    {
+     "when": {
+      "approach": "keynsham"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Keynsham. Doors will open on the right side."
+    },
+    {
+     "when": {
+      "approach": "bath-spa"
+     },
+     "lang": "en-GB",
+     "text": "The next station is Bath Spa. Doors will open on the right side."
+    }
+   ],
+   "timesNote": "Made up but realistic, by rule: hourly (a main line's stopping train), leaving at a minute past the hour picked from its name; run times from the line speeds and the unit's acceleration, with a minute at the bigger stations and half a minute at the others. Not a published timetable."
   },
   {
    "id": "ratp-4-paris-gare-du-nord-chatelet",

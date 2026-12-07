@@ -22,5 +22,1851 @@
  "region": "london",
  "country": "GB",
  "both": true,
- "tiles": "remote"
+ "tiles": "remote",
+ "fetched": "2026-12-07",
+ "owns": {
+  "tileSets": {
+   "london": "paddington-bristol"
+  },
+  "places": [
+   "london-paddington",
+   "ealing-broadway",
+   "slough",
+   "maidenhead",
+   "twyford",
+   "reading",
+   "tilehurst",
+   "pangbourne",
+   "goring-streatley",
+   "cholsey",
+   "didcot-parkway",
+   "swindon",
+   "chippenham",
+   "bath-spa",
+   "keynsham",
+   "bristol-temple-meads"
+  ],
+  "corridors": [
+   "london-paddington-bristol-temple-meads",
+   "bristol-temple-meads-london-paddington"
+  ],
+  "operators": [
+   "Great Western Railway",
+   "Thameslink"
+  ],
+  "units": [
+   "Class 802 IET",
+   "Class 150 Sprinter",
+   "Class 700 Desiro City"
+  ]
+ },
+ "relations": [
+  {
+   "id": 125414,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Penzance",
+   "from": "London Paddington",
+   "to": "Penzance",
+   "stops": [
+    [
+     51.516461,
+     -0.177434,
+     "London Paddington"
+    ],
+    [
+     51.459165,
+     -0.974243,
+     "Reading"
+    ]
+   ]
+  },
+  {
+   "id": 166378,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Cardiff Central → London Paddington",
+   "from": "Cardiff Central",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.565721,
+     -1.785353,
+     "Swindon"
+    ],
+    [
+     51.459148,
+     -0.971429,
+     "Reading"
+    ],
+    [
+     51.516563,
+     -0.177265,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 167583,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Cardiff Central → Portsmouth Harbour",
+   "from": "Cardiff Central",
+   "to": "Portsmouth Harbour",
+   "stops": [
+    [
+     51.449891,
+     -2.579783,
+     "Bristol Temple Meads"
+    ],
+    [
+     51.377634,
+     -2.356745,
+     "Bath Spa"
+    ]
+   ]
+  },
+  {
+   "id": 183757,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Bristol Temple Meads",
+   "from": "London Paddington",
+   "to": "Bristol Temple Meads",
+   "stops": [
+    [
+     51.516485,
+     -0.1774,
+     "London Paddington"
+    ],
+    [
+     51.459409,
+     -0.974292,
+     "Reading"
+    ],
+    [
+     51.611089,
+     -1.242633,
+     "Didcot Parkway"
+    ],
+    [
+     51.565638,
+     -1.785318,
+     "Swindon"
+    ],
+    [
+     51.462343,
+     -2.1158,
+     "Chippenham"
+    ],
+    [
+     51.377618,
+     -2.356544,
+     "Bath Spa"
+    ],
+    [
+     51.449072,
+     -2.579529,
+     "Bristol Temple Meads"
+    ]
+   ]
+  },
+  {
+   "id": 2832312,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Swansea",
+   "from": "London Paddington",
+   "to": "Swansea",
+   "stops": [
+    [
+     51.516485,
+     -0.1774,
+     "London Paddington"
+    ],
+    [
+     51.459409,
+     -0.974292,
+     "Reading"
+    ],
+    [
+     51.565638,
+     -1.785318,
+     "Swindon"
+    ]
+   ]
+  },
+  {
+   "id": 6375986,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Heathrow Terminal 4 → Paddington",
+   "ref": "Elizabeth",
+   "from": "Heathrow Terminal 4",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.502921,
+     -0.417267,
+     "Hayes & Harlington"
+    ],
+    [
+     51.506364,
+     -0.3763,
+     "Southall"
+    ],
+    [
+     51.511929,
+     -0.337757,
+     "Hanwell"
+    ],
+    [
+     51.513595,
+     -0.320049,
+     "West Ealing"
+    ],
+    [
+     51.514901,
+     -0.299355,
+     "Ealing Broadway"
+    ],
+    [
+     51.517236,
+     -0.266896,
+     "Acton Main Line"
+    ],
+    [
+     51.516771,
+     -0.176216,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 7022860,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Paddington → Heathrow Terminal 4",
+   "ref": "Elizabeth",
+   "from": "London Paddington",
+   "to": "Heathrow Terminal 4",
+   "stops": [
+    [
+     51.516771,
+     -0.176216,
+     "London Paddington"
+    ],
+    [
+     51.51678,
+     -0.268818,
+     "Acton Main Line"
+    ],
+    [
+     51.514788,
+     -0.30135,
+     "Ealing Broadway"
+    ],
+    [
+     51.513407,
+     -0.321835,
+     "West Ealing"
+    ],
+    [
+     51.511645,
+     -0.339688,
+     "Hanwell"
+    ],
+    [
+     51.506012,
+     -0.378361,
+     "Southall"
+    ],
+    [
+     51.503021,
+     -0.420346,
+     "Hayes & Harlington"
+    ]
+   ]
+  },
+  {
+   "id": 9773637,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Bristol Temple Meads → London Paddington",
+   "from": "Bristol Temple Meads",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.449185,
+     -2.579711,
+     "Bristol Temple Meads"
+    ],
+    [
+     51.377634,
+     -2.356745,
+     "Bath Spa"
+    ],
+    [
+     51.462867,
+     -2.114788,
+     "Chippenham"
+    ],
+    [
+     51.565721,
+     -1.785353,
+     "Swindon"
+    ],
+    [
+     51.611078,
+     -1.242475,
+     "Didcot Parkway"
+    ],
+    [
+     51.459148,
+     -0.971429,
+     "Reading"
+    ],
+    [
+     51.516485,
+     -0.1774,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 9773638,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Swansea → London Paddington",
+   "from": "Swansea",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.565908,
+     -1.785526,
+     "Swindon"
+    ],
+    [
+     51.459148,
+     -0.971429,
+     "Reading"
+    ],
+    [
+     51.516563,
+     -0.177265,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 9773909,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Cardiff Central",
+   "from": "London Paddington",
+   "to": "Cardiff Central",
+   "stops": [
+    [
+     51.516563,
+     -0.177265,
+     "London Paddington"
+    ],
+    [
+     51.459409,
+     -0.974292,
+     "Reading"
+    ],
+    [
+     51.565638,
+     -1.785318,
+     "Swindon"
+    ]
+   ]
+  },
+  {
+   "id": 9774000,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Penzance → London Paddington",
+   "from": "Penzance",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.45929,
+     -0.97151,
+     "Reading"
+    ],
+    [
+     51.516461,
+     -0.177434,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 9774001,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Frome",
+   "from": "London Paddington",
+   "to": "Frome",
+   "stops": [
+    [
+     51.516634,
+     -0.177129,
+     "London Paddington"
+    ],
+    [
+     51.475111,
+     -0.863701,
+     "Twyford"
+    ],
+    [
+     51.459165,
+     -0.974243,
+     "Reading"
+    ]
+   ]
+  },
+  {
+   "id": 9774892,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Frome → London Paddington",
+   "from": "Frome",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.45929,
+     -0.97151,
+     "Reading"
+    ],
+    [
+     51.475463,
+     -0.862673,
+     "Twyford"
+    ],
+    [
+     51.516634,
+     -0.177129,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 9775374,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Oxford → London Paddington",
+   "from": "Oxford",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.459148,
+     -0.971429,
+     "Reading"
+    ],
+    [
+     51.516563,
+     -0.177265,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 9775375,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Oxford",
+   "from": "London Paddington",
+   "to": "Oxford",
+   "stops": [
+    [
+     51.516563,
+     -0.177265,
+     "London Paddington"
+    ],
+    [
+     51.459409,
+     -0.974292,
+     "Reading"
+    ],
+    [
+     51.611169,
+     -1.242301,
+     "Didcot Parkway"
+    ]
+   ]
+  },
+  {
+   "id": 9786302,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Hereford → London Paddington",
+   "from": "Hereford",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.459148,
+     -0.971429,
+     "Reading"
+    ],
+    [
+     51.516563,
+     -0.177265,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 9786303,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Hereford",
+   "from": "London Paddington",
+   "to": "Hereford",
+   "stops": [
+    [
+     51.516563,
+     -0.177265,
+     "London Paddington"
+    ],
+    [
+     51.51231,
+     -0.593339,
+     "Slough"
+    ],
+    [
+     51.459409,
+     -0.974292,
+     "Reading"
+    ]
+   ]
+  },
+  {
+   "id": 9786304,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Great Malvern → London Paddington",
+   "from": "Great Malvern",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.459148,
+     -0.971429,
+     "Reading"
+    ],
+    [
+     51.5119,
+     -0.590601,
+     "Slough"
+    ],
+    [
+     51.516563,
+     -0.177265,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 9786305,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Great Malvern",
+   "from": "London Paddington",
+   "to": "Great Malvern",
+   "stops": [
+    [
+     51.516563,
+     -0.177265,
+     "London Paddington"
+    ],
+    [
+     51.51231,
+     -0.593339,
+     "Slough"
+    ],
+    [
+     51.459409,
+     -0.974292,
+     "Reading"
+    ]
+   ]
+  },
+  {
+   "id": 9845544,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Maidenhead → Paddington",
+   "ref": "Elizabeth",
+   "from": "Maidenhead",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.518657,
+     -0.721614,
+     "Maidenhead"
+    ],
+    [
+     51.523371,
+     -0.646103,
+     "Burnham"
+    ],
+    [
+     51.512016,
+     -0.590236,
+     "Slough"
+    ],
+    [
+     51.507877,
+     -0.539998,
+     "Langley"
+    ],
+    [
+     51.508748,
+     -0.505864,
+     "Iver"
+    ],
+    [
+     51.509812,
+     -0.471021,
+     "West Drayton"
+    ],
+    [
+     51.502921,
+     -0.417267,
+     "Hayes & Harlington"
+    ],
+    [
+     51.506364,
+     -0.3763,
+     "Southall"
+    ],
+    [
+     51.514901,
+     -0.299355,
+     "Ealing Broadway"
+    ],
+    [
+     51.516792,
+     -0.176191,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 9845545,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Paddington → Maidenhead",
+   "ref": "Elizabeth",
+   "from": "London Paddington",
+   "to": "Maidenhead",
+   "stops": [
+    [
+     51.516792,
+     -0.176191,
+     "London Paddington"
+    ],
+    [
+     51.514788,
+     -0.30135,
+     "Ealing Broadway"
+    ],
+    [
+     51.506012,
+     -0.378361,
+     "Southall"
+    ],
+    [
+     51.503021,
+     -0.420346,
+     "Hayes & Harlington"
+    ],
+    [
+     51.509838,
+     -0.471993,
+     "West Drayton"
+    ],
+    [
+     51.508549,
+     -0.507961,
+     "Iver"
+    ],
+    [
+     51.507905,
+     -0.542072,
+     "Langley"
+    ],
+    [
+     51.51233,
+     -0.5924,
+     "Slough"
+    ],
+    [
+     51.523437,
+     -0.648297,
+     "Burnham"
+    ],
+    [
+     51.518284,
+     -0.723626,
+     "Maidenhead"
+    ]
+   ]
+  },
+  {
+   "id": 10969853,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Reading → Paddington",
+   "ref": "Elizabeth",
+   "from": "Reading",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.459759,
+     -0.974334,
+     "Reading"
+    ],
+    [
+     51.475823,
+     -0.86212,
+     "Twyford"
+    ],
+    [
+     51.518657,
+     -0.721614,
+     "Maidenhead"
+    ],
+    [
+     51.523553,
+     -0.680512,
+     "Taplow"
+    ],
+    [
+     51.523371,
+     -0.646103,
+     "Burnham"
+    ],
+    [
+     51.512016,
+     -0.590236,
+     "Slough"
+    ],
+    [
+     51.507877,
+     -0.539998,
+     "Langley"
+    ],
+    [
+     51.509812,
+     -0.471021,
+     "West Drayton"
+    ],
+    [
+     51.502921,
+     -0.417267,
+     "Hayes & Harlington"
+    ],
+    [
+     51.506364,
+     -0.3763,
+     "Southall"
+    ],
+    [
+     51.514901,
+     -0.299355,
+     "Ealing Broadway"
+    ],
+    [
+     51.516792,
+     -0.176191,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 10969854,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Paddington → Reading",
+   "ref": "Elizabeth",
+   "from": "London Paddington",
+   "to": "Reading",
+   "stops": [
+    [
+     51.516792,
+     -0.176191,
+     "London Paddington"
+    ],
+    [
+     51.514788,
+     -0.30135,
+     "Ealing Broadway"
+    ],
+    [
+     51.506012,
+     -0.378361,
+     "Southall"
+    ],
+    [
+     51.503021,
+     -0.420346,
+     "Hayes & Harlington"
+    ],
+    [
+     51.509838,
+     -0.471993,
+     "West Drayton"
+    ],
+    [
+     51.507905,
+     -0.542072,
+     "Langley"
+    ],
+    [
+     51.51233,
+     -0.5924,
+     "Slough"
+    ],
+    [
+     51.523437,
+     -0.648297,
+     "Burnham"
+    ],
+    [
+     51.523288,
+     -0.682897,
+     "Taplow"
+    ],
+    [
+     51.518284,
+     -0.723626,
+     "Maidenhead"
+    ],
+    [
+     51.47524,
+     -0.863775,
+     "Twyford"
+    ],
+    [
+     51.459759,
+     -0.974334,
+     "Reading"
+    ]
+   ]
+  },
+  {
+   "id": 12843954,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Paddington → Heathrow Terminal 5",
+   "ref": "Elizabeth",
+   "from": "London Paddington",
+   "to": "Heathrow Terminal 5",
+   "stops": [
+    [
+     51.516771,
+     -0.176216,
+     "London Paddington"
+    ],
+    [
+     51.514788,
+     -0.30135,
+     "Ealing Broadway"
+    ],
+    [
+     51.513407,
+     -0.321835,
+     "West Ealing"
+    ],
+    [
+     51.503021,
+     -0.420346,
+     "Hayes & Harlington"
+    ]
+   ]
+  },
+  {
+   "id": 12843955,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Heathrow Terminal 5 → Paddington",
+   "ref": "Elizabeth",
+   "from": "Heathrow Terminal 5",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.502921,
+     -0.417267,
+     "Hayes & Harlington"
+    ],
+    [
+     51.513595,
+     -0.320049,
+     "West Ealing"
+    ],
+    [
+     51.514901,
+     -0.299355,
+     "Ealing Broadway"
+    ],
+    [
+     51.516771,
+     -0.176216,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 14773905,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Heathrow Terminal 5 → Shenfield",
+   "ref": "Elizabeth",
+   "from": "Heathrow Terminal 5",
+   "to": "Shenfield",
+   "stops": [
+    [
+     51.502921,
+     -0.417267,
+     "Hayes & Harlington"
+    ],
+    [
+     51.513595,
+     -0.320049,
+     "West Ealing"
+    ],
+    [
+     51.514901,
+     -0.299355,
+     "Ealing Broadway"
+    ],
+    [
+     51.515862,
+     -0.177169,
+     "Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 14773906,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Abbey Wood → Heathrow Terminal 4",
+   "ref": "Elizabeth",
+   "from": "Abbey Wood",
+   "to": "Heathrow Terminal 4",
+   "stops": [
+    [
+     51.51681,
+     -0.178813,
+     "Paddington"
+    ],
+    [
+     51.51678,
+     -0.268818,
+     "Acton Main Line"
+    ],
+    [
+     51.514788,
+     -0.30135,
+     "Ealing Broadway"
+    ],
+    [
+     51.513407,
+     -0.321835,
+     "West Ealing"
+    ],
+    [
+     51.511645,
+     -0.339688,
+     "Hanwell"
+    ],
+    [
+     51.506012,
+     -0.378361,
+     "Southall"
+    ],
+    [
+     51.503021,
+     -0.420346,
+     "Hayes & Harlington"
+    ]
+   ]
+  },
+  {
+   "id": 14773907,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Shenfield → Heathrow Terminal 5",
+   "ref": "Elizabeth",
+   "from": "Shenfield",
+   "to": "Heathrow Terminal 5",
+   "stops": [
+    [
+     51.51681,
+     -0.178813,
+     "Paddington"
+    ],
+    [
+     51.514788,
+     -0.30135,
+     "Ealing Broadway"
+    ],
+    [
+     51.513407,
+     -0.321835,
+     "West Ealing"
+    ],
+    [
+     51.503021,
+     -0.420346,
+     "Hayes & Harlington"
+    ]
+   ]
+  },
+  {
+   "id": 14773908,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Heathrow Terminal 4 → Abbey Wood",
+   "ref": "Elizabeth",
+   "from": "Heathrow Terminal 4",
+   "to": "Abbey Wood",
+   "stops": [
+    [
+     51.502921,
+     -0.417267,
+     "Hayes & Harlington"
+    ],
+    [
+     51.506364,
+     -0.3763,
+     "Southall"
+    ],
+    [
+     51.511929,
+     -0.337757,
+     "Hanwell"
+    ],
+    [
+     51.513595,
+     -0.320049,
+     "West Ealing"
+    ],
+    [
+     51.514901,
+     -0.299355,
+     "Ealing Broadway"
+    ],
+    [
+     51.517236,
+     -0.266896,
+     "Acton Main Line"
+    ],
+    [
+     51.515862,
+     -0.177169,
+     "Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 14773909,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Maidenhead → Abbey Wood",
+   "ref": "Elizabeth",
+   "from": "Maidenhead",
+   "to": "Abbey Wood",
+   "stops": [
+    [
+     51.518657,
+     -0.721614,
+     "Maidenhead"
+    ],
+    [
+     51.523371,
+     -0.646103,
+     "Burnham"
+    ],
+    [
+     51.512016,
+     -0.590236,
+     "Slough"
+    ],
+    [
+     51.507877,
+     -0.539998,
+     "Langley"
+    ],
+    [
+     51.508748,
+     -0.505864,
+     "Iver"
+    ],
+    [
+     51.509812,
+     -0.471021,
+     "West Drayton"
+    ],
+    [
+     51.502921,
+     -0.417267,
+     "Hayes & Harlington"
+    ],
+    [
+     51.506364,
+     -0.3763,
+     "Southall"
+    ],
+    [
+     51.514901,
+     -0.299355,
+     "Ealing Broadway"
+    ],
+    [
+     51.515862,
+     -0.177169,
+     "Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 14773910,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Abbey Wood → Maidenhead",
+   "ref": "Elizabeth",
+   "from": "Abbey Wood",
+   "to": "Maidenhead",
+   "stops": [
+    [
+     51.51681,
+     -0.178813,
+     "Paddington"
+    ],
+    [
+     51.514788,
+     -0.30135,
+     "Ealing Broadway"
+    ],
+    [
+     51.506012,
+     -0.378361,
+     "Southall"
+    ],
+    [
+     51.503021,
+     -0.420346,
+     "Hayes & Harlington"
+    ],
+    [
+     51.509838,
+     -0.471993,
+     "West Drayton"
+    ],
+    [
+     51.508549,
+     -0.507961,
+     "Iver"
+    ],
+    [
+     51.507905,
+     -0.542072,
+     "Langley"
+    ],
+    [
+     51.51233,
+     -0.5924,
+     "Slough"
+    ],
+    [
+     51.523437,
+     -0.648297,
+     "Burnham"
+    ],
+    [
+     51.518284,
+     -0.723626,
+     "Maidenhead"
+    ]
+   ]
+  },
+  {
+   "id": 14773911,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Reading → Abbey Wood",
+   "ref": "Elizabeth",
+   "from": "Reading",
+   "to": "Abbey Wood",
+   "stops": [
+    [
+     51.459759,
+     -0.974334,
+     "Reading"
+    ],
+    [
+     51.475823,
+     -0.86212,
+     "Twyford"
+    ],
+    [
+     51.518657,
+     -0.721614,
+     "Maidenhead"
+    ],
+    [
+     51.523553,
+     -0.680512,
+     "Taplow"
+    ],
+    [
+     51.523371,
+     -0.646103,
+     "Burnham"
+    ],
+    [
+     51.512016,
+     -0.590236,
+     "Slough"
+    ],
+    [
+     51.507877,
+     -0.539998,
+     "Langley"
+    ],
+    [
+     51.509812,
+     -0.471021,
+     "West Drayton"
+    ],
+    [
+     51.502921,
+     -0.417267,
+     "Hayes & Harlington"
+    ],
+    [
+     51.506364,
+     -0.3763,
+     "Southall"
+    ],
+    [
+     51.514901,
+     -0.299355,
+     "Ealing Broadway"
+    ],
+    [
+     51.515862,
+     -0.177169,
+     "Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 14773912,
+   "kind": "regional",
+   "operator": "Thameslink",
+   "name": "Elizabeth line: Abbey Wood → Reading",
+   "ref": "Elizabeth",
+   "from": "Abbey Wood",
+   "to": "Reading",
+   "stops": [
+    [
+     51.51681,
+     -0.178813,
+     "Paddington"
+    ],
+    [
+     51.514788,
+     -0.30135,
+     "Ealing Broadway"
+    ],
+    [
+     51.506012,
+     -0.378361,
+     "Southall"
+    ],
+    [
+     51.503021,
+     -0.420346,
+     "Hayes & Harlington"
+    ],
+    [
+     51.509838,
+     -0.471993,
+     "West Drayton"
+    ],
+    [
+     51.507905,
+     -0.542072,
+     "Langley"
+    ],
+    [
+     51.51233,
+     -0.5924,
+     "Slough"
+    ],
+    [
+     51.523437,
+     -0.648297,
+     "Burnham"
+    ],
+    [
+     51.523288,
+     -0.682897,
+     "Taplow"
+    ],
+    [
+     51.518284,
+     -0.723626,
+     "Maidenhead"
+    ],
+    [
+     51.47524,
+     -0.863775,
+     "Twyford"
+    ],
+    [
+     51.459759,
+     -0.974334,
+     "Reading"
+    ]
+   ]
+  },
+  {
+   "id": 16657382,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Didcot Parkway → London Paddington",
+   "from": "Didcot Parkway",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.611195,
+     -1.242268,
+     "Didcot Parkway"
+    ],
+    [
+     51.570322,
+     -1.158402,
+     "Cholsey"
+    ],
+    [
+     51.521356,
+     -1.132997,
+     "Goring & Streatley"
+    ],
+    [
+     51.485352,
+     -1.090219,
+     "Pangbourne"
+    ],
+    [
+     51.47177,
+     -1.029692,
+     "Tilehurst"
+    ],
+    [
+     51.459882,
+     -0.974226,
+     "Reading"
+    ],
+    [
+     51.475823,
+     -0.86212,
+     "Twyford"
+    ],
+    [
+     51.518657,
+     -0.721614,
+     "Maidenhead"
+    ],
+    [
+     51.512016,
+     -0.590236,
+     "Slough"
+    ],
+    [
+     51.516771,
+     -0.176216,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 16657383,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Didcot Parkway",
+   "from": "London Paddington",
+   "to": "Didcot Parkway",
+   "stops": [
+    [
+     51.516792,
+     -0.176191,
+     "London Paddington"
+    ],
+    [
+     51.51233,
+     -0.5924,
+     "Slough"
+    ],
+    [
+     51.518284,
+     -0.723626,
+     "Maidenhead"
+    ],
+    [
+     51.47524,
+     -0.863775,
+     "Twyford"
+    ],
+    [
+     51.45973,
+     -0.974343,
+     "Reading"
+    ],
+    [
+     51.471616,
+     -1.029467,
+     "Tilehurst"
+    ],
+    [
+     51.485328,
+     -1.090256,
+     "Pangbourne"
+    ],
+    [
+     51.521418,
+     -1.133069,
+     "Goring & Streatley"
+    ],
+    [
+     51.57042,
+     -1.158594,
+     "Cholsey"
+    ],
+    [
+     51.611195,
+     -1.242268,
+     "Didcot Parkway"
+    ]
+   ]
+  },
+  {
+   "id": 18476201,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Cheltenham Spa → London Paddington",
+   "from": "Cheltenham Spa",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.565908,
+     -1.785526,
+     "Swindon"
+    ],
+    [
+     51.611078,
+     -1.242475,
+     "Didcot Parkway"
+    ],
+    [
+     51.459148,
+     -0.971429,
+     "Reading"
+    ],
+    [
+     51.516485,
+     -0.1774,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 18476203,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Cheltenham Spa",
+   "from": "London Paddington",
+   "to": "Cheltenham Spa",
+   "stops": [
+    [
+     51.516485,
+     -0.1774,
+     "London Paddington"
+    ],
+    [
+     51.459409,
+     -0.974292,
+     "Reading"
+    ],
+    [
+     51.611089,
+     -1.242633,
+     "Didcot Parkway"
+    ],
+    [
+     51.565721,
+     -1.785353,
+     "Swindon"
+    ]
+   ]
+  },
+  {
+   "id": 20293456,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Carmarthen",
+   "from": "London Paddington",
+   "to": "Carmarthen",
+   "stops": [
+    [
+     51.516485,
+     -0.1774,
+     "London Paddington"
+    ],
+    [
+     51.459409,
+     -0.974292,
+     "Reading"
+    ],
+    [
+     51.565638,
+     -1.785318,
+     "Swindon"
+    ]
+   ]
+  },
+  {
+   "id": 20293457,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Carmarthen → London Paddington",
+   "from": "Carmarthen",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.565908,
+     -1.785526,
+     "Swindon"
+    ],
+    [
+     51.459148,
+     -0.971429,
+     "Reading"
+    ],
+    [
+     51.516563,
+     -0.177265,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 20302095,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Swindon → Westbury",
+   "from": "Swindon",
+   "to": "Westbury",
+   "stops": [
+    [
+     51.565238,
+     -1.78715,
+     "Swindon"
+    ],
+    [
+     51.462343,
+     -2.1158,
+     "Chippenham"
+    ]
+   ]
+  },
+  {
+   "id": 20302096,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Westbury → Swindon",
+   "from": "Westbury",
+   "to": "Swindon",
+   "stops": [
+    [
+     51.462343,
+     -2.1158,
+     "Chippenham"
+    ],
+    [
+     51.565238,
+     -1.78715,
+     "Swindon"
+    ]
+   ]
+  },
+  {
+   "id": 20670490,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Weymouth → Gloucester",
+   "from": "Weymouth",
+   "to": "Gloucester",
+   "stops": [
+    [
+     51.377618,
+     -2.356544,
+     "Bath Spa"
+    ],
+    [
+     51.37919,
+     -2.380116,
+     "Oldfield Park"
+    ],
+    [
+     51.418204,
+     -2.49626,
+     "Keynsham"
+    ],
+    [
+     51.449185,
+     -2.579711,
+     "Bristol Temple Meads"
+    ]
+   ]
+  },
+  {
+   "id": 20670491,
+   "kind": "regional",
+   "operator": "Great Western Railway",
+   "name": "GWR: Gloucester → Weymouth",
+   "from": "Gloucester",
+   "to": "Weymouth",
+   "stops": [
+    [
+     51.449185,
+     -2.579711,
+     "Bristol Temple Meads"
+    ],
+    [
+     51.41818,
+     -2.496094,
+     "Keynsham"
+    ],
+    [
+     51.379219,
+     -2.380107,
+     "Oldfield Park"
+    ],
+    [
+     51.377634,
+     -2.356745,
+     "Bath Spa"
+    ]
+   ]
+  },
+  {
+   "id": 20674292,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Weston-super-Mare → London Paddington",
+   "from": "Weston-super-Mare",
+   "to": "London Paddington",
+   "stops": [
+    [
+     51.449542,
+     -2.579682,
+     "Bristol Temple Meads"
+    ],
+    [
+     51.377634,
+     -2.356745,
+     "Bath Spa"
+    ],
+    [
+     51.462867,
+     -2.114788,
+     "Chippenham"
+    ],
+    [
+     51.565721,
+     -1.785353,
+     "Swindon"
+    ],
+    [
+     51.459148,
+     -0.971429,
+     "Reading"
+    ],
+    [
+     51.516485,
+     -0.1774,
+     "London Paddington"
+    ]
+   ]
+  },
+  {
+   "id": 20674293,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: London Paddington → Weston-super-Mare",
+   "from": "London Paddington",
+   "to": "Weston-super-Mare",
+   "stops": [
+    [
+     51.516485,
+     -0.1774,
+     "London Paddington"
+    ],
+    [
+     51.459409,
+     -0.974292,
+     "Reading"
+    ],
+    [
+     51.565638,
+     -1.785318,
+     "Swindon"
+    ],
+    [
+     51.462343,
+     -2.1158,
+     "Chippenham"
+    ],
+    [
+     51.377618,
+     -2.356544,
+     "Bath Spa"
+    ],
+    [
+     51.449072,
+     -2.579529,
+     "Bristol Temple Meads"
+    ]
+   ]
+  },
+  {
+   "id": 20750281,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Oxford → Bristol Temple Meads",
+   "from": "Oxford",
+   "to": "Bristol Temple Meads",
+   "stops": [
+    [
+     51.565638,
+     -1.785318,
+     "Swindon"
+    ],
+    [
+     51.462343,
+     -2.1158,
+     "Chippenham"
+    ],
+    [
+     51.377618,
+     -2.356544,
+     "Bath Spa"
+    ],
+    [
+     51.44987,
+     -2.579738,
+     "Bristol Temple Meads"
+    ]
+   ]
+  },
+  {
+   "id": 20750282,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Bristol Temple Meads → Oxford",
+   "from": "Bristol Temple Meads",
+   "to": "Oxford",
+   "stops": [
+    [
+     51.449891,
+     -2.579783,
+     "Bristol Temple Meads"
+    ],
+    [
+     51.377634,
+     -2.356745,
+     "Bath Spa"
+    ],
+    [
+     51.462867,
+     -2.114788,
+     "Chippenham"
+    ],
+    [
+     51.565908,
+     -1.785526,
+     "Swindon"
+    ]
+   ]
+  },
+  {
+   "id": 21112098,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Portsmouth Harbour → Cardiff Central",
+   "from": "Portsmouth Harbour",
+   "to": "Cardiff Central",
+   "stops": [
+    [
+     51.377618,
+     -2.356544,
+     "Bath Spa"
+    ],
+    [
+     51.449072,
+     -2.579529,
+     "Bristol Temple Meads"
+    ]
+   ]
+  },
+  {
+   "id": 22544759,
+   "kind": "long",
+   "operator": "Great Western Railway",
+   "name": "GWR: Gloucester → Southampton Central",
+   "from": "Gloucester",
+   "to": "Southampton Central",
+   "stops": [
+    [
+     51.565238,
+     -1.78715,
+     "Swindon"
+    ],
+    [
+     51.462343,
+     -2.1158,
+     "Chippenham"
+    ]
+   ]
+  }
+ ],
+ "kept": {
+  "london-paddington-bristol-temple-meads": [
+   [
+    0,
+    190425.57770543118
+   ]
+  ],
+  "bristol-temple-meads-london-paddington": [
+   [
+    0,
+    190548.93368208106
+   ]
+  ]
+ },
+ "sizes": {
+  "fine": 1541,
+  "world": 494,
+  "bytes": 19214681,
+  "gzip": 8492323
+ },
+ "tileBase": "https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles/paddington-bristol"
 }
