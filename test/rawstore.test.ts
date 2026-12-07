@@ -26,6 +26,8 @@ test('keys by source, version and tile; unmirrored folders have none', () => {
   assert.equal(rs.storeKey('canopy-manchester/3_-5.u8.gz').key, 'raw/meta-wri-chm-squares/v1/canopy-manchester/3_-5.u8.gz.gz');
   assert.equal(rs.storeKey('canopy/0313131.head').key, 'raw/meta-wri-chm/v1/0313131.head.gz');
   assert.equal(rs.storeKey('osm-channel-extract/3_4~ab12cd34.opl').source.id, 'osm');
+  // (the store refuses a ~ in a key: an extract's square cut has its ~ as a !)
+  assert.equal(rs.storeKey('osm-channel-extract/3_4~ab12cd34.opl').key, 'raw/osm/v1/osm-channel-extract/3_4!ab12cd34.opl.gz');
   assert.equal(rs.storeKey('copernicus/Copernicus_DSM_COG_10_N53_00_W003_00_DEM.tif'), null);
   assert.equal(rs.storeKey('pbf/france-latest.osm.pbf'), null);
   assert.equal(rs.storeKey('dtm'), null);
