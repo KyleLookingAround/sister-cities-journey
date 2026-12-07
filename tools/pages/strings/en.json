@@ -107,5 +107,6 @@
  "support": "Support the game",
  "credits": "Track, stations and sights © OpenStreetMap contributors, ODbL (the facts on this page are shared under the same licence). Heights: Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA, and Environment Agency LIDAR, Open Government Licence. Times are the usual pattern, made by rule, not a live timetable.",
  "countryIn": {},
- "highestAtStart": "Its highest point is {h} above sea level, at {from}; its lowest {l}."
+ "highestAtStart": "Its highest point is {h} above sea level, at {from}; its lowest {l}.",
+ "timesEstimated": "The time is estimated from the line speeds: the game's own timetable plays the long stretches shorter."
 }

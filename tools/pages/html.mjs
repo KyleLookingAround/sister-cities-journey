@@ -132,7 +132,7 @@ ${f.structures.length ? `<h2>${esc(L.t('hStructures'))}</h2><ul class="plain">${
 ${f.profile ? `<h2>${esc(L.t('hProfile'))}</h2>${profileSvg(f, L)}<p class="note">${esc(L.t('profileNote', { source: f.profile.source || 'Copernicus DEM' }))}</p>` : ''}
 <h2>${esc(L.t('hSun'))}</h2>${sunTable(f, L)}
 <h2>${esc(L.t('hStops'))}</h2><ol class="sights">${f.stops.map(s => `<li><a href="${go(`stations/${esc(s.id)}/`)}">${esc(s.name)}</a> <span class="km">${s.km !== null ? L.km(s.km) : ''} · ${s.minutes} ${esc(L.t('min'))}</span></li>`).join('')}</ol>
-<p class="note">${esc(L.t('timesNote'))}${f.notes.unit ? ' ' + esc(L.t('unitNote')) : ''}</p>
+<p class="note">${esc(L.t(f.minutesEstimated ? 'timesEstimated' : 'timesNote'))}${f.notes.unit ? ' ' + esc(L.t('unitNote')) : ''}</p>
 ${rel.length ? `<h2>${esc(L.t('hMore'))}</h2><ul class="plain">${rel.map(r => `<li><a href="${go(`journeys/${esc(r.slug)}/`)}">${esc(L.t('journeyLink', { from: r.fromName, to: r.toName }))}</a></li>`).join('')}</ul>` : ''}
 <p><a href="${go(`lines/${esc(f.corridor)}/`)}">${esc(L.t('lineLink', { line: lineName(L, f.line) }))}</a> · <a href="${go(`countries/${esc(f.country.toLowerCase())}/`)}">${esc(L.t('countryLink', { country: L.countryIn(f.country) }))}</a></p>`;
   const station = id => ({ '@type': 'TrainStation', name: id === f.from ? f.fromName : f.toName });

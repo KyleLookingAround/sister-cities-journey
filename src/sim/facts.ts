@@ -8,7 +8,9 @@
 import { Track, sideOf } from './route.ts';
 import { toXZ } from './geo.ts';
 import { sunAt } from './sun.ts';
-import { utcOffset } from './zones.ts';
+import { utcOffset, countryName } from './zones.ts';
+/** A country's name in a sentence ("the United Kingdom", "France"). */
+const countryWord = (cc: string): string => countryName(cc);
 import { hash, matchFor, snippetsFor, type Context, type Packs } from './packs.ts';
 import { waysOf } from './connections.ts';
 import type { FeatureDef, LatLon, RailLegDef, RouteDef } from './types.ts';
@@ -22,13 +24,13 @@ export interface SunCell { date: string; hour: number; side: 'left' | 'right' | 
 export interface JourneySummary {
   from: string; to: string; fromName: string; toName: string; country: string; lang: string;
   stops: { id: string; name: string; km: number; minutes: number; platform: string | null }[];
-  distanceKm: number; minutes: number; operator: string | null; unit: string | null; kind: string | null; topSpeedMph: number | null;
+  distanceKm: number; minutes: number; /** The minutes are an estimate from the line speeds: the timetable's are condensed (src/sim/condense.ts). */ minutesEstimated?: boolean; operator: string | null; unit: string | null; kind: string | null; topSpeedMph: number | null;
   sights: Sight[]; structures: Structure[];
   profile: { points: [number, number][]; source: string } | null; highest: [number, number] | null; lowest: [number, number] | null;
   sun: SunCell[]; sunAtStart: SunCell['side'] | null;
 }
 /** One thing worth knowing, for the loading screen: a short heading and a line, how interesting it is, and where it's from. */
-export interface Fact { kind: 'side' | 'sight' | 'structure' | 'highest' | 'place' | 'length' | 'speed' | 'train' | 'sun' | 'weather' | 'culture'; name: string; text: string; weight: number; source: string }
+export interface Fact { kind: 'side' | 'sight' | 'structure' | 'highest' | 'place' | 'length' | 'speed' | 'train' | 'sun' | 'weather' | 'culture' | 'border'; name: string; text: string; weight: number; source: string }
 
 /** A place's country (ISO code) from its language tag (en-GB is GB): the network keeps no other. */
 export const countryOfLang = (lang?: string): string => (lang ?? 'en-GB').split('-')[1] ?? 'GB';
@@ -48,7 +50,7 @@ export function summarise(route: RouteDef, places: Record<string, FactPlace>, pr
   const callsOf = (l: RailLegDef) => { const i = Math.max(0, l.calls.findIndex(c => c.place === l.from)), j = l.calls.findIndex((c, k) => k > i && c.place === l.to); return l.calls.slice(i, j < 0 ? undefined : j + 1); };
   const t0 = minutesOf(callsOf(first)[0]?.dep) ?? 0;
   const stops: JourneySummary['stops'] = [], sights: Sight[] = [], structures: Structure[] = [], prof: [number, number][] = [];
-  let kmBase = 0, profileSource = '', top = 0;
+  let kmBase = 0, profileSource = '', top = 0, condensed = false, estimate = 0;
   for (const leg of legs) {
     const calls = callsOf(leg);
     const origin: LatLon = { lat: leg.track[0]![0], lon: leg.track[0]![1] }, track = new Track(leg.track, origin);
@@ -82,6 +84,13 @@ export function summarise(route: RouteDef, places: Record<string, FactPlace>, pr
     const p = leg.profile?.length ? { points: leg.profile, source: '' } : profileOf?.(leg) ?? null;
     if (p) { profileSource ||= p.source; for (const [s, h] of p.points) if (s >= s0 - 1 && s <= s1 + 1) prof.push([km(s), Math.round(h * 10) / 10]); }
     for (const [, mph] of leg.speeds) top = Math.max(top, mph);
+    // a condensed leg's times play its dull stretches shorter (src/sim/condense.ts): the real run estimated instead, from the
+    // line speeds (at nine tenths of each) and a minute a stop
+    if (leg.condense) {
+      condensed = true; let t = 0;
+      for (let i = 0; i < leg.speeds.length; i++) { const [a, mph] = leg.speeds[i]!, b = leg.speeds[i + 1]?.[0] ?? track.length; const lo = Math.max(a, s0), hi = Math.min(b, s1); if (hi > lo) t += (hi - lo) / (Math.max(15, mph) * 0.44704 * 0.9) / 60; }
+      estimate += t + Math.max(0, calls.length - 2);
+    } else estimate += (stops[stops.length - 1]?.minutes ?? 0) - estimate;
     kmBase = km(s1);
   }
   sights.sort((a, b) => a.km - b.km);
@@ -97,7 +106,8 @@ export function summarise(route: RouteDef, places: Record<string, FactPlace>, pr
   const startClock = minutesOf(fc[0]?.dep);
   return {
     from: fc[0]!.place, to: lc[lc.length - 1]!.place, fromName: a.name, toName: b.name, country: cc, lang: a.lang ?? 'en-GB',
-    stops, distanceKm: kmBase, minutes: stops[stops.length - 1]?.minutes ?? 0,
+    stops: condensed ? stops.map(x => ({ ...x, minutes: Math.round(x.minutes * (Math.round(estimate) / Math.max(1, stops[stops.length - 1]!.minutes))) })) : stops,
+    distanceKm: kmBase, minutes: condensed ? Math.round(estimate) : stops[stops.length - 1]?.minutes ?? 0, ...(condensed ? { minutesEstimated: true } : {}),
     operator: first.service.operator ?? null, unit: first.service.unit ?? null, kind: (first.service as { kind?: string }).kind ?? null, topSpeedMph: top || null,
     sights, structures, profile, highest, lowest, sun: sun.table,
     sunAtStart: startClock !== null ? sunSideAt(legs[0]!, route.date, cc, a, startClock / 60) : null,
@@ -144,7 +154,7 @@ const DETAIL = (d?: Record<string, number | string>): string => {
 export function factsOf(sum: JourneySummary, places: Record<string, FactPlace>, weather?: string): Fact[] {
   const out: Fact[] = [];
   const stopsBetween = sum.stops.length - 2;
-  out.push({ kind: 'length', name: `${sum.fromName} to ${sum.toName}`, text: `${sum.distanceKm.toLocaleString('en-GB')} km in about ${sum.minutes} minutes${stopsBetween > 0 ? `, calling at ${stopsBetween} station${stopsBetween === 1 ? '' : 's'}` : ', non-stop'}.`, weight: 2, source: 'the route\'s calls and track' });
+  out.push({ kind: 'length', name: `${sum.fromName} to ${sum.toName}`, text: `${sum.distanceKm.toLocaleString('en-GB')} km in about ${sum.minutes >= 90 ? `${Math.floor(sum.minutes / 60)} h ${sum.minutes % 60} min` : `${sum.minutes} minutes`}${stopsBetween > 0 ? `, calling at ${stopsBetween} station${stopsBetween === 1 ? '' : 's'}` : ', non-stop'}.`, weight: 2, source: 'the route\'s calls and track' });
   // the sides: the landmarks with something to say about them first, then the rest, five at most
   const marks = sum.sights.filter(x => x.kind === 'landmark' && x.side).sort((a, b) => Number(!!DETAIL(b.detail)) - Number(!!DETAIL(a.detail)) || a.km - b.km).slice(0, 5);
   for (const s of marks) {
@@ -164,6 +174,23 @@ export function factsOf(sum: JourneySummary, places: Record<string, FactPlace>, 
   for (const s of sum.stops) {
     const p = places[s.id]; if (!p) continue;
     for (const x of p.secrets ?? []) out.push({ kind: 'place', name: x.name, text: x.text, weight: 4, source: `${p.name}'s notes` });
+  }
+  // the shape of the journey, which every line has, however little else its data holds: the borders crossed (and the
+  // clocks), the longest run without a stop, and which way it heads
+  for (let i = 1; i < sum.stops.length; i++) {
+    const a = places[sum.stops[i - 1]!.id], b = places[sum.stops[i]!.id]; if (!a || !b) continue;
+    const ca = countryOfLang(a.lang), cb = countryOfLang(b.lang); if (ca === cb) continue;
+    const shift = (utcOffset(cb, '2026-06-21') - utcOffset(ca, '2026-06-21')) / 3600;
+    out.push({ kind: 'border', name: 'A border', text: `Between ${a.name} and ${b.name} you cross from ${countryWord(ca)} into ${countryWord(cb)}${shift ? `, and the clocks go ${shift > 0 ? 'forward' : 'back'} ${Math.abs(shift) === 1 ? 'an hour' : `${Math.abs(shift)} hours`}` : ''}.`, weight: 3.5, source: 'the stations\' countries' });
+  }
+  let gap = { km: 0, a: '', b: '' };
+  for (let i = 1; i < sum.stops.length; i++) { const d = sum.stops[i]!.km - sum.stops[i - 1]!.km; if (d > gap.km) gap = { km: d, a: sum.stops[i - 1]!.name, b: sum.stops[i]!.name }; }
+  if (sum.stops.length > 2 && gap.km >= 8) out.push({ kind: 'length', name: 'The longest run', text: `${Math.round(gap.km)} km without a stop, from ${gap.a} to ${gap.b}.`, weight: 2.2, source: 'the route\'s calls' });
+  const pa = places[sum.from], pb = places[sum.to];
+  if (pa && pb && sum.distanceKm >= 5) {
+    const dy = pb.lat - pa.lat, dx = (pb.lon - pa.lon) * Math.cos(pa.lat * Math.PI / 180), deg = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+    const dir = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8]!;
+    out.push({ kind: 'length', name: 'Which way', text: `${sum.toName} lies ${dir} of ${sum.fromName}, ${Math.round(Math.hypot(dx, dy) * 111)} km as the crow flies.`, weight: 1.4, source: 'the stations\' positions' });
   }
   return out;
 }
