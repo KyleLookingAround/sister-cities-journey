@@ -1,6 +1,6 @@
 # Ideas
 
-A list to pick from (each new data source listed with the features it would feed, new or existing), edited only by the ideas stream (other streams' suggestions arrive through `docs/streams/*.md`), grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
+A list to pick from; a picked idea becomes a card with an ID in `docs/ROADMAP.md` (R1, R2, …). Each new data source listed with the features it would feed, new or existing), edited only by the ideas stream (other streams' suggestions arrive through `docs/streams/*.md`), grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
 
 ## Features, thought through (the owner, 7 December 2026: "now with all these ideas, come up with some thought out features")
 
