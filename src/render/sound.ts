@@ -14,7 +14,7 @@ import type { Announcement } from '../sim/journey.ts';
 import type { Track } from '../sim/route.ts';
 import type { FeatureKind, LatLon, PlaceDef, TrackNetDef } from '../sim/types.ts';
 import { Engine } from './soundscape/engine.ts';
-import { blankMix, mixFor, unitKind, type Detail, type Habitat, type LineKind, type Listen, type Mode, type Output, type Place } from './soundscape/mix.ts';
+import { blankMix, EarAdapt, mixFor, unitKind, type Detail, type Habitat, type LineKind, type Listen, type Mode, type Output, type Place } from './soundscape/mix.ts';
 import { curveAt, lineAcoustics, roofAt, roofsOf, switchesCrossed, type LineAcoustics, type RoofShape } from './soundscape/acoustics.ts';
 import { birdsOf, chimeNotes, countryOf } from './soundscape/packs.ts';
 
@@ -51,6 +51,8 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null; private duck: GainNode | null = null; private events: GainNode | null = null; private chimes: GainNode | null = null;
   private engine: Engine | null = null;
+  /** Ears adapt (mix.ts EarAdapt): steady layers ease down after a few minutes; new ones are heard afresh. */
+  private ears = new EarAdapt();
   private on: boolean; private volume: number; private detail: Detail; private mode: Mode; private output: Output;
   private listen: Listen = { place: 'platform', unit: 'emu', line: 'open', habitat: 'urban', detail: 'full', speed: 0, accel: 0, near: 0, doors: 0, curve: 0, rain: 0, wind: 0, night: 0 };
   private mix = blankMix();
@@ -153,7 +155,7 @@ export class Sound {
     l.speed = h.speed; l.accel = h.accel; l.near = near; l.doors = h.doors ?? (h.station && h.inside ? 0.3 : 0);
     l.curve = this.line && h.s !== undefined ? curveAt(this.line, h.s) : 0;
     l.rain = h.rain ?? this.rain; l.wind = h.wind ?? 3; l.night = h.night ?? 0;
-    mixFor(l, this.mix);
+    mixFor(l, this.mix); this.ears.apply(this.mix, this.dtAcc);
     eng.set(this.mix, this.dtAcc); this.dtAcc = 0;
     if (h.fx !== undefined && h.fz !== undefined) eng.face(h.fx, h.fz);
     this.heard.place = l.place; this.heard.space = this.mix.space; this.heard.playing = eng.playing; this.heard.updates++;

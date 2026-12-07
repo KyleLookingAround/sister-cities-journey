@@ -1,17 +1,19 @@
-// A coarse ground for skeleton lines (tier 0, docs/DESIGN.md), fetched at runtime: the Terrain Tiles on the AWS open
-// data registry (Mapzen's terrarium PNGs, s3 elevation-tiles-prod, CORS open to any page, free to use with the
-// credits in TERRAIN_CREDIT; docs/DATA.md). Each tile is 256 px square in Web Mercator, its height (m) packed in a pixel
-// as R * 256 + G + B / 256 - 32768. Tiles at zoom 12 (about 24 m a pixel in Britain) within NEAR of the line, zoom 10
-// beyond to FAR: those round the start before the page starts (src/boot.ts), the rest streamed along the line ahead of
+// A coarse ground for skeleton lines (tier 0, docs/DESIGN.md), fetched at runtime from the source the data names
+// (src/data/terrain/heights.json, read by src/render/tier0/heights-source.ts: its tiles, how a pixel holds a height,
+// its zooms and credit; now the Terrain Tiles on the AWS open data registry, docs/DATA.md). Tiles in Web Mercator at
+// the source's near zoom (12: about 24 m a pixel in Britain) within NEAR of the line, its far zoom (10) beyond to FAR: those round the start before the page starts (src/boot.ts), the rest streamed along the line ahead of
 // the train (DemStream), the ground made a stretch at a time once its tiles are in (src/render/tier0/ground.ts).
 // No tiles (offline, ?dem=0, or a tile given up after its tries) leaves the ground there flat by rule.
 
 import { OFM_Z, ofmTile } from './ofm.ts';
+import { decodeHeight, fallbackSource, heightSource, tileUrl, type HeightSource } from './heights-source.ts';
 
-const URL0 = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium';
-export const TERRAIN_CREDIT = 'Terrain round skeleton lines: Terrain Tiles on the Registry of Open Data on AWS (Mapzen, tilezen/joerd): United Kingdom terrain data © Environment Agency copyright and/or database right 2015, all rights reserved; Europe terrain data produced using Copernicus data and information funded by the European Union, EU-DEM layers; Austria © offene Daten Österreichs, Digitales Geländemodell Österreich; Norway © Kartverket; SRTM, GMTED2010 and 3DEP courtesy of the U.S. Geological Survey; ETOPO1 U.S. National Oceanic and Atmospheric Administration.';
-const NEAR = 1600, FAR = 4500;   // m from the track: zoom 12 within NEAR (the blocks' reach), zoom 10 within FAR
-const ZN = 12, ZF = 10, TIMEOUT = 9000, AT_ONCE = 4;
+const SRC = heightSource(), BACK = fallbackSource();   // the heights' source (data), and the one a tile falls back to
+export const TERRAIN_CREDIT = [SRC.credit, ...(BACK ? [BACK.credit] : [])].join(' ');
+const NEAR = 1600, FAR = 10000;   // m from the track: the near zoom within NEAR (the blocks' reach), the far zoom within FAR (the far ground's
+// reach, src/render/tier0/ground.ts: its 4 km tiles within 6 km of the line, so the hills across a loch aren't cut off
+// where the heights stop; a far tile is about 20 km across, so this is a few tiles a line)
+const ZN = SRC.near, ZF = SRC.far, TIMEOUT = 9000, AT_ONCE = 4;
 const START = 3000, START_WAIT = 6000, START_REACH = 600;   // (START_REACH: m round each of the start's points whose tiles it waits for)
 // the map's water (OpenFreeMap's vector tiles, the water layer: the sea, lochs, lakes, rivers' areas), from the same
 // zoom-14 tiles the world's squares read (src/render/tier0/ofm.ts: one set, each fetched once; about 5 m a pixel at 56
@@ -66,16 +68,19 @@ export interface WaterAt { level: number; d: number }
 const tileX = (lon: number, z: number) => (lon + 180) / 360 * 2 ** z;
 const tileY = (lat: number, z: number) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
 
-async function fetchTile(key: string, signal: AbortSignal): Promise<Float32Array | null> {
+/** A tile's heights (each pixel, row by row) and its size in pixels. */
+export interface Tile { v: Float32Array; t: number }
+export async function fetchTile(src: HeightSource, key: string, signal: AbortSignal): Promise<Tile | null> {
   try {
-    const res = await fetch(`${URL0}/${key}.png`, { signal, mode: 'cors' }); if (!res.ok) return null;
+    const [z, x, y] = key.split('/').map(Number) as [number, number, number], T = src.tile;
+    const res = await fetch(tileUrl(src, z, x, y), { signal, mode: 'cors' }); if (!res.ok) return null;
     const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(256, 256) : Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(T, T) : Object.assign(document.createElement('canvas'), { width: T, height: T });
     const g = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null; if (!g) return null;
     g.drawImage(bmp, 0, 0); bmp.close();
-    const px = g.getImageData(0, 0, 256, 256).data, v = new Float32Array(256 * 256);
-    for (let k = 0; k < v.length; k++) v[k] = px[k * 4]! * 256 + px[k * 4 + 1]! + px[k * 4 + 2]! / 256 - 32768;
-    return v;
+    const px = g.getImageData(0, 0, T, T).data, v = new Float32Array(T * T);
+    for (let k = 0; k < v.length; k++) v[k] = decodeHeight(src.encoding, px[k * 4]!, px[k * 4 + 1]!, px[k * 4 + 2]!);
+    return { v, t: T };
   } catch { return null; }
 }
 
@@ -83,13 +88,13 @@ let loaded: DemStream | null = null;
 /** The heights for the journey (loadDem), or null: flat by rule. */
 export const demLoaded = (): DemStream | null => loaded;
 
-const TRIES = 3, BACKOFF = 1500;   // a tile tried this many times (waiting longer each time) before the ground there is flat by rule
+const TRIES = 3, FIRST_TRIES = 2, BACKOFF = 1500;   // a tile tried FIRST_TRIES times from the source, then TRIES from the fallback (waiting longer each time), before the ground there is flat by rule
 /** The heights round the tracks, streamed (docs/DESIGN.md, Loading): every tile within reach of the tracks queued in
  *  order along them, fetched a few at a time in the background (each tried again on failure, then given up: flat by
  *  rule there), nearest the points asked for first (prioritise). The ground asks whether a stretch's tiles are all
  *  settled (in or given up) before it makes that stretch (settledNear), so the heights a stretch is made from never change. */
 export class DemStream implements Dem {
-  private got = new Map<string, Float32Array>();
+  private got = new Map<string, Tile>();
   private wet = new Map<string, WaterTile>();
   private withWater = waterWanted();
   private settled = new Set<string>();
@@ -97,7 +102,7 @@ export class DemStream implements Dem {
   private busy = 0; private stopped = false;
   /** Fetched only within `horizon` m of these points (lat, lon): the start, then the train and the way ahead. */
   private focus: [number, number][] = []; private horizon = Infinity;
-  tiles = 0; failed = 0;
+  tiles = 0; failed = 0; /** tiles had from the fallback source (the first's failed or timed out) */ fellBack = 0;
   constructor(tracks: [number, number][][]) {
     const seen = new Set<string>();
     for (const t of tracks) for (let k = 0; k < t.length; k += 20) {
@@ -129,12 +134,15 @@ export class DemStream implements Dem {
     }
   }
   stop(): void { this.stopped = true; }
-  private async fetch(key: string): Promise<Float32Array | null> {
-    for (let k = 0; k < TRIES; k++) {
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT);   // cosmetic: one fetch's time limit
-      const v = await fetchTile(key, ctl.signal); clearTimeout(timer);
-      if (v) return v;
-      if (k < TRIES - 1) await new Promise(r => setTimeout(r, BACKOFF * 2 ** k));   // cosmetic: when to try again
+  /** A tile from the source, tried FIRST_TRIES times; else from the fallback, tried TRIES times (null: flat by rule). */
+  private async fetch(key: string): Promise<Tile | null> {
+    for (const [src, tries] of [[SRC, BACK ? FIRST_TRIES : TRIES], ...(BACK ? [[BACK, TRIES]] : [])] as [HeightSource, number][]) {
+      for (let k = 0; k < tries; k++) {
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), TIMEOUT);   // cosmetic: one fetch's time limit
+        const v = await fetchTile(src, key, ctl.signal); clearTimeout(timer);
+        if (v) { if (src !== SRC) this.fellBack++; return v; }
+        if (k < tries - 1) await new Promise(r => setTimeout(r, BACKOFF * 2 ** k));   // cosmetic: when to try again
+      }
     }
     return null;
   }
@@ -184,11 +192,12 @@ export class DemStream implements Dem {
   /** The height at a point, m above the datum (NaN where no tile is in): the finer zoom where it's in. */
   at(lat: number, lon: number): number { for (const z of [ZN, ZF]) { const h = this.sample(lat, lon, z); if (h === h) return h; } return NaN; }
   private sample(lat: number, lon: number, z: number): number {
-    const fx = tileX(lon, z), fy = tileY(lat, z), tx = Math.floor(fx), ty = Math.floor(fy), v = this.got.get(`${z}/${tx}/${ty}`); if (!v) return NaN;
+    const fx = tileX(lon, z), fy = tileY(lat, z), tx = Math.floor(fx), ty = Math.floor(fy), tile = this.got.get(`${z}/${tx}/${ty}`); if (!tile) return NaN;
+    const v = tile.v, T = tile.t;
     // pixel centres at half pixels; clamp at the tile's edge (a seam of half a pixel, under the metre)
-    const px = Math.min(254.999, Math.max(0, (fx - tx) * 256 - 0.5)), py = Math.min(254.999, Math.max(0, (fy - ty) * 256 - 0.5));
-    const a = Math.floor(px), b = Math.floor(py), u = px - a, w = py - b, k = b * 256 + a;
-    return (v[k]! * (1 - u) + v[k + 1]! * u) * (1 - w) + (v[k + 256]! * (1 - u) + v[k + 257]! * u) * w;
+    const px = Math.min(T - 1.001, Math.max(0, (fx - tx) * T - 0.5)), py = Math.min(T - 1.001, Math.max(0, (fy - ty) * T - 0.5));
+    const a = Math.floor(px), b = Math.floor(py), u = px - a, w = py - b, k = b * T + a;
+    return (v[k]! * (1 - u) + v[k + 1]! * u) * (1 - w) + (v[k + T]! * (1 - u) + v[k + T + 1]! * u) * w;
   }
 }
 /** A tile waiting to be fetched, with its extent (degrees). */
@@ -200,7 +209,9 @@ function extent(key: string): Queued { let q = EXTENTS.get(key); if (!q) { q = q
  *  about 1.5 km across, where the heights' are 6 km) WATER_SLACK m further, so only those close by are asked for: the
  *  water near the track, not every tile that reaches within the horizon (the gate's bytes). */
 function dist(q: Queued, la: number, lo: number): number {
-  return reachOf(q, la, lo) + (q.key.startsWith('w') ? WATER_SLACK : 0);
+  // (a far tile counts as near anywhere within FAR: wanted with the stretch it reaches, not once the ride is beside it,
+  // since the far ground a stretch makes reaches kilometres out and is kept as made)
+  return q.key.startsWith('w') ? reachOf(q, la, lo) + WATER_SLACK : q.key.startsWith(`${ZF}/`) ? Math.max(0, reachOf(q, la, lo) - FAR) : reachOf(q, la, lo);
 }
 function reachOf(q: Queued, la: number, lo: number): number {
   const dy = Math.max(q.s - la, 0, la - q.n), dx = Math.max(q.w - lo, 0, lo - q.e) * Math.cos(la * Math.PI / 180);

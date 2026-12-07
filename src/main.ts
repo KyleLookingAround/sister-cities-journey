@@ -16,7 +16,7 @@ import type { SeatPref } from './sim/units.ts';
 import { Clock, type Rate } from './app/clock.ts';
 import { loadPrefs, savePrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
 import { load, save, drop, SAVE_KEY } from './app/storage.ts';
-import { TRAVELLER_KEY } from './app/traveller.ts';
+import { TRAVELLER_KEY, arrivedAt } from './app/traveller.ts';
 import { createScene, SURFACE } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
@@ -40,11 +40,12 @@ import { whatsNewDue } from './app/whatsnew.ts';
 import { buildHud, type HudInfo } from './ui/hud.ts';
 import { buildChrome } from './ui/chrome.ts';
 import { buildBoard, calling } from './ui/board.ts';
-import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
+import { CREDITS, creditsSheet, settingsSheet } from './ui/sheets.ts';
+import { onwardCard } from './ui/onward.ts';
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks, prefetchStart } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, nextTrainsOut, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks, prefetchStart } from './app/network.ts';
 import { notice } from './ui/notice.ts';
 import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
@@ -52,6 +53,7 @@ import { fareFor } from './sim/network.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
+import { cultureLines } from './app/facts.ts';
 import { shareUrl, whenAsked, seedAsked } from './app/share.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
 import { SEASON_CHOICES } from './sim/season.ts';
@@ -137,6 +139,8 @@ const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') 
 // the walk in through the station (src/sim/walkin.ts): as set, as a resumed journey had it, never riding with others
 let walkIn = !together && (window.__walkIn ?? resumable?.walkIn ?? prefs.walkIn);
 let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : seedAsked(location.search) ?? resumable?.seed ?? freshSeed();
+// the culture packs' facts on the loading screen now they're loaded (src/app/facts.ts): the day's match, a line overheard
+screen.more(cultureLines(route, PACKS, id => { const p = NET.places[id]; return p ? contextFor(route, { lat: p.lat, lon: p.lon }, { place: id }) : null; }, seed));
 // the way (by train, or the 192) and the trip's legs (src/sim/legs.ts); ?blocked=1 forces the replacement coach, ?miss=1 the missed connection
 const forceBlocked = window.__blocked ?? (params.has('blocked') ? params.get('blocked') !== '0' : undefined);
 const forceMiss = window.__miss ?? params.has('miss');
@@ -352,7 +356,7 @@ function choose(id: string | undefined, pattern?: string | null): void {
   people = new CrowdView(scene, j.passengers, j.unit, ground, { quality: prefs.quality, pointAt: j.events.find(e => e.id === 'feature:stockport-viaduct')?.t, ...(kit ? { kit } : {}), bright: crowdBright(Number(route.date.slice(5, 7)), weather.kind === 'rain' || weather.kind === 'drizzle', gradeAt(PACKS, toLatLon(0, 0, route.origin)).colour) });
   setMovers();
   T = 0; nextSay = 0; nextDay = 0; arrivedShown = false;
-  arrived.close();
+  hideOnward();
   makeTrip();
   j.at(T, snap);
   aboard.journey(j, pick.state.id, seed);
@@ -406,7 +410,8 @@ function advance(t: number): number {
   while (t >= st.end && stepI < trip.steps.length - 1) { const over = t - st.end; enterStep(stepI + 1); t = over; st = trip.steps[stepI]!; }
   // a transfer coach: past its first half minute the clock moves on to it coming in (the legs view fades across)
   if (st.kind === 'bus' && st.ride.cut && t > st.ride.cut.from && t < st.ride.cut.to) t = st.ride.cut.to;
-  return Math.min(t, st.end + (stepI === trip.steps.length - 1 ? 300 : 0));
+  // (on the last step the clock runs on past the arrival: the passenger stays on the platform, the station goes on)
+  return stepI === trip.steps.length - 1 ? t : Math.min(t, st.end);
 }
 function onRail(): boolean { return trip.steps[stepI]?.kind === 'rail'; }
 function lastStep(): boolean { return stepI === trip.steps.length - 1; }
@@ -440,7 +445,8 @@ function setMovers(): void {
     const pj = p.journey; if (!pj) return []; const st = stand(p);
     return [{ id: 'plan:' + p.state.id, track: pj.track, length: pj.length, dep: pj.start + pj.stops[0]!.dep, own: p === plan,
       s: (c: number) => pj.train(c - pj.start, tmp0).s, on: (c: number) => { const t = c - pj.start; return t >= pj.tSeen && t <= pj.tArrived + st; } }];
-  }), track => roads.lightsAlong(track)) : null;
+  // (where the leg carries the street's lights the trams' journeys wait at them already: only keeping behind is drawn)
+  }), track => (j.leg.streetSignals?.length ? { version: 0, lights: [] } : roads.lightsAlong(track))) : null;
   tramHold = trams;
   for (const p of plans) {
     const pj = p.journey; if (!pj || p === plan) continue;
@@ -601,8 +607,39 @@ const settings = settingsSheet(prefs, {
   voice: () => sound.voiceFor('en-GB')?.name ?? null,
   look, whatsNew: news, credits,
 });
-const arrived = arrivedSheet(() => restart());
-ui.append(start.el, hud.el, settings.el, look.el, credits.el, arrived.el, news.el);
+// arrived: the passenger stays on the platform and the card in the board's corner offers the trains on from here
+// (src/ui/onward.ts; a journey that goes on, docs/DESIGN.md)
+const onward = onwardCard({ go: run => goOnward(run), elsewhere: () => goElsewhere(), again: () => restart() });
+let onwardAt: { place: string; clock: number } | null = null, onwardRows: ReturnType<typeof nextTrainsOut> = [], onwardNext = 0;
+function showOnward(place: string, name: string, time: string, line: string, clock: number): void {
+  arrivedShown = true; onward.set(name, time, line); hud.mini.replaceChildren(onward.el); hud.el.classList.add('arrived');
+  onwardAt = { place, clock }; onwardNext = 0; refreshOnward(clock);
+  // (where the traveller is now, for the next journey; the journey's own save is done with)
+  arrivedAt(place, clock, route.date, NET.places[place]?.region ?? ''); drop(SAVE_KEY);
+}
+function hideOnward(): void { onwardAt = null; onwardRows = []; hud.el.classList.remove('arrived'); if (hud.mini.firstChild === onward.el) hud.mini.replaceChildren(); }
+/** The next trains out, again every 15 s as the clock moves on (not every frame). */
+function refreshOnward(clock: number): void {
+  if (!onwardAt) return; const now = performance.now(); if (now < onwardNext) return; onwardNext = now + 15000;   // cosmetic: when to look again
+  const at = onwardAt.place; onwardRows = NET.places[at] ? nextTrainsOut(at, clock, 6, route.date) : [];
+  onward.rows(onwardRows.map(r => ({ key: r.run, dep: localAt(r.dep, at), headsign: r.headsign, platform: r.platform })));
+}
+/** On from here: the traveller kept where they are, and the page loads the journey asked for behind the loading screen. */
+function leaveFor(to: string, search: string): void {
+  if (!onwardAt) return; arrivedAt(onwardAt.place, snap.clock, route.date, NET.places[onwardAt.place]?.region ?? '');
+  prefs.from = onwardAt.place; prefs.to = to; keepPrefs();
+  screen.show(`${NET.places[onwardAt.place]?.name ?? onwardAt.place} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[onwardAt.place]?.region ?? '']?.name); screen.progress('files', 0);
+  setTimeout(() => { location.search = search; }, 350);   // cosmetic: lets it fade in first
+}
+/** That very train, leaving at its own time. */
+function goOnward(run: string): void { const r = onwardRows.find(x => x.run === run); if (r) leaveFor(r.to, r.search); }
+/** The picker from here: the start screen with this station as From. */
+function goElsewhere(): void {
+  if (!onwardAt) return; const at = onwardAt.place, to = onwardRows[0]?.to ?? destinationsFrom(at)[0];
+  if (!to) { notice('No trains on from here in the network yet.', 5000); return; }
+  leaveFor(to, new URLSearchParams({ from: at, to }).toString());
+}
+ui.append(start.el, hud.el, settings.el, look.el, credits.el, news.el);
 ui.append(...ui.querySelectorAll('.chrome-show, .chrome-hint'));   // after the HUD, so each comes over it
 const account = buildTogetherUi(together, ui);
 start.el.querySelector('.together-slot')?.replaceWith(account.start);
@@ -627,7 +664,7 @@ function begin(withSound: boolean): void {
 function restart(): void {
   if (together) { location.reload(); return; }   // with others: the next shared departure
   seed = freshSeed(); drop(SAVE_KEY); if (window.__walkIn === undefined) walkIn = !together && prefs.walkIn;
-  arrived.close(); sound.stopSpeech(); aboard.stopped(); aboard.closeAll(); overheard.stop();
+  hideOnward(); sound.stopSpeech(); aboard.stopped(); aboard.closeAll(); overheard.stop();
   started = false; replan(false); weather = weatherAt(secs(route.start)); weatherView.setWeather(weather); sky.setCloud(cloudOf()); start.setSky(skyWords());
   start.setResume(false); refreshStart();
   hud.show(false); start.show(); chrome.reset();
@@ -678,7 +715,8 @@ function tick(): void {
   info.skip = aboard.skipStop(T, stepSkip(T))?.name ?? null;
   info.toast = started && rig.moves === 0 && T < 25 && !snap.caption ? 'Drag to look round' : '';
   if (heldRate && !info.notice) info.notice = 'Loading the scenery ahead · back to ' + heldRate + '× soon';
-  info.rate = clock.rate; info.board = onPlatform; info.boardOpen = showBoard;
+  info.rate = clock.rate; info.board = onPlatform || !!onwardAt; info.boardOpen = showBoard || !!onwardAt;
+  if (onwardAt) refreshOnward(clockNow);
   hud.update(info);
   if (onPlatform && stepI === 0) mini.update(clockNow, plan.state.id);
   if (onPlatform && stepI > 0) { if (hud.mini.firstChild !== connBoard.el) hud.mini.replaceChildren(connBoard.el); connBoard.update(trip, clockNow); }
@@ -686,8 +724,7 @@ function tick(): void {
     arrivedShown = true;
     const end = j.stops[j.stops.length - 1]!, mins = Math.round((j.start + end.arr - trip.startClock) / 60), late = Math.round((end.arr - end.ttArr) / 60);
     const from = fromName;
-    arrived.set(end.name, localAt(j.start + end.arr, end.id), `${mins} minutes from ${from}${trip.connection?.missed ? ' · a connection missed' : ''} · ${late >= 1 ? `${late} min late` : 'on time'}`);
-    arrived.open(); drop(SAVE_KEY);
+    showOnward(end.id, end.name, localAt(j.start + end.arr, end.id), `${mins} minutes from ${from}${trip.connection?.missed ? ' · a connection missed' : ''} · ${late >= 1 ? `${late} min late` : 'on time'}`, j.start + T);
   }
 }
 /** The HUD on a walk or a bus (src/ui/legs.ts). */
@@ -700,14 +737,14 @@ function tickLegs(): void {
   info.skip = stepSkip(T)?.name ?? null;
   info.toast = started && rig.moves === 0 && stepI === 0 && T < 25 && !legs.caption ? 'Drag to look round' : '';
   if (heldRate && !info.notice) info.notice = 'Loading the scenery ahead · back to ' + heldRate + '× soon';
-  info.rate = clock.rate; info.board = w.board; info.boardOpen = showBoard;
+  info.rate = clock.rate; info.board = w.board || !!onwardAt; info.boardOpen = showBoard || !!onwardAt;
+  if (onwardAt) refreshOnward(clockNow);
   hud.update(info);
-  if (w.board) { if (hud.mini.firstChild !== connBoard.el) hud.mini.replaceChildren(connBoard.el); connBoard.update(trip, clockNow); }
+  if (w.board && !onwardAt) { if (hud.mini.firstChild !== connBoard.el) hud.mini.replaceChildren(connBoard.el); connBoard.update(trip, clockNow); }
   if (st.kind === 'bus' && lastStep() && legs.bus.phase === 'arrived' && !arrivedShown && T > st.end + 1.5) {
     arrivedShown = true;
     const mins = Math.round((st.start + st.end - trip.startClock) / 60), r = st.ride;
-    arrived.set(r.stops[r.to]!.name, shiftHm(hhmm(st.start + r.stops[r.to]!.arr), info.shift ?? 0), `${mins} minutes from ${fromName} · ${st.leg.replacement ? 'by the rail replacement coach' : `by the ${st.leg.service.route}`}`);
-    arrived.open(); drop(SAVE_KEY);
+    showOnward(st.leg.to, r.stops[r.to]!.name, shiftHm(hhmm(st.start + r.stops[r.to]!.arr), info.shift ?? 0), `${mins} minutes from ${fromName} · ${st.leg.replacement ? 'by the rail replacement coach' : `by the ${st.leg.service.route}`}`, clockNow);
   }
 }
 

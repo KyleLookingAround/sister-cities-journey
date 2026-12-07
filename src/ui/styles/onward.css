@@ -1,0 +1,20 @@
+/* The arrival card (src/ui/onward.ts): in the departures board's corner and in its dress, the trains out of here as
+   rows to tap, two ways on under them. */
+.onward{pointer-events:auto}
+.onward .label{padding:var(--s-1) var(--s-2) 0;color:var(--board-dim)}
+.onward .label.next{padding-top:var(--s-2)}
+.onward .ow-at{padding:0 var(--s-2);font-size:var(--text-lg);font-weight:700;color:var(--board-amber);text-wrap:balance}
+.onward .ow-how{padding:2px var(--s-2) 0;font-size:var(--text-xs);color:var(--board-dim)}
+.onward .list{margin-top:var(--s-1);max-height:calc(3 * var(--touch));overflow-y:auto}
+.onward .dep{min-height:var(--touch);align-items:center}
+.onward .dep .st{color:var(--board-dim);white-space:nowrap}
+.onward .none{padding:var(--s-2);font-size:var(--text-xs);color:var(--board-dim)}
+.onward .ways{display:flex;gap:var(--s-2);padding:var(--s-2)}
+.onward .ways .btn{flex:1;min-height:var(--touch);font-size:var(--text-sm)}
+/* once arrived the speed and the window/ahead switch have nothing to do: the card stands at the foot instead */
+.hud.arrived .controls,.hud.arrived .looks{display:none}
+body .ui .hud .onward.mini{top:auto;bottom:calc(var(--s-3) + var(--sa-b));left:calc(var(--s-3) + var(--sa-l));right:auto;width:min(420px,calc(100% - 2*var(--s-3) - var(--touch) - var(--s-3) - var(--sa-l) - var(--sa-r)));max-height:calc(100% - 2*var(--s-3) - var(--sa-t) - var(--sa-b) - 3*var(--touch));overflow-y:auto}
+@media (orientation:landscape) and (max-height:560px){
+  body .ui .hud .onward.mini{width:min(380px,48vw);max-height:calc(100% - 2*var(--s-3) - var(--sa-t) - var(--sa-b) - var(--touch) - var(--s-2))}
+  .onward .list{max-height:calc(2 * var(--touch))}
+}

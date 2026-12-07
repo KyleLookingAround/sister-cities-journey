@@ -9,7 +9,7 @@ import { Track, sideOf } from './route.ts';
 import { toXZ } from './geo.ts';
 import { sunAt } from './sun.ts';
 import { utcOffset } from './zones.ts';
-import { hash } from './packs.ts';
+import { hash, matchFor, snippetsFor, type Context, type Packs } from './packs.ts';
 import { waysOf } from './connections.ts';
 import type { FeatureDef, LatLon, RailLegDef, RouteDef } from './types.ts';
 
@@ -28,7 +28,7 @@ export interface JourneySummary {
   sun: SunCell[]; sunAtStart: SunCell['side'] | null;
 }
 /** One thing worth knowing, for the loading screen: a short heading and a line, how interesting it is, and where it's from. */
-export interface Fact { kind: 'side' | 'sight' | 'structure' | 'highest' | 'place' | 'length' | 'speed' | 'train' | 'sun' | 'weather'; name: string; text: string; weight: number; source: string }
+export interface Fact { kind: 'side' | 'sight' | 'structure' | 'highest' | 'place' | 'length' | 'speed' | 'train' | 'sun' | 'weather' | 'culture'; name: string; text: string; weight: number; source: string }
 
 /** A place's country (ISO code) from its language tag (en-GB is GB): the network keeps no other. */
 export const countryOfLang = (lang?: string): string => (lang ?? 'en-GB').split('-')[1] ?? 'GB';
@@ -165,6 +165,17 @@ export function factsOf(sum: JourneySummary, places: Record<string, FactPlace>, 
     const p = places[s.id]; if (!p) continue;
     for (const x of p.secrets ?? []) out.push({ kind: 'place', name: x.name, text: x.text, weight: 4, source: `${p.name}'s notes` });
   }
+  return out;
+}
+
+/** The culture packs' part, matched by the places' tags (docs/decisions/ADR-2026-11-29-packs-and-tags.md): the day's
+ *  football at the journey's end, and a line overheard where it starts, in the local phrasing with its gloss. By rule
+ *  from the packs (their items are the game's own, not news), so they're for the loading screen, never the pages. */
+export function cultureFacts(packs: Packs, ctxOf: (place: string) => Context | null, sum: JourneySummary): Fact[] {
+  const out: Fact[] = [], end = ctxOf(sum.to), start = ctxOf(sum.from);
+  const m = end && matchFor(packs, end);
+  if (m?.club) out.push({ kind: 'culture', name: 'Match day', text: `${m.club} are at home today${m.ground ? ` at ${m.ground}` : ''}: kick-off ${m.kickoff}, so expect fans on the train.`, weight: 3, source: 'the culture packs, by rule' });
+  for (const x of start ? snippetsFor(packs, start, `facts:${sum.from}`, 1) : []) out.push({ kind: 'culture', name: `Overheard in ${sum.fromName}`, text: `“${x.text}”${x.gloss ? ` (${x.gloss})` : ''}`, weight: 2.2, source: 'the culture packs, by rule' });
   return out;
 }
 

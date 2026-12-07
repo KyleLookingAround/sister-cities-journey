@@ -55,7 +55,7 @@ These used to clash at every merge. Now:
 
 ## One owner per area
 
-`docs/OWNERS.md` lists each area of the game, its paths and the stream that owns it. Before you build in another stream's area, message its owner (send_message), and let the owner build it or agree that you do. Say in your report when you did.
+`docs/OWNERS.md` has the rules, and each stream's areas and paths are in its own file, `docs/owners/<stream>.md` (edit only your own; a change of owner is the coordinator's); `node tools/where.mjs <path>` says who owns a path. Before you build in another stream's area, message its owner (send_message), and let the owner build it or agree that you do. Say in your report when you did.
 
 ## Landing
 

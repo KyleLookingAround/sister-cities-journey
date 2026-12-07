@@ -36,6 +36,8 @@ export interface Loading {
   progress(stage: StageId, fraction: number): void;
   /** The journey's facts to rotate through (src/app/facts.ts), most interesting first, as they become known. */
   lore(lines: { name: string; text: string }[]): void;
+  /** More of the journey's facts, known later (the culture packs, once the game's code is in): mixed in after the line showing. */
+  more(lines: { name: string; text: string }[]): void;
   /** A way out when a journey is slow or fails to load: a line saying so and a button (e.g. back to the usual journey). */
   offerOut(message: string, label: string, onPick: () => void): void;
   hide(): void;
@@ -93,6 +95,7 @@ export function loading(): Loading {
       l.slice(0, 15).forEach((x, i) => { lines.push(x); if ((i + 1) % TIP_EVERY === 0 && tips.length) lines.push(tips.shift()!); });
       lines.push(...tips); at = 0; say();
     },
+    more(l) { if (!l.length) return; const fresh = l.filter(x => !lines.some(y => y.text === x.text)); lines.splice(at % Math.max(1, lines.length), 0, ...fresh); },
     offerOut(message, label, onPick) {
       text(outMsg, message); text(outBtn, label); outBtn.onclick = onPick; out.hidden = false;
     },
