@@ -1,9 +1,10 @@
 name: Land
 
 # Landing by rule (tools/land.mjs, docs/STREAM-BRIEF.md, Landing), after every Check run:
-#   - stream branches green at their current head, which already hold the coordinator branch's head, are merged into the
-#     coordinator branch in a round (held while a full Check runs on its head) and pushed, and one full Check is started
-#     there for the lot (a push made with this workflow's token starts no workflow by itself, so it's dispatched);
+#   - stream branches green at their current head that merge cleanly onto the coordinator branch (however far behind, up
+#     to 60 first-parent commits) are merged into it in a round (held while a full Check runs on its head) and pushed,
+#     and one full Check is started there for the lot (a push made with this workflow's token starts no workflow by
+#     itself, so it's dispatched);
 #   - a full Check green on a coordinator branch commit main doesn't have fast-forwards main to it, and the Pages
 #     publish is started.
 # Anything else lands nothing, and the run's summary says why. One Land at a time, queued, never cancelled; each run also

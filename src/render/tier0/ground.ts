@@ -5,7 +5,7 @@
 //   its tunnels and across its viaducts, smoothed over 300 m; a leg on a track another leg already levelled (within
 //   20 m, the line the other way, or a built line's rail on a journey from tiled lines onto skeleton ones) takes that level. With no heights, the leg's own profile if it has one, else level.
 // - The formation: within 12 m of a track the rail level less 0.6 m, eased back to the ground by 30 m: the cuttings
-//   and embankments a coarse model can't see; none in a tunnel (the hill stays over it), only cut on a viaduct or over
+//   and embankments a coarse model can't see; none in a tunnel (the hill stays over it, never less than the bore and some cover), only cut on a viaduct or over
 //   an underbridge (the road under it keeps its level).
 // - Flat by rule: the rail level less 0.6 m, rising and falling a few metres by a smooth noise beyond 40 m of the line.
 // The base (far tiles every 128 m within FAR_REACH, blocks every 32 m within NEAR_REACH) is made once; the fine tiles
@@ -24,6 +24,7 @@ const CELL = 32, TILE = 128, FAR_CELL = 128, BLOCK = 32, FINE_CELL = 2, FINE_BAN
 const FAR = CELL * TILE, NEAR = CELL * BLOCK, FINE = FINE_CELL * TILE;
 const FLAT = 40;                           // m above the datum: the rail with no heights and no profile
 const SLOPE = Math.tan(40 * Math.PI / 180);   // the formation's cut and fill faces at most this steep (40 degrees)
+const COVER = 9;                           // m over a tunnel's rail: its bore (6 m high, src/render/tunnels.ts) and some ground
 export const BORE = 80;                    // m: a tunnel this long has a bore (src/render/tunnels.ts's BORE_MIN)
 
 // ---- the tiles' text encoding (decodeGrid in src/render/terrain.ts) ----
@@ -203,6 +204,10 @@ export function tier0Ground(route: RouteDef, dem: Dem | null, opts: { legs?: Rai
       const base = near.d < 40 ? near.y : levelFar(x, z), away = Math.max(0, Math.min(1, ((near.d < 40 ? near.d : 200) - 40) / 260));
       g = base - 0.6 + (noise(x / 420, z / 420) * 4 + noise(x / 130 + 9, z / 130) * 1.2) * away;
     }
+    // over a tunnel the hill stays, and is never lower than its bore and some cover (where the heights are given up,
+    // flat by rule, or a coarse model has smoothed a ridge away, the bore stood proud of the ground as a wall), eased out
+    // from 16 m off the line to 40 m (wide enough for the 32 m blocks to carry it)
+    if (near.inside === 1 && near.d < 40) { const t = Math.max(0, Math.min(1, (near.d - 16) / 24)); return Math.max(g, near.y + COVER * (1 - t * t * (3 - 2 * t))); }
     if (near.d > 30 + 40 || near.inside === 1 || near.inside === 4) return g;
     const f = near.inside === 3 ? near.y + ROAD : near.inside === 5 ? near.y + LOW_FLOOR - 0.02 : near.inside === 6 ? near.y - UNDER : near.y - 0.6, t = Math.max(0, Math.min(1, (near.d - 12) / 18)), e = t * t * (3 - 2 * t);
     // the cut's and the fill's faces no steeper than SLOPE (40 degrees) from the formation's edge: beyond the easing

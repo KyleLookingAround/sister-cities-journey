@@ -115,9 +115,13 @@ export class OsmSource {
             }
             for (const l of f.geom) {
               const pts: number[] = []; for (let k = 0; k + 1 < l.length; k += 2) { const q = xz(l[k]!, l[k + 1]!); pts.push(q.x, q.z); }
+              // a one-way street (OpenMapTiles' oneway: 1 with its points, -1 against them): its points turned to run the
+              // way the traffic does, and marked (ow), for the road traffic (src/render/roads.ts)
+              const ow = layer.name === 'transportation' && (Number(t.oneway) === 1 || Number(t.oneway) === -1);
+              if (ow && Number(t.oneway) === -1) for (let a = 0, b = pts.length - 2; a < b; a += 2, b -= 2) { const x = pts[a]!, z = pts[a + 1]!; pts[a] = pts[b]!; pts[a + 1] = pts[b + 1]!; pts[b] = x; pts[b + 1] = z; }
               for (const piece of clipLine(pts, X0, Z0, S)) {
                 if (layer.name === 'transportation') {
-                  cover.push({ cls: 'r', w, pts: Float32Array.from(piece), a: 0 });
+                  cover.push({ cls: 'r', w, pts: Float32Array.from(piece), a: 0, ...(ow ? { ow: 1 as const } : {}) });
                   // a car park's aisle (OpenMapTiles has no car park areas): again as its own line, P, which road traffic
                   // lines with bays both sides (src/render/traffic.ts); the r line above is what's painted
                   if (cls === 'service' && t.service === 'parking_aisle') cover.push({ cls: 'P', w, pts: Float32Array.from(piece), a: 0 });

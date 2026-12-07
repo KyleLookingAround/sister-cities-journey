@@ -11,6 +11,9 @@
 
 ## Found
 
+- The store refuses a `~` in a key (InvalidKey, a 400): every extract square cut (`<square>~<tag>.opl`) was refused, and retried, until keys took a `!` instead. A seed now passes over a full source without packing its files, and seeds the newest first, a folder at a time if asked.
+- One session's OSM boxes are 28 GB (osm-route 4.8 GB, osm-line 23 GB): the OSM share (150 MB) holds the newest, and new fetches go in as they're made.
+
 - The first seed (cities, 6 December) filled the whole 50 MB with the canopy's headers (8.4 MB) and squares (41.6 MB) before any OSM box went in: each source now has its own share (`capMB`, 150 MB in all), the canopy's squares 10 MB.
 
 - The skeleton's country cuts stay out (skeleton-europe, 6 December): 29 countries' points 254 MB, boundaries 1.7 GB, routes 94 MB, the merged routes 565 MB, the extracts 30 GB; only the skeleton's own rebuild reads them, and tools/build-network.mjs fetches a missing extract itself.

@@ -1,0 +1,63 @@
+# The coordinator's runbook
+
+One session coordinates the streams. This is what it does, so a new session can take the job over without the old one's memory. The streams' own rules are in `docs/STREAM-BRIEF.md`; who owns what is in `docs/OWNERS.md`.
+
+## What the coordinator is for
+
+Most of the work runs without it: streams pick their own next job, tell each other about faults, and land by themselves when green (`docs/STREAM-BRIEF.md`, Don't wait to be told, and Landing). The coordinator does what nobody else can:
+
+- **Order across areas**: which of two jobs goes first when they touch the same files, and who takes a job that fits nobody.
+- **The owner's voice**: passing the owner's asks to the right stream, bringing decisions to the owner, and keeping what's on hold on hold.
+- **Budgets**: draw calls and triangles, bytes per kilometre, hosted storage, the number of sessions.
+- **The coordinator branch and `main`**: a red full Check, a conflict between two streams, `main` with commits of its own.
+- **Shared files without an owner** (`docs/OWNERS.md` marks them "the coordinator"), such as `public/sw.js`.
+
+## Each time it wakes
+
+1. Read what the streams sent. Act only on what needs a decision; a report of green work that has landed needs no reply.
+2. `node tools/land.mjs sweep --dry-run`: what would land, what is held and why.
+3. `node tools/green.mjs $(git rev-parse origin/<coordinator branch>)`: the full Check on the head.
+   - **Red**: read the Land run's summary for what landed since `main`. One clear culprit: ask its stream to fix it now, or revert its landing on the coordinator branch if a fix will take longer than an hour. Never force, never rewrite.
+   - **Green but `main` hasn't moved**: run the Land workflow by hand (Actions → Land → Run workflow).
+4. A branch that conflicts or sits more than 60 commits back: tell its stream to merge the coordinator branch in. Merge by hand only when two streams' changes meet in one file and neither can see the other's.
+5. A stream with nothing to do and nothing in its area on the roadmap: give it the most valuable unowned job, or let the session end.
+
+## Telling the owner
+
+- **When it matters, not when it happens**: a decision needed, a fault players can see, something the owner asked for reaching `main`, a budget about to be passed.
+- **Otherwise once a day**: the digest (`node tools/digest.mjs`, `docs/REVIEW-TOOLS.md`).
+- Plain UK English, players' words, what changed and what it means. A check that wasn't run is said so.
+
+## Decisions
+
+- The owner's open questions live in `docs/ROADMAP.md` with a default each; only the ideas stream edits it. Send every answer to the ideas stream to record, with the date and who gave it.
+- Before answering for the owner (when they've said the coordinator may), read the terms of any outside service yourself, and write the conditions into the answer.
+- **On hold whoever asks** (`docs/ROADMAP.md`, On hold): funding, and the parts of marketing that touch the outside world. Only the owner, in person, lifts these.
+- **Ask the owner first**: a new dependency beyond Three.js and the dev tools, a new hosted service, deleting stored data, going round a provider's limit, passing a storage budget.
+- A stream may refuse an approval passed on by the coordinator when its own brief from the owner says otherwise. Don't work round that: ask the owner to tell that session directly.
+
+## Sessions
+
+- Start few and restart as others finish (the owner). A stream whose brief is done either takes an area nobody owns or ends.
+- A new stream gets: the project notes, `docs/STREAM-BRIEF.md`, its area's row in `docs/OWNERS.md`, its branch `stream/<name>`, and its first three jobs in order.
+- The sessions are written down here (the owner, 7 December 2026) so a new coordinator can reach them with send_message. An id only works from the owner's own account. Keep the table true when a session starts, ends or changes its area.
+
+| Stream | Branch | Session |
+| --- | --- | --- |
+| junctions | `stream/junctions` | `session_01T2czAH24agaX7665y5JUpL` |
+| skeleton-europe | `stream/skeleton-europe` | `session_01T2czAFeYFCKymWtgdFta51` |
+| cities | `stream/cities` | `session_01T2czAL3v2xtdKTNz55t39e` |
+| slice-polish (also `src/render/line.ts`) | `stream/slice-polish` | `session_01T2czAJEsn8BiXxrrLXeh25` |
+| trams | `stream/trams` | `session_01T2czAH9Hem3aEqTUskCh9B` |
+| artwork | `stream/artwork` | `session_01T2czAGLa2qHkGqpQPvZKJj` |
+| art-direction | `stream/art-direction` | `session_01T2czAKiZhecD1vfq1ah6Jo` |
+| canopy | `stream/canopy` | `session_01T2czAL9n1FsQBP6EVmQKWx` |
+| area-review | `stream/area-review` | `session_01T2czAH4viQK4ej3th7QDxW` |
+| ideas | `stream/ideas` | `session_01T2czALBGo8SFc4UY75JzPU` |
+| sound (was process) | `stream/sound` | `session_01T2czAKZqaz43A9MAG3nHSU` |
+| pipeline and the raw store (was data-cache) | `stream/streaming` | `session_01T2czAGmTz4Pe1jc8bGtmV6` |
+| world-on-device | `stream/tier0-scenery` | `session_01T2czAKaq77cjFu9vs2BUZL` |
+
+## Keeping this true
+
+Change this file in the same commit as a change to how coordination works. If the coordinator finds itself doing the same thing by hand three times, it becomes a tool, a check or a rule in the stream brief.
