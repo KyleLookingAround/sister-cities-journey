@@ -16,6 +16,7 @@ import type { SeatPref } from './sim/units.ts';
 import { Clock, type Rate } from './app/clock.ts';
 import { loadPrefs, savePrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
 import { load, save, drop, SAVE_KEY } from './app/storage.ts';
+import { TRAVELLER_KEY } from './app/traveller.ts';
 import { createScene, SURFACE } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
@@ -51,12 +52,14 @@ import { fareFor } from './sim/network.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
+import { shareUrl, whenAsked, seedAsked } from './app/share.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
 import { SEASON_CHOICES } from './sim/season.ts';
 import { dateFor } from './app/season.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
+import { TramHold } from './render/tram-hold.ts';
 import { tickBoards } from './render/boards.ts';
 import { toXZ, toLatLon } from './sim/geo.ts';
 import { shiftTo, shiftHm, utcOffset } from './sim/zones.ts';
@@ -102,6 +105,8 @@ const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice()
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
 CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
+// a shared journey's time of day (?when=, src/app/share.ts), then the checks'
+const whenLink = whenAsked(location.search); if (whenLink) prefs.when = whenLink;
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;
 // riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has.
@@ -131,7 +136,7 @@ const params = new URLSearchParams(location.search);
 const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') !== '0' : undefined);
 // the walk in through the station (src/sim/walkin.ts): as set, as a resumed journey had it, never riding with others
 let walkIn = !together && (window.__walkIn ?? resumable?.walkIn ?? prefs.walkIn);
-let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
+let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : seedAsked(location.search) ?? resumable?.seed ?? freshSeed();
 // the way (by train, or the 192) and the trip's legs (src/sim/legs.ts); ?blocked=1 forces the replacement coach, ?miss=1 the missed connection
 const forceBlocked = window.__blocked ?? (params.has('blocked') ? params.get('blocked') !== '0' : undefined);
 const forceMiss = window.__miss ?? params.has('miss');
@@ -194,7 +199,9 @@ const clearance = new Clearance(); world?.dress(clearance);
 // the road traffic on the streets round the line (src/render/roads.ts), on the side of the road the country drives on
 const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPlace(journey.from)), low: prefs.quality === 'low',
   // (the tracks the parked cars keep clear of: each rail leg's, its services' and the running lines beside it)
-  rails: route.legs.flatMap(l => l.kind === 'rail' ? [l.track, ...(l.services ?? []).map(sv => sv.track).filter((t): t is [number, number][] => !!t), ...(l.lines ?? []).map(n => n.points)] : []).map(t => (t as [number, number][]).map(p => toXZ(p[0], p[1], route.origin))) });
+  rails: route.legs.flatMap(l => l.kind === 'rail' ? [l.track, ...(l.services ?? []).map(sv => sv.track).filter((t): t is [number, number][] => !!t), ...(l.lines ?? []).map(n => n.points)] : []).map(t => (t as [number, number][]).map(p => toXZ(p[0], p[1], route.origin))),
+  // (and a tram line's: the junctions it runs through have lights)
+  trams: route.legs.flatMap(l => l.kind === 'rail' && l.mode === 'tram' ? [l.track.map(p => toXZ(p[0], p[1], route.origin))] : []) });
 scene.add(roads.group); world?.dress(roads);
 /** The world made again for a route (another region's frame at a seam, docs/decisions/ADR-2026-12-06-frame-seams.md):
  *  the old one's squares dropped from the dressers and everything it made freed, the dressers given the new one. */
@@ -422,15 +429,27 @@ plans = day.plans;
 /** The day's other trains, kept clear of the trains the passenger can choose. */
 function drawTrains(): void { const t0 = secs(route.start); trains = drawTraffic(route, seed, t0, t0 + 2400, lanes, planObstacles(plans)); }
 drawTrains();
+/** The other trams of a tram line held at the lights and behind each other (null on any other line). */
+let tramHold: TramHold | null = null;
 /** Everything to draw but the passenger's own train: the traffic on its lanes, and the trains not chosen on their runs. */
 function setMovers(): void {
   const ms: Mover[] = trains.map(tr => ({ id: tr.id, model: modelKey(tr.unit, tr.livery), cars: tr.cars, path: lanes.get(tr.lane)!, dir: tr.dir, at: (c: number, o: { s: number; v: number; on: boolean }) => { trafficAt(tr, c, o); } }));
   const stand = planStand(plans);
+  // a tram line's other trams also stop at the street's lights and keep behind the tram ahead (src/render/tram-hold.ts)
+  const tmp0 = { s: 0, v: 0, a: 0 }, trams = j.leg.mode === 'tram' ? new TramHold(plans.flatMap(p => {
+    const pj = p.journey; if (!pj) return []; const st = stand(p);
+    return [{ id: 'plan:' + p.state.id, track: pj.track, length: pj.length, dep: pj.start + pj.stops[0]!.dep, own: p === plan,
+      s: (c: number) => pj.train(c - pj.start, tmp0).s, on: (c: number) => { const t = c - pj.start; return t >= pj.tSeen && t <= pj.tArrived + st; } }];
+  }), track => roads.lightsAlong(track)) : null;
+  tramHold = trams;
   for (const p of plans) {
     const pj = p.journey; if (!pj || p === plan) continue;
-    const tmp = { s: 0, v: 0, a: 0 }, st = stand(p);
-    ms.push({ id: 'plan:' + p.state.id, model: ruleKey(pj.leg.service), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
-      at: (c, o) => { const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + st; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v; } });
+    const tmp = { s: 0, v: 0, a: 0 }, st = stand(p), id = 'plan:' + p.state.id;
+    ms.push({ id, model: ruleKey(pj.leg.service), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
+      at: (c, o) => {
+        const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + st; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v;
+        const h = trams?.at(id, c); if (h != null && h !== tmp.s) { o.v = h < tmp.s ? 0 : tmp.v; o.s = h; }
+      } });
   }
   traffic.setMovers(ms);
 }
@@ -488,7 +507,7 @@ function goTo(from: string, to: string): void {
   // the journeys chosen lately, for the picker: the one chosen, and the one left
   const recent = [{ from, to }, { from: journey.from, to: journey.to }, ...(prefs.recent ?? [])];
   prefs.recent = recent.filter((r, i) => recent.findIndex(x => x.from === r.from && x.to === r.to) === i).slice(0, 8);
-  prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY);
+  prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY); drop(TRAVELLER_KEY);   // (another journey picked: not carried on from the last)
   const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
   // the same loading screen while the page loads the other journey (its files, its region)
   screen.show(`${NET.places[from]?.name ?? from} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[from]?.region ?? '']?.name); screen.progress('files', 0);
@@ -553,6 +572,8 @@ const aboard = buildAboard({
   rate: () => clock.rate, setRate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
   weather: () => (sky.daylight < 0.2 ? 'After dark' : Math.asin(Math.max(-1, Math.min(1, sky.dir.y))) < 0.3 ? 'Sunny spells, a low winter sun' : 'Sunny spells'),
   // the fare is the illustrative single for the way (src/sim/network.ts), printed as texture as on a real ticket
+  // "Share this journey" on the ticket: this ride's address (src/app/share.ts), the same seed and time of day
+  share: () => shareUrl(location.origin + location.pathname, { from: journey.from, to: journey.to, when: prefs.when, seed, ...(params.get('date') ? { date: params.get('date')! } : {}) }),
   ticket: { from: NET.places[journey.from]!.ticket ?? fromName, to: NET.places[journey.to]!.ticket ?? toName, date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: fareFor(NET, route, wayId) },
 });
 // overheard in the carriage: a quiet line now and then, in the local phrasing (src/ui/overheard.ts)
@@ -886,6 +907,8 @@ function legsFrame(real: number, dt: number): void {
     people.me = avatar.entry; people.live.length = 0; people.group.visible = true;
     people.update({ t: T, real, cam: camera.position, frames: [], cars: [], train: people.group, rain: weatherView.rain, solo: true });
   } else { avatar.hide(); if (people) people.me = null; }
+  // (a fixed camera for screenshots holds on a bus, a walk or a ferry too)
+  if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(clockNow); }
   tickBoards(clockNow);
@@ -963,6 +986,10 @@ window.__view = {
   parked: () => roads.parkedDrawn,
   /** (the parked cars in car parks and at kerbs, and any on a track: none) */
   parkedStats: () => roads.parkedStats(),
+  oneWay: () => roads.oneWay(),
+  roadJunctions: () => roads.junctions(),
+  streetsNear: (lat: number, lon: number, r?: number) => { const p = toXZ(lat, lon, route.origin); return roads.streetsNear(p.x, p.z, r); },
+  tramHold: () => tramHold ? { ...tramHold.last, lights: roads.lightsAlong(j.track).lights.length } : null,
   ready: lineReady,
   /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
   land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),
@@ -1011,6 +1038,8 @@ window.__view = {
     const a = toXZ(at[0], at[1], route.origin), b = toXZ(look[0], look[1], route.origin);
     pose = [a.x, ground.railLevel(a.x, a.z) + at[2], a.z, b.x, ground.railLevel(b.x, b.z) + look[2], b.z];
   },
+  /** The same in the scene's own metres (x, y, z): the shots that frame a mesh found in the scene. */
+  poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { pose = at && look ? [...at, ...look] : null; },
   /** Hold the camera by a point on the line (lat, lon): `along` m along the track from it (negative behind), `across`
    *  m to its right, `up` m over the rail, looking at the point `lookUp` m over the rail (the shots of meeting places). */
   poseAt: (lat: number, lon: number, along: number, across: number, up: number, lookUp = 2, lookAcross = 0) => {

@@ -4,14 +4,15 @@
 // or window.__from and __to for the checks), else the last one chosen, else Stockport to Manchester Piccadilly; its
 // files are loaded, and the page builds its route at the time of day chosen from them (routeAt).
 import netJson from '../data/network/network.json';
-import { JOIN, destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Parts, type Way } from '../sim/network.ts';
+import { JOIN, departuresFrom, destinations, morning, needs, plan, routeFor, starts, zoneFrom, type Onward, type Parts, type Way } from '../sim/network.ts';
 import { stationIndex, type Station } from '../sim/stations.ts';
 import { dailyPick } from '../sim/daily.ts';
-import { addSkeleton, addSkeletonLines, addSkeletonPlaces, corridorOf, countriesBetween, idsOf, placeOf } from '../sim/skeleton.ts';
+import { addSkeleton, addSkeletonLines, addSkeletonPlaces, corridorOf, countriesBetween, idsOf, indexOf, placeOf, stationParts } from '../sim/skeleton.ts';
 import iconicJson from '../data/iconic.json';
 import { WHENS } from '../sim/timeofday.ts';
 import { retrying } from './retry.ts';
-import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
+import { traveller } from './traveller.ts';
+import type { CorridorDef, LegDef, NetworkDef, PlaceFileDef, RouteDef, SkeletonIndexDef, SkeletonLinesDef, SkeletonPlacesDef, SkeletonPlatformsDef, SkeletonRegionDef, TrackNetDef } from '../sim/types.ts';
 
 export const NET = netJson as unknown as NetworkDef;
 type Loaders<T> = Record<string, () => Promise<T>>;
@@ -30,6 +31,21 @@ const SKELETON_LINES = import.meta.glob('../data/network/skeleton/lines/*.json',
 // (each country's stations in full, folded in before its lines: the index holds them in brief till then)
 const SKELETON_PLACES = import.meta.glob('../data/network/skeleton/places/*.json', { import: 'default' }) as unknown as Loaders<SkeletonPlacesDef>;
 const SKELETON_REGIONS = import.meta.glob('../data/network/skeleton/regions/*.json', { import: 'default' }) as unknown as Loaders<SkeletonRegionDef>;
+// (each region's stations' mapped platforms and buildings, fetched for the stations a journey calls at)
+const SKELETON_PLATFORMS = import.meta.glob('../data/network/skeleton/platforms/*.json', { import: 'default' }) as unknown as Loaders<SkeletonPlatformsDef>;
+const platformFiles = new Map<string, Promise<SkeletonPlatformsDef | null>>();
+const platformFile = (r: string): Promise<SkeletonPlatformsDef | null> => {
+  let p = platformFiles.get(r);
+  if (!p) { const f = SKELETON_PLATFORMS[`../data/network/skeleton/platforms/${r}.json`]; p = f ? retrying(f).catch(() => null) : Promise.resolve(null); platformFiles.set(r, p); }
+  return p;
+};
+/** A skeleton station's place with its mapped platforms and buildings (src/sim/skeleton.ts, stationParts). */
+async function skeletonPlace(id: string): Promise<PlaceFileDef | undefined> {
+  const p = placeOf(NET, id), r = NET.places[id]?.region;
+  if (!p || !IDX || !r || indexOf(IDX, id) === undefined) return p;
+  const f = await platformFile(r);
+  return f ? stationParts(IDX, f, id, p) : p;
+}
 // the tier-0 transit runs (every tram and metro of a country or a city by rule, tools/build-transit.mjs): an index each,
 // folded in after the national skeleton, their bodies in a folder each
 // (each run's lines and trains by region, `lines/<key>/<region>.json`, a line in every region it stops in: loaded for the
@@ -103,7 +119,10 @@ const regionFile = (r: string, body?: string): Promise<SkeletonRegionDef | undef
   return p;
 };
 
-export interface Choice { from: string; to: string }
+/** A journey chosen: where from and to, and, for one carried on from the last (a journey that goes on, docs/DESIGN.md),
+ *  the clock it starts at (s after midnight, in place of the morning and the time of day) and the train it rides first
+ *  (a departure's id, src/sim/network.ts departuresFrom). */
+export interface Choice { from: string; to: string; clock?: number; first?: string }
 export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
 declare global { interface Window { __from?: string; __to?: string; __tier?: number; __today?: string; __tier0?: string } }
@@ -112,9 +131,14 @@ declare global { interface Window { __from?: string; __to?: string; __tier?: num
 export const wantedChoice = (last: Partial<Choice> = {}): { from: string; to: string | undefined } => asked(last);
 function asked(last: Partial<Choice>): { from: string; to: string | undefined } {
   const q = new URLSearchParams(location.search);
+  // (?at=HH:MM&run=<departure>: a journey carried on, at its clock, on the train chosen: onward, below)
   // ?route=heilbronn-approach: the old address of the journey abroad
   const legacy = q.get('route') === 'heilbronn-approach' ? { from: 'neckarsulm', to: 'heilbronn-hbf' } : null;
-  const from = window.__from ?? q.get('from') ?? legacy?.from ?? last.from ?? DEFAULT_CHOICE.from;
+  // (where the traveller last arrived, kept on the device, before the journey last picked: a journey that goes on; the
+  // picker forgets the traveller when another journey is picked, src/main.ts)
+  const here = !window.__from && !q.get('from') && !legacy ? traveller()?.at : undefined;
+  const from = window.__from ?? q.get('from') ?? legacy?.from ?? here ?? last.from ?? DEFAULT_CHOICE.from;
+  if (here) return { from, to: undefined };
   return { from, to: window.__to ?? q.get('to') ?? legacy?.to ?? (from === last.from ? last.to : undefined) };
 }
 /** Whether the journey asked for needs the skeleton to be planned (docs/DESIGN.md, Loading): a place only the skeleton
@@ -138,7 +162,16 @@ export function pickChoice(last: Partial<Choice> = {}): Choice {
   const c = { from, to: to && can.includes(to) ? to : from === DEFAULT_CHOICE.from ? DEFAULT_CHOICE.to : can[0]! };
   // a journey with no train at any time of day the start screen offers (one that can't be done within a day) would
   // leave nothing to ride: the usual journey instead, so the start screen always comes up
+  const on = onward(c);
+  if (on.clock !== undefined && waysAt(on, 0).length) return on;
   return WHENS.some(w => waysAt(c, w.hours).length) ? c : { ...DEFAULT_CHOICE };
+}
+/** A choice carried on from the last journey where the address asks (?at=HH:MM, and ?run= the train): its clock and its
+ *  first train. */
+function onward(c: Choice): Choice {
+  const q = new URLSearchParams(location.search), at = q.get('at')?.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/), run = q.get('run');
+  if (!at) return c;
+  return { ...c, clock: +at[1]! * 3600 + +at[2]! * 60 + +(at[3] ?? 0), ...(run ? { first: run } : {}) };
 }
 /** Whether a journey has a train at some time of day the start screen offers. */
 // (a journey through countries whose skeleton lines aren't loaded yet is taken on trust: they load with it, and every
@@ -153,7 +186,9 @@ export function askedDate(): string | undefined {
   const d = w ?? q ?? undefined;
   return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined;
 }
-const waysAt = (c: Choice, hours: number, date?: string): Way[] => plan(NET, c.from, c.to, morning(NET, c.from, hours), 1, zoneFrom(NET, c.from, date));
+// (a journey carried on starts at its own clock, whatever the time of day: its first train the one chosen)
+const clockFor = (c: Choice, hours: number): number => c.clock ?? morning(NET, c.from, hours);
+const waysAt = (c: Choice, hours: number, date?: string): Way[] => plan(NET, c.from, c.to, clockFor(c, hours), 1, zoneFrom(NET, c.from, date), c.first ? { first: c.first } : {});
 
 const prepared = new Map<number, Promise<void>>();
 /** Load the files for a journey at the times of day given (hours from its morning; the morning's too, for a time with
@@ -180,8 +215,9 @@ async function load(c: Choice, hours: number[], onProgress?: (done: number, tota
     onProgress?.(++done, total); return r;
   };
   await Promise.all([
-    // a skeleton station has no file: its name and position are enough
-    ...n.places.map(async id => { const p = await get(PLACES, 'places', id) ?? placeOf(NET, id); if (p) parts.places[id] = p; }),
+    // a skeleton station has no file: its name and position
+    // (and its mapped platforms and buildings, from its region's platforms file)
+    ...n.places.map(async id => { const p = await get(PLACES, 'places', id) ?? await skeletonPlace(id); if (p) parts.places[id] = p; }),
     ...n.corridors.map(async id => {
       const ix = NET.corridors[id];
       if (ix?.tier === 0) {
@@ -314,6 +350,8 @@ export function tier0Wanted(): boolean {
 export const loadedTracks = (): [number, number][][] => Object.values(parts.corridors).filter(c => tier0Forced() || tier0Region() || c.tier === 0).flatMap(c => Object.values(c.paths).map(p => p.track));
 
 /** What's known of the places on the journey, for the loading screen: each secret's name and text, from the files loaded. */
+/** The place files loaded for the journey (their notes and secrets: the journey's facts, src/app/facts.ts). */
+export const placesLoaded = (): Record<string, PlaceFileDef> => parts.places;
 export const lore = (): { name: string; text: string }[] => Object.values(parts.places).flatMap(p => (p.secrets ?? []).map(x => ({ name: x.name, text: x.text })));
 
 /** The journey chosen. */
@@ -325,8 +363,24 @@ export function routeAt(hours: number, day?: string): RouteDef {
   const date = askedDate() ?? day;
   let ways = waysAt(chosen, hours, date);
   if (!ways.length) { hours = 0; ways = waysAt(chosen, 0, date); }
-  return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours), ...(date ? { date } : {}) });
+  return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: clockFor(chosen, hours), ...(date ? { date } : {}) });
 }
+
+/** The next trains out of a place from a clock (s after midnight there), for carrying on from where a journey arrived:
+ *  each with the address that starts a journey on it (?from, ?to its last stop, ?at its time, ?run the train), on the
+ *  lines loaded (the arrival's country's are, having got there), on the journey's day (`date`, its timetable carrying
+ *  on past midnight). */
+export function nextTrainsOut(place: string, clock: number, n = 6, date?: string): (Onward & { search: string })[] {
+  return departuresFrom(NET, place, clock, n, 1, zoneFrom(NET, place, date)).filter(d => NET.places[d.to]).map(d => {
+    const q = new URLSearchParams({ from: place, to: d.to, at: hms(d.dep), run: d.run, ...(date ? { date } : {}) });
+    return { ...d, search: q.toString() };
+  });
+}
+// (past midnight as 24:20, on the same day's timetable, as the planner counts it)
+declare global { interface Window { __onward?: typeof nextTrainsOut } }
+// (for the checks: the next trains out of a place)
+if (typeof window !== 'undefined') window.__onward = nextTrainsOut;
+const hms = (t: number): string => { const s = Math.max(0, Math.round(t)); return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 /** The places a journey can start from, and the places reachable from one, for the start screen: those the trains
  *  loaded call at, and every skeleton station a train calls at (its country's lines loaded when it's chosen), within

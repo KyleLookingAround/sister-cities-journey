@@ -32,9 +32,11 @@ import { buildDecals, type DecalAtlas, type Decor } from './decals.ts';
 
 export interface Ground { heightAt(x: number, z: number): number; railLevel(x: number, z: number): number; railIn?(x0: number, z0: number, x1: number, z1: number): boolean }
 
-const CELL = 100, CHUNK = 1250;
+const CELL = 100, CHUNK = 1250, BLOCK = 2500;
 /** m from the camera beyond which a chunk's masts and booms, its insulators, and its faint far wires aren't drawn. */
 const OLE_FAR = 900, INSULATOR_FAR = 300, WIRES_FAR = 1100;
+/** m from the camera over which the near wires fade out (the faint far ones go on under them). */
+const WIRES_NEAR = 170;
 /** m beyond which a chunk's track bed isn't drawn: a strip a few pixels across at most, deep in the haze. */
 const BED_FAR = 2500;
 const BED_BLOCK = 1500;     // m: the bed and shoulders of every track in a block of this size are one pair of meshes
@@ -256,13 +258,22 @@ function buildLeg(route: RouteDef, leg: RailLegDef, ground: Ground, dress?: { de
     if (!c) { c = new THREE.Group(); c.name = `chunk:${key}`; chunks.set(key, c); g.add(c); }
     return c;
   };
+  // the near-empty kinds (the wires, insulators, cable troughs: a few thousand triangles at most) in BLOCK squares,
+  // centred on the region's origin (a big station, by how regions are made, where the journey waits longest: a grid
+  // from it would put four squares' corners there), so they cost a call or two wherever the camera is
+  const blocks = new Map<string, THREE.Group>();
+  const block = (x: number, z: number, size = BLOCK) => {
+    const key = `${size}:${Math.floor(x / size + 0.5)},${Math.floor(z / size + 0.5)}`; let c = blocks.get(key);
+    if (!c) { c = new THREE.Group(); c.name = `block:${key}`; blocks.set(key, c); g.add(c); }
+    return c;
+  };
   // a tram's street-running (leg.street, along the default run): any track within 8 m of the run there is in the street
   const runs = leg.street, street = runs?.some(r => r[1]) ? (x: number, z: number): boolean => {
     const q = main.nearest(x, z); if (Math.abs(q.offset) > 8) return false;
     let v = false; for (const [s0, on] of runs) { if (s0 <= q.s) v = on; else break; } return v;
   } : undefined;
   const packs = dress?.decor.packs, styleAt = packs ? (x: number, z: number) => buildStyleAt(packs, toLatLon(x, z, route.origin)) : undefined;
-  const ctx: LineCtx = { route, leg, ground, styleAt, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk,
+  const ctx: LineCtx = { route, leg, ground, styleAt, main, mainPath, tracks, index: new TrackIndex(tracks), xz, railY: (x, z) => ground.railLevel(x, z), formation, cell, chunk, block,
     shared: s => sharedAt[Math.max(0, Math.min(sharedAt.length - 1, Math.round(s / SH)))] === 1, ...(street ? { street } : {}) };
   // a low-floor tram's rails, street, buffers and wires drawn LOW_FLOOR above its rail level (src/sim/units.ts), so its
   // stops, drawn as ever over the rail level, are low kerbs
@@ -541,7 +552,7 @@ function buildOle(ctx: LineCtx): void {
   // within half a span needs none of its own. So every wire hangs from steel, however the tracks spread.
   const regs = new Map<DrawnTrack, number[]>(); for (const t of wired) regs.set(t, []);
   const steel = new Map<THREE.Group, Builder>(), insul = new Map<THREE.Group, Builder>();
-  const bOf = (m: Map<THREE.Group, Builder>, x: number, z: number) => { const c = ctx.chunk(x, z); let b = m.get(c); if (!b) { b = new Builder(); m.set(c, b); } return b; };
+  const bOf = (m: Map<THREE.Group, Builder>, x: number, z: number) => { const c = m === insul ? ctx.block(x, z) : ctx.chunk(x, z); let b = m.get(c); if (!b) { b = new Builder(); m.set(c, b); } return b; };
   // inside a train shed the wires hang from the roof: no portals there
   const sheds = shedBoxes(ctx);
   const plats = Object.values(ctx.route.places).flatMap(pl => (pl.platforms ?? []).map(q => (q.outline ?? []).map(([lat, lon]) => ctx.xz(lat, lon)))).filter(o => o.length > 2);
@@ -617,8 +628,8 @@ function buildOle(ctx: LineCtx): void {
   // ±0.2 m, the catenary sagging between, droppers every ~9 m. Drawn as screen-space lines a couple of pixels wide
   // with soft edges, inked by how wide the wire really is on screen (thinWire), near and far in their cells.
   const near = new Map<THREE.Group, number[]>(), far = new Map<THREE.Group, number[]>();
-  const push = (m: Map<THREE.Group, number[]>, x: number, z: number, seg: number[]) => { const c = ctx.cell(x, z); let a = m.get(c); if (!a) { a = []; m.set(c, a); } a.push(...seg); };
-  const pushFar = (x: number, z: number, seg: number[]) => { const c = ctx.chunk(x, z); let a = far.get(c); if (!a) { a = []; far.set(c, a); } a.push(...seg); };
+  const push = (m: Map<THREE.Group, number[]>, x: number, z: number, seg: number[]) => { const c = ctx.block(x, z, BLOCK / 4); let a = m.get(c); if (!a) { a = []; m.set(c, a); } a.push(...seg); };
+  const pushFar = (x: number, z: number, seg: number[]) => { const c = ctx.block(x, z); let a = far.get(c); if (!a) { a = []; far.set(c, a); } a.push(...seg); };
   for (const t of wired) {
     const P = t.path; let rs = regs.get(t)!.filter(s => s > 0 && s < P.length).sort((a, b) => a - b);
     // fill gaps longer than a span with registrations of its own
@@ -648,23 +659,14 @@ function buildOle(ctx: LineCtx): void {
     }
   }
   const wireColour = mapColor('wire', '#3b3a37');
-  const nearMat = thinWire(new LineMaterial({ color: wireColour.getHex(), linewidth: 2, worldUnits: false, transparent: true, opacity: 0.95, depthWrite: false }), WIRE_D, 0.14);
+  const nearMat = thinWire(new LineMaterial({ color: wireColour.getHex(), linewidth: 2, worldUnits: false, transparent: true, opacity: 0.95, depthWrite: false }), WIRE_D, 0.14, WIRES_NEAR);
   const farMat = thinWire(new LineMaterial({ color: wireColour.getHex(), linewidth: 1.5, worldUnits: false, transparent: true, opacity: 0.5, depthWrite: false }), WIRE_D, 0.3);
   const size = new THREE.Vector2();
   const resize = (r: THREE.WebGLRenderer, m: LineMaterial) => { r.getSize(size); m.resolution.copy(size); };
-  // near: per 100 m cell, drawn within 170 m; far (faint): per CHUNK square, always (frustum culled)
+  // the far (faint) per BLOCK square and the near per quarter of one (drawn only within WIRES_NEAR of it), one call a square: the near fade out by WIRES_NEAR m in the shader (as
+  // the far ones are always under them), so a square's near wires cost one call however many cells they cross
   const mk = (arr: number[], mat: LineMaterial) => { const g = new LineSegmentsGeometry(); g.setPositions(arr); const l = new LineSegments2(g, mat); l.onBeforeRender = (r) => resize(r, mat); l.computeLineDistances(); return l; };
-  for (const [c, segs] of near) {
-    const lod = new THREE.LOD(); lod.name = 'wires';
-    lod.addLevel(mk(segs, nearMat), 0);
-    lod.addLevel(new THREE.Object3D(), 170);
-    // the LOD's distance from the cell's middle
-    const k = segs.length / 3; let x = 0, z = 0, y = 0; for (let i = 0; i < segs.length; i += 3) { x += segs[i]!; y += segs[i + 1]!; z += segs[i + 2]!; }
-    lod.position.set(x / k, y / k, z / k); lod.updateMatrix();
-    // the lines' positions are absolute: undo the LOD's offset on its children
-    for (const lv of lod.levels) { lv.object.position.set(-x / k, -y / k, -z / k); lv.object.updateMatrix(); }
-    c.add(lod);
-  }
+  for (const [c, segs] of near) { const l = mk(segs, nearMat); l.name = 'wires'; c.add(farLimit(l, WIRES_NEAR)); }
   for (const [c, segs] of far) { const l = mk(segs, farMat); l.name = 'wires-far'; c.add(farLimit(l, WIRES_FAR)); }
 }
 
@@ -674,17 +676,18 @@ const WIRE_D = 0.02;
  * edge across it (coverage from its own distance to the line's middle), and its ink scaled by how many pixels the wire
  * (d m thick) really covers at its depth, never under `floor` of full, so a far wire is a steady faint line rather than
  * a 1 px line flickering on and off as it moves across the pixel grid. */
-function thinWire(mat: LineMaterial, d: number, floor: number): LineMaterial {
+function thinWire(mat: LineMaterial, d: number, floor: number, fade = 0): LineMaterial {
   mat.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying float vWirePx;\n' + shader.vertexShader.replace('vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );',
-      'vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );\n\t\t\tvWirePx = ' + d.toFixed(4) + ' * 0.5 * resolution.y * projectionMatrix[1][1] / max(0.1, position.y < 0.5 ? -start.z : -end.z);');
-    shader.fragmentShader = 'varying float vWirePx;\n' + shader.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, alpha );',
+    shader.vertexShader = 'varying float vWirePx;\nvarying float vWireD;\n' + shader.vertexShader.replace('vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );',
+      'vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );\n\t\t\tvWireD = length((position.y < 0.5 ? start : end).xyz);\n\t\t\tvWirePx = ' + d.toFixed(4) + ' * 0.5 * resolution.y * projectionMatrix[1][1] / max(0.1, position.y < 0.5 ? -start.z : -end.z);');
+    shader.fragmentShader = 'varying float vWirePx;\nvarying float vWireD;\n' + shader.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, alpha );',
       `float wAcross = abs(vUv.x), wPx = 2.0 / linewidth;
 \t\t\talpha *= 1.0 - smoothstep(1.0 - 1.6 * wPx, 1.0, wAcross);
-\t\t\talpha *= clamp(vWirePx / (0.6 * linewidth), ${floor.toFixed(3)}, 1.0);
+\t\t\talpha *= clamp(vWirePx / (0.6 * linewidth), ${floor.toFixed(3)}, 1.0);${fade ? `
+\t\t\talpha *= 1.0 - smoothstep(${(fade * 0.85).toFixed(1)}, ${fade.toFixed(1)}, vWireD);` : ''}
 \t\t\tvec4 diffuseColor = vec4( diffuse, alpha );`);
   };
-  mat.customProgramCacheKey = () => `thin-wire|${d}|${floor}`;
+  mat.customProgramCacheKey = () => `thin-wire|${d}|${floor}|${fade}`;
   return mat;
 }
 

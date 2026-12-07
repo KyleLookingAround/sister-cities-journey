@@ -95,6 +95,9 @@ const WATER_TREE = 18;    // m from mapped water: a broadleaf this near is a wil
 const UNDER = 10;         // m spread: a clump this wide (a wood) has an understorey shrub at its edge, near and on High
 /** The hedges as placed: x, z at each end, ground y at each end, height. */
 const HEDGE = 7, HEDGE_STEP = 10, HEDGE_WIDTH = 1.3;
+/** On Low the hedges as longer boxes, only so far from the line, and in the chunk's boundary mesh (no draw of their own):
+ *  a phone's fields hedged as a desktop's are, for a few triangles. */
+const HEDGE_STEP_LOW = 25, HEDGE_REACH_LOW = 250;
 
 /** The real buildings, trees, hedges and cover, as the page draws them. */
 export class BuildingsLayer {
@@ -247,7 +250,7 @@ export class BuildingsLayer {
       c.cells[b * 2 + a]!.trees.push(...trees.slice(k, k + TREE));
     }
     { const bs = this.placeBounds(walls, reach); for (let k = 0; k < bs.length; k += BOUND) chunk((bs[k]! + bs[k + 2]!) / 2, (bs[k + 1]! + bs[k + 3]!) / 2).bounds.push(...bs.slice(k, k + BOUND)); }
-    if (!this.low) { const hedges = this.placeHedges(hedgeList); for (let k = 0; k < hedges.length; k += HEDGE) chunk((hedges[k]! + hedges[k + 2]!) / 2, (hedges[k + 1]! + hedges[k + 3]!) / 2).hedges.push(...hedges.slice(k, k + HEDGE)); }
+    { const hedges = this.placeHedges(hedgeList, this.low ? HEDGE_STEP_LOW : HEDGE_STEP, this.low ? HEDGE_REACH_LOW : Infinity); for (let k = 0; k < hedges.length; k += HEDGE) chunk((hedges[k]! + hedges[k + 2]!) / 2, (hedges[k + 1]! + hedges[k + 3]!) / 2).hedges.push(...hedges.slice(k, k + HEDGE)); }
     const chunks = [...by.values()];
     for (const c of chunks) {
       // far off: those by the line with their roofs, the rest as blocks (on Low, not the small ones)
@@ -357,8 +360,8 @@ export class BuildingsLayer {
         built++;
         c.full = [];
         if (c.list.length || c.chimneys.length) c.full.push(this.mesh(c.list, 'full', 'buildings', c.chimneys));
-        const hg = this.hedgeMesh(c.hedges); if (hg) c.full.push(hg);
-        const bd = this.boundsMesh(c.bounds); if (bd) c.full.push(bd);
+        if (!this.low) { const hg = this.hedgeMesh(c.hedges); if (hg) c.full.push(hg); }
+        const bd = this.boundsMesh(c.bounds, this.low ? c.hedges : []); if (bd) c.full.push(bd);
         for (const m of c.full) this.group.add(m);
       } else if (d > reach + 250 && c.full) { for (const m of c.full) this.dispose(m); c.full = null; }
       // the trees in full: each cell in or out by its distance, on High its crowns roundest within TREE_FINE (a little
@@ -602,14 +605,15 @@ export class BuildingsLayer {
     this.counts.trees += all.length / TREE;
     return all;
   }
-  /** A square's hedges, in boxes of HEDGE_STEP m at most on their ground, off the line (HEDGE numbers each). */
-  private placeHedges(hedges: Hedge[]): number[] {
+  /** A square's hedges, in boxes of `step` m at most on their ground, off the line and within `reach` of it (HEDGE
+   *  numbers each). */
+  private placeHedges(hedges: Hedge[], step = HEDGE_STEP, reach = Infinity): number[] {
     const h = this.h, all: number[] = [];
     for (const { h: ht, pts } of hedges) for (let q = 2; q < pts.length; q += 2) {
-      const ax = pts[q - 2]!, az = pts[q - 1]!, bx = pts[q]!, bz = pts[q + 1]!, n = Math.ceil(Math.hypot(bx - ax, bz - az) / HEDGE_STEP);
+      const ax = pts[q - 2]!, az = pts[q - 1]!, bx = pts[q]!, bz = pts[q + 1]!, n = Math.ceil(Math.hypot(bx - ax, bz - az) / step);
       for (let k = 0; k < n; k++) {
-        const x0 = ax + (bx - ax) * k / n, z0 = az + (bz - az) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, z1 = az + (bz - az) * (k + 1) / n;
-        if (h.rail.distance((x0 + x1) / 2, (z0 + z1) / 2) < TREE_CLEAR) continue;
+        const x0 = ax + (bx - ax) * k / n, z0 = az + (bz - az) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, z1 = az + (bz - az) * (k + 1) / n, d = h.rail.distance((x0 + x1) / 2, (z0 + z1) / 2);
+        if (d < TREE_CLEAR || d > reach) continue;
         all.push(x0, z0, x1, z1, h.heightAt(x0, z0), h.heightAt(x1, z1), ht);
       }
     }
@@ -636,9 +640,10 @@ export class BuildingsLayer {
   }
   /** A chunk's fences and walls in one mesh: walls as low slabs with a lighter coping, close-board, laths, mesh and
    *  railings as thin panels, post-and-rail and post-and-wire as posts with their rails or strands. */
-  private boundsMesh(list: number[]): THREE.Mesh | null {
-    if (!list.length) return null;
+  private boundsMesh(list: number[], hedges: number[] = []): THREE.Mesh | null {
+    if (!list.length && !hedges.length) return null;
     const b = new Builder(), C = this.boundCol;
+    this.hedgePrisms(b, hedges);
     // a slab raked along the ground: from a0 to a1 at its start and b0 to b1 at its end (a fence on a slope follows it)
     const slab = (ax: number, az: number, bx: number, bz: number, w: number, a0: number, a1: number, b0: number, b1: number, c: THREE.Color, top: THREE.Color | null) => {
       const L = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz * w / 2, nz = dx * w / 2;
@@ -844,16 +849,23 @@ export class BuildingsLayer {
   }
   private hedgeMesh(list: number[]): THREE.Mesh | null {
     if (!list.length) return null;
-    const b = new Builder(), w = HEDGE_WIDTH / 2;
+    const b = new Builder(); this.hedgePrisms(b, list);
+    const m = new THREE.Mesh(b.geometry(), this.hedgeMat); m.name = 'hedges'; m.matrixAutoUpdate = false; return m;
+  }
+  /** The hedges' boxes into a builder, each its season's colour. */
+  private hedgePrisms(b: Builder, list: number[]): void {
+    const w = HEDGE_WIDTH / 2;
     for (let k = 0; k < list.length; k += HEDGE) {
       const ax = list[k]!, az = list[k + 1]!, bx = list[k + 2]!, bz = list[k + 3]!, L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w, nz = (bx - ax) / L * w;
       const ya = list[k + 4]!, yb = list[k + 5]!;
       // privet, holly and laurel stay green; hawthorn and beech go with the season (src/sim/foliage.ts)
-      const f = this.foliage(az, ya), ever = hash(ax * 0.11, az * 0.13) < 0.4, u = hash(az * 0.3, ax * 0.7);
-      const c = WALL.copy(ever ? this.leafHedge : u >= f.leaf ? this.leafBare : u < f.turn ? this.leafBronze : this.leafMix.copy(this.leafHedge).lerp(this.leafSpring, f.fresh * 0.6)).multiplyScalar(0.85 + hash(az, ax) * 0.2);
+      // its kind and season by the stretch it's in (60 m), so a hedge's boxes agree along it; out of leaf a little darker
+      // on Low, which has no foliage texture to read as twigs
+      const gx = Math.floor((ax + bx) / 120), gz = Math.floor((az + bz) / 120);
+      const f = this.foliage(az, ya), ever = hash(gx * 0.11, gz * 0.13) < 0.4, u = hash(gz * 0.3, gx * 0.7), bare = !ever && u >= f.leaf;
+      const c = WALL.copy(ever ? this.leafHedge : bare ? this.leafBare : u < f.turn ? this.leafBronze : this.leafMix.copy(this.leafHedge).lerp(this.leafSpring, f.fresh * 0.6)).multiplyScalar((0.85 + hash(az, ax) * 0.2) * (bare && this.low ? 0.72 : 1));
       b.prism([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], Math.min(ya, yb) - 0.3, (ya + yb) / 2 + list[k + 6]!, c, c);
     }
-    const m = new THREE.Mesh(b.geometry(), this.hedgeMat); m.name = 'hedges'; m.matrixAutoUpdate = false; return m;
   }
   /** A mesh of pieces, in full or as blocks. */
   /** A building's wall and roof colours: each its own brick, render or stone, a little warmer or cooler, richer or

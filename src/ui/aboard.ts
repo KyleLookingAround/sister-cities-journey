@@ -27,6 +27,8 @@ export interface AboardDeps {
   sound(): boolean; volume(): number;
   rate(): number; setRate(r: 1): void;
   weather(): string;
+  /** This ride's address, for "Share this journey" on the ticket (src/app/share.ts). */
+  share?(): string;
   ticket: TicketInfo;
 }
 
@@ -34,7 +36,7 @@ const OPERATOR_CODE: Record<string, string> = { Northern: 'NT', 'Avanti West Coa
 
 export function buildAboard(d: AboardDeps) {
   const sfx = new Sfx(d.sound, d.volume);
-  const album = buildAlbum(), journal = buildJournal(d.route), ticket = buildTicket(d.ticket);
+  const album = buildAlbum(), journal = buildJournal(d.route), ticket = buildTicket(d.ticket, d.share);
   const vf = buildViewfinder({ shoot: () => shoot(), close: () => vf.close(), album: () => { vf.close(); void album.show(id); }, zoom: (z: Zoom) => { zoom = z; } });
   const btn = (label: string, icon: string, on: () => void) => h('button', { class: 'btn icon seat-btn', type: 'button', 'aria-label': label, title: label, html: icon, onclick: on });
   const camBtn = btn('Camera', SEAT_ICON.camera, () => { vf.open(); });

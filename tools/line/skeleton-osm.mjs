@@ -5,11 +5,15 @@
 //    points.geojsonseq   the stations (railway=station and halt) and the place nodes (city to hamlet), with their tags
 //    admin.geojsonseq    the boundaries the country's region rule reads, as polygons
 //    routes.pbf          every route=train relation with its member ways and their nodes, and its stops
+//    platforms.geojsonseq  the stations' furniture: railway=platform (and public_transport=platform ways), station
+//                        buildings (building=train_station), roofs (building=roof) and shelters (amenity=shelter)
 //
 // and the countries' routes are merged into one file (routes.opl, every way with its nodes' positions), so a line that
 // crosses a border has its track from both extracts. © OpenStreetMap contributors, ODbL.
 //
 //    prepareCountry(cc, pbf, dir, levels)     cut a country's points, boundaries and routes (once; --fetch again)
+//    preparePlatforms(cc, pbf, dir)            cut a country's platforms, station buildings, roofs and shelters (once)
+//    readPlatforms(dir)                        them, as GeoJSON features
 //    mergeRoutes(dirs, out)                    the countries' routes as one OPL file with positions on the ways
 //    readPoints(dir) / readAdmin(dir)          the cut points and boundaries, as GeoJSON features
 //    readRoutes(file)                          the merged routes: relations, ways (with positions) and tagged nodes
@@ -67,6 +71,17 @@ export function prepareCountry(cc, pbf, dir, admin, again = false) {
   console.log(`${cc}: ${aIds.length} boundaries, ${rIds.length} route relations`);
 }
 
+/** Cut a country's platforms, station buildings, roofs and shelters into dir/platforms.geojsonseq, unless done since
+ *  the extract changed (its own pass, so adding it didn't mean cutting the rest again). */
+export function preparePlatforms(cc, pbf, dir, again = false) {
+  mkdirSync(dir, { recursive: true });
+  const out = join(dir, 'platforms.geojsonseq'), cut = join(dir, 'platforms.pbf');
+  if (!again && fresh(out, pbf)) return;
+  console.log(`${cc}: cutting the platforms from ${pbf}`);
+  osmium('tags-filter', pbf, 'nwr/railway=platform', 'wr/public_transport=platform', 'wr/building=train_station', 'wr/building=roof', 'nw/amenity=shelter', '-O', '-o', cut);
+  osmium('export', cut, '-f', 'geojsonseq', '-a', 'type,id', '-O', '-o', out, '--geometry-types=point,linestring,polygon');
+}
+
 /** The countries' routes merged as one OPL file, every way with its nodes' positions (untagged nodes dropped), unless
  *  it's newer than all of them. */
 export function mergeRoutes(dirs, out) {
@@ -85,6 +100,7 @@ function readSeq(f) {
 }
 export const readPoints = dir => readSeq(join(dir, 'points.geojsonseq'));
 export const readAdmin = dir => readSeq(join(dir, 'admin.geojsonseq'));
+export const readPlatforms = dir => readSeq(join(dir, 'platforms.geojsonseq'));
 
 /** The merged routes: relations (tags, members), ways (tags, node ids, positions) and tagged nodes, by id. A way's
  *  nodes are a Float64Array of ids and its geometry one of [lat, lon, lat, lon, ...]. */

@@ -333,6 +333,9 @@ export interface LineCtx {
   /** The group of the 500 m chunk a point is in, for what's merged and always drawn (beds, the overhead line's steel,
    *  buffer stops): fewer draw calls, still culled by the frustum. */
   chunk(x: number, z: number): THREE.Group;
+  /** The group of the 2.5 km block a point is in, the blocks centred on the region's origin: for the near-empty kinds
+   *  (wires, insulators, cable troughs), a call or two wherever the camera is; `size` another, as finely centred. */
+  block(x: number, z: number, size?: number): THREE.Group;
 }
 
 /** Every drawn track sampled every metre in a grid of 5 m cells, to find the tracks beside a point: where tracks
