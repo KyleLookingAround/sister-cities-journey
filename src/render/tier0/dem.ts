@@ -67,8 +67,8 @@ const tileX = (lon: number, z: number) => (lon + 180) / 360 * 2 ** z;
 const tileY = (lat: number, z: number) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
 
 /** A tile's heights (each pixel, row by row) and its size in pixels. */
-interface Tile { v: Float32Array; t: number }
-async function fetchTile(src: HeightSource, key: string, signal: AbortSignal): Promise<Tile | null> {
+export interface Tile { v: Float32Array; t: number }
+export async function fetchTile(src: HeightSource, key: string, signal: AbortSignal): Promise<Tile | null> {
   try {
     const [z, x, y] = key.split('/').map(Number) as [number, number, number], T = src.tile;
     const res = await fetch(tileUrl(src, z, x, y), { signal, mode: 'cors' }); if (!res.ok) return null;

@@ -17,6 +17,9 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Stage C, the reader (7 December).** `src/render/device/fine.ts`: a built line's 2 m fine tiles made on the device from the heights' source, to junctions' contract (a key i_j in, addFine's text out, raw heights, null where there are none). At Mapterhorn's zoom 13 (512 px, about 5.8 m a pixel in Britain) a whole line costs less than its hosted fine tiles: the Hope Valley 30 web tiles, about 2.6 MB, against 3.2 MB hosted (0.81×, the gate's half (b)); zoom 14 would be 65 tiles, 5.7 MB (1.8×). With a temporary hook routing the Hope Valley's fine tiles to it, its golden views were "same" (the seat) and "slight" (the moor, 4.7%: a small cut beside the line too fine for 5.8 m) against their own references. The per-line flag and the hook are junctions' (asked).
+
+
 **Stage B: Mapterhorn for tier 0 (7 December).** The owner's yes through the coordinator. Mapterhorn is the `use` in `src/data/terrain/heights.json`, AWS the `fallback` a tile falls back to after two tries. Same zooms (12 near, 10 beyond) at 512 px: twice the resolution for about the bytes AWS cost. The `fetch` group, cache cold:
 
 | | Built | Tier 0 on AWS (6 Dec) | Tier 0 on Mapterhorn |
@@ -67,7 +70,11 @@ With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settle
 
 ## Next
 
-- Once the record is accepted: stage A (tier 0's streaming to the gate: one set of map tiles, only what's drawn, the ride's tiles kept, a settled signal, the `fetch` check group), then B (Mapterhorn terrain for tier 0), then C (a built line's fine terrain from it behind a flag, the Hope Valley first).
+In order (the record is accepted; stages A and B are done):
+1. Stage C: the reader is in (src/render/device/fine.ts); waiting on junctions' per-line flag and hook, then the Hope Valley's fine terrain from it behind the flag (`fine: 'device'` in tiles.json, read in setTiles: junctions builds the terrain.ts hook to the record's contract), the Hope Valley first; its golden views "same" or "slight" against its own references, and the gate's half (b): no more bytes than built, per kilometre over a whole journey from a cold cache.
+2. Stations on tier 0 once skeleton-europe's platform data lands: check Mallow, Larisa, Aveiro, Filisur and Chiavari, golden views of two.
+3. Stage D: retire the Hope Valley's `terrain/fine/`, then Exeter to Plymouth's, by the same proof.
+4. Stage E: the detail pack (with data-cache's raw store), then F.
 
 ## Suggestions
 
