@@ -356,6 +356,9 @@ const SKIP = new Set(['no', 'construction', 'proposed', 'demolished', 'ruins', '
 /** Roofs on posts (building=roof or canopy): drawn as a slab on columns, kind v, unless the route's station already draws it. */
 const CANOPY = t => t.building === 'roof' || t.building === 'canopy';
 const routeDrawn = new Set(Object.values(route.places).flatMap(p => (p.structures ?? []).map(st => st.osm)));
+// (a station's building or roof over its tracks, a structure of kind 'shed' by tools/line/core.mjs: the line draws it as a
+// glass arch, so the world leaves its outline out, whatever its tags)
+const routeShed = new Set(Object.values(route.places).flatMap(p => (p.structures ?? []).filter(st => st.kind === 'shed').map(st => st.osm)));
 const ROOF = { flat: 'f', gabled: 'p', 'half-hipped': 'h', hipped: 'h', side_hipped: 'h', 'gabled;hipped': 'h', 'hipped;gabled': 'h', pyramidal: 'y', mansard: 'h', gambrel: 'p', saltbox: 'p', skillion: 'f', dome: 'y', round: 'f', onion: 'y', cone: 'y', spire: 'y' };
 const hash = (n, k) => { const s = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -396,6 +399,7 @@ function buildings(key, els) {
     if (area(pts) < 0) pts.reverse();
     if (Math.abs(area(pts)) < (CANOPY(tags) ? 12 : 6)) return;   // a shed in a garden: too small to show
     if (CANOPY(tags) && routeDrawn.has(`way/${id}`)) return;   // a station's canopy: the line draws it
+    if (routeShed.has(`way/${id}`)) return;   // a train shed: the line draws it
     out.push({ id, ring: pts, nodes: ids.slice(0, ids[0] === ids[ids.length - 1] ? -1 : undefined), tags });
   };
   for (const e of els) {
