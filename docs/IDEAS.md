@@ -2,6 +2,73 @@
 
 A list to pick from (each new data source listed with the features it would feed, new or existing), edited only by the ideas stream (other streams' suggestions arrive through `docs/streams/*.md`), grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
 
+## Features, thought through (the owner, 7 December 2026: "now with all these ideas, come up with some thought out features")
+
+Seven features that each pull several ideas below into one thing a player would notice, built from data the game has or open data by rule, phone first. Each says what you'd experience, what it's built from, what it costs, a first slice and the open points. Proposals, not decided.
+
+### 1. Go to what you saw
+
+- **You**: look out of the window, see a castle on a hill, tap it: a card says what it is and offers "Go there". The planner makes the trip: off at the nearest station, then the walk or the tram, and you arrive at its gate. Everything you've passed is in "What I've seen", so you can go back to it later.
+- **Built from**: "What's that?" labels from the map, Wikidata and the packs; the planner; walk legs and the walkable bubble round stations; the journal.
+- **Rules that scale**: anything with a name and a position on the map can be a destination; the nearest station with a walking route under 30 minutes, else a short faded transfer (taxi or bus), as the north star says.
+- **Cost**: one ray cast on tap; the label index streamed with the tiles (a few KB a square).
+- **First slice**: Stockport to Piccadilly: tap Stockport Viaduct, Hat Works, the Town Hall, Beetham Tower; "Go there" for those within a walk of a station on the slice.
+- **Open**: how far a faded transfer may go; whether places off the network show "Not reachable yet".
+
+### 2. Faces you know
+
+- **You**: the same people at the same station at the same hour every day: the woman with the red umbrella on the 08:12, a guard who knows the line's jokes, a spotter at the platform end. Now and then one says something dry and local; two who don't get on bicker in the vestibule. Ride often and you recognise them; they remember you.
+- **Built from**: the crowd (already seeded by trip), a standing cast in the packs (look, temperament, haunts by tags, one-liners by trigger, relationships), the journey beats, the save on the device.
+- **Rules that scale**: regulars are a hash of place and hour, not the journey's seed, so they're there whenever you are; the cast comes from regional packs (a Mancunian guard, a Franconian conductor); lines are written, reviewed, rare (one or two a journey), and a setting turns chatter off.
+- **Cost**: nothing new to draw (they're crowd figures with fixed looks); a few KB of lines per pack.
+- **First slice**: four characters on Stockport to Piccadilly (a guard, a commuter, a spotter, a student), twenty lines each, one relationship.
+- **Open**: a voice or captions only (answered: written); how much they remember.
+
+### 3. Match day
+
+- **You**: on a Saturday in the season the train fills at Stockport with scarves; at the station nearest the ground everyone gets off, singing; from the line you hear the roar of a goal; floodlights glow over the terraces at an evening game; the train back is packed and loud.
+- **Built from**: the map's stadiums (spots), Wikidata's clubs, colours and grounds, the crowd's demand and its kit, the culture packs' chants as written lines, the soundscape, the calendar (a hash of the week now; real fixtures from an open source if the owner wants them).
+- **Rules that scale**: any club with a ground on the map and colours in Wikidata; crowds sized by the ground's capacity where mapped; quieter in the summer break.
+- **Cost**: the crowd already draws scarves; floodlights are a few instanced lamps per ground; the roar is one sound.
+- **First slice**: Stockport County and the Manchester clubs on the slice and the backbone.
+- **Open**: real fixtures or a seeded week (default: seeded).
+
+### 4. One busy world
+
+- **You**: at 08:00 the trains are full, the roads queue at the crossings, windows light up and the stations hum; at 14:00 on a Tuesday it's quiet; on a bank holiday the coast trains fill; in the school holidays commuters thin out; on market day the town square is busy. Everything agrees.
+- **Built from**: the crowd's hourly demand as one curve that also drives road traffic, lit windows, the stations' murmur and the soundscape's density; calendars from open holidays and school terms, the map's market hours, the packs' festivals; station footfall (ORR) and road counts (DfT) to scale it by place.
+- **Rules that scale**: one function of place, date and hour that every system reads; real counts where open, the packs' rules elsewhere.
+- **Cost**: nothing drawn; a small table per place.
+- **First slice**: the curve shared by crowd, traffic and lights on the slice, with Britain's bank holidays and school terms.
+- **Open**: whether the board says "quiet" or "busy" before you choose a train.
+
+### 5. The line's own weather
+
+- **You**: on a still November morning fog lies in the valley bottoms while the hills are clear; in autumn the train slows through a wooded cutting and the guard apologises for leaves on the line; snow lies longer on north slopes and high moors; in August the moors are purple with heather.
+- **Built from**: the terrain (valleys, exposure, height), the canopy's real lineside tree density, the climate's highlights, the season, habitat maps for moor and heath.
+- **Rules that scale**: all from data every built line has; the delay from leaves is a seeded draw weighted by tree density near the track, announced in the country's words.
+- **Cost**: fog as a height-limited haze (no new geometry); the rest is colour and the sim's speed.
+- **First slice**: valley fog and leaves on the line on the Hope Valley and the slice.
+- **Open**: how often leaves cause delays (rare, a few minutes).
+
+### 6. Trails
+
+- **You**: pick a trail from the start screen: along the Rhine, to the end of the line, Britain's quietest stations, every great viaduct, across every border. Each is a set of journeys you ride when you like; the journal keeps a page that fills as you go, with a strip of each ride. No score, just a record.
+- **Built from**: the network (river and coast corridors by their geometry, branch termini, borders), the corridor features (viaducts, tunnels), station footfall (quietest), the journal and line strips.
+- **Rules that scale**: every trail is a query over the network, so new countries bring new trails without hand work; hand-picked trails (Bradshaw's tours) are data.
+- **Cost**: a page of data per trail.
+- **First slice**: three trails on what's built: viaducts of the North, to the end of the line in Britain, along the coast.
+- **Open**: how trails show on the start screen beside the Daily journey and iconic journeys.
+
+### 7. The travel journal
+
+- **You**: a book of everywhere you've been: each journey as a strip of the whole line in the light you had, the photographs pinned where you took them, stamps for borders and great stations, the tickets in each country's style, "What I've seen", the Daily journeys on a calendar, and a map of Europe filling with the lines you've ridden.
+- **Built from**: the journal (built), line strips, borders, liveries and ticket styles by country, the network for the map, the save on the device.
+- **Rules that scale**: all from what the game already records; nothing leaves the device.
+- **Cost**: a strip image a journey (tens of KB, on the device).
+- **First slice**: the strip per journey and the map of lines ridden.
+- **Open**: sharing a page as an image (the album already shares photos).
+
 ## Large ideas
 
 Ideas that shape the whole network or change something fundamental. The owner likes all nine below (30 November 2026); they're in `docs/ROADMAP.md`, Large ideas, each to get a decision record before it's built. Licences are to be confirmed at source before use.

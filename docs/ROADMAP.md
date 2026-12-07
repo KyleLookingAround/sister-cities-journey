@@ -127,6 +127,10 @@ Ranks 1 to 9 are built (Done, below); Paddington to Bristol (rank 10) was asked 
 - **Artwork's remaining parts**: Fürth's and Heilbronn's street art, legal walls from OSM, lettering as vector data. *Suggested:* a shared solid cell in the decal atlas so small dark geometry joins the decals' draw.
 - **Art direction's next**: done 7 December: roof courses, long blank walls' piers, the sea capped short of a mirror, houses' windows by their form, local stone by pack (South Devon's red cliffs, cuttings and sand), lakes' and rivers' shallows. Next from its notes. *Suggested:* grass palettes from aerial photos; tree species mixes from open forestry inventories.
 
+### Features, thought through (suggested; the owner asked, 7 December 2026)
+
+Seven features drawn together from the ideas (`docs/IDEAS.md`, Features, thought through), each with a first slice on what's built: **Go to what you saw**, **Faces you know** (with the standing cast), **Match day**, **One busy world**, **The line's own weather**, **Trails** and **The travel journal**. *Suggested order*: One busy world and Faces you know first (they make every journey feel alive, at almost no draw cost), then Go to what you saw and The line's own weather, then Match day, Trails and the journal.
+
 ### 8. Story mode
 
 Opt-in stories on real journeys, apart from the simulator (`docs/IDEAS.md`, Story mode): written as templates, complex stories allowed, checked for plot holes, any public-domain story retold on a fitting journey (the owner, 5 December: "doesn't have to be train stories. could be other stories adapted for the train"). *Suggested first:* a ten-minute original mystery on Stockport to Piccadilly as a pilot (the Story choice on the start screen, the story pack format and its validator, the cast placed in the crowd, beats by chainage, clues in the journal, endings), then a longer one on the Caledonian Sleeper. Questions 12 to 15 and 24 to 27 answered 7 December: family-friendly, written, no dialogue choices, one-offs first, portable by tags, structure plus clue and knowledge checks.
@@ -245,6 +249,7 @@ From `docs/streams/process.md`: the Check workflow runs on every push to `stream
 - **Reusing existing data** (7 December 2026): "also see what existing data sources can be reused within the game for other parts or synergies" (`docs/IDEAS.md`, Reusing the data we already have).
 - **Data for the culture** (7 December 2026): "what data can we use to really influence the culture features" (`docs/IDEAS.md`, Data that shapes the culture).
 - **More ways to explore** (7 December 2026): "come up with more ways to explore" (`docs/IDEAS.md`, More ways to explore).
+- **Thought-out features** (7 December 2026): "now with all these ideas, come up with some thought out features" (`docs/IDEAS.md`, Features, thought through).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Answered questions
