@@ -159,6 +159,7 @@ Licences (OpenFreeMap is allowed; the terrain tiles, Open-Meteo, PMTiles' layout
 
 ### Also later, unordered
 
+- **Reusing the data we have** (the owner asked, 7 December 2026; `docs/IDEAS.md`, Reusing the data we already have). *Suggested first*, each from data already in the game: **leaves on the line** from the real lineside tree density; **one busy-ness curve** (crowd demand by hour driving road traffic, lit windows, the stations' murmur and the soundscape's density); **journey beats** from the corridor features as one stream for stories, the cast, photo prompts and clips; **match days** from the map's stadiums (crowds off at the nearest station, the roar from the ground); **valley fog** from the terrain.
 - **More open data** (the owner asked, 7 December 2026; `docs/IDEAS.md`, More open data to use). *Suggested first*, cheap and by rule everywhere: the ORR's station footfall and the DfT's road traffic counts (how busy stations and roads are), GBIF wildlife by region and VIIRS night lights (life and the night), CORINE and Copernicus land cover with Sentinel-2 colour samples (the ground's look), and the EU's RINF for line speeds and electrification where OSM is thin.
 
 - **Ferries** (the owner, 28 November 2026: ferries open up more ways to go): a ferry leg is its own kind (the Mersey Ferry's is built). Candidates, each checked against current sailings: Harwich to Hook of Holland, Hull to Rotterdam, Newcastle to Amsterdam, Dover to Calais or Dunkirk, Portsmouth to Caen, Le Havre or St Malo, Plymouth to Roscoff.
@@ -240,6 +241,7 @@ From `docs/streams/process.md`: the Check workflow runs on every push to `stream
 - **Data that unlocks features** (7 December 2026): "also be thinking how a data source can enable a new or existing feature": each source in the ideas is listed with the features it would feed (`docs/IDEAS.md`, More open data to use, What each source unlocks).
 - **More data sources** (7 December 2026): "are there any other data sources we could use? for improving the game, how it look, how it runs, to make it feel more alive?" (`docs/IDEAS.md`, More open data to use).
 - **The soundscape** (7 December 2026): "improve the soundscape, it's currently just kind of annoying to have on" (Now, The soundscape, pleasant to leave on).
+- **Reusing existing data** (7 December 2026): "also see what existing data sources can be reused within the game for other parts or synergies" (`docs/IDEAS.md`, Reusing the data we already have).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
 ## Answered questions

@@ -154,6 +154,33 @@ Sources not used yet, by what they'd improve. Each licence is to confirm at sour
 | Freesound CC0 | E: the soundscape. N: per-unit and per-country sounds tuned against real recordings; story mode's ambient beds. |
 | Protomaps and Overture files | E: the build tools, tier 0. N: one world archive; the whole planet's skeleton in one run. |
 
+## Reusing the data we already have (the owner, 7 December 2026: "also see what existing data sources can be reused within the game for other parts or synergies")
+
+Data the game already holds, and other parts it could feed. Each reuse costs no new download or licence.
+
+| Data we have | Used for now | Could also feed |
+| --- | --- | --- |
+| **Corridor features** (viaducts, tunnels, bridges, landmarks with their computed sides) | Skip, condensing, the viaduct's hollow sound, landmarks | One stream of journey beats for every part (story anchors, the cast's one-liners, photo prompts, trailer and marketing clips); "Sit on the left" in the seat choice; the scenery score; golden views picked automatically along a new line |
+| **Tracks** (switches, crossings, platforms, signals) | Clatter at points, platform faces, the walk | Signals that respond; driver route learning; how busy a junction is for the scenery score; the "rails splitting under the window" view; trains that divide and join at the right switch |
+| **Terrain** (LIDAR and global heights) | Ground, cuttings, rail levels | Motors labouring up gradients in the sound; fog pooling in valley bottoms on still cold mornings; snow lying by exposure; how hard a walk feels; height above the land for the scenery score |
+| **Trees and hedges** (canopy, rule-made) | Trees and hedges drawn | Leaves on the line in autumn by real lineside tree density (a slower run and the "low adhesion" announcement where trees really crowd the track); birdsong where woods are near; wind sway with the one wind; wildlife habitats |
+| **The sea and water** | Coast, beaches, piers, reflections | Gulls in the sound and sky near the coast; summer crowds on beach-line trains; ferry links where a line meets a port; rare seaside moments; the Daily journey choosing coastal lines in summer |
+| **The map's spots** (stadiums, pubs, venues, breweries, markets) | Posters and decals near them, match-day colours | Match-day crowds getting off at the station nearest the ground; the roar of a home goal heard from the line; "What's that?" labels; standing cast placed at their local; market-day crowds |
+| **Crowd demand by hour** | Who boards where and when | The same hourly curve driving road traffic, lit windows, a station's murmur level, staff on duty and the soundscape's density, so the whole world agrees on how busy it is |
+| **Climate and season** | Weather, dress, foliage, the best time to travel | Birds and insects by season in the sound; decorations by the calendar; wildlife by season; the golden hour for the Daily journey; heather in bloom |
+| **Sun position** | Light, shadows | The sunny side in the seat choice ("blinds down on the left"); passengers closing blinds; photo prompts at golden hour; glare across the table on curves |
+| **Service patterns and run times** | The timetable, the planner | Story mode's check that scenes fit between stations; the standing cast's regular trains; seat reservations on long-distance services; the 08:12 named in overheard lines |
+| **Station place files** (platform counts, walkable areas) | Platforms, walk-ins | How many departures a board shows; a station's crowd capacity; big junctions drawn at their real size at tier 0; journey previews and step-free routes; evacuation drills; where a story hides a clue |
+| **Culture packs' phrases and snippets** | Overheard lines, graffiti, posters | The standing cast's one-liners; story dialogue's local flavour; loading-screen lore; marketing captions; the phrasebook |
+| **Announcement templates and languages** | Announcements, boards | Subtitles; a phrasebook that fills as you hear words; language learning; story mode's localisation |
+| **Borders** | The welcome by country | Passport-style stamps in the journal; the roaming text; time-zone changes; spy-handover story beats |
+| **Disruption** (seeded delays and causes) | Late trains, alterations, rail replacement | Story beats (a delay as the moment); the cast's one-liners about it; "delay spirit" rare moments |
+| **Liveries, trains, signs by country** | Trains, boards, signs | Tickets styled by country in the journal; journal stamps per operator; trailer and marketing visuals; the Coverage page's country cards |
+| **Iconic journeys** | The Daily journey | "Surprise me"; the value ranking's great-route bonus; marketing packs; story mode's pilots |
+| **The coverage rubric** | The Coverage page | The build order (gaps weigh in the value ranking); where packs run thin; where the area review looks next |
+| **Golden views and line strips** | Regression checks | The picker's "see the line before you go"; your journey as a strip in the journal; the daily post pack; the Daily journey's review the day before |
+| **The raw store** | Fetching each source once | The world on the device's detail packs; reproducible builds; data for the platform's open dataset |
+
 ## Building the world and network by rule
 
 Data and tools that make every place better at once (`docs/STREAM-BRIEF.md`).
