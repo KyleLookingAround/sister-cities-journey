@@ -167,7 +167,10 @@ const boxDist = (x: number, z: number, x0: number, z0: number, size: number) => 
 export interface WorldOpts { quality: 'high' | 'low'; styleAt?: (lat: number, lon: number) => BuildStyle; osm?: boolean;
   /** The legs' tracks along the way ahead (lat, lon points, the camera's first) asked for within `reach` m; whether all
    *  within `hold` m of the camera are in (src/app/network.ts, streamTracks). */
-  tracks?: (pts: [number, number][], reach: number, hold: number) => boolean }
+  tracks?: (pts: [number, number][], reach: number, hold: number) => boolean;
+  /** The rail leg whose first point the world starts round (`ready`, the first look, the tracks streamed first): a
+   *  world made at a seam starts where the journey goes on, not at the route's start; else the route's first rail leg. */
+  start?: string }
 
 /** The rail legs drawn by rule: every one on a skeleton route, else those over skeleton lines (tier 0). */
 export const ruleLegs = (route: RouteDef): RailLegDef[] => route.legs.filter((l): l is RailLegDef => l.kind === 'rail' && (route.tier === 0 || !!route.bare || l.tier === 0));
@@ -372,7 +375,7 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   };
 
   // ---- the start ----
-  const leg = route.legs.find(l => l.kind === 'rail');
+  const leg = route.legs.find(l => l.kind === 'rail' && l.id === opts.start) ?? route.legs.find(l => l.kind === 'rail');
   const first = leg && leg.kind === 'rail' ? leg.track : [];
   const s0 = first[0] ? toXZ(first[0][0], first[0][1], o) : { x: 0, z: 0 }, s1 = first[1] ? toXZ(first[1][0], first[1][1], o) : { x: s0.x, z: s0.z - 1 };
   const L0 = Math.hypot(s1.x - s0.x, s1.z - s0.z) || 1;

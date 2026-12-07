@@ -8,7 +8,7 @@ import { Clearance } from './render/clearance.ts';
 import './ui/styles/tokens.css';
 import './ui/styles/ride.css';
 import * as THREE from 'three';
-import type { RouteDef } from './sim/types.ts';
+import type { FrameDef, RouteDef } from './sim/types.ts';
 import { blankSnapshot, hhmm, secs, SAVE_VERSION, type Journey, type JourneySave, type Snapshot } from './sim/journey.ts';
 import { planDay, boardStatus, dayAnnouncements, type Plan } from './sim/day.ts';
 import { freshSeed } from './sim/random.ts';
@@ -25,7 +25,7 @@ import { packAvatar } from './sim/avatar.ts';
 import { EyeRig } from './render/camera.ts';
 import { OutsideRig, type Preset } from './render/outside.ts';
 import { Sound } from './render/sound.ts';
-import { createWorld, prefetchTerrain, type World } from './render/world.ts';
+import { createWorld, loadTerrain, prefetchTerrain, type World } from './render/world.ts';
 import { TunnelDark, hallsOf } from './render/tunnels.ts';
 import { mapColor } from './render/palette.ts';
 import { buildLine, updateLine, FIRST_REACH } from './render/line.ts';
@@ -43,12 +43,12 @@ import { arrivedSheet, CREDITS, creditsSheet, settingsSheet } from './ui/sheets.
 import { lookSheet } from './ui/look.ts';
 import { buildAboard } from './ui/aboard.ts';
 import { waysOf } from './sim/connections.ts';
-import { NET, choice, choice as chosenJourney, routeAt as plannedAt, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks, prefetchStart } from './app/network.ts';
+import { NET, choice, choice as chosenJourney, routeAt as plannedAt, framesWanted, tier0Forced, tier0Region, tier0Wanted, journeyLine, stations, iconic, startPlaces, destinationsFrom, dailyJourney, today, rideable, hasSkeleton, loadSkeleton, prepare, prepareAll, preparedAt, streamTracks, onTracks, prefetchStart } from './app/network.ts';
 import { notice } from './ui/notice.ts';
 import { dayOf, riddenEnough, streakOf } from './sim/daily.ts';
 import { DAILY_EVERY, dailyChannel } from './sim/shared.ts';
 import { fareFor } from './sim/network.ts';
-import { Trip } from './sim/legs.ts';
+import { Trip, framesOf } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
@@ -116,6 +116,15 @@ if (sharedMode) { const rail = route.legs.find(l => l.kind === 'rail'); if (rail
 // the day's football from the culture packs round the journey's end: fans in their club's colours (src/app/packs.ts)
 let kit: string[] | null = null;
 ({ route, kit } = withMatch(route, choice().to));
+// with frames (docs/decisions/ADR-2026-12-06-frame-seams.md): the page draws one frame at a time, the first ridden's
+// first; `route` is in the frame drawn now (its origin, region and tile sets), swapped at the trip's seams
+const framesOn = framesWanted();
+/** The route as drawn in frame f: its origin, region and tile sets. */
+const inFrame = (r: RouteDef, f: FrameDef): RouteDef => { const { region: _r, tileSets: _t, ...rest } = r; return { ...rest, origin: f.origin, ...(f.region ? { region: f.region } : {}), ...(f.tileSets ? { tileSets: f.tileSets } : {}) }; };
+let frameNow: string | null = null;
+if (framesOn) { const f0 = framesOf(route)[0]; if (f0) { route = inFrame(route, f0); frameNow = f0.id; } }
+/** The route's line as drawn now: with frames, only the rail legs measured in the frame drawn. */
+const lineRoute = (r: RouteDef): RouteDef => (frameNow === null ? r : { ...r, legs: r.legs.filter(l => l.kind !== 'rail' || !l.frame || l.frame.id === frameNow) });
 const saved = load<JourneySave>(SAVE_KEY);
 // the Daily journey (src/sim/daily.ts): one for everyone today; on it, With others gathers on its departures every ten
 // minutes, and riding it far enough keeps the streak (by local date, on the device)
@@ -167,7 +176,7 @@ function makeEnv(): THREE.Texture | null {
 let env: THREE.Texture | null = makeEnv();
 
 let world: World | null = null;
-const makeWorld = (r: RouteDef): World => createWorld(r, { quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks });
+const makeWorld = (r: RouteDef, start?: string): World => createWorld(r, { ...(start ? { start } : {}), quality: prefs.quality, styleAt: (lat, lon) => buildStyleAt(PACKS, { lat, lon }), osm: osmWanted, tracks: streamTracks });
 try { world = makeWorld(route); onTracks(p => world?.addTracks(p)); scene.add(world.group); } catch (e) {
   // (never silent: the error the checks count, and the loading screen's way out, src/boot.ts; a world that failed to build
   // once rode unseen, a long route's ground cover more than the GPU held)
@@ -198,10 +207,36 @@ const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPla
 scene.add(roads.group); world?.dress(roads);
 /** The world made again for a route (another region's frame at a seam, docs/decisions/ADR-2026-12-06-frame-seams.md):
  *  the old one's squares dropped from the dressers and everything it made freed, the dressers given the new one. */
-function remakeWorld(r: RouteDef): Promise<void> {
+async function remakeWorld(r: RouteDef, at?: { x: number; z: number; leg: string }): Promise<void> {
   world?.dispose(); world = null;
-  try { world = makeWorld(r); scene.add(world.group); for (const d of [worldDecals, clearance, roads]) world.dress(d); } catch (e) { console.error('the world could not be built', e); globalThis.reportError?.(e); }
-  return world?.ready ?? Promise.resolve();
+  // (another region's terrain base, and its chunks round where the journey goes on, first: as at the start)
+  if (at) await loadTerrain(r, at).catch(e => console.warn('the terrain could not be loaded', e));
+  try { world = makeWorld(r, at?.leg); scene.add(world.group); for (const d of [worldDecals, clearance, roads]) world.dress(d); } catch (e) { console.error('the world could not be built', e); globalThis.reportError?.(e); }
+  // (and, at a seam, the tracks round there streamed in: the line's sections are cut from them)
+  const w = world; await w?.ready;
+  for (let k = 0; at && w && w === world && w.behind() && k < 100; k++) await new Promise(r => setTimeout(r, 100));   // cosmetic: how often to look
+}
+/** Once the world being made now is ready (a world swapped at a seam meanwhile, the new one's). */
+async function worldSettled(): Promise<void> { let w: World | null; do { w = world; await w?.ready; } while (w !== world); }
+/** While a seam's new world loads, the trip's clock waits (the walk or coach there is held, as at the start). */
+let swapping: Promise<void> | null = null;
+/** The frame a step is drawn in, a rail step's own, a walk's or coach's the next rail step's (else the last one's); and
+ *  where in it that train starts, at its first call. */
+function frameOfStep(i: number): { frame: FrameDef; at: { x: number; z: number; leg: string } } | undefined {
+  const of = (s: (typeof trip.steps)[number]) => { if (s.kind !== 'rail' || !s.leg.frame) return undefined; const p = s.journey.track.at(s.journey.stops[0]?.at ?? 0); return { frame: s.leg.frame, at: { x: p.x, z: p.z, leg: s.leg.id } }; };
+  for (let k = i; k < trip.steps.length; k++) { const s = trip.steps[k]!; if (s.kind === 'rail') return of(s); }
+  for (let k = i - 1; k >= 0; k--) { const s = trip.steps[k]!; if (s.kind === 'rail') return of(s); }
+  return undefined;
+}
+/** Into frame f at a seam (docs/decisions/ADR-2026-12-06-frame-seams.md): the world and the line made again in it, the
+ *  old ones freed; the clock held until the new world is ready (at most 20 s). */
+function swapFrame(f: FrameDef, at: { x: number; z: number; leg: string }): void {
+  frameNow = f.id; route = inFrame(route, f);
+  const old = lineRoot; lineRoot = null;
+  if (old) { culler.forget(old); old.removeFromParent(); old.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); }); }
+  const ready = remakeWorld(route, at), built = !!old;
+  const done: Promise<void> = Promise.race([ready, new Promise<void>(r => setTimeout(r, 20000))]).then(() => { if (swapping === done) { if (built) makeLine(); swapping = null; } });
+  swapping = done;
 }
 /** Inside a subway's shell the camera draws only what's in it (src/render/underpass.ts SHELL_LAYER): the subway and its
  *  stairs, the people, their posters and the lights. Nothing outside can show through or poke in (the track's bed over
@@ -225,10 +260,14 @@ const mark = (k: string) => {
 };
 void world?.ready.then(() => mark('ready'));
 // (and for the posters' and graffiti's typefaces, src/render/art/fonts.ts, a few seconds at most)
-const lineReady = Promise.all([Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))]), loadFonts()])
+const lineReady = Promise.all([Promise.race([worldSettled(), new Promise<void>(r => setTimeout(r, 20000))]), loadFonts()])
   // the buildings' and the line's walls' paint is painted ahead first (a share of the atlas the line's own decals can't
   // crowd out; they fall back to what's painted once it's full), then the line
-  .then(() => { worldDecals.prepaint(); try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); dressShelters(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  .then(() => { worldDecals.prepaint(); makeLine(); mark('line'); atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+/** The line for the route as drawn now (src/render/line.ts), its first sections round the camera built at once. */
+function makeLine(): void {
+  try { const line = oneSetOfStations(buildLine(lineRoute(route), ground, { decor, atlas })); scene.add(line); culler.scan(line); dressShelters(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); } catch (e) { console.warn('the line could not be built', e); }
+}
 /** The stations' glass shelters' adshel posters (src/render/stations.ts records each shelter's frame on its station group's
  *  userData.stops), once a group, as the line's sections are built. */
 function dressShelters(g: THREE.Object3D): void {
@@ -390,6 +429,7 @@ const heardOn = (jj: Journey) => snippetsFor(PACKS, startCtx(jj), `heard:${seed}
 function enterStep(i: number): void {
   stepI = Math.max(0, Math.min(i, trip.steps.length - 1)); const st = trip.steps[stepI]!;
   if (st.kind === 'rail' && st.journey !== j) { j = st.journey; useTrain(); }
+  if (framesOn) { const f = frameOfStep(stepI); if (f && f.frame.id !== frameNow) swapFrame(f.frame, f.at); }
   T = 0; nextSay = 0; nextDay = Infinity; legs.enter(stepI);
   if (st.kind === 'rail') j.at(0, snap);
 }
@@ -730,7 +770,7 @@ function holdForWorld(): void {
 function frame(now: number): void {
   requestAnimationFrame(frame);
   const real = clock.real(window.__frameT ?? now);
-  const dt = started ? clock.sim(real) : 0;
+  const dt = started && !swapping ? clock.sim(real) : 0;
   if (together && !together.canSpeed() && clock.rate !== 1) clock.rate = 1;   // the public world runs at true pace
   holdForWorld();
   T = together ? together.t(j, advance(T + dt)) : advance(T + dt);
@@ -978,6 +1018,8 @@ window.__view = {
   memory: () => ({ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, programs: renderer.info.programs?.length ?? 0 }),
   /** The world disposed of and made again in the route's frame (the seams check: memory and draw calls back to where they were). */
   remakeWorld: () => remakeWorld(route),
+  /** The frame drawn now (with ?frames=1), and whether a seam's world is still loading. */
+  frame: () => ({ id: frameNow, origin: { ...route.origin }, swapping: !!swapping, lineBuilt: !!lineRoot }),
   stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, world: world?.stats() ?? null, traffic: { calls: traffic.drawn, triangles: traffic.tris } }),
   /** What the last frame drew, by part of the scene (src/render/perf.ts), with the renderer's own count. */
   perf: () => ({ ...perfReport(scene, camera, parts.sun.castShadow ? parts.sun.shadow.camera : null), info: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }),

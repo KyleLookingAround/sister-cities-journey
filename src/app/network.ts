@@ -106,7 +106,7 @@ const regionFile = (r: string, body?: string): Promise<SkeletonRegionDef | undef
 export interface Choice { from: string; to: string }
 export const DEFAULT_CHOICE: Choice = { from: 'stockport', to: 'piccadilly' };
 
-declare global { interface Window { __from?: string; __to?: string; __tier?: number; __today?: string; __tier0?: string } }
+declare global { interface Window { __from?: string; __to?: string; __tier?: number; __today?: string; __tier0?: string; __seams?: number } }
 
 /** The journey asked for, before it's made good: the address's, the checks', else the last chosen. */
 export const wantedChoice = (last: Partial<Choice> = {}): { from: string; to: string | undefined } => asked(last);
@@ -316,6 +316,10 @@ export const loadedTracks = (): [number, number][][] => Object.values(parts.corr
 /** What's known of the places on the journey, for the loading screen: each secret's name and text, from the files loaded. */
 export const lore = (): { name: string; text: string }[] => Object.values(parts.places).flatMap(p => (p.secrets ?? []).map(x => ({ name: x.name, text: x.text })));
 
+/** Whether the address asks for each ridden line in its own region's frame, the world swapped at the seams between
+ *  them (?frames=1, docs/decisions/ADR-2026-12-06-frame-seams.md; off until every view follows the swap). */
+export const framesWanted = (): boolean => new URLSearchParams(location.search).get('frames') === '1' || window.__seams === 1;
+
 /** The journey chosen. */
 export const choice = (): Choice => ({ ...chosen });
 
@@ -325,7 +329,7 @@ export function routeAt(hours: number, day?: string): RouteDef {
   const date = askedDate() ?? day;
   let ways = waysAt(chosen, hours, date);
   if (!ways.length) { hours = 0; ways = waysAt(chosen, 0, date); }
-  return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours), ...(date ? { date } : {}) });
+  return routeFor(NET, parts, ways, { from: chosen.from, to: chosen.to, clock: morning(NET, chosen.from, hours), ...(date ? { date } : {}), ...(framesWanted() ? { frames: true } : {}) });
 }
 
 /** The places a journey can start from, and the places reachable from one, for the start screen: those the trains

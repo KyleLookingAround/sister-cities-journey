@@ -2,6 +2,8 @@
 
 ## Status
 
+7 December 2026, frame seams stage 2: with `?frames=1` the page plans with routeFor's `frames` and draws one frame at a time. At a seam's step (the walk from Euston to St Pancras on Stockport to Paris) it frees the world and the line, loads the next region's terrain base round where the next train starts, makes the world there (`WorldOpts.start`, the leg it starts round, so its tiles and the tracks streamed first are St Pancras's, not Stockport's in Channel metres) and the line of the rail legs in that frame, and holds the trip's clock until the world is ready and the tracks round it are in. Going back across a seam swaps back. The Eurostar then runs through London, Kent and France on the Channel region's own tiles. The seams check rides it: into the Channel's frame at the walk, the Eurostar on its line there, back to Manchester's with geometries and textures near the first world's, no errors. Off by default until the other views follow (the decals' places, the roads' tracks, the crowd, the legs view's places, the weather's ground): stage 3.
+
 7 December 2026: the formation no longer carves through a tunnel whose track is one long straight segment. The cut left out only segments wholly inside a bore, and a bore's track is often a few points far apart, so a segment from just outside the mouth carved the whole hill down to the rail (Cowburn on the Hope Valley at tier 0, found by world-on-device). Now only the parts of a segment outside the bore are cut (test/world.test.ts).
 
 6 December 2026, area review's round 17 (skeleton trains on grass, the rails 30 m off): a long skeleton leg's section, built before the rule-made stretch under it, took the rail level of the nearest stretch made so far, kilometres off. On Dublin to Cork, 30% along, the rails were drawn at 60 m and the train ran at its stretch's 40 m (made flat, its heights not in), so from outside the track looked 30 m to one side. Sections now wait for their stretches as they do for a base's chunks. Not yet explained: on Zagreb to Split, 30% along, the section under the train is built but has no rails, bed or ballast from 350 m behind it to 650 m ahead (and in other kilometre-long gaps), with no feature there and no NaN in the geometry. The sea is now on glasgow-fort-william too (38 far tiles, 147 blocks).
@@ -21,7 +23,7 @@
 ## Next
 
 - London–Paris into `world-coast/`, then the old folders can go: `world/` for Exeter–Plymouth and Victoria–Brighton, `world-junctions/` for Preston–Blackpool, the Blackpool tram and London–Paris.
-- Frame seams stage 2: the world swapped at a walk between trains in different frames; then the line, decals, lanes and weather with it; then seams in long tunnels.
+- Frame seams stage 3: the other views with the swap (decals, roads' tracks, crowd, legs view places, weather), then frames on by default; then seams in long tunnels (stage 4).
 
 ## Found
 
