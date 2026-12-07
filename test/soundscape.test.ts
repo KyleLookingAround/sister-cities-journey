@@ -173,3 +173,13 @@ test('Full: nothing grating either (no PA hum, squeal and hiss capped, rattles a
   assert.ok(f({ speed: 40 }).rates.rattles <= 6, 'a few rattles a minute at most');
   assert.ok(f({ place: 'concourse' }).rates.clicks <= 0.5, 'clicks rare');
 });
+
+test('Speaker: the lows a phone can\'t play turned down and cut, the mids left; Headphones the whole mix', () => {
+  for (const o of [{ speed: 30 }, { speed: 20, line: 'viaduct' as const }, { unit: 'diesel' as const, speed: 6, accel: 0.8 }]) {
+    const sp = mixFor({ ...base, ...o, output: 'speaker' }), hp = mixFor({ ...base, ...o, output: 'headphones' });
+    assert.ok(sp.outHP >= 120 && hp.outHP <= 30, `cut ${sp.outHP} Hz on a speaker, open (${hp.outHP}) on headphones`);
+    assert.ok(sp.rumble <= hp.rumble * 0.3 && sp.hollow <= hp.hollow * 0.4 && sp.diesel <= hp.diesel * 0.5, 'the lows well down');
+    assert.equal(sp.roar, hp.roar, 'the roll of the wheels kept');
+  }
+  assert.equal(mixFor({ ...base }).outHP, 20, 'no output given is Headphones');
+});

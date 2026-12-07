@@ -1,7 +1,7 @@
 // The sound: the soundscape engine builds and runs offline (tools/sound-bench.mjs) in every scene, Full and Light,
 // with no errors, Calm (the default mix) quieter than Full in every scene, nothing clipping and a bounded number of nodes, Light about half of Full; and on the page, started
 // with the journey, it follows the ride (seated in the carriage, then on the platform), the place and space it reports
-// change with it, it starts in Calm and the Sound mix setting switches it to Full, the Sound detail setting rebuilds it
+// change with it, it starts in Calm on headphones (a desktop), the Sound mix setting switches it to Full and Sound output to Speaker, the Sound detail setting rebuilds it
 // as Light, and nothing errs.
 // Covers: src/render/sound.ts src/render/soundscape/engine.ts src/render/soundscape/mix.ts src/render/soundscape/noise.ts src/render/soundscape/reverb.ts src/render/soundscape/acoustics.ts src/render/soundscape/packs.ts src/data/soundscape.json src/ui/sheets.ts src/app/prefs.ts
 import { bundle, SCENES } from '../sound-bench.mjs';
@@ -49,7 +49,7 @@ export default async function ({ open, ok, side, browser }) {
         await page.evaluate(() => { const j = window.__journey; j.begin(true); j.jumpToEvent('call:levenshulme', -60); });
         await page.waitForFunction(() => window.__view.heard().updates > 3, null, { timeout: 15000, polling: 200 }).catch(() => {});
         const seated = await page.evaluate(() => window.__view.heard());
-        ok('sound: it starts in the Calm mix', seated.mode === 'calm', seated.mode);
+        ok('sound: it starts in the Calm mix, on headphones on a desktop', seated.mode === 'calm' && seated.output === 'headphones', `${seated.mode} ${seated.output}`);
         ok('sound: started with the journey, it follows the ride in the carriage', seated.running && seated.updates > 3 && seated.place === 'carriage' && seated.space === 'carriage' && seated.nodes > 40, JSON.stringify({ ...seated, made: undefined }));
         await page.evaluate(() => window.__journey.jumpTo(8));
         await page.waitForFunction(() => /platform|canopy|shed/.test(window.__view.heard().place), null, { timeout: 8000, polling: 200 }).catch(() => {});
@@ -63,6 +63,9 @@ export default async function ({ open, ok, side, browser }) {
         const mixed = await page.evaluate(() => { const b = document.querySelector('[aria-label="Sound mix"] [data-m="full"]'); b?.click(); return !!b; });
         await page.waitForFunction(() => window.__view.heard().mode === 'full', null, { timeout: 10000, polling: 100 }).catch(() => {});
         ok('sound: the settings\' Sound mix switches it to Full', mixed && (await page.evaluate(() => window.__view.heard())).mode === 'full');
+        const spoke = await page.evaluate(() => { const b = document.querySelector('[aria-label="Sound output"] [data-o="speaker"]'); b?.click(); return !!b; });
+        await page.waitForFunction(() => window.__view.heard().output === 'speaker', null, { timeout: 10000, polling: 100 }).catch(() => {});
+        ok('sound: the settings\' Sound output switches it to Speaker', spoke && (await page.evaluate(() => window.__view.heard())).output === 'speaker');
         ok('sound: Sound detail Light rebuilds the engine smaller', clicked && light.detail === 'light' && light.nodes < plat.nodes, `${clicked} ${light.detail} ${light.nodes} < ${plat.nodes}`);
         ok('sound: no errors on the page', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }

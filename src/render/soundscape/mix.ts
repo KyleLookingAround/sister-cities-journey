@@ -17,6 +17,9 @@ export type Detail = 'full' | 'light';
 /** The mix the player chose: Calm (the default: a soft, sparse carriage you'd leave on for an hour, only the wheels'
  *  roll, the rain, a little of the people and the announcements) or Full (every layer, still with nothing grating). */
 export type Mode = 'calm' | 'full';
+/** What it plays through: a phone's speaker (no lows to speak of: synthesised rumble there only buzzes, so the mix
+ *  leans on the mids) or headphones and proper speakers (the whole mix). */
+export type Output = 'speaker' | 'headphones';
 
 export interface Listen {
   place: Place; unit: UnitKind; line: LineKind; habitat: Habitat; detail: Detail;
@@ -32,6 +35,8 @@ export interface Listen {
   rain: number; wind: number; night: number;
   /** Calm or Full (Full when not given). */
   mode?: Mode;
+  /** Speaker or Headphones (Headphones when not given). */
+  output?: Output;
 }
 
 /** The continuous layers' targets: gains (linear) and frequencies (Hz), and the small sounds' rates (a minute). */
@@ -55,6 +60,8 @@ export interface Mix {
   space: Space;
   /** The whole scene's level (quieter at night). */
   level: number;
+  /** The high-pass at the very end (Hz): open on headphones, about 160 Hz on a phone's speaker. */
+  outHP: number;
   rates: { steps: number; pigeons: number; birds: number; rattles: number; pages: number; clicks: number; distant: number; drops: number };
 }
 
@@ -147,6 +154,8 @@ export function mixFor(h: Listen, out: Mix = blankMix()): Mix {
   r.distant = ev * (station ? 1 : pl === 'outside' ? 0.6 : 0);
   r.drops = ev * h.rain * (inside ? 40 : roofed ? 25 : 0);
   if (h.mode === 'calm') calm(o);
+  o.outHP = 20;
+  if (h.output === 'speaker') speaker(o);
   return o;
 }
 
@@ -165,12 +174,20 @@ export function calm(o: Mix): Mix {
   return o;
 }
 
+/** On a phone's speaker: the lows it can't play turned well down and cut below about 160 Hz (the diesel's note and
+ *  the rumble would only buzz), the rest left to carry it, so the roll of the wheels is heard in the mids. */
+export function speaker(o: Mix): Mix {
+  o.rumble *= 0.25; o.hollow *= 0.35; o.diesel *= 0.5; o.hvac *= 0.6; o.traffic *= 0.6; o.wind *= 0.7;
+  o.outHP = 160;
+  return o;
+}
+
 /** A mix of silence, to fill. */
 export function blankMix(): Mix {
   return {
     rumble: 0, rumbleF: 100, roar: 0, roarF: 300, air: 0, airF: 1000, trainCut: 9000, motor: 0, motorF: 60, diesel: 0, dieselF: 30, throb: 5,
     tilt: 0, squeal: 0, squealF: 2000, hollow: 0, hvac: 0, rainRoof: 0, rainHiss: 0, rainCut: 5000, wind: 0, murmur: 0, murmurScale: 1, murmurCut: 4000,
-    pa: 0, traffic: 0, space: 'open', level: 1,
+    pa: 0, traffic: 0, space: 'open', level: 1, outHP: 20,
     rates: { steps: 0, pigeons: 0, birds: 0, rattles: 0, pages: 0, clicks: 0, distant: 0, drops: 0 },
   };
 }
