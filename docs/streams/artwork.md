@@ -28,10 +28,10 @@ Stage 1 (30 November): the poster design system, graffiti's forms and crews, mur
 ## Next
 
 - Fürth's and Heilbronn's street art: Bavaria's and Baden-Württemberg's extracts aren't on OpenStreetMap France's server.
-- The `art-levenshulme-*` and `art-approach-*` frames look across parks and the station throat; the houses there stand beyond 80 m. Better frames, or a longer reach for big walls (gable murals) if the budget allows.
 
 ## Found
 
+- Big walls 80 to 150 m out now take the packs' `gable` slot (murals and billboards only), where no building of their square or its loaded neighbours stands on the sight line to the line: 13 on Stockport to Piccadilly, most round Stockport (`art-gable`). Most walls behind Levenshulme's parks are hidden by nearer houses or are terrace backs under 6 m across, so those frames stay as they are. No draw calls (world squares already merge), a few hundred triangles.
 - A fixed camera (`window.__view.pose`) held only on the train: a bus, a walk or a ferry ignored it. It holds on every leg now, and `poseXYZ` frames a mesh found in the scene (`art-adshel` stands in front of the nearest shelter's poster).
 - Long lines' later sections drew no decals: their sections are built after the atlas is sealed. The fix is to paint ahead along the whole line for the cuttings and bridges, and to fall back to a painted decal of the same kind and form (`rectOr`).
 - The world decals skipped every building mapped as an outline (`ring`), which is most of OSM, so houses by the line were bare.

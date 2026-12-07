@@ -112,7 +112,7 @@
  "density": { "basket": 0.7, "big": 0.85, "awning": 0.22, "neon": 0.3,
   "cutting": 0.32,
   "bridge": 0.7,
-  "terrace": 0.3,
+  "gable": 0.35, "terrace": 0.3,
   "wall": 0.16,
   "hoarding": 0.85,
   "subway": 0.55,
@@ -129,7 +129,8 @@
    "phrase": 1.5,
    "mural": 0.8
   },
-  "terrace": {
+  "gable": { "mural": 2, "billboard": 1 },
+    "terrace": {
    "graffiti": 3,
    "mural": 1.2,
    "phrase": 1

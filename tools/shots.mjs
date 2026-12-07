@@ -364,7 +364,7 @@ for (const [name, sp] of Object.entries(JUNCTIONS)) {
 // Viaduct's piers from the Mersey's bank, art-subway-l and -r along Stockport's subway walls, art-platform along
 // Stockport's platform to its boards; from beside the train looking across to each side, art-levenshulme-l/-r (the cutting
 // and the terrace backs), art-approach-l/-r (running in to Piccadilly), art-blackpool-l/-r (the Promenade from the tram);
-// art-metro a Paris Métro hall's wall, art-adshel a bus stop's shelter and its poster from the 192 (phone)
+// art-metro a Paris Métro hall's wall, art-adshel a bus stop's shelter and its poster from the 192, art-gable the nearest big wall's art 80 to 150 m out, from halfway to the line (phone)
 {
   const cut = [53.427288, -2.180469], ar = JUNCTIONS.arch.at, me = JUNCTIONS.mersey.at;
   const posed = (P, along, across, up, lookUp, lookAcross, jump) => new Function('j', `j.outside(false); ${jump}; setTimeout(() => window.__view.poseAt(${P[0]}, ${P[1]}, ${along}, ${across}, ${up}, ${lookUp}, ${lookAcross}), 300);`);
@@ -394,6 +394,13 @@ for (const [name, sp] of Object.entries(JUNCTIONS)) {
             const w = { x: x + o.matrixWorld.elements[12], y: y + o.matrixWorld.elements[13], z: z + o.matrixWorld.elements[14] }, d = Math.hypot(w.x - c.x, w.z - c.z);
             if (!best || d < best.d) best = { d, w, nx: n.getX(q), nz: n.getZ(q) }; } });
         if (best) { const { w, nx, nz } = best; v.poseXYZ([w.x + nx * 3.4 - nz * 1.2, w.y + 0.5, w.z + nz * 3.4 + nx * 1.2], [w.x, w.y, w.z]); } }, 1500);`) },
+    // a big wall's mural or billboard 80 to 150 m from the line (the 'gable' slot), the nearest one, from halfway between it and the line
+    'art-gable': { only: ['phone'], wait: 9000, go: new Function('j', `j.outside(false); j.jumpTo(j.duration * 0.05);
+      // (the squares by the train load after the jump: try every half second until one within 300 m is in)
+      let tries = 0; const find = () => { const v = window.__view, c = v.camera(); let best = null;
+        v.scene().traverse(o => { for (const f of o.userData?.farArt ?? []) { const d = Math.hypot(f[0] - c.x, f[2] - c.z); if (d < 300 && (!best || d < best.d)) best = { d, f }; } });
+        if (best) { const [x, y, z, px, pz] = best.f; v.poseXYZ([(x + px) / 2, y + 1.5, (z + pz) / 2], [x, y, z]); } else if (++tries < 16) setTimeout(find, 500); };
+      setTimeout(find, 1000);`) },
     'art-blackpool-l': { only: ['phone'], init: { from: 'blackpool-north', to: 'pleasure-beach' }, wait: 3500, go: posed([NaN, NaN], 0, 4.2, 3, 3, 25, 'j.jumpTo(j.duration * 0.5)') },
     'art-blackpool-r': { only: ['phone'], init: { from: 'blackpool-north', to: 'pleasure-beach' }, wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3, 3, -25, 'j.jumpTo(j.duration * 0.5)') },
   });
