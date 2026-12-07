@@ -1,3 +1,4 @@
+// (test/landing.test.ts: landing by rule; test/landcover.test.ts is the land-cover rule's)
 // Landing by rule (tools/land.mjs) in a throwaway repo with a local origin: a stream branch that holds the coordinator
 // branch's head lands as a merge commit authored as the project notes require; one that's behind, or whose head moved,
 // doesn't; main fast-forwards to the coordinator's head and not when it has diverged. node:test, git needed; nothing

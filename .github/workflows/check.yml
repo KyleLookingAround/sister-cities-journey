@@ -49,6 +49,13 @@ jobs:
       - name: Behind the coordinator's branch, or in conflict with it?
         run: |
           git fetch -q --filter=blob:none origin "$COORDINATOR"
+          # what the branch takes away from the checks (tests deleted or rewritten, cases dropped, groups or Covers: paths
+          # gone), said loudly unless a commit message owns up to it (tools/guard.mjs)
+          node tools/guard.mjs HEAD "$(git merge-base HEAD FETCH_HEAD)" > guard.txt || true
+          while IFS= read -r l; do
+            case "$l" in "said so: "*) echo "- ${l#said so: } (its commit message says so)" >> "$GITHUB_STEP_SUMMARY";;
+              *) echo "::warning title=Takes away from the checks::$l"; echo "**$l: say why in a commit message, or put it back.**" >> "$GITHUB_STEP_SUMMARY";; esac
+          done < guard.txt
           # a branch that doesn't merge cleanly won't land, however green: say so at the top, with the files
           if ! out=$(git merge-tree --write-tree --name-only HEAD FETCH_HEAD 2>/dev/null); then
             files=$(echo "$out" | sed -n '2,/^$/p' | grep -v '^$' | head -20 | tr '\n' ' ')

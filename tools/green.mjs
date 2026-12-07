@@ -47,6 +47,9 @@ if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url))
     try { sh('git', ['merge-tree', '--write-tree', '--name-only', base, sha]); }
     catch (e) { const files = String(e.stdout ?? '').split('\n').slice(1).filter(Boolean).filter(l => !/^(Auto-merging|CONFLICT)/.test(l)).slice(0, 8); clash = `, but conflicts with ccr-6f60bd2f-tyh2n9 in ${files.join(' ') || 'some files'}: merge it in to land`; }
   } catch { /* no coordinator branch fetched here */ }
-  console.log(v.line + clash);
+  // and what the branch takes away from the checks without saying so (tools/guard.mjs)
+  let taken = '';
+  try { const g = (await import('./guard.mjs')).guard(sha).filter(f => !f.owned); if (g.length) taken = `; it ${g.map(f => f.what).join('; ')} without saying so`; } catch { /* nothing to compare with here */ }
+  console.log(v.line + clash + taken);
   process.exit(v.state === 'green' ? 0 : 1);
 }

@@ -151,23 +151,26 @@ let writes = Promise.resolve();
 /** Put a file in the store, one write at a time; false when it isn't (no key, too big, or over the budget). */
 /** Whether a source's share (or the budget) is full: nothing more of it is packed or sent. */
 export async function full(s) { return (await usedBy(s.id)) >= s.capMB * 1048576 || (await used()) >= BUDGET_MB * 1048576 || await held(); }
+/** Why the last upload didn't go in: 'share', 'budget', 'held', 'big', 'nokey' or 'refused' (the seed counts them). */
+let why = '';
 async function upload(rel, bytes, s, k) {
-  if (await full(s)) return false;
+  why = '';
+  if (await full(s)) { why = 'share'; return false; }
   const gz = pack(rel, bytes);
-  if (gz.length > s.maxKB * 1024) return false;
+  if (gz.length > s.maxKB * 1024) { why = 'big'; return false; }
   const p = writes.then(async () => {
-    const sk = await key(); if (!sk) return false;
+    const sk = await key(); if (!sk) { why = 'nokey'; return false; }
     const all = await listing();
     if (all.has(k)) return true;
-    if ((await used()) + gz.length > BUDGET_MB * 1048576) { console.log(`raw store: ${BUDGET_MB} MB budget reached; ${rel} kept locally only`); return false; }
-    if (await held()) { console.log(`raw store: the whole bucket has passed ${HOLD_MB} MB; raw/ held until the coordinator answers; ${rel} kept locally only`); return false; }
-    if ((await usedBy(s.id)) + gz.length > s.capMB * 1048576) { console.log(`raw store: ${s.id}'s ${s.capMB} MB reached; ${rel} kept locally only`); return false; }
+    if ((await used()) + gz.length > BUDGET_MB * 1048576) { console.log(`raw store: ${BUDGET_MB} MB budget reached; ${rel} kept locally only`); why = 'budget'; return false; }
+    if (await held()) { console.log(`raw store: the whole bucket has passed ${HOLD_MB} MB; raw/ held until the coordinator answers; ${rel} kept locally only`); why = 'held'; return false; }
+    if ((await usedBy(s.id)) + gz.length > s.capMB * 1048576) { console.log(`raw store: ${s.id}'s ${s.capMB} MB reached; ${rel} kept locally only`); why = 'share'; return false; }
     const { STORAGE, BUCKET } = await bucket();
     for (let tries = 0; ; tries++) {
       const r = await fetch(`${STORAGE}/object/${BUCKET}/${k}`, { method: 'POST', headers: { Authorization: `Bearer ${sk}`, apikey: sk, 'content-type': 'text/plain', 'x-upsert': 'true', 'cache-control': 'max-age=31536000' }, body: gz }).catch(() => null);
       if (r?.ok) { all.set(k, gz.length); since += gz.length; return true; }
       // (refused outright, as for a key or type the store won't take: no use asking again)
-      if (tries >= 3 || (r && r.status >= 400 && r.status < 500 && r.status !== 429)) { console.log(`raw store: couldn't write ${k}: ${r?.status} ${(await r?.text().catch(() => ''))?.slice(0, 100) ?? ''}`); return false; }
+      if (tries >= 3 || (r && r.status >= 400 && r.status < 500 && r.status !== 429)) { console.log(`raw store: couldn't write ${k}: ${r?.status} ${(await r?.text().catch(() => ''))?.slice(0, 100) ?? ''}`); why = 'refused'; return false; }
       await new Promise(res => setTimeout(res, 1500 * (tries + 1)));
     }
   });
@@ -246,19 +249,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // the folders named (all of data/raw/ with none), newest files first (what's in use now), a source passed over
     // once its share is full
     const dirs = process.argv.slice(3).filter(a => !a.startsWith('--')), all = await listing();
-    let up = 0, skipped = 0, bytes = 0, there = 0, passed = 0; const fullNow = new Set();
+    let up = 0, skipped = 0, bytes = 0, there = 0, passed = 0; const fullNow = new Set(), whys = {};
     const list = (dirs.length ? dirs.flatMap(d => files(join(RAW, d))) : files(RAW)).map(f => [f, statSync(f).mtimeMs]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     for (const f of list) {
       const rel = relative(RAW, f), sk = storeKey(rel); if (!sk) continue;
       if (all.has(sk.key)) { there++; continue; }
       if (fullNow.has(sk.source.id) || (!dry && await full(sk.source))) { if (!fullNow.has(sk.source.id)) console.log(`raw store: ${sk.source.id}'s ${sk.source.capMB} MB share is full; the rest of it stays local`); fullNow.add(sk.source.id); passed++; continue; }
-      if (dry) { const n = pack(rel, readFileSync(f)).length; if (n <= sk.source.maxKB * 1024) { up++; bytes += n; } else skipped++; continue; }
-      if (await upload(rel, readFileSync(f), sk.source, sk.key)) { up++; bytes += all.get(sk.key) ?? 0; } else skipped++;
+      if (dry) { const n = pack(rel, readFileSync(f)).length; if (n <= sk.source.maxKB * 1024) { up++; bytes += n; } else { skipped++; whys.big = (whys.big ?? 0) + 1; } continue; }
+      if (await upload(rel, readFileSync(f), sk.source, sk.key)) { up++; bytes += all.get(sk.key) ?? 0; }
+      // (a share that fills on the way passes over the rest of its source, counted as passed over)
+      else if (why === 'share') { fullNow.add(sk.source.id); passed++; console.log(`raw store: ${sk.source.id}'s ${sk.source.capMB} MB share filled; the rest of it stays local`); }
+      else { skipped++; whys[why || 'refused'] = (whys[why || 'refused'] ?? 0) + 1; }
     }
     if (!dry) await putAttribution();
     // (the coordinator asks to hear once the whole bucket passes REPORT_MB, and raw/ stops growing past HOLD_MB)
     if (!dry) { whole = null; const b = await bucketBytes(); if (b >= REPORT_MB * 1048576) console.log(`raw store: the whole bucket is ${mb(b)}, past ${REPORT_MB} MB: report it to the coordinator${b >= HOLD_MB * 1048576 ? `; raw/ is held past ${HOLD_MB} MB until they answer` : ''}`); }
-    console.log(`raw store: ${dry ? 'would put' : 'put'} ${up} files (${mb(bytes)}), ${there} already there, ${skipped} kept locally only (too big or refused), ${passed} passed over (shares full); raw/ now ${mb(await used())} of ${BUDGET_MB} MB`);
+    console.log(`raw store: ${dry ? 'would put' : 'put'} ${up} files (${mb(bytes)}), ${there} already there, ${skipped} kept locally only (${Object.entries(whys).map(([k, n]) => `${n} ${({ big: 'over its source\'s largest file, gzipped', budget: 'over the budget', held: 'the bucket past its line', nokey: 'no key here', refused: 'refused by the store' })[k] ?? k}`).join(', ') || 'none'}), ${passed} passed over (shares full); raw/ now ${mb(await used())} of ${BUDGET_MB} MB`);
   } else if (cmd === 'trim' && arg) {
     // one source down to its share: only files under raw/<its id>/ are removed, the newest-named kept
     const s = SOURCES.find(x => x.id === arg) ?? RETIRED.find(x => x.id === arg); if (!s) { console.log(`no source ${arg}`); process.exit(1); }
