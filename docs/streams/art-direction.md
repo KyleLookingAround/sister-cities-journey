@@ -20,7 +20,8 @@ the gardens' `eraOf`, packed into the façade seed until that lands, then called
 Stage 4 (this branch): local stone by pack (`build.stone`): South Devon's red cliffs, cuttings and sand; golden
 `dawlish-red-cliffs` added. Lakes' and rivers' shallows, a faint band inside every mapped water. South Devon's red ploughland
 (`build.stone.soil`); golden `devon-red-fields` added. The land rule's tests, overwritten by the landing tests' file of
-the same name, are back as `test/landcover.test.ts`.
+the same name, are back as `test/landcover.test.ts`. From the Béziers–Agde line strip: an autumn green-up after the
+rains where November stays mild, and each region's warmth halved in midwinter (the Languedoc read mustard all year).
 
 ## Next
 
