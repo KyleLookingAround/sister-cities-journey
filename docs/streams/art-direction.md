@@ -33,6 +33,10 @@ In order; the top one is under way.
 
 ## Found
 
+- Thusis–St. Moritz strip, 28 November: the valley up to 1,400 m spring-green with broadleaves in autumn colour, snow above.
+  `climateAt` is warmer at the valley floor (700 m: 12.3/5.1, no frost) than with no height (8.3/1.1); passed to the
+  coordinator for climate. The cover now asks the land rule at each square's own height.
+
 - Agreed with slice-polish (7 December): painted textures were darkened by an sRGB fault in `src/render/linekit.ts` (the
   far track bed black-brown, brick near-black at (79,39,27)). Their fix lands with `--map-brick` retuned to `#7a3f2e` and
   `--map-lm-brick` to `#7c4332` (painted brick about (128,80,64), a shade under the houses' `--map-bld-brick`); masonry
