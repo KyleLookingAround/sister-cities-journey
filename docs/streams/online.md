@@ -1,0 +1,69 @@
+# online
+
+Playing with others, and the players' reports.
+
+## Status
+
+- **Riding with others is switched off for players** (the owner, 7 December 2026: "turn multiplayer off for now till we're happy with it"): one setting, `OTHERS_OFFERED` in `src/app/online.ts`. Nothing of it is on the page, every device rides Solo, the backend hears nothing. `?others=1` turns it on for a look; the checks run with it on (the live two-player part, `ONLINE_CHECK=1`, 20 of 20 on 7 December).
+- **Report a problem** is in the game (the settings' top rows and the start screen's foot): a kind, an optional note, Send, with the moment of the journey and a link that reopens it; a picture only if ticked. Solo, no account, loaded on first open. `twin_towns.reports` through one insert-only function, capped (10 a device a day, 200 a day in all, 2,000 rows, 8 MB, pictures 10 MB) with a kill switch. `node tools/reports.mjs` lists, groups, names the owner, reopens and marks. `docs/decisions/ADR-2026-12-07-reports.md`.
+- The safety proof (`tools/online-safety.mjs`) said "all safe" before and after the backend change.
+
+## Riding with others as it is: what is weak (two pages, live backend, 7 December 2026)
+
+Two new players on phones' screens, Stockport to Manchester Piccadilly, the setting on.
+
+**Finding each other**
+- The first player needed 6 taps or fields and 42 s to be riding with others; the second 9 and 110 s to be beside the first. Each makes an account (a name and a password) before seeing anyone.
+- Joining is typing the other's exact username. Nothing can be sent to a friend: no link, no code.
+- Joining reloads the page (39 s here), and afterwards the start screen doesn't say whose journey this is unless the player scrolls to the Riding panel; they must still tap Start journey.
+- A friend can only be joined once they have tapped Start journey; before that the form shows nothing at all (no error, no word).
+- A friend on a different journey can't be joined: "Not found or not riding just now", though they are riding. The joiner has to pick the same journey by hand first.
+- The shared departures wait for nobody: by the time the second player arrived the first was already boarding (106 s in). There was no time on the platform together.
+- On the start screen two signed-in players on the same departure don't see each other or any sign of each other.
+
+**Seeing each other**
+- A friend looks like any other passenger. In none of the pictures from the seat was a name or a set phrase visible over them; the only sign is the pill's "1 other on this train".
+- Seated side by side (seats 50 and 51), the friend is outside the window view; turning towards them puts the camera inside their head.
+- Nothing points to where a friend is on the platform or in the train.
+- A wave or a phrase sent while the other looks out of the window is missed: nothing on the pill says who said what.
+
+**What you can do together**
+- Wave, five set phrases, and (the lead) the party's own clock. No choosing seats together: the joiner gets the nearest free seat and that's that.
+- The first train only: no walk in, no change of train, no onward leg, no choice of time of day or weather.
+- At the end each player has their own "Arrived" card that says nothing of the other. When the lead tapped Ride again they went to a new departure and the member stayed on the old one's arrival card showing "No one else yet": the party is broken until the member taps too.
+
+**What breaks, or costs more than it should**
+- A forgotten password loses the account (accepted, but felt).
+- Names in presence aren't verified (the decision record says so).
+- Seated, each player sent 41 Realtime frames a minute (the design says about 20) and made 6 function calls a minute. The calls are now 1.2 a minute (below).
+- The live two-player check had rotted: its wave tapped the pill's toggle. Fixed.
+
+**Small fixes made**: where a player rides is told every 50 s, not every 10 (the server counts it fresh for two minutes; a change still goes at once): 360 function calls a player-hour down to about 72. The check's wave.
+
+## Proposal: five improvements, in order of what a player would feel (sent to the coordinator; nothing beyond small fixes is built until agreed)
+
+Costs are on the shared project: Realtime messages, function calls, rows. Today a seated player costs about 41 messages a minute sent and 1.2 calls a minute.
+
+1. **Ride with me: a link, and a platform that waits.** "Ride with me" makes a link to send any way the player likes. Opening it loads the same journey, asks for a name only if the device has none, and puts the friend beside them: no username typed, no picking the journey by hand. The party gathers on the platform on its own clock, held until the lead taps "All aboard", so there is time together before the train. Cost: one row an invite (a random token, who made it, the journey; gone after a day; at most 20 a player a day), one call to make it and one to open it; the held platform uses the party's own channel at the lead's existing one message a second. No new tables beyond `twin_towns.invites`.
+2. **See your friends.** Party members wear their name always, with a marker that shows through the crowd; the pill lists who is here and says "Sam waves" or "Sam: Morning" for a few seconds; "Look at Sam" turns the view to them; a friend beside you is drawn so the camera never enters them; friends on the start screen show as "Sam is on the platform". Cost: nothing new on the wire for the party's own; the start screen's sign uses the departure channel's presence (one message on arriving, one on leaving).
+3. **Choose seats together.** The lead picks a table or a pair and the party fills it; a member can tap a free seat near the party to move. Cost: the seat is already in presence; a move is one message.
+4. **Stay together to the end and onward.** One arrival card for the party ("You and Sam arrived at Manchester Piccadilly"), a shared postcard of the party at the destination (drawn on each device from the looks already sent, kept in each player's own album on the device), and "Ride again together" or the lead choosing the next journey carries everyone. Cost: one broadcast a move; where a player rides already holds the journey; no rows, nothing stored for the postcard.
+5. **Whole journeys together.** The walk in, a change of train and onward legs for a party, and shared departures on any journey with the time of day the lead chose. The biggest piece of work; cost: the same message rates, one more channel a leg.
+
+Alongside, no change for players: halve the seated message rate to what the design says (find the duplicate sends to the car and the departure), and verified names (the server relaying presence) only if strangers come back; with 1 to 4 the game could return as friends only, by link, with strangers left off, which removes that risk and most of the load.
+
+## Next
+
+1. Wait for the coordinator's and the owner's word on the proposal; build 1 and 2 first if agreed.
+2. Reports: `prune` for fixed and declined reports and their pictures (it deletes stored data, so it needs the owner's yes); use `tools/where.mjs` for owners when area-review lands it; the digest's section (asked of the pipeline session; `digestHtml()` in `tools/reports.mjs` is ready for it).
+3. Bring the seated Realtime rate down to the design's 20 a minute.
+
+## Found
+
+- The backend's management API answered 502 for a few minutes on 7 December (07:53 UTC); tools that use it should try again rather than stop.
+- `vite.config.ts` now sets `__BUILD__` (the commit); `src/ui/sheets.ts`, `src/ui/start.ts`, `src/ui/styles/ride.css` and `src/main.ts` have small additions for the report panel and the moment link.
+
+## Suggestions
+
+- Bring riding with others back as friends only, by link, once 1 and 2 are in; strangers later if at all.
+- Put the count of new reports in the daily digest's first screen.

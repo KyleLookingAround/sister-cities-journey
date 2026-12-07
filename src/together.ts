@@ -23,7 +23,9 @@ import { buildAccount, type AccountUi } from './ui/account.ts';
 import { h } from './ui/dom.ts';
 
 const JUMP_KEY = 'twin-towns-jump-v1', PARTY_KEY = 'twin-towns-party-v1';
-const TICK = 0.25, WHERE_EVERY = 10, SEATS_EVERY = 1, FOLLOW_EVERY = 30, CLOCK_EVERY = 1, LISTEN = 3, PRUNE = 12000, SAY_FOR = 4000, QUIET = 6000;
+// (WHERE_EVERY: the server counts a player as riding for two minutes after their last word, so a word every 50 s
+// keeps them findable at a sixth of the calls a word every 10 s made; a change is still told at once)
+const TICK = 0.25, WHERE_EVERY = 50, RETRY = 10, SEATS_EVERY = 1, FOLLOW_EVERY = 30, CLOCK_EVERY = 1, LISTEN = 3, PRUNE = 12000, SAY_FOR = 4000, QUIET = 6000;
 type Jump = Whereabouts;
 
 export { loadMode };
@@ -83,7 +85,7 @@ export class Together {
   /** This player's own look, packed (src/sim/avatar.ts): sent in presence so the others see it. */
   look = -1;
   private me: Presence = { name: '', run: '', seat: -1, wave: 0, say: 0, lead: '', spot: { kind: 'away' }, look: -1 };
-  private acc = { tick: 0, since: 0, sinceDep: 0, where: 0, seats: 0, follow: 0, clock: 0, live: 0 };
+  private acc = { tick: 0, since: 0, sinceDep: 0, where: 0, seats: 0, follow: 0, clock: 0, live: 0, retry: 0 };
   private lastKey = ''; private lastWhere = ''; private lastSeat = -2; private lastRun = '';
   private carTopic: string | null = null;
   private resettle = false;
@@ -292,10 +294,10 @@ export class Together {
     const live = this.online.name && this.online.status === 'live';
     // the network's timers run on the wall clock (a slow frame mustn't slow them), at most a few seconds a frame
     const wall = Math.min(5, Math.max(0, (now - (this.lastNow || now)) / 1000)); this.lastNow = now;
-    for (const k of ['since', 'sinceDep', 'where', 'seats', 'follow', 'clock', 'live'] as const) this.acc[k] += wall;
+    for (const k of ['since', 'sinceDep', 'where', 'seats', 'follow', 'clock', 'live', 'retry'] as const) this.acc[k] += wall;
     if (!live) this.acc.live = 0;
     // a channel that failed (a lost signal, a refused join): try again every ten seconds
-    if (this.online.name && this.online.status === 'error' && this.acc.where >= WHERE_EVERY) { this.acc.where = 0; void this.joinMain(); }
+    if (this.online.name && this.online.status === 'error' && this.acc.retry >= RETRY) { this.acc.retry = 0; void this.joinMain(); }
     // the car's channel while aboard on the public clock
     const aboard = o.snap.pax.where === 'train' && !this.token;
     const car = aboard ? carChannel(this.route.id, this.slot, this.copy, o.run, j.car) : null;

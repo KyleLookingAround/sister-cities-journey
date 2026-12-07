@@ -98,7 +98,7 @@ export default async function ({ open, ok }) {
     const label = await a.page.locator('.others-pill').textContent();
     ok('online: the pill says who is travelling with A', /travelling with you/.test(label ?? ''), label);
     // a wave shows on the other side
-    await tap(b, '.others-pill .btn');
+    await tap(b, '.others-pill .btn:not(.pill-toggle)');
     const waved = await a.page.waitForFunction(() => window.__together.others().some(o => o.name === 'tt_check_b' && o.saying === 'waves'), null, { timeout: 20000 }).then(() => true, () => false);
     ok('online: a wave reaches the other player', waved);
     await tap(b, '.phrases .btn');
