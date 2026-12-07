@@ -2,6 +2,7 @@
 // seed and clock, a slot whose trains have all gone hands on to the next; presence survives the wire and rejects what
 // it shouldn't trust; the seats other players hold are left free. node:test, no browser.
 import { test } from 'node:test';
+import { INVITE, nameOk as nameOk_, decodePresence as decode_, encodePresence as encode_ } from '../src/sim/shared.ts';
 import assert from 'node:assert/strict';
 import { planDay } from '../src/sim/day.ts';
 import { Journey, secs } from '../src/sim/journey.ts';
@@ -194,4 +195,13 @@ test('shared: presence goes on a change, at most once a second when still, and n
   assert.equal(presenceDue(true, true, 1), true);
   assert.equal(presenceDue(false, true, KEEPALIVE), true);
   assert.equal(PHRASES[0], 'waves');
+});
+
+test('a friend\'s name is checked where it is typed and wherever it would be shown; an invite\'s token is 24 characters', () => {
+  assert.ok(nameOk_('Sam') && nameOk_('tt_check_a') && nameOk_('Priya-2'));
+  for (const bad of ['ab', 'x'.repeat(21), 'has space', '<b>', 'adm1n', 'Sh1t_head', '']) assert.equal(nameOk_(bad), false, bad);
+  const p = { name: 'Sam', run: 'r1', seat: 3, wave: 0, say: 0, lead: '', spot: { kind: 'away' as const }, look: -1 };
+  assert.equal(decode_(encode_(p))?.name, 'Sam');
+  assert.equal(decode_(encode_({ ...p, name: 'official_Sam' })), null);
+  assert.ok(INVITE.test('a1'.repeat(12)) && !INVITE.test('a1'.repeat(6)) && !INVITE.test('A'.repeat(24)));
 });

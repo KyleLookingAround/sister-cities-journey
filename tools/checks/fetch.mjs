@@ -11,6 +11,8 @@
 // (docs/decisions/ADR-2026-12-06-world-on-device.md, 3). The figures go in the stream's status (docs/streams/world-on-device.md). With no network to the
 // open hosts (OpenFreeMap or the AWS terrain answering nothing), the line is reported, not failed: that's the fallback.
 // Covers: src/data/terrain/** src/render/tier0/** src/render/world.ts src/render/terrain.ts src/boot.ts tools/checks/fetch.mjs
+// `offline`: ridden once with the network, then again with it off: the heights come from the device's cache
+// (public/sw.js) alone and the rail is where it was.
 // `fallback`: measured a third time with the heights' first source refused (src/data/terrain/heights.json): tier 0 must
 // still settle and lay its rail right from the fallback source's tiles.
 // `at`: a station and seconds from the train's call or pass there; `rail`: a named point by the line whose rail level, read
@@ -18,7 +20,7 @@
 // out to sea whose level is reported.
 import HEIGHTS from '../../src/data/terrain/heights.json' with { type: 'json' };
 const LINES = [
-  { name: 'the Hope Valley', from: 'hazel-grove', to: 'sheffield', at: ['edale', -30], rail: { name: 'Edale station', at: [53.3647, -1.8167] }, fallback: true },
+  { name: 'the Hope Valley', from: 'hazel-grove', to: 'sheffield', at: ['edale', -30], rail: { name: 'Edale station', at: [53.3647, -1.8167] }, fallback: true, offline: true },
   { name: 'Dawlish', from: 'exeter-st-davids', to: 'plymouth', at: ['dawlish', -20], rail: { name: 'Dawlish station', at: [50.5807, -3.4643] }, sea: [50.5770, -3.4500] },
 ];
 const RAIL = 3;   // m; a line's `within` in place of it is a named exception, with its reason beside it
@@ -26,7 +28,7 @@ const RATIO = 3;   // the most tier 0 may fetch, as a share of the built tiles' 
 const CODE = /\.(js|css|html|woff2?|svg|webmanifest|png)(\?|$)/;   // the page's own files (its icons too), not the world's data
 
 export default async function ({ open, ok, side, slow = 1 }) {
-  const measure = async (line, tier, block = null) => {
+  const measure = async (line, tier, block = null, offline = false) => {
     const { ctx, page, errs } = await open({ width: 640, height: 360 }, { seed: 1, real: true });
     const bytes = {}, reqs = {};
     try {
@@ -47,17 +49,25 @@ export default async function ({ open, ok, side, slow = 1 }) {
           bytes[h] = (bytes[h] ?? 0) + n; reqs[h] = (reqs[h] ?? 0) + 1;
         } catch { /* a redirect or an aborted request has no body */ }
       });
-      await page.reload();
-      await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 * slow });
-      await page.evaluate(() => window.__view.ready);
-      const found = await page.evaluate(([st, dt]) => { const j = window.__journey; j.begin(false); j.pause(true); const e = j.events().find(x => x.id === `call:${st}` || x.id === `pass:${st}`); j.jumpTo(e ? e.t + dt : j.duration / 2); return !!e; }, line.at);
-      const t0 = Date.now(); let last = -1, steady = 0, settled = null;
-      while (Date.now() - t0 < 120000 * slow) {
-        const s = await page.evaluate(() => { const w = window.__view?.stats?.()?.world; return w ? { tiles: w.tiles, busy: (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0) } : null; });
-        steady = s && s.tiles === last && !s.busy ? steady + 1 : 0; last = s?.tiles ?? -1;
-        if (steady >= 3) { settled = (Date.now() - t0 - 1000) / 1000 / slow; break; }
-        await page.waitForTimeout(500);
-      }
+      // a ride to the moment: reload, wait for the journey, jump, wait for the world to settle
+      const ride = async () => {
+        await page.reload();
+        await page.waitForSelector('html[data-sim="ready"]', { timeout: 120000 * slow });
+        await page.evaluate(() => window.__view.ready);
+        const found = await page.evaluate(([st, dt]) => { const j = window.__journey; j.begin(false); j.pause(true); const e = j.events().find(x => x.id === `call:${st}` || x.id === `pass:${st}`); j.jumpTo(e ? e.t + dt : j.duration / 2); return !!e; }, line.at);
+        const t0 = Date.now(); let last = -1, steady = 0, settled = null;
+        while (Date.now() - t0 < 120000 * slow) {
+          const s = await page.evaluate(() => { const w = window.__view?.stats?.()?.world; return w ? { tiles: w.tiles, busy: (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0) } : null; });
+          steady = s && s.tiles === last && !s.busy ? steady + 1 : 0; last = s?.tiles ?? -1;
+          if (steady >= 3) { settled = (Date.now() - t0 - 1000) / 1000 / slow; break; }
+          await page.waitForTimeout(500);
+        }
+        return { found, settled };
+      };
+      // offline: the line ridden once with the network (the service worker controlling the page and keeping its tiles),
+      // then again with the network off, from the device's cache alone
+      if (offline) { await ride(); await ctx.setOffline(true); }
+      const { found, settled } = await ride();
       const world = await page.evaluate(() => window.__view.stats().world);
       // the levels at the named points (the camera put over each, a few frames for it to look)
       // (once the heights' tiles under the point are in, for tier 0, and nothing is waiting, the level read twice the same:
@@ -94,6 +104,13 @@ export default async function ({ open, ok, side, slow = 1 }) {
     if (offline) ok(`fetch: ${line.name} tier 0 had no open tiles here (offline): its bytes not compared`, true, info);
     else ok(`fetch: ${line.name} tier 0 fetches at most ${RATIO} times the built tiles' data (the gate: 1; now ${(device.kb / built.kb).toFixed(2)})`, device.kb <= built.kb * RATIO, info);
     ok(`fetch: ${line.name} no page errors`, !built.errs.length && !device.errs.length, [...built.errs, ...device.errs].slice(0, 2).join(' | '));
+    if (line.offline && !offline) {
+      const off = await measure(line, 0, null, true);
+      const why = `ridden again with the network off: settled in ${off.settled?.toFixed(1) ?? 'never'} s, ${off.dem?.tiles ?? 0} height tiles in, ${off.dem?.failed ?? 0} failed, ${line.rail.name}'s rail ${f1(off.rail)} m (built ${f1(built.rail)} m)`;
+      console.log(`  fetch: ${line.name}: ${why}`);
+      ok(`fetch: ${line.name} ridden again offline, the heights come from the device's cache`, off.arrived && (off.dem?.tiles ?? 0) > 0 && !off.dem?.failed, why);
+      ok(`fetch: ${line.name} offline, the rail at ${line.rail.name} within ${line.rail.within ?? RAIL} m of the built tiles'`, typeof off.rail === 'number' && Math.abs(built.rail - off.rail) <= (line.rail.within ?? RAIL), why);
+    }
     if (line.fallback && !offline) {
       // the first source refused: every tile from the fallback, the line still settled and its rail where it was
       const host = new URL(HEIGHTS.sources[HEIGHTS.use].url.replace(/\{[xyz]\}/g, '0')).host, back = await measure(line, 0, `**://${host}/**`);

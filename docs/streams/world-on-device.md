@@ -17,6 +17,9 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Offline rides (7 December).** The `fetch` group now rides the Hope Valley once with the network and again with it off: all 13 height tiles from the device's cache (public/sw.js keeps Mapterhorn's since 8037acf), none failed, Edale's rail 242.0 m. The service worker keeps up to 4,000 tiles (LIMIT): a ridden line is a few hundred (london-paris's fine band about 230 web tiles by the Hope Valley's ratio, its world squares 1,361), so a line ridden stays in it until about two more big ones push it out.
+
+
 **Tier-0 stations from the data (7 December).** Skeleton-europe's platforms import landed (mapped outlines, buildings, canopies, sheds for 29,510 skeleton stations), drawn by stations.ts as built stations are; the tier-0 world leaves out the map's copy of a mapped station building (aa4a6ecb). Golden views `tier0-larisa-station` and `tier0-aveiro-station`.
 
 
@@ -76,10 +79,23 @@ With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settle
 
 ## Next
 
-In order (the record is accepted; stages A and B are done):
-1. Stage C: the reader is in (src/render/device/fine.ts); waiting on junctions' per-line flag and hook, then the Hope Valley's fine terrain from it behind the flag (`fine: 'device'` in tiles.json, read in setTiles: junctions builds the terrain.ts hook to the record's contract), the Hope Valley first; its golden views "same" or "slight" against its own references, and the gate's half (b): no more bytes than built, per kilometre over a whole journey from a cold cache.
-2. Stage D: retire the Hope Valley's `terrain/fine/`, then Exeter to Plymouth's, by the same proof.
-3. Stage E: the detail pack (with data-cache's raw store), then F.
+The coordinator's go (7 December): stages C and D, each line proved by its golden views and its `fetch` group before anything is retired; no hosted file removed until the coordinator has the owner's word for that line (sent per line: before and after views, bytes freed, the phone's extra load and decode time). Hosted terrain kept on two reference lines, the Hope Valley and Exeter to Plymouth (the coast), and wherever Mapterhorn has only GLO-30. In order:
+1. junctions' stage C hook (`fine: 'device'` in a set's tiles.json), then london-paris proved behind it.
+2. glasgow-fort-william (its hosted terrain is GLO-30; Mapterhorn has Scotland's LIDAR, so the device's is finer).
+3. paddington-bristol.
+4. Phone decode time per web tile and per fine tile, measured with the first line.
+5. Stage E: the detail pack (with data-cache's raw store), then F.
+
+## Built lines' terrain from the device (world-on-device and junctions, 7 December 2026)
+
+Data-cache's question: can built lines take their terrain from the device and host only what Mapterhorn can't give? **Yes, in the countries with a national survey in Mapterhorn; keep hosting it where there's none.**
+
+- **What's lost against 1 m LIDAR near the track.** The fine 2 m tiles made on the device from Mapterhorn's zoom 13 (about 5.8 m a pixel in Britain, resampled to the 2 m frame; zoom 14 is 2.9 m at 1.8 times the bytes) kept the Hope Valley's golden views "same" (the seat) and "slight" (the moor, 4.7%): what goes is detail under about 6 m, a narrow cut or bank beside the line, field ditches, the crisp edge of a cutting's top. The cuttings, embankments and junction blends themselves are not lost: the formation, the river channels under high bridges and the level crossings are cut on the page from the rail level after the heights come in (Heights.addFine, junctions'), the same as on the hosted tiles.
+- **Load per kilometre on a phone.** The fine band: the Hope Valley's 453 fine tiles from 30 web tiles, about 2.6 MB, 55 KB/km (its hosted fine tiles 3.2 MB, 68 KB/km). The coarser ground the base holds today (far tiles to 6 km, blocks to 1.6 km) from zooms 12 and 10 as tier 0 does: 25 to 45 KB/km over a whole ride (the Hope Valley 45, Exeter to Plymouth 31, Dublin to Cork 26, Athens to Thessaloniki 25, Zagreb to Split 26). So about 80 to 100 KB/km of heights against the median line set's 122 KB/km, which still includes its world squares. Each web tile is a 512 px lossless WebP, decoded once (createImageBitmap) and kept for the next few fine tiles on it; decode and resample time on a phone isn't measured yet (to do with stage C's ride measurement).
+- **Fallback.** A tile Mapterhorn doesn't answer comes from the AWS terrain tiles (the fetch group proves it): coarser (zoom 13 there is about 10 m a pixel) and about 3 m off Ordnance Datum in Britain, so on a built line a failed tile is visibly worse; Mapterhorn promises no availability. Kept hosted terrain for one or two reference lines would let the golden views tell if its data changes.
+- **What the line sets still host** (junctions): the rail level along each corridor (base.json's rail, a few KB a line) and the sea mask, the rail level still a build step (tools/line/terrain.mjs, on Mapterhorn where the EA refuses); the fine tiles go once stage C proves out per line, and base.json's far tiles and blocks can come from Mapterhorn's lower zooms too. Beyond terrain: the world squares (buildings with LIDAR heights and fitted roofs, trees from the canopy model, walls, sea walls, groynes), about 45% of a line set today, until the detail pack (stage E).
+- **Where not.** Ireland, Greece, Croatia, Hungary, Serbia and Bulgaria have no national survey in Mapterhorn (Copernicus GLO-30, 30 m): a built line there keeps its hosted terrain.
+- **Storage.** Terrain is over half of most sets (london-paris 55.9 of 74 MB, paddington-bristol 10.3 of 18.3): retiring it per line (stage D, each line's golden views and fetch group first) frees most of the bucket's growth.
 
 ## Process
 

@@ -68,7 +68,7 @@ const COUNTRIES = { ...CORE_COUNTRIES,
     units: { electric: { unit: 'Škoda EJ575', cars: 3, vmax: 100, accel: 0.8, decks: 2 }, diesel: { unit: 'PESA 730ML', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'Stadler FLIRT (DMU)', cars: 4, vmax: 100, accel: 0.8 }, long: { unit: 'LTG Link carriages', cars: 6, vmax: 100, accel: 0.4 } } } };
 import { prepareCountry, preparePlatforms, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
 import { writePlatformFiles } from './line/skeleton-platforms.mjs';
-import { prepareRegions, regionAt, mostOf } from './line/regions.mjs';
+import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
 const { encodeLine, translit } = await import('../src/sim/skeleton.ts');
@@ -179,7 +179,8 @@ for (const cc of CCS) {
   const R = RULES[cc];
   prepareCountry(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), t => (t.admin_level === '2' && t['ISO3166-1'] === cc) || R.levels.includes(t.admin_level) || (R.ceremonial && t.boundary === 'ceremonial') || (R.one && t.admin_level === '6'), args.includes('--fetch'));
   preparePlatforms(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), args.includes('--fetch'));
-  if (cc === 'FR') prepareRegions(cc, pbf, join(raw, 'skeleton', 'fr'), 4, args.includes('--fetch'));
+  // (France's régions for its TER names, and their small copy put in the shared raw store for any session's tools)
+  if (cc === 'FR') { prepareRegions(cc, pbf, join(raw, 'skeleton', 'fr'), 4, args.includes('--fetch')); await keepRegions(cc, join(raw, 'skeleton', 'fr'), 4); }
 }
 if (args.includes('--cut')) process.exit(0);   // (only cut the extracts)
 

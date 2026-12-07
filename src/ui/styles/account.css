@@ -36,3 +36,8 @@ body.following .hud .controls{display:none}
 .phrases{position:absolute;bottom:calc(100% + var(--s-2));right:0;display:flex;flex-direction:column;gap:var(--s-1);padding:var(--s-2)}
 .phrases[hidden]{display:none}
 .phrases .btn{justify-content:flex-start}
+/* riding with friends (src/ui/friends.ts): the pill's words wrap rather than push its buttons off a narrow screen */
+.others-pill{max-width:calc(100vw - var(--s-4));box-sizing:border-box}
+.others-pill .pill-words{white-space:normal;min-width:0}
+.ride-link{font-size:var(--text-xs)}
+.ride-here{margin:var(--s-3) 0 0;font-size:var(--text-sm)}

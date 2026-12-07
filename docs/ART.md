@@ -46,6 +46,10 @@ The ground is the lower half of most frames, so it carries the most weight.
   share, rows of vines.
 - **Close up**: tufts a metre across, lusher and drier, blades along a wandering grain, bare soil where the grass is
   thin (more where it's dry). Moorland and heather by height stay the climate stream's rule (`moorland`).
+- **The track bed**: one tone at every distance. Far off, the bed averages what the near track shows (ballast
+  `--map-ballast`, concrete sleepers `--map-sleeper`, thin dark rails): a shade under the near ballast, never darker
+  than street asphalt (`--map-street-asphalt`) nor lighter than the ballast, no brown cast. The drawn sleepers and rails
+  fade into it where they shrink to a pixel; at night it's lit like the ground, with nothing of its own.
 - **Local stone** (pack `build.stone`, token names): the crags', cuttings' and cliffs' rock and the beaches' sand are
   grey-brown `--map-cover-rock` and pale gold `--map-cover-sand` unless a region's pack names its own: South Devon's red
   sandstone `--map-rock-red-sandstone`, red sand `--map-sand-red` and red ploughland `--map-soil-red` (`gb/south-devon`,
