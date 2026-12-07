@@ -17,6 +17,17 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**glasgow-fort-william on the device (7 December, junctions' flag 5caeda07 and hosted fallback 14cf7729; nothing retired).** Mapterhorn has Scotland's LIDAR at both ends (Glasgow to Garelochhead, Tulloch to Fort William: zoom 13 to 15 answered) and only Copernicus GLO-30 from Arrochar to Corrour (404 above zoom 12; Larisa and Mallow the same). A 404 is now "no survey this fine here": the reader gives null and the line's hosted tile is read for that fine tile, so the middle keeps its hosted terrain tile by tile. The whole line: 1,604 fine tiles, 831 (52%) from 53 web tiles, about 4.1 MB, 773 kept hosted. The line's hosted terrain is itself GLO-30 everywhere, so at the ends the device's is LIDAR where the hosted was 30 m. At 4× CPU throttling, cache cold:
+
+| Moment | Device | Hosted only | Settles (device / hosted) |
+| --- | --- | --- | --- |
+| A tenth in (Clyde, LIDAR) | 498 KB Mapterhorn + 265 KB hosted fine (the start's) | 940 KB | 31.6 / 34.8 s |
+| 0.45 (Rannoch side, GLO-30) | 156 KB + 360 KB hosted | 612 KB | 18.6 / 21.3 s |
+| 0.92 (Spean Bridge, LIDAR) | 331 KB + 313 KB hosted | 551 KB | 22.8 / 23.9 s |
+
+Offline at 0.92: ridden once, then with the network off, the 4 web tiles from the cache, none failed, the ground and rail the same. (Before junctions' hosted fallback the 404'd tiles were left empty and the middle never settled: found and fixed the same day.)
+
+
 **london-paris on the device (7 December, junctions' flag d4800fa2; nothing retired).** Measured with junctions' branch merged locally, against the same build with the flag removed, at 4× CPU throttling (a phone's speed), cache cold:
 
 | Moment | Device: Mapterhorn | Hosted: fine tiles | Settles (device / hosted) |
