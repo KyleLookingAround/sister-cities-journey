@@ -43,22 +43,28 @@ export const SOURCES = [
   { dir: 'dtm', id: 'ea-lidar-dtm-1m', version: '1', capMB: 100, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DTM 1 m.' },
   { dir: 'dsm', id: 'ea-lidar-dsm-1m', version: '1', capMB: 20, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (first return).' },
   { dir: 'dsm-last', id: 'ea-lidar-dsm-last-1m', version: '1', capMB: 5, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (last return).' },
-  { dir: 'canopy', id: 'meta-wri-chm', version: '1', capMB: 10, maxKB: 1200, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar. Tile headers as fetched.' },
-  { dir: 'canopy-', id: 'meta-wri-chm-squares', version: '1', capMB: 10, maxKB: 600, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar. Cut a kilometre square at a time in each region\'s frame.' },
   { dir: 'bayern-lod2', id: 'bayern-lod2', version: '1', capMB: 5, maxKB: 600, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2 buildings), as read by tools/line/lod2.mjs.' },
-  { dir: 'bayern-dgm1', id: 'bayern-dgm1', version: '1', capMB: 10, maxKB: 1900, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1).' },
   { dir: 'bounds-', id: 'osm-overpass-bounds', version: '1', capMB: 5, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for boundaries, as fetched by tools/line/bounds.mjs.' },
   { dir: 'junctions2-', id: 'osm-overpass-junctions', version: '2', capMB: 15, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for bridges, crossings and waterways, as fetched by tools/line/junctions.mjs.' },
   { dir: 'coast-', id: 'osm-overpass-coast', version: '1', capMB: 3, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for the coastline, beaches and sea walls, as fetched by tools/line/junctions.mjs.' },
   { dir: 'piers-', id: 'osm-overpass-piers', version: '1', capMB: 2, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for piers, as fetched by tools/line/junctions.mjs.' },
   { dir: 'transit', id: 'osm-overpass-transit', version: '1', capMB: 5, maxKB: 1900, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for tram and metro routes, as fetched by tools/build-transit.mjs.' },
   { dir: 'osm', id: 'osm-manchester', version: '1', capMB: 10, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes round Stockport and Manchester.' },
-  { dir: 'osm-', id: 'osm', version: '1', capMB: 150, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes and per-square cuts of the extracts.' },
+  { dir: 'osm-', id: 'osm', version: '1', capMB: 150, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes and relations (an extract\'s square cuts are not kept: they come again from the extract).' },
+];
+/** Sources the store held once and no longer mirrors (by the rule in docs/DATA.md, The raw store: only what's rationed
+ *  or slow to fetch, nothing re-derivable): their files are never read, and `trim <id>` clears them (a share of 0). */
+export const RETIRED = [
+  { id: 'meta-wri-chm', capMB: 0, why: "the canopy map's tile headers: AWS's open bucket serves them fast and freely", licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar.' },
+  { id: 'meta-wri-chm-squares', capMB: 0, why: 'squares cut from the canopy map: re-derivable from it', licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Tree canopy heights: Meta and World Resources Institute (WRI), High Resolution Canopy Height Maps (2024), source imagery © 2016 Maxar.' },
+  { id: 'bayern-dgm1', capMB: 0, why: "Bavaria's DGM1 tiles: its own server serves them freely", licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (DGM1).' },
 ];
 /** The source a data/raw/ path belongs to, and its key in the store; null when it isn't mirrored. */
 export function storeKey(rel) {
   rel = rel.split(sep).join('/');
   const [dir, ...rest] = rel.split('/'); if (!rest.length) return null;
+  // (an extract's square cuts are re-derivable from the extract: not mirrored)
+  if (dir.endsWith('-extract')) return null;
   const s = SOURCES.find(x => (x.dir.endsWith('-') ? dir.startsWith(x.dir) && dir.length > x.dir.length : dir === x.dir)); if (!s) return null;
   // (a prefix's folder name is part of the key: canopy-manchester's squares are in Manchester's frame)
   // (the store refuses some characters in a key: a ~, as in an extract's square cut, stands as a !)
@@ -183,6 +189,8 @@ export function attribution() {
   return ['Window Seat: source data fetched by its tools, kept so each file is fetched from its source once.',
     'Every file here is the source\'s own data as fetched (gzipped; a float raster\'s bytes split into four planes first), under its source\'s licence:', '',
     ...SOURCES.flatMap(s => [`raw/${s.id}/ (data/raw/${s.dir}${s.dir.endsWith('-') ? '<region>' : ''}/)`, `  ${s.credit}`, `  Licence: ${s.licence}, ${s.url}`, '']),
+    'No longer kept (any files still here are being cleared):', '',
+    ...RETIRED.flatMap(s => [`raw/${s.id}/`, `  ${s.credit}`, `  Licence: ${s.licence}, ${s.url}`, '']),
     'More in docs/DATA.md of https://github.com/KyleLookingAround/sister-cities-journey.'].join('\n') + '\n';
 }
 async function putAttribution() {
@@ -234,7 +242,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`raw store: ${dry ? 'would put' : 'put'} ${up} files (${mb(bytes)}), ${there} already there, ${skipped} kept locally only (too big or refused), ${passed} passed over (shares full); raw/ now ${mb(await used())} of ${BUDGET_MB} MB`);
   } else if (cmd === 'trim' && arg) {
     // one source down to its share: only files under raw/<its id>/ are removed, the newest-named kept
-    const s = SOURCES.find(x => x.id === arg); if (!s) { console.log(`no source ${arg}`); process.exit(1); }
+    const s = SOURCES.find(x => x.id === arg) ?? RETIRED.find(x => x.id === arg); if (!s) { console.log(`no source ${arg}`); process.exit(1); }
     const all = await listing(), mine = [...all].filter(([k]) => k.startsWith(`${PREFIX}${s.id}/`)).sort((a, b) => (a[0] < b[0] ? -1 : 1));
     let total = mine.reduce((t, [, n]) => t + n, 0); const gone = [];
     while (total > s.capMB * 1048576 && mine.length) { const [k, n] = mine.pop(); gone.push(k); total -= n; }

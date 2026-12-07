@@ -6,6 +6,8 @@
 
 ## Next
 
+- The retired sources' files (the canopy's headers 8.4 MB and squares 10 MB) want clearing: `node tools/rawstore.mjs trim meta-wri-chm` and `trim meta-wri-chm-squares` (deletes, so run where the owner allows it).
+
 
 - Every session with a full `data/raw/` runs `node tools/rawstore.mjs seed` once (junctions' Piccadilly height chunks, cities' and Europe's cuts), then `node tools/rawstore.mjs size` to report; the budget goes past 50 MB only after the coordinator has the sizes.
 
