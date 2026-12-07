@@ -1,0 +1,136 @@
+// The facts of a journey for its page (docs/DESIGN.md, Journey and station pages): the route the game plans, summed
+// up by the sim's own module (src/sim/facts.ts, which the loading screen reads too), the rail's level from the
+// terrain where the leg doesn't carry it, and what judges the ride (tools/pages/ride.json). Numbers and names only: the
+// page's sentences are made from them (tools/pages/html.mjs). Plain Node; the sim through tsx.
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { register } from 'tsx/esm/api';
+
+register();
+const { Track } = await import('../../src/sim/route.ts');
+const { countryName } = await import('../../src/sim/zones.ts');
+const { summarise } = await import('../../src/sim/facts.ts');
+const { needs, plan, routeFor, morning } = await import('../../src/sim/network.ts');
+
+export const root = join(import.meta.dirname, '../..');
+const read = p => JSON.parse(readFileSync(join(root, p), 'utf8'));
+
+/** The network as the pages see it: places, corridors (with their bodies), patterns and operators. */
+export async function loadNetwork({ ride = true } = {}) {
+  const net = read('src/data/network/network.json');
+  const bodies = {};
+  for (const id of Object.keys(net.corridors)) {
+    const p = `src/data/network/corridors/${id}.json`; if (existsSync(join(root, p))) bodies[id] = read(p);
+  }
+  // the places as the facts read them: name, where, language, and the notes and secrets from their files
+  const places = {};
+  for (const [id, p] of Object.entries(net.places)) { const f = `src/data/network/places/${id}.json`, file = existsSync(join(root, f)) ? read(f) : null; places[id] = { name: p.name, lat: p.lat, lon: p.lon, lang: p.lang, ...(file?.secrets ? { secrets: file.secrets } : {}) }; }
+  return { net, bodies, places, cache: {}, rails: railIndex(), ride: ride ? await rideIndex(net, bodies) : null };
+}
+
+/** What judges a ride (tools/pages/ride.json): the corridors with a call off its platforms, the open findings with the
+ *  places they name, and the places on a golden view's journey. */
+async function rideIndex(net, bodies) {
+  const rules = read('tools/pages/ride.json');
+  const { LIMIT, callsByPath, checkPath } = await import('../line/stopping.mjs');
+  const callsOff = new Set();
+  for (const [key, calls] of callsByPath(net)) {
+    const [cid, pid] = key.split('|'), c = bodies[cid]; if (!c || c.mode || c.tier === 0) continue;
+    try { if (checkPath(c, pid || c.ref || 'main', calls).some(x => x.d > LIMIT)) callsOff.add(cid); } catch { /* a path the check can't read */ }
+  }
+  const text = readFileSync(join(root, rules.findingsFrom), 'utf8'), open = text.slice(text.indexOf(rules.findingsAfter));
+  const bullets = open.split('\n## ')[0].split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2));
+  const names = Object.entries(net.places).filter(([, p]) => (p.name ?? '').length >= 4).map(([id, p]) => [id, new RegExp(`(^|[^\\p{L}])${p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu')]);
+  const findings = bullets.map(b => ({ text: b.split(':')[0].slice(0, 90), places: new Set(names.filter(([, re]) => re.test(b)).map(([id]) => id)) })).filter(f => f.places.size);
+  const golden = new Set(read('tools/golden.json').views.flatMap(v => [v.from, v.to]));
+  return { rules, callsOff, findings, golden };
+}
+
+/** A journey's ride score and the reasons (tools/pages/ride.json). */
+export function rideScore(N, f) {
+  const { rules, callsOff, findings, golden } = N.ride, body = N.bodies[f.corridor] ?? {}, ids = new Set(f.stops.map(s => s.id));
+  let score = 0; const why = [];
+  if (callsOff.has(f.corridor)) { score += rules.callsOffPlatform; why.push('calls off their platforms'); }
+  if (body.tier === 0) { score += rules.skeleton; why.push('a skeleton line'); }
+  for (const x of findings) if ([...x.places].some(p => ids.has(p))) { score += rules.openFinding; why.push(`open finding: ${x.text}`); }
+  if ((body.paths?.main?.stations ?? []).some(s => golden.has(s.place))) score += rules.golden;
+  return { score, why, pass: score >= rules.bar };
+}
+
+/** Every built line's rail level (src/data/regions/<tiles>/terrain/base.json `rail`), by leg: metres along it, every `step`. */
+function railIndex() {
+  const out = {}, dir = join(root, 'src/data/regions');
+  for (const r of readdirSync(dir)) {
+    const f = join(dir, r, 'terrain/base.json'); if (!existsSync(f)) continue;
+    const t = JSON.parse(readFileSync(f, 'utf8'));
+    for (const leg of t.rail ?? []) {
+      const ys = []; for (let i = 2; i < leg.xyz.length; i += 3) ys.push(leg.xyz[i] / 100);
+      out[leg.leg] = { step: leg.step, ys, source: (t.note ?? '').split(/[:(]/)[0].replace(/^From /, '').trim() };
+    }
+  }
+  return out;
+}
+
+/** A place's country (ISO code), from its language tag (en-GB is GB): the network keeps no other. */
+export const countryOf = place => (place?.lang ?? 'en-GB').split('-')[1] ?? 'GB';
+export const countryWords = cc => countryName(cc);
+/** A country's name to stand on its own (a crumb, a heading's start): without a leading "the". */
+export const countryShort = cc => countryName(cc).replace(/^the /, '');
+
+/** A journey's facts: the route the game itself plans for it (src/sim/network.ts, the morning's first train), summed up
+ *  by the module the loading screen reads too (src/sim/facts.ts), so the page and the game never disagree; plus the
+ *  line it runs on. Null where the planner finds no train or the route has no rail leg. */
+export function journeyFacts(N, from, to, base = null) {
+  const cut = base && within(base, from, to);
+  // (a part cut from another run that doesn't sum up, a joined line's, is planned on its own)
+  if (cut) { const f = factsOfRoute(N, cut, from, to); if (f) return f; }
+  const route = planned(N, from, to);
+  return route ? factsOfRoute(N, route, from, to) : null;
+}
+function factsOfRoute(N, route, from, to) {
+  const sum = summarise(route, N.places, leg => profileOf(N, leg));
+  if (!sum || sum.from !== from || sum.to !== to) return null;
+  const rail = route.legs.find(l => l.kind === 'rail' && (!route.ways?.length || route.ways[0].legs.includes(l.id))), corridor = rail?.corridor ?? null, body = corridor ? N.bodies[corridor] : null; if (!body) return null;
+  return { ...sum, corridor, line: body.name, notes: { times: body.notes?.times ?? null, unit: /memory/i.test(rail.service?.note ?? '') ? 'from memory' : null } };
+}
+
+/** The route the game plans for a journey (the morning's first train), or null. */
+export function planned(N, from, to) {
+  try { const clock = morning(N.net, from, 0), ways = plan(N.net, from, to, clock, 1); return ways.length ? routeFor(N.net, partsFor(N, ways), ways, { from, to, clock }) : null; } catch { return null; }
+}
+/** A part of a planned route: the same train from one of its stops to a later one (its one rail leg cut there), or null
+ *  where the route isn't one train calling at both. Planning each part again gives the same train; this is faster. */
+function within(route, from, to) {
+  const ways = route.ways?.length ? route.ways : null, legs = route.legs.filter(l => l.kind === 'rail' && (!ways || ways[0].legs.includes(l.id)));
+  if (legs.length !== 1) return null;
+  const leg = legs[0], i = leg.calls.findIndex(c => c.place === from), j = leg.calls.findIndex((c, k) => k > i && c.place === to);
+  if (i < 0 || j < 0) return null;
+  return { ...route, ways: [{ id: 'part', name: 'Train', legs: [leg.id] }], legs: [{ ...leg, from, to }] };
+}
+
+/** The files a planned journey needs (as the page loads them, test/net.ts partsFor), read once. */
+function partsFor(N, ways) {
+  const n = needs(N.net, ways), parts = { places: {}, corridors: {}, tracks: {}, links: {} };
+  const once = (k, p) => (N.cache[k] ??= existsSync(join(root, p)) ? read(p) : null);
+  for (const p of n.places) parts.places[p] = once(`p:${p}`, `src/data/network/places/${p}.json`);
+  for (const c of n.corridors) { parts.corridors[c] = once(`c:${c}`, `src/data/network/corridors/${c}.json`); const t = once(`t:${c}`, `src/data/network/tracks/${c}.json`); if (t) parts.tracks[c] = t; }
+  for (const l of n.links) parts.links[l] = once(`l:${l}`, `src/data/network/links/${l}.json`);
+  return parts;
+}
+
+/** A leg's rail level from its corridor's terrain (every 10 m along the corridor's main track), at the leg's own
+ *  chainage: each 50 m of the leg found on the corridor's track. */
+function profileOf(N, leg) {
+  const rail = N.rails[leg.corridor], body = N.bodies[leg.corridor]; if (!rail?.ys?.length || !body?.paths?.main?.track) return null;
+  const origin = { lat: leg.track[0][0], lon: leg.track[0][1] }, own = new Track(leg.track, origin);
+  const ref = new Track(body.paths.main.track, origin), pts = [], p = { x: 0, z: 0, dx: 0, dz: 0 };
+  for (let s = 0; s <= own.length; s += 50) { own.at(s, p); const c = ref.nearest(p.x, p.z); const k = Math.min(rail.ys.length - 1, Math.max(0, Math.round(c.s / rail.step))); pts.push([s, rail.ys[k]]); }
+  return { points: pts, source: rail.source };
+}
+
+/** A page's score: how much real content it carries (the gate: docs/DESIGN.md, Journey and station pages). */
+export function journeyScore(f) {
+  return Math.min(6, f.sights.filter(s => s.kind === 'landmark').length) + Math.min(2, f.sights.filter(s => s.kind === 'river').length) * 0.5
+    + Math.min(3, f.structures.length) + (f.profile ? 2 : 0) + (f.stops.length >= 3 ? 1 : 0) + (f.distanceKm >= 3 ? 1 : 0) + 1;
+}
+export const JOURNEY_BAR = 12;
