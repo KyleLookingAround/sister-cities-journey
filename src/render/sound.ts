@@ -14,7 +14,7 @@ import type { Announcement } from '../sim/journey.ts';
 import type { Track } from '../sim/route.ts';
 import type { FeatureKind, LatLon, PlaceDef, TrackNetDef } from '../sim/types.ts';
 import { Engine } from './soundscape/engine.ts';
-import { blankMix, mixFor, unitKind, type Detail, type Habitat, type LineKind, type Listen, type Place } from './soundscape/mix.ts';
+import { blankMix, mixFor, unitKind, type Detail, type Habitat, type LineKind, type Listen, type Mode, type Output, type Place } from './soundscape/mix.ts';
 import { curveAt, lineAcoustics, roofAt, roofsOf, switchesCrossed, type LineAcoustics, type RoofShape } from './soundscape/acoustics.ts';
 import { birdsOf, chimeNotes, countryOf } from './soundscape/packs.ts';
 
@@ -51,7 +51,7 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null; private duck: GainNode | null = null; private events: GainNode | null = null; private chimes: GainNode | null = null;
   private engine: Engine | null = null;
-  private on: boolean; private volume: number; private detail: Detail;
+  private on: boolean; private volume: number; private detail: Detail; private mode: Mode; private output: Output;
   private listen: Listen = { place: 'platform', unit: 'emu', line: 'open', habitat: 'urban', detail: 'full', speed: 0, accel: 0, near: 0, doors: 0, curve: 0, rain: 0, wind: 0, night: 0 };
   private mix = blankMix();
   private mixAcc = 0; private dtAcc = 0;
@@ -62,10 +62,10 @@ export class Sound {
   private speechQueue: string[] = []; private speaking = false; private speechTimer = 0; private audio: HTMLAudioElement | null = null;
   private voices: SpeechSynthesisVoice[] = [];
   /** What the checks read: whether it's running, how many of each it has played, and the engine's state. */
-  readonly heard = { running: false, chimes: 0, spoken: 0, doors: 0, beeps: 0, passes: 0, clatter: 0, nodes: 0, playing: 0, place: '', space: '', detail: '' as string, updates: 0, made: {} as Record<string, number> };
+  readonly heard = { running: false, chimes: 0, spoken: 0, doors: 0, beeps: 0, passes: 0, clatter: 0, nodes: 0, playing: 0, place: '', space: '', detail: '' as string, mode: '' as string, output: '' as string, updates: 0, made: {} as Record<string, number> };
 
-  constructor(on: boolean, volume: number, detail: Detail = 'full') {
-    this.on = on; this.volume = volume; this.detail = detail;
+  constructor(on: boolean, volume: number, detail: Detail = 'full', mode: Mode = 'calm', output: Output = 'headphones') {
+    this.on = on; this.volume = volume; this.detail = detail; this.mode = mode; this.output = output;
     if (typeof speechSynthesis !== 'undefined') {
       const load = () => { this.voices = speechSynthesis.getVoices(); };
       load(); speechSynthesis.addEventListener?.('voiceschanged', load);
@@ -97,13 +97,17 @@ export class Sound {
     this.engine?.dispose();
     this.engine = new Engine(this.ctx, this.detail); this.engine.out.connect(this.duck);
     this.engine.setBirds(birdsOf(this.where, this.habitat, true));
-    this.heard.nodes = this.engine.built; this.heard.detail = this.detail; this.heard.made = this.engine.made;
+    this.heard.nodes = this.engine.built; this.heard.detail = this.detail; this.heard.mode = this.mode; this.heard.output = this.output; this.heard.made = this.engine.made;
   }
 
   setOn(on: boolean): void { this.on = on; if (on) this.start(); this.level(); if (!on) { this.stopSpeech(); if (this.ctx) void this.ctx.suspend(); } }
   setVolume(v: number): void { this.volume = Math.max(0, Math.min(1, v)); this.level(); }
   /** Full or Light: Light builds about half the layers, no echoes and fewer small sounds, for low-end phones. */
   setDetail(d: Detail): void { if (d === this.detail) return; this.detail = d; this.build(); }
+  /** Calm or Full: the mix (mix.ts); the next mix update glides to it. */
+  setMode(m: Mode): void { this.mode = m; this.heard.mode = m; }
+  /** Speaker or Headphones (mix.ts speaker()); the next mix update glides to it. */
+  setOutput(o: Output): void { this.output = o; this.heard.output = o; }
   private level(): void { if (this.ctx && this.master) this.master.gain.setTargetAtTime(this.on ? this.volume * this.volume * 0.9 : 0, this.ctx.currentTime, 0.05); }
 
   /** The journey's stations (for their canopies and sheds), the frame's origin, the language (for the country's
@@ -145,7 +149,7 @@ export class Sound {
     this.mixAcc = 0;
     const l = this.listen;
     l.place = this.placeOf(h); l.unit = h.unit === 'bus' ? 'bus' : unitKind(h.unit ?? ''); l.line = lineKind(h.feature ?? (h.viaduct ? 'viaduct' : null));
-    l.habitat = this.habitat; l.detail = this.detail;
+    l.habitat = this.habitat; l.detail = this.detail; l.mode = this.mode; l.output = this.output;
     l.speed = h.speed; l.accel = h.accel; l.near = near; l.doors = h.doors ?? (h.station && h.inside ? 0.3 : 0);
     l.curve = this.line && h.s !== undefined ? curveAt(this.line, h.s) : 0;
     l.rain = h.rain ?? this.rain; l.wind = h.wind ?? 3; l.night = h.night ?? 0;
