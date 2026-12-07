@@ -58,6 +58,8 @@ test('mapped platforms beside the line are kept, nothing invented; mapped ones e
   const rule = d.platforms!.filter(p => p.note?.startsWith('By rule'));
   assert.equal(rule.length, 2);
   for (const p of rule) assert.ok(!pfs.some(q => q.id.split(';').includes(p.id)) && /none of its mapped platforms/.test(p.note!), p.id);
+  const ins = (q: [number, number], P: [number, number][]) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i]!, b = P[j]!; if ((a[0] > q[0]) !== (b[0] > q[0]) && q[1] < (b[1] - a[1]) * (q[0] - a[0]) / (b[0] - a[0]) + a[1]) c = !c; } return c; };
+  for (const p of rule) for (const m of far) assert.ok(!p.outline!.some(q => ins(q, m.outline!)) && !m.outline!.some(q => ins(q, p.outline!)), `${p.id} clear of ${m.id}`);
   assert.equal(d.platforms!.length, pfs.length + 2);
   assert.ok(d.structures!.some(s => s.kind === 'building'));
 });

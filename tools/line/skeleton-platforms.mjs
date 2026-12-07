@@ -5,11 +5,15 @@
 // platforms. The page's rule kit (src/sim/tier0.ts, dressStations) draws what isn't mapped. © OpenStreetMap
 // contributors, ODbL.
 //
-//    stationParts(stations, feats)   { [station index]: SkeletonStationParts } (src/sim/types.ts) for the stations
-//                                    given as { ix, lat, lon }, from the cut features
+//    stationParts(stations, feats, railsNear?)   { [station index]: SkeletonStationParts } (src/sim/types.ts) for the
+//                                    stations given as { ix, lat, lon }, from the cut features; railsNear(lat, lon), the
+//                                    running tracks near a point ([lat, lon] lines), tells a train shed by the one rule
+//                                    (tools/line/sheds.mjs)
 //
 // A file a skeleton region (src/data/network/skeleton/platforms/<region>.json), the stations in it keyed by their place
 // in the index; points are a Google encoded polyline at 1e-6 degrees, the first point from the station's own position.
+
+import { overTracks, shedKind } from './sheds.mjs';
 
 const M = 111320;
 const NEAR = 300;          // m: a platform this near a station (its nearest point) is the station's, if no other is nearer
@@ -104,7 +108,7 @@ const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); retu
 const SHELTER_F = 1, BENCH_F = 2, LIT_F = 4, COVERED_F = 8, TACTILE_F = 16, LINE_F = 32, RULE_ID_F = 64;
 
 /** The stations' platforms, buildings and roofs from the cut features (stationParts above). */
-export function stationParts(stations, feats) {
+export function stationParts(stations, feats, railsNear = () => []) {
   // a feature once (a closed way comes as a line and as an area: the area kept)
   const byKey = new Map();
   for (const f of feats) {
@@ -121,6 +125,12 @@ export function stationParts(stations, feats) {
     }
     return best;
   };
+  // the running tracks under an outline, in metres from its first point (the shed rule)
+  const over = pts => {
+    const [la, lo] = pts[0], k = Math.cos(la * Math.PI / 180), xz = ([a, b]) => ({ x: (b - lo) * M * k, z: (la - a) * M });
+    const rails = railsNear(la, lo); if (!rails.length) return false;
+    return overTracks(pts.map(xz), rails.map(r => r.map(xz)));
+  };
   const out = new Map(), partsOf = s => out.get(s.ix) ?? out.set(s.ix, { s, pf: [], st: [] }).get(s.ix);
   const roofs = [], shelters = [];
   for (const f of byKey.values()) {
@@ -132,8 +142,13 @@ export function stationParts(stations, feats) {
       partsOf(s).pf.push({ t, pts: simplify(pts, SIMPLIFY), area, osm });
     } else if (t.building === 'train_station' && area) {
       const s = nearest(pts, true, BUILDING); if (!s) continue;
-      partsOf(s).st.push({ kind: 'building', t, pts: simplify(pts, SIMPLIFY), osm });
-    } else if (t.building === 'roof' && area) roofs.push({ t, pts, osm });
+      partsOf(s).st.push({ kind: shedKind(t, over(pts)), t, pts: simplify(pts, SIMPLIFY), osm });
+    } else if (t.building === 'roof' && area) {
+      // a roof over the tracks is a train shed (the station's, if near one); another, a canopy over a platform below
+      const k = shedKind(t, over(pts));
+      if (k === 'shed') { const s = nearest(pts, true, BUILDING); if (s) partsOf(s).st.push({ kind: 'shed', t, pts: simplify(pts, SIMPLIFY), osm }); }
+      else roofs.push({ t, pts, osm });
+    }
     else if (t.amenity === 'shelter') shelters.push({ pts, area });
   }
   // a roof over a platform of a station is its canopy (a petrol station's isn't), a shelter on one gives it a shelter
@@ -148,18 +163,10 @@ export function stationParts(stations, feats) {
 
   // each station's entries, its platforms numbered where OSM gives none (after the highest it gives, nearest first)
   const res = {};
-  let covering = 0;
   for (const e of out.values()) {
     // a line along one of the station's areas is that area's edge, mapped twice (Acharnes' islands and their edges)
     const areas = e.pf.filter(p => p.area);
     e.pf = e.pf.filter(p => p.area || !areas.some(q => p.pts.every(pt => (q.ring.length > 2 && inside(pt, q.ring)) || away(pt, q.ring, true) <= EDGE_OF)));
-    // a station building over its platforms is the station's footprint, or its roof over them: a train shed where OSM
-    // gives it a roof's shape or the height of one (12 m or more), else left out (Aveiro's 214 m, walls round the tracks)
-    e.st = e.st.flatMap(x => {
-      if (x.kind !== 'building' || !e.pf.some(p => p.ring.filter(pt => inside(pt, x.pts)).length > 2)) return [x];
-      covering++;
-      return (num(x.t.height) ?? 0) >= 12 || x.t['roof:shape'] ? [{ ...x, kind: 'shed' }] : [];
-    });
     // the structures nearest the station, a few dozen at most (a big interchange's every bus-station roof isn't wanted)
     if (e.st.length > MAX_ST) e.st = e.st.map(x => [away([e.s.lat, e.s.lon], x.pts, true), x]).sort((a, b) => a[0] - b[0]).slice(0, MAX_ST).map(x => x[1]);
   }
@@ -171,10 +178,11 @@ export function stationParts(stations, feats) {
       const t = x.t, ref = refOf(t), id = ref || free(), w = num(t.width);
       const flags = (x.shelter || yes(t.shelter) ? SHELTER_F : 0) | (yes(t.bench) ? BENCH_F : 0) | (yes(t.lit) ? LIT_F : 0) | (yes(t.covered) ? COVERED_F : 0)
         | (yes(t.tactile_paving) ? TACTILE_F : 0) | (x.area ? 0 : LINE_F) | (ref ? 0 : RULE_ID_F);
-      const e = [id, encode6(x.pts, s.lat, s.lon), flags, x.osm];
-      const track = t['railway:track_ref'];
-      if (track || (w && !x.area)) e.push(track ?? '');
-      if (w && !x.area) e.push(w);
+      const e = [id, encode6(x.pts, s.lat, s.lon), flags, x.osm], o = {}, h = num(t.height);
+      if (t['railway:track_ref']) o.track = t['railway:track_ref'];
+      if (w && !x.area) o.width = w;
+      if (h !== undefined && h > 0 && h < 2) o.height = h;
+      if (Object.keys(o).length) e.push(o);
       return e;
     });
     const sx = st.map(x => {
@@ -183,12 +191,13 @@ export function stationParts(stations, feats) {
       const h = num(t.height), lv = num(t['building:levels']), mh = num(t.min_height);
       if (h !== undefined) o.height = h; if (lv !== undefined) o.levels = lv; if (mh !== undefined) o.minHeight = mh;
       if (t['roof:shape']) o.roof = t['roof:shape'];
+      const rh = num(t['roof:height']); if (rh !== undefined) o.roofHeight = rh;
+      const mat = t['roof:material'] ?? t['building:material']; if (mat) o.material = mat;
       if (Object.keys(o).length) e.push(o);
       return e;
     });
     res[s.ix] = { ...(p.length ? { p } : {}), ...(sx.length ? { s: sx } : {}) };
   }
-  if (covering) console.log(`  ${covering} station buildings over their platforms`);
   return res;
 }
 
@@ -215,12 +224,12 @@ export async function writePlatformFiles(root) {
     const cc = f.replace('.json', ''), pf = JSON.parse(readFileSync(join(sk, 'places', f), 'utf8'));
     for (const [ix, lat, lon] of pf.places) if (!stations.has(ix)) stations.set(ix, { ix, lat, lon, cc: idx.regions[idx.regionIds[idx.stations[ix][2]]]?.country ?? cc, region: idx.regionIds[idx.stations[ix][2]] });
   }
-  const all = [...stations.values()], raw = join(root, 'data/raw/skeleton'), parts = {};
+  const all = [...stations.values()], raw = join(root, 'data/raw/skeleton'), parts = {}, railsNear = railIndex(join(sk, 'regions'), readdirSync, readFileSync, join);
   for (const d of readdirSync(raw).filter(d => existsSync(join(raw, d, 'platforms.geojsonseq'))).sort()) {
     const cc = d.toUpperCase(), feats = await readParts(join(raw, d, 'platforms.geojsonseq'));
     // (a country's cut against its own stations and its neighbours' near the border)
     const mine = all.filter(s => s.cc === cc || feats.length && near(s, feats));
-    const got = stationParts(mine, feats);
+    const got = stationParts(mine, feats, railsNear);
     // a station both sides of a border cut: the parts of the country it's in
     for (const [ix, e] of Object.entries(got)) if (!parts[ix] || stations.get(Number(ix)).cc === cc) parts[ix] = e;
     console.log(`${cc}: ${feats.length} features, ${Object.keys(got).length} stations with parts`);
@@ -239,6 +248,20 @@ export async function writePlatformFiles(root) {
   for (const [cc, b] of Object.entries(bytes).sort()) console.log(`  ${cc}: ${w(cc)} of ${n(cc)} stations, ${(b / 1024).toFixed(0)} KB`);
   return bytes;
 }
+/** The skeleton's running tracks (its lines' bodies, src/data/network/skeleton/regions/), by cell: railsNear(lat, lon)
+ *  gives the pieces within a cell or so of a point, as [lat, lon] lines. */
+function railIndex(dir, readdirSync, readFileSync, join) {
+  const decode = s => { const out = []; let i = 0, lat = 0, lon = 0; const next = () => { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1; }; while (i < s.length) { lat += next(); lon += next(); out.push([lat / 1e5, lon / 1e5]); } return out; };
+  const C = 0.01, key = (a, b) => `${Math.floor(a / C)},${Math.floor(b / C / 1.6)}`, grid = new Map();
+  for (const f of readdirSync(dir)) for (const c of Object.values(JSON.parse(readFileSync(join(dir, f), 'utf8')).corridors)) {
+    if (!c.line) continue;
+    const pts = decode(c.line); let piece = [], k0 = null;
+    for (const p of pts) { const k = key(p[0], p[1]); if (k !== k0 && piece.length) { piece.push(p); (grid.get(k0) ?? grid.set(k0, []).get(k0)).push(piece); piece = []; } piece.push(p); k0 = k; }
+    if (piece.length > 1) (grid.get(k0) ?? grid.set(k0, []).get(k0)).push(piece);
+  }
+  return (lat, lon) => { const a = Math.floor(lat / C), b = Math.floor(lon / C / 1.6), out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(grid.get(`${a + i},${b + j}`) ?? [])); return out; };
+}
+
 /** Whether a station is within a few kilometres of a country's cut (its border stations). */
 const boxes = new WeakMap();
 function near(s, feats) {

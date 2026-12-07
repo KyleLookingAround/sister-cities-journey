@@ -23,7 +23,7 @@ The planner, the timetable and the tier-0 skeleton: every station and passenger 
 
 ## Found
 
-- 884 stations map a station building (building=train_station) over their platforms, the station's footprint (Aveiro's 214 m): kept as a train shed only with a roof shape or 12 m of height, else left out. Some map a platform both as an area and its edges as lines (Acharnes), others in pieces that share a number (Tikkurila's 36 for six platforms).
+- A station building or roof over the tracks is a train shed by the built lines' rule (tools/line/sheds.mjs, shared): 945 across the skeleton (Aveiro's 214 m outline among them). Some map a platform both as an area and its edges as lines (Acharnes), others in pieces that share a number (Tikkurila's 36 for six platforms).
 
 - Finland has few route relations in OpenStreetMap (60): Helsinki to Rovaniemi has only the night train. Slovenia's main lines (to Maribor, Villach, Zagreb, Koper) have none at all, so only Ljubljana's local lines run. Bulgaria has 16 route relations (Sofia and Plovdiv unserved), Lithuania 29, Romania 91 (Bucharest to Cluj only overnight); Novi Sad's main station has none.
 - Croatia's ICN is a tilting day train, not a night one: the ICN rule is France's only.

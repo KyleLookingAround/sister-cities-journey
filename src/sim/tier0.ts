@@ -107,13 +107,21 @@ export function dressStations(route: RouteDef): RouteDef {
       return { ...g, id: g?.id ?? (mapped.length ? free() : String(k + 1)), side: g?.side ?? side, outline: ring, edge: near, shelter: true, bench: true, lit: true,
         note: `By rule (tier 0)${mapped.length ? ', none of its mapped platforms beside this line' : ''}: ${L} m by ${WIDTH} m beside the track, ${side} of travel, its far end 30 per cent of its length past where the train stops (src/sim/tier0.ts).` };
     });
-    // the platforms the station really has beyond the two drawn keep their numbers, without an outline; mapped ones stay
+    // the platforms the station really has beyond the two drawn keep their numbers, without an outline; mapped ones stay,
+    // and a rule one that would overlap one of them isn't drawn
     for (const p of given.slice(platforms.length)) platforms.push(p);
-    platforms.push(...mapped);
+    const clear = platforms.filter(p => !mapped.some(m => m.outline && overlap(p.outline ?? [], m.outline)));
+    platforms.length = 0; platforms.push(...clear, ...mapped);
     const structures = pl.structures?.length ? pl.structures : ruleStructures(track, o, pl, n, { s0, s1, left, right, sides });
     places[id] = { ...pl, platforms, structures };
   }
   return { ...route, places };
+}
+
+/** Whether two outlines ([lat, lon], not closed) overlap: a point of either inside the other. */
+function overlap(A: [number, number][], B: [number, number][]): boolean {
+  const inside = (q: [number, number], P: [number, number][]) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i]!, b = P[j]!; if ((a[0] > q[0]) !== (b[0] > q[0]) && q[1] < (b[1] - a[1]) * (q[0] - a[0]) / (b[0] - a[0]) + a[1]) c = !c; } return c; };
+  return A.length > 2 && B.length > 2 && (A.some(q => inside(q, B)) || B.some(q => inside(q, A)));
 }
 
 /** The rule kit's structures for a station with no mapped platforms beside the line and no structures: a canopy over

@@ -124,6 +124,8 @@ export interface PlatformDef {
   track?: string;
   /** OSM's width, m (a platform mapped as a line, whose outline is made beside the track: src/sim/tier0.ts). */
   width?: number;
+  /** OSM's height of the platform above the rail, m, where mapped (else the country's by rule). */
+  height?: number;
   /** OSM's tags: shelter, bench, lit, covered (under a roof), tactile paving; abandoned for a disused platform. */
   shelter?: boolean; bench?: boolean; lit?: boolean; covered?: boolean; tactile?: boolean; abandoned?: boolean;
   /** A low-floor tram's stop (src/sim/stops.ts): a low kerb over its street, with a white line, not a railway's yellow. */
@@ -717,12 +719,13 @@ export interface SkeletonPlacesDef { country?: string; places: ([number, number,
  *  the station's own position. */
 export interface SkeletonPlatformsDef { region: string; note?: string; stations: Record<string, SkeletonStationParts> }
 export interface SkeletonStationParts { p?: SkeletonPlatform[]; s?: SkeletonStructure[] }
-/** [number, points (an area's outline, or a platform line's edge), flags, its OSM element, OSM's railway:track_ref
- *  ('' for none), width (m, a line's)]. Flags: 1 shelter, 2 bench, 4 lit, 8 covered, 16 tactile paving, 32 a line (its
- *  edge, no outline), 64 numbered by rule (OSM gives none). */
-export type SkeletonPlatform = [string, string, number, string] | [string, string, number, string, string] | [string, string, number, string, string, number];
-/** [kind, outline, its OSM element, { name, height, minHeight, levels, roof }?]. */
-export type SkeletonStructure = [StructureDef['kind'], string, string] | [StructureDef['kind'], string, string, { name?: string; height?: number; minHeight?: number; levels?: number; roof?: string }];
+/** [number, points (an area's outline, or a platform line's edge), flags, its OSM element, { track (OSM's
+ *  railway:track_ref), width (m, a line's), height (m above the rail, OSM's height) }?]. Flags: 1 shelter, 2 bench,
+ *  4 lit, 8 covered, 16 tactile paving, 32 a line (its edge, no outline), 64 numbered by rule (OSM gives none). */
+export type SkeletonPlatform = [string, string, number, string] | [string, string, number, string, { track?: string; width?: number; height?: number }];
+/** [kind (a train shed by the one rule, tools/line/sheds.mjs), outline, its OSM element, { name, height, minHeight,
+ *  levels, roof, roofHeight, material }?]. */
+export type SkeletonStructure = [StructureDef['kind'], string, string] | [StructureDef['kind'], string, string, { name?: string; height?: number; minHeight?: number; levels?: number; roof?: string; roofHeight?: number; material?: string }];
 export type SkeletonSettlement = [NonNullable<PlaceDef['settlement']>['kind'], number?] | [];
 export type SkeletonPlace = [string, string, number, number, string, string] | [string, string, number, number, string, string, string[]]
   | [string, string, number, number, string, string, string[], SkeletonSettlement] | [string, string, number, number, string, string, string[], SkeletonSettlement, number];

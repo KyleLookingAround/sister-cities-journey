@@ -352,7 +352,8 @@ export function stationParts(idx: SkeletonIndexDef, file: SkeletonPlatformsDef, 
   const k = indexOf(idx, id), e = k === undefined ? undefined : file.stations[String(k)];
   if (!e) return place;
   const { lat, lon } = place, out: PlaceFileDef = { ...place };
-  if (e.p?.length) out.platforms = e.p.map(([pid, pts, f, osm, track, width]) => {
+  if (e.p?.length) out.platforms = e.p.map(([pid, pts, f, osm, x]) => {
+    const { track, width, height } = x ?? {};
     const line = decodeLine6(pts, lat, lon), pf: PlatformDef = { id: pid, ...(f & 32 ? { edge: line } : { outline: line }) };
     if (f & 1) pf.shelter = true; if (f & 2) pf.bench = true; if (f & 4) pf.lit = true; if (f & 8) pf.covered = true; if (f & 16) pf.tactile = true;
     if (track) pf.track = track;
@@ -360,6 +361,7 @@ export function stationParts(idx: SkeletonIndexDef, file: SkeletonPlatformsDef, 
     const notes = [f & 32 ? `Mapped as a line (OpenStreetMap)${width ? `, ${width} m wide` : ''}: its outline by rule beside the track (src/sim/tier0.ts).` : '', f & 64 ? 'Numbered by rule: OpenStreetMap gives it none.' : ''].filter(Boolean);
     if (notes.length) pf.note = notes.join(' ');
     if (width) pf.width = width;
+    if (height) pf.height = height;
     return pf;
   });
   if (e.s?.length) out.structures = e.s.map(([kind, pts, osm, o]) => ({ kind, outline: decodeLine6(pts, lat, lon), ...(o ?? {}), osm }));
