@@ -23,6 +23,7 @@ test('every unit on one shard, the shards near even', () => {
   assert.ok(Math.max(...load) < Math.min(...load) * 1.5, load.map((x: number) => x.toFixed(1)).join(' '));
   // a stream push's few groups still get a shard each part needs, never more shards than units
   assert.equal(plan.shardsFor(['rules']), 1);
-  assert.equal(plan.shardsFor(['perf-desktop'], 8), 3);
+  const pd = plan.shardsFor(['perf-desktop'], 8);
+  assert.ok(pd >= 2 && pd <= plan.PARTS['perf-desktop'], `perf-desktop alone in ${pd} shards, at most one a part`);
   assert.equal(plan.shardsFor([]), 0);
 });

@@ -4,6 +4,7 @@
 // game's page colours (src/ui/styles/tokens.css), with:
 //   - what reached main since --since (yesterday by default): the commits on --ref (origin/main, else main), merges left
 //     out, grouped by the part of the game they touch most, and the What's new lines (src/data/whats-new/) since then
+//   - the journey and station pages' count from the last build (build/pages-report.json)
 //   - the checks that were flaky since then, worst first (tools/flakes.mjs)
 //   - the golden views (tools/golden.mjs) whose references were taken again on main since then, before and after, from
 //     git; and, with a report from a run (--golden, build/golden/report.json if there is one), the views that run found
@@ -114,6 +115,15 @@ const questions = itemsOf(sectionOf(roadmap, /open questions/i) ?? '');
 let flaky = [];
 try { flaky = (await import('./flakes.mjs')).flakes(since); } catch { /* no gh here */ }
 
+// ---- the journey and station pages' quality, from the last build's count (tools/pages/build.mjs, build/pages-report.json) ----
+let pages = null;
+try {
+  const r = JSON.parse(readFileSync(join(root, 'build/pages-report.json'), 'utf8')), per = r.perLanguage ?? {};
+  const listed = Object.values(r.byCountry ?? {}).reduce((a, c) => a + (c.listed ?? 0), 0), all = Object.values(r.byCountry ?? {}).reduce((a, c) => a + (c.journeys ?? 0), 0);
+  const top = Object.entries(r.reasons ?? {}).sort((a, b) => b[1] - a[1])[0];
+  pages = `${Object.values(per).reduce((a, n) => a + n, 0)} in the sitemap (${Object.entries(per).map(([l, n]) => `${l} ${n}`).join(', ')}); ${listed} of ${all} journeys listed${top ? `; the commonest reason one isn't: ${top[0]} (${top[1]})` : ''}`;
+} catch { /* no build here */ }
+
 // ---- the page ----
 const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const today = new Date().toISOString().slice(0, 10);
@@ -150,6 +160,8 @@ ${run?.shown.length ? `<p class="soft">From the golden views run on ${esc(run.br
 ${streams.length ? streams.map(s => `<h3>${md(s.name)}${s.serves.length ? ` <span class="count">${s.serves.map(esc).join(' · ')}</span>` : ''}</h3>${s.status.length ? `<p class="soft">${s.status.map(md).join(' ')}</p>` : ''}${s.next.length ? `<ul>${s.next.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : '<p class="soft">No next steps written yet.</p>'}`).join('')
   : `<p class="soft">From the roadmap's Next, in order (docs/ROADMAP.md).</p><ol>${roadmapNext.map(i => `<li>${md(i)}</li>`).join('')}</ol>`}
 </section>
+
+${pages ? `<section><h2>The journey and station pages</h2><p>${esc(pages)}.</p></section>` : ''}
 
 ${flaky.length ? `<section><h2>Flaky checks</h2><p class="soft">Failed, then passed when run once more, since ${day(since)}: worst first. Each one's stream has been told.</p><ul>${flaky.slice(0, 10).map(f => `<li><code>${esc(f.group)}</code> ${esc(f.name)}<span class="count">${f.count}×</span></li>`).join('')}</ul></section>` : ''}
 
