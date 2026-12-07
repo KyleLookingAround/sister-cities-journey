@@ -68,6 +68,7 @@ const COUNTRIES = { ...CORE_COUNTRIES,
     units: { electric: { unit: 'Škoda EJ575', cars: 3, vmax: 100, accel: 0.8, decks: 2 }, diesel: { unit: 'PESA 730ML', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'Stadler FLIRT (DMU)', cars: 4, vmax: 100, accel: 0.8 }, long: { unit: 'LTG Link carriages', cars: 6, vmax: 100, accel: 0.4 } } } };
 import { prepareCountry, preparePlatforms, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
 import { writePlatformFiles } from './line/skeleton-platforms.mjs';
+import { prepareRegions, regionAt, mostOf } from './line/regions.mjs';
 
 register();
 const { encodeLine, translit } = await import('../src/sim/skeleton.ts');
@@ -178,6 +179,7 @@ for (const cc of CCS) {
   const R = RULES[cc];
   prepareCountry(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), t => (t.admin_level === '2' && t['ISO3166-1'] === cc) || R.levels.includes(t.admin_level) || (R.ceremonial && t.boundary === 'ceremonial') || (R.one && t.admin_level === '6'), args.includes('--fetch'));
   preparePlatforms(cc, pbf, join(raw, 'skeleton', cc.toLowerCase()), args.includes('--fetch'));
+  if (cc === 'FR') prepareRegions(cc, pbf, join(raw, 'skeleton', 'fr'), 4, args.includes('--fetch'));
 }
 if (args.includes('--cut')) process.exit(0);   // (only cut the extracts)
 
@@ -490,6 +492,11 @@ const opOf = (t, kind, cc) => {
   if (kind === 'regional' && /^SNCF$/i.test(o)) return 'TER';
   return OPERATOR_NOW[o] ?? o;
 };
+// a French regional train is the TER of the région holding most of its stops (ties to its first stop's; OSM's network
+// tag is left be: Narbonne to Avignon is Occitanie's though tagged Provence-Alpes-Côte d'Azur's), one rule with the
+// built lines (tools/line/regions.mjs)
+const frRegion = existsSync(join(raw, 'skeleton', 'fr', 'regions-4.geojsonseq')) ? regionAt(join(raw, 'skeleton', 'fr'), 4) : null;
+const terOf = (op, stops) => (op === 'TER' && frRegion ? (r => (r ? `TER ${r}` : op))(mostOf(frRegion, stops.filter(s => s.cc === 'FR').map(s => [s.lat, s.lon]))) : op);
 /** When a pattern's trains leave: a sleeper once a night, a night line hourly through the small hours, any other at set
  *  minutes past each hour through the day, the last in by half past midnight. */
 const timesFor = (night, every, pid, run, kind) => {
@@ -612,7 +619,7 @@ for (const rel of rels2) {
     lines.set(key, line);
   }
   // the train: the country it starts in for its unit, the region it starts in for its language
-  const cc = stops[0].cc, country = COUNTRIES[cc], op = opOf(t, kind, cc);
+  const cc = stops[0].cc, country = COUNTRIES[cc], op = terOf(opOf(t, kind, cc), stops);
   const u0 = kind === 'fast' ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'long' && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
   // (a sleeper runs as the country's intercity would, in sleeper coaches)
   const u = night === 'sleeper' ? { ...(country.units.long ?? (isWired ? country.units.electric : country.units.diesel)), ...SLEEPER_UNIT } : u0;
