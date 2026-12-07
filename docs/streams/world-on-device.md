@@ -17,6 +17,18 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Stage B: Mapterhorn for tier 0 (7 December).** The owner's yes through the coordinator. Mapterhorn is the `use` in `src/data/terrain/heights.json`, AWS the `fallback` a tile falls back to after two tries. Same zooms (12 near, 10 beyond) at 512 px: twice the resolution for about the bytes AWS cost. The `fetch` group, cache cold:
+
+| | Built | Tier 0 on AWS (6 Dec) | Tier 0 on Mapterhorn |
+| --- | --- | --- | --- |
+| Edale station's rail | 243.9 m | 242.6 m | 242.0 m |
+| Dawlish station's rail | 6.2 m | 3.0 m | 4.8 m (Dawlish's 3.5 m exception dropped: back to 3 m) |
+| Hope Valley moment | 1.0 MB, 21.5 s | 2.8 MB, 17 s | 2.5 MB, 19 s |
+| Dawlish moment | 1.5 MB, 19.7 s | 3.3 MB, 19 s | 3.0 MB, 20 s |
+
+With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settled in 12 s and Edale's rail was 242.6 m (the fallback, a check now). Heights per kilometre over a whole journey (every tile the journey asks for, at the sizes fetched): the Hope Valley 28 tiles at 80 KB, about 45 KB/km; Exeter to Plymouth 32 at 82 KB, 31 KB/km; Dublin to Cork 110 at 62 KB, 26 KB/km; Athens to Thessaloniki 138 at 90 KB, 25 KB/km; Zagreb to Split 122 at 90 KB, 26 KB/km. The golden views of tier 0 changed as expected: the Albula's gorge and its viaduct on its piers (swissALTI3D), Loch Eil's shore. Viaducts that stood as low walls in fields (job 1) were the coarse heights: fine heights carry them. Coverage: Ireland, Greece and Croatia aren't in Mapterhorn's sources (its attribution list, 151 entries), so they get Copernicus GLO-30 there; Britain, Switzerland, Portugal, France, Spain, Italy and Slovenia have their surveys.
+
+
 **The heights' source is data (7 December).** `src/data/terrain/heights.json` names the source in use and describes it (tile URL with {z}/{x}/{y}, encoding terrarium or mapbox, 256 or 512 px tiles, near and far zoom, credit, licence, datum); `src/render/tier0/heights-source.ts` reads and checks it, and dem.ts takes everything about the source from there. Proved on the current source: the fetch group's levels and bytes unchanged (Edale 242.6 m, Dawlish 3.0 m), and `test/heights-source.test.ts` reads a differently described source from data alone. Whichever source the owner approves is an entry and a `use`.
 
 

@@ -1,6 +1,6 @@
 # The world built on the device
 
-6 December 2026. Proposed (the world-on-device stream; for the coordinator, then the owner's summary). Nothing on this path is built until it's accepted.
+6 December 2026. Accepted 7 December 2026: the owner said yes to Mapterhorn on players' devices and in the build tools, through the coordinator, on these conditions: the heights' source described as data with Mapterhorn an entry in it; its attribution link and licence note on the page and in docs/DATA.md; the current source kept as the fallback for a tile that fails or times out, proved in the `fetch` check group; a polite client (only the tiles under and beside the ride, cached, no bulk fetching from checks); coverage measured, not assumed; its zoom range read from its TileJSON. Stage B is built (below); C to F proceed under the gate as split in 3.
 
 ## Context
 

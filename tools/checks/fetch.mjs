@@ -10,23 +10,23 @@
 // whenever a change earns it; retiring a built line's tiles is measured per kilometre over a whole ride instead
 // (docs/decisions/ADR-2026-12-06-world-on-device.md, 3). The figures go in the stream's status (docs/streams/world-on-device.md). With no network to the
 // open hosts (OpenFreeMap or the AWS terrain answering nothing), the line is reported, not failed: that's the fallback.
-// Covers: src/render/tier0/** src/render/world.ts src/render/terrain.ts src/boot.ts tools/checks/fetch.mjs
+// Covers: src/data/terrain/** src/render/tier0/** src/render/world.ts src/render/terrain.ts src/boot.ts tools/checks/fetch.mjs
+// `fallback`: measured a third time with the heights' first source refused (src/data/terrain/heights.json): tier 0 must
+// still settle and lay its rail right from the fallback source's tiles.
 // `at`: a station and seconds from the train's call or pass there; `rail`: a named point by the line whose rail level, read
 // both ways once settled, must agree within RAIL m (the open heights' level against the built tiles'); `sea`: a point
 // out to sea whose level is reported.
+import HEIGHTS from '../../src/data/terrain/heights.json' with { type: 'json' };
 const LINES = [
-  { name: 'the Hope Valley', from: 'hazel-grove', to: 'sheffield', at: ['edale', -30], rail: { name: 'Edale station', at: [53.3647, -1.8167] } },
-  { name: 'Dawlish', from: 'exeter-st-davids', to: 'plymouth', at: ['dawlish', -20], rail: { name: 'Dawlish station', at: [50.5807, -3.4643], within: 3.5 }, sea: [50.5770, -3.4500] },
+  { name: 'the Hope Valley', from: 'hazel-grove', to: 'sheffield', at: ['edale', -30], rail: { name: 'Edale station', at: [53.3647, -1.8167] }, fallback: true },
+  { name: 'Dawlish', from: 'exeter-st-davids', to: 'plymouth', at: ['dawlish', -20], rail: { name: 'Dawlish station', at: [50.5807, -3.4643] }, sea: [50.5770, -3.4500] },
 ];
-const RAIL = 3;   // m; a line's `within` in place of it is a named exception, its reason here:
-// Dawlish's rail is on the sea wall, and the AWS zoom-12 heights (24 m a pixel) blend the wall with the sea beside it,
-// so tier 0 lays the rail about 3.2 m low (3.0 against 6.2, 6 December 2026): held at 3.5 m till the LIDAR heights
-// (the decision record's stage B) replace them, then back to RAIL.
+const RAIL = 3;   // m; a line's `within` in place of it is a named exception, with its reason beside it
 const RATIO = 3;   // the most tier 0 may fetch, as a share of the built tiles' data, until the gate is met
 const CODE = /\.(js|css|html|woff2?|svg|webmanifest|png)(\?|$)/;   // the page's own files (its icons too), not the world's data
 
 export default async function ({ open, ok, side, slow = 1 }) {
-  const measure = async (line, tier) => {
+  const measure = async (line, tier, block = null) => {
     const { ctx, page, errs } = await open({ width: 640, height: 360 }, { seed: 1, real: true });
     const bytes = {}, reqs = {};
     try {
@@ -34,6 +34,7 @@ export default async function ({ open, ok, side, slow = 1 }) {
         window.__from = a.from; window.__to = a.to; if (a.tier !== null) window.__tier = a.tier;
         try { localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false, sound: false, hintSeen: true })); } catch { /* the defaults */ }
       }, { from: line.from, to: line.to, tier });
+      if (block) await page.route(block, r => r.abort());
       page.on('response', async r => {
         try {
           const u = new URL(r.url()); if (u.host.startsWith('127.') && CODE.test(u.pathname)) return;
@@ -68,7 +69,8 @@ export default async function ({ open, ok, side, slow = 1 }) {
         return { rail: prev?.rail ?? null, ground: prev?.ground ?? null, arrived: !!prev?.in };
       };
       const rail = await level(line.rail.at), sea = line.sea ? (await level(line.sea)).ground : null;
-      return { found, rail: rail.rail, arrived: rail.arrived, sea, settled, kb: Math.round(Object.values(bytes).reduce((a, b) => a + b, 0) / 1024), requests: Object.values(reqs).reduce((a, b) => a + b, 0), hosts: Object.fromEntries(Object.entries(bytes).map(([h, v]) => [h.split('.')[0], `${Math.round(v / 1024)} KB/${reqs[h]}`])), world, errs: [...errs] };
+      const dem = await page.evaluate(() => { const d = window.__dem0; return d ? { tiles: d.tiles, fellBack: d.fellBack, failed: d.failed } : null; });
+      return { found, dem, rail: rail.rail, arrived: rail.arrived, sea, settled, kb: Math.round(Object.values(bytes).reduce((a, b) => a + b, 0) / 1024), requests: Object.values(reqs).reduce((a, b) => a + b, 0), hosts: Object.fromEntries(Object.entries(bytes).map(([h, v]) => [h.split('.').slice(0, 2).join('.'), `${Math.round(v / 1024)} KB/${reqs[h]}`])), world, errs: [...errs] };
     } finally { await ctx.close(); }
   };
   await side(...LINES.map(line => async () => {
@@ -87,5 +89,13 @@ export default async function ({ open, ok, side, slow = 1 }) {
     if (offline) ok(`fetch: ${line.name} tier 0 had no open tiles here (offline): its bytes not compared`, true, info);
     else ok(`fetch: ${line.name} tier 0 fetches at most ${RATIO} times the built tiles' data (the gate: 1; now ${(device.kb / built.kb).toFixed(2)})`, device.kb <= built.kb * RATIO, info);
     ok(`fetch: ${line.name} no page errors`, !built.errs.length && !device.errs.length, [...built.errs, ...device.errs].slice(0, 2).join(' | '));
+    if (line.fallback && !offline) {
+      // the first source refused: every tile from the fallback, the line still settled and its rail where it was
+      const host = new URL(HEIGHTS.sources[HEIGHTS.use].url.replace(/\{[xyz]\}/g, '0')).host, back = await measure(line, 0, `**://${host}/**`);
+      const why = `first source (${host}) refused: tier 0 settled in ${back.settled?.toFixed(1) ?? 'never'} s, ${back.dem?.fellBack ?? 0} of ${back.dem?.tiles ?? 0} tiles from the fallback, ${line.rail.name}'s rail ${f1(back.rail)} m (built ${f1(built.rail)} m)`;
+      console.log(`  fetch: ${line.name}: ${why}`);
+      ok(`fetch: ${line.name} with the heights' first source refused, the fallback's tiles are used and tier 0 settles`, back.settled !== null && (back.dem?.fellBack ?? 0) > 0 && back.dem?.fellBack === back.dem?.tiles, why);
+      ok(`fetch: ${line.name} with the fallback, the rail at ${line.rail.name} within ${line.rail.within ?? RAIL} m of the built tiles'`, back.arrived && typeof back.rail === 'number' && Math.abs(built.rail - back.rail) <= (line.rail.within ?? RAIL), why);
+    }
   }));
 }
