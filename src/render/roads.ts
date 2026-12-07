@@ -20,6 +20,8 @@ import * as THREE from 'three';
 import type { WorldSquare } from './world/tiles.ts';
 import { eachCrossing, crossingsVersion, type CrossingKit } from './junctions.ts';
 import { mapColor } from './palette.ts';
+import { junctionStops, nextGreen, type JStop } from './road-junctions.ts';
+import type { TrackLight } from './tram-hold.ts';
 
 /** m from the camera within which the traffic is drawn. */
 const REACH = 380;
@@ -38,10 +40,10 @@ const hash = (a: number, b: number) => { let h = (a * 374761393 + b * 668265263)
 const PALETTE = ['car-1', 'car-2', 'car-3', 'car-4', 'car-5', 'car-6', 'car-7', 'car-8'];
 const FALLBACK = ['#e8e8e6', '#1d1f22', '#8c9196', '#a32a2a', '#2c4b7a', '#c9c3b6', '#3d5a45', '#5b5f66'];
 
-interface Street { id: number; pts: Float32Array; cum: Float32Array; L: number; w: number; per: number; speed: number; minX: number; maxX: number; minZ: number; maxZ: number; stops: Stop[]; stopsV: number }
+interface Street { id: number; pts: Float32Array; cum: Float32Array; L: number; w: number; ow: boolean; per: number; speed: number; minX: number; maxX: number; minZ: number; maxZ: number; stops: Stop[]; stopsV: number; lanes: [JStop[], JStop[]] | null }
 /** A level crossing on a street: where along it, its kit and number there, and whether its barriers were down at the
  *  last look and since when (s of the day; -Infinity when first seen, so nothing is taken to have just changed). */
-interface Stop { s: number; kit: CrossingKit; i: number; down: boolean; since: number; held: [number, number] }
+interface Stop { s: number; kit: CrossingKit; i: number; down: boolean; since: number; held: [number, number]; also: { kit: CrossingKit; i: number }[] }
 
 /** A vehicle's body (a box), its glass (a smaller box on top), in one geometry: the body white (the instance's colour
  *  shows), the glass dark. */
@@ -66,13 +68,13 @@ export class RoadTraffic {
   private colours: THREE.Color[];
   private side: 1 | -1;
   private thin: number;
-  private queue = new Float32Array(64); private gap = new Float32Array(64); private order = new Int16Array(64);
+  private queue = new Float32Array(128); private gap = new Float32Array(128); private order = new Int16Array(128); private pick = new Int16Array(128);
   /** The passenger's train: points along it (x, z) from end to end, how many (0 when none), and their box. */
   private tr = new Float32Array(TRAIN_PTS * 2); private trN = 0; private trBox = [0, 0, 0, 0];
   private trAt = { x: 0, z: 0, dx: 0, dz: 0 };
 
   /** `left` where the country drives on the left; `low` the Low setting (a third of the traffic). */
-  constructor(private ground: { heightAt(x: number, z: number): number }, opts: { left: boolean; low: boolean; rails?: { x: number; z: number }[][] }) {
+  constructor(private ground: { heightAt(x: number, z: number): number }, opts: { left: boolean; low: boolean; rails?: { x: number; z: number }[][]; trams?: { x: number; z: number }[][] }) {
     this.group.name = 'road-traffic';
     this.side = opts.left ? -1 : 1; this.thin = opts.low ? 0.33 : 1; this.low = opts.low;
     // the railway's tracks, by RAIL_CELL square, for keeping the parked cars off them
@@ -81,6 +83,10 @@ export class RoadTraffic {
       const seen = new Set<string>();
       for (let k = 0; k <= n; k++) { const x = a.x + (b.x - a.x) * k / n, z = a.z + (b.z - a.z) * k / n, key = `${Math.floor(x / RAIL_CELL)},${Math.floor(z / RAIL_CELL)}`; if (seen.has(key)) continue; seen.add(key); let l = this.rails.get(key); if (!l) { l = []; this.rails.set(key, l); } l.push(a.x, a.z, b.x, b.z); }
     }
+    // a tram line's track, a point every 5 m, for the lights at the junctions it runs through
+    const tp: number[] = [];
+    for (const t of opts.trams ?? []) for (let i = 1; i < t.length; i++) { const a = t[i - 1]!, b = t[i]!, n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 5)); for (let k = 0; k < n; k++) tp.push(a.x + (b.x - a.x) * k / n, a.z + (b.z - a.z) * k / n); }
+    this.tramPts = new Float32Array(tp);
     this.colours = PALETTE.map((t, k) => mapColor(t, FALLBACK[k]!));
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const make = (geo: THREE.BufferGeometry, n: number, name: string) => {
@@ -93,7 +99,7 @@ export class RoadTraffic {
     // or the hour's fill has changed
     this.parkedMesh = make(this.mesh.geometry, opts.low ? PARK_MAX_LOW : PARK_MAX, 'parked-cars');
   }
-  private low: boolean;
+  private low: boolean; private tramPts: Float32Array;
   private rails = new Map<string, number[]>();
   /** Whether a railway track passes within r m of (x, z) (r under RAIL_CELL). */
   private nearRail(x: number, z: number, r: number): boolean {
@@ -132,14 +138,60 @@ export class RoadTraffic {
       if (L < 30) continue;
       // (its number from where it runs, never the order the squares came in: the same street the same traffic)
       const id = (Math.imul(Math.round(c.pts[0]! * 2), 73856093) ^ Math.imul(Math.round(c.pts[1]! * 2), 19349663) ^ Math.imul(Math.round(c.pts[c.pts.length - 2]! * 2), 83492791) ^ Math.imul(Math.round(L * 4), 2654435761 | 0)) & 0x3fffffff;
-      list.push({ id, pts: c.pts, cum, L, w: c.w, per: k[1], speed: k[2], minX, maxX, minZ, maxZ, stops: [], stopsV: -1 });
+      list.push({ id, pts: c.pts, cum, L, w: c.w, ow: c.ow === 1, per: k[1], speed: k[2], minX, maxX, minZ, maxZ, stops: [], stopsV: -1, lanes: null });
     }
-    this.streets.set(key, list);
+    // (a street running through several squares is in each of them: drawn once, as the first square's)
+    const own: Street[] = [];
+    for (const st of list) { const o = this.byId.get(st.id); if (o) o.refs++; else { this.byId.set(st.id, { st, refs: 1 }); own.push(st); } }
+    this.streets.set(key, list); this.signals.set(key, (sq as { signals?: Float32Array }).signals ?? null); this.joinsDirty = true;
     this.parking.set(key, this.parkingOf(sq, list)); this.parkKey = '';
   }
-  drop(key: string): void { this.streets.delete(key); this.parking.delete(key); this.parkKey = ''; }
+  drop(key: string): void {
+    for (const st of this.streets.get(key) ?? []) { const o = this.byId.get(st.id); if (o && --o.refs <= 0) this.byId.delete(st.id); }
+    this.streets.delete(key); this.signals.delete(key); this.joinsDirty = true; this.parking.delete(key); this.parkKey = '';
+  }
+  /** Each street once (by its number), however many squares it's in, and how many. */
+  private byId = new Map<number, { st: Street; refs: number }>();
+  /** Each square's mapped traffic lights (x, z each), or null where it carries none (the lights then by rule). */
+  private signals = new Map<string, Float32Array | null>();
+  private joinsDirty = false; private joinsV = 0;
+  /** The traffic lights a track passes (a tram's: its stop lines, STOP_BACK m short of each junction with lights
+   *  whose middle is within 8 m of it, on the stage of the street it runs along there, or crossing one, the other),
+   *  and a number that changes when they may have; worked out again only then. */
+  private trackLights = new Map<unknown, { version: number; lights: TrackLight[] }>();
+  lightsAlong(track: { length: number; at(s: number, out: { x: number; z: number; dx: number; dz: number }): unknown }, back = 12): { version: number; lights: TrackLight[] } {
+    if (this.joinsDirty) this.joins();
+    const had = this.trackLights.get(track); if (had && had.version === this.joinsV) return had;
+    // the junctions with lights, each once, with the approaches' directions and stages
+    const nodes = new Map<string, { x: number; z: number; sig: NonNullable<JStop['sig']>; ways: { dx: number; dz: number; stage: number }[] }>();
+    for (const { st } of this.byId.values()) for (const lane of st.lanes ?? []) for (const j of lane) {
+      if (!j.sig || j.sig.ped) continue;
+      const k = `${Math.round(j.x)},${Math.round(j.z)}`; let n = nodes.get(k); if (!n) { n = { x: j.x, z: j.z, sig: j.sig, ways: [] }; nodes.set(k, n); }
+      const dx = st.pts[st.pts.length - 2]! - st.pts[0]!, dz = st.pts[st.pts.length - 1]! - st.pts[1]!, l = Math.hypot(dx, dz) || 1;
+      n.ways.push({ dx: dx / l, dz: dz / l, stage: j.stage });
+    }
+    const lights: TrackLight[] = [], p = { x: 0, z: 0, dx: 0, dz: 0 };
+    for (const n of nodes.values()) {
+      let best = Infinity, bs = 0, bdx = 0, bdz = 0;
+      for (let s = 0; s <= track.length; s += 4) { track.at(s, p); const d = Math.hypot(p.x - n.x, p.z - n.z); if (d < best) { best = d; bs = s; bdx = p.dx; bdz = p.dz; } }
+      if (best > 8 || bs - back < 0) continue;
+      const l = Math.hypot(bdx, bdz) || 1, alongIt = n.ways.find(w => Math.abs(w.dx * bdx + w.dz * bdz) / l > 0.9);
+      lights.push({ s: bs - back, sig: n.sig, stage: alongIt ? alongIt.stage : 1 - (n.ways[0]?.stage ?? 0) });
+    }
+    lights.sort((a, b) => a.s - b.s);
+    const out = { version: this.joinsV, lights }; this.trackLights.set(track, out); return out;
+  }
+  /** The junctions' stop lines into each street's lanes, again when the squares have changed. */
+  private joins(): void {
+    this.joinsDirty = false; this.decided.clear(); this.joinsV++;
+    const ways: Street[] = []; for (const { st } of this.byId.values()) { st.lanes = null; ways.push(st); }
+    let any = false, n = 0; for (const s of this.signals.values()) if (s) { any = true; n += s.length; }
+    const all = new Float32Array(n); n = 0; for (const s of this.signals.values()) if (s) { all.set(s, n); n += s.length; }
+    for (const [w, lanes] of junctionStops(ways, any ? all : null, this.tramPts)) (w as Street).lanes = lanes;
+  }
 
-  /** A square's parking places, by rule: every mapped car park (cover class c) filled with rows of bays along its
+  /** A square's parking places, by rule: every mapped car park (cover class c; at a skeleton line, the aisles the map
+   *  tiles mark, class P, lined with bays both sides) filled with rows of bays along its
    *  longest side, 2.5 m by 5 m, back to back with a 6 m aisle between each pair of rows, only those wholly inside it,
    *  BAY_CLEAR m clear of the railway's tracks and off the streets through it; and along each residential street (8 m)
    *  a place every 6 m at both kerbs, clear of its ends (the junctions) and KERB_CLEAR m clear of any track (a
@@ -166,14 +218,29 @@ export class RoadTraffic {
         out.push(x, z, yaw, hash(Math.round(x * 2), Math.round(z * 2)), 0); bays++;
       }
     }
+    // a car park mapped only by its aisles (a skeleton line's map tiles have no car park areas: cover class P lines):
+    // bays along both sides, nose to the aisle, 2.5 m apart, clear of the track and of the streets
+    for (const c of sq.cover) {
+      if (c.cls !== 'P' || !(c.w > 0) || c.pts.length < 4) continue;
+      const P = c.pts; let bays = 0;
+      for (let i = 1; i < P.length / 2 && bays < 400; i++) {
+        const ax = P[i * 2 - 2]!, az = P[i * 2 - 1]!, dx = P[i * 2]! - ax, dz = P[i * 2 + 1]! - az, L = Math.hypot(dx, dz); if (L < 3) continue;
+        const ux = dx / L, uz = dz / L, nx = -uz, nz = ux, off = c.w / 2 + 2.5;
+        for (let s = 1.25; s < L - 1.2 && bays < 400; s += 2.5) for (const side of [-1, 1]) {
+          const x = ax + ux * s + nx * off * side, z = az + uz * s + nz * off * side;
+          if (this.nearRail(x, z, BAY_CLEAR) || this.onStreet(streets, x, z)) continue;
+          out.push(x, z, Math.atan2(nz * side, -nx * side) + (hash(x, z) - 0.5) * 0.06, hash(Math.round(x * 2), Math.round(z * 2)), 0); bays++;
+        }
+      }
+    }
     for (const st of streets) {
       if (st.w < 7.5 || st.w > 9 || st.L < 30) continue;
       for (let s = 12; s < st.L - 12; s += 6) for (const side of [-1, 1]) {
-        const yaw = this.at(st, s, 1), dx = Math.cos(yaw), dz = -Math.sin(yaw), off = st.w / 2 - 0.85;
-        const cx = this.v.x - (-dz * laneOf(st.w) * this.side) , cz = this.v.z - (dx * laneOf(st.w) * this.side);
-        const x = cx + -dz * off * side, z = cz + dx * off * side;
+        const yaw = this.at(st, s, 1, 0), dx = Math.cos(yaw), dz = -Math.sin(yaw), off = st.w / 2 - 0.85;
+        const x = this.v.x + -dz * off * side, z = this.v.z + dx * off * side;
         if (this.nearRail(x, z, KERB_CLEAR)) continue;
-        out.push(x, z, yaw + (side * this.side < 0 ? Math.PI : 0), hash(st.id * 3 + (side > 0 ? 1 : 0), Math.round(s)), 1);
+        // (facing the way the traffic at that kerb goes: on a one-way street, its way at both kerbs)
+        out.push(x, z, yaw + (!st.ow && side * this.side < 0 ? Math.PI : 0), hash(st.id * 3 + (side > 0 ? 1 : 0), Math.round(s)), 1);
       }
     }
     return new Float32Array(out);
@@ -193,11 +260,11 @@ export class RoadTraffic {
       if (list[i + 3]! >= (list[i + 4]! ? kerb : lot)) continue;
       this.v.set(x, this.ground.heightAt(x, z), z); this.q.setFromAxisAngle(this.up, list[i + 2]!); this.m.compose(this.v, this.q, this.one);
       im.setMatrixAt(n, this.m); im.setColorAt(n, this.colours[Math.floor(hash(Math.round(x * 3), Math.round(z * 3) + 7) * this.colours.length)]!);
-      this.parkXZ[n * 2] = x; this.parkXZ[n * 2 + 1] = z; this.parkKerb[n] = list[i + 4]!; n++;
+      this.parkXZ[n * 2] = x; this.parkXZ[n * 2 + 1] = z; this.parkKerb[n] = list[i + 4]!; this.parkYaw[n] = list[i + 2]!; n++;
     }
     im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
   }
-  private parkXZ = new Float32Array(PARK_MAX * 2); private parkKerb = new Uint8Array(PARK_MAX);
+  private parkXZ = new Float32Array(PARK_MAX * 2); private parkKerb = new Uint8Array(PARK_MAX); private parkYaw = new Float32Array(PARK_MAX);
   /** How many parked cars are drawn now (for the checks). */
   get parkedDrawn(): number { return this.parkedMesh.count; }
   /** The parked cars drawn now, in car parks and at kerbs, and how many stand within `r` m of a track (for the checks:
@@ -225,9 +292,9 @@ export class RoadTraffic {
    *  each point along the train covers the lane within REACH_T of it, so a tram across the street at a slant fills
    *  the stretch it crosses as well as one along it. */
   private span = [0, 0];
-  private trainOn(st: Street, sg: number): boolean {
+  private trainOn(st: Street): boolean {
     const b = this.trBox; if (!this.trN || b[0]! > st.maxX + 10 || b[1]! < st.minX - 10 || b[2]! > st.maxZ + 10 || b[3]! < st.minZ - 10) return false;
-    const lane = laneOf(st.w) * this.side * sg; let lo = Infinity, hi = -Infinity;
+    const lane = this.lane; let lo = Infinity, hi = -Infinity;
     for (let p = 0; p < this.trN; p++) {
       const px = this.tr[p * 2]!, pz = this.tr[p * 2 + 1]!; let best = Infinity, bs = 0, off = 0;
       for (let i = 1; i < st.cum.length; i++) {
@@ -256,14 +323,13 @@ export class RoadTraffic {
     return m;
   }
 
-  /** Where the vehicle is at chainage s along a street, on its side (sg: +1 the way the street runs, -1 back), into v;
-   *  its heading's yaw returned. */
-  private at(st: Street, s: number, sg: number): number {
+  /** Where the vehicle is at chainage s along a street, going sg (+1 the way the street runs, -1 back), `off` m off its
+   *  middle (+ to the left of the way it runs; the lane being drawn), into v; its heading's yaw returned. */
+  private at(st: Street, s: number, sg: number, off = this.lane): number {
     const n = st.cum.length; let lo = 0, hi = n - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (st.cum[mid]! <= s) lo = mid; else hi = mid; }
     const a = st.cum[lo]!, b = st.cum[hi]!, t = b > a ? (s - a) / (b - a) : 0;
     const ax = st.pts[lo * 2]!, az = st.pts[lo * 2 + 1]!, bx = st.pts[hi * 2]!, bz = st.pts[hi * 2 + 1]!, dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1;
-    // the lane: off the road's middle to the side the country drives on (laneOf)
-    const off = laneOf(st.w) * this.side * sg, nx = -dz / l, nz = dx / l, x = ax + dx * t + nx * off, z = az + dz * t + nz * off;
+    const nx = -dz / l, nz = dx / l, x = ax + dx * t + nx * off, z = az + dz * t + nz * off;
     this.v.set(x, this.ground.heightAt(x, z), z);
     return Math.atan2(-dz * sg, dx * sg);
   }
@@ -279,46 +345,158 @@ export class RoadTraffic {
         const ax = st.pts[i * 2 - 2]!, az = st.pts[i * 2 - 1]!, ex = st.pts[i * 2]! - ax, ez = st.pts[i * 2 + 1]! - az, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((c.x - ax) * ex + (c.z - az) * ez) / L2)), d = Math.hypot(ax + ex * u - c.x, az + ez * u - c.z);
         if (d < best) { best = d; bs = st.cum[i - 1]! + u * Math.sqrt(L2); }
       }
-      if (best < Math.max(6, st.w)) st.stops.push({ s: bs, kit, i: ci, down: kit.isDown(ci), since: -Infinity, held: [0, 0] });
+      // (one queue a place: a skeleton line's crossing found where a street meets the track can stand on one the
+      // corridor's junctions already put there, a metre apart; the queue is the place's, down when either is)
+      if (!(best < Math.max(6, st.w))) return;
+      const near = st.stops.find(o => Math.abs(o.s - bs) < 15);
+      if (near) near.also.push({ kit, i: ci });   // (down when either is: whichever the scene works)
+      else st.stops.push({ s: bs, kit, i: ci, down: kit.isDown(ci), since: -Infinity, held: [0, 0], also: [] });
     });
   }
 
   /** Each frame: the vehicles round the camera at `t` (seconds of the day) and the hour's busyness. */
   update(camX: number, camZ: number, t: number): void {
     const busy = busyAt(t / 3600) * this.thin, count = this.count; count.car = 0; count.van = 0; count.bus = 0; this.total = 0;
-    this.camX = camX; this.camZ = camZ; this.parked(camX, camZ, t);
-    for (const list of this.streets.values()) for (const st of list) {
+    this.camX = camX; this.camZ = camZ; this.parked(camX, camZ, t); this.now = t;
+    if (this.joinsDirty) this.joins();
+    this.atRed = 0; this.givingWay = 0;
+    for (const { st } of this.byId.values()) {
       if (camX < st.minX - REACH || camX > st.maxX + REACH || camZ < st.minZ - REACH || camZ > st.maxZ + REACH) continue;
       // (the crossings on it whatever its traffic: a short piece of street by a crossing carries little of its own)
       this.stopsOf(st);
-      for (const stop of st.stops) { const d = stop.kit.isDown(stop.i); if (d !== stop.down) { stop.down = d; stop.since = t; } }
-      const n = Math.min(this.queue.length, Math.floor(st.L / 1000 * st.per * busy + hash(st.id, 7))); if (n <= 0 && !st.stops.length) continue;
+      for (const stop of st.stops) { const d = stop.kit.isDown(stop.i) || stop.also.some(o => o.kit.isDown(o.i)); if (d !== stop.down) { stop.down = d; stop.since = t; } }
+      const n = this.nOf(st, busy); if (n <= 0 && !st.stops.length) continue;
       for (let way = 0; way < 2; way++) {
-        const sg = way ? -1 : 1, key = st.id * 2 + way;
-        // where each would be on its own: its phase along the street and its speed
-        for (let k = 0; k < n; k++) {
-          const sp = st.speed * (0.84 + hash(key, k * 3 + 1) * 0.32), s = ((hash(key, k * 3) * st.L + sp * t) % st.L + st.L) % st.L;
-          this.queue[k] = sg > 0 ? s : st.L - s;
-        }
+        // (each way in its lane: on a two-way street off the middle to the side the country drives on (laneOf), on a
+        // one-way street (mapped so its points run the way the traffic goes) both lanes that way where it's wide enough
+        // for two, a lane's width apart (a carriageway of a dual carriageway mapped as its own way is half the road's
+        // width), else the one lane down the middle)
+        if (st.ow && st.w < 10 && way) continue;
+        const sg = st.ow || !way ? 1 : -1, key = st.id * 2 + way;
+        this.lane = st.ow ? (st.w < 10 ? 0 : (way ? 1 : -1) * st.w * 0.11) : laneOf(st.w) * this.side * sg;
+        // where each is: its phase along the street and its speed, held at the junctions' stop lines on the way
+        const m = this.runLane(st, way, n, t, this.queue, this.pick); void key;
         // held back from each crossing whose barriers are down: those coming to it within 150 m, nearest first, queued
         // back from its stop line 6.5 m a vehicle; then the queue made up to the crossing's own by those come from
         // further back, pulling up in turn, and moving off in turn when the barriers lift
         // (the stretch of this lane the passenger's train fills, if any: no crossing's queue drawn in it)
-        const tr = this.trainOn(st, sg); this.fill[0] = tr ? this.span[0]! - 3 : 1; this.fill[1] = tr ? this.span[1]! + 3 : 0;
+        const tr = this.trainOn(st); this.fill[0] = tr ? this.span[0]! - 3 : 1; this.fill[1] = tr ? this.span[1]! + 3 : 0;
         for (const stop of st.stops) {
           // (while down, how many of the street's own it holds; once lifted, as many as it held last, theirs again)
-          if (stop.down) stop.held[way] = this.hold(n, stop.s, sg, 3, 8);
+          if (stop.down) stop.held[way] = this.hold(m, stop.s, sg, 3, 8);
           this.waiting(st, stop, sg, way, stop.held[way]!, busy, t);
         }
         // and behind the passenger's train where it fills the lane: its near end the stop line, those under it moved
         // back behind it
-        if (tr) { const near = sg > 0 ? this.span[0]! : this.span[1]!; this.hold(n, near, sg, this.span[1]! - this.span[0]! + 3, 3.5); }
-        for (let k = 0; k < n; k++) this.put(st, this.queue[k]!, sg, k * 5 + way, k * 7 + way);
+        if (tr) { const near = sg > 0 ? this.span[0]! : this.span[1]!; this.hold(m, near, sg, this.span[1]! - this.span[0]! + 3, 3.5); }
+        for (let k = 0; k < m; k++) { const p = this.pick[k]!; this.put(st, this.queue[k]!, sg, p * 5 + way, p * 7 + way); }
       }
     }
     const im = this.mesh; im.count = this.total; im.visible = this.total > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
   }
-  private camX = 0; private camZ = 0;
+  private camX = 0; private camZ = 0; private now = 0;
+  /** How many vehicles a street carries each way at a busyness (at most 64). */
+  private nOf(st: Street, busy: number): number { return Math.min(64, Math.floor(st.L / 1000 * st.per * busy + hash(st.id, 7))); }
+  /** Vehicles waiting at a red light and giving way now (for the checks). */
+  private atRed = 0; private givingWay = 0;
+  /** Scratch for runLane. */
+  private scratch!: { T0: Float64Array; sp: Float32Array; D: Float64Array; go: Float64Array; gx: Float32Array; cap: Float32Array; wait: Float32Array; done: Uint8Array; ta: Float64Array; ord: Int16Array; k: Int16Array };
+  /** The vehicles of a street's lane (way) at t (s of the day): each running at its own speed from its own phase, a lap
+   *  of the street at a time, and held at each stop line on the lane (road-junctions.ts) until its lights are green or
+   *  the road it gives way to is clear, the ones behind queued back from it 6.5 m a vehicle and moving off in turn
+   *  QUEUE_OUT s apart, gathering speed; where it's held long enough to be still on the street when its next lap
+   *  starts, both laps drawn. Into out (chainage along the street) and picks (the vehicle's number); how many. */
+  private runLane(st: Street, way: number, n: number, t: number, out: Float32Array, picks: Int16Array): number {
+    const lane = st.lanes?.[way] ?? null, sg = st.ow || !way ? 1 : -1, key = st.id * 2 + way, L = st.L;
+    if (!lane?.length) {
+      for (let k = 0; k < n; k++) { const sp = st.speed * (0.84 + hash(key, k * 3 + 1) * 0.32), u = ((hash(key, k * 3) * L + sp * t) % L + L) % L; out[k] = sg > 0 ? u : L - u; picks[k] = k; }
+      return n;
+    }
+    let S = this.scratch;
+    if (!S) { const N = 128; S = this.scratch = { T0: new Float64Array(N), sp: new Float32Array(N), D: new Float64Array(N), go: new Float64Array(N), gx: new Float32Array(N), cap: new Float32Array(N), wait: new Float32Array(N), done: new Uint8Array(N), ta: new Float64Array(N), ord: new Int16Array(N), k: new Int16Array(N) }; }
+    let c = 0;
+    for (let k = 0; k < n; k++) {
+      const sp = st.speed * (0.84 + hash(key, k * 3 + 1) * 0.32), base = hash(key, k * 3) * L + sp * t, u = base - Math.floor(base / L) * L, T0 = t - u / sp;
+      // (this lap, and the one before: a vehicle held long enough is still on the street after its next lap starts)
+      for (let lap = 0; lap < 2; lap++) { S.T0[c] = lap ? T0 - L / sp : T0; S.sp[c] = sp; S.k[c] = k; S.D[c] = 0; S.go[c] = -Infinity; S.gx[c] = 0; S.cap[c] = Infinity; S.wait[c] = NaN; S.done[c] = 0; c++; }
+    }
+    for (const stop of lane) {
+      const x = stop.u; let cnt = 0;
+      for (let i = 0; i < c; i++) { if (S.done[i]) continue; S.ta[i] = S.T0[i]! + x / S.sp[i]! + S.D[i]!; S.ord[cnt++] = i; }
+      for (let a = 1; a < cnt; a++) { const o = S.ord[a]!, v = S.ta[o]!; let b = a - 1; while (b >= 0 && S.ta[S.ord[b]!]! > v) { S.ord[b + 1] = S.ord[b]!; b--; } S.ord[b + 1] = o; }
+      let last = -Infinity, lastStopped = false, waiting = 0, left = -Infinity, creep = 0;
+      for (let r = 0; r < cnt; r++) {
+        const i = S.ord[r]!, ta = S.ta[i]!;
+        if (ta > t) {
+          // (not there yet, nor at any stop beyond: kept behind those waiting here)
+          for (let q = r; q < cnt; q++) { const o = S.ord[q]!; S.done[o] = 1; if (waiting) S.cap[o] = Math.min(S.cap[o]!, x - 6.5 * (waiting + creep) - 1); }
+          break;
+        }
+        let te = ta;
+        if (lastStopped && last + QUEUE_OUT > te) te = last + QUEUE_OUT;
+        if (stop.sig) te = nextGreen(stop.sig, stop.stage, te);
+        if (stop.yields.length) {
+          // (once for each vehicle's lap at each stop: it's the same every frame)
+          let byV = this.decided.get(stop); if (!byV) { byV = new Map(); this.decided.set(stop, byV); }
+          const id = S.k[i]! * 1e7 + Math.round(S.T0[i]! * 10) % 1e7, got = byV.get(id);
+          if (got !== undefined && got >= te) te = got; else { te = this.clear(st, stop, te); byV.set(id, te); }
+        }
+        const stopped = te > ta + 0.05;
+        if (te > t) {
+          if (!waiting) creep = Math.max(0, 1 - (t - left) / QUEUE_OUT);
+          S.wait[i] = x - 6.5 * (waiting + creep); S.done[i] = 1; waiting++;
+          if (!stop.entry) { if (stop.sig) this.atRed++; else this.givingWay++; }
+        } else {
+          if (stopped) { S.D[i] = S.D[i]! + te - ta + S.sp[i]! / (2 * ACCEL); S.go[i] = te; S.gx[i] = x; }
+          left = Math.max(left, te);
+        }
+        last = te; lastStopped = stopped;
+      }
+    }
+    let m = 0;
+    for (let i = 0; i < c; i++) {
+      let u: number;
+      if (!Number.isNaN(S.wait[i]!)) u = S.wait[i]!;
+      else {
+        const sp = S.sp[i]!, el = t - S.go[i]!;
+        u = el < sp / ACCEL ? S.gx[i]! + 0.5 * ACCEL * el * el : sp * (t - S.T0[i]! - S.D[i]!);
+        u = Math.min(u, S.cap[i]!);
+      }
+      if (u < 0 || u > L) continue;
+      out[m] = sg > 0 ? u : L - u; picks[m] = S.k[i]!; m++;
+    }
+    return m;
+  }
+  /** The first moment at or after τ that every road a stop gives way to is clear where it crosses: none of its
+   *  vehicles passing within 6 m of the place (a car's length and a half) for the two seconds it takes to pull out and across
+   *  (when each passes worked out from its phase and speed); no later than a minute on (then it goes). */
+  private gaps = new Float64Array(1024);
+  /** Each give-way stop's decisions, by vehicle and lap (the same every frame). */
+  private decided = new Map<JStop, Map<number, number>>();
+  private clear(st: Street, stop: JStop, t: number): number {
+    const reach = 6, H = 60; let g = 0;
+    for (const y of stop.yields) {
+      const M = y.way as Street, n = this.nOf(M, busyAt(t / 3600) * this.thin);
+      for (let way = 0; way < (M.ow ? 1 : 2); way++) {
+        const key = M.id * 2 + way, us = way ? M.L - y.s : y.s;
+        for (let k = 0; k < n && g < this.gaps.length - 2; k++) {
+          const sp = M.speed * (0.84 + hash(key, k * 3 + 1) * 0.32), ph = hash(key, k * 3) * M.L, r = reach / sp;
+          // (it's at us when ph + sp τ = us + j L: each j in the minute's window, a stretch it's in the way)
+          for (let j = Math.ceil(((t - r) * sp + ph - us) / M.L); g < this.gaps.length - 2; j++) {
+            const tp = (us + j * M.L - ph) / sp; if (tp - r - 2 > t + H) break;
+            this.gaps[g++] = tp - r - 2; this.gaps[g++] = tp + r;
+          }
+        }
+      }
+    }
+    // the stretches by their starts, and the first moment from t none covers
+    for (let a = 2; a < g; a += 2) { const s0 = this.gaps[a]!, s1 = this.gaps[a + 1]!; let b = a - 2; while (b >= 0 && this.gaps[b]! > s0) { this.gaps[b + 2] = this.gaps[b]!; this.gaps[b + 3] = this.gaps[b + 1]!; b -= 2; } this.gaps[b + 2] = s0; this.gaps[b + 3] = s1; }
+    let at = t;
+    for (let a = 0; a < g; a += 2) { if (this.gaps[a]! > at) break; at = Math.max(at, this.gaps[a + 1]!); }
+    return Math.min(at, t + H);
+  }
+  /** The lane being drawn: m off the street's middle (+ to the left of the way its points run). */
+  private lane = 0;
   /** One vehicle drawn at chainage s along a street going sg (its kind and colour from the street and `pick`, `tint`);
    *  none past the street's ends (it's on the street before), out of reach, or past the most of its kind. */
   private put(st: Street, s: number, sg: number, pick: number, tint: number): void {
@@ -327,7 +505,7 @@ export class RoadTraffic {
     if (Math.abs(this.v.x - this.camX) > REACH || Math.abs(this.v.z - this.camZ) > REACH) return;
     const r = hash(st.id + 999, pick), kind: keyof typeof MAX = st.w >= 12 && r < 0.05 ? 'bus' : r < 0.2 ? 'van' : 'car', count = this.count;
     if (count[kind] >= MAX[kind]) return;
-    count[kind]++; const im = this.mesh, i = this.total++; this.xz[i * 2] = this.v.x; this.xz[i * 2 + 1] = this.v.z;
+    count[kind]++; const im = this.mesh, i = this.total++; this.xz[i * 2] = this.v.x; this.xz[i * 2 + 1] = this.v.z; this.yaws[i] = yaw; this.wide[i] = st.w >= 20 ? 1 : 0;
     this.q.setFromAxisAngle(this.up, yaw); this.m.compose(this.v, this.q, SCALE[kind]); im.setMatrixAt(i, this.m);
     im.setColorAt(i, kind === 'bus' ? this.colours[3]! : this.colours[Math.floor(hash(st.id + 31, tint) * this.colours.length)]!);
   }
@@ -354,13 +532,13 @@ export class RoadTraffic {
   private fill = [1, 0];
   private filled(s: number): boolean { return s >= this.fill[0]! && s <= this.fill[1]!; }
   private count = { car: 0, van: 0, bus: 0 }; private total = 0;
-  private xz = new Float32Array((MAX.car + MAX.van + MAX.bus) * 2);
+  private xz = new Float32Array((MAX.car + MAX.van + MAX.bus) * 2); private yaws = new Float32Array(MAX.car + MAX.van + MAX.bus); private wide = new Uint8Array(MAX.car + MAX.van + MAX.bus);
   /** How many are drawn now (for the checks). */
   get drawn(): number { return this.mesh.count; }
   /** The level crossings whose barriers are down within `reach` m of the camera, each with the vehicles drawn now
    *  within 50 m of it along its road on either side of the line (for the checks: a queue on both sides). */
-  queues(reach = 350): { a: number; b: number; d: number; x: number; z: number }[] {
-    const out: { a: number; b: number; d: number; x: number; z: number }[] = [];
+  queues(reach = 350): { a: number; b: number; d: number; x: number; z: number; streets: number }[] {
+    const out: { a: number; b: number; d: number; x: number; z: number; streets: number }[] = [];
     eachCrossing((c, kit, ci) => {
       if (!kit.isDown(ci)) return;
       const d = Math.hypot(c.x - this.camX, c.z - this.camZ); if (d > reach) return;
@@ -369,9 +547,65 @@ export class RoadTraffic {
         const dx = this.xz[i * 2]! - c.x, dz = this.xz[i * 2 + 1]! - c.z, along = dx * rx + dz * rz, across = Math.abs(dx * rz - dz * rx);
         if (across < 6 && Math.abs(along) < 50 && Math.abs(along) > 3) { if (along > 0) a++; else b++; }
       }
-      out.push({ a, b, d: Math.round(d), x: c.x, z: c.z });
+      // (and how many streets it's matched to, as theirs or as the other crossing at its place: for the checks' reading)
+      let streets = 0;
+      for (const { st } of this.byId.values()) if (st.stops.some(o => (o.kit === kit && o.i === ci) || o.also.some(p => p.kit === kit && p.i === ci))) streets++;
+      out.push({ a, b, d: Math.round(d), x: c.x, z: c.z, streets });
     });
     return out.sort((p, q) => p.d - q.d);
+  }
+  /** The one-way streets within `reach` m of the camera, and the vehicles drawn now and the cars parked at their kerbs
+   *  (the moving within its lanes, an eighth of its width and 1.2 m of its line, so not those on a carriageway beside it;
+   *  the parked within half its width; more than 10 m from its ends), each going or facing the way its points run (`with`) or
+   *  against it (`against`), from where each stands and its heading alone (for the checks: none against). */
+  oneWay(reach = 350): { streets: number; with: number; against: number; parkedWith: number; parkedAgainst: number } {
+    const o = { streets: 0, with: 0, against: 0, parkedWith: 0, parkedAgainst: 0 };
+    const look = (x: number, z: number, yaw: number, st: Street, r: number): number => { if (x < st.minX - r || x > st.maxX + r || z < st.minZ - r || z > st.maxZ + r) return 0;
+      for (let i = 1; i < st.cum.length; i++) {
+        const ax = st.pts[i * 2 - 2]!, az = st.pts[i * 2 - 1]!, ex = st.pts[i * 2]! - ax, ez = st.pts[i * 2 + 1]! - az, L2 = ex * ex + ez * ez || 1, u = ((x - ax) * ex + (z - az) * ez) / L2;
+        if (u < 0 || u > 1 || Math.hypot(ax + ex * u - x, az + ez * u - z) > r) continue;
+        // (not within 10 m of its ends, the junctions, where vehicles of the streets meeting it pass)
+        const along = st.cum[i - 1]! + u * Math.sqrt(L2); if (along < 10 || along > st.L - 10) return 0;
+        // (the heading's direction from its yaw: (cos, -sin), as `at` turns it; one across it, a car on a street that
+        // meets it, isn't counted)
+        const dot = (Math.cos(yaw) * ex - Math.sin(yaw) * ez) / Math.sqrt(L2);
+        return dot > 0.8 ? 1 : dot < -0.8 ? -1 : 0;
+      }
+      return 0;
+    };
+    for (const { st } of this.byId.values()) {
+      if (!st.ow || this.camX < st.minX - reach || this.camX > st.maxX + reach || this.camZ < st.minZ - reach || this.camZ > st.maxZ + reach) continue;
+      o.streets++;
+      for (let i = 0; i < this.mesh.count; i++) { const d = look(this.xz[i * 2]!, this.xz[i * 2 + 1]!, this.yaws[i]!, st, st.w * 0.11 + 1.2); if (d > 0) o.with++; else if (d < 0) o.against++; }
+      for (let i = 0; i < this.parkedMesh.count; i++) { if (!this.parkKerb[i]) continue; const d = look(this.parkXZ[i * 2]!, this.parkXZ[i * 2 + 1]!, this.parkYaw[i]!, st, st.w / 2); if (d > 0) o.parkedWith++; else if (d < 0) o.parkedAgainst++; }
+    }
+    return o;
+  }
+  /** The junctions round the camera now (for the checks): the vehicles waiting at a red light and giving way, the
+   *  stop lines within `reach` m with lights and giving way, and how many pairs of vehicles drawn stand in each other
+   *  (within 2.2 m) going across each other (more than 30° apart: not two in a lane) in a junction (within 12 m of where
+   *  its streets meet; not two on motorways, which merge rather than cross). */
+  junctions(reach = 350): { atRed: number; givingWay: number; lights: number; giveWay: number; clashes: number } {
+    let lights = 0, giveWay = 0, clashes = 0; const near: number[] = [];
+    for (const { st } of this.byId.values()) for (const lane of st.lanes ?? []) for (const j of lane) {
+      if (Math.abs(j.x - this.camX) > reach || Math.abs(j.z - this.camZ) > reach) continue;
+      if (j.sig) lights++; else giveWay++; near.push(j.x, j.z);
+    }
+    const inJunction = (x: number, z: number) => { for (let q = 0; q < near.length; q += 2) if (Math.abs(near[q]! - x) < 12 && Math.abs(near[q + 1]! - z) < 12) return true; return false; };
+    for (let i = 0; i < this.mesh.count; i++) for (let k = i + 1; k < this.mesh.count; k++) {
+      if (Math.abs(this.xz[i * 2]! - this.xz[k * 2]!) > 2.2 || Math.hypot(this.xz[i * 2]! - this.xz[k * 2]!, this.xz[i * 2 + 1]! - this.xz[k * 2 + 1]!) > 2.2) continue;
+      if (Math.abs(Math.cos(this.yaws[i]! - this.yaws[k]!)) < 0.87 && !(this.wide[i] && this.wide[k]) && inJunction(this.xz[i * 2]!, this.xz[i * 2 + 1]!)) clashes++;
+    }
+    return { atRed: this.atRed, givingWay: this.givingWay, lights, giveWay, clashes };
+  }
+  /** How many streets pass within r m of (x, z) (for the checks: that the map's streets round a place have come). */
+  streetsNear(x: number, z: number, r = 30): number {
+    let n = 0;
+    for (const { st } of this.byId.values()) {
+      if (x < st.minX - r || x > st.maxX + r || z < st.minZ - r || z > st.maxZ + r) continue;
+      for (let i = 1; i < st.cum.length; i++) { const ax = st.pts[i * 2 - 2]!, az = st.pts[i * 2 - 1]!, ex = st.pts[i * 2]! - ax, ez = st.pts[i * 2 + 1]! - az, L2 = ex * ex + ez * ez || 1, u = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)); if (Math.hypot(ax + ex * u - x, az + ez * u - z) < r) { n++; break; } }
+    }
+    return n;
   }
   /** How many drawn now stand where the passenger's train is (inside its width and a car's), for the checks. */
   clashes(): number {
@@ -403,6 +637,8 @@ function parkFill(h: number): number { return h < 6 ? 0.15 : h < 8 ? 0.15 + (h -
 function kerbFill(h: number): number { return h < 7 ? 0.7 : h < 9 ? 0.7 - (h - 7) * 0.12 : h < 17 ? 0.45 : h < 20 ? 0.45 + (h - 17) * 0.08 : 0.7; }
 /** s between the vehicles of a crossing's queue pulling up, and moving off. */
 const QUEUE_IN = 2.5, QUEUE_OUT = 1.6;
+/** How fast a vehicle gathers speed moving off, m/s². */
+const ACCEL = 2;
 const TRAIN_PTS = 17, TRAIN_HALF = 1.35, CAR_HALF = 0.9;
 /** How near a lane's middle may come to the train's (its half width, a car's, and a little), m. */
 const REACH_T = TRAIN_HALF + CAR_HALF + 0.4;

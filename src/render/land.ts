@@ -20,6 +20,8 @@ export const GROUND = {
   uVines: { value: 0 }, uVineLeaf: { value: new THREE.Color() },
   /** How far the greens are pulled to the region's: 0 none, 1 their hue and saturation entirely. */
   uRetint: { value: 0.8 },
+  /** The crags' and cliffs' rock: the region's stone (pack `build.stone.rock`), grey-brown by default. */
+  uRock: { value: new THREE.Color() },
 };
 let groundReady = false;
 /** Fill GROUND with the Atlantic November (before any region's), once. */
@@ -29,7 +31,10 @@ export function groundDefaults(): void {
   GROUND.uGrass.value.copy(c.grass); GROUND.uGrassLush.value.copy(c.lush); GROUND.uGrassDry.value.copy(c.dry);
   GROUND.uSoil.value.copy(c.soil); GROUND.uPlot.value.copy(c.plot); GROUND.uArable.value = c.arable;
   GROUND.uVines.value = c.vines; GROUND.uVineLeaf.value.copy(c.vineLeaf);
+  GROUND.uRock.value.copy(rockColour());
 }
+/** The region's rock (a pack's `build.stone.rock` token), else the grey-brown crag colour everywhere else has. */
+export const rockColour = (name?: string): THREE.Color => (name ? mapColor(name, '#77705f') : mapColor('cover-rock', '#77705f'));
 
 const tok = (n: string, f: string) => mapColor(n, f);
 const GRASS: Record<Land['grass'], () => THREE.Color> = {
@@ -48,7 +53,7 @@ export function groundColours(land: Land | null): GroundColours {
   }
   const lush = grass.clone().multiplyScalar(0.84).lerp(tok('grass-fresh', '#79963f'), 0.12);
   const dry = grass.clone().lerp(tok('grass-dry', '#a59368'), 0.35);
-  const soil = tok('soil', '#6b5a44').clone().lerp(tok('soil-dry', '#a48d6c'), land ? Math.min(1, land.dry * 1.3) : 0);
+  const soil = soilOf(land).lerp(tok('soil-dry', '#a48d6c'), land ? Math.min(1, land.dry * 1.3) : 0);
   // the far plots: the season's arable crops averaged, by their shares (vines apart: drawn as rows)
   const plot = new THREE.Color(0, 0, 0); let arable = 0;
   const f = land?.fields;
@@ -59,6 +64,8 @@ export function groundColours(land: Land | null): GroundColours {
   return { grass, lush, dry, soil, plot, arable: f ? arable : 0.25, vines: f?.vines ?? 0, vineLeaf: land ? vineLeaf(land).lerp(tok('soil-dry', '#a48d6c'), 1 - Math.max(0.35, land.vineLeaf)) : tok('field-vine-bare', '#6e5a48').clone() };
 }
 
+/** The soil: the region's own (Land soil, pack `build.stone.soil`) or the brown everywhere else has. */
+const soilOf = (land: Land | null): THREE.Color => (land?.soil ? tok(land.soil, '#6b5a44') : tok('soil', '#6b5a44')).clone();
 /** A field kind's colour in a land, given its grass. */
 export function fieldFill(kind: FieldKind, land: Land, grass: THREE.Color): THREE.Color {
   switch (kind) {
@@ -68,7 +75,7 @@ export function fieldFill(kind: FieldKind, land: Land, grass: THREE.Color): THRE
     case 'cereal': return tok('field-cereal', '#6c8a3a').clone().lerp(tok('field-corn', '#b4a159'), land.dry * 0.4);
     case 'ripe': return tok('field-corn', '#b4a159').clone();
     case 'stubble': return tok('field-stubble', '#a39a63').clone();
-    case 'plough': return tok('soil', '#6b5a44').clone().lerp(tok('soil-dry', '#a48d6c'), Math.min(1, land.dry * 1.3));
+    case 'plough': return soilOf(land).lerp(tok('soil-dry', '#a48d6c'), Math.min(1, land.dry * 1.3));
     case 'rape': return tok('field-rape', '#c9b83a').clone();
     case 'maize': return tok('field-maize', '#5a7034').clone().lerp(tok('field-corn', '#b4a159'), Math.max(0, land.dry - 0.3));
     case 'vines': return tok('soil-dry', '#a48d6c').clone().lerp(vineLeaf(land), 0.35 * land.vineLeaf);
@@ -103,13 +110,15 @@ export function fieldPaint(land: Land, grass: THREE.Color, u: number, v: number,
   }
 }
 
+/** A region's land style with its soil (pack `build.stone.soil`). */
+const landStyle = (st?: { land?: LandStyle; stone?: { soil?: string } }): LandStyle => (st?.stone?.soil ? { ...st.land, soil: st.stone.soil } : st?.land ?? {});
 /** The land at a point in the route's frame, by 5 km square: the climate there in the route's month, its region's style. */
-export function landLookup(origin: LatLon, date: string, styleAt?: (x: number, z: number) => { land?: LandStyle }): (x: number, z: number, y?: number) => Land {
+export function landLookup(origin: LatLon, date: string, styleAt?: (x: number, z: number) => { land?: LandStyle; stone?: { soil?: string } }): (x: number, z: number, y?: number) => Land {
   const month = Number(date.slice(5, 7)) || 11, cache = new Map<string, Land>();
   return (x, z, y) => {
     const k = `${Math.floor(x / 5000)}_${Math.floor(z / 5000)}_${y === undefined ? '' : Math.round(y / 250)}`;
     let l = cache.get(k);
-    if (!l) { const p = toLatLon(x, z, origin); l = landAt(month, p.lat, climateAt(p.lat, p.lon, month, y), styleAt?.(x, z).land ?? {}); cache.set(k, l); }
+    if (!l) { const p = toLatLon(x, z, origin); l = landAt(month, p.lat, climateAt(p.lat, p.lon, month, y), landStyle(styleAt?.(x, z))); cache.set(k, l); }
     return l;
   };
 }

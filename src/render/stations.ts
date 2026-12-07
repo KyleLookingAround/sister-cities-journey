@@ -396,6 +396,8 @@ function shelterAt(k: Kit, x: number, y: number, z: number, dx: number, dz: numb
 }
 
 // ---- structures ----
+/** m: a shed wider than SPAN_MAX is drawn as spans of about SPAN each. */
+const SPAN = 35, SPAN_MAX = 45;
 function structure(ctx: LineCtx, st: StructureDef, k: Kit, station = '', onPlatform = false): void {
   const pts = st.outline.map(([lat, lon]) => ctx.xz(lat, lon)); if (pts.length < 2) return;
   const c = centroid(pts), base = ctx.railY(c.x, c.z);
@@ -439,57 +441,63 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit, station = '', onPlatf
     if (ribs.length < 2) return;
     const s0 = ribs[0]!.s, s1 = ribs[ribs.length - 1]!.s, len = s1 - s0, nb = Math.max(1, Math.round(len / 7.5)), bay = len / nb;
     const mAt = (s: number) => { let best = ribs[0]!; for (const r of ribs) if (Math.abs(r.s - s) < Math.abs(best.s - s)) best = r; return best.m; };
-    // the arch's point at t (0 one side to 1 the other) at s; `drop` below the roof's surface
-    const R = (W * W / 4 + rise * rise) / (2 * rise), th = Math.asin(Math.min(1, W / 2 / R));
-    const arc = (t: number, s: number, drop = 0) => {
-      const a = -th + 2 * th * t, u = (R - drop) * Math.sin(a), y = spring + (R - drop) * Math.cos(a) - (R - rise);
-      const m = mAt(s); return { x: ax.c.x + ax.dx * s + ax.rx * (m + u), y, z: ax.c.z + ax.dz * s + ax.rz * (m + u) };
-    };
-    for (let j = 0; j < nb; j++) {
-      const sa = s0 + j * bay, sb = sa + bay;
-      for (let i = 0; i < n; i++) {
-        const q = [arc(i / n, sa), arc((i + 1) / n, sa), arc((i + 1) / n, sb), arc(i / n, sb)];
-        // the outer two panels each side are slated, the rest glazed
-        (i < 2 || i >= n - 2 ? k.slate : k.shedGlass).face(q);
-      }
-    }
-    for (let j = 0; j <= nb; j++) {
-      const s = s0 + j * bay;
-      for (let i = 0; i < n; i++) {
-        k.rib.beam(arc(i / n, s), arc((i + 1) / n, s), 0.16, ax.dx, ax.dz);
-        k.rib.beam(arc(i / n, s, 0.9), arc((i + 1) / n, s, 0.9), 0.12, ax.dx, ax.dz);
-        k.rib.beam(arc(i / n, s), arc((i + 1) / n, s, 0.9), 0.07, ax.dx, ax.dz);
-      }
-    }
-    // purlins along the vault
-    for (let i = 1; i < n; i += 2) for (let j = 0; j < nb; j++) k.rib.beam(arc(i / n, s0 + j * bay, -0.05), arc(i / n, s0 + (j + 1) * bay, -0.05), 0.1, ax.rx, ax.rz);
-    // the sides: a lattice girder carrying the valley gutter, on columns every 9 m
-    for (const t of [0, 1]) {
-      const nc = Math.max(1, Math.round(len / 9));
+    // a wide outline (a terminus's several spans mapped as one roof) is split by rule into spans of about 35 m, side by
+    // side, sharing the valleys between them
+    const spans = W > SPAN_MAX ? Math.round(W / SPAN) : 1, Ws = W / spans;
+    for (let sp = 0; sp < spans; sp++) {
+      const off = -W / 2 + Ws * (sp + 0.5);
+      // the arch's point at t (0 one side to 1 the other) at s; `drop` below the roof's surface
+      const R = (Ws * Ws / 4 + rise * rise) / (2 * rise), th = Math.asin(Math.min(1, Ws / 2 / R));
+      const arc = (t: number, s: number, drop = 0) => {
+        const a = -th + 2 * th * t, u = (R - drop) * Math.sin(a), y = spring + (R - drop) * Math.cos(a) - (R - rise);
+        const m = mAt(s) + off; return { x: ax.c.x + ax.dx * s + ax.rx * (m + u), y, z: ax.c.z + ax.dz * s + ax.rz * (m + u) };
+      };
       for (let j = 0; j < nb; j++) {
-        const a = arc(t, s0 + j * bay), b = arc(t, s0 + (j + 1) * bay);
-        k.rib.beam({ x: a.x, y: spring - 0.1, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.3, ax.rx, ax.rz);
-        k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 1.4, z: b.z }, 0.25, ax.rx, ax.rz);
-        k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.08, ax.rx, ax.rz);
+        const sa = s0 + j * bay, sb = sa + bay;
+        for (let i = 0; i < n; i++) {
+          const q = [arc(i / n, sa), arc((i + 1) / n, sa), arc((i + 1) / n, sb), arc(i / n, sb)];
+          // the outer two panels each side are slated, the rest glazed
+          (i < 2 || i >= n - 2 ? k.slate : k.shedGlass).face(q);
+        }
       }
-      for (let j = 0; j <= nc; j++) {
-        const s = s0 + j * len / nc, p = arc(t, s);
-        k.rib.box(p.x, (base + 0.9 + spring - 1.4) / 2, p.z, ax.dx, ax.dz, 0.26, spring - 1.4 - base - 0.9, 0.26);
-        k.rib.box(p.x, base + 0.915 + 0.5, p.z, ax.dx, ax.dz, 0.46, 0.9, 0.46);                 // its base
-        k.rib.box(p.x, spring - 1.6, p.z, ax.dx, ax.dz, 0.6, 0.35, 0.6);                       // its capital
-        k.rib.beam({ x: p.x, y: spring - 3.2, z: p.z }, arc(t > 0 ? 0.94 : 0.06, s, 0.9), 0.12, ax.dx, ax.dz);   // a spandrel brace into the rib
+      for (let j = 0; j <= nb; j++) {
+        const s = s0 + j * bay;
+        for (let i = 0; i < n; i++) {
+          k.rib.beam(arc(i / n, s), arc((i + 1) / n, s), 0.16, ax.dx, ax.dz);
+          k.rib.beam(arc(i / n, s, 0.9), arc((i + 1) / n, s, 0.9), 0.12, ax.dx, ax.dz);
+          k.rib.beam(arc(i / n, s), arc((i + 1) / n, s, 0.9), 0.07, ax.dx, ax.dz);
+        }
       }
-    }
-    // the end screens: glass in the arch above a deep valance, radial glazing bars
-    for (const s of [s0, s1]) {
-      const c = arc(0.5, s), cy = spring - 2.5, low = spring - 0.4;
-      for (let i = 0; i < n; i++) {
-        const a = arc(i / n, s), b = arc((i + 1) / n, s);
-        k.shedGlass.face([{ x: a.x, y: Math.max(low, a.y - 0.05), z: a.z }, { x: b.x, y: Math.max(low, b.y - 0.05), z: b.z }, { x: c.x, y: Math.max(low, cy), z: c.z }]);
-        if (i % 2 === 0) k.rib.beam({ x: c.x, y: low, z: c.z }, a, 0.1, ax.dx, ax.dz);
+      // purlins along the vault
+      for (let i = 1; i < n; i += 2) for (let j = 0; j < nb; j++) k.rib.beam(arc(i / n, s0 + j * bay, -0.05), arc(i / n, s0 + (j + 1) * bay, -0.05), 0.1, ax.rx, ax.rz);
+      // the sides: a lattice girder carrying the valley gutter, on columns every 9 m
+      for (const t of [0, 1]) {
+        const nc = Math.max(1, Math.round(len / 9));
+        for (let j = 0; j < nb; j++) {
+          const a = arc(t, s0 + j * bay), b = arc(t, s0 + (j + 1) * bay);
+          k.rib.beam({ x: a.x, y: spring - 0.1, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.3, ax.rx, ax.rz);
+          k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 1.4, z: b.z }, 0.25, ax.rx, ax.rz);
+          k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.08, ax.rx, ax.rz);
+        }
+        for (let j = 0; j <= nc; j++) {
+          const s = s0 + j * len / nc, p = arc(t, s);
+          k.rib.box(p.x, (base + 0.9 + spring - 1.4) / 2, p.z, ax.dx, ax.dz, 0.26, spring - 1.4 - base - 0.9, 0.26);
+          k.rib.box(p.x, base + 0.915 + 0.5, p.z, ax.dx, ax.dz, 0.46, 0.9, 0.46);                 // its base
+          k.rib.box(p.x, spring - 1.6, p.z, ax.dx, ax.dz, 0.6, 0.35, 0.6);                       // its capital
+          k.rib.beam({ x: p.x, y: spring - 3.2, z: p.z }, arc(t > 0 ? 0.94 : 0.06, s, 0.9), 0.12, ax.dx, ax.dz);   // a spandrel brace into the rib
+        }
       }
-      const l = arc(0, s), r = arc(1, s);
-      k.rib.beam({ x: l.x, y: low, z: l.z }, { x: r.x, y: low, z: r.z }, 0.35, ax.dx, ax.dz);
+      // the end screens: glass in the arch above a deep valance, radial glazing bars
+      for (const s of [s0, s1]) {
+        const c = arc(0.5, s), cy = spring - 2.5, low = spring - 0.4;
+        for (let i = 0; i < n; i++) {
+          const a = arc(i / n, s), b = arc((i + 1) / n, s);
+          k.shedGlass.face([{ x: a.x, y: Math.max(low, a.y - 0.05), z: a.z }, { x: b.x, y: Math.max(low, b.y - 0.05), z: b.z }, { x: c.x, y: Math.max(low, cy), z: c.z }]);
+          if (i % 2 === 0) k.rib.beam({ x: c.x, y: low, z: c.z }, a, 0.1, ax.dx, ax.dz);
+        }
+        const l = arc(0, s), r = arc(1, s);
+        k.rib.beam({ x: l.x, y: low, z: l.z }, { x: r.x, y: low, z: r.z }, 0.35, ax.dx, ax.dz);
+      }
     }
   } else if (st.kind === 'building' || st.kind === 'signalbox') {
     // the station's own buildings (the world leaves those by the line to the line): walls to OSM's height, a flat roof

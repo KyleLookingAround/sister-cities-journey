@@ -565,11 +565,23 @@ export function buildDirection(ctx, stations, dir) {
         def.platforms.push(pd);
       }
     }
+    // a train shed is a roof over the tracks themselves: a station's building or roof is one where at least 60 m of running
+    // track lies more than 3 m inside its outline (an island's canopy overhangs its tracks by a metre or two; St Pancras's,
+    // Paddington's, Temple Meads' and the Gare du Nord's are mapped as building=train_station with no height)
+    const overTracks = w => {
+      if (w.nodes[0] !== w.nodes[w.nodes.length - 1]) return false;
+      const ring = ringOf(w); if (ring.length < 4) return false;
+      const deep = q => { if (!inPoly(q, ring)) return false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if (dist(q, toSeg(q, ring[j], ring[i])) < 3) return false; return true; };
+      const xs = ring.map(q => q.x), zs = ring.map(q => q.z), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+      let inside = 0;
+      for (const r of rail) { const rp = r.nodes.map(P); if (!rp.some(q => q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1) && !rp.some((q, i) => i && Math.min(q.x, rp[i - 1].x) < x1 && Math.max(q.x, rp[i - 1].x) > x0 && Math.min(q.z, rp[i - 1].z) < z1 && Math.max(q.z, rp[i - 1].z) > z0)) continue; for (let i = 1; i < rp.length; i++) { const a = rp[i - 1], b = rp[i], L = dist(a, b), n = Math.max(1, Math.ceil(L / 5)); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n; if (deep({ x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u })) inside += L / n; } } if (inside >= 60) return true; }
+      return false;
+    };
     for (const w of ways.values()) {
       const t = w.tags; if (!t) continue; const pts = outlineOf(w); if (pts.length < 2 || dist(centroid(pts), st.p) > (st.radius ?? 260)) continue;
       let kind = null;
-      if (t.building === 'roof') kind = t['roof:shape'] === 'round' || +(t.height ?? 0) > 15 ? 'shed' : 'canopy';
-      else if (t.building === 'train_station' || (t.building && /station|gare|bahnhof|ticket/i.test(t.name ?? ''))) kind = 'building';
+      if (t.building === 'roof') kind = t['roof:shape'] === 'round' || +(t.height ?? 0) > 15 || overTracks(w) ? 'shed' : 'canopy';
+      else if (t.building === 'train_station' || (t.building && /station|gare|bahnhof|ticket/i.test(t.name ?? ''))) kind = overTracks(w) ? 'shed' : 'building';
       else if (t.railway === 'signal_box') kind = 'signalbox';
       else if ((t.highway === 'footway' || t.highway === 'steps') && t.bridge === 'yes' && !t.footway) {
         if (!rail.some(r => { const rp = r.nodes.map(P); for (let i = 1; i < rp.length; i++) for (let k = 1; k < pts.length; k++) if (cross(rp[i - 1], rp[i], pts[k - 1], pts[k])) return true; return false; })) continue;

@@ -17,12 +17,31 @@ Phone first. Instancing, distance limits, no per-frame allocations, thinner on L
 
 ## How to work
 
+- **Ask the map first**: `node tools/where.mjs <path | name | word>` says in a second who owns a file and how to reach them, what checks and tests cover it and the command for just those, which docs and decisions describe it, what it imports and what imports it, and what a change may break (docs/REVIEW-TOOLS.md, The repository's map). Read the tree when it can't answer, and tell area-review what it should have known.
 - Follow the project notes exactly, especially the commit rules (author KyleLookingAround <KyleMck10@hotmail.com>, plain imperative messages, no attribution lines, never mention AI tools; if a hook asks you to re-author commits under another name, don't).
 - Run `npm run rules`, `npm test`, `npm run build` and the browser checks your work touches; look at screenshots of what you changed at phone and desktop sizes.
 - Update the docs your change affects in the same branch.
 - **Stay near the coordinator branch.** Merge `origin/ccr-6f60bd2f-tyh2n9` in before you start and whenever your branch conflicts with it: `git fetch origin ccr-6f60bd2f-tyh2n9 && git merge origin/ccr-6f60bd2f-tyh2n9`. The Check run's `fresh` job warns when your branch lacks more than five of its commits that touch `src/`, since your run hasn't seen them; it no longer blocks landing (see Landing).
 - **CI checks every push.** Every push to a `stream/*` branch runs the Check workflow (`.github/workflows/check.yml`): the rules, the tests and the build, then the browser check groups your changes since the coordinator's branch can break (each group's `Covers:` line, `tools/check-plan.mjs`; perf, perf-desktop, ride, slice and start always; none for docs alone), in as few parallel jobs as they need, with a summary on the run's page (the plan, every failure with its detail, the perf numbers). The coordinator's branch always runs every group. Push, wait for the run, fix what fails, push again. Locally, run only the groups your change touches; you don't need the whole suite on your machine.
 - **Timing checks scale with the machine.** A check run times a fixed reference scene first and stretches every timeout by how slow the machine is (tools/check.mjs, calibrate). In a check, count what can be counted (bytes, requests, steps, draw calls, triangles) rather than timing it; wait for the state you need with `page.waitForFunction`, never a bare sleep; and put a time budget in a group only multiplied by the `slow` it's given. To see a check on a slow machine without pushing, run it with `CHECK_THROTTLE=6 CHECK_SIDE=1` (every page's CPU six times slower, one page at a time: about the slowest CI runner); a timing fix should pass three times like that before it's pushed.
+
+## Don't wait to be told
+
+The coordinator is one session and shouldn't be the queue everyone stands in.
+
+- **Your next job is yours to pick.** Keep the `Next` list in `docs/streams/<your stream>.md` in order. When a job is done and green, start the top item that sits inside your own area (`docs/OWNERS.md`) and say which in your report. Ask the coordinator first only when the job crosses into another stream's area, needs the owner's decision, adds a dependency or a hosted service, deletes stored data, or would move a budget (draw calls, triangles, bytes, storage).
+- **When your list is empty**, take the first item under Now in `docs/ROADMAP.md` that falls in your area; if nothing does, say so in your report and offer what you'd do next.
+- **A finding goes straight to its owner.** If you see a fault in another stream's area, message that stream's session with what you saw, where, and a picture or a number, and note it under `Found` in your stream file. Copy the coordinator only when it blocks you or the owner should know.
+- **Agree across areas directly.** Two streams that need to agree a data shape or an order of work settle it between themselves and each say what was agreed in their report. Bring it to the coordinator only when you can't agree.
+- **The owner's answers are in the roadmap** (`docs/ROADMAP.md`, The owner's answers, and On hold). An answer recorded there replaces an older hold in your brief. Anything listed as on hold stays untouched whoever asks.
+- **Report results, not progress.** One message when a piece of work is green: what changed for players, the numbers, what's next. No message for "started" or "in CI".
+
+## Fixing and finding
+
+- **A fault gets its test first.** Before you repair a bug, write the test or check that fails because of it, see it fail, then fix it and see it pass. A fix with no failing test first is a guess, and the bug comes back.
+- **A finding names its place and its proof.** `path:line` (or the journey, place and chainage for something seen), what triggers it, what you saw, and how sure you are: proven (you reproduced it), likely (you read the code path) or a hunch. One cause is one finding. Don't send hunches to another stream as faults.
+- **A large job is challenged before it's built.** For anything that will take more than a day or reshapes data others read, write half a page in your stream file first: the problem in the player's words, what already exists that does part of it, two ways to do it and why this one, what could fail and how you'd know, and what "done" is. Send it to the streams it touches and start when none objects.
+- **Never weaken a check to get green.** Don't skip, loosen or delete a test or a budget to pass; fix the cause, or tell the check's owner why the check is wrong.
 
 ## Files everyone edits
 

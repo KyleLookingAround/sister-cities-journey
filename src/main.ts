@@ -16,6 +16,7 @@ import type { SeatPref } from './sim/units.ts';
 import { Clock, type Rate } from './app/clock.ts';
 import { loadPrefs, savePrefs, wantsShadows, pixelCap, type Prefs } from './app/prefs.ts';
 import { load, save, drop, SAVE_KEY } from './app/storage.ts';
+import { TRAVELLER_KEY } from './app/traveller.ts';
 import { createScene, SURFACE } from './render/scene.ts';
 import { Sky } from './render/sky.ts';
 import { TrainView, type Ground } from './render/train.ts';
@@ -57,6 +58,7 @@ import { dateFor } from './app/season.ts';
 import { drawWeather, weatherWords, WEATHER_CHOICES, type WeatherChoice } from './sim/weather.ts';
 import { buildLanes, drawTraffic, planObstacles, planStand, trafficAt, meetings, boardOthers, type TrafficTrain } from './sim/traffic.ts';
 import { TrafficView, modelKey, ruleKey, type Mover } from './render/traffic.ts';
+import { TramHold } from './render/tram-hold.ts';
 import { tickBoards } from './render/boards.ts';
 import { toXZ, toLatLon } from './sim/geo.ts';
 import { shiftTo, shiftHm, utcOffset } from './sim/zones.ts';
@@ -194,7 +196,9 @@ const clearance = new Clearance(); world?.dress(clearance);
 // the road traffic on the streets round the line (src/render/roads.ts), on the side of the road the country drives on
 const roads = new RoadTraffic(ground, { left: ['gb', 'ie'].includes(countryOfPlace(journey.from)), low: prefs.quality === 'low',
   // (the tracks the parked cars keep clear of: each rail leg's, its services' and the running lines beside it)
-  rails: route.legs.flatMap(l => l.kind === 'rail' ? [l.track, ...(l.services ?? []).map(sv => sv.track).filter((t): t is [number, number][] => !!t), ...(l.lines ?? []).map(n => n.points)] : []).map(t => (t as [number, number][]).map(p => toXZ(p[0], p[1], route.origin))) });
+  rails: route.legs.flatMap(l => l.kind === 'rail' ? [l.track, ...(l.services ?? []).map(sv => sv.track).filter((t): t is [number, number][] => !!t), ...(l.lines ?? []).map(n => n.points)] : []).map(t => (t as [number, number][]).map(p => toXZ(p[0], p[1], route.origin))),
+  // (and a tram line's: the junctions it runs through have lights)
+  trams: route.legs.flatMap(l => l.kind === 'rail' && l.mode === 'tram' ? [l.track.map(p => toXZ(p[0], p[1], route.origin))] : []) });
 scene.add(roads.group); world?.dress(roads);
 /** The world made again for a route (another region's frame at a seam, docs/decisions/ADR-2026-12-06-frame-seams.md):
  *  the old one's squares dropped from the dressers and everything it made freed, the dressers given the new one. */
@@ -228,7 +232,7 @@ void world?.ready.then(() => mark('ready'));
 const lineReady = Promise.all([Promise.race([world ? world.ready : Promise.resolve(), new Promise<void>(r => setTimeout(r, 20000))]), loadFonts()])
   // the buildings' and the line's walls' paint is painted ahead first (a share of the atlas the line's own decals can't
   // crowd out; they fall back to what's painted once it's full), then the line
-  .then(() => { worldDecals.prepaint(); try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); culler.scan(line); dressShelters(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
+  .then(() => { worldDecals.prepaint(); try { const line = oneSetOfStations(buildLine(route, ground, { decor, atlas })); scene.add(line); dressShelters(line); culler.scan(line); lineRoot = line; lineTick(camera.position.x, camera.position.z, 1, true, FIRST_REACH); mark('line'); } catch (e) { console.warn('the line could not be built', e); } atlas.seal(); legs.buildConcourse(); culler.scan(legs.group); screen.progress('line', 1); });
 /** The stations' glass shelters' adshel posters (src/render/stations.ts records each shelter's frame on its station group's
  *  userData.stops), once a group, as the line's sections are built. */
 function dressShelters(g: THREE.Object3D): void {
@@ -241,7 +245,7 @@ const trainAt = { x: 0, z: 0, dx: 0, dz: 0 };
 function lineTick(x: number, z: number, dt: number, all = false, reach?: number): void {
   lineAcc += dt; if (!lineRoot || (lineAcc < 0.2 && !all)) return; lineAcc = 0;
   const w = window as unknown as { __lineWaiting?: number; __lineBuilt?: number };
-  w.__lineWaiting = updateLine(lineRoot, x, z, g => { culler.scan(g); dressShelters(g); }, g => culler.forget(g), all, reach);
+  w.__lineWaiting = updateLine(lineRoot, x, z, g => { dressShelters(g); culler.scan(g); }, g => culler.forget(g), all, reach);
   // (the most built of any one leg: the ways overlap, a joined leg over its parts' track, each track drawn once)
   const per = new Map<unknown, number>(); for (const s of (lineRoot.userData.sections ?? []) as { group: unknown; parent: unknown }[]) if (s.group) per.set(s.parent, (per.get(s.parent) ?? 0) + 1);
   w.__lineBuilt = Math.max(0, ...per.values());
@@ -422,15 +426,27 @@ plans = day.plans;
 /** The day's other trains, kept clear of the trains the passenger can choose. */
 function drawTrains(): void { const t0 = secs(route.start); trains = drawTraffic(route, seed, t0, t0 + 2400, lanes, planObstacles(plans)); }
 drawTrains();
+/** The other trams of a tram line held at the lights and behind each other (null on any other line). */
+let tramHold: TramHold | null = null;
 /** Everything to draw but the passenger's own train: the traffic on its lanes, and the trains not chosen on their runs. */
 function setMovers(): void {
   const ms: Mover[] = trains.map(tr => ({ id: tr.id, model: modelKey(tr.unit, tr.livery), cars: tr.cars, path: lanes.get(tr.lane)!, dir: tr.dir, at: (c: number, o: { s: number; v: number; on: boolean }) => { trafficAt(tr, c, o); } }));
   const stand = planStand(plans);
+  // a tram line's other trams also stop at the street's lights and keep behind the tram ahead (src/render/tram-hold.ts)
+  const tmp0 = { s: 0, v: 0, a: 0 }, trams = j.leg.mode === 'tram' ? new TramHold(plans.flatMap(p => {
+    const pj = p.journey; if (!pj) return []; const st = stand(p);
+    return [{ id: 'plan:' + p.state.id, track: pj.track, length: pj.length, dep: pj.start + pj.stops[0]!.dep, own: p === plan,
+      s: (c: number) => pj.train(c - pj.start, tmp0).s, on: (c: number) => { const t = c - pj.start; return t >= pj.tSeen && t <= pj.tArrived + st; } }];
+  }), track => roads.lightsAlong(track)) : null;
+  tramHold = trams;
   for (const p of plans) {
     const pj = p.journey; if (!pj || p === plan) continue;
-    const tmp = { s: 0, v: 0, a: 0 }, st = stand(p);
-    ms.push({ id: 'plan:' + p.state.id, model: ruleKey(pj.leg.service), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
-      at: (c, o) => { const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + st; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v; } });
+    const tmp = { s: 0, v: 0, a: 0 }, st = stand(p), id = 'plan:' + p.state.id;
+    ms.push({ id, model: ruleKey(pj.leg.service), cars: pj.unit.cars, path: { track: pj.track, chain: (s: number) => s }, dir: 1,
+      at: (c, o) => {
+        const t = c - pj.start; o.on = t >= pj.tSeen && t <= pj.tArrived + st; pj.train(t, tmp); o.s = tmp.s; o.v = tmp.v;
+        const h = trams?.at(id, c); if (h != null && h !== tmp.s) { o.v = h < tmp.s ? 0 : tmp.v; o.s = h; }
+      } });
   }
   traffic.setMovers(ms);
 }
@@ -488,7 +504,7 @@ function goTo(from: string, to: string): void {
   // the journeys chosen lately, for the picker: the one chosen, and the one left
   const recent = [{ from, to }, { from: journey.from, to: journey.to }, ...(prefs.recent ?? [])];
   prefs.recent = recent.filter((r, i) => recent.findIndex(x => x.from === r.from && x.to === r.to) === i).slice(0, 8);
-  prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY);
+  prefs.from = from; prefs.to = to; keepPrefs(); drop(SAVE_KEY); drop(TRAVELLER_KEY);   // (another journey picked: not carried on from the last)
   const q = new URLSearchParams(location.search); q.delete('route'); q.set('from', from); q.set('to', to);
   // the same loading screen while the page loads the other journey (its files, its region)
   screen.show(`${NET.places[from]?.name ?? from} → ${NET.places[to]?.name ?? to}`, NET.regions[NET.places[from]?.region ?? '']?.name); screen.progress('files', 0);
@@ -963,6 +979,10 @@ window.__view = {
   parked: () => roads.parkedDrawn,
   /** (the parked cars in car parks and at kerbs, and any on a track: none) */
   parkedStats: () => roads.parkedStats(),
+  oneWay: () => roads.oneWay(),
+  roadJunctions: () => roads.junctions(),
+  streetsNear: (lat: number, lon: number, r?: number) => { const p = toXZ(lat, lon, route.origin); return roads.streetsNear(p.x, p.z, r); },
+  tramHold: () => tramHold ? { ...tramHold.last, lights: roads.lightsAlong(j.track).lights.length } : null,
   ready: lineReady,
   /** The ground's colours where the camera is (src/render/land.ts GROUND, for the shots and checks). */
   land: () => ({ grass: '#' + GROUND.uGrass.value.getHexString(), plot: '#' + GROUND.uPlot.value.getHexString(), arable: +GROUND.uArable.value.toFixed(2), vines: +GROUND.uVines.value.toFixed(2), y: Math.round(ground.heightAt(camera.position.x, camera.position.z)) }),
