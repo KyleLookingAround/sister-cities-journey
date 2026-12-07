@@ -5,6 +5,7 @@ Playing with others, and the players' reports.
 ## Status
 
 - **Riding with others is switched off for players** (the owner, 7 December 2026: "turn multiplayer off for now till we're happy with it"): one setting, `OTHERS_OFFERED` in `src/app/online.ts`. Nothing of it is on the page, every device rides Solo, the backend hears nothing. `?others=1` turns it on for a look; the checks run with it on (the live two-player part, `ONLINE_CHECK=1`, 20 of 20 on 7 December).
+- **Ride with me is built, behind the off switch** (improvement 1): a link, no account, a platform that waits for the lead, friends following the lead's clock and going back to the platform when the lead rides again. Two pages ride together in the online check over a stand-in, in CI, with no backend. Not yet tried on the live backend: that needs the two guest policies, which wait for the owner's plain yes (and for his answer on a backend of the game's own, where they would go instead).
 - **Report a problem** is in the game (the settings' top rows and the start screen's foot): a kind, an optional note, Send, with the moment of the journey and a link that reopens it; a picture only if ticked. Solo, no account, loaded on first open. `twin_towns.reports` through one insert-only function, capped (10 a device a day, 200 a day in all, 2,000 rows, 8 MB, pictures 10 MB) with a kill switch. `node tools/reports.mjs` lists, groups, names the owner, reopens and marks. `docs/decisions/ADR-2026-12-07-reports.md`.
 - The safety proof (`tools/online-safety.mjs`) said "all safe" before and after the backend change.
 
@@ -64,7 +65,7 @@ For the safety proof, the live check and the two-page ride, all through the game
 
 ## Next
 
-1. Build Ride with me (a link, guests with no account, a platform that waits), then See your friends, Choose seats together, Stay together to the end. Guests' access is decided (`docs/decisions/ADR-2026-12-07-guests-by-invite.md`) and applied only when Ride with me is ready for its live check, with the safety tool's result before and after sent to the coordinator. It stays off for players until the owner has tried it with `?others=1`.
+1. See your friends (2), then Choose seats together (3) and Stay together to the end (4). Ride with me (1) is built against a stand-in. Guests' access is decided (`docs/decisions/ADR-2026-12-07-guests-by-invite.md`) and applied only when Ride with me is ready for its live check, with the safety tool's result before and after sent to the coordinator. It stays off for players until the owner has tried it with `?others=1`.
 2. Reports: `prune` is in (a dry run unless `--go`; fixed and declined reports 30 days after marking, never open ones). Use `tools/where.mjs` for owners when area-review lands it; the digest's section (asked of the pipeline session; `digestHtml()` in `tools/reports.mjs` is ready for it).
 3. Bring the seated Realtime rate down to the design's 20 a minute.
 

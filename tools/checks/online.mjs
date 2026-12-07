@@ -1,19 +1,15 @@
-// Riding with others, which is switched off for players for now (src/app/online.ts, othersOffered). Always: as
-// players get it, nothing of it is on the page (no switch on the start screen or in the settings, no account, no pill),
-// a device that had With others chosen rides Solo without an error, and the page makes no request to the backend and
-// doesn't load its client; switched on for a look (?others=1, or window.__others as here) the start screen offers
-// Solo / With others with Solo chosen and still nothing is asked of the backend; the Daily journey's card shows no
-// count of others. With ONLINE_CHECK=1 (it makes real accounts on the
-// live backend, so not in every run): two pages make accounts through the sheet, A rides with others, B joins A by
-// name and lands on A's departure and train in another seat as near as the car allows, each sees the other, A sees B
-// travelling with them, a wave and a set phrase cross, the lead takes the party onto its own clock and back, and moving
-// the shared clock on carries both to arrival together; then a solo switch leaves
-// the channel. The test accounts and their rows are deleted at the end (and any left from an earlier run at the start).
-// Covers: src/sim/daily.ts src/together.ts src/app/online.ts src/render/others.ts src/ui/account.ts src/sim/shared.ts supabase/**
-import { query } from '../supabase.mjs';
+// Riding with friends, which is switched off for players for now (src/app/online.ts, othersOffered). As players get
+// it: nothing of it is on the page (no button on the start screen or in the settings, no pill), a device that had it
+// chosen rides Solo without an error, and the page makes no request to the backend and doesn't load its client; the
+// Daily journey's card shows no count of others. Switched on for a look (?others=1, or window.__others as here): the
+// start screen offers "Ride with a friend" and still nothing is asked of the backend. Then two pages ride together
+// over a stand-in for the live channels (the pages' messages relayed here; no backend, no account): A makes a party
+// and gets a link, B opens the link, types a name and is in A's party on A's train in another seat; the train waits on
+// the platform until A starts; then B's journey follows A's clock, faster when A hurries; a wave crosses; B leaves and
+// rides Solo. No request reaches the backend in any of it.
+// Covers: src/sim/daily.ts src/together.ts src/app/online.ts src/render/others.ts src/ui/account.ts src/ui/friends.ts src/sim/shared.ts supabase/**
 
 const MODE = 'twin-towns-mode-v1';
-const cleanup = () => query(`delete from auth.users where email like 'tt\\_check\\_%@players.twin-towns.invalid' and raw_app_meta_data->>'app' = 'twin-towns'`);
 
 export default async function ({ open, ok }) {
   // solo: nothing leaves the device
@@ -35,101 +31,85 @@ export default async function ({ open, ok }) {
       await page.evaluate(k => localStorage.removeItem(k), MODE);
       await ctx.addInitScript(() => { window.__others = true; });
       await page.reload(); await page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
-      await page.waitForFunction(() => document.querySelector('.start .together .seg button[aria-pressed]'), null, { timeout: 30000, polling: 200 }).catch(() => {});
-      const pressed = await page.locator('.start .together .seg button[aria-pressed="true"]').textContent();
+      await page.waitForFunction(() => document.querySelector('.start [data-friends]'), null, { timeout: 30000, polling: 200 }).catch(() => {});
+      const pressed = await page.locator('.start [data-friends]').textContent().catch(() => null);
       const loaded = await page.evaluate(() => performance.getEntriesByType('resource').some(e => /module-.*\.js/.test(e.name)));
-      ok('online: solo is the default, and the start screen offers Solo / With others', pressed === 'Solo');
+      ok('online: switched on, solo is still the default and the start screen offers Ride with a friend', pressed === 'Ride with a friend' && await page.evaluate(() => !window.__together));
       ok('online: solo makes no request to the backend beyond public tiles, and loads no client', hits.length === 0 && !loaded, hits.join(' '));
       const daily = await page.evaluate(() => { const c = document.querySelector('.start [data-daily]'); return c ? { name: c.querySelector('b')?.textContent, count: !c.querySelector('.daily-count')?.hidden } : null; });
       ok('online: solo shows the Daily journey\'s card, with no count of others (and no request for one)', !!daily?.name && !daily.count && hits.length === 0, JSON.stringify(daily));
       ok('online: no errors on the solo page', errs.length === 0, errs.join(' | '));
     } finally { await ctx.close(); }
   }
-  if (process.env.ONLINE_CHECK !== '1') { console.log('online: the two-player part runs with ONLINE_CHECK=1'); return; }
 
-  cleanup();
-  const pw = 'check-' + Math.random().toString(36).slice(2, 12);   // cosmetic
-  const pages = [];
+  // ---- two pages ride together over a stand-in (no backend, no account) ----
+  const pages = [], hits = [];
+  // the stand-in: each page hears the topics it joined; what one sends, this relays to the others
+  const wire = async p => {
+    p.page.on('request', r => { const u = r.url(); if (/supabase\.co/.test(u) && !/\/storage\/v1\/object\/public\//.test(u)) hits.push(u); });
+    await p.ctx.exposeBinding('__relay', async ({ page }, topic, event, payload) => { for (const q of pages) if (q.page !== page) await q.page.evaluate(([t, e, x]) => window.__standInHear?.(t, e, x), [topic, event, payload]).catch(() => {}); });
+    await p.ctx.addInitScript(() => {
+      window.__others = true;
+      const heard = new Map();
+      window.__standInHear = (topic, event, payload) => heard.get(topic)?.(event, payload);
+      window.__standIn = { join: (topic, hear) => heard.set(topic, hear), leave: topic => heard.delete(topic), send: (topic, event, payload) => { void window.__relay(topic, event, payload); } };
+    });
+  };
+  const tap = (p, sel) => p.page.evaluate(q => { const el = document.querySelector(q); if (!el) throw new Error('no ' + q); el.click(); }, sel);
+  const ready = p => p.page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
+  const name = async (p, n) => {
+    await p.page.waitForFunction(() => document.querySelector('.sheet.for-account:not(.gone) input[name=guest]'), null, { timeout: 30000 });
+    await p.page.evaluate(x => { const el = document.querySelector('.for-account input[name=guest]'); el.value = x; el.form.requestSubmit(); }, n);
+    await p.page.waitForFunction(() => window.__together?.status === 'live', null, { timeout: 30000 });
+  };
+  const line = p => p.page.evaluate(() => document.querySelector('.start .together .muted')?.textContent ?? '');
   try {
-    // the pages are slow to draw on a busy machine, so the panels are worked through the DOM rather than by pointer
-    const tap = (p, sel) => p.page.evaluate(q => { const el = document.querySelector(q); if (!el) throw new Error('no ' + q); el.click(); }, sel);
-    const type = (p, sel, v) => p.page.evaluate(([q, x]) => { const el = document.querySelector(q); el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); }, [sel, v]);
-    const submit = (p, sel) => p.page.evaluate(q => document.querySelector(q).requestSubmit(), sel);
-    const ready = p => p.page.waitForSelector('html[data-sim="ready"]', { timeout: 180000 });
-    const join = async (name, signUp) => {
-      const p = await open({ width: 640, height: 480 }, { seed: 1 });
-      pages.push(p);
-      await p.ctx.addInitScript(() => { window.__others = true; });
-      await p.page.evaluate(k => localStorage.setItem(k, '"shared"'), MODE);
-      await p.page.reload(); await ready(p);
-      await tap(p, '.start .together .btn');
-      if (signUp) await tap(p, '.acct-form .btn.link');
-      await type(p, '.acct-form input[name=username]', name);
-      await type(p, '.acct-form input[name=password]', pw);
-      await submit(p, '.acct-form');
-      await p.page.waitForFunction(() => window.__together?.status === 'live', null, { timeout: 60000 });
-      return p;
-    };
-    const a = await join('tt_check_a', true);
-    const b = await join('tt_check_b', true);
-    ok('online: two players make accounts and go live', true);
-    // A starts riding; its whereabouts reach the server; B joins A by name (the page reloads onto A's departure)
-    await tap(a, '.start .go .primary');
-    await a.page.waitForFunction(() => window.__together?.status === 'live' && window.__journey.phase, null, { timeout: 60000, polling: 250 }).catch(() => {});
-    await type(b, '.acct-join input', 'TT_CHECK_A');
-    const loaded = b.page.waitForEvent('load', { timeout: 60000 });
-    await submit(b, '.acct-join');
-    await loaded.catch(async e => { throw new Error(`B didn't join A: ${await b.page.locator('.acct-join .acct-err').textContent().catch(() => '?')} (A: ${JSON.stringify(await a.page.evaluate(() => ({ s: window.__together.status, ch: window.__together.channels, run: window.__together.run })))})`); });
-    await ready(b);
-    await b.page.waitForFunction(() => window.__together?.status === 'live' && window.__together.lead, null, { timeout: 60000 });
+    const a = await open({ width: 640, height: 480 }, { seed: 1 }); pages.push(a); await wire(a);
+    await a.page.reload(); await ready(a);
+    await Promise.all([a.page.waitForEvent('load', { timeout: 60000 }), tap(a, '.start [data-friends]')]); await ready(a);
+    await name(a, 'tt_a');
+    const link = await a.page.evaluate(() => document.querySelector('.for-account .ride-link')?.value ?? '');
+    ok('online: Ride with a friend makes a party and a link that carries its 24-character token and the journey', /[?&]with=[a-z0-9]{24}(&|$)/.test(link) && /[?&]dep=\d+/.test(link) && /from=stockport/.test(link) && /to=piccadilly/.test(link), link);
+    await a.page.evaluate(() => document.querySelector('.sheet:not(.gone) .close')?.click());
+    const b = await open({ width: 640, height: 480 }, { seed: 2 }); pages.push(b); await wire(b);
+    await b.page.goto(link); await ready(b);
+    ok('online: the link opens the same journey, in the party, with the invite gone from the address', await b.page.evaluate(() => !!window.__together?.following && !/with=/.test(location.search)));
+    await name(b, 'tt_b');
+    // B hears A's clock (held at the platform) and takes A as the lead; A sees B is here
+    await b.page.waitForFunction(() => window.__together.lead === 'tt_a', null, { timeout: 30000 }).catch(() => {});
+    await a.page.waitForFunction(() => window.__together.party().includes('tt_b'), null, { timeout: 30000 }).catch(() => {});
+    const la = await line(a), lb = await line(b);
+    ok('online: A is told B is here, and B that they wait for A to start', /tt_b is here/.test(la) && /Waiting for tt_a to start/.test(lb), `${la} | ${lb}`);
+    // B starts first: the train waits on the platform until A does
     await tap(b, '.start .go .primary');
-    // each sees the other, on the same departure and train, in different seats
-    const seen = async (p, who) => p.page.waitForFunction(n => (window.__together?.others() ?? []).some(o => o.name === n), who, { timeout: 60000 }).then(() => true, () => false);
-    const aSeesB = await seen(a, 'tt_check_b'), bSeesA = await seen(b, 'tt_check_a');
-    ok('online: each player sees the other', aSeesB && bSeesA);
-    const ta = await a.page.evaluate(() => ({ slot: window.__together.slot, run: window.__journey.run, seat: window.__together.seat }));
-    const tb = await b.page.evaluate(() => ({ slot: window.__together.slot, run: window.__journey.run, seat: window.__together.seat, lead: window.__together.lead }));
-    ok('online: B joined A\'s departure and train, in another seat', ta.slot === tb.slot && ta.run === tb.run && ta.seat !== tb.seat && tb.lead === 'TT_CHECK_A', JSON.stringify({ ta, tb }));
-    // B's seat is the nearest free one to A's, and A sees B travelling with them
-    await a.page.waitForFunction(() => window.__together.party().includes('tt_check_b'), null, { timeout: 30000 }).catch(() => {});
-    const partyA = await a.page.evaluate(() => window.__together.party());
-    ok('online: A sees B travelling with them', partyA.includes('tt_check_b'), JSON.stringify(partyA));
-    await a.page.waitForFunction(() => /travelling with you/.test(document.querySelector('.others-pill')?.textContent ?? ''), null, { timeout: 10000 }).catch(() => {});
-    const label = await a.page.locator('.others-pill').textContent();
-    ok('online: the pill says who is travelling with A', /travelling with you/.test(label ?? ''), label);
-    // a wave shows on the other side
-    await tap(b, '.others-pill .btn:not(.pill-toggle)');
-    const waved = await a.page.waitForFunction(() => window.__together.others().some(o => o.name === 'tt_check_b' && o.saying === 'waves'), null, { timeout: 20000 }).then(() => true, () => false);
-    ok('online: a wave reaches the other player', waved);
-    await tap(b, '.phrases .btn');
-    const said = await a.page.waitForFunction(() => window.__together.others().some(o => o.name === 'tt_check_b' && o.saying === 'Morning'), null, { timeout: 20000 }).then(() => true, () => false);
-    ok('online: a set phrase reaches the other player', said);
-    // A takes the party onto its own clock: B follows onto the party's channel, and both come back to one departure
-    await tap(a, '.acct-in .seg[aria-label="Party clock"] button:last-child');
-    const own = await b.page.waitForFunction(() => window.__together.private && window.__together.channels.some(c => c.startsWith('tt:party:')), null, { timeout: 30000 }).then(() => true, () => false);
-    ok('online: the lead takes the party onto its own clock, and B follows', own, JSON.stringify(await b.page.evaluate(() => window.__together.channels)));
-    await tap(a, '.acct-in .seg[aria-label="Party clock"] button:first-child');
-    const back = await b.page.waitForFunction(() => !window.__together.private, null, { timeout: 60000 }).then(() => true, () => false);
-    const sa = await a.page.evaluate(() => window.__together.slot), sb = await b.page.evaluate(() => window.__together.slot);
-    const st = p => p.page.evaluate(() => ({ e: window.__together.error, s: window.__together.status, ch: window.__together.channels, own: window.__together.private, t: window.__journey.t }));
-    ok('online: back on the public clock, the party shares one departure', back && sa === sb, `${sa} ${sb} ${JSON.stringify([await st(a), await st(b)])}`);
-    // A's journey carries B: move the shared clock on for both, and both arrive together
-    for (const p of [a, b]) await p.page.evaluate(() => window.__together.skew(25 * 60000));
-    const arrived = async p => p.page.waitForFunction(() => window.__journey.phase === 'arrived', null, { timeout: 60000 }).then(() => true, () => false);
+    await b.page.waitForTimeout(1500);
+    const held = await b.page.evaluate(() => ({ t: window.__journey.t, phase: window.__journey.phase, started: window.__journey.started }));
+    ok('online: a friend who starts first waits on the platform for the lead', held.started && held.t === 0, JSON.stringify(held));
+    await tap(a, '.start .go .primary');
+    const moving = await b.page.waitForFunction(() => window.__journey.t > 2, null, { timeout: 30000 }).then(() => true, () => false);
+    const ta = await a.page.evaluate(() => ({ t: window.__journey.t, run: window.__journey.run, seat: window.__together.seat, seed: window.__journey.seed }));
+    const tb = await b.page.evaluate(() => ({ t: window.__journey.t, run: window.__journey.run, seat: window.__together.seat, seed: window.__journey.seed }));
+    ok('online: when the lead starts, the friend\'s journey runs with theirs: the same morning and train, another seat', moving && ta.run === tb.run && ta.seed === tb.seed && ta.seat !== tb.seat && Math.abs(ta.t - tb.t) < 3, JSON.stringify({ ta, tb }));
+    const sees = await a.page.waitForFunction(() => window.__together.others().some(o => o.name === 'tt_b' && o.kind !== 'away'), null, { timeout: 30000 }).then(() => true, () => false);
+    ok('online: each sees the other', sees && await b.page.evaluate(() => window.__together.others().some(o => o.name === 'tt_a')));
+    await tap(b, '.others-pill [data-wave]');
+    ok('online: a wave reaches the other player', await a.page.waitForFunction(() => window.__together.others().some(o => o.name === 'tt_b' && o.saying === 'waves'), null, { timeout: 20000 }).then(() => true, () => false));
+    // the lead hurries: the friend keeps up, and both arrive together
+    await a.page.evaluate(() => window.__journey.setRate(16));
+    const keeps = await b.page.waitForFunction(() => window.__journey.t > 60, null, { timeout: 60000 }).then(() => true, () => false);
+    ok('online: when the lead hurries, the friend keeps up', keeps);
+    await a.page.evaluate(() => { window.__journey.setRate(1); window.__journey.jumpTo(window.__journey.duration - 15); });
+    const arrived = p => p.page.waitForFunction(() => window.__journey.phase === 'arrived', null, { timeout: 240000 }).then(() => true, () => false);
     const both = (await arrived(a)) && (await arrived(b));
     const tA = await a.page.evaluate(() => window.__journey.t), tB = await b.page.evaluate(() => window.__journey.t);
-    ok('online: the shared clock carries both to arrival together', both && Math.abs(tA - tB) < 2, `${tA.toFixed(1)} ${tB.toFixed(1)}`);
-    // back to solo: the channel is left
-    await Promise.all([b.page.waitForEvent('load', { timeout: 60000 }), tap(b, '.start .together .seg button')]);
+    ok('online: the lead\'s clock carries the party to arrival together, at the lead\'s pace', both && Math.abs(tA - tB) < 20, `${tA.toFixed(1)} ${tB.toFixed(1)}`);
+    // B leaves: Solo again, and A no longer sees them
+    await tap(b, '.hud .tools [aria-label="Settings"]'); await tap(b, '.sheet [data-row="riding"] .btn');
+    await Promise.all([b.page.waitForEvent('load', { timeout: 60000 }), b.page.evaluate(() => [...document.querySelectorAll('.for-account .acct-in .btn')].find(x => /Leave/.test(x.textContent)).click())]);
     await ready(b);
-    const gone = await a.page.waitForFunction(() => !(window.__together?.others() ?? []).some(o => o.name === 'tt_check_b'), null, { timeout: 15000 }).then(() => true, () => false);
-    const solo = await b.page.evaluate(k => localStorage.getItem(k) === '"solo"' && !document.body.classList.contains('shared'), MODE);
-    ok('online: switching to solo leaves the departure and is remembered', gone && solo);
-    for (const p of pages) ok(`online: no errors on a shared page`, p.errs.length === 0, p.errs.join(' | '));
-  } finally {
-    for (const p of pages) await p.ctx.close().catch(() => {});
-    cleanup();
-    const left = query(`select count(*)::int as n from auth.users where email like 'tt\\_check\\_%@players.twin-towns.invalid'`)[0]?.n;
-    ok('online: the test accounts and their rows are deleted', left === 0, `left ${left}`);
-  }
+    const gone = await a.page.waitForFunction(() => !(window.__together?.others() ?? []).some(o => o.name === 'tt_b'), null, { timeout: 30000 }).then(() => true, () => false);
+    ok('online: leaving the party is Solo again, and the lead no longer sees them', gone && await b.page.evaluate(() => !window.__together && !document.body.classList.contains('shared')));
+    ok('online: none of it asked anything of the backend', hits.length === 0, hits.join(' '));
+    for (const p of pages) ok('online: no errors on a page riding with a friend', p.errs.length === 0, p.errs.join(' | '));
+  } finally { for (const p of pages) await p.ctx.close().catch(() => {}); }
 }

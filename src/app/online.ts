@@ -8,8 +8,8 @@
 // a failure here just means riding alone. Only the account and live presence leave the device; saves never do.
 // The backend: docs/decisions/ADR-2026-11-28-shared-world-on-supabase.md.
 import type { SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
-import { load, save } from './storage.ts';
-import { NAME, decodePresence, encodePresence, type Presence } from '../sim/shared.ts';
+import { drop, load, save } from './storage.ts';
+import { INVITE, NAME, decodePresence, encodePresence, nameOk, type Presence } from '../sim/shared.ts';
 
 export const SUPABASE_URL = 'https://akxxnonhxipldvwsadna.supabase.co';
 /** The project's publishable key: public by design (what it may do is set by the database's policies). */
@@ -36,7 +36,40 @@ export function othersOffered(): boolean {
   const q = new URLSearchParams(location.search).get('others');
   return q === null ? OTHERS_OFFERED : q !== '0';
 }
-export const loadMode = (): Mode => (othersOffered() && load<string>(MODE_KEY) === 'shared' ? 'shared' : 'solo');
+/** Riding with friends (docs/decisions/ADR-2026-12-07-guests-by-invite.md): the party this device is in, kept on the
+ *  device: its channel's token (the key a link carries), the departure whose morning it rides (so everyone has the
+ *  same seed), and whether this device made it (and so leads). Strangers are off: with others means in a party. */
+export interface Ride { token: string; dep: number; mine: boolean }
+export const RIDE_KEY = 'twin-towns-ride-v1';
+const rideOk = (r: unknown): r is Ride => !!r && typeof r === 'object' && INVITE.test(String((r as Ride).token)) && Number.isInteger((r as Ride).dep) && (r as Ride).dep > 0 && typeof (r as Ride).mine === 'boolean';
+/** The party this device is in, or null. An address with an invite in it (?with=<token>&dep=<n>) joins that party:
+ *  it's kept, and the address is tidied so a reload doesn't join again after leaving. */
+export function loadRide(): Ride | null {
+  if (!othersOffered()) return null;
+  try {
+    const u = new URL(location.href), token = u.searchParams.get('with'), dep = Number(u.searchParams.get('dep'));
+    if (token !== null) {
+      u.searchParams.delete('with'); u.searchParams.delete('dep'); history.replaceState(null, '', u.toString());
+      const was = load<Ride>(RIDE_KEY), asked = { token, dep, mine: false };
+      if (rideOk(asked) && !(rideOk(was) && was.token === token)) { save(RIDE_KEY, asked); drop('twin-towns-party-v1'); }
+    }
+  } catch { /* no address to read: whatever the device has */ }
+  const r = load<Ride>(RIDE_KEY);
+  return rideOk(r) ? r : null;
+}
+export const saveRide = (r: Ride): void => save(RIDE_KEY, r);
+export const dropRide = (): void => { drop(RIDE_KEY); drop('twin-towns-party-v1'); };
+export const loadMode = (): Mode => (loadRide() ? 'shared' : 'solo');
+
+/** A friend's name, typed once on their own device and kept there: sent only to their party's channel. */
+export const GUEST_KEY = 'twin-towns-guest-v1';
+export const guestName = (): string | null => { const n = load<string>(GUEST_KEY); return typeof n === 'string' && nameOk(n) ? n : null; };
+export const saveGuest = (n: string): void => save(GUEST_KEY, n);
+
+/** For the checks: a stand-in for the live channels, so two pages ride together with no backend. `join` hears a
+ *  topic; `send` tells the others on it; `leave` stops hearing. */
+export interface StandIn { join(topic: string, hear: (event: string, payload: unknown) => void): void; send(topic: string, event: string, payload: unknown): void; leave(topic: string): void }
+declare global { interface Window { __standIn?: StandIn } }
 export const saveMode = (m: Mode): void => save(MODE_KEY, m);
 
 /** "Others can join me": Anyone (the default) or No one. Kept on the device, sent with where this player rides. */
@@ -62,7 +95,9 @@ export function storedName(): string | null {
 export interface Other { key: string; prev: Presence; next: Presence; prevAt: number; nextAt: number }
 
 export class Online {
-  name: string | null = storedName();
+  name: string | null = storedName() ?? guestName();
+  /** The topics joined on the checks' stand-in. */
+  private local = new Set<string>();
   /** 'off' (no channel), 'joining', 'live', or 'error'. */
   status: 'off' | 'joining' | 'live' | 'error' = 'off';
   readonly others = new Map<string, Other>();
@@ -81,7 +116,7 @@ export class Online {
 
   /** Check the session kept on the device is still good (refreshing it if need be); null when signed out. */
   async restore(): Promise<string | null> {
-    if (!storedName()) { this.name = null; return null; }
+    if (!storedName()) { this.name = guestName(); return this.name; }
     try {
       const sb = await this.sb(), { data } = await sb.auth.getSession();
       const n = data.session?.user.user_metadata?.username;
@@ -130,18 +165,18 @@ export class Online {
 
   /** Tell the server where this player rides (every few seconds, and when it changes), or that they've stopped. */
   async where(w: Whereabouts & { open: boolean }): Promise<void> {
-    if (!this.name) return;
+    if (!storedName()) return;   // a friend with no account is found by their link, never by name
     try { await this.call({ op: 'set', ...w }); } catch { /* tried again shortly */ }
   }
   async clearWhere(): Promise<void> {
-    if (!this.name) return;
+    if (!storedName()) return;
     try { await this.call({ op: 'clear' }); } catch { /* it lapses in two minutes anyway */ }
   }
 
   /** Where the player with exactly this name rides, if they're riding now and let others join; or a reason not. */
   async find(name: string): Promise<Whereabouts | string> {
     const none = 'Not found or not riding just now.';
-    if (!this.name) return 'Sign in first.';
+    if (!storedName()) return 'Sign in first.';
     if (!NAME.test(name.trim())) return none;
     try {
       const r = await this.call({ op: 'find', name: name.trim() });
@@ -155,8 +190,15 @@ export class Online {
    *  gives `status`; a car's channel rides alongside it. `track: false` listens without being counted there;
    *  `onCount` hears who's present (their keys) whenever it changes (the Daily journey's lobby). */
   async join(topic: string, main = false, opts: { track?: boolean; onCount?: (keys: string[]) => void } = {}): Promise<void> {
-    if (!this.name || this.channels.has(topic)) return;
+    if (!this.name || this.channels.has(topic) || this.local.has(topic)) return;
     if (main) { this.main = topic; this.status = 'joining'; }
+    const standIn = window.__standIn;
+    if (standIn) {
+      this.local.add(topic);
+      standIn.join(topic, (event, payload) => { if (event === 'p') this.heard(payload as { a?: unknown }); else if (event === 'c') this.onClock(payload as Record<string, unknown>); });
+      if (main && this.main === topic) this.status = 'live';
+      return;
+    }
     try {
       const sb = await this.sb();
       await sb.realtime.setAuth();
@@ -179,15 +221,16 @@ export class Online {
 
   /** Leave one channel, or every channel (and forget the others) when none is named. */
   async leave(topic?: string): Promise<void> {
-    const list = topic ? [topic] : [...this.channels.keys()];
+    const list = topic ? [topic] : [...this.channels.keys(), ...this.local];
     if (!topic) { this.others.clear(); this.status = 'off'; this.main = null; }
     for (const t of list) {
+      if (this.local.delete(t)) { window.__standIn?.leave(t); continue; }
       const ch = this.channels.get(t); this.channels.delete(t);
       if (ch && this.client) { try { await this.client.removeChannel(ch); } catch { /* gone anyway */ } }
     }
   }
   /** The channels joined now. */
-  joined(): string[] { return [...this.channels.keys()]; }
+  joined(): string[] { return [...this.channels.keys(), ...this.local]; }
   /** The last channel failure, for the checks (no names in it). */
   lastError = '';
   /** The main channel joined now, or null. */
@@ -195,6 +238,7 @@ export class Online {
 
   /** Tell the others on a channel where this player is (the caller decides how often: presenceDue). */
   send(topic: string, p: Presence): void {
+    if (this.status === 'live' && this.local.has(topic)) { window.__standIn?.send(topic, 'p', { a: encodePresence(p) }); return; }
     const ch = this.channels.get(topic);
     if (this.status !== 'live' || !ch) return;
     void ch.send({ type: 'broadcast', event: 'p', payload: { a: encodePresence(p) } });
@@ -202,6 +246,7 @@ export class Online {
   /** A party's lead tells its members the party's clock. */
   sendClock(topic: string, c: Record<string, unknown>): void {
     // a word to the party mustn't be lost while the channel is still joining: supabase-js sends it over HTTP then
+    if (this.local.has(topic)) { window.__standIn?.send(topic, 'c', c); return; }
     const ch = this.channels.get(topic);
     if (!ch) return;
     void ch.send({ type: 'broadcast', event: 'c', payload: c });

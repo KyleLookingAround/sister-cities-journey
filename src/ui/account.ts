@@ -23,7 +23,7 @@ export interface AccountUi {
   /** The party: whose journey this player has joined (or null), and who has joined theirs. */
   setParty(lead: string | null, followers: string[]): void;
   /** The party's clock: its own (true) or the public one, and whether this player may change it (not following). */
-  setClock(own: boolean, canChange: boolean): void;
+  setClock(own: boolean, canChange: boolean, running?: boolean): void;
 }
 
 export function buildAccount(o: {

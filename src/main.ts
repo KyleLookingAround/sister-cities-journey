@@ -545,7 +545,7 @@ const start = buildStart({ ...(together ? {} : { ways }),
   extra: h('div', { class: 'together-slot' }),
 });
 // With others, signed in: how many others are on today's journey (its lobby), on the Daily card
-if (together && daily) together.watchDaily(dailyChannel(today()), onDaily, n => start.setDailyCount(n));
+if (together && daily && !together.token) together.watchDaily(dailyChannel(today()), onDaily, n => start.setDailyCount(n));
 const START_ROWS = 3;   // trains on the start screen's board before More
 function refreshStart(): void {
   start.setDecks(j.unit.decks === 2);
@@ -612,7 +612,7 @@ const settings = settingsSheet(prefs, {
 const arrived = arrivedSheet(() => restart());
 ui.append(start.el, hud.el, settings.el, look.el, credits.el, arrived.el, news.el);
 ui.append(...ui.querySelectorAll('.chrome-show, .chrome-hint'));   // after the HUD, so each comes over it
-const account = buildTogetherUi(together, ui);
+const account = buildTogetherUi(together, ui, { route: route.id, from: journey.from, to: journey.to });
 start.el.querySelector('.together-slot')?.replaceWith(account.start);
 settings.slot.append(account.settings);
 if (together) { together.onReplan = () => { replan(); refreshStart(); }; }
@@ -886,7 +886,7 @@ function frame(now: number): void {
   parts.resize();
   lineTick(camera.position.x, camera.position.z, real);
   culler.update(camera.position, real);
-  together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: clock.rate });
+  together?.frame({ j, run: plan.state.id, snap, train: tv, ground, people, camera, forward: rig.forward, ui, real, rate: started && !clock.paused ? clock.rate : 0 });
   if (draw()) renderer.render(scene, camera);
   aboard.afterRender();
   if (!drawn) { drawn = true; mark('frame'); document.documentElement.dataset.sim = 'ready'; firstFrame(); if (showWhatsNew) setTimeout(() => { if (!started) news.open(); }, 700); }

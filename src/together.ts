@@ -12,14 +12,15 @@ import { frameXZ, type Journey, type Snapshot } from './sim/journey.ts';
 import type { Plan } from './sim/day.ts';
 import type { RouteDef } from './sim/types.ts';
 import {
-  KEEPALIVE, PHRASES, TOKEN, carChannel, catchable, channelName, copyFull, encodePresence, hopBack, joinSlot, lerpSpot, matchSlot, party, partyChannel,
+  KEEPALIVE, PHRASES, TOKEN, carChannel, catchable, channelName, copyFull, encodePresence, hopBack, joinSlot, lerpSpot, matchSlot, nameOk, party, partyChannel,
   partyTime, presenceDue, seatsTaken, sharedClock, slot as slotOf, slotAt, type PartyClock, type Presence, type Slot, type Spot,
 } from './sim/shared.ts';
-import { Online, loadMode, othersOffered, saveMode, loadOpen, saveOpen, type Mode, type Whereabouts } from './app/online.ts';
+import { Online, dropRide, loadMode, loadRide, othersOffered, saveGuest, saveMode, saveRide, loadOpen, saveOpen, type Mode, type Whereabouts } from './app/online.ts';
 import { load, save, drop } from './app/storage.ts';
 import { OtherPlayers, type OtherView } from './render/others.ts';
 import type { TrainView, Ground } from './render/train.ts';
 import { buildAccount, type AccountUi } from './ui/account.ts';
+import { buildFriends } from './ui/friends.ts';
 import { h } from './ui/dom.ts';
 
 const JUMP_KEY = 'twin-towns-jump-v1', PARTY_KEY = 'twin-towns-party-v1';
@@ -31,7 +32,49 @@ type Jump = Whereabouts;
 export { loadMode };
 
 /** The panels, in either mode: the switch for the start screen and settings, and (With others) the account sheet. */
-export function buildTogetherUi(t: Together | null, ui: HTMLElement): AccountUi {
+export function buildTogetherUi(t: Together | null, ui: HTMLElement, journey: { route: string; from: string; to: string }): AccountUi {
+  // switched off for players (src/app/online.ts, othersOffered): nothing of it on the page
+  if (!othersOffered()) return { ...buildAccount0(), start: h('div', { hidden: true }), settings: h('div', { hidden: true }) };
+  // with friends, by a link (strangers are off): no account, the party is the mode
+  const ride = loadRide();
+  const leaveRide = async () => {
+    dropRide();
+    if (t) await Promise.race([t.online.leave(), new Promise(r => setTimeout(r, 1500))]);
+    location.reload();
+  };
+  const friends = buildFriends({
+    riding: !!ride, mine: !!ride?.mine, name: t?.online.name ?? null,
+    begin: () => { saveRide({ token: newToken(), dep: slotAt(journey.route, Date.now()).index, mine: true }); location.reload(); },
+    leave: () => { void leaveRide(); },
+    setName: n => { saveGuest(n); if (t) { t.online.name = n; t.signedIn(); } },
+    link: () => inviteLink(location.href, journey, ride),
+    say: i => t?.say(i),
+  });
+  ui.append(friends.sheet.el, friends.pill);
+  if (t) t.attach(friends);
+  return friends;
+}
+
+/** A party's token: 24 characters from 36, random (about 124 bits): the key to its channel. */
+export function newToken(): string { return Array.from(crypto.getRandomValues(new Uint8Array(24)), b => (b % 36).toString(36)).join(''); }
+
+/** The link that brings a friend to this party: the same journey, the party's token and its departure; the page's
+ *  other choices (the tier, the switch that turns riding with friends on for a look) are kept, a moment's are not. */
+export function inviteLink(href: string, journey: { from: string; to: string }, ride: { token: string; dep: number } | null): string {
+  const u = new URL(href), q = u.searchParams;
+  for (const k of ['route', 'seed', 'run', 'step', 't', 'when', 'weather', 'season', 'q', 'walk', 'yaw', 'pitch', 'out', 'hold', 'way', 'date']) q.delete(k);
+  q.set('from', journey.from); q.set('to', journey.to);
+  if (ride) { q.set('with', ride.token); q.set('dep', String(ride.dep)); }
+  u.hash = '';
+  return u.toString();
+}
+
+/** The panels as they were with accounts and public departures (kept while friends by a link replaces them). */
+function buildAccount0(): AccountUi {
+  return buildAccount({ mode: 'solo', name: null, setMode: () => {}, signIn: async () => null, signUp: async () => null, signOut: async () => {}, say: () => {}, open: true, setOpen: () => {}, join: async () => null, leaveParty: () => {}, setPrivate: () => {} });
+}
+/** (The accounts' panels: unused while riding with others is friends only.) */
+export function buildAccountUi(t: Together | null, ui: HTMLElement): AccountUi {
   const mode = loadMode();
   const leave = async (m: Mode) => {
     saveMode(m);
@@ -50,8 +93,6 @@ export function buildTogetherUi(t: Together | null, ui: HTMLElement): AccountUi 
     leaveParty: () => t?.leaveParty(),
     setPrivate: v => t?.setPrivate(v),
   });
-  // switched off for players (src/app/online.ts, othersOffered): nothing of it on the page
-  if (!othersOffered()) return { ...acct, start: h('div', { hidden: true }), settings: h('div', { hidden: true }) };
   ui.append(acct.sheet.el, acct.pill);
   if (t) t.attach(acct);
   return acct;
@@ -67,6 +108,12 @@ export class Together {
   private near: number | undefined;
   /** Whose journey this player has joined, or null. */
   lead: string | null = load<string>(PARTY_KEY);
+  /** In a friend's party by their link: follows whoever leads it (heard on the party's channel), never sets the pace. */
+  readonly following: boolean = false;
+  /** A party made on this device: it leads. */
+  readonly mine: boolean = false;
+  /** Whether the lead's clock is running (the journey started), as last heard or as this lead last said. */
+  running = false;
   /** The party's own clock: its channel's token while on it (null on the public clock), and the lead's last word. */
   token: string | null = null;
   private clock: PartyClock | null = null;
@@ -109,8 +156,12 @@ export class Together {
     this.every = Math.max(1, opts.every ?? 1);
     const t = this;
     const jump = load<Jump>(JUMP_KEY); drop(JUMP_KEY);
-    const cur = slotAt(route.id, nowMs);
-    if (jump && jump.route === route.id && jump.slot <= cur.index + 1 && jump.slot >= cur.index - 30) {
+    const cur = slotAt(route.id, nowMs), ride = loadRide();
+    if (ride) {
+      // with friends: the party's own channel and clock from the start, everyone on its departure's morning
+      this.slot = slotOf(route.id, ride.dep); this.token = ride.token; this.mine = ride.mine; this.following = !ride.mine;
+      if (ride.mine) { this.lead = null; drop(PARTY_KEY); }
+    } else if (jump && jump.route === route.id && jump.slot <= cur.index + 1 && jump.slot >= cur.index - 30) {
       this.slot = slotOf(route.id, jump.slot); this.want = jump.run; this.near = jump.seat >= 0 ? jump.seat : undefined;
       this.copy = jump.copy ?? 0; this.token = jump.party && TOKEN.test(jump.party) ? jump.party : null;
     } else this.slot = joinSlot(route, nowMs, plan, this.every).slot;
@@ -119,7 +170,7 @@ export class Together {
     (window as unknown as { __together: unknown }).__together = {
       get status() { return t.online.status; }, get name() { return t.online.name; }, get lead() { return t.lead; }, get slot() { return t.slot.name; },
       get copy() { return t.copy; }, get private() { return !!t.token; }, get channels() { return t.online.joined(); }, get error() { return t.online.lastError; },
-      get seat() { return t.me.seat; }, get run() { return t.me.run; }, get onTrain() { return t.onTrain; },
+      get seat() { return t.me.seat; }, get run() { return t.me.run; }, get onTrain() { return t.onTrain; }, get following() { return t.following; }, get running() { return t.running; }, get T() { return t.T; },
       others: () => [...t.online.others.values()].map(x => ({ name: x.next.name, run: x.next.run, seat: x.next.seat, kind: x.next.spot.kind, lead: x.next.lead, saying: t.views.find(v => v.name === x.next.name)?.saying ?? null })),
       party: () => party([...t.online.others.values()].map(x => x.next), t.online.name ?? ''),
       skew: (ms: number) => { t.skew += ms; },
@@ -176,14 +227,15 @@ export class Together {
   }
 
   /** Whether this player sets their own pace: a party on its own clock, and not following someone. */
-  canSpeed(): boolean { return !!this.token && !this.lead; }
+  canSpeed(): boolean { return !!this.token && !this.lead && !this.following; }
 
   /** The journey's time now: the shared clock; on a party's own clock, the player's own time (`own`, which the page
    *  runs at the chosen rate) for the lead and the lead's last word for the others. */
   t(j: Journey, own: number, nowMs = this.now()): number {
     const max = j.tArrived + 300;
-    if (this.token && !this.lead) this.T = own;
-    else if (this.token) this.T = this.clock ? partyTime(this.clock, nowMs, max) : this.T || own;
+    if (this.canSpeed()) this.T = own;
+    // (a friend who hasn't heard the lead yet waits where they are: on the platform, at the start)
+    else if (this.token) this.T = this.clock ? partyTime(this.clock, nowMs, max) : this.following ? this.T : this.T || own;
     else this.T = Math.max(0, Math.min(max, sharedClock(this.route, this.slot, nowMs) - j.start));
     return this.T;
   }
@@ -222,7 +274,7 @@ export class Together {
   setPrivate(v: boolean): void {
     if (this.lead || v === !!this.token) return;
     if (v) {
-      const token = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join('') + Date.now().toString(36).slice(-4);
+      const token = newToken();
       this.tellParty({ party: token });
       this.token = token; this.clock = null; this.moveTo(this.slot, this.copy, this.me.seat >= 0 ? this.me.seat : undefined);
     } else this.toPublic(matchSlot(this.route, this.slot, this.jStart + this.T, this.now()));
@@ -240,6 +292,8 @@ export class Together {
   }
   /** A word from the lead: the party's clock, or a move (a hop, onto its own clock, back to the public one, a copy). */
   private heardClock(c: Record<string, unknown>): void {
+    // by a friend's link: whoever keeps the party's clock is its lead (only the one who made it sends one)
+    if (this.following && !this.lead && typeof c.n === 'string' && nameOk(c.n) && typeof c.t === 'number') { this.lead = c.n; save(PARTY_KEY, c.n); }
     if (!this.lead || typeof c.n !== 'string' || c.n.toLowerCase() !== this.lead.toLowerCase()) return;
     const int = (x: unknown) => typeof x === 'number' && Number.isInteger(x) && x >= 0;
     if (int(c.hop) && !this.token) this.moveTo(slotOf(this.route.id, c.hop as number), 0, this.near);
@@ -247,7 +301,9 @@ export class Together {
     else if (typeof c.party === 'string' && TOKEN.test(c.party)) { this.token = c.party; this.clock = null; this.moveTo(this.slot, this.copy, this.near); }
     else if (int(c.public) && this.token) { this.token = null; this.clock = null; this.moveTo(slotOf(this.route.id, c.public as number), 0, this.near); }
     else if (this.token && typeof c.t === 'number' && typeof c.rate === 'number' && Number.isFinite(c.t) && c.rate >= 0 && c.rate <= 16) {
-      this.clock = { t: c.t, rate: c.rate, atMs: this.now() };
+      // the lead has gone back to the platform (Ride again): a friend goes with them, from a fresh page
+      if (this.following && this.clock && c.t + 60 < this.clock.t && c.rate === 0) { location.reload(); return; }
+      this.clock = { t: c.t, rate: c.rate, atMs: this.now() }; this.running = c.rate > 0;
       if (typeof c.run === 'string' && c.run !== this.want) { this.want = c.run; this.onReplan(); }
     }
   }
@@ -265,6 +321,7 @@ export class Together {
     return null;
   }
   leaveParty(): void {
+    if (this.following || this.mine) { dropRide(); location.reload(); return; }
     const was = this.lead;
     this.lead = null; drop(PARTY_KEY); this.near = undefined; this.acct?.setParty(null, []);
     // off a party's own clock, a member rejoins the public departure nearest where the party had got to
@@ -324,7 +381,7 @@ export class Together {
       }
     }
     // a party's lead on its own clock tells the members its time once a second
-    if (live && this.token && !this.lead && this.acc.clock >= CLOCK_EVERY) { this.acc.clock = 0; this.tellParty({ t: this.T, rate: o.rate, run: o.run }); }
+    if (live && this.canSpeed() && this.acc.clock >= CLOCK_EVERY) { this.acc.clock = 0; this.running = o.rate > 0; this.tellParty({ t: this.T, rate: o.rate, run: o.run }); }
     const key = `${this.slot.index}:${this.copy}:${this.token}:${o.run}:${j.seat}:${loadOpen()}`;
     if (live && (this.acc.where >= WHERE_EVERY || key !== this.lastWhere)) {
       this.acc.where = 0; this.lastWhere = key;
@@ -334,7 +391,7 @@ export class Together {
     // following: look the lead up now and then, and soon when they've gone from the departure or the party's own clock
     // has gone quiet (they may have moved)
     const quiet = (this.acc.live >= LISTEN || this.online.status === 'error') && (this.token ? !this.clock || this.now() - this.clock.atMs > QUIET : !this.leadHere);
-    if (this.lead && (this.acc.follow >= FOLLOW_EVERY || (quiet && this.acc.follow >= this.gap))) { this.acc.follow = 0; void this.follow(); }
+    if (this.lead && !this.following && (this.acc.follow >= FOLLOW_EVERY || (quiet && this.acc.follow >= this.gap))) { this.acc.follow = 0; void this.follow(); }
   }
 
   /** Once a second: the panels' words, the seats to leave free, a full train, and the lead's train while there's time. */
@@ -345,7 +402,7 @@ export class Together {
     this.acct?.setCount(this.onTrain, this.online.others.size, this.online.name ? this.online.status : 'off');
     this.acct?.setParty(this.lead, party(list, mine));
     this.acct?.setSlot(this.slotWords());
-    this.acct?.setClock(!!this.token, !this.lead);
+    this.acct?.setClock(!!this.token, this.canSpeed(), this.running);
     const before = snap.t < j.stops[0]!.arr - 5;
     if (!before && !this.resettle) return;
     // a full train: the next player (not in a party) rides in another copy of it, and their party with them
@@ -367,6 +424,7 @@ export class Together {
 
   /** While following: if the lead isn't on this departure any more, find where they are and go there. */
   private async follow(): Promise<void> {
+    if (this.following) return;   // a friend by a link stays on the party's channel: there's nobody to look up
     if (!this.lead || (!this.token && [...this.online.others.values()].some(x => x.next.name.toLowerCase() === this.lead!.toLowerCase()))) return;
     const w = await this.online.find(this.lead);
     if (typeof w === 'string' || w.route !== this.route.id) return;
