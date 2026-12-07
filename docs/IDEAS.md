@@ -630,7 +630,7 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 
 *Wandering*
 - **Go to what you saw**: tap a landmark, a castle or a beach from the window and the planner makes a journey to it: off at the nearest station, then the walk or the tram.
-- **Next train out**: at any station, take whatever leaves next, wherever it goes; a wander that chains one train after another, the day building as it goes.
+- **Next train out** (in part 7 December: you stay on the platform when you arrive, with the next trains from there): at any station, take whatever leaves next, wherever it goes; a wander that chains one train after another, the day building as it goes.
 - **A rover day**: a region's day rover (a ticket as texture, no money): hop on and off anything in the region, the journal drawing the day's route.
 - **A map to roam**: a pannable map of the network where any station is a tap away by the trains that really reach it, the lines you've ridden drawn bolder.
 
@@ -963,15 +963,31 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 - **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
 
+## From what landed on 7 December
+
+Each tied to what it builds on.
+
+- **Next train out from the platform** (*suggested*, R14). Builds on staying on the platform with the next trains listed. Tap one and ride; the journal draws the day's route as it grows. It needs no planner, only the departures already shown.
+- **The view opens** (*suggested*, R8, R19). Builds on Mapterhorn's 512 px heights for tier 0. A rule finds the stretches where the land falls away beside the line: height above the land across a few hundred metres to each side. Those stretches feed:
+  - the "sit on the left" advice on the pages
+  - the pages' pictures
+  - a golden view for each tier-0 line
+  - a soft cue from the window.
+- **Real platform numbers at tier 0** (R13). Builds on the 29,510 mapped platforms. Their `ref` tags put the right number on the boards, the arrival list and the pages; a station without one keeps the rule's number and a note.
+- **A postcard from the ride** (R19, the journal). Builds on the pages' pictures from the ride. The same frame, made for your own journey, kept in the journal on the device; no sharing unless you choose.
+- **Région colours and voices** (packs). Builds on French trains named by région. The région becomes a tag, so a TER's livery, its station signs and the announcement's voice come from a regional pack. The same works for Länder, Spanish communities and Italian regions.
+- **People at the lights** (R8). Builds on the passenger's tram waiting at street lights. While it stands, people cross in front and cars wait on the cross street, so the stop feels like a city's and not a timer's.
+- **Quiet hours by the clock** (R4). Builds on ears that adapt. The mix follows the time of day: late trains hushed, the morning rush busier. The time comes from the sim's clock, so the same seed sounds the same.
+
 ## A soundscape you'd leave on (the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on")
 
 The aim: sound you'd happily leave on for an hour, like a real carriage (a soft low rumble, the wheels' rhythm, long stretches of near quiet), not a wall of synthesised noise. Ideas, roughly in order of how much they'd help:
 
 **Less, and softer**
-- **Quiet by default**: a lower default volume, and the continuous beds (rumble, air, murmur) far lower against the events; most of the time almost nothing, with sounds that come and go.
-- **Cut what grates**: high-frequency hiss, rattles, the PA's hum, flange squeal and clicks capped hard or left out; nothing sharp or tinny unless something real is happening.
+- **Quiet by default** (**built** 7 December): a lower default volume, and the continuous beds (rumble, air, murmur) far lower against the events; most of the time almost nothing, with sounds that come and go.
+- **Cut what grates** (**built** 7 December): high-frequency hiss, rattles, the PA's hum, flange squeal and clicks capped hard or left out; nothing sharp or tinny unless something real is happening.
 - **Near silence where it's real**: standing at a station with the doors shut, at night, in an empty carriage.
-- **Ears adapt**: a layer that's been on for a few minutes eases down, as real ears tune a sound out; a new one fades in slowly, never starts abruptly.
+- **Ears adapt** (**built** 7 December): a layer that's been on for a few minutes eases down, as real ears tune a sound out; a new one fades in slowly, never starts abruptly.
 - **Fewer small sounds**: rare, spaced out and never the same twice in a row; a cap per minute, lower than now.
 
 **Real sound where it counts**
@@ -979,17 +995,17 @@ The aim: sound you'd happily leave on for an hour, like a real carriage (a soft 
 - **Tuned against reality**: each scene compared with a real recording of the same kind (level, spectrum, how it changes), not only measured in isolation.
 
 **Made for the speaker it plays on**
-- **Phone speakers**: they can't play the low rumble, so synthesised lows turn into buzz; on a phone's speaker the mix leans on the mids and drops the lows. A setting, Speaker or Headphones, with Speaker the default on phones.
+- **Phone speakers** (**built** 7 December): they can't play the low rumble, so synthesised lows turn into buzz; on a phone's speaker the mix leans on the mids and drops the lows. A setting, Speaker or Headphones, with Speaker the default on phones.
 - **Headphones**: the full mix, with the space and the echoes.
 
 **Your choice**
 - **A simple mix in the settings**: Train, Station, Weather, People and Announcements, each with its own level.
-- **Calm sound**: a mode with only the wheels' soft rhythm, the rain and the announcements, the default until the full mix is pleasant.
+- **Calm sound** (**built** 7 December): a mode with only the wheels' soft rhythm, the rain and the announcements, the default until the full mix is pleasant.
 - **Music instead**: gentle ambient music (CC0 or commissioned) as an alternative to the soundscape (Headphones mode, below).
 
 **Checked like the look**
-- **An annoyance budget** in the audio tools: loudness, sharpness (high-frequency energy), how much it sounds like static, how often small sounds fire and how periodic anything is, each with a target the sound check holds, on a phone speaker's response as well as headphones.
-- **A listening page**: the same scenes, before and after, playable side by side for the owner, as the golden views are for the look.
+- **An annoyance budget** in the audio tools (**built** 7 December): loudness, sharpness (high-frequency energy), how much it sounds like static, how often small sounds fire and how periodic anything is, each with a target the sound check holds, on a phone speaker's response as well as headphones.
+- **A listening page** (**built** 7 December): the same scenes, before and after, playable side by side for the owner, as the golden views are for the look.
 
 ## Sound and language
 
