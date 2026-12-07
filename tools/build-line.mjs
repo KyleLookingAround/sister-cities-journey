@@ -460,11 +460,13 @@ const servedTogether = ids => Object.entries(net.corridors).some(([cid, c]) => !
 const farApart = (a, b) => { const p = a && skeletonByName(a), q = b && skeletonByName(b); return !!(p && q) && Math.hypot((p[2] - q[2]) * 111.32, (p[3] - q[3]) * 111.32 * Math.cos(p[2] * Math.PI / 180)) > 150; };
 // a French regional train is the TER of the région holding most of its stops (tools/line/regions.mjs, one rule with the
 // skeleton): each route=train relation's stop nodes, wherever they are (two small requests a relation, cached in
-// data/raw/osm-line/), placed in the régions cut from OSM's boundaries; where the cut isn't here, OSM's network tag stands
+// data/raw/osm-line/), placed in the régions cut from OSM's boundaries (or their small copy in the shared raw store); without either, OSM's network tag stands
 const terRegion = new Map();
 { const frDir = join(rawDir, 'skeleton', 'fr');
-  if (specs.some(sp => sp.country === 'FR') && existsSync(join(frDir, 'regions-4.geojsonseq'))) {
-    const { regionAt, mostOf } = await import('./line/regions.mjs'), at = regionAt(frDir, 4);
+  const regions = specs.some(sp => sp.country === 'FR') ? await import('./line/regions.mjs') : null;
+  // (the régions' small copy from the shared raw store where the full cut isn't here: no extract needed)
+  if (regions && (existsSync(join(frDir, 'regions-4.geojsonseq')) || await regions.pullRegions('fr', 4))) {
+    const { regionAt, mostOf } = regions, at = regionAt(frDir, 4);
     for (const r of O.rels.values()) {
       const t = r.tags ?? {}; if (t.type !== 'route' || t.route !== 'train') continue;
       const pts = await relationStops(r.id); if (!pts.length) continue;
