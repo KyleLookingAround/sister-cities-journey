@@ -14,7 +14,7 @@ The soundscape (`src/render/soundscape/`, `src/render/sound.ts`, `src/data/sound
 
 ## Next
 
-1. The Full mix's station murmur measures as static (flatness 0.54 to 0.57 in the platform, canopy and shed scenes, against Calm's 0.2): voices rather than shaped noise, then tighten Full's budget.
+1. Full's station scenes measure as static (flatness 0.54 to 0.57 on the platform, canopy and shed, against Calm's 0.2). Halving the murmur's noise bands and raising its voices didn't move it at the same level (tried 7 December), so it comes from another layer there (footsteps, traffic, wind): find which with `node tools/sound-bench.mjs --layers platform`, fix it, then tighten Full's budget.
 2. Ears adapt: a layer that's been on a few minutes eases down; new ones fade in slowly.
 3. Recorded beds (carriage, rain, stations) from CC0 recordings, credited in `docs/DATA.md`, loaded lazily, asking the coordinator before passing 1 MB in all; synthesis kept for what follows the sim.
 
