@@ -72,10 +72,12 @@ const tileY = (lat: number, z: number) => { const r = lat * Math.PI / 180; retur
 export interface Tile { v: Float32Array; t: number }
 /** The time spent decoding height tiles (ms, after the bytes are in), and how many (for the checks: a phone's cost). */
 export const decodeTime = { ms: 0, n: 0 };
-export async function fetchTile(src: HeightSource, key: string, signal: AbortSignal): Promise<Tile | null> {
+/** A tile's heights, or null where it couldn't be had; `missing` is told when the source answered that it has no such
+ *  tile (404: no survey that fine there), as against an error or a time-out. */
+export async function fetchTile(src: HeightSource, key: string, signal: AbortSignal, missing?: () => void): Promise<Tile | null> {
   try {
     const [z, x, y] = key.split('/').map(Number) as [number, number, number], T = src.tile;
-    const res = await fetch(tileUrl(src, z, x, y), { signal, mode: 'cors' }); if (!res.ok) return null;
+    const res = await fetch(tileUrl(src, z, x, y), { signal, mode: 'cors' }); if (!res.ok) { if (res.status === 404) missing?.(); return null; }
     const blob = await res.blob(), t0 = performance.now();
     const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(T, T) : Object.assign(document.createElement('canvas'), { width: T, height: T });
