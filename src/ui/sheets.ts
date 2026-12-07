@@ -29,7 +29,7 @@ export const CREDITS = [
 const COVERAGE = './coverage.html';
 
 export interface SettingsOn {
-  sound(v: boolean): void; volume(v: number): void; detail?(d: 'full' | 'light'): void; mix?(m: 'calm' | 'full'): void; output?(o: 'speaker' | 'headphones'): void; quality(q: 'high' | 'low'): void; restart(): void;
+  sound(v: boolean): void; volume(v: number): void; detail?(d: 'full' | 'light'): void; mix?(m: 'calm' | 'full'): void; output?(o: 'speaker' | 'headphones'): void; beds?(v: boolean): void; quality(q: 'high' | 'low'): void; restart(): void;
   voice?(): string | null; sens?(v: number): void; invert?(v: boolean): void; gyro?(v: boolean): Promise<boolean> | boolean;
   fullscreen?(v: boolean): void; autoHide?(v: boolean): void;
   /** Start a journey with the walk in through the station (absent when riding with others, who start on the platform). */
@@ -54,11 +54,12 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
   const mix = seg('Sound mix', [['calm', 'Calm'], ['full', 'Full']] as const, p.soundMix, v => on.mix?.(v), 'm');
   const mixRow = row('Mix', mix.el, { row: 'sound-mix', note: 'Calm: soft and sparse' });
   const out = seg('Sound output', [['speaker', 'Speaker'], ['headphones', 'Headphones']] as const, p.soundOut, v => on.output?.(v), 'o');
+  const beds = toggle('Recorded sound', v => on.beds?.(v), { row: 'sound-beds', note: 'Being tried: real recordings under the rest' });
   const outRow = row('Playing through', out.el, { row: 'sound-out', note: 'Speaker: a phone\'s own, without the lows it can\'t play' });
   const voiceNote = h('span', {});
   const voiceRow = row('Voice', null, { row: 'voice', note: voiceNote });
   // with the sound off, its volume and detail are dimmed (still there to set for when it's on)
-  const dim = (v: boolean) => { vol.el.classList.toggle('off', !v); detRow.classList.toggle('off', !v); mixRow.classList.toggle('off', !v); outRow.classList.toggle('off', !v); };
+  const dim = (v: boolean) => { vol.el.classList.toggle('off', !v); detRow.classList.toggle('off', !v); mixRow.classList.toggle('off', !v); outRow.classList.toggle('off', !v); beds.el.classList.toggle('off', !v); };
   // view and controls
   const sens = slider('Look sensitivity', { min: 0.4, max: 2.5, step: 0.1 }, v => on.sens?.(v), { row: 'sens' });
   const invert = toggle('Invert vertical look', v => on.invert?.(v), { row: 'invert' });
@@ -82,14 +83,14 @@ export function settingsSheet(p: Prefs, on: SettingsOn): Sheet & { sync(p: Prefs
   credits.hidden = !on.credits;
   s = sheet({ label: 'Settings', cls: 'for-settings', panel: 'settings' },
     section(null, lookRow, slot, again),
-    section('Sound', sound.el, vol.el, mixRow, outRow, detRow, voiceRow),
+    section('Sound', sound.el, vol.el, mixRow, outRow, beds.el, detRow, voiceRow),
     section('View and controls', sens.el, invert.el, gyro.el, walk.el),
     section('Display', row('Quality', qual.el, { row: 'quality', note: 'Changing it reloads the page' }), full.el, auto.el),
     section('About', news, link('How much is built', COVERAGE, { row: 'coverage' }), credits));
   const sync = (pp: Prefs) => {
     figure.innerHTML = figureSvg(pp.avatar);
     const v = on.voice?.(); voiceNote.textContent = v ?? 'No British voice on this device: add one in its speech settings';
-    sound.input.checked = pp.sound; dim(pp.sound); vol.input.value = String(pp.volume); det.set(pp.soundDetail); mix.set(pp.soundMix); out.set(pp.soundOut);
+    sound.input.checked = pp.sound; dim(pp.sound); vol.input.value = String(pp.volume); det.set(pp.soundDetail); mix.set(pp.soundMix); out.set(pp.soundOut); beds.input.checked = pp.soundBeds;
     sens.input.value = String(pp.lookSens); invert.input.checked = pp.lookInvert; gyro.input.checked = pp.gyro; walk.input.checked = pp.walkIn;
     qual.set(pp.quality); full.input.checked = pp.fullscreen; auto.input.checked = pp.autoHide;
   };

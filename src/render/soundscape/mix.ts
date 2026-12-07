@@ -37,6 +37,8 @@ export interface Listen {
   mode?: Mode;
   /** Speaker or Headphones (Headphones when not given). */
   output?: Output;
+  /** Recorded beds under the synthesis (a carriage's roll, rain on the roof, a station's hall), when loaded. */
+  beds?: boolean;
 }
 
 /** The continuous layers' targets: gains (linear) and frequencies (Hz), and the small sounds' rates (a minute). */
@@ -62,6 +64,8 @@ export interface Mix {
   level: number;
   /** The high-pass at the very end (Hz): open on headphones, about 160 Hz on a phone's speaker. */
   outHP: number;
+  /** The recorded beds' gains (0 without them). */
+  bedCarriage: number; bedRain: number; bedStation: number;
   rates: { steps: number; pigeons: number; birds: number; rattles: number; pages: number; clicks: number; distant: number; drops: number };
 }
 
@@ -153,6 +157,8 @@ export function mixFor(h: Listen, out: Mix = blankMix()): Mix {
   r.clicks = ev * (pl === 'concourse' ? 0.4 : pl === 'shed' ? 0.25 : pl === 'canopy' ? 0.15 : 0);
   r.distant = ev * (station ? 1 : pl === 'outside' ? 0.6 : 0);
   r.drops = ev * h.rain * (inside ? 40 : roofed ? 25 : 0);
+  o.bedCarriage = 0; o.bedRain = 0; o.bedStation = 0;
+  if (h.beds) beds(o, h, inside, station || roofed, moving * near, dayK);
   if (h.mode === 'calm') calm(o);
   o.outHP = 20;
   if (h.output === 'speaker') speaker(o);
@@ -164,6 +170,7 @@ export function mixFor(h: Listen, out: Mix = blankMix()): Mix {
  *  sounds (no rattles, page turns or clicks; footsteps, birds, distant trains and drops much rarer). Standing still
  *  with the doors shut is near silence: the air conditioning's soft rush and a little talk. */
 export function calm(o: Mix): Mix {
+  o.bedCarriage *= 0.75; o.bedRain *= 0.7; o.bedStation *= 0.4;
   o.rumble *= 0.75; o.roar *= 0.5; o.roarF *= 0.8; o.air = 0; o.trainCut = Math.min(o.trainCut, 1300);
   o.motor *= 0.35; o.diesel *= 0.6; o.tilt = 0; o.squeal = 0; o.hollow *= 0.6; o.hvac *= 0.5;
   o.rainRoof *= 0.7; o.rainHiss = 0; o.rainCut = Math.min(o.rainCut, 1200);
@@ -171,6 +178,19 @@ export function calm(o: Mix): Mix {
   o.level *= 0.8;
   const r = o.rates;
   r.steps *= 0.3; r.pigeons *= 0.3; r.birds *= 0.4; r.rattles = 0; r.pages = 0; r.clicks = 0; r.distant *= 0.5; r.drops *= 0.3;
+  return o;
+}
+
+/** With the recorded beds: a carriage's recorded roll under the synthesised one (which comes down), rain on the roof
+ *  recorded rather than drummed, a station's hall recorded under a quieter murmur. The synthesis keeps what follows the
+ *  sim moment by moment (speed, braking, curves, points, passing trains); the beds are steady. */
+export function beds(o: Mix, h: Listen, inside: boolean, station: boolean, moving: number, dayK: number): Mix {
+  const k = Math.min(1, Math.abs(h.speed) / 25);
+  o.bedCarriage = inside ? 0.5 * Math.pow(k, 0.7) * moving : 0;
+  if (inside) { o.roar *= 0.55; o.rumble *= 0.7; }
+  o.bedRain = h.rain * (inside ? 0.45 : station ? 0.5 : 0.25); o.rainRoof *= 0.35;
+  o.bedStation = station && !inside ? 0.4 * dayK : 0;
+  if (station && !inside) o.murmur *= 0.45;
   return o;
 }
 
@@ -212,7 +232,7 @@ export function blankMix(): Mix {
   return {
     rumble: 0, rumbleF: 100, roar: 0, roarF: 300, air: 0, airF: 1000, trainCut: 9000, motor: 0, motorF: 60, diesel: 0, dieselF: 30, throb: 5,
     tilt: 0, squeal: 0, squealF: 2000, hollow: 0, hvac: 0, rainRoof: 0, rainHiss: 0, rainCut: 5000, wind: 0, murmur: 0, murmurScale: 1, murmurCut: 4000,
-    pa: 0, traffic: 0, space: 'open', level: 1, outHP: 20,
+    pa: 0, traffic: 0, space: 'open', level: 1, outHP: 20, bedCarriage: 0, bedRain: 0, bedStation: 0,
     rates: { steps: 0, pigeons: 0, birds: 0, rattles: 0, pages: 0, clicks: 0, distant: 0, drops: 0 },
   };
 }

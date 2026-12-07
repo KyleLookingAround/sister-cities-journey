@@ -135,6 +135,7 @@ export class Engine {
     to('pa', m.pa, 1); to('traffic', m.traffic, 1.2);
     this.out.gain.setTargetAtTime(m.level, t, 1);
     to('outHP', m.outHP, 0.5);
+    to('bedCarriage', m.bedCarriage, 1.5); to('bedRain', m.bedRain, 2); to('bedStation', m.bedStation, 2);
     this.setSpace(m.space);
     // the small sounds, at random (Poisson) times so nothing falls into a beat
     for (const k of KINDS) {
@@ -334,6 +335,18 @@ export class Engine {
   }
 
   /** Stop and let go of everything. */
+  /** A recorded bed (decoded once by the caller), looped under the synthesis: the carriage's through the train's
+   *  high-cut, the others straight in; its gain follows the mix from silence. The ends are trimmed a little, past an
+   *  MP3's padding, so the loop has no gap. */
+  bed(name: 'carriage' | 'rain' | 'station', buf: AudioBuffer): void {
+    const key = 'bed' + name[0]!.toUpperCase() + name.slice(1);
+    if (this.p[key]) return;
+    const s = this.ctx.createBufferSource(); s.buffer = buf; s.loop = true;
+    s.loopStart = Math.min(0.05, buf.duration / 4); s.loopEnd = Math.max(s.loopStart + 0.1, buf.duration - 0.05);
+    s.start(0, s.loopStart + Math.random() * (s.loopEnd - s.loopStart)); this.sources.push(s); this.built++; // cosmetic
+    s.connect(this.gain(0, key)).connect(name === 'carriage' ? this.trainBus : this.dry);
+  }
+
   dispose(): void {
     for (const s of this.sources) { try { s.stop(); } catch { /* stopped */ } }
     this.out.disconnect();

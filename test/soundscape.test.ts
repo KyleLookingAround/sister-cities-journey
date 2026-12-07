@@ -197,3 +197,15 @@ test('ears adapt: a steady layer eases about 3 dB over three minutes, a new or l
   for (let t = 0; t < ADAPT_SECS + 10; t += 1) ears.apply(mixFor({ ...base, mode: 'calm' }), 1);   // standing still a while
   assert.ok(Math.abs(ears.apply(ride(), 1).roar - first) < first * 0.02, 'after a quiet spell the roll comes back fresh');
 });
+
+test('recorded beds: under the synthesis when loaded, none without them; the synthesis they stand in for comes down', () => {
+  const ride = (o: Partial<Listen> = {}) => mixFor({ ...base, speed: 30, rain: 1, ...o });
+  const without = ride(), withBeds = ride({ beds: true });
+  assert.equal(without.bedCarriage + without.bedRain + without.bedStation, 0, 'no beds unless loaded');
+  assert.ok(withBeds.bedCarriage > 0 && withBeds.bedRain > 0, 'the carriage and the rain recorded');
+  assert.ok(withBeds.roar < without.roar && withBeds.rainRoof < without.rainRoof, 'their synthesis down');
+  assert.equal(withBeds.bedStation, 0, 'no station bed inside');
+  const plat = mixFor({ ...base, place: 'platform', beds: true });
+  assert.ok(plat.bedStation > 0 && plat.bedCarriage === 0 && plat.murmur < mixFor({ ...base, place: 'platform' }).murmur, 'a station\'s hall on the platform, the murmur down');
+  assert.equal(mixFor({ ...base, beds: true }).bedCarriage, 0, 'standing still, no carriage roll');
+});

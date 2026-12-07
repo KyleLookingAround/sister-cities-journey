@@ -14,6 +14,7 @@ import type { Announcement } from '../sim/journey.ts';
 import type { Track } from '../sim/route.ts';
 import type { FeatureKind, LatLon, PlaceDef, TrackNetDef } from '../sim/types.ts';
 import { Engine } from './soundscape/engine.ts';
+import { BEDS } from './soundscape/packs.ts';
 import { blankMix, EarAdapt, mixFor, unitKind, type Detail, type Habitat, type LineKind, type Listen, type Mode, type Output, type Place } from './soundscape/mix.ts';
 import { curveAt, lineAcoustics, roofAt, roofsOf, switchesCrossed, type LineAcoustics, type RoofShape } from './soundscape/acoustics.ts';
 import { birdsOf, chimeNotes, countryOf } from './soundscape/packs.ts';
@@ -53,6 +54,8 @@ export class Sound {
   private engine: Engine | null = null;
   /** Ears adapt (mix.ts EarAdapt): steady layers ease down after a few minutes; new ones are heard afresh. */
   private ears = new EarAdapt();
+  /** The recorded beds: wanted (the setting), and each decoded once, kept for a rebuild. */
+  private bedsOn = false; private bedBufs = new Map<string, AudioBuffer>(); private bedLoading = false;
   private on: boolean; private volume: number; private detail: Detail; private mode: Mode; private output: Output;
   private listen: Listen = { place: 'platform', unit: 'emu', line: 'open', habitat: 'urban', detail: 'full', speed: 0, accel: 0, near: 0, doors: 0, curve: 0, rain: 0, wind: 0, night: 0 };
   private mix = blankMix();
@@ -64,7 +67,7 @@ export class Sound {
   private speechQueue: string[] = []; private speaking = false; private speechTimer = 0; private audio: HTMLAudioElement | null = null;
   private voices: SpeechSynthesisVoice[] = [];
   /** What the checks read: whether it's running, how many of each it has played, and the engine's state. */
-  readonly heard = { running: false, chimes: 0, spoken: 0, doors: 0, beeps: 0, passes: 0, clatter: 0, nodes: 0, playing: 0, place: '', space: '', detail: '' as string, mode: '' as string, output: '' as string, updates: 0, made: {} as Record<string, number> };
+  readonly heard = { running: false, chimes: 0, spoken: 0, doors: 0, beeps: 0, passes: 0, clatter: 0, nodes: 0, playing: 0, place: '', space: '', detail: '' as string, mode: '' as string, output: '' as string, beds: false, bedsLoaded: 0, updates: 0, made: {} as Record<string, number> };
 
   constructor(on: boolean, volume: number, detail: Detail = 'full', mode: Mode = 'calm', output: Output = 'headphones') {
     this.on = on; this.volume = volume; this.detail = detail; this.mode = mode; this.output = output;
@@ -99,6 +102,8 @@ export class Sound {
     this.engine?.dispose();
     this.engine = new Engine(this.ctx, this.detail); this.engine.out.connect(this.duck);
     this.engine.setBirds(birdsOf(this.where, this.habitat, true));
+    for (const [n, b] of this.bedBufs) this.engine.bed(n as 'carriage', b);
+    if (this.bedsOn) void this.loadBeds();
     this.heard.nodes = this.engine.built; this.heard.detail = this.detail; this.heard.mode = this.mode; this.heard.output = this.output; this.heard.made = this.engine.made;
   }
 
@@ -110,6 +115,23 @@ export class Sound {
   setMode(m: Mode): void { this.mode = m; this.heard.mode = m; }
   /** Speaker or Headphones (mix.ts speaker()); the next mix update glides to it. */
   setOutput(o: Output): void { this.output = o; this.heard.output = o; }
+  /** The recorded beds on or off; on, they're fetched and decoded once, after the sound has started (never before:
+   *  the first page stays light), then looped under the synthesis. */
+  setBeds(on: boolean): void { this.bedsOn = on; this.heard.beds = on; if (on) void this.loadBeds(); }
+  private async loadBeds(): Promise<void> {
+    if (!this.ctx || this.bedLoading) return;
+    this.bedLoading = true;
+    try {
+      for (const [name, b] of Object.entries(BEDS)) {
+        if (this.bedBufs.has(name)) continue;
+        try {
+          const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/', res = await fetch(base + b.file); if (!res.ok) continue;
+          const buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
+          this.bedBufs.set(name, buf); this.engine?.bed(name as 'carriage', buf); this.heard.bedsLoaded = this.bedBufs.size;
+        } catch { /* that bed stays out: the synthesis carries on */ }
+      }
+    } finally { this.bedLoading = false; }
+  }
   private level(): void { if (this.ctx && this.master) this.master.gain.setTargetAtTime(this.on ? this.volume * this.volume * 0.9 : 0, this.ctx.currentTime, 0.05); }
 
   /** The journey's stations (for their canopies and sheds), the frame's origin, the language (for the country's
@@ -151,7 +173,7 @@ export class Sound {
     this.mixAcc = 0;
     const l = this.listen;
     l.place = this.placeOf(h); l.unit = h.unit === 'bus' ? 'bus' : unitKind(h.unit ?? ''); l.line = lineKind(h.feature ?? (h.viaduct ? 'viaduct' : null));
-    l.habitat = this.habitat; l.detail = this.detail; l.mode = this.mode; l.output = this.output;
+    l.habitat = this.habitat; l.detail = this.detail; l.mode = this.mode; l.output = this.output; l.beds = this.bedsOn && this.bedBufs.size > 0;
     l.speed = h.speed; l.accel = h.accel; l.near = near; l.doors = h.doors ?? (h.station && h.inside ? 0.3 : 0);
     l.curve = this.line && h.s !== undefined ? curveAt(this.line, h.s) : 0;
     l.rain = h.rain ?? this.rain; l.wind = h.wind ?? 3; l.night = h.night ?? 0;
