@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +43,27 @@ jobs:
         env:
           # the network's data is large now: the build needs more than Node's usual 2 GB heap
           NODE_OPTIONS: --max-old-space-size=12288
+      # a picture from the ride on each listed journey page and as its link preview (tools/pages/pictures.mjs, the pages
+      # stream's): kept between publishes by each line's data, so only changed lines render again, at most 150 a publish
+      # while the cache fills; a render that fails is skipped and never holds the publish back
+      - id: pw-version
+        run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      - run: npx playwright install --with-deps chromium
+        timeout-minutes: 10
+        continue-on-error: true
+      - uses: actions/cache@v4
+        with:
+          path: build/pictures
+          key: pictures-${{ hashFiles('src/data/network/corridors/**', 'tools/pages/pictures.mjs') }}
+          restore-keys: pictures-
+      - name: Pictures from the ride
+        run: node tools/pages/pictures.mjs --out dist --cache build/pictures --max 150
+        timeout-minutes: 40
+        continue-on-error: true
       # which build this is, for the smoke check after the publish (tools/smoke.mjs)
       - run: echo "{\"commit\":\"$GITHUB_SHA\",\"built\":\"$(date -u +%Y-%m-%dT%H:%MZ)\"}" > dist/version.json
       - uses: actions/configure-pages@v5

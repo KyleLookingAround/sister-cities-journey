@@ -5,6 +5,7 @@
 //   - what reached main since --since (yesterday by default): the commits on --ref (origin/main, else main), merges left
 //     out, grouped by the part of the game they touch most, and the What's new lines (src/data/whats-new/) since then
 //   - players' reports, new since the last digest (tools/reports.mjs)
+//   - the hosted storage's size and how soon it reaches the stop line (tools/rawstore.mjs, forecast)
 //   - the journey and station pages' count from the last build (build/pages-report.json)
 //   - the checks that were flaky since then, worst first (tools/flakes.mjs)
 //   - the golden views (tools/golden.mjs) whose references were taken again on main since then, before and after, from
@@ -116,6 +117,13 @@ const questions = itemsOf(sectionOf(roadmap, /open questions/i) ?? '');
 let flaky = [];
 try { flaky = (await import('./flakes.mjs')).flakes(since); } catch { /* no gh here */ }
 
+// ---- the hosted storage: its size, the last week's growth and the days to the stop line (tools/rawstore.mjs) ----
+let storage = null;
+try {
+  const rs = await import('./rawstore.mjs'), f = await rs.forecast();
+  if (f.files) storage = `${f.mb.toFixed(0)} MB of the tiles bucket in use (the store ${f.rawMB.toFixed(0)} of its ${rs.BUDGET_MB} MB); the line sets grew ${f.linesWeekMB.toFixed(0)} MB in the last 7 days; at that rate, with the store full, ${Number.isFinite(f.daysToHold) ? `about ${Math.round(f.daysToHold)} days` : 'no date'} to the ${rs.HOLD_MB} MB stop line`;
+} catch { /* no access to the bucket here */ }
+
 // ---- players' reports ("Report a problem", tools/reports.mjs, the online stream's): new ones, or null where the backend
 // can't be reached from here, said so ----
 let reports;
@@ -168,6 +176,8 @@ ${run?.shown.length ? `<p class="soft">From the golden views run on ${esc(run.br
 ${streams.length ? streams.map(s => `<h3>${md(s.name)}${s.serves.length ? ` <span class="count">${s.serves.map(esc).join(' · ')}</span>` : ''}</h3>${s.status.length ? `<p class="soft">${s.status.map(md).join(' ')}</p>` : ''}${s.next.length ? `<ul>${s.next.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : '<p class="soft">No next steps written yet.</p>'}`).join('')
   : `<p class="soft">From the roadmap's Next, in order (docs/ROADMAP.md).</p><ol>${roadmapNext.map(i => `<li>${md(i)}</li>`).join('')}</ol>`}
 </section>
+
+${storage ? `<section><h2>Storage</h2><p>${esc(storage)}.</p></section>` : ''}
 
 ${pages ? `<section><h2>The journey and station pages</h2><p>${esc(pages)}.</p></section>` : ''}
 
