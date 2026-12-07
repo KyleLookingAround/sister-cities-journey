@@ -252,6 +252,58 @@ Ranked top five of this strand: the onboard window guide; visibility seconds for
 | **Travel-time segments** from line speeds and stops, for logistics and transport planners | 1, 3 | Planners and consultancies | Moderate; real timetables exist where open | Service fine; the speed table openly |
 | **Rendered stories for media**: data-journalism views of a line, a reopening, a flood | 2, 3 | News and documentary makers | Real for speed | Produced works: fine |
 
+### The automation lens: customers who can serve themselves (thinking only, 7 December 2026)
+
+The owner: "ideally the first customers are ones you can automate." Every idea from both strands is scored on how far its whole path runs with no person in it: finding us, trying it, generating their product from data alone, paying by card, delivery (a link, an embed, a download, an API key) and support from a page. Still thinking only: anything that sells or contacts anyone stays on hold for the owner.
+
+**What breaks automation**: procurement and tenders; meetings and sales calls; bespoke content per customer; surveyed accuracy; liability that needs a contract.
+
+**Score**: 5 = nobody in the path; 0 = every step needs a person.
+
+| Idea | Score | What breaks it |
+| --- | ---: | --- |
+| **"How to get to us" embed**: a venue, hotel, hospital department, event or employer types its address, previews, pays monthly, pastes a snippet | 5 | The last walk must be right (entrances change); a wrong entrance needs a quick fix route |
+| **Rail distance and gradient API** for carbon and expense tools (an API key by card) | 5 | Needs a hosted service (the game is static); metering |
+| **Sun side and glare API** for journey apps | 5 | The same; small buyers |
+| **Route starter kit shop**: terrain, track and buildings generated on request and downloaded | 5 | ODbL makes the kits open (convenience is what's sold); format questions |
+| **Rehearsal links**: a teacher, parent or charity worker types a journey and gets a link; a school licence by card | 4 | Some schools buy only through procurement; safeguarding questions; buses parked |
+| **Care-home subscription** a single home starts itself | 4 | Some homes pay by invoice; needs calm sound and a big-screen mode |
+| **Commute-from-this-home widget** for estate agents | 4 | Agents expect portal integrations; address accuracy |
+| **Culture packs as middleware** for game makers (a licence download) | 4 | Niche |
+| **Signal drop-out or travel-time APIs** | 4 | Weak edge |
+| **Visibility seconds**, self-serve per site | 3 | Big media owners buy by contract |
+| **Rendered stories for media**, self-serve renders | 3 | Editors want help |
+| **Onboard window guide** for operators | 2 | Operators' procurement and integration |
+| **Tourism boards and rail-holiday sellers** | 2 | Marketing contracts, brand approvals |
+| **Synthetic labelled imagery** | 2 | Bespoke datasets per buyer |
+| **Light digital twins** for heritage lines | 2 | Bespoke setup |
+| **Slow-TV licensing** | 2 | Broadcast deals |
+| **Station accessibility for operators** | 1 | Procurement; accuracy duties |
+| **Travel training sold to councils** | 1 | Tenders and procurement (the rehearsal links above are its self-serve tier) |
+| **Consultation previews** | 1 | Bespoke per project; meetings |
+| **Lineside risk screening** | 1 | Liability and contracts |
+| **Museums, education publishers** | 1 | Commissions and contracts |
+
+**Re-ranked by automation and value together** (challenging the coordinator's list, which had the commute widget fifth and no developer APIs):
+
+1. **The "how to get to us" embed.** The coordinator's first; agreed. It's the clearest self-serve buyer with a monthly reason to pay. It needs R14 (the walk to the door) and R13 (any address on day one).
+2. **Developer APIs: rail distance and gradient, and the sun side.** Missing from the coordinator's list. Fully automatic, small but real; needs a hosted service and metering. A good second because it rests on data we already have, not on R14.
+3. **Rehearsal links**: the self-serve tier of travel training, which proves the case for councils later. Needs R14 and arguably buses.
+4. **Care-home subscription**: needs R4 and a big-screen mode, little else. Could come earliest if R14 is late.
+5. **Route starter kit shop**: fully automatic, but share-alike keeps the kits open, so it sells convenience. A useful early test of whether hobbyists pay.
+
+The commute widget for estate agents drops to sixth: agents tend to wait for their portals.
+
+**What an automated product needs that we lack**:
+- **Checkout and a licence without accounts**: a payment provider that handles tax as the seller of record, and a signed licence link or key that unlocks a mode on a device or a domain, so saves stay on the device. This is a hosted service and a dependency, so the owner decides.
+- **Generation limits and abuse controls**: caps per licence, rate limits on any API, no scraping of the hosted tiles.
+- **A self-serve preview**: try it on your own address or journey before paying.
+- **Terms**: previews aren't guarantees, times are illustrative, layouts may change; refunds; OSM's share-alike and the data credits.
+- **A status page and a help page**, so support needs no person in most cases.
+- **For APIs**: a small hosted service (the game itself stays a static site), keys and metering.
+
+**The smallest product that would prove people pay**: a "how to get to us" preview for a single address, a station-to-door ride embedded with one snippet, a free preview and a monthly card payment. It needs R14's walk. If R14 is weeks away, the smaller test is the care-home calm window (an existing journey on a big screen with calm sound, R4), sold to a single home by card.
+
 ## Making it a platform (the owner, 6 December 2026: "come up with ideas to make this a platform")
 
 How the platform idea above could be built, in pieces that each help Window Seat on its own. Not decided; each would want a decision record.
