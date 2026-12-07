@@ -16,7 +16,6 @@ These notes are the short core every session needs. The details live with their 
 | Which stream owns which area | `docs/OWNERS.md` |
 | What the coordinator does, and how to take the job over | `docs/COORDINATOR.md` |
 | Each stream's status, findings and suggestions (the ideas stream folds them into the roadmap) | `docs/streams/` |
-| Golden views, line strips on change, the daily digest | `docs/REVIEW-TOOLS.md` |
 | Players' reports from the game, and reading them (`node tools/reports.mjs`) | `docs/decisions/ADR-2026-12-07-reports.md` |
 | Golden views, line strips on change, the daily digest, the repository's map (`node tools/where.mjs <path or word>`) | `docs/REVIEW-TOOLS.md` |
 
