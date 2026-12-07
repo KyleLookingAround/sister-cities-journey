@@ -54,7 +54,7 @@ Most of the work runs without it: streams pick their own next job, tell each oth
 | canopy | `stream/canopy` | `session_01T2czAL9n1FsQBP6EVmQKWx` |
 | area-review | `stream/area-review` | `session_01T2czAH4viQK4ej3th7QDxW` |
 | ideas | `stream/ideas` | `session_01T2czALBGo8SFc4UY75JzPU` |
-| sound (was process) | `stream/sound` | `session_01T2czAKZqaz43A9MAG3nHSU` |
+| sound (was process) | `stream/process` | `session_01T2czAKZqaz43A9MAG3nHSU` |
 | pipeline and the raw store (was data-cache) | `stream/streaming` | `session_01T2czAGmTz4Pe1jc8bGtmV6` |
 | world-on-device | `stream/tier0-scenery` | `session_01T2czAKaq77cjFu9vs2BUZL` |
 
