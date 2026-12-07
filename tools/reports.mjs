@@ -22,9 +22,11 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { REF } from './supabase.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PAGE = 'https://kylelookingaround.github.io/sister-cities-journey/';
-const BUCKET = 'https://akxxnonhxipldvwsadna.supabase.co/storage/v1/object/public/window-seat-tiles';
+const BUCKET = `https://${REF}.supabase.co/storage/v1/object/public/window-seat-tiles`;
 export const KIND_WORDS = { looks: 'Looks wrong', sounds: 'Sounds wrong', stuck: 'Stuck or broken', fact: 'Wrong fact about the place', idea: 'An idea' };
 const STATES = ['new', 'seen', 'fixed', 'declined'];
 
@@ -227,7 +229,7 @@ async function main(argv) {
     // pictures first (only files under reports/, by the path the row names), then the rows by id and state
     const withPic = list.filter(r => r.picture && /^reports\/[0-9a-f-]{36}\.jpg$/.test(r.picture));
     if (withPic.length) {
-      const keys = JSON.parse(execFileSync('curl', ['-sS', '-H', `Authorization: Bearer ${process.env.SUPABASE_ACCESS_TOKEN || 'dummy'}`, 'https://api.supabase.com/v1/projects/akxxnonhxipldvwsadna/api-keys?reveal=true'], { encoding: 'utf8' }));
+      const keys = JSON.parse(execFileSync('curl', ['-sS', '-H', `Authorization: Bearer ${process.env.SUPABASE_ACCESS_TOKEN || 'dummy'}`, `https://api.supabase.com/v1/projects/${REF}/api-keys?reveal=true`], { encoding: 'utf8' }));
       const key = keys.find(x => x.name === 'service_role')?.api_key ?? keys.find(x => x.type === 'secret')?.api_key;   // in memory only, never printed
       if (!key) throw new Error('no key to remove pictures with: nothing was removed');
       for (const r of withPic) {
