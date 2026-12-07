@@ -5,7 +5,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 ## This week (7 December 2026)
 
 - **Now**, in order: the default journey made perfect both ways (R1, slice-polish), a soundscape you'd leave on (R4, the owner's ask, sound), what looks wrong fixed everywhere (R2, each area), the Daily journey checked the day before (R3, data-cache).
-- **Just landed**: Europe's skeleton at 29 countries; the sea on ten coastal lines; trees and hedges by rule everywhere; gates, gardens by era, local stone; the first steps of the seams (R5) and of the world on the device (R11); the owner's open questions answered except funding and marketing.
+- **Just landed** (7 December): the soundscape's Calm default, Speaker or Headphones, the annoyance budget, ears that adapt and a listening page (R4); Mapterhorn heights for tier 0 and the device's reader for fine terrain (R13); 29,510 tier-0 stations with their mapped platforms, buildings and canopies (R13); staying on the platform when you arrive, with the next trains from there (R14); 956 journey and 315 station pages in English, German and French, with pictures from the ride (R19); the supporter slot, empty until the owner's address (R10); the passenger's tram waiting at street lights; French regional trains named by their région.
 - **Brought forward** (the owner's word, 7 December): the world built on the device (R13) and a journey that goes on (R14) into Next; lines built by value (R7) to Later, to be re-weighed by what R13 can't draw.
 - **The owner's decisions today**: reports in the game (R16) and a better multiplayer mode (R17) for a new online stream; start near me (R18) and a page for every journey and station (R19) with the release (R10, now in Next, with no set date); the name kept (Window Seat, paired with what it is); a supporter link slot allowed; Mapterhorn in the build tools.
 - **Decided by the coordinator on the owner's say-so** ("the decisions waiting on me, you can make"): guests by link (option B, R17), the signing secret kept, old reports cleared after 30 days (R16), the passenger's own tram waiting at street lights, story mode (R9) left in Later, and "not now" on questions 20 to 23 and 32 to 36: all held exactly as before.
@@ -46,12 +46,9 @@ In order of value; each card names the area that owns it.
 
 - **Why**: the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on."
 - **Owner**: sound (`stream/sound`, since 7 December; `src/render/soundscape/`).
-- **Status**: not started.
-- **Next**:
-  - quiet by default: cut the hiss, rattles, hum, squeal and clicks, and play far fewer small sounds
-  - a Speaker or Headphones setting, with a speaker mix that drops the lows that turn to buzz on phones
-  - a calm mode as the default until the full mix is right.
-- **Then**: recorded CC0 beds for the carriage, rain and stations; an annoyance budget in the audio check; a before-and-after listening page.
+- **Status**: in progress, 7 December. Built: Calm as the default (10 to 16 dB quieter, what grated cut back), Speaker or Headphones (Speaker drops the lows on phones), the annoyance budget in the sound check, ears that adapt (a steady layer eases about 3 dB over three minutes), Full's station murmur no longer like static, and the listening page (`node tools/listen.mjs`). Waiting on the owner's ear (question 40).
+- **Next**: recorded CC0 beds for the carriage, rain and stations, loaded lazily, under 1 MB in all.
+- **Then**: a simple mix in the settings (Train, Station, Weather, People, Announcements) once Calm and Full sound right.
 - **Done when**: the owner is happy to leave it on for a whole journey, and the audio check holds the annoyance budget on a phone speaker and on headphones.
 - **Links**: `docs/IDEAS.md`, A soundscape you'd leave on.
 
@@ -88,15 +85,16 @@ In order of value: the two brought forward first, then the release with its part
 - **Why**: every line anywhere drawn on the phone from open data, as well as a built line, with no hosting limit: the change that lets the network's detail follow its reach. Brought forward on the owner's word of 7 December ("you can bring the large ideas or any ideas earlier if it's going to change the game").
 - **Owner**: world-on-device (with junctions for terrain).
 - **Status**: in progress. The decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Stage A (tier 0's streaming) is done; stage B is approved (question 31): Mapterhorn terrain on players' devices and in the build tools once its terms are read, with credit, PMTiles for bulk and the current source as fallback.
-- **Next**: stage B (Mapterhorn heights for tier 0) is built and in CI (7 December); the owner allows Mapterhorn in junctions' and cities' build tools too ("you can use Mapterhorn for junctions and cities"), the PMTiles tool approved too ("you can use pmtiles", data tools only); then stations with real platforms on tier-0 lines (skeleton-europe's import), part of this card.
-- **Then**: a built line's fine terrain from it behind a flag (the Hope Valley first); the world from OpenFreeMap or Overture; a small detail pack per line for what no open source has; one world archive.
+- **Done so far** (7 December): stage B, Mapterhorn heights for tier 0 (twice the resolution for the same bytes, AWS as fallback; the far heights out to 10 km, which fixed Loch Eil's cut-off hills); the heights' source as data; stage C's reader (`src/render/device/fine.ts`, a built line's 2 m terrain made on the device); tier-0 stations from skeleton-europe's platforms import (29,510 stations with mapped outlines, buildings, canopies and sheds). The owner allows Mapterhorn in junctions' and cities' build tools, and the PMTiles tool in `tools/`.
+- **Next**: stage C on the Hope Valley behind a per-line flag (junctions' hook in terrain.ts), its golden views matching its own references.
+- **Then**: stage D, retiring the Hope Valley's and then Exeter to Plymouth's hosted fine terrain; stage E, the detail pack per line; the world from OpenFreeMap or Overture; one world archive.
 - **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
 
 ### R14. A journey that goes on (brought forward)
 
 - **Why**: today every journey ends at the arrival screen. This makes the game a life of travel instead: you stay where you arrive, see something from the window and go there, or take the next train out wherever it goes. It turns a set of rides into a world to roam, from parts the game already has (the planner, walk legs, "What's that?" labels, the save on the device).
 - **Owner**: skeleton-europe, with slice-polish for the arrival and the station side (confirmed by the coordinator, 7 December).
-- **Status**: not started.
+- **Status**: in progress. Built 7 December: you stay on the platform when you arrive, with the next trains from there to ride on.
 - **Next**: **a traveller who stays where they arrive** (large idea 4): the next journey starts where the last ended, from a home station kept on the device, a free pick one tap away.
 - **Then**: **go to what you saw** (tap a landmark from the window, the planner takes you there, off at the nearest station and the walk or tram); **next train out** (whatever leaves next); "What I've seen" in the journal.
 - **Done when**: you can ride Stockport to Piccadilly, step off, tap Beetham Tower from the platform or the window, be taken to it, and carry on from there, with everything kept on the device.
@@ -110,7 +108,7 @@ In order of value: the two brought forward first, then the release with its part
 - **Parts**:
   - **R16 Reports in the game** and **R18 Start near me** (below), the owner's asks for the release.
   - **R19 A page for every journey and station** (the pages stream).
-  - **A supporter slot**: the owner allowed "maybe a buy me a Kofi button or PayPal links or something for now"; the pages stream builds only an empty slot and the owner supplies the address (the one exception to the funding hold).
+  - **A supporter slot**: the owner allowed "maybe a buy me a Kofi button or PayPal links or something for now"; the pages stream builds only an empty slot and the owner supplies the address (the one exception to the funding hold). Built 7 December: a Support the game link in the settings and credits that shows once the owner gives the address (question 38).
   - **The name**: "I think we'll call it window seat unless you have another idea for what could work, especially when somebody is searching for a route on Google or something." Kept, and always paired with what it is in titles (for example "Window Seat: ride any train journey"), so a search for a route finds it.
   - **A second trailer**, made by the tools.
   - **The domain**: later, the owner's.
@@ -140,8 +138,8 @@ In order of value: the two brought forward first, then the release with its part
 
 - **Why**: so a search for a route or a station finds the game; pages readable by AI assistants too (the owner, 7 December).
 - **Owner**: the pages stream (artwork).
-- **Status**: not started.
-- **Next**: a static page per station and per popular journey (what you'll see, the line, the time, a link that opens the journey), in plain structured text that search engines and AI assistants can read.
+- **Status**: in progress. Built 7 December: `tools/pages/` in the build, 956 journey pages (418 above the quality bar) and 315 station pages, in English, German and French (the German and French strings unreviewed by a speaker), sitemap, robots.txt, llms.txt, facts.json, the `pages` check group, and a picture from the ride for each listed journey and its link preview.
+- **Next**: the pictures' deploy step (pipeline), then looking at a few dozen and tuning the frame; titles, canonical links and JSON-LD.
 - **Done when**: every station and the iconic journeys have a page that opens the game at that journey.
 
 ### R8. A world that feels alive
@@ -304,7 +302,10 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 
 ## Inbox
 
-Empty after this round's triage.
+*Suggested* by the ideas round of 7 December (afternoon), from what landed today; details in `docs/IDEAS.md`, From what landed on 7 December:
+
+- *Suggested*: **next train out from the platform** for R14: the arrival's "next trains from here" list becomes a wander, one train after another, the journal drawing the day.
+- *Suggested*: **the view opens** for R8 and the pages: with Mapterhorn's heights, the moments where the land falls away beside the line found by rule, for which side to sit, the pages' pictures and golden views.
 
 ## Done
 
