@@ -12,6 +12,7 @@ import { shapedPoints } from './landmark-shapes.ts';
 import type { RailLegDef, RouteDef } from '../sim/types.ts';
 import { toLatLon, toXZ } from '../sim/geo.ts';
 import { bareIn, bareIndex, type BareIndex } from './world/bare.ts';
+import { deviceFine } from './device/fine.ts';
 import { BASE, Heights, TerrainLayer, type TerrainData } from './terrain.ts';
 import { BuildingsLayer, decodeWorld, SQUARE, type WorldSquare } from './buildings.ts';
 import type { BuildStyle } from '../sim/packs.ts';
@@ -111,7 +112,10 @@ export async function prefetchTerrain(sets: string[], at: { x: number; z: number
   }
 }
 /** A hosted set's manifest (tools/line/tiles.mjs): where it is, which tiles, and the folder its world squares are in (`world` unless a pass made them again into another, as tools/line/canopy.mjs's `world-canopy`). */
-export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string }
+export interface TileManifest { url?: string; fine: string[]; world: string[]; worldDir?: string; bytes?: number; note?: string;
+  /** 'device': its fine terrain made on the device from the open heights (src/render/device/fine.ts,
+   *  docs/decisions/ADR-2026-12-06-world-on-device.md, stage C) instead of fetched from `url`, the hosted folder kept. */
+  fineSource?: 'device' }
 const REGION_TILES = import.meta.glob<TileManifest>('../data/regions/*/tiles.json', { import: 'default', eager: true });
 const keyOf = (path: string) => path.slice(path.lastIndexOf('/') + 1, -4);
 const tilesOf = (g: Record<string, string>, region?: string) => new Map(Object.entries(g).filter(([p]) => !region || p.includes(`/regions/${region}/`)).map(([p, u]) => [keyOf(p), u]));
@@ -190,16 +194,21 @@ export function createWorld(route: RouteDef, opts: WorldOpts): World {
   let osm: OsmSource | null = null, stream: Tier0Stream | null = null, heightsRef: Heights | null = null;
   if (!whole) {
     const fu = region ? setTiles(region, 'fine') : tilesOf(FINE_URLS), wu = region ? setTiles(region, 'world') : tilesOf(WORLD_URLS);
+    // the fine keys of the sets whose fine terrain is made on the device (their manifest's fineSource)
+    const onDevice = new Set<string>(), flag = (set: string, keys: Iterable<string>) => { if (REGION_TILES[`../data/regions/${set}/tiles.json`]?.fineSource === 'device') for (const k of keys) onDevice.add(k); };
+    if (region) flag(region, fu.keys());
     base = region ? BASES.get(region)?.meta : undefined;
     if (region && !base) throw new Error(`no terrain for the region ${region}`);
     if (!region && Math.abs(o.lat - 53.40545) > 1e-6 && typeof console !== 'undefined') console.warn(`the terrain tiles are for ${BASE.route}'s frame, not ${route.id}'s`);
     for (const set of sets) {
       const b = BASES.get(set)?.meta; if (!b) continue;
       base = mergeTerrain(base ?? BASE, b);
-      for (const [k, u] of setTiles(set, 'fine')) if (!fu.has(k)) fu.set(k, u);
+      const sf = setTiles(set, 'fine'); flag(set, [...sf.keys()].filter(k => !fu.has(k)));
+      for (const [k, u] of sf) if (!fu.has(k)) fu.set(k, u);
       for (const [k, u] of setTiles(set, 'world')) if (!wu.has(k)) wu.set(k, u);
     }
     fineUrls = fetched(fu); worldUrls = fetched(wu);
+    if (onDevice.size) { const B = base ?? BASE, read = deviceFine(o, B.fineCell * B.tile, B.tile + 1); for (const k of onDevice) fineUrls.set(k, () => read(k)); }
   } else { fineUrls = new Map(); worldUrls = new Map(); }
   if (legs0.length) {
     // skeleton legs: the ground and the world made by rule round their track (src/render/tier0/), the coarse heights
