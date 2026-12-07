@@ -5,22 +5,25 @@
 // class, water, woods, parks, fields, yards and graveyards. src/render/tier0/scenery.ts lays the rule-made fields,
 // hedges and trees round them; with no tiles (offline, slow, ?osm=0) the rule-made towns stand instead.
 // Fair use (OpenFreeMap's terms): only the tiles under the squares the train nears (src/render/world.ts asks as it
-// goes, never ahead of the ride), at most AT_ONCE requests at a time, each tile fetched once and kept (the browser's
-// cache keeps them too: they're served immutable).
+// goes, never ahead of the ride), fetched through the one shared set (src/render/tier0/ofm.ts: four at a time, each
+// once for the ride, shared with the ground's water).
 import { toXZ } from '../../sim/geo.ts';
 import type { LatLon } from '../../sim/types.ts';
 import type { BuildStyle } from '../../sim/packs.ts';
 import type { Cover, Kind, Piece, Roof } from '../world/tiles.ts';
 import { readTile, type MvtLayer } from './mvt.ts';
+import { OFM_Z, ofmTile } from './ofm.ts';
 
 export const OSM_CREDIT = 'Buildings, streets and land round skeleton lines: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors (ODbL).';
-const TILEJSON = 'https://tiles.openfreemap.org/planet';
-const Z = 14, AT_ONCE = 4, KEEP = 24, WAIT = 15000;   // WAIT: ms a tile's request may take once sent
+const Z = OFM_Z, KEEP = 24;   // KEEP: tiles kept decoded (their bytes are kept for the ride by src/render/tier0/ofm.ts)
 const LAYERS = ['building', 'water', 'waterway', 'landcover', 'landuse', 'park', 'transportation'];
 const STREET: Record<string, number> = { motorway: 22, trunk: 16, primary: 14, secondary: 12, tertiary: 10, minor: 8, service: 5, track: 3.5, raceway: 8 };
 // (the subclass first, where it says what a field holds: src/render/land.ts)
-const LANDCOVER: Record<string, string> = { wood: 'w', forest: 'w', grass: 'p', farmland: 'f', wetland: 's', scrub: 's', sand: 'b', rock: 'b', vineyard: 'V', orchard: 'O', meadow: 'M', heath: 'H', fell: 'H' };
-const LANDUSE: Record<string, string> = { industrial: 'y', commercial: 'y', retail: 'y', railway: 'y', garages: 'y', quarry: 'b', cemetery: 'g', allotments: 'g', pitch: 'h', playground: 'p', stadium: 'h', farmyard: 'y' };
+// beaches, sand and shingle as the built lines' coast draws them (n), bare rock as rock
+const LANDCOVER: Record<string, string> = { wood: 'w', forest: 'w', grass: 'p', farmland: 'f', wetland: 's', scrub: 's', sand: 'n', beach: 'n', shingle: 'n', rock: 'rock', bare_rock: 'rock', scree: 'rock', vineyard: 'V', orchard: 'O', meadow: 'M', heath: 'H', fell: 'H' };
+// (landuse=railway left out, as the built squares leave it (tools/osm-to-world.mjs): its strip along a line is the
+// lineside's ground, not a paved yard; the track's bed and ballast are the line's own)
+const LANDUSE: Record<string, string> = { industrial: 'y', commercial: 'y', retail: 'y', garages: 'y', quarry: 'b', cemetery: 'g', allotments: 'g', pitch: 'h', playground: 'p', stadium: 'h', farmyard: 'y' };
 const RIVER: Record<string, number> = { river: 14, canal: 9, stream: 3, drain: 2, ditch: 1.5 };
 
 /** What a square has from the map: its buildings and cover, and how to ask whether a point is mapped (a cover area or
@@ -37,30 +40,17 @@ const ringArea = (r: number[]) => { let a = 0; for (let k = 0; k + 3 < r.length;
 
 /** The map's tiles for a journey: a square at a time (square), from the tiles under it. */
 export class OsmSource {
-  private template: Promise<string | null> | null = null;
   private tiles = new Map<string, Promise<MvtLayer[] | null>>();
-  private queue: (() => void)[] = []; private busy = 0;
   /** How many tiles were fetched, and failed (for the checks). */
   readonly counts = { tiles: 0, failed: 0, squares: 0 };
   constructor(private origin: LatLon, private styleAt: (x: number, z: number) => BuildStyle, private square0 = 1000) {}
 
-  private url(): Promise<string | null> {
-    return this.template ??= fetch(TILEJSON, { signal: AbortSignal.timeout(WAIT) }).then(r => (r.ok ? r.json() : null)).then((j: { tiles?: string[] } | null) => j?.tiles?.[0] ?? null).catch(() => null);
-  }
-  private slot<T>(f: () => Promise<T>): Promise<T> {
-    return new Promise<T>((res, rej) => {
-      const run = () => { this.busy++; f().then(res, rej).finally(() => { this.busy--; this.queue.shift()?.(); }); };
-      if (this.busy < AT_ONCE) run(); else this.queue.push(run);
-    });
-  }
+  /** A tile's layers, decoded once while it's being used (the bytes are kept for the ride by src/render/tier0/ofm.ts). */
   private tile(x: number, y: number): Promise<MvtLayer[] | null> {
     const key = `${x}/${y}`; let p = this.tiles.get(key);
     if (!p) {
-      p = this.url().then(t => (t ? this.slot(() => fetch(t.replace('{z}', String(Z)).replace('{x}', String(x)).replace('{y}', String(y)), { signal: AbortSignal.timeout(WAIT) })
-        .then(r => (r.ok ? r.arrayBuffer() : null)).then(b => { if (!b) { this.counts.failed++; return null; } this.counts.tiles++; return readTile(new Uint8Array(b), LAYERS); })) : null))
-        .catch(() => { this.counts.failed++; return null; });
+      p = ofmTile(x, y).then(b => { if (!b) { this.counts.failed++; return null; } this.counts.tiles++; return readTile(b, LAYERS); }).catch(() => { this.counts.failed++; return null; });
       this.tiles.set(key, p);
-      // keep the last KEEP tiles (the train doesn't come back)
       if (this.tiles.size > KEEP) this.tiles.delete(this.tiles.keys().next().value!);
     }
     return p;
@@ -126,7 +116,12 @@ export class OsmSource {
             for (const l of f.geom) {
               const pts: number[] = []; for (let k = 0; k + 1 < l.length; k += 2) { const q = xz(l[k]!, l[k + 1]!); pts.push(q.x, q.z); }
               for (const piece of clipLine(pts, X0, Z0, S)) {
-                if (layer.name === 'transportation') cover.push({ cls: 'r', w, pts: Float32Array.from(piece), a: 0 });
+                if (layer.name === 'transportation') {
+                  cover.push({ cls: 'r', w, pts: Float32Array.from(piece), a: 0 });
+                  // a car park's aisle (OpenMapTiles has no car park areas): again as its own line, P, which road traffic
+                  // lines with bays both sides (src/render/traffic.ts); the r line above is what's painted
+                  if (cls === 'service' && t.service === 'parking_aisle') cover.push({ cls: 'P', w, pts: Float32Array.from(piece), a: 0 });
+                }
                 else for (let k = 0; k + 3 < piece.length; k += 2) {
                   // a river or stream as a strip of water along its line
                   const ax = piece[k]!, az = piece[k + 1]!, bx = piece[k + 2]!, bz = piece[k + 3]!, L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2;
