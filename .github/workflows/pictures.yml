@@ -84,7 +84,7 @@ jobs:
             pictures-
       - run: mkdir -p build/pictures && ls build/pictures > build/before.txt
       - name: Render shard ${{ matrix.shard }} of 4
-        run: node tools/pages/pictures.mjs --cache build/pictures --shard ${{ matrix.shard }}/4 --budget 35m --no-place
+        run: node tools/pages/pictures.mjs --out dist --cache build/pictures --shard ${{ matrix.shard }}/4 --budget 35m
         timeout-minutes: 38
         continue-on-error: true
       # only the pictures this shard made
