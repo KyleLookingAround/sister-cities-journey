@@ -859,8 +859,11 @@ export class BuildingsLayer {
       const ax = list[k]!, az = list[k + 1]!, bx = list[k + 2]!, bz = list[k + 3]!, L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w, nz = (bx - ax) / L * w;
       const ya = list[k + 4]!, yb = list[k + 5]!;
       // privet, holly and laurel stay green; hawthorn and beech go with the season (src/sim/foliage.ts)
-      const f = this.foliage(az, ya), ever = hash(ax * 0.11, az * 0.13) < 0.4, u = hash(az * 0.3, ax * 0.7);
-      const c = WALL.copy(ever ? this.leafHedge : u >= f.leaf ? this.leafBare : u < f.turn ? this.leafBronze : this.leafMix.copy(this.leafHedge).lerp(this.leafSpring, f.fresh * 0.6)).multiplyScalar(0.85 + hash(az, ax) * 0.2);
+      // its kind and season by the stretch it's in (60 m), so a hedge's boxes agree along it; out of leaf a little darker
+      // on Low, which has no foliage texture to read as twigs
+      const gx = Math.floor((ax + bx) / 120), gz = Math.floor((az + bz) / 120);
+      const f = this.foliage(az, ya), ever = hash(gx * 0.11, gz * 0.13) < 0.4, u = hash(gz * 0.3, gx * 0.7), bare = !ever && u >= f.leaf;
+      const c = WALL.copy(ever ? this.leafHedge : bare ? this.leafBare : u < f.turn ? this.leafBronze : this.leafMix.copy(this.leafHedge).lerp(this.leafSpring, f.fresh * 0.6)).multiplyScalar((0.85 + hash(az, ax) * 0.2) * (bare && this.low ? 0.72 : 1));
       b.prism([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], Math.min(ya, yb) - 0.3, (ya + yb) / 2 + list[k + 6]!, c, c);
     }
   }
