@@ -21,7 +21,10 @@
 // and across its viaducts, smoothed; where the line runs on a track another corridor of the region already levelled
 // (within 20 m of it, the same railway), that level, so a shared station has one.
 //
-//    node tools/line/terrain.mjs --line <id> --region <id> [--source ea|copernicus] [--fresh]
+//    node tools/line/terrain.mjs --line <id> --region <id> [--source ea|copernicus] [--fresh] [--fill mapterhorn]
+// --fill mapterhorn: an EA chunk neither in data/raw/dtm/ nor the raw store is read from Mapterhorn's tiles instead
+// (tools/line/mapterhorn.mjs: in England the same EA LIDAR DTM; a handful of tiles a run), not from the EA's service,
+// and the base's note says which chunks
 import { rawGet } from '../rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -30,7 +33,8 @@ import { readTiff } from '../de-bw.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
-const fresh = args.includes('--fresh'), lineId = opt('--line');
+const fresh = args.includes('--fresh'), lineId = opt('--line'), fillFrom = opt('--fill');
+const filled = [];   // the chunks read from Mapterhorn (--fill)
 if (!lineId) { console.error('usage: node tools/line/terrain.mjs --line <id> [--region <id>] [--source ea|copernicus] [--fresh]'); process.exit(1); }
 const rec = JSON.parse(readFileSync(join(root, 'data/lines', lineId + '.json'), 'utf8'));
 const net = JSON.parse(readFileSync(join(root, 'src/data/network/network.json'), 'utf8'));
@@ -42,6 +46,9 @@ const PAD = 3000, EXTEND = 1200, BASE_CELL = 32, FINE_CELL = 2, TILE = 128, FAR_
 // levels of importance (a long line's size and fetching time): the fine ground every 2 m only round its towns (within
 // TOWN m of a station with four platforms or more, SMALL m of the others), every 4 m between them (RURAL samples a
 // side, header "65"); the far ground only within FAR_BAND m of the line
+/** m a viaduct's deck stands over the ground under it at least, by rule (a street's headroom and the deck): a level lower
+ *  than that over a viaduct is taken as the street's, not the deck's. */
+const DECK_CLEAR = 4;
 const TOWN = 1500, SMALL = 500, RURAL = 65, FAR_BAND = 6000, AT_ONCE = 2;
 const RAIL_STEP = 5, RAIL_OUT = 10, EDGE = 60;
 const O = region.origin, kLat = 111320, kLon = 111320 * Math.cos(O.lat * Math.PI / 180);
@@ -150,7 +157,13 @@ if (source === 'ea' || source === 'mixed') {
   const load = async (kind, e0, n0) => {
     const [size, res] = KINDS[kind], name = `${kind}-${e0}-${n0}${kind !== 'fine' ? `-${size}-${res}` : ''}.f32`, w = size / res;
     // (data/raw/dtm/, else the shared raw store, else the WCS: tools/rawstore.mjs)
-    const b = await rawGet(`dtm/${name}`, async () => { const d = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); process.stdout.write('.'); await sleep(300); return Buffer.from(d.buffer); }, { fresh });
+    let b = await rawGet(`dtm/${name}`, fillFrom === 'mapterhorn' ? null : async () => { const d = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); process.stdout.write('.'); await sleep(300); return Buffer.from(d.buffer); }, { fresh });
+    if (!b) {
+      // (--fill mapterhorn: kept apart, in data/raw/dtm-mapterhorn/, never as the EA's own chunk)
+      const { mapterhornGrid } = await import('./mapterhorn.mjs');
+      b = await rawGet(`dtm-mapterhorn/${name}`, async () => { const d = await mapterhornGrid(e0, n0, e0 + size, n0 + size, w, w); process.stdout.write('m'); return Buffer.from(d.buffer); });
+      filled.push(`${kind} ${e0},${n0}`);
+    }
     const data = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
     rasters[kind].push({ e0, n0, size, res, w, data });
   };
@@ -169,6 +182,7 @@ if (source === 'ea' || source === 'mixed') {
   const jobs = Object.entries(want).flatMap(([kind, set]) => [...set].sort().map(k => [kind, ...k.split(',').map(Number)]));
   console.log(`the EA LIDAR: ${jobs.length} chunks (${Object.entries(want).map(([k, v]) => `${v.size} ${k}`).join(', ')})`);
   for (let k = 0; k < jobs.length; k += AT_ONCE) await Promise.all(jobs.slice(k, k + AT_ONCE).map(([kind, e, n]) => load(kind, e, n)));
+  if (filled.length) { await (await import('./mapterhorn.mjs')).done(); console.log(`\n${filled.length} chunks from Mapterhorn: ${filled.join('; ')}`); }
   dtm = (E, N, kinds) => {
     for (const kind of kinds) for (const r of rasters[kind]) {
       if (E < r.e0 || E >= r.e0 + r.size || N <= r.n0 || N > r.n0 + r.size) continue;
@@ -184,7 +198,10 @@ if (source === 'ea' || source === 'mixed') {
       const [x, z] = line.at(Math.min(s, f.to)); if (!inEA(x, z)) continue; const [E, N] = toBNG(...toLatLon(x, z)); keys.add(`${Math.floor(E / C) * C},${Math.floor(N / C) * C}`); }
     for (const k of keys) {
       const [e0, n0] = k.split(',').map(Number);
-      const b = await rawGet(`dsm/fine-${e0}-${n0}.f32`, async () => { const d = await eaGrid(e0, n0, e0 + C, n0 + C, C, C, 'dsm'); process.stdout.write('s'); await sleep(300); return Buffer.from(d.buffer); }, { fresh });
+      // (with --fill, a chunk the EA won't serve now is left out: the rail level then runs straight across the viaduct
+      // between its ends, as where the LIDAR has no surface; Mapterhorn has no surface model to fill it)
+      const b = await rawGet(`dsm/fine-${e0}-${n0}.f32`, fillFrom === 'mapterhorn' ? null : async () => { const d = await eaGrid(e0, n0, e0 + C, n0 + C, C, C, 'dsm'); process.stdout.write('s'); await sleep(300); return Buffer.from(d.buffer); }, { fresh });
+      if (!b) { filled.push(`no surface ${e0},${n0}`); continue; }
       const data = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
       got.set(k, data);
     }
@@ -314,6 +331,7 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   const env = source === 'ea' || source === 'bayern' ? null : filter(under, 30, w => w.sort((a, b) => a - b)[Math.floor(w.length * 0.2)]);
   const med = source === 'copernicus' ? null : (() => { const m = filter(under, 3, w => w.sort((a, b) => a - b)[w.length >> 1]); return filter(filter(m, 8, w => Math.max(...w)), 8, w => Math.min(...w)); })();
   let r = Float64Array.from(under, (_, k) => (ea[k] ? med : env)?.[k] ?? (env ?? med)[k]);
+  const ownDeck = new Uint8Array(n);   // a viaduct over the whole corridor, by rule (no surface model): straight between its ends' levels
   for (const f of hung.has(id) ? [] : structures) {
     const k0 = Math.max(0, Math.floor((f.from - 10) / RAIL_STEP)), k1 = Math.min(n - 1, Math.ceil((f.to + 10) / RAIL_STEP));
     // a tunnel running to the end of the line (a metro's, from one underground station to the next) is level with its
@@ -335,7 +353,16 @@ const rail = legs.map(({ id, line, structures, kept }) => {
         continue;
       }
     }
-    if (f.kind === 'viaduct') { const edge = Math.round(EDGE / RAIL_STEP), hb0 = Math.max(...r.subarray(k1, Math.min(n, k1 + edge + 1))), hi0 = k0 - edge < 0 ? hb0 : Math.max(...r.subarray(Math.max(0, k0 - edge), k0 + 1)), hi = k1 + edge >= n ? hi0 : hi0, hb = k1 + edge >= n ? hi0 : hb0; for (let k = k0; k <= k1; k++) r[k] = hi + (hb - hi) * (k - k0) / (k1 - k0 || 1); }
+    // (each end no lower than another corridor's level there where that stands clear of the ground: a viaduct over the
+    // whole corridor, Oxford Road to Piccadilly's 13 and 14, has no ground at either end to stand on, and no surface model)
+    const clearAt = k => { const [x, z] = line.at(k * RAIL_STEP), o = levelled(x, z, 0); return o.d < 20 && o.y >= under[k] + DECK_CLEAR ? o.y : -Infinity; };
+    if (f.kind === 'viaduct') {
+      const edge = Math.round(EDGE / RAIL_STEP), A = clearAt(k0), B = clearAt(k1);
+      const hb0 = Math.max(B, ...r.subarray(k1, Math.min(n, k1 + edge + 1))), hi0 = k0 - edge < 0 ? (A > -Infinity ? A : hb0) : Math.max(A, ...r.subarray(Math.max(0, k0 - edge), k0 + 1));
+      const hi = hi0, hb = k1 + edge >= n ? (B > -Infinity ? B : hi0) : hb0;
+      const whole = k0 - edge < 0 && k1 + edge >= n;   // (no ground at either end: the deck can only be its ends' levels)
+      for (let k = k0; k <= k1; k++) { r[k] = hi + (hb - hi) * (k - k0) / (k1 - k0 || 1); if (whole) ownDeck[k] = 1; }
+    }
     else for (let k = k0; k <= k1; k++) r[k] = ya + (yb - ya) * (k - k0) / (k1 - k0 || 1);
     console.log(`${id}: ${f.name} (${f.kind}) from ${f.from} to ${f.to} m straight across`);
   }
@@ -354,7 +381,12 @@ const rail = legs.map(({ id, line, structures, kept }) => {
   // in over 50 m
   let took = 0;
   const own = Float64Array.from(r);
-  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), o = levelled(x, z, low || hung.has(id) ? fromSets : 0); if (o.d < 20) { own[k] = NaN; r[k] = o.y; took++; } }
+  // (but not on a viaduct over the whole corridor, whose deck is its ends' levels: a set levelled without the surface
+  // model, its deck at the street, would otherwise pass that on to every line beside it and back, as from Oxford Road
+  // to Piccadilly's 13 and 14)
+  let deckKept = 0;
+  for (let k = 0; k < n; k++) { const [x, z] = line.at(k * RAIL_STEP), o = levelled(x, z, low || hung.has(id) ? fromSets : 0); if (o.d < 20) { if (ownDeck[k] && Math.abs(r[k] - o.y) > 2) { deckKept++; continue; } own[k] = NaN; r[k] = o.y; took++; } }
+  if (deckKept) console.log(`${id}: ${deckKept * RAIL_STEP} m on its viaduct's own deck between its ends' levels, not another corridor's`);
   if (took) for (let k = 0; k < n; k++) if (Number.isFinite(own[k])) {
     let dn = Infinity, yn = 0; for (let q = Math.max(0, k - 10); q <= Math.min(n - 1, k + 10); q++) if (!Number.isFinite(own[q]) && Math.abs(q - k) < dn) { dn = Math.abs(q - k); yn = r[q]; }
     if (dn <= 10) { const t = dn / 10; r[k] = yn * (1 - t) + own[k] * t; }
@@ -436,8 +468,11 @@ const credit = source === 'bayern' ? 'From the Bayerische Vermessungsverwaltung\
   : source === 'mixed' ? 'In England from the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence; contains Environment Agency information © Environment Agency and/or database right) near the line, elsewhere from Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: there the rail level its lower envelope along the track and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.'
   : source === 'ea' ? 'From the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence). Contains Environment Agency information © Environment Agency and/or database right.'
   : 'From Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: the rail level its lower envelope along the track, and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.';
+const fromM = filled.filter(f => !f.startsWith('no surface')), noSurface = filled.filter(f => f.startsWith('no surface'));
+const fillNote = (fromM.length ? ` ${fromM.length} of the EA's chunks (${fromM.join('; ')}) read from Mapterhorn (mapterhorn.com, zoom 15): in England the same Environment Agency LIDAR Composite DTM 1 m, Open Government Licence.` : '')
+  + (noSurface.length ? ` The LIDAR's surface model not read for ${noSurface.length} chunks along the viaducts (${noSurface.map(f => f.slice(11)).join('; ')}): the rail level there runs straight between each viaduct's ends.` : '');
 const out = {
-  note: `${credit} By tools/line/terrain.mjs for the line ${lineId}, in the region ${regionId}'s frame: heights in decimetres above the datum (Ordnance Datum, or the EGM2008 geoid for Copernicus), in metres from the origin (x east, z south); the rail level in centimetres.`,
+  note: `${credit}${fillNote} By tools/line/terrain.mjs for the line ${lineId}, in the region ${regionId}'s frame: heights in decimetres above the datum (Ordnance Datum, or the EGM2008 geoid for Copernicus), in metres from the origin (x east, z south); the rail level in centimetres.`,
   route: lineId, source, cell: BASE_CELL, tile: TILE, farCell: FAR_CELL, block: BLOCK, fineCell: FINE_CELL, fineBand: FINE_BAND,
   fine: fineTiles.map(([i, j]) => `${i}_${j}`), tiles, near, rail: rail.map(({ leg, step, xyz }) => ({ leg, step, xyz })),
 };
