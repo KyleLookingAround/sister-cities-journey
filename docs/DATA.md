@@ -174,7 +174,7 @@ Where a line has no built squares (tier 0), the open map tiles give woods, scrub
 - Woods get a jittered 9 m grid, each stand a height of its own (a smooth noise over 150 m), each tree a little off it.
 - Scrub gets bushes on an 11 m grid, about two in three places filled.
 - Parks and gardens get a tree every 26 m or so.
-- Each field edge is hedged in the pack's share (`fields.hedges`), never along a wood. A field bigger than three of the pack's fields (`fields.size`) is split by hedges on a lattice square to its longest side, since OSM often maps several fields as one.
+- Each field edge is hedged in the pack's share (`fields.hedges`), never along a wood or along the square's border (where the map clipped the field). A field bigger than three of the pack's fields (`fields.size`) is split by hedges on a lattice square to its longest side, since OSM often maps several fields as one.
 - Every hedge gets a tree every `fields.treeEvery` m or so.
 - About half the houses get a garden tree.
 
