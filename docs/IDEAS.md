@@ -362,6 +362,39 @@ Ways to explore off the train that keep the owner's rules: first person, built b
 - **A day out**: plan a day of train, walk, tram, funicular and back, all in first person, the journal showing the day as one page.
 - **Get off anywhere**: step off at any call, with the bubble loading during the dwell, and pick up a later train.
 
+**More ways to explore** (the owner, 7 December 2026: "come up with more ways to explore"). All seeded, first person and by rule; trails are suggestions with a journal page, never a score.
+
+*Wandering*
+- **Go to what you saw**: tap a landmark, a castle or a beach from the window and the planner makes a journey to it: off at the nearest station, then the walk or the tram.
+- **Next train out**: at any station, take whatever leaves next, wherever it goes; a wander that chains one train after another, the day building as it goes.
+- **A rover day**: a region's day rover (a ticket as texture, no money): hop on and off anything in the region, the journal drawing the day's route.
+- **A map to roam**: a pannable map of the network where any station is a tap away by the trains that really reach it, the lines you've ridden drawn bolder.
+
+*Trails by rule*
+- **Follow a river or a coast**: journeys chosen by the map along a river's valley (the Rhine, the Neckar, the Mersey) or a coastline (the Cambrian Coast, Dawlish, the Côte Vermeille), stitched across changes.
+- **To the end of the line**: every branch terminus as a destination: the buffers, the sea, a village at the end of the world (from the network's dead ends).
+- **The quietest stations**: request stops and the least-used stations by the ORR's footfall (Berney Arms, Dovey Junction), a trail of the most remote places a train still stops.
+- **Great stations**: the termini and stations on the heritage lists, explored on foot (St Pancras, Antwerp Centraal, Milano Centrale).
+- **Viaducts and tunnels**: every great structure on the network from its features, longest, highest and oldest first.
+- **Across every border**: border-hopping journeys, a stamp for each crossing.
+- **Bradshaw's tours**: the routes in Bradshaw's 1860s guides (public domain), ridden as they are now, with Bradshaw's own words about each town.
+- **Ghost stations**: closed stations and abandoned platforms glimpsed from the train (OSM's disused stations), with what they were, and the network through time later.
+
+*Time and weather*
+- **Chase the sunset**: a journey chosen to reach the coast or a viewpoint at sunset, by the sun's position.
+- **Chase the snow**: go where it's snowing today (the world as it is today), or where the season's at its best.
+- **A season slider**: replay a journey you've made in another season and watch the same line change.
+
+*On foot and on water*
+- **National trails**: long-distance paths that cross the railway (Natural England's national trails, OGL), walked from one station to the next.
+- **Towpaths**: walk a canal from one station to another, narrowboats moving beside you.
+- **Interchanges as places**: wander a big interchange's passages, stairs and concourses (King's Cross St Pancras, Châtelet), from their walkable data.
+- **To the buffers**: at a terminus, walk the platform to the train's cab end and the buffer stops.
+
+*Remembering*
+- **What I've seen**: every landmark, viaduct and town passed is noted automatically with its lore, so you can come back to any of them (Go to what you saw).
+
+
 ## Icons (the owner, 30 November 2026)
 
 The owner: "if somewhere has an iconic piece of infrastructure or public transport, like the London double-decker red bus, you have to include it, or a line." Each place's icons go in its pack as `icons` (seen where they'd be, and at least one line to ride), with Wikidata and OSM to help find them (`route=bus` relations, `railway=funicular`, `aerialway`, notable bridges) and a person to choose. A list to start from, to check before each is built:
