@@ -49,6 +49,9 @@ Then "Start near me" (with skeleton-europe and slice-polish) and the supporter l
 
 ## Next
 
+- Pictures from the ride for the listed journey pages and their Open Graph preview: a `tools/pages/pictures.mjs` render step, waiting on pipeline for where it runs (asked 7 December: a deploy step cached by each line's data).
+- "Start near me": waiting on skeleton-europe's planner part; slice-polish owns the button.
+- More journey facts for skeleton lines with little data (the country's pack, the borders crossed), so no loading screen is only tips.
 - Fürth's and Heilbronn's street art: Bavaria's and Baden-Württemberg's extracts aren't on OpenStreetMap France's server.
 
 ## Found
