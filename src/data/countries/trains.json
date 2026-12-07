@@ -363,6 +363,7 @@
     { "re": "ouigo", "livery": "ouigo", "kind": "high-speed" },
     { "re": "intercit[ée]s", "livery": "intercites", "kind": "intercity" },
     { "re": "^TER\\b|^liO$", "livery": "ter" },
+    { "re": "^Transilien$", "kind": "stopping" },
     { "re": "^SNCB|^NMBS", "livery": "sncb" },
     { "re": "^NS\\b|nederlandse spoorwegen", "livery": "ns" },
     { "re": "^RhB$|rh[äa]tische", "livery": "rhb", "kind": "metre" },

@@ -31,9 +31,10 @@ Agreed with slice-polish before building (7 December). The slice a player can fe
 ## Next
 
 0. A journey that goes on (R14), the first slice above, with slice-polish.
-1. Frame seams, stage 2 with junctions: the sim side is in (routeFor `frames`, each rail leg's `frame`, `trip.seams`, `framesOf`); junctions' page swaps the world at each seam. Then seams in long tunnels (stage 4).
-2. Skeleton calls that stand off their mapped platform, once slice-polish lifts the tier-0 skip in test/calls (a line on the through roads past the platforms shows up there).
-3. The station index is 495 KB gzipped and grows about 25 KB a thousand stations: beyond Europe it wants splitting by country for the picker (with the loading's owner).
+1. French regional trains named by their région (TER Occitanie), one source with cities: the régions cut beside the départements, tools/line/regions.mjs `regionAt`, a TER credited to the région holding most of its stops (cities' finding from pages, Narbonne–Avignon read "TER Provence-Alpes-Côte d'Azur").
+2. Frame seams, stage 2 with junctions: the sim side is in (routeFor `frames`, each rail leg's `frame`, `trip.seams`, `framesOf`); junctions' page swaps the world at each seam. Then seams in long tunnels (stage 4).
+3. Skeleton calls that stand off their mapped platform, once slice-polish lifts the tier-0 skip in test/calls (a line on the through roads past the platforms shows up there).
+4. The station index is 495 KB gzipped and grows about 25 KB a thousand stations: beyond Europe it wants splitting by country for the picker (with the loading's owner).
 
 ## Found
 
