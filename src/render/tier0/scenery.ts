@@ -26,7 +26,7 @@ const CLEAR_BUILD = 16, CLEAR_GREEN = 9, CLEAR_STREET = 14;
 const URBAN = 0.14;                   // built-up from here
 
 /** What the scenery reads: the towns, how far a point is from a track (Infinity beyond 40 m), and the style there. */
-export interface SceneryCtx { towns: Town[]; track(x: number, z: number): number; styleAt(x: number, z: number): BuildStyle; /** beside a bus's road or a ferry's course, not a railway */ road?(x: number, z: number): boolean }
+export interface SceneryCtx { towns: Town[]; track(x: number, z: number): number; styleAt(x: number, z: number): BuildStyle; /** beside a bus's road or a ferry's course, not a railway */ road?(x: number, z: number): boolean; /** by an underbridge: a street there passes under the line */ underBridge?(x: number, z: number): boolean }
 
 /** A hash in [0, 1) of up to four integers. */
 function hash(a: number, b: number, c = 0, d = 0): number {
@@ -282,7 +282,7 @@ export function sceneryFor(key: string, ctx: SceneryCtx, real?: RealSquare | nul
     for (let q = 12; q < ds.length - 12; q++) {
       if (ds[q]! > 1.2 || ds[q]! > ds[q - 1]! || ds[q]! > ds[q + 1]! || ds[q - 12]! < 4 || ds[q + 12]! < 4) continue;
       const x = xs[q]!, z = zs[q]!;
-      if (!(x >= X0 && x < X0 + SQ && z >= Z0 && z < Z0 + SQ) || crossings.some(p => Math.hypot(p.x - x, p.z - z) < 15)) continue;
+      if (!(x >= X0 && x < X0 + SQ && z >= Z0 && z < Z0 + SQ) || crossings.some(p => Math.hypot(p.x - x, p.z - z) < 15) || ctx.underBridge?.(x, z)) continue;
       crossings.push({ x, z, rx: dir[q * 2]!, rz: dir[q * 2 + 1]!, w: c.w });
     }
   }
