@@ -45,7 +45,7 @@ export interface Decor {
 
 /** m beyond which a chunk's decals aren't drawn, and the share of the packs' slots kept, by quality: Low is thinner
  *  and nearer (the owner: the extras must never cost a phone its frame rate). */
-const FAR_BY = { high: 340, low: 220 }, KEEP_BY = { high: 1, low: 0.8 };
+const FAR_BY = { high: 340, low: 160 }, KEEP_BY = { high: 1, low: 0.8 };
 /** On the line's own walls (a cutting's, a bridge's, a viaduct's piers) paint is drawn bigger than the packs' size, as
  *  real pieces on rail walls run 5 to 15 m: a piece by this much, a throw-up, a mural and a phrase less. */
 const railScale = (d: Decal) => (d.kind === 'graffiti' ? d.style === 'piece' ? 2.6 : d.style === 'throwup' ? 1.6 : d.style === 'tag' ? 1.3 : 1 : d.kind === 'mural' ? 1.8 : d.kind === 'phrase' ? 1.5 : 1);
@@ -178,7 +178,7 @@ function slopeQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ
     [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]);
 }
 /** m beyond which a shelter's posters aren't drawn. */
-const ADSHEL_FAR = 90;
+const ADSHEL_FAR = 45;
 /** Adshel posters on a bus leg's shelters (src/render/bus.ts records each stop's frame on its group's userData.stops:
  *  x, z, its angle along the road, its foot's height and which side): a lit poster on each shelter's end panel facing the
  *  traffic, the packs' station posters (backlit, glowing at night), one mesh on the stops' group. */
