@@ -21,7 +21,7 @@
 //    node tools/rawstore.mjs size             what raw/ holds, by source
 //    node tools/rawstore.mjs pull <dir>       fetch the store's copies of a data/raw/ folder (dtm, canopy-manchester...)
 //    node tools/rawstore.mjs trim <id> [--dry] a source down to its share (only under raw/<id>/)
-//    node tools/rawstore.mjs bucket            the whole bucket's size (read only), to report as raw/ grows
+//    node tools/rawstore.mjs bucket            the whole bucket's size (read only), reported past 600 MB
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,8 +32,11 @@ export const RAW = join(root, 'data/raw');
 const PREFIX = 'raw/';
 /** The most raw/ may hold, MB (compressed): 400 (the owner, 6 December 2026). Each source keeps its own share within it
  *  (capMB), so none crowds the rest; a share that fills for a source dear to fetch again is raised here (and the
- *  coordinator told), and the whole bucket's size reported as raw/ passes 150, 250 and 350 MB. */
+ *  coordinator told). The whole bucket (built tiles too) is a separate line, the project holding 1 GB across it and
+ *  another app's buckets (the coordinator, 7 December 2026): reported to the coordinator once past REPORT_MB, and raw/
+ *  held where it is past HOLD_MB until they answer. */
 export const BUDGET_MB = Number(process.env.RAW_STORE_BUDGET_MB) || 400;
+export const REPORT_MB = 600, HOLD_MB = 750;
 
 /** The sources mirrored, by their folder under data/raw/ (a name, or a prefix ending in -): the store's id and version
  *  for them, the most raw/ keeps of each (capMB: what's dearest to fetch again gets the most, so one source can't take
@@ -121,10 +124,33 @@ export async function listing() {
 export const usedBy = async id => { let n = 0; for (const [k, v] of await listing()) if (k.startsWith(`${PREFIX}${id}/`)) n += v; return n; };
 /** raw/'s size in bytes. */
 export const used = async () => [...(await listing()).values()].reduce((s, v) => s + v, 0);
+/** The whole bucket's size in bytes and by top folder (read only): looked up once a process and again after every
+ *  20 MB written here, the writes since added to it. */
+async function walkBucket() {
+  const { STORAGE, BUCKET } = await bucket(), k = await key(); let files = 0, bytes = 0; const by = new Map();
+  if (!k) return { files, bytes, by };
+  const walk = async (prefix, top) => {
+    for (let offset = 0; ; offset += 1000) {
+      const r = await fetch(`${STORAGE}/object/list/${BUCKET}`, { method: 'POST', headers: { Authorization: `Bearer ${k}`, apikey: k, 'content-type': 'application/json' }, body: JSON.stringify({ prefix, limit: 1000, offset }) });
+      if (!r.ok) throw new Error(`raw store: listing the bucket: ${r.status}`);
+      const items = await r.json();
+      for (const it of items) { if (it.id === null) await walk(`${prefix}${it.name}/`, top ?? it.name); else { const n = it.metadata?.size ?? 0; files++; bytes += n; by.set(top ?? '(top)', (by.get(top ?? '(top)') ?? 0) + n); } }
+      if (items.length < 1000) break;
+    }
+  };
+  await walk('', null);
+  return { files, bytes, by };
+}
+let whole = null, since = 0;
+export async function bucketBytes() {
+  if (!whole || since > 20 * 1048576) { whole = (await walkBucket()).bytes; since = 0; }
+  return whole + since;
+}
+const held = async () => (await bucketBytes()) >= HOLD_MB * 1048576;
 let writes = Promise.resolve();
 /** Put a file in the store, one write at a time; false when it isn't (no key, too big, or over the budget). */
 /** Whether a source's share (or the budget) is full: nothing more of it is packed or sent. */
-export async function full(s) { return (await usedBy(s.id)) >= s.capMB * 1048576 || (await used()) >= BUDGET_MB * 1048576; }
+export async function full(s) { return (await usedBy(s.id)) >= s.capMB * 1048576 || (await used()) >= BUDGET_MB * 1048576 || await held(); }
 async function upload(rel, bytes, s, k) {
   if (await full(s)) return false;
   const gz = pack(rel, bytes);
@@ -134,11 +160,12 @@ async function upload(rel, bytes, s, k) {
     const all = await listing();
     if (all.has(k)) return true;
     if ((await used()) + gz.length > BUDGET_MB * 1048576) { console.log(`raw store: ${BUDGET_MB} MB budget reached; ${rel} kept locally only`); return false; }
+    if (await held()) { console.log(`raw store: the whole bucket has passed ${HOLD_MB} MB; raw/ held until the coordinator answers; ${rel} kept locally only`); return false; }
     if ((await usedBy(s.id)) + gz.length > s.capMB * 1048576) { console.log(`raw store: ${s.id}'s ${s.capMB} MB reached; ${rel} kept locally only`); return false; }
     const { STORAGE, BUCKET } = await bucket();
     for (let tries = 0; ; tries++) {
       const r = await fetch(`${STORAGE}/object/${BUCKET}/${k}`, { method: 'POST', headers: { Authorization: `Bearer ${sk}`, apikey: sk, 'content-type': 'text/plain', 'x-upsert': 'true', 'cache-control': 'max-age=31536000' }, body: gz }).catch(() => null);
-      if (r?.ok) { all.set(k, gz.length); return true; }
+      if (r?.ok) { all.set(k, gz.length); since += gz.length; return true; }
       // (refused outright, as for a key or type the store won't take: no use asking again)
       if (tries >= 3 || (r && r.status >= 400 && r.status < 500 && r.status !== 429)) { console.log(`raw store: couldn't write ${k}: ${r?.status} ${(await r?.text().catch(() => ''))?.slice(0, 100) ?? ''}`); return false; }
       await new Promise(res => setTimeout(res, 1500 * (tries + 1)));
@@ -212,21 +239,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`raw/ in all: ${all.size} files, ${mb(await used())} of the ${BUDGET_MB} MB budget`);
   } else if (cmd === 'bucket') {
     // the whole bucket's size, read only (the project's storage is 1 GB in all, shared with another app's buckets)
-    const { STORAGE, BUCKET } = await bucket(), k = await key(); let files = 0, bytes = 0; const by = new Map();
-    const walk = async (prefix, top) => {
-      for (let offset = 0; ; offset += 1000) {
-        const r = await fetch(`${STORAGE}/object/list/${BUCKET}`, { method: 'POST', headers: { Authorization: `Bearer ${k}`, apikey: k, 'content-type': 'application/json' }, body: JSON.stringify({ prefix, limit: 1000, offset }) });
-        const items = await r.json();
-        for (const it of items) { if (it.id === null) await walk(`${prefix}${it.name}/`, top ?? it.name); else { const n = it.metadata?.size ?? 0; files++; bytes += n; by.set(top ?? '(top)', (by.get(top ?? '(top)') ?? 0) + n); } }
-        if (items.length < 1000) break;
-      }
-    };
-    await walk('', null);
+    const { BUCKET } = await bucket(), { files, bytes, by } = await walkBucket();
     console.log(`${BUCKET}: ${files} files, ${mb(bytes)}; largest: ${[...by].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, n]) => `${t} ${mb(n)}`).join(', ')}`);
+    if (bytes >= REPORT_MB * 1048576) console.log(`raw store: the whole bucket is past ${REPORT_MB} MB: report it to the coordinator${bytes >= HOLD_MB * 1048576 ? `; past ${HOLD_MB} MB raw/ is held until they answer` : ''}`);
   } else if (cmd === 'seed') {
     // the folders named (all of data/raw/ with none), newest files first (what's in use now), a source passed over
     // once its share is full
-    const dirs = process.argv.slice(3).filter(a => !a.startsWith('--')), all = await listing(), before = await used();
+    const dirs = process.argv.slice(3).filter(a => !a.startsWith('--')), all = await listing();
     let up = 0, skipped = 0, bytes = 0, there = 0, passed = 0; const fullNow = new Set();
     const list = (dirs.length ? dirs.flatMap(d => files(join(RAW, d))) : files(RAW)).map(f => [f, statSync(f).mtimeMs]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
     for (const f of list) {
@@ -237,8 +256,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (await upload(rel, readFileSync(f), sk.source, sk.key)) { up++; bytes += all.get(sk.key) ?? 0; } else skipped++;
     }
     if (!dry) await putAttribution();
-    // (the coordinator asks for the whole bucket's size as raw/ passes each of these)
-    for (const m of [150, 250, 350]) if (before < m * 1048576 && (await used()) >= m * 1048576) console.log(`raw store: raw/ has passed ${m} MB: run node tools/rawstore.mjs bucket and report the whole bucket's size to the coordinator`);
+    // (the coordinator asks to hear once the whole bucket passes REPORT_MB, and raw/ stops growing past HOLD_MB)
+    if (!dry) { whole = null; const b = await bucketBytes(); if (b >= REPORT_MB * 1048576) console.log(`raw store: the whole bucket is ${mb(b)}, past ${REPORT_MB} MB: report it to the coordinator${b >= HOLD_MB * 1048576 ? `; raw/ is held past ${HOLD_MB} MB until they answer` : ''}`); }
     console.log(`raw store: ${dry ? 'would put' : 'put'} ${up} files (${mb(bytes)}), ${there} already there, ${skipped} kept locally only (too big or refused), ${passed} passed over (shares full); raw/ now ${mb(await used())} of ${BUDGET_MB} MB`);
   } else if (cmd === 'trim' && arg) {
     // one source down to its share: only files under raw/<its id>/ are removed, the newest-named kept

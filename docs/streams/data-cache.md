@@ -2,28 +2,27 @@
 
 ## Status
 
-6 December 2026: the shared raw store is in (`tools/rawstore.mjs`, docs/DATA.md, The raw store). A tool's fetch looks in `data/raw/`, then in the store (the bucket `window-seat-tiles`, under `raw/` only), then the source, and saves a fetched file to both, keyed by source, version and tile. Wired into every fetcher that caches in `data/raw/`: the EA LIDAR chunks (terrain, lidar-to-terrain, osm-to-world), DGM1 and LoD2, the canopy map's headers and square cuts, the Overpass answers (bounds, junctions, coast, piers, transit), the main API's boxes and relations, and the extract's square cuts (a session with no extract reads squares another cut). `raw/ATTRIBUTION.txt` is up. Each source has its own share (150 MB in all); after the first seed and the canopy squares' trim to their share (559 files, 31.7 MB, removed with the owner's approval), raw/ holds 18.3 MB.
+7 December 2026: done, standing by. The shared raw store is in (`tools/rawstore.mjs`, docs/DATA.md, The raw store). A tool's fetch looks in `data/raw/`, then in the store (the bucket `window-seat-tiles`, under `raw/` only), then the source, and saves a fetched file to both, keyed by source, version and tile. It keeps only what a source rations or is slow to give: the EA's LIDAR chunks, the Overpass answers (bounds, junctions, coast, piers, transit), the main API's boxes and relations, Bavaria's LoD2. An extract's square cuts, the canopy map and DGM1 pass straight through to their source; the canopy's files once kept were cleared (140 files, 18.4 MB, run by the coordinator). `raw/` holds 109.8 MB in 3,314 files of its 400 MB budget; the whole bucket 384.4 MB, reported past 600 MB and `raw/` held past 750 MB (the project's storage is 1 GB in all).
 
 ## Next
 
-- The retired sources' files (the canopy's headers 8.4 MB and squares 10 MB) want clearing: `node tools/rawstore.mjs trim meta-wri-chm` and `trim meta-wri-chm-squares` (deletes, so run where the owner allows it).
+What I'd do next, if asked:
 
-
-- Every session with a full `data/raw/` runs `node tools/rawstore.mjs seed` once (junctions' Piccadilly height chunks, cities' and Europe's cuts), then `node tools/rawstore.mjs size` to report; the budget goes past 50 MB only after the coordinator has the sizes.
+- Seed the OSM share from every session with boxes (cities first: osm-route, then osm-line), so a new session's line builds read most boxes from the store.
+- Store the two Piccadilly EA chunks junctions lacks (BNG 382000,396000 and 384000,396000) once a polite request gets through.
+- Read the store from the page's own on-device builder (world-on-device) for the Overpass answers and boxes it would otherwise ask the public servers for, with the same keys.
+- Drop the oldest-named files of a share when it fills, so it holds the newest weeks rather than the first.
 
 ## Found
 
-- The store refuses a `~` in a key (InvalidKey, a 400): every extract square cut (`<square>~<tag>.opl`) was refused, and retried, until keys took a `!` instead. A seed now passes over a full source without packing its files, and seeds the newest first, a folder at a time if asked.
+- The store refuses a `~` in a key (InvalidKey, a 400): every extract square cut (`<square>~<tag>.opl`) was refused, and retried, until keys took a `!` instead. A 4xx other than 429 is now passed over and counted, never retried, and a seed passes over a full source without packing its files, the newest first, a folder at a time.
 - One session's OSM boxes are 28 GB (osm-route 4.8 GB, osm-line 23 GB): the OSM share (150 MB) holds the newest, and new fetches go in as they're made.
-
-- The first seed (cities, 6 December) filled the whole 50 MB with the canopy's headers (8.4 MB) and squares (41.6 MB) before any OSM box went in: each source now has its own share (`capMB`, 150 MB in all), the canopy's squares 10 MB.
-
-- The skeleton's country cuts stay out (skeleton-europe, 6 December): 29 countries' points 254 MB, boundaries 1.7 GB, routes 94 MB, the merged routes 565 MB, the extracts 30 GB; only the skeleton's own rebuild reads them, and tools/build-network.mjs fetches a missing extract itself.
-- The two Piccadilly EA chunks junctions lacks (BNG 382000,396000 and 384000,396000) got HTTP 429 from this container too: the first session whose polite request gets through puts them in the store.
-
+- The first seed (cities, 6 December) filled the whole 50 MB with the canopy's headers and squares before any OSM box went in: each source now has its own share (`capMB`).
+- The skeleton's country cuts stay out (skeleton-europe, 6 December): 29 countries' cuts and extracts run to tens of GB, only the skeleton's own rebuild reads them, and tools/build-network.mjs fetches a missing extract itself.
+- The two Piccadilly EA chunks junctions lacks got HTTP 429 from this container too.
 - The bucket takes only `text/plain` and 2 MB a file: the gzipped bytes go up labelled `text/plain` (they come back as they went); settings left alone.
 - A 1 MB float32 height chunk gzips to about 820 KB, but to about 450 KB with its bytes split into four planes first (exactly reversible).
 
 ## Suggestions
 
-- A daily `node tools/rawstore.mjs size` in the digest, so the store's growth is seen.
+- A daily `node tools/rawstore.mjs size` and `bucket` in the digest, so the store's and the bucket's growth are seen.
