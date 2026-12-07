@@ -39,7 +39,7 @@ export function buildLineside(ctx: LineCtx): THREE.Group {
     const p = ctx.mainPath.at(s), [l, r] = ctx.formation(s), y = ctx.railY(p.x, p.z) - 0.4;
     for (const o of [l - 2.2, r + 2.2]) {
       const x = p.x - p.dz * o, z = p.z + p.dx * o; if (onPlatform(x, z, 0.5)) continue;
-      const k = ctx.chunk(x, z); let concrete = troughs.get(k); if (!concrete) { concrete = new Builder(); troughs.set(k, concrete); }
+      const k = ctx.block(x, z); let concrete = troughs.get(k); if (!concrete) { concrete = new Builder(); troughs.set(k, concrete); }
       concrete.box(x, y, z, p.dx, p.dz, 9.9, 0.26, 0.42);
       concrete.box(x, y + 0.14, z, p.dx, p.dz, 9.9, 0.03, 0.46);   // its lid, a shade proud
     }
