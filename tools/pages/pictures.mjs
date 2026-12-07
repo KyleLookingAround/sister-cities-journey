@@ -3,7 +3,7 @@
 // most to say about it, else the longest viaduct, else halfway), rendered by the built game, seed 1, Low quality, no
 // HUD. Run after the build (the deploy runs it; pipeline's workflow caches --cache):
 //
-//    node tools/pages/pictures.mjs [--out dist] [--cache build/pictures] [--only <journey id>] [--max <n>] [--budget 12m]
+//    node tools/pages/pictures.mjs [--out dist] [--cache build/pictures] [--only <journey id>] [--max <n>] [--budget 12m] [--shard i/n]
 //
 // Each picture is kept in the cache under its line's data hash (the corridor's file and this tool's version), so a
 // line that hasn't changed isn't rendered again, each written there as it's made. Past --budget it stops rendering (a render's
@@ -15,7 +15,10 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 
-const VERSION = 3, W = 1200, H = 630, TIMEOUT = 75000, GIVE_UP = 3;
+// the Outside view alongside the train at 70 m: the train, the land and the sky (from above it was all ground; nearer,
+// the lineside trees fill it); PICTURE_PRESET and PICTURE_DIST to try others
+const VIEW = { preset: process.env.PICTURE_PRESET ?? 'alongside', dist: +(process.env.PICTURE_DIST ?? 70) };
+const VERSION = 4, W = 1200, H = 630, TIMEOUT = 75000, GIVE_UP = 3;
 const root = join(import.meta.dirname, '../..'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const dist = join(root, opt('out', 'dist')), cache = join(root, opt('cache', 'build/pictures')), only = opt('only'), max = +opt('max', 1e9);
 // --budget 12m (or 600s): stop rendering in time to place what's made, well before the step's own limit
@@ -38,7 +41,9 @@ function target(j) {
   // km of either end, nor within 400 m of a stop, where the platform's fence would stand in front of it)
   const score = s => { const d = s.detail ?? {}; return (typeof d.height === 'number' ? Math.min(6, d.height / 8) : 0) + (d.arches ? 3 : 0) + (d.tower ? 2 : 0) + (d.skyline ? 2 : 0) + (d.built ? 1 : 0) + (d.material ? 1 : 0); };
   const nearStop = km => j.stops.some(st => st.km !== null && Math.abs(st.km - km) < 0.4);
-  const marks = j.sights.filter(s => s.kind === 'landmark' && s.side && s.km > 1 && s.km < j.distanceKm - 1 && !nearStop(s.km)).sort((a, b) => score(b) - score(a) || a.km - b.km);
+  // (and further along counts: journeys from one station share its first sights, so each looks at its own part of the line)
+  const start = Math.min(3, j.distanceKm * 0.15), along = s => score(s) + 3 * (s.km / j.distanceKm);
+  const marks = j.sights.filter(s => s.kind === 'landmark' && s.side && s.km > start && s.km < j.distanceKm - 1 && !nearStop(s.km)).sort((a, b) => along(b) - along(a) || a.km - b.km);
   const best = marks[0];
   if (best) return { km: best.km, side: best.side, alt: `The view from the train on the ${best.side} as it passes ${best.name}, ${best.km} km from ${j.from.name}` };
   const v = [...(j.structures ?? [])].filter(s => s.kind === 'viaduct').sort((a, b) => b.length - a.length)[0];
@@ -46,8 +51,13 @@ function target(j) {
   return { km: j.distanceKm / 2, side: 'left', alt: `The view from the train halfway from ${j.from.name} to ${j.to.name}` };
 }
 
-const fresh = jobs.filter(x => !existsSync(x.file)), todo = fresh.slice(0, max);
-console.log(`pictures: ${jobs.length} listed journeys, ${jobs.length - fresh.length} cached, ${todo.length} to render`);
+// --shard i/n: the ith of n shares of the journeys, by their order (a stable split, so n runs at once each render their
+// own and together all; each still skips what's cached)
+const shard = (m => (m ? [+m[1], +m[2]] : null))(/^(\d+)\/(\d+)$/.exec(opt('shard', '') ?? ''));
+jobs.sort((a, b) => a.slug.localeCompare(b.slug));
+const mine = shard ? jobs.filter((_, i) => i % shard[1] === shard[0] - 1) : jobs;
+const fresh = mine.filter(x => !existsSync(x.file)), todo = fresh.slice(0, max);
+console.log(`pictures: ${jobs.length} listed journeys${shard ? `, shard ${shard[0]}/${shard[1]} has ${mine.length}` : ''}, ${mine.length - fresh.length} cached, ${todo.length} to render`);
 let made = 0, failed = 0;
 if (todo.length) {
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.bin': 'application/octet-stream' };
@@ -97,13 +107,13 @@ async function render(ctx, url, x, stage) {
   stage.at = 'waiting for the journey to be ready'; Object.defineProperty(stage, 'at', { get: () => `waiting for the journey to be ready${errs.length ? ` (${errs.slice(0, 2).join('; ')})` : ''}`, configurable: true });
   await page.waitForSelector('html[data-sim="ready"]', { timeout: TIMEOUT });
   Object.defineProperty(stage, 'at', { value: 'jumping to the sight', writable: true, configurable: true });
-  await page.evaluate(({ km, side }) => {
+  await page.evaluate(({ km, side, view }) => {
     const j = window.__journey, s = window.__view.strip; j.begin(false); j.pause(true);
     const at = s.range()[0] + km * 1000;
     j.jumpTo(s.timeAt(at));
-    // the Outside view from above the train, its side towards the sight (clear of cuttings and platform fences)
-    j.outside(true, 'high', 120);
-  }, x.target);
+    // the Outside view (alongside, 70 m), clear of cuttings and platform fences
+    j.outside(true, view.preset, view.dist);
+  }, { ...x.target, view: VIEW });
   const ready = Date.now() - t0;
   stage.at = `waiting for the world round the camera (ready after ${Math.round(ready / 1000)} s)`;
   // the world round the camera: its tile count steady over a few looks, but never past a deadline (a slow machine's
