@@ -4,7 +4,7 @@ What Window Seat is building, in priority order. The owner decides what moves up
 
 ## This week (7 December 2026)
 
-- **Now**, in order: the default journey made perfect both ways (R1, slice-polish), a soundscape you'd leave on (R4, the owner's ask, sound), what looks wrong fixed everywhere (R2, each area), the Daily journey checked the day before (R3, coordinator).
+- **Now**, in order: the default journey made perfect both ways (R1, slice-polish), a soundscape you'd leave on (R4, the owner's ask, sound), what looks wrong fixed everywhere (R2, each area), the Daily journey checked the day before (R3, data-cache).
 - **Just landed**: Europe's skeleton at 29 countries; the sea on ten coastal lines; trees and hedges by rule everywhere; gates, gardens by era, local stone; the first steps of the seams (R5) and of the world on the device (R11); the owner's open questions answered except funding and marketing.
 - **Waiting on the owner**: questions 20 to 23 (funding and marketing, on hold), and a licence (question 28) before contributions open.
 
@@ -70,7 +70,7 @@ In order of value; each card names the area that owns it.
 ### R3. The Daily journey, checked the day before
 
 - **Why**: the Daily journey is where most players meet; it should be right when they ride it.
-- **Owner**: coordinator, with review-tools.
+- **Owner**: data-cache (the pipeline), after its five pipeline jobs.
 - **Status**: not started.
 - **Next**: pick tomorrow's journey a day ahead, build and fetch its lines, and review its golden view and strip.
 - **Done when**: each day's journey has a passing golden view from the day before, and past Daily journeys are listed on the page and in the journal.
@@ -141,7 +141,7 @@ Also here: Brussels-Midi off the Channel line at Lille, and Eurostar as a 16-car
 ### R9. Story mode
 
 - **Why**: the owner, 5 December 2026: "to the ideas add story mode. a set of stories based off of novels but on the trains and other forms of transport. murder mysteries, anything."
-- **Owner**: none yet (a new stream when it starts).
+- **Owner**: unowned until Now (the coordinator starts a stream for it then).
 - **Status**: not started. Questions 12 to 15 and 24 to 27 are answered: family-friendly, written, no dialogue choices, one-offs first, portable by tags, structure plus clue and knowledge checks.
 - **Next**: the story pack format and its validator.
 - **Then**: a ten-minute original mystery on Stockport to Piccadilly as the pilot (the Story choice on the start screen, the cast in the crowd, beats by chainage, clues in the journal, endings); then the Caledonian Sleeper.
