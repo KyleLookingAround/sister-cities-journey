@@ -17,6 +17,9 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**Tier-0 stations from the data (7 December).** Skeleton-europe's platforms import landed (mapped outlines, buildings, canopies, sheds for 29,510 skeleton stations), drawn by stations.ts as built stations are; the tier-0 world leaves out the map's copy of a mapped station building (aa4a6ecb). Golden views `tier0-larisa-station` and `tier0-aveiro-station`.
+
+
 **Loch Eil's hills cut off (7 December, fixed; found by junctions and area review).** The far ground reaches about 10 km from the line, but stage A had narrowed the far zoom's heights to 4.5 km: beyond, the ground fell to the flat rule's level, so across a loch the hills ended in vertical edges (and the golden reference accepted with stage B kept it, my miss). Now the far zoom is fetched within 10 km and counts as near for a stretch's readiness: three more tiles at the Hope Valley's moment (2.8 MB, 2.6 times built; Dawlish 3.1 MB, 2.1 times), golden `tier0-loch-eil-*` back to the round-19 look.
 
 
@@ -75,9 +78,8 @@ With Mapterhorn refused, all of the Hope Valley's tiles came from AWS, it settle
 
 In order (the record is accepted; stages A and B are done):
 1. Stage C: the reader is in (src/render/device/fine.ts); waiting on junctions' per-line flag and hook, then the Hope Valley's fine terrain from it behind the flag (`fine: 'device'` in tiles.json, read in setTiles: junctions builds the terrain.ts hook to the record's contract), the Hope Valley first; its golden views "same" or "slight" against its own references, and the gate's half (b): no more bytes than built, per kilometre over a whole journey from a cold cache.
-2. Stations on tier 0 once skeleton-europe's platform data lands: check Mallow, Larisa, Aveiro, Filisur and Chiavari, golden views of two.
-3. Stage D: retire the Hope Valley's `terrain/fine/`, then Exeter to Plymouth's, by the same proof.
-4. Stage E: the detail pack (with data-cache's raw store), then F.
+2. Stage D: retire the Hope Valley's `terrain/fine/`, then Exeter to Plymouth's, by the same proof.
+3. Stage E: the detail pack (with data-cache's raw store), then F.
 
 ## Process
 
