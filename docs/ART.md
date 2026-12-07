@@ -115,7 +115,7 @@ façades darken towards their feet.
 | Hauts-de-France, Paris | continental | neutral | big arable fields, ploughland in winter |
 | Occitanie | Mediterranean | warm (0.6), harder sun, hazier | vines on pale soil, burnt grass in summer, terracotta |
 | Franconia, Württemberg | continental | slightly warm | arable and orchards, straw in a frosty winter |
-| Graubünden | Alpine | slightly cool, clear air, deep shadows | hay meadow, dormant after frosts, spruce |
+| Graubünden | Alpine | slightly cool, clear air, deep shadows | hay meadow, dormant after frosts, spruce; the valleys' climate from an 800 m floor (`climate.json` `floor`), trees bare sooner higher up |
 
 ## Budgets
 

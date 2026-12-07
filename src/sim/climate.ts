@@ -4,7 +4,8 @@
 // the wind. A point takes a blend of the anchors, each weighted 1 / (1 + (d / reach)^6): its own region's almost whole,
 // the next one's coming in towards the border, so the weather changes smoothly along a journey, and anywhere far from
 // every anchor a blend of the nearest. The seasons are read between their middle months (January, April, July,
-// October). Then moved to the point's height by rule: the air cools 6.5 °C a kilometre up, so the frost comes more often
+// October). Then moved to the point's height by rule (from the height an anchor's temperatures are for: a mountain
+// cell's valley floor, not its mean height): the air cools 6.5 °C a kilometre up, so the frost comes more often
 // and more of the wet days are snow (a quarter more for each degree colder). Pure.
 import climateJson from '../data/climate.json';
 
@@ -19,7 +20,11 @@ export interface MonthClimate extends SeasonClimate {
   /** The height (m) the figures are for. */
   height: number;
 }
-interface Anchor { name: string; at: [number, number]; km: number; height: number; seasons: Record<Season, SeasonClimate>; note?: string }
+interface Anchor { name: string; at: [number, number]; km: number; height: number;
+  /** The height its temperatures are really for, where that isn't its cell's mean height: a mountain cell's figures are
+   *  its valleys' (the cell's mean height is the peaks' and the valleys' together), so they're moved from the valley
+   *  floor, not the mean, and a valley town isn't made warmer than its own measured normals. */
+  floor?: number; seasons: Record<Season, SeasonClimate>; note?: string }
 const T = climateJson as unknown as { anchors: Record<string, Anchor>; kinds: Record<WeatherKind, KindLook> };
 const ANCHORS = Object.values(T.anchors);
 export const KIND_LOOKS = T.kinds;
@@ -59,8 +64,9 @@ export function climateAt(lat: number, lon: number, month: number, height?: numb
     anchorMonth(a, month, one); total += w;
     for (const k of KINDS) sum.kinds[k] += one.kinds[k] * w;
     // temperatures to sea level, so anchors at different heights blend fairly
-    sum.high += (one.high + a.height * LAPSE) * w; sum.low += (one.low + a.height * LAPSE) * w;
-    sum.frost += one.frost * w; sum.snow += one.snow * w; sum.wind += one.wind * w; sum.height += a.height * w;
+    const at = a.floor ?? a.height;
+    sum.high += (one.high + at * LAPSE) * w; sum.low += (one.low + at * LAPSE) * w;
+    sum.frost += one.frost * w; sum.snow += one.snow * w; sum.wind += one.wind * w; sum.height += at * w;
   }
   for (const k of KINDS) sum.kinds[k] /= total;
   const ref = sum.height / total, h = height ?? ref, cool = (h - ref) * LAPSE;
