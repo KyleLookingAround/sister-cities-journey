@@ -52,6 +52,16 @@ Costs are on the shared project: Realtime messages, function calls, rows. Today 
 
 Alongside, no change for players: halve the seated message rate to what the design says (find the duplicate sends to the car and the departure), and verified names (the server relaying presence) only if strangers come back; with 1 to 4 the game could return as friends only, by link, with strangers left off, which removes that risk and most of the load.
 
+## What was made and removed on the live backend (7 December 2026)
+
+For the safety proof, the live check and the two-page ride, all through the game's own doors:
+
+- **Made**: throwaway game accounts through the `twin-towns-signup` function, every one named `tt_check_…`: `tt_check_safety` (twice, for `tools/online-safety.mjs`), `tt_check_a` and `tt_check_b` (the online check's own, three runs), `tt_check_ride_a` and `tt_check_ride_b` (the ride, two runs). Each is one auth user (and its identity), one row in `twin_towns.players`, and while riding a row in `twin_towns.whereabouts` and a few in `twin_towns.find_attempts`; ten rows in `twin_towns.signup_attempts` (salted hashes; the function clears them after a day). Four test reports through `twin-towns-report` (each marked `test` in its moment), one with a 506-byte test picture in the bucket's `reports/`.
+- **Removed**: the accounts by the online check's own statement, `delete from auth.users where email like 'tt\_check\_%@players.twin-towns.invalid' and raw_app_meta_data->>'app' = 'twin-towns'` (the Management API's query), whose foreign keys take the players, whereabouts and find rows with them; the four test reports (`delete from twin_towns.reports where ctx->>'test' = 'true'`), every row of `twin_towns.report_attempts` (all mine: the table was minutes old) and the one test picture through the Storage API.
+- **Left**: 0 `tt_check_` accounts, players or whereabouts rows; 0 reports; 0 pictures under `reports/`; the ten sign-up attempt rows until they lapse; the two game accounts that were there before, untouched. `tools/online-safety.mjs` said "all safe" before the change, after it, and after the last removal.
+- **From now**: rides use a stand-in or the fewest accounts possible, and nothing is deleted on that project without telling the coordinator first (deleting there is the owner's call). The online check's live part (`ONLINE_CHECK=1`) makes and deletes its two accounts by design; it isn't run in CI.
+- One thing to know: the Management API's REST settings (`/postgrest`), which I read once to confirm the exposed schemas, also returns the project's signing secret, so it passed through this session's output. It wasn't used, kept or written anywhere. Read the exposed schemas another way in future.
+
 ## Next
 
 1. Wait for the coordinator's and the owner's word on the proposal; build 1 and 2 first if agreed.
