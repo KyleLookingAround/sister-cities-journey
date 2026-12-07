@@ -145,3 +145,41 @@ test('packs: chimes and birds by country and tags, the most specific winning', (
   assert.ok(birdsOf('gb', 'coast', false).includes('gull'));
   assert.ok(!birdsOf('gb', 'urban', false).includes('pigeon') && birdsOf('gb', 'urban', true).includes('pigeon'));
 });
+
+test('Calm, the default mix: nothing grating, softer, few small sounds, near silence at rest', () => {
+  const calm = (o: Partial<Listen>) => mixFor({ ...base, mode: 'calm', ...o }), full = (o: Partial<Listen>) => mixFor({ ...base, mode: 'full', ...o });
+  for (const o of [{ speed: 30 }, { speed: 9, curve: 1 / 200 }, { place: 'canopy' as const, rain: 1 }, { place: 'concourse' as const }, { speed: 40, unit: 'tilt' as const, curve: 1 / 1500 }]) {
+    const c = calm(o), f = full(o);
+    assert.equal(c.air, 0, 'no air hiss'); assert.equal(c.squeal, 0, 'no flange squeal'); assert.equal(c.pa, 0, 'no PA hum');
+    assert.equal(c.rainHiss, 0, 'no rain hiss'); assert.equal(c.tilt, 0, 'no tilt hum');
+    assert.equal(c.rates.rattles, 0); assert.equal(c.rates.clicks, 0); assert.equal(c.rates.pages, 0);
+    assert.ok(c.roar <= f.roar && c.murmur <= f.murmur && c.level < f.level, 'softer than Full');
+    const sum = (m: typeof c) => Object.values(m.rates).reduce((a, b) => a + b, 0);
+    assert.ok(sum(c) <= sum(f) * 0.5, `small sounds ${sum(c).toFixed(1)} a minute against ${sum(f).toFixed(1)}`);
+    assert.ok(c.trainCut <= 1300 && c.rainCut <= 1200, 'and darker');
+  }
+  // standing still in the carriage with the doors shut: only the air conditioning's soft rush and a little talk
+  const still = calm({});
+  assert.equal(still.rumble + still.roar + still.air + still.motor, 0);
+  assert.ok(still.hvac <= 0.02 && still.murmur <= 0.04, `near silence: hvac ${still.hvac}, murmur ${still.murmur}`);
+  assert.equal(mixFor({ ...base }).air, full({}).air, 'no mode given is Full');
+});
+
+test('Full: nothing grating either (no PA hum, squeal and hiss capped, rattles and clicks rare)', () => {
+  const f = (o: Partial<Listen>) => mixFor({ ...base, mode: 'full', ...o });
+  assert.equal(f({ place: 'canopy' }).pa, 0, 'no PA hum');
+  assert.ok(f({ speed: 9, curve: 1 / 200 }).squeal <= 0.004, 'squeal capped');
+  assert.ok(f({ place: 'platform', rain: 1 }).rainHiss <= 0.02, 'rain hiss low');
+  assert.ok(f({ speed: 40 }).rates.rattles <= 6, 'a few rattles a minute at most');
+  assert.ok(f({ place: 'concourse' }).rates.clicks <= 0.5, 'clicks rare');
+});
+
+test('Speaker: the lows a phone can\'t play turned down and cut, the mids left; Headphones the whole mix', () => {
+  for (const o of [{ speed: 30 }, { speed: 20, line: 'viaduct' as const }, { unit: 'diesel' as const, speed: 6, accel: 0.8 }]) {
+    const sp = mixFor({ ...base, ...o, output: 'speaker' }), hp = mixFor({ ...base, ...o, output: 'headphones' });
+    assert.ok(sp.outHP >= 120 && hp.outHP <= 30, `cut ${sp.outHP} Hz on a speaker, open (${hp.outHP}) on headphones`);
+    assert.ok(sp.rumble <= hp.rumble * 0.3 && sp.hollow <= hp.hollow * 0.4 && sp.diesel <= hp.diesel * 0.5, 'the lows well down');
+    assert.equal(sp.roar, hp.roar, 'the roll of the wheels kept');
+  }
+  assert.equal(mixFor({ ...base }).outHP, 20, 'no output given is Headphones');
+});
