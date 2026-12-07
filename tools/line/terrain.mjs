@@ -22,9 +22,9 @@
 // (within 20 m of it, the same railway), that level, so a shared station has one.
 //
 //    node tools/line/terrain.mjs --line <id> --region <id> [--source ea|copernicus] [--fresh] [--fill mapterhorn]
-// --fill mapterhorn: an EA chunk neither in data/raw/dtm/ nor the raw store is read from Mapterhorn's tiles instead
-// (tools/line/mapterhorn.mjs: in England the same EA LIDAR DTM; a handful of tiles a run), not from the EA's service,
-// and the base's note says which chunks
+// Where the EA's service refuses (a 429 after its retries), the rest of the run reads Mapterhorn instead
+// (tools/line/mapterhorn.mjs: in England the same EA LIDAR DTM); --fill mapterhorn does so from the start, for an EA
+// chunk neither in data/raw/dtm/ nor the raw store. The base's note says which chunks
 import { rawGet } from '../rawstore.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -154,16 +154,20 @@ if (source === 'ea' || source === 'mixed') {
   // every 32 m in 16 km chunks for the far ground; only the chunks the tiles need, a few at once
   const KINDS = { fine: [500, 1], mid: [2000, 4], coarse: [4000, 8], far: [16000, 32] };
   const rasters = { fine: [], mid: [], coarse: [], far: [] }, rawDir = join(root, 'data/raw/dtm'); mkdirSync(rawDir, { recursive: true });
+  let eaRefused = false, usedMapterhorn = 0;
   const load = async (kind, e0, n0) => {
     const [size, res] = KINDS[kind], name = `${kind}-${e0}-${n0}${kind !== 'fine' ? `-${size}-${res}` : ''}.f32`, w = size / res;
     // (data/raw/dtm/, else the shared raw store, else the WCS: tools/rawstore.mjs)
-    let b = await rawGet(`dtm/${name}`, fillFrom === 'mapterhorn' ? null : async () => { const d = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); process.stdout.write('.'); await sleep(300); return Buffer.from(d.buffer); }, { fresh });
-    if (!b) {
-      // (--fill mapterhorn: kept apart, in data/raw/dtm-mapterhorn/, never as the EA's own chunk)
-      const { mapterhornGrid } = await import('./mapterhorn.mjs');
-      b = await rawGet(`dtm-mapterhorn/${name}`, async () => { const d = await mapterhornGrid(e0, n0, e0 + size, n0 + size, w, w); process.stdout.write('m'); return Buffer.from(d.buffer); });
-      filled.push(`${kind} ${e0},${n0}`);
-    }
+    // where the EA's service refuses (429 after its retries), the same box from Mapterhorn (tools/line/mapterhorn.mjs: the
+    // same LIDAR in England, within 0.1 m RMS), kept apart in data/raw/dtm-mapterhorn/ so it's never taken for the EA's;
+    // once refused, the rest of the run goes there without asking the EA again
+    const fromMapterhorn = async () => { const mh = await import('./mapterhorn.mjs'); const lat = mh.fromBNG(e0 + size / 2, n0 + size / 2)[0];
+      return rawGet(`dtm-mapterhorn/${name}`, async () => { const d = await mh.mhGrid(e0, n0, e0 + size, n0 + size, w, w, mh.zoomFor(res, lat)); process.stdout.write('m'); return Buffer.from(d.buffer); }, { fresh }); };
+    let b = await rawGet(`dtm/${name}`, eaRefused || fillFrom === 'mapterhorn' ? null : async () => {
+      try { const d = await eaGrid(e0, n0, e0 + size, n0 + size, w, w); process.stdout.write('.'); await sleep(300); return Buffer.from(d.buffer); }
+      catch (err) { if (!/429/.test(err.message)) throw err; if (!eaRefused) console.log(`\n  the EA refuses (${err.message}): the rest from Mapterhorn`); eaRefused = true; return null; }
+    }, { fresh });
+    if (!b) { b = await fromMapterhorn(); usedMapterhorn++; filled.push(`${kind} ${e0},${n0}`); }
     const data = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
     rasters[kind].push({ e0, n0, size, res, w, data });
   };
@@ -182,7 +186,7 @@ if (source === 'ea' || source === 'mixed') {
   const jobs = Object.entries(want).flatMap(([kind, set]) => [...set].sort().map(k => [kind, ...k.split(',').map(Number)]));
   console.log(`the EA LIDAR: ${jobs.length} chunks (${Object.entries(want).map(([k, v]) => `${v.size} ${k}`).join(', ')})`);
   for (let k = 0; k < jobs.length; k += AT_ONCE) await Promise.all(jobs.slice(k, k + AT_ONCE).map(([kind, e, n]) => load(kind, e, n)));
-  if (filled.length) { await (await import('./mapterhorn.mjs')).done(); console.log(`\n${filled.length} chunks from Mapterhorn: ${filled.join('; ')}`); }
+  if (usedMapterhorn) console.log(`\n${usedMapterhorn} of ${jobs.length} chunks from Mapterhorn, where the EA refused`);
   dtm = (E, N, kinds) => {
     for (const kind of kinds) for (const r of rasters[kind]) {
       if (E < r.e0 || E >= r.e0 + r.size || N <= r.n0 || N > r.n0 + r.size) continue;
@@ -198,9 +202,11 @@ if (source === 'ea' || source === 'mixed') {
       const [x, z] = line.at(Math.min(s, f.to)); if (!inEA(x, z)) continue; const [E, N] = toBNG(...toLatLon(x, z)); keys.add(`${Math.floor(E / C) * C},${Math.floor(N / C) * C}`); }
     for (const k of keys) {
       const [e0, n0] = k.split(',').map(Number);
-      // (with --fill, a chunk the EA won't serve now is left out: the rail level then runs straight across the viaduct
-      // between its ends, as where the LIDAR has no surface; Mapterhorn has no surface model to fill it)
-      const b = await rawGet(`dsm/fine-${e0}-${n0}.f32`, fillFrom === 'mapterhorn' ? null : async () => { const d = await eaGrid(e0, n0, e0 + C, n0 + C, C, C, 'dsm'); process.stdout.write('s'); await sleep(300); return Buffer.from(d.buffer); }, { fresh });
+      // (Mapterhorn has no surface model: where the EA refuses, the deck goes without, as off the LIDAR)
+      const b = await rawGet(`dsm/fine-${e0}-${n0}.f32`, eaRefused || fillFrom === 'mapterhorn' ? null : async () => {
+        try { const d = await eaGrid(e0, n0, e0 + C, n0 + C, C, C, 'dsm'); process.stdout.write('s'); await sleep(300); return Buffer.from(d.buffer); }
+        catch (err) { if (!/429/.test(err.message)) throw err; eaRefused = true; return null; }
+      }, { fresh });
       if (!b) { filled.push(`no surface ${e0},${n0}`); continue; }
       const data = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
       got.set(k, data);
@@ -469,7 +475,7 @@ const credit = source === 'bayern' ? 'From the Bayerische Vermessungsverwaltung\
   : source === 'ea' ? 'From the Environment Agency LIDAR Composite DTM 1 m (Open Government Licence). Contains Environment Agency information © Environment Agency and/or database right.'
   : 'From Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), a 30 m surface model: the rail level its lower envelope along the track, and the formation within 12 m of every track at the rail level less 0.6 m, eased back to the model by 30 m, by rule.';
 const fromM = filled.filter(f => !f.startsWith('no surface')), noSurface = filled.filter(f => f.startsWith('no surface'));
-const fillNote = (fromM.length ? ` ${fromM.length} of the EA's chunks (${fromM.join('; ')}) read from Mapterhorn (mapterhorn.com, zoom 15): in England the same Environment Agency LIDAR Composite DTM 1 m, Open Government Licence.` : '')
+const fillNote = (fromM.length ? ` ${fromM.length} of the EA's chunks (${fromM.join('; ')}) read from Mapterhorn (mapterhorn.com; tools/line/mapterhorn.mjs): in England the same Environment Agency LIDAR Composite DTM 1 m, Open Government Licence.` : '')
   + (noSurface.length ? ` The LIDAR's surface model not read for ${noSurface.length} chunks along the viaducts (${noSurface.map(f => f.slice(11)).join('; ')}): the rail level there runs straight between each viaduct's ends.` : '');
 const out = {
   note: `${credit}${fillNote} By tools/line/terrain.mjs for the line ${lineId}, in the region ${regionId}'s frame: heights in decimetres above the datum (Ordnance Datum, or the EGM2008 geoid for Copernicus), in metres from the origin (x east, z south); the rail level in centimetres.`,
