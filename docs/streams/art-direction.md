@@ -54,3 +54,28 @@ In order; the top one is under way.
   rather than from memory.
 - A per-region saturation and contrast grade would need a custom tone map with uniforms in every material; the light
   (sun, shadow, warmth, haze) carries the colour script for now at no cost.
+
+## Process
+
+1. **Golden views drift with everyone's merges, so a change is hard to see.** After merging the coordinator branch,
+   `node tools/golden.mjs --quick` showed five views changed (rev-picc-platform 66, albula-landwasser-along 30) that were
+   others' work, not mine; each time I opened them to rule them out, and accepted only my own. Proposal: `golden.mjs
+   --base <ref>` builds and renders the base ref too (a worktree under `build/`) and compares the branch with that
+   instead of with `tools/golden/`, so only the branch's own changes show; and the Land round's full Check accepts the
+   references that changed on the coordinator branch, so they stay current. Saves a triage pass and a re-render per
+   look change (about ten minutes and a few image reads each). Cost: a second build per run (about 15 s) and twice the
+   render time with `--base`.
+2. **A test file was overwritten by another stream's test of the same name.** `test/land.test.ts` (the land rule's tests)
+   was replaced by the landing workflow's tests (9f86b905); nothing failed, the tests were simply gone until I noticed
+   (restored as `test/landcover.test.ts`). Proposal: name a test after what it covers (`test/sim-land.test.ts`,
+   `test/tools-land.test.ts`), and have `tools/rules.mjs` refuse a commit that replaces most of an existing test file
+   whose opening comment names a different module. Saves silent loss of coverage. Cost: a rename pass over `test/`.
+3. **One-off views need golden.json edited by hand.** To see Paris's yard by day I added a temporary entry to
+   `tools/golden.json` and put it back; two of my first tries at a Dawlish view came out black (the train in Parson's
+   Tunnel) and from the wrong side. Proposal: `node tools/golden.mjs --view '<json>'` (or `--at lat,lon --when midday
+   --camera high`) renders one view without touching the file, and the report flags a frame that is nearly all black or
+   one colour as broken. Saves a file edit and a wasted render per look. Cost: small, in `tools/golden.mjs`.
+
+What I'd want the repository map to answer: who owns a path and which session to message; which golden views show a
+region, a token (`--map-*`) or a pack (so a colour change knows which references to look at); which check groups and
+tests cover a file.
