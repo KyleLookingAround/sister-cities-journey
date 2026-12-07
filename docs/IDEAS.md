@@ -963,7 +963,7 @@ The owner: "everything should be a reference if we can't use the real thing. In 
 - **Then and now**: an old photograph or historic map beside today's view on famous lines (openly licensed only; the NLS's maps need their licence checked).
 - **A calendar of Daily journeys** in the journal: a stamp for each day ridden, the line's name under it; a record to look back on, not a target.
 
-## From what landed on 7 December
+## From what landed on 7 December (afternoon and evening)
 
 Each tied to what it builds on.
 
@@ -977,6 +977,14 @@ Each tied to what it builds on.
 - **A postcard from the ride** (R19, the journal). Builds on the pages' pictures from the ride. The same frame, made for your own journey, kept in the journal on the device; no sharing unless you choose.
 - **Région colours and voices** (packs). Builds on French trains named by région. The région becomes a tag, so a TER's livery, its station signs and the announcement's voice come from a regional pack. The same works for Länder, Spanish communities and Italian regions.
 - **People at the lights** (R8). Builds on the passenger's tram waiting at street lights. While it stands, people cross in front and cars wait on the cross street, so the stop feels like a city's and not a timer's.
+- **A report becomes a golden view** (*suggested*, R16, R2). Builds on Report a problem, which saves the place and the moment. When a stream marks a report fixed, the tool writes that moment as a golden view, so the same fault can't come back unseen. Players' reports then grow the regression set where people actually look.
+- **The sun's side** (*suggested*, R19, the ticket, R3). Builds on each journey's heading and longest run, now worked out. From the heading along each stretch and the sim's hour comes which side the sun is on. That gives:
+  - "sit on the right for the shade" on the pages and the ticket
+  - golden-hour Daily journeys facing the low sun
+  - glare in the window on the right side.
+- **Ride with me on the Daily journey** (R17, R3). Builds on Ride with me's link. The day's journey gets its own "ride together" link that anyone can send, so the Daily journey becomes a shared one without strangers or accounts.
+- **Seasons by place** (R8). Builds on the mild south greening after the autumn rains. Leaf-out, blossom, leaf fall and the green-up come from a phenology rule by latitude, height and climate (the same Copernicus and climate data), not one calendar for Europe.
+- **Storage freed, more lines** (R7). Builds on fine terrain made on the device for three lines. Each line moved off hosted terrain frees megabytes in the 1 GB, and the coverage page shows what that buys: the next lines in the ranking that now fit.
 - **Quiet hours by the clock** (R4). Builds on ears that adapt. The mix follows the time of day: late trains hushed, the morning rush busier. The time comes from the sim's clock, so the same seed sounds the same.
 
 ## A soundscape you'd leave on (the owner, 7 December 2026: "improve the soundscape, it's currently just kind of annoying to have on")
