@@ -30,7 +30,7 @@ for (const cc of ccs) {
     mkdirSync(join(raw, 'pbf'), { recursive: true });
     console.log(`${cc}: fetching ${url}`);
     // (a country whose extract can't be fetched fails alone: the others go on)
-    try { execFileSync('curl', ['-s', '-f', '-L', '--retry', '4', '-o', `${ext}.part`, url], { stdio: 'inherit' }); renameSync(`${ext}.part`, ext); }
+    try { execFileSync('curl', ['-s', '-f', '-L', '--retry', '6', '--retry-delay', '30', '--retry-all-errors', '--connect-timeout', '30', '-o', `${ext}.part`, url], { stdio: 'inherit' }); renameSync(`${ext}.part`, ext); }
     catch (e) { console.error(`${cc}: ${url} could not be fetched (curl ${e.status})`); rmSync(`${ext}.part`, { force: true }); process.exitCode = 1; continue; }
   }
   const rail = cutRail(cc, ext, dir, true), mb = f => (statSync(f).size / 1e6).toFixed(1);

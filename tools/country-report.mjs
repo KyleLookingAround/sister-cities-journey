@@ -75,7 +75,7 @@ for (const cc of want) {
   const files = (dir, base) => existsSync(join(sk, dir)) ? readdirSync(join(sk, dir)).filter(f => regs.has(f.replace(/\.json$/, '')) || regs.has(f.replace(/-\d+\.json$/, ''))).map(f => join(sk, dir, f)) : [];
   const bytes = fsz(join(sk, 'lines', `${cc}.json`)) + fsz(join(sk, 'places', `${cc}.json`)) + [...files('regions'), ...files('platforms')].reduce((a, f) => a + fsz(f), 0);
   const checks = {
-    stations: { value: n, pass: n >= MARKS.stations },
+    stations: { value: n || (existsSync(join(root, 'data/raw/skeleton', cc.toLowerCase(), 'rail.pbf')) ? 0 : 'cut failed'), pass: n >= MARKS.stations },
     served: { value: +served.toFixed(3), pass: served >= MARKS.served },
     platforms: { value: +platforms.toFixed(3), pass: platforms >= MARKS.platforms },
     operators: { value: +fromOsm.toFixed(3), pass: true },
