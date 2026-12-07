@@ -21,6 +21,7 @@
 // coordinator branch and every quarter of an hour, so nothing ready waits for an unrelated Check to end.
 //   node tools/land.mjs run <branch> <sha> <conclusion>   what the Land workflow runs after a Check
 //   node tools/land.mjs sweep                             step 2 then step 1 for whatever is ready
+//   node tools/land.mjs nightly                           start a Check of every group on the coordinator's branch
 //   --dry-run: say what would be done, push and start nothing (safe to run in a session)
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -50,10 +51,10 @@ function say(line) {
 }
 const fetch = (...refs) => git('fetch', '-q', 'origin', ...refs.map(r => `+refs/heads/${r}:refs/remotes/origin/${r}`));
 const head = b => tryGit('rev-parse', '--verify', `refs/remotes/origin/${b}`);
-function dispatch(workflow, ref) {
+function dispatch(workflow, ref, inputs = {}) {
   if (DRY) return say(`(dry run) would start ${workflow} on ${ref}`);
   if (process.env.LAND_NO_DISPATCH) return;   // (the tests: no GitHub to start anything on)
-  gh('api', '-X', 'POST', `repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-f', `ref=${ref}`);
+  gh('api', '-X', 'POST', `repos/${REPO}/actions/workflows/${workflow}/dispatches`, '-f', `ref=${ref}`, ...Object.entries(inputs).flatMap(([k, v]) => ['-f', `inputs[${k}]=${v}`]));
 }
 
 /** Step 1 for one branch (a round of one): its green head, merged onto the coordinator's head. Returns true if it landed. */
@@ -102,9 +103,14 @@ const fullGreen = sha => checkRuns(sha).some(r => r.head_branch === COORDINATOR 
  *  run `self` (RUN_ID: the run that started this Land from its own last job, so still going while it reports, its
  *  verdict already given). */
 export const pickRunning = (runs, base, self = '') => runs.find(r => r.head_sha === base && r.status !== 'completed' && String(r.id) !== String(self)) ?? null;
+/** What holds a round: a Check still going on the coordinator's head, and only when that head is a landing round's
+ *  (`Land …`): a commit pushed by hand there (docs, a fix) never holds landings, so pushes can't keep resetting the
+ *  wait (7 December: six hand pushes held every landing for three hours), and as only a round starts a round's run, a
+ *  branch ready now waits at most for the run in flight, never for a newer one behind it. */
+export const holding = (runs, base, subject, self = '') => /^Land /.test(subject) ? pickRunning(runs, base, self) : null;
 function fullRunning(base) {
   const runs = JSON.parse(gh('api', `repos/${REPO}/actions/workflows/check.yml/runs?branch=${COORDINATOR}&per_page=30`)).workflow_runs;
-  return pickRunning(runs, base, process.env.RUN_ID);
+  return holding(runs, base, git('log', '-1', '--format=%s', base), process.env.RUN_ID);
 }
 
 /** One landing round onto the coordinator's head `base`: each [name, sha] in turn (each already green), merged onto
@@ -128,8 +134,10 @@ export function landRound(base, list) {
   try { git('push', '-q', 'origin', `${cur}:refs/heads/${COORDINATOR}`); }
   catch (e) { say(`not landed (${landed.map(l => l[0]).join(', ')}): ${COORDINATOR} moved while merging; the next Land run retries (${String(e.stderr || e.message).split('\n')[0]})`); return []; }
   for (const [n, sha, m] of landed) say(`LANDED ${n} ${short(sha)} into ${COORDINATOR} as ${short(m)} at ${now()}`);
-  say(`${landed.length === 1 ? 'Its' : `One for all ${landed.length}: their`} full Check starts now on ${short(cur)}; main follows when that's green`);
+  say(`${landed.length === 1 ? 'Its' : `One for all ${landed.length}: their`} full Check starts now on ${short(cur)} (the groups the changes since main can break); main follows when that's green`);
   dispatch('check.yml', COORDINATOR);
+  // (the round's push starts no workflow by itself: the golden views on the coordinator's branch are started here)
+  dispatch('golden.yml', COORDINATOR);
   return landed.map(l => l[0]);
 }
 
@@ -178,6 +186,13 @@ export function redRound(sha, conclusion = 'failure', run = process.env.RUN_ID) 
     const failed = run ? failedGroups(run) : [];
     const changes = line.map(([c, s]) => { const m = s.match(/^Land (\S+) \((\w+)\)$/); return { name: m ? `${m[1]} ${m[2]}` : `${short(c)} "${s.slice(0, 60)}" (pushed by hand)`, files: git('diff', '--name-only', `${c}^1`, c).split('\n').filter(Boolean) }; });
     const sus = suspects(failed, changes);
+    // the nightly run (every group): what failed there that the rounds' own runs let through, and the landings since the
+    // night before that could have done it, so the group's Covers line can be made to catch it
+    if (process.env.FULL === 'true' && failed.length) {
+      const day = git('log', '--first-parent', '--since=26 hours ago', '--format=%H %s', sha).split('\n').filter(Boolean).map(l => [l.slice(0, 40), l.slice(41)]);
+      const recent = day.map(([c, s2]) => ({ name: (s2.match(/^Land (\S+ \(\w+\))$/) ?? [, `${short(c)} (pushed by hand)`])[1], files: git('diff', '--name-only', `${c}^1`, c).split('\n').filter(f => f && !/^docs\/|\.md$/.test(f)) })).filter(c => c.files.length);
+      return `RED nightly full Check on ${COORDINATOR} ${short(sha)}: main stays at ${short(main)}. Failed: ${failed.join(', ')}. ${recent.length ? `A round's run didn't pick ${failed.length > 1 ? 'these groups' : 'that group'}, so ${failed.map(g => `tools/checks/${g}.mjs`).join(', ')} should cover a file one of these changed: ${recent.slice(0, 8).map(c => `${c.name}: ${c.files.slice(0, 4).join(' ')}${c.files.length > 4 ? ' …' : ''}`).join('; ')}. Tell the group's owner.` : 'Nothing but docs landed in the last day: a flaky check, or the world it reads changed.'}`;
+    }
     if (failed.length) blame = ` Failed: ${failed.join(', ')}. ${sus.length ? `Most likely ${sus[0].name} (its changes reach ${sus[0].hits.join(', ')}${sus[0].broad ? ', through the harness or the build' : ''})${sus.length > 1 ? `; then ${sus.slice(1, 4).map(x => `${x.name} (${x.hits.join(', ')})`).join('; ')}` : ''}.` : 'None of the changes since main reaches those groups by their Covers lines: a flaky check, or one whose Covers line misses a file.'}`;
   } catch (e) { blame = ` (couldn't read which groups failed: ${String(e.message).split('\n')[0]})`; }
   return `RED full Check (${conclusion}) on ${COORDINATOR} ${short(sha)}: main stays at ${short(main)}. Landed since then: ${lands.length ? lands.join(', ') : 'nothing by Land (pushed by hand)'}.${blame}`;
@@ -218,5 +233,6 @@ if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url))
     // a stream branch lands in the sweep, with any others ready (and not while a full Check runs on the coordinator)
     sweep();
   } else if (mode === 'sweep') sweep();
-  else { console.log('usage: node tools/land.mjs run <branch> <sha> <conclusion> | sweep  [--dry-run]'); process.exit(2); }
+  else if (mode === 'nightly') { say(`nightly: every group on ${COORDINATOR}'s head`); dispatch('check.yml', COORDINATOR, { full: 'true' }); sweep(); }
+  else { console.log('usage: node tools/land.mjs run <branch> <sha> <conclusion> | sweep | nightly  [--dry-run]'); process.exit(2); }
 }

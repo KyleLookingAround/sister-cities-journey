@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -126,4 +126,45 @@ test('a red full Check names the change most likely to have done it', async () =
     assert.deepEqual(suspects(['build'], changes).map((x: any) => x.name).sort(), ['stream/camera 2222222', 'stream/harness 3333333', 'stream/sound 4444444'], 'a failed build is reached by any code change');
     assert.deepEqual(suspects([], changes), [], 'nothing failed, nobody named');
   } finally { delete process.env.LAND_NO_DISPATCH; }
+});
+
+test('this morning replayed: hand pushes to the coordinator branch never starve the landings', async () => {
+  // 05:07 a round landed (d6d3514) and its full Check ran; then six small pushes by hand (8037acf one line of
+  // public/sw.js, five of docs), each starting a Check on the new head. Landings were held whenever a Check ran on the
+  // head, so each push reset the wait and nothing landed for three hours; main fell behind a green commit too.
+  const tmp = mkdtempSync(join(tmpdir(), 'land-')), origin = join(tmp, 'origin.git'), work = join(tmp, 'work');
+  const git = (cwd: string, ...a: string[]) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const here = process.cwd();
+  try {
+    git(tmp, 'init', '-q', '--bare', '-b', 'main', origin);
+    git(tmp, 'clone', '-q', origin, work);
+    git(work, 'config', 'user.name', 'test'); git(work, 'config', 'user.email', 'test@example.com'); git(work, 'config', 'commit.gpgsign', 'false');
+    const commit = (file: string, msg = file) => { mkdirSync(dirname(join(work, file)), { recursive: true }); writeFileSync(join(work, file), msg); git(work, 'add', file); git(work, 'commit', '-qm', msg); return git(work, 'rev-parse', 'HEAD'); };
+    const base = commit('base');
+    git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/main', `HEAD:refs/heads/${C}`);
+    git(work, 'checkout', '-qb', 's'); const s = commit('src/s.ts'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/stream/art-direction');
+    process.chdir(work); process.env.LAND_NO_DISPATCH = '1';
+    const land = await import(join(root, 'tools/land.mjs'));
+    const plan = await import(join(root, 'tools/check-plan.mjs'));
+    // the round lands, and while its run is going, it holds
+    assert.equal(land.landStream('stream/art-direction', s, { checked: true }), true);
+    git(work, 'fetch', '-q', 'origin'); git(work, 'checkout', '-q', `origin/${C}`);
+    const round = git(work, 'rev-parse', 'HEAD'), subject = (c: string) => git(work, 'log', '-1', '--format=%s', c);
+    const runs = [{ id: 1, head_sha: round, status: 'in_progress' }];
+    assert.ok(land.holding(runs, round, subject(round)), 'a round\'s own run holds the next round');
+    // six pushes by hand, each with its Check going on the new head
+    const pushes = ['public/sw.js', 'docs/OWNERS.md', 'docs/COORDINATOR.md', 'docs/STREAM-BRIEF.md', 'docs/streams/x.md', 'docs/ROADMAP.md'].map((f, i) => {
+      const c = commit(f, `hand push ${i + 1}`); git(work, 'push', '-q', 'origin', `HEAD:refs/heads/${C}`); runs.push({ id: 2 + i, head_sha: c, status: 'in_progress' }); return c;
+    });
+    for (const c of pushes) assert.equal(land.holding(runs, c, subject(c)), null, `a hand push (${subject(c)}) holds nothing, whatever runs on it`);
+    // so a branch green meanwhile lands on top of the last one at once
+    git(work, 'checkout', '-q', '-b', 't', pushes.at(-1)!); const t = commit('src/t.ts'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/stream/trams');
+    assert.equal(land.landStream('stream/trams', t, { checked: true }), true, 'a green branch lands while the hand pushes\' Checks run');
+    // and the docs pushes cost no browser group: the round's run checks only what changed since main
+    assert.deepEqual([...plan.groupsFor(['docs/OWNERS.md', 'docs/streams/x.md'])], [], 'docs alone: no browser group');
+    assert.ok(plan.groupsFor(['public/sw.js'])!.size > 0, 'a line of the service worker: its groups');
+    // main follows a green first-parent commit, even with newer runs going behind it
+    assert.equal(land.landMain(pushes[3], { checked: true }), true, 'main takes a green hand push');
+    assert.equal(git(work, 'rev-parse', 'origin/main'), pushes[3]);
+  } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
 });

@@ -19,7 +19,7 @@ export const groups = readdirSync(join(root, 'tools/checks')).filter(f => f.ends
 // the shards drift out of balance. A group not listed counts as UNLISTED minutes (a new group is often a heavy one, and
 // one counted light can sink a shard: roads did) until its measured minutes are added.
 // (the most of the full runs on 7 December 2026)
-export const MINUTES = { aboard: 2.4, camera: 18.6, chain: 4.3, coverage: 1.1, crossing: 0.7, crowd: 0.8, europe: 8.7, fetch: 4, junctions: 1.3, layout: 8.8, 'layout-chrome': 3.2, 'layout-portrait': 4.4, life: 3, loading: 1.2, long: 10.6, menus: 4.7, online: 0.7, pages: 0.2, perf: 12.5, 'perf-desktop': 21.7, picker: 8.3, ride: 3.1, roads: 13.4, rules: 0.1, seams: 7.4, slice: 6.7, sound: 0.7, start: 4, stream: 16.6, tier0: 5, transit: 6.5, 'walk-in': 1.7, whatsnew: 3.3 };
+export const MINUTES = { aboard: 2.4, camera: 18.6, chain: 4.3, coverage: 1.1, crossing: 0.7, crowd: 0.8, europe: 8.7, fetch: 4, junctions: 1.3, layout: 8.8, 'layout-chrome': 3.2, 'layout-portrait': 4.4, life: 3, loading: 1.2, long: 10.6, menus: 4.7, online: 0.7, pages: 0.2, perf: 12.5, 'perf-desktop': 21.7, picker: 8.3, report: 1.3, ride: 3.1, roads: 13.4, rules: 0.1, seams: 7.4, slice: 6.7, sound: 0.7, start: 4, stream: 16.6, tier0: 5, transit: 6.5, 'walk-in': 1.7, whatsnew: 3.3 };
 export const UNLISTED = 8;
 export const minutes = g => MINUTES[g] ?? UNLISTED;
 

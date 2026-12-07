@@ -7,13 +7,19 @@ name: Check
 # perf numbers and the machine's speed (the checks stretch their timeouts by it, tools/check.mjs calibrate).
 # On a stream branch only the groups its changes since the coordinator's branch can break run (each group's Covers:
 # line; perf, perf-desktop, ride, slice and start always; none for docs alone), in as few jobs as they need; on the
-# coordinator's branch, and on any branch run by hand, every group. A stream branch gets a warning from `fresh` when it's
+# coordinator's branch the groups its changes since main can break (the coordinator, 7 December 2026), and every group
+# when the harness or the build changed, by hand with `full`, and nightly (Land starts that run with `full`). A stream branch gets a warning from `fresh` when it's
 # more than a few commits that touch src/ behind the coordinator's branch. A green run on a stream branch lands by itself
 # when it merges cleanly onto the coordinator's branch (.github/workflows/land.yml, docs/STREAM-BRIEF.md).
 on:
   push:
     branches: ['stream/**', 'ccr-6f60bd2f-tyh2n9']
   workflow_dispatch:
+    inputs:
+      full:
+        description: Every group, whatever changed (on the coordinator's branch a run checks only what changed since main)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -74,13 +80,18 @@ jobs:
           node-version: 22
       - id: plan
         run: |
-          since=""
+          since=""; max=""
           if [ "${{ github.event_name }}" = push ] && [[ "$GITHUB_REF" == refs/heads/stream/* ]]; then
+            # a stream push: what its changes since it last met the coordinator's branch can break, in at most 8 shards
             git fetch -q --filter=blob:none origin "$COORDINATOR"
+            since=$(git merge-base HEAD FETCH_HEAD || true); max="--max 8"
+          elif [ "$GITHUB_REF" = "refs/heads/$COORDINATOR" ] && [ "${{ inputs.full }}" != true ]; then
+            # the coordinator's branch: what the changes since main can break (docs alone: no browser group), so a run
+            # green here covers everything main lacks; every group nightly, on demand, and when the harness changed
+            git fetch -q --filter=blob:none origin main
             since=$(git merge-base HEAD FETCH_HEAD || true)
           fi
-          # (a stream push in at most 8 shards, so the stream branches' runs leave each other room; a full run in up to 20)
-          node tools/check-plan.mjs ${since:+--changed $since --max 8} 2> plan.txt >> "$GITHUB_OUTPUT"
+          node tools/check-plan.mjs ${since:+--changed $since} $max 2> plan.txt >> "$GITHUB_OUTPUT"
           cat plan.txt
           { echo "### Plan"; echo; cat plan.txt; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -221,6 +232,6 @@ jobs:
           RESULT: ${{ needs.summary.result }}
         run: |
           gh api -X POST "repos/${{ github.repository }}/actions/workflows/land.yml/dispatches" -f ref=main \
-            -f "inputs[branch]=$COORDINATOR" -f "inputs[sha]=${{ github.sha }}" -f "inputs[conclusion]=$RESULT" -f "inputs[run]=${{ github.run_id }}" \
+            -f "inputs[branch]=$COORDINATOR" -f "inputs[sha]=${{ github.sha }}" -f "inputs[conclusion]=$RESULT" -f "inputs[run]=${{ github.run_id }}" -f "inputs[full]=${{ inputs.full || false }}" \
           || gh api -X POST "repos/${{ github.repository }}/actions/workflows/land.yml/dispatches" -f ref=main
           echo "Land started for $COORDINATOR ${{ github.sha }} ($RESULT)" >> "$GITHUB_STEP_SUMMARY"

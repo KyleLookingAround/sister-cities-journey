@@ -39,10 +39,16 @@ on:
         description: That Check run's id (still finishing while Land starts)
         required: false
         default: ''
+      full:
+        description: Whether that Check ran every group (the nightly run)
+        required: false
+        default: 'false'
   push:
     branches: [ccr-6f60bd2f-tyh2n9]
   schedule:
     - cron: '7,22,37,52 * * * *'
+    # nightly: every group on the coordinator's branch (a round's own run checks only what changed since main)
+    - cron: '23 3 * * *'
 
 permissions:
   contents: write
@@ -74,11 +80,14 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha || inputs.sha }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion || inputs.conclusion }}
           RUN_ID: ${{ inputs.run }}
+          FULL: ${{ inputs.full }}
+          CRON: ${{ github.event.schedule }}
           EVENT: ${{ github.event_name }}
         run: |
           echo "### Land ($EVENT)" >> "$GITHUB_STEP_SUMMARY"
           # (a push to the coordinator branch: a moment for its own Check run to appear, so the sweep holds for it)
           if [ "$EVENT" = push ]; then sleep 20; fi
+          if [ "$CRON" = '23 3 * * *' ]; then node tools/land.mjs nightly; exit 0; fi
           if [ -n "$BRANCH" ] && [ -n "$SHA" ] && [ -n "$CONCLUSION" ]; then
             node tools/land.mjs run "$BRANCH" "$SHA" "$CONCLUSION"
           else

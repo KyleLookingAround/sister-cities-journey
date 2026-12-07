@@ -4,6 +4,7 @@
 // game's page colours (src/ui/styles/tokens.css), with:
 //   - what reached main since --since (yesterday by default): the commits on --ref (origin/main, else main), merges left
 //     out, grouped by the part of the game they touch most, and the What's new lines (src/data/whats-new/) since then
+//   - players' reports, new since the last digest (tools/reports.mjs)
 //   - the journey and station pages' count from the last build (build/pages-report.json)
 //   - the checks that were flaky since then, worst first (tools/flakes.mjs)
 //   - the golden views (tools/golden.mjs) whose references were taken again on main since then, before and after, from
@@ -115,6 +116,11 @@ const questions = itemsOf(sectionOf(roadmap, /open questions/i) ?? '');
 let flaky = [];
 try { flaky = (await import('./flakes.mjs')).flakes(since); } catch { /* no gh here */ }
 
+// ---- players' reports ("Report a problem", tools/reports.mjs, the online stream's): new ones, or null where the backend
+// can't be reached from here, said so ----
+let reports;
+try { reports = await (await import('./reports.mjs')).digestHtml(); } catch { reports = undefined; }
+
 // ---- the journey and station pages' quality, from the last build's count (tools/pages/build.mjs, build/pages-report.json) ----
 let pages = null;
 try {
@@ -150,6 +156,8 @@ details summary{cursor:pointer;color:var(--soft);font-size:var(--text-sm)} .h{co
 ${whatsNew.length ? `<section><h2>New for players</h2><ul class="new">${whatsNew.flatMap(e => e.items).map(i => `<li>${md(i)}</li>`).join('')}</ul></section>` : ''}
 
 <section><h2>What changed</h2>${commits.length ? areaOrder.map(a => { const cs = byArea.get(a); return `<h3>${a}<span class="count">${cs.length}</span></h3><ul>${cs.slice(0, 12).map(c => `<li>${md(c.subject)}</li>`).join('')}</ul>${cs.length > 12 ? `<details><summary>and ${cs.length - 12} more</summary><ul>${cs.slice(12).map(c => `<li>${md(c.subject)}</li>`).join('')}</ul></details>` : ''}`; }).join('') : '<p class="soft">Nothing reached main.</p>'}</section>
+
+${reports === undefined ? '' : `<section><h2>Players' reports${reports ? ` <span class="count">${(reports.match(/<li\b/g) ?? []).length}</span>` : ''}</h2>${reports ?? '<p class="soft">Reports not read here (no access to where they are kept).</p>'}</section>`}
 
 ${retaken.length || run?.shown.length ? `<section><h2>How it looks</h2>
 ${retaken.length ? `<p class="soft">Views whose reference was taken again on main (an intended change), before and after.</p>${retaken.map(v => `<h3>${esc(v.title)}</h3>${pair(v.before, v.after, 'After')}`).join('')}` : ''}

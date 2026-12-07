@@ -3,11 +3,13 @@ name: Golden views
 # The review tools (docs/REVIEW-TOOLS.md): renders the golden views (tools/golden.json) of a branch, compares them with
 # the references in tools/golden/, adds coarse contact sheets of any line whose data or world tiles the branch changes
 # against the coordinator's branch, and uploads build/golden/ as the golden-report artifact (open its index.html).
-# Never blocks: a changed view isn't a failure, it's for the coordinator and the stream to look at. The quick set on a
-# stream branch, every view on the coordinator's branch and by hand.
+# Never blocks: a changed view isn't a failure, it's for the coordinator and the stream to look at. Every view on the
+# coordinator's branch after a change that can alter the page, and by hand on any branch (quick or all); not on every
+# stream push (the coordinator, 7 December 2026: each held a runner, and a stream that touches the look runs
+# tools/golden.mjs locally, as the stream brief says).
 on:
   push:
-    branches: ['stream/**', 'ccr-6f60bd2f-tyh2n9']
+    branches: ['ccr-6f60bd2f-tyh2n9']
     paths:
       - 'src/**'
       - 'index.html'
