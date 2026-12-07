@@ -970,6 +970,9 @@ export class BuildingsLayer {
       // a field the map says the use of (vineyard, orchard, meadow) is that; any other by the region's and the month's rule
       const paint = field ? fieldPaint(land, grass, h1, h2, MAPPED_FIELD[c.cls]) : null;
       g.fillStyle = paint ? paint.fill : colour; g.fill();
+      // a lake's or a river's shallows (docs/ART.md, Water): a band a few metres in from its edge in the water's key two
+      // levels greener (the shader keeps it water, paler by how far off the key), clipped to the water
+      if (c.cls === 'a') { g.save(); g.clip(); g.strokeStyle = C.colours.shallowLake!; g.lineWidth = 7; g.stroke(); g.restore(); trace(c.pts); g.closePath(); }
       // grass, scrub and woods a shade lighter or darker one from the next (wetter, drier, shadier)
       if (c.cls === 'p' || c.cls === 's' || c.cls === 'w' || c.cls === 'g' || c.cls === 'H') { g.fillStyle = h1 < 0.5 ? `rgba(0,0,0,${((0.5 - h1) * 0.2).toFixed(3)})` : `rgba(255,250,210,${((h1 - 0.5) * 0.14).toFixed(3)})`; g.fill(); }
       if (field || c.cls === 'p' || c.cls === 'h') {
@@ -1234,6 +1237,8 @@ if (gWater > 0.01) {
     V: hex(mapColor('soil-dry', '#a48d6c')), O: hex(mapColor('cover-park', '#5b7e44')), M: hex(mapColor('field-meadow', '#7f8a4e')), H: hex(mapColor('moor-heather', '#6a5650')),
     shore: hex(mapColor('cover-shore', '#5a5444')),
     shallow: (() => { const w = mapColor('cover-water', '#3c5464'), r = Math.round(w.clone().convertLinearToSRGB().r * 255) + 2, gg = Math.round(w.clone().convertLinearToSRGB().g * 255) + 5, b = Math.round(w.clone().convertLinearToSRGB().b * 255) + 2; return `rgb(${r},${gg},${b})`; })(),
+    // (a lake's and a river's: the key only two levels greener, so their shallows are a hint, not the sea's pale band)
+    shallowLake: (() => { const w = mapColor('cover-water', '#3c5464').clone().convertLinearToSRGB(); return `rgb(${Math.round(w.r * 255)},${Math.round(w.g * 255) + 2},${Math.round(w.b * 255)})`; })(),
     foam: hex(mapColor('foam', '#e6ecec')),
     hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
     u: hex(mapColor('cover-water', '#3c5464')), n: hex(mapColor('cover-sand', '#c2b28a')), stone: hex(mapColor('cover-seawall', '#a39c8c')), rock: hex(mapColor('cover-rock', '#77705f')),

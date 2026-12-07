@@ -18,7 +18,7 @@ and houses' windows leaning by their form (terraces sashes, semis casements; can
 the gardens' `eraOf`, packed into the façade seed until that lands, then called directly).
 
 Stage 4 (this branch): local stone by pack (`build.stone`): South Devon's red cliffs, cuttings and sand; golden
-`dawlish-red-cliffs` added.
+`dawlish-red-cliffs` added. Lakes' and rivers' shallows, a faint band inside every mapped water.
 
 ## Next
 
