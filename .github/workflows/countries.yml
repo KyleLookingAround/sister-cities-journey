@@ -93,13 +93,17 @@ jobs:
     needs: [plan, cut]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 160
     permissions:
       contents: write
       actions: write
     steps:
+      # (the coordinator's branch, wherever the run was started from: the skeleton built by the tools it lands beside)
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with: { fetch-depth: 0, ref: ccr-6f60bd2f-tyh2n9 }
+      # (swap, so a spike in the build's memory is slow rather than the job killed with no report)
+      - timeout-minutes: 3
+        run: sudo fallocate -l 12G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - timeout-minutes: 10
@@ -134,6 +138,7 @@ jobs:
           git config user.name KyleLookingAround
           git config user.email KyleMck10@hotmail.com
           cp -r src/data/network/skeleton "$RUNNER_TEMP/skeleton"
+          # (everything else the build wrote, coverage.json and the like, is thrown away on purpose)
           git checkout -- . && git clean -fdq src/data/network/skeleton
           git fetch origin ccr-6f60bd2f-tyh2n9
           git checkout -B stream/skeleton-world origin/ccr-6f60bd2f-tyh2n9
