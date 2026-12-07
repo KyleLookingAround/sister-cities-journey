@@ -13,7 +13,6 @@
 1. Temple Meads' curved shed (above); rebuild Paddington to Bristol's world squares with the EA's surface model once it answers.
 2. Import tools/line/sheds.mjs into core.mjs when it lands; rebuild the London to Paris tiles once junctions skips the shed outlines.
 3. Stone (Stoke to Rugeley), the one corridor on KNOWN: an OSM layout question, not a rule.
-4. Rebuild Béziers to Agde once the région cut is here (Found).
 5. Score the next batch by the hosted-build rule below and send it to the coordinator before it spends storage.
 
 ## Which lines get a hosted build, once the world is drawn on the device (7 December 2026)
@@ -44,7 +43,7 @@ The backbone from Manchester; the London lines by Stoke and the Trent Valley; th
 
 ## Found
 
-- **Béziers to Agde's regional trains read "TER Provence-Alpes-Côte d'Azur"** (pages, 7 December 2026): faithful to OSM, whose relations 4684541 and 4684542 (TER 86966, Narbonne and Portbou to Avignon-Centre) and 11792137 (TER 876433, Avignon-Centre to Narbonne) carry network=TER Provence-Alpes-Côte d'Azur; a possible fix upstream, not ours to make. Done by rule (7 December 2026): core.mjs's opOf names a French regional train the TER of the région holding most of its stops (terName; each relation's stop nodes from the map API, placed by skeleton-europe's tools/line/regions.mjs), the skeleton the same; test/ter.test.ts holds those three relations' stops. Béziers to Agde is rebuilt with it once the région cut is in this session (it's cut from France's extract, which this container hasn't room for).
+- **Béziers to Agde's regional trains read "TER Provence-Alpes-Côte d'Azur"** (pages, 7 December 2026): faithful to OSM, whose relations 4684541 and 4684542 (TER 86966, Narbonne and Portbou to Avignon-Centre) and 11792137 (TER 876433, Avignon-Centre to Narbonne) carry network=TER Provence-Alpes-Côte d'Azur; a possible fix upstream, not ours to make. Done by rule (7 December 2026): core.mjs's opOf names a French regional train the TER of the région holding most of its stops (terName; each relation's stop nodes from the map API, placed by skeleton-europe's tools/line/regions.mjs), the skeleton the same; test/ter.test.ts holds those three relations' stops. Béziers to Agde is rebuilt with it (the régions' small copy from the shared raw store): all 73 trains' stops in Occitanie, its regional trains TER Occitanie. The rebuild also found two faults in kindOf: a TER over 150 km became a long-distance train (SNCF Voyageurs), and a Renfe-SNCF train tagged highspeed=yes, network TGV Europe, a regional one; a TER now stays regional however far it runs, and highspeed=yes, a TGV network or service=international count.
 
 - **British regions credited no terrain** (7 December 2026): a region's credits stand in for the page's own (src/main.ts), and London's, the South West's and Scotland's held only the canopy's, so their lines named neither the EA's LIDAR (England) nor Copernicus (Scotland), nor NaPTAN. Put right in network.json, and tools/build-line.mjs now gives a British region its terrain's credit by where its stations are, keeping what was added since.
 

@@ -22,6 +22,8 @@
 //    node tools/rawstore.mjs pull <dir>       fetch the store's copies of a data/raw/ folder (dtm, canopy-manchester...)
 //    node tools/rawstore.mjs trim <id> [--dry] a source down to its share (only under raw/<id>/)
 //    node tools/rawstore.mjs bucket            the whole bucket's size (read only), reported past 600 MB
+//    node tools/rawstore.mjs forecast          its size, the last 7 days' growth and the days to 750 MB (raw/ full, lines at that rate)
+//    node tools/rawstore.mjs shrink            what could go first if it nears the line, largest first (a proposal)
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,20 +32,24 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const RAW = join(root, 'data/raw');
 const PREFIX = 'raw/';
-/** The most raw/ may hold, MB (compressed): 400 (the owner, 6 December 2026). Each source keeps its own share within it
+/** The most raw/ may hold, MB (compressed): 300 (the coordinator, 7 December 2026, down from the owner's 400 as the bucket
+ *  neared its line; held at 251 MB, as seeded, until the line sets' budget is agreed). Each source keeps its own share within it
  *  (capMB), so none crowds the rest; a share that fills for a source dear to fetch again is raised here (and the
  *  coordinator told). The whole bucket (built tiles too) is a separate line, the project holding 1 GB across it and
  *  another app's buckets (the coordinator, 7 December 2026): reported to the coordinator once past REPORT_MB, and raw/
  *  held where it is past HOLD_MB until they answer. */
-export const BUDGET_MB = Number(process.env.RAW_STORE_BUDGET_MB) || 400;
+export const BUDGET_MB = Number(process.env.RAW_STORE_BUDGET_MB) || 300;
 export const REPORT_MB = 600, HOLD_MB = 750;
+/** `seed` puts nothing more in once raw/ holds this much (the coordinator, 7 December 2026: held as seeded until the line
+ *  sets' budget is agreed); a fetch saving what it fetched still goes in, within the shares. */
+export const SEED_HOLD_MB = Number(process.env.RAW_STORE_SEED_HOLD_MB) || 255;
 
 /** The sources mirrored, by their folder under data/raw/ (a name, or a prefix ending in -): the store's id and version
  *  for them, the most raw/ keeps of each (capMB: what's dearest to fetch again gets the most, so one source can't take
  *  the whole budget: the EA's chunks, which the service rations, and OSM's boxes, relations and cuts, which its API
  *  does), the largest file kept (KB gzipped), the licence that lets them be passed on and the credit it asks for. */
 export const SOURCES = [
-  { dir: 'dtm', id: 'ea-lidar-dtm-1m', version: '1', capMB: 100, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DTM 1 m.' },
+  { dir: 'dtm', id: 'ea-lidar-dtm-1m', version: '1', capMB: 55, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DTM 1 m.' },
   { dir: 'dsm', id: 'ea-lidar-dsm-1m', version: '1', capMB: 20, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (first return).' },
   { dir: 'dsm-last', id: 'ea-lidar-dsm-last-1m', version: '1', capMB: 5, maxKB: 1500, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Contains Environment Agency information © Environment Agency and/or database right. LIDAR Composite DSM 1 m (last return).' },
   { dir: 'bayern-lod2', id: 'bayern-lod2', version: '1', capMB: 5, maxKB: 600, licence: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', credit: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (LoD2 buildings), as read by tools/line/lod2.mjs.' },
@@ -52,6 +58,7 @@ export const SOURCES = [
   { dir: 'coast-', id: 'osm-overpass-coast', version: '1', capMB: 3, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for the coastline, beaches and sea walls, as fetched by tools/line/junctions.mjs.' },
   { dir: 'piers-', id: 'osm-overpass-piers', version: '1', capMB: 2, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for piers, as fetched by tools/line/junctions.mjs.' },
   { dir: 'transit', id: 'osm-overpass-transit', version: '1', capMB: 5, maxKB: 1900, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Overpass answers for tram and metro routes, as fetched by tools/build-transit.mjs.' },
+  { dir: 'regions', id: 'osm-regions', version: '1', capMB: 5, maxKB: 1900, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). Administrative boundaries at one level, simplified to 50 m, cut from the country extracts by tools/line/regions.mjs (for a session with no extract).' },
   { dir: 'osm', id: 'osm-manchester', version: '1', capMB: 10, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes round Stockport and Manchester.' },
   { dir: 'mapterhorn-terrarium', id: 'mapterhorn-terrarium', version: '1', capMB: 15, maxKB: 1200, licence: 'Open Government Licence v3.0', url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', credit: 'Mapterhorn (mapterhorn.com) terrarium tiles as answered, read where the EA\'s service hasn\'t answered, in England only: there the Environment Agency LIDAR Composite DTM 1 m. Contains Environment Agency information © Environment Agency and/or database right.' },
   { dir: 'osm-', id: 'osm', version: '1', capMB: 150, maxKB: 800, licence: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/', credit: '© OpenStreetMap contributors (ODbL). The main API\'s boxes and relations (an extract\'s square cuts are not kept: they come again from the extract).' },
@@ -128,19 +135,36 @@ export const used = async () => [...(await listing()).values()].reduce((s, v) =>
 /** The whole bucket's size in bytes and by top folder (read only): looked up once a process and again after every
  *  20 MB written here, the writes since added to it. */
 async function walkBucket() {
-  const { STORAGE, BUCKET } = await bucket(), k = await key(); let files = 0, bytes = 0; const by = new Map();
-  if (!k) return { files, bytes, by };
+  const { STORAGE, BUCKET } = await bucket(), k = await key(); let files = 0, bytes = 0, week = 0, rawWeek = 0; const by = new Map(), sub = new Map();
+  const since = Date.now() - 7 * 864e5;
+  if (!k) return { files, bytes, by, sub, week, rawWeek };
   const walk = async (prefix, top) => {
     for (let offset = 0; ; offset += 1000) {
       const r = await fetch(`${STORAGE}/object/list/${BUCKET}`, { method: 'POST', headers: { Authorization: `Bearer ${k}`, apikey: k, 'content-type': 'application/json' }, body: JSON.stringify({ prefix, limit: 1000, offset }) });
       if (!r.ok) throw new Error(`raw store: listing the bucket: ${r.status}`);
       const items = await r.json();
-      for (const it of items) { if (it.id === null) await walk(`${prefix}${it.name}/`, top ?? it.name); else { const n = it.metadata?.size ?? 0; files++; bytes += n; by.set(top ?? '(top)', (by.get(top ?? '(top)') ?? 0) + n); } }
+      for (const it of items) {
+        if (it.id === null) await walk(`${prefix}${it.name}/`, top ?? it.name);
+        else {
+          const n = it.metadata?.size ?? 0, t = top ?? '(top)', two = prefix.split('/').slice(0, 2).join('/') || t;
+          files++; bytes += n; by.set(t, (by.get(t) ?? 0) + n); sub.set(two, (sub.get(two) ?? 0) + n);
+          if (Date.parse(it.created_at ?? '') > since) { week += n; if (t === 'raw') rawWeek += n; }
+        }
+      }
       if (items.length < 1000) break;
     }
   };
   await walk('', null);
-  return { files, bytes, by };
+  return { files, bytes, by, sub, week, rawWeek };
+}
+/** The whole bucket's size now, and how soon it reaches HOLD_MB: the built line sets at their last 7 days' growth (by
+ *  the files' own dates; what was replaced or deleted meanwhile isn't counted, so it's the growth at most), on top of
+ *  raw/ filled to its budget (raw/ grows in bursts as sessions seed it, never past BUDGET_MB). For the digest. */
+export async function forecast() {
+  const { files, bytes, by, week, rawWeek } = await walkBucket(), raw = by.get('raw') ?? 0;
+  const linesPerDay = (week - rawWeek) / 7, room = HOLD_MB * 1048576 - (bytes - raw) - Math.max(raw, BUDGET_MB * 1048576);
+  return { files, mb: bytes / 1048576, rawMB: raw / 1048576, linesWeekMB: (week - rawWeek) / 1048576, rawWeekMB: rawWeek / 1048576,
+    daysToHold: room <= 0 ? 0 : linesPerDay > 0 ? room / linesPerDay : Infinity };
 }
 let whole = null, since = 0;
 export async function bucketBytes() {
@@ -246,6 +270,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { BUCKET } = await bucket(), { files, bytes, by } = await walkBucket();
     console.log(`${BUCKET}: ${files} files, ${mb(bytes)}; largest: ${[...by].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, n]) => `${t} ${mb(n)}`).join(', ')}`);
     if (bytes >= REPORT_MB * 1048576) console.log(`raw store: the whole bucket is past ${REPORT_MB} MB: report it to the coordinator${bytes >= HOLD_MB * 1048576 ? `; past ${HOLD_MB} MB raw/ is held until they answer` : ''}`);
+  } else if (cmd === 'forecast') {
+    const f = await forecast();
+    console.log(`window-seat-tiles: ${mb(f.mb * 1048576)} in ${f.files} files (raw/ ${mb(f.rawMB * 1048576)} of its ${BUDGET_MB} MB); in the last 7 days the line sets grew ${mb(f.linesWeekMB * 1048576)} and raw/ ${mb(f.rawWeekMB * 1048576)}; with raw/ full, ${Number.isFinite(f.daysToHold) ? `about ${Math.round(f.daysToHold)} days` : 'no date'} to ${HOLD_MB} MB at the line sets' rate`);
+  } else if (cmd === 'shrink') {
+    // a proposal only, read only: what could go first if the bucket nears its line (the owner decides; nothing is deleted)
+    const { bytes, by, sub } = await walkBucket(), list = [];
+    for (const [t, n] of [...by].sort((a, b) => b[1] - a[1])) {
+      if (t === 'raw') continue;
+      const parts = [...sub].filter(([k]) => k.startsWith(t + '/')).sort((a, b) => b[1] - a[1]).map(([k, m]) => `${k.slice(t.length + 1)} ${mb(m)}`).join(', ');
+      list.push(`${t}: ${mb(n)} (${parts || 'one folder'}); a built line set: built again from raw/ and the sources by its tools, and its page falls back to tier 0 meanwhile`);
+    }
+    for (const s2 of SOURCES) { const n = await usedBy(s2.id); if (n) list.push(`raw/${s2.id}: ${mb(n)} of its ${s2.capMB} MB share; re-fetchable, but rationed (${s2.credit.split('.')[0]}), so it costs a slow, polite re-fetch`); }
+    console.log(`window-seat-tiles: ${mb(bytes)}. What could go first, largest first (a proposal; nothing is deleted without the owner's word):`);
+    for (const l of list.slice(0, 20)) console.log(`- ${l}`);
   } else if (cmd === 'seed') {
     // the folders named (all of data/raw/ with none), newest files first (what's in use now), a source passed over
     // once its share is full
@@ -255,6 +293,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const f of list) {
       const rel = relative(RAW, f), sk = storeKey(rel); if (!sk) continue;
       if (all.has(sk.key)) { there++; continue; }
+      if (!dry && (await used()) >= SEED_HOLD_MB * 1048576) { console.log(`raw store: raw/ holds ${mb(await used())}, the seed's hold (${SEED_HOLD_MB} MB): nothing more is seeded until it's lifted`); break; }
       if (fullNow.has(sk.source.id) || (!dry && await full(sk.source))) { if (!fullNow.has(sk.source.id)) console.log(`raw store: ${sk.source.id}'s ${sk.source.capMB} MB share is full; the rest of it stays local`); fullNow.add(sk.source.id); passed++; continue; }
       if (dry) { const n = pack(rel, readFileSync(f)).length; if (n <= sk.source.maxKB * 1024) { up++; bytes += n; } else { skipped++; whys.big = (whys.big ?? 0) + 1; } continue; }
       if (await upload(rel, readFileSync(f), sk.source, sk.key)) { up++; bytes += all.get(sk.key) ?? 0; }

@@ -72,7 +72,11 @@ export function landAt(month: number, lat: number, c: MonthClimate, style: LandS
   const dry = clamp01((c.high - 18) / 8) * clamp01(1 - wet * 2.0);
   const southern = lat < 0;
   const m = southern ? ((month + 5) % 12) + 1 : month;
-  const fresh = clamp01(1 - Math.abs(m + farmShift(lat) - 5) / 2) * clamp01((mean - 4) / 6) * (1 - dry);
+  const spring = clamp01(1 - Math.abs(m + farmShift(lat) - 5) / 2) * clamp01((mean - 4) / 6);
+  // and a second, smaller flush after the autumn rains where the autumn stays mild (the Mediterranean's green November;
+  // too cool in Britain for much)
+  const autumn = 0.6 * clamp01(1 - Math.abs(m - 11) / 1.5) * clamp01((mean - 9) / 4) * clamp01(wet * 4);
+  const fresh = Math.max(spring, autumn) * (1 - dry);
   // the fields: the calendar run earlier in the south, the region's shares of each use
   const arable = clamp01(style.arable ?? 0.35), vines = clamp01(style.vines ?? 0), orchards = clamp01(style.orchards ?? 0), meadow = clamp01(style.meadow ?? 0.08);
   const pasture = Math.max(0, 1 - arable - vines - orchards - meadow);

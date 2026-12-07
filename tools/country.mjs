@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+// A country onto the skeleton (docs/DATA.md, The skeleton): its extract fetched, one osmium pass kept (rail.pbf: all the
+// skeleton reads of it, about 2 per cent; tools/line/skeleton-osm.mjs, cutRail) and the extract dropped, so the
+// skeleton's build (tools/build-network.mjs) reads every country from its small cut. Run by the countries workflow
+// (.github/workflows/countries.yml, a job a country) or in a session for one country.
+//
+//    node tools/country.mjs <cc>[,<cc>...] [--source geofabrik|host] [--keep]
+//
+// --source geofabrik reads Geofabrik's extracts (the workflow's; RULES[cc].gf), host the ones the sessions reach
+// (RULES[cc].url, else OpenStreetMap France's); --keep keeps the extract. The rules are tools/line/countries.mjs's.
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { root } from './osm-fetch.mjs';
+import { RULES } from './line/countries.mjs';
+import { cutRail } from './line/skeleton-osm.mjs';
+
+const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
+const ccs = (args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--source') ?? '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+const source = opt('--source', 'host'), keep = args.includes('--keep'), raw = join(root, 'data/raw');
+const GEOFABRIK = 'https://download.geofabrik.de', FRANCE = 'https://download.openstreetmap.fr/extracts/europe';
+if (!ccs.length) { console.error('node tools/country.mjs <cc>[,<cc>...] [--source geofabrik|host] [--keep]'); process.exit(2); }
+
+for (const cc of ccs) {
+  const R = RULES[cc]; if (!R) { console.error(`${cc}: no rules yet (tools/line/countries.mjs)`); process.exitCode = 1; continue; }
+  const url = source === 'geofabrik' ? (R.gf ? `${GEOFABRIK}/${R.gf}-latest.osm.pbf` : null) : R.url ?? `${FRANCE}/${R.pbf}-latest.osm.pbf`;
+  if (!url) { console.error(`${cc}: no Geofabrik path (RULES.gf)`); process.exitCode = 1; continue; }
+  const dir = join(raw, 'skeleton', cc.toLowerCase()), ext = join(raw, 'pbf', `${R.pbf}-latest.osm.pbf`), t0 = Date.now();
+  if (!existsSync(ext)) {
+    mkdirSync(join(raw, 'pbf'), { recursive: true });
+    console.log(`${cc}: fetching ${url}`);
+    // (a country whose extract can't be fetched fails alone: the others go on)
+    try { execFileSync('curl', ['-s', '-f', '-L', '--retry', '4', '-o', `${ext}.part`, url], { stdio: 'inherit' }); renameSync(`${ext}.part`, ext); }
+    catch (e) { console.error(`${cc}: ${url} could not be fetched (curl ${e.status})`); rmSync(`${ext}.part`, { force: true }); process.exitCode = 1; continue; }
+  }
+  const rail = cutRail(cc, ext, dir, true), mb = f => (statSync(f).size / 1e6).toFixed(1);
+  console.log(`${cc}: ${mb(ext)} MB extract, ${mb(rail)} MB kept in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  if (!keep) rmSync(ext);
+}

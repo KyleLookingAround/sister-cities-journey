@@ -657,7 +657,9 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
         if (!legs.some(l => l.id === walk.id)) legs.push(walk);
         ids.push(walk.id); if (k === 1) changeWalk = walk.id;
       }
-      const leg = legFor(r.corridor, r.from, r.to, t, k ? ON_WINDOW : FIRST_WINDOW, k === 0);
+      // (a connection after a long wait, beyond the window, takes the next train out as the planner did: Bucharest Nord's
+      // night train to Deva eight hours on, not the way dropped and the journey cut to its first hop)
+      const leg = legFor(r.corridor, r.from, r.to, t, k ? ON_WINDOW : FIRST_WINDOW, true);
       if (!leg) { ok = false; break; }
       ids.push(leg.id);
       // the next leg's trains from the first arrival this one's could make

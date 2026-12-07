@@ -17,6 +17,39 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**paddington-bristol on the device (7 December, junctions' flag d7b17c20; nothing retired).** All of it has Mapterhorn's EA LIDAR at zoom 13: the whole line's 1,541 fine tiles from 94 web tiles, about 5.8 MB, against about 9.5 MB hosted (0.61×; its hosted tiles were already built from Mapterhorn, so the golden views barely move). At 4× CPU throttling, cache cold:
+
+| Moment | Device: Mapterhorn | Hosted: fine tiles | Settles (device / hosted) |
+| --- | --- | --- | --- |
+| A quarter in | 335 KB, 5 web tiles | 628 KB | 19.9 / 24.3 s |
+| Six tenths in | 352 KB, 5 | 692 KB | 29.8 / 33.3 s |
+| 60 s before Temple Meads | 402 KB, 5 | 785 KB | 34.6 / 36.0 s |
+
+Offline at six tenths: the web tiles from the cache, none failed, the ground and rail the same. With junctions' bytes freed (about 9.5 MB here, 58.6 MB for london-paris, 5.8 MB of glasgow-fort-william's 11.1 MB), the three lines free about 74 MB of hosted fine terrain and fetch about 25 MB from Mapterhorn over their whole lengths instead.
+
+
+**glasgow-fort-william on the device (7 December, junctions' flag 5caeda07 and hosted fallback 14cf7729; nothing retired).** Mapterhorn has Scotland's LIDAR at both ends (Glasgow to Garelochhead, Tulloch to Fort William: zoom 13 to 15 answered) and only Copernicus GLO-30 from Arrochar to Corrour (404 above zoom 12; Larisa and Mallow the same). A 404 is now "no survey this fine here": the reader gives null and the line's hosted tile is read for that fine tile, so the middle keeps its hosted terrain tile by tile. The whole line: 1,604 fine tiles, 831 (52%) from 53 web tiles, about 4.1 MB, 773 kept hosted. The line's hosted terrain is itself GLO-30 everywhere, so at the ends the device's is LIDAR where the hosted was 30 m. At 4× CPU throttling, cache cold:
+
+| Moment | Device | Hosted only | Settles (device / hosted) |
+| --- | --- | --- | --- |
+| A tenth in (Clyde, LIDAR) | 498 KB Mapterhorn + 265 KB hosted fine (the start's) | 940 KB | 31.6 / 34.8 s |
+| 0.45 (Rannoch side, GLO-30) | 156 KB + 360 KB hosted | 612 KB | 18.6 / 21.3 s |
+| 0.92 (Spean Bridge, LIDAR) | 331 KB + 313 KB hosted | 551 KB | 22.8 / 23.9 s |
+
+Offline at 0.92: ridden once, then with the network off, the 4 web tiles from the cache, none failed, the ground and rail the same. (Before junctions' hosted fallback the 404'd tiles were left empty and the middle never settled: found and fixed the same day.)
+
+
+**london-paris on the device (7 December, junctions' flag d4800fa2; nothing retired).** Measured with junctions' branch merged locally, against the same build with the flag removed, at 4× CPU throttling (a phone's speed), cache cold:
+
+| Moment | Device: Mapterhorn | Hosted: fine tiles | Settles (device / hosted) |
+| --- | --- | --- | --- |
+| Kent (a fifth of the way) | 588 KB, 8 web tiles | 878 KB | 28.1 / 32.5 s |
+| France (seven tenths) | 440 KB, 6 | 943 KB | 21.8 / 23.3 s |
+| Into Paris (40 s before the end) | 488 KB, 6 | 731 KB | 39.6 / 45.5 s |
+
+The whole line: 3,521 fine tiles from 197 web tiles at zoom 13, about 15 MB (73 to 81 KB a tile), against 58.6 MB hosted, a quarter (about 30 KB a kilometre over 490 km). A web tile's decode on its own: 5 to 10 ms at full speed, 20 to 40 ms at 4× throttling (createImageBitmap plus reading the pixels); resampling a 2 m fine tile from it about 2 ms (10 ms throttled). Offline: ridden once, then again with the network off, all 8 web tiles from the service worker's cache, none failed, the ground and rail where they were. In France Mapterhorn has IGN's RGE ALTI 1 m and LiDAR HD (bare ground), where the hosted tiles were Copernicus GLO-30 (a surface model with Paris's buildings in it): junctions' Gare du Nord view shifting is the ground being the ground. The reader now counts its decode and resample time (window.__fine0, for the checks).
+
+
 **Offline rides (7 December).** The `fetch` group now rides the Hope Valley once with the network and again with it off: all 13 height tiles from the device's cache (public/sw.js keeps Mapterhorn's since 8037acf), none failed, Edale's rail 242.0 m. The service worker keeps up to 4,000 tiles (LIMIT): a ridden line is a few hundred (london-paris's fine band about 230 web tiles by the Hope Valley's ratio, its world squares 1,361), so a line ridden stays in it until about two more big ones push it out.
 
 

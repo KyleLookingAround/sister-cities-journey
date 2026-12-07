@@ -38,34 +38,13 @@
 // (fetched when a journey rides one of its lines) and a platforms file a region (fetched for the stations a journey
 // calls at).
 import { register } from 'tsx/esm/api';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, renameSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { root } from './osm-fetch.mjs';
-import { COUNTRIES as CORE_COUNTRIES, OPERATOR_NOW, runTimes, slug as coreSlug, hash } from './line/core.mjs';
-/** The countries only the skeleton has (the built lines' are tools/line/core.mjs's): which side trains run, the language,
- *  fares, the usual operator and staff, and the units by kind, from memory. */
-const COUNTRIES = { ...CORE_COUNTRIES,
-  HU: { running: 'right', lang: 'hu-HU', currency: 'Ft ', fare: { base: 300, perKm: 25 }, operator: 'MÁV-START', staff: 'jegyvizsgáló',
-    units: { electric: { unit: 'Stadler FLIRT', cars: 5, vmax: 100, accel: 0.9 }, diesel: { unit: 'Bz motor car', cars: 1, vmax: 50, accel: 0.5 }, fast: { unit: 'Railjet', cars: 7, vmax: 143, accel: 0.45 }, long: { unit: 'MÁV InterCity carriages', cars: 7, vmax: 100, accel: 0.4 } } },
-  SI: { running: 'right', lang: 'sl-SI', currency: '€', fare: { base: 1.5, perKm: 0.08 }, operator: 'Slovenske železnice', staff: 'sprevodnik',
-    units: { electric: { unit: 'Stadler FLIRT (SŽ 510)', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'Stadler FLIRT (SŽ 610)', cars: 3, vmax: 87, accel: 0.8 }, fast: { unit: 'SŽ 310 Pendolino', cars: 3, vmax: 124, accel: 0.5 }, long: { unit: 'SŽ InterCity carriages', cars: 5, vmax: 100, accel: 0.4 } } },
-  HR: { running: 'right', lang: 'hr-HR', currency: '€', fare: { base: 1.5, perKm: 0.07 }, operator: 'HŽ Putnički prijevoz', staff: 'kondukter',
-    units: { electric: { unit: 'HŽ 6112', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'HŽ 7023', cars: 3, vmax: 75, accel: 0.7 }, fast: { unit: 'HŽ 7123 tilting', cars: 3, vmax: 100, accel: 0.6 }, long: { unit: 'HŽ InterCity carriages', cars: 5, vmax: 100, accel: 0.4 } } },
-  GR: { running: 'left', lang: 'el-GR', currency: '€', fare: { base: 1.8, perKm: 0.08 }, operator: 'Hellenic Train', staff: 'ελεγκτής',
-    units: { electric: { unit: 'Siemens Desiro (460)', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'Stadler GTW (560)', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'ETR 470', cars: 9, vmax: 124, accel: 0.45 }, long: { unit: 'Hellenic Train carriages', cars: 6, vmax: 100, accel: 0.4 } } },
-  RO: { running: 'right', lang: 'ro-RO', currency: 'lei ', fare: { base: 3, perKm: 0.25 }, operator: 'CFR Călători', staff: 'conductor',
-    units: { electric: { unit: 'Alstom Coradia Stream', cars: 6, vmax: 100, accel: 0.8 }, diesel: { unit: 'Siemens Desiro (DMU)', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'CFR InterCity carriages', cars: 7, vmax: 100, accel: 0.4 }, long: { unit: 'CFR InterCity carriages', cars: 7, vmax: 100, accel: 0.4 } } },
-  BG: { running: 'right', lang: 'bg-BG', currency: 'лв ', fare: { base: 1, perKm: 0.08 }, operator: 'БДЖ', staff: 'кондуктор',
-    units: { electric: { unit: 'Siemens Desiro (30)', cars: 3, vmax: 87, accel: 0.8 }, diesel: { unit: 'Siemens Desiro (10)', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'БДЖ carriages', cars: 6, vmax: 100, accel: 0.4 }, long: { unit: 'БДЖ carriages', cars: 6, vmax: 100, accel: 0.4 } } },
-  RS: { running: 'right', lang: 'sr-RS', currency: 'дин ', fare: { base: 100, perKm: 6 }, operator: 'Србијавоз', staff: 'кондуктер',
-    units: { electric: { unit: 'Stadler FLIRT (413)', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'Metrowagonmash (711)', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'Stadler KISS (Soko)', cars: 6, vmax: 124, accel: 0.6, decks: 2 }, long: { unit: 'Srbijavoz carriages', cars: 5, vmax: 100, accel: 0.4 } } },
-  EE: { running: 'right', lang: 'et-EE', currency: '€', fare: { base: 1.5, perKm: 0.07 }, operator: 'Elron', staff: 'piletikontrolör',
-    units: { electric: { unit: 'Stadler FLIRT', cars: 3, vmax: 100, accel: 0.9 }, diesel: { unit: 'Stadler FLIRT (DMU)', cars: 3, vmax: 100, accel: 0.8 }, fast: { unit: 'Stadler FLIRT (DMU)', cars: 4, vmax: 100, accel: 0.8 }, long: { unit: 'Stadler FLIRT (DMU)', cars: 4, vmax: 100, accel: 0.8 } } },
-  LV: { running: 'right', lang: 'lv-LV', currency: '€', fare: { base: 1, perKm: 0.06 }, operator: 'Pasažieru vilciens', staff: 'konduktors',
-    units: { electric: { unit: 'Škoda 16Ev', cars: 4, vmax: 100, accel: 0.9 }, diesel: { unit: 'DR1A', cars: 3, vmax: 75, accel: 0.6 }, fast: { unit: 'DR1A', cars: 4, vmax: 75, accel: 0.6 }, long: { unit: 'DR1A', cars: 4, vmax: 75, accel: 0.6 } } },
-  LT: { running: 'right', lang: 'lt-LT', currency: '€', fare: { base: 1, perKm: 0.06 }, operator: 'LTG Link', staff: 'konduktorius',
-    units: { electric: { unit: 'Škoda EJ575', cars: 3, vmax: 100, accel: 0.8, decks: 2 }, diesel: { unit: 'PESA 730ML', cars: 2, vmax: 75, accel: 0.7 }, fast: { unit: 'Stadler FLIRT (DMU)', cars: 4, vmax: 100, accel: 0.8 }, long: { unit: 'LTG Link carriages', cars: 6, vmax: 100, accel: 0.4 } } } };
+import { OPERATOR_NOW, runTimes, slug as coreSlug, hash } from './line/core.mjs';
+import { COUNTRIES, RULES, ANNOUNCE } from './line/countries.mjs';
+
 import { prepareCountry, preparePlatforms, mergeRoutes, readPoints, readAdmin, readRoutes } from './line/skeleton-osm.mjs';
 import { writePlatformFiles } from './line/skeleton-platforms.mjs';
 import { prepareRegions, keepRegions, regionAt, mostOf } from './line/regions.mjs';
@@ -88,75 +67,9 @@ const CCS = opt('--countries', opt('--country', 'GB')).split(',').map(s => s.tri
 const raw = join(root, 'data/raw'), EXTRACTS = 'https://download.openstreetmap.fr/extracts/europe';
 
 // ---------------------------------------------------------------------------------------------------------------
-// the rules by country: the extract, the boundaries its regions are (the first level that holds a station, by
-// admin_level), its other languages (the names searched by), the language its station signs lead with where a name carries
-// two (`local`: Bodø - Bådåddjo is shown as Bodø, the whole kept to search by), and what language each region speaks where
-// it differs
-const RULES = {
-  GB: { pbf: 'united_kingdom', levels: ['4', '5', '6'], ceremonial: true, names: ['name:cy', 'name:gd', 'name:ga', 'official_name', 'alt_name'] },
-  FR: { pbf: 'france', levels: ['6'], names: ['name:en', 'name:br', 'name:eu', 'name:ca', 'name:oc'] },
-  BE: { pbf: 'belgium', levels: ['6', '4'], names: ['name:en', 'name:fr', 'name:nl', 'name:de'], lang: [[/Antwerpen|Limburg|Vlaanderen|Vlaams/, 'nl-BE']] },
-  NL: { pbf: 'netherlands', levels: ['4'], names: ['name:en', 'name:fy'] },
-  LU: { pbf: 'luxembourg', levels: [], one: 'Luxembourg', names: ['name:en', 'name:lb', 'name:fr', 'name:de'] },
-  DE: { pbf: 'germany', levels: ['5', '4'], names: ['name:en', 'name:hsb', 'name:dsb', 'name:fy', 'name:da'] },
-  CH: { pbf: 'switzerland', levels: ['4'], names: ['name:en', 'name:de', 'name:fr', 'name:it', 'name:rm'], lang: [[/Genève|Vaud|Neuchâtel|Jura|Fribourg|Valais/, 'fr-CH'], [/Ticino/, 'it-CH']] },
-  AT: { pbf: 'austria', levels: ['4'], names: ['name:en', 'name:sl', 'name:hr', 'name:hu'] },
-  IT: { pbf: 'italy', levels: ['4'], names: ['name:en', 'name:de', 'name:fr', 'name:sl'] },
-  ES: { pbf: 'spain', levels: ['6'], names: ['name:en', 'name:ca', 'name:eu', 'name:gl'] },
-  DK: { pbf: 'denmark', levels: ['4'], names: ['name:en', 'name:de'] },
-  PT: { pbf: 'portugal', levels: ['6'], names: ['name:en', 'name:mwl'] },
-  CZ: { pbf: 'czech_republic', levels: ['6'], names: ['name:en', 'name:de', 'name:pl'] },
-  PL: { pbf: 'poland', levels: ['4'], names: ['name:en', 'name:de', 'name:csb', 'name:szl'] },
-  SE: { pbf: 'sweden', levels: ['4'], local: ['name:sv'], names: ['name:en', 'name:se', 'name:fi'] },
-  NO: { pbf: 'norway', levels: ['4'], local: ['name:no', 'name:nb'], names: ['name:en', 'name:se', 'name:smj', 'name:nn', 'name:nb'] },
-  IE: { pbf: 'ireland', levels: ['6'], names: ['name:en', 'name:ga'] },
-  FI: { pbf: 'finland', levels: ['6', '4'], local: ['name:fi'], names: ['name:en', 'name:sv', 'name:se'] },
-  SK: { pbf: 'slovakia', levels: ['4'], names: ['name:en', 'name:hu', 'name:de'] },
-  // (OpenStreetMap France serves no extract of these four, and Geofabrik is out of this container's reach: geo2day's daily
-  // country extracts, the same OpenStreetMap data)
-  HU: { pbf: 'hungary', url: 'https://geo2day.com/europe/hungary.pbf', levels: ['6'], names: ['name:en', 'name:de', 'name:sk', 'name:ro', 'name:hr'] },
-  SI: { pbf: 'slovenia', url: 'https://geo2day.com/europe/slovenia.pbf', levels: ['5', '6', '4'], names: ['name:en', 'name:it', 'name:hu', 'name:de'] },
-  HR: { pbf: 'croatia', url: 'https://geo2day.com/europe/croatia.pbf', levels: ['6'], names: ['name:en', 'name:it', 'name:hu', 'name:sr'] },
-  GR: { pbf: 'greece', url: 'https://geo2day.com/europe/greece.pbf', levels: ['5', '4'], names: ['name:en', 'name:el-Latn', 'int_name'] },
-  RO: { pbf: 'romania', url: 'https://geo2day.com/europe/romania.pbf', levels: ['4'], names: ['name:en', 'name:hu', 'name:de'] },
-  BG: { pbf: 'bulgaria', url: 'https://geo2day.com/europe/bulgaria.pbf', levels: ['6', '4'], names: ['name:en', 'name:bg-Latn', 'int_name'] },
-  RS: { pbf: 'serbia', url: 'https://geo2day.com/europe/serbia.pbf', levels: ['6', '5', '4'], names: ['name:en', 'name:sr-Latn', 'name:hu', 'int_name'] },
-  EE: { pbf: 'estonia', url: 'https://geo2day.com/europe/estonia.pbf', levels: ['6'], names: ['name:en', 'name:ru'] },
-  LV: { pbf: 'latvia', url: 'https://geo2day.com/europe/latvia.pbf', levels: ['5', '6', '4'], names: ['name:en', 'name:ru'] },
-  LT: { pbf: 'lithuania', url: 'https://geo2day.com/europe/lithuania.pbf', levels: ['4'], names: ['name:en', 'name:pl', 'name:ru'] },
-};
+
 for (const cc of CCS) if (!RULES[cc] || !COUNTRIES[cc]) { console.error(`no skeleton rules for ${cc} yet`); process.exit(1); }
-/** The skeleton's announcements by language: {op}, {to}, {calls} and {next} filled in (from memory of each country's). */
-const ANNOUNCE = {
-  'en-GB': { board: 'Welcome aboard this {op} service to {to}. This train will call at {calls}.', next: 'The next station is {next}.', last: 'We will shortly be arriving at {next}, where this train terminates. Please take all your belongings with you. Thank you for travelling with {op}.', and: ' and ' },
-  'fr-FR': { board: 'Bienvenue à bord de ce train {op} à destination de {to}. Il desservira {calls}.', next: 'Prochain arrêt : {next}.', last: 'Nous arrivons à {next}, terminus de ce train. Veillez à ne rien oublier à bord. Merci d\'avoir voyagé avec {op}.', and: ' et ' },
-  'nl-NL': { board: 'Welkom in deze trein van {op} naar {to}. Deze trein stopt in {calls}.', next: 'De volgende halte is {next}.', last: 'We naderen {next}, waar deze trein eindigt. Vergeet uw bagage niet. Bedankt voor het reizen met {op}.', and: ' en ' },
-  'de-DE': { board: 'Willkommen im {op} nach {to}. Nächste Halte: {calls}.', next: 'Nächster Halt: {next}.', last: 'Nächster Halt: {next}. Endstation. Bitte alle aussteigen.', and: ' und ' },
-  'de-CH': { board: 'Willkommen im {op} nach {to}. Nächste Halte: {calls}.', next: 'Nächster Halt: {next}.', last: 'Nächster Halt: {next}. Endstation. Wir danken für Ihre Reise und wünschen einen schönen Tag.', and: ' und ' },
-  'de-AT': { board: 'Herzlich willkommen im {op} nach {to}.', next: 'Nächster Halt: {next}.', last: 'In Kürze erreichen wir {next}. Dieser Zug endet hier. Bitte alle aussteigen.', and: ' und ' },
-  'it-IT': { board: 'Benvenuti a bordo di questo treno {op} per {to}. Fermerà a {calls}.', next: 'Prossima fermata: {next}.', last: 'Stiamo arrivando a {next}, capolinea di questo treno. Vi invitiamo a non dimenticare i vostri bagagli. Grazie per aver viaggiato con {op}.', and: ' e ' },
-  'es-ES': { board: 'Bienvenidos a bordo de este tren de {op} con destino {to}. Efectuará parada en {calls}.', next: 'Próxima estación: {next}.', last: 'Próxima estación: {next}, final de trayecto. Por favor, no olviden sus pertenencias. Gracias por viajar con {op}.', and: ' y ' },
-  'pt-PT': { board: 'Bem-vindos a bordo deste comboio da {op} com destino a {to}. Este comboio efetua paragem em {calls}.', next: 'Próxima estação: {next}.', last: 'Próxima estação: {next}, término deste comboio. Não se esqueça dos seus pertences. Obrigado por viajar com a {op}.', and: ' e ' },
-  'cs-CZ': { board: 'Vítáme vás ve vlaku {op} do stanice {to}. Vlak zastavuje ve stanicích {calls}.', next: 'Příští stanice: {next}.', last: 'Příští stanice: {next}, konečná. Prosíme, nezapomeňte si svá zavazadla. Děkujeme, že jste cestovali s {op}.', and: ' a ' },
-  'pl-PL': { board: 'Witamy w pociągu {op} do stacji {to}. Pociąg zatrzymuje się na stacjach {calls}.', next: 'Następna stacja: {next}.', last: 'Następna stacja: {next}, stacja końcowa. Prosimy o zabranie bagażu. Dziękujemy za podróż z {op}.', and: ' i ' },
-  'en-IE': { board: 'Welcome aboard this {op} service to {to}. This train will call at {calls}.', next: 'The next station is {next}.', last: 'We will shortly be arriving at {next}, where this train terminates. Please remember to take all your belongings with you. Thank you for travelling with {op}.', and: ' and ' },
-  'fi-FI': { board: 'Tervetuloa {op}:n junaan, määränpää {to}. Juna pysähtyy asemilla {calls}.', next: 'Seuraava asema: {next}.', last: 'Seuraava asema: {next}, pääteasema. Muistathan ottaa matkatavarasi mukaan. Kiitos, että matkustit {op}:n kanssa.', and: ' ja ' },
-  'hu-HU': { board: 'Üdvözöljük a(z) {op} {to} felé közlekedő vonatán. A vonat megáll: {calls}.', next: 'Következő állomás: {next}.', last: 'Következő állomás: {next}, a vonat végállomása. Kérjük, ne hagyják csomagjaikat a vonaton. Köszönjük, hogy a(z) {op} szolgáltatását választották.', and: ' és ' },
-  'sl-SI': { board: 'Dobrodošli na vlaku {op} proti {to}. Vlak ustavlja na postajah {calls}.', next: 'Naslednja postaja: {next}.', last: 'Naslednja postaja: {next}, končna postaja. Ne pozabite svoje prtljage. Hvala, da potujete z {op}.', and: ' in ' },
-  'hr-HR': { board: 'Dobro došli u vlak {op} za {to}. Vlak staje na kolodvorima {calls}.', next: 'Sljedeći kolodvor: {next}.', last: 'Sljedeći kolodvor: {next}, završni kolodvor. Ne zaboravite svoju prtljagu. Hvala što putujete s {op}.', and: ' i ' },
-  'el-GR': { board: 'Καλώς ήρθατε στο τρένο της {op} για {to}. Το τρένο σταματά στους σταθμούς {calls}.', next: 'Επόμενος σταθμός: {next}.', last: 'Επόμενος σταθμός: {next}, τέρμα διαδρομής. Μην ξεχνάτε τις αποσκευές σας. Ευχαριστούμε που ταξιδέψατε με την {op}.', and: ' και ' },
-  'ro-RO': { board: 'Bine ați venit în trenul {op} spre {to}. Trenul oprește în stațiile {calls}.', next: 'Următoarea stație: {next}.', last: 'Următoarea stație: {next}, ultima stație. Vă rugăm să nu uitați bagajele. Vă mulțumim că ați călătorit cu {op}.', and: ' și ' },
-  'bg-BG': { board: 'Добре дошли във влака на {op} за {to}. Влакът спира на гарите {calls}.', next: 'Следваща гара: {next}.', last: 'Следваща гара: {next}, крайна гара. Моля, не забравяйте багажа си. Благодарим ви, че пътувахте с {op}.', and: ' и ' },
-  'sr-RS': { board: 'Добродошли у воз {op} за {to}. Воз стаје у станицама {calls}.', next: 'Следећа станица: {next}.', last: 'Следећа станица: {next}, крајња станица. Не заборавите свој пртљаг. Хвала што путујете са {op}.', and: ' и ' },
-  'et-EE': { board: 'Tere tulemast {op} rongi, mis sõidab {to}. Rong peatub {calls}.', next: 'Järgmine peatus: {next}.', last: 'Järgmine peatus: {next}, lõpp-peatus. Palun ärge unustage oma pagasit. Täname, et sõitsite {op} rongiga.', and: ' ja ' },
-  'lv-LV': { board: 'Laipni lūdzam {op} vilcienā uz {to}. Vilciens pietur {calls}.', next: 'Nākamā stacija: {next}.', last: 'Nākamā stacija: {next}, galastacija. Lūdzu, neaizmirstiet savu bagāžu. Paldies, ka braucāt ar {op}.', and: ' un ' },
-  'lt-LT': { board: 'Sveiki atvykę į {op} traukinį į {to}. Traukinys sustoja stotyse {calls}.', next: 'Kita stotis: {next}.', last: 'Kita stotis: {next}, galinė stotis. Nepamirškite savo bagažo. Dėkojame, kad keliavote su {op}.', and: ' ir ' },
-  'sk-SK': { board: 'Vitajte vo vlaku {op} do stanice {to}. Vlak zastavuje v staniciach {calls}.', next: 'Nasledujúca stanica: {next}.', last: 'Nasledujúca stanica: {next}, konečná stanica. Nezabudnite si svoju batožinu. Ďakujeme, že cestujete s {op}.', and: ' a ' },
-  'sv-SE': { board: 'Välkommen ombord på {op}s tåg mot {to}. Tåget stannar i {calls}.', next: 'Nästa station: {next}.', last: 'Nästa station: {next}, där tåget slutar. Glöm inte ditt bagage. Tack för att du reser med {op}.', and: ' och ' },
-  'nb-NO': { board: 'Velkommen om bord på {op}s tog til {to}. Toget stopper på {calls}.', next: 'Neste stasjon: {next}.', last: 'Neste stasjon: {next}, endestasjon. Husk bagasjen din. Takk for at du reiste med {op}.', and: ' og ' },
-  'da-DK': { board: 'Velkommen om bord på dette tog fra {op} mod {to}. Toget standser i {calls}.', next: 'Næste station er {next}.', last: 'Vi ankommer nu til {next}, hvor toget ender. Husk venligst din bagage. Tak fordi du rejste med {op}.', and: ' og ' },
-};
-for (const [a, b] of [['fr-BE', 'fr-FR'], ['fr-CH', 'fr-FR'], ['fr-LU', 'fr-FR'], ['nl-BE', 'nl-NL'], ['it-CH', 'it-IT']]) ANNOUNCE[a] = ANNOUNCE[b];
+
 /** An operator OSM names in long or several languages, as passengers know it (from memory, 2026). */
 /** The national and regional operators, whose tourist services run to a timetable like any other. */
 const KNOWN_OPS = /(?<!\p{L})(SBB|RhB|Rhätische|MGB|Matterhorn|BLS|Vy|NSB|SJ|ÖBB|DB|SNCF|Renfe|FGC|Ferrocarrils|Trenitalia|CP|České dráhy|PKP|DSB|NS|SNCB|NMBS|CFL|VR|ZSSK|Iarnród Éireann|Irish Rail|MÁV|GYSEV|SŽ|HŽ|Hellenic Train|CFR|БДЖ|BDŽ|Srbijavoz|Србијавоз|Elron|Pasažieru vilciens|LTG)(?!\p{L})/u;
@@ -170,8 +83,10 @@ const INFRA = /^(Infraestruturas de Portugal|Správa železnic|PKP Polskie Linie
 // ---------------------------------------------------------------------------------------------------------------
 // the extracts, cut
 for (const cc of CCS) {
-  const pbf = join(raw, 'pbf', `${RULES[cc].pbf}-latest.osm.pbf`);
-  if (!existsSync(pbf) || args.includes('--fetch')) {
+  // (the country's one-pass cut where there is one, tools/country.mjs, and the extract gone: every layer reads the same)
+  const rail = join(raw, 'skeleton', cc.toLowerCase(), 'rail.pbf'), ext = join(raw, 'pbf', `${RULES[cc].pbf}-latest.osm.pbf`);
+  const pbf = existsSync(rail) && (!existsSync(ext) || statSync(rail).mtimeMs >= statSync(ext).mtimeMs) && !args.includes('--fetch') ? rail : ext;
+  if (pbf === ext && (!existsSync(pbf) || args.includes('--fetch'))) {
     mkdirSync(join(raw, 'pbf'), { recursive: true });
     console.log(`${cc}: downloading ${RULES[cc].pbf}-latest.osm.pbf`);
     execFileSync('curl', ['-s', '-f', '-L', '--retry', '4', '-o', `${pbf}.part`, RULES[cc].url ?? `${EXTRACTS}/${RULES[cc].pbf}-latest.osm.pbf`], { stdio: 'inherit' }); renameSync(`${pbf}.part`, pbf);
@@ -464,8 +379,13 @@ function runs(vals, ss, min) {
 }
 
 // the line's type: high speed, intercity or regional, from the relation's service and the trains' names
+// (highspeed=yes or a TGV network is high speed, an international service long; a TER, Transilien or service=regional
+// stays regional however far it runs, never promoted by the distance rule below: cities' finding, 7 December)
 const kindOf = t => {
-  const s = `${t.name ?? ''} ${t.brand ?? ''} ${t.operator ?? ''} ${t.ref ?? ''}`;
+  const net = t.network ?? '', s = `${t.name ?? ''} ${t.brand ?? ''} ${t.operator ?? ''} ${t.ref ?? ''} ${net}`;
+  if (t.highspeed === 'yes' || /\bTGV\b/.test(net)) return 'fast';
+  if (/\bTER\b|Transilien/.test(`${net} ${t.brand ?? ''} ${t.name ?? ''}`) || t.service === 'regional') return 'regional!';
+  if (/international/.test(t.service ?? '')) return 'long';
   if (/high_speed/.test(t.service ?? '') || /Pendolino|Avanti|Azuma|LNER|Lumo|\bTGV|inOui|OUIGO|\bICE\b|Eurostar|Thalys|Railjet|\bRJX?\b|Frecciarossa|Frecciargento|Italo|\bAVE\b|Avlo|Iryo|Lyria/i.test(s)) return 'fast';
   if (/long_distance|night/.test(t.service ?? '') || /Intercity|InterCity|Intercités|EuroCity|EuroNight|Nightjet|CrossCountry|Caledonian Sleeper|Night Riviera|TransPennine|\bI[CR]N?\b|\bE[CN]\b|InterRegio|Frecciabianca|Alvia|Euromed|Snälltåget/i.test(s)) return 'long';
   return 'regional';
@@ -589,7 +509,7 @@ for (const rel of rels2) {
   // high speed, a long line with its stops far apart (20 km on average) intercity
   const fastLen = spd.reduce((a, v, i) => a + (v && v >= 155 ? ss[i] - ss[i - 1] : 0), 0), kind0 = kindOf(t);
   const night = nightOf(t, total, stops[0].cc);
-  const kind = night === 'sleeper' ? 'long' : kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
+  const kind = night === 'sleeper' ? 'long' : kind0 === 'regional!' ? 'regional' : kind0 === 'fast' || fastLen > 0.25 * total ? 'fast' : kind0 === 'long' || (total > 150000 && total / Math.max(1, stops.length - 1) > 20000) ? 'long' : 'regional';
   const isWired = wiredLen > 0.6 * total;
   const dflt = known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length / 5) * 5 : (isWired ? 75 : 60);
   if (spd[1] === null) spd[1] = dflt;
@@ -622,7 +542,8 @@ for (const rel of rels2) {
   }
   // the train: the country it starts in for its unit, the region it starts in for its language
   const cc = stops[0].cc, country = COUNTRIES[cc], op = terOf(opOf(t, kind, cc), stops);
-  const u0 = kind === 'fast' ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : kind === 'long' && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
+  // (a country with no fast or long unit of its own runs its intercity's, else its everyday one)
+  const u0 = kind === 'fast' && country.units.fast ? country.units.fast : gauge < 1435 && country.units.narrow ? country.units.narrow : (kind === 'long' || kind === 'fast') && country.units.long ? country.units.long : isWired ? country.units.electric : country.units.diesel;
   // (a sleeper runs as the country's intercity would, in sleeper coaches)
   const u = night === 'sleeper' ? { ...(country.units.long ?? (isWired ? country.units.electric : country.units.diesel)), ...SLEEPER_UNIT } : u0;
   const callIdx = stops.map(s => line.ids.indexOf(s.id));

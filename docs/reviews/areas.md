@@ -662,3 +662,25 @@ station's mapped platforms and buildings.
   Promenade, now pinned to a place on it (`near`) rather than 60% of the journey, since the tram now waits at the
   street's lights and that moment had moved beside a building. Still held: `rev-picc-platform`, `stk-concourse`
   (slice-polish's re-render).
+
+## Round 22 (7 December 2026)
+
+The coordinator's branch merged at its 18:00 head. What landed that changes the look: fine terrain made on the device
+for London to Paris, Glasgow to Fort William, Hazel Grove to Sheffield and Paddington to Bristol (with the hosted fine
+tile kept where the source has no survey that fine), the mild south greened after the autumn rains and midwinter's
+warm or cool light halved, Piccadilly's 13 and 14 on their viaduct's deck, a terminus past its track's end and
+platform edges snapped to one side of each track, the formation carved into the coarse ground, and the walk in on its
+platform's level.
+
+- **Golden views, full run** (18 changed, 25 slight, 23 same). Taken as intended (14): the Landwasser gorge from the
+  seat, alongside and high, Béziers from the seat and over the vineyards (greener after the rains), Arrochar on the West
+  Highland, Paris at night, Stockport's approach (its gantries), Levenshulme by day and dusk, Longsight, Piccadilly at
+  night, the subway, Temple Meads' shed.
+  - **Paddington has no train shed** (medium): `gwml-paddington-shed` shows the platforms and tracks open to the sky, in
+    its reference too, where St Pancras, Paris Nord and Temple Meads get theirs by the rule. Owner: cities (sent).
+  - **Preda's shelter gone** (low): `albula-winter-seat` shows the platform without the glass shelter it had; the only
+    stations change since is the platform edge snapped to one side of each track. Owner: slice-polish (sent).
+  - Still held: `rev-picc-platform`, `stk-concourse`, and now `gwml-paddington-shed`, `albula-winter-seat`.
+- **The map** reads check-plan's `SETS` (exported by pipeline), and its missing-paths gap leaves out the stream notes,
+  the roadmap and the ideas, which name tools still to be built: two left, both in docs/DESIGN.md
+  (`tools/osm-to-sections.mjs`, `src/data/network/aliases.json`).

@@ -3,10 +3,11 @@
 // most to say about it, else the longest viaduct, else halfway), rendered by the built game, seed 1, Low quality, no
 // HUD. Run after the build (the deploy runs it; pipeline's workflow caches --cache):
 //
-//    node tools/pages/pictures.mjs [--out dist] [--cache build/pictures] [--only <journey id>] [--max <n>]
+//    node tools/pages/pictures.mjs [--out dist] [--cache build/pictures] [--only <journey id>] [--max <n>] [--budget 12m]
 //
 // Each picture is kept in the cache under its line's data hash (the corridor's file and this tool's version), so a
-// line that hasn't changed isn't rendered again. A render that fails or takes too long is skipped: the page keeps no
+// line that hasn't changed isn't rendered again, each written there as it's made. Past --budget it stops rendering (a render's
+// time short of it, so it never runs over) and places what's made. A render that fails or takes too long is skipped: the page keeps no
 // picture and the run goes on; it never fails, so it never blocks the deploy. 1200 x 630 JPEG, about 60 KB.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
@@ -14,9 +15,11 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 
-const VERSION = 3, W = 1200, H = 630, TIMEOUT = 60000;
+const VERSION = 3, W = 1200, H = 630, TIMEOUT = 45000, GIVE_UP = 3;
 const root = join(import.meta.dirname, '../..'), args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const dist = join(root, opt('out', 'dist')), cache = join(root, opt('cache', 'build/pictures')), only = opt('only'), max = +opt('max', 1e9);
+// --budget 12m (or 600s): stop rendering in time to place what's made, well before the step's own limit
+const budget = (b => (b ? parseFloat(b) * (/m$/.test(b) ? 60000 : 1000) : Infinity))(opt('budget')), began = Date.now();
 mkdirSync(cache, { recursive: true });
 const site = JSON.parse(readFileSync(join(root, 'src/data/site.json'), 'utf8'));
 
@@ -48,22 +51,33 @@ console.log(`pictures: ${jobs.length} listed journeys, ${jobs.length - fresh.len
 let made = 0, failed = 0;
 if (todo.length) {
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.bin': 'application/octet-stream' };
+  // the base path the site was built for (/sister-cities-journey/ on Pages): its assets are under it, so dist/ is
+  // mounted there, as tools/check.mjs does (served at / the page's scripts 404 and it never gets ready)
+  const base = (readFileSync(join(dist, 'index.html'), 'utf8').match(/src="(\/[^"]*?\/)assets\//) || [, '/'])[1];
   const server = createServer((req, res) => {
-    let p = normalize(join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (!path.startsWith(base)) { res.writeHead(404); return res.end(); }
+    let p = normalize(join(dist, path.slice(base.length)));
     if (!p.startsWith(dist)) { res.writeHead(403); return res.end(); }
     if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
     if (!existsSync(p)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream' }); res.end(readFileSync(p));
   });
   await new Promise(r => server.listen(0, r));
-  const url = `http://localhost:${server.address().port}/`;
+  const url = `http://localhost:${server.address().port}${base}`;
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  let inRow = 0;
   for (const x of todo) {
+    // (several failing in a row is the set-up, not a line: stop rather than spend the budget on it)
+    if (inRow >= GIVE_UP) { console.log(`  stopping: ${GIVE_UP} pictures failed in a row, so something in the set-up is wrong (see their reasons above)`); break; }
+    // (each picture is in the cache the moment it's made; past the budget, stop and place what there is)
+    if (Date.now() - began + TIMEOUT > budget) { console.log(`  stopping at the time budget: ${made} made, the rest next time`); break; }
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     try {
-      await Promise.race([render(ctx, url, x), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), TIMEOUT))]);
-      made++;
-    } catch (e) { failed++; console.log(`  ${x.slug}: no picture (${e.message.split('\n')[0]})`); }
+      const stage = { at: 'opening the page' };
+      await Promise.race([render(ctx, url, x, stage), new Promise((_, no) => setTimeout(() => no(new Error(`timed out after ${TIMEOUT / 1000} s, ${stage.at}`)), TIMEOUT))]);
+      made++; inRow = 0;
+    } catch (e) { failed++; inRow++; console.log(`  ${x.slug}: no picture (${e.message.split('\n')[0]})`); }
     finally { await ctx.close().catch(() => {}); }
     if ((made + failed) % 20 === 0) console.log(`  ${made + failed}/${todo.length}`);
   }
@@ -71,15 +85,18 @@ if (todo.length) {
 }
 
 /** One picture: the ride opened, jumped to the target, the window on its side, the world settled, a JPEG. */
-async function render(ctx, url, x) {
+async function render(ctx, url, x, stage) {
   await ctx.addInitScript(a => {
     window.__seed = 1; window.__from = a.from; window.__to = a.to; window.__when = 'midday'; window.__weather = 'clear'; window.__sw = 0;
     try { localStorage.clear(); localStorage.setItem('twin-towns-prefs-v1', JSON.stringify({ quality: 'low', shadows: false })); } catch { /* none */ }
     addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.ui,.sheet,.overheard,.said,.toast,#loading{display:none!important}'; document.head.append(st); });
   }, { from: x.j.from.id, to: x.j.to.id });
-  const page = await ctx.newPage();
-  await page.goto(url);
+  const page = await ctx.newPage(), errs = [];
+  page.on('pageerror', e => errs.push(e.message)); page.on('requestfailed', q => errs.push(`failed ${q.url().slice(-60)}`)); page.on('response', q => { if (q.status() >= 400) errs.push(`${q.status()} ${q.url().slice(-60)}`); });
+  stage.at = 'opening the page'; await page.goto(url);
+  stage.at = 'waiting for the journey to be ready'; Object.defineProperty(stage, 'at', { get: () => `waiting for the journey to be ready${errs.length ? ` (${errs.slice(0, 2).join('; ')})` : ''}`, configurable: true });
   await page.waitForSelector('html[data-sim="ready"]', { timeout: TIMEOUT });
+  Object.defineProperty(stage, 'at', { value: 'jumping to the sight', writable: true, configurable: true });
   await page.evaluate(({ km, side }) => {
     const j = window.__journey, s = window.__view.strip; j.begin(false); j.pause(true);
     const at = s.range()[0] + km * 1000;
@@ -87,6 +104,7 @@ async function render(ctx, url, x) {
     // the Outside view from above the train, its side towards the sight (clear of cuttings and platform fences)
     j.outside(true, 'high', 120);
   }, x.target);
+  stage.at = 'waiting for the world round the camera';
   // the world round the camera: its tile count steady over a few looks
   for (let i = 0, last = -1, steady = 0; i < 40 && steady < 4; i++) { await page.waitForTimeout(400); const n = await page.evaluate(() => window.__view?.stats()?.world?.tiles ?? 0); steady = n === last ? steady + 1 : 0; last = n; }
   await page.waitForTimeout(600);

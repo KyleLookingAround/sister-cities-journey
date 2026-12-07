@@ -36,3 +36,8 @@ test('land: a region\'s own soil comes through, else none', () => {
   assert.equal(at(50.6, -3.45, 3, { soil: 'soil-red' }).soil, 'soil-red', 'South Devon\'s red ploughland');
   assert.equal(at(53.4, -2.2, 3).soil, undefined, 'the brown everywhere else has');
 });
+
+test('land: a second flush after the autumn rains where the autumn stays mild', () => {
+  assert.ok(at(43.34, 3.22, 11).fresh > 0.4, 'Béziers in November green again');
+  assert.ok(at(53.4, -2.2, 11).fresh < 0.1, 'Manchester in November too cool for it');
+});

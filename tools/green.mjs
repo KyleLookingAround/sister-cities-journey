@@ -33,6 +33,27 @@ export function verdict(sha) {
   return { state: 'red', run, line: `${run.conclusion}: Check on ${where}` };
 }
 
+/** The newest Publish run on main (.github/workflows/deploy.yml): { state: 'green' | 'red' | 'running' | 'none', line }.
+ *  A cancelled publish is red: its deploy and smoke check never ran, and the live site stayed where it was (7 December:
+ *  five cancelled in a row unseen). Shown for main's head by the CLI, in every Land run's summary and atop the digest. */
+export function publishVerdict() {
+  const run = api(`repos/${REPO}/actions/workflows/deploy.yml/runs?branch=main&per_page=1`).workflow_runs[0];
+  if (!run) return { state: 'none', line: 'no Publish run on main yet' };
+  const at = `${run.head_sha.slice(0, 7)}, ${run.html_url}`;
+  if (run.status !== 'completed') return { state: 'running', run, line: `publishing: ${at}` };
+  if (run.conclusion === 'success') return { state: 'green', run, line: `published: ${at}` };
+  return { state: 'red', run, line: `PUBLISH ${String(run.conclusion).toUpperCase()}: ${at}; the live site didn't move to it and its smoke check didn't run` };
+}
+
+/** The published site's size: the Pages artifact of the newest green Publish on main, in bytes as packed (GitHub Pages
+ *  holds a site to 1 GB), and that run; null when there's none. */
+export function siteSize() {
+  const run = api(`repos/${REPO}/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=1`).workflow_runs[0];
+  if (!run) return null;
+  const art = api(`repos/${REPO}/actions/runs/${run.id}/artifacts`).artifacts.find(a => a.name === 'github-pages');
+  return art ? { bytes: art.size_in_bytes, run } : null;
+}
+
 if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === '') {
   const ref = process.argv[2] || 'HEAD';
   let sha;
@@ -51,5 +72,7 @@ if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url))
   let taken = '';
   try { const g = (await import('./guard.mjs')).guard(sha).filter(f => !f.owned); if (g.length) taken = `; it ${g.map(f => f.what).join('; ')} without saying so`; } catch { /* nothing to compare with here */ }
   console.log(v.line + clash + taken);
+  // main's head: how its publish went too (a red or cancelled one is easy to miss: nothing else says so)
+  try { if (sha === sh('git', ['rev-parse', '--verify', 'refs/remotes/origin/main'])) console.log(publishVerdict().line); } catch { /* no main here */ }
   process.exit(v.state === 'green' ? 0 : 1);
 }

@@ -32,3 +32,9 @@ test('without a région, OSM\'s TER tag stands, else plain TER', () => {
   assert.equal(core.terName(null, 'SNCF'), 'TER');
   assert.equal(core.terName(undefined, undefined), 'TER');
 });
+
+test('a Renfe-SNCF train tagged high-speed is a fast one, a TER a regional one', () => {
+  assert.equal(core.kindOfRoute({ name: 'Renfe-SNCF 9736 : Barcelona-Sants → Lyon-Part-Dieu', network: 'TGV Europe', operator: 'Renfe / SNCF Voyageurs', highspeed: 'yes', service: 'international' }), 'fast');
+  assert.equal(core.kindOfRoute({ name: 'X 1 : A → B', service: 'international' }), 'long');
+  assert.equal(core.kindOfRoute({ name: 'TER 86966 : Narbonne → Avignon-Centre', network: 'TER Provence-Alpes-Côte d\'Azur', operator: 'SNCF Voyageurs' }), 'regional');
+});
