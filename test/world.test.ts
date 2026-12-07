@@ -116,3 +116,25 @@ test('the hill stays whole over a bore whose track is one long straight segment'
   const o = thin.at(m - 560);
   assert.ok(h.heightAt(o.x, o.z) <= h.rail.level(o.x, o.z) - 0.5, 'by the mouth the formation is cut');
 });
+
+test('one-way streets and traffic lights: written by the tools as M and S lines, read back by the page', async () => {
+  // @ts-expect-error (plain Node tooling, no types)
+  const j = await import('../tools/line/junctions.mjs');
+  const F = (x: number, z: number): [number, number] => [x, z];
+  const ways = [
+    { tags: { highway: 'residential', oneway: '-1' }, pts: [F(100, 100), F(300, 100)], keys: ['a', 'b'] },
+    { tags: { highway: 'primary', junction: 'roundabout' }, pts: [F(400, 400), F(420, 420), F(400, 440)], keys: ['c', 'd', 'e'] },
+    { tags: { highway: 'tertiary', junction: 'roundabout', oneway: 'no' }, pts: [F(500, 500), F(600, 500)], keys: ['f', 'g'] },
+    { tags: { highway: 'secondary', 'oneway:bus': 'yes' }, pts: [F(700, 700), F(800, 700)], keys: ['h', 'i'] },
+  ];
+  const nodes = [{ tags: { highway: 'traffic_signals' }, p: F(300, 100), key: 'b' }, { tags: { crossing: 'traffic_signals' }, p: F(420, 420), key: 'd' }, { tags: { highway: 'traffic_signals' }, p: F(50, 50), key: 'z' }];
+  const { streets, signals } = j.squareStreets(ways, nodes, 0, 0);
+  assert.deepEqual(streets.map((r: { ow?: 1 }) => r.ow ?? 0), [1, 1, 0, 0], 'oneway=-1 and a roundabout one-way; oneway=no and oneway:bus not');
+  assert.deepEqual(streets[0].pts[0], [300, 100], 'oneway=-1 reversed: its points run with the traffic');
+  assert.equal(signals.length, 2, 'the lights on streets, not one on no street');
+  const text = [JSON.stringify({ v: 3, square: '0_0' }), ...streets.map((r: unknown) => j.streetLine(r, 0, 0)), j.signalLine(signals, 0, 0)].join('\n') + '\n';
+  const sq = decodeWorld('0_0', text);
+  assert.deepEqual(sq.cover.map(c => [c.cls, c.ow ?? 0]), [['r', 1], ['r', 1], ['r', 0], ['r', 0]]);
+  assert.deepEqual([...sq.cover[0]!.pts.slice(0, 4)], [300, 100, 100, 100]);
+  assert.deepEqual([...(sq.signals ?? [])], [300, 100, 420, 420]);
+});

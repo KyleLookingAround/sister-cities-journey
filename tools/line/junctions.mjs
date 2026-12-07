@@ -47,6 +47,15 @@ export const waterLine = t => !!WATER[t.waterway] && !(t.tunnel && t.tunnel !== 
 /** Another bridge's kind: r a railway's (any line but the one ridden, which the page draws itself), w an aqueduct
  *  (a waterway on a bridge); null for none. */
 export const otherBridge = t => !(t.bridge && t.bridge !== 'no') ? null : /^(rail|light_rail|narrow_gauge|tram|subway|disused|preserved)$/.test(t.railway ?? '') ? 'r' : WATER[t.waterway] ? 'w' : null;
+/** The streets drawn as the ground's cover (tools/osm-to-world.mjs's L and M lines): their class's width; not on a
+ *  bridge or in a tunnel, not above the ground, not an area. */
+export const COVER_STREET = { motorway: 22, trunk: 16, primary: 14, secondary: 12, tertiary: 10, unclassified: 8, residential: 8, living_street: 6, pedestrian: 6, motorway_link: 8, trunk_link: 8, primary_link: 8, secondary_link: 7, tertiary_link: 7 };
+export const coverStreet = t => !!COVER_STREET[t.highway] && !t.bridge && !t.tunnel && !(+(t.layer ?? 0) > 0) && t.area !== 'yes';
+/** Which way a street's traffic runs: 1 along its points, -1 against them, 0 both ways. One-way by oneway=yes, 1, true or
+ *  -1, or a roundabout (junction=roundabout or circular) unless oneway=no; oneway:bus and the like say nothing of cars. */
+export const oneWay = t => (t.oneway === '-1' ? -1 : ['yes', '1', 'true'].includes(t.oneway) ? 1 : t.oneway !== 'no' && ['roundabout', 'circular'].includes(t.junction) ? 1 : 0);
+/** A traffic light on a street: highway=traffic_signals, or crossing=traffic_signals (a signalled crossing on it). */
+export const signalNode = t => t.highway === 'traffic_signals' || t.crossing === 'traffic_signals';
 const widthOf = (t, fallback) => { const v = parseFloat(t.width ?? t.est_width ?? ''); return v > 0.5 && v < 60 ? v : fallback; };
 // the squares' encoding (as tools/line/barriers.mjs's)
 const ALPHA = []; for (let k = 35; k <= 125; k++) if (k !== 92) ALPHA.push(String.fromCharCode(k));
@@ -61,6 +70,24 @@ export const areaLine = (cls, ring, si, sj) => 'A' + cls + num(Math.min(ring.len
 /** A coast line's K line: its kind (w a sea wall, b a breakwater or groyne, c a cliff), width every 0.5 m, and its line
  *  clipped to the square and 20 m round it. */
 export const coastLine = (c, si, sj) => 'K' + c.kind + num(c.w * 2, 1) + num(Math.min(c.pts.length, 8099), 2) + pointsCode(c.pts.slice(0, 8099), si, sj);
+/** A street's cover line: L both ways, M one-way (its points running with the traffic); its width every 0.5 m, its line. */
+export const streetLine = (r, si, sj) => (r.ow ? 'M' : 'L') + num(r.w * 2, 1) + num(Math.min(r.pts.length, 8099), 2) + pointsCode(r.pts.slice(0, 8099), si, sj);
+/** A square's traffic lights' S line: each x, z every 0.25 m from the square's corner less 500 m (as the pieces). */
+export const signalLine = (pts, si, sj) => 'S' + pts.map(([x, z]) => num((x - si * SQ + 500) * 4, 2) + num((z - sj * SQ + 500) * 4, 2)).join('');
+/** A square's cover streets (each whole, where any point is within the square and 20 m round it; reversed where one-way
+ *  against its points) and the traffic lights on them inside it, from ways `{ tags, pts, keys }` (keys: each point's
+ *  latitude and longitude as text) and nodes `{ tags, p, key }`. */
+export function squareStreets(ways, nodes, si, sj) {
+  const x0 = si * SQ - 20, z0 = sj * SQ - 20, x1 = (si + 1) * SQ + 20, z1 = (sj + 1) * SQ + 20, streets = [], on = new Set();
+  for (const w of ways) {
+    if (!coverStreet(w.tags) || w.pts.length < 2 || !w.pts.some(([x, z]) => x > x0 && x < x1 && z > z0 && z < z1)) continue;
+    const ow = oneWay(w.tags), pts = simplify(ow < 0 ? [...w.pts].reverse() : w.pts, 1.2);
+    streets.push({ w: COVER_STREET[w.tags.highway], pts, ...(ow ? { ow: 1 } : {}) });
+    for (const k of w.keys ?? []) on.add(k);
+  }
+  const signals = nodes.filter(n => signalNode(n.tags) && on.has(n.key) && n.p[0] >= si * SQ && n.p[0] < (si + 1) * SQ && n.p[1] >= sj * SQ && n.p[1] < (sj + 1) * SQ).map(n => n.p);
+  return { streets, signals };
+}
 export const waterwayLine = (w, si, sj) => 'W' + w.kind + num(w.w * 2, 1) + num(Math.min(w.pts.length, 8099), 2) + pointsCode(w.pts.slice(0, 8099), si, sj);
 
 /** A square's bridged roads (each whole, in the square its middle is in) and waterways (clipped), from ways `{ tags, pts }`. */
@@ -135,6 +162,31 @@ async function blockData(region, F, bi, bj) {
     return { ways, roads, nodes };
   })();
   blocks.set(key, p); return p;
+}
+
+// ---- the streets (cover lines, one-way, traffic lights), a block a query as above, cached in data/raw/streets-<region>/ ----
+const streetBlocks = new Map();
+const llKey = (lat, lon) => `${lat.toFixed(7)},${lon.toFixed(7)}`;
+async function streetData(region, F, bi, bj) {
+  const key = `${region}:${bi}_${bj}`; if (streetBlocks.has(key)) return streetBlocks.get(key);
+  const p = (async () => {
+    const dir = join(root, 'data/raw', `streets-${region}`), file = join(dir, `${bi}_${bj}.json`); mkdirSync(dir, { recursive: true });
+    await rawPull(relative(RAW, file));
+    let data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+    if (!data) {
+      const m = 60, [n, w] = F.toLatLon(bi * BLOCK * SQ - m, bj * BLOCK * SQ - m), [s, e] = F.toLatLon((bi + 1) * BLOCK * SQ + m, (bj + 1) * BLOCK * SQ + m);
+      const bb = `${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}`;
+      data = await overpass(`[out:json][timeout:180];way["highway"~"^(${Object.keys(COVER_STREET).join('|')})$"](${bb});out tags geom;(node["highway"="traffic_signals"](${bb});node["crossing"="traffic_signals"](${bb}););out;`);
+      writeFileSync(file, JSON.stringify(data)); await rawKeep(relative(RAW, file));
+    }
+    const ways = [], nodes = [];
+    for (const e of data.elements) {
+      if (e.type === 'node') nodes.push({ tags: e.tags ?? {}, p: F.toGame(e.lat, e.lon), key: llKey(e.lat, e.lon) });
+      else if (e.type === 'way' && e.geometry) ways.push({ id: e.id, tags: e.tags ?? {}, pts: e.geometry.map(g => F.toGame(g.lat, g.lon)), keys: e.geometry.map(g => llKey(g.lat, g.lon)) });
+    }
+    return { ways, nodes };
+  })();
+  streetBlocks.set(key, p); return p;
 }
 
 // ---- the coast (tools/line/coast.mjs), a block a query as above, cached in data/raw/coast-<region>/ ----
@@ -220,11 +272,16 @@ async function remake(key, text, region, F) {
   // starts in the next block and reaches this square)
   const pw = new Map(); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const w of await pierData(region, F, Math.floor(si / BLOCK) + di, Math.floor(sj / BLOCK) + dj)) pw.set(w.id, w);
   co.lines.push(...squarePiers([...pw.values()], si * SQ, sj * SQ, (si + 1) * SQ, (sj + 1) * SQ));
-  const keep = lines.slice(1).filter(l => l && l[0] !== 'Q' && l[0] !== 'W' && l[0] !== 'J' && l[0] !== 'K' && !/^A[uln]/.test(l));
+  // the streets afresh (one-way ones as M lines) and their traffic lights, from the square's block and those beside it
+  const sw = new Map(), sn = new Map();
+  for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const b = await streetData(region, F, Math.floor(si / BLOCK) + di, Math.floor(sj / BLOCK) + dj); for (const w of b.ways) sw.set(w.id, w); for (const n of b.nodes) sn.set(n.key, n); }
+  const st = squareStreets([...sw.values()], [...sn.values()], si, sj);
+  const keep = lines.slice(1).filter(l => l && l[0] !== 'Q' && l[0] !== 'W' && l[0] !== 'J' && l[0] !== 'K' && l[0] !== 'L' && l[0] !== 'M' && l[0] !== 'S' && !/^A[uln]/.test(l));
   // the sea first and the islands cut out of it (the land's own cover paints over), the beaches after the rest
-  const out = [...co.sea.map(r => areaLine('u', r, si, sj)), ...co.land.map(r => areaLine('l', r, si, sj)), ...keep, ...co.sand.map(r => areaLine('n', r, si, sj)), ...co.lines.map(c => coastLine(c, si, sj)),
+  const out = [...co.sea.map(r => areaLine('u', r, si, sj)), ...co.land.map(r => areaLine('l', r, si, sj)), ...keep, ...st.streets.map(r => streetLine(r, si, sj)), ...(st.signals.length ? [signalLine(st.signals, si, sj)] : []), ...co.sand.map(r => areaLine('n', r, si, sj)), ...co.lines.map(c => coastLine(c, si, sj)),
     ...bridges.map(b => bridgeLine(b, si, sj)), ...others.map(b => otherLine(b, si, sj)), ...waters.map(w => waterwayLine(w, si, sj))];
   head.v = Math.max(+(head.v ?? 2), 3);
+  head.streets = `${st.streets.length} streets (${st.streets.filter(r => r.ow).length} one-way) and ${st.signals.length} traffic lights from OSM (through Overpass) by tools/line/junctions.mjs`;
   head.junctions = `${bridges.length} roads on bridges, ${others.length} railway bridges and aqueducts, and ${waters.length} waterways from OSM (through Overpass) by tools/line/junctions.mjs`;
   if (co.sea.length || co.sand.length || co.lines.length) head.coast = `the sea from OSM's coastline (${co.sea.length} areas, ${co.land.length} islands), ${co.sand.length} beaches and ${co.lines.length} sea walls, breakwaters and cliffs, by tools/line/coast.mjs`;
   else delete head.coast;
