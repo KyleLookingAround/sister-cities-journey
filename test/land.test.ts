@@ -35,12 +35,22 @@ test('landing a stream branch, refusing what is behind or moved, and moving main
     assert.deepEqual(git(work, 'log', '-1', '--format=%P', ccr).split(' '), [base, a], 'a merge of the two heads');
     assert.equal(git(work, 'log', '-1', '--format=%s|%an|%ae', ccr), `Land stream/a (${a.slice(0, 7)})|KyleLookingAround|KyleMck10@hotmail.com`);
     assert.equal(git(work, 'rev-parse', `${ccr}^{tree}`), git(work, 'rev-parse', `${a}^{tree}`), 'the stream head\'s tree');
-    assert.equal(land.landStream('stream/old', old, { checked: true }), false, 'a branch behind the coordinator does not land');
+    // a branch behind the coordinator lands too when it merges cleanly: a real merge, both sides' files in
+    assert.equal(land.landStream('stream/old', old, { checked: true }), true, 'a branch behind that merges cleanly lands');
+    const ccrOld = git(work, 'rev-parse', `origin/${C}`);
+    assert.deepEqual(git(work, 'log', '-1', '--format=%P', ccrOld).split(' '), [ccr, old]);
+    assert.equal(git(work, 'show', `${ccrOld}:a`) + git(work, 'show', `${ccrOld}:old`), 'aold', 'both sides\' files');
+    // one behind that doesn't merge cleanly waits for its stream
+    git(work, 'checkout', '-q', base); writeFileSync(join(work, 'a'), 'not a'); git(work, 'add', 'a'); git(work, 'commit', '-qm', 'clash');
+    const clash = git(work, 'rev-parse', 'HEAD'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/stream/clash');
+    assert.equal(land.landStream('stream/clash', clash, { checked: true }), false, 'a branch that conflicts does not land');
+    assert.equal(git(work, 'rev-parse', `origin/${C}`), ccrOld, 'and nothing was pushed');
     assert.equal(land.landStream('stream/a', a, { checked: true }), false, 'nor one already in');
     assert.equal(land.landMain(base, { checked: true }), false, 'main already has it');
-    assert.equal(land.landMain(old, { checked: true }), false, 'main never moves to a commit off the coordinator branch');
+    assert.equal(land.landMain(old, { checked: true }), false, 'main never moves to a branch commit merged into the coordinator branch');
+    assert.equal(land.landMain(a, { checked: true }), false, 'nor to one that the coordinator branch holds through a landing');
     // another branch lands on top; the first landing's green Check still takes main to it, then the second's
-    git(work, 'checkout', '-q', ccr); const b = commit('b'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/stream/b');
+    git(work, 'checkout', '-q', ccrOld); const b = commit('b'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/stream/b');
     assert.equal(land.landStream('stream/b', b, { checked: true }), true, 'a second branch lands on top');
     const ccr2 = git(work, 'rev-parse', `origin/${C}`);
     assert.equal(land.landMain(ccr, { checked: true }), true, 'main fast-forwards to a green coordinator commit with more landed on top');
@@ -61,5 +71,15 @@ test('landing a stream branch, refusing what is behind or moved, and moving main
     assert.equal(git(work, 'show', `${round}:c`), 'c', 'both branches\' files are in');
     assert.equal(git(work, 'show', `${round}:d`), 'd');
     assert.equal(git(work, 'rev-list', '--count', '--first-parent', `${top}..${round}`), '2', 'one landing commit each, first-parent');
+    // a red full Check names what landed since main
+    const red = land.redRound(round);
+    assert.ok(/stream\/c/.test(red) && /stream\/d/.test(red) && /^RED/.test(red), red);
+    // a branch that last met the coordinator more than MAX_BEHIND first-parent commits back waits for its stream
+    git(work, 'checkout', '-q', round); const far = commit('far'); git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/stream/far');
+    git(work, 'checkout', '-q', round);
+    for (let k = 0; k <= land.MAX_BEHIND; k++) git(work, 'commit', '-q', '--allow-empty', '-m', `step ${k}`);
+    git(work, 'push', '-q', 'origin', `HEAD:refs/heads/${C}`);
+    assert.equal(land.landStream('stream/far', far, { checked: true }), false, 'too far behind does not land');
+    assert.ok(!land.readyBranches(git(work, 'rev-parse', `origin/${C}`)).some(([n]: string[]) => n === 'stream/far'), 'nor is it ready');
   } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
 });

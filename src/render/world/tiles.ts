@@ -24,7 +24,8 @@ export interface Piece {
   kind: Kind; lift: number; rise: number; front: -1 | 0 | 1; ring: Float32Array | null;
 }
 /** Ground cover: an area's class and outline, or a street's width and line (x, z pairs, real). */
-export interface Cover { cls: string; w: number; pts: Float32Array }
+/** A cover line or area; `ow` marks a one-way street, its points running the way the traffic does. */
+export interface Cover { cls: string; w: number; pts: Float32Array; ow?: 1 }
 /** A hedge along a field's edge: its height and line (x, z pairs, real). */
 export interface Hedge { h: number; pts: Float32Array }
 /** A mapped boundary (OSM's fences and walls, tools/line/bounds.mjs) or one by rule (src/render/world/bounds.ts): its
@@ -37,6 +38,7 @@ export interface Bridged { w: number; layer: number; pts: Float32Array }
 export interface OtherBridge { kind: string; w: number; layer: number; pts: Float32Array }
 /** A waterway mapped as a line (W lines): r river, c canal, s stream, d drain or ditch; its width and line. */
 export interface Waterway { kind: string; w: number; pts: Float32Array }
+export interface Gate { kind: string; x: number; z: number; yaw: number }
 export interface WorldSquare {
   head: Record<string, unknown>; pieces: Piece[];
   trees: Float32Array;      // x, z, height, spread each
@@ -46,6 +48,9 @@ export interface WorldSquare {
   bounds?: Bound[];
   /** The roads on bridges and the waterways mapped as lines (format v3), where the square has them. */
   bridges?: Bridged[]; waterways?: Waterway[]; others?: OtherBridge[];
+  /** The gates and stiles on its boundaries (G lines, tools/line/bounds.mjs): g a gate, w a swing gate, k a kissing gate,
+   *  s a stile, x a path crossing one with nothing mapped; where each stands and its boundary's direction (radians). */
+  gates?: Gate[];
   /** The coast's lines (tools/line/coast.mjs): w a sea wall or dyke, b a breakwater or groyne, c a cliff. */
   coast?: Waterway[];
   /** Level crossings by rule (a skeleton line's map streets where they cross the track at its level, src/render/tier0/
@@ -57,7 +62,7 @@ export interface WorldSquare {
 export function decodeWorld(key: string, text: string): WorldSquare {
   const [i, j] = key.split('_').map(Number) as [number, number], X = i * SQUARE - 500, Z = j * SQUARE - 500;
   const lines = text.split('\n'), head = JSON.parse(lines[0]!) as Record<string, unknown>, pieces: Piece[] = [];
-  let trees = new Float32Array(0), chimneys = new Float32Array(0); const cover: Cover[] = [], hedges: Hedge[] = [], bounds: Bound[] = [], bridges: Bridged[] = [], waterways: Waterway[] = [], others: OtherBridge[] = [], coast: Waterway[] = [];
+  let trees = new Float32Array(0), chimneys = new Float32Array(0); const cover: Cover[] = [], hedges: Hedge[] = [], bounds: Bound[] = [], bridges: Bridged[] = [], waterways: Waterway[] = [], others: OtherBridge[] = [], coast: Waterway[] = [], gates: Gate[] = [];
   // an area's or street's points from p: the first in full, then steps of whole metres ('~' and in full for a long one)
   const points = (l: string, p: number, n: number): Float32Array => {
     const out = new Float32Array(n * 2); let qx = 0, qz = 0;
@@ -93,6 +98,7 @@ export function decodeWorld(key: string, text: string): WorldSquare {
     else if (l[0] === 'J') others.push({ kind: l[1]!, w: num(l, 2, 1) / 2, layer: num(l, 3, 1) - 10, pts: points(l, 6, num(l, 4, 2)) });
     else if (l[0] === 'W') waterways.push({ kind: l[1]!, w: num(l, 2, 1) / 2, pts: points(l, 5, num(l, 3, 2)) });
     else if (l[0] === 'K') coast.push({ kind: l[1]!, w: num(l, 2, 1) / 2, pts: points(l, 5, num(l, 3, 2)) });
+    else if (l[0] === 'G') { const p = points(l, 3, 1); gates.push({ kind: l[1]!, yaw: num(l, 2, 1) / 90 * Math.PI, x: p[0]!, z: p[1]! }); }
     else if (l[0] === 'B') bounds.push({ kind: l[1]!, h: num(l, 2, 1) / 10, pts: points(l, 5, num(l, 3, 2)) });
     else if (l[0] === 'C') {
       const n = (l.length - 1) / 7; chimneys = new Float32Array(n * 4);
@@ -102,7 +108,7 @@ export function decodeWorld(key: string, text: string): WorldSquare {
       for (let q = 0; q < n; q++) { const p = 1 + q * 5, xz = num(l, p, 3); trees[q * 4] = X + 480 + Math.floor(xz / 832) * 1.25; trees[q * 4 + 1] = Z + 480 + (xz % 832) * 1.25; trees[q * 4 + 2] = num(l, p + 3, 1) / 2; trees[q * 4 + 3] = num(l, p + 4, 1) / 5; }
     }
   }
-  return { head, pieces, trees, chimneys, cover, hedges, bounds, bridges, waterways, others, coast };
+  return { head, pieces, trees, chimneys, cover, hedges, bounds, bridges, waterways, others, coast, ...(gates.length ? { gates } : {}) };
 }
 
 /** A roof's rise over its walls: as the data gives it, else by kind (a church's steep, a 1930s hip a little steeper than

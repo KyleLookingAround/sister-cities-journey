@@ -10,14 +10,21 @@ import type { Bound, Hedge, Piece, WorldSquare } from './tiles.ts';
 /** A boundary's kind (the B lines' letters, tools/line/bounds.mjs, and the packs'): h a hedge, e a hedge on a bank
  *  (bocage), d a dry-stone wall, s a mortared stone wall, b a brick wall, n a rendered wall, r a retaining wall, w a wall
  *  of the region's usual kind, p a close-board fence, j a Jägerzaun (crossed laths), l post-and-rail, f post-and-wire, c
- *  chain-link or mesh, i iron railings, k a concrete wall (a railway's), t a field's five-bar gate, g a fence of the
- *  region's usual kind; '-' none. */
-export type BoundKind = 'h' | 'e' | 'd' | 's' | 'b' | 'n' | 'r' | 'w' | 'p' | 'j' | 'l' | 'f' | 'c' | 'i' | 'k' | 't' | 'g';
+ *  chain-link or mesh, i iron railings, k a concrete wall (a railway's), t a field's five-bar gate, y a stile, v a kissing
+ *  gate, g a fence of the region's usual kind; '-' none. */
+export type BoundKind = 'h' | 'e' | 'd' | 's' | 'b' | 'n' | 'r' | 'w' | 'p' | 'j' | 'l' | 'f' | 'c' | 'i' | 'k' | 't' | 'y' | 'v' | 'g';
 /** Each kind's usual height, m (a front wall is lower: FRONT_H). */
 export const BOUND_H: Record<string, number> = { h: 1.8, e: 2.6, d: 1.2, s: 1.3, b: 1.6, n: 1.7, r: 1.2, w: 1.5, p: 1.8, j: 1.0, l: 1.2, f: 1.2, c: 1.8, i: 1.2, k: 1.8, g: 1.4 };
 const FRONT_H: Record<string, number> = { b: 0.9, n: 1.0, s: 0.9, d: 1.0, h: 1.2, i: 1.1, p: 1.0, j: 0.9, l: 1.0, w: 0.9 };
 
 type Weights = Record<string, number>;
+interface Garden { back?: Weights; divide?: Weights; front?: Weights; shed?: number }
+/** A house's era by its form, where the data gives no date: a terrace the oldest (before 1919 in Britain: brick yard
+ *  walls, low front walls and railings), a pair of semis or a hipped house between the wars (privet in front). Any other
+ *  house has none and takes the garden's own mix: most are outlines OSM hasn't told apart (a pair of semis drawn as one
+ *  house as often as a detached one), so nothing says they're newer. The packs say what each era's gardens are. */
+export type Era = 'old' | 'between';
+export const eraOf = (p: Pick<Piece, 'kind' | 'roof'>): Era | null => p.kind === 't' ? 'old' : p.kind === 's' || p.roof === 'h' ? 'between' : null;
 /** A region's boundaries (BuildStyle.bounds, src/sim/packs.ts). */
 export interface BoundStyle {
   /** Field edges with nothing mapped or grown along them, kind to weight ('-' for none). */
@@ -26,15 +33,18 @@ export interface BoundStyle {
    *  stated kind is `wall` (dry-stone). */
   upland?: { from: number; field: Weights; wall?: string };
   /** Gardens: the back fence, the dividers between plots (the back's if not given), the front at the pavement, and the
-   *  share of back gardens with a shed. */
-  garden?: { back?: Weights; divide?: Weights; front?: Weights; shed?: number };
+   *  share of back gardens with a shed; and by the houses' era (eraOf), any of those again, over the garden's own. */
+  garden?: Garden & { eras?: Partial<Record<Era, Garden>> };
   /** What a mapped fence or wall of no stated kind is here (g and w). */
   fence?: string; wall?: string;
   /** A hedgerow tree every so many metres along a hedge laid by rule (the pack's fields.treeEvery, set by the caller). */
   treeEvery?: number;
+  /** Where a path crosses a boundary with nothing mapped there (a G line's x): s a stile, k a kissing gate, g a gate,
+   *  '-' a gap, by weight. A gap where none is given. */
+  crossing?: Weights;
 }
 /** Lowland Britain's, where no pack says. */
-export const BOUNDS_GB: BoundStyle = { field: { f: 6, l: 1, '-': 3 }, upland: { from: 200, field: { d: 7, f: 2, '-': 1 }, wall: 'd' }, garden: { back: { p: 8, b: 1, h: 1 }, front: { b: 5, h: 3, i: 2, '-': 2 }, shed: 0.25 }, fence: 'p', wall: 'b' };
+export const BOUNDS_GB: BoundStyle = { field: { f: 6, l: 1, '-': 3 }, upland: { from: 200, field: { d: 7, f: 2, '-': 1 }, wall: 'd' }, crossing: { s: 5, k: 3, g: 1, '-': 1 }, garden: { back: { p: 8, b: 1, h: 1 }, front: { b: 5, h: 3, i: 2, '-': 2 }, shed: 0.25, eras: {old: {back: {b: 6, p: 3, h: 1}, divide: {b: 6, p: 4}, front: {b: 5, i: 3, h: 1, '-': 1}, shed: 0.1}, between: {back: {p: 6, h: 2, c: 1, b: 1}, divide: {p: 5, h: 3, c: 2}, front: {h: 5, b: 3, i: 1, '-': 1}, shed: 0.3}} }, fence: 'p', wall: 'b' };
 
 const hash = (a: number, b: number, k: number): number => { const s = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 const pick = (w: Weights | undefined, r: number): string => {
@@ -162,7 +172,8 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
   };
   sq.pieces.forEach((p, i) => {
     if (p.ring || (p.kind !== 't' && p.kind !== 's' && p.kind !== 'h') || p.w < 4 || p.d < 4 || !ctx.near(p.x, p.z)) return;
-    const st = ctx.styleAt(p.x, p.z), g = st.garden; if (!g) return;
+    const st = ctx.styleAt(p.x, p.z), g0 = st.garden; if (!g0) return;
+    const era = eraOf(p), g: Garden = era ? { ...g0, ...g0.eras?.[era] } : g0;
     const ux = Math.cos(p.yaw), uz = Math.sin(p.yaw), nx = -uz, nz = ux;
     // the front: the side the data says, else the side nearer a street
     let f: number = p.front;
@@ -207,4 +218,48 @@ export function ruleBounds(sq: WorldSquare, ctx: BoundsCtx): { bounds: Bound[]; 
     }
   });
   return { bounds: out, sheds, trees };
+}
+
+/** A gate or stile on a boundary (a G line: tiles.ts Gate): g a gate, w a swing gate, k a kissing gate, s a stile, x a
+ *  path's crossing with nothing mapped. */
+export interface GateAt { kind: string; x: number; z: number; yaw: number }
+/** Each gate's piece to draw (a five-bar gate, a kissing gate, a stile) and the gap it makes in the boundary it stands
+ *  on (a stile crosses a fence or wall, and needs a gap only in a hedge): an x by the region's `crossing`. */
+export function gatesToBounds(gates: GateAt[], styleAt: (x: number, z: number) => BoundStyle): { bounds: Bound[]; gaps: { x: number; z: number; r: number; hedgeOnly: boolean }[] } {
+  const bounds: Bound[] = [], gaps: { x: number; z: number; r: number; hedgeOnly: boolean }[] = [];
+  for (const g of gates) {
+    let k = g.kind;
+    if (k === 'x') { const c = pick(styleAt(g.x, g.z).crossing ?? { '-': 1 }, hash(Math.round(g.x * 2), Math.round(g.z * 2), 9)); k = c === '-' ? '-' : c; }
+    const W = k === 'g' || k === 'w' ? GATE : k === 'k' ? 1.6 : k === 's' ? 1.2 : 1.4, ux = Math.cos(g.yaw) * W / 2, uz = Math.sin(g.yaw) * W / 2;
+    gaps.push({ x: g.x, z: g.z, r: W / 2, hedgeOnly: k === 's' });
+    if (k === '-') continue;
+    bounds.push({ kind: k === 's' ? 'y' : k === 'k' ? 'v' : 't', h: k === 's' ? 1.2 : 1.15, pts: line(g.x - ux, g.z - uz, g.x + ux, g.z + uz) });
+  }
+  return { bounds, gaps };
+}
+/** A boundary's line with the gaps cut out of it (each gap's stretch within r of its point along the line, where the
+ *  point lies within a metre of it), as the lines left. */
+export function cutGaps(pts: Float32Array, gaps: { x: number; z: number; r: number }[]): Float32Array[] {
+  if (!gaps.length) return [pts];
+  const out: Float32Array[] = []; let cur: number[] = [];
+  const end = () => { if (cur.length >= 4) out.push(Float32Array.from(cur)); cur = []; };
+  for (let k = 2; k < pts.length; k += 2) {
+    const ax = pts[k - 2]!, az = pts[k - 1]!, bx = pts[k]!, bz = pts[k + 1]!, L = Math.hypot(bx - ax, bz - az); if (!L) continue;
+    const ux = (bx - ax) / L, uz = (bz - az) / L, cuts: [number, number][] = [];
+    for (const g of gaps) {
+      const t = (g.x - ax) * ux + (g.z - az) * uz, d = Math.abs(-(g.x - ax) * uz + (g.z - az) * ux);
+      if (d <= 1 && t > -g.r && t < L + g.r) cuts.push([Math.max(0, t - g.r), Math.min(L, t + g.r)]);
+    }
+    cuts.sort((p, q) => p[0] - q[0]);
+    let t = 0;
+    if (!cur.length) cur.push(ax, az);
+    for (const [c0, c1] of cuts) {
+      if (c1 <= t) continue;
+      if (c0 > t) cur.push(ax + ux * c0, az + uz * c0);
+      end(); t = c1; cur.push(ax + ux * t, az + uz * t);
+    }
+    if (t < L) cur.push(bx, bz); else end();
+  }
+  end();
+  return out;
 }

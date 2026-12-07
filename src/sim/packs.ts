@@ -113,13 +113,16 @@ export interface BuildStyle {
   /** Moorland (src/render/terrain.ts): the open grass, heather and bracken that take over the ground above a height (m),
    *  where it isn't paved, built on or water: the Pennines and the Peak, Wales, the Scottish uplands. */
   moor?: { above: number };
+  /** The local stone (docs/ART.md, Ground): the tokens (--map-<name>) for its crags' and cliffs' rock and its beaches'
+   *  sand, where they aren't the grey-brown and pale gold everywhere else has (Devon's red sandstone and red sand). */
+  stone?: { rock?: string; sand?: string };
   /** The open land (src/sim/land.ts, docs/ART.md): the shares of its farmland that are arable, vines, orchards and hay
    *  meadow (pasture the rest), and its grass's palette. */
   land?: LandStyle;
   /** The boundaries by rule (src/render/world/bounds.ts BoundStyle): field edges by kind (and above a height), gardens'
-   *  back fences, dividers and fronts, sheds, and what a mapped fence or wall of no stated kind is. Letters are
-   *  BoundKind's. */
-  bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number>; wall?: string }; garden?: { back?: Record<string, number>; divide?: Record<string, number>; front?: Record<string, number>; shed?: number }; fence?: string; wall?: string };
+   *  back fences, dividers and fronts, sheds (and those again by the houses' era: old, between), what a path crossing a boundary with nothing mapped gets (a stile, a kissing gate, a gate or a gap), and what a mapped
+   *  fence or wall of no stated kind is. Letters are BoundKind's. */
+  bounds?: { field?: Record<string, number>; upland?: { from: number; field: Record<string, number>; wall?: string }; garden?: GardenStyle & { eras?: { old?: GardenStyle; between?: GardenStyle } }; crossing?: Record<string, number>; fence?: string; wall?: string };
   /** Bridges (src/render/world/bridges.ts): what a road bridge, a main road's, a footbridge, another railway's and an
    *  aqueduct are built of. */
   bridges?: { road?: BridgeMat; main?: BridgeMat; foot?: BridgeMat; rail?: BridgeMat; water?: BridgeMat };
@@ -169,6 +172,8 @@ export function gradeAt(packs: Packs, at: LatLon): { warmth: number; colour: num
   for (const p of chainAt(packs, at)) { const g = packs[p]?.grade; if (g) Object.assign(out, g); }
   return out;
 }
+/** A garden's boundaries: kind weights for the back fence, the dividers and the front, and the share with a shed. */
+export interface GardenStyle { back?: Record<string, number>; divide?: Record<string, number>; front?: Record<string, number>; shed?: number }
 /** Every pack, by its path under src/data/packs/ without `.json` ('gb', 'gb/north-west', ...). */
 export type Packs = Record<string, PackDef>;
 /** A thing on the map that tags the place round it (tools/osm-to-spots.mjs). */

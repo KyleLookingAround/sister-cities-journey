@@ -144,6 +144,9 @@ export class DemStream implements Dem {
   }
   /** The tiles round a point: the heights', and the water's where the map's water is wanted. */
   private keys(lat: number, lon: number): string[] { return this.withWater ? [...keysNear(lat, lon), ...waterKeysNear(lat, lon)] : keysNear(lat, lon); }
+  /** Whether the heights' tiles under a point are in (fetched, not given up): the checks wait on this before reading a
+   *  level, so a slow network isn't read as a low rail (tools/checks/fetch.mjs). */
+  heightsIn(lat: number, lon: number): boolean { return keysNear(lat, lon).every(k => dist(extent(k), lat, lon) > 0 || this.got.has(k)); }
   /** Whether every tile round a point, those within `reach` m of it, is in or given up (the ground's stretches ask
    *  within the horizon their heights are fetched in: a tile beyond is never fetched for them). */
   settledNear(lat: number, lon: number, reach = Infinity): boolean {
@@ -232,6 +235,7 @@ export async function loadDem(tracks: [number, number][][], from?: [number, numb
   const d = new DemStream(tracks);
   if (!d.waiting) { loaded = null; return null; }
   loaded = d;
+  (globalThis as { __dem0?: DemStream }).__dem0 = d;   // (for the checks: heightsIn)
   // (only round the start till the ride asks for more, so the start's tiles have the connection to themselves)
   if (from) d.prioritise([from], START); else d.run();
   const first = new Set<string>(); if (from) { const pts = tracks.flatMap(t => t.filter((_, k) => k % 20 === 0)).filter(([la, lo]) => Math.hypot((la - from[0]) * 111320, (lo - from[1]) * 111320 * Math.cos(la * Math.PI / 180)) < START); for (const [la, lo] of pts) first.add(`${la},${lo}`); }

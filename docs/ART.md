@@ -46,6 +46,10 @@ The ground is the lower half of most frames, so it carries the most weight.
   share, rows of vines.
 - **Close up**: tufts a metre across, lusher and drier, blades along a wandering grain, bare soil where the grass is
   thin (more where it's dry). Moorland and heather by height stay the climate stream's rule (`moorland`).
+- **Local stone** (pack `build.stone`, token names): the crags', cuttings' and cliffs' rock and the beaches' sand are
+  grey-brown `--map-cover-rock` and pale gold `--map-cover-sand` unless a region's pack names its own: South Devon's red
+  sandstone `--map-rock-red-sandstone` and red sand `--map-sand-red` (`gb/south-devon`, Exmouth to Torbay). The rock
+  eases with the region look (`GROUND.uRock`); the sand and the cliff lines are painted into each square's cover.
 
 ## Light
 
@@ -65,7 +69,8 @@ The ground is the lower half of most frames, so it carries the most weight.
 
 Darker than the land and reflecting the sky: a deep body colour (`--map-cover-water`), the sky's colour by a fresnel
 (little looking down, most at a glance), ripples breaking the reflection, a darker bank of reeds and scrub at the edge and inside it a margin of wet mud and
-stones (`--map-cover-shore`, painted into the cover round every mapped water and waterway). At the sea, shallows a few metres
+stones (`--map-cover-shore`, painted into the cover round every mapped water and waterway), and just inside the water a faint
+shallow band (the water's key two levels greener, a hint, not the sea's pale band). At the sea, shallows a few metres
 out from beaches and sea walls (paler and greener, `--map-water-shallow`) and a line of foam where the sea meets them
 (`--map-foam`); a slow swell in the reflection, faded out far off, and the horizon's reflection meeting the sky. Never
 a mirror: the reflection is capped at 60% even at a glance (waves tilt it towards the higher, bluer sky), and never
@@ -77,7 +82,8 @@ Water sits at its own level (the junctions stream's tier-0 levelling); never pal
 From the region's pack and era: wall material and colour, roof material and tone, window size and rhythm, sills and
 lintels, doors (artwork's painted doors, shutters and window boxes), bays and chimneys where the pack says so. A
 street repeats its type but not its every detail (`src/render/world/facade.ts`): each house (along a terrace, each
-front) takes an era by its own hash, tall sashes with a meeting rail and a stone lintel (half), wide casements with a
+front) takes an era by its own hash, leaning by the house's form (a terrace mostly sashes, a semi or a hipped roof
+mostly casements, as the gardens' walls and hedges do), tall sashes with a meeting rail and a stone lintel (half), wide casements with a
 mullion, or a modern picture window, each a little larger or smaller than the next; its brick or render a shade off its
 neighbour's, and its roof a shade off the next building's. Close up a pitched roof shows its courses (a row of
 slates or tiles every 13 cm of rise, joints staggered, each a touch lighter or darker), and a blank wall 12 m long or
@@ -95,6 +101,7 @@ façades darken towards their feet.
 
 | Region | Grass | Light | Notes |
 | --- | --- | --- | --- |
+| South Devon | Atlantic | as Britain | red sandstone cliffs and cuttings, red sand (`build.stone`) |
 | North West England, Wales, Scotland | Atlantic | cool (`grade.warmth` -0.15 to -0.35) | dull green, moor above 250 to 300 m, slate |
 | Hauts-de-France, Paris | continental | neutral | big arable fields, ploughland in winter |
 | Occitanie | Mediterranean | warm (0.6), harder sun, hazier | vines on pale soil, burnt grass in summer, terracotta |

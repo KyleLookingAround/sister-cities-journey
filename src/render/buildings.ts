@@ -39,7 +39,7 @@ import { underLine } from './world/under.ts';
 import { bridgeKind, drawBridge } from './world/bridges.ts';
 import { deckLevel, drawPier, inRing as inPierRing, pierRing } from './world/piers.ts';
 import { CrossingKit, crossingKit, registerKit } from './junctions.ts';
-import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
+import { BOUNDS_GB, RAIL_FENCE, RAIL_NEAR, cutGaps, gatesToBounds, resolveKind, ruleBounds, type BoundStyle } from './world/bounds.ts';
 
 export { corners, decodeWorld, riseOf, SQUARE };
 export type { Cover, Hedge, Piece, WorldSquare };
@@ -56,7 +56,7 @@ const LINE_NEAR = 420;    // m: buildings this near the line keep their real roo
 const BOUND_REACH = { high: 360, low: 160 };   // m from the line: fences, walls and gardens drawn this near (by rule and mapped)
 /** The kinds of boundary a chunk draws (BoundKind, src/render/world/bounds.ts), by their place here; on Low only the
  *  solid ones (no posts). */
-const BOUND_KINDS = 'dsbnrpjlfcikt', BOUND_LOW = 'dsbnrpjik';
+const BOUND_KINDS = 'dsbnrpjlfciktyv', BOUND_LOW = 'dsbnrpjik';
 const BAYS_NEAR = 20;      // m from the line: a close-board fence this near is drawn bay by bay with its posts (on High)
 const BOUND = 8;          // numbers a placed boundary segment: x, z at each end, ground y at each end, height, kind
 const LAMP_REACH = { high: 320, low: 220 };   // m from the line: street lamps along the streets this near
@@ -224,6 +224,15 @@ export class BuildingsLayer {
         : open ? (b.kind === 'g' ? 'f' : st.upland?.wall && this.h.heightAt(mx, mz) >= st.upland.from ? st.upland.wall : 's')
         : resolveKind(b.kind, st, b.kind === 'w' ? this.h.heightAt(b.pts[0]!, b.pts[1]!) : undefined);
       if (kind === 'h' || kind === 'e') hedgeList.push({ h: b.h, pts: b.pts }); else walls.push({ kind, h: b.h, pts: b.pts });
+    }
+    // the gates and stiles on them (G lines), each in its own gap (a stile's only in a hedge: it crosses a fence or wall)
+    if (sq.gates?.length) {
+      const near = sq.gates.filter(g => this.h.rail.distance(g.x, g.z) < reach), { bounds: gb, gaps } = gatesToBounds(near, bstyle), walled = gaps.filter(g => !g.hedgeOnly);
+      if (gaps.length) {
+        const hs = hedgeList.splice(0); for (const d of hs) for (const pts of cutGaps(d.pts, gaps)) hedgeList.push({ h: d.h, pts });
+        const ws = walls.splice(0); for (const w of ws) for (const pts of cutGaps(w.pts, walled)) walls.push({ kind: w.kind, h: w.h, pts });
+      }
+      for (const g of gb) walls.push(g);
     }
     for (const c of sq.coast ?? []) if (c.kind === 'p' || c.kind === 'q') { const k = `${Math.round(c.pts[0]!)},${Math.round(c.pts[1]!)}`; if (!this.piers.has(k)) this.piers.set(k, { ring: pierRing(c), deck: NaN }); }
     for (const q of this.placeBuildings([...sq.pieces, ...rule.sheds])) chunk(q.p.x, q.p.z).list.push(q);
@@ -695,6 +704,24 @@ export class BuildingsLayer {
           b.quad(p0, p1, p2, p3, nx, 0, nz); b.quad(p3, p2, p1, p0, -nx, 0, -nz);
           break;
         }
+        case 'y': {
+          // a stile: its two posts and top rail, and a step either side of the boundary it crosses
+          const ux = (bx - ax) / (L || 1), uz = (bz - az) / (L || 1), mx = (ax + bx) / 2, mz = (az + bz) / 2, my = (ya + yb) / 2;
+          for (const [x, z, y] of [[ax, az, ya], [bx, bz, yb]] as const) b.box(x, z, y - 0.3, y + ht + 0.1, 0.12, 0.12, yaw, C.post, null);
+          slab(ax, az, bx, bz, 0.08, ya + ht * 0.82, ya + ht * 0.82 + 0.09, yb + ht * 0.82, yb + ht * 0.82 + 0.09, C.post, null);
+          for (const s of [1, -1]) b.box(mx - uz * 0.32 * s, mz + ux * 0.32 * s, my + 0.32, my + 0.4, L * 0.8, 0.24, yaw, TOP.copy(C.wood).multiplyScalar(0.85), null);
+          break;
+        }
+        case 'v': {
+          // a kissing gate: posts at its ends, a gate in the middle, and on one side a pen of rails it swings within
+          const ux = (bx - ax) / (L || 1), uz = (bz - az) / (L || 1), nx = -uz * 1.0, nz = ux * 1.0, my = (ya + yb) / 2;
+          const pen: [number, number][] = [[ax, az], [ax + nx + ux * 0.2, az + nz + uz * 0.2], [bx + nx - ux * 0.2, bz + nz - uz * 0.2], [bx, bz]];
+          for (const [x, z] of pen) b.box(x, z, my - 0.3, my + ht + 0.1, 0.12, 0.12, yaw, C.post, null);
+          for (let q = 1; q < pen.length; q++) for (const f of [0.45, 0.95]) slab(pen[q - 1]![0], pen[q - 1]![1], pen[q]![0], pen[q]![1], 0.06, my + ht * f - 0.08, my + ht * f, my + ht * f - 0.08, my + ht * f, C.gate, null);
+          const gx = (ax + bx) / 2 + nx * 0.5, gz = (az + bz) / 2 + nz * 0.5;
+          for (const f of [0.3, 0.6, 0.9]) b.box(gx, gz, my + ht * f - 0.06, my + ht * f, 0.05, 1.0, yaw, C.gate, null);
+          break;
+        }
         case 'l': case 'f': {
           // posts, and the rails (a post-and-rail fence) or strands of wire between them
           const step = kind === 'l' ? 2.5 : 3.5, n = Math.max(1, Math.round(L / step));
@@ -923,13 +950,17 @@ export class BuildingsLayer {
     // with the drills or the mower's stripes across them at the field's own angle; parks and pitches get stripes too
     // the land here (src/render/land.ts): the region's grass and what its fields hold this month
     const land = this.landAt((i + 0.5) * SQUARE, (j + 0.5) * SQUARE), grass = groundColours(land).grass;
+    // the local stone (pack `build.stone`): Devon's red cliffs and red sand, where the region has its own
+    const stone = this.styleAt?.((i + 0.5) * SQUARE, (j + 0.5) * SQUARE).stone;
+    const sandC = stone?.sand ? '#' + mapColor(stone.sand, C.colours.n!).getHexString() : C.colours.n!;
+    const rockC = stone?.rock ? '#' + mapColor(stone.rock, C.colours.rock!).getHexString() : C.colours.rock!;
     for (const c of list) {
       if (c.cls === 'r') continue;
       // the sea (tools/line/coast.mjs: closed from OSM's coastline) the water's colour, open to the sky, no reed bank; an
       // island cut back out of it to the bare ground; sand, shingle and beaches over its edge
       if (c.cls === 'l') { trace(c.pts); g.closePath(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; continue; }
       // (the sea's edge carried 1.5 m landward, so no seam of bare ground opens between it and a beach drawn over it)
-      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours[c.cls]!; g.fill(); if (c.cls === 'u') { g.strokeStyle = C.colours.u!; g.lineWidth = 3; g.stroke(); } continue; }
+      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = c.cls === 'n' ? sandC : C.colours.u!; g.fill(); if (c.cls === 'u') { g.strokeStyle = C.colours.u!; g.lineWidth = 3; g.stroke(); } continue; }
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts); g.closePath();
       // water: a bank of reeds and scrub round it, then a margin of wet mud and stones at the water's edge (the fill
@@ -939,6 +970,9 @@ export class BuildingsLayer {
       // a field the map says the use of (vineyard, orchard, meadow) is that; any other by the region's and the month's rule
       const paint = field ? fieldPaint(land, grass, h1, h2, MAPPED_FIELD[c.cls]) : null;
       g.fillStyle = paint ? paint.fill : colour; g.fill();
+      // a lake's or a river's shallows (docs/ART.md, Water): a band a few metres in from its edge in the water's key two
+      // levels greener (the shader keeps it water, paler by how far off the key), clipped to the water
+      if (c.cls === 'a') { g.save(); g.clip(); g.strokeStyle = C.colours.shallowLake!; g.lineWidth = 7; g.stroke(); g.restore(); trace(c.pts); g.closePath(); }
       // grass, scrub and woods a shade lighter or darker one from the next (wetter, drier, shadier)
       if (c.cls === 'p' || c.cls === 's' || c.cls === 'w' || c.cls === 'g' || c.cls === 'H') { g.fillStyle = h1 < 0.5 ? `rgba(0,0,0,${((0.5 - h1) * 0.2).toFixed(3)})` : `rgba(255,250,210,${((h1 - 0.5) * 0.14).toFixed(3)})`; g.fill(); }
       if (field || c.cls === 'p' || c.cls === 'h') {
@@ -984,7 +1018,7 @@ export class BuildingsLayer {
     // the coast's lines: a sea wall's or a breakwater's stone at its width, a cliff's face a band of rock
     for (const c of list) {
       if (c.cls[0] !== 'K' || c.cls === 'Kp' || c.cls === 'Kq') continue;   // (piers are built, not painted)
-      trace(c.pts); g.strokeStyle = c.cls === 'Kc' ? C.colours.rock! : C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke();
+      trace(c.pts); g.strokeStyle = c.cls === 'Kc' ? rockC : C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke();
     }
     // the sea's edge (docs/ART.md, Water): shallow water a few metres out from the beaches and the sea walls, and a line
     // of foam where the sea meets them, clipped to the sea so only its side is painted; the beaches painted again over
@@ -1000,7 +1034,7 @@ export class BuildingsLayer {
         for (const c of shores) { trace(c.pts); if (c.cls === 'n') g.closePath(); g.lineWidth = wd + (c.cls === 'n' ? 0 : Math.max(1.5, c.w)); g.stroke(); }
       }
       g.restore();
-      for (const c of shores) if (c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours.n!; g.fill(); }
+      for (const c of shores) if (c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = sandC; g.fill(); }
       for (const c of shores) if (c.cls !== 'n') { trace(c.pts); g.strokeStyle = C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke(); }
     }
     // the shade at the buildings' feet (docs/ART.md, Coherence): a soft dark band a metre or two round each footprint,
@@ -1203,6 +1237,8 @@ if (gWater > 0.01) {
     V: hex(mapColor('soil-dry', '#a48d6c')), O: hex(mapColor('cover-park', '#5b7e44')), M: hex(mapColor('field-meadow', '#7f8a4e')), H: hex(mapColor('moor-heather', '#6a5650')),
     shore: hex(mapColor('cover-shore', '#5a5444')),
     shallow: (() => { const w = mapColor('cover-water', '#3c5464'), r = Math.round(w.clone().convertLinearToSRGB().r * 255) + 2, gg = Math.round(w.clone().convertLinearToSRGB().g * 255) + 5, b = Math.round(w.clone().convertLinearToSRGB().b * 255) + 2; return `rgb(${r},${gg},${b})`; })(),
+    // (a lake's and a river's: the key only two levels greener, so their shallows are a hint, not the sea's pale band)
+    shallowLake: (() => { const w = mapColor('cover-water', '#3c5464').clone().convertLinearToSRGB(); return `rgb(${Math.round(w.r * 255)},${Math.round(w.g * 255) + 2},${Math.round(w.b * 255)})`; })(),
     foam: hex(mapColor('foam', '#e6ecec')),
     hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
     u: hex(mapColor('cover-water', '#3c5464')), n: hex(mapColor('cover-sand', '#c2b28a')), stone: hex(mapColor('cover-seawall', '#a39c8c')), rock: hex(mapColor('cover-rock', '#77705f')),

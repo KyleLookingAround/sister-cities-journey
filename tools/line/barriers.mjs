@@ -133,3 +133,55 @@ export function canopyHedges(grid, blocked, fields, si, sj, MARGIN, SQ = 1000) {
   }
   return out;
 }
+
+/** A gate's or stile's kind from its tags (G lines' letters: g a gate, s a stile, k a kissing gate, w a swing gate), or
+ *  null. */
+export function accessKind(t) {
+  const b = t.barrier;
+  return b === 'gate' || b === 'lift_gate' && t.access === 'private' ? 'g' : b === 'stile' ? 's' : b === 'kissing_gate' ? 'k' : b === 'swing_gate' ? 'w' : null;
+}
+/** Whether a way is a path across country (highway footway, path or bridleway, not a pavement or a crossing). */
+export const isPath = t => /^(footway|path|bridleway)$/.test(t.highway ?? '') && !/^(sidewalk|crossing|traffic_island)$/.test(t.footway ?? '') && t.access !== 'private';
+
+/** The nearest point on a set of lines (each a list of x, z pairs) to (x, z) within `r` m: the point, the line's
+ *  direction there (radians), or null. */
+function snap(lines, x, z, r) {
+  let best = null, bd = r;
+  for (const pts of lines) for (let k = 1; k < pts.length; k++) {
+    const [ax, az] = pts[k - 1], [bx, bz] = pts[k], ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez; if (!L2) continue;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)), px = ax + ex * t, pz = az + ez * t, d = Math.hypot(px - x, pz - z);
+    if (d <= bd) { bd = d; best = { x: px, z: pz, yaw: Math.atan2(ez, ex) }; }
+  }
+  return best;
+}
+/**
+ * A square's gates and stiles: OSM's (`nodes`: { tags, x, z }) where they stand on one of its boundaries or hedges
+ * (`lines`: lists of x, z pairs; within 3 m, snapped onto it, with its direction), and where a path across country
+ * (`paths`: { tags, pts }) crosses one with nothing mapped within 6 m, an `x` (the page picks a stile, a kissing gate or
+ * a gap by the region's pack). Only those in the square.
+ */
+export function squareAccess(nodes, paths, lines, si, sj, SQ = 1000) {
+  const x0 = si * SQ, z0 = sj * SQ, inSq = (x, z) => x >= x0 && x < x0 + SQ && z >= z0 && z < z0 + SQ, gates = [];
+  for (const n of nodes) {
+    const kind = accessKind(n.tags); if (!kind || !inSq(n.x, n.z)) continue;
+    const s = snap(lines, n.x, n.z, 3); if (s) gates.push({ kind, ...s });
+  }
+  const mapped = gates.slice();
+  for (const p of paths) {
+    if (!isPath(p.tags)) continue;
+    for (let k = 1; k < p.pts.length; k++) {
+      const [ax, az] = p.pts[k - 1], [bx, bz] = p.pts[k];
+      for (const pts of lines) for (let m = 1; m < pts.length; m++) {
+        const [cx, cz] = pts[m - 1], [dx, dz] = pts[m], den = (bx - ax) * (dz - cz) - (bz - az) * (dx - cx); if (Math.abs(den) < 1e-9) continue;
+        const t = ((cx - ax) * (dz - cz) - (cz - az) * (dx - cx)) / den, u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / den;
+        if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+        const x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (!inSq(x, z)) continue;
+        if (gates.some(g => Math.hypot(g.x - x, g.z - z) < 6)) continue;
+        gates.push({ kind: 'x', x, z, yaw: Math.atan2(dz - cz, dx - cx) });
+      }
+    }
+  }
+  return { gates, mapped: mapped.length, crossings: gates.length - mapped.length };
+}
+/** A gate's G line: its kind, its boundary's direction in 2° steps (0 to 178: the same either way round), its place. */
+export const gateLine = (g, si, sj) => 'G' + g.kind + num((Math.round(((g.yaw % Math.PI) + Math.PI) % Math.PI / Math.PI * 90)) % 90, 1) + pointsCode([[g.x, g.z]], si, sj);

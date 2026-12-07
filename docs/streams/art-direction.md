@@ -13,6 +13,13 @@ The look's target is written down in docs/ART.md. Live on main (stage 1):
 Stage 2 (this branch): each region's sun and shadow (`grade.sun`, `grade.shadow`), a little more moon and sky-glow at
 night, a muddy margin round water, and contact shade round building feet painted into the cover.
 
+Stage 3 (this branch): roof courses, long blank walls' piers, Longsight's shed, the sea capped short of a mirror,
+and houses' windows leaning by their form (terraces sashes, semis casements; canopy's suggestion, the same rule as
+the gardens' `eraOf`, packed into the façade seed until that lands, then called directly).
+
+Stage 4 (this branch): local stone by pack (`build.stone`): South Devon's red cliffs, cuttings and sand; golden
+`dawlish-red-cliffs` added. Lakes' and rivers' shallows, a faint band inside every mapped water.
+
 ## Next
 
 - Night ground and the dusk grade from the golden views (stk-levenshulme-dusk, stk-night-along, rev-stockport-night).

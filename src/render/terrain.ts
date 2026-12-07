@@ -200,11 +200,18 @@ export class Formation {
     const addLine = (pts: [number, number][], near: boolean, uncut: [number, number][] = []) => {
       let s = 0;
       for (let k = 1; k < pts.length; k++) {
-        const a = xz(pts[k - 1]!), b = xz(pts[k]!), s0 = s; s += Math.hypot(b.x - a.x, b.z - a.z);
-        if (uncut.some(([x, y]) => s0 > x && s < y)) continue;
-        // (a neighbouring track whose rail isn't in yet waits for it: refresh)
-        if (near && rail.distance((a.x + b.x) / 2, (a.z + b.z) / 2) > LINE_REACH) { this.pending.push(a.x, a.z, b.x, b.z); continue; }
-        this.addSeg(a.x, a.z, b.x, b.z);
+        const a = xz(pts[k - 1]!), b = xz(pts[k]!), s0 = s, L = Math.hypot(b.x - a.x, b.z - a.z); s += L;
+        // only the parts of the segment outside those stretches: a bore's track is often one long straight segment from
+        // just outside its mouth, which carved the formation through the whole hill
+        let parts: [number, number][] = [[s0, s]];
+        for (const [x, y] of uncut) parts = parts.flatMap(([p, q]): [number, number][] => (y <= p || x >= q ? [[p, q]] : [...(x > p ? [[p, x] as [number, number]] : []), ...(y < q ? [[y, q] as [number, number]] : [])]));
+        for (const [p, q] of parts) {
+          const u = L > 0 ? (p - s0) / L : 0, w = L > 0 ? (q - s0) / L : 1;
+          const ax = a.x + (b.x - a.x) * u, az = a.z + (b.z - a.z) * u, bx = a.x + (b.x - a.x) * w, bz = a.z + (b.z - a.z) * w;
+          // (a neighbouring track whose rail isn't in yet waits for it: refresh)
+          if (near && rail.distance((ax + bx) / 2, (az + bz) / 2) > LINE_REACH) { this.pending.push(ax, az, bx, bz); continue; }
+          this.addSeg(ax, az, bx, bz);
+        }
       }
     };
     for (const leg of route.legs) {
@@ -593,7 +600,9 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
  *  the world normal and position are weathered()'s varyings. */
 function crags(mat: THREE.MeshLambertMaterial): void {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
-  const uniforms = { uCrag: { value: mapColor('cover-rock', '#77705f') } };
+  groundDefaults();
+  // the region's stone, eased as the train moves (src/render/regionlook.ts)
+  const uniforms = { uCrag: GROUND.uRock };
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     Object.assign(s.uniforms, uniforms);
