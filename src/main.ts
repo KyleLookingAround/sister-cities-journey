@@ -52,6 +52,7 @@ import { fareFor } from './sim/network.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
+import { cultureLines } from './app/facts.ts';
 import { shareUrl, whenAsked, seedAsked } from './app/share.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
 import { SEASON_CHOICES } from './sim/season.ts';
@@ -137,6 +138,8 @@ const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') 
 // the walk in through the station (src/sim/walkin.ts): as set, as a resumed journey had it, never riding with others
 let walkIn = !together && (window.__walkIn ?? resumable?.walkIn ?? prefs.walkIn);
 let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : seedAsked(location.search) ?? resumable?.seed ?? freshSeed();
+// the culture packs' facts on the loading screen now they're loaded (src/app/facts.ts): the day's match, a line overheard
+screen.more(cultureLines(route, PACKS, id => { const p = NET.places[id]; return p ? contextFor(route, { lat: p.lat, lon: p.lon }, { place: id }) : null; }, seed));
 // the way (by train, or the 192) and the trip's legs (src/sim/legs.ts); ?blocked=1 forces the replacement coach, ?miss=1 the missed connection
 const forceBlocked = window.__blocked ?? (params.has('blocked') ? params.get('blocked') !== '0' : undefined);
 const forceMiss = window.__miss ?? params.has('miss');
