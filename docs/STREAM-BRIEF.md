@@ -41,8 +41,8 @@ These used to clash at every merge. Now:
 
 A green branch lands by itself (`.github/workflows/land.yml`, `tools/land.mjs`): nobody has to notice it.
 
-1. When the Check run on your `stream/*` branch is green at its current head, and that head already holds the coordinator branch's head (you merged `origin/ccr-6f60bd2f-tyh2n9` in and nothing has landed since), it's merged into the coordinator branch as `Land stream/<name> (<sha>)` and a full Check starts there.
-2. When that full Check is green at the coordinator branch's head, main is fast-forwarded to it and the Pages publish starts.
+1. When the Check run on your `stream/*` branch is green at its current head, and that head already holds the coordinator branch's head (you merged `origin/ccr-6f60bd2f-tyh2n9` in and nothing has landed since), it lands in the next round: every branch ready then is merged onto the one before as `Land stream/<name> (<sha>)` (one that conflicts with those before it waits for its stream to merge again), and one full Check starts on the coordinator branch for the lot. While a full Check is running on the coordinator branch's head, landings are held for the round after it, so full runs never pile up.
+2. When a full Check is green on the coordinator branch, main is fast-forwarded to the newest commit with a green full run and the Pages publish starts, even if more has landed on top since (that follows when its own full Check is green).
 
 If your branch is behind (something else landed first), nothing happens and the Land run's summary says so: merge the coordinator branch in again and push; the new green run lands. A red run, a head that moved on, or main with commits of its own also land nothing, with the reason in the summary. One landing at a time; nothing is forced or rewritten; the coordinator branch's Check runs are never cancelled. What landed is the coordinator branch's history: `git log --first-parent --grep '^Land ' origin/ccr-6f60bd2f-tyh2n9`.
 
