@@ -15,6 +15,8 @@ The planner, the timetable and the tier-0 skeleton: every station and passenger 
 
 ## Next
 
+- Frame seams, stage 2 with junctions: the sim side is in (routeFor `frames`, each rail leg's `frame`, `trip.seams`, `framesOf`); junctions' page swaps the world at each seam. Then seams in long tunnels (stage 4).
+
 - The seams between frames, so a built region's tiles are seen on a journey from another. Asked of junctions (the world's owner), 6 December: a world that can be re-made in another frame mid-journey (createWorld for a route whose `origin`, `region` and `tileSets` are the leg's region's, the old one disposed) at a step change where nothing is in view to jump (a hidden walk at a station, or a tunnel), so the page can switch frames per leg. The sim side is mine: each rail leg would carry its region (`frame`) and be measured in it rather than re-measured (src/sim/skeleton.ts, reframe), and the trip would say where a seam falls.
 - The station index is 495 KB gzipped and grows about 25 KB a thousand stations: beyond Europe it wants splitting by country for the picker (with the loading's owner).
 

@@ -177,6 +177,8 @@ function slopeQuad(b: Builder, c: { x: number; y: number; z: number }, along: XZ
   b.faceN([{ x: c.x - ax * s + ox, y: c.y - drop, z: c.z - az * s + oz }, { x: c.x + ax * s + ox, y: c.y - drop, z: c.z + az * s + oz }, { x: c.x + ax * s, y: c.y, z: c.z + az * s }, { x: c.x - ax * s, y: c.y, z: c.z - az * s }], nn,
     [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]);
 }
+/** m beyond which a shelter's posters aren't drawn. */
+const ADSHEL_FAR = 90;
 /** Adshel posters on a bus leg's shelters (src/render/bus.ts records each stop's frame on its group's userData.stops:
  *  x, z, its angle along the road, its foot's height and which side): a lit poster on each shelter's end panel facing the
  *  traffic, the packs' station posters (backlit, glowing at night), one mesh on the stops' group. */
@@ -192,7 +194,8 @@ export function shelterAdverts(stops: THREE.Group, decor: Decor, atlas: DecalAtl
     const [w, h] = fit(got.d, 0.82, 1.3);
     wallQuad(b, { x: c.x, y: o.y + 0.7, z: c.z }, { x: o.side * sn, z: o.side * cs }, w, h, { x: -cs, z: sn }, got.r, true);
   }
-  const m = b.mesh(atlas.material, 'adshels'); if (m) { m.renderOrder = 1; stops.add(m); }
+  // hidden beyond ADSHEL_FAR: a station's or a stop's posters only cost a draw near it
+  const m = b.mesh(atlas.material, 'adshels'); if (m) { m.renderOrder = 1; farLimit(m, ADSHEL_FAR); stops.add(m); }
 }
 /** Append a builder's geometry to another's, every vertex's uv set to one point (a solid cell of the atlas). */
 function mergeInto(dst: Builder, src: Builder, uv: [number, number]): void {
