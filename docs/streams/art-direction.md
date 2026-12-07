@@ -18,13 +18,17 @@ and houses' windows leaning by their form (terraces sashes, semis casements; can
 the gardens' `eraOf`, packed into the façade seed until that lands, then called directly).
 
 Stage 4 (this branch): local stone by pack (`build.stone`): South Devon's red cliffs, cuttings and sand; golden
-`dawlish-red-cliffs` added. Lakes' and rivers' shallows, a faint band inside every mapped water.
+`dawlish-red-cliffs` added. Lakes' and rivers' shallows, a faint band inside every mapped water. South Devon's red ploughland
+(`build.stone.soil`); golden `devon-red-fields` added. The land rule's tests, overwritten by the landing tests' file of
+the same name, are back as `test/landcover.test.ts`.
 
 ## Next
 
-- Night ground and the dusk grade from the golden views (stk-levenshulme-dusk, stk-night-along, rev-stockport-night).
-- The coast's sand, sea-wall and rock shades by region (Dawlish's red sand and cliffs as a local pack's colour).
-- Shallow water at lakes' edges, not only at the sea's.
+In order; the top one is under way.
+
+1. Night ground and the dusk grade from the golden views, once junctions lowers the formation under yards' sidings
+   (the black yard at the Gare du Nord was the ground over the beds, not the ballast's tone).
+2. A colour script check along whole lines (linestrip) in each region of the table in docs/ART.md.
 
 ## Found
 
