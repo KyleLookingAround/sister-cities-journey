@@ -86,8 +86,9 @@ In order of value: the two brought forward first, then the release with its part
 - **Owner**: world-on-device (with junctions for terrain).
 - **Status**: in progress. The decision record is proposed (`docs/decisions/ADR-2026-12-06-world-on-device.md`). Stage A (tier 0's streaming) is done; stage B is approved (question 31): Mapterhorn terrain on players' devices and in the build tools once its terms are read, with credit, PMTiles for bulk and the current source as fallback.
 - **Done so far** (7 December): stage B, Mapterhorn heights for tier 0 (twice the resolution for the same bytes, AWS as fallback; the far heights out to 10 km, which fixed Loch Eil's cut-off hills); the heights' source as data; stage C's reader (`src/render/device/fine.ts`, a built line's 2 m terrain made on the device); tier-0 stations from skeleton-europe's platforms import (29,510 stations with mapped outlines, buildings, canopies and sheds). The owner allows Mapterhorn in junctions' and cities' build tools, and the PMTiles tool in `tools/`.
-- **Next**: stage C on the Hope Valley behind a per-line flag (junctions' hook in terrain.ts), its golden views matching its own references.
-- **Then**: stage D, retiring the Hope Valley's and then Exeter to Plymouth's hosted fine terrain; stage E, the detail pack per line; the world from OpenFreeMap or Overture; one world archive.
+- **Stages C and D proved** (7 December, evening): a line set's fine terrain made on the device behind `fineSource: 'device'` in its tiles.json, falling back to the hosted tile where the heights' source has no survey that fine. London to Paris, Glasgow to Fort William and Paddington to Bristol now take theirs from the device, each with golden views before and after in `docs/proofs/` (all but the same); Hazel Grove to Sheffield and Exeter to Plymouth stay on hosted tiles as reference lines. Built lines have a storage budget too: 120 KB of tiles a km for a new line set, checked before upload.
+- **Next**: the rest of the built lines onto device terrain, line by line by the same proof, and their hosted `terrain/fine/` retired.
+- **Then**: stage E, the detail pack per line; the world from OpenFreeMap or Overture; one world archive.
 - **Done when**: a line's golden views from the device match its built tiles, it settles as fast and it fetches no more bytes, and its hosted tiles are retired.
 
 ### R14. A journey that goes on (brought forward)
@@ -120,9 +121,9 @@ In order of value: the two brought forward first, then the release with its part
 
 - **Why**: the owner, 7 December 2026: "A way to tell us what's wrong. this should be part of the game, all integrated without having to leave the page, and a session can work on it. maybe a table in the dB or something."
 - **Owner**: online (`stream/online`).
-- **Status**: not started.
-- **Next**: a "Something's wrong here" button that captures the place, the moment (journey, seed, time) and a short note, sent to a table in the shared database, with nothing personal stored (saves stay on the device; the report holds only what the player writes and where they were).
-- **Then**: a tool that lists reports by area and sends each to its owning stream (docs/OWNERS.md); map faults pointed back to OpenStreetMap (Fix it at the source).
+- **Status**: built in the main, 7 December: Report a problem, a panel in the game sending the place, the moment and a note (with a picture) to a capped table; `node tools/reports.mjs` to read them; `prune` for fixed and declined reports after 30 days.
+- **Next**: reports sorted to their owning streams by the repository map, and a reports section in the digest.
+- **Then**: map faults pointed back to OpenStreetMap (Fix it at the source).
 - **Kept**: fixed or declined reports are cleared after 30 days; the signing secret isn't rotated unless it turns up somewhere (the coordinator on the owner's say-so, 7 December).
 - **Done when**: a report made in the game appears in the table with its place and moment, and a session can open that exact moment from it.
 
@@ -163,8 +164,8 @@ In order of value: the two brought forward first, then the release with its part
 
 - **Why**: a built line should show its detail on a journey that starts in another region; today a long journey is drawn in one frame.
 - **Owner**: skeleton-europe with junctions.
-- **Status**: in progress. A route that asks for frames measures each line in its own region's frame (7 December); junctions has been asked for a world that can be re-made in the leg's frame mid-journey.
-- **Next**: the world re-made in the leg's region's frame at a station or tunnel.
+- **Status**: in progress. A route that asks for frames measures each line in its own region's frame, and with `?frames=1` the page draws one frame at a time, freeing and loading the world at a seam's step (the walk from Euston to St Pancras on Stockport to Paris), 7 December.
+- **Next**: seams in long tunnels (stage 4), then frames on by default.
 - **Done when**: Stockport to Paris shows the Channel line's built detail, and Manchester to Fürth shows Franconia's, with no visible jump.
 
 ### R6. Europe, each country as its own
@@ -188,8 +189,8 @@ In order of value: the two brought forward first, then the release with its part
 - **Why**: the owner, 7 December 2026: "we also want a better multiplayer mode."
 - **Owner**: online (`stream/online`).
 - **Status**: proposal accepted, 7 December (option B, decided by the coordinator on the owner's say-so): riding with others returns friends-only, by link. Improvements 1 to 4 are built now, 5 later. It stays off for players until the owner has tried it.
-- **Next**: improvements 1 to 4, behind a switch the owner can try.
-- **Placement**: Later, first in line for Next. The review and proposal can start now, as they build nothing; building waits for a slot.
+- **Built** (7 December): the review of riding with others as it is; riding with others switched off for players behind one setting; where a player rides told every 50 s, not 10 (about a fifth of the calls); Ride with me (1), a link with no account and a platform that waits, built against a stand-in; the steps for moving to a project of the game's own written down.
+- **Next**: See your friends (2), then Choose seats together (3) and Stay together to the end (4); the seated message rate down to the design's 20 a minute.
 - **Done when**: the owner has tried guests by link and turns it on for players.
 
 ### R9. Story mode
@@ -207,8 +208,8 @@ In order of value: the two brought forward first, then the release with its part
 
 - **Why**: detail where most people ride, within the 1 GB of hosted storage.
 - **Owner**: cities.
-- **Status**: in progress on cities' own list. Ranks 1 to 9 are built; Paddington to Bristol (rank 10) was asked for on 7 December. Moved to Later on 7 December: once R13 lands, hosted detail is needed only where the open data falls short (the detail pack), so the ranking is to be re-weighed by what R13 can't draw.
-- **Next**: Paddington to Bristol.
+- **Status**: in progress on cities' own list. Ranks 1 to 10 are built, Paddington to Bristol on 7 December (its fine terrain from the device), with train sheds by rule. Moved to Later on 7 December: once R13 lands, hosted detail is needed only where the open data falls short (the detail pack), so the ranking is to be re-weighed by what R13 can't draw.
+- **Next**: Temple Meads' curved shed; the next batch scored inside the 120 KB a km budget.
 - **Done when**: each line's golden views pass and its tiles are within the storage plan.
 - **How the ranking works**: by value per megabyte (trains an hour calling at two or more stations, the people of the towns served, capped at a million each, a bonus for great routes), over the estimated size (about 0.1 MB a km, 0.06 to 0.07 in open country). Lines joining the built network come first within a near score. The owner's asks come first.
 
@@ -264,6 +265,7 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 
 - **Why**: the owner asked every stream for ways to improve the whole process of making the game; each stream wrote up to three proposals under "## Process" in its notes.
 - **Owner**: ideas (collecting and ranking); each proposal's suggested owner below.
+- **Built already** (7 December, evening): the test-name guard and a warning when a branch takes tests or checks away (17); check groups split into parts over up to 20 shards by measured minutes (part of 14); the coordinator branch checking only what changed since main, with a failed group run once more and a red run's culprit named (part of 8); each stream's cards in the digest (part of 20); a warning when a stream's branch conflicts.
 - **Status**: ranked, 7 December, from the notes of area-review, art-direction, artwork, canopy, cities, ideas, junctions, pipeline, skeleton-europe, slice-polish, sound, trams and world-on-device (some still on their stream branches). Duplicates merged; the number of streams asking is in brackets.
 - **Next**: the coordinator assigns the top ten.
 - **Done when**: the top ten are assigned and each is built or turned down.
@@ -302,9 +304,11 @@ Trails by rule (go to what you saw and next train out are part of R14); step out
 
 ## Inbox
 
-*Suggested* by the ideas round of 7 December (afternoon), from what landed today; details in `docs/IDEAS.md`, From what landed on 7 December:
+*Suggested* by the ideas round of 7 December (afternoon), from what landed today; details in `docs/IDEAS.md`, From what landed on 7 December (afternoon and evening):
 
 - *Suggested*: **next train out from the platform** for R14: the arrival's "next trains from here" list becomes a wander, one train after another, the journal drawing the day.
+- *Suggested*: **a report becomes a golden view** for R16 and R2: a fixed report's place and moment saved as a golden view, so the fix stays fixed.
+- *Suggested*: **the sun's side** for R19 and the ticket: from each journey's heading (now worked out) and the hour, which side the sun is on, for "sit on the right for the shade" and golden-hour Daily journeys.
 - *Suggested*: **the view opens** for R8 and the pages: with Mapterhorn's heights, the moments where the land falls away beside the line found by rule, for which side to sit, the pages' pictures and golden views.
 
 ## Done
