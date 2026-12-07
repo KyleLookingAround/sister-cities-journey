@@ -45,6 +45,15 @@ export function publishVerdict() {
   return { state: 'red', run, line: `PUBLISH ${String(run.conclusion).toUpperCase()}: ${at}; the live site didn't move to it and its smoke check didn't run` };
 }
 
+/** The published site's size: the Pages artifact of the newest green Publish on main, in bytes as packed (GitHub Pages
+ *  holds a site to 1 GB), and that run; null when there's none. */
+export function siteSize() {
+  const run = api(`repos/${REPO}/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=1`).workflow_runs[0];
+  if (!run) return null;
+  const art = api(`repos/${REPO}/actions/runs/${run.id}/artifacts`).artifacts.find(a => a.name === 'github-pages');
+  return art ? { bytes: art.size_in_bytes, run } : null;
+}
+
 if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === '') {
   const ref = process.argv[2] || 'HEAD';
   let sha;
