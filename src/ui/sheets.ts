@@ -22,6 +22,7 @@ export const CREDITS = [
   'The trains are stand-in models, and the timetable is made up.',
   'The Coverage page: country and region outlines from Natural Earth (public domain).',
   'Weather by place from ERA5 through Open-Meteo.com (CC BY 4.0); contains modified Copernicus Climate Change Service information.',
+  'Recorded sound from Freesound (CC0): train interior ambience 1a by Yoyodaman234, Hard Rain on Car Roof by eRobb4, Train Station ambience by eaglechopper.',
   'Poster and sign lettering in Bebas Neue, Archivo Black, Abril Fatface, Pacifico and Sedgwick Ave Display (SIL Open Font Licence 1.1). Every poster, band, crew and advert is made up; murals and graffiti are drawn for the game.',
 ];
 

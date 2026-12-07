@@ -186,10 +186,10 @@ export function calm(o: Mix): Mix {
  *  sim moment by moment (speed, braking, curves, points, passing trains); the beds are steady. */
 export function beds(o: Mix, h: Listen, inside: boolean, station: boolean, moving: number, dayK: number): Mix {
   const k = Math.min(1, Math.abs(h.speed) / 25);
-  o.bedCarriage = inside ? 0.5 * Math.pow(k, 0.7) * moving : 0;
-  if (inside) { o.roar *= 0.55; o.rumble *= 0.7; }
-  o.bedRain = h.rain * (inside ? 0.45 : station ? 0.5 : 0.25); o.rainRoof *= 0.35;
-  o.bedStation = station && !inside ? 0.4 * dayK : 0;
+  o.bedCarriage = inside ? 0.3 * Math.pow(k, 0.7) * moving : 0;
+  if (inside) { o.roar *= 0.45; o.rumble *= 0.7; }
+  o.bedRain = h.rain * (inside ? 0.3 : station ? 0.3 : 0.15); o.rainRoof *= 0.35;
+  o.bedStation = station && !inside ? 0.15 * dayK : 0;
   if (station && !inside) o.murmur *= 0.45;
   return o;
 }

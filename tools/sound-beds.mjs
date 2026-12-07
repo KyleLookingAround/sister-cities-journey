@@ -1,6 +1,6 @@
 // The recorded beds (docs/IDEAS.md, A soundscape you'd leave on): steady recordings under the synthesis for what doesn't
 // follow the sim second by second (a carriage's roll, rain on the roof, a station's hall). CC0 only, from Freesound.
-//   node tools/sound-beds.mjs search     finds CC0 candidates for each bed on Freesound's site (its API wants a key),
+//   node tools/sound-beds.mjs search [bed ...]  finds CC0 candidates for each bed on Freesound's site (its API wants a key),
 //                                        downloads their previews to data/raw/sound/ (git-ignored) and ranks them:
 //                                        the steadiest 24 s of each (fewest sudden sounds, least level swing), then low
 //                                        sharpness and least like static; writes data/raw/sound/candidates.json
@@ -19,7 +19,7 @@ const SR = 22050, LOOP = 24, FADE = 3;
 /** The beds and what to look for. */
 export const BEDS = {
   carriage: ['train interior', 'inside train moving', 'train ride interior', 'train carriage ambience'],
-  rain: ['rain on roof', 'rain on car roof', 'rain on window', 'rain on tin roof'],
+  rain: ['rain roof', 'rain car roof', 'rain window', 'rain tin roof'],
   station: ['train station ambience', 'railway station hall', 'station concourse', 'train station crowd'],
 };
 const UA = { 'user-agent': 'window-seat-sound-tool' };
@@ -52,10 +52,10 @@ function steadiest(mono) {
   return best;
 }
 
-async function search() {
+async function search(only) {
   mkdirSync(raw, { recursive: true });
-  const out = {};
-  for (const [bed, queries] of Object.entries(BEDS)) {
+  const file = join(raw, 'candidates.json'), out = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+  for (const [bed, queries] of Object.entries(BEDS).filter(([b]) => !only.length || only.includes(b))) {
     const ids = new Map();
     for (const q of queries) {
       const html = await get(`https://freesound.org/search/?q=${encodeURIComponent(q)}&f=${encodeURIComponent('license:"Creative Commons 0"')}&s=${encodeURIComponent('Rating highest first')}`);
@@ -95,22 +95,25 @@ function make(picks) {
   for (const bed of Object.keys(BEDS)) {
     const c = picks[bed] ? cands[bed].find(x => x.id === picks[bed]) : cands[bed][0];
     if (!c) { console.log(`${bed}: no candidate`); continue; }
-    const out = join(pub, `${bed}.mp3`), a = c.at, end = a + LOOP;
-    // the loop: LOOP s from `a`, its last FADE s crossfaded with the FADE s before `a`, so the end runs into the start;
-    // levelled to -20 LUFS, high-cut at 7 kHz, low-cut at 60 Hz
-    const filter = `[0:a]aformat=channel_layouts=mono,atrim=${a - FADE}:${end},asetpts=PTS-STARTPTS,asplit[x][y];` +
-      `[x]atrim=${FADE}:${LOOP + FADE},asetpts=PTS-STARTPTS[body];[y]atrim=0:${FADE},asetpts=PTS-STARTPTS[head];` +
-      `[body]atrim=0:${LOOP - FADE},asetpts=PTS-STARTPTS[main];[body2]anull[t];` +
-      `[0:a]aformat=channel_layouts=mono,atrim=${end - FADE}:${end},asetpts=PTS-STARTPTS[tail];[tail][head]acrossfade=d=${FADE}:c1=tri:c2=tri[join];` +
-      `[main][join]concat=n=2:v=0:a=1,highpass=f=60,lowpass=f=7000,loudnorm=I=-20:TP=-3:LRA=7[out]`;
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', c.file, '-filter_complex', filter.replace('[body2]anull[t];', ''), '-map', '[out]', '-ar', String(SR), '-ac', '1', '-b:a', '48k', out]);
-    data.beds[bed] = { file: `sound/${bed}.mp3`, seconds: LOOP, title: c.title, author: c.author, source: c.page, licence: 'CC0 1.0', note: `the steadiest ${LOOP} s of Freesound sound ${c.id} (from ${a} s), looped with a ${FADE} s crossfade, levelled and filtered by tools/sound-beds.mjs` };
+    const out = join(pub, `${bed}.mp3`), a = Math.max(c.at, FADE), end = a + LOOP;
+    // the loop: the FADE s before `end` crossfaded into the run from `a - FADE` to `end - FADE`, so its end runs into its
+    // start; low-cut at 60 Hz, high-cut at 7 kHz, then levelled to -20 LUFS in two passes (one fixed gain, so
+    // the level can't drift across the seam)
+    // (the file read twice: one input split into two trims comes out empty)
+    const graph = `[0:a]aformat=channel_layouts=mono,atrim=${end - FADE}:${end},asetpts=PTS-STARTPTS[tail];` +
+      `[1:a]aformat=channel_layouts=mono,atrim=${a - FADE}:${end - FADE},asetpts=PTS-STARTPTS[rest];` +
+      `[tail][rest]acrossfade=d=${FADE}:c1=tri:c2=tri,highpass=f=60,lowpass=f=7000`;
+    const err = execFileSync('sh', ['-c', `ffmpeg -hide_banner -i "$0" -i "$0" -filter_complex "$1" -map '[out]' -f null - 2>&1`, c.file, graph + ',loudnorm=I=-20:TP=-3:LRA=7:print_format=json[out]'], { encoding: 'utf8' });
+    const m = JSON.parse(err.slice(err.lastIndexOf('{'), err.lastIndexOf('}') + 1));
+    const ln = `loudnorm=I=-20:TP=-3:LRA=7:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`;
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', c.file, '-i', c.file, '-filter_complex', `${graph},${ln}[out]`, '-map', '[out]', '-ar', String(SR), '-ac', '1', '-b:a', '48k', out]);
+    data.beds[bed] = { file: `sound/${bed}.mp3`, seconds: LOOP, title: c.title.replace(/\.(wav|mp3|flac|aiff?)$/i, ""), author: c.author, source: c.page, licence: 'CC0 1.0', note: `the steadiest ${LOOP} s of Freesound sound ${c.id} (from ${a - FADE} s), looped with a ${FADE} s crossfade, levelled and filtered by tools/sound-beds.mjs` };
     console.log(`${bed}: ${c.id} "${c.title}" by ${c.author} → public/sound/${bed}.mp3 (${Math.round(statSync(out).size / 1024)} kB)`);
   }
   writeFileSync(dataFile, JSON.stringify(data, null, 2) + '\n');
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
-if (cmd === 'search') await search();
+if (cmd === 'search') await search(rest);
 else if (cmd === 'make') make(Object.fromEntries(rest.map(a => a.split('='))));
 else console.log('usage: node tools/sound-beds.mjs search | make [bed=id ...]');

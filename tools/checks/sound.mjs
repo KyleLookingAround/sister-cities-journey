@@ -4,7 +4,7 @@
 // with the journey, it follows the ride (seated in the carriage, then on the platform), the place and space it reports
 // change with it, it starts in Calm on headphones (a desktop), the Sound mix setting switches it to Full and Sound output to Speaker, the Sound detail setting rebuilds it
 // as Light, and nothing errs.
-// Covers: src/render/sound.ts src/render/soundscape/engine.ts src/render/soundscape/mix.ts src/render/soundscape/noise.ts src/render/soundscape/reverb.ts src/render/soundscape/acoustics.ts src/render/soundscape/packs.ts src/data/soundscape.json src/ui/sheets.ts src/app/prefs.ts
+// Covers: src/render/sound.ts src/render/soundscape/engine.ts src/render/soundscape/mix.ts src/render/soundscape/noise.ts src/render/soundscape/reverb.ts src/render/soundscape/acoustics.ts src/render/soundscape/packs.ts src/data/soundscape.json src/ui/sheets.ts src/app/prefs.ts public/sound/**
 import { bundle, render, SCENES } from '../sound-bench.mjs';
 import { analyse } from '../audio-analyse.mjs';
 
@@ -101,6 +101,12 @@ export default async function ({ open, ok, side, browser }) {
         const spoke = await page.evaluate(() => { const b = document.querySelector('[aria-label="Sound output"] [data-o="speaker"]'); b?.click(); return !!b; });
         await page.waitForFunction(() => window.__view.heard().output === 'speaker', null, { timeout: 10000, polling: 100 }).catch(() => {});
         ok('sound: the settings\' Sound output switches it to Speaker', spoke && (await page.evaluate(() => window.__view.heard())).output === 'speaker');
+        // Recorded sound: the beds are fetched only when it's turned on, and all three decode
+        const bedsBefore = (await page.evaluate(() => window.__view.heard())).bedsLoaded;
+        const bedOn = await page.evaluate(() => { const i = document.querySelector('[data-row="sound-beds"] input'); i?.click(); return !!i; });
+        await page.waitForFunction(() => window.__view.heard().bedsLoaded >= 3, null, { timeout: 20000, polling: 200 }).catch(() => {});
+        const bedsAfter = await page.evaluate(() => window.__view.heard());
+        ok('sound: Recorded sound loads the beds only when turned on', bedOn && bedsBefore === 0 && bedsAfter.beds && bedsAfter.bedsLoaded === 3, `${bedOn} before ${bedsBefore}, after ${bedsAfter.bedsLoaded}`);
         ok('sound: Sound detail Light rebuilds the engine smaller', clicked && light.detail === 'light' && light.nodes < plat.nodes, `${clicked} ${light.detail} ${light.nodes} < ${plat.nodes}`);
         ok('sound: no errors on the page', !errs.length, errs.slice(0, 2).join(' | '));
       } finally { await ctx.close(); }
