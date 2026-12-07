@@ -107,6 +107,116 @@ The owner: "what can we use to generate money from it to invest back into it", a
 - **Measured**: privacy-friendly page analytics (no cookies, no personal data) and a `?from=` tag on each post's link, counting who arrives and who rides a journey, not just who visits.
 - **A weekly review**: keep the kinds of post that bring riders, change the rest, written up so it improves continuously.
 
+### Business-to-business ideas (thinking only, 7 December 2026)
+
+**Ideas only.** The owner: "come up with b2b ideas that could be profitable", and "see what future ideas on the roadmap will enable us to do financially". The funding rule stands: nothing here is built, set up, linked, offered, priced in public or put to any organisation; no contact with anyone outside. Market facts are from general knowledge, not research; anything uncertain is marked *estimate*, and no figures are invented.
+
+**On one screen**
+
+Why this platform at all: any journey, door to platform to door, from open data; first person on a phone; no filming per route; the same journey every time (seeded), so a rehearsal is repeatable. Nobody else offers an exact journey anywhere without a camera crew.
+
+Ranked top five (by how clearly someone has a budget and a saving, against what we'd have to build):
+
+1. **Travel training**: councils, special schools and charities rehearse a person's exact journey before they travel it. A countable saving: each young person who travels independently costs a council less than a taxi to school.
+2. **"How to get to us"**: hospitals, universities, venues and big employers send visitors a ride from the nearest station to their door. Fewer missed appointments and lost visitors.
+3. **Station accessibility previews**: operators and station owners show each station's step-free route, lifts and changes before someone travels. It meets their accessibility duties, and they already pay for information.
+4. **Calm and reminiscence for care homes**: a slow ride from a resident's home town, in their season, with gentle sound. A monthly subscription per home.
+5. **Consultation previews**: transport authorities and their consultancies show a proposed station, line or reopening in place. Few buyers, but high value per job.
+
+What unlocks the most money soonest: **R13** (the world built on the device, so any customer's journey works on day one without a build), **R14** (a journey that goes on, to the door), and **R4** (the soundscape: calm matters to care homes and travel training). These don't change the suggested order; they confirm R13 and R14 at the top of Next.
+
+Must be true first: a licence for the code and the content; each data source's terms checked for commercial use (Open-Meteo's live API isn't free for commercial use; the rest so far allow it with credit); operators' names, liveries and logos kept generic in anything paid; and a clear line on accuracy, so a preview is never sold as a guarantee.
+
+**Part 1: the ideas in detail**
+
+Each: what it is; who pays and from which budget; why us; what we'd need; how it might be priced (*estimates*, for thinking only); the risks; the cheapest honest test (desk research and conversations only when the owner allows any).
+
+1. **Travel training** (the coordinator's pick; kept first)
+   - *What*: a trainer sets up a learner's exact journey (home stop or station, the change, the platform, the walk at the end) and they rehearse it as often as they like, then on the day.
+   - *Who pays*: councils' transport and special-needs budgets, special schools, charities supporting people with learning disabilities, autism or dementia. Home-to-school transport for children with special needs is a large and rising council cost (widely reported; figures to check).
+   - *Why us*: any journey without filming; repeatable; on a phone; works for the learner's own route, not a stock video.
+   - *Needs*: R14 (door to door, the walk at each end), R13 (any line on day one), a trainer's view (set up a journey, share it as a link), calm sound (R4), bus legs (parked today: the owner's choice; travel training often needs buses).
+   - *Price* (*estimate*): an annual licence per council or school.
+   - *Risks*: buses are parked; safeguarding and accessibility expectations; the preview must not be relied on as the real timetable.
+   - *Test*: ask a few travel trainers whether a rehearsal of the exact route would replace any accompanied trips.
+2. **"How to get to us"**
+   - *What*: a ride from the nearest station to a hospital's entrance, a campus building, a stadium gate or an office, embedded on their site or sent with the appointment.
+   - *Who pays*: hospitals' patient-experience and missed-appointment budgets; universities' open days and international students; venues; employers' relocation and onboarding.
+   - *Why us*: the last mile on foot from open data, first person; no film crew per site.
+   - *Needs*: R14, the walkable bubble round stations, an embeddable window (the platform's), R13.
+   - *Price* (*estimate*): an annual licence per site.
+   - *Risks*: the walk's accuracy (works, entrances changing); privacy if linked to appointments (keep it anonymous).
+   - *Test*: compare with the maps and videos hospitals already send; ask one patient-experience team.
+3. **Station accessibility and wayfinding previews**
+   - *What*: each station's step-free route, lifts, ramps, the change between platforms, shown before travel; disruption and engineering-works previews (where the replacement coach stops).
+   - *Who pays*: operators and station owners' customer information and accessibility budgets (in Britain they publish accessible travel policies).
+   - *Why us*: every station at once by rule from OSM's wheelchair and lift tags, kept current from the map.
+   - *Needs*: step-free data checked against reality; real platforms on tier-0 lines (R13); the walk in at every station.
+   - *Price* (*estimate*): per network or per station a year.
+   - *Risks*: accuracy where someone relies on it; operators' brand rules.
+   - *Test*: sample how complete OSM's step-free tags are at fifty stations.
+4. **Calm and reminiscence for care homes**
+   - *What*: slow rides from a resident's home town, in a season they choose, on a big screen, with gentle sound; the network through time later.
+   - *Who pays*: care home groups' activities budgets; dementia charities.
+   - *Why us*: any town, not a stock film; calm by design; no live staff needed.
+   - *Needs*: R4 (sound you'd leave on), a big-screen ambient mode, the network through time for the past.
+   - *Price* (*estimate*): a monthly subscription per home.
+   - *Risks*: competing with free videos of train rides; the past needs historic data.
+   - *Test*: whether activity coordinators would choose a resident's own route over a free video.
+5. **Consultation previews**
+   - *What*: a proposed station, line, reopening or bridge shown in place, from the train and the street.
+   - *Who pays*: transport authorities, developers and their consultancies' engagement budgets.
+   - *Why us*: the surrounding world already built from data, so only the proposal needs adding.
+   - *Needs*: a way to add a proposed line or station as data (the what-if viewer), R13.
+   - *Price* (*estimate*): per project.
+   - *Risks*: bespoke work per job; accuracy claims in a public consultation.
+   - *Test*: look at how recent consultations show their proposals.
+6. **Tourism boards and rail-holiday sellers**: branded scenic rides of their region's lines as a teaser. *Why us*: any line, seasons, no filming. *Risks*: a crowded market for video, and tourism budgets are small per region (*estimate*). Needs R13 and the scenery score.
+7. **Property and relocation**: "your commute from this house" for estate agents and relocation firms. *Why us*: any journey. *Needs*: R13, R14 and an embeddable window. *Risks*: portals build their own; it needs volume. Better as a licence to one portal than many agents.
+8. **Museums and exhibitions**: an installation of a line then and now, or a city's network. *Why us*: data-built, through time later. One-off fees; good for profile.
+9. **On-train and in-station screens**: operators' onboard Wi-Fi portals or station screens showing what's ahead on the line. Needs operators' agreement; low price per screen (*estimate*).
+10. **Education publishers and schools' platforms**: geography and history along real lines. Publishers license content; single schools are small tickets (as the coordinator said).
+11. **Slow-TV and calm video licensing**: long journeys rendered by the tools for ambient channels and streaming services. *Why us*: any journey at scale without filming. *Risks*: buyers want real footage.
+12. **Journey planners**: "which side to sit" and a ride preview licensed to planners (the coordinator's (e)). *Challenge*: planners rarely pay for content and could add a side hint themselves; demoted.
+13. **Research and insurance uses of a seeded world**: synthetic views along real lines for rail vision research, or rehearsing incidents. *Risks*: licensing of derived imagery, a niche market. Last.
+- *Set aside* (as the coordinator said): driver route learning (regulated, liability), a general 3D toolkit (crowded), single schools (small tickets).
+
+**Part 2: what the roadmap would make sellable**
+
+| Card | What it makes sellable that isn't today | To whom |
+| --- | --- | --- |
+| R1 the default journey perfect | A demonstration good enough to show anyone | Every buyer (the first thing they'd see) |
+| R2 what looks wrong fixed | Trust: nothing odd in a paid preview | Every buyer |
+| R3 the Daily journey checked | Reliable daily content | Care homes, calm channels |
+| R4 a soundscape you'd leave on | Calm for hours | Care homes, travel training, calm video |
+| R13 the world on the device | Any customer's journey on day one, no build or hosting cost per line | Travel training, "how to get to us", property, tourism |
+| R14 a journey that goes on | Door to door, the walk at each end | Travel training, "how to get to us", relocation |
+| R8 a world that feels alive | Believable busy or quiet times (rehearse the rush hour) | Travel training, wayfinding |
+| R5 the seams | Long journeys across regions, all in detail | Tourism, rail holidays |
+| R6 Europe as its own | Other countries' buyers | Tourism boards abroad, rail-holiday sellers |
+| R9 story mode | Commissioned stories (a museum's tale, a tourism trail) | Museums, tourism, publishers |
+| R10 the first release | A licence and contributions: the legal footing to sell anything | All |
+| R7 lines in detail | Showpiece lines | Tourism, rail-holiday sellers |
+| R11 one world clock | Shared rides for groups at the same time | Care homes, classes |
+| R11 the world as it is today | Today's weather in a preview | "How to get to us", travel training (needs a commercial weather source) |
+| R11 the network through time | The past | Care homes (reminiscence), museums, publishers |
+| R11 the platform | Other people's modes; an embeddable window | Every buyer; partners building their own |
+| Offline journeys (question 6) | Use without signal | Travel training on the day, care homes with poor Wi-Fi |
+
+The two or three that unlock the most money soonest: **R13**, then **R14**, with **R4** beside them. That fits the order already suggested; I'd add only an embeddable window and a trainer's view of a journey to the platform card when R14 lands.
+
+**Part 3: what must be true first**
+
+- **A licence** for the code and for content (question 28, open): without one nothing can be sold or shared on terms.
+- **Data terms for commercial use** (from `docs/DATA.md`; each to confirm again before any sale):
+  - **Allow commercial use with credit**: OpenStreetMap and its extracts (ODbL; a derived database we publish must stay open, and any customer-specific data built from OSM would have to be shared too); the EA's LIDAR and NaPTAN (OGL); Meta and WRI's canopy heights (CC BY 4.0); LGL Baden-Württemberg (dl-de/by-2-0); Bavaria (CC BY 4.0); Copernicus GLO-30 (free with its credit, including commercially); Natural Earth (public domain); the AWS terrain tiles (credit per source); the fonts (SIL OFL).
+  - **To check**: OpenFreeMap (free and open, but heavy commercial use should be confirmed with them or self-hosted); Mapterhorn (each source's own licence, listed in its attribution file); Supabase's free tier for paid traffic.
+  - **Restricted**: Open-Meteo's live API is free only for non-commercial use (its data is CC BY 4.0, so the climate table built from it is fine; "the world as it is today" in a paid product would need its paid plan or a self-hosted copy).
+- **Operators' names, liveries and logos**: colours only, never logos, in anything paid; operator and station names as facts; some operators may object to their livery colours on a commercial product (to check).
+- **Accuracy and liability**: a preview, never a guarantee. Clear wording that times are made up and layouts may change; a "report a problem" route; nothing sold as safety-critical (hence driver training set aside).
+- **Privacy**: a customer's journeys (a pupil's route to school, a patient's visit) are personal. Keep "saves stay on the device": a trainer shares a journey as a link that holds no names, and nothing about the learner is stored by us.
+- **"Saves stay on the device" in a paid product**: licences can be checked without accounts (a site licence that unlocks a mode on a device or a domain), so the rule can hold; organisation accounts would need the owner's decision.
+
 ## Making it a platform (the owner, 6 December 2026: "come up with ideas to make this a platform")
 
 How the platform idea above could be built, in pieces that each help Window Seat on its own. Not decided; each would want a decision record.
