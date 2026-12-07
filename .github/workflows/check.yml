@@ -95,8 +95,9 @@ jobs:
       - id: plan
         run: |
           since=""; max=""
-          if [ "${{ github.event_name }}" = push ] && [[ "$GITHUB_REF" == refs/heads/stream/* ]]; then
-            # a stream push: what its changes since it last met the coordinator's branch can break, in at most 8 shards
+          if [[ "$GITHUB_REF" == refs/heads/stream/* ]] && [ "${{ inputs.full }}" != true ]; then
+            # a stream branch (a push, or a run started by a workflow that pushed with its own token, which starts no
+            # Check by itself): what its changes since it last met the coordinator's branch can break, in at most 8 shards
             git fetch -q --filter=blob:none origin "$COORDINATOR"
             since=$(git merge-base HEAD FETCH_HEAD || true); max="--max 8"
           elif [ "$GITHUB_REF" = "refs/heads/$COORDINATOR" ] && [ "${{ inputs.full }}" != true ]; then
