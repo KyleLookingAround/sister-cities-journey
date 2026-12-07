@@ -197,6 +197,25 @@ export function shelterAdverts(stops: THREE.Group, decor: Decor, atlas: DecalAtl
   // hidden beyond ADSHEL_FAR: a station's or a stop's posters only cost a draw near it
   const m = b.mesh(atlas.material, 'adshels'); if (m) { m.renderOrder = 1; farLimit(m, ADSHEL_FAR); stops.add(m); }
 }
+/** Whether another building of the square (3 m tall or more) stands on the sight line from a face to the line's nearest
+ *  point: a big wall beyond REACH carries art only where it's seen across open ground (a park, a yard, the throat). */
+function hidden(pieces: Piece[], self: Piece, face: XZ, lx: number, lz: number): boolean {
+  const vx = lx - face.x, vz = lz - face.z, L2 = vx * vx + vz * vz || 1;
+  for (const q of pieces) {
+    if (q === self || q.lift > 0.5 || q.h < 3) continue;
+    const t = ((q.x - face.x) * vx + (q.z - face.z) * vz) / L2; if (t < 0.04 || t > 0.97) continue;
+    const ex = face.x + vx * t - q.x, ez = face.z + vz * t - q.z, r = q.ring ? ringRadius(q) : Math.max(q.w, q.d) / 2;
+    if (ex * ex + ez * ez < r * r) return true;
+  }
+  return false;
+}
+/** How far an outline building reaches from its middle (most of the way to its farthest corner), measured once. */
+const RING_R = new WeakMap<Piece, number>();
+function ringRadius(q: Piece): number {
+  let r = RING_R.get(q); if (r !== undefined) return r;
+  r = 0; const g = q.ring!; for (let i = 0; i + 1 < g.length; i += 2) r = Math.max(r, Math.hypot(g[i]! - q.x, g[i + 1]! - q.z));
+  RING_R.set(q, r * 0.8); return r * 0.8;
+}
 /** Append a builder's geometry to another's, every vertex's uv set to one point (a solid cell of the atlas). */
 function mergeInto(dst: Builder, src: Builder, uv: [number, number]): void {
   const base = dst.count;
@@ -485,8 +504,11 @@ function hoardings(ctx: LineCtx, id: string, pl: PlaceDef, decor: Decor, atlas: 
 export class WorldDecals {
   readonly group = new THREE.Group();
   private squares = new Map<string, THREE.Mesh>();
+  /** Each loaded square's buildings, for the sight lines of the big walls beyond REACH (`hidden`). */
+  private pieces = new Map<string, Piece[]>();
   private tracks: Track[];
-  private static REACH = 80;
+  // (a big wall, a gable end or a mill's side, carries a mural or a billboard further out: they read from the seat at 150 m)
+  private static REACH = 80; private static BIG_REACH = 150;
   /** What's painted ahead for the buildings, by use, at samples along the line: what a square loaded after the atlas
    *  is sealed draws from (the nearest sample's). */
   private painted: { x: number; z: number; use: string; d: Decal }[] = [];
@@ -506,11 +528,11 @@ export class WorldDecals {
     for (const n of named) { const d = namedSign(n.sp.tag, n.sp.name!); if (this.atlas.rect(d)) this.named.push({ x: n.x, z: n.z, d }); }
     for (const t of this.tracks) for (let s = 0; s < t.length; s += 400) {
       const p = t.at(s);
-      for (const use of ['shop', 'awning', 'neon', 'basket', 'column', 'cutting', 'bridge', 'terrace', 'wall', 'hoarding']) {
+      for (const use of ['shop', 'awning', 'neon', 'basket', 'column', 'cutting', 'bridge', 'terrace', 'gable', 'wall', 'hoarding']) {
         // (at most about half the atlas: the line's stations and walls paint after)
         if (this.atlas.fill() > 0.5) return;
         const ctx = this.decor.at(toLatLon(p.x, p.z, o), { extra: [use] });
-        for (let k = 0, n = 0; k < 16 && n < (['shop', 'awning', 'neon', 'basket', 'column'].includes(use) ? 1 : 3); k++) {
+        for (let k = 0, n = 0; k < 16 && n < (['shop', 'awning', 'neon', 'basket', 'column', 'gable'].includes(use) ? 1 : 3); k++) {
           const d = this.decalOf(use, ctx, `pre:${Math.round(p.x)},${Math.round(p.z)}:${k}`, 5, true); if (!d) continue;
           if (this.atlas.rect(d, d.kind === 'graffiti' ? k % 3 : PAPER.includes(d.kind) ? k % 6 : 0)) { this.painted.push({ x: p.x, z: p.z, use, d }); n++; }
         }
@@ -535,10 +557,10 @@ export class WorldDecals {
     return near.length ? near[Math.floor(unit(k + ':pick') * near.length)]!.d : null;
   }
   /** The nearest point of the line: its offset (m, negative left), chainage and direction there; null beyond reach. */
-  private nearLine(x: number, z: number): { dx: number; dz: number; d: number; px: number; pz: number } | null {
+  private nearLine(x: number, z: number, reach = WorldDecals.REACH): { dx: number; dz: number; d: number; px: number; pz: number } | null {
     let best: { dx: number; dz: number; d: number; px: number; pz: number } | null = null;
     for (const t of this.tracks) {
-      const n = t.nearest(x, z); const d = Math.abs(n.offset); if (d > WorldDecals.REACH || (best && d >= best.d)) continue;
+      const n = t.nearest(x, z); const d = Math.abs(n.offset); if (d > reach || (best && d >= best.d)) continue;
       const p = t.at(n.s); best = { dx: p.dx, dz: p.dz, d, px: p.x, pz: p.z };
     }
     return best;
@@ -546,10 +568,13 @@ export class WorldDecals {
   add(key: string, sq: WorldSquare): void {
     if (this.squares.has(key)) return;
     const [i, j] = key.split('_').map(Number) as [number, number];
+    this.pieces.set(key, sq.pieces);
+    // (the buildings that can stand between a big wall and the line: this square's and its loaded neighbours')
+    const round: Piece[][] = []; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const ps = this.pieces.get(`${i + a}_${j + c}`); if (ps) round.push(ps); }
     // a square wholly out of reach: nothing to do
     const cx = (i + 0.5) * SQUARE - 500, cz = (j + 0.5) * SQUARE - 500;
-    if (!this.tracks.some(t => Math.abs(t.nearest(cx, cz).offset) < SQUARE * 0.75 + WorldDecals.REACH)) return;
-    const b = new Builder(), o = this.route.origin;
+    if (!this.tracks.some(t => Math.abs(t.nearest(cx, cz).offset) < SQUARE * 0.75 + WorldDecals.BIG_REACH)) return;
+    const b = new Builder(), o = this.route.origin, farArt: number[][] = [];
     // each named place's sign goes on the shop nearest it in this square (within 25 m)
     const signOf = new Map<Piece, Decal>();
     for (const n of this.named) {
@@ -563,20 +588,25 @@ export class WorldDecals {
       // the backs of houses (terraces, semis, detached), the walls of sheds, mills, garages, flats, offices and the rest, a shop's front
       const use = pc.kind === 't' || pc.kind === 's' || pc.kind === 'h' ? 'terrace' : 'migyaocx'.includes(pc.kind) ? 'wall' : pc.kind === 'r' ? 'shop' : null;
       if (!use) continue;
-      const near = this.nearLine(pc.x, pc.z); if (!near) continue;
-      const face = pc.ring ? facingRing(pc.ring, near.px, near.pz) : facing(pc, near.px - pc.x, near.pz - pc.z, use === 'shop'); if (!face) continue;
+      const near = this.nearLine(pc.x, pc.z, use === 'shop' ? WorldDecals.REACH : WorldDecals.BIG_REACH); if (!near) continue;
+      const far = near.d > WorldDecals.REACH; if (far && pc.h < 4.5) continue;
+      const face = pc.ring ? facingRing(pc.ring, near.px, near.pz) : facing(pc, near.px - pc.x, near.pz - pc.z, use === 'shop'); if (!face || (far && (face.w < 6 || round.some(ps => hidden(ps, pc, face, near.px, near.pz))))) continue;
       const ctx = this.decor.at(toLatLon(face.x, face.z, o), { extra: [use] });
       const k = `bld:${Math.round(face.x)},${Math.round(face.z)}`; if (!kept(this.decor, k)) continue;
       // the nearer the line, the likelier a face carries something (NEAR_BOOST), so the walls in view from the seat do
-      let d = signOf.get(pc) ?? this.decalOf(use, ctx, k, face.w, false, nearBoost(near.d));
+      // (a big wall beyond REACH is a `gable` slot: the packs' murals and billboards, what reads from that far)
+      const slot = far ? 'gable' : use;
+      let d = signOf.get(pc) ?? this.decalOf(slot, ctx, k, face.w, false, nearBoost(near.d));
       if (!d) continue;
       let variant = variantOf(d, face.x, face.z, use === 'wall', k);
       // once the atlas is sealed, what's painted: the packs' choice if it is, else one painted for this use near
       if (!this.atlas.has(d, variant)) {
-        const alt = this.paintedNear(use, face.x, face.z, k); if (!alt) continue;
+        const alt = this.paintedNear(slot, face.x, face.z, k); if (!alt) continue;
         const v = VARIANTS.find(i => this.atlas.has(alt, i)); if (v === undefined) continue;
         d = alt; variant = v;
       }
+      // beyond REACH only what reads from that far
+      if (far && d.kind !== 'mural' && d.kind !== 'billboard') continue;
       const ground = this.ground.heightAt(face.x, face.z);
       // a billboard only on a wall broad and tall enough for it, its foot well off the ground
       const bill = d.kind === 'billboard'; if (bill && (face.w < 5 || pc.h < 4.2)) continue;
@@ -588,10 +618,13 @@ export class WorldDecals {
       const slide = use === 'shop' ? 0 : (unit(k + ':x') - 0.5) * Math.max(0, face.w - w - 0.8);
       const y = use === 'shop' ? ground + Math.min(pc.h - 0.9, 3.1) : bill ? ground + Math.min(pc.h - h - 0.3, 2.2) : ground + 0.35 + Math.max(0, Math.min(maxH, 2.6) - h) * unit(k + ':y') * 0.5;
       wallQuad(b, { x: face.x + face.ax * slide + face.nx * 0.03, y, z: face.z + face.az * slide + face.nz * 0.03 }, { x: face.ax, z: face.az }, w, h, { x: face.nx, z: face.nz }, rect, use === 'shop' || bill);
+      if (far) farArt.push([face.x, y + h / 2, face.z, near.px, near.pz]);
       if (use === 'shop') this.shopfront(b, ctx, k, face, ground, y, w, d.style === 'pub');
       if (use === 'shop' && !columned) columned = this.litfass(b, ctx, k, face, ground);
     }
     const m = b.mesh(this.atlas.material, 'world-decals'); if (!m) return;
+    // (the big walls' art beyond REACH, for the shots: where, and the line's nearest point it's seen from)
+    m.userData.farArt = farArt;
     farLimit(m, FAR_BY[this.decor.quality]); m.renderOrder = 1; this.group.add(m); this.squares.set(key, m);
   }
   /** A shop's front below its sign: a striped awning sloping out over its window (the packs' awning density), and in a
@@ -638,7 +671,7 @@ export class WorldDecals {
     if (this.atlas.has(d, 0)) return { d, v: 0 };
     const alt = this.paintedNear(use, x, z, k); return alt && this.atlas.has(alt, 0) ? { d: alt, v: 0 } : null;
   }
-  drop(key: string): void { const m = this.squares.get(key); if (!m) return; m.geometry.dispose(); m.removeFromParent(); this.squares.delete(key); }
+  drop(key: string): void { this.pieces.delete(key); const m = this.squares.get(key); if (!m) return; m.geometry.dispose(); m.removeFromParent(); this.squares.delete(key); }
   private lastLook = 0;
   /** Hide each square's decals beyond FAR_BY (looked at every 250 ms). */
   update(cam: THREE.Vector3): void {

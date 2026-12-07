@@ -432,26 +432,47 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit, station = '', onPlatf
     // (from memory of photos); at the sides a valley gutter on a lattice girder, on cast iron columns every 9 m with
     // their bases and capitals; and at each end a glazed screen in the arch with radial bars. Each rib spans the outline
     // where the outline is its full width, so a span with skewed ends stops square instead of overhanging.
+    // Where the outline isn't one straight span (a terminus mapped as one irregular outline, Temple Meads' curve), the
+    // shed is spanned along the running track inside it instead: each rib square to the track there, as wide as the
+    // outline across that point, so the vault follows the track's curve and covers only where trains are under it.
     const ax = axis(pts), H = st.height ?? 20, rise = Math.min(H * 0.6, st.roofHeight ?? 8), spring = base + H - rise, W = ax.wid;
     const n = 16, ribs: { s: number; m: number; w: number }[] = [];
     for (let s = -ax.len / 2; s <= ax.len / 2 + 0.01; s += 1.5) {
       const e = across(pts, { x: ax.c.x + ax.dx * s, z: ax.c.z + ax.dz * s }, { x: ax.rx, z: ax.rz });
       if (e && e[1] - e[0] > W * 0.9) ribs.push({ s, m: (e[0] + e[1]) / 2, w: e[1] - e[0] });
     }
-    if (ribs.length < 2) return;
-    const s0 = ribs[0]!.s, s1 = ribs[ribs.length - 1]!.s, len = s1 - s0, nb = Math.max(1, Math.round(len / 7.5)), bay = len / nb;
-    const mAt = (s: number) => { let best = ribs[0]!; for (const r of ribs) if (Math.abs(r.s - s) < Math.abs(best.s - s)) best = r; return best.m; };
-    // a wide outline (a terminus's several spans mapped as one roof) is split by rule into spans of about 35 m, side by
-    // side, sharing the valleys between them
-    const spans = W > SPAN_MAX ? Math.round(W / SPAN) : 1, Ws = W / spans;
-    for (let sp = 0; sp < spans; sp++) {
-      const off = -W / 2 + Ws * (sp + 0.5);
-      // the arch's point at t (0 one side to 1 the other) at s; `drop` below the roof's surface
-      const R = (Ws * Ws / 4 + rise * rise) / (2 * rise), th = Math.asin(Math.min(1, Ws / 2 / R));
-      const arc = (t: number, s: number, drop = 0) => {
-        const a = -th + 2 * th * t, u = (R - drop) * Math.sin(a), y = spring + (R - drop) * Math.cos(a) - (R - rise);
-        const m = mAt(s) + off; return { x: ax.c.x + ax.dx * s + ax.rx * (m + u), y, z: ax.c.z + ax.dz * s + ax.rz * (m + u) };
+    /** A rib's frame at s along the shed: the middle of its span, along and across, and its width. */
+    type Frame = { x: number; z: number; dx: number; dz: number; rx: number; rz: number; w: number };
+    let s0: number, s1: number, frameAt: (s: number) => Frame;
+    const run = ribs.length >= 2 ? null : trackRun(ctx, pts);
+    if (run) {
+      s0 = run[0]!.s; s1 = run[run.length - 1]!.s;
+      frameAt = s => {
+        let i = 1; while (i < run.length - 1 && run[i]!.s < s) i++;
+        const a = run[i - 1]!, b = run[i]!, t = Math.max(0, Math.min(1, (s - a.s) / ((b.s - a.s) || 1))), mix = (u: number, v: number) => u + (v - u) * t;
+        const dx = mix(a.dx, b.dx), dz = mix(a.dz, b.dz), l = Math.hypot(dx, dz) || 1;
+        return { x: mix(a.x, b.x), z: mix(a.z, b.z), dx: dx / l, dz: dz / l, rx: -dz / l, rz: dx / l, w: mix(a.w, b.w) };
       };
+    } else {
+      if (ribs.length < 2) return;
+      s0 = ribs[0]!.s; s1 = ribs[ribs.length - 1]!.s;
+      const mAt = (s: number) => { let best = ribs[0]!; for (const r of ribs) if (Math.abs(r.s - s) < Math.abs(best.s - s)) best = r; return best.m; };
+      frameAt = s => { const m = mAt(s); return { x: ax.c.x + ax.dx * s + ax.rx * m, z: ax.c.z + ax.dz * s + ax.rz * m, dx: ax.dx, dz: ax.dz, rx: ax.rx, rz: ax.rz, w: W }; };
+    }
+    const len = s1 - s0, nb = Math.max(1, Math.round(len / 7.5)), bay = len / nb;
+    // a wide outline (a terminus's several spans mapped as one roof) is split by rule into spans of about 35 m, side by
+    // side, sharing the valleys between them (how many from its widest)
+    let wMax = 0; for (let j = 0; j <= nb; j++) wMax = Math.max(wMax, frameAt(s0 + j * bay).w);
+    const spans = wMax > SPAN_MAX ? Math.round(wMax / SPAN) : 1;
+    for (let sp = 0; sp < spans; sp++) {
+      // the arch's point at t (0 one side to 1 the other) at s; `drop` below the roof's surface
+      const arc = (t: number, s: number, drop = 0) => {
+        const f = frameAt(s), Ws = f.w / spans, off = -f.w / 2 + Ws * (sp + 0.5);
+        const R = (Ws * Ws / 4 + rise * rise) / (2 * rise), th = Math.asin(Math.min(1, Ws / 2 / R));
+        const a = -th + 2 * th * t, u = (R - drop) * Math.sin(a), y = spring + (R - drop) * Math.cos(a) - (R - rise);
+        return { x: f.x + f.rx * (off + u), y, z: f.z + f.rz * (off + u) };
+      };
+      const dirAt = (s: number) => frameAt(s);
       for (let j = 0; j < nb; j++) {
         const sa = s0 + j * bay, sb = sa + bay;
         for (let i = 0; i < n; i++) {
@@ -461,42 +482,42 @@ function structure(ctx: LineCtx, st: StructureDef, k: Kit, station = '', onPlatf
         }
       }
       for (let j = 0; j <= nb; j++) {
-        const s = s0 + j * bay;
+        const s = s0 + j * bay, f = dirAt(s);
         for (let i = 0; i < n; i++) {
-          k.rib.beam(arc(i / n, s), arc((i + 1) / n, s), 0.16, ax.dx, ax.dz);
-          k.rib.beam(arc(i / n, s, 0.9), arc((i + 1) / n, s, 0.9), 0.12, ax.dx, ax.dz);
-          k.rib.beam(arc(i / n, s), arc((i + 1) / n, s, 0.9), 0.07, ax.dx, ax.dz);
+          k.rib.beam(arc(i / n, s), arc((i + 1) / n, s), 0.16, f.dx, f.dz);
+          k.rib.beam(arc(i / n, s, 0.9), arc((i + 1) / n, s, 0.9), 0.12, f.dx, f.dz);
+          k.rib.beam(arc(i / n, s), arc((i + 1) / n, s, 0.9), 0.07, f.dx, f.dz);
         }
       }
       // purlins along the vault
-      for (let i = 1; i < n; i += 2) for (let j = 0; j < nb; j++) k.rib.beam(arc(i / n, s0 + j * bay, -0.05), arc(i / n, s0 + (j + 1) * bay, -0.05), 0.1, ax.rx, ax.rz);
+      for (let i = 1; i < n; i += 2) for (let j = 0; j < nb; j++) { const f = dirAt(s0 + (j + 0.5) * bay); k.rib.beam(arc(i / n, s0 + j * bay, -0.05), arc(i / n, s0 + (j + 1) * bay, -0.05), 0.1, f.rx, f.rz); }
       // the sides: a lattice girder carrying the valley gutter, on columns every 9 m
       for (const t of [0, 1]) {
         const nc = Math.max(1, Math.round(len / 9));
         for (let j = 0; j < nb; j++) {
-          const a = arc(t, s0 + j * bay), b = arc(t, s0 + (j + 1) * bay);
-          k.rib.beam({ x: a.x, y: spring - 0.1, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.3, ax.rx, ax.rz);
-          k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 1.4, z: b.z }, 0.25, ax.rx, ax.rz);
-          k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.08, ax.rx, ax.rz);
+          const a = arc(t, s0 + j * bay), b = arc(t, s0 + (j + 1) * bay), f = dirAt(s0 + (j + 0.5) * bay);
+          k.rib.beam({ x: a.x, y: spring - 0.1, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.3, f.rx, f.rz);
+          k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 1.4, z: b.z }, 0.25, f.rx, f.rz);
+          k.rib.beam({ x: a.x, y: spring - 1.4, z: a.z }, { x: b.x, y: spring - 0.1, z: b.z }, 0.08, f.rx, f.rz);
         }
         for (let j = 0; j <= nc; j++) {
-          const s = s0 + j * len / nc, p = arc(t, s);
-          k.rib.box(p.x, (base + 0.9 + spring - 1.4) / 2, p.z, ax.dx, ax.dz, 0.26, spring - 1.4 - base - 0.9, 0.26);
-          k.rib.box(p.x, base + 0.915 + 0.5, p.z, ax.dx, ax.dz, 0.46, 0.9, 0.46);                 // its base
-          k.rib.box(p.x, spring - 1.6, p.z, ax.dx, ax.dz, 0.6, 0.35, 0.6);                       // its capital
-          k.rib.beam({ x: p.x, y: spring - 3.2, z: p.z }, arc(t > 0 ? 0.94 : 0.06, s, 0.9), 0.12, ax.dx, ax.dz);   // a spandrel brace into the rib
+          const s = s0 + j * len / nc, p = arc(t, s), f = dirAt(s);
+          k.rib.box(p.x, (base + 0.9 + spring - 1.4) / 2, p.z, f.dx, f.dz, 0.26, spring - 1.4 - base - 0.9, 0.26);
+          k.rib.box(p.x, base + 0.915 + 0.5, p.z, f.dx, f.dz, 0.46, 0.9, 0.46);                 // its base
+          k.rib.box(p.x, spring - 1.6, p.z, f.dx, f.dz, 0.6, 0.35, 0.6);                       // its capital
+          k.rib.beam({ x: p.x, y: spring - 3.2, z: p.z }, arc(t > 0 ? 0.94 : 0.06, s, 0.9), 0.12, f.dx, f.dz);   // a spandrel brace into the rib
         }
       }
       // the end screens: glass in the arch above a deep valance, radial glazing bars
       for (const s of [s0, s1]) {
-        const c = arc(0.5, s), cy = spring - 2.5, low = spring - 0.4;
+        const c = arc(0.5, s), cy = spring - 2.5, low = spring - 0.4, f = dirAt(s);
         for (let i = 0; i < n; i++) {
           const a = arc(i / n, s), b = arc((i + 1) / n, s);
           k.shedGlass.face([{ x: a.x, y: Math.max(low, a.y - 0.05), z: a.z }, { x: b.x, y: Math.max(low, b.y - 0.05), z: b.z }, { x: c.x, y: Math.max(low, cy), z: c.z }]);
-          if (i % 2 === 0) k.rib.beam({ x: c.x, y: low, z: c.z }, a, 0.1, ax.dx, ax.dz);
+          if (i % 2 === 0) k.rib.beam({ x: c.x, y: low, z: c.z }, a, 0.1, f.dx, f.dz);
         }
         const l = arc(0, s), r = arc(1, s);
-        k.rib.beam({ x: l.x, y: low, z: l.z }, { x: r.x, y: low, z: r.z }, 0.35, ax.dx, ax.dz);
+        k.rib.beam({ x: l.x, y: low, z: l.z }, { x: r.x, y: low, z: r.z }, 0.35, f.dx, f.dz);
       }
     }
   } else if (st.kind === 'building' || st.kind === 'signalbox') {
@@ -599,6 +620,25 @@ function axis(pts: XZ[]): { c: XZ; dx: number; dz: number; rx: number; rz: numbe
   for (const p of pts) { const a = (p.x - c.x) * dx + (p.z - c.z) * dz, b = (p.x - c.x) * rx + (p.z - c.z) * rz; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
   return { c: { x: c.x + dx * (a0 + a1) / 2 + rx * (b0 + b1) / 2, z: c.z + dz * (a0 + a1) / 2 + rz * (b0 + b1) / 2 }, dx, dz, rx, rz, len: a1 - a0, wid: b1 - b0 };
 }
+/** The longest stretch of one running track inside a shed's outline (more than 3 m inside, at least 40 m long), sampled
+ *  every 1.5 m: where along it, the middle of the outline across the track there, the track's direction and the
+ *  outline's width across it. Null where no track runs far enough inside. */
+function trackRun(ctx: LineCtx, poly: XZ[]): RunPt[] | null {
+  let best: RunPt[] | null = null;
+  for (const t of ctx.tracks) {
+    if (t.kind !== 'run' && t.kind !== 'line') continue;
+    const runs: RunPt[][] = [[]];
+    for (let s = 0; s <= t.path.length; s += 1.5) {
+      const p = t.path.at(s), e = across(poly, p, { x: -p.dz, z: p.dx }), cur = runs[runs.length - 1]!;
+      if (!e || e[0] > -3 || e[1] < 3 || !inPoly(p, poly)) { if (cur.length) runs.push([]); continue; }
+      const m = (e[0] + e[1]) / 2, last = cur[cur.length - 1];
+      cur.push({ s: last ? last.s + 1.5 : 0, x: p.x - p.dz * m, z: p.z + p.dx * m, dx: p.dx, dz: p.dz, w: e[1] - e[0] });
+    }
+    for (const r of runs) if (r.length > 1 && r[r.length - 1]!.s >= 40 && (!best || r.length > best.length)) best = r;
+  }
+  return best;
+}
+type RunPt = { s: number; x: number; z: number; dx: number; dz: number; w: number };
 /** How far (x, z) is from a path (coarse: its vertices' segments). */
 function nearestPt(P: { xs: number[]; zs: number[] }, x: number, z: number): number {
   let best = Infinity;
