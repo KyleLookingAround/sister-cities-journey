@@ -6,9 +6,10 @@
 // parked in its park-and-ride and at the kerbs; and the same with the line forced to tier 0 (its streets, crossings
 // and kerbs from the open map tiles alone). And round the viaduct, vehicles queued at traffic lights and giving way
 // at junctions, and none standing in each other where streets cross. And round Stockport at tier 0, the traffic on its
-// one-way streets going only their way and the cars at their kerbs facing it.
+// one-way streets going only their way and the cars at their kerbs facing it. And on the Metrolink, lights where it
+// runs through a junction and the other trams never in each other.
 // Shots in build/check/.
-// Covers: src/render/roads.ts src/render/road-junctions.ts src/render/junctions.ts
+// Covers: src/render/roads.ts src/render/road-junctions.ts src/render/tram-hold.ts src/render/junctions.ts
 import { join } from 'node:path';
 
 export default async function ({ open, ok, side, out }) {
@@ -150,10 +151,11 @@ export default async function ({ open, ok, side, out }) {
       // runs along them; every frame of the journey's first four minutes counted in the page, by its clock, so a slow
       // machine counts the same stretch and a car passing through the tram for a moment is seen)
       await page.evaluate(() => {
-        const j = window.__journey, w = window, t0 = j.snapshot().clock; w.__tramLook = { frames: 0, clashFrames: 0, most: 0, drawn: 0, done: false };
+        const j = window.__journey, w = window, t0 = j.snapshot().clock; w.__tramLook = { frames: 0, clashFrames: 0, most: 0, drawn: 0, trams: 0, lights: 0, overlap: 0, done: false };
         const look = () => {
           const r = w.__tramLook, s = j.snapshot(); if (r.done) return;
           r.frames++; const c = w.__view.roadClash(); if (c) { r.clashFrames++; r.most = Math.max(r.most, c); } r.drawn = Math.max(r.drawn, w.__view.roads());
+          const h = w.__view.tramHold(); if (h) { r.trams++; r.lights = Math.max(r.lights, h.lights); r.overlap = Math.max(r.overlap, h.overlap); }
           if (s.clock >= t0 + 240 || j.phase === 'arrived') r.done = true; else requestAnimationFrame(look);
         };
         j.begin(false); j.setRate(16); j.pause(false); requestAnimationFrame(look);
@@ -162,6 +164,9 @@ export default async function ({ open, ok, side, out }) {
       const seen = await page.evaluate(() => window.__tramLook);
       ok('roads: traffic round the tram in the street', seen.done && seen.frames >= 20 && seen.drawn > 0, JSON.stringify(seen));
       ok('roads: none of it where the tram is', seen.clashFrames === 0, JSON.stringify(seen));
+      // the line's other trams (src/render/tram-hold.ts): lights where the line runs through a junction, and never one
+      // tram standing in another on the track (held behind the one ahead, the one ahead of the passenger's kept ahead)
+      ok('roads: the other trams stop at the lights and never run into each other', seen.trams > 0 && seen.lights >= 1 && seen.overlap <= 0.5, JSON.stringify(seen));
       await page.screenshot({ path: join(out, 'roads-tram.png') });
       ok('roads: no errors on the tram', !errs.length, errs.slice(0, 3).join(' | '));
     } finally { await ctx.close(); }

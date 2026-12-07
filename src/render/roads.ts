@@ -21,6 +21,7 @@ import type { WorldSquare } from './world/tiles.ts';
 import { eachCrossing, crossingsVersion, type CrossingKit } from './junctions.ts';
 import { mapColor } from './palette.ts';
 import { junctionStops, nextGreen, type JStop } from './road-junctions.ts';
+import type { TrackLight } from './tram-hold.ts';
 
 /** m from the camera within which the traffic is drawn. */
 const REACH = 380;
@@ -73,7 +74,7 @@ export class RoadTraffic {
   private trAt = { x: 0, z: 0, dx: 0, dz: 0 };
 
   /** `left` where the country drives on the left; `low` the Low setting (a third of the traffic). */
-  constructor(private ground: { heightAt(x: number, z: number): number }, opts: { left: boolean; low: boolean; rails?: { x: number; z: number }[][] }) {
+  constructor(private ground: { heightAt(x: number, z: number): number }, opts: { left: boolean; low: boolean; rails?: { x: number; z: number }[][]; trams?: { x: number; z: number }[][] }) {
     this.group.name = 'road-traffic';
     this.side = opts.left ? -1 : 1; this.thin = opts.low ? 0.33 : 1; this.low = opts.low;
     // the railway's tracks, by RAIL_CELL square, for keeping the parked cars off them
@@ -82,6 +83,10 @@ export class RoadTraffic {
       const seen = new Set<string>();
       for (let k = 0; k <= n; k++) { const x = a.x + (b.x - a.x) * k / n, z = a.z + (b.z - a.z) * k / n, key = `${Math.floor(x / RAIL_CELL)},${Math.floor(z / RAIL_CELL)}`; if (seen.has(key)) continue; seen.add(key); let l = this.rails.get(key); if (!l) { l = []; this.rails.set(key, l); } l.push(a.x, a.z, b.x, b.z); }
     }
+    // a tram line's track, a point every 5 m, for the lights at the junctions it runs through
+    const tp: number[] = [];
+    for (const t of opts.trams ?? []) for (let i = 1; i < t.length; i++) { const a = t[i - 1]!, b = t[i]!, n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 5)); for (let k = 0; k < n; k++) tp.push(a.x + (b.x - a.x) * k / n, a.z + (b.z - a.z) * k / n); }
+    this.tramPts = new Float32Array(tp);
     this.colours = PALETTE.map((t, k) => mapColor(t, FALLBACK[k]!));
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const make = (geo: THREE.BufferGeometry, n: number, name: string) => {
@@ -94,7 +99,7 @@ export class RoadTraffic {
     // or the hour's fill has changed
     this.parkedMesh = make(this.mesh.geometry, opts.low ? PARK_MAX_LOW : PARK_MAX, 'parked-cars');
   }
-  private low: boolean;
+  private low: boolean; private tramPts: Float32Array;
   private rails = new Map<string, number[]>();
   /** Whether a railway track passes within r m of (x, z) (r under RAIL_CELL). */
   private nearRail(x: number, z: number, r: number): boolean {
@@ -149,14 +154,40 @@ export class RoadTraffic {
   private byId = new Map<number, { st: Street; refs: number }>();
   /** Each square's mapped traffic lights (x, z each), or null where it carries none (the lights then by rule). */
   private signals = new Map<string, Float32Array | null>();
-  private joinsDirty = false;
+  private joinsDirty = false; private joinsV = 0;
+  /** The traffic lights a track passes (a tram's: its stop lines, STOP_BACK m short of each junction with lights
+   *  whose middle is within 8 m of it, on the stage of the street it runs along there, or crossing one, the other),
+   *  and a number that changes when they may have; worked out again only then. */
+  private trackLights = new Map<unknown, { version: number; lights: TrackLight[] }>();
+  lightsAlong(track: { length: number; at(s: number, out: { x: number; z: number; dx: number; dz: number }): unknown }, back = 12): { version: number; lights: TrackLight[] } {
+    if (this.joinsDirty) this.joins();
+    const had = this.trackLights.get(track); if (had && had.version === this.joinsV) return had;
+    // the junctions with lights, each once, with the approaches' directions and stages
+    const nodes = new Map<string, { x: number; z: number; sig: NonNullable<JStop['sig']>; ways: { dx: number; dz: number; stage: number }[] }>();
+    for (const { st } of this.byId.values()) for (const lane of st.lanes ?? []) for (const j of lane) {
+      if (!j.sig || j.sig.ped) continue;
+      const k = `${Math.round(j.x)},${Math.round(j.z)}`; let n = nodes.get(k); if (!n) { n = { x: j.x, z: j.z, sig: j.sig, ways: [] }; nodes.set(k, n); }
+      const dx = st.pts[st.pts.length - 2]! - st.pts[0]!, dz = st.pts[st.pts.length - 1]! - st.pts[1]!, l = Math.hypot(dx, dz) || 1;
+      n.ways.push({ dx: dx / l, dz: dz / l, stage: j.stage });
+    }
+    const lights: TrackLight[] = [], p = { x: 0, z: 0, dx: 0, dz: 0 };
+    for (const n of nodes.values()) {
+      let best = Infinity, bs = 0, bdx = 0, bdz = 0;
+      for (let s = 0; s <= track.length; s += 4) { track.at(s, p); const d = Math.hypot(p.x - n.x, p.z - n.z); if (d < best) { best = d; bs = s; bdx = p.dx; bdz = p.dz; } }
+      if (best > 8 || bs - back < 0) continue;
+      const l = Math.hypot(bdx, bdz) || 1, alongIt = n.ways.find(w => Math.abs(w.dx * bdx + w.dz * bdz) / l > 0.9);
+      lights.push({ s: bs - back, sig: n.sig, stage: alongIt ? alongIt.stage : 1 - (n.ways[0]?.stage ?? 0) });
+    }
+    lights.sort((a, b) => a.s - b.s);
+    const out = { version: this.joinsV, lights }; this.trackLights.set(track, out); return out;
+  }
   /** The junctions' stop lines into each street's lanes, again when the squares have changed. */
   private joins(): void {
-    this.joinsDirty = false; this.decided.clear();
+    this.joinsDirty = false; this.decided.clear(); this.joinsV++;
     const ways: Street[] = []; for (const { st } of this.byId.values()) { st.lanes = null; ways.push(st); }
     let any = false, n = 0; for (const s of this.signals.values()) if (s) { any = true; n += s.length; }
     const all = new Float32Array(n); n = 0; for (const s of this.signals.values()) if (s) { all.set(s, n); n += s.length; }
-    for (const [w, lanes] of junctionStops(ways, any ? all : null)) (w as Street).lanes = lanes;
+    for (const [w, lanes] of junctionStops(ways, any ? all : null, this.tramPts)) (w as Street).lanes = lanes;
   }
 
   /** A square's parking places, by rule: every mapped car park (cover class c; at a skeleton line, the aisles the map

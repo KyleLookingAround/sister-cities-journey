@@ -65,3 +65,12 @@ test('two ways meeting end to end round a bend are the same road going on', () =
   const a = way(14, [-265, -519, -238, -538]), b = way(14, [-238, -538, -252, -504]);
   assert.equal(junctionStops([a, b], null).size, 0);
 });
+
+test('a junction a tram line runs through has lights, though the map has none there', () => {
+  const a = way(8, [-200, 0, 200, 0]), b = way(8, [0, -200, 0, 200]);
+  // (the two alike: one of them gives way, by rank)
+  const plain = junctionStops([a, b], new Float32Array(0)); assert.equal(plain.size, 1);
+  for (const lanes of plain.values()) assert.ok(!lanes[0][0]!.sig && lanes[0][0]!.yields.length === 1);
+  const tram = Float32Array.from([-10, 1, -5, 1, 0, 1, 5, 1, 10, 1]), lit = junctionStops([a, b], new Float32Array(0), tram);
+  assert.equal(lit.size, 2); for (const lanes of lit.values()) assert.ok(lanes[0][0]!.sig);
+});
