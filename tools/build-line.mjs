@@ -232,7 +232,8 @@ const today = rec.date ?? new Date().toISOString().slice(0, 10);
 // the line's own region (made by it before, or new now) is written again; another's gets the line as a tile set
 const ownsRegion = !net.regions[regionId] || ownRec?.owns?.region === regionId;
 let regionDef = !ownsRegion ? null : {
-  name: rec.regionName ?? specs[0].name.replace(/\s+(station|gare|hbf|hauptbahnhof)$/i, ''), origin: rec.origin ?? { lat: +specs[0].at.lat.toFixed(6), lon: +specs[0].at.lon.toFixed(6) },
+  // a region made before keeps its name (London to Paris, not its first station's) unless the record asks for another
+  name: rec.regionName ?? net.regions[regionId]?.name ?? specs[0].name.replace(/\s+(station|gare|hbf|hauptbahnhof)$/i, ''), origin: rec.origin ?? { lat: +specs[0].at.lat.toFixed(6), lon: +specs[0].at.lon.toFixed(6) },
   tiles: lineId, date: '2026-11-28', start: '10:00', fare: { currency: country.currency, ...country.fare },
   credits: specs.every(sp => sp.country === 'GB') ? [] : [...(rec.credits ?? []).filter(c => !/Copernicus/.test(c)), 'Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.'],
   note: `Built by tools/build-line.mjs for ${lineId}: its origin ${rec.origin ? 'the one asked for' : 'is the first station\'s node'}, its tiles the line's set (src/data/regions/${lineId}/). The morning: the passenger at the first station at 10:00.`,
@@ -542,6 +543,9 @@ mkdirSync(join(root, 'data/lines'), { recursive: true });
 const recPath = join(root, 'data/lines', lineId + '.json');
 writeFileSync(recPath, JSON.stringify(record, null, 1) + '\n');
 console.log(`wrote the network (${out.corridors.length} corridors, ${Object.keys(placeFiles).length} new places, ${out.patterns.length} patterns) and ${recPath}`);
+// every calling train beside its platform (tools/line/stopping.mjs): a rebuild writes the corridors afresh, so the
+// stopping paths that put calls on platforms the main path passes by are made again here, not lost (London to Paris's)
+execFileSync(process.execPath, [join(root, 'tools/line/stopping.mjs'), '--write', ...out.corridors.map(c => c.id)], { stdio: 'inherit' });
 
 // ---- 5. the tiles ----
 const run = (tool, a) => execFileSync(process.execPath, [join(root, 'tools', tool), ...a], { stdio: 'inherit' });

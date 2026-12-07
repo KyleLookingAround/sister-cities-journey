@@ -1,6 +1,18 @@
 # Cities: built UK lines
 
-## Now (6 December 2026): calling trains at their platforms
+## Now (7 December 2026): Paddington to Bristol, and train sheds by rule
+
+- **The Great Western main line, London Paddington to Bristol Temple Meads** (data/lines/paddington-bristol.json, region london): 16 stations, 2 corridors, 12 patterns from OSM's route relations (the IETs to Bristol and on, the Reading and Didcot stoppers, Bristol to Bath and on to Weymouth). Its stations were built with the nearest-point platform rule, and stopping.mjs finds all 23 calls within 4 m of their platforms. Its terrain waits on the EA's LIDAR service, which has answered 429 ("too many requests") to every request from this container since about 03:00 on 7 December, wherever the box; the tiles go to window-seat-tiles once it answers.
+- **Train sheds by rule** (tools/line/core.mjs, stationsOf): a station's building or roof is a shed where at least 60 m of running track lies more than 3 m inside its outline (or, for a roof, it is round or over 15 m tall); src/render/stations.ts (slice-polish's) draws it as a glass arch, in spans of about 35 m when it's wide. London Paddington (way 947381552), Bristol Temple Meads (the curved roof), London St Pancras International (way 4256246, 30.5 m) and Paris Gare du Nord (its 249-point outline) all come out as sheds; nothing about a particular station. The rule is shared with the skeleton's 30,000 stations through tools/line/sheds.mjs (skeleton-europe's), which core.mjs will import once it lands. The world tiles still draw a train_station building as a block (tools/osm-to-world.mjs kindOf, junctions'), so St Pancras would stand solid under its own glass: the skip for a station's structures is asked of junctions.
+- **A rebuild keeps what it used to lose** (tools/build-line.mjs): rebuilding London to Paris for its sheds renamed its region after St Pancras and dropped the stopping path that keeps Southeastern's call at Stratford on its platform. A region made before now keeps its name, and every build runs stopping.mjs --write over its own corridors, so its calls stand on their platforms whoever builds it next.
+
+## Next
+
+1. Paddington to Bristol's tiles once the EA answers (terrain, world, upload), golden views at Paddington, Sydney Gardens in Bath and Temple Meads, a What's new file, then push.
+2. Import tools/line/sheds.mjs into core.mjs when it lands; rebuild the London to Paris tiles once junctions skips the shed outlines.
+3. Stone (Stoke to Rugeley), the one corridor on KNOWN: an OSM layout question, not a rule.
+
+## Calling trains at their platforms (6 December 2026)
 
 The job: every calling train stands beside its mapped platform (tools/line/stopping.mjs, test/calls.test.ts), the 36 corridors on its KNOWN list put right, and the cause fixed in the corridor-building tools.
 
@@ -25,3 +37,11 @@ The backbone from Manchester; the London lines by Stoke and the Trent Valley; th
 
 - The open country between towns is bare in the contact sheets (Dawlish, Settle–Carlisle): few trees, no hedges, for the canopy and junctions streams.
 - A line that reverses at a terminus could run as one train (the builder joining two corridors back to back), so Leeds to Halifax and Glasgow to Mallaig needn't change.
+
+## Process
+
+1. **A long build loses all its work to one refused request.** Today the Paddington to Bristol build ran five hours, fetched 534 LIDAR chunks' worth of boxes and its network, then died on two chunks the EA refused (tools/line/ea.mjs gives up after 12 429s), and the run threw away the terrain it had. Change: tools/line/terrain.mjs writes the tiles it has and lists the chunks it lacks, and a rerun asks only for those; build-line.mjs takes `--from terrain|world|upload` so a failed stage restarts alone. Saves hours of rebuild and the requests that get a container rate-limited. Cost: a small manifest of missing chunks; terrain.mjs and ea.mjs are junctions', so theirs to agree.
+2. **A shared rate limit nobody can see.** The EA's gateway limits by address, and every stream's container may share one; when it says 429 for hours, no one knows whether it's them or another stream. Change: ea.mjs (and osm-fetch.mjs) log each 429 to the raw store (a one-line counter per hour per source), and tools/green.mjs or the digest shows it, so streams spread their big fetches. Saves the hours spent waiting blind. Cost: a few writes to the store per hour.
+3. **Session hooks that ask for what the project notes forbid.** The session's stop hook asks to commit and push uncommitted build output mid-build, and to re-author commits as another name and address; both cost a turn each time and are refused by the project notes' authorship rule. Change: the hook skips while a build's process runs, and checks authorship against the project notes' author, not a fixed one. That's the environment's, so it's for the owner.
+
+For the repository map: which tool writes a file (so a generated corridor or place is never edited by hand and lost on the next build), and which stream's rebuild rewrites it.
