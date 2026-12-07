@@ -14,6 +14,7 @@ These notes are the short core every session needs. The details live with their 
 | Why things are shaped this way | `docs/decisions/` |
 | The standing brief for every workstream: scale first, performance always, CI, shared files | `docs/STREAM-BRIEF.md` |
 | Which stream owns which area | `docs/OWNERS.md` |
+| What the coordinator does, and how to take the job over | `docs/COORDINATOR.md` |
 | Each stream's status, findings and suggestions (the ideas stream folds them into the roadmap) | `docs/streams/` |
 | Golden views, line strips on change, the daily digest | `docs/REVIEW-TOOLS.md` |
 
