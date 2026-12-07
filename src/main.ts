@@ -886,6 +886,8 @@ function legsFrame(real: number, dt: number): void {
     people.me = avatar.entry; people.live.length = 0; people.group.visible = true;
     people.update({ t: T, real, cam: camera.position, frames: [], cars: [], train: people.group, rain: weatherView.rain, solo: true });
   } else { avatar.hide(); if (people) people.me = null; }
+  // (a fixed camera for screenshots holds on a bus, a walk or a ferry too)
+  if (pose) { camera.position.set(pose[0]!, pose[1]!, pose[2]!); camera.lookAt(pose[3]!, pose[4]!, pose[5]!); }
   if (!started) { idle += real; if (rig.moves === 0) rig.setLook(Math.sin(idle * 0.12) * 0.12, -4 * DEG); }
   skyAcc += real; if (skyAcc > 1 || dt > 2) { skyAcc = 0; follow(clockNow); }
   tickBoards(clockNow);
@@ -1011,6 +1013,8 @@ window.__view = {
     const a = toXZ(at[0], at[1], route.origin), b = toXZ(look[0], look[1], route.origin);
     pose = [a.x, ground.railLevel(a.x, a.z) + at[2], a.z, b.x, ground.railLevel(b.x, b.z) + look[2], b.z];
   },
+  /** The same in the scene's own metres (x, y, z): the shots that frame a mesh found in the scene. */
+  poseXYZ: (at: [number, number, number] | null, look?: [number, number, number]) => { pose = at && look ? [...at, ...look] : null; },
   /** Hold the camera by a point on the line (lat, lon): `along` m along the track from it (negative behind), `across`
    *  m to its right, `up` m over the rail, looking at the point `lookUp` m over the rail (the shots of meeting places). */
   poseAt: (lat: number, lon: number, along: number, across: number, up: number, lookUp = 2, lookAcross = 0) => {

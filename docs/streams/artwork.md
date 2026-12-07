@@ -27,12 +27,12 @@ Stage 1 (30 November): the poster design system, graffiti's forms and crews, mur
 
 ## Next
 
-- `art-adshel`'s Outside camera stands inside the shelter: find a better frame for it.
 - Fürth's and Heilbronn's street art: Bavaria's and Baden-Württemberg's extracts aren't on OpenStreetMap France's server.
 - The `art-levenshulme-*` and `art-approach-*` frames look across parks and the station throat; the houses there stand beyond 80 m. Better frames, or a longer reach for big walls (gable murals) if the budget allows.
 
 ## Found
 
+- A fixed camera (`window.__view.pose`) held only on the train: a bus, a walk or a ferry ignored it. It holds on every leg now, and `poseXYZ` frames a mesh found in the scene (`art-adshel` stands in front of the nearest shelter's poster).
 - Long lines' later sections drew no decals: their sections are built after the atlas is sealed. The fix is to paint ahead along the whole line for the cuttings and bridges, and to fall back to a painted decal of the same kind and form (`rectOr`).
 - The world decals skipped every building mapped as an outline (`ring`), which is most of OSM, so houses by the line were bare.
 - A camera 2 m off the track sits inside the train. Shot moments that look across from beside the train stand 4.2 m off.

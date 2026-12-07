@@ -386,7 +386,14 @@ for (const [name, sp] of Object.entries(JUNCTIONS)) {
     'art-approach-r': { only: ['phone'], wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3.2, 3, -30, "j.jumpToEvent('end', -70)") },
     'art-metro': { only: ['phone'], init: { from: 'paris-gare-du-nord', to: 'chatelet' }, wait: 3500, go: posed([NaN, NaN], 0, -2.5, 2.4, 2.2, 7, "j.jumpToEvent('arrive', -30)") },
     // the 192 stopped at a stop, from Outside alongside: its shelter and the shelter's adshel poster
-    'art-adshel': { only: ['phone'], init: { way: 'bus' }, wait: 3500, go: new Function('j', "const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.jumpToStep(i, e.t - 4); j.outside(true, 'alongside', 14);") },
+    'art-adshel': { only: ['phone'], init: { way: 'bus' }, wait: 4500, go: new Function('j', `const i = j.steps().findIndex(s => s.kind === 'bus'), e = j.steps()[i].events.find(e => e.kind === 'call' && e.t > 900) ?? j.steps()[i].events[3]; j.outside(false); j.jumpToStep(i, e.t - 4);
+      // then stand 3.4 m in front of the nearest shelter's poster, a little to one side, at eye height, and look at it
+      setTimeout(() => { const v = window.__view, c = v.camera(); let best = null;
+        v.scene().traverse(o => { if (o.name !== 'adshels' || !o.geometry) return; const p = o.geometry.attributes.position, n = o.geometry.attributes.normal; o.updateWorldMatrix(true, false);
+          for (let q = 0; q + 3 < p.count; q += 4) { let x = 0, y = 0, z = 0; for (let k = 0; k < 4; k++) { x += p.getX(q + k) / 4; y += p.getY(q + k) / 4; z += p.getZ(q + k) / 4; }
+            const w = { x: x + o.matrixWorld.elements[12], y: y + o.matrixWorld.elements[13], z: z + o.matrixWorld.elements[14] }, d = Math.hypot(w.x - c.x, w.z - c.z);
+            if (!best || d < best.d) best = { d, w, nx: n.getX(q), nz: n.getZ(q) }; } });
+        if (best) { const { w, nx, nz } = best; v.poseXYZ([w.x + nx * 3.4 - nz * 1.2, w.y + 0.5, w.z + nz * 3.4 + nx * 1.2], [w.x, w.y, w.z]); } }, 1500);`) },
     'art-blackpool-l': { only: ['phone'], init: { from: 'blackpool-north', to: 'pleasure-beach' }, wait: 3500, go: posed([NaN, NaN], 0, 4.2, 3, 3, 25, 'j.jumpTo(j.duration * 0.5)') },
     'art-blackpool-r': { only: ['phone'], init: { from: 'blackpool-north', to: 'pleasure-beach' }, wait: 3500, go: posed([NaN, NaN], 0, -4.2, 3, 3, -25, 'j.jumpTo(j.duration * 0.5)') },
   });
