@@ -17,6 +17,17 @@ How it was measured: 14 golden views (`tools/golden.json`: Stockport to Piccadil
 
 ## Found
 
+**london-paris on the device (7 December, junctions' flag d4800fa2; nothing retired).** Measured with junctions' branch merged locally, against the same build with the flag removed, at 4× CPU throttling (a phone's speed), cache cold:
+
+| Moment | Device: Mapterhorn | Hosted: fine tiles | Settles (device / hosted) |
+| --- | --- | --- | --- |
+| Kent (a fifth of the way) | 588 KB, 8 web tiles | 878 KB | 28.1 / 32.5 s |
+| France (seven tenths) | 440 KB, 6 | 943 KB | 21.8 / 23.3 s |
+| Into Paris (40 s before the end) | 488 KB, 6 | 731 KB | 39.6 / 45.5 s |
+
+The whole line: 3,521 fine tiles from 197 web tiles at zoom 13, about 15 MB (73 to 81 KB a tile), against 58.6 MB hosted, a quarter (about 30 KB a kilometre over 490 km). A web tile's decode on its own: 5 to 10 ms at full speed, 20 to 40 ms at 4× throttling (createImageBitmap plus reading the pixels); resampling a 2 m fine tile from it about 2 ms (10 ms throttled). Offline: ridden once, then again with the network off, all 8 web tiles from the service worker's cache, none failed, the ground and rail where they were. In France Mapterhorn has IGN's RGE ALTI 1 m and LiDAR HD (bare ground), where the hosted tiles were Copernicus GLO-30 (a surface model with Paris's buildings in it): junctions' Gare du Nord view shifting is the ground being the ground. The reader now counts its decode and resample time (window.__fine0, for the checks).
+
+
 **Offline rides (7 December).** The `fetch` group now rides the Hope Valley once with the network and again with it off: all 13 height tiles from the device's cache (public/sw.js keeps Mapterhorn's since 8037acf), none failed, Edale's rail 242.0 m. The service worker keeps up to 4,000 tiles (LIMIT): a ridden line is a few hundred (london-paris's fine band about 230 web tiles by the Hope Valley's ratio, its world squares 1,361), so a line ridden stays in it until about two more big ones push it out.
 
 

@@ -10,7 +10,7 @@
 // on it and kept for the next few (KEEP); a tile the source doesn't answer is tried at the fallback's (dem.ts).
 import { toLatLon } from '../../sim/geo.ts';
 import { encodeGrid } from '../tier0/ground.ts';
-import { fetchTile, type Tile } from '../tier0/dem.ts';
+import { decodeTime, fetchTile, type Tile } from '../tier0/dem.ts';
 import { fallbackSource, heightSource } from '../tier0/heights-source.ts';
 
 export const FINE_Z = 13;
@@ -18,7 +18,8 @@ const KEEP = 8, TIMEOUT = 12000;    // web tiles kept (about 1 MB each, decoded)
 const SRC = heightSource(), BACK = fallbackSource();
 const tiles = new Map<string, Promise<Tile | null>>();
 /** What the reader fetched (for the checks): web tiles, from the fallback, failed. */
-export const fineCounts = { tiles: 0, fellBack: 0, failed: 0 };
+export const fineCounts = { tiles: 0, fellBack: 0, failed: 0, fine: 0, resampleMs: 0, decode: decodeTime };
+(globalThis as { __fine0?: typeof fineCounts }).__fine0 = fineCounts;   // (for the checks)
 
 function webTile(x: number, y: number): Promise<Tile | null> {
   const key = `${FINE_Z}/${x}/${y}`; let p = tiles.get(key);
@@ -49,13 +50,14 @@ export function deviceFine(origin: { lat: number; lon: number }, size: number, n
     const need = new Map<string, Promise<Tile | null>>();
     for (let k = 0; k < fx.length; k++) { const tx = Math.floor(fx[k]!), ty = Math.floor(fy[k]!), id = `${tx}/${ty}`; if (!need.has(id)) need.set(id, webTile(tx, ty)); }
     const got = new Map<string, Tile | null>(); for (const [id, p] of need) got.set(id, await p);
-    const v = new Int32Array(n * n);
+    const v = new Int32Array(n * n), t0 = performance.now();
     for (let k = 0; k < v.length; k++) {
       const tx = Math.floor(fx[k]!), ty = Math.floor(fy[k]!), t = got.get(`${tx}/${ty}`); if (!t) return null;
       const T = t.t, px = Math.min(T - 1.001, Math.max(0, (fx[k]! - tx) * T - 0.5)), py = Math.min(T - 1.001, Math.max(0, (fy[k]! - ty) * T - 0.5));
       const a = Math.floor(px), b = Math.floor(py), u = px - a, w = py - b, q = b * T + a, tv = t.v;
       v[k] = Math.round(((tv[q]! * (1 - u) + tv[q + 1]! * u) * (1 - w) + (tv[q + T]! * (1 - u) + tv[q + T + 1]! * u) * w) * 10);
     }
-    return encodeGrid(v, n, n);
+    const text = encodeGrid(v, n, n); fineCounts.fine++; fineCounts.resampleMs += performance.now() - t0;
+    return text;
   };
 }
