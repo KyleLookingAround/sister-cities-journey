@@ -1,0 +1,26 @@
+{
+ "id": "paddington-bristol",
+ "note": "The route builder's record of a line (tools/build-line.mjs): what was asked, so it can be built again the same, and what it owns in the network, so tools/routes-to-network.mjs keeps it.",
+ "stations": [
+  "London Paddington",
+  "Ealing Broadway",
+  "Slough",
+  "Maidenhead",
+  "Twyford",
+  "Reading",
+  "Tilehurst",
+  "Pangbourne",
+  "Goring & Streatley",
+  "Cholsey",
+  "Didcot Parkway",
+  "Swindon",
+  "Chippenham",
+  "Bath Spa",
+  "Keynsham",
+  "Bristol Temple Meads"
+ ],
+ "region": "london",
+ "country": "GB",
+ "both": true,
+ "tiles": "remote"
+}

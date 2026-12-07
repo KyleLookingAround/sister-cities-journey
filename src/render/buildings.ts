@@ -950,13 +950,17 @@ export class BuildingsLayer {
     // with the drills or the mower's stripes across them at the field's own angle; parks and pitches get stripes too
     // the land here (src/render/land.ts): the region's grass and what its fields hold this month
     const land = this.landAt((i + 0.5) * SQUARE, (j + 0.5) * SQUARE), grass = groundColours(land).grass;
+    // the local stone (pack `build.stone`): Devon's red cliffs and red sand, where the region has its own
+    const stone = this.styleAt?.((i + 0.5) * SQUARE, (j + 0.5) * SQUARE).stone;
+    const sandC = stone?.sand ? '#' + mapColor(stone.sand, C.colours.n!).getHexString() : C.colours.n!;
+    const rockC = stone?.rock ? '#' + mapColor(stone.rock, C.colours.rock!).getHexString() : C.colours.rock!;
     for (const c of list) {
       if (c.cls === 'r') continue;
       // the sea (tools/line/coast.mjs: closed from OSM's coastline) the water's colour, open to the sky, no reed bank; an
       // island cut back out of it to the bare ground; sand, shingle and beaches over its edge
       if (c.cls === 'l') { trace(c.pts); g.closePath(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; continue; }
       // (the sea's edge carried 1.5 m landward, so no seam of bare ground opens between it and a beach drawn over it)
-      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours[c.cls]!; g.fill(); if (c.cls === 'u') { g.strokeStyle = C.colours.u!; g.lineWidth = 3; g.stroke(); } continue; }
+      if (c.cls === 'u' || c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = c.cls === 'n' ? sandC : C.colours.u!; g.fill(); if (c.cls === 'u') { g.strokeStyle = C.colours.u!; g.lineWidth = 3; g.stroke(); } continue; }
       const colour = C.colours[c.cls]; if (!colour) continue;
       trace(c.pts); g.closePath();
       // water: a bank of reeds and scrub round it, then a margin of wet mud and stones at the water's edge (the fill
@@ -966,6 +970,9 @@ export class BuildingsLayer {
       // a field the map says the use of (vineyard, orchard, meadow) is that; any other by the region's and the month's rule
       const paint = field ? fieldPaint(land, grass, h1, h2, MAPPED_FIELD[c.cls]) : null;
       g.fillStyle = paint ? paint.fill : colour; g.fill();
+      // a lake's or a river's shallows (docs/ART.md, Water): a band a few metres in from its edge in the water's key two
+      // levels greener (the shader keeps it water, paler by how far off the key), clipped to the water
+      if (c.cls === 'a') { g.save(); g.clip(); g.strokeStyle = C.colours.shallowLake!; g.lineWidth = 7; g.stroke(); g.restore(); trace(c.pts); g.closePath(); }
       // grass, scrub and woods a shade lighter or darker one from the next (wetter, drier, shadier)
       if (c.cls === 'p' || c.cls === 's' || c.cls === 'w' || c.cls === 'g' || c.cls === 'H') { g.fillStyle = h1 < 0.5 ? `rgba(0,0,0,${((0.5 - h1) * 0.2).toFixed(3)})` : `rgba(255,250,210,${((h1 - 0.5) * 0.14).toFixed(3)})`; g.fill(); }
       if (field || c.cls === 'p' || c.cls === 'h') {
@@ -1011,7 +1018,7 @@ export class BuildingsLayer {
     // the coast's lines: a sea wall's or a breakwater's stone at its width, a cliff's face a band of rock
     for (const c of list) {
       if (c.cls[0] !== 'K' || c.cls === 'Kp' || c.cls === 'Kq') continue;   // (piers are built, not painted)
-      trace(c.pts); g.strokeStyle = c.cls === 'Kc' ? C.colours.rock! : C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke();
+      trace(c.pts); g.strokeStyle = c.cls === 'Kc' ? rockC : C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke();
     }
     // the sea's edge (docs/ART.md, Water): shallow water a few metres out from the beaches and the sea walls, and a line
     // of foam where the sea meets them, clipped to the sea so only its side is painted; the beaches painted again over
@@ -1027,7 +1034,7 @@ export class BuildingsLayer {
         for (const c of shores) { trace(c.pts); if (c.cls === 'n') g.closePath(); g.lineWidth = wd + (c.cls === 'n' ? 0 : Math.max(1.5, c.w)); g.stroke(); }
       }
       g.restore();
-      for (const c of shores) if (c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = C.colours.n!; g.fill(); }
+      for (const c of shores) if (c.cls === 'n') { trace(c.pts); g.closePath(); g.fillStyle = sandC; g.fill(); }
       for (const c of shores) if (c.cls !== 'n') { trace(c.pts); g.strokeStyle = C.colours.stone!; g.lineWidth = Math.max(1.5, c.w); g.stroke(); }
     }
     // the shade at the buildings' feet (docs/ART.md, Coherence): a soft dark band a metre or two round each footprint,
@@ -1230,6 +1237,8 @@ if (gWater > 0.01) {
     V: hex(mapColor('soil-dry', '#a48d6c')), O: hex(mapColor('cover-park', '#5b7e44')), M: hex(mapColor('field-meadow', '#7f8a4e')), H: hex(mapColor('moor-heather', '#6a5650')),
     shore: hex(mapColor('cover-shore', '#5a5444')),
     shallow: (() => { const w = mapColor('cover-water', '#3c5464'), r = Math.round(w.clone().convertLinearToSRGB().r * 255) + 2, gg = Math.round(w.clone().convertLinearToSRGB().g * 255) + 5, b = Math.round(w.clone().convertLinearToSRGB().b * 255) + 2; return `rgb(${r},${gg},${b})`; })(),
+    // (a lake's and a river's: the key only two levels greener, so their shallows are a hint, not the sea's pale band)
+    shallowLake: (() => { const w = mapColor('cover-water', '#3c5464').clone().convertLinearToSRGB(); return `rgb(${Math.round(w.r * 255)},${Math.round(w.g * 255) + 2},${Math.round(w.b * 255)})`; })(),
     foam: hex(mapColor('foam', '#e6ecec')),
     hedgerow: hex(mapColor('hedgerow', '#34482c')), g: hex(mapColor('cover-allot', '#557940')), r: hex(mapColor('cover-street', '#555552')), v: hex(mapColor('cover-pave', '#8a877f')), k: hex(mapColor('cover-bank', '#3c4a33')), m: hex(mapColor('cover-marking', '#d8d6cc')),
     u: hex(mapColor('cover-water', '#3c5464')), n: hex(mapColor('cover-sand', '#c2b28a')), stone: hex(mapColor('cover-seawall', '#a39c8c')), rock: hex(mapColor('cover-rock', '#77705f')),

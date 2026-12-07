@@ -615,7 +615,9 @@ float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
  *  the world normal and position are weathered()'s varyings. */
 function crags(mat: THREE.MeshLambertMaterial): void {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
-  const uniforms = { uCrag: { value: mapColor('cover-rock', '#77705f') } };
+  groundDefaults();
+  // the region's stone, eased as the train moves (src/render/regionlook.ts)
+  const uniforms = { uCrag: GROUND.uRock };
   mat.onBeforeCompile = (s, r) => {
     prev(s, r);
     Object.assign(s.uniforms, uniforms);

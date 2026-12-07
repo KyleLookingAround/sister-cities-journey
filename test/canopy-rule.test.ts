@@ -1,6 +1,6 @@
 // Trees and hedges by rule from the map's areas (src/render/canopy-rule.ts): a wood filled with stands of trees inside
 // it; the same square the same every time; a big field split by hedges, a small one hedged round; no hedge on a wood's
-// edge and nothing near the track; nothing outside the square.
+// edge and nothing near the track; nothing outside the square, and no hedge where the square's border clipped a field.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { canopyRule, CLEAR } from '../src/render/canopy-rule.ts';
@@ -25,7 +25,7 @@ test('the same square comes out the same every time', () => {
 
 test('a big field is split by hedges, a small one only hedged round', () => {
   const big = canopyRule({ x0: 0, z0: 0, size: 1000, cover: [area('f', ring(0, 0, 800, 600))], clear: far, style: { hedges: 1, size: 200 } });
-  const small = canopyRule({ x0: 0, z0: 0, size: 1000, cover: [area('f', ring(0, 0, 200, 150))], clear: far, style: { hedges: 1, size: 200 } });
+  const small = canopyRule({ x0: 0, z0: 0, size: 1000, cover: [area('f', ring(100, 100, 300, 250))], clear: far, style: { hedges: 1, size: 200 } });
   assert.equal(small.hedges.length, 4);
   assert.ok(big.hedges.length > 8, `${big.hedges.length} hedges`);
   assert.ok(trees(big.trees).length > 20, 'hedgerow trees along them');
@@ -42,4 +42,10 @@ test('only what falls in the square', () => {
   const out = canopyRule({ x0: 1000, z0: 0, size: 1000, cover: [area('f', ring(500, 0, 1500, 600)), area('p', ring(800, 100, 1200, 400))], clear: far, style: { hedges: 1 } });
   for (const h of out.hedges) for (let k = 0; k < h.pts.length; k += 2) assert.ok(h.pts[k]! >= 1000 - 1e-3);
   for (const [x] of trees(out.trees)) assert.ok(x >= 1000);
+});
+
+test("a field clipped by the square's border has no hedge along the border", () => {
+  const out = canopyRule({ x0: 0, z0: 0, size: 1000, cover: [area('f', ring(800, 100, 1000, 250))], clear: far, style: { hedges: 1 } });
+  assert.equal(out.hedges.length, 3);
+  for (const h of out.hedges) assert.ok(!(h.pts[0]! > 999 && h.pts[2]! > 999), 'none on x = 1000');
 });

@@ -2,11 +2,11 @@
 
 ## Status
 
-6 December 2026: landing by rule (`.github/workflows/land.yml`, `tools/land.mjs`): a stream branch green at its head that holds the coordinator's head is merged into the coordinator branch, a full Check runs there, and main follows when that's green; the off switch is the repository variable `LAND=off`. Stream branches run only the groups their changes can break (`tools/check-plan.mjs`, from each group's Covers: line), in as few jobs as they need; the coordinator's branch runs everything. `node tools/green.mjs [sha]` prints the Check verdict for an exact commit. Before that: the Check workflow, timeouts calibrated to the machine (and `CHECK_THROTTLE` to reproduce a slow one), generated coverage and What's new, the JSON merge driver, `docs/OWNERS.md`.
+7 December 2026: landing by rule is live (`.github/workflows/land.yml`, `tools/land.mjs`). A stream branch green at its head lands in the next round if it merges cleanly onto the coordinator branch and last met it within 60 first-parent commits; rounds are held while a full Check runs on the coordinator's head, land every ready branch together as real merge commits, and get one full Check; main takes the newest commit on the coordinator branch's own line whose full run is green; a red full run names what landed since main; `LAND=off` stops it. Stream pushes run only the groups their changes can break (`tools/check-plan.mjs`); `node tools/green.mjs [sha]` prints the Check verdict for a commit. Before that: the Check workflow, timeouts calibrated to the machine (`CHECK_THROTTLE` to reproduce a slow one), generated coverage and What's new, the JSON merge driver, `docs/OWNERS.md`.
 
 ## Next
 
-Splitting `src/main.ts` into per-concern modules, when the coordinator says (many branches are in flight). Watching the first landings: that a landing's dispatched Check on the coordinator branch starts, and that a Land run follows it to move main.
+Splitting `src/main.ts` into per-concern modules, when the coordinator says (many branches are in flight). Watching the first clean-merge rounds: how often a round's full run goes red now that branches land without re-merging, and whether 60 commits is the right reach.
 
 ## Found
 

@@ -10,7 +10,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (![FILES, TILES, PAGE].includes(k)) await caches.delete(k);
   await self.clients.claim();
 })()));
-const tile = u => /elevation-tiles-prod\.s3\.amazonaws\.com\/terrarium\//.test(u.href) || /\/storage\/v1\/object\/public\/window-seat-tiles\//.test(u.href);
+const tile = u => /elevation-tiles-prod\.s3\.amazonaws\.com\/terrarium\//.test(u.href) || /tiles\.mapterhorn\.com\/\d+\/\d+\/\d+\.webp$/.test(u.href) || /\/storage\/v1\/object\/public\/window-seat-tiles\//.test(u.href);
 const keep = async (c, req, res, limit) => {
   if (!res.ok || (res.type !== 'basic' && res.type !== 'cors')) return;
   await c.put(req, res);

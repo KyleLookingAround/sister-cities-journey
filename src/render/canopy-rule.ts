@@ -7,7 +7,7 @@
 // - Fields: each edge hedged in the pack's share (`fields.hedges`), never along a wood's edge (the wood's own trees are
 //   there); a field bigger than a few of the pack's fields (`fields.size`) split by hedges on a lattice square to its
 //   longest side, since OSM often maps several fields as one; and along every hedge a tree every `fields.treeEvery` m
-//   or so. Edges given apart (`edges`: the rule-made fields' where the map has none) are hedged the same way.
+//   or so; never along the square's border, where the map clipped a field. Edges given apart (`edges`: the rule-made fields' where the map has none) are hedged the same way.
 // - A garden tree behind about half the houses.
 // Nothing within `CLEAR` m of a track (by `clear`), and only what falls in the square. Every choice a hash of where it
 // is, so a square looks the same every journey. Plain data: nothing here draws (src/render/buildings.ts does).
@@ -86,6 +86,8 @@ export function canopyRule(inp: CanopyInput): CanopyOut {
   const tree = (x: number, z: number, h: number, s: number) => { if (inSquare(x, z) && inp.clear(x, z) > CLEAR + s / 2) trees.push(x, z, h, s); };
   const woods = inp.cover.filter(c => c.cls === 'w' && c.w === 0).map(c => ({ r: c.pts, b: boxOf(c.pts) }));
   const inWood = (x: number, z: number) => woods.some(w => x >= w.b.x0 && x <= w.b.x1 && z >= w.b.z0 && z <= w.b.z1 && inside(w.r, x, z));
+  const onBorder = (ax: number, az: number, bx: number, bz: number) => { const e = 0.5;
+    return (Math.abs(ax - X0) < e && Math.abs(bx - X0) < e) || (Math.abs(ax - X1) < e && Math.abs(bx - X1) < e) || (Math.abs(az - Z0) < e && Math.abs(bz - Z0) < e) || (Math.abs(az - Z1) < e && Math.abs(bz - Z1) < e); };
   const every = style.treeEvery ?? 50, share = style.hedges ?? 0.6, fieldSize = style.size ?? 200;
 
   // a jittered grid over an area's part in the square
@@ -132,6 +134,8 @@ export function canopyRule(inp: CanopyInput): CanopyOut {
       for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
         const ax = r[j]!, az = r[j + 1]!, bx = r[i]!, bz = r[i + 1]!, key = [`${q(ax)},${q(az)}`, `${q(bx)},${q(bz)}`].sort().join('|');
         if (seen.has(key)) continue; seen.add(key);
+        // an edge along the square's border is where the map clipped the field, not one of its edges
+        if (onBorder(ax, az, bx, bz)) continue;
         const mx = (ax + bx) / 2, mz = (az + bz) / 2, L = Math.hypot(bx - ax, bz - az); if (L < 12 || hx(mx, mz, 71) >= share) continue;
         const nx = -(bz - az) / L * 4, nz = (bx - ax) / L * 4;
         if (inWood(mx + nx, mz + nz) || inWood(mx - nx, mz - nz)) continue;

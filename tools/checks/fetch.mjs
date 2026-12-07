@@ -54,9 +54,21 @@ export default async function ({ open, ok, side, slow = 1 }) {
       }
       const world = await page.evaluate(() => window.__view.stats().world);
       // the levels at the named points (the camera put over each, a few frames for it to look)
-      const level = (at) => page.evaluate(async ([la, lo]) => { window.__view.pose([la, lo, 300], [la, lo + 0.001, 300]); for (let k = 0; k < 10; k++) await new Promise(r => requestAnimationFrame(r)); const g = window.__view.ground(); return { rail: g.rail, ground: g.ground }; }, at);
+      // (once the heights' tiles under the point are in, for tier 0, and nothing is waiting, the level read twice the same:
+      // a slow network is reported as heights that never arrived, not read as a low rail)
+      const level = async (at) => {
+        await page.evaluate(([la, lo]) => window.__view.pose([la, lo, 300], [la, lo + 0.001, 300]), at);
+        const t1 = Date.now(); let prev = null, same = 0;
+        while (Date.now() - t1 < 60000 * slow) {
+          const s = await page.evaluate(([la, lo]) => { const w = window.__view.stats().world, d = window.__dem0, g = window.__view.ground(); return { in: !d || d.heightsIn(la, lo), busy: (w.pending ?? 0) + (window.__lineWaiting ?? 0) + (w.stretches?.heights ?? 0), rail: g.rail, ground: g.ground }; }, at);
+          same = s.in && !s.busy && prev && Math.abs(prev.rail - s.rail) < 0.01 && Math.abs(prev.ground - s.ground) < 0.01 ? same + 1 : 0; prev = s;
+          if (same >= 2) return { rail: s.rail, ground: s.ground, arrived: true };
+          await page.waitForTimeout(500);
+        }
+        return { rail: prev?.rail ?? null, ground: prev?.ground ?? null, arrived: !!prev?.in };
+      };
       const rail = await level(line.rail.at), sea = line.sea ? (await level(line.sea)).ground : null;
-      return { found, rail: rail.rail, sea, settled, kb: Math.round(Object.values(bytes).reduce((a, b) => a + b, 0) / 1024), requests: Object.values(reqs).reduce((a, b) => a + b, 0), hosts: Object.fromEntries(Object.entries(bytes).map(([h, v]) => [h.split('.')[0], `${Math.round(v / 1024)} KB/${reqs[h]}`])), world, errs: [...errs] };
+      return { found, rail: rail.rail, arrived: rail.arrived, sea, settled, kb: Math.round(Object.values(bytes).reduce((a, b) => a + b, 0) / 1024), requests: Object.values(reqs).reduce((a, b) => a + b, 0), hosts: Object.fromEntries(Object.entries(bytes).map(([h, v]) => [h.split('.')[0], `${Math.round(v / 1024)} KB/${reqs[h]}`])), world, errs: [...errs] };
     } finally { await ctx.close(); }
   };
   await side(...LINES.map(line => async () => {
@@ -68,7 +80,8 @@ export default async function ({ open, ok, side, slow = 1 }) {
     console.log(`  fetch: ${line.name}: ${info}`);
     const offline = !device.world?.osm?.tiles && /flat/.test(device.world?.tier0 ?? '');
     ok(`fetch: ${line.name} the train passes or calls at ${line.at[0]} (the moment measured is there)`, built.found && device.found, info);
-    ok(`fetch: ${line.name} tier 0's rail at ${line.rail.name} within ${line.rail.within ?? RAIL} m of the built tiles'`, typeof built.rail === 'number' && typeof device.rail === 'number' && Math.abs(built.rail - device.rail) <= (line.rail.within ?? RAIL), levels);
+    ok(`fetch: ${line.name} the heights under ${line.rail.name} arrived (tier 0), before its rail is read`, offline || device.arrived, `${device.arrived ? "" : `heights never arrived under ${line.rail.name} in time: `}${levels}`);
+    if (offline || device.arrived) ok(`fetch: ${line.name} tier 0's rail at ${line.rail.name} within ${line.rail.within ?? RAIL} m of the built tiles'`, typeof built.rail === 'number' && typeof device.rail === 'number' && Math.abs(built.rail - device.rail) <= (line.rail.within ?? RAIL), levels);
     ok(`fetch: ${line.name} built settles`, built.settled !== null, info);
     ok(`fetch: ${line.name} tier 0 settles, within 1.25 times the built time`, device.settled !== null && device.settled <= Math.max(1.25 * built.settled, built.settled + 3), info);
     if (offline) ok(`fetch: ${line.name} tier 0 had no open tiles here (offline): its bytes not compared`, true, info);
