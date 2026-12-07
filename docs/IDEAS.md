@@ -1,6 +1,6 @@
 # Ideas
 
-A list to pick from, edited only by the ideas stream (other streams' suggestions arrive through `docs/streams/*.md`), grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
+A list to pick from (each new data source listed with the features it would feed, new or existing), edited only by the ideas stream (other streams' suggestions arrive through `docs/streams/*.md`), grouped by topic (the area reviews' proposals kept as their own lists). Nothing here is promised; the owner moves things into `docs/ROADMAP.md`. Every idea keeps the pillars: first person, the real journey, built from data by rule (`docs/STREAM-BRIEF.md`), phone first, no money or score pressure. One line each; **built** marks what's done, with the date; *(roadmap)* marks what's already planned there.
 
 ## Large ideas
 
@@ -129,6 +129,30 @@ Sources not used yet, by what they'd improve. Each licence is to confirm at sour
 - **Stopping patterns from GTFS** (Germany's DELFI, the Netherlands, Switzerland's open transport data, France's transport.data.gouv.fr, Britain's rail and bus feeds where open): only for which stations a service calls at and how often, never real timetables (the owner's rule: made-up but realistic times).
 - **One archive for the base map**: Protomaps' basemap builds as a single PMTiles file (ODbL data), hosted ourselves, read by range requests (One world archive).
 - **Overture's GeoParquet releases** for the build tools: buildings, places and roads as files that are faster to cut by area than OSM extracts.
+
+
+**What each source unlocks** (the owner, 7 December 2026: "also be thinking how a data source can enable a new or existing feature"). From now on every source is listed with the features it feeds, existing (E) or new (N):
+
+| Source | Features it feeds |
+| --- | --- |
+| ORR station footfall | E: crowd sizes and dwell by station and hour. N: the "quiet or busy" note on the board before you choose a train; the standing cast placed where it's busiest; rare moments weighted to big stations. |
+| DfT road traffic counts | E: road traffic density by road. N: rush-hour queues at level crossings that match the real road; a quiet Sunday morning beside the M60. |
+| Census and Eurostat population | E: lit windows and pedestrians by density. N: "Surprise me" weighting towns by size; the value ranking of lines using real population, not the nearest place node. |
+| Holidays and school terms | E: calendars for markets, decorations, crowds. N: school-trip rare moments only in term time; quieter commuter trains in the holidays; bank-holiday engineering works with rail replacement. |
+| GBIF wildlife | E: animals by place, birds lifting as the train passes. N: a spotter's notebook page for wildlife seen from the window; the soundscape's birds by region and season. |
+| VIIRS night lights | E: night windows and street lamps. N: the glow of towns on the horizon at night; the night sky darker in the Highlands, with stars. |
+| Noise maps | E: the soundscape's loudness. N: the carriage quieter through countryside and louder by motorways, by data. |
+| Wind farm database | E: one wind for everything. N: offshore wind farms seen from coastal lines (Blackpool, the Cumbrian coast). |
+| Heritage lists | E: house fronts by era, landmarks. N: stations by era; "What's that?" naming listed buildings; secrets drawn from listed curiosities. |
+| Geology | E: local stone by pack. N: stone from the geology everywhere by rule; cutting faces that match the rock; drystone walls in the stone they're built from. |
+| Habitats and forestry | E: trees by kind, moorland. N: heather in bloom in August on the moors; saltmarsh and reedbeds by the coast; autumn colour by real species. |
+| Land cover and Sentinel-2 colours | E: ground cover by region and season. N: grass palettes from data; tier 0 that looks like the place without a built square (world on the device). |
+| Buildings, heights and ages (Overture, EUBUCCO, GHSL, national 3D) | E: buildings where OSM is thin. N: the world on the device's detail pack shrinks; skylines on the horizon from real heights; tier 0 towns at their real height. |
+| EU RINF line data | E: line speeds, electrification, the train by rule. N: platform lengths for trains that fit them; gradients felt in the motors and on the walk; "Most scenic" knowing where the line climbs. |
+| GTFS stopping patterns | E: service patterns. N: real calling patterns for the skeleton; trains that divide and join, read from shared stops; the Daily journey picking services that really run. |
+| Wikidata and Wikipedia | E: loading-screen lore, "What's that?". N: a station's opening year and architect on its name board; lore everywhere so nowhere is blank; story mode's settings checked for period. |
+| Freesound CC0 | E: the soundscape. N: per-unit and per-country sounds tuned against real recordings; story mode's ambient beds. |
+| Protomaps and Overture files | E: the build tools, tier 0. N: one world archive; the whole planet's skeleton in one run. |
 
 ## Building the world and network by rule
 

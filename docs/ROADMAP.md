@@ -231,6 +231,7 @@ From `docs/streams/process.md`: the Check workflow runs on every push to `stream
 - **The whole cast in ordinary journeys** (6 December 2026, relayed by the coordinator): "yeah they can all be on the regular, not just the funny ones."
 - **Contributing** (6 December 2026, relayed by the coordinator): "also I guess for people to contribute if they have their own ideas they will have to a pull request or they can submit an idea or bug too" (`docs/IDEAS.md`, Large ideas, Contributing).
 - **The open questions** (7 December 2026, relayed by the coordinator): "you can answer the questions"; the coordinator answered 1 to 19, 24 to 27, 29 to 31 on the owner's behalf (Answered questions, below); 20 to 23 stay on hold for the owner in person.
+- **Data that unlocks features** (7 December 2026): "also be thinking how a data source can enable a new or existing feature": each source in the ideas is listed with the features it would feed (`docs/IDEAS.md`, More open data to use, What each source unlocks).
 - **More data sources** (7 December 2026): "are there any other data sources we could use? for improving the game, how it look, how it runs, to make it feel more alive?" (`docs/IDEAS.md`, More open data to use).
 - **Publishing:** Pages is on and sessions push straight to `main` in the prototype phase.
 
