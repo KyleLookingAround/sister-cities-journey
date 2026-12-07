@@ -9,11 +9,12 @@ The soundscape (`src/render/soundscape/`, `src/render/sound.ts`, `src/data/sound
 7 December 2026:
 - **Calm by default** (step 1): a Calm mix (`calm()` in `mix.ts`), the default, and the full mix without what grated (no PA hum; squeal, hiss, rattles and clicks cut right back); the default volume 0.5. Calm is 10 to 16 dB quieter than before across the scenes. Settings, Sound, Mix chooses Full.
 - **Speaker or Headphones** (step 2): Speaker, the default on phones, turns the lows down and cuts below about 160 Hz at the end (`speaker()`); Settings, Sound, Playing through.
+- **The annoyance budget** (step 3): the sound check renders every scene through the page's master chain at the default volume and holds loudness, the phone speaker's level, sharpness (above 4 kHz), how like static it is, small sounds a minute and periodicity to `BUDGET` in `tools/checks/sound.mjs`: Calm on headphones and a phone speaker, Full (looser, so it can't get worse) on headphones.
 - **The listening page**: `node tools/listen.mjs` renders eight scenes before (main) and now, Calm and Full, into `build/listen/index.html`.
 
 ## Next
 
-1. An annoyance budget in the sound check (loudness, sharpness, how like static, small sounds a minute, periodicity), measured through the audio tap on a phone speaker's response and on headphones, so CI holds it.
+1. The Full mix's station murmur measures as static (flatness 0.54 to 0.57 in the platform, canopy and shed scenes, against Calm's 0.2): voices rather than shaped noise, then tighten Full's budget.
 2. Ears adapt: a layer that's been on a few minutes eases down; new ones fade in slowly.
 3. Recorded beds (carriage, rain, stations) from CC0 recordings, credited in `docs/DATA.md`, loaded lazily, asking the coordinator before passing 1 MB in all; synthesis kept for what follows the sim.
 

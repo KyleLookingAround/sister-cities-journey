@@ -1,10 +1,24 @@
 // The sound: the soundscape engine builds and runs offline (tools/sound-bench.mjs) in every scene, Full and Light,
-// with no errors, Calm (the default mix) quieter than Full in every scene, nothing clipping and a bounded number of nodes, Light about half of Full; and on the page, started
+// with no errors, Calm (the default mix) quieter than Full in every scene, every scene within the annoyance budget
+// (BUDGET below: loudness, the phone speaker's level, sharpness, how like static, small sounds a minute, periodicity), nothing clipping and a bounded number of nodes, Light about half of Full; and on the page, started
 // with the journey, it follows the ride (seated in the carriage, then on the platform), the place and space it reports
 // change with it, it starts in Calm on headphones (a desktop), the Sound mix setting switches it to Full and Sound output to Speaker, the Sound detail setting rebuilds it
 // as Light, and nothing errs.
 // Covers: src/render/sound.ts src/render/soundscape/engine.ts src/render/soundscape/mix.ts src/render/soundscape/noise.ts src/render/soundscape/reverb.ts src/render/soundscape/acoustics.ts src/render/soundscape/packs.ts src/data/soundscape.json src/ui/sheets.ts src/app/prefs.ts
-import { bundle, SCENES } from '../sound-bench.mjs';
+import { bundle, render, SCENES } from '../sound-bench.mjs';
+import { analyse } from '../audio-analyse.mjs';
+
+// The annoyance budget (docs/IDEAS.md, A soundscape you'd leave on): every scene rendered through the page's own master
+// chain (compressor, limiter, the default volume) and measured (tools/audio-analyse.mjs). Calm, the default, on
+// headphones and on a phone's speaker; Full on headphones, looser, held so it can't get worse. Per scene: loudness (RMS,
+// dBFS), what a phone's speaker plays (300 Hz to 4 kHz, dBFS), sharpness (the share above 4 kHz), how like static it is
+// in the speaker's band (spectral flatness: 1 white noise), small sounds a minute (the mix's rates, and those the engine
+// made), and periodicity (a beat in the envelope). Calm measured 7 December 2026: at most -35.6 dB, -42.5 dB on the
+// speaker band, nothing above 4 kHz, flatness 0.23, 18 small sounds a minute, periodicity 0.21.
+export const BUDGET = {
+  calm: { rmsDb: -34, phoneDb: -40, high: 0.01, flatness: 0.3, perMinute: 24, periodicity: 0.3 },
+  full: { rmsDb: -28, phoneDb: -33, high: 0.01, flatness: 0.62, perMinute: 48, periodicity: 0.4 },
+};
 
 const BASE = { place: 'carriage', unit: 'emu', line: 'open', habitat: 'urban', detail: 'full', speed: 0, accel: 0, near: 1, doors: 0, curve: 0, rain: 0, wind: 3, night: 0 };
 
@@ -41,6 +55,24 @@ export default async function ({ open, ok, side, browser }) {
         ok('sound: Calm, the default mix, is quieter than Full in every scene', !louder.length, louder.join(' '));
         const nf = Math.max(...full.map(r => r.built)), nl = Math.max(...light.map(r => r.built));
         ok('sound: a bounded graph, Light about half of Full', nf <= 140 && nl <= nf * 0.7, `full ${nf} nodes, light ${nl}`);
+      } finally { await ctx.close(); }
+    },
+    // the annoyance budget, one scene at a time (each render's samples come back to be measured here)
+    async () => {
+      const b = await browser, ctx = await b.newContext(), page = await ctx.newPage();
+      try {
+        await page.setContent('<!doctype html><title>budget</title>'); await page.addScriptTag({ content: await bundle() });
+        const over = [], secs = 12;
+        for (const [mode, output] of [['calm', 'headphones'], ['calm', 'speaker'], ['full', 'headphones']]) for (const [name, sc] of Object.entries(SCENES)) {
+          const listen = { ...BASE, ...sc, detail: 'full', mode, output }, lim = BUDGET[mode];
+          const [r] = await render(page, [{ name, listen, secs, volume: 0.5 }]);
+          if (!r?.mono) { over.push(`${name}/${mode}/${output}: no render`); continue; }
+          const a = analyse(r.mono, r.sr), made = Object.values(r.made).reduce((x, y) => x + y, 0) * 60 / secs;
+          const m = { rmsDb: a.rmsDb, phoneDb: a.phoneDb, high: a.bands.high, flatness: a.flatness, perMinute: Math.max(made, 0), periodicity: a.periodicity };
+          const bad = Object.keys(lim).filter(k => m[k] > lim[k]);
+          if (bad.length) over.push(`${name}/${mode}/${output}: ` + bad.map(k => `${k} ${+m[k].toFixed(3)} > ${lim[k]}`).join(', '));
+        }
+        ok('sound: every scene within the annoyance budget (Calm on headphones and a phone speaker, Full on headphones)', !over.length, over.slice(0, 4).join(' | '));
       } finally { await ctx.close(); }
     },
     async () => {
