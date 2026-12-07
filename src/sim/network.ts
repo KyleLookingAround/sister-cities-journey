@@ -10,7 +10,7 @@
 //                         walk at each change, the rail replacement and the parked ways
 import { Track } from './route.ts';
 import type {
-  AnnouncementDef, CallDef, CorridorDef, CorridorPathDef, FeatureDef, LatLon, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
+  AnnouncementDef, CallDef, CorridorDef, CorridorPathDef, FeatureDef, FrameDef, LatLon, LegDef, NetworkDef, PatternDef, PlaceDef, PlaceFileDef, RailLegDef, RouteDef,
   SecretDef, ServiceDef, ServiceRunDef, TrackNetDef, WalkLegDef, WayDef,
   TransitMode,
 } from './types.ts';
@@ -521,7 +521,9 @@ function wayWords(net: NetworkDef, w: Way): { name: string; blurb: string } {
   return { name: mixed ? `${cap(kinds[0]!)}, then ${kinds.slice(1).join(', then ')} at ${list}` : `Change at ${list}`, blurb: `${w.changes === 1 ? 'One change' : `${w.changes} changes`}, at ${list}${mixed ? ` (${kinds.join(' then ')})` : ''} · ${best.toLowerCase()}` };
 }
 
-export interface RouteOptions { from: string; to: string; clock: number; seed?: number; date?: string }
+/** `frames`: measure each ridden line in its own region's frame where that region has tiles, rather than in the route's
+ *  (docs/decisions/ADR-2026-12-06-frame-seams.md): the page then swaps worlds at the trip's seams (src/sim/legs.ts). */
+export interface RouteOptions { from: string; to: string; clock: number; seed?: number; date?: string; frames?: boolean }
 
 /** The route for the ways from one place to another (from plan), from the files they need (needs): every rail leg
  *  ridden, offering the trains over it in the window (from the start: those leaving within 20 minutes of the
@@ -540,10 +542,17 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   // (only those ridden: a line from another frame that would only be drawn round the journey is left out, as its tiles
   // can't be laid here and drawing it by rule would add squares along all of it)
   parts = { ...parts, corridors: { ...parts.corridors }, tracks: { ...parts.tracks } };
+  // (with frames, a ridden line all of whose corridors are in one other region with tiles keeps that region's frame)
   const riddenLines = new Set(ways.flatMap(w => w.rides.flatMap(r => corridorsOf(r.corridor))));
+  const sameFrame = (o: LatLon) => o.lat === region.origin.lat && o.lon === region.origin.lon;
+  const ownFrame = new Set<string>();
+  if (opts.frames) for (const w of ways) for (const r of w.rides) {
+    const cs = corridorsOf(r.corridor).map(id => parts.corridors[id]), r0 = cs[0]?.region, reg = r0 ? net.regions[r0] : undefined;
+    if (reg?.tiles && !sameFrame(reg.origin) && cs.every(c => c && c.tier !== 0 && c.region === r0)) for (const id of corridorsOf(r.corridor)) ownFrame.add(id);
+  }
   for (const [id, c] of Object.entries(parts.corridors)) {
     const o = net.regions[c.region]?.origin;
-    if (c.tier === 0 || !o || (o.lat === region.origin.lat && o.lon === region.origin.lon)) continue;
+    if (c.tier === 0 || !o || sameFrame(o) || ownFrame.has(id)) continue;
     if (riddenLines.has(id)) parts.corridors[id] = reframe(c, o, region.origin); else delete parts.corridors[id];
     delete parts.tracks[id];
   }
@@ -551,7 +560,8 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   // and the trains the ways ride that start on a corridor outside the route (a Sheffield train through Stockport on to
   // Oxford Road, for a journey from Stockport): the planner rode them, so the legs must offer them
   const ridden = new Set(ways.flatMap(w => w.rides.map(r => r.trip.replace(/-\d{4}$/, ''))));
-  for (const d of timetable(net, t0, t1, seed, undefined, zone)) if (ridden.has(d.pattern.id) && !deps.some(x => x.id === d.id)) deps.push(d);
+  // (only the patterns ridden: the whole network's day is hundreds of thousands of departures)
+  for (const d of timetable({ ...net, patterns: net.patterns.filter(p => ridden.has(p.id)) }, t0, t1, seed, undefined, zone)) if (!deps.some(x => x.id === d.id)) deps.push(d);
   deps.sort((a, b) => a.dep - b.dep || (a.id < b.id ? -1 : 1));
   const legs: LegDef[] = [], seen = new Map<string, RailLegDef>();
   const span = (d: Departure, a: string, b: string): [number, number] => { const i = d.calls.findIndex(c => c.place === a); return [i, i >= 0 ? d.calls.findIndex((c, k) => k > i && c.place === b) : -1]; };
@@ -575,7 +585,7 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
     if (corridor.includes(JOIN) && !joined.has(corridor) && offer[0]) {
       const d0 = offer[0], [i, j] = span(deps.find(x => x.id === d0.id)!, a, b), segs = segsBetween(deps.find(x => x.id === d0.id)!.pattern, i, j);
       const combos = [...new Set(offer.map(d => d.pattern.path))].map(x => x.split('|'));
-      const c = joinCorridors(corridor, segs.map(g => ({ corridor: g.corridor, at: g.at })), combos, parts.corridors, region.origin);
+      const c = joinCorridors(corridor, segs.map(g => ({ corridor: g.corridor, at: g.at })), combos, parts.corridors, ownFrame.has(segs[0]!.corridor) ? net.regions[parts.corridors[segs[0]!.corridor]!.region]!.origin : region.origin);
       if (c) { joined.set(corridor, c); joinedTracks.set(corridor, joinTracks(segs.map(g => parts.tracks[g.corridor]))); }
     }
     const c0 = corridorOf(corridor); if (!c0) return null;
@@ -675,6 +685,18 @@ export function routeFor(net: NetworkDef, parts: Parts, ways: Way[], opts: Route
   // skeleton lines (a tier-0 region, or every rail leg over a skeleton line): the page draws the world by rule; a
   // journey from tiled lines onto skeleton ones keeps its region's tiles, its skeleton legs marked (RailLegDef.tier)
   const rails = legs.filter(l => l.kind === 'rail');
+  // each rail leg's frame, with frames: its own region's where its line kept it (and the tile sets drawn there), else the route's
+  if (opts.frames) {
+    const routeFrame: FrameDef = { id: regionId, origin: region.origin, ...(region.tiles ? { region: region.tiles } : {}), ...(sets.length ? { tileSets: sets } : {}) };
+    for (const l of rails) {
+      if (l.kind !== 'rail') continue;
+      const c0 = corridorsOf(l.corridor ?? '')[0] ?? '', rid = ownFrame.has(c0) ? parts.corridors[c0]?.region : undefined, reg = rid ? net.regions[rid] : undefined;
+      if (!rid || !reg) { l.frame = routeFrame; continue; }
+      const inR = [...drawn].filter(id => net.corridors[id]?.region === rid);
+      const ts = [...new Set(inR.flatMap(id => [net.corridors[id]?.tiles, ...(net.corridors[id]?.shows ?? [])]).filter((x): x is string => !!x))].filter(x => reg.more?.includes(x) && x !== reg.tiles);
+      l.frame = { id: rid, origin: reg.origin, ...(reg.tiles ? { region: reg.tiles } : {}), ...(ts.length ? { tileSets: ts } : {}) };
+    }
+  }
   if (region.tier === 0 || region.bare || (rails.length && rails.every(l => l.kind === 'rail' && l.tier === 0))) route.tier = 0;
   if (blockedFor[0]) (route as RouteDef & { blocked?: { chance: number; causes: string[] } }).blocked = blockedFor[0];
   return route;
