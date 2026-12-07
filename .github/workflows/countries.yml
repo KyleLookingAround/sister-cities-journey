@@ -93,7 +93,7 @@ jobs:
     needs: [plan, cut]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 160
+    timeout-minutes: 200
     permissions:
       contents: write
       actions: write
@@ -116,23 +116,41 @@ jobs:
       - run: |
           for d in build/rail/rail-*; do cc=${d##*/rail-}; mkdir -p data/raw/skeleton/$cc; mv $d/rail.pbf data/raw/skeleton/$cc/; done
           ls data/raw/skeleton
-      - timeout-minutes: 100
+      - timeout-minutes: 70
         run: node --max-old-space-size=14000 tools/build-network.mjs --countries $(ls data/raw/skeleton | tr a-z A-Z | paste -sd,)
+      # each country asked for passes or fails on its own (the summary has them all); exit 1 when any fails
       - id: report
         timeout-minutes: 20
         shell: bash
+        continue-on-error: true
         env:
           ASKED: ${{ inputs.countries }}
         run: node tools/country-report.mjs "$ASKED" --json build/countries | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: reports, path: build/countries }
-      # every country asked for passed: the skeleton onto stream/skeleton-world with the coordinator's branch merged in,
-      # and its Check started (a push by this workflow's token starts none by itself); Land takes it from there
-      - if: steps.report.outcome == 'success'
+      # the countries that passed: a failed one is left out of the skeleton (built again without it) and waits, without
+      # holding the others back
+      - id: passed
+        shell: bash
+        run: |
+          pass=$(node -e "const fs=require('fs'),d='build/countries';console.log(fs.existsSync(d)?fs.readdirSync(d).filter(c=>JSON.parse(fs.readFileSync(d+'/'+c+'/report.json','utf8')).pass).join(','):'')")
+          fail=$(node -e "const fs=require('fs'),d='build/countries';console.log(fs.existsSync(d)?fs.readdirSync(d).filter(c=>!JSON.parse(fs.readFileSync(d+'/'+c+'/report.json','utf8')).pass).join(','):'')")
+          echo "pass=$pass" >> "$GITHUB_OUTPUT"; echo "fail=$fail" >> "$GITHUB_OUTPUT"
+          echo "Passed: ${pass:-none}. Waiting for their rules: ${fail:-none}." >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.passed.outputs.fail != '' && steps.passed.outputs.pass != ''
+        timeout-minutes: 70
+        env:
+          FAIL: ${{ steps.passed.outputs.fail }}
+        run: |
+          for cc in ${FAIL//,/ }; do rm -rf data/raw/skeleton/$cc; done
+          node --max-old-space-size=14000 tools/build-network.mjs --countries $(ls data/raw/skeleton | tr a-z A-Z | paste -sd,)
+      # the countries that passed: the skeleton onto stream/skeleton-world with the coordinator's branch merged in, and its
+      # Check started (a push by this workflow's token starts none by itself); Land takes it from there
+      - if: steps.passed.outputs.pass != ''
         timeout-minutes: 10
         env:
-          ASKED: ${{ inputs.countries }}
+          ASKED: ${{ steps.passed.outputs.pass }}
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name KyleLookingAround
