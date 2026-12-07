@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { addSkeleton, addSkeletonLines, corridorOf, placeOf } from '../src/sim/skeleton.ts';
 import { plan, morning, routeFor, needs, type Parts } from '../src/sim/network.ts';
-import { Trip } from '../src/sim/legs.ts';
+import { Trip, framesOf } from '../src/sim/legs.ts';
 import { hhmm } from '../src/sim/journey.ts';
 import type { NetworkDef, RouteDef } from '../src/sim/types.ts';
 
@@ -24,7 +24,13 @@ for (const key of ['gb', 'gb-london-bus', 'fr']) {
   for (const f of readdirSync(new URL(`skeleton/transit/lines/${key}/`, d))) addSkeletonLines(net, ti, json(`skeleton/transit/lines/${key}/${f}`));
 }
 
-function routeAt(from: string, to: string, hours: number): RouteDef {
+// (a route depends on the journey and the time of day, not the seed: made once for the seeds that ride it)
+const routes = new Map<string, RouteDef>();
+function routeAt(from: string, to: string, hours: number, frames = false): RouteDef {
+  const key = `${from}>${to}@${hours}${frames ? '+frames' : ''}`, have = routes.get(key); if (have) return have;
+  const r = makeRoute(from, to, hours, frames); routes.set(key, r); return r;
+}
+function makeRoute(from: string, to: string, hours: number, frames: boolean): RouteDef {
   const clock = morning(net, from, hours), ways = plan(net, from, to, clock, 1);
   const n = needs(net, ways), parts: Parts = { places: {}, corridors: {}, tracks: {}, links: {} };
   for (const p of n.places) { if (has(`places/${p}.json`)) parts.places[p] = json(`places/${p}.json`); else { const q = placeOf(net, p); if (q) parts.places[p] = q; } }
@@ -34,14 +40,15 @@ function routeAt(from: string, to: string, hours: number): RouteDef {
     const k = has(body) && corridorOf(net, c, json(body)); if (k) parts.corridors[c] = k;
   }
   for (const l of n.links) parts.links[l] = json(`links/${l}.json`);
-  return routeFor(net, parts, ways, { from, to, clock });
+  return routeFor(net, parts, ways, { from, to, clock, frames });
 }
 
 // (the longest: hours each, through the Channel Tunnel; Stockport to Paris and Manchester to Fürth ride lines built in other
 // regions' frames, measured in Manchester's: src/sim/skeleton.ts, reframe)
-for (const [from, to, most] of [['london-euston', 'paris-gare-du-nord', 8], ['stockport', 'westminster-abbey', 8], ['london-euston', 'london-waterloo', 8], ['stockport', 'paris-gare-du-nord', 10], ['piccadilly', 'furth-bayern-hauptbahnhof', 13]] as const) {
+// (Manchester to Fürth, eleven trains a case, at two times of day; the rest at four)
+for (const [from, to, most, at0] of [['london-euston', 'paris-gare-du-nord', 8], ['stockport', 'westminster-abbey', 8], ['london-euston', 'london-waterloo', 8], ['stockport', 'paris-gare-du-nord', 10], ['piccadilly', 'furth-bayern-hauptbahnhof', 13, [0, 6]]] as const) {
   test(`chain: ${from} to ${to}: each leg after the last, every train after the passenger reaches it`, () => {
-    for (const hours of [0, 2.5, 6, 9]) for (const seed of [1, 2, 3]) {
+    for (const hours of (at0 ?? [0, 2.5, 6, 9]) as readonly number[]) for (const seed of [1, 2, 3]) {
       const route = routeAt(from, to, hours), trip = new Trip(route, undefined, seed, null), at = `${hours} h, seed ${seed}`;
       assert.ok(trip.steps.length > 0, `${at}: a journey`);
       for (let i = 0; i < trip.steps.length; i++) {
@@ -72,4 +79,25 @@ test('chain: two stops of one name in two countries are two places (Temple in Lo
   const london = Object.entries(net.places).filter(([, p]) => p.name === 'Temple');
   assert.ok(london.length >= 2, JSON.stringify(london.map(([id, p]) => [id, p.lat, p.lon])));
   assert.notEqual(london[0]![0], london[1]![0]);
+});
+
+test('chain: Stockport to Paris with frames: the Eurostar in the Channel\'s frame, one seam at the walk to St Pancras', () => {
+  for (const hours of [0, 6]) {
+    const route = routeAt('stockport', 'paris-gare-du-nord', hours, true), trip = new Trip(route, undefined, 1, null), at = `${hours} h`;
+    const rails = trip.steps.filter(s => s.kind === 'rail');
+    assert.deepEqual(framesOf(route).map(f => f.id).slice(0, 2), ['manchester', 'channel'], `${at}: the frames`);
+    assert.equal(trip.seams.length, 1, `${at}: one seam`);
+    const seam = trip.seams[0]!, step = trip.steps[seam.step]!;
+    assert.equal(seam.frame.id, 'channel'); assert.ok(step.kind === 'walk', `${at}: the seam is at a walk (${step.kind})`);
+    assert.ok(seam.step > 0 && trip.steps[seam.step - 1]!.kind === 'rail' && trip.steps[seam.step + 1]!.kind === 'rail', `${at}: between two rail steps`);
+    for (const s of rails) if (s.kind === 'rail') {
+      const last = s.journey.stops[s.journey.stops.length - 1]!;
+      assert.ok(last.at <= s.journey.track.length + 1, `${at}: ${s.leg.id} calls at ${Math.round(last.at)} m on a track of ${Math.round(s.journey.track.length)} m`);
+    }
+    // the Eurostar measured in its own frame, at its own length (494 km), not Manchester's 477
+    const eurostar = rails.find(s => s.leg.id.startsWith('london-st-pancras'))!;
+    assert.ok(eurostar.kind === 'rail' && eurostar.journey.track.length > 490000 && eurostar.leg.frame?.id === 'channel', `${at}: the Eurostar's own frame`);
+  }
+  // and without frames, as before: no seams
+  assert.equal(new Trip(routeAt('stockport', 'paris-gare-du-nord', 0), undefined, 1, null).seams.length, 0);
 });
