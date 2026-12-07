@@ -51,6 +51,7 @@ import { fareFor } from './sim/network.ts';
 import { Trip } from './sim/legs.ts';
 import { LegsView } from './render/legs.ts';
 import { buildWays, wayInfo, walkWords, busWords, connectionWords, connectionBoard } from './ui/legs.ts';
+import { shareUrl, whenAsked, seedAsked } from './app/share.ts';
 import { WHENS, type When } from './sim/timeofday.ts';
 import { SEASON_CHOICES } from './sim/season.ts';
 import { dateFor } from './app/season.ts';
@@ -102,6 +103,8 @@ const routeAt = (hours: number) => { const r = plannedAt(hours, dateFor(choice()
 const ruleCredits = tier0 ? [...(demLoaded() ? [TERRAIN_CREDIT] : []), ...(osmWanted ? [OSM_CREDIT] : [])] : [];
 CREDITS.splice(1, 3, ...(forced || tier0Region() ? [] : region.credits ?? CREDITS.slice(1, 4)), ...ruleCredits);
 const hoursOf = (w: When) => WHENS.find(x => x.id === w)?.hours ?? 0;
+// a shared journey's time of day (?when=, src/app/share.ts), then the checks'
+const whenLink = whenAsked(location.search); if (whenLink) prefs.when = whenLink;
 if (window.__when) prefs.when = window.__when;
 if (window.__weather) prefs.weather = window.__weather;
 // riding with others (src/together.ts): only when the player chose it; solo makes none and runs as it always has.
@@ -131,7 +134,7 @@ const params = new URLSearchParams(location.search);
 const forceAlter = window.__alter ?? (params.has('alter') ? params.get('alter') !== '0' : undefined);
 // the walk in through the station (src/sim/walkin.ts): as set, as a resumed journey had it, never riding with others
 let walkIn = !together && (window.__walkIn ?? resumable?.walkIn ?? prefs.walkIn);
-let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : resumable?.seed ?? freshSeed();
+let seed = together ? together.slot.seed : typeof window.__seed === 'number' ? window.__seed >>> 0 : seedAsked(location.search) ?? resumable?.seed ?? freshSeed();
 // the way (by train, or the 192) and the trip's legs (src/sim/legs.ts); ?blocked=1 forces the replacement coach, ?miss=1 the missed connection
 const forceBlocked = window.__blocked ?? (params.has('blocked') ? params.get('blocked') !== '0' : undefined);
 const forceMiss = window.__miss ?? params.has('miss');
@@ -553,6 +556,8 @@ const aboard = buildAboard({
   rate: () => clock.rate, setRate: r => { if (together && !together.canSpeed()) return; clock.rate = r; tick(); },
   weather: () => (sky.daylight < 0.2 ? 'After dark' : Math.asin(Math.max(-1, Math.min(1, sky.dir.y))) < 0.3 ? 'Sunny spells, a low winter sun' : 'Sunny spells'),
   // the fare is the illustrative single for the way (src/sim/network.ts), printed as texture as on a real ticket
+  // "Share this journey" on the ticket: this ride's address (src/app/share.ts), the same seed and time of day
+  share: () => shareUrl(location.origin + location.pathname, { from: journey.from, to: journey.to, when: prefs.when, seed, ...(params.get('date') ? { date: params.get('date')! } : {}) }),
   ticket: { from: NET.places[journey.from]!.ticket ?? fromName, to: NET.places[journey.to]!.ticket ?? toName, date: route.date, number: `${10000 + seed % 90000} ${String(seed % 1000000).padStart(6, '0')}`, price: fareFor(NET, route, wayId) },
 });
 // overheard in the carriage: a quiet line now and then, in the local phrasing (src/ui/overheard.ts)

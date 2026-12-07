@@ -25,7 +25,7 @@ export function ticketDate(iso: string): string {
   return `${String(d.getUTCDate()).padStart(2, '0')}-${d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }).toUpperCase().slice(0, 3)}-${String(d.getUTCFullYear()).slice(2)}`;
 }
 
-export function buildTicket(info: TicketInfo): Ticket {
+export function buildTicket(info: TicketInfo, share?: () => string): Ticket {
   const f = (k: string, v: HTMLElement | string, cls = '') => h('div', { class: `f ${cls}`.trim() }, h('span', { class: 'k' }, k), typeof v === 'string' ? h('span', { class: 'v' }, v) : v);
   const from = h('span', { class: 'v' }), to = h('span', { class: 'v' }), date = h('span', { class: 'v' }), until = h('span', { class: 'v' }), num = h('span', { class: 'v' }), price = h('span', { class: 'v' });
   const stampEl = h('div', { class: 'stamp', hidden: true, 'aria-hidden': 'true' }, h('b', {}, ''), h('span', {}, ''));
@@ -41,7 +41,17 @@ export function buildTicket(info: TicketInfo): Ticket {
     h('div', { class: 'band bottom' }), notch, stampEl);
   const words = h('p', { class: 'words', hidden: true }), hint = h('p', { class: 'hint' });
   const show = h('button', { class: 'btn primary', type: 'button', hidden: true }, 'Show ticket');
-  const o = sheet({ label: 'Ticket', cls: 'for-ticket', panel: 'ticket-sheet', bare: true }, words, card, hint, show) as Ticket;
+  // "Share this journey": the system's share sheet where there is one, else the address copied, said in a line
+  const shared = h('p', { class: 'hint shared', role: 'status' });
+  const shareBtn = h('button', { class: 'btn share', type: 'button', hidden: !share }, 'Share this journey');
+  shareBtn.addEventListener('click', () => { void (async () => {
+    const url = share!(), nav = navigator as Navigator & { share?: (d: { title?: string; url: string }) => Promise<void> };
+    try {
+      if (nav.share) { await nav.share({ title: `${info.from} to ${info.to}`, url }); return; }
+      await navigator.clipboard.writeText(url); text(shared, 'Link copied');
+    } catch (e) { if ((e as Error)?.name !== 'AbortError') text(shared, url); }
+  })(); });
+  const o = sheet({ label: 'Ticket', cls: 'for-ticket', panel: 'ticket-sheet', bare: true }, words, card, hint, show, shareBtn, shared) as Ticket;
   let asking = false, checked = false;
   const setHint = () => text(hint, asking ? 'Tap your ticket to show it' : checked ? '' : 'Tap to put it away');
   const fill = (t: TicketInfo) => { text(from, t.from.toUpperCase()); text(to, t.to.toUpperCase()); text(date, ticketDate(t.date)); text(until, ticketDate(t.date)); text(num, t.number); text(price, t.price); };
@@ -56,7 +66,7 @@ export function buildTicket(info: TicketInfo): Ticket {
     stampEl.classList.toggle('land', animate);
     text(hint, `Checked at ${hm}`);
   };
-  o.reset = t => { info = t; checked = false; asking = false; notch.hidden = true; stampEl.hidden = true; words.hidden = true; show.hidden = true; card.classList.remove('offered'); fill(t); setHint(); };
+  o.reset = t => { text(shared, ''); info = t; checked = false; asking = false; notch.hidden = true; stampEl.hidden = true; words.hidden = true; show.hidden = true; card.classList.remove('offered'); fill(t); setHint(); };
   o.reset(info);
   return o;
 }
