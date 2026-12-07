@@ -39,6 +39,8 @@ The owner wants a page for every journey and station, so people find the game by
 4. **Plumbing**: titles in the owner's shape ("Stockport to Manchester Piccadilly by train: the view from the window | Window Seat"), descriptions, canonical links from one base setting, sitemap.xml, robots.txt (search and AI crawlers allowed), llms.txt, JSON-LD where a schema fits (BreadcrumbList, TrainStation, TrainTrip), Open Graph with a preview picture, hreflang where names exist in the local language, a JSON file beside each page with the same facts (shape in docs/DESIGN.md), key facts in plain sentences near the top, stable addresses with redirects if an id changes, under 100 KB a page before the picture, no Three.js.
 5. **A check group** `pages`: counts pages, validates links between them and each ride button's target, holds the size budget.
 
+Status 7 December: step 2 built (`tools/pages/`, in the build): 956 journey pages (418 above the bar), 315 station pages (159 listed), 78 lines, 4 countries, 633 in the sitemap; robots.txt, llms.txt and facts.json done ahead of step 4; the `pages` check group passes. Pictures from the ride and the Open Graph preview wait for a way to render them where the site is built (the Pages build has no browser). Waiting on skeleton-europe (the link's `when` and `seed`) and slice-polish (where the share link sits).
+
 Then "Start near me" (with skeleton-europe and slice-polish) and the supporter link slot (`src/data/site.json`, empty until the owner gives the address).
 
 ## Next
