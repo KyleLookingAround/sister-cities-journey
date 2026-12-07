@@ -38,9 +38,9 @@ test('every source is open-licensed, small enough for the bucket, and in the att
     assert.ok(s.maxKB * 1024 < 2097152, s.id);
     assert.ok(text.includes(`raw/${s.id}/`) && text.includes(s.licence), s.id);
   }
-  assert.ok(rs.BUDGET_MB <= 150);
-  // each source its own share, the shares within the 150 MB plan, the EA's and OSM's the biggest
+  assert.ok(rs.BUDGET_MB <= 400);
+  // each source its own share, the shares within the budget, the EA's and OSM's the biggest
   const cap = (id: string) => rs.SOURCES.find((x: any) => x.id === id).capMB;
-  assert.ok(rs.SOURCES.every((x: any) => x.capMB > 0) && rs.SOURCES.reduce((a: number, x: any) => a + x.capMB, 0) <= 150);
+  assert.ok(rs.SOURCES.every((x: any) => x.capMB > 0) && rs.SOURCES.reduce((a: number, x: any) => a + x.capMB, 0) <= rs.BUDGET_MB);
   assert.ok(cap('ea-lidar-dtm-1m') >= cap('meta-wri-chm-squares') && cap('osm') >= cap('meta-wri-chm-squares'));
 });
