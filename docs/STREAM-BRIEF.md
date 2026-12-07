@@ -57,6 +57,8 @@ A green branch lands by itself (`.github/workflows/land.yml`, `tools/land.mjs`):
 
 You don't need to merge the coordinator branch in just to land. Merge it when your branch conflicts with it (the Land run's summary says so), when it's more than 60 commits behind, or when you want your Check to have seen the others' work (the `fresh` job warns past five `src/` commits behind; a red full run on the coordinator branch is everyone's wait). A red run, a head that moved on, or main with commits of its own also land nothing, with the reason in the summary. One landing at a time; nothing is forced or rewritten; the coordinator branch's Check runs are never cancelled. What landed is the coordinator branch's history: `git log --first-parent --grep '^Land ' origin/ccr-6f60bd2f-tyh2n9`.
 
+Land runs after every Check run, after a push to the coordinator branch, and every quarter of an hour; the coordinator branch's own Check starts it from its last job with the verdict (a Check that Land itself started couldn't start Land when it ended otherwise, GitHub's rule against runs starting runs). Nobody needs to run it by hand.
+
 **The off switch**: the repository variable `LAND` (Settings → Secrets and variables → Actions → Variables). Set it to `off` and nothing lands; delete it, or set it to `on`, to land again. The Land workflow can also be run by hand (Actions → Land → Run workflow) to sweep up whatever is ready.
 
 ## Reporting

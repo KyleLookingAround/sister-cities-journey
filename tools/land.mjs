@@ -15,6 +15,10 @@
 // rewrites history. Every Land run sweeps (step 2, then step 1), so a run that was replaced while queued loses
 // nothing. A line per outcome goes to the run's summary; what landed is also the coordinator branch's history
 // (`git log --first-parent --grep '^Land ' origin/ccr-6f60bd2f-tyh2n9`).
+// A Check run the Land workflow starts (with its own token) starts no workflow when it ends, GitHub's rule against runs
+// starting runs, so the coordinator branch's Check starts Land itself from its last job with its verdict (and its run
+// id, RUN_ID, so that run, still finishing, isn't taken for a full Check running); Land also runs on a push to the
+// coordinator branch and every quarter of an hour, so nothing ready waits for an unrelated Check to end.
 //   node tools/land.mjs run <branch> <sha> <conclusion>   what the Land workflow runs after a Check
 //   node tools/land.mjs sweep                             step 2 then step 1 for whatever is ready
 //   --dry-run: say what would be done, push and start nothing (safe to run in a session)
@@ -92,10 +96,13 @@ export function readyBranches(base) {
 
 /** The coordinator's commits that have a green Check run of their own on the coordinator branch (always a full run). */
 const fullGreen = sha => checkRuns(sha).some(r => r.head_branch === COORDINATOR && r.conclusion === 'success');
-/** A Check run on the coordinator branch's head still going (queued or running), or null. */
+/** Of a list of Check runs, one on the coordinator's head `base` still going (queued or running), or null; never the
+ *  run `self` (RUN_ID: the run that started this Land from its own last job, so still going while it reports, its
+ *  verdict already given). */
+export const pickRunning = (runs, base, self = '') => runs.find(r => r.head_sha === base && r.status !== 'completed' && String(r.id) !== String(self)) ?? null;
 function fullRunning(base) {
   const runs = JSON.parse(gh('api', `repos/${REPO}/actions/workflows/check.yml/runs?branch=${COORDINATOR}&per_page=30`)).workflow_runs;
-  return runs.find(r => r.head_sha === base && r.status !== 'completed') ?? null;
+  return pickRunning(runs, base, process.env.RUN_ID);
 }
 
 /** One landing round onto the coordinator's head `base`: each [name, sha] in turn (each already green), merged onto

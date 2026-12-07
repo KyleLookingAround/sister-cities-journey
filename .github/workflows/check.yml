@@ -192,3 +192,26 @@ jobs:
           for r in "${{ needs.fresh.result }}" "${{ needs.plan.result }}" "${{ needs.build.result }}" "${{ needs.browser.result }}"; do
             case "$r" in success|skipped) ;; *) echo "::error::a job ended $r: see the summary"; exit 1;; esac
           done
+
+  # On the coordinator's branch, Land is started from here with the verdict: a Check run that Land started (with its
+  # token) starts no workflow when it ends, so its workflow_run would never come (tools/land.mjs). A push's run starts
+  # Land both ways; the second finds nothing left to do.
+  land:
+    needs: [summary]
+    if: always() && github.ref == 'refs/heads/ccr-6f60bd2f-tyh2n9'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      # (never turns the run red: until main has a Land that takes these inputs, it falls back to a plain sweep)
+      - name: Start Land
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.summary.result }}
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/land.yml/dispatches" -f ref=main \
+            -f "inputs[branch]=$COORDINATOR" -f "inputs[sha]=${{ github.sha }}" -f "inputs[conclusion]=$RESULT" -f "inputs[run]=${{ github.run_id }}" \
+          || gh api -X POST "repos/${{ github.repository }}/actions/workflows/land.yml/dispatches" -f ref=main
+          echo "Land started for $COORDINATOR ${{ github.sha }} ($RESULT)" >> "$GITHUB_STEP_SUMMARY"

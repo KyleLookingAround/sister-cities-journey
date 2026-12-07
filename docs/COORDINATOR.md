@@ -18,7 +18,7 @@ Most of the work runs without it: streams pick their own next job, tell each oth
 2. `node tools/land.mjs sweep --dry-run`: what would land, what is held and why.
 3. `node tools/green.mjs $(git rev-parse origin/<coordinator branch>)`: the full Check on the head.
    - **Red**: read the Land run's summary for what landed since `main`. One clear culprit: ask its stream to fix it now, or revert its landing on the coordinator branch if a fix will take longer than an hour. Never force, never rewrite.
-   - **Green but `main` hasn't moved**: run the Land workflow by hand (Actions → Land → Run workflow).
+   - **Green but `main` hasn't moved**: Land runs at the end of that Check and every quarter of an hour, so this should last minutes at most; if it lasts longer, read the latest Land run's summary, tell the checks-and-landing stream, and run Land by hand (Actions → Land → Run workflow).
 4. A branch that conflicts or sits more than 60 commits back: tell its stream to merge the coordinator branch in. Merge by hand only when two streams' changes meet in one file and neither can see the other's.
 5. A stream with nothing to do and nothing in its area on the roadmap: give it the most valuable unowned job, or let the session end.
 

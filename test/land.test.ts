@@ -83,3 +83,28 @@ test('landing a stream branch, refusing what is behind or moved, and moving main
     assert.ok(!land.readyBranches(git(work, 'rev-parse', `origin/${C}`)).some(([n]: string[]) => n === 'stream/far'), 'nor is it ready');
   } finally { process.chdir(here); delete process.env.LAND_NO_DISPATCH; rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test('a full Check on the coordinator branch starts Land itself, and Land sweeps on a push and on a timer', async () => {
+  const { readFileSync } = await import('node:fs');
+  // (d6d3514, 7 December: Land dispatched its full Check with its own token, so that run's end started no Land, and main
+  // stayed put until some other Check ended or Land was run by hand)
+  const check = readFileSync(join(root, '.github/workflows/check.yml'), 'utf8'), land = readFileSync(join(root, '.github/workflows/land.yml'), 'utf8');
+  const job = check.slice(check.indexOf('\n  land:'));
+  assert.ok(check.includes('\n  land:') && /needs: \[summary\]/.test(job) && /if: always\(\) && github\.ref == 'refs\/heads\/ccr-6f60bd2f-tyh2n9'/.test(job), 'the coordinator branch\'s Check has a last job that starts Land, whatever the verdict');
+  assert.ok(/actions: write/.test(job) && /land\.yml\/dispatches/.test(job) && /inputs\[conclusion\]=\$RESULT/.test(job) && /inputs\[run\]=\$\{\{ github\.run_id \}\}/.test(job), 'with the verdict and its run id');
+  assert.ok(/continue-on-error: true/.test(job), 'and never turns the run red');
+  for (const k of ['branch', 'sha', 'conclusion', 'run']) assert.ok(new RegExp(`\\n      ${k}:`).test(land), `Land takes ${k}`);
+  assert.ok(/push:\s*\n\s*branches: \[ccr-6f60bd2f-tyh2n9\]/.test(land), 'Land sweeps on a push to the coordinator branch');
+  assert.ok(/schedule:\s*\n\s*- cron:/.test(land), 'and on a timer');
+  assert.ok(/RUN_ID: \$\{\{ inputs\.run \}\}/.test(land), 'passing the run id on');
+  // the run that started Land is still finishing: it isn't taken for a full Check running, so landing isn't held for it
+  process.env.LAND_NO_DISPATCH = '1';
+  try {
+    const { pickRunning } = await import(join(root, 'tools/land.mjs'));
+    const runs = [{ id: 7, head_sha: 'abc', status: 'in_progress' }, { id: 6, head_sha: 'old', status: 'in_progress' }];
+    assert.equal(pickRunning(runs, 'abc', '7'), null, 'the reporting run is not a full Check running');
+    assert.equal(pickRunning(runs, 'abc', '')?.id, 7, 'any other run on the head still holds landing');
+    assert.equal(pickRunning([{ id: 8, head_sha: 'abc', status: 'queued' }, ...runs], 'abc', '7')?.id, 8, 'as does a second run on it');
+    assert.equal(pickRunning([{ id: 7, head_sha: 'abc', status: 'completed' }], 'abc'), null, 'and none once it has ended');
+  } finally { delete process.env.LAND_NO_DISPATCH; }
+});
