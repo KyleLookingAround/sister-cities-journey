@@ -25,6 +25,22 @@
 
 Stage 1 (30 November): the poster design system, graffiti's forms and crews, murals from the vector motif library, five OFL fonts, awnings and neon, colour in the streets by region, Italy's and the Netherlands' first packs.
 
+## Journey and station pages (second area, 7 December 2026)
+
+The owner wants a page for every journey and station, so people find the game by searching, and pages machines can read and cite. Plan, in order:
+
+1. **A journey opens from a link.** It does already for places: `?from=<place id>&to=<place id>` (src/app/network.ts, `asked`), falling back to the usual journey when it can't be made. Add `&when=<early|morning|midday|dusk|night>` and `&seed=<n>` so a link starts that exact ride, and a "Share this journey" link in the game that copies the address. Shape to agree with skeleton-europe (the planner, R14 uses it); the link's place on screen with slice-polish (the start screen).
+2. **A generator**, `tools/pages/build.mjs`, run by the build after Vite, writing plain static HTML into `dist/` (no script needed to read it):
+   - `journeys/<from>-to-<to>/`: stops, distance, the usual pattern's time (said to be the pattern, not live times); which side to sit for which sights, in order with chainage (the sim's `sideOf`, from position and track); tunnels, viaducts and the highest point; an elevation profile from the terrain's rail level, drawn as inline SVG; the sunny side by time of day (src/sim/sun.ts against the track's heading); a picture from the ride where one is made; a "Ride it" button to the link above; credits from each fact's source.
+   - `stations/<id>/`: where it is, its lines and the journeys from it, linking both ways.
+   - hubs: `lines/<corridor>/` and `countries/<cc>/`, and an index.
+   - Generated numbers and sentences, never invented prose; a `note` where a fact is a stand-in.
+3. **Quality gate**: each page scored by its real content (sights, features, profile, picture, stops); above the bar it's listed in the sitemap, below it's `noindex`. Start with the built lines; report how many pass.
+4. **Plumbing**: titles in the owner's shape ("Stockport to Manchester Piccadilly by train: the view from the window | Window Seat"), descriptions, canonical links from one base setting, sitemap.xml, robots.txt (search and AI crawlers allowed), llms.txt, JSON-LD where a schema fits (BreadcrumbList, TrainStation, TrainTrip), Open Graph with a preview picture, hreflang where names exist in the local language, a JSON file beside each page with the same facts (shape in docs/DESIGN.md), key facts in plain sentences near the top, stable addresses with redirects if an id changes, under 100 KB a page before the picture, no Three.js.
+5. **A check group** `pages`: counts pages, validates links between them and each ride button's target, holds the size budget.
+
+Then "Start near me" (with skeleton-europe and slice-polish) and the supporter link slot (`src/data/site.json`, empty until the owner gives the address).
+
 ## Next
 
 - Fürth's and Heilbronn's street art: Bavaria's and Baden-Württemberg's extracts aren't on OpenStreetMap France's server.
