@@ -34,7 +34,9 @@ The ground is the lower half of most frames, so it carries the most weight.
 - **Grass by palette** (pack `build.land.grass`): Atlantic `#64714a` (Britain, the Low Countries, Brittany and
   Normandy), continental `#6e7546` (northern France to Bavaria), Mediterranean `#717849` (the Languedoc, Italy),
   Alpine `#617a40` (Switzerland, Austria). Pulled towards fresh `#7a9142` in the spring flush, burnt `#a89870` in a
-  hot dry summer and dormant straw `#8c8566` after a cold or frosty spell (`src/sim/land.ts`, from the climate's month).
+  hot dry summer and dormant straw `#8c8566` after a cold or frosty spell (`src/sim/land.ts`, from the climate's month),
+  and a second, smaller flush after the autumn rains where November stays mild (the Languedoc's green autumn; too cool in
+  Britain for it).
 - **Every green retinted** in the terrain's shader: a green-dominant colour takes the region's grass hue and saturation
   at its own brightness, so stripes, shade and patches survive and browns, golds and greys don't move.
 - **Fields by the farm year** (`src/sim/land.ts`, on the season's calendar `fields` in `src/sim/season.ts`): pasture, leys, hay meadow, green cereal, ripe cereal, stubble,
@@ -64,6 +66,8 @@ The ground is the lower half of most frames, so it carries the most weight.
   by day its walls sit a stop under the view, at night a little over, so neither blows out.
 - **Night**: a moon key (0.36 of full) and a blue sky-glow (`--map-hemi-night-*`, the ground's bounce `#363a48`) keep the
   ground readable without making it a dim day; lamps and windows warm.
+- **Warmth by season**: a region's warm or cool grade (`grade.warmth`) is all there in midsummer and half in midwinter: a
+  Languedoc January is clear and pale, not golden, and the low winter sun warms the light on its own.
 - **Sun and shadow by region**: the packs' `grade.sun` (the sun's strength: 1.1 in the Languedoc and Italy, 0.95 in
   Scotland) and `grade.shadow` (how deep shadows go: 1.15 to 1.2 in the Alps' clear air, 0.92 to 0.95 in the hazy south
   and the damp north), eased with the warmth and haze as the train moves.
