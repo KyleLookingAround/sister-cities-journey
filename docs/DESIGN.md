@@ -68,7 +68,7 @@ The HUD's tools carry a camera and the journal beside the ticket (`src/ui/aboard
 
 ### The menus
 
-Every menu is the one sheet (`src/ui/sheet.ts`) with the one set of rows (`src/ui/rows.ts`), styled in `src/ui/styles/sheets.css` from the tokens: the settings, Your look, the seat and When and weather (from the start screen), the credits, What's new, the account, the journal, the album, the ticket (a bare card) and the arrival card (which can't be put away).
+Every menu is the one sheet (`src/ui/sheet.ts`) with the one set of rows (`src/ui/rows.ts`), styled in `src/ui/styles/sheets.css` from the tokens: the settings, Your look, the seat and When and weather (from the start screen), the credits, What's new, the account, the journal, the album, the ticket (a bare card) and the arrival card in the board's corner (`src/ui/onward.ts`, A journey that goes on).
 
 - **A sheet**: a header with the title (which names the dialog for screen readers) and Close, and Back when it was opened from another sheet; a body that scrolls; a footer that stays in view for the main buttons (Done, More and Close). Escape, a tap on the shade or Back go back one step (to the sheet it was opened from, else shut); Close shuts it and the sheet under it. Focus moves in when it opens, Tab stays inside, and focus returns to what opened it. One shows at a time. On a phone held upright a sheet with a title rises from the bottom edge, full width; elsewhere it's centred.
 - **Rows**: one layout, 48 px tall: the label (and a short note under it) on the left, the control on the right: a switch (a checkbox drawn as one, `role="switch"`), a segmented choice, a slider, or a row that opens something (a chevron at its end). Rows sit in short labelled sections; a row with many choices (When, Weather) puts them under the label. Every target is 44 px or more.
@@ -151,6 +151,8 @@ One journey a day, the same for everyone, with no server: the iconic journeys th
 ## A journey that goes on (the owner, 7 December 2026; R14)
 
 You stay where you arrive. The next trains out of a place (`departuresFrom`, src/sim/network.ts: every train calling there and going on, the next two hours, soonest first, by rule for every place) each start a journey on that very train to its last stop at its own time (`plan`'s `first`; the address `?from=&to=&at=HH:MM:SS&run=`, `nextTrainsOut` in src/app/network.ts, a clock past midnight written past 24:00 on the same day's timetable), so the clock carries on from the arrival. Where the traveller last arrived is kept on the device (src/app/traveller.ts, its own version, not the journey's save), and a page opened with nothing asked starts there; picking another journey forgets it. The card on the platform offering the trains out is slice-polish's (src/ui/onward.ts). Next: go to what you saw, and What I've seen in the journal.
+
+On arriving, the passenger steps off and stays on the platform in first person; the clock runs on past the arrival and the station goes on round them (the page no longer stops it five minutes after). A small card takes the departures board's place (`src/ui/onward.ts`), at the foot of the screen with the speed and the window/ahead switch put away: where and when they arrived and how it went, the next six trains out (time, where to, platform; `nextTrainsOut`, again every 15 s as the clock moves), and Somewhere else (the start screen from here) and Ride again. A train tapped keeps the traveller where they are and loads its journey behind the loading screen.
 
 ## Connections
 

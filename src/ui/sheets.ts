@@ -1,5 +1,5 @@
-// The sheets over the journey: the settings, the credits and the arrival ("Arrived at Manchester Piccadilly · 09:31",
-// Ride again). All are the one sheet (src/ui/sheet.ts) with the one set of rows (src/ui/rows.ts).
+// The sheets over the journey: the settings and the credits (the arrival is the card in the board's corner,
+// src/ui/onward.ts). All are the one sheet (src/ui/sheet.ts) with the one set of rows (src/ui/rows.ts).
 //
 // The settings, in short labelled sections, the most used first: at the top Your look (its own sheet), riding solo or
 // with others, and Start again; then Sound (sound, volume, detail, the voice); View and controls (how fast dragging
@@ -105,10 +105,3 @@ export function creditsSheet(): Sheet {
     section(null, link('How much is built', COVERAGE, { row: 'coverage' })));
 }
 
-/** The arrival card: where and when, and Ride again (it can't be put away). */
-export function arrivedSheet(again: () => void): Sheet & { set(place: string, time: string, line: string): void } {
-  const where = h('div', { class: 'big' }), sub = h('div', { class: 'muted' });
-  const s = sheet({ label: 'Arrived', title: false, closable: false, panel: 'arrived' },
-    h('div', { class: 'label' }, 'Arrived'), where, sub, h('button', { class: 'btn primary', type: 'button', onclick: () => again() }, 'Ride again'));
-  return Object.assign(s, { set(place: string, time: string, line: string) { where.textContent = `${place} · ${time}`; sub.textContent = line; } });
-}
