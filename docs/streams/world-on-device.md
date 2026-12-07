@@ -76,6 +76,14 @@ In order (the record is accepted; stages A and B are done):
 3. Stage D: retire the Hope Valley's `terrain/fine/`, then Exeter to Plymouth's, by the same proof.
 4. Stage E: the detail pack (with data-cache's raw store), then F.
 
+## Process
+
+1. **A newer push cancels a green-bound Check, and only a green head lands.** Today six of this stream's Check runs were cancelled by its own next push (c6c1b58, ef42118, 3a3f1fcd, f1f5fc37, ebf92338, aa4a6ecb), each 25 to 40 minutes, and finished work then sits unpushed while an earlier head waits to land. Change (data-cache's `.github/workflows/check.yml` and `land.yml`): don't cancel a stream branch's run in progress (`cancel-in-progress: false` for `stream/**`), and let land.yml take the newest green commit on the branch, not only its head. Saves roughly an hour of waiting a stream a day and the hold-your-push dance; costs some CI minutes when pushes come close together.
+2. **A moment that isn't found quietly becomes mid-journey.** golden.mjs prints "moment not found" and shoots `duration / 2`; the fetch check did the same with `j.duration / 2`. This stream measured "Dawlish" at Dainton for a day because seed 1's train passes Dawlish without calling (fixed in this stream's check: it takes `pass:` too and fails when the moment isn't there). Change (review-tools' `tools/golden.mjs`): a view whose moment isn't found fails, and `call:` falls back to `pass:` of the same place. Skeleton feature ids (`feature:tunnel-17`) are numbered by position, so a view anchored to one moves when the data does: prefer `near: [lat, lon]`. Saves wrong numbers believed; costs a few views' anchors rewritten.
+3. **Every stream writes its own probe scripts.** To read a rail level, the ground under a point, the world's stats, the events or the bytes by host at a moment, this stream wrote six scratch scripts (rail, points, flat, wet, urls, per km) on `tools/review/common.mjs`'s serveDist. Change: one `tools/review/probe.mjs` (`--from --to --at event|t|near --tier 0 --flags k=v --read rail,ground,stats,events,bytes --points lat,lon;...`), printing JSON. Saves a script and its debugging per question for every stream; costs a small tool to keep (data-cache or review-tools).
+
+For the repository map (area-review): which checks cover a path (from each group's `Covers:` line, as a lookup), which golden views look at a place or a line, and which streams' code reads a given data file.
+
 ## Suggestions
 
 - Mapterhorn is the find: LIDAR-grade ground for most of Europe from one open endpoint, the same heights as the built fine tiles. Worth adopting for tier 0 even if nothing else changes (artwork owns `src/render/tier0/`).
